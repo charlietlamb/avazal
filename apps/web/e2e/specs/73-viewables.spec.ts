@@ -3,9 +3,11 @@ import { CHAT_STATE, prepareChat } from "../chat";
 import {
   disconnectSlack,
   linkSlack,
+  linkSlackSignIn,
   SLACK,
   SLACK_CONTROL,
   SYNC_TIMEOUT_MS,
+  signInWithSlack,
   slackControl,
   slackWorkspaceId,
 } from "../slack";
@@ -239,6 +241,7 @@ test.beforeAll(async ({ browser }) => {
     });
     expect(JSON.stringify(await response.json())).toContain(TODO);
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await linkSlackSignIn(page);
   await context.close();
 });
 
@@ -475,60 +478,77 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
-for (const theme of ["dark", "light"] as const) {
-  test(`a signed-out visitor gets a sign-in page that names nothing of the object · ${theme}`, async ({
+for (const { kind, path, theme, title, content } of [
+  {
+    kind: "canvas",
+    path: canvasPath,
+    theme: "dark",
+    title: CANVAS,
+    content: CANVAS_TEXT,
+  },
+  {
+    kind: "canvas",
+    path: canvasPath,
+    theme: "light",
+    title: CANVAS,
+    content: CANVAS_TEXT,
+  },
+  { kind: "todo", path: todoPath, theme: "light", title: TODO, content: TODO },
+  { kind: "list", path: listPath, theme: "light", title: LIST, content: TODO },
+] as const) {
+  test(`a signed-out member link returns to the ${kind} after Slack sign-in · ${theme}`, async ({
     browser,
   }, info) => {
-    const context = await browser.newContext(SIGNED_OUT);
+    const context = await browser.newContext({
+      ...SIGNED_OUT,
+      colorScheme: theme,
+    });
     const page = await context.newPage();
-    await page.emulateMedia({ colorScheme: theme });
-    for (const path of [canvasPath(), listPath()]) {
-      await page.goto(path);
+    const returnPath = `${path()}/?from=Slack&filter=a%20b&filter=c`;
+
+    if (kind === "canvas" && theme === "dark") {
+      await page.goto("/home");
+      await expect(page).toHaveURL((url) => url.pathname === "/");
       await expect(
-        page.getByRole("heading", { name: "Sign in to view this" })
+        page.getByRole("heading", {
+          name: "The agentic workspace for engineering teams.",
+        })
       ).toBeVisible();
+      await page.goto("/chat");
       await expect(
-        page.getByRole("button", { name: "Continue with Slack" })
+        page.getByRole("heading", { name: "Sign in to Avazal" })
       ).toBeVisible();
-      expect(await page.content()).not.toContain(CANVAS);
-      expect(await page.content()).not.toContain(LIST);
-      await expect(frame(page, "canvas")).toHaveCount(0);
     }
+
+    const response = await page.goto(returnPath);
+    expect(await response?.text()).toContain("Sign in to view this");
+    await expect(
+      page.getByRole("heading", { name: "Sign in to view this" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Continue with Slack" })
+    ).toBeVisible();
+    expect(await page.content()).not.toContain(title);
+    await expect(page).toHaveURL(returnPath);
+    await expect(frame(page, kind)).toHaveCount(0);
     await page.screenshot({ path: info.outputPath(`sign-in-${theme}.png`) });
     const resolved = await page.request.post("/v1/refs/resolve", {
-      data: { urls: [canvasPath()] },
+      data: { urls: [path()] },
     });
     expect(resolved.ok()).toBe(false);
+
+    await signInWithSlack(page, returnPath);
+    await expect(
+      frame(page, kind).getByText(content, { exact: true }).first()
+    ).toBeVisible({
+      timeout: SYNC_TIMEOUT_MS,
+    });
+    await page.screenshot({
+      path: info.outputPath(`after-slack-${theme}.png`),
+    });
     await context.close();
   });
 }
-
-test("Continue with Slack starts sign-in that returns to the object", async ({
-  browser,
-}) => {
-  const context = await browser.newContext(SIGNED_OUT);
-  const page = await context.newPage();
-  const hydrated = page.waitForResponse((response) =>
-    response.url().endsWith("/api/auth/get-session")
-  );
-  await page.goto(canvasPath());
-  await hydrated;
-  await page.getByRole("button", { name: "Continue with Slack" }).click();
-  await expect
-    .poll(
-      async () => {
-        const session = await page.request.get("/api/auth/get-session");
-        return (await session.json())?.user?.id ?? null;
-      },
-      { timeout: SYNC_TIMEOUT_MS }
-    )
-    .not.toBeNull();
-  await page.waitForURL((url) => url.pathname === canvasPath());
-  await expect(
-    page.getByRole("heading", { name: "Sign in to view this" })
-  ).toHaveCount(0);
-  await context.close();
-});
 
 test("the web link is denied to someone outside the workspace", async ({
   browser,
@@ -554,6 +574,13 @@ test("the web link is denied to someone outside the workspace", async ({
   expect(resolved.ok()).toBe(true);
   expect(Object.keys(await resolved.json())).toEqual([]);
   await page.goto(canvasPath());
+  await expect(
+    page.getByRole("heading", { name: "You need access" })
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Request access" })
+  ).toBeEnabled();
+  expect(await page.content()).not.toContain(CANVAS);
   await expect(page.getByText(CANVAS_TEXT)).toHaveCount(0);
   await expect(frame(page, "canvas")).toHaveCount(0);
   for (const id of [
@@ -640,6 +667,9 @@ for (const theme of ["dark", "light"] as const) {
     await visitor.emulateMedia({ colorScheme: theme });
     await visitor.goto(links.get("canvas") ?? "");
     const canvas = visitor.locator("[data-shared-viewable=canvas]");
+    await expect(
+      visitor.getByRole("button", { name: "Continue with Slack" })
+    ).toHaveCount(0);
     await expect(canvas.getByText(CANVAS_TEXT)).toBeVisible({
       timeout: SYNC_TIMEOUT_MS,
     });

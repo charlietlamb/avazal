@@ -4,10 +4,12 @@ import { base64, PDF, PROBE_PAGE, REPORT, screenshotPng } from "../artifacts";
 import { CHAT_STATE, message } from "../chat";
 import {
   disconnectSlack,
+  linkSlackSignIn,
   openGeneral,
   SLACK,
   SLACK_CONTROL,
   SYNC_TIMEOUT_MS,
+  signInWithSlack,
   slackControl,
 } from "../slack";
 import { teammate } from "./75-shared-seed";
@@ -128,6 +130,7 @@ test.beforeAll(async ({ browser }) => {
     const { url }: Saved = await saved.json();
     paths.set(kind, new URL(url).pathname);
   }
+  await linkSlackSignIn(page);
   await context.close();
 });
 
@@ -357,7 +360,10 @@ test("a signed-out visitor gets nothing of an artifact", async ({
   const page = await context.newPage();
   for (const kind of KINDS) {
     await page.goto(pathOf(kind));
-    await expect(page.locator("body")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Sign in to view this" })
+    ).toBeVisible();
+    expect(await page.content()).not.toContain(TITLES[kind]);
     await expect(frame(page, kind)).toHaveCount(0);
     const item = await page.request.get(
       `/v1/agents/artifacts/${idOf(kind)}/items/0`
@@ -396,6 +402,12 @@ test("someone outside the workspace is denied every artifact and its bytes", asy
     );
     expect(item.status()).toBe(404);
     await page.goto(pathOf(kind));
+    await expect(
+      page.getByRole("heading", { name: "You need access" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Request access" })
+    ).toBeEnabled();
     await expect(frame(page, kind)).toHaveCount(0);
   }
   const access = accessApi("images");
@@ -720,5 +732,38 @@ for (const theme of ["dark", "light"] as const) {
       mate.getByRole("heading", { name: "You need access" })
     ).toBeVisible();
     await mate.context().close();
+  });
+}
+
+for (const theme of ["dark", "light"] as const) {
+  test(`Slack sign-in returns to the shared agent artifact · ${theme}`, async ({
+    browser,
+    page,
+  }, info) => {
+    const level = await page.request.put(accessApi("report"), {
+      data: { level: "org" },
+    });
+    expect(level.status(), await level.text()).toBe(200);
+    const context = await browser.newContext({
+      colorScheme: theme,
+      storageState: { cookies: [], origins: [] },
+    });
+    const visitor = await context.newPage();
+    const returnPath = `${pathOf("report")}?from=Slack&filter=a%20b&filter=c`;
+    await visitor.goto(returnPath);
+    await expect(
+      visitor.getByRole("heading", { name: "Sign in to view this" })
+    ).toBeVisible();
+    expect(await visitor.content()).not.toContain(TITLES.report);
+    await visitor.screenshot({ path: info.outputPath(`sign-in-${theme}.png`) });
+
+    await signInWithSlack(visitor, returnPath);
+    await expect(
+      frame(visitor, "report").getByText("the slider has no accessible name")
+    ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+    await visitor.screenshot({
+      path: info.outputPath(`after-slack-${theme}.png`),
+    });
+    await context.close();
   });
 }

@@ -5,40 +5,11 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { AccessCard } from "@/components/auth/request-access/access-card";
 import { useSendAccessRequest } from "@/components/auth/request-access/access-request-queries";
-import { ProviderMark } from "@/components/chat/sources/provider-mark";
-import { LandingMark } from "@/components/landing/landing-mark";
-import { SharedCardFrame } from "@/components/shared/shared-card-frame";
 import { SharedMarkTile } from "@/components/shared/shared-mark-tile";
-import {
-  continueWithSlack,
-  switchSharedAccount,
-} from "@/components/shared/shared-session";
+import { switchSharedAccount } from "@/components/shared/shared-session";
 import { useSessionUser } from "@/lib/auth/auth-session-actions";
 
 const FULL = "h-9 w-full justify-center";
-
-/* Paper A1: a workspace link opened signed out names nothing, and Slack brings you back to it. */
-export function ViewableSignIn() {
-  return (
-    <SharedCardFrame
-      actions={
-        <button
-          className={cn(buttonVariants({ variant: "default" }), FULL)}
-          data-viewable-sign-in=""
-          onClick={continueWithSlack}
-          type="button"
-        >
-          <ProviderMark className="size-3.5" provider="slack" />
-          Continue with Slack
-        </button>
-      }
-      body="Only people it’s shared with can open it. You’ll land back here after signing in."
-      mark={<LandingMark className="size-7" />}
-      note="Avazal only asks Slack who you are."
-      title="Sign in to view this"
-    />
-  );
-}
 
 function AccessState({
   action,
