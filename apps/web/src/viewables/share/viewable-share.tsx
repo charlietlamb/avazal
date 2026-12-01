@@ -113,7 +113,7 @@ export function ViewableShare({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="flex w-72 flex-col gap-2.5 p-2"
+        className="flex w-80 flex-col gap-2.5 p-2"
         data-share-popover=""
         initialFocus={popup}
         ref={popup}
@@ -130,7 +130,7 @@ export function ViewableShare({
             return (
               <Tabs.Tab
                 active={option === level}
-                className="flex-1 justify-center"
+                className="flex-1 justify-center whitespace-nowrap"
                 data-share-level={option}
                 disabled={saving || access === null}
                 key={option}
