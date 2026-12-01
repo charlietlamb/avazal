@@ -9,6 +9,8 @@ import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Layer } from "effect";
 import { makeFeatureGate } from "../../workspace-features/feature-gate";
 import { WorkspaceFeaturesLive } from "../../workspace-features/workspace-features";
+import { openPage } from "../page";
+import { publicTrigger } from "../automations/trigger-view";
 
 export const PublicTriggersLive = HttpApiBuilder.group(
   PublicApi,
@@ -35,69 +37,69 @@ export const PublicTriggersLive = HttpApiBuilder.group(
       return handlers
         .handle(
           "list",
-          withTriggers("triggers_list", (triggers, member) =>
-            Effect.map(triggers.list(member), (items) => ({
-              items,
-              nextCursor: null,
-            }))
-          )
+          ({ payload }) =>
+            gated(
+              Effect.gen(function* () {
+                const member = yield* CurrentMember;
+                const pager = yield* openPage("triggers.list", payload);
+                const items = yield* (yield* Triggers).list(member);
+                const page = pager.slice(items, {
+                  key: ({ id }) => [id],
+                  order: ["asc"],
+                });
+                return { ...page, items: page.items.map(publicTrigger) };
+              })
+            ).pipe(Effect.withSpan("PublicTriggers.list"))
         )
         .handle(
           "get",
-          withTriggers("triggers_get", (triggers, member, { triggerId }) =>
-            triggers.get(member, triggerId)
+          withTriggers("get", (triggers, member, { id }) =>
+            Effect.map(triggers.get(member, id), publicTrigger)
           )
         )
         .handle(
           "describe",
-          withTriggers("triggers_describe", (triggers, member, input) =>
+          withTriggers("describe", (triggers, member, input) =>
             triggers.describe(member, input)
           )
         )
         .handle(
           "create",
-          withTriggers("triggers_create", (triggers, member, draft) =>
-            triggers.create(member, draft)
-          )
-        )
-        .handle(
-          "pause",
-          withTriggers("triggers_pause", (triggers, member, { triggerId }) =>
-            triggers.pause(member, triggerId)
+          withTriggers("create", (triggers, member, draft) =>
+            Effect.map(triggers.create(member, draft), publicTrigger)
           )
         )
         .handle(
           "update",
-          withTriggers(
-            "triggers_update",
-            (triggers, member, { triggerId, draft }) =>
-              triggers.update(member, triggerId, draft)
+          withTriggers("update", (triggers, member, { id, draft, enabled }) =>
+            Effect.gen(function* () {
+              const updated =
+                draft === undefined
+                  ? undefined
+                  : yield* triggers.update(member, id, draft);
+              const toggled =
+                enabled === undefined
+                  ? undefined
+                  : yield* triggers.toggle(member, id, enabled);
+              return publicTrigger(
+                toggled ?? updated ?? (yield* triggers.get(member, id))
+              );
+            })
           )
         )
         .handle(
-          "remove",
-          withTriggers("triggers_remove", (triggers, member, { triggerId }) =>
-            Effect.as(triggers.remove(member, triggerId), {})
+          "delete",
+          withTriggers("delete", (triggers, member, { id }) =>
+            Effect.as(triggers.remove(member, id), {})
           )
         )
-        .handle("run_now", ({ payload }) =>
+        .handle("run", ({ payload }) =>
           gated(
             Effect.gen(function* () {
               const member = yield* CurrentMember;
-              return yield* (yield* TriggerTry).runNow(
-                member,
-                payload.triggerId
-              );
+              return yield* (yield* TriggerTry).runNow(member, payload.id);
             })
-          ).pipe(Effect.withSpan("PublicTriggers.triggers_run_now"))
-        )
-        .handle(
-          "set_enabled",
-          withTriggers(
-            "triggers_set_enabled",
-            (triggers, member, { triggerId, enabled }) =>
-              triggers.toggle(member, triggerId, enabled)
-          )
+          ).pipe(Effect.withSpan("PublicTriggers.run"))
         );
     })
 ).pipe(Layer.provide(WorkspaceFeaturesLive));

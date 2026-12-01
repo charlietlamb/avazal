@@ -10,10 +10,11 @@ import {
   AddressBookIcon,
   CalendarBlankIcon,
   ChatsCircleIcon,
-  EnvelopeSimpleIcon,
   FileTextIcon,
+  GearSixIcon,
   type Icon,
   KanbanIcon,
+  LightningIcon,
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react";
 import {
@@ -22,12 +23,13 @@ import {
 } from "@/workspace-features/use-workspace-features";
 
 const AREA_ICONS: Readonly<Record<string, Icon>> = {
-  mail: EnvelopeSimpleIcon,
-  chat: ChatsCircleIcon,
-  calendar: CalendarBlankIcon,
+  messages: ChatsCircleIcon,
+  tasks: KanbanIcon,
   documents: FileTextIcon,
-  contacts: AddressBookIcon,
-  linear: KanbanIcon,
+  events: CalendarBlankIcon,
+  people: AddressBookIcon,
+  automations: LightningIcon,
+  settings: GearSixIcon,
   search: MagnifyingGlassIcon,
 };
 
