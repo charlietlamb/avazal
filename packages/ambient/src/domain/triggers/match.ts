@@ -129,10 +129,7 @@ const typeJudged = (
       ),
       { minimum: 0, maximum: 1 }
     ),
-    bar: Arr.match(types, {
-      onEmpty: () => Number.POSITIVE_INFINITY,
-      onNonEmpty: (some) => Math.max(...some.map((type) => level.type[type])),
-    }),
+    bar: level.type,
   };
 };
 

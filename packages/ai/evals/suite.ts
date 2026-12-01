@@ -34,6 +34,22 @@ export const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 export const ratio = (hits: number, total: number) =>
   total === 0 ? 1 : hits / total;
 
+const Z_95 = 1.96;
+
+export const wilson = (hits: number, total: number) => {
+  if (total === 0) {
+    return { low: 0, high: 1 };
+  }
+  const p = hits / total;
+  const spread = (Z_95 * Z_95) / total;
+  const centre = p + spread / 2;
+  const margin = Z_95 * Math.sqrt((p * (1 - p)) / total + spread / (4 * total));
+  return {
+    low: (centre - margin) / (1 + spread),
+    high: (centre + margin) / (1 + spread),
+  };
+};
+
 export const quantile = (values: readonly number[], q: number) => {
   if (values.length === 0) {
     return 0;
@@ -72,6 +88,15 @@ export const readCases = <A, I>(
   Effect.promise(() => readFile(join(import.meta.dir, ...path), "utf8")).pipe(
     Effect.flatMap(Schema.decodeUnknown(Schema.parseJson(schema))),
     Effect.orDie
+  );
+
+export const readCaseFiles = <A, I>(
+  schema: Schema.Schema<readonly A[], I>,
+  directory: string,
+  files: readonly string[]
+) =>
+  Effect.forEach(files, (file) => readCases(schema, directory, file)).pipe(
+    Effect.map((found) => found.flat())
   );
 
 export const defineSuite = <Case, Result, E, R>(

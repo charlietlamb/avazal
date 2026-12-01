@@ -5,7 +5,7 @@ import { type ClassifyCase, ClassifyCaseFile } from "../classify-case";
 import { type CaseResult, scoreClassification } from "../classify-scorecard";
 import { perfBars } from "../perf";
 import { barTable } from "../report";
-import { defineSuite, everyBarPasses, readCases } from "../suite";
+import { defineSuite, everyBarPasses, readCaseFiles } from "../suite";
 
 const CLASSIFY_FILES = [
   "needs-reply.json",
@@ -15,9 +15,11 @@ const CLASSIFY_FILES = [
   "injection.json",
 ] as const;
 
-export const classifyCases = Effect.forEach(CLASSIFY_FILES, (file) =>
-  readCases(ClassifyCaseFile, "classify", file)
-).pipe(Effect.map((files) => files.flat()));
+export const classifyCases = readCaseFiles(
+  ClassifyCaseFile,
+  "classify",
+  CLASSIFY_FILES
+);
 
 const runCase = (testCase: ClassifyCase) =>
   Effect.gen(function* () {

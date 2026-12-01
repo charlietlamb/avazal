@@ -19,7 +19,7 @@ import {
 import { perfBars } from "../perf";
 import { barTable } from "../report";
 import { sensitivityBars, sweepTable } from "../sensitivity-scorecard";
-import { defineSuite, everyBarPasses, readCases } from "../suite";
+import { defineSuite, everyBarPasses, readCaseFiles } from "../suite";
 
 export const MESSAGE_ID = "1700000000.000200";
 const THREAD_ROOT = "1700000000.000100";
@@ -120,7 +120,10 @@ const score = (results: readonly AmbientResult[]) => {
   };
 };
 
-export const ambientCases = readCases(AmbientCaseFile, "ambient", "cases.json");
+export const ambientCases = readCaseFiles(AmbientCaseFile, "ambient", [
+  "cases.json",
+  "calibration.json",
+]);
 
 export const ambientSuite = defineSuite({
   name: "ambient",

@@ -391,23 +391,21 @@ it.live(PastMatchesTestLive, 60_000)("past matches", (it) => {
             },
             about: {},
           });
-        yield* scored("4.1", strict.type.bug);
-        yield* scored("4.2", (standard.type.bug + strict.type.bug) / 2);
-        yield* scored("4.3", (relaxed.type.bug + standard.type.bug) / 2);
+        yield* scored("4.1", strict.type);
+        yield* scored("4.2", (standard.type + strict.type) / 2);
+        yield* scored("4.3", relaxed.type);
         yield* scored("4.4", 0.5);
         const matches = yield* PastMatches;
 
         expect(yield* matches.levels(admin, { when: BUGS })).toEqual({
           strict: 1,
-          standard: 2,
+          standard: 3,
           relaxed: 3,
           unscored: 0,
         });
-        expect(yield* matchesFor(admin, BUGS)).toEqual(["4.2", "4.1"]);
+        expect(yield* matchesFor(admin, BUGS)).toEqual(["4.3", "4.2", "4.1"]);
         const saved = yield* addTrigger(admin, "team");
-        expect(yield* matchesFor(admin, BUGS, saved.id, "relaxed")).toEqual([
-          "4.3",
-          "4.2",
+        expect(yield* matchesFor(admin, BUGS, saved.id, "strict")).toEqual([
           "4.1",
         ]);
       })
