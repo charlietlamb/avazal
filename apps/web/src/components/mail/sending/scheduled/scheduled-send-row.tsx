@@ -1,7 +1,7 @@
 import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
+import { Badge } from "@avazal/ui/components/badge/badge";
 import { clock12, timeUntil } from "@avazal/ui/lib/time/time-label";
-import { RowChip } from "@/components/mail/list/rows/row-chip";
-import { RowSquare } from "@/components/mail/list/rows/row-square";
+import { RowChipLane } from "@/components/mail/list/rows/row-chip-lane";
 import { RowTime } from "@/components/mail/list/rows/row-time";
 import { RowFace } from "@/components/mail/row-face/row-face";
 import { MailRow } from "@/components/mail/shell/mail-row";
@@ -26,12 +26,11 @@ export function ScheduledSendRow({
       id={send.id}
       label={`${summary.to}, ${summary.subject}`}
     >
-      <RowSquare tab={null} />
       <ContactAvatar
-        className="rounded-tile"
+        className="rounded-item font-semibold"
         email={firstTo?.email ?? ""}
         name={firstTo?.name ?? firstTo?.email ?? "?"}
-        size={18}
+        size={20}
       />
       <RowFace.Name className="font-medium text-ink-muted">
         {summary.to}
@@ -42,7 +41,13 @@ export function ScheduledSendRow({
         </RowFace.Subject>
         <RowFace.Preview>{summary.preview}</RowFace.Preview>
       </RowFace.Summary>
-      <RowChip chip={soon === null ? null : { label: soon, tone: "neutral" }} />
+      <RowChipLane>
+        {soon === null ? null : (
+          <Badge tone="neutral" variant="state">
+            {soon}
+          </Badge>
+        )}
+      </RowChipLane>
       <RowTime>{clock12(send.sendAt, timeZone)}</RowTime>
     </MailRow>
   );

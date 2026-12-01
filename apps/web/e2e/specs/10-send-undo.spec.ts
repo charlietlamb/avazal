@@ -11,7 +11,7 @@ const startCompose = async (page: Page, subject: string) => {
   const to = page.getByLabel("To", { exact: true });
   await to.fill("sam@avazal.com");
   await to.press("Enter");
-  await page.getByPlaceholder("Add a subject").fill(subject);
+  await page.getByPlaceholder("Subject").fill(subject);
   await page.getByRole("textbox", { name: "Message" }).fill(BODY);
 };
 
@@ -29,7 +29,7 @@ test("a composed send shows Undo with Z, z reopens the draft, and sending again 
   await expect(undo.locator("kbd")).toHaveText("Z");
   await page.keyboard.press("z");
 
-  await expect(page.getByPlaceholder("Add a subject")).toHaveValue(subject);
+  await expect(page.getByPlaceholder("Subject")).toHaveValue(subject);
   await expect(page.getByRole("textbox", { name: "Message" })).toHaveValue(
     BODY
   );

@@ -33,7 +33,7 @@ test("attaches with progress, removes, blocks an oversized file, and sends the a
   const to = page.getByLabel("To", { exact: true });
   await to.fill("sam@avazal.com");
   await to.press("Enter");
-  await page.getByPlaceholder("Add a subject").fill(subject);
+  await page.getByPlaceholder("Subject").fill(subject);
   await page.getByRole("textbox", { name: "Message" }).fill("Deck attached.");
   const files = page.locator("input[type=file]");
   const chips = page.getByRole("list", { name: "Attachments" });

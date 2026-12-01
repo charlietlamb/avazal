@@ -6,7 +6,6 @@ import { cn } from "@avazal/ui/lib/utils";
 import { InboxIcon } from "@/components/icons/app-icons";
 import { DoneGlyph } from "@/components/mail/list/done-glyph";
 import { MailLink } from "@/components/mail/shell/mail-link";
-import { TabDot } from "@/components/mail/tabs/tab-dot";
 import { type FirstSync, firstSync } from "@/mail/data/mailbox-status";
 import { INBOX_TABS, TABS } from "@/mail/inbox/tabs";
 
@@ -69,7 +68,6 @@ export function InboxEmpty({
               go={{ tab: other }}
               key={other}
             >
-              <TabDot tab={other} />
               <span className="text-ink-muted">{TABS[other].label}</span>
               <span className="text-ink-subtle">{page.counts[other]}</span>
             </MailLink>
