@@ -11,6 +11,7 @@ import {
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Context, Effect, Either, Layer, Option } from "effect";
 import type { Admitted } from "../../domain/triggers/admit";
+import { isTrivial } from "../../domain/triggers/trivial";
 import { AmbientQueue } from "../../ports/ambient-queue";
 import {
   TriggerSkips,
@@ -75,6 +76,9 @@ export const TriggerDispatchLive = Layer.effect(
         return yield* refused(decision.left);
       }
       const admitted = decision.right;
+      if (Option.exists(admitted.thread, ({ message }) => isTrivial(message))) {
+        return yield* skip(stored, fired, "trivial");
+      }
       const run = yield* startOf(stored, fired, admitted);
       if (Option.isNone(run)) {
         return yield* Effect.logWarning("trigger slot has no run yet");

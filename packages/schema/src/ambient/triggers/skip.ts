@@ -13,7 +13,8 @@ export const SkipReason = Schema.Literal(
   "agent_rejected",
   "overlap",
   "hourly_limit",
-  "below_sensitivity"
+  "below_sensitivity",
+  "trivial"
 );
 export type SkipReason = typeof SkipReason.Type;
 

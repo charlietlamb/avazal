@@ -469,6 +469,41 @@ it.live(RoutesTestLive, 60_000)("trigger routes on settle", (it) => {
   );
 
   it.effect(
+    "a Thread draft route writes the report as a draft in the source thread, once",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-thread-draft");
+        const { run, trigger } = yield* start(
+          target,
+          onMessage({ _tag: "Thread", mode: "draft" })
+        );
+        yield* report(run, "Checkout fails on retry");
+        yield* settle(run);
+        expect(yield* deliveriesOf(target, trigger, run.id)).toEqual([
+          { route: "Thread", ok: true, reason: null },
+        ]);
+        yield* settle(run);
+
+        expect(yield* draftsOf(target)).toEqual([
+          {
+            conversationId: target.source,
+            source: "assistant",
+            threadRootId: ROOT,
+          },
+        ]);
+        const receipts = yield* receiptsOf(run.id);
+        expect(receipts.map(({ stepKey }) => stepKey)).toEqual([
+          stepKeys.threadDraft(run.id as AgentRunId),
+        ]);
+        expect(receipts[0]?.effect).toMatchObject({
+          _tag: "Notify",
+          template: "draft_ready",
+          draftState: "placed",
+        });
+      })
+  );
+
+  it.effect(
     "LR-02 LR-07 a List route adds one row however often it settles, titled from the report's first line and linked to the run's source message",
     () =>
       Effect.gen(function* () {

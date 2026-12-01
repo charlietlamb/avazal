@@ -344,19 +344,17 @@ export const runApprovalsOf = (
     reads: confined
       ? Arr.getSomes(approvals.reads.map((read) => conversationIdOf(read)))
       : null,
-    routes: approvals.routes
-      .filter(observed)
-      .map(({ route }) =>
-        route._tag === "Channel" ? { ...route, mode: "draft" as const } : route
-      ),
+    routes: draftedRoutes(
+      approvals.routes.filter(observed).map(({ route }) => route)
+    ),
   };
 };
 
-const observed = ({ effect, route }: EffectiveRoute) =>
+const observed = ({ effect }: EffectiveRoute) =>
   effect === "list" ||
   effect === "update" ||
   effect === "dm" ||
-  (effect === "draft" && route._tag === "Channel");
+  effect === "draft";
 
 export const routesFor = (
   routes: readonly EffectiveRoute[],

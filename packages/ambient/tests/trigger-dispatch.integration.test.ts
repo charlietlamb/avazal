@@ -682,6 +682,26 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
       })
   );
 
+  it.effect(
+    "an ok or a lone emoji starts no run and is recorded as a trivial skip",
+    () =>
+      Effect.gen(function* () {
+        const { trigger: target } = yield* setup("dsp-trivial");
+        for (const [id, text] of [
+          ["dsp-trivial-ok", "ok"],
+          ["dsp-trivial-emoji", "👍"],
+        ]) {
+          const message = { ...post(id), content: plainRichText(text) };
+          messages.set(id, message);
+          yield* match(target, message);
+        }
+        expect(yield* runsOf(target)).toEqual([]);
+        expect(yield* skipReasonsOf(target)).toEqual(["trivial", "trivial"]);
+        yield* match(target, post("dsp-trivial-real"));
+        expect(yield* runsOf(target)).toHaveLength(1);
+      })
+  );
+
   it.effect("a reply while the thread's run works reaches that run, once", () =>
     Effect.gen(function* () {
       const { admin, trigger: target } = yield* setup("dsp-thread");

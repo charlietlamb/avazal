@@ -539,7 +539,7 @@ describe("fuzz: routesFor", () => {
   );
 
   property(
-    "RD-09: only list, draft-channel and owner DM routes survive, in order, and a blank report keeps none",
+    "RD-09: only list, draft and owner DM routes survive, in order, and a blank report keeps none",
     () => {
       assertProperty(
         FastCheck.property(world, report, (input, text) => {
@@ -550,14 +550,14 @@ describe("fuzz: routesFor", () => {
             return;
           }
           for (const entry of kept) {
-            expect(entry._tag).not.toBe("Thread");
             const source = effective.find(
               ({ route: found }) => found === entry
             );
             expect(source).toBeDefined();
             expect(
               source?.effect === "list" ||
-                (source?.effect === "draft" && entry._tag === "Channel") ||
+                (source?.effect === "draft" &&
+                  (entry._tag === "Channel" || entry._tag === "Thread")) ||
                 (source?.effect === "dm" && entry._tag === "Me")
             ).toBe(true);
           }
