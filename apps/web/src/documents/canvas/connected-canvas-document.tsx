@@ -1,23 +1,17 @@
 import type { CanvasCommentThread } from "@avazal/schema/documents/canvas-comments";
 import type { Document } from "@avazal/schema/documents/documents";
+import type { ViewableId } from "@avazal/schema/refs/viewable";
 import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
-import { IconButton } from "@avazal/ui/components/buttons/icon-button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@avazal/ui/components/overlays/dropdown-menu";
+import { DropdownMenuItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
-import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { urlLink } from "@/chat/connect/provider-links";
-import { ProviderAnchor } from "@/components/chat/surfaces/provider-anchor";
+import { openExternal } from "@/components/agents/run-menu";
 import { documentQuery } from "@/documents/api/documents-queries";
 import { useCanvasEditors } from "@/documents/canvas/canvas-activity";
 import { CanvasDocumentView } from "@/documents/canvas/canvas-document-view";
 import { CanvasFrame } from "@/documents/canvas/canvas-frame";
+import { CanvasMenu } from "@/documents/canvas/canvas-menu";
 import { CanvasOutline } from "@/documents/canvas/canvas-outline";
 import { CanvasPeople } from "@/documents/canvas/canvas-people";
 import { CanvasRemoteMarks } from "@/documents/canvas/canvas-remote-marks";
@@ -41,6 +35,8 @@ import { DocumentModeSwitch } from "@/documents/document/document-mode-switch";
 import { useDocumentForm } from "@/documents/document/use-document-form";
 import { downloadMarkdown } from "@/documents/markdown/download-markdown";
 import { SlackDocumentDirectory } from "@/documents/slack/slack-document-directory";
+import { useViewableFramed } from "@/viewables/viewable-framed";
+import { ViewableTabActions } from "@/viewables/viewable-tab-actions";
 
 const NO_THREADS: readonly CanvasCommentThread[] = [];
 
@@ -48,11 +44,14 @@ export function ConnectedCanvasDocument({
   available = true,
   comments = null,
   initial,
+  viewableId,
 }: {
   readonly available?: boolean;
   readonly comments?: CanvasComments | null;
   readonly initial: Document;
+  readonly viewableId: ViewableId;
 }) {
+  const framed = useViewableFramed();
   const scrollRef = useRef<HTMLDivElement>(null);
   const query = useQuery({
     ...documentQuery(initial.node.id),
@@ -78,6 +77,14 @@ export function ConnectedCanvasDocument({
     onRestored: (result) => session.accept(result),
     operation: live.operation,
   });
+  const slackUrl = document.source?.url;
+  const exportItem = (
+    <DropdownMenuItem
+      onClick={() => downloadMarkdown(document.node.name, session.markdown)}
+    >
+      Export Markdown
+    </DropdownMenuItem>
+  );
   const actions = (
     <>
       <CanvasPeople editing={editing} people={people} />
@@ -96,37 +103,24 @@ export function ConnectedCanvasDocument({
         label={CANVAS_ACTIONS.copy.label}
         value={session.markdown}
       />
-      {document.source?.url ? (
-        <ProviderAnchor
-          aria-label={CANVAS_ACTIONS.slack.label}
-          className={cn(
-            HEADER_ICON_BUTTON,
-            "flex shrink-0 items-center justify-center outline-none focus-visible:outline-2 focus-visible:outline-ring"
-          )}
-          link={urlLink(document.source.url)}
-          title={CANVAS_ACTIONS.slack.label}
-        >
-          <CANVAS_ACTIONS.slack.icon aria-hidden="true" />
-        </ProviderAnchor>
-      ) : null}
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <IconButton aria-label={CANVAS_ACTIONS.more.label} look="header" />
+      {framed ? (
+        <CanvasMenu>{exportItem}</CanvasMenu>
+      ) : (
+        <ViewableTabActions
+          fallback={
+            <CanvasMenu>
+              {exportItem}
+              {slackUrl ? (
+                <DropdownMenuItem onClick={() => openExternal(slackUrl)}>
+                  Open in Slack
+                </DropdownMenuItem>
+              ) : null}
+            </CanvasMenu>
           }
-        >
-          <CANVAS_ACTIONS.more.icon aria-hidden="true" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem
-            onClick={() =>
-              downloadMarkdown(document.node.name, session.markdown)
-            }
-          >
-            Export Markdown
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          id={viewableId}
+          menu={exportItem}
+        />
+      )}
     </>
   );
   return (

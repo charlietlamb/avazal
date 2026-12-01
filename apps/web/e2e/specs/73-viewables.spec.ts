@@ -292,6 +292,81 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
+const tabActions = (page: Page) => page.locator("[data-tab-actions]");
+
+const channelTabs = () =>
+  [
+    { panel: `canvas:${canvasId}`, path: canvasPath(), markdown: true },
+    { panel: `list:${listId}`, path: listPath(), markdown: false },
+  ] as const;
+
+for (const theme of ["dark", "light"] as const) {
+  test(`a channel canvas tab and to-do list tab share, copy and open on the web · ${theme}`, async ({
+    context,
+    page,
+  }, info) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.emulateMedia({ colorScheme: theme });
+    for (const { markdown, panel, path } of channelTabs()) {
+      const kind = panel.split(":")[0];
+      await page.goto(
+        `/chat?workspace=${workspaceId}&conversation=${channelId}&panel=${panel}`
+      );
+      const actions = tabActions(page);
+      const pill = actions.locator("[data-viewable-access]");
+      await expect(pill).toHaveText("Org", { timeout: SYNC_TIMEOUT_MS });
+      await expect(
+        actions.getByRole("link", { name: "Open in new tab" })
+      ).toHaveAttribute("href", new RegExp(`${path}$`));
+      await expect(
+        actions.getByRole("link", { name: "Open in Slack" })
+      ).toHaveCount(0);
+      await page.screenshot({
+        path: info.outputPath(`channel-${kind}-header-${theme}.png`),
+      });
+      await actions.getByRole("button", { name: "Copy link" }).click();
+      await expect(
+        actions.getByRole("button", { name: "Link copied" })
+      ).toBeVisible();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+        new RegExp(`${path}$`)
+      );
+      const [opened] = await Promise.all([
+        context.waitForEvent("page"),
+        actions.getByRole("link", { name: "Open in new tab" }).click(),
+      ]);
+      await expect(opened).toHaveURL(new RegExp(`${path}$`));
+      await opened.close();
+      await pill.click();
+      const popover = page.locator("[data-share-popover]");
+      await popover
+        .getByRole("button", { name: "Public", exact: true })
+        .click();
+      await expect(pill).toHaveText("Public");
+      await expect(popover.locator("[data-share-link]")).toBeVisible();
+      await page.screenshot({
+        path: info.outputPath(`channel-${kind}-share-${theme}.png`),
+      });
+      await popover.getByRole("button", { name: "Org", exact: true }).click();
+      await expect(pill).toHaveText("Org");
+      await page.keyboard.press("Escape");
+      await actions.getByRole("button", { name: "More actions" }).click();
+      await expect(
+        page.getByRole("menuitem", { name: "Share…" })
+      ).toBeVisible();
+      await expect(
+        page.getByRole("menuitem", { name: "Open in Slack" })
+      ).toBeVisible();
+      if (markdown) {
+        await expect(
+          page.getByRole("menuitem", { name: "Export Markdown" })
+        ).toBeVisible();
+      }
+      await page.keyboard.press("Escape");
+    }
+  });
+}
+
 test("⌘-click on a card opens the web link in a new tab", async ({
   context,
   page,

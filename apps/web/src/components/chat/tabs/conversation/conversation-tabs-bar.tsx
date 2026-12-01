@@ -111,6 +111,7 @@ export function ConversationTabsBar({
       </Tabs>
       <div
         className="flex shrink-0 items-center gap-1 [&_[data-status-label]]:sr-only @4xl/tab-bar:[&_[data-status-label]]:not-sr-only"
+        data-tab-actions=""
         ref={onActions}
       />
     </div>

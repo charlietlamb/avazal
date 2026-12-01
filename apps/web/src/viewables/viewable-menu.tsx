@@ -8,6 +8,7 @@ import {
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { DotsThreeIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { openExternal } from "@/components/agents/run-menu";
 import { desktop } from "@/lib/desktop/desktop";
 import { openInBrowser } from "@/lib/desktop/web-link";
@@ -38,9 +39,11 @@ function SourceItem({ viewable }: { readonly viewable: Viewable }) {
 }
 
 export function ViewableMenu({
+  children,
   onShare,
   viewable,
 }: {
+  readonly children?: ReactNode;
   readonly onShare: () => void;
   readonly viewable: Viewable;
 }) {
@@ -72,6 +75,7 @@ export function ViewableMenu({
             Download
           </DropdownMenuItem>
         ) : null}
+        {children}
       </DropdownMenuContent>
     </DropdownMenu>
   );

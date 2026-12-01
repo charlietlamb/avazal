@@ -1,18 +1,17 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ObjectRef } from "@avazal/schema/refs/object-ref";
-import { viewablePath, viewableRef } from "@avazal/schema/refs/viewable";
+import { viewableRef } from "@avazal/schema/refs/viewable";
 import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
 import { cn } from "@avazal/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { InConversation } from "@/components/chat/conversation/in-conversation";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { refQuery } from "@/objects/ref-queries";
 import { AgentSource } from "@/viewables/artifacts/agent-source";
+import { useResolvedViewable } from "@/viewables/use-resolved-viewable";
 import { ViewableNoAccess } from "@/viewables/viewable-access";
 import { ViewableFrame } from "@/viewables/viewable-frame";
 import { ViewableScope } from "@/viewables/viewable-scope";
-import { type Viewable, viewableOf } from "@/viewables/viewables";
+import type { Viewable } from "@/viewables/viewables";
 
 function ChatViewable({
   conversation,
@@ -68,20 +67,17 @@ function ViewableContent({ viewable }: { readonly viewable: Viewable }) {
 function ResolvedViewable({
   id,
   objectRef,
-  path,
   workspace,
 }: {
   readonly id: string;
   readonly objectRef: ObjectRef;
-  readonly path: string;
   readonly workspace: string;
 }) {
-  const query = useQuery(refQuery(path, objectRef));
-  if (query.isPending) {
+  const { pending, viewable } = useResolvedViewable(workspace, id, objectRef);
+  if (pending) {
     return null;
   }
-  const viewable = query.data ? viewableOf(query.data) : null;
-  if (viewable === null || viewable.workspaceId !== workspace) {
+  if (viewable === null) {
     return <ViewableNoAccess id={id} />;
   }
   return <ViewableContent viewable={viewable} />;
@@ -111,7 +107,6 @@ export function ViewablePage({
           id={id}
           key={id}
           objectRef={objectRef}
-          path={viewablePath(workspace, id)}
           workspace={workspace}
         />
       )}
