@@ -4,20 +4,45 @@ Source of truth: Paper file "Avazal board" (`01M8467GC75AMRA6EBX6K3PDKH`), page 
 
 Users want to add columns to a Todo list, choose per column whether it syncs to Slack or stays in Avazal, show a column only in some views, and see which agent picked an item up. This spec covers all four. Slack evidence for column writes is in [`../plans/slack-browser-evidence.md`](../plans/slack-browser-evidence.md) ("List columns on an existing list", 1 December 2026).
 
-**Build status: not started.** The Agent boards (01.5, 06.6–06.10) and the agent model below wait on Charlie's review before PR 1.
+## Summary
+
+**Build: not started.** It waits on Charlie signing off the boards; #1068 stays open until then. Start with the overview board "00 · Custom fields: what we're building" (`1KNI-0`, light `1KQA-0`).
+
+**Decided**
+
+- A field belongs to the list; views only choose where it shows. A field limited to picked views stays hidden in views made later.
+- Fields live in Avazal by default. Sync to Slack is desktop only and offered per type once that type's live check passes (text today). An Avazal field can move to Slack later, one way.
+- Delete and type change: the field's creator or the list owner. Rename and delete of a Slack field ship in the first Slack PR; delete asks first.
+- Agent is a field type, one per list. Its value is a claim on a real agent (captain, identity or harness connection) with project, run, the "via" person and a heartbeat. State comes only from activity, including Pending and Stale. A manual pick wins until cleared. The assignee stays human.
+- Agent mirrors to Slack as a name-only single-select, written only when the agent changes; a Slack edit becomes a manual pick. A People column comes after live check 5.
+- The six Slack live checks run from a dev-only desktop action on the disposable list; type gates flip only from its report.
+
+**v1 scope**: eleven field types; adding from the header, Display and the pane; Show in; the "Only in Avazal" mark; Avazal → Slack convert; Slack rename and delete; Linear lists stored in Avazal; the Agent field with claims, automatic linking, manual pick, avatars, filter and group by harness, captain, project, state and "Delegated by me"; an agent's picture opens `/agents` filtered to it; the Agent Slack mirror; the live checks action.
+
+**Future work**: Agent as a Slack People column (after check 5); waking the claimed agent on a field change; agents claiming ready items by filter; item dependencies; Insights by agent; Hoplite swarms once its API has them; moving a field from Slack back to Avazal; column reorder.
+
+**Open questions for Charlie** (recommended default first)
+
+1. **Cut Linear-delegate and Slack People-cell linking from v1?** Cut (recommended): Linear lists aren't built, so a delegate has no item to land on, and Slack's people picker can't hold a bot, so that signal almost never fires. v1 then links from runs started from the item, vendor bot replies with a session link, and manual picks; `Unlinked` and 06.9 move to future work. Or keep both in PR 4 as drawn.
+2. **Who Agent mirror writes show as in Slack.** The Avazal app, with "via <person>" kept in Avazal's activity (recommended; cell writes use the OAuth token). Or write as the picker through the desktop session.
+3. **Hoplite.** Project level only in v1 (recommended). Or wait for Hoplite to expose swarms.
+4. **Agent fields per list.** One (recommended). Or several, for example "Reviewer agent".
+5. **Stale window.** 30 minutes without activity (recommended), or another value.
+6. **Manual pick.** Records a claim only (recommended); Start run stays its own action. Or the pick also starts a run.
 
 ## Page layout
 
-Every board is 1440 × 900, 1600px apart; rows are 1500px apart. Each row has a title artboard (1440 wide, `#000`) 200px above it, styled like "Final · Tasks". The page title artboard "Custom fields" (`1F75-0`) sits at y 1500.
+Every board is 1440 × 900, 1600px apart; rows are 1500px apart. Each row has a title artboard (1440 wide, `#000`) 200px above it, styled like "Final · Tasks". The overview row sits at y 300 and the page title artboard "Custom fields" (`1F75-0`) at y 1500.
 
 | Row | Title | y | Boards, left to right |
 |---|---|---|---|
+| 00 · Overview | — | 300 | `1KNI-0` 00 Custom fields: what we're building · `1KQA-0` 00 light |
 | 01 · Adding a field | `1F6Z-0` | 2100 | `197B-0` 01.1 Add from the header (Agent in the type list) · `19IM-0` 01.2 Name, views and Slack sync · `18W6-0` 01.3 Field added, only in Avazal · `19U2-0` 01.4 Add from Display · `1EJM-0` 01.2 light · `1G54-0` 01.5 Agent field, Sync to Slack · `1GER-0` 01.5 light · `1JHQ-0` 01.1 light |
 | 02 · Where a field shows | `1F70-0` | 3600 | `1C37-0` 02.1 Show in, pick views |
 | 03 · Avazal or Slack | `1F71-0` | 5100 | `1A3K-0` 03.1 The Avazal mark, hovered |
 | 04 · Field settings and Slack sync | `1F72-0` | 6600 | `1ARP-0` 04.1 Field menu · `1B17-0` 04.2 Sync to Slack, confirm · `1BAP-0` 04.3 Copying values · `1BK7-0` 04.4 Some values didn't copy · `1BTP-0` 04.5 Delete field · `1FJM-2` 04.6 Change type, not the list owner · `1H18-0` 04.7 Rename a Slack field · `1HM0-0` 04.8 Delete a Slack field |
 | 05 · Browser and Linear | `1F73-0` | 8100 | `1CCU-0` 05.1 Browser, no desktop session · `1CMH-0` 05.2 Linear list, stored in Avazal · `1HBM-0` 05.3 Browser, Slack field menu |
-| 06 · Agent | `1F74-0` | 9600 | `18J7-0` 06.1 Agent column, every state · `1AEG-0` 06.2 Item pane · `1D20-0` 06.3 Board by agent state · `1DD0-0` 06.4 List by agent · `1DO0-0` 06.5 Filter by agent (harness, captain, project, state) · `1E5K-0` 06.1 light · `1ETN-0` 06.2 light · `1GOS-0` 06.6 Pick an agent, by harness · `1J6Q-0` 06.6 light · `1IMJ-0` 06.7 Agent cell, captain and project · `1IYT-0` 06.8 Group by agent level · `1K4I-0` 06.9 Agent not linked · `1KIH-0` 06.10 Agent in Slack, name-only select |
+| 06 · Agent | `1F74-0` | 9600 | `18J7-0` 06.1 Agent column, every state (incl. Pending, Stale) · `1AEG-0` 06.2 Item pane · `1D20-0` 06.3 Board by agent state · `1DD0-0` 06.4 List by agent · `1DO0-0` 06.5 Filter by agent (harness, captain, project, state) · `1E5K-0` 06.1 light · `1ETN-0` 06.2 light · `1GOS-0` 06.6 Pick an agent, by harness · `1J6Q-0` 06.6 light · `1IMJ-0` 06.7 Agent cell, captain and project · `1IYT-0` 06.8 Group by agent level · `1K4I-0` 06.9 Agent not linked · `1KIH-0` 06.10 Agent in Slack, name-only select |
 | 07 · States | `1FJE-0` | 11100 | `1F9O-0` 07.1 Couldn't add the field |
 
 Superseded (`p-2-2`): `1FUB-0` 01.1 with Agent under "From Avazal", `1HW1-0` and `1I99-0` flat agent pane and picker.
@@ -320,7 +345,7 @@ Additive only: three field tables, `work_item_agent_claim`, `agent_runs_tenant_u
 
 ## PRs
 
-Not started: waits on Charlie's review of 01.5 and 06.6–06.10.
+Not started: waits on Charlie's sign-off of the overview (00), 01.1, 01.5 and 06.1–06.10. If open question 1 is cut, PR 4 drops the Linear delegate read, the People-cell signal and 06.9.
 
 | # | Scope | Done when |
 |---|---|---|
@@ -338,14 +363,6 @@ Not started: waits on Charlie's review of 01.5 and 06.6–06.10.
 - **Linear** ([agents](https://linear.app/developers/agents), [interaction](https://linear.app/developers/agent-interaction), [in Linear](https://linear.app/docs/agents-in-linear)): the agent is the delegate, the human keeps ownership; session states come from activity, never set by hand; sessions carry external links; name clashes get a numeric suffix; views filter by delegate.
 - **Left out**: dependencies, waking the claimed agent on a field change, Insights, plans, acknowledgement timeouts, Board's message store, CLI/SDK, schemas and grants.
 
-## Open questions for Charlie
-
-1. Who do Agent mirror writes show as in Slack? Cell writes use the OAuth token, so they appear as the Avazal app. Recommendation: accept that, and keep "via <person>" in Avazal's activity.
-2. Hoplite has projects but no captains or swarms in its API. Recommendation: Hoplite stays project-level in v1; add swarms when Hoplite exposes them.
-3. One Agent field per list. Confirm, or allow several (for example "Reviewer agent")?
-4. `stale` after 30 minutes without activity. Confirm the window.
-5. Should a manual pick also start a run? Recommendation: no in v1; Start run stays its own action.
-
 ## Gaps
 
 - Mobbin was not available; references are Linear, Vercel Board, Attio, Slack and Notion product docs.
@@ -356,5 +373,5 @@ Not started: waits on Charlie's review of 01.5 and 06.6–06.10.
 - Capy runs adopted from Slack carry no captain unless the vendor session says which.
 - No column reorder UI exists; anchors are stored but only creation sets them.
 - Linear list routes and Linear work items are not built yet (`todo-linear-plan.md`).
-- Light boards exist for 01.1, 01.2, 01.5, 06.1, 06.2 and 06.6. `pending` and `stale` are not drawn yet (no chip, and grey "Stale" like failed).
+- Light boards exist for 00, 01.1, 01.2, 01.5, 06.1, 06.2 and 06.6. Pending is a dashed grey ring and Stale a grey clock, both neutral like Failed (06.1).
 - States (07): a failed create keeps the form open with "Couldn't add <name>" and Try again (07.1). An empty value is a blank cell. A signal that fails to read is skipped, never shown as an error.
