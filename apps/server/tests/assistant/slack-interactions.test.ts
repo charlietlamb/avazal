@@ -65,7 +65,7 @@ const describeClick = (
     },
   ],
 });
-const MARK_DONE = callValue("owed_mark", { mark: "done" });
+const MARK_DONE = callValue("asks_update", { mark: "done" });
 
 const receive = (payload: unknown, options: Options = {}) =>
   Effect.gen(function* () {
@@ -191,23 +191,22 @@ describe("AssistantIntents", () => {
   it.effect(
     "a button's Call is queued as the clicker with its exact action",
     () =>
-      Effect.gen(function* () {
         const input = {
-          conversationId: "chcv_support",
-          messageId: "1764319260.000100",
+          id: "chcv_support@1764319260.000100",
           mark: "done",
+        };
         };
         const jobs = yield* jobsOf(
           blockAction({
             blockId: "owed-yours",
-            value: callValue("owed_mark", input),
+            value: callValue("asks_update", input),
           })
         );
         expect(jobs).toEqual([
           {
             _tag: "RunAssistantCall",
             actor: ALICE_MEMBER,
-            action: { tool: "owed_mark", input },
+            action: { tool: "asks_update", input },
             clickId: CLICK_TS,
           },
         ]);
@@ -224,11 +223,10 @@ describe("AssistantIntents", () => {
         );
         expect(jobs.map((job) => job.action)).toEqual([
           {
-            tool: "owed_mark",
+            tool: "asks_update",
             input: {
               mark: "done",
-              conversationId: "chcv_support",
-              messageId: "1764339360.000900",
+              id: "chcv_support@1764339360.000900",
             },
           },
         ]);
@@ -236,21 +234,22 @@ describe("AssistantIntents", () => {
   );
 
   it.effect(
-    "an input with one ask field is refused rather than completed",
+    "an input that already names its ask keeps it over the block_id",
     () =>
       Effect.gen(function* () {
         const jobs = yield* jobsOf(
           blockAction({
             blockId: ASK,
             type: "overflow",
-            value: callValue("owed_mark", {
+            value: callValue("asks_update", {
               mark: "done",
-              messageId: "9.000001",
+              id: "chcv_other@9.000001",
             }),
           })
         );
-        expect(jobs).toEqual([]);
-      })
+        expect(jobs.map((job) => job.action.input.id)).toEqual([
+          "chcv_other@9.000001",
+        ]);
   );
 
   test.each([
@@ -319,10 +318,10 @@ describe("AssistantIntents", () => {
             _tag: "RunAssistantCall",
             actor: BOB_MEMBER,
             action: {
-              tool: "tracking_claim",
+              tool: "asks_update",
               input: {
-                conversationId: "chcv_dm_alice",
-                messageId: "1764339360.000900",
+                id: "chcv_dm_alice@1764339360.000900",
+                claimed: true,
               },
             },
             clickId: "V0MODAL:1764339400.Ab12Cd34",

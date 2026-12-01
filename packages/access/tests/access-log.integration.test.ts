@@ -16,7 +16,7 @@ import {
 
 const OWNER = memberOf("usr_log_owner");
 const PEER = memberOf("usr_log_peer");
-const AGENT = agentOf("usr_log_owner", ["mail:read"]);
+const AGENT = agentOf("usr_log_owner", ["messages:read"]);
 const GUEST = guestOf("usr_log_guest");
 const GRANT = "grt_log" as GrantId;
 

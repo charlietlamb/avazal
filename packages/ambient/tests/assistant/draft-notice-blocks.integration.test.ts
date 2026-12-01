@@ -68,7 +68,7 @@ it.live(ShippingTestLive, 60_000)("DraftNoticeBlocks", (it) => {
             id: "Call:send",
             value: {
               _tag: "Call",
-              action: { tool: "tracking_send", input: { draftId } },
+              action: { tool: "asks_reply", input: { draft: draftId } },
             },
           },
           {

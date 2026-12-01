@@ -1,0 +1,75 @@
+import type { CurrentMember } from "@avazal/schema/principal";
+import type { ScopeRequired } from "@avazal/schema/public/agent-authentication";
+import type {
+  ConversationFilters,
+  CreateConversation,
+  PublicConversation,
+  UpdateConversation,
+} from "@avazal/schema/public/conversations";
+import type { InvalidId, Unsupported } from "@avazal/schema/public/errors";
+import type {
+  CreateMessage,
+  MessageFilters,
+  PublicMessage,
+  SendMessage,
+  UpdateMessage,
+} from "@avazal/schema/public/messages";
+import type {
+  InvalidCursor,
+  Page,
+  PageRequest,
+} from "@avazal/schema/public/page";
+import type { HttpServerResponse } from "@effect/platform";
+import type { Effect } from "effect";
+import type { InternalApi } from "../internal-api";
+
+export type Reply<A> = Effect.Effect<
+  A | HttpServerResponse.HttpServerResponse,
+  InvalidId | Unsupported | InvalidCursor | ScopeRequired,
+  CurrentMember | InternalApi
+>;
+
+export type ConversationQuery = typeof ConversationFilters.Type & PageRequest;
+export type ConversationDetail = {
+  readonly conversation: PublicConversation;
+  readonly messages: readonly PublicMessage[];
+  readonly hasOlder: boolean;
+  readonly draft: PublicMessage | null;
+};
+export type MessageQuery = typeof MessageFilters.Type & PageRequest;
+export type MessageContext = {
+  readonly message: PublicMessage;
+  readonly thread: {
+    readonly root: PublicMessage;
+    readonly replies: readonly PublicMessage[];
+  } | null;
+};
+export type Deleted = {
+  readonly id: string;
+  readonly restored: PublicMessage | null;
+};
+
+export interface ConversationProvider {
+  readonly create: (
+    payload: typeof CreateConversation.Type
+  ) => Reply<PublicConversation>;
+  readonly get: (id: string) => Reply<ConversationDetail>;
+  readonly list: (
+    payload: ConversationQuery
+  ) => Reply<Page<PublicConversation>>;
+  readonly update: (
+    payload: typeof UpdateConversation.Type
+  ) => Reply<PublicConversation>;
+}
+
+export interface MessageProvider {
+  readonly create: (
+    payload: typeof CreateMessage.Type
+  ) => Reply<PublicMessage | null>;
+  readonly delete: (id: string) => Reply<Deleted>;
+  readonly get: (id: string) => Reply<MessageContext>;
+  readonly list: (payload: MessageQuery) => Reply<Page<PublicMessage>>;
+  readonly send: (payload: typeof SendMessage.Type) => Reply<PublicMessage>;
+  readonly sends: (payload: typeof CreateMessage.Type) => boolean;
+  readonly update: (payload: typeof UpdateMessage.Type) => Reply<PublicMessage>;
+}
