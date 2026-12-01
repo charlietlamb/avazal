@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
+import { messageId } from "@avazal/schema/public/ids";
 import { it } from "@avazal/testing/effect-test";
 import {
   assertAsyncProperty,
@@ -65,7 +66,7 @@ const describeClick = (
     },
   ],
 });
-const MARK_DONE = callValue("owed_mark", { mark: "done" });
+const MARK_DONE = callValue("asks_update", { mark: "done" });
 
 const receive = (payload: unknown, options: Options = {}) =>
   Effect.gen(function* () {
@@ -193,21 +194,20 @@ describe("AssistantIntents", () => {
     () =>
       Effect.gen(function* () {
         const input = {
-          conversationId: "chcv_support",
-          messageId: "1764319260.000100",
+          id: "chcv_support@1764319260.000100",
           mark: "done",
         };
         const jobs = yield* jobsOf(
           blockAction({
             blockId: "owed-yours",
-            value: callValue("owed_mark", input),
+            value: callValue("asks_update", input),
           })
         );
         expect(jobs).toEqual([
           {
             _tag: "RunAssistantCall",
             actor: ALICE_MEMBER,
-            action: { tool: "owed_mark", input },
+            action: { tool: "asks_update", input },
             clickId: CLICK_TS,
           },
         ]);
@@ -224,11 +224,10 @@ describe("AssistantIntents", () => {
         );
         expect(jobs.map((job) => job.action)).toEqual([
           {
-            tool: "owed_mark",
+            tool: "asks_update",
             input: {
               mark: "done",
-              conversationId: "chcv_support",
-              messageId: "1764339360.000900",
+              id: "chcv_support@1764339360.000900",
             },
           },
         ]);
@@ -236,20 +235,22 @@ describe("AssistantIntents", () => {
   );
 
   it.effect(
-    "an input with one ask field is refused rather than completed",
+    "an input that already names its ask keeps it over the block_id",
     () =>
       Effect.gen(function* () {
         const jobs = yield* jobsOf(
           blockAction({
             blockId: ASK,
             type: "overflow",
-            value: callValue("owed_mark", {
+            value: callValue("asks_update", {
               mark: "done",
-              messageId: "9.000001",
+              id: "chcv_other@9.000001",
             }),
           })
         );
-        expect(jobs).toEqual([]);
+        expect(jobs.map((job) => job.action.input.id)).toEqual([
+          "chcv_other@9.000001",
+        ]);
       })
   );
 
@@ -319,10 +320,10 @@ describe("AssistantIntents", () => {
             _tag: "RunAssistantCall",
             actor: BOB_MEMBER,
             action: {
-              tool: "tracking_claim",
+              tool: "asks_update",
               input: {
-                conversationId: "chcv_dm_alice",
-                messageId: "1764339360.000900",
+                id: "chcv_dm_alice@1764339360.000900",
+                claimed: true,
               },
             },
             clickId: "V0MODAL:1764339400.Ab12Cd34",
@@ -332,7 +333,7 @@ describe("AssistantIntents", () => {
   );
 
   it.effect(
-    "Watch with a pick queues the claim then tracking_link, as the payload user, under one click",
+    "Watch with a pick queues the claim then asks_update link, as the payload user, under one click",
     () =>
       Effect.gen(function* () {
         const ask = {
@@ -382,14 +383,21 @@ describe("AssistantIntents", () => {
           {
             actor: BOB_MEMBER,
             action: {
-              tool: "tracking_claim",
-              input: { ...ask, signal: false },
+              tool: "asks_update",
+              input: {
+                id: messageId(ask.conversationId, ask.messageId),
+                claimed: true,
+                signal: false,
+              },
             },
             clickId: "V0MODAL:1764339400.Ab12Cd34",
           },
           {
             actor: BOB_MEMBER,
-            action: { tool: "tracking_link", input: { ...ask, link } },
+            action: {
+              tool: "asks_update",
+              input: { id: messageId(ask.conversationId, ask.messageId), link },
+            },
             clickId: "V0MODAL:1764339400.Ab12Cd34",
           },
         ]);
