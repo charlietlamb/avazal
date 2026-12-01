@@ -75,7 +75,7 @@ const intentJson = FastCheck.oneof(
     _tag: FastCheck.constant("Call"),
     action: FastCheck.record({
       tool: FastCheck.oneof(
-        FastCheck.constantFrom("tracking_send", "owed_mark", "triggers_remove"),
+        FastCheck.constantFrom("asks_reply", "asks_update", "triggers_delete"),
         anyText
       ),
       input: FastCheck.oneof(
@@ -227,7 +227,7 @@ describe("fuzz: hostile inbound interaction payloads decode cleanly or fail clea
         decodeIntent(
           JSON.stringify({
             _tag: "Call",
-            action: { tool: "tracking_send", input: { draftId: "chdr_x" } },
+            action: { tool: "asks_reply", input: { draft: "chdr_x" } },
           })
         )
       )
@@ -284,49 +284,33 @@ describe("fuzz: ask block ids", () => {
   );
 
   property(
-    "LK-12: withAskRef fills, keeps or refuses by exactly the fields present and never throws",
+    "LK-12: withAskRef keeps a given id, otherwise fills it from the block_id, and never throws",
     () => {
       assertProperty(
         FastCheck.property(
-          FastCheck.constantFrom("none", "conversation", "message", "both"),
+          FastCheck.boolean(),
           FastCheck.oneof(
             anyText,
             segment.map((value) => `ask:chcv_${value}:${value}`)
           ),
           FastCheck.dictionary(
-            FastCheck.string({ maxLength: 8 }).filter(
-              (key) => key !== "conversationId" && key !== "messageId"
-            ),
+            FastCheck.string({ maxLength: 8 }).filter((key) => key !== "id"),
             json
           ),
-          (present, blockId, rest) => {
+          (given, blockId, rest) => {
             const input = {
               ...rest,
-              ...(present === "conversation" || present === "both"
-                ? { conversationId: "chcv_given" }
-                : {}),
-              ...(present === "message" || present === "both"
-                ? { messageId: "9.9" }
-                : {}),
+              ...(given ? { id: "chcv_given@9.9" } : {}),
             };
-            const result = withAskRef({ tool: "owed_mark", input }, blockId);
-            if (present === "both") {
+            const result = withAskRef({ tool: "asks_update", input }, blockId);
+            if (given) {
               expect(Either.getOrThrow(result).input).toEqual(input);
-            } else if (present !== "none") {
-              expect(result).toEqual(
-                Either.left({ _tag: "AskRefRejected", reason: "partial_ref" })
-              );
             } else if (Either.isRight(result)) {
+              const ref = Schema.decodeUnknownSync(AskBlockRef)(blockId);
               expect(result.right.input).toMatchObject(rest);
-              expect(
-                Schema.encodeSync(AskBlockRef)({
-                  conversationId:
-                    Schema.decodeUnknownSync(AskBlockRef)(blockId)
-                      .conversationId,
-                  messageId:
-                    Schema.decodeUnknownSync(AskBlockRef)(blockId).messageId,
-                })
-              ).toBe(blockId);
+              expect(result.right.input.id).toBe(
+                `${ref.conversationId}@${ref.messageId}`
+              );
             } else {
               expect(result.left.reason).toBe("bad_block_id");
             }

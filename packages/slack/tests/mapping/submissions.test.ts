@@ -61,15 +61,15 @@ const state = (...values: readonly Values[]): InteractionView["state"] => ({
 const choose = (choice: string) => picked("action", "OpenModal:action", choice);
 
 describe("submissionOf", () => {
-  test("shortcut Claim calls tracking_claim on the message", () => {
+  test("shortcut Claim calls asks_update (claimed) on the message", () => {
     expect(submissionOf(modal("shortcut"), state(choose("claim")))).toEqual({
       _tag: "Call",
-      actions: [{ tool: "tracking_claim", input: ask }],
+      actions: [{ tool: "asks_update", input: { ...ask, claimed: true } }],
     });
   });
 
   test("shortcut Watch claims without the claimed reaction, then links the pick", () => {
-    const claim = { tool: "tracking_claim", input: { ...ask, signal: false } };
+    const claim = { tool: "asks_update", input: { ...ask, claimed: true, signal: false } };
     expect(submissionOf(modal("shortcut"), state(choose("watch")))).toEqual({
       _tag: "Call",
       actions: [claim],
@@ -83,7 +83,7 @@ describe("submissionOf", () => {
       _tag: "Call",
       actions: [
         claim,
-        { tool: "tracking_link", input: { ...ask, link: ISSUE } },
+        { tool: "asks_update", input: { ...ask, link: ISSUE } },
       ],
     });
     expect(
@@ -95,12 +95,12 @@ describe("submissionOf", () => {
       _tag: "Call",
       actions: [
         claim,
-        { tool: "tracking_link", input: { ...ask, link: PULL } },
+        { tool: "asks_update", input: { ...ask, link: PULL } },
       ],
     });
   });
 
-  test("shortcut Link calls tracking_link with the picked issue, and a missing or forged pick is a field error", () => {
+  test("shortcut Link calls asks_update with link with the picked issue, and a missing or forged pick is a field error", () => {
     expect(
       submissionOf(
         modal("shortcut"),
@@ -108,7 +108,7 @@ describe("submissionOf", () => {
       )
     ).toEqual({
       _tag: "Call",
-      actions: [{ tool: "tracking_link", input: { ...ask, link: ISSUE } }],
+      actions: [{ tool: "asks_update", input: { ...ask, link: ISSUE } }],
     });
     const invalid: Submission = {
       _tag: "Invalid",
@@ -147,7 +147,7 @@ describe("submissionOf", () => {
     ).toEqual(invalid);
   });
 
-  test("shortcut Start an agent and the picker both call tracking_start with the pick", () => {
+  test("shortcut Start an agent and the picker both call runs_create with the pick", () => {
     const agent = picked(
       "agent",
       "agent",
@@ -157,7 +157,7 @@ describe("submissionOf", () => {
       _tag: "Call",
       actions: [
         {
-          tool: "tracking_start",
+          tool: "runs_create",
           input: {
             ...ask,
             agent: { connectionId: "acred_claude", targetId: null },
@@ -205,8 +205,8 @@ describe("submissionOf", () => {
         _tag: "Call",
         actions: [
           {
-            tool: "tracking_send",
-            input: { ...ask, draftId: "chdr_csv_export", body: "Fixed now" },
+            tool: "asks_reply",
+            input: { ...ask, draft: "chdr_csv_export", body: "Fixed now" },
           },
         ],
       }

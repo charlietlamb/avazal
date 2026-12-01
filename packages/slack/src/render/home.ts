@@ -7,6 +7,7 @@ import type {
   SetupStep,
 } from "@avazal/schema/assistant/home-model";
 import { AskBlockRef } from "@avazal/schema/assistant/intent";
+import { messageId } from "@avazal/schema/public/ids";
 import type { OwedItem } from "@avazal/schema/assistant/owed";
 import type { TrackStage } from "@avazal/schema/assistant/tracking";
 import type { DefaultAgent } from "@avazal/schema/chat/messages/saved";
@@ -73,6 +74,10 @@ const fromOf = ({ author }: HomeAsk) =>
   );
 
 const decodeAskRef = Schema.decodeUnknownSync(Schema.typeSchema(AskBlockRef));
+
+const askTarget = ({ ref }: HomeAsk) => ({
+  id: messageId(ref.conversationId, ref.id),
+});
 
 const askRef = ({ ref }: HomeAsk) =>
   decodeAskRef({ conversationId: ref.conversationId, messageId: ref.id });
@@ -158,8 +163,8 @@ const YOURS: OwedTable = {
   label: "Done",
   suffix: "done",
   action: (item) => ({
-    tool: "owed_mark",
-    input: { ...askRef(item), mark: "done" },
+    tool: "asks_update",
+    input: { ...askTarget(item), mark: "done" },
   }),
 };
 
@@ -168,7 +173,10 @@ const CUSTOMERS: OwedTable = {
   caption: "Customers waiting",
   label: "Claim",
   suffix: "claim",
-  action: (item) => ({ tool: "tracking_claim", input: askRef(item) }),
+  action: (item) => ({
+    tool: "asks_update",
+    input: { ...askTarget(item), claimed: true },
+  }),
 };
 
 const owedBlocks = (model: HomeModel, links: HomeLinks): Block[] => {
@@ -327,7 +335,7 @@ const progressOf = (row: InFlightAsk, now: DateTime.Utc) => {
 
 const markOption = (label: string, mark: string): SlackOption => ({
   text: plain(label, 75),
-  value: callValue({ tool: "owed_mark", input: { mark } }),
+  value: callValue({ tool: "asks_update", input: { mark } }),
 });
 
 const flightAccessory = (row: InFlightAsk, index: number) => {
@@ -411,7 +419,7 @@ const switchRow = (
   ...section(blockId, `*${title}*\n${on ? "On" : offText}`),
   accessory: callButton(actionId, on ? "Turn off" : "Turn on", {
     tool: "settings_update",
-    input: setting,
+    input: { assistant: setting },
   }),
 });
 
@@ -419,7 +427,7 @@ const agentOption = (name: string, pick: DefaultAgent): SlackOption => ({
   text: plain(name, 75),
   value: callValue({
     tool: "settings_update",
-    input: { defaultAgent: pick },
+    input: { assistant: { defaultAgent: pick } },
   }),
 });
 
