@@ -18,7 +18,7 @@ export const PublicShare = Schema.Struct({
 export type PublicShare = typeof PublicShare.Type;
 
 const TARGET =
-  "target is a Slack canvas (a doc_ id from documents_list, or chcv_…/<file>), a Slack List task from tasks_list, or an artifact (aart_…).";
+  "target is a Slack canvas (a doc_ id from documents_list, or chcv_…/<file>), a Slack List task from tasks_list, or something a run saved (aart_…).";
 
 const scope = (access: "read" | "write") =>
   ({ access, concepts: ["documents", "tasks", "automations"] }) as const;
