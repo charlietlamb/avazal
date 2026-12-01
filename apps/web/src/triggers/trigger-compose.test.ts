@@ -1,11 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { TriggerCondition } from "@avazal/schema/ambient/triggers/trigger";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
-import {
-  missingOf,
-  resolvedLabel,
-  whenLabel,
-} from "@/triggers/trigger-compose";
+import { resolvedLabel, whenLabel } from "@/triggers/trigger-compose";
 import { newValues } from "@/triggers/trigger-draft";
 import type { RouteNames } from "@/triggers/trigger-routes";
 
@@ -72,25 +68,5 @@ describe("what the words resolved to", () => {
     expect(resolvedLabel(base, { byId, names }, "Claude Code")).toBe(
       "New messages in #shipped · DM you · Claude Code"
     );
-  });
-});
-
-describe("missing", () => {
-  test("a message rule with nowhere to watch needs a when", () => {
-    expect(missingOf({ ...base, conditions: [FITS] })).toEqual({
-      routes: false,
-      when: true,
-    });
-  });
-
-  test("an exclusion alone does not say when", () => {
-    expect(missingOf({ ...base, conditions: [NOT_IN_SECRET] }).when).toBe(true);
-  });
-
-  test("a schedule always says when, and no route needs a where", () => {
-    expect(missingOf({ ...base, kind: "schedule", routes: [] })).toEqual({
-      routes: true,
-      when: false,
-    });
   });
 });

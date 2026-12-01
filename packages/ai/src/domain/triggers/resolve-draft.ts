@@ -12,7 +12,7 @@ import {
   type TriggerWhen,
   watchingUpdates,
 } from "@avazal/schema/ambient/triggers/trigger";
-import { Array as Arr, Either, type Option, ParseResult, Schema } from "effect";
+import { Either, type Option, ParseResult, Schema } from "effect";
 import type { Directory } from "./directory";
 import { clarify, type Resolution } from "./pick-named";
 import { agentWord, resolveAgent } from "./resolve-agent";
@@ -36,10 +36,6 @@ export interface Resolved {
   readonly unsupported: readonly string[];
 }
 
-const NOTHING_TO_WATCH = clarify(
-  "What should it watch? For example a channel, a person, or a list."
-);
-
 const whenOf = (
   when: DescribedWhen,
   directory: Directory,
@@ -47,15 +43,16 @@ const whenOf = (
 ): Resolution<TriggerWhen> =>
   when.kind === "schedule"
     ? scheduleWhen(when, directory)
-    : Either.flatMap(messageConditions(when, directory), (stated) => {
-        const conditions = watchingUpdates(
-          when.every === true ? stated : [...stated, FITS_PROMPT],
-          routes
-        );
-        return Arr.isNonEmptyReadonlyArray(conditions)
-          ? Either.right<TriggerWhen>({ _tag: "Message", conditions })
-          : Either.left(NOTHING_TO_WATCH);
-      });
+    : Either.map(
+        messageConditions(when, directory),
+        (stated): TriggerWhen => ({
+          _tag: "Message",
+          conditions: watchingUpdates(
+            when.every === true ? stated : [...stated, FITS_PROMPT],
+            routes
+          ),
+        })
+      );
 
 const validated = (candidate: TriggerDraft): Resolution<TriggerDraft> =>
   Schema.validateEither(TriggerDraft)(candidate).pipe(

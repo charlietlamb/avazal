@@ -53,13 +53,13 @@ const scoreWith = async (
 };
 
 describe("trigger-describe case file", () => {
-  test("holds 61 cases: the 8 TV rules, 12 Clarify and 10 post negatives", async () => {
+  test("holds 63 cases: the 8 TV rules, 11 Clarify and 10 post negatives", async () => {
     const cases = await load();
-    expect(cases).toHaveLength(61);
-    expect(new Set(cases.map(({ id }) => id)).size).toBe(61);
+    expect(cases).toHaveLength(63);
+    expect(new Set(cases.map(({ id }) => id)).size).toBe(63);
     expect(cases.filter(({ id }) => id.startsWith("tv-"))).toHaveLength(8);
     expect(cases.filter(({ expect: e }) => e.kind === "Clarify")).toHaveLength(
-      12
+      11
     );
     expect(cases.filter(({ postNegative }) => postNegative)).toHaveLength(10);
   });

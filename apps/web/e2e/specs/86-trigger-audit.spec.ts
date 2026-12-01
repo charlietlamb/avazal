@@ -33,6 +33,10 @@ const PARTNER = "U0PARTNER";
 const DEPLOY_BOT = "U0DEPLOY";
 const LABELLER_TRIGGER_CACHE_MS = 31_000;
 const TOPICS = ["refunds", "checkout", "invoices", "onboarding"] as const;
+const PLAIN_PROMPTS = [
+  ["Plain", "DM me when something breaks"],
+  ["Everything", "DM me everything"],
+] as const;
 
 const about = (text: string): Condition => ({
   fieldId: "about",
@@ -127,6 +131,21 @@ const createTriggers = async (page: Page) => {
   await create("Warehouse", [about("warehouse")], "Should I draft a reply?", [
     { _tag: "Thread", mode: "draft" },
   ]);
+  for (const [name, text] of PLAIN_PROMPTS) {
+    const described = await page.request.post("/v1/triggers/describe", {
+      data: { text },
+    });
+    const reply = (await described.json()) as {
+      readonly _tag: string;
+      readonly draft: Record<string, unknown>;
+    };
+    expect(reply._tag, JSON.stringify(reply)).toBe("Drafted");
+    const saved = await page.request.post("/v1/triggers", {
+      data: { ...reply.draft, name },
+    });
+    expect(saved.status(), await saved.text()).toBe(201);
+    ids[name] = ((await saved.json()) as { readonly id: string }).id;
+  }
 };
 
 const settleWithReport = async (page: Page, name: string) => {
@@ -343,4 +362,15 @@ test("a Thread draft route puts the report in the thread as a draft", async ({
   );
   expect(draft?.conversationId).toBe(generalId);
   expect(JSON.stringify(draft?.content)).toContain("Warehouse report");
+});
+
+test("a prompt naming no place fires on on-topic messages anywhere and skips the rest", async () => {
+  const plain = (await runsOf("Plain")).length;
+  const everything = (await runsOf("Everything")).length;
+  await post("Lunch is at noon in the kitchen today");
+  await runCount("Everything").toBe(everything + 1);
+  expect(await runsOf("Plain")).toHaveLength(plain);
+  await post("The billing page throws an error on submit");
+  await runCount("Plain").toBe(plain + 1);
+  await runCount("Everything").toBe(everything + 2);
 });

@@ -41,7 +41,7 @@ export const FITS_PROMPT: TriggerCondition = {
 export const fitsPrompt = (conditions: readonly Pick<Filter, "fieldId">[]) =>
   conditions.some(({ fieldId }) => fieldId === "prompt");
 
-export const TriggerConditions = Schema.NonEmptyArray(TriggerCondition).pipe(
+export const TriggerConditions = Schema.Array(TriggerCondition).pipe(
   Schema.maxItems(MAX_TRIGGER_CONDITIONS)
 );
 export type TriggerConditions = typeof TriggerConditions.Type;

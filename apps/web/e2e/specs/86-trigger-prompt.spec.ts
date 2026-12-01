@@ -398,22 +398,15 @@ test("an ask no route can do shows as a can't-do-yet callout", async ({
   await expect(gap).toHaveCount(0);
 });
 
-test("words with no when or no destination say what's missing and block Create", async ({
-  page,
-}) => {
+test("a plain prompt naming no channel or time creates", async ({ page }) => {
   await fresh(page);
-  await compose(page, ["Message me a summary of everything new"]);
-  await expect(
-    composer(page).getByRole("button", { name: CREATE })
-  ).toBeDisabled();
-  await composer(page).locator('[data-design="create-hint"]').hover();
-  await expect(page.locator('[data-design="create-tooltip"]')).toBeVisible();
-
-  await input(page).pressSequentially(" in ");
-  await (await channelPick(page, "", "shipped")).click();
+  await compose(page, ["DM me a short summary of what shipped"]);
   await expect(
     composer(page).getByRole("button", { name: CREATE })
   ).toBeEnabled();
+  await expect(sensitivityChip(page)).toBeVisible();
+  await create(page);
+  await expect(triggerRow(page, "DM me a short summary")).toBeVisible();
 });
 
 test("picking a time in the token's picker rewrites the words", async ({
@@ -507,14 +500,12 @@ for (const theme of ["light", "dark"] as const) {
     await input(page).press("ControlOrMeta+a");
     await input(page).press("Backspace");
 
-    await compose(page, ["Message me a summary of everything new"]);
+    await compose(page, ["DM me a short summary of what shipped"]);
     await expect(
       composer(page).getByRole("button", { name: CREATE })
-    ).toBeDisabled();
-    await composer(page).locator('[data-design="create-hint"]').hover();
-    await expect(page.locator('[data-design="create-tooltip"]')).toBeVisible();
-    await shot(page, "missing-when", theme);
-    await page.mouse.move(0, 0);
+    ).toBeEnabled();
+    await expect(sensitivityChip(page)).toBeVisible();
+    await shot(page, "plain-prompt", theme);
     await input(page).press("ControlOrMeta+a");
     await input(page).press("Backspace");
 

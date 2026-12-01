@@ -126,9 +126,13 @@
     "expect": { "kind": "Clarify" }
   },
   {
-    "id": "clarify-08",
+    "id": "plain-01",
     "text": "Do something useful when things go wrong",
-    "expect": { "kind": "Clarify" }
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "every": false },
+      "routes": []
+    }
   },
   {
     "id": "clarify-09",
@@ -662,6 +666,24 @@
       "when": { "kind": "message", "every": false },
       "routes": [],
       "unsupported": ["create a Linear issue"]
+    }
+  },
+  {
+    "id": "plain-02",
+    "text": "DM me a short summary of what shipped",
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "every": false },
+      "routes": [{ "_tag": "Me" }]
+    }
+  },
+  {
+    "id": "plain-03",
+    "text": "DM me everything",
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "every": true },
+      "routes": [{ "_tag": "Me" }]
     }
   }
 ]

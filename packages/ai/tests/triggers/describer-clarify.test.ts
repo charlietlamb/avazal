@@ -85,15 +85,13 @@ describe("TriggerDescriber questions", () => {
     });
   });
 
-  test("a message rule for every message that watches nothing returns Clarify", async () => {
+  test("a message rule for every message that names nothing is drafted", async () => {
     const harness = makeHarness();
     harness.scripted.scriptObject(
       answer({ when: { kind: "message", every: true }, routes: [] })
     );
-    expect(await harness.describe("do something")).toMatchObject({
-      _tag: "Clarify",
-      question:
-        "What should it watch? For example a channel, a person, or a list.",
+    expect(await harness.describe("DM me everything")).toMatchObject({
+      _tag: "Drafted",
     });
   });
 

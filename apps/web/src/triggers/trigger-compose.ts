@@ -74,7 +74,7 @@ export const whenLabel = (
     return `${daysLabel(schedule.days)} at ${clockLabel(schedule.at)}`;
   }
   if (conditions.length === 0) {
-    return null;
+    return "Every message";
   }
   const places = PLACE_WORDS.flatMap(([fieldId, tag, word]) => {
     const labels = labelsOf(conditions, fieldId, fields, tag);
@@ -119,21 +119,3 @@ export const resolvedLabel = (
   ]
     .filter((label) => label !== null && label !== undefined)
     .join(" · ");
-
-const WATCHES = new Set(["where", "from"]);
-
-export const missingOf = ({ conditions, kind, routes }: TriggerValues) => ({
-  when:
-    kind === "message" &&
-    !conditions.some(
-      ({ fieldId, op }) => WATCHES.has(fieldId) && op._tag === "Is"
-    ),
-  routes: routes.length === 0,
-});
-
-export const missingHint = (missing: ReturnType<typeof missingOf>) => {
-  if (missing.when) {
-    return "Mention a #channel or a time";
-  }
-  return missing.routes ? "Say where it goes, like “DM me”" : null;
-};

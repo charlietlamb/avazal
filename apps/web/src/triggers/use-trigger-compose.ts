@@ -17,7 +17,6 @@ import { toAppError } from "@/errors/app-error";
 import { hasStatus } from "@/lib/network/api";
 import { EMPTY_PROMPT, type PromptValue } from "@/prompt/prompt-dom";
 import { usePromptInput } from "@/prompt/use-prompt-input";
-import { missingOf } from "@/triggers/trigger-compose";
 import {
   draftOf,
   newValues,
@@ -207,10 +206,6 @@ export function useTriggerCompose({
   );
   const values = composed(reply, live);
   const draft = draftOf(values);
-  const missing =
-    fresh && reply?._tag === "Drafted"
-      ? missingOf(values)
-      : { routes: false, when: false };
 
   return {
     state: {
@@ -220,11 +215,10 @@ export function useTriggerCompose({
         !(unchanged(live) && agentPin === null && sensitivityPin === null),
       failure: saveFailure(save) ?? failure,
       fresh,
-      missing,
       pinnedAgent: agentPin !== null,
       pinnedSensitivity: sensitivityPin !== null,
       ready:
-        !(blank || save.isPending || missing.when || missing.routes) &&
+        !(blank || save.isPending) &&
         (!fresh || (draft !== null && clarify === null)),
       saving: save.isPending,
       scope,

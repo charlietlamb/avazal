@@ -18,7 +18,6 @@ import { SensitivityChip } from "@/components/triggers/compose/sensitivity-chip"
 import { TimePicker } from "@/components/triggers/compose/time-picker";
 import { AgentPicker } from "@/components/triggers/editor/agent-picker";
 import { AgentIcon, agentName } from "@/components/triggers/pills/agent-icon";
-import { missingHint } from "@/triggers/trigger-compose";
 import type { TriggerCompose } from "@/triggers/use-trigger-compose";
 import { useTriggerMeta } from "@/triggers/use-trigger-meta";
 
@@ -32,7 +31,7 @@ export function TriggerComposer({
   const { actions, meta, prompt, state } = compose;
   const { shownOf } = useTriggerMeta();
   const runnable = canRunTriggers(state.values.agent);
-  const hint = missingHint(state.missing) ?? state.clarify;
+  const hint = state.clarify;
   return (
     <div className={cn("flex w-full flex-col", className)}>
       <section

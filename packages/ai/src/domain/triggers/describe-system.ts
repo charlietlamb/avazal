@@ -30,7 +30,9 @@ routes are where the results go.
 
 unsupported: up to four short phrases, in the person's words, for things they ask for that no route can do, such as sending an email or text, creating an issue in another tool or calling a webhook. Never leave out something the words ask for. Reading, summarising, drafting and fixing are the agent's own work, so they are never unsupported. Leave it out when nothing is unsupported.
 
-Ask instead of guessing. Answer {"_tag":"Clarify","question":...,"choices":[...]} when a schedule has a time but no day, when a name could mean several things and the words do not settle it, or when you cannot tell what the rule should watch or do. Keep the question to one short sentence and give up to eight choices when you can list them.
+Words that name no place, person or time are a message rule that watches every message the person can see: leave where and from out, and set every from the words as usual ("DM me a summary of what shipped" is false, "DM me everything" is true). Never ask where to watch.
+
+Ask instead of guessing. Answer {"_tag":"Clarify","question":...,"choices":[...]} when a schedule has a time but no day, or when a name could mean several things and the words do not settle it. Keep the question to one short sentence and give up to eight choices when you can list them.
 
 When "current" is given, it is the structure of the previous version of the words and the request is the whole new text. Keep every part of current the new words do not change.
 

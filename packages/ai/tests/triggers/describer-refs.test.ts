@@ -213,16 +213,22 @@ describe("TriggerDescriber plain prompt and references", () => {
     expect(conditionsOf(reply)).toEqual([is("where", "chcv_support")]);
   });
 
-  test("every=true with nothing to watch asks what to watch", async () => {
-    const { reply } = await describeWith("every message", [], {
+  test("every=true naming nothing watches every message it can see", async () => {
+    const { reply } = await describeWith("DM me everything", [], {
       when: { kind: "message", every: true },
       routes: [],
     });
-    expect(reply).toMatchObject({
-      _tag: "Clarify",
-      question:
-        "What should it watch? For example a channel, a person, or a list.",
-    });
+    expect(reply).toMatchObject({ _tag: "Drafted" });
+    expect(conditionsOf(reply)).toEqual([]);
+  });
+
+  test("a plain prompt naming no place is judged by its words, anywhere", async () => {
+    const { reply } = await describeWith(
+      "DM me a short summary of what shipped",
+      [],
+      { when: { kind: "message", every: false }, routes: [] }
+    );
+    expect(conditionsOf(reply)).toEqual([FITS]);
   });
 
   test("what the words ask for that no route can do comes back as unsupported", async () => {
