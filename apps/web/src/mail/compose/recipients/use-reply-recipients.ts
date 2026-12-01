@@ -2,10 +2,16 @@ import type { DraftRecipients } from "@avazal/schema/mail/ai";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { cachedSuggestions } from "@/contacts/contacts-queries";
 import { commitTyped, type RecipientPlan } from "@/mail/compose/compose-send";
 import { recipientNames } from "@/mail/compose/recipients/addresses";
+import {
+  hasReplyChoice,
+  type ReplyMode,
+  recipientsFor,
+  replyModeOf,
+} from "@/mail/compose/recipients/reply-mode";
 
 export const REPLY_ROWS = ["to", "cc"] as const;
 export type ReplyRow = (typeof REPLY_ROWS)[number];
@@ -29,6 +35,7 @@ export function useReplyRecipients({
   readonly onChange: (recipients: DraftRecipients) => void;
 }) {
   const queryClient = useQueryClient();
+  const [full] = useState(() => listsOf(initial));
   const inputs = useRef<Partial<Record<ReplyRow, HTMLInputElement>>>({});
   const changed = useRef(onChange);
   changed.current = onChange;
@@ -49,8 +56,18 @@ export function useReplyRecipients({
 
   const summary = useStore(
     form.store,
-    ({ values }) => `To ${recipientNames([...values.to, ...values.cc])}`
+    ({ values }) => `to ${recipientNames([...values.to, ...values.cc])}`
   );
+  const mode = useStore(form.store, ({ values }) =>
+    replyModeOf(listsOf(values))
+  );
+  const choose = (next: ReplyMode) => {
+    const lists = recipientsFor(next, full);
+    for (const row of REPLY_ROWS) {
+      form.setFieldValue(row, lists[row]);
+    }
+    changed.current(lists);
+  };
 
   const commit = (): RecipientPlan<ReplyRow> => {
     const values = form.state.values;
@@ -75,10 +92,13 @@ export function useReplyRecipients({
   };
 
   return {
+    canChoose: hasReplyChoice(full),
+    choose,
     commit,
     current: () => listsOf(form.state.values),
     form,
     inputs,
+    mode,
     summary,
   };
 }
