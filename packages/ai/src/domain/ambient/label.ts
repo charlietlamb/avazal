@@ -1,3 +1,4 @@
+import type { Shortlisted } from "@avazal/ambient/domain/triggers/item-match";
 import { aboutOf } from "@avazal/ambient/domain/triggers/match";
 import type { Candidates } from "@avazal/ambient/services/labels";
 import { Probability } from "@avazal/schema/ai/probability";
@@ -10,7 +11,7 @@ import type {
 import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { Array as Arr, Predicate } from "effect";
-import { topicAnswers } from "./questions";
+import { itemVerdicts, topicAnswers } from "./questions";
 
 interface AmbientAnswers {
   readonly asks_action: Probability;
@@ -93,7 +94,8 @@ const triggerAnswers = (
 export const decidedLabel = (
   message: MessageRef,
   decision: AmbientDecision | undefined,
-  { topics, triggers }: Candidates
+  { topics, triggers }: Candidates,
+  items: readonly Shortlisted[] = []
 ): Decided =>
   decision === undefined
     ? { label: ruleLabel(message) }
@@ -105,5 +107,8 @@ export const decidedLabel = (
             triggers,
             topicAnswers(topics, decision.answers)
           ),
+          ...(items.length === 0
+            ? {}
+            : { items: itemVerdicts(items, decision.answers) }),
         },
       };

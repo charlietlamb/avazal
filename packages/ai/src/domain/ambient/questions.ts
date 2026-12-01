@@ -1,5 +1,8 @@
+import type { Shortlisted } from "@avazal/ambient/domain/triggers/item-match";
 import { Probability } from "@avazal/schema/ai/probability";
-import { Schema } from "effect";
+import type { ItemVerdict } from "@avazal/schema/ambient/triggers/item-list";
+import { ItemMove } from "@avazal/schema/tasks/item-move";
+import { Number as Num, Schema } from "effect";
 import { Question } from "../questions";
 
 const NEWEST =
@@ -70,18 +73,82 @@ export const linkQuestions = {
   }),
 } as const;
 
+const itemMove = (key: string) =>
+  Question.choice({
+    instructions: `How does the newest message bear on the todo \`${key}\` in \`todos\`? Read negation and contrast: "not fixed", "still open", "not yet" never mean done. A todo for a different platform, page, person or part than the message names is unrelated, even when most words match. ${NEWEST}`,
+    criteria: {
+      done: "Says the work in this todo is now finished: fixed, shipped, sent, merged, launched, or works now.",
+      doing:
+        "Says work on this todo has started or is under way, but isn't finished.",
+      blocked:
+        "Says this todo is stuck: blocked, on hold, or waiting on someone or something.",
+      reopen:
+        "Says this todo, marked done, needs doing again: it broke again, regressed, went stale or must be redone.",
+      none: "Is about this todo but doesn't change where it stands: asks about it, plans it, says it is not done or still open, or only mentions it.",
+      unrelated:
+        "Isn't about this todo: a different task, even one sharing words with it, or nothing to do with it.",
+    },
+  });
+
 type AboutKey = `about_${number}`;
+type ItemKey = `item_${number}`;
 
 const aboutKey = (index: number): AboutKey => `about_${index + 1}`;
 
-export const ambientQuestions = (topics: readonly string[]) => ({
+export const itemKey = (index: number): ItemKey => `item_${index + 1}`;
+
+export const ambientQuestions = (
+  topics: readonly string[],
+  items: readonly unknown[] = []
+) => ({
   message_type: messageType,
   is_incident: isIncident,
   asks_action: asksAction,
   ...(Object.fromEntries(
     topics.map((topic, index) => [aboutKey(index), aboutTopic(topic)])
   ) as Readonly<Record<AboutKey, ReturnType<typeof aboutTopic>>>),
+  ...(Object.fromEntries(
+    items.map((_, index) => [itemKey(index), itemMove(itemKey(index))])
+  ) as Readonly<Record<ItemKey, ReturnType<typeof itemMove>>>),
 });
+
+const MOVES = ItemMove.literals;
+
+const isItemAnswer = Schema.is(itemMove("").answer);
+
+const strongestMove = (probabilities: Readonly<Record<ItemMove, number>>) =>
+  MOVES.reduce<ItemMove>(
+    (best, move) => (probabilities[move] > probabilities[best] ? move : best),
+    "none"
+  );
+
+const settled = (done: boolean, move: ItemMove) =>
+  (done && move === "done") || (!done && move === "reopen");
+
+export const itemVerdicts = (
+  items: readonly Shortlisted[],
+  answers: Readonly<Record<string, unknown>>
+): readonly ItemVerdict[] =>
+  items.flatMap(({ id, list, title, done }, index) => {
+    const answer = answers[itemKey(index)];
+    if (!isItemAnswer(answer)) {
+      return [];
+    }
+    const { probabilities } = answer;
+    const move = strongestMove(probabilities);
+    return [
+      {
+        id,
+        list,
+        title,
+        about: Probability.make(
+          Num.clamp(1 - probabilities.unrelated, { minimum: 0, maximum: 1 })
+        ),
+        move: settled(done, move) ? "none" : move,
+        moveP: probabilities[move],
+      },
+    ];
+  });
 
 const isProbability = Schema.is(Probability);
 

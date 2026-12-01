@@ -710,16 +710,17 @@ describe("list routes", () => {
   });
 
   describe("updating the matched item", () => {
-    const TASK = `${cid("tasks")}/L_leads/Rec0A`;
+    const LIST = `${cid("tasks")}/L_leads`;
+    const TASK = `${LIST}/Rec0A`;
     const updating = (comment?: boolean): ListRoute => ({
       ...list("tasks"),
       action: "update",
       ...(comment === undefined ? {} : { comment }),
     });
-    const fire = (item?: string) => ({
+    const fire = (...ids: readonly string[]) => ({
       source: cid("leads"),
       threadRootId: "1.0001",
-      ...(item === undefined ? {} : { item }),
+      items: ids.map((id) => ({ id, list: LIST, move: "done" as const })),
     });
 
     test("UR-01 pins tasks_update to the matched task and nothing else", () => {
@@ -731,7 +732,31 @@ describe("list routes", () => {
       expect(snapshot.routes).toEqual([updating()]);
       expect(snapshot.preapproved).toEqual(["tasks_update"]);
       expect(snapshot.places).toEqual([
-        { task: TASK, inputs: ["id", "status", "done"] },
+        { task: TASK, inputs: ["id", "status", "done"], move: "done" },
+      ]);
+    });
+
+    test("UR-06 a message about two tasks pins both, each with its own move, and none from another list", () => {
+      const OTHER = `${LIST}/Rec0B`;
+      const snapshot = runApprovalsOf(
+        triggerOf(messageWhen(), AVAZAL, updating()),
+        {
+          ...fire(),
+          items: [
+            { id: TASK, list: LIST, move: "done" },
+            { id: OTHER, list: LIST, move: "blocked" },
+            {
+              id: `${cid("tasks")}/L_other/Rec0C`,
+              list: `${cid("tasks")}/L_other`,
+              move: "done",
+            },
+          ],
+        },
+        rostersOf(privateLeads, internalList)
+      );
+      expect(snapshot.places).toEqual([
+        { task: TASK, inputs: ["id", "status", "done"], move: "done" },
+        { task: OTHER, inputs: ["id", "status", "done"], move: "blocked" },
       ]);
     });
 

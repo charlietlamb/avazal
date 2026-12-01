@@ -26,6 +26,7 @@ import {
   matchesFilter,
 } from "@avazal/schema/filters/matches-filter";
 import { Array as Arr, Number as Num } from "effect";
+import { surest } from "./item-match";
 
 export type TriggerSubject = {
   readonly [Field in Exclude<TriggerField, "item">]: readonly FilterKey[];
@@ -35,13 +36,13 @@ export type TriggerFacts = Pick<TriggerSubject, "where" | "from">;
 
 export interface TriggerScores {
   readonly about?: Probability;
-  readonly item?: MatchedItem;
+  readonly items: readonly MatchedItem[];
   readonly messageType: LabelAnswers["messageType"];
 }
 
-export type ItemOf = (trigger: Trigger) => MatchedItem | undefined;
+export type ItemOf = (trigger: Trigger) => readonly MatchedItem[];
 
-const noItem: ItemOf = () => undefined;
+const noItem: ItemOf = () => [];
 
 const holds =
   (subject: Partial<TriggerSubject>) =>
@@ -107,11 +108,11 @@ export const scoresOf = (
   label: LabelFacts,
   answers: LabelAnswers | undefined,
   aboutId?: string,
-  item?: MatchedItem
+  items: readonly MatchedItem[] = []
 ): TriggerScores => ({
   messageType: answers?.messageType ?? { [label.type]: label.typeP },
   about: aboutId === undefined ? undefined : answers?.about[aboutId],
-  ...(item === undefined ? {} : { item }),
+  items,
 });
 
 interface Judged {
@@ -151,7 +152,7 @@ const judge =
       return typeJudged(op, scores, level);
     }
     if (fieldId === "item") {
-      return { field: "item", p: scores.item?.p ?? 0, bar: level.about };
+      return { field: "item", p: surest(scores.items), bar: level.about };
     }
     return fieldId === "about" && op._tag === "Contains"
       ? { field: "about", p: scores.about ?? 0, bar: level.about }
@@ -224,11 +225,11 @@ export const firedAt = (
   answers: LabelAnswers | undefined,
   itemOf: ItemOf = noItem
 ): FiredAt => {
-  const item = watchesItems(trigger) ? itemOf(trigger) : undefined;
-  const judged = judge(
-    scoresOf(label, answers, trigger.id, item),
-    TRIGGER_SENSITIVITY[trigger.sensitivity]
-  );
+  const level = TRIGGER_SENSITIVITY[trigger.sensitivity];
+  const found = watchesItems(trigger) ? itemOf(trigger) : [];
+  const cleared = found.filter(({ p }) => p >= level.about);
+  const items = cleared.length > 0 ? cleared : found.slice(0, 1);
+  const judged = judge(scoresOf(label, answers, trigger.id, found), level);
   const scored = conditionsOf(trigger.when).flatMap(
     (condition) => judged(condition) ?? []
   );
@@ -245,7 +246,7 @@ export const firedAt = (
     sensitivity: trigger.sensitivity,
     typeP: lowest("type"),
     aboutP: lowest("about"),
-    ...(item === undefined ? {} : { item }),
+    ...(items.length === 0 ? {} : { items }),
   };
 };
 

@@ -28,7 +28,9 @@ interface SidebarPage {
 interface TriggerRun extends Record<string, unknown> {
   readonly deliveries: unknown;
   readonly id: string;
-  readonly match: { readonly item?: { readonly id: string } } | null;
+  readonly match: {
+    readonly items?: readonly { readonly id: string; readonly move: string }[];
+  } | null;
   readonly state: string;
 }
 
@@ -42,6 +44,8 @@ const DONE_TITLE = "Write the parity report";
 const RELATED =
   "Shipping the onboarding checklist is in progress as of this morning";
 const UNRELATED = "Lunch is at noon in the big room";
+const NEGATED = "Shipping the onboarding checklist is NOT done yet";
+const REOPEN = "Write the parity report again, it's stale";
 const CLOSED = "The parity report write up is in the drive";
 const PROMPT =
   "Did this message change where the todo stands? Update its status to reflect this.";
@@ -246,6 +250,7 @@ test("a related message updates only its todo, and history undoes it", async ({
 
   await post(UNRELATED);
   await post(CLOSED);
+  await post(NEGATED);
   await post(RELATED);
   await expect
     .poll(async () => (await triggerRuns()).length, {
@@ -254,7 +259,7 @@ test("a related message updates only its todo, and history undoes it", async ({
     .toBe(1);
   const [run] = await triggerRuns();
   const taskId = `${generalId}/${list.id}/${list.itemIds[0]}`;
-  expect(run?.match?.item?.id).toBe(taskId);
+  expect(run?.match?.items).toMatchObject([{ id: taskId, move: "doing" }]);
   await expect
     .poll(async () => (await triggerRuns())[0]?.state, {
       timeout: SYNC_TIMEOUT_MS,
@@ -284,6 +289,9 @@ test("a related message updates only its todo, and history undoes it", async ({
   expect(invalid.status()).toBeGreaterThanOrEqual(400);
   const renamed = await asRun({ id: taskId, title: "Renamed" });
   expect(renamed.status()).toBe(403);
+  const contrary = await asRun({ id: taskId, status: "Done" });
+  expect(contrary.status()).toBe(403);
+  expect(await statusCell(list.itemIds[0] ?? "")).toEqual(["OptTodo"]);
   const updated = await asRun({ id: taskId, status: "In progress" });
   expect(updated.status(), await updated.text()).toBe(200);
   expect(await statusCell(list.itemIds[0] ?? "")).toEqual(["OptDoing"]);
@@ -315,4 +323,41 @@ test("a related message updates only its todo, and history undoes it", async ({
   await page.reload();
   await expect(changes.getByText("Undone")).toBeVisible();
   await page.screenshot({ path: info.outputPath("history-undone-dark.png") });
+});
+
+test("a message that a done todo needs redoing reopens it, and only that way", async ({
+  page,
+}) => {
+  await post(REOPEN);
+  await expect
+    .poll(async () => (await triggerRuns()).length, {
+      timeout: SYNC_TIMEOUT_MS,
+    })
+    .toBe(2);
+  const run = (await triggerRuns())[1];
+  const taskId = `${generalId}/${list.id}/${list.itemIds[2]}`;
+  expect(run?.match?.items).toMatchObject([{ id: taskId, move: "reopen" }]);
+  await expect
+    .poll(async () => (await triggerRuns())[1]?.state, {
+      timeout: SYNC_TIMEOUT_MS,
+    })
+    .toBe("needs_input");
+
+  const key = await page.request.post("/v1/agents/keys", {
+    data: {
+      name: `Todo reopen ${Date.now()}`,
+      scopes: ["tasks:read", "tasks:write"],
+    },
+  });
+  const { secret } = (await key.json()) as { readonly secret: string };
+  const asRun = (status: string) =>
+    page.request.post("/v1/tasks.update", {
+      headers: { "x-api-key": secret, [RUN_HEADER]: run?.id ?? "" },
+      data: { id: taskId, status },
+    });
+  const reopened = await asRun("To do");
+  expect(reopened.status(), await reopened.text()).toBe(200);
+  expect(await statusCell(list.itemIds[2] ?? "")).toEqual(["OptTodo"]);
+  expect((await asRun("Done")).status()).toBe(403);
+  expect(await statusCell(list.itemIds[2] ?? "")).toEqual(["OptTodo"]);
 });

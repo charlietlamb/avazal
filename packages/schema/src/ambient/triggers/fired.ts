@@ -8,7 +8,7 @@ export const FiredAt = Schema.Struct({
   sensitivity: TriggerSensitivity,
   typeP: Schema.NullOr(Probability),
   aboutP: Schema.NullOr(Probability),
-  item: Schema.optional(MatchedItem),
+  items: Schema.optional(Schema.Array(MatchedItem)),
 });
 export type FiredAt = typeof FiredAt.Type;
 

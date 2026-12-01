@@ -5,6 +5,7 @@ import { ActingIdentity } from "./agents/identity";
 import { OperationName } from "./agents/runs/events";
 import { AgentRunId } from "./agents/runs/ids";
 import { ConversationId } from "./chat/ids";
+import { ItemMove } from "./tasks/item-move";
 
 const AuthId = <B extends string>(brand: B) =>
   Schema.NonEmptyTrimmedString.pipe(Schema.brand(brand));
@@ -36,6 +37,7 @@ export const RunPlace = Schema.Struct({
   threadRootId: Schema.optional(Schema.String),
   task: Schema.optional(Schema.NonEmptyTrimmedString),
   inputs: Schema.optional(Schema.Array(Schema.String)),
+  move: Schema.optional(ItemMove),
 });
 export type RunPlace = typeof RunPlace.Type;
 

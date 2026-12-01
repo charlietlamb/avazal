@@ -1,4 +1,5 @@
 import { chatFacts } from "@avazal/ambient/domain/triggers/facts";
+import type { Shortlisted } from "@avazal/ambient/domain/triggers/item-match";
 import type { LabelSeen } from "@avazal/ambient/repositories/label-store";
 import { type Arrival, BrainLinks } from "@avazal/ambient/services/brain-links";
 import {
@@ -37,6 +38,11 @@ export class AmbientClassifier extends Context.Tag(
   "@avazal/ai/AmbientClassifier"
 )<AmbientClassifier, AmbientClassifierShape>() {}
 
+interface Asked {
+  readonly candidates: Candidates;
+  readonly items: readonly Shortlisted[];
+}
+
 const LIVE_WINDOW = Duration.minutes(15);
 
 const connect = (arrival: Arrival) =>
@@ -65,13 +71,13 @@ export const AmbientClassifierLive = Layer.effect(
     const decide = (
       job: ClassifyChatJob,
       arrival: ChatArrival,
-      candidates: Candidates,
+      { candidates, items }: Asked,
       attempt: number
     ) =>
       jev
         .decide(
-          jevState(arrival, job.messageId),
-          ambientQuestions(candidates.topics)
+          jevState(arrival, job.messageId, items),
+          ambientQuestions(candidates.topics, items)
         )
         .pipe(
           Effect.tap(() =>
@@ -92,18 +98,19 @@ export const AmbientClassifierLive = Layer.effect(
       job: ClassifyChatJob,
       ref: MessageRef,
       arrival: ChatArrival,
-      candidates: Candidates,
+      asked: Asked,
       attempt: number
     ) =>
-      reachesJev(arrival, job.messageId)
+      reachesJev(arrival, job.messageId, asked.items)
         ? Effect.map(
-            decide(job, arrival, candidates, attempt),
+            decide(job, arrival, asked, attempt),
             Option.match({
               onNone: (): Decided => ({ label: fallbackLabel(ref) }),
-              onSome: (decision) => decidedLabel(ref, decision, candidates),
+              onSome: (decision) =>
+                decidedLabel(ref, decision, asked.candidates, asked.items),
             })
           )
-        : Effect.succeed(decidedLabel(ref, undefined, candidates));
+        : Effect.succeed(decidedLabel(ref, undefined, asked.candidates));
 
     const classifyAttempt = (job: ClassifyChatJob, attempt: number) =>
       Effect.gen(function* () {
@@ -124,13 +131,23 @@ export const AmbientClassifierLive = Layer.effect(
         }
         const facts = chatFacts(arrival.place, arrival.author);
         const candidates = yield* labels.candidates(job.organizationId, facts);
-        const result = yield* labelled(job, ref, arrival, candidates, attempt);
+        const items = yield* labels.items(
+          job.organizationId,
+          candidates.triggers,
+          { message: ref, text: arrival.text, urls: arrival.urls }
+        );
+        const result = yield* labelled(
+          job,
+          ref,
+          arrival,
+          { candidates, items },
+          attempt
+        );
         yield* labels.record({
           ...result,
           text: arrival.text,
           organizationId: job.organizationId,
           threadId: arrival.threadId,
-          urls: arrival.urls,
           facts,
           candidates,
         });

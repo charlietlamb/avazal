@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { TaskUpdateInput } from "@avazal/ambient/services/ambient-effects";
 import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
+import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { ConversationDetail, ThreadPage } from "@avazal/schema/chat/api/read";
 import type {
   Member as ChatMember,
@@ -9,9 +10,10 @@ import type {
 import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { ChatDraft } from "@avazal/schema/chat/messages/saved";
-import { AgentId, type Member } from "@avazal/schema/principal";
+import { AgentId, type Member, OrganizationId } from "@avazal/schema/principal";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import { TaskComments } from "@avazal/schema/tasks/comments";
+import type { ItemMove } from "@avazal/schema/tasks/item-move";
 import { Task, type TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
 import { HttpServerResponse } from "@effect/platform";
 import { Schema } from "effect";
@@ -60,11 +62,14 @@ const task: Task = {
   viewPositions: {},
 };
 
-const list = (fields: readonly TaskField[]): TaskSource => ({
+const list = (
+  fields: readonly TaskField[],
+  values: Task["values"] = {}
+): TaskSource => ({
   ref: { _tag: "SlackList", conversationId: CONVERSATION, fileId: LIST },
   title: "Launch tracker",
   fields,
-  tasks: [task],
+  tasks: [{ ...task, values }],
   members: [],
   link: null,
   capabilities: { create: true, comments: "native" },
@@ -151,13 +156,13 @@ const commentPage = (url: string): TaskComments =>
       };
 
 const dashboard =
-  (fields: readonly TaskField[] = []): Answer =>
+  (fields: readonly TaskField[] = [], values: Task["values"] = {}): Answer =>
   ({ method, url }: Seen) => {
     if (method === "GET" && url.includes(`${ITEM_PATH}/comments`)) {
       return json(TaskComments, commentPage(url));
     }
     if (method === "GET" && url.endsWith(`/lists/${LIST}`)) {
-      return json(TaskSource, list(fields));
+      return json(TaskSource, list(fields, values));
     }
     if (method === "GET" && url.includes("/replies")) {
       return json(ThreadPage, {
@@ -344,6 +349,81 @@ describe("tasks_update status on a list with a Status column", () => {
     expect(appliedUpdates(unticked.seen)).toEqual([
       { fieldId: "Col0Status", value: { _tag: "Choices", ids: ["OptTodo"] } },
     ]);
+  });
+
+  describe("as a trigger run pinned to the move its message implies", () => {
+    const keyed = agent("tasks:write");
+    const run = (move: ItemMove): Member => ({
+      ...keyed,
+      agent: keyed.agent && {
+        ...keyed.agent,
+        run: {
+          runId: AgentRunId.make("arun_todo"),
+          organizationId: OrganizationId.make(person.organizationId),
+          place: {},
+          tools: ["tasks_update"],
+          preapproved: ["tasks_update"],
+          places: [{ task: TASK_ID, inputs: ["id", "status", "done"], move }],
+          reads: [],
+        },
+      },
+    });
+    const now = (option: string) => ({
+      Col0Status: { _tag: "Choices" as const, ids: [option] },
+    });
+    const asRun = (
+      move: ItemMove,
+      input: Readonly<Record<string, unknown>>,
+      current = "OptTodo"
+    ) =>
+      callAs(
+        dashboard([status], now(current)),
+        "tasks_update",
+        { id: TASK_ID, ...input },
+        run(move)
+      );
+
+    test("TD-01 a message that says it is NOT fixed can't move Blocked to Done", async () => {
+      const { result, seen } = await asRun(
+        "none",
+        { status: "Done" },
+        "OptBlocked"
+      );
+
+      expect(result.status).toBe(403);
+      expect(result.body).toContain("Leave its status as it is");
+      expect(writes(seen)).toEqual([]);
+    });
+
+    test("TD-02 a done message moves the task to done, never somewhere else", async () => {
+      const finished = await asRun("done", { done: true });
+      const sideways = await asRun("done", { status: "In progress" });
+
+      expect(finished.result.status).toBe(200);
+      expect(appliedUpdates(finished.seen)).toEqual([
+        { fieldId: "Col0Status", value: { _tag: "Choices", ids: ["OptDone"] } },
+      ]);
+      expect(sideways.result.status).toBe(403);
+      expect(writes(sideways.seen)).toEqual([]);
+    });
+
+    test("TD-03 a reopen moves a done task back to open, and can't keep it done", async () => {
+      const reopened = await asRun("reopen", { status: "To do" }, "OptDone");
+      const kept = await asRun("reopen", { status: "Done" }, "OptDone");
+      const closed = await asRun("reopen", { status: "Done" }, "OptDoing");
+
+      expect(reopened.result.status).toBe(200);
+      expect(kept.result.status).toBe(200);
+      expect(closed.result.status).toBe(403);
+    });
+
+    test("TD-04 a blocked message can set a status labelled Blocked but not Done", async () => {
+      const blocked = await asRun("blocked", { status: "Blocked" });
+      const done = await asRun("blocked", { status: "Done" });
+
+      expect(blocked.result.status).toBe(200);
+      expect(done.result.status).toBe(403);
+    });
   });
 });
 

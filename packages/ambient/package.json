@@ -8,6 +8,7 @@
     "./domain/links/decide": "./src/domain/links/decide.ts",
     "./domain/links/explicit": "./src/domain/links/explicit.ts",
     "./domain/triggers/facts": "./src/domain/triggers/facts.ts",
+    "./domain/triggers/item-match": "./src/domain/triggers/item-match.ts",
     "./domain/triggers/match": "./src/domain/triggers/match.ts",
     "./domain/jobs": "./src/domain/jobs.ts",
     "./ports/*": "./src/ports/*.ts",
