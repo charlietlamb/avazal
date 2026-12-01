@@ -28,7 +28,7 @@ const operations = () => {
   };
 };
 
-const unknownOperations = (text: string) => {
+export const unknownOperations = (text: string) => {
   const { known, resources } = operations();
   return [...text.matchAll(MENTION)]
     .filter(([name, resource]) => resources.has(resource) && !known.has(name))

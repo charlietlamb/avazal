@@ -23,7 +23,7 @@ export const ObjectId = Schema.TemplateLiteral(
 ).pipe(withoutControl, (self) =>
   describedId(
     self,
-    "An Avazal object: mthr_ mail thread, cevt_ calendar event, doc_ document, chcv_ conversation, arun_ agent run, aart_ artifact, lin_ Linear issue, lst_ Slack List or tsk_ List item. From search_query or refs_resolve."
+    "An Avazal object: mthr_ mail thread, cevt_ calendar event, doc_ document, chcv_ conversation, arun_ agent run, aart_ artifact, lin_ Linear issue, lst_ Slack List or tsk_ List item. From search_query or search_resolve."
   )
 );
 export type ObjectId = typeof ObjectId.Type;

@@ -2,9 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { DOCS_URL } from "@avazal/schema/public/docs";
-import { effectDefaultDescriptions, undescribedIds } from "./descriptions";
+import {
+  effectDefaultDescriptions,
+  staleMentions,
+  undescribedComponents,
+  undescribedIds,
+} from "./descriptions";
 import { REGENERATE } from "./markdown";
-import { handWrittenProblems, problemsIn } from "./mentions";
+import { handWrittenProblems, problemsIn, unknownOperations } from "./mentions";
 import { DOCS_ROOT, docsFiles } from "./reference";
 import { specOf } from "./spec";
 
@@ -91,5 +96,39 @@ describe("API reference descriptions", () => {
       "components.schemas.Target.anyOf.0.properties.who.allOf.0: a non empty string",
       "components.schemas.Int: an integer",
     ]);
+  });
+
+  test("descriptions name only real operations", () => {
+    expect(staleMentions(spec, unknownOperations)).toEqual([]);
+  });
+
+  test("every standalone primitive component has a real description", () => {
+    expect(undescribedComponents(spec)).toEqual([]);
+  });
+
+  test("an undescribed primitive component is reported, an object or enum is not", () => {
+    expect(
+      undescribedComponents({
+        components: {
+          schemas: {
+            NonNegativeInt: { type: "integer", minimum: 0 },
+            Note: { type: "string", description: "A note on the task." },
+            Kind: { type: "string", enum: ["a", "b"] },
+            Task: { type: "object", properties: {} },
+          },
+        },
+      })
+    ).toEqual(["NonNegativeInt"]);
+  });
+
+  test("the public spec inlines primitives Effect names without a description", () => {
+    const { schemas } = (spec as { components: { schemas: object } })
+      .components;
+    for (const name of ["Int", "NonNegativeInt", "NonNegative"]) {
+      expect(Object.keys(schemas)).not.toContain(name);
+    }
+    expect(JSON.stringify(spec)).not.toContain(
+      '"$ref":"#/components/schemas/NonNegativeInt"'
+    );
   });
 });

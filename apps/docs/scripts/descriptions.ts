@@ -1,4 +1,7 @@
-import { EFFECT_DEFAULT } from "@avazal/schema/public/effect-defaults";
+import {
+  EFFECT_DEFAULT,
+  isBarePrimitive,
+} from "@avazal/schema/public/effect-defaults";
 
 const ID_FIELD = /^ids?$|Ids?$/;
 const CONSTRAINT_ONLY = /^an? /;
@@ -96,3 +99,24 @@ const defaultsIn = (value: unknown, path: string): readonly string[] => {
 };
 
 export const effectDefaultDescriptions = (spec: object) => defaultsIn(spec, "");
+
+export const undescribedComponents = (spec: object) => {
+  const { components } = spec as { components: { schemas: Node } };
+  return Object.entries(components.schemas)
+    .filter(([, schema]) => isBarePrimitive(schema))
+    .map(([name]) => name)
+    .toSorted();
+};
+
+const descriptionsIn = (value: unknown): readonly string[] =>
+  isNode(value)
+    ? [
+        ...(typeof value.description === "string" ? [value.description] : []),
+        ...childrenOf(value).flatMap(descriptionsIn),
+      ]
+    : [];
+
+export const staleMentions = (
+  spec: object,
+  unknown: (text: string) => readonly string[]
+) => [...new Set(descriptionsIn(spec).flatMap(unknown))].toSorted();

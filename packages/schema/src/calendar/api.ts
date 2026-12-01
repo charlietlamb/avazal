@@ -47,7 +47,7 @@ export type CalendarView = typeof CalendarView.Type;
 export const CalendarEventView = Schema.Struct({
   id: Schema.String.annotations({
     description:
-      "A calendar event, the eventId events_get and events_respond take. From events_list.",
+      "A calendar event, the id events_get and events_update take. From events_list.",
   }),
   calendarId: Schema.String.annotations({
     description: "A calendar, the id from calendars_list.",
