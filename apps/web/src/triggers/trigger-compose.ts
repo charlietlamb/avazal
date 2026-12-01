@@ -130,3 +130,10 @@ export const missingOf = ({ conditions, kind, routes }: TriggerValues) => ({
     ),
   routes: routes.length === 0,
 });
+
+export const missingHint = (missing: ReturnType<typeof missingOf>) => {
+  if (missing.when) {
+    return "Mention a #channel or a time";
+  }
+  return missing.routes ? "Say where it goes, like “DM me”" : null;
+};

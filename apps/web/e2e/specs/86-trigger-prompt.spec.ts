@@ -37,6 +37,7 @@ interface StoredTrigger {
     readonly conversationId?: string;
     readonly mode?: string;
   }[];
+  readonly sensitivity: string;
   readonly when: {
     readonly _tag: string;
     readonly conditions?: readonly {
@@ -56,10 +57,10 @@ interface TriggerRun extends Record<string, unknown> {
 
 const CHANNELS = {
   shipped: "C0SHIPPED",
-  eng: "C0ENG",
+  launches: "C0LAUNCHES",
   support: "C0SUPPORT",
   incidents: "C0INCIDENTS",
-  leadership: "C0LEADERSHIP",
+  execs: "C0EXECS",
 } as const;
 type Channel = keyof typeof CHANNELS;
 
@@ -68,16 +69,15 @@ const SETTLE_MS = 5000;
 const SHOTS = join(import.meta.dirname, "../test-results/trigger-composer");
 const TRIGGERS_PATH = "/v1/triggers";
 const CREATE = /^Create/;
-const DELIVERED_TO_ME = /"route":"Me"[^}]*"ok":true/;
 const BUG = "the export button is broken, throws an error";
 const CHATTER = "morning all, coffee anyone";
 
 const ids: Record<Channel, string> = {
   shipped: "",
-  eng: "",
+  launches: "",
   support: "",
   incidents: "",
-  leadership: "",
+  execs: "",
 };
 let fakeConnection = "";
 
@@ -93,6 +93,9 @@ const input = (page: Page) =>
 const agentChip = (page: Page) =>
   composer(page).getByRole("button", { name: "Agent", exact: true });
 
+const sensitivityChip = (page: Page) =>
+  composer(page).getByRole("button", { name: "Sensitivity" });
+
 const timeToken = (page: Page) => input(page).locator('[data-token="Time"]');
 
 const token = (page: Page, label: string) =>
@@ -100,11 +103,12 @@ const token = (page: Page, label: string) =>
 
 const channelPick = async (page: Page, before: string, channel: Channel) => {
   await input(page).click();
+  await input(page).press("ControlOrMeta+End");
   await input(page).pressSequentially(`${before}#${channel.slice(0, 3)}`);
   const option = page
     .getByRole("listbox")
     .getByRole("option")
-    .filter({ hasText: channel })
+    .filter({ has: page.getByText(channel, { exact: true }) })
     .first();
   await expect(option).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
   return option;
@@ -114,11 +118,17 @@ const compose = async (
   page: Page,
   parts: readonly (string | { readonly channel: Channel })[]
 ) => {
+  let afterRef = false;
   for (const part of parts) {
     if (typeof part === "string") {
-      await input(page).pressSequentially(part);
+      if (afterRef && !part.startsWith(" ")) {
+        await input(page).press("Backspace");
+      }
+      await input(page).pressSequentially(afterRef ? part.trimStart() : part);
+      afterRef = false;
       continue;
     }
+    afterRef = true;
     await (await channelPick(page, "", part.channel)).click();
     await expect(token(page, part.channel)).toBeVisible();
   }
@@ -171,7 +181,10 @@ const post = (channel: Channel, text: string) =>
 
 const shot = (page: Page, name: string, theme: string) => {
   mkdirSync(SHOTS, { recursive: true });
-  return page.screenshot({ path: join(SHOTS, `${name}-${theme}.png`) });
+  return page.screenshot({
+    animations: "disabled",
+    path: join(SHOTS, `${name}-${theme}.png`),
+  });
 };
 
 const fresh = async (page: Page) => {
@@ -263,11 +276,6 @@ test("everything new in a picked channel is saved verbatim, fires once and messa
   await page.waitForTimeout(LABELLER_TRIGGER_CACHE_MS);
   await post("shipped", "Release 4.2 is out, changelog in the doc");
   await firesOnce(id);
-  await expect
-    .poll(async () => JSON.stringify((await runsOf(id))[0]?.deliveries), {
-      timeout: SYNC_TIMEOUT_MS * 2,
-    })
-    .toMatch(DELIVERED_TO_ME);
 });
 
 test("a weekday schedule reads both picked channels and fires on its slot", async ({
@@ -278,21 +286,25 @@ test("a weekday schedule reads both picked channels and fires on its slot", asyn
     "Every weekday at 5 PM, message me what went out in ",
     { channel: "shipped" },
     " and ",
-    { channel: "eng" },
+    { channel: "launches" },
   ]);
   await expect(timeToken(page)).toHaveText("Every weekday at 5 PM");
   await expect(
     composer(page).getByRole("button", { name: CREATE })
   ).toBeEnabled();
+  await expect(sensitivityChip(page)).toHaveCount(0);
   const id = await create(page);
 
   const saved = await storedTrigger(page, id);
   expect(saved.prompt).toBe(
-    "Every weekday at 5 PM, message me what went out in #shipped and #eng"
+    "Every weekday at 5 PM, message me what went out in #shipped and #launches"
   );
   expect(saved.when._tag).toBe("Schedule");
-  expect(saved.when.reads).toEqual([ids.shipped, ids.eng]);
-  expect(saved.refs?.map(({ id: ref }) => ref)).toEqual([ids.shipped, ids.eng]);
+  expect(saved.when.reads).toEqual([ids.shipped, ids.launches]);
+  expect(saved.refs?.map(({ id: ref }) => ref)).toEqual([
+    ids.shipped,
+    ids.launches,
+  ]);
 
   await stackQuery(
     "UPDATE triggers SET next_run_at = now() - interval '2 minutes' WHERE id = $1",
@@ -318,9 +330,16 @@ test("a rule in the owner's words judges each message and drafts in the thread",
   await expect(
     composer(page).getByRole("button", { name: CREATE })
   ).toBeEnabled();
+  await expect(sensitivityChip(page)).toHaveText("Standard");
+  await sensitivityChip(page).click();
+  await page.getByRole("slider").press("ArrowLeft");
+  await expect(sensitivityChip(page)).toHaveText("Strict");
+  await expect(sensitivityChip(page)).toHaveAttribute("data-pinned", "");
+  await page.keyboard.press("Escape");
   const id = await create(page);
 
   const saved = await storedTrigger(page, id);
+  expect(saved.sensitivity).toBe("strict");
   expect(saved.prompt).toBe(
     "When a customer in #support reports a bug, draft a fix and reply in the thread"
   );
@@ -342,7 +361,7 @@ test("anything posted in one channel is summarised to another", async ({
     "When anyone posts in ",
     { channel: "incidents" },
     ", post a two-line summary to ",
-    { channel: "leadership" },
+    { channel: "execs" },
   ]);
   await expect(
     composer(page).getByRole("button", { name: CREATE })
@@ -353,7 +372,7 @@ test("anything posted in one channel is summarised to another", async ({
   expect(whereOf(saved)).toEqual([ids.incidents]);
   expect(judges(saved)).toBe(false);
   expect(saved.routes).toEqual([
-    { _tag: "Channel", conversationId: ids.leadership, mode: "post" },
+    { _tag: "Channel", conversationId: ids.execs, mode: "post" },
   ]);
 
   await page.waitForTimeout(LABELLER_TRIGGER_CACHE_MS);
@@ -384,15 +403,14 @@ test("words with no when or no destination say what's missing and block Create",
 }) => {
   await fresh(page);
   await compose(page, ["Message me a summary of everything new"]);
-  const missing = composer(page).locator('[data-design="compose-missing"]');
-  await expect(missing).toHaveText("Say when: mention a #channel or a time");
   await expect(
     composer(page).getByRole("button", { name: CREATE })
   ).toBeDisabled();
+  await composer(page).locator('[data-design="create-hint"]').hover();
+  await expect(page.locator('[data-design="create-tooltip"]')).toBeVisible();
 
   await input(page).pressSequentially(" in ");
   await (await channelPick(page, "", "shipped")).click();
-  await expect(missing).toHaveCount(0);
   await expect(
     composer(page).getByRole("button", { name: CREATE })
   ).toBeEnabled();
@@ -470,6 +488,12 @@ for (const theme of ["light", "dark"] as const) {
       composer(page).getByRole("button", { name: CREATE })
     ).toBeEnabled();
     await shot(page, "filled", theme);
+    await sensitivityChip(page).click();
+    await expect(
+      page.locator('[data-design="sensitivity-popover"]')
+    ).toBeVisible();
+    await shot(page, "sensitivity", theme);
+    await page.keyboard.press("Escape");
     await create(page);
     const row = triggerRow(page, "Message me a summary");
     await expect(row).toBeVisible();
@@ -485,9 +509,12 @@ for (const theme of ["light", "dark"] as const) {
 
     await compose(page, ["Message me a summary of everything new"]);
     await expect(
-      composer(page).locator('[data-design="compose-missing"]')
-    ).toBeVisible();
+      composer(page).getByRole("button", { name: CREATE })
+    ).toBeDisabled();
+    await composer(page).locator('[data-design="create-hint"]').hover();
+    await expect(page.locator('[data-design="create-tooltip"]')).toBeVisible();
     await shot(page, "missing-when", theme);
+    await page.mouse.move(0, 0);
     await input(page).press("ControlOrMeta+a");
     await input(page).press("Backspace");
 

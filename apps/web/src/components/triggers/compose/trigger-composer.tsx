@@ -1,4 +1,9 @@
 import { canRunTriggers } from "@avazal/schema/ambient/triggers/trigger";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@avazal/ui/components/overlays/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
 import { RobotIcon } from "@phosphor-icons/react";
 import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
@@ -9,9 +14,11 @@ import { ComposeNotes } from "@/components/triggers/compose/compose-notes";
 import { ComposePlus } from "@/components/triggers/compose/compose-plus";
 import { PinnedNote } from "@/components/triggers/compose/pinned-note";
 import { ScopeMenu } from "@/components/triggers/compose/scope-menu";
+import { SensitivityChip } from "@/components/triggers/compose/sensitivity-chip";
 import { TimePicker } from "@/components/triggers/compose/time-picker";
 import { AgentPicker } from "@/components/triggers/editor/agent-picker";
 import { AgentIcon, agentName } from "@/components/triggers/pills/agent-icon";
+import { missingHint } from "@/triggers/trigger-compose";
 import type { TriggerCompose } from "@/triggers/use-trigger-compose";
 import { useTriggerMeta } from "@/triggers/use-trigger-meta";
 
@@ -25,6 +32,7 @@ export function TriggerComposer({
   const { actions, meta, prompt, state } = compose;
   const { shownOf } = useTriggerMeta();
   const runnable = canRunTriggers(state.values.agent);
+  const hint = missingHint(state.missing) ?? state.clarify;
   return (
     <div className={cn("flex w-full flex-col", className)}>
       <section
@@ -69,18 +77,34 @@ export function TriggerComposer({
             }
             value={state.values.agent}
           />
+          {state.values.kind === "message" ? (
+            <SensitivityChip compose={compose} />
+          ) : null}
           <span className="flex-1" />
           <ScopeMenu
             admin={meta.admin}
             onChange={actions.scope}
             scope={state.scope}
           />
-          <SendButton
-            keys="enter"
-            label={meta.editing ? "Save" : "Create"}
-            onSubmit={actions.submit}
-            ready={state.ready}
-          />
+          <Tooltip disabled={hint === null}>
+            <TooltipTrigger
+              render={
+                <span
+                  className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40 [&_button:disabled]:pointer-events-none"
+                  data-design="create-hint"
+                  tabIndex={hint === null ? undefined : 0}
+                />
+              }
+            >
+              <SendButton
+                keys="enter"
+                label={meta.editing ? "Save" : "Create"}
+                onSubmit={actions.submit}
+                ready={state.ready}
+              />
+            </TooltipTrigger>
+            <TooltipContent data-design="create-tooltip">{hint}</TooltipContent>
+          </Tooltip>
         </div>
       </section>
       <TimePicker prompt={prompt} zone={meta.zone} />

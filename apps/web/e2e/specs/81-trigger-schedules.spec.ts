@@ -149,7 +149,7 @@ test("a schedule saves and reopens with its days, time and next runs", async ({
   await form.getByRole("combobox", { name: "Time" }).click();
   await page.getByRole("option", { name: "16:00" }).click();
   await form.getByRole("button", { name: "Agent" }).click();
-  await page.getByRole("menuitem", { name: "Scripted" }).click();
+  await page.getByRole("menuitem", { name: "Scripted" }).first().click();
   await form.getByRole("button", { name: "Save" }).click();
 
   await expect(page).toHaveURL(LIST_URL);
@@ -194,7 +194,7 @@ test("switching to Team clears a personal key, so Save waits for a team agent", 
   await form.getByLabel("Prompt").fill("Summarise this week's bugs.");
   await form.getByRole("button", { name: "On a schedule" }).click();
   await form.getByRole("button", { name: "Agent" }).click();
-  await page.getByRole("menuitem", { name: "Scripted" }).click();
+  await page.getByRole("menuitem", { name: "Scripted" }).first().click();
   await expect(form.getByRole("button", { name: "Agent" })).toContainText(
     "Scripted"
   );

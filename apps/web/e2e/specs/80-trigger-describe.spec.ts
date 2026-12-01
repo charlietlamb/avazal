@@ -109,10 +109,10 @@ for (const theme of ["light", "dark"] as const) {
 
     await type(page, WORDS);
 
-    await expect(createButton(page)).toBeEnabled();
     await expect(agentChip(page)).not.toContainText("Avazal");
     await expect(input(page)).toHaveText(WORDS);
     await expect(createButton(page)).toBeEnabled();
+    await expect.poll(() => sent.length).toBeGreaterThan(0);
     expect(sent.at(-1)?.postDataJSON()).toEqual({
       text: WORDS,
       refs: [],
@@ -156,8 +156,11 @@ for (const theme of ["light", "dark"] as const) {
     await page.goto("/settings/triggers");
     await type(page, "at 9, send me what happened in #autumn-mintlify");
 
-    await expect(composer(page).getByText(CLARIFY.question)).toBeVisible();
     await expect(createButton(page)).toBeDisabled();
+    await composer(page).locator('[data-design="create-hint"]').hover();
+    await expect(page.locator('[data-design="create-tooltip"]')).toHaveText(
+      CLARIFY.question
+    );
     await page.screenshot({
       path: join(BOARD_SHOTS, `p-4-0-clarify-${theme}.png`),
     });

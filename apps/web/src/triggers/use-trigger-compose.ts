@@ -1,3 +1,4 @@
+import type { TriggerSensitivity } from "@avazal/schema/ambient/policy";
 import type {
   DescribeInput,
   DescribeReply,
@@ -93,6 +94,8 @@ export function useTriggerCompose({
   const { admin, credentials, zoneOf } = useTriggerMeta();
   const [scope, setScope] = useState<TriggerScope>(saved?.scope ?? "personal");
   const [agentPin, setAgentPin] = useState<TriggerAgent | null>(null);
+  const [sensitivityPin, setSensitivityPin] =
+    useState<TriggerSensitivity | null>(null);
   const [dismissed, setDismissed] = useState<readonly string[]>([]);
   const sources = usePromptSources(scope);
   const fields = useTriggerFields(scope);
@@ -136,6 +139,7 @@ export function useTriggerCompose({
       {
         ...base,
         ...(agentPin === null ? {} : { agent: agentPin }),
+        ...(sensitivityPin === null ? {} : { sensitivity: sensitivityPin }),
         name,
         prompt: value,
         scope,
@@ -171,6 +175,7 @@ export function useTriggerCompose({
           if (id === null) {
             prompt.actions.clear();
             setAgentPin(null);
+            setSensitivityPin(null);
             setDismissed([]);
           }
           navigate({
@@ -189,7 +194,7 @@ export function useTriggerCompose({
     label: "Describe a trigger",
     onChange: (value) => settle(value),
     onSubmit: submit,
-    placeholder: "Describe what should happen, and when",
+    placeholder: "Whenever someone posts in #channel, DM me a summary…",
     sources,
   });
 
@@ -210,11 +215,14 @@ export function useTriggerCompose({
   return {
     state: {
       clarify,
-      dirty: saved !== null && (!unchanged(live) || agentPin !== null),
+      dirty:
+        saved !== null &&
+        !(unchanged(live) && agentPin === null && sensitivityPin === null),
       failure: saveFailure(save) ?? failure,
       fresh,
       missing,
       pinnedAgent: agentPin !== null,
+      pinnedSensitivity: sensitivityPin !== null,
       ready:
         !(blank || save.isPending || missing.when || missing.routes) &&
         (!fresh || (draft !== null && clarify === null)),
@@ -229,6 +237,7 @@ export function useTriggerCompose({
       discard: () => {
         prompt.actions.load(saved?.prompt ?? EMPTY_PROMPT);
         setAgentPin(null);
+        setSensitivityPin(null);
         setDismissed([]);
         setScope(saved?.scope ?? "personal");
       },
@@ -237,6 +246,7 @@ export function useTriggerCompose({
         settle(value, 0);
       },
       pinAgent: setAgentPin,
+      pinSensitivity: setSensitivityPin,
       scope: (next: TriggerScope) => {
         if (next === "personal" || admin) {
           setScope(next);
@@ -244,6 +254,7 @@ export function useTriggerCompose({
       },
       submit: () => submit(live),
       unpinAgent: () => setAgentPin(null),
+      unpinSensitivity: () => setSensitivityPin(null),
     },
     meta: {
       admin,
