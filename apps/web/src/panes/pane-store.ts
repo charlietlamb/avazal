@@ -1,6 +1,7 @@
 import { VIEWABLE_PATH } from "@avazal/schema/refs/viewable";
 import { Schema } from "effect";
 import { useMemo } from "react";
+import { flushSync } from "react-dom";
 import { parseChatSearch } from "@/chat/search/parse-chat-search";
 import {
   createStore,
@@ -9,6 +10,7 @@ import {
   useStoreLater,
 } from "@/lib/storage/external-store";
 import { storedStore } from "@/lib/storage/stored-schema";
+import { prepareItemPane } from "@/panes/item-pane-preparation";
 import {
   EMPTY_LAYOUT,
   evenOut,
@@ -176,7 +178,8 @@ interface PaneFocus {
 export const openPane = (
   href: string,
   at: PaneDrop | Element | null = null,
-  { focus = true }: PaneFocus = {}
+  { focus = true }: PaneFocus = {},
+  prepared?: Pane
 ): string | null => {
   const layout = layoutStore.get();
   const room = paneRoomOf(layout);
@@ -185,7 +188,8 @@ export const openPane = (
   if (!fits) {
     return null;
   }
-  const pane = pinned ? { ...newPane(href), pinned } : newPane(href);
+  const next = prepared ?? newPane(href);
+  const pane = pinned ? { ...next, pinned } : next;
   place(pane.id);
   layoutStore.set(insertPane(layout, pane, drop));
   zoomedStore.set(null);
@@ -379,8 +383,6 @@ const itemPaneOf = (state: PaneState) =>
 /* The list item a split pane of this tab shows, as its `item` param. */
 export const useItemPane = () => useStoreLater(stateStore, itemPaneOf);
 
-export const itemPaneOpen = () => itemPaneOf(stateStore.get()) !== null;
-
 const threadOf = (href: string) => {
   const url = new URL(href, "http://pane");
   return isThread(url) ? parseChatSearch(url.search).thread : null;
@@ -484,8 +486,46 @@ export const openThreadPane = (
 export const openRunPane = (href: string, origin: Element | null) =>
   openPaneOfKind(href, origin, isAgentRun);
 
-export const openItemPane = (href: string, origin: Element | null) =>
-  openPaneOfKind(href, origin, isTaskItem, { focus: false });
+let itemRequest = 0;
+
+const needsItemPane = () => {
+  const layout = layoutStore.get();
+  return (
+    paneRoomOf(layout) === "open" &&
+    !panesOf(layout).some((pane) =>
+      isTaskItem(new URL(pane.href, "http://pane"))
+    )
+  );
+};
+
+export const openItemPane = async (href: string, origin: Element | null) => {
+  const request = ++itemRequest;
+  if (!needsItemPane()) {
+    openPaneOfKind(href, origin, isTaskItem, { focus: false });
+    return;
+  }
+  const { tab } = stateStore.get();
+  const location = mainRouter()?.state.location.href;
+  const pane = await prepareItemPane(href).catch(() => null);
+  const current =
+    request === itemRequest &&
+    stateStore.get().tab === tab &&
+    mainRouter()?.state.location.href === location &&
+    hasPaneGrid() &&
+    origin?.isConnected !== false;
+  let opened: string | null = null;
+  if (current) {
+    flushSync(() => {
+      opened =
+        pane !== null && needsItemPane()
+          ? openPane(pane.href, origin, { focus: false }, pane)
+          : openPaneOfKind(href, origin, isTaskItem, { focus: false });
+    });
+  }
+  if (pane !== null && opened !== pane.id) {
+    forgetPaneRouter(pane.id);
+  }
+};
 
 export const openCommentsPane = (href: string, origin: Element | null) =>
   openPaneOfKind(href, origin, isCanvasComments);

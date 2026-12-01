@@ -35,6 +35,7 @@ export function PaneSurface({
     <section
       aria-label="Split pane"
       className={cn(PANEL_SURFACE, "min-w-0 flex-col")}
+      data-card-surface=""
       data-pane-surface={id}
     >
       <PaneScopeContext value={scope}>

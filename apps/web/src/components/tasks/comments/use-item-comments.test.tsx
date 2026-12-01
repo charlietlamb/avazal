@@ -43,7 +43,8 @@ const page: TaskComments = {
 function snapshot(
   cached: TaskComments | null,
   error?: unknown,
-  renderList = true
+  renderList = true,
+  failedPage: "forward" | null = null
 ) {
   const client = new QueryClient();
   const queryKey = taskCommentsKey(key, itemId);
@@ -54,7 +55,12 @@ function snapshot(
     .getQueryCache()
     .build<unknown, unknown>(client, { queryKey });
   if (error !== undefined) {
-    query.setState({ status: "error", error, errorUpdatedAt: Date.now() });
+    query.setState({
+      status: "error",
+      error,
+      errorUpdatedAt: Date.now(),
+      fetchMeta: failedPage && { fetchMore: { direction: failedPage } },
+    });
   }
   let thread: ItemComments | undefined;
   function Probe() {
@@ -242,4 +248,17 @@ test("a retained post callback rejects after the comments read loses access", as
   } finally {
     client.clear();
   }
+});
+
+test("a failed newer page keeps the thread readable and retryable", () => {
+  const { thread } = snapshot(
+    { ...page, messages: [message] },
+    new ApiError("/comments", 500, null, null),
+    false,
+    "forward"
+  );
+  expect(thread.comments?.messages).toEqual([message]);
+  expect(thread.refreshFailed).toBe(false);
+  expect(thread.loadMoreFailed).toBe(true);
+  expect(thread.hasMore).toBe(true);
 });

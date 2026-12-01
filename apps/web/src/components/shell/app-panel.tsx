@@ -61,6 +61,7 @@ export function AppPanel({
         main={
           <main
             className={cn(PANEL_SURFACE, "min-w-0 flex-col")}
+            data-card-surface=""
             ref={claimToasts}
           >
             <PaneHeaderContext value={split ? header : null}>
