@@ -1,7 +1,6 @@
 import type { CanvasCommentThread } from "@avazal/schema/documents/canvas-comments";
 import type { Document } from "@avazal/schema/documents/documents";
 import type { ViewableId } from "@avazal/schema/refs/viewable";
-import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
 import { DropdownMenuItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { useQuery } from "@tanstack/react-query";
@@ -27,15 +26,11 @@ import { useRemoteLanding } from "@/documents/canvas/live/use-remote-landing";
 import { useReplacedToast } from "@/documents/canvas/live/use-replaced-toast";
 import { DocumentConflict } from "@/documents/document/document-conflict";
 import type { DocumentMode } from "@/documents/document/document-editors";
-import {
-  CANVAS_ACTIONS,
-  HEADER_ICON_BUTTON,
-} from "@/documents/document/document-header-actions";
 import { DocumentModeSwitch } from "@/documents/document/document-mode-switch";
 import { useDocumentForm } from "@/documents/document/use-document-form";
 import { downloadMarkdown } from "@/documents/markdown/download-markdown";
 import { SlackDocumentDirectory } from "@/documents/slack/slack-document-directory";
-import { useViewableFramed } from "@/viewables/viewable-framed";
+import { CopyMenu, copyMarkdownItem } from "@/viewables/share/copy-menu";
 import { ViewableTabActions } from "@/viewables/viewable-tab-actions";
 
 const NO_THREADS: readonly CanvasCommentThread[] = [];
@@ -51,7 +46,6 @@ export function ConnectedCanvasDocument({
   readonly initial: Document;
   readonly viewableId: ViewableId;
 }) {
-  const framed = useViewableFramed();
   const scrollRef = useRef<HTMLDivElement>(null);
   const query = useQuery({
     ...documentQuery(initial.node.id),
@@ -85,6 +79,7 @@ export function ConnectedCanvasDocument({
       Export Markdown
     </DropdownMenuItem>
   );
+  const copies = [copyMarkdownItem(session.markdown)];
   const actions = (
     <>
       <CanvasPeople editing={editing} people={people} />
@@ -98,16 +93,11 @@ export function ConnectedCanvasDocument({
         saved={live.saved}
       />
       <DocumentModeSwitch mode={mode} onMode={setMode} />
-      <CopyButton
-        className={HEADER_ICON_BUTTON}
-        label={CANVAS_ACTIONS.copy.label}
-        value={session.markdown}
-      />
-      {framed ? (
-        <CanvasMenu>{exportItem}</CanvasMenu>
-      ) : (
-        <ViewableTabActions
-          fallback={
+      <ViewableTabActions
+        copies={copies}
+        fallback={
+          <>
+            <CopyMenu items={copies} />
             <CanvasMenu>
               {exportItem}
               {slackUrl ? (
@@ -116,11 +106,11 @@ export function ConnectedCanvasDocument({
                 </DropdownMenuItem>
               ) : null}
             </CanvasMenu>
-          }
-          id={viewableId}
-          menu={exportItem}
-        />
-      )}
+          </>
+        }
+        id={viewableId}
+        menu={exportItem}
+      />
     </>
   );
   return (

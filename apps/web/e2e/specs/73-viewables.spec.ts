@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { CHAT_STATE, prepareChat } from "../chat";
 import {
   disconnectSlack,
@@ -78,6 +78,18 @@ const frame = (page: Page, kind: "canvas" | "list" | "todo") =>
 
 const paneOf = (page: Page, kind: "canvas" | "todo") =>
   page.locator("[data-pane-card]", { has: frame(page, kind) });
+
+const SHARE_LINK = /share\//;
+
+const shareButton = (scope: Locator) =>
+  scope.getByRole("button", { name: "Share", exact: true });
+
+const settled = (locator: Locator) =>
+  locator.evaluate((node) =>
+    Promise.all(
+      node.getAnimations({ subtree: true }).map((motion) => motion.finished)
+    )
+  );
 
 const openChannel = async (page: Page) => {
   await page.goto(`/chat?workspace=${workspaceId}&conversation=${channelId}`);
@@ -256,14 +268,40 @@ for (const theme of ["dark", "light"] as const) {
     await expect(pane.getByText(CANVAS_TEXT).first()).toBeVisible({
       timeout: SYNC_TIMEOUT_MS,
     });
-    await expect(pane.locator("[data-viewable-access=org]")).toHaveText("Org");
-    await expect(pane.getByRole("button", { name: "Copy link" })).toBeVisible();
+    await expect(shareButton(pane)).toHaveAttribute(
+      "data-viewable-access",
+      "org",
+      { timeout: SYNC_TIMEOUT_MS }
+    );
+    const copy = pane.getByRole("button", { name: "Copy", exact: true });
+    await expect(copy).toHaveCount(1);
+    await expect(pane.locator("[data-frame-actions]")).toBeHidden();
     await expect(
       pane.getByRole("link", { name: "Open in new tab" })
     ).toHaveAttribute("href", new RegExp(`${canvasPath()}$`));
     await page.screenshot({
       path: info.outputPath(`panel-canvas-${theme}.png`),
     });
+    await copy.click();
+    const copyMenu = page.locator("[data-copy-menu]");
+    await expect(
+      copyMenu.getByRole("menuitem", { name: "Copy Markdown" })
+    ).toBeVisible();
+    await settled(copyMenu);
+    await page.screenshot({
+      path: info.outputPath(`panel-canvas-copy-${theme}.png`),
+    });
+    await page.keyboard.press("Escape");
+    await shareButton(pane).click();
+    const popover = page.locator("[data-share-popover]");
+    await expect(popover.locator("[data-share-link]")).toHaveValue(
+      new RegExp(`${canvasPath()}$`)
+    );
+    await settled(popover);
+    await page.screenshot({
+      path: info.outputPath(`panel-canvas-share-${theme}.png`),
+    });
+    await page.keyboard.press("Escape");
   });
 }
 
@@ -313,8 +351,10 @@ for (const theme of ["dark", "light"] as const) {
         `/chat?workspace=${workspaceId}&conversation=${channelId}&panel=${panel}`
       );
       const actions = tabActions(page);
-      const pill = actions.locator("[data-viewable-access]");
-      await expect(pill).toHaveText("Org", { timeout: SYNC_TIMEOUT_MS });
+      const share = shareButton(actions);
+      await expect(share).toHaveAttribute("data-viewable-access", "org", {
+        timeout: SYNC_TIMEOUT_MS,
+      });
       await expect(
         actions.getByRole("link", { name: "Open in new tab" })
       ).toHaveAttribute("href", new RegExp(`${path}$`));
@@ -324,36 +364,60 @@ for (const theme of ["dark", "light"] as const) {
       await page.screenshot({
         path: info.outputPath(`channel-${kind}-header-${theme}.png`),
       });
-      await actions.getByRole("button", { name: "Copy link" }).click();
+      await actions.getByRole("button", { name: "Copy", exact: true }).click();
+      const copyMenu = page.locator("[data-copy-menu]");
       await expect(
-        actions.getByRole("button", { name: "Link copied" })
+        copyMenu.getByRole("menuitem", { name: "Copy link" })
+      ).toBeVisible();
+      await expect(
+        copyMenu.getByRole("menuitem", { name: "Copy Markdown" })
+      ).toHaveCount(markdown ? 1 : 0);
+      await settled(copyMenu);
+      await page.screenshot({
+        path: info.outputPath(`channel-${kind}-copy-${theme}.png`),
+      });
+      await copyMenu.getByRole("menuitem", { name: "Copy link" }).click();
+      await expect(
+        actions.getByRole("button", { name: "Copied" })
       ).toBeVisible();
       expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
         new RegExp(`${path}$`)
       );
+      if (markdown) {
+        await actions.getByRole("button", { name: "Copied" }).click();
+        await copyMenu.getByRole("menuitem", { name: "Copy Markdown" }).click();
+        await expect
+          .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+          .toContain(CANVAS_TEXT);
+      }
       const [opened] = await Promise.all([
         context.waitForEvent("page"),
         actions.getByRole("link", { name: "Open in new tab" }).click(),
       ]);
       await expect(opened).toHaveURL(new RegExp(`${path}$`));
       await opened.close();
-      await pill.click();
+      await share.click();
       const popover = page.locator("[data-share-popover]");
+      const link = popover.locator("[data-share-link]");
+      await expect(link).toHaveValue(new RegExp(`${path}$`));
+      await expect(popover.locator("[data-share-reset]")).toHaveCount(0);
       await popover
         .getByRole("button", { name: "Public", exact: true })
         .click();
-      await expect(pill).toHaveText("Public");
-      await expect(popover.locator("[data-share-link]")).toBeVisible();
+      await expect(share).toHaveAttribute("data-viewable-access", "public");
+      await expect(link).toHaveValue(SHARE_LINK);
+      await expect(popover.locator("[data-share-reset]")).toBeVisible();
+      await settled(popover);
       await page.screenshot({
         path: info.outputPath(`channel-${kind}-share-${theme}.png`),
       });
       await popover.getByRole("button", { name: "Org", exact: true }).click();
-      await expect(pill).toHaveText("Org");
+      await expect(share).toHaveAttribute("data-viewable-access", "org");
       await page.keyboard.press("Escape");
       await actions.getByRole("button", { name: "More actions" }).click();
-      await expect(
-        page.getByRole("menuitem", { name: "Share…" })
-      ).toBeVisible();
+      await expect(page.getByRole("menuitem", { name: "Share…" })).toHaveCount(
+        0
+      );
       await expect(
         page.getByRole("menuitem", { name: "Open in Slack" })
       ).toBeVisible();
@@ -547,7 +611,10 @@ for (const theme of ["dark", "light"] as const) {
     await expect(list.getByText(TODO).first()).toBeVisible({
       timeout: SYNC_TIMEOUT_MS,
     });
-    await expect(list.locator("[data-viewable-access=org]")).toHaveText("Org");
+    await expect(shareButton(list)).toHaveAttribute(
+      "data-viewable-access",
+      "org"
+    );
     await page.screenshot({ path: info.outputPath(`web-list-${theme}.png`) });
   });
 }

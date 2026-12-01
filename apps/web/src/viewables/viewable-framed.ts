@@ -1,6 +1,11 @@
-import { createContext, use } from "react";
+import { createContext, type ReactNode, use } from "react";
 
-/* True inside a viewable frame, whose header stands in for the body's own. */
-export const ViewableFramedContext = createContext(false);
+/* Set inside a viewable frame, whose header stands in for the body's own. */
+export const ViewableFramedContext = createContext<{
+  readonly opener: ReactNode;
+} | null>(null);
 
-export const useViewableFramed = () => use(ViewableFramedContext);
+export const useViewableFramed = () => use(ViewableFramedContext) !== null;
+
+export const useViewableOpener = () =>
+  use(ViewableFramedContext)?.opener ?? null;

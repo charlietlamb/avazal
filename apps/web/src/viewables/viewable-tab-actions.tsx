@@ -2,16 +2,19 @@ import type { ObjectRef } from "@avazal/schema/refs/object-ref";
 import { type ViewableId, viewableRef } from "@avazal/schema/refs/viewable";
 import type { ReactNode } from "react";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import type { CopyItem } from "@/viewables/share/copy-menu";
 import { useResolvedViewable } from "@/viewables/use-resolved-viewable";
 import { ViewableActions } from "@/viewables/viewable-actions";
 
 interface TabActionsProps {
+  readonly copies?: readonly CopyItem[];
   readonly fallback?: ReactNode;
   readonly id: ViewableId;
   readonly menu?: ReactNode;
 }
 
 function ResolvedTabActions({
+  copies,
   fallback,
   id,
   menu,
@@ -28,6 +31,7 @@ function ResolvedTabActions({
     fallback
   ) : (
     <ViewableActions
+      copies={copies}
       menu={menu}
       viewable={viewable}
       workspaceName={workspaceName}
@@ -36,6 +40,7 @@ function ResolvedTabActions({
 }
 
 export function ViewableTabActions({
+  copies,
   fallback = null,
   id,
   menu,
@@ -47,6 +52,7 @@ export function ViewableTabActions({
   }
   return (
     <ResolvedTabActions
+      copies={copies}
       fallback={fallback}
       id={id}
       menu={menu}
