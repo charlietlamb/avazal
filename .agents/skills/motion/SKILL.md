@@ -27,3 +27,11 @@ Read `docs/design/motion-spec.md` first. It holds the frequency tiers, the token
 - **Close is faster than open.** Exits use the `*-exit` / `*-close` tokens.
 - **Only `transform` and `opacity` move.** Reduced motion keeps the opacity and drops the movement.
 - **Verify at 10% speed** and with `prefers-reduced-motion` on before you ship.
+
+## Recommendations
+
+Learned from the plane-motion rounds (#971, #982), approved by Charlie.
+
+- **No plane covers more than ~15% of its travel in one 60fps frame.** Big first frames read as aggressive, even at 200ms. Prefer a spring with no overshoot (`--ease-layout`) to a strong ease-out for large moves.
+- **Never crossfade or blur two copies of the same card.** Half-opacity copies let the backdrop through, so the card dims and flashes, worst in dark mode. Show the final layout from the first frame and move only its edge. If something must fade, keep the outgoing copy opaque underneath. Back it with a per-frame brightness check.
+- **One thing moves, in one direction, at one pace.** A pane and the edge it meets move as one seam on one curve, the same distance. Mixing a spring on one with a glide-and-fade on the other gives the eye two motions to follow (why D beat F in #982).
