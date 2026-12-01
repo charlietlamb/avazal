@@ -6,14 +6,12 @@ import { threadSender, threadSubject } from "@/mail/threads/thread-row-text";
 
 export function ThreadMailRow({
   children,
-  leading,
   photo,
   preview,
   sender,
   thread,
 }: {
   readonly children: ReactNode;
-  readonly leading: ReactNode;
   readonly photo: string | null;
   readonly preview?: string;
   readonly sender?: string;
@@ -27,7 +25,6 @@ export function ThreadMailRow({
       label={`${name}, ${threadSubject(thread)}`}
       unread={thread.unread}
     >
-      {leading}
       <ThreadRowFace
         photo={photo}
         preview={preview ?? thread.snippet}

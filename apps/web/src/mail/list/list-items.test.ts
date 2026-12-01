@@ -41,7 +41,7 @@ describe("listItems", () => {
     ]);
   });
 
-  test("headings are 28px first, 40px after, and rows are 36px", () => {
+  test("headings are 28px first, 36px after, and rows are 40px, 1px apart", () => {
     const items = listItems(
       orderedRows(
         [
@@ -54,12 +54,6 @@ describe("listItems", () => {
       NOW,
       ZONE
     );
-    expect([
-      items.map(itemHeight({ tab: "all" })),
-      items.map(itemHeight({ folder: "drafts" })),
-    ]).toEqual([
-      [28, 36, 40, 36],
-      [32, 36, 40, 36],
-    ]);
+    expect(items.map(itemHeight)).toEqual([29, 41, 37, 41]);
   });
 });

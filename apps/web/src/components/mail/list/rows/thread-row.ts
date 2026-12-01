@@ -9,6 +9,6 @@ type ThreadRowVariant = ComponentType<ThreadRowProps>;
 export const threadRowFor = (view: MailView): ThreadRowVariant =>
   matchView<ThreadRowVariant>(view, {
     tab: () => InboxThreadRow,
-    folder: () => DraftThreadRow,
+    folder: (folder) => (folder === "drafts" ? DraftThreadRow : InboxThreadRow),
     scheduled: () => InboxThreadRow,
   });

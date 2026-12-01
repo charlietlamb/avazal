@@ -7,7 +7,7 @@ export function RowFaceSubject({
 }: ComponentProps<"span">) {
   return (
     <span
-      className={cn("shrink-0 font-medium text-label leading-4", className)}
+      className={cn("shrink-0 font-medium text-label leading-4.5", className)}
       {...props}
     />
   );

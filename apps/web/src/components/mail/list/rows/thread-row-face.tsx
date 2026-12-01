@@ -19,11 +19,11 @@ export function ThreadRowFace({
   return (
     <>
       <ContactAvatar
-        className="rounded-tile"
+        className="rounded-item font-semibold"
         email={thread.fromEmail}
         image={photo}
         name={threadSender(thread)}
-        size={18}
+        size={20}
       />
       <RowFace.Name
         className={cn(thread.unread ? "font-semibold" : "font-medium", tone)}
@@ -38,7 +38,12 @@ export function ThreadRowFace({
         >
           {threadSubject(thread)}
         </RowFace.Subject>
-        <RowFace.Preview dir="auto">{preview}</RowFace.Preview>
+        <RowFace.Preview
+          className={thread.unread ? "text-ink-faint" : undefined}
+          dir="auto"
+        >
+          {preview}
+        </RowFace.Preview>
       </RowFace.Summary>
     </>
   );

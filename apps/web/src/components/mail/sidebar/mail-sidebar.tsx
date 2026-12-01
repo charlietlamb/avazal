@@ -1,44 +1,33 @@
-import { KbdKeys } from "@avazal/ui/components/kbd";
-import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
-import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { memo } from "react";
-import {
-  ComposeIcon,
-  DraftsIcon,
-  InboxIcon,
-  ScheduledIcon,
-} from "@/components/icons/app-icons";
 import { MailAccountMenu } from "@/components/mail/sidebar/mail-account-menu";
-import { MailNavItem } from "@/components/mail/sidebar/mail-nav-item";
+import { MailFolders } from "@/components/mail/sidebar/mail-folders";
+import { MailSidebarHead } from "@/components/mail/sidebar/mail-sidebar-head";
 import {
   activeItem,
   type MailSidebarProps,
   sameSidebarProps,
 } from "@/components/mail/sidebar/mail-sidebar-props";
-import { SidebarBrand } from "@/components/mail/sidebar/sidebar-brand";
-import { SidebarPeople } from "@/components/mail/sidebar/sidebar-people";
+import { MailboxGroup } from "@/components/mail/sidebar/mailbox-group";
 import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 import { AppRail } from "@/components/shell/rail/app-rail";
 import { RailPlusButton } from "@/components/shell/rail/rail-plus-button";
 import { railCount } from "@/components/shell/rail/rail-spaces";
 import { startAddAccount } from "@/errors/show-error-toast";
-import { useFirstKeysOf } from "@/keyboard/keyboard-store";
 import { useDesktopAttention } from "@/lib/desktop/use-desktop-attention";
-import { useRunCommand } from "@/mail/commands/use-run-command";
 import { inboxUnread } from "@/mail/inbox/inbox-unread";
-import { SCHEDULED_VIEW } from "@/mail/state/mail-view";
+import { mailboxOf } from "@/mail/state/mail-view";
 import { useChatRailUnread } from "@/tabs/unread/use-chat-rail-unread";
 
 export const MailSidebar = memo(function MailSidebar({
   now,
   page,
+  scheduled,
   user,
   view,
 }: MailSidebarProps) {
-  const run = useRunCommand();
-  const composeKeys = useFirstKeysOf(["compose.open"]);
   const active = activeItem(view);
+  const mailbox = view === null ? undefined : mailboxOf(view);
   const chatUnread = useChatRailUnread();
   useDesktopAttention(page?.counts.needs_reply);
   return (
@@ -54,53 +43,16 @@ export const MailSidebar = memo(function MailSidebar({
           unread={{ chat: chatUnread, mail: railCount(inboxUnread(page)) }}
         />
         <div className={SIDEBAR_PANEL} data-design="sidebar">
-          <SidebarBrand user={user} />
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-            <SidebarMenu className="gap-px px-2 pt-1.5 pb-2.5">
-              <SidebarItem>
-                <SidebarItem.Button
-                  data-design="nav-compose"
-                  onClick={() => run("compose.open")}
-                >
-                  <SidebarItem.Icon>
-                    <ComposeIcon />
-                  </SidebarItem.Icon>
-                  <SidebarItem.Label>New email</SidebarItem.Label>
-                  <KbdKeys keys={composeKeys} />
-                </SidebarItem.Button>
-              </SidebarItem>
-              <MailNavItem
-                active={active === "inbox"}
-                count={inboxUnread(page) || undefined}
-                design="nav-inbox"
-                go={{ tab: "all" }}
-                icon={<InboxIcon />}
-              >
-                Inbox
-              </MailNavItem>
-              <MailNavItem
-                active={active === "drafts"}
-                count={page?.drafts || undefined}
-                design="nav-drafts"
-                go={{ folder: "drafts" }}
-                icon={<DraftsIcon />}
-              >
-                Drafts
-              </MailNavItem>
-              <MailNavItem
-                active={active === "scheduled"}
-                design="nav-scheduled"
-                go={SCHEDULED_VIEW}
-                icon={<ScheduledIcon />}
-              >
-                Scheduled
-              </MailNavItem>
-            </SidebarMenu>
-            {page === null ? null : (
-              <>
-                <div className="mx-4 h-px shrink-0 bg-border-subtle" />
-                <SidebarPeople now={now} />
-              </>
+          <MailSidebarHead />
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2.5">
+            <MailFolders
+              active={active}
+              inboxActive={active === "inbox" && mailbox === undefined}
+              page={page}
+              scheduled={scheduled}
+            />
+            {page === null || page.mailboxes.length === 0 ? null : (
+              <MailboxGroup mailboxes={page.mailboxes} selected={mailbox} />
             )}
           </div>
         </div>

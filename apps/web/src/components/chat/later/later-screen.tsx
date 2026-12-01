@@ -18,6 +18,7 @@ import { laterQuery } from "@/chat/saved/saved-queries";
 import { useSavedScene } from "@/chat/saved/saved-scene";
 import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import { InfoIcon } from "@/components/chat/chat-icons";
+import { ChatLink } from "@/components/chat/chat-link";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
@@ -104,7 +105,7 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
                 count={countOf(tab)}
                 icon={TAB_ICONS[tab.state]}
                 key={tab.state}
-                to={{ kind: "later", state: tab.state }}
+                link={<ChatLink to={{ kind: "later", state: tab.state }} />}
               >
                 {tab.label}
               </HomeTab>
