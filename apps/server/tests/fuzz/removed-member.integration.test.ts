@@ -7,6 +7,7 @@ import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { TriggerStore } from "@avazal/ambient/repositories/trigger-store";
 import { Database } from "@avazal/db/client";
 import { member, memberDeparture, session } from "@avazal/db/schema";
+import { AGENT_SCOPES } from "@avazal/schema/agents/agent-scopes";
 import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
 import { it } from "@avazal/testing/effect-test";
 import { FetchHttpClient } from "@effect/platform";
@@ -116,7 +117,7 @@ const teamTrigger = (slug: string) =>
 
 const KEY_BODY = JSON.stringify({
   name: "Joined agent",
-  scopes: ["chat:read", "chat:write"],
+  scopes: [...AGENT_SCOPES],
 });
 
 const decodeSecret = Schema.decodeUnknownSync(
