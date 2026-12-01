@@ -48,7 +48,7 @@ Infisical project `avazal`, environment `dev`, folder `/e2e`. Machine identity `
 | `GCP_SA_KEY_JSON`, `NSC_TENANT_ID`, `NSC_DEVBOX` | Namespace federation and the macOS Devbox |
 | `SLACK_E2E_CLIENT_ID`, `SLACK_E2E_CLIENT_SECRET`, `SLACK_JIMBOB_TOKEN` | Avazal E2E Slack app and Jim Bob (pending) |
 
-`scripts/cloud/secrets.ts` writes them to `.e2e/e2e.env`; `scripts/e2e/with-secrets.sh e2e -- <command>` loads them. The Gmail refresh token was issued by the `avazal-e2e` Google Cloud project, whose OAuth app is published to production without verification, so tokens do not expire after seven days. Slack sends Jim Bob's codes to the same inbox through plus addressing.
+`scripts/cloud/secrets.ts` writes them to `.e2e/e2e.env`; `scripts/e2e/with-secrets.sh e2e -- <command>` loads them. Another path goes to a file named after it: `INFISICAL_E2E_PATH=/ai bun scripts/cloud/secrets.ts` writes `TYPESAFE_API_KEY` and `JEV_MODEL` to `.e2e/ai.env` for the model evals (`scripts/e2e/with-secrets.sh ai -- bun run --cwd packages/ai eval --suite ambient`). The Gmail refresh token was issued by the `avazal-e2e` Google Cloud project, whose OAuth app is published to production without verification, so tokens do not expire after seven days. Slack sends Jim Bob's codes to the same inbox through plus addressing.
 
 ## Namespace without a browser login
 
