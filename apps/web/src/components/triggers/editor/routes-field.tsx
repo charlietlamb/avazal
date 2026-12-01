@@ -130,7 +130,7 @@ export function RoutesField({
                 <DropdownMenuSubTrigger>
                   Update the matched item…
                 </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="max-h-80 w-64 overflow-y-auto">
+                <DropdownMenuSubContent className="max-h-80 w-80 overflow-y-auto">
                   {lists.length === 0 ? (
                     <p className={MENU_NOTE}>No lists in your channels.</p>
                   ) : (

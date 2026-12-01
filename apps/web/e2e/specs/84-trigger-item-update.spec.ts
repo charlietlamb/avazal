@@ -39,12 +39,14 @@ const LIST_TITLE = "Todos";
 const OPEN_TITLE = "Ship the onboarding checklist";
 const OTHER_TITLE = "Fix the login redirect";
 const DONE_TITLE = "Write the parity report";
-const RELATED = "Started on the onboarding checklist this morning";
+const RELATED =
+  "Shipping the onboarding checklist is in progress as of this morning";
 const UNRELATED = "Lunch is at noon in the big room";
 const CLOSED = "The parity report write up is in the drive";
 const PROMPT =
   "Did this message change where the todo stands? Update its status to reflect this.";
 const ROUTE = `Updates the item in ${LIST_TITLE}`;
+const LABELLER_TRIGGER_CACHE_MS = 31_000;
 const CHANGE = `${OPEN_TITLE}: To do → In progress`;
 const STATUS = {
   id: "Col1",
@@ -64,6 +66,7 @@ const OPEN_MENU = '[role="menu"]:not([data-closed])';
 let workspaceId = "";
 let generalId = "";
 let list: SeededList = { id: "", itemIds: [] };
+let triggerId = "";
 
 const editor = (page: Page) => page.locator('[data-design="trigger-editor"]');
 
@@ -79,9 +82,8 @@ const settle = (page: Page) =>
 
 const triggerRuns = () =>
   stackQuery<TriggerRun>(
-    `SELECT r.id, r.state, r.match, r.deliveries FROM agent_runs r
-     JOIN triggers t ON t.id = r.trigger_id WHERE t.name = $1 ORDER BY r.created_at`,
-    [NAME]
+    "SELECT id, state, match, deliveries FROM agent_runs WHERE trigger_id = $1 ORDER BY created_at",
+    [triggerId]
   );
 
 const statusCell = async (itemId: string) => {
@@ -204,7 +206,10 @@ for (const theme of ["light", "dark"] as const) {
     await expect(
       form.getByRole("button", { name: `Remove ${ROUTE}` })
     ).toBeVisible();
-    await expect(form.getByText(`Open item in ${LIST_TITLE}`)).toBeVisible();
+    await expect(form.getByText("about an open item in")).toBeVisible();
+    await expect(
+      form.getByRole("button", { name: LIST_TITLE, exact: true })
+    ).toBeVisible();
     await page.screenshot({ path: info.outputPath(`editor-${theme}.png`) });
   });
 }
@@ -234,7 +239,10 @@ test("a related message updates only its todo, and history undoes it", async ({
       new URL(response.url()).pathname === "/v1/triggers"
   );
   await form.getByRole("button", { name: "Save" }).click();
-  expect((await saved).status()).toBe(201);
+  const created = await saved;
+  expect(created.status()).toBe(201);
+  triggerId = ((await created.json()) as { readonly id: string }).id;
+  await page.waitForTimeout(LABELLER_TRIGGER_CACHE_MS);
 
   await post(UNRELATED);
   await post(CLOSED);

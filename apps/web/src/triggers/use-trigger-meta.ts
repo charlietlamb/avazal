@@ -16,7 +16,10 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { credentialsQuery } from "@/agents/agents-queries";
-import { useWorkspaceChannels } from "@/chat/channels/use-workspace-channels";
+import {
+  useWorkspaceChannels,
+  useWorkspaceIds,
+} from "@/chat/channels/use-workspace-channels";
 import { useDirectoryBackend } from "@/chat/directory/directory-backend";
 import { peopleDirectoryQuery } from "@/chat/directory/directory-queries";
 import { canvasDirectoryQuery } from "@/chat/surfaces/surfaces-queries";
@@ -35,8 +38,17 @@ const NO_PEOPLE: readonly Member[] = [];
 
 const NO_LISTS: readonly CanvasEntry[] = [];
 
-const listsOf = ([directory]: readonly UseQueryResult<CanvasDirectory>[]) =>
-  directory?.data?.canvases.filter(({ kind }) => kind === "list") ?? NO_LISTS;
+const listsOf = (directories: readonly UseQueryResult<CanvasDirectory>[]) =>
+  directories.length === 0
+    ? NO_LISTS
+    : directories.flatMap(
+        ({ data }) => data?.canvases.filter(({ kind }) => kind === "list") ?? []
+      );
+
+const peopleOf = (directories: readonly UseQueryResult<readonly Member[]>[]) =>
+  directories.length === 0
+    ? NO_PEOPLE
+    : directories.flatMap(({ data }) => data ?? []);
 
 export function useTriggerMeta() {
   const credentialList = useQuery(credentialsQuery());
@@ -69,14 +81,15 @@ export function useTriggerMeta() {
 export type TriggerMeta = ReturnType<typeof useTriggerMeta>;
 
 export function useTriggerFields(scope: TriggerScope) {
-  const { channels, workspaceId } = useWorkspaceChannels();
-  const people =
-    useQuery(peopleDirectoryQuery(useDirectoryBackend(), workspaceId)).data ??
-    NO_PEOPLE;
+  const workspaceIds = useWorkspaceIds();
+  const { channels } = useWorkspaceChannels();
+  const backend = useDirectoryBackend();
+  const people = useQueries({
+    queries: workspaceIds.map((id) => peopleDirectoryQuery(backend, id)),
+    combine: peopleOf,
+  });
   const lists = useQueries({
-    queries: [workspaceId].flatMap((id) =>
-      id === null ? [] : [canvasDirectoryQuery(id)]
-    ),
+    queries: workspaceIds.map((id) => canvasDirectoryQuery(id)),
     combine: listsOf,
   });
   const fields = triggerFields({ channels, lists, people, scope });
