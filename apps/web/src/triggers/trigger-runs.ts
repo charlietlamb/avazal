@@ -48,6 +48,7 @@ const SKIP_LABEL: Readonly<Record<SkipReason, string>> = {
   overlap: "Already running on that thread",
   hourly_limit: "Hit the 6 an hour limit",
   below_sensitivity: "Close, but below the sensitivity",
+  trivial: "Just an emoji or an ok",
 };
 
 export interface RunFix {

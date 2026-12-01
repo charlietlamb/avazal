@@ -21,6 +21,7 @@ import {
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import {
   ConversationId,
+  type ExternalId,
   toAccountId,
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
@@ -59,7 +60,12 @@ export class TriggerRoutes extends Context.Tag("@avazal/ambient/TriggerRoutes")<
   { readonly route: (job: RouteRun) => Effect.Effect<void> }
 >() {}
 
-type ChannelRoute = Extract<ReportRoute, { readonly _tag: "Channel" }>;
+type DraftRoute = Extract<ReportRoute, { readonly _tag: "Channel" | "Thread" }>;
+
+interface DraftPlace {
+  readonly conversationId: ConversationId;
+  readonly threadRootId: ExternalId | null;
+}
 
 const decodeReads = Schema.decodeUnknownOption(
   Schema.NullOr(Schema.Array(ConversationId))
@@ -149,7 +155,7 @@ export const TriggerRoutesLive = Layer.effect(
     const offered = (
       owner: Member,
       triggerId: TriggerId,
-      conversationId: ConversationId,
+      { conversationId, threadRootId }: DraftPlace,
       report: string
     ) =>
       Effect.gen(function* () {
@@ -167,13 +173,13 @@ export const TriggerRoutesLive = Layer.effect(
             organizationId: owner.organizationId,
             workspaceId: toWorkspaceId(viewer.workspace.id),
           },
-          { content: plainRichText(report), conversationId, threadRootId: null }
+          { content: plainRichText(report), conversationId, threadRootId }
         );
         const subject: ObjectRef = {
           _tag: "Avazal",
           id: conversationId,
           message: null,
-          thread: null,
+          thread: threadRootId,
         };
         return {
           effect: {
@@ -189,34 +195,57 @@ export const TriggerRoutesLive = Layer.effect(
         };
       });
 
-    const channelDraft = (
+    const draftIn = (
       owner: Member,
       run: RunRow,
       triggerId: TriggerId,
-      { conversationId }: ChannelRoute,
+      route: DraftRoute["_tag"],
+      place: DraftPlace,
       report: string
-    ) =>
-      notices
+    ) => {
+      const runId = run.id as AgentRunId;
+      return notices
         .send(
           owner,
           {
-            runId: run.id as AgentRunId,
-            stepKey: stepKeys.channelDraft(
-              run.id as AgentRunId,
-              conversationId
-            ),
+            runId,
+            stepKey:
+              route === "Thread"
+                ? stepKeys.threadDraft(runId)
+                : stepKeys.channelDraft(runId, place.conversationId),
           },
-          offered(owner, triggerId, conversationId, report)
+          offered(owner, triggerId, place, report)
         )
         .pipe(
-          placed("Channel"),
+          placed(route),
           Effect.catchTags({
-            EffectRejected: ({ message }) => missed("Channel", message),
-            BudgetExceeded: ({ message }) => missed("Channel", message),
+            EffectRejected: ({ message }) => missed(route, message),
+            BudgetExceeded: ({ message }) => missed(route, message),
             JobQueueError: Effect.die,
           }),
-          Effect.annotateLogs({ conversationId })
+          Effect.annotateLogs({ conversationId: place.conversationId })
         );
+    };
+
+    const threadDraft = (
+      owner: Member,
+      run: RunRow,
+      triggerId: TriggerId,
+      report: string
+    ) =>
+      run.source._tag === "ChatThread"
+        ? draftIn(
+            owner,
+            run,
+            triggerId,
+            "Thread",
+            {
+              conversationId: run.source.conversationId,
+              threadRootId: run.source.threadRootId,
+            },
+            report
+          )
+        : missed("Thread", DROPPED.NoThread);
 
     const ownerDm = (owner: Member, run: RunRow, triggerId: TriggerId) => {
       const runId = run.id as AgentRunId;
@@ -336,7 +365,16 @@ export const TriggerRoutesLive = Layer.effect(
           (route) => {
             switch (route._tag) {
               case "Channel":
-                return channelDraft(owner, run, triggerId, route, report);
+                return draftIn(
+                  owner,
+                  run,
+                  triggerId,
+                  "Channel",
+                  { conversationId: route.conversationId, threadRootId: null },
+                  report
+                );
+              case "Thread":
+                return threadDraft(owner, run, triggerId, report);
               case "List":
                 return updatesItem(route)
                   ? itemUpdate(run, route)

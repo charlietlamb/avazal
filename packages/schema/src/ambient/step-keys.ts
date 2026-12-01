@@ -12,6 +12,7 @@ export const stepKeys = {
     `trigger:${triggerId}:turn_on:${createdAt.getTime()}`,
   channelDraft: (runId: AgentRunId, conversationId: string) =>
     `run:${runId}:Channel:${conversationId}`,
+  threadDraft: (runId: AgentRunId) => `run:${runId}:Thread`,
   listRow: (runId: AgentRunId, listId: string) => `run:${runId}:List:${listId}`,
   ownerDm: (runId: AgentRunId) => `run:${runId}:Me`,
   welcome: (userId: UserId) => `welcome:${userId}`,

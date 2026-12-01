@@ -45,6 +45,7 @@ const from = (...values: string[]): Condition => ({
 
 let workspaceId = "";
 let generalId = "";
+let partnerId = "";
 const ids: Record<string, string> = {};
 
 const runsOf = (name: string) =>
@@ -118,6 +119,58 @@ const createTriggers = async (page: Page) => {
     "Should I draft a fix?",
     draftHere
   );
+  await create(
+    "Partner everything",
+    [{ fieldId: "where", op: { _tag: "Is", values: [partnerId] } }],
+    "Summarise what the partner said."
+  );
+  await create("Warehouse", [about("warehouse")], "Should I draft a reply?", [
+    { _tag: "Thread", mode: "draft" },
+  ]);
+};
+
+const settleWithReport = async (page: Page, name: string) => {
+  await expect
+    .poll(async () => (await runsOf(name))[0]?.state, {
+      timeout: SYNC_TIMEOUT_MS,
+    })
+    .toBe("needs_input");
+  const key = await page.request.post("/v1/agents/keys", {
+    data: { name: `${name} ${Date.now()}`, scopes: ["tasks:read"] },
+  });
+  expect(key.status(), await key.text()).toBeLessThan(300);
+  const { secret } = (await key.json()) as { readonly secret: string };
+  const [run] = await runsOf(name);
+  const reported = await page.request.post("/v1/runs.update", {
+    headers: { "x-api-key": secret, [RUN_HEADER]: run?.id ?? "" },
+    data: { summary: `${name} report`, status: "done", outcomes: [] },
+  });
+  expect(reported.status(), await reported.text()).toBe(200);
+  const answered = await page.request.post(
+    `/v1/agents/runs/${run?.id}/answers`,
+    { data: { questionId: "q0", answer: "No" } }
+  );
+  expect(answered.status()).toBeLessThan(300);
+  await expect
+    .poll(async () => JSON.stringify((await runsOf(name))[0]?.deliveries), {
+      timeout: SYNC_TIMEOUT_MS,
+    })
+    .toContain('"ok":true');
+};
+
+const assistantDrafts = async (page: Page) => {
+  const response = await page.request.get(
+    `/v1/chat/drafts?workspaceId=${workspaceId}`
+  );
+  const { drafts } = (await response.json()) as {
+    readonly drafts: readonly {
+      readonly content: unknown;
+      readonly conversationId: string;
+      readonly source: string;
+      readonly threadRootId: string | null;
+    }[];
+  };
+  return drafts.filter(({ source }) => source === "assistant");
 };
 
 test.use({ storageState: CHAT_STATE });
@@ -164,7 +217,8 @@ test.beforeAll(async ({ browser }) => {
       )?.conversation.id ?? "";
     generalId = idOf(SLACK.general);
     expect(generalId).not.toBe("");
-    expect(idOf(PARTNER_CHANNEL)).not.toBe("");
+    partnerId = idOf(PARTNER_CHANNEL);
+    expect(partnerId).not.toBe("");
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await page.goto("/settings/triggers");
   await clearTriggers(page);
@@ -242,54 +296,51 @@ test("two trigger drafts in one channel both survive", async ({ page }) => {
   await post("The pricing page shows the wrong currency");
   const pricing = ["Pricing one", "Pricing two"] as const;
   for (const name of pricing) {
-    await expect
-      .poll(async () => (await runsOf(name))[0]?.state, {
-        timeout: SYNC_TIMEOUT_MS,
-      })
-      .toBe("needs_input");
+    await settleWithReport(page, name);
   }
-  const key = await page.request.post("/v1/agents/keys", {
-    data: { name: `Pricing ${Date.now()}`, scopes: ["tasks:read"] },
-  });
-  expect(key.status(), await key.text()).toBeLessThan(300);
-  const { secret } = (await key.json()) as { readonly secret: string };
-  for (const name of pricing) {
-    const [run] = await runsOf(name);
-    const reported = await page.request.post("/v1/runs.update", {
-      headers: { "x-api-key": secret, [RUN_HEADER]: run?.id ?? "" },
-      data: { summary: `${name} report`, status: "done", outcomes: [] },
-    });
-    expect(reported.status(), await reported.text()).toBe(200);
-    const answered = await page.request.post(
-      `/v1/agents/runs/${run?.id}/answers`,
-      { data: { questionId: "q0", answer: "No" } }
-    );
-    expect(answered.status()).toBeLessThan(300);
-  }
-  for (const name of pricing) {
-    await expect
-      .poll(async () => JSON.stringify((await runsOf(name))[0]?.deliveries), {
-        timeout: SYNC_TIMEOUT_MS,
-      })
-      .toContain('"ok":true');
-  }
-  const response = await page.request.get(
-    `/v1/chat/drafts?workspaceId=${workspaceId}`
-  );
-  const { drafts } = (await response.json()) as {
-    readonly drafts: readonly {
-      readonly content: unknown;
-      readonly conversationId: string;
-      readonly source: string;
-    }[];
-  };
   const content = JSON.stringify(
-    drafts.find(
-      ({ conversationId, source }) =>
-        conversationId === generalId && source === "assistant"
+    (await assistantDrafts(page)).find(
+      ({ conversationId, threadRootId }) =>
+        conversationId === generalId && threadRootId === null
     )?.content
   );
   for (const name of pricing) {
     expect(content).toContain(`${name} report`);
   }
+});
+
+test("a where-only rule skips an ok and a lone emoji but fires on a real message", async () => {
+  const partnerSays = (text: string) =>
+    slackControl("/post", { channel: PARTNER_CHANNEL, user: PARTNER, text });
+  const before = (await runsOf("Partner everything")).length;
+  for (const text of ["ok", ":thumbsup:", "thanks!"]) {
+    await partnerSays(text);
+  }
+  await expect
+    .poll(
+      async () =>
+        (
+          await stackQuery<{ readonly reason: string }>(
+            "SELECT reason FROM trigger_skips WHERE trigger_id = $1 AND reason = 'trivial'",
+            [ids["Partner everything"]]
+          )
+        ).length,
+      { timeout: SYNC_TIMEOUT_MS }
+    )
+    .toBe(3);
+  expect(await runsOf("Partner everything")).toHaveLength(before);
+  await partnerSays("Our inventory sync stopped overnight");
+  await runCount("Partner everything").toBe(before + 1);
+});
+
+test("a Thread draft route puts the report in the thread as a draft", async ({
+  page,
+}) => {
+  const root = await post("The warehouse export has stalled again");
+  await settleWithReport(page, "Warehouse");
+  const draft = (await assistantDrafts(page)).find(
+    ({ threadRootId }) => threadRootId === root.ts
+  );
+  expect(draft?.conversationId).toBe(generalId);
+  expect(JSON.stringify(draft?.content)).toContain("Warehouse report");
 });

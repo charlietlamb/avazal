@@ -866,15 +866,17 @@ describe("routesFor", () => {
     expect(routesFor(all, " \n\t ")).toEqual([]);
   });
 
-  test("channel drafts and list rows are acted on for a non-empty report", () => {
+  test("thread drafts, channel drafts and list rows are acted on for a non-empty report", () => {
     expect(
-      routesFor([drafted(channelDraft), listed(listRoute)], "Found it")
-    ).toEqual([channelDraft, listRoute]);
+      routesFor(
+        [drafted(thread("draft")), drafted(channelDraft), listed(listRoute)],
+        "Found it"
+      )
+    ).toEqual([thread("draft"), channelDraft, listRoute]);
   });
 
-  test("Thread drafts, posts, asks and dropped routes are skipped", () => {
+  test("posts, asks and dropped routes are skipped", () => {
     const skipped: EffectiveRoute[] = [
-      drafted(thread("draft")),
       { effect: "post", reason: null, route: channel("eng", "post") },
       { effect: "ask", reason: null, route: channel("eng", "post") },
       { effect: "dropped", reason: null, route: listRoute },
@@ -986,7 +988,7 @@ describe("settledEffects", () => {
         place("general", "channel", people("a"))
       )
     );
-    expect(routes).toEqual([channel("ops", "draft")]);
+    expect(routes).toEqual([thread("draft"), channel("ops", "draft")]);
   });
 });
 
@@ -1067,7 +1069,12 @@ describe("runApprovalsOf", () => {
         { source: cid("support"), threadRootId: ROOT },
         rostersOf(sharedSupport)
       )
-    ).toEqual({ preapproved: [], places: [], reads: null, routes: [] });
+    ).toEqual({
+      preapproved: [],
+      places: [],
+      reads: null,
+      routes: [thread("draft")],
+    });
   });
 
   test("TriggerTry with no routes and no source pre-approves nothing and reads anywhere", () => {
@@ -1107,7 +1114,7 @@ describe("runApprovalsOf", () => {
       preapproved: [],
       places: [],
       reads: null,
-      routes: [channel("eng", "draft")],
+      routes: [thread("draft"), channel("eng", "draft")],
     });
   });
 
