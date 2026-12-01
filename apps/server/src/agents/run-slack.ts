@@ -59,7 +59,7 @@ const agentFor = (
     agentId: AgentId.make(run.id),
     credential: "api_key",
     name: identity.persona.name,
-    scopes: ["chat:write"],
+    scopes: ["messages:write", "messages:send"],
     identity,
   };
 };
