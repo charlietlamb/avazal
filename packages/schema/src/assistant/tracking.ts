@@ -38,6 +38,9 @@ export const TrackingView = Schema.Struct({
       sentAt: Schema.optional(Schema.DateTimeUtc),
     })
   ),
+}).annotations({
+  identifier: "TrackingView",
+  description: "Where a tracked message is: its stage, owner and linked work.",
 });
 export type TrackingView = typeof TrackingView.Type;
 

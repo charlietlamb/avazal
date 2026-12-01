@@ -44,6 +44,10 @@ export const SchedulingPreferences = Schema.Struct({
   meetingMinutes: MeetingMinutes,
   bufferMinutes: Schema.Int.pipe(Schema.between(0, 4 * 60)),
   minimumNoticeMinutes: Schema.Int.pipe(Schema.between(0, 14 * 24 * 60)),
+}).annotations({
+  identifier: "SchedulingPreferences",
+  description:
+    "Working hours, focus blocks and meeting defaults for scheduling.",
 });
 export type SchedulingPreferences = typeof SchedulingPreferences.Type;
 

@@ -56,7 +56,9 @@ interface Annotations {
   readonly scope: AgentScope | null;
 }
 
-const COMPONENT_REF = /#\/components\/schemas\//g;
+type Definitions = Readonly<Record<string, unknown>>;
+
+const COMPONENT_REF = /#\/components\/schemas\/([^"]+)/g;
 const EMPTY_INPUT: ObjectSchema = { type: "object", properties: {} };
 
 const once = <A>(make: () => A) => {
@@ -109,19 +111,43 @@ export const requiredScopes = once(
 export const operationName = (path: string) =>
   path.replace("/v1/", "").replace(".", "_");
 
-const standalone = (schema: object, definitions: unknown): ObjectSchema => ({
-  ...JSON.parse(JSON.stringify(schema).replace(COMPONENT_REF, "#/$defs/")),
-  type: "object",
-  $defs: definitions,
-});
+const referencesIn = (schema: unknown) =>
+  Array.from(
+    JSON.stringify(schema).matchAll(COMPONENT_REF),
+    ([, name]) => name
+  );
 
-const inputSchemaOf = (operation: Operation, definitions: unknown) => {
+const definitionsReachedFrom = (schema: object, definitions: Definitions) => {
+  const reached = new Set<string>();
+  const pending = referencesIn(schema);
+  for (const name of pending) {
+    if (name !== undefined && !reached.has(name)) {
+      reached.add(name);
+      pending.push(...referencesIn(definitions[name]));
+    }
+  }
+  return [...reached].toSorted().map((name) => [name, definitions[name]]);
+};
+
+const standalone = (schema: object, definitions: Definitions): ObjectSchema => {
+  const reached = definitionsReachedFrom(schema, definitions);
+  const json = JSON.stringify({
+    ...schema,
+    type: "object",
+    ...(reached.length === 0 ? {} : { $defs: Object.fromEntries(reached) }),
+  });
+  return JSON.parse(
+    json.replace(COMPONENT_REF, (_, name: string) => `#/$defs/${name}`)
+  );
+};
+
+const inputSchemaOf = (operation: Operation, definitions: Definitions) => {
   const schema = operation.requestBody?.content?.["application/json"]?.schema;
   return schema === undefined ? EMPTY_INPUT : standalone(schema, definitions);
 };
 
 /* MCP structured results must be objects, so only object responses get an output schema. */
-const outputSchemaOf = (operation: Operation, definitions: unknown) => {
+const outputSchemaOf = (operation: Operation, definitions: Definitions) => {
   const schema =
     operation.responses?.["200"]?.content?.["application/json"]?.schema;
   return schema !== undefined && "type" in schema && schema.type === "object"
@@ -132,7 +158,7 @@ const outputSchemaOf = (operation: Operation, definitions: unknown) => {
 export const publicOperations = once((): readonly PublicOperation[] => {
   const spec = OpenApi.fromApi(PublicApi) as unknown as {
     readonly paths: Record<string, { readonly post?: Operation }>;
-    readonly components: { readonly schemas: unknown };
+    readonly components: { readonly schemas: Definitions };
   };
   return Object.entries(spec.paths).flatMap(([path, operations]) => {
     const operation = operations.post;

@@ -38,6 +38,9 @@ export const Attachment = Schema.Struct({
   filename: Filename,
   contentType: ContentType,
   size: Size,
+}).annotations({
+  identifier: "MailAttachment",
+  description: "An uploaded file to attach to an email, by its storage key.",
 });
 export type Attachment = typeof Attachment.Type;
 

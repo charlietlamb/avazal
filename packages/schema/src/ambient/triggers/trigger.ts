@@ -57,7 +57,10 @@ export const ScheduleWhen = Schema.TaggedStruct("Schedule", {
 });
 export type ScheduleWhen = typeof ScheduleWhen.Type;
 
-export const TriggerWhen = Schema.Union(MessageWhen, ScheduleWhen);
+export const TriggerWhen = Schema.Union(MessageWhen, ScheduleWhen).annotations({
+  identifier: "TriggerWhen",
+  description: "When a trigger fires: on matching messages or on a schedule.",
+});
 export type TriggerWhen = typeof TriggerWhen.Type;
 
 const KIND_OF: Readonly<Record<TriggerWhen["_tag"], WhenKind>> = {
@@ -156,7 +159,10 @@ export const TriggerDraft = TriggerFields.pipe(
         WHEN_ROUTES[kindOf(when)].allowedRoutes.includes(_tag)
       ) || "A schedule has no thread to reply in."
   )
-);
+).annotations({
+  identifier: "TriggerDraft",
+  description: "A trigger's name, scope, when, agent, prompt and routes.",
+});
 export type TriggerDraft = typeof TriggerDraft.Type;
 
 export const Trigger = Schema.Struct({
@@ -170,6 +176,9 @@ export const Trigger = Schema.Struct({
   paused: Schema.NullOr(TriggerPause),
   lastRunAt: Schema.NullOr(Schema.Date),
   suggested: Schema.Boolean,
+}).annotations({
+  identifier: "Trigger",
+  description: "A saved trigger with its owner, state and last run.",
 });
 export type Trigger = typeof Trigger.Type;
 

@@ -31,7 +31,10 @@ export const ObjectRef = Schema.Union(
     identifier: Schema.String,
   }),
   Schema.TaggedStruct("Avazal", { id: ObjectId, ...ChatFocus })
-);
+).annotations({
+  identifier: "ObjectRef",
+  description: "A reference to a message, mail, file, issue or Avazal object.",
+});
 export type ObjectRef = typeof ObjectRef.Type;
 export type RefTag = ObjectRef["_tag"];
 export type RefOf<Tag extends RefTag> = Extract<ObjectRef, { _tag: Tag }>;

@@ -24,6 +24,9 @@ export const ScheduledSend = Schema.Struct({
     default: () => [],
   }),
   error: Schema.NullOr(SendFailure),
+}).annotations({
+  identifier: "ScheduledSend",
+  description: "An email waiting in the outbox to send at a set time.",
 });
 export type ScheduledSend = typeof ScheduledSend.Type;
 

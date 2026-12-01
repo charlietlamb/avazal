@@ -23,6 +23,9 @@ export const PublicMessage = Schema.Struct({
   markdown: Schema.String.annotations({
     description: "The message content as markdown, with mentions as @name.",
   }),
+}).annotations({
+  identifier: "PublicMessage",
+  description: "A chat message with its content also rendered as markdown.",
 });
 export type PublicMessage = typeof PublicMessage.Type;
 

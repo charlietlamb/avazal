@@ -109,7 +109,11 @@ export const ObjectSummary = Schema.Union(
     priority: LinearPriority,
     assignee: Schema.NullOr(Schema.String),
   })
-);
+).annotations({
+  identifier: "ObjectSummary",
+  description:
+    "A short summary of a referenced message, thread, document, run or issue.",
+});
 export type ObjectSummary = typeof ObjectSummary.Type;
 export type SummaryOf<Tag extends ObjectSummary["_tag"]> = Extract<
   ObjectSummary,

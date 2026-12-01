@@ -34,5 +34,5 @@ export class FeatureOff extends Schema.TaggedError<FeatureOff>()(
       default: () => "This feature is not enabled for this workspace",
     }),
   },
-  HttpApiSchema.annotations({ status: 403 })
+  [HttpApiSchema.annotations({ status: 403 }), { identifier: "FeatureOff" }]
 ) {}
