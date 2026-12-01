@@ -102,6 +102,7 @@ export const NoticesLive = Layer.effect(
         const deps: NoticeStepDeps = {
           claim: (notice) => claimNotice(db, session, notice.id),
           cursor: yield* Ref.make(startCursor(resume, opened, now)),
+          delivered: makeNoticeLog(),
           events,
           log: makeNoticeLog(),
           preferences,
