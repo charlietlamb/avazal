@@ -5,28 +5,25 @@ import {
   type PublicOperation,
   publicOperations,
 } from "@avazal/schema/public/catalog";
-import { operationPath } from "@avazal/schema/public/endpoints";
+import { operationOf } from "@avazal/schema/public/endpoints";
+import {
+  allMcpTools,
+  mentionOf,
+  type ResolvedAction,
+  type ToolDefinition,
+  toolCallOf,
+} from "@avazal/schema/public/mcp-tool-schema";
 import { RISK_LEVELS } from "@avazal/schema/public/risk";
 import { MCP_PROMPTS } from "@avazal/server/public/mcp/mcp-prompts";
 import {
   resourceTemplates,
   uriTemplateOf,
 } from "@avazal/server/public/mcp/mcp-resources";
+import { Option } from "effect";
 import { code, GENERATED, snippet, table } from "./markdown";
-import type { Spec } from "./spec";
 
-const EXAMPLE_OPERATION = "conversations.list";
-const EXAMPLE_TOOL = operationName(operationPath(EXAMPLE_OPERATION));
-
-const tagOf = (spec: Spec, operation: PublicOperation) =>
-  spec.paths[operation.path]?.post?.tags?.[0] ?? "other";
-
-const CAPITAL = /[A-Z]/g;
-
-const titled = (tag: string) => {
-  const words = tag.replace(CAPITAL, (letter) => ` ${letter.toLowerCase()}`);
-  return words.charAt(0).toUpperCase() + words.slice(1);
-};
+const operationLink = (operation: PublicOperation) =>
+  `[${code(operationOf(operation.path))}](/api-reference/overview)`;
 
 const scopeOf = ({ scope }: PublicOperation) =>
   scope === null ? "Any key" : code(scopeLabel(scope));
@@ -38,38 +35,37 @@ const notesOf = (operation: PublicOperation) =>
     operation.askFirstWhen === null
       ? undefined
       : `With ${code(operation.askFirstWhen)}, runs only after approval`,
-    operation.resource === null ? undefined : "Also a resource",
   ]
     .filter(Boolean)
     .join(", ");
 
-const toolRow = (operation: PublicOperation) => [
-  code(operation.name),
-  operation.title,
+const actionRow = ({ name, action, operation }: ResolvedAction) => [
+  code(name),
+  action.description,
+  operationLink(operation),
   scopeOf(operation),
   RISK_LEVELS[operation.risk].label,
   notesOf(operation),
 ];
 
-const byTag = (spec: Spec, operations: readonly PublicOperation[]) => {
-  const groups = new Map<string, PublicOperation[]>();
-  for (const operation of operations) {
-    const tag = tagOf(spec, operation);
-    groups.set(tag, [...(groups.get(tag) ?? []), operation]);
-  }
-  return [...groups];
+const toolSection = (tool: ToolDefinition) => {
+  const key = tool.actions[0]?.tool.key ?? "action";
+  const fallback = tool.actions[0]?.tool.default;
+  return [
+    `### ${code(tool.name)}`,
+    `${tool.description}${fallback === undefined ? "" : ` Without ${code(key)} it runs ${code(fallback)}.`}`,
+    table(
+      [code(key), "What it does", "Operation", "Scope", "Risk", "Notes"],
+      tool.actions.map(actionRow)
+    ),
+  ].join("\n\n");
 };
 
-const toolSections = (spec: Spec) =>
-  byTag(spec, agentOperations()).map(([tag, operations]) =>
-    [
-      `### ${titled(tag)}`,
-      table(
-        ["Tool", "What it does", "Scope", "Risk", "Notes"],
-        operations.map(toolRow)
-      ),
-    ].join("\n\n")
-  );
+const toolOf = (operation: string) =>
+  Option.match(toolCallOf(operation), {
+    onNone: () => "API only",
+    onSome: (entry) => code(mentionOf(entry)),
+  });
 
 export const resourcesSnippet = () =>
   snippet(
@@ -77,7 +73,7 @@ export const resourcesSnippet = () =>
       ["URI template", "Reads with", "What it returns"],
       resourceTemplates(agentOperations()).map((template) => [
         code(uriTemplateOf(template)),
-        code(operationName(template.path)),
+        toolOf(operationName(template.path)),
         template.title,
       ])
     )
@@ -102,6 +98,30 @@ export const promptsSnippet = () =>
     )
   );
 
+const operationsByKey = () =>
+  new Map(
+    publicOperations().map((operation) => [
+      operationOf(operation.path),
+      operation,
+    ])
+  );
+
+/* The MCP tool and action behind each operation a guide names, in the guide's order. */
+export const guideToolsSnippet = (mentioned: readonly string[]) => {
+  const operations = operationsByKey();
+  return snippet(
+    table(
+      ["Operation", "MCP tool"],
+      mentioned.flatMap((key) => {
+        const operation = operations.get(key);
+        return operation === undefined
+          ? []
+          : [[code(key), toolOf(operation.name)]];
+      })
+    )
+  );
+};
+
 const personOnly = () =>
   publicOperations()
     .filter((operation) => operation.personOnly)
@@ -110,11 +130,11 @@ const personOnly = () =>
         `- ${code(`POST ${operation.path}`)}: ${operation.title}. ${operation.description.split("\n\n")[0] ?? ""}`
     );
 
-export const toolCatalogue = (spec: Spec) =>
+export const toolCatalogue = () =>
   [
     "---",
     "title: Tool catalogue",
-    "description: Every MCP tool, resource and prompt, with the scope it needs and its risk.",
+    "description: Every MCP tool and its actions, with the operation, scope and risk of each, plus resources and prompts.",
     "---",
     "",
     'import Prompts from "/snippets/prompts.mdx";',
@@ -123,19 +143,23 @@ export const toolCatalogue = (spec: Spec) =>
     "",
     GENERATED,
     "",
-    `Each tool is one API operation: ${code(EXAMPLE_TOOL)} is ${code(`POST ${operationPath(EXAMPLE_OPERATION)}`)}, with the same input and output. A key only sees the tools its scopes allow, so \`tools/list\` on a read-only key never shows a tool that writes.`,
+    `The MCP server has ${allMcpTools().length} tools, one per job. Each picks an API operation with its ${code("action")} or ${code("type")} field and takes that operation's input, so ${code('search {"type": "task", "assignee": "me"}')} calls ${code("tasks.list")}. A key only sees the tools and actions its scopes allow, so ${code("tools/list")} on a read-only key never shows an action that writes.`,
     "",
-    "Risk says what a call can change. See [Authentication and scopes](/authentication#risk) for how each level behaves.",
+    "Risk says what a call can change. See [Authentication and scopes](/authentication#risk) for how each level behaves. A tool is marked with the highest risk among the actions the key can use.",
     "",
     "<Risks />",
     "",
     "## Tools",
     "",
-    toolSections(spec).join("\n\n"),
+    allMcpTools().map(toolSection).join("\n\n"),
+    "",
+    "## One tool per operation",
+    "",
+    `Add ${code("?tools=operations")} to the MCP URL for the older shape: one tool per operation, named ${code("<resource>_<action>")}, with input and output schemas. It returns the same results and is kept for comparison.`,
     "",
     "## Resources",
     "",
-    "Records with a stable address can also be read as MCP resources. The template's parameters are the tool's required inputs, in order. `resources/list` returns your documents, a page at a time.",
+    "Records with a stable address can also be read as MCP resources. The template's parameters are the operation's required inputs, in order. `resources/list` returns your documents, a page at a time.",
     "",
     "<Resources />",
     "",
@@ -147,7 +171,7 @@ export const toolCatalogue = (spec: Spec) =>
     "",
     "## API only",
     "",
-    "These operations are for people, not agents. They are in the [API reference](/api-reference/overview) but are never MCP tools, and an agent key can't call them.",
+    "These operations are for people, not agents. They are in the [API reference](/api-reference/overview) but no tool reaches them, and an agent key can't call them.",
     "",
     ...personOnly(),
     "",

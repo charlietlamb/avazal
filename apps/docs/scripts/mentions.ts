@@ -10,6 +10,15 @@ import {
 import { FACTS } from "./facts";
 
 const MENTION = /(?<!<)\b([a-z]+)[._]([a-z][a-z_]*)\b/g;
+
+/* The operations a page names, as resource.verb, in the order they first appear. */
+export const operationsMentioned = (text: string) => [
+  ...new Set(
+    [...text.matchAll(MENTION)].map(
+      ([, resource, verb]) => `${resource}.${verb}`
+    )
+  ),
+];
 const API_HOST = /https?:\/\/api\.[a-z.]+[^\s"'`)]*/g;
 const HEADER = /\bx-[a-z]+(?:-[a-z]+)+\b/g;
 const LOOPBACK = /\b127\.0\.0\.1(?::\d+)?/g;
@@ -123,13 +132,7 @@ export const handWrittenProblems = async (
 export const unguidedOperations = async (guides: string) => {
   const pages = await pagesIn(guides);
   const texts = await Promise.all(pages.map((page) => readFile(page, "utf8")));
-  const mentioned = new Set(
-    texts.flatMap((text) =>
-      [...text.matchAll(MENTION)].map(
-        ([, resource, verb]) => `${resource}.${verb}`
-      )
-    )
-  );
+  const mentioned = new Set(texts.flatMap(operationsMentioned));
   return publicOperations()
     .map((operation) => operationOf(operation.path))
     .filter((key) => !mentioned.has(key))

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { DOCS_URL } from "@avazal/schema/public/docs";
 import {
@@ -14,7 +14,7 @@ import {
   unguidedOperations,
   unknownOperations,
 } from "./mentions";
-import { DOCS_ROOT, docsFiles } from "./reference";
+import { DOCS_ROOT, docsFiles, guideToolsName } from "./reference";
 import { specOf } from "./spec";
 
 const committed = (path: string) => readFile(path, "utf8").catch(() => "");
@@ -38,6 +38,25 @@ describe("hand-written docs", () => {
   test("name only real operations and restate no facts from code", async () => {
     const generated = docsFiles().map((file) => file.path);
     expect(await handWrittenProblems(DOCS_ROOT, generated)).toEqual([]);
+  });
+
+  test("every guide shows the MCP tools for its operations", async () => {
+    const guides = join(DOCS_ROOT, "guides");
+    const names = (await readdir(guides)).filter((name) =>
+      name.endsWith(".mdx")
+    );
+    const texts = await Promise.all(
+      names.map((name) => readFile(join(guides, name), "utf8"))
+    );
+    expect(
+      names.filter(
+        (name, index) =>
+          !(
+            texts[index]?.includes(`/snippets/${guideToolsName(name)}.mdx`) &&
+            texts[index]?.includes("<McpTools />")
+          )
+      )
+    ).toEqual([]);
   });
 
   test("every public operation is covered by a guide", async () => {

@@ -72,11 +72,11 @@ If the desktop app is closed, calls fail with "{appClosed}" The relay reconnects
 
 ## Tools
 
-Each tool is one operation, named `<resource>_<action>`: `conversations_list` calls `POST /v1/conversations.list` with the same input and returns the same JSON. Tools carry input and output schemas, and the hints for their [risk](/authentication#risk). Tools that always need approval are also marked `destructiveHint`.
+The server has a small set of tools shaped around jobs, such as `search`, `read`, `send` and `task`, instead of one tool per operation. Each tool picks an API operation with its `action` or `type` field and passes the rest of its input to that operation, so `task {"action": "update", "id": "ENG-123", "done": true}` calls `tasks.update` and returns the same JSON. A key sees only the tools, actions and fields its scopes allow. Tools carry the hints for the highest [risk](/authentication#risk) among their actions.
 
-A failed call comes back as a tool result with `isError: true` and the API's error body, such as `{"_tag":"ScopeRequired","scope":"messages:send",…}`, so the agent can read why.
+A failed call comes back as a tool result with `isError: true` and the API's error body, such as `{"_tag":"ScopeRequired","scope":"messages:send",…}`, so the agent can read why. A field the action doesn't take is refused with the fields it does take.
 
-The [tool catalogue](/mcp-tools) lists every tool with its scope and risk.
+The [tool catalogue](/mcp-tools) lists every tool and action with its operation, scope and risk. Add `?tools=operations` to the MCP URL for one tool per operation instead.
 
 ## Resources
 

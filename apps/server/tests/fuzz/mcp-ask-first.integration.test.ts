@@ -4,6 +4,7 @@ import {
   agentOperations,
   publicOperations,
 } from "@avazal/schema/public/catalog";
+import { mcpTools } from "@avazal/schema/public/mcp-tool-schema";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Schema } from "effect";
@@ -21,13 +22,19 @@ const decodeTools = Schema.decodeUnknownSync(
       name: Schema.String,
       annotations: Schema.Struct({
         destructiveHint: Schema.Boolean,
-        readOnlyHint: Schema.Boolean,
+        readOnlyHint: Schema.optional(Schema.Boolean),
       }),
     })
   )
 );
 
-const listTools = (email: string, scopes: readonly string[]) =>
+const OPERATIONS = "?tools=operations";
+
+const listTools = (
+  email: string,
+  scopes: readonly string[],
+  toolset = OPERATIONS
+) =>
   Effect.gen(function* () {
     const session = yield* authSession;
     yield* signUp(session, email);
@@ -42,7 +49,7 @@ const listTools = (email: string, scopes: readonly string[]) =>
     const response = yield* Effect.promise(
       async () =>
         await fetch(
-          new Request(`${API_ORIGIN}/mcp`, {
+          new Request(`${API_ORIGIN}/mcp${toolset}`, {
             method: "POST",
             headers: {
               accept: "application/json, text/event-stream",
@@ -64,6 +71,38 @@ const listTools = (email: string, scopes: readonly string[]) =>
   });
 
 it.live(ApiHarness, 90_000)("mcp askFirst hints", (it) => {
+  it.effect(
+    "AK-12: a workflow tool is destructive when any of its actions asks first or reaches outside, and read-only when all only read",
+    () =>
+      Effect.gen(function* () {
+        const tools = yield* listTools(
+          "ak12-workflow@fuzz.test",
+          AGENT_SCOPES,
+          ""
+        );
+        const hints = new Map(
+          tools.map(({ name, annotations }) => [name, annotations])
+        );
+        const expected = mcpTools(AGENT_SCOPES);
+
+        expect([...hints.keys()].toSorted()).toEqual(
+          expected.map(({ name }) => name).toSorted()
+        );
+        for (const tool of expected) {
+          const operations = tool.actions.map(({ operation }) => operation);
+          expect(hints.get(tool.name)?.destructiveHint, tool.name).toBe(
+            operations.some(
+              ({ askFirst, askFirstWhen, risk }) =>
+                askFirst || askFirstWhen !== null || risk === "outward"
+            )
+          );
+          expect(hints.get(tool.name)?.readOnlyHint ?? false, tool.name).toBe(
+            operations.every(({ risk }) => risk === "read")
+          );
+        }
+      }).pipe(Effect.scoped)
+  );
+
   it.effect(
     "AK-12: tools/list marks every askFirst op destructive and no read-only or in-app op",
     () =>

@@ -15,7 +15,7 @@ export const ReactionSignal = Schema.Struct({
   emoji: EmojiName,
   as: Schema.Literal("user", "bot"),
   sharedChannels: Schema.Boolean,
-});
+}).annotations({ identifier: "ReactionSignal" });
 export type ReactionSignal = typeof ReactionSignal.Type;
 
 export const ReactionSignals = Schema.Record({
