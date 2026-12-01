@@ -13,10 +13,10 @@ Every list and search operation takes the same two optional fields and returns t
 | `nextCursor` | Response | Pass it back as `cursor` for the next page. `null` on the last page |
 
 ```bash
-curl -X POST https://api.avazal.com/v1/threads.list \
+curl -X POST https://api.avazal.com/v1/conversations.list \
   -H "Authorization: Bearer $AVAZAL_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"tab": "needs_reply", "limit": 25}'
+  -d '{"source": "gmail", "tab": "needs_reply", "limit": 25}'
 ```
 
 ```json
@@ -24,10 +24,10 @@ curl -X POST https://api.avazal.com/v1/threads.list \
 ```
 
 ```bash
-curl -X POST https://api.avazal.com/v1/threads.list \
+curl -X POST https://api.avazal.com/v1/conversations.list \
   -H "Authorization: Bearer $AVAZAL_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"tab": "needs_reply", "limit": 25, "cursor": "eyJ…"}'
+  -d '{"source": "gmail", "tab": "needs_reply", "limit": 25, "cursor": "eyJ…"}'
 ```
 
 Keep going until `nextCursor` is `null`.
@@ -36,11 +36,11 @@ Keep going until `nextCursor` is `null`.
 
 - Cursors are opaque. Don't parse or build them.
 - A cursor belongs to the operation and filters that made it. Send the same filters with it; changing them, or sending a malformed cursor, returns `400` with `_tag: "InvalidCursor"`. Start again without a cursor.
-- Each list says its order in its description, such as newest first for `threads.list` or earliest first for `events.list`. In `messages.list`, each next page goes further back in time.
-- Some lists return extra fields beside `items`, such as `members` on `messages.list`, which names the people the messages mention.
+- Each list says its order in its description, such as newest first for `conversations.list` or earliest first for `events.list`. In `messages.list`, each next page goes further back in time.
+- Some lists return extra fields beside `items`.
 
 From the CLI, pass the cursor as a flag:
 
 ```bash
-avazal threads.list --tab needs_reply --cursor eyJ…
+avazal conversations.list --source gmail --tab needs_reply --cursor eyJ…
 ```

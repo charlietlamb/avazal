@@ -20,12 +20,15 @@ import { makePersonCalls } from "../../src/public/public-api";
 import { ChatApiHarness } from "../chat/chat-read-harness";
 import { signUpAsOwner } from "../worker/worker-harness";
 
+const CONVERSATION = "chcv_support";
+const THREAD_ROOT = "1764339360.000900";
+
 const send = {
-  tool: "messages_send",
+  tool: "messages_create",
   input: {
-    conversationId: "chcv_support",
-    threadRootId: "1764339360.000900",
-    content: "Hi Lena, the CSV export fix is merged.",
+    conversation: CONVERSATION,
+    thread: `${CONVERSATION}@${THREAD_ROOT}`,
+    text: "Hi Lena, the CSV export fix is merged.",
   },
 };
 
@@ -56,7 +59,7 @@ const buttonAction = (actionId: string, askId: AskId) => {
   const { input } = intent.action;
   return {
     ...intent.action,
-    input: "askId" in input ? { ...input, askId } : input,
+    input: "id" in input ? { ...input, id: askId } : input,
   };
 };
 
@@ -92,8 +95,8 @@ const askedRun = (slug: string) =>
       externalUrl: null,
       source: {
         _tag: "ChatThread",
-        conversationId: send.input.conversationId as never,
-        threadRootId: ExternalId.make(send.input.threadRootId),
+        conversationId: CONVERSATION as never,
+        threadRootId: ExternalId.make(THREAD_ROOT),
         label: "#support",
       },
       bound: false,
@@ -116,7 +119,7 @@ const failedStatus = (result: Either.Either<unknown, unknown>) =>
     ? (result.left as { readonly status?: number }).status
     : undefined;
 
-it.live(ChatApiHarness, 120_000)("asks_decide from Slack", (it) => {
+it.live(ChatApiHarness, 120_000)("runs_answer from Slack", (it) => {
   it.effect(
     "BD-013 RX-11 Approve decides the ask once: Answered, back to working, the agent's own send unlocks once, and a later approval is refused",
     () =>

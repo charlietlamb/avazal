@@ -15,11 +15,9 @@ describe("askFirst catalog", () => {
   test("AK-14: the askFirst set is the known assistant and trigger tools, so the checks below are not vacuous", () => {
     expect(namesOf(ASK_FIRST).toSorted()).toEqual(
       [
-        "settings_update",
-        "tracking_send",
-        "triggers_remove",
-        "triggers_run_now",
-        "triggers_set_enabled",
+        "asks_reply",
+        "triggers_delete",
+        "triggers_run",
         "triggers_update",
       ].toSorted()
     );

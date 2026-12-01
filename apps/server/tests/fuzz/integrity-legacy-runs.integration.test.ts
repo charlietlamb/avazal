@@ -75,7 +75,7 @@ const grantOf = (organizationId: string, runId: AgentRunId) =>
   });
 
 const approved = {
-  preapproved: JSON.stringify(["messages_send"]),
+  preapproved: JSON.stringify(["messages_create"]),
   places: JSON.stringify([
     { conversationId: CONVERSATION, threadRootId: ROOT },
   ]),
@@ -106,7 +106,7 @@ it.live(ChatApiHarness, 120_000)("legacy run rows", (it) => {
         yield* columns(runId, approved);
         const widened = yield* grantOf(owner.organizationId, runId);
         expect(widened).toMatchObject({
-          preapproved: ["messages_send"],
+          preapproved: ["messages_create"],
           reads: [CONVERSATION],
         });
 
@@ -149,7 +149,7 @@ it.live(ChatApiHarness, 120_000)("legacy run rows", (it) => {
         }
         yield* columns(runId, { ...approved, reads: null });
         expect(yield* grantOf(owner.organizationId, runId)).toMatchObject({
-          preapproved: ["messages_send"],
+          preapproved: ["messages_create"],
           reads: null,
         });
       }).pipe(Effect.scoped)
@@ -162,10 +162,10 @@ it.live(ChatApiHarness, 120_000)("legacy run rows", (it) => {
         const { owner } = yield* signedIn("legacy-garbage");
         const runId = yield* createRun(owner, "arun_legacy_garbage");
         const garbage = [
-          JSON.stringify("messages_send"),
+          JSON.stringify("messages_create"),
           JSON.stringify({}),
           JSON.stringify([1, 2]),
-          JSON.stringify([["messages_send"]]),
+          JSON.stringify([["messages_create"]]),
           JSON.stringify(["messages_delete"]),
           JSON.stringify([{ conversationId: 7 }]),
         ];
