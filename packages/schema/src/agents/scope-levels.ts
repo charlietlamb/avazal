@@ -22,42 +22,38 @@ const readWrite = (
   { label: "Write", scopes: [read, write] },
 ];
 
+const readWriteArea = (
+  area: string,
+  label: string,
+  read: AgentScope,
+  write: AgentScope
+): ScopeArea => ({ area, label, levels: readWrite(read, write) });
+
 export const SCOPE_AREAS: readonly ScopeArea[] = [
   {
-    area: "mail",
-    label: "Mail",
+    area: "messages",
+    label: "Messages",
     levels: [
       NONE,
-      { label: "Read", scopes: ["mail:read"] },
-      { label: "Draft", scopes: ["mail:read", "mail:write"] },
-      { label: "Send", scopes: ["mail:read", "mail:write", "mail:send"] },
+      { label: "Read", scopes: ["messages:read"] },
+      { label: "Draft", scopes: ["messages:read", "messages:write"] },
+      {
+        label: "Send",
+        scopes: ["messages:read", "messages:write", "messages:send"],
+      },
     ],
   },
-  {
-    area: "chat",
-    label: "Chat",
-    levels: readWrite("chat:read", "chat:write"),
-  },
-  {
-    area: "calendar",
-    label: "Calendar",
-    levels: readWrite("calendar:read", "calendar:write"),
-  },
-  {
-    area: "documents",
-    label: "Documents",
-    levels: readWrite("documents:read", "documents:write"),
-  },
-  {
-    area: "contacts",
-    label: "Contacts",
-    levels: readWrite("contacts:read", "contacts:write"),
-  },
-  {
-    area: "linear",
-    label: "Linear",
-    levels: readWrite("linear:read", "linear:write"),
-  },
+  readWriteArea("tasks", "Tasks", "tasks:read", "tasks:write"),
+  readWriteArea("documents", "Documents", "documents:read", "documents:write"),
+  readWriteArea("events", "Events", "events:read", "events:write"),
+  readWriteArea("people", "People", "people:read", "people:write"),
+  readWriteArea(
+    "automations",
+    "Automations",
+    "automations:read",
+    "automations:write"
+  ),
+  readWriteArea("settings", "Settings", "settings:read", "settings:write"),
   {
     area: "search",
     label: "Search",

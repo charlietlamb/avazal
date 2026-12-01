@@ -11,7 +11,7 @@ import { ApiHarness, apiClient } from "../api-client";
 import { withhold } from "../test-billing";
 import { API_ORIGIN, authSession } from "../worker/worker-harness";
 
-const READ = ["mail:read", "search:read", "documents:read"];
+const READ = ["messages:read", "search:read", "documents:read"];
 
 const machine = Effect.map(
   makeFetch,
@@ -116,9 +116,9 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       const rpc = yield* machine;
 
       const denied = yield* rpc(
-        "/v1/drafts.create",
+        "/v1/messages.create",
         { "x-api-key": key.secret },
-        { to: ["a@b.test"], subject: "Hi" }
+        { to: ["a@b.test"], subject: "Hi", draft: true }
       );
       const allowed = yield* rpc(
         "/v1/search.query",
@@ -129,7 +129,7 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       expect(denied.status).toBe(403);
       expect(denied.body).toMatchObject({
         _tag: "ScopeRequired",
-        scope: "mail:write",
+        scope: "messages:write",
       });
       expect(allowed.status).toBe(200);
     }).pipe(Effect.scoped)
@@ -140,7 +140,7 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
     () =>
       Effect.gen(function* () {
         const call = yield* owner("agent-askfirst@agents.test");
-        const key = yield* createKey(call, [...READ, "chat:write"]);
+        const key = yield* createKey(call, [...READ, "settings:write"]);
         const rpc = yield* machine;
 
         const refused = yield* rpc(
@@ -166,28 +166,28 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
         const call = yield* owner("agent-assistant-off@agents.test");
         const key = yield* createKey(call, [
           ...READ,
-          "chat:read",
-          "chat:write",
+          "automations:read",
+          "automations:write",
         ]);
         const rpc = yield* machine;
         const me = yield* rpc("/v1/me.get", { "x-api-key": key.secret });
-        const ask = { conversationId: "chcv_missing", messageId: "1.000100" };
+        const ask = "chcv_missing@1.000100";
 
         const tools = Effect.forEach(
           [
-            ["/v1/tracking.start", { ...ask, agent: "avazal" }],
-            ["/v1/tracking.claim", ask],
+            ["/v1/runs.create", { ask, agent: "avazal" }],
+            ["/v1/asks.update", { id: ask, claimed: true }],
             [
-              "/v1/tracking.link",
+              "/v1/asks.update",
               {
-                ...ask,
+                id: ask,
                 link: {
                   _tag: "PullRequest",
                   url: "https://github.com/a/b/pull/1",
                 },
               },
             ],
-            ["/v1/owed.list", {}],
+            ["/v1/asks.list", {}],
           ] as const,
           ([path, body]) => rpc(path, { "x-api-key": key.secret }, body)
         );
@@ -340,9 +340,9 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       expect(unauthenticated.headers.get("www-authenticate")).toContain(
         "Bearer"
       );
-      expect(names).toContain("threads_list");
+      expect(names).toContain("conversations_list");
       expect(names).toContain("search_query");
-      expect(names).not.toContain("drafts_create");
+      expect(names).not.toContain("messages_create");
       expect(names).not.toContain("messages_send");
       expect(search.body.result.isError).toBeFalsy();
     }).pipe(Effect.scoped)
@@ -353,7 +353,11 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
     () =>
       Effect.gen(function* () {
         const call = yield* owner("agent-mcp-assistant@agents.test");
-        const key = yield* createKey(call, ["chat:read", "chat:write"]);
+        const key = yield* createKey(call, [
+          "automations:read",
+          "automations:write",
+          "settings:write",
+        ]);
         const rpc = yield* machine;
         const listed = yield* rpc(
           MCP_PATH,
@@ -367,9 +371,9 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
           ])
         );
 
-        expect(hints.get("owed_list")).toBe(false);
-        expect(hints.get("tracking_claim")).toBe(false);
-        expect(hints.get("tracking_send")).toBe(true);
+        expect(hints.get("asks_list")).toBe(false);
+        expect(hints.get("asks_update")).toBe(false);
+        expect(hints.get("asks_reply")).toBe(true);
         expect(hints.get("settings_update")).toBe(true);
         expect(hints.get("triggers_list")).toBe(false);
         expect(hints.get("triggers_update")).toBe(true);
@@ -416,18 +420,16 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
           templates.body.result.resourceTemplates as { uriTemplate: string }[]
         ).map((template) => template.uriTemplate)
       ).toEqual([
-        "avazal://threads/{threadId}",
-        "avazal://drafts/{draftId}",
-        "avazal://canvases/{conversationId}/{fileId}",
+        "avazal://conversations/{id}",
+        "avazal://messages/{id}",
+        "avazal://files/{id}",
         "avazal://documents/{id}",
-        "avazal://document-context/{id}",
-        "avazal://document-revisions/{id}/{revisionId}",
       ]);
       expect(
         (prompts.body.result.prompts as { name: string }[]).map(
           (entry) => entry.name
         )
-      ).toEqual(["triage_inbox", "read_link"]);
+      ).toEqual(["triage_inbox", "catch_up_chat", "read_link"]);
       expect(prompt.body.result.messages[0].content.text).toContain(
         "nextCursor"
       );
