@@ -10,17 +10,28 @@ import { AgentRunId } from "../agents/runs/ids";
 import { RunSource } from "../agents/runs/run";
 import { EventTime } from "../calendar/calendar";
 import { ConversationKind } from "../chat/chat";
-import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+  SlackFileId,
+  SlackMemberId,
+  SlackMessageId,
+} from "../chat/ids";
 import { DocumentId } from "../documents/documents";
-import { PrefixedText } from "../ids/prefixed-id";
+import { NamedId } from "../ids/prefixed-id";
 import { LinearPriority, LinearState } from "../linear/linear";
 import { FileProvider } from "./object-ref";
 
 const Base = { url: Schema.String, title: Schema.String };
 
-export const MailThreadId = PrefixedText("mthr_");
-export const CalendarEventId = PrefixedText("cevt_");
-export const LinearIssueId = PrefixedText("lin_");
+export const MailThreadId = NamedId("mthr_", "MailThreadId", "Mail thread");
+export const CalendarEventId = NamedId(
+  "cevt_",
+  "CalendarEventId",
+  "Calendar event"
+);
+export const LinearIssueId = NamedId("lin_", "LinearIssueId", "Linear issue");
 
 export const DocumentSource = Schema.Literal(
   "avazal",
@@ -57,7 +68,7 @@ export const ObjectSummary = Schema.Union(
     ...Base,
     workspaceId: ChatWorkspaceId,
     conversationId: Schema.NullOr(ConversationId),
-    fileId: ExternalId,
+    fileId: SlackFileId,
     item: Schema.NullOr(ExternalId),
     itemTitle: Schema.optional(Schema.String),
     itemDone: Schema.optional(Schema.Boolean),
@@ -67,15 +78,15 @@ export const ObjectSummary = Schema.Union(
     ...Base,
     workspaceId: ChatWorkspaceId,
     conversationId: Schema.NullOr(ConversationId),
-    fileId: ExternalId,
+    fileId: SlackFileId,
     kind: Schema.Literal("canvas", "file"),
-    messageId: Schema.NullOr(ExternalId),
+    messageId: Schema.NullOr(SlackMessageId),
     editedAt: Schema.optional(Schema.Date),
   }),
   Schema.TaggedStruct("Person", {
     ...Base,
     workspaceId: ChatWorkspaceId,
-    memberId: ExternalId,
+    memberId: SlackMemberId,
   }),
   Schema.TaggedStruct("Run", {
     ...Base,
@@ -93,7 +104,9 @@ export const ObjectSummary = Schema.Union(
     ...Base,
     id: ArtifactId,
     kind: ArtifactKind,
-    workspaceId: Schema.String,
+    workspaceId: Schema.String.annotations({
+      description: "The workspace the run posted in.",
+    }),
     workspaceName: Schema.String,
     runId: AgentRunId,
     harness: HarnessId,
@@ -109,7 +122,11 @@ export const ObjectSummary = Schema.Union(
     priority: LinearPriority,
     assignee: Schema.NullOr(Schema.String),
   })
-);
+).annotations({
+  identifier: "ObjectSummary",
+  description:
+    "A short summary of a referenced message, thread, document, run or issue.",
+});
 export type ObjectSummary = typeof ObjectSummary.Type;
 export type SummaryOf<Tag extends ObjectSummary["_tag"]> = Extract<
   ObjectSummary,

@@ -1,0 +1,7 @@
+{/* Generated from code by `bun run docs:generate`. Do not edit by hand. */}
+
+| Risk | Means | MCP hints | Examples |
+| --- | --- | --- | --- |
+| `read` | Changes nothing | `readOnlyHint`, `idempotentHint` | `me.get`, `accounts.list`, `settings.get` |
+| `inApp` | Changes only Avazal, nothing anyone outside sees | None | `settings.update`, `files.create`, `files.delete` |
+| `outward` | Reaches people or systems outside Avazal | `destructiveHint`, `openWorldHint` | `me.update`, `conversations.create`, `conversations.update` |

@@ -14,6 +14,7 @@ import {
   TestContext,
 } from "effect";
 import {
+  rememberFresh,
   TaskCommentsLive,
   TaskCommentsService,
 } from "../src/services/tasks/task-comments";
@@ -291,4 +292,15 @@ test("each caller is authenticated before joining a flight or reading a warm pag
       )
     )
   );
+});
+
+test("remembering a thread forgets threads older than the freshness window", () => {
+  const entries = new Map([
+    ["old", { at: 0 }],
+    ["recent", { at: 15_000 }],
+  ]);
+  expect([...rememberFresh(entries, "new", { at: 25_000 }).keys()]).toEqual([
+    "recent",
+    "new",
+  ]);
 });

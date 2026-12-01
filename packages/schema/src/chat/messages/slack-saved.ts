@@ -1,12 +1,12 @@
 import { Schema } from "effect";
-import { ExternalId } from "../ids";
+import { ExternalId, SlackMemberId, SlackMessageId } from "../ids";
 import { LaterState } from "./saved";
 
 export const SLACK_SAVED_MAX = 5000;
 
 export const SlackSavedItem = Schema.Struct({
   conversationId: ExternalId,
-  messageId: ExternalId,
+  messageId: SlackMessageId,
   state: LaterState,
   remindAt: Schema.NullOr(Schema.Date),
   savedAt: Schema.Date,
@@ -14,7 +14,7 @@ export const SlackSavedItem = Schema.Struct({
 export type SlackSavedItem = typeof SlackSavedItem.Type;
 
 export const SlackSavedSnapshot = Schema.Struct({
-  memberId: ExternalId,
+  memberId: SlackMemberId,
   items: Schema.Array(SlackSavedItem).pipe(Schema.maxItems(SLACK_SAVED_MAX)),
 });
 export type SlackSavedSnapshot = typeof SlackSavedSnapshot.Type;

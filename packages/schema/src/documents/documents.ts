@@ -4,11 +4,23 @@ import { ConversationKind } from "../chat/chat";
 import { ChatWorkspaceId, ConversationId } from "../chat/ids";
 import { PrefixedId } from "../ids/prefixed-id";
 
-export const DocumentId = PrefixedId("doc_", "DocumentId");
+export const DocumentId = PrefixedId(
+  "doc_",
+  "DocumentId",
+  "Document or folder"
+);
 export type DocumentId = typeof DocumentId.Type;
-export const DocumentRevisionId = PrefixedId("drev_", "DocumentRevisionId");
+export const DocumentRevisionId = PrefixedId(
+  "drev_",
+  "DocumentRevisionId",
+  "Document revision"
+);
 export type DocumentRevisionId = typeof DocumentRevisionId.Type;
-export const DocumentOperationId = PrefixedId("dop_", "DocumentOperationId");
+export const DocumentOperationId = PrefixedId(
+  "dop_",
+  "DocumentOperationId",
+  "Document edit"
+);
 export type DocumentOperationId = typeof DocumentOperationId.Type;
 export const DocumentName = Schema.Trimmed.pipe(
   Schema.minLength(1),
@@ -40,6 +52,9 @@ export const FileNode = Schema.Struct({
   version: Schema.Int,
   updatedAt: Schema.String,
   source: Schema.optional(FileSource),
+}).annotations({
+  identifier: "FileNode",
+  description: "A document or folder in the file tree.",
 });
 export type FileNode = typeof FileNode.Type;
 export const DocumentDraft = Schema.Struct({
@@ -58,22 +73,33 @@ const SourceWorkspaceId = Schema.optionalToOptional(
 );
 export const DocumentSource = Schema.Struct({
   provider: Schema.String,
-  remoteId: Schema.String,
+  remoteId: Schema.String.annotations({
+    description:
+      "The document's id at its provider, such as a Slack canvas file id.",
+  }),
   url: Schema.NullOr(Schema.String),
   canWrite: Schema.Boolean,
-  workspaceId: SourceWorkspaceId,
+  workspaceId: SourceWorkspaceId.annotations({
+    description:
+      "The Slack workspace a canvas is in, a chws_ id from workspaces_list.",
+  }),
 });
 export const Document = Schema.Struct({
   node: FileNode,
   markdown: Markdown,
   draft: Schema.NullOr(DocumentDraft),
   source: Schema.NullOr(DocumentSource),
+}).annotations({
+  identifier: "Document",
+  description: "A document's file node, markdown, open draft and source.",
 });
 export type Document = typeof Document.Type;
 export const DocumentRevision = Schema.Struct({
   id: DocumentRevisionId,
   parentRevisionId: Schema.NullOr(DocumentRevisionId),
-  actorId: Schema.String,
+  actorId: Schema.String.annotations({
+    description: "Who made the revision.",
+  }),
   origin: DocumentRevisionOrigin,
   createdAt: Schema.String,
 });

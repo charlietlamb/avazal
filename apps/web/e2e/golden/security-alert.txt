@@ -1,6 +1,7 @@
 New sign-in to your account
 
-We noticed a new sign-in from Chrome on macOS in Lisbon, Portugal.
+We noticed a new sign-in from Chrome on macOS in Lisbon,
+Portugal.
 
 If this was you, you can ignore this message.
 

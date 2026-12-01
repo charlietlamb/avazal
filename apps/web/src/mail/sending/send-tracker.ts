@@ -51,6 +51,13 @@ const makeSendTracker = (
         Math.max(0, send.undoUntil.getTime() - clock())
       );
     },
+    forget: (id: OutboxId) => {
+      if (sends.has(id)) {
+        const next = new Map(sends);
+        next.delete(id);
+        publish(next);
+      }
+    },
     updated: (update: OutboxUpdate) =>
       advance(update.outboxId, { _tag: "Updated", update }),
     undone: (id: OutboxId) => advance(id, { _tag: "Undone" }),

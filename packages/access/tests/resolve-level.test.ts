@@ -53,16 +53,19 @@ describe("caps", () => {
   });
 
   it("an agent is capped by its scopes for the kind", () => {
-    expect(capFor(agentOf("usr_a", ["mail:read"]), "MailThread")).toEqual(
+    expect(capFor(agentOf("usr_a", ["messages:read"]), "MailThread")).toEqual(
       some("view")
     );
     expect(
-      capFor(agentOf("usr_a", ["mail:read", "mail:send"]), "MailThread")
+      capFor(agentOf("usr_a", ["messages:read", "messages:send"]), "MailThread")
     ).toEqual(some("reply"));
-    expect(capFor(agentOf("usr_a", ["mail:read"]), "ChatConversation")).toEqual(
-      none
-    );
-    expect(scopeCap(["contacts:write"], "Contact")).toEqual(some("manage"));
+    expect(
+      capFor(agentOf("usr_a", ["messages:read"]), "ChatConversation")
+    ).toEqual(some("view"));
+    expect(
+      capFor(agentOf("usr_a", ["events:read"]), "ChatConversation")
+    ).toEqual(none);
+    expect(scopeCap(["people:write"], "Contact")).toEqual(some("manage"));
   });
 
   it("a guest can never manage", () => {

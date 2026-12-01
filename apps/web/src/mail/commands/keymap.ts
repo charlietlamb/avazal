@@ -23,7 +23,6 @@ export interface KeyContext {
   readonly sendable: boolean;
   readonly threadOpen: boolean;
   readonly typing: boolean;
-  readonly undoable: boolean;
 }
 
 type KeyGroup = "Navigate" | "Thread" | "Compose" | "App";
@@ -94,10 +93,6 @@ const KEYMAP = {
   },
   "scheduled.reschedule": { group: "Compose", when: reviewingScheduled },
   "scheduled.cancel": { group: "Compose", when: reviewingScheduled },
-  "send.undo": {
-    group: "Compose",
-    when: (context) => !context.menuOpen && context.undoable,
-  },
   "pane.toggle": {
     group: "App",
     when: (context) => !context.menuOpen,

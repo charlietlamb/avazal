@@ -11,7 +11,8 @@
       "!packages/db/drizzle/meta",
       "!.agents",
       "!.hoplite/runtime",
-      "!context"
+      "!context",
+      "!apps/docs/api-reference/openapi.json"
     ]
   },
   "javascript": {

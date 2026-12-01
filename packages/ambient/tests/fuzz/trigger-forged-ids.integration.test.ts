@@ -138,7 +138,7 @@ const OPS: readonly Op[] = [
       ),
   },
   {
-    name: "triggers_set_enabled",
+    name: "triggers_update_enabled",
     call: (caller, id) =>
       Effect.flatMap(Triggers, (triggers) =>
         triggers.toggle(caller, id, false)
@@ -160,7 +160,7 @@ const OPS: readonly Op[] = [
       Effect.flatMap(Triggers, (triggers) => triggers.pause(caller, id)),
   },
   {
-    name: "triggers_remove",
+    name: "triggers_delete",
     call: (caller, id) =>
       Effect.flatMap(Triggers, (triggers) => triggers.remove(caller, id)),
   },

@@ -9,7 +9,13 @@ import { RunState } from "../agents/runs/events";
 import { AgentRunId } from "../agents/runs/ids";
 import { ChatRejected } from "../chat/api/chat";
 import { ConversationKind } from "../chat/chat";
-import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  SlackFileId,
+  SlackListItemId,
+  SlackMemberId,
+} from "../chat/ids";
 import { IdText } from "../ids/prefixed-id";
 import { Member, UserId } from "../principal";
 import { Task, TaskCreate, TaskSource, TaskValueUpdate } from "../tasks/tasks";
@@ -43,7 +49,7 @@ const SharedFrame = {
   conversationKind: ConversationKind,
   workspaceId: ChatWorkspaceId,
   workspaceName: Schema.String,
-  viewerId: Schema.optional(ExternalId),
+  viewerId: Schema.optional(SlackMemberId),
   partnerTeamName: Schema.optional(Schema.String),
   sharerName: Schema.optional(Schema.String),
   sharerSlackUrl: Schema.optional(Schema.String),
@@ -52,13 +58,13 @@ const SharedFrame = {
 export const SharedObject = Schema.Union(
   Schema.TaggedStruct("List", {
     ...SharedFrame,
-    fileId: ExternalId,
+    fileId: SlackFileId,
     title: Schema.String,
   }),
   Schema.TaggedStruct("Item", {
     ...SharedFrame,
-    fileId: ExternalId,
-    itemId: ExternalId,
+    fileId: SlackFileId,
+    itemId: SlackListItemId,
     title: Schema.String,
   })
 );
@@ -73,7 +79,7 @@ export type DocBlock = typeof DocBlock.Type;
 
 export const SharedDoc = Schema.TaggedStruct("Doc", {
   ...SharedFrame,
-  fileId: ExternalId,
+  fileId: SlackFileId,
   title: Schema.String,
   authorName: Schema.String,
   editedAt: Schema.NullOr(Schema.Date),
@@ -104,9 +110,9 @@ export const SharedRun = Schema.TaggedStruct("Run", {
 export type SharedRun = typeof SharedRun.Type;
 
 export const SharedTarget = Schema.Union(
-  Schema.TaggedStruct("List", { fileId: ExternalId }),
-  Schema.TaggedStruct("Item", { fileId: ExternalId, itemId: ExternalId }),
-  Schema.TaggedStruct("Canvas", { fileId: ExternalId })
+  Schema.TaggedStruct("List", { fileId: SlackFileId }),
+  Schema.TaggedStruct("Item", { fileId: SlackFileId, itemId: SlackListItemId }),
+  Schema.TaggedStruct("Canvas", { fileId: SlackFileId })
 );
 export type SharedTarget = typeof SharedTarget.Type;
 
@@ -147,8 +153,8 @@ export class PrincipalAuthentication extends HttpApiMiddleware.Tag<PrincipalAuth
 ) {}
 
 const ObjectPath = Schema.Struct({ id: IdText });
-const ListPath = Schema.Struct({ fileId: ExternalId });
-const ItemPath = Schema.Struct({ ...ListPath.fields, itemId: ExternalId });
+const ListPath = Schema.Struct({ fileId: SlackFileId });
+const ItemPath = Schema.Struct({ ...ListPath.fields, itemId: SlackListItemId });
 
 export class SharedApi extends HttpApiGroup.make("shared")
   .add(

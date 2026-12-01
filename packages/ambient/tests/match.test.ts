@@ -274,16 +274,11 @@ describe("sensitivity levels", () => {
   test.each([
     [
       "between standard and strict",
-      between(standard.type.bug, strict.type.bug),
+      between(standard.type, strict.type),
       ["standard", "relaxed"],
     ],
-    [
-      "between relaxed and standard",
-      between(relaxed.type.bug, standard.type.bug),
-      ["relaxed"],
-    ],
-    ["below relaxed", between(0, relaxed.type.bug), []],
-    ["at strict", strict.type.bug, ["strict", "standard", "relaxed"]],
+    ["below relaxed", between(0, relaxed.type), []],
+    ["at strict", strict.type, ["strict", "standard", "relaxed"]],
   ] as const)("a bug scoring %s matches only the looser levels", (_name, bug, expected) => {
     expect(
       matchingLevels([is("type", "bug")], { messageType: { bug }, about: {} })
@@ -313,7 +308,7 @@ describe("sensitivity levels", () => {
 
   test("the stored probabilities decide, not the globally collapsed label", () => {
     const scores = {
-      messageType: { bug: between(standard.type.bug, strict.type.bug) },
+      messageType: { bug: between(standard.type, strict.type) },
       about: {},
     };
     expect(matchingLevels([is("type", "bug")], scores).length).toBeGreaterThan(
@@ -372,23 +367,23 @@ describe("sensitivity levels", () => {
     );
 
   test("a strict trigger just under its bar is a near miss that names the level it would fire at", () => {
-    const bug = between(standard.type.bug, strict.type.bug);
+    const bug = between(standard.type, strict.type);
     expect(missesAt("strict", bug)).toEqual([
       expect.objectContaining({
         wouldFireAt: "standard",
         score: { sensitivity: "strict", typeP: bug, aboutP: null },
       }),
     ]);
-    expect(
-      missesAt("strict", between(NEAR_MISS_FLOOR, relaxed.type.bug))
-    ).toEqual([expect.objectContaining({ wouldFireAt: null })]);
+    expect(missesAt("strict", between(NEAR_MISS_FLOOR, relaxed.type))).toEqual([
+      expect.objectContaining({ wouldFireAt: null }),
+    ]);
   });
 
   test("a match, a score under the floor, a failed deterministic condition or nothing judged is no near miss", () => {
-    expect(missesAt("relaxed", strict.type.bug)).toEqual([]);
+    expect(missesAt("relaxed", strict.type)).toEqual([]);
     expect(missesAt("strict", between(0, NEAR_MISS_FLOOR))).toEqual([]);
     expect(
-      missesAt("strict", standard.type.bug, [
+      missesAt("strict", standard.type, [
         is("type", "bug"),
         is("where", "chcv_elsewhere"),
       ])

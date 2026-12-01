@@ -75,11 +75,15 @@ export const InboxLive = Layer.effect(
             },
             { concurrency: "unbounded" }
           );
-          const { draftedThreads, ...rows } = inboxRows(threads, view);
+          const { draftedThreads, needsReplyByMailbox, ...rows } = inboxRows(
+            threads,
+            view
+          );
           return {
             mailboxes: mailboxes.map(
               ({ backfillCompletedAt, sorted, total, ...mailbox }) => ({
                 ...mailbox,
+                needsReply: needsReplyByMailbox.get(mailbox.id) ?? 0,
                 sorting: sortProgress(
                   { ...mailbox, backfillCompletedAt, sorted, total },
                   at
@@ -94,6 +98,7 @@ export const InboxLive = Layer.effect(
           Effect.annotateLogs({
             organizationId: session.organizationId,
             folder: view.folder,
+            mailbox: view.mailbox,
           })
         ),
       thread: (viewer, threadId) =>

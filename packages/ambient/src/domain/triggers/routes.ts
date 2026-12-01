@@ -1,4 +1,4 @@
-import type { StartSnapshot } from "@avazal/agents/repositories/run-store";
+import type { StartSnapshot } from "@avazal/agents/repositories/run-store-shape";
 import { canSee, isShared, type Rosters } from "@avazal/chat/domain/rosters";
 import type {
   ReportRoute,
@@ -33,7 +33,7 @@ export interface EffectiveRoute {
 
 export interface Approvals {
   readonly places: readonly string[];
-  readonly preapproved: readonly "messages_send"[];
+  readonly preapproved: readonly "messages_create"[];
   readonly reads: readonly string[];
   readonly routes: readonly EffectiveRoute[];
 }
@@ -212,7 +212,7 @@ export const approvalsFor = (
   return {
     places: unique(postPlaces(routes, fire.source)),
     preapproved: routes.some(({ effect }) => effect === "post")
-      ? ["messages_send"]
+      ? ["messages_create"]
       : [],
     reads: unique([
       ...sourceReads(setting),

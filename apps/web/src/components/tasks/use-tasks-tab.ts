@@ -21,7 +21,6 @@ import type {
 } from "@/components/tasks/tasks-context";
 import { useDoneToggle } from "@/components/tasks/use-done-toggle";
 import { useTaskDelete } from "@/components/tasks/use-task-delete";
-import { useTodoUndo } from "@/components/tasks/use-todo-undo";
 import { useViewTab } from "@/components/tasks/views/use-view-tab";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { useTaskMutations } from "@/tasks/api/tasks-mutations";
@@ -102,9 +101,8 @@ export function useTasksTab(
   const doneField = fieldWithRole(source.fields, "done");
   const save = (itemId: ExternalId, fieldId: string, value: FieldValue) =>
     mutations.setValue({ itemId, fieldId, value });
-  const arm = useTodoUndo();
-  const done = useDoneToggle({ arm, doneField, save });
-  const archive = useTaskArchive(key, arm);
+  const done = useDoneToggle({ doneField, save });
+  const archive = useTaskArchive(key);
   const nameOf = (memberId: string) => memberName(members, memberId);
   const today = localDateKey(localToday(now, browserTimeZone()));
   const layout = useTodoLayout(fileId, tab);

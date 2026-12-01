@@ -1,5 +1,10 @@
 import { Schema } from "effect";
-import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  SlackFileId,
+  SlackListItemId,
+} from "../chat/ids";
 import { DocumentId, FileNode } from "../documents/documents";
 import { WorkItemId } from "./work";
 
@@ -13,8 +18,8 @@ export const DocumentWorkItem = Schema.Struct({
   id: WorkItemId,
   workspaceId: ChatWorkspaceId,
   conversationId: ConversationId,
-  listId: ExternalId,
-  rowId: ExternalId,
+  listId: SlackFileId,
+  rowId: SlackListItemId,
   title: Schema.String,
 });
 export type DocumentWorkItem = typeof DocumentWorkItem.Type;

@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { Member, Usergroup } from "../chat";
-import { ExternalId } from "../ids";
+import { SlackMemberId } from "../ids";
 
 export const UsergroupPage = Schema.Struct({
   usergroups: Schema.Array(Usergroup),
@@ -32,7 +32,7 @@ export const ProfileRequest = Schema.Struct({
 export type ProfileRequest = typeof ProfileRequest.Type;
 
 export const ResolveMembersRequest = Schema.Struct({
-  memberIds: Schema.Array(ExternalId).pipe(Schema.maxItems(100)),
+  memberIds: Schema.Array(SlackMemberId).pipe(Schema.maxItems(100)),
 });
 export type ResolveMembersRequest = typeof ResolveMembersRequest.Type;
 

@@ -1,5 +1,29 @@
 import { describe, expect, test } from "bun:test";
-import { firstLine, splitMessageText } from "@/mail/email/text/message-text";
+import { quotedBody, splitMessageText } from "@/mail/email/text/message-text";
+
+describe("quotedBody", () => {
+  test("drops the attribution line and the quote markers", () => {
+    expect(
+      quotedBody(
+        "On Tue, Oct 8, 2026 at 9:12 AM Lena Ortiz wrote:\n> Hi all,\n>\n> Ship it."
+      )
+    ).toBe("Hi all,\n\nShip it.");
+  });
+
+  test("drops an attribution wrapped over two lines", () => {
+    expect(
+      quotedBody(
+        "On Tue, Oct 8, 2026 at 9:12 AM Lena Ortiz\n<lena@x.co> wrote:\n> Hi"
+      )
+    ).toBe("Hi");
+  });
+
+  test("leaves other quoted blocks as they are", () => {
+    expect(quotedBody("From: Lena\nSent: Tuesday\n  indented")).toBe(
+      "From: Lena\nSent: Tuesday\n  indented"
+    );
+  });
+});
 
 describe("splitMessageText", () => {
   test.each([
@@ -109,15 +133,5 @@ describe("splitMessageText", () => {
     ],
   ])("%s", (_, text, expected) => {
     expect(splitMessageText(text)).toEqual(expected);
-  });
-});
-
-describe("firstLine", () => {
-  test.each([
-    ["\n\n  Hey Charlie,\nmore", "Hey Charlie,"],
-    ["> quoted only", "> quoted only"],
-    ["", ""],
-  ])("%p", (text, expected) => {
-    expect(firstLine(text)).toBe(expected);
   });
 });

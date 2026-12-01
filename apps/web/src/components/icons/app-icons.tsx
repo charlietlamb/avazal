@@ -92,6 +92,17 @@ export function ScheduledIcon(props: IconProps) {
   );
 }
 
+export function SentIcon(props: IconProps) {
+  return (
+    <svg aria-hidden="true" {...frame(props)}>
+      <path
+        d="M21.2 2.8a.8.8 0 0 0-.9-.2L3.1 9.4a.8.8 0 0 0 0 1.5l6.6 2.6 7.1-6.3-6.3 7.1 2.6 6.6a.8.8 0 0 0 1.5 0l6.8-17.2a.8.8 0 0 0-.2-.9z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
 export function SearchIcon(props: IconProps) {
   return (
     <svg aria-hidden="true" {...frame(props)}>

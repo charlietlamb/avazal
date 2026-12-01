@@ -1,0 +1,62 @@
+---
+title: Authentication and scopes
+description: How keys authenticate, what each scope allows, and how read, in-app and outward operations behave.
+---
+
+import ApprovalOnly from "/snippets/approval-only.mdx";
+import KeyHeaders from "/snippets/key-headers.mdx";
+import Risks from "/snippets/risks.mdx";
+import Scopes from "/snippets/scopes.mdx";
+import { keyHeader, runHeader } from "/snippets/facts.mdx";
+
+## Send your key
+
+Every request carries an Avazal API key in one of two headers:
+
+<KeyHeaders />
+
+If both are present, <code>{keyHeader}</code> wins. Requests without a valid key get `401` with `_tag: "KeyRequired"`. A key stops working when it is revoked or expires, or when the member who created it leaves the organization.
+
+## What a key acts as
+
+A key acts as the member who created it, in one organization. Every call runs with that member's current role and visibility, so a key can never see or do more than its member. On top of that, the key only reaches the operations its scopes allow.
+
+Call `me.get` to see the member, organization, role and scopes a key carries, and the [identity](/guides/identities) it posts as, if any.
+
+## Scopes
+
+Pick scopes per area when you create the key in **Settings → API keys**. Each area has levels, and a higher level includes the ones below it. New keys start with the scopes marked below, and you can change them before you create the key.
+
+<Scopes />
+
+A few operations need no scope: `me.get`, and the `runs.*` operations an agent uses inside a [run](/guides/identities#runs). The [tool catalogue](/mcp-tools) lists the scope of every operation.
+
+Calling an operation without its scope returns `403` with `_tag: "ScopeRequired"` and the missing `scope`. Over MCP, tools the key can't use are not listed at all.
+
+## Risk
+
+Every operation has a risk that says what it can change. MCP clients see it as the tool hints in the table.
+
+<Risks />
+
+### With your own key
+
+Your key acts immediately, like you clicking the button. An outward call posts the Slack message or sends the email at once, so have your agent confirm with you before calling one.
+
+Clients such as Claude Code and Cursor ask before running a tool marked destructive. Outward tools carry that hint, and so do the tools that always need approval, listed below.
+
+### Inside a run
+
+When Avazal hands work to an agent, the agent works inside a run, either with a key minted for that run or with your key and the <code>{runHeader}</code> header. A run is limited to where it was started:
+
+- It reads and acts in the conversation or thread it was handed, unless you gave it more places.
+- It only has `read` and `inApp` tools, or for a run started by a trigger, `read` tools plus drafting and the `runs.*` tools.
+- Before any `outward` call it asks first. The call returns `409` with `_tag: "AskFirst"` and the exact `action` to approve. The agent calls `runs.ask` with that action, and once you approve, makes the call with the approved input.
+
+A few in-app operations change your settings or act on your behalf. These always need approval: they only run inside a run that asked first, and calling them with a plain key returns `403` with `_tag: "ToolNotGranted"`. The [tool catalogue](/mcp-tools) marks them "Runs only, after approval".
+
+<ApprovalOnly />
+
+## Keys for identities
+
+An identity is a named agent persona, such as `@claude`, that posts as itself rather than as you. Create one in **Settings → Identities**, then create a key for it there. That key is limited to the identity's permissions and the scopes you pick, and `me.get` returns the identity. See [Identities and runs](/guides/identities).

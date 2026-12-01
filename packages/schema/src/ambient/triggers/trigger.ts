@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { AgentPick } from "../../agents/runs/run";
 import { Weekday } from "../../calendar/scheduling";
-import { ConversationId, ExternalId } from "../../chat/ids";
+import { ConversationId, SlackFileId } from "../../chat/ids";
 import { ClockTime } from "../../chat/messages/saved";
 import { Filter, isBlankText } from "../../filters/filter";
 import { TriggerSensitivity } from "../policy";
@@ -22,7 +22,9 @@ export type TriggerField = typeof TriggerField.Type;
 
 export const TriggerCondition = Schema.Struct({
   ...Filter.fields,
-  fieldId: TriggerField,
+  fieldId: TriggerField.annotations({
+    description: "What the condition tests about a message.",
+  }),
 });
 export type TriggerCondition = typeof TriggerCondition.Type;
 
@@ -57,7 +59,10 @@ export const ScheduleWhen = Schema.TaggedStruct("Schedule", {
 });
 export type ScheduleWhen = typeof ScheduleWhen.Type;
 
-export const TriggerWhen = Schema.Union(MessageWhen, ScheduleWhen);
+export const TriggerWhen = Schema.Union(MessageWhen, ScheduleWhen).annotations({
+  identifier: "TriggerWhen",
+  description: "When a trigger fires: on matching messages or on a schedule.",
+});
 export type TriggerWhen = typeof TriggerWhen.Type;
 
 const KIND_OF: Readonly<Record<TriggerWhen["_tag"], WhenKind>> = {
@@ -90,7 +95,7 @@ export const ReportRoute = Schema.Union(
   Schema.TaggedStruct("Channel", { conversationId: ConversationId, mode }),
   Schema.TaggedStruct("List", {
     conversationId: ConversationId,
-    listId: ExternalId,
+    listId: SlackFileId,
   })
 );
 export type ReportRoute = typeof ReportRoute.Type;
@@ -156,7 +161,10 @@ export const TriggerDraft = TriggerFields.pipe(
         WHEN_ROUTES[kindOf(when)].allowedRoutes.includes(_tag)
       ) || "A schedule has no thread to reply in."
   )
-);
+).annotations({
+  identifier: "TriggerDraft",
+  description: "A trigger's name, scope, when, agent, prompt and routes.",
+});
 export type TriggerDraft = typeof TriggerDraft.Type;
 
 export const Trigger = Schema.Struct({
@@ -164,12 +172,17 @@ export const Trigger = Schema.Struct({
   routes: Schema.Array(ReportRoute),
   sensitivity: TriggerSensitivity,
   id: TriggerId,
-  ownerId: Schema.String,
+  ownerId: Schema.String.annotations({
+    description: "The Avazal user who created the trigger.",
+  }),
   agent: Schema.NullOr(TriggerAgent),
   enabled: Schema.Boolean,
   paused: Schema.NullOr(TriggerPause),
   lastRunAt: Schema.NullOr(Schema.Date),
   suggested: Schema.Boolean,
+}).annotations({
+  identifier: "Trigger",
+  description: "A saved trigger with its owner, state and last run.",
 });
 export type Trigger = typeof Trigger.Type;
 

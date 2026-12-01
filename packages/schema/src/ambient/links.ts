@@ -4,7 +4,11 @@ import { Probability } from "../ai/probability";
 import { PrefixedId } from "../ids/prefixed-id";
 import { ObjectRef } from "../refs/object-ref";
 
-export const LinkId = PrefixedId("blnk_", "LinkId");
+export const LinkId = PrefixedId(
+  "blnk_",
+  "LinkId",
+  "Link from a message to what it is about"
+);
 export type LinkId = typeof LinkId.Type;
 
 export const LinkKind = Schema.Literal(

@@ -16,7 +16,6 @@ import {
 
 const NAME_MAX = 60;
 const SHIFT_TOLERANCE = 0.0002;
-const EDIT_LABEL = /Edit /;
 const WIDE_ROW = /W{20}/;
 const NAME_HINT = /60|too long|shorter|at most/i;
 const LIST_URL = /\/settings\/triggers$/;
@@ -39,7 +38,7 @@ const HOSTILE_NAMES = {
 
 const TWO_HUNDRED = "n".repeat(200);
 
-const table = (page: Page) => page.locator('[data-design="triggers-table"]');
+const rows = (page: Page) => page.locator('[data-design="trigger-row"]');
 
 const connectionOf = async (page: Page) => {
   const keys: { id: string; harness: string }[] = await (
@@ -91,7 +90,7 @@ const seed = async (page: Page, names: readonly string[]) => {
 const NORMAL = `${PREFIX} normal`;
 
 const rowOf = (page: Page, name: string): Locator =>
-  table(page).getByRole("row", { name: new RegExp(escapeRegExp(name)) });
+  rows(page).filter({ hasText: new RegExp(escapeRegExp(name)) });
 
 const escapeRegExp = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -106,7 +105,7 @@ const pageOverflow = (page: Page) =>
 
 const tableOverflow = (page: Page) =>
   page.evaluate(() => {
-    const root = document.querySelector('[data-design="triggers-table"]');
+    const root = document.querySelector('[data-design="triggers-list"]');
     if (root === null) {
       return [];
     }
@@ -138,7 +137,7 @@ const nameSpanOf = (row: Locator, name: string) =>
   row.locator("span.truncate", { hasText: name.slice(0, 4) }).first();
 
 const heightOf = async (locator: Locator) => {
-  const box = await locator.boundingBox();
+  const box = await locator.locator(":scope > div").boundingBox();
   expect(box, "row has a box").not.toBeNull();
   return Math.round((box?.height ?? 0) * 100) / 100;
 };
@@ -184,7 +183,7 @@ const fillNewTrigger = async (page: Page, name: string) => {
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await editor.getByRole("button", { name: "Agent" }).click();
-  await page.getByRole("menuitem", { name: "Scripted" }).click();
+  await page.getByRole("menuitem", { name: "Scripted" }).first().click();
   await editor.getByLabel("Prompt").fill("Find the cause.");
   return editor;
 };
@@ -250,17 +249,15 @@ for (const theme of ["light", "dark"] as const) {
       `hostile names shifted more than plain names (${layoutScore(plain)}):\n${shiftReport(shifts)}`
     ).toBeLessThanOrEqual(layoutScore(plain) + SHIFT_TOLERANCE);
 
-    const rows = await table(page).getByRole("row").all();
-    expect(rows.length).toBeGreaterThanOrEqual(names.length);
+    const listed = await rows(page).all();
+    expect(listed.length).toBeGreaterThanOrEqual(names.length);
 
     const normalHeight = await heightOf(rowOf(page, NORMAL));
     const heights: Record<string, number> = {};
     for (const [label, name] of Object.entries(HOSTILE_NAMES)) {
-      const row = table(page)
-        .getByRole("row", { name: EDIT_LABEL })
-        .filter({
-          has: page.locator(`[aria-label="Edit ${name.replace(/"/g, '\\"')}"]`),
-        });
+      const row = rows(page).filter({
+        has: page.locator(`[aria-label="Open ${name.replace(/"/g, '\\"')}"]`),
+      });
       await expect(row, `${label} row renders`).toHaveCount(1);
       heights[label] = await heightOf(row);
     }
@@ -288,7 +285,7 @@ for (const theme of ["light", "dark"] as const) {
     ).toEqual([]);
 
     const widest = nameSpanOf(
-      table(page).getByRole("row", { name: WIDE_ROW }),
+      rows(page).filter({ hasText: WIDE_ROW }),
       HOSTILE_NAMES["max width ascii"]
     );
     const style = await widest.evaluate((node) => {

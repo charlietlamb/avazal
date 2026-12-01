@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 
 const API = process.env.INFISICAL_API_URL ?? "https://app.infisical.com/api";
 const environment = process.env.INFISICAL_E2E_ENV ?? "dev";
@@ -60,7 +60,7 @@ const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
 mkdirSync(out, { recursive: true, mode: 0o700 });
 const secrets = await readSecrets();
 writeFileSync(
-  join(out, "e2e.env"),
+  join(out, `${basename(secretPath) || environment}.env`),
   secrets
     .map((secret) => `${secret.secretKey}=${quote(secret.secretValue)}`)
     .join("\n"),

@@ -4,8 +4,6 @@ import { useEffect } from "react";
 import { deliverNotice } from "@/notices/deliver-notice";
 import { opener } from "@/notices/use-notices";
 
-export const NOTICE_POLL = 60_000;
-
 export function useDeliverNotices(notices: readonly Notice[] | undefined) {
   const router = useRouter();
   useEffect(() => {

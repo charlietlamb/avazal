@@ -12,6 +12,7 @@ import {
 import { useSavedLists } from "@/chat/saved/use-saved-lists";
 import type { DraftsTab } from "@/chat/view/chat-view";
 import { InfoIcon } from "@/components/chat/chat-icons";
+import { ChatLink } from "@/components/chat/chat-link";
 import { DraftsList } from "@/components/chat/drafts/drafts-list";
 import { ScheduledList } from "@/components/chat/drafts/scheduled-list";
 import { SentList } from "@/components/chat/drafts/sent-list";
@@ -39,7 +40,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
               active={tab === "drafts"}
               count={lists.drafts?.length ?? null}
               icon={PencilSimpleIcon}
-              to={{ kind: "drafts", tab: "drafts" }}
+              link={<ChatLink to={{ kind: "drafts", tab: "drafts" }} />}
             >
               Drafts
             </HomeTab>
@@ -48,7 +49,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
                 active={tab === "scheduled"}
                 count={lists.scheduled?.length ?? null}
                 icon={ClockIcon}
-                to={{ kind: "drafts", tab: "scheduled" }}
+                link={<ChatLink to={{ kind: "drafts", tab: "scheduled" }} />}
               >
                 Scheduled
               </HomeTab>
@@ -56,7 +57,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
             <HomeTab
               active={tab === "sent"}
               icon={PaperPlaneTiltIcon}
-              to={{ kind: "drafts", tab: "sent" }}
+              link={<ChatLink to={{ kind: "drafts", tab: "sent" }} />}
             >
               Sent
             </HomeTab>

@@ -3,17 +3,25 @@ import { DocumentId } from "../documents/documents";
 import { ProviderLink } from "../providers/link";
 import { NewListField } from "../tasks/tasks";
 import { Member } from "./chat";
-import { ConversationId, ExternalId } from "./ids";
+import {
+  ConversationId,
+  ExternalId,
+  SlackBookmarkId,
+  SlackFileId,
+  SlackListItemId,
+  SlackMemberId,
+  SlackMessageId,
+} from "./ids";
 import { ChatFile, ChatMessage } from "./messages/message";
 
 export const Bookmark = Schema.Struct({
-  id: ExternalId,
+  id: SlackBookmarkId,
   kind: Schema.Literal("link", "folder"),
   title: Schema.String,
   url: Schema.NullOr(Schema.String),
   emoji: Schema.NullOr(Schema.String),
   iconUrl: Schema.NullOr(Schema.String),
-  parentId: Schema.NullOr(ExternalId),
+  parentId: Schema.NullOr(SlackBookmarkId),
 });
 export type Bookmark = typeof Bookmark.Type;
 
@@ -54,8 +62,8 @@ export const FileEntry = Schema.Struct({
   file: ChatFile,
   kind: FileKind,
   conversationId: Schema.NullOr(ConversationId),
-  messageId: Schema.NullOr(ExternalId),
-  sharedBy: Schema.NullOr(ExternalId),
+  messageId: Schema.NullOr(SlackMessageId),
+  sharedBy: Schema.NullOr(SlackMemberId),
   sharedAt: Schema.Date,
 });
 export type FileEntry = typeof FileEntry.Type;
@@ -71,7 +79,7 @@ export type DirectoryKind = typeof DirectoryKind.Type;
 
 export const CanvasEntry = Schema.Struct({
   kind: Schema.optionalWith(DirectoryKind, { default: () => "canvas" }),
-  fileId: ExternalId,
+  fileId: SlackFileId,
   title: Schema.NullOr(Schema.String),
   conversationId: ConversationId,
   documentId: Schema.NullOr(DocumentId),
@@ -113,11 +121,11 @@ export const FilesQuery = Schema.Struct({
 
 export const HuddleEntry = Schema.Struct({
   conversationId: ConversationId,
-  messageId: ExternalId,
+  messageId: SlackMessageId,
   startedAt: Schema.Date,
   endedAt: Schema.NullOr(Schema.Date),
-  memberIds: Schema.Array(ExternalId),
-  notesFileId: Schema.NullOr(ExternalId),
+  memberIds: Schema.Array(SlackMemberId),
+  notesFileId: Schema.NullOr(SlackFileId),
   replyCount: Schema.NonNegativeInt,
   join: Schema.NullOr(ProviderLink),
 });
@@ -131,7 +139,7 @@ export const HuddlesPage = Schema.Struct({
 export type HuddlesPage = typeof HuddlesPage.Type;
 
 export const CanvasDocument = Schema.Struct({
-  fileId: ExternalId,
+  fileId: SlackFileId,
   title: Schema.String,
   html: Schema.String,
   editedBy: Schema.NullOr(ExternalId),
@@ -159,8 +167,8 @@ export type TabTitles = typeof TabTitles.Type;
 
 export const AssignedTodo = Schema.Struct({
   conversationId: ConversationId,
-  fileId: ExternalId,
-  itemId: ExternalId,
+  fileId: SlackFileId,
+  itemId: SlackListItemId,
   title: Schema.String,
   listTitle: Schema.NullOr(Schema.String),
   done: Schema.Boolean,

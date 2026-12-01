@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { AgentRunId } from "../agents/runs/ids";
 import { MessageRef } from "../ambient/classification";
 import { ConversationId } from "../chat/ids";
+import { describedId } from "../ids/prefixed-id";
 import { MemberId } from "../principal";
 import { ObjectRef, type RefOf } from "../refs/object-ref";
 
@@ -18,7 +19,9 @@ export type TrackStage = typeof TrackStage.Type;
 export const TrackingView = Schema.Struct({
   ref: MessageRef,
   stage: TrackStage,
-  owner: Schema.optional(MemberId),
+  owner: Schema.optional(
+    describedId(MemberId, "The Slack member who claimed the ask.")
+  ),
   ownerName: Schema.optional(Schema.String),
   mine: Schema.optional(Schema.Boolean),
   working: Schema.Boolean,
@@ -34,10 +37,15 @@ export const TrackingView = Schema.Struct({
   issue: Schema.optional(Schema.Struct({ identifier: Schema.String })),
   draft: Schema.optional(
     Schema.Struct({
-      draftId: Schema.String,
+      draftId: Schema.String.annotations({
+        description: "The drafted reply tracking_send posts.",
+      }),
       sentAt: Schema.optional(Schema.DateTimeUtc),
     })
   ),
+}).annotations({
+  identifier: "TrackingView",
+  description: "Where a tracked message is: its stage, owner and linked work.",
 });
 export type TrackingView = typeof TrackingView.Type;
 

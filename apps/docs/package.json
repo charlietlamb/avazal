@@ -5,9 +5,20 @@
   "type": "module",
   "scripts": {
     "preview": "mint dev --port 3007",
-    "check:links": "mint broken-links"
+    "check:links": "mint broken-links",
+    "generate": "bun run scripts/generate.ts",
+    "test": "bun test",
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1"
+  },
+  "dependencies": {
+    "@avazal/schema": "workspace:*",
+    "@avazal/server": "workspace:*",
+    "@effect/platform": "catalog:",
+    "effect": "catalog:"
   },
   "devDependencies": {
-    "mint": "catalog:"
+    "@types/bun": "catalog:",
+    "mint": "catalog:",
+    "typescript": "catalog:"
   }
 }

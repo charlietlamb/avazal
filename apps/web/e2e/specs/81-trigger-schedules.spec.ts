@@ -28,6 +28,7 @@ const fridaySchedule = (id: string, ownerId: string) => ({
   prompt: "Summarise this week's bugs.",
   routes: [],
   scope: "team",
+  sensitivity: "standard",
   suggested: false,
   when: { _tag: "Schedule", at: "16:00", days: ["friday"], reads: [] },
 });
@@ -152,7 +153,9 @@ test("a schedule saves and reopens with its days, time and next runs", async ({
   await form.getByRole("button", { name: "Save" }).click();
 
   await expect(page).toHaveURL(LIST_URL);
-  await page.getByRole("link", { name: `Edit ${name}` }).click();
+  await page.getByRole("button", { name: `Open ${name}` }).click();
+  await page.getByRole("button", { name: `${name} actions` }).click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
   await expect(
     form.getByRole("button", { name: "On a schedule" })
   ).toHaveAttribute("aria-pressed", "true");

@@ -1,10 +1,13 @@
 import { HttpApi, OpenApi } from "@effect/platform";
 import { Context, Option } from "effect";
-import type { AgentScope } from "../agents/agent-scopes";
+import type { ScopeRule } from "../agents/agent-scopes";
+import { operationOf } from "./endpoints";
 import { PublicApi } from "./public-api";
 import type { Risk } from "./risk";
 import {
   AskFirst,
+  AskFirstWhen,
+  InAppWhen,
   Paginated,
   PersonOnly,
   RequiredRisk,
@@ -21,7 +24,9 @@ export interface ObjectSchema {
 
 export interface PublicOperation {
   readonly askFirst: boolean;
+  readonly askFirstWhen: string | null;
   readonly description: string;
+  readonly inAppWhen: string | null;
   readonly inputSchema: ObjectSchema;
   readonly name: string;
   readonly outputSchema: ObjectSchema | undefined;
@@ -30,7 +35,7 @@ export interface PublicOperation {
   readonly personOnly: boolean;
   readonly resource: string | null;
   readonly risk: Risk;
-  readonly scope: AgentScope | null;
+  readonly scope: ScopeRule;
   readonly title: string;
 }
 
@@ -49,14 +54,18 @@ interface Operation {
 
 interface Annotations {
   readonly askFirst: boolean;
+  readonly askFirstWhen: string | null;
+  readonly inAppWhen: string | null;
   readonly paginated: boolean;
   readonly personOnly: boolean;
   readonly resource: string | null;
   readonly risk: Risk;
-  readonly scope: AgentScope | null;
+  readonly scope: ScopeRule;
 }
 
-const COMPONENT_REF = /#\/components\/schemas\//g;
+type Definitions = Readonly<Record<string, unknown>>;
+
+const COMPONENT_REF = /#\/components\/schemas\/([^"]+)/g;
 const EMPTY_INPUT: ObjectSchema = { type: "object", properties: {} };
 
 const once = <A>(make: () => A) => {
@@ -82,6 +91,16 @@ const annotations = once(() => {
           AskFirst,
           () => false
         ),
+        askFirstWhen: Context.getOrElse(
+          endpoint.annotations,
+          AskFirstWhen,
+          () => null
+        ),
+        inAppWhen: Context.getOrElse(
+          endpoint.annotations,
+          InAppWhen,
+          () => null
+        ),
         personOnly: Context.getOrElse(
           endpoint.annotations,
           PersonOnly,
@@ -102,26 +121,50 @@ const annotations = once(() => {
 });
 
 export const requiredScopes = once(
-  (): ReadonlyMap<string, AgentScope | null> =>
+  (): ReadonlyMap<string, ScopeRule> =>
     new Map([...annotations()].map(([path, { scope }]) => [path, scope]))
 );
 
 export const operationName = (path: string) =>
-  path.replace("/v1/", "").replace(".", "_");
+  operationOf(path).replace(".", "_");
 
-const standalone = (schema: object, definitions: unknown): ObjectSchema => ({
-  ...JSON.parse(JSON.stringify(schema).replace(COMPONENT_REF, "#/$defs/")),
-  type: "object",
-  $defs: definitions,
-});
+const referencesIn = (schema: unknown) =>
+  Array.from(
+    JSON.stringify(schema).matchAll(COMPONENT_REF),
+    ([, name]) => name
+  );
 
-const inputSchemaOf = (operation: Operation, definitions: unknown) => {
+const definitionsReachedFrom = (schema: object, definitions: Definitions) => {
+  const reached = new Set<string>();
+  const pending = referencesIn(schema);
+  for (const name of pending) {
+    if (name !== undefined && !reached.has(name)) {
+      reached.add(name);
+      pending.push(...referencesIn(definitions[name]));
+    }
+  }
+  return [...reached].toSorted().map((name) => [name, definitions[name]]);
+};
+
+const standalone = (schema: object, definitions: Definitions): ObjectSchema => {
+  const reached = definitionsReachedFrom(schema, definitions);
+  const json = JSON.stringify({
+    ...schema,
+    type: "object",
+    ...(reached.length === 0 ? {} : { $defs: Object.fromEntries(reached) }),
+  });
+  return JSON.parse(
+    json.replace(COMPONENT_REF, (_, name: string) => `#/$defs/${name}`)
+  );
+};
+
+const inputSchemaOf = (operation: Operation, definitions: Definitions) => {
   const schema = operation.requestBody?.content?.["application/json"]?.schema;
   return schema === undefined ? EMPTY_INPUT : standalone(schema, definitions);
 };
 
 /* MCP structured results must be objects, so only object responses get an output schema. */
-const outputSchemaOf = (operation: Operation, definitions: unknown) => {
+const outputSchemaOf = (operation: Operation, definitions: Definitions) => {
   const schema =
     operation.responses?.["200"]?.content?.["application/json"]?.schema;
   return schema !== undefined && "type" in schema && schema.type === "object"
@@ -132,7 +175,7 @@ const outputSchemaOf = (operation: Operation, definitions: unknown) => {
 export const publicOperations = once((): readonly PublicOperation[] => {
   const spec = OpenApi.fromApi(PublicApi) as unknown as {
     readonly paths: Record<string, { readonly post?: Operation }>;
-    readonly components: { readonly schemas: unknown };
+    readonly components: { readonly schemas: Definitions };
   };
   return Object.entries(spec.paths).flatMap(([path, operations]) => {
     const operation = operations.post;
@@ -178,9 +221,25 @@ export const personTools = once((): readonly string[] => [
 
 export const triggerTools = once((): readonly string[] => [
   ...operationsAt("read"),
-  "messages_draft",
-  "threads_draft_reply",
-  "runs_report",
-  "runs_artifact",
+  "messages_create",
+  "runs_update",
   "runs_ask",
+  "artifacts_create",
 ]);
+
+export const asksFirst = (
+  operation: Pick<PublicOperation, "askFirst" | "askFirstWhen">,
+  input: Readonly<Record<string, unknown>>
+) =>
+  operation.askFirst ||
+  (operation.askFirstWhen !== null &&
+    input[operation.askFirstWhen] !== undefined);
+
+/* An operation runs at its declared risk, except that its inAppWhen field, when true, keeps it inside Avazal. */
+export const riskOf = (
+  operation: Pick<PublicOperation, "risk" | "inAppWhen">,
+  input: Readonly<Record<string, unknown>>
+): Risk =>
+  operation.inAppWhen !== null && input[operation.inAppWhen] === true
+    ? "inApp"
+    : operation.risk;

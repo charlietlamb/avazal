@@ -7,6 +7,7 @@ import {
   test,
 } from "@playwright/test";
 import { ensureFakeKey } from "../agents";
+import { triggerRow } from "../trigger-seed";
 
 const BOARD_SHOTS = join(import.meta.dirname, "../test-results/brain");
 
@@ -134,6 +135,7 @@ for (const theme of ["light", "dark"] as const) {
                 enabled: true,
                 paused: null,
                 lastRunAt: null,
+                sensitivity: "standard",
                 suggested: false,
               },
             ],
@@ -142,10 +144,8 @@ for (const theme of ["light", "dark"] as const) {
     );
     await page.goto("/settings/triggers");
 
-    const row = page.getByRole("row", { name: "Morning catch-up" });
-    await expect(
-      row.getByText("Avazal", { exact: true }).filter({ visible: true })
-    ).toBeVisible();
+    const row = triggerRow(page, "Morning catch-up");
+    await expect(row.getByText("Avazal runs")).toBeVisible();
     await expect(row.getByText("Pick an agent")).toHaveCount(0);
     await page.screenshot({
       path: join(BOARD_SHOTS, `261-2-table-avazal-${theme}.png`),
@@ -248,7 +248,7 @@ test("Save creates the rule as described and clears the box", async ({
   expect(response.status()).toBe(201);
   expect(response.request().postDataJSON()).toEqual(draft(name, agent));
 
-  await expect(page.getByRole("row", { name })).toBeVisible();
+  await expect(triggerRow(page, name)).toBeVisible();
   await expect(input(page)).toHaveValue("");
   await expect(box(page).getByText(name)).toHaveCount(0);
 

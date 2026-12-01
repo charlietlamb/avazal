@@ -10,7 +10,11 @@ const CONTENT_TYPE_PATTERN = /^[\w.+-]+\/[\w.+-]+$/;
 
 export const MESSAGE_LIMIT_BYTES = 25 * BYTES_PER_MB;
 
-export const AttachmentId = PrefixedId("att_", "AttachmentId");
+export const AttachmentId = PrefixedId(
+  "att_",
+  "AttachmentId",
+  "Email attachment"
+);
 export type AttachmentId = typeof AttachmentId.Type;
 
 export const AttachmentKey = Schema.String.pipe(
@@ -38,6 +42,9 @@ export const Attachment = Schema.Struct({
   filename: Filename,
   contentType: ContentType,
   size: Size,
+}).annotations({
+  identifier: "MailAttachment",
+  description: "An uploaded file to attach to an email, by its storage key.",
 });
 export type Attachment = typeof Attachment.Type;
 

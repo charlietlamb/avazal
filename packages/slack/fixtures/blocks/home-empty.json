@@ -105,7 +105,7 @@
           "text": "Turn on",
           "emoji": true
         },
-        "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"notices\":{\"urgent\":{\"slackDm\":true}}}}}"
+        "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"assistant\":{\"notices\":{\"urgent\":{\"slackDm\":true}}}}}}"
       }
     },
     {
@@ -123,7 +123,7 @@
           "text": "Turn off",
           "emoji": true
         },
-        "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"notices\":{\"agent\":{\"slackDm\":false}}}}}"
+        "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"assistant\":{\"notices\":{\"agent\":{\"slackDm\":false}}}}}}"
       }
     },
     {
@@ -142,7 +142,7 @@
             "text": "Avazal",
             "emoji": true
           },
-          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":\"avazal\"}}}"
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"assistant\":{\"defaultAgent\":\"avazal\"}}}}"
         },
         "options": [
           {
@@ -151,7 +151,7 @@
               "text": "Avazal",
               "emoji": true
             },
-            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":\"avazal\"}}}"
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"assistant\":{\"defaultAgent\":\"avazal\"}}}}"
           },
           {
             "text": {
@@ -159,7 +159,7 @@
               "text": "Claude",
               "emoji": true
             },
-            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"connectionId\":\"acred_claude\",\"targetId\":null}}}}"
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"assistant\":{\"defaultAgent\":{\"connectionId\":\"acred_claude\",\"targetId\":null}}}}}"
           },
           {
             "text": {
@@ -167,7 +167,7 @@
               "text": "Codex",
               "emoji": true
             },
-            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"connectionId\":\"acred_codex\",\"targetId\":null}}}}"
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"assistant\":{\"defaultAgent\":{\"connectionId\":\"acred_codex\",\"targetId\":null}}}}}"
           },
           {
             "text": {
@@ -175,7 +175,7 @@
               "text": "Capy",
               "emoji": true
             },
-            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"connectionId\":\"acred_capy\",\"targetId\":null}}}}"
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"assistant\":{\"defaultAgent\":{\"connectionId\":\"acred_capy\",\"targetId\":null}}}}}"
           }
         ]
       }

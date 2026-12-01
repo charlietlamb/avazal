@@ -21,7 +21,7 @@ export type InboxState =
 export type ThreadState =
   | { readonly status: "closed" }
   | { readonly status: "loading"; readonly row: ThreadRow | null }
-  | { readonly status: "missing" }
+  | { readonly status: "missing"; readonly row: ThreadRow | null }
   | {
       readonly status: "error";
       readonly error: unknown;
@@ -40,15 +40,9 @@ export interface DraftActions {
   readonly send: (threadId: string, reply: ReplyRequest) => Promise<void>;
 }
 
-export interface UndoSend {
-  readonly available: () => boolean;
-  readonly run: () => void;
-}
-
 export interface MailActions {
   readonly act: (threadId: string, action: ThreadAction) => void;
   readonly connect: () => void;
   readonly drafts: DraftActions;
   readonly retry: () => void;
-  readonly undoSend: UndoSend;
 }

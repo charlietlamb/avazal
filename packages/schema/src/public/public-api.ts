@@ -1,50 +1,67 @@
 import { HttpApi, OpenApi } from "@effect/platform";
-import { withAgentSecurity } from "./agent-authentication";
-import { PublicAmbientApi } from "./ambient";
+import { PublicAccountsApi } from "./accounts";
+import { API_KEY_HEADER, withAgentSecurity } from "./agent-authentication";
+import { PublicArtifactsApi } from "./artifacts";
 import { PublicAsksApi } from "./asks";
-import { PublicAssistantApi } from "./assistant";
-import { PublicCalendarsApi, PublicEventsApi } from "./calendar";
-import { PublicConversationsApi, PublicWorkspacesApi } from "./chat";
-import { PublicContactsApi } from "./contacts";
+import { PublicCommentsApi } from "./comments";
+import { PublicConversationsApi } from "./conversations";
+import { DOCS_URL } from "./docs";
 import { PublicDocumentsApi } from "./documents";
+import { withoutEffectDefaults } from "./effect-defaults";
+import { PublicEmojiApi } from "./emoji";
+import { API_KEY_EXAMPLE, API_PATH, MCP_PATH } from "./endpoints";
+import { PublicEventsApi } from "./events";
+import { PublicFilesApi } from "./files";
 import { PublicInboxApi } from "./inbox";
-import { PublicDraftsApi, PublicThreadsApi } from "./mail";
+import { PublicLinksApi } from "./links";
+import { PublicListsApi } from "./lists";
 import { PublicMeApi } from "./me";
 import { PublicMessagesApi } from "./messages";
+import { PublicNotificationsApi } from "./notifications";
+import { PublicPeopleApi } from "./people";
+import { PublicReactionsApi } from "./reactions";
 import { PublicRunsApi } from "./runs";
-import { PublicRefsApi, PublicSearchApi } from "./search";
-import { PublicCanvasesApi, PublicListsApi, PublicTodosApi } from "./surfaces";
+import { PublicSearchApi } from "./search";
+import { PublicSettingsApi } from "./settings";
+import { PublicSharesApi } from "./shares";
+import { PublicTasksApi } from "./tasks";
 import { PublicTriggersApi } from "./triggers";
 
-export const PUBLIC_API_DESCRIPTION = `Every operation is \`POST /v1/<resource>.<action>\` with a JSON body, so agents and scripts call Avazal the same way.
+export const PUBLIC_API_DESCRIPTION = `Every operation is \`POST ${API_PATH}/<concept>.<verb>\` with a JSON body, so agents and scripts call Avazal the same way. Slack, email, Linear, GitHub and calendars are sources behind Avazal's concepts: a task is a task whether it lives in a Slack List or Linear.
 
-Authenticate with an API key from Settings → API keys, sent as \`x-api-key: avz_…\` or \`Authorization: Bearer avz_…\`. A key acts as the member who created it, in one organization, and only with the scopes it was given.
+Authenticate with an API key from Settings → API keys, sent as \`${API_KEY_HEADER}: ${API_KEY_EXAMPLE}\` or \`Authorization: Bearer ${API_KEY_EXAMPLE}\`. A key acts as the member who created it, in one organization, and only with the scopes it was given.
 
-The MCP server at \`/mcp\` exposes the same operations as tools.`;
+The MCP server at \`${MCP_PATH}\` exposes the same operations as tools.
+
+Guides, scopes and MCP setup are at ${DOCS_URL}.`;
 
 export class PublicApi extends HttpApi.make("avazal")
   .add(PublicMeApi)
-  .add(PublicInboxApi)
+  .add(PublicAccountsApi)
+  .add(PublicSettingsApi)
   .add(PublicSearchApi)
-  .add(PublicRefsApi)
-  .add(PublicThreadsApi)
-  .add(PublicDraftsApi)
-  .add(PublicWorkspacesApi)
+  .add(PublicInboxApi)
   .add(PublicConversationsApi)
   .add(PublicMessagesApi)
+  .add(PublicReactionsApi)
+  .add(PublicEmojiApi)
+  .add(PublicFilesApi)
+  .add(PublicPeopleApi)
   .add(PublicListsApi)
-  .add(PublicTodosApi)
-  .add(PublicCanvasesApi)
-  .add(PublicEventsApi)
-  .add(PublicCalendarsApi)
-  .add(PublicContactsApi)
+  .add(PublicTasksApi)
+  .add(PublicCommentsApi)
+  .add(PublicLinksApi)
+  .add(PublicSharesApi)
   .add(PublicDocumentsApi)
-  .add(PublicRunsApi)
-  .add(PublicAsksApi)
-  .add(PublicAmbientApi)
-  .add(PublicAssistantApi)
+  .add(PublicEventsApi)
+  .add(PublicNotificationsApi)
   .add(PublicTriggersApi)
+  .add(PublicRunsApi)
+  .add(PublicArtifactsApi)
+  .add(PublicAsksApi)
   .annotate(OpenApi.Title, "Avazal API")
   .annotate(OpenApi.Version, "1")
   .annotate(OpenApi.Description, PUBLIC_API_DESCRIPTION)
-  .annotate(OpenApi.Transform, withAgentSecurity) {}
+  .annotate(OpenApi.Transform, (spec) =>
+    withAgentSecurity(withoutEffectDefaults(spec))
+  ) {}

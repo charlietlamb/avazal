@@ -1,12 +1,17 @@
 import { Schema } from "effect";
-import { ConversationId, ExternalId } from "../ids";
+import {
+  ConversationId,
+  SlackFileId,
+  SlackScheduledMessageId,
+  SlackThreadRootId,
+} from "../ids";
 import { RichText } from "../messages/rich-text";
 
 export const SendMessageRequest = Schema.Struct({
   content: RichText,
-  threadRootId: Schema.optional(ExternalId),
+  threadRootId: Schema.optional(SlackThreadRootId),
   broadcast: Schema.optionalWith(Schema.Boolean, { default: () => false }),
-  fileIds: Schema.optionalWith(Schema.Array(ExternalId), {
+  fileIds: Schema.optionalWith(Schema.Array(SlackFileId), {
     default: () => [],
   }),
 });
@@ -24,9 +29,9 @@ export const ScheduleMessageRequest = Schema.Struct({
 export type ScheduleMessageRequest = typeof ScheduleMessageRequest.Type;
 
 export const ScheduledMessage = Schema.Struct({
-  id: ExternalId,
+  id: SlackScheduledMessageId,
   conversationId: ConversationId,
-  threadRootId: Schema.NullOr(ExternalId),
+  threadRootId: Schema.NullOr(SlackThreadRootId),
   threadUnknown: Schema.optional(Schema.Boolean),
   sendAt: Schema.Date,
   content: RichText,
@@ -40,7 +45,7 @@ export const FileUploadTargetRequest = Schema.Struct({
 export type FileUploadTargetRequest = typeof FileUploadTargetRequest.Type;
 
 export const FileUploadTarget = Schema.Struct({
-  fileId: ExternalId,
+  fileId: SlackFileId,
   uploadUrl: Schema.String,
 });
 export type FileUploadTarget = typeof FileUploadTarget.Type;

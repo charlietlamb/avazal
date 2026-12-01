@@ -3,6 +3,7 @@ import {
   withRecipient,
 } from "@/mail/compose/compose-recipients";
 import type { ComposeInput } from "@/mail/compose/compose-saver";
+import { addressProblem } from "@/mail/compose/recipients/address-problem";
 import type { Address } from "@/mail/compose/recipients/addresses";
 
 export const RECIPIENT_ROWS = ["to", "cc", "bcc"] as const;
@@ -29,6 +30,9 @@ export type SendPlan =
       readonly message: string;
       readonly row: RecipientRow;
     };
+
+export const hasAddressProblem = ({ typed }: ComposeValues) =>
+  RECIPIENT_ROWS.some((row) => addressProblem(typed[row]) !== null);
 
 export const unknownRecipient = (text: string) =>
   `Couldn't find “${text.trim()}”. Type an email address, or the name of someone you've emailed.`;

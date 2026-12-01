@@ -11,13 +11,12 @@ import {
   fetchRuns,
 } from "@/agents/agents-api";
 import { detailOf } from "@/agents/run-detail";
+import { POLL } from "@/data/policy";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const ALL = ["agent-runs"] as const;
-const RUNS_REFRESH = 15_000;
 const CAPTAINS_FRESH = 30_000;
 const CREDENTIALS_FRESH = 60_000;
-const DEVICES_REFRESH = 30_000;
 
 export const runKeys = {
   all: ALL,
@@ -38,8 +37,8 @@ export const runsQuery = () =>
   queryOptions({
     queryKey: runKeys.list(),
     queryFn: ({ signal }) => fetchRuns(signal),
-    refetchInterval: RUNS_REFRESH,
-    staleTime: RUNS_REFRESH,
+    refetchInterval: POLL.slow,
+    staleTime: POLL.slow,
     meta: INLINE_ERRORS,
   });
 
@@ -62,8 +61,8 @@ export const devicesQuery = () =>
   queryOptions({
     queryKey: runKeys.devices(),
     queryFn: ({ signal }) => fetchDevices(signal),
-    refetchInterval: DEVICES_REFRESH,
-    staleTime: DEVICES_REFRESH,
+    refetchInterval: POLL.idle,
+    staleTime: POLL.idle,
     meta: INLINE_ERRORS,
   });
 

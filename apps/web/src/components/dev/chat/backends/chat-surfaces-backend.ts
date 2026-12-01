@@ -46,6 +46,7 @@ import { PILOT_MARKDOWN } from "@/components/dev/files-fixtures";
 import { FIXTURE_NOW } from "@/components/dev/mail/fixtures/mail-fixture-builders";
 import { later } from "@/components/dev/settle";
 import { ApiError } from "@/lib/network/api";
+import { replaceById } from "@/lib/replace-by-id";
 
 const REJECTED = 422;
 const LATENCY_MS = 250;
@@ -101,7 +102,7 @@ export const fixtureSurfacesBackend = (
   const replaceTask = (task: Task) => {
     tasks = {
       ...tasks,
-      tasks: tasks.tasks.map((entry) => (entry.id === task.id ? task : entry)),
+      tasks: replaceById(tasks.tasks, task.id, () => task),
     };
     return task;
   };

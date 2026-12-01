@@ -70,7 +70,7 @@ const actions = ({ ask, draftId }: DraftDmText): Block => ({
       text: { type: "plain_text", text: "Send", emoji: true },
       value: encodeIntent({
         _tag: "Call",
-        action: { tool: "tracking_send", input: { draftId } },
+        action: { tool: "asks_reply", input: { draft: draftId } },
       }),
       style: "primary",
     },

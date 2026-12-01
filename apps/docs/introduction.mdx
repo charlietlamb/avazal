@@ -1,17 +1,67 @@
 ---
 title: Introduction
-description: Get every record out of a legacy platform as clean, typed datasets.
+description: Give agents the same access to your team's messages, tasks, documents, events and people that you have in Avazal.
 ---
 
-Avazal pulls the data out of software your customers are leaving, such as property management, billing or practice management systems, and hands it over as versioned datasets your team can import the same day.
+Avazal is a shared workspace for a team's messages, tasks, documents, events and people. Slack, Gmail, Linear, GitHub and Google Calendar sit behind those concepts. People and agents work in the same place, and everything a member can do is available to agents through one API.
 
-You tell us which platform to extract from and give us access through a dedicated login. We map its data, extract every table, check the counts against the platform's own reports, and deliver the result.
+## Start here
 
 <CardGroup cols={2}>
-  <Card title="How it works" icon="route" href="/how-it-works">
-    From connecting a platform to a delivered export.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Create a key, make your first call and connect an MCP client.
   </Card>
-  <Card title="Security" icon="lock" href="/security">
-    How credentials and data are protected.
+  <Card title="Connect an agent" icon="plug" href="/mcp">
+    Remote and local MCP for Claude Code, Codex and Cursor.
+  </Card>
+  <Card title="Tool catalogue" icon="wrench" href="/mcp-tools">
+    Every MCP tool with the scope it needs and its risk.
+  </Card>
+  <Card title="API reference" icon="book-open" href="/api-reference/overview">
+    Every operation with its request and response schema.
   </Card>
 </CardGroup>
+
+## Three ways in
+
+<CardGroup cols={3}>
+  <Card title="HTTP API" icon="code" href="/api-reference/overview">
+    One POST per operation, JSON in and out.
+  </Card>
+  <Card title="MCP" icon="plug" href="/mcp">
+    The same operations as tools, remote or local.
+  </Card>
+  <Card title="CLI" icon="terminal" href="/quickstart">
+    Call any operation from a terminal.
+  </Card>
+</CardGroup>
+
+## What an agent can do
+
+<CardGroup cols={2}>
+  <Card title="Messages and conversations" icon="messages-square" href="/guides/messages" horizontal>
+    Slack and email: read, post, reply, draft and react.
+  </Card>
+  <Card title="Tasks and lists" icon="list-checks" href="/guides/tasks" horizontal>
+    Slack Lists and Linear: read, create, complete and comment.
+  </Card>
+  <Card title="Documents and canvases" icon="file-text" href="/guides/documents" horizontal>
+    Read, edit, publish and share.
+  </Card>
+  <Card title="Events" icon="calendar" href="/guides/events" horizontal>
+    List events and huddles, answer invites, book time.
+  </Card>
+  <Card title="People" icon="user" href="/guides/people" horizontal>
+    Find people and your history with them.
+  </Card>
+  <Card title="Identities and runs" icon="bot" href="/guides/identities" horizontal>
+    Post as the agent and report back.
+  </Card>
+  <Card title="Asks, runs and triggers" icon="zap" href="/guides/automations" horizontal>
+    Hand asks to agents and set rules that start them.
+  </Card>
+</CardGroup>
+
+## How access works
+
+An API key acts as the member who created it, in one organization. It can only use the [scopes](/authentication#scopes) it was given, such as `messages:read` or `tasks:write`, and each operation has a [risk](/authentication#risk): it reads, changes something inside Avazal, or reaches people outside it.

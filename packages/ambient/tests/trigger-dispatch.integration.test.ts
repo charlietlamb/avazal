@@ -749,7 +749,10 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         yield* exec((db) =>
           db
             .update(trigger)
-            .set({ pausedReason: "daily_limit", pausedUntil: nextDay(SLOT) })
+            .set({
+              pausedReason: "daily_limit",
+              pausedUntil: nextDay(new Date()),
+            })
             .where(eq(trigger.id, paused.trigger.id))
         );
         expect(yield* pauseOf(paused.trigger)).not.toBeNull();
@@ -1396,7 +1399,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         const draft: Trigger["routes"] = [{ _tag: "Thread", mode: "draft" }];
         const strict = yield* routedTrigger(admin, key, draft, "strict");
         const relaxed = yield* routedTrigger(admin, key, draft, "relaxed");
-        yield* judged(admin, places.support, "sens-skip-1", 0.85);
+        yield* judged(admin, places.support, "sens-skip-1", 0.6);
         expect(yield* runsOf(strict)).toEqual([]);
         expect(yield* runsOf(relaxed)).toHaveLength(1);
         const [skip, ...rest] = yield* skipsOf(admin);
@@ -1404,13 +1407,13 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         expect(skip).toMatchObject({
           triggerId: strict.id,
           reason: "below_sensitivity",
-          wouldFireAt: "relaxed",
+          wouldFireAt: "standard",
           fired: { _tag: "Matched", score: { sensitivity: "strict" } },
         });
         const [view] = yield* viewsOf(admin, relaxed);
         expect(view?.match).toMatchObject({
           sensitivity: "relaxed",
-          typeP: expect.closeTo(0.85),
+          typeP: expect.closeTo(0.6),
           aboutP: null,
           drafted: false,
         });
@@ -1426,7 +1429,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         [{ _tag: "Thread", mode: "draft" }],
         "strict"
       );
-      yield* judged(admin, places.support, "sens-floor-1", 0.55);
+      yield* judged(admin, places.support, "sens-floor-1", 0.45);
       expect(yield* runsOf(strict)).toEqual([]);
       expect(yield* skipsOf(admin)).toEqual([]);
     })
@@ -1447,7 +1450,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         const [posting] = yield* runsOf(standard);
         const [drafting] = yield* runsOf(relaxed);
         expect(posting).toMatchObject({
-          preapproved: ["messages_send"],
+          preapproved: ["messages_create"],
           places: [{ conversationId: places.eng }],
           match: { sensitivity: "standard", drafted: false },
         });
@@ -1471,7 +1474,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         yield* match(target, post("lk01-1"), places.support);
         const [run] = yield* runsOf(target);
         expect(run).toMatchObject({
-          preapproved: ["messages_send"],
+          preapproved: ["messages_create"],
           places: [{ conversationId: places.eng }],
           reads: [places.support],
         });
@@ -1572,7 +1575,7 @@ const asAgent = (owner: Member, runId?: AgentRunId): Member => ({
     agentId: AgentId.make("agent_try"),
     credential: "api_key",
     name: "Claude",
-    scopes: ["chat:write"],
+    scopes: ["messages:write"],
     ...(runId === undefined
       ? {}
       : {

@@ -1,5 +1,11 @@
 import { Schema } from "effect";
-import { ExternalId } from "../ids";
+import {
+  type ExternalId,
+  SlackChannelId,
+  SlackFileId,
+  SlackMemberId,
+  SlackUsergroupId,
+} from "../ids";
 
 export const TextStyle = Schema.Struct({
   bold: Schema.optional(Schema.Boolean),
@@ -24,15 +30,15 @@ export const RichTextLink = Schema.TaggedStruct("Link", {
 });
 
 export const MemberMention = Schema.TaggedStruct("MemberMention", {
-  memberId: ExternalId,
+  memberId: SlackMemberId,
 });
 
 export const ConversationMention = Schema.TaggedStruct("ConversationMention", {
-  conversationExternalId: ExternalId,
+  conversationExternalId: SlackChannelId,
 });
 
 export const GroupMention = Schema.TaggedStruct("GroupMention", {
-  groupId: ExternalId,
+  groupId: SlackUsergroupId,
 });
 
 export const BroadcastRange = Schema.Literal("here", "channel", "everyone");
@@ -61,7 +67,7 @@ export const RichTextColor = Schema.TaggedStruct("Color", {
 });
 
 export const RichTextCanvas = Schema.TaggedStruct("Canvas", {
-  fileId: ExternalId,
+  fileId: SlackFileId,
 });
 
 export const Inline = Schema.Union(
@@ -75,7 +81,10 @@ export const Inline = Schema.Union(
   RichTextEmoji,
   RichTextDate,
   RichTextColor
-);
+).annotations({
+  identifier: "RichTextInline",
+  description: "A run of text, a link, a mention, an emoji, a date or a color.",
+});
 export type Inline = typeof Inline.Type;
 
 export const SectionBlock = Schema.TaggedStruct("Section", {
@@ -105,11 +114,17 @@ export const RichTextBlock = Schema.Union(
   ListBlock,
   QuoteBlock,
   CodeBlock
-);
+).annotations({
+  identifier: "RichTextBlock",
+  description: "A section, list, quote or code block.",
+});
 export type RichTextBlock = typeof RichTextBlock.Type;
 
 export const RichText = Schema.Struct({
   blocks: Schema.Array(RichTextBlock),
+}).annotations({
+  identifier: "RichText",
+  description: "Formatted content as a list of blocks.",
 });
 export type RichText = typeof RichText.Type;
 

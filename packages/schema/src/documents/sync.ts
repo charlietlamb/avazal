@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { describedId } from "../ids/prefixed-id";
 import {
   DocumentId,
   DocumentOperationId,
@@ -57,7 +58,10 @@ export const DocumentWriteRequest = Schema.Struct({
 export type DocumentWriteRequest = typeof DocumentWriteRequest.Type;
 export const PublishDocument = Schema.Struct({
   id: DocumentId,
-  expectedGeneration: Schema.Int.pipe(Schema.positive()),
+  expectedGeneration: describedId(
+    Schema.Int.pipe(Schema.positive()),
+    "The draft generation you read from documents_get. Publishing fails if the draft changed since."
+  ),
   idempotencyKey: Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(200)),
   bodyWrite: DocumentBodyWrite,
 });

@@ -1,10 +1,10 @@
 import { Schema } from "effect";
-import { ExternalId } from "../ids";
+import { ExternalId, SlackMemberId } from "../ids";
 
 const MESSAGE_IMPORT_MAX = 1000;
 
 export const MessageImportBatch = Schema.Struct({
-  memberId: ExternalId,
+  memberId: SlackMemberId,
   conversationId: ExternalId,
   messages: Schema.Array(Schema.Unknown).pipe(
     Schema.maxItems(MESSAGE_IMPORT_MAX)
@@ -43,7 +43,7 @@ export const ImportPlanConversation = Schema.Struct({
 export type ImportPlanConversation = typeof ImportPlanConversation.Type;
 
 export const ImportPlan = Schema.Struct({
-  memberId: ExternalId,
+  memberId: SlackMemberId,
   conversations: Schema.Array(ImportPlanConversation),
 });
 export type ImportPlan = typeof ImportPlan.Type;

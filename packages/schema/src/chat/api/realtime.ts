@@ -1,6 +1,13 @@
 import { Schema } from "effect";
 import { Presence } from "../chat";
-import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+  SlackMemberId,
+  SlackMessageId,
+  SlackThreadRootId,
+} from "../ids";
 
 export const HeartbeatRequest = Schema.Struct({
   workspaceIds: Schema.Array(ChatWorkspaceId),
@@ -21,15 +28,15 @@ export type HeartbeatResponse = typeof HeartbeatResponse.Type;
 
 export const TypingRequest = Schema.Struct({
   conversationId: ConversationId,
-  threadRootId: Schema.optional(ExternalId),
+  threadRootId: Schema.optional(SlackThreadRootId),
 });
 export type TypingRequest = typeof TypingRequest.Type;
 
 export const SlackTypingSeen = Schema.Struct({
   workspaceId: ChatWorkspaceId,
   channelId: ExternalId,
-  threadRootId: Schema.optional(ExternalId),
-  memberId: ExternalId,
+  threadRootId: Schema.optional(SlackThreadRootId),
+  memberId: SlackMemberId,
 });
 export type SlackTypingSeen = typeof SlackTypingSeen.Type;
 
@@ -52,8 +59,8 @@ export const AgentStatusMessages = Schema.Array(AgentStatusText).pipe(
 export const SlackAgentStatusSeen = Schema.Struct({
   workspaceId: ChatWorkspaceId,
   channelId: ExternalId,
-  threadRootId: ExternalId,
-  memberId: ExternalId,
+  threadRootId: SlackThreadRootId,
+  memberId: SlackMemberId,
   status: AgentStatusText,
   loadingMessages: AgentStatusMessages,
   displayName: Schema.optional(AgentStatusText),
@@ -64,8 +71,8 @@ export type SlackAgentStatusSeen = typeof SlackAgentStatusSeen.Type;
 
 export const ReadRequest = Schema.Struct({
   conversationId: ConversationId,
-  messageId: ExternalId,
-  threadRootId: Schema.optional(ExternalId),
+  messageId: SlackMessageId,
+  threadRootId: Schema.optional(SlackThreadRootId),
   unread: Schema.optionalWith(Schema.Boolean, { default: () => false }),
 });
 export type ReadRequest = typeof ReadRequest.Type;

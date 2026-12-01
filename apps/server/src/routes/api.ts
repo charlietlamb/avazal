@@ -1,5 +1,11 @@
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import {
+  API_PATH,
+  API_REFERENCE_PATH,
+  MCP_PATH,
+  OPENAPI_PATH,
+} from "@avazal/schema/public/endpoints";
+import {
   HttpApiBuilder,
   HttpApp,
   type HttpRouter,
@@ -80,8 +86,7 @@ import { WorkDocumentsApiLive } from "./work-documents";
 import { WorkApiLive } from "./work-items";
 import { WorkspaceFeaturesApiLive } from "./workspace-features";
 
-const MCP_PATH = "/mcp";
-const PUBLIC_PATH = /^\/v1\/(?:[a-z_]+\.[a-z_]+|openapi\.json|docs)$/;
+const OPERATION_PATH = new RegExp(`^${API_PATH}/[a-z_]+\\.[a-z_]+$`);
 
 const GroupsLive = Layer.mergeAll(
   DocumentsApiLive,
@@ -165,7 +170,10 @@ type PublicAppServices = Effect.Effect.Context<
   ReturnType<typeof makePublicApp>
 >;
 
-const isPublicPath = (pathname: string) => PUBLIC_PATH.test(pathname);
+const isPublicPath = (pathname: string) =>
+  pathname === OPENAPI_PATH ||
+  pathname === API_REFERENCE_PATH ||
+  OPERATION_PATH.test(pathname);
 
 export const makeDashboardApp = Effect.gen(function* () {
   const context = yield* Layer.build(ApiLive);

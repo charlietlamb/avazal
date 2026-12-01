@@ -14,7 +14,6 @@ import { expectLoaded, shellOf } from "../loaded";
 import { emailFrame, serveRemoteImages, type Tab, threadRow } from "../support";
 import { holdRequests } from "../transitions";
 
-const MORE_MESSAGES = /more messages/;
 const OTHER_LIST = /\/v1\/mail\/threads\?tab=other/;
 const THREAD_DETAIL = /\/v1\/mail\/threads\/[^/?]+$/;
 const THREAD_ACTION = /\/v1\/mail\/threads\/[^/?]+\/actions$/;
@@ -33,7 +32,7 @@ const VIEWS: readonly string[] = [
 ];
 
 const tabLink = (page: Page, label: string) =>
-  page.locator("nav[aria-label=Filters] a").filter({ hasText: label });
+  page.locator("nav[aria-label=Inbox] a").filter({ hasText: label });
 
 const listOf = (page: Page, tab: Tab) =>
   page.locator(`ul[data-view="tab:${tab}"] [data-thread]`).first();
@@ -125,7 +124,7 @@ test("opening an HTML thread cold and warm does not shift", async ({
     "cold open",
     async () => {
       await syntheticClick(row.getByRole("link"));
-      await expect(page.locator("article h1")).toHaveText(
+      await expect(page.locator("[data-subject]")).toHaveText(
         "Your weekly PostHog digest"
       );
       release();
@@ -161,34 +160,10 @@ test("opening a long thread does not shift", async ({ page }) => {
       await syntheticClick(
         threadRow(page, "Launch date and depot rollout").getByRole("link")
       );
-      await expect(
-        page.getByRole("button", { name: MORE_MESSAGES })
-      ).toBeVisible();
+      await expect(page.locator("[data-footer]")).toBeVisible();
     },
     OPENS_TAB
   );
-});
-
-test("expanding and collapsing messages does not shift after the click", async ({
-  page,
-}) => {
-  await page.goto("/inbox?tab=needs_reply");
-  await syntheticClick(
-    threadRow(page, "Launch date and depot rollout").getByRole("link")
-  );
-  const fold = page.getByRole("button", { name: MORE_MESSAGES });
-  await expect(fold).toBeVisible();
-  await settle(page);
-  await expectNoShift(page, "unfold", () => fold.click());
-  const collapsed = page.locator("article button[data-message]").first();
-  const id = await collapsed.getAttribute("data-message");
-  await expectNoShift(page, "expand", () => collapsed.click());
-  const section = page.locator(`section[data-message="${id}"]`);
-  await expect(section).toBeVisible();
-  await expectNoShift(page, "collapse", () =>
-    section.locator("header button").click()
-  );
-  await expect(page.locator(`button[data-message="${id}"]`)).toBeVisible();
 });
 
 test("opening an email with proxied images does not shift", async ({
@@ -221,7 +196,7 @@ test("a toast does not shift the page", async ({ page }) => {
   await syntheticClick(
     threadRow(page, "Your weekly PostHog digest").getByRole("link")
   );
-  await expect(page.locator("article h1")).toBeVisible();
+  await expect(page.locator("[data-subject]")).toBeVisible();
   await page.route(THREAD_ACTION, (route) =>
     route.fulfill({ status: 500, body: "{}" })
   );

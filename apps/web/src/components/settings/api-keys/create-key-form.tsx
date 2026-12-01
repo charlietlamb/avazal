@@ -1,12 +1,10 @@
+import { KEY_EXPIRY_OPTIONS } from "@avazal/schema/agents/agent-keys";
 import type { AgentIdentity } from "@avazal/schema/agents/identity";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { useStore } from "@tanstack/react-form";
 import { ScopePicker } from "@/components/settings/api-keys/scope-picker";
-import {
-  EXPIRY_OPTIONS,
-  type useCreateAgentKey,
-} from "@/settings/api-keys/use-agent-keys";
+import type { useCreateAgentKey } from "@/settings/api-keys/use-agent-keys";
 
 const nameValidator = ({ value }: { value: string }) =>
   value.trim() === "" ? "Give the key a name." : undefined;
@@ -70,7 +68,7 @@ export function CreateKeyForm({
           {(field) => (
             <field.SelectField
               label="Expires"
-              options={EXPIRY_OPTIONS}
+              options={KEY_EXPIRY_OPTIONS}
               size="default"
             />
           )}

@@ -1,7 +1,11 @@
 import { Schema } from "effect";
 import { ConversationId } from "../chat/ids";
+import { describedId } from "../ids/prefixed-id";
 
-export const WorkItemId = Schema.UUID.pipe(Schema.brand("WorkItemId"));
+export const WorkItemId = describedId(
+  Schema.UUID.pipe(Schema.brand("WorkItemId")),
+  "A Slack List item that Avazal tracks, its work.id. From tasks_get."
+);
 export type WorkItemId = typeof WorkItemId.Type;
 
 export const MergeRule = Schema.Struct({

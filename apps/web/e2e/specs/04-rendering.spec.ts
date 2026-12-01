@@ -7,7 +7,6 @@ import {
 } from "../support";
 
 const PNG_DATA_URI = /^data:image\/png;base64,/;
-const MORE_MESSAGES = /more messages/;
 const IMAGE_PROXY = /\/v1\/mail\/image\//;
 const BODY_BEFORE_IMAGES_MS = 3000;
 
@@ -202,7 +201,10 @@ test("quoted history folds in HTML replies", async ({ page }) => {
   const frame = emailFrame(page);
   await expect(frame.locator("body")).toContainText("Sent the photos over");
   await expect(frame.locator(".gmail_quote")).toHaveCount(0);
-  await page.getByRole("button", { name: "••• Show quoted text" }).click();
+  await page
+    .locator("[data-newest]")
+    .getByRole("button", { name: "Show quoted text" })
+    .click();
   await expect(frame.locator(".gmail_quote")).toHaveCount(2);
   await expect(frame.locator("body")).toContainText(
     "Landscape please, the case study layout is wide."
@@ -215,7 +217,7 @@ test("forwarded content is not folded as a quote", async ({ page }) => {
     "Here's the diligence list for Avazal"
   );
   await expect(
-    page.getByRole("button", { name: "••• Show quoted text" })
+    page.getByRole("button", { name: "Show quoted text" })
   ).toHaveCount(0);
 });
 
@@ -228,22 +230,15 @@ test("plain text sets the signature apart", async ({ page }) => {
 
 test("plain text folds quoted history", async ({ page }) => {
   await openThread(page, "needs_reply", "Launch date and depot rollout");
-  await page.getByRole("button", { name: MORE_MESSAGES }).click();
-  await page
-    .locator("button")
-    .filter({ hasText: "Daniel Ortiz" })
-    .filter({
-      hasText: "Will do.",
-    })
-    .click();
-  const plain = page
-    .getByTestId("message-plain")
-    .filter({ hasText: "Will do." });
-  await expect(plain).not.toContainText("Perfect, thank you.");
-  await plain.getByRole("button", { name: "••• Show quoted text" }).click();
-  await expect(plain.locator("blockquote")).toContainText(
-    "> Perfect, thank you."
+  const message = page.locator("[data-message]").filter({
+    has: page.getByTestId("message-plain").filter({ hasText: "Will do." }),
+  });
+  await expect(message).not.toContainText("Perfect, thank you.");
+  await message.getByRole("button", { name: "Show quoted text" }).click();
+  await expect(message.locator("blockquote")).toContainText(
+    "Perfect, thank you."
   );
+  await expect(message.locator("blockquote")).not.toContainText(">");
 });
 
 test("j from inside an email frame still moves through the list", async ({

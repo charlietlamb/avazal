@@ -105,7 +105,9 @@ export const visualLines = (root: Element) => {
     if (previous !== undefined) {
       const blank = Math.min(
         3,
-        Math.round((line.top - previous.top) / Math.max(previous.pitch, 1)) - 1
+        Math.round(
+          (line.top - previous.top) / Math.max(previous.pitch, 1) - 0.9
+        )
       );
       for (let count = 0; count < blank; count++) {
         out.push("");

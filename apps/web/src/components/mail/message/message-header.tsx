@@ -1,32 +1,40 @@
 import type { ThreadMessage } from "@avazal/schema/mail/ai";
-import { cn } from "@avazal/ui/lib/utils";
-import type { ReactNode } from "react";
 import { OriginalToggle } from "@/components/mail/message/content/original-toggle";
-import { MessageAvatar } from "@/components/mail/message/message-avatar";
+import { MessageSender } from "@/components/mail/message/message-sender";
 import { MessageStamp } from "@/components/mail/message/message-stamp";
 import type { EmailDocumentState } from "@/mail/email/use-email-document";
+import { type Owner, senderOrg } from "@/mail/people";
+import { isNoReply } from "@/mail/reader/no-reply";
 
 export function MessageHeader({
   body,
-  children,
-  className,
   message,
-  now,
-  sending,
+  owner,
+  recipients,
 }: {
   readonly body: EmailDocumentState;
-  readonly children: ReactNode;
-  readonly className?: string;
   readonly message: ThreadMessage;
-  readonly now: Date;
-  readonly sending: boolean;
+  readonly owner: Owner;
+  readonly recipients: string | null;
 }) {
+  const context =
+    recipients ??
+    (isNoReply(message.fromEmail) ? message.fromEmail : senderOrg(message));
   return (
-    <header className={cn("flex h-4 items-center gap-2.5", className)}>
-      <MessageAvatar message={message} />
-      {children}
+    <header className="flex h-5 shrink-0 items-baseline gap-1.5">
+      <span className="max-w-3/5 shrink-0 truncate font-semibold text-ink text-message tracking-[-0.011em]">
+        <MessageSender message={message} owner={owner} />
+      </span>
+      {context === null ? null : (
+        <span
+          className="min-w-0 truncate text-ink-faint text-xs leading-4"
+          dir="auto"
+        >
+          {context}
+        </span>
+      )}
+      <MessageStamp message={message} />
       <OriginalToggle body={body} />
-      <MessageStamp message={message} now={now} sending={sending} />
     </header>
   );
 }

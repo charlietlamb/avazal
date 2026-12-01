@@ -5,6 +5,7 @@ import {
   formatSize,
   MESSAGE_LIMIT_BYTES,
 } from "@avazal/schema/mail/content/attachment";
+import { replaceById } from "@/lib/replace-by-id";
 
 export type AttachmentInput = typeof Attachment.Encoded;
 
@@ -55,12 +56,18 @@ const LIMIT = formatSize(MESSAGE_LIMIT_BYTES);
 const CONTENT_TYPE = /^[\w.+-]+\/[\w.+-]+$/;
 const FALLBACK_TYPE = "application/octet-stream";
 
+export const uploadedLabel = (size: number, progress: number) => {
+  const total = formatSize(size);
+  const sent = formatSize(Math.round(size * progress));
+  const [amount = sent, unit = ""] = sent.split(" ");
+  return `${total.endsWith(unit) ? amount : sent} of ${total}`;
+};
+
 const update = (
   uploads: readonly PendingUpload[],
   id: string,
   state: UploadState
-) =>
-  uploads.map((upload) => (upload.id === id ? { ...upload, state } : upload));
+) => replaceById(uploads, id, (upload) => ({ ...upload, state }));
 
 export const reduceUploads = (
   uploads: readonly PendingUpload[],

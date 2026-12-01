@@ -1,6 +1,12 @@
 import { Schema } from "effect";
 import { Member } from "../chat/chat";
-import { ConversationId, ExternalId } from "../chat/ids";
+import {
+  ConversationId,
+  ExternalId,
+  SlackFileId,
+  SlackListItemId,
+  SlackMemberId,
+} from "../chat/ids";
 import {
   BroadcastRange,
   mentionTargets,
@@ -14,7 +20,7 @@ import { WorkItem } from "./work";
 export const TaskSourceRef = Schema.Union(
   Schema.TaggedStruct("SlackList", {
     conversationId: ConversationId,
-    fileId: ExternalId,
+    fileId: SlackFileId,
   })
 );
 export type TaskSourceRef = typeof TaskSourceRef.Type;
@@ -44,7 +50,10 @@ export const ChoiceGroup = Schema.Literal(
 export type ChoiceGroup = typeof ChoiceGroup.Type;
 
 export const ChoiceOption = Schema.Struct({
-  id: Schema.String,
+  id: Schema.String.annotations({
+    description:
+      "A choice in a select field. Choices values take these in ids. From lists_get.",
+  }),
   label: Schema.String,
   color: Schema.NullOr(Schema.String),
   group: Schema.NullOr(ChoiceGroup),
@@ -124,12 +133,18 @@ export const NewListField = Schema.Struct({
 export type NewListField = typeof NewListField.Type;
 
 export const TaskField = Schema.Struct({
-  id: Schema.String,
+  id: Schema.String.annotations({
+    description:
+      "A column of the list, the fieldId item writes take. From lists_get.",
+  }),
   name: Schema.String,
   type: FieldType,
   role: Schema.NullOr(FieldRole),
   editable: Schema.Boolean,
   system: Schema.Boolean,
+}).annotations({
+  identifier: "TaskField",
+  description: "A field of a list, with its type and role.",
 });
 export type TaskField = typeof TaskField.Type;
 
@@ -142,8 +157,12 @@ export type TaskRef = typeof TaskRef.Type;
 
 export const FieldValue = Schema.Union(
   Schema.TaggedStruct("Text", { rich: RichText }),
-  Schema.TaggedStruct("Choices", { ids: Schema.Array(Schema.String) }),
-  Schema.TaggedStruct("People", { ids: Schema.Array(ExternalId) }),
+  Schema.TaggedStruct("Choices", {
+    ids: Schema.Array(Schema.String).annotations({
+      description: "Choice ids from the field's options in lists_get.",
+    }),
+  }),
+  Schema.TaggedStruct("People", { ids: Schema.Array(SlackMemberId) }),
   Schema.TaggedStruct("Date", { date: IsoDay }),
   Schema.TaggedStruct("Number", { value: Schema.Number }),
   Schema.TaggedStruct("Checkbox", { checked: Schema.Boolean }),
@@ -157,12 +176,12 @@ export type FieldValue = typeof FieldValue.Type;
 export const EMPTY_VALUE: FieldValue = { _tag: "Empty" };
 
 export const Task = Schema.Struct({
-  id: ExternalId,
+  id: SlackListItemId,
   work: Schema.optional(WorkItem),
   archived: Schema.optional(Schema.Boolean),
   values: Schema.Record({ key: Schema.String, value: FieldValue }),
   createdAt: Schema.NullOr(Schema.Date),
-  createdBy: Schema.NullOr(ExternalId),
+  createdBy: Schema.NullOr(SlackMemberId),
   updatedAt: Schema.NullOr(Schema.Date),
   comments: Schema.NullOr(Schema.NonNegativeInt),
   position: Schema.optionalWith(Schema.NullOr(Schema.Number), {
@@ -172,6 +191,9 @@ export const Task = Schema.Struct({
     Schema.Record({ key: Schema.String, value: Schema.Number }),
     { default: () => ({}) }
   ),
+}).annotations({
+  identifier: "Task",
+  description: "A list item with its values keyed by field id.",
 });
 export type Task = typeof Task.Type;
 
@@ -188,7 +210,9 @@ export const SortDirection = Schema.Literal("asc", "desc");
 export type SortDirection = typeof SortDirection.Type;
 
 export const TaskSort = Schema.Struct({
-  fieldId: Schema.String,
+  fieldId: Schema.String.annotations({
+    description: "The column to sort by, a field id from lists_get.",
+  }),
   direction: SortDirection,
 });
 export type TaskSort = typeof TaskSort.Type;
@@ -200,13 +224,17 @@ export const ListViewPreset = Schema.Literal("all", "open", "completed");
 export type ListViewPreset = typeof ListViewPreset.Type;
 
 export const ListViewColumn = Schema.Struct({
-  fieldId: Schema.String,
+  fieldId: Schema.String.annotations({
+    description: "A field id from lists_get.",
+  }),
   visible: Schema.Boolean,
 });
 export type ListViewColumn = typeof ListViewColumn.Type;
 
 export const ListView = Schema.Struct({
-  id: Schema.String,
+  id: Schema.String.annotations({
+    description: "A saved view of the list. From lists_get.",
+  }),
   name: Schema.String,
   kind: Schema.Literal("table", "board"),
   preset: Schema.NullOr(ListViewPreset),
@@ -257,14 +285,18 @@ export const DEFAULT_TASK_VIEW: TaskView = {
 };
 
 export const TaskValueUpdate = Schema.Struct({
-  fieldId: Schema.String,
+  fieldId: Schema.String.annotations({
+    description: "The column to change, a field id from lists_get.",
+  }),
   value: FieldValue,
 });
 export type TaskValueUpdate = typeof TaskValueUpdate.Type;
 
 export const TaskFilesAttach = Schema.Struct({
-  fieldId: Schema.String,
-  fileIds: Schema.NonEmptyArray(ExternalId),
+  fieldId: Schema.String.annotations({
+    description: "A files column, a field id from lists_get.",
+  }),
+  fileIds: Schema.NonEmptyArray(SlackFileId),
 });
 export type TaskFilesAttach = typeof TaskFilesAttach.Type;
 

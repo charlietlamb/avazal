@@ -16,7 +16,7 @@ import {
 import { ChatRejected } from "../../chat/api/chat";
 import { ConversationDetail } from "../../chat/api/read";
 import { Conversation } from "../../chat/chat";
-import { ChatWorkspaceId, ConversationId, ExternalId } from "../../chat/ids";
+import { ChatWorkspaceId, ConversationId, SlackMemberId } from "../../chat/ids";
 import { OperationHeaders } from "../../chat/operations/operation-result";
 import { Authentication } from "../authentication";
 
@@ -97,7 +97,7 @@ export class ChatChannelsApi extends HttpApiGroup.make("chatChannels")
       "/v1/chat/conversations/:conversationId/members/:memberId"
     )
       .setPath(
-        Schema.Struct({ ...ConversationPath.fields, memberId: ExternalId })
+        Schema.Struct({ ...ConversationPath.fields, memberId: SlackMemberId })
       )
       .addSuccess(ConversationMembers)
       .addError(HttpApiError.NotFound)

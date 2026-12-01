@@ -12,9 +12,13 @@ import { Recipient } from "../sending/recipient";
 
 export const ScheduledSend = Schema.Struct({
   id: OutboxId,
-  accountId: Schema.String,
+  accountId: Schema.String.annotations({
+    description: "The mailbox sending the email, an id from mailboxes_list.",
+  }),
   source: OutboxSource,
-  sourceId: Schema.String,
+  sourceId: Schema.String.annotations({
+    description: "The draft or thread the email was scheduled from.",
+  }),
   status: OutboxStatus,
   sendAt: Schema.Date,
   subject: Schema.String,
@@ -24,6 +28,9 @@ export const ScheduledSend = Schema.Struct({
     default: () => [],
   }),
   error: Schema.NullOr(SendFailure),
+}).annotations({
+  identifier: "ScheduledSend",
+  description: "An email waiting in the outbox to send at a set time.",
 });
 export type ScheduledSend = typeof ScheduledSend.Type;
 
@@ -34,7 +41,9 @@ export const RestoredDraft = Schema.Union(
   }),
   Schema.Struct({
     source: Schema.Literal("draft"),
-    threadId: Schema.String,
+    threadId: Schema.String.annotations({
+      description: "The email thread the restored reply draft is on.",
+    }),
     draft: ThreadDraft,
   })
 );

@@ -1,7 +1,18 @@
 import { Schema } from "effect";
 import { AgentIdentityId } from "../../agents/identity";
 import { Task, TaskField } from "../../tasks/tasks";
-import { ChatProviderId, ConversationId, ExternalId } from "../ids";
+import {
+  ChatProviderId,
+  ConversationId,
+  type ExternalId,
+  SlackAppId,
+  SlackBotId,
+  SlackChannelId,
+  SlackFileId,
+  SlackMemberId,
+  SlackMessageId,
+  SlackThreadRootId,
+} from "../ids";
 import { RichText } from "./rich-text";
 
 export const ImageSize = Schema.Struct({
@@ -27,9 +38,9 @@ export const Unfurl = Schema.TaggedStruct("Unfurl", {
 });
 
 export const MessageShare = Schema.TaggedStruct("MessageShare", {
-  conversationExternalId: ExternalId,
-  messageId: ExternalId,
-  fileIds: Schema.optional(Schema.Array(ExternalId)),
+  conversationExternalId: SlackChannelId,
+  messageId: SlackMessageId,
+  fileIds: Schema.optional(Schema.Array(SlackFileId)),
   preview: Schema.NullOr(
     Schema.Struct({
       authorName: Schema.NullOr(Schema.String),
@@ -78,7 +89,7 @@ export const ProviderBlocks = Schema.TaggedStruct("ProviderBlocks", {
 
 export const TaskPreview = Schema.TaggedStruct("TaskPreview", {
   url: Schema.String,
-  sourceId: ExternalId,
+  sourceId: SlackFileId,
   sourceTitle: Schema.NullOr(Schema.String),
   fields: Schema.Array(TaskField),
   task: Task,
@@ -92,7 +103,7 @@ export const WorkObjectTag = Schema.Struct({
 
 export const WorkObjectValue = Schema.Union(
   Schema.TaggedStruct("Tags", { tags: Schema.Array(WorkObjectTag) }),
-  Schema.TaggedStruct("Members", { memberIds: Schema.Array(ExternalId) }),
+  Schema.TaggedStruct("Members", { memberIds: Schema.Array(SlackMemberId) }),
   Schema.TaggedStruct("Timestamp", { at: Schema.Date }),
   Schema.TaggedStruct("Text", { text: RichText })
 );
@@ -112,7 +123,7 @@ export const WorkObjectAction = Schema.Struct({
 export type WorkObjectAction = typeof WorkObjectAction.Type;
 
 export const WorkObject = Schema.TaggedStruct("WorkObject", {
-  appId: Schema.NullOr(ExternalId),
+  appId: Schema.NullOr(SlackAppId),
   url: Schema.NullOr(Schema.String),
   source: Schema.NullOr(Schema.String),
   title: Schema.String,
@@ -130,7 +141,11 @@ export const Attachment = Schema.Union(
   ProviderBlocks,
   TaskPreview,
   WorkObject
-);
+).annotations({
+  identifier: "MessageAttachment",
+  description:
+    "A link unfurl, shared message, card, app blocks, task preview or work object attached to a message.",
+});
 export type Attachment = typeof Attachment.Type;
 
 export const FileMode = Schema.Literal(
@@ -146,7 +161,7 @@ export type FileMode = typeof FileMode.Type;
 export const FileAccess = Schema.Literal("ok", "check");
 
 export const ChatFile = Schema.Struct({
-  id: ExternalId,
+  id: SlackFileId,
   name: Schema.String,
   title: Schema.NullOr(Schema.String),
   mimeType: Schema.NullOr(Schema.String),
@@ -165,15 +180,15 @@ export type ChatFile = typeof ChatFile.Type;
 export const Reaction = Schema.Struct({
   emoji: Schema.String,
   count: Schema.NonNegativeInt,
-  memberIds: Schema.Array(ExternalId),
+  memberIds: Schema.Array(SlackMemberId),
   url: Schema.optional(Schema.String),
 });
 export type Reaction = typeof Reaction.Type;
 
 export const MessageThread = Schema.Struct({
-  rootId: ExternalId,
+  rootId: SlackThreadRootId,
   replyCount: Schema.NonNegativeInt,
-  replyMemberIds: Schema.Array(ExternalId),
+  replyMemberIds: Schema.Array(SlackMemberId),
   latestReplyAt: Schema.NullOr(Schema.Date),
   broadcast: Schema.Boolean,
   locked: Schema.Boolean,
@@ -181,12 +196,12 @@ export const MessageThread = Schema.Struct({
 export type MessageThread = typeof MessageThread.Type;
 
 export const AppAuthor = Schema.Struct({
-  appId: ExternalId,
+  appId: SlackAppId,
   name: Schema.String,
   iconUrl: Schema.NullOr(Schema.String),
   iconEmoji: Schema.NullOr(Schema.String),
-  memberId: Schema.NullOr(ExternalId),
-  botId: Schema.optional(ExternalId),
+  memberId: Schema.NullOr(SlackMemberId),
+  botId: Schema.optional(SlackBotId),
   identityId: Schema.optional(AgentIdentityId),
 });
 export type AppAuthor = typeof AppAuthor.Type;
@@ -196,7 +211,7 @@ export const isReplier = (app: AppAuthor, replierId: string) =>
 
 export const MessageAuthor = Schema.Union(
   Schema.TaggedStruct("Member", {
-    memberId: ExternalId,
+    memberId: SlackMemberId,
     identityId: Schema.optional(AgentIdentityId),
   }),
   Schema.TaggedStruct("App", AppAuthor.fields),
@@ -218,21 +233,21 @@ export type MessageKind = typeof MessageKind.Type;
 
 export const SystemEvent = Schema.Union(
   Schema.TaggedStruct("joined", {
-    memberId: ExternalId,
-    inviterId: Schema.NullOr(ExternalId),
+    memberId: SlackMemberId,
+    inviterId: Schema.NullOr(SlackMemberId),
   }),
-  Schema.TaggedStruct("left", { memberId: ExternalId }),
+  Schema.TaggedStruct("left", { memberId: SlackMemberId }),
   Schema.TaggedStruct("renamed", {
     oldName: Schema.String,
     name: Schema.String,
   }),
   Schema.TaggedStruct("topic", { topic: Schema.String }),
   Schema.TaggedStruct("purpose", { purpose: Schema.String }),
-  Schema.TaggedStruct("pinned", { messageId: Schema.NullOr(ExternalId) }),
+  Schema.TaggedStruct("pinned", { messageId: Schema.NullOr(SlackMessageId) }),
   Schema.TaggedStruct("huddle", {
     startedAt: Schema.Date,
     endedAt: Schema.NullOr(Schema.Date),
-    memberIds: Schema.Array(ExternalId),
+    memberIds: Schema.Array(SlackMemberId),
   }),
   Schema.TaggedStruct("archived", {}),
   Schema.TaggedStruct("unarchived", {}),
@@ -250,7 +265,7 @@ export const Restriction = Schema.Literal("plan", "ekm");
 export type Restriction = typeof Restriction.Type;
 
 export const MessageFields = Schema.Struct({
-  id: ExternalId,
+  id: SlackMessageId,
   sentAt: Schema.Date,
   author: MessageAuthor,
   kind: MessageKind,
@@ -278,5 +293,9 @@ export const ChatMessage = Schema.Struct({
   reactions: Schema.Array(Reaction),
   pinned: Schema.Boolean,
   deletedAt: Schema.NullOr(Schema.Date),
+}).annotations({
+  identifier: "ChatMessage",
+  description:
+    "A chat message with its author, content, thread, files and reactions.",
 });
 export type ChatMessage = typeof ChatMessage.Type;

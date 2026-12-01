@@ -1,4 +1,8 @@
 import type { AgentPick } from "@avazal/schema/agents/runs/run";
+import {
+  DEFAULT_SENSITIVITY,
+  type TriggerSensitivity,
+} from "@avazal/schema/ambient/policy";
 import { WHEN_SOURCES } from "@avazal/schema/ambient/triggers/sources";
 import {
   PRIVATE_PLACES,
@@ -31,6 +35,7 @@ export interface TriggerValues {
   readonly routes: readonly ReportRoute[];
   readonly schedule: ScheduleValues;
   readonly scope: TriggerScope;
+  readonly sensitivity: TriggerSensitivity;
 }
 
 const NEW_SCHEDULE: ScheduleValues = {
@@ -48,6 +53,7 @@ export const newValues = (scope: TriggerScope): TriggerValues => ({
   routes: WHEN_SOURCES.message.defaultRoutes,
   schedule: NEW_SCHEDULE,
   scope,
+  sensitivity: DEFAULT_SENSITIVITY,
 });
 
 const withoutPrivatePlaces = (condition: Filter): readonly Filter[] => {
@@ -101,16 +107,31 @@ export const valuesOf = ({
   prompt,
   routes = [],
   scope,
+  sensitivity = DEFAULT_SENSITIVITY,
   when,
 }: Pick<Trigger, "agent" | "name" | "prompt" | "scope" | "when"> &
-  Pick<TriggerDraft, "routes">): TriggerValues => ({
+  Pick<TriggerDraft, "routes" | "sensitivity">): TriggerValues => ({
   agent: pickOf(agent),
   name,
   prompt,
   routes,
   scope,
+  sensitivity,
   ...whenValues(when),
 });
+
+export const draftFrom = ({
+  agent,
+  name,
+  prompt,
+  routes,
+  scope,
+  sensitivity,
+  when,
+}: Trigger): TriggerDraft | null =>
+  agent === null
+    ? null
+    : { agent, name, prompt, routes, scope, sensitivity, when };
 
 const whenOf = ({ conditions, kind, schedule }: TriggerValues) =>
   kind === "message"
@@ -128,6 +149,7 @@ export const draftOf = (values: TriggerValues) =>
       prompt: values.prompt,
       routes: routesAllowed(values.kind, values.routes),
       scope: values.scope,
+      sensitivity: values.sensitivity,
       when: whenOf(values),
     })
   );

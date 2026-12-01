@@ -1,0 +1,95 @@
+---
+title: MCP
+sidebarTitle: Connect an agent
+description: Connect Claude Code, Codex, Cursor or any MCP client to Avazal, remotely with an API key or locally through the desktop app.
+---
+
+import KeyHeaders from "/snippets/key-headers.mdx";
+import LocalMcpClients from "/snippets/local-mcp-clients.mdx";
+import Prompts from "/snippets/prompts.mdx";
+import RemoteMcpClients from "/snippets/remote-mcp-clients.mdx";
+import RemoteMcpConfig from "/snippets/remote-mcp-config.mdx";
+import Resources from "/snippets/resources.mdx";
+import { appClosed, localMcpUrl, mcpUrl } from "/snippets/facts.mdx";
+
+Avazal's MCP server turns every API operation into a tool, so an MCP client can do what the API can. There are two ways to connect:
+
+| | Remote | Local |
+| --- | --- | --- |
+| Address | <code>{mcpUrl}</code> | <code>{localMcpUrl}</code>, through `avazal mcp` |
+| Credential | An API key you create | None; the desktop app holds a key for the agent's identity |
+| Acts as | You, or the identity the key belongs to | An [identity](/guides/identities) such as `@claude` |
+| Use it for | Hosted agents, scripts, any client that speaks HTTP | Claude Code, Codex and Cursor on your Mac |
+
+## Remote MCP with an API key
+
+The remote server speaks [streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#streamable-http). Send your key on every request in either header:
+
+<KeyHeaders />
+
+Most clients take a config like this:
+
+<RemoteMcpConfig />
+
+Claude Code, Codex and Cursor each have their own format:
+
+<RemoteMcpClients />
+
+The server is stateless: each `POST` is answered on its own with JSON, there are no sessions to resume, and `GET` returns `405`. Without a valid key it answers `401`. Requests from a browser page on another origin are refused with `403`.
+
+The tools, resources and prompts you see follow the key's scopes, so a read-only key never lists a tool that writes.
+
+## Local MCP through the desktop app
+
+The Avazal desktop app runs a local MCP server for agents on your computer, so they don't need a key. Each agent posts as an identity, such as `@claude`, rather than as you.
+
+### Add an agent from Settings
+
+Open **Settings → Identities** in the desktop app. Under **This computer**, choose **Add** next to Claude Code, Codex or Cursor. Avazal writes the entry into that agent's MCP config, and the agent connects the next time it starts. **Remove** takes the entry out and revokes the key it used.
+
+### Add it by hand
+
+Each entry runs the `avazal` CLI that ships inside the app. These are the entries Avazal writes; edit the path if the app is somewhere other than `/Applications`.
+
+<LocalMcpClients />
+
+Codex reads `$CODEX_HOME/config.toml` when `CODEX_HOME` is set. For any other agent, use **Other agents → Show config** under **This computer**, which gives the same entry without `--client`.
+
+### How `avazal mcp` works
+
+```bash
+avazal mcp [--client <name>] [--as <handle>]
+```
+
+`avazal mcp` is a stdio MCP server that relays every message to the desktop app at <code>{localMcpUrl}</code>. The app picks an identity for the client, uses a key it holds for that identity, and forwards the call to the remote server. Only programs on your computer can reach the local server.
+
+- `--client` names the agent: `claude-code`, `codex`, `cursor` or anything else. It decides the identity.
+- `--as <handle>` posts as a specific identity, such as `--as claude`.
+
+The first time a client connects, the app uses the identity you picked for it before, or your only identity, or one named after the client, such as Claude for Claude Code. If you have none, it creates one named after the client that can read, write and send messages, read and write tasks, and read people and search. If you have several and none fits, the app asks you to choose.
+
+If the desktop app is closed, calls fail with "{appClosed}" The relay reconnects on the next call once the app is open.
+
+## Tools
+
+Each tool is one operation, named `<resource>_<action>`: `conversations_list` calls `POST /v1/conversations.list` with the same input and returns the same JSON. Tools carry input and output schemas, and the hints for their [risk](/authentication#risk). Tools that always need approval are also marked `destructiveHint`.
+
+A failed call comes back as a tool result with `isError: true` and the API's error body, such as `{"_tag":"ScopeRequired","scope":"messages:send",…}`, so the agent can read why.
+
+The [tool catalogue](/mcp-tools) lists every tool with its scope and risk.
+
+## Resources
+
+Records with a stable address are also resources, read with `resources/read`. `resources/templates/list` returns the templates the key can use, and `resources/list` returns your documents a page at a time.
+
+<Resources />
+
+## Prompts
+
+Prompts are ready-made tasks. Clients show them in their prompt or slash-command menu, and each appears only when the key has the scope it needs.
+
+<Prompts />
+
+## Server instructions
+
+On `initialize` the server returns short instructions for the model: how tools map to the API, where to start, how pages and pasted links work, and to confirm before outward tools. When the key belongs to an identity, they also name the identity, its @handle and its own instructions.

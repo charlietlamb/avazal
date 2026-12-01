@@ -25,7 +25,6 @@ import { CalendarBody } from "@/calendar/layout/calendar-body";
 import { CalendarHeader } from "@/calendar/layout/calendar-header";
 import { localToday } from "@/calendar/layout/calendar-layout";
 import { calendarMenuItems } from "@/calendar/layout/calendar-menu-items";
-import { settlingPollMs } from "@/calendar/settling-poll";
 import { CalendarSidebarPanel } from "@/calendar/sidebar/calendar-sidebar";
 import { ConnectCalendar } from "@/calendar/sidebar/connect-calendar";
 import { MailHomeContext } from "@/components/mail/shell/mail-link";
@@ -40,6 +39,7 @@ import { AppRail } from "@/components/shell/rail/app-rail";
 import { RailPlusButton } from "@/components/shell/rail/rail-plus-button";
 import { railCount } from "@/components/shell/rail/rail-spaces";
 import { SidebarBrandControls } from "@/components/shell/sidebar-brand-controls";
+import { backoffPoll } from "@/data/policy";
 import { startAddAccount } from "@/errors/show-error-toast";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { useDesktopAttention } from "@/lib/desktop/use-desktop-attention";
@@ -87,7 +87,7 @@ export function CalendarScreen({
     ...calendarsQuery(),
     refetchInterval: (query) =>
       connected === true && query.state.data?.length === 0
-        ? settlingPollMs(query.state.dataUpdateCount)
+        ? backoffPoll(query.state.dataUpdateCount)
         : false,
   });
   const preferences = useQuery(schedulingPreferencesQuery);

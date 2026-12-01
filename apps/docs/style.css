@@ -1,132 +1,26 @@
+@import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&display=swap");
+
 :root {
-  --avazal-radius: 0.625rem;
-  --avazal-border: oklch(0.895 0 0);
-  --avazal-surface: oklch(0.975 0 0);
-  --avazal-muted: oklch(0.5 0 0);
-  --avazal-accent: oklch(0.25 0.005 100);
+  --gray-50: 247 247 248;
+  --gray-100: 236 236 238;
+  --gray-200: 212 212 215;
+  --gray-300: 171 171 178;
+  --gray-400: 168 168 173;
+  --gray-500: 138 138 143;
+  --gray-600: 116 116 124;
+  --gray-700: 107 107 115;
+  --gray-800: 42 42 47;
+  --gray-900: 23 23 26;
+  --gray-950: 20 20 21;
 }
 
-.dark {
-  --avazal-border: oklch(1 0 0 / 17%);
-  --avazal-surface: oklch(0.225 0.006 285.885);
-  --avazal-muted: oklch(0.72 0.015 286.067);
-  --avazal-accent: oklch(0.92 0.003 100);
-}
-
-h1,
-h2,
-h3,
-h4 {
-  font-weight: 500;
-  letter-spacing: -0.03em;
-}
-
-h1 {
-  letter-spacing: -0.035em;
-}
-
-#content-area h2:not(.not-prose) {
-  padding-bottom: 0.5rem;
-  margin-top: 2.75rem;
-  border-bottom: 1px solid var(--avazal-border);
-}
-
-#content-area h3:not(.not-prose) {
-  margin-top: 2rem;
-}
-
-#content-area table {
-  font-size: 0.875rem;
-}
-
-#content-area thead th {
-  font-weight: 500;
-  color: var(--avazal-muted);
-}
-
-#content-area tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-#content-area code {
+code,
+pre,
+kbd {
+  font-family: "Geist Mono", ui-monospace, monospace;
   font-variant-ligatures: none;
-}
-
-#content-area :not(pre) > code {
-  padding: 0.1em 0.34em;
-  font-weight: 450;
-  background: var(--avazal-surface);
-  border: 1px solid var(--avazal-border);
-  border-radius: calc(var(--avazal-radius) * 0.45);
-}
-
-#content-area a {
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-}
-
-#navbar .nav-logo {
-  width: auto;
-  height: 1.25rem;
-}
-
-@media (min-width: 1024px) {
-  #navbar .flex-1:has(> a .nav-logo) {
-    flex: none !important;
-    width: calc(17rem - 1.75rem - 1rem);
-  }
-
-  #navbar .justify-end:has(.nav-tabs),
-  #navbar .ustify-end:has(.nav-tabs) {
-    justify-content: space-between !important;
-    margin-left: 0 !important;
-  }
-
-  #navbar .flex:has(> .justify-end),
-  #navbar .flex:has(> .ustify-end) {
-    flex: 1 !important;
-  }
-
-  #navbar .nav-tabs {
-    white-space: nowrap;
-  }
 }
 
 #footer a[href*="mintlify.com"] {
   display: none;
-}
-
-#footer a[href*="github.com"] svg {
-  background-color: var(--avazal-muted) !important;
-}
-
-#navbar ul:has(.navbar-link) {
-  column-gap: 1.25rem;
-}
-
-#navbar .navbar-link {
-  padding: 0;
-  background: none;
-  border: none;
-}
-
-#navbar .navbar-link a {
-  font-weight: 500;
-  color: rgb(var(--gray-700));
-}
-
-.dark #navbar .navbar-link a {
-  color: rgb(var(--gray-300));
-}
-
-#navbar .navbar-link a:hover {
-  color: rgb(var(--gray-900));
-}
-
-.dark #navbar .navbar-link a:hover {
-  color: rgb(var(--gray-100));
-}
-
-#navbar .navbar-link a:hover {
-  color: var(--avazal-accent);
 }

@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-  collapsedTime,
   expandedTime,
   listTime,
   messageTime,
@@ -30,16 +29,12 @@ describe("design times", () => {
     ]).toEqual(["9:58", "Tue", "Sat", "Oct 13"]);
   });
 
-  test("messages show the long date collapsed and the time expanded", () => {
+  test("messages show the time today and the day before it otherwise", () => {
     expect([
-      collapsedTime(at("2026-10-12T08:40:00.000Z"), NOW, ZONE),
-      collapsedTime(at("2026-10-21T08:58:00.000Z"), NOW, ZONE),
       expandedTime(at("2026-10-16T13:30:00.000Z"), NOW, ZONE),
       expandedTime(at("2026-10-20T17:02:00.000Z"), NOW, ZONE),
       expandedTime(at("2026-10-21T08:58:00.000Z"), NOW, ZONE),
     ]).toEqual([
-      "Monday 12th October",
-      "9:58 AM",
       "Friday 16th October, 2:30 PM",
       "Yesterday, 6:02 PM",
       "9:58 AM",

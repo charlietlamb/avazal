@@ -1,6 +1,5 @@
 import type { ShareableRef } from "@avazal/schema/access/object-ref";
 import type { CalendarEventDetail } from "@avazal/schema/calendar/api";
-import type { ContactDetail } from "@avazal/schema/contacts/contacts";
 import type { ThreadRow } from "@avazal/schema/mail/ai";
 import {
   CalendarEventId,
@@ -34,15 +33,6 @@ export const threadTarget = (thread: ThreadRow): ShareTarget | null =>
         },
       }
     : null;
-
-export const contactTarget = (contact: ContactDetail): ShareTarget => ({
-  shareRef: { _tag: "Contact", id: contact.id },
-  preview: {
-    title: contact.name,
-    description: joined([contact.name, contact.company]),
-    snippet: "",
-  },
-});
 
 export const eventTarget = (
   event: CalendarEventDetail,

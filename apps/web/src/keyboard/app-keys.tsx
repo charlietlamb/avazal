@@ -1,4 +1,5 @@
 import { keyToken } from "@avazal/ui/lib/keyboard/key-chord";
+import { undoLatest } from "@avazal/ui/lib/notifications/panel-toasts";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { useSpaceSearch } from "@/chat/view/use-chat-home";
@@ -35,10 +36,12 @@ type AppCommandId =
   | "theme.toggle"
   | "input.focus"
   | "area.next"
-  | "area.prev";
+  | "area.prev"
+  | "undo";
 
 const APP_COMMANDS: readonly AppCommandId[] = [
   "menu.toggle",
+  "undo",
   "help.toggle",
   "settings.open",
   "theme.toggle",
@@ -92,6 +95,8 @@ export function AppKeys(): null {
         return stepFocusArea(document, 1);
       case "area.prev":
         return stepFocusArea(document, -1);
+      case "undo":
+        return undoLatest();
       default: {
         const space = spaceOf(id);
         return space !== undefined && go(space.to, spaceSearch(space.id));

@@ -1,0 +1,222 @@
+---
+title: Tool catalogue
+description: Every MCP tool, resource and prompt, with the scope it needs and its risk.
+---
+
+import Prompts from "/snippets/prompts.mdx";
+import Resources from "/snippets/resources.mdx";
+import Risks from "/snippets/risks.mdx";
+
+{/* Generated from code by `bun run docs:generate`. Do not edit by hand. */}
+
+Each tool is one API operation: `conversations_list` is `POST /v1/conversations.list`, with the same input and output. A key only sees the tools its scopes allow, so `tools/list` on a read-only key never shows a tool that writes.
+
+Risk says what a call can change. See [Authentication and scopes](/authentication#risk) for how each level behaves.
+
+<Risks />
+
+## Tools
+
+### Me
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `me_get` | Who am I | Any key | Read |  |
+| `me_update` | Change my profile, status or presence | `people:write` | Outward |  |
+
+### Accounts
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `accounts_list` | List connected accounts | Any key | Read | Paged |
+
+### Settings
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `settings_get` | Read my settings | `settings:read` | Read |  |
+| `settings_update` | Change my settings | `settings:write` | In app | With `assistant`, runs only after approval |
+
+### Search
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `search_query` | Search everything | `search:read` | Read | Paged |
+| `search_resolve` | Open links | `search:read` | Read |  |
+
+### Inbox
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `inbox_next` | Wait for chat prompts | `messages:read` | Read |  |
+
+### Conversations
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `conversations_list` | List channels, DMs and email threads | `messages:read` | Read | Paged |
+| `conversations_get` | Read a conversation | `messages:read` | Read | Also a resource |
+| `conversations_create` | Create a channel or open a DM | `messages:write` | Outward |  |
+| `conversations_update` | Change a conversation | `messages:write` | Outward |  |
+
+### Messages
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `messages_list` | List or search messages | `messages:read` | Read | Paged |
+| `messages_get` | Read a message | `messages:read` | Read | Also a resource |
+| `messages_create` | Post, reply, write or forward a message | `messages:write` | Outward |  |
+| `messages_update` | Edit a message or change its state | `messages:write` | Outward |  |
+| `messages_delete` | Delete a message, draft or scheduled send | `messages:write` | Outward |  |
+| `messages_send` | Send a draft or scheduled message now | `messages:send` | Outward |  |
+
+### Reactions
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `reactions_create` | React to a message | `messages:write` | Outward |  |
+| `reactions_delete` | Remove your reaction | `messages:write` | Outward |  |
+
+### Emoji
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `emoji_list` | List a workspace's custom emoji | `messages:read` | Read | Paged |
+
+### Files
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `files_list` | List shared files | `messages:read` | Read | Paged |
+| `files_get` | Read a file | `messages:read` | Read | Also a resource |
+| `files_create` | Upload a file to attach | `messages:write` | In app |  |
+| `files_delete` | Delete an uploaded file | `messages:write` | In app |  |
+
+### People
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `people_list` | List people | `people:read` | Read | Paged |
+| `people_get` | Read a person | `people:read` | Read | Also a resource |
+| `people_update` | Pin, hide or rename a contact | `people:write` | In app |  |
+
+### Lists
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `lists_list` | List task lists | `tasks:read` | Read | Paged |
+| `lists_get` | Read a list | `tasks:read` | Read | Also a resource |
+| `lists_create` | Create a Slack List | `tasks:write` | Outward |  |
+
+### Tasks
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `tasks_list` | List tasks | `tasks:read` | Read | Paged |
+| `tasks_get` | Read a task | `tasks:read` | Read | Also a resource |
+| `tasks_create` | Create a task | `tasks:write` | Outward |  |
+| `tasks_update` | Update a task | `tasks:write` | Outward |  |
+| `tasks_delete` | Delete a Slack List task | `tasks:write` | Outward |  |
+
+### Comments
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `comments_list` | List comments | `tasks:read or documents:read` | Read | Paged |
+| `comments_create` | Comment | `tasks:write or documents:write` | Outward |  |
+
+### Links
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `links_list` | List links | `messages:read or tasks:read or documents:read` | Read | Paged |
+| `links_create` | Create a link | `messages:write or tasks:write or documents:write` | Outward |  |
+| `links_update` | Change a bookmark | `messages:write or tasks:write or documents:write` | Outward |  |
+| `links_delete` | Delete a link | `messages:write or tasks:write or documents:write` | Outward |  |
+
+### Shares
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `shares_get` | Read a public link | `documents:read or tasks:read or automations:read` | Read |  |
+| `shares_update` | Turn a public link on or off | `documents:write or tasks:write or automations:write` | Outward |  |
+
+### Documents
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `documents_list` | List documents, folders and canvases | `documents:read` | Read | Paged |
+| `documents_get` | Read a document | `documents:read` | Read | Also a resource |
+| `documents_create` | Create a document, folder or canvas | `documents:write` | Outward |  |
+| `documents_update` | Edit, rename, move or restore a document | `documents:write` | In app |  |
+| `documents_delete` | Delete a document or folder | `documents:write` | In app |  |
+| `documents_revisions` | List a document's revisions | `documents:read` | Read | Paged |
+| `documents_publish` | Publish a canvas draft to Slack | `documents:write` | Outward |  |
+
+### Events
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `events_list` | List calendar events and huddles | `events:read` | Read | Paged |
+| `events_get` | Read an event or booked meeting | `events:read` | Read | Also a resource |
+| `events_update` | Accept, decline or tentatively accept an invite | `events:write` | Outward |  |
+| `events_create` | Book a meeting someone accepted | `events:write` | Outward |  |
+| `events_find_time` | Find free times for a meeting | `events:read` | Read |  |
+
+### Notifications
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `notifications_create` | Remind or notify someone about a message | `automations:write` | In app |  |
+
+### Triggers
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `triggers_list` | List triggers | `automations:read` | Read | Paged |
+| `triggers_get` | Read a trigger | `automations:read` | Read | Also a resource |
+| `triggers_describe` | Turn plain words into a trigger | `automations:write` | In app |  |
+| `triggers_create` | Create a trigger | `automations:write` | In app |  |
+| `triggers_update` | Change a trigger | `automations:write` | In app | Runs only, after approval |
+| `triggers_delete` | Delete a trigger | `automations:write` | In app | Runs only, after approval |
+| `triggers_run` | Try a trigger now | `automations:write` | In app | Runs only, after approval |
+
+### Runs
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `runs_create` | Start an agent on an ask | `automations:write` | In app |  |
+| `runs_update` | Report what you did | Any key | In app |  |
+| `runs_ask` | Ask the person who handed you this run | Any key | In app |  |
+
+### Artifacts
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `artifacts_create` | Save something you made | Any key | In app |  |
+
+### Asks
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `asks_list` | List what you owe | `automations:read` | Read | Paged |
+| `asks_update` | Mark, claim or link an ask | `automations:write` | In app |  |
+| `asks_reply` | Send a drafted reply | `automations:write` | Outward | Runs only, after approval |
+
+## Resources
+
+Records with a stable address can also be read as MCP resources. The template's parameters are the tool's required inputs, in order. `resources/list` returns your documents, a page at a time.
+
+<Resources />
+
+## Prompts
+
+Prompts are ready-made tasks an MCP client can offer in its prompt menu. Each only appears when the key has its scope.
+
+<Prompts />
+
+## API only
+
+These operations are for people, not agents. They are in the [API reference](/api-reference/overview) but are never MCP tools, and an agent key can't call them.
+
+- `POST /v1/runs.answer`: Answer an agent's ask. Approve, edit, dismiss or reply to an ask from a run you started. Only that person can answer, never an agent, and an expired ask can't be answered.

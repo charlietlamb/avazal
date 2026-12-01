@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   AGENT_SCOPES,
   type AgentScope,
+  isTargetScope,
 } from "@avazal/schema/agents/agent-scopes";
 import {
   operationsAt,
@@ -14,6 +15,11 @@ import { agentTools } from "../../src/public/mcp/mcp-server";
 
 const TOOL_NAME = /^[a-z]+_[a-z_]+$/;
 const RPC_PATH = /^\/v1\/[a-z]+\.[a-z_]+$/;
+const REMOVED_SCOPE = /^(chat|mail|calendar|contacts|linear):/;
+const WRITE_VERBS = ["create", "update", "delete", "send", "reply", "publish"];
+
+const accessOf = (scope: AgentScope | { readonly access: string }) =>
+  typeof scope === "string" ? (scope.split(":")[1] ?? "") : scope.access;
 
 describe("public api", () => {
   test("every operation is an rpc path that declares its scope", () => {
@@ -21,37 +27,36 @@ describe("public api", () => {
       .filter(([, scope]) => scope === null)
       .map(([path]) => path);
 
-    expect(requiredScopes().size).toBeGreaterThan(30);
+    expect(requiredScopes().size).toBe(72);
     for (const [path, scope] of requiredScopes()) {
       expect(path).toMatch(RPC_PATH);
-      if (scope !== null) {
+      if (scope !== null && !isTargetScope(scope)) {
         expect(AGENT_SCOPES).toContain(scope);
       }
     }
     expect(unscoped.sort()).toEqual([
-      "/v1/asks.decide",
+      "/v1/accounts.list",
+      "/v1/artifacts.create",
       "/v1/me.get",
-      "/v1/runs.artifact",
+      "/v1/runs.answer",
       "/v1/runs.ask",
-      "/v1/runs.report",
+      "/v1/runs.update",
     ]);
   });
 
   test("writes need a write or send scope", () => {
-    const writes = [
-      "create",
-      "update",
-      "send",
-      "reply",
-      "react",
-      "respond",
-      "edit",
-    ];
     for (const [path, scope] of requiredScopes()) {
-      const action = path.split(".")[1] ?? "";
-      if (writes.includes(action)) {
-        expect(scope?.endsWith(":read")).toBe(false);
+      const verb = path.split(".")[1] ?? "";
+      if (scope !== null && WRITE_VERBS.includes(verb)) {
+        expect(accessOf(scope), path).not.toBe("read");
       }
+    }
+  });
+
+  test("the scopes are the new concept scopes, with no chat, mail, calendar, contacts or linear scope", () => {
+    expect(AGENT_SCOPES).toHaveLength(16);
+    for (const scope of AGENT_SCOPES) {
+      expect(scope).not.toMatch(REMOVED_SCOPE);
     }
   });
 
@@ -65,7 +70,7 @@ describe("public api", () => {
       expect(tool.name).toMatch(TOOL_NAME);
       expect(tool.description.length).toBeGreaterThan(10);
       expect(tool.inputSchema.type).toBe("object");
-      if (tool.scope?.endsWith(":read")) {
+      if (tool.scope !== null && accessOf(tool.scope) === "read") {
         expect(tool.risk).toBe("read");
       }
     }
@@ -75,33 +80,69 @@ describe("public api", () => {
     const names = (scopes: readonly AgentScope[]) =>
       agentTools(scopes).map(({ name }) => name);
     for (const scopes of [[], AGENT_SCOPES]) {
-      expect(names(scopes)).not.toContain("asks_decide");
+      expect(names(scopes)).not.toContain("runs_answer");
       expect(names(scopes)).toContain("me_get");
     }
-    expect(personTools()).not.toContain("asks_decide");
-    expect(triggerTools()).not.toContain("asks_decide");
+    expect(personTools()).not.toContain("runs_answer");
+    expect(triggerTools()).not.toContain("runs_answer");
     expect(personTools()).toContain("runs_ask");
+  });
+
+  test("a key sees the tools its scopes allow, and shared sub-resources follow their target's scope", () => {
+    const names = (scopes: readonly AgentScope[]) =>
+      agentTools(scopes).map(({ name }) => name);
+    expect(names(["messages:read"])).toEqual(
+      expect.arrayContaining([
+        "messages_list",
+        "links_list",
+        "conversations_get",
+      ])
+    );
+    expect(names(["messages:read"])).not.toContain("comments_list");
+    expect(names(["tasks:read"])).toContain("comments_list");
+    expect(names(["tasks:read"])).not.toContain("tasks_create");
+    expect(names(["messages:write"])).toEqual(
+      expect.arrayContaining(["reactions_create", "messages_create"])
+    );
+    expect(names(["messages:write"])).not.toContain("messages_send");
+    expect(names(["messages:send"])).toContain("messages_send");
+    expect(names(["tasks:write"])).not.toContain("reactions_create");
   });
 });
 
 describe("risk", () => {
   test("everything that sends or answers people is outward", () => {
     expect(operationsAt("outward").toSorted()).toEqual([
-      "contacts_update",
-      "drafts_send",
-      "events_respond",
-      "messages_edit",
-      "messages_react",
+      "asks_reply",
+      "comments_create",
+      "conversations_create",
+      "conversations_update",
+      "documents_create",
+      "documents_publish",
+      "events_create",
+      "events_update",
+      "links_create",
+      "links_delete",
+      "links_update",
+      "lists_create",
+      "me_update",
+      "messages_create",
+      "messages_delete",
       "messages_send",
-      "threads_reply",
-      "threads_update",
-      "tracking_send",
+      "messages_update",
+      "reactions_create",
+      "reactions_delete",
+      "shares_update",
+      "tasks_create",
+      "tasks_delete",
+      "tasks_update",
     ]);
   });
 
-  test("report and ask are in-app", () => {
+  test("report, ask and claim are in-app, and messages_create is outward", () => {
     expect(operationsAt("inApp")).toEqual(
-      expect.arrayContaining(["runs_report", "runs_ask", "threads_draft_reply"])
+      expect.arrayContaining(["runs_update", "runs_ask", "asks_update"])
     );
+    expect(operationsAt("outward")).toContain("messages_create");
   });
 });

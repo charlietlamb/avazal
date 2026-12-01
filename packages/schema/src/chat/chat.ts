@@ -5,7 +5,17 @@ import {
   ChatProviderId,
   ChatWorkspaceId,
   ConversationId,
+  describedExternalId,
   ExternalId,
+  SlackAppId,
+  SlackChannelId,
+  SlackFileId,
+  SlackListItemId,
+  SlackMemberId,
+  SlackMessageId,
+  SlackOrgId,
+  SlackThreadRootId,
+  SlackUsergroupId,
 } from "./ids";
 import { ChatOperations } from "./operations/operations";
 
@@ -73,7 +83,9 @@ export const defaultImportMode = (canManageImport: boolean): ImportMode =>
 export const Workspace = Schema.Struct({
   id: ChatWorkspaceId,
   provider: ChatProviderId,
-  externalId: ExternalId,
+  externalId: describedExternalId(
+    "Slack's team id for the workspace, such as T0123ABCD."
+  ),
   name: Schema.String,
   domain: Schema.NullOr(Schema.String),
   iconUrl: Schema.NullOr(Schema.String),
@@ -81,7 +93,7 @@ export const Workspace = Schema.Struct({
   status: WorkspaceStatus,
   statusReason: Schema.NullOr(Schema.String),
   capabilities: ChatCapabilities,
-  ownAppId: Schema.NullOr(ExternalId),
+  ownAppId: Schema.NullOr(SlackAppId),
   historyDays: HistoryDays,
 });
 export type Workspace = typeof Workspace.Type;
@@ -92,7 +104,7 @@ export type ChatAccountStatus = typeof ChatAccountStatus.Type;
 export const ChatAccount = Schema.Struct({
   id: ChatAccountId,
   workspaceId: ChatWorkspaceId,
-  memberId: ExternalId,
+  memberId: SlackMemberId,
   status: ChatAccountStatus,
   operations: Schema.optional(ChatOperations),
 });
@@ -113,13 +125,13 @@ export type SharedState = typeof SharedState.Type;
 export const ConversationTab = Schema.Struct({
   kind: Schema.Literal("canvas", "list", "files", "pins"),
   label: Schema.String,
-  fileId: Schema.NullOr(ExternalId),
+  fileId: Schema.NullOr(SlackFileId),
 });
 export type ConversationTab = typeof ConversationTab.Type;
 
 export const Huddle = Schema.Struct({
   startedAt: Schema.Date,
-  memberIds: Schema.Array(ExternalId),
+  memberIds: Schema.Array(SlackMemberId),
 });
 export type Huddle = typeof Huddle.Type;
 
@@ -132,17 +144,17 @@ export const ConversationProperties = Schema.Struct({
 export type ConversationProperties = typeof ConversationProperties.Type;
 
 export const ConversationFields = Schema.Struct({
-  externalId: ExternalId,
+  externalId: SlackChannelId,
   kind: ConversationKind,
   name: Schema.NullOr(Schema.String),
   topic: Schema.NullOr(Schema.String),
   purpose: Schema.NullOr(Schema.String),
-  dmMemberId: Schema.NullOr(ExternalId),
+  dmMemberId: Schema.NullOr(SlackMemberId),
   shared: SharedState,
   archived: Schema.Boolean,
   readOnly: Schema.Boolean,
   ...ConversationProperties.fields,
-  createdBy: Schema.optional(Schema.NullOr(ExternalId)),
+  createdBy: Schema.optional(Schema.NullOr(SlackMemberId)),
   createdAt: Schema.optional(Schema.NullOr(Schema.Date)),
 });
 export type ConversationFields = typeof ConversationFields.Type;
@@ -153,6 +165,9 @@ export const Conversation = Schema.Struct({
   ...ConversationFields.fields,
   latestMessageAt: Schema.NullOr(Schema.Date),
   preview: Schema.optional(Schema.Boolean),
+}).annotations({
+  identifier: "Conversation",
+  description: "A channel, DM or group DM in a chat workspace.",
 });
 export type Conversation = typeof Conversation.Type;
 
@@ -178,10 +193,10 @@ export const AvatarImage = Schema.Struct({
 export type AvatarImage = typeof AvatarImage.Type;
 
 export const MemberFields = Schema.Struct({
-  externalId: ExternalId,
-  orgExternalId: Schema.NullOr(ExternalId),
+  externalId: SlackMemberId,
+  orgExternalId: Schema.NullOr(SlackOrgId),
   kind: MemberKind,
-  appId: Schema.optional(ExternalId),
+  appId: Schema.optional(SlackAppId),
   name: Schema.String,
   displayName: Schema.NullOr(Schema.String),
   title: Schema.NullOr(Schema.String),
@@ -203,11 +218,14 @@ export type MemberFields = typeof MemberFields.Type;
 export const Member = Schema.Struct({
   workspaceId: ChatWorkspaceId,
   ...MemberFields.fields,
+}).annotations({
+  identifier: "ChatMember",
+  description: "A person or bot in a chat workspace with their profile.",
 });
 export type Member = typeof Member.Type;
 
 export const ChatOrg = Schema.Struct({
-  externalId: ExternalId,
+  externalId: SlackOrgId,
   name: Schema.String,
   domain: Schema.NullOr(Schema.String),
   iconUrl: Schema.NullOr(Schema.String),
@@ -227,9 +245,9 @@ export type ThreadStateSource = typeof ThreadStateSource.Type;
 
 export const ReadCursor = Schema.Struct({
   conversationId: ConversationId,
-  messageId: ExternalId,
+  messageId: SlackMessageId,
   at: Schema.Date,
-  threadRootId: Schema.optional(ExternalId),
+  threadRootId: Schema.optional(SlackThreadRootId),
 });
 export type ReadCursor = typeof ReadCursor.Type;
 
@@ -237,7 +255,7 @@ export const PresenceState = Schema.Literal("active", "away", "unknown");
 export type PresenceState = typeof PresenceState.Type;
 
 export const Presence = Schema.Struct({
-  memberId: ExternalId,
+  memberId: SlackMemberId,
   state: PresenceState,
   source: Schema.Literal("avazal", "provider"),
   inCall: Schema.Boolean,
@@ -261,7 +279,7 @@ const conversationEvent = <Tag extends string>(tag: Tag) =>
 const messageEvent = <Tag extends string>(tag: Tag) =>
   Schema.TaggedStruct(tag, {
     conversationId: ConversationId,
-    messageId: ExternalId,
+    messageId: SlackMessageId,
   });
 
 export const ChatFeedEvent = Schema.Union(
@@ -270,7 +288,7 @@ export const ChatFeedEvent = Schema.Union(
   messageEvent("reactions.changed"),
   Schema.TaggedStruct("thread.changed", {
     conversationId: ConversationId,
-    rootId: ExternalId,
+    rootId: SlackThreadRootId,
   }),
   conversationEvent("conversation.changed"),
   conversationEvent("conversation.removed"),
@@ -282,19 +300,19 @@ export const ChatFeedEvent = Schema.Union(
     conversationId: ConversationId,
     accountId: ChatAccountId,
   }),
-  Schema.TaggedStruct("member.changed", { memberId: ExternalId }),
+  Schema.TaggedStruct("member.changed", { memberId: SlackMemberId }),
   Schema.TaggedStruct("org.changed", { orgId: ExternalId }),
   Schema.TaggedStruct("emoji.changed", {}),
-  Schema.TaggedStruct("file.changed", { fileId: ExternalId }),
+  Schema.TaggedStruct("file.changed", { fileId: SlackFileId }),
   Schema.TaggedStruct("task.changed", {
-    fileId: ExternalId,
-    itemId: ExternalId,
+    fileId: SlackFileId,
+    itemId: SlackListItemId,
     change: TaskChange,
-    actorId: Schema.NullOr(ExternalId),
+    actorId: Schema.NullOr(SlackMemberId),
     assigneeIds: Schema.Array(ExternalId),
     creatorId: Schema.NullOr(ExternalId),
   }),
-  Schema.TaggedStruct("presence.changed", { memberId: ExternalId }),
+  Schema.TaggedStruct("presence.changed", { memberId: SlackMemberId }),
   Schema.TaggedStruct("sidebar.changed", { accountId: ChatAccountId }),
   Schema.TaggedStruct("workspace.changed", { status: WorkspaceStatus })
 );
@@ -310,10 +328,10 @@ export type StoredChatEvent = typeof StoredChatEvent.Type;
 
 export const Usergroup = Schema.Struct({
   disabled: Schema.optional(Schema.Boolean),
-  externalId: ExternalId,
+  externalId: SlackUsergroupId,
   handle: Schema.String,
   name: Schema.String,
   description: Schema.NullOr(Schema.String),
-  memberIds: Schema.Array(ExternalId),
+  memberIds: Schema.Array(SlackMemberId),
 });
 export type Usergroup = typeof Usergroup.Type;

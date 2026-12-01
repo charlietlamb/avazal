@@ -10,11 +10,14 @@ export type SortProgress = typeof SortProgress.Type;
 export const MailProviderId = Schema.Literal("gmail", "sandbox");
 
 export const InboxMailbox = Schema.Struct({
-  id: Schema.String,
+  id: Schema.String.annotations({
+    description: "A connected mailbox, the id from mailboxes_list.",
+  }),
   email: Schema.NullOr(Schema.String),
   status: Schema.String,
   statusReason: Schema.NullOr(Schema.String),
   sorting: Schema.NullOr(SortProgress),
+  needsReply: Schema.optionalWith(Schema.Number, { default: () => 0 }),
 });
 export type InboxMailbox = typeof InboxMailbox.Type;
 
@@ -34,6 +37,8 @@ export type ThreadDetails = typeof ThreadDetails.Type;
 
 export const ThreadKey = Schema.Struct({
   lastMessageAt: Schema.Date,
-  id: Schema.String,
+  id: Schema.String.annotations({
+    description: "An email thread. From threads_list or inbox_next.",
+  }),
 });
 export type ThreadKey = typeof ThreadKey.Type;

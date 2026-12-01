@@ -2,13 +2,20 @@ import { Schema } from "effect";
 import { Capability, GrantState } from "../providers/capability";
 
 export const MailboxConnection = Schema.Struct({
-  providerId: Schema.String,
-  accountId: Schema.String,
+  providerId: Schema.String.annotations({
+    description: "The provider connection behind the mailbox.",
+  }),
+  accountId: Schema.String.annotations({
+    description: "The account at the provider, such as a Google account id.",
+  }),
 });
 export type MailboxConnection = typeof MailboxConnection.Type;
 
 export const ConnectedMailbox = Schema.Struct({
-  id: Schema.String,
+  id: Schema.String.annotations({
+    description:
+      "A connected mailbox, the accountId mail operations take. From mailboxes_list.",
+  }),
   email: Schema.NullOr(Schema.String),
   provider: Schema.String,
   status: Schema.String,

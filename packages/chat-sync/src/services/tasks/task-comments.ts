@@ -70,7 +70,17 @@ interface Known {
   readonly thread: TaskThread;
 }
 
-const FRESH = Duration.seconds(20);
+const FRESH_MS = Duration.toMillis("20 seconds");
+
+export const rememberFresh = <Entry extends { readonly at: number }>(
+  entries: ReadonlyMap<string, Entry>,
+  key: string,
+  entry: Entry
+) =>
+  new Map(
+    [...entries].filter(([, known]) => entry.at - known.at < FRESH_MS)
+  ).set(key, entry);
+
 const DRAFT_CLOCK_SKEW_MS = 5000;
 const UNSUPPORTED = new Rejected({
   reason: "Comments for this item aren't available here",
@@ -110,7 +120,7 @@ export const TaskCommentsLive = Layer.effect(
 
     const remember = (key: string, thread: TaskThread) =>
       Effect.flatMap(Clock.currentTimeMillis, (at) =>
-        Ref.update(known, (map) => new Map(map).set(key, { at, thread }))
+        Ref.update(known, (map) => rememberFresh(map, key, { at, thread }))
       );
 
     const readShared = (
@@ -150,10 +160,7 @@ export const TaskCommentsLive = Layer.effect(
           const key = keyOf(writer, fileId, itemId);
           const cached = (yield* Ref.get(known)).get(key);
           const now = yield* Clock.currentTimeMillis;
-          if (
-            cached !== undefined &&
-            now - cached.at < Duration.toMillis(FRESH)
-          ) {
+          if (cached !== undefined && now - cached.at < FRESH_MS) {
             return cached.thread;
           }
           return yield* readShared(writer, chat, fileId, itemId).pipe(

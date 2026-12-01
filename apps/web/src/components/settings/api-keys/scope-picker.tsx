@@ -1,31 +1,35 @@
 import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
+import {
+  levelOf,
+  SCOPE_AREAS,
+  withLevel,
+} from "@avazal/schema/agents/scope-levels";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   AddressBookIcon,
   CalendarBlankIcon,
   ChatsCircleIcon,
-  EnvelopeSimpleIcon,
   FileTextIcon,
+  GearSixIcon,
   type Icon,
+  KanbanIcon,
+  LightningIcon,
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react";
-import {
-  levelOf,
-  SCOPE_AREAS,
-  withLevel,
-} from "@/settings/api-keys/agent-scope-options";
 import {
   appShown,
   useWorkspaceFeatures,
 } from "@/workspace-features/use-workspace-features";
 
 const AREA_ICONS: Readonly<Record<string, Icon>> = {
-  mail: EnvelopeSimpleIcon,
-  chat: ChatsCircleIcon,
-  calendar: CalendarBlankIcon,
+  messages: ChatsCircleIcon,
+  tasks: KanbanIcon,
   documents: FileTextIcon,
-  contacts: AddressBookIcon,
+  events: CalendarBlankIcon,
+  people: AddressBookIcon,
+  automations: LightningIcon,
+  settings: GearSixIcon,
   search: MagnifyingGlassIcon,
 };
 

@@ -1,0 +1,27 @@
+---
+title: IDs
+description: How Avazal IDs look and which ones carry Slack's own IDs.
+---
+
+import Ids from "/snippets/ids.mdx";
+import { runHeader } from "/snippets/facts.mdx";
+
+Every object has one string `id` and a `url` that opens it. Treat ids as opaque: pass them back exactly as you got them. Inputs that take an object, such as `id`, `target`, `list` or `conversation`, accept its id, and `search.resolve` turns a Slack, Linear, Gmail or Avazal link into one. A run's id goes in the <code>{runHeader}</code> header.
+
+<Ids />
+
+## IDs that carry their parents
+
+Things that live in Slack keep Slack's own ids inside an id that names the conversation they belong to, so an id alone says where it lives:
+
+| Object | ID |
+| --- | --- |
+| Conversation | `chcv_…` (Slack channel or DM) or `mthr_…` (email thread) |
+| Chat message | `chcv_…@<ts>`, with the Slack timestamp such as `1733050000.123456`. A thread is named by its root message |
+| Email | `mmsg_…`. Its drafts are `mdrf_…` and `mcmp_…`, and a scheduled send is `mout_…` |
+| Slack List or canvas | `chcv_…/<file id>`. A canvas Avazal has opened is also a `doc_…` id |
+| Slack List task | `chcv_…/<file id>/<item id>` |
+| Linear issue | An identifier such as `ENG-123`, or its UUID |
+| Slack member | `chws_…@<member id>` |
+
+To turn a link into an id, call [`search.resolve`](/concepts/links).

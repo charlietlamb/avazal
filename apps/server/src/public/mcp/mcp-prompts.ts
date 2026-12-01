@@ -21,7 +21,7 @@ export const MCP_PROMPTS: readonly McpPrompt[] = [
     title: "Triage my inbox",
     description:
       "Walk the inbox and suggest what to reply to, archive or ignore.",
-    scope: "mail:read",
+    scope: "messages:read",
     arguments: [
       {
         name: "tab",
@@ -31,8 +31,8 @@ export const MCP_PROMPTS: readonly McpPrompt[] = [
     ],
     text: ({ tab }) =>
       [
-        `Call threads_list with tab "${tab ?? "needs_reply"}" and follow nextCursor until it is null or you have 50 threads.`,
-        "Read the threads that need a decision with threads_get.",
+        `Call conversations_list with source "gmail" and tab "${tab ?? "needs_reply"}" and follow nextCursor until it is null or you have 50 threads.`,
+        "Read the threads that need a decision with conversations_get.",
         "Group them into reply now, can wait and archive, with one line on why for each.",
         "Do not archive, draft or send anything until I confirm.",
       ].join("\n"),
@@ -41,7 +41,7 @@ export const MCP_PROMPTS: readonly McpPrompt[] = [
     name: "draft_reply",
     title: "Draft a reply",
     description: "Read a mail thread and prepare a reply for review.",
-    scope: "mail:write",
+    scope: "messages:write",
     arguments: [
       { name: "threadId", description: "The mthr_ thread id.", required: true },
       {
@@ -52,11 +52,11 @@ export const MCP_PROMPTS: readonly McpPrompt[] = [
     ],
     text: ({ threadId, intent }) =>
       [
-        `Read thread ${threadId ?? ""} with threads_get.`,
+        `Read thread ${threadId ?? ""} with conversations_get.`,
         intent === undefined
-          ? "Call threads_draft_reply to get Avazal's suggested reply."
-          : `Draft a reply that says: ${intent}.`,
-        "Show me the draft. Only send it with threads_reply once I approve it.",
+          ? "Call messages_create with conversation set to the thread and draft true, and no text, to get Avazal's suggested reply."
+          : `Save a draft reply that says: ${intent}, with messages_create and draft true.`,
+        "Show me the draft. Only send it with messages_send once I approve it.",
       ].join("\n"),
   },
   {
@@ -64,7 +64,7 @@ export const MCP_PROMPTS: readonly McpPrompt[] = [
     title: "Catch up on chat",
     description:
       "Summarise unread chat conversations and what needs an answer.",
-    scope: "chat:read",
+    scope: "messages:read",
     arguments: [],
     text: () =>
       [
@@ -84,8 +84,8 @@ export const MCP_PROMPTS: readonly McpPrompt[] = [
     ],
     text: ({ url }) =>
       [
-        `Call refs_resolve with urls ${JSON.stringify([url ?? ""])}.`,
-        "Read the object it returns with the get tool its description names, such as messages_get, lists_item or canvases_get.",
+        `Call search_resolve with urls ${JSON.stringify([url ?? ""])}.`,
+        "Read the object it returns with the get tool its description names, such as messages_get, tasks_get or documents_get.",
         "Summarise what it says and anything waiting on me. If the object is null, tell me Avazal can't see that link.",
       ].join("\n"),
   },
@@ -94,7 +94,7 @@ export const MCP_PROMPTS: readonly McpPrompt[] = [
     title: "Prepare for a meeting",
     description:
       "Gather context on an event's attendees from mail, chat and documents.",
-    scope: "calendar:read",
+    scope: "events:read",
     arguments: [
       {
         name: "eventId",

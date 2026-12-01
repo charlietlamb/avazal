@@ -3,6 +3,7 @@ import {
   ConnectionsLive,
 } from "@avazal/agents/repositories/connections";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
+import { AGENT_SCOPES } from "@avazal/schema/agents/agent-scopes";
 import type { Member } from "@avazal/schema/principal";
 import { signUp } from "@avazal/testing/auth-session";
 import { FetchHttpClient } from "@effect/platform";
@@ -20,7 +21,7 @@ const decodeCreated = Schema.decodeUnknownSync(
   Schema.Struct({ secret: Schema.String })
 );
 
-const ALL_SCOPES = ["chat:read", "chat:write"] as const;
+const ALL_SCOPES = AGENT_SCOPES;
 
 const ScriptedKeysLive = ConnectionsLive.pipe(
   Layer.provide(
