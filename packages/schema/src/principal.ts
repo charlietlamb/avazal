@@ -38,7 +38,7 @@ export const RunPlace = Schema.Struct({
 export type RunPlace = typeof RunPlace.Type;
 
 export const RunApprovals = Schema.Struct({
-  preapproved: Schema.Array(Schema.Literal("messages_send")),
+  preapproved: Schema.Array(Schema.Literal("messages_create")),
   places: Schema.Array(RunPlace),
   reads: Schema.NullOr(Schema.Array(ConversationId)),
 });
