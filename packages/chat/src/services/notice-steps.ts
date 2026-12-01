@@ -5,7 +5,7 @@ import type { ChatPreferences } from "@avazal/schema/chat/messages/saved";
 import type { Notice } from "@avazal/schema/chat/notices/notice";
 import { kindsWithChannel } from "@avazal/schema/chat/notices/notice-settings";
 import type { Session } from "@avazal/schema/principal";
-import { Clock, Effect, Option, Ref } from "effect";
+import { Clock, Duration, Effect, Option, Ref } from "effect";
 import {
   encodeNoticeCursor,
   type NoticeCursor,
@@ -36,6 +36,7 @@ export type NoticeFrame = NoticeEnvelope | { readonly cursor: string };
 export const RESUME_LIMIT = CHAT_EVENT_PAGE;
 
 export interface NoticeStepDeps {
+  readonly claim: (notice: Notice) => Effect.Effect<boolean>;
   readonly cursor: Ref.Ref<NoticeCursor>;
   readonly events: ChatEventsShape;
   readonly log: NoticeLog;
@@ -102,6 +103,9 @@ const envelope = (
     ? []
     : [{ notice, cursor: encodeNoticeCursor(cursor) }];
 
+const claimed = (deps: NoticeStepDeps, envelopes: readonly NoticeEnvelope[]) =>
+  Effect.filter(envelopes, ({ notice }) => deps.claim(notice));
+
 const SLACK_OPEN_KINDS = kindsWithChannel("slackOpen");
 
 const slackClientOpen = (
@@ -162,14 +166,17 @@ export const messageNotices = (deps: NoticeStepDeps, viewer: Viewer) =>
       ],
       { concurrency: "unbounded" }
     );
-    return [...fromMessages, ...fromTasks]
-      .toSorted((a, b) => a.seq - b.seq)
-      .flatMap(({ notice, seq }) =>
-        envelope(deps, notice, {
-          ...at,
-          seqs: { ...at.seqs, [workspaceId]: seq },
-        })
-      );
+    return yield* claimed(
+      deps,
+      [...fromMessages, ...fromTasks]
+        .toSorted((a, b) => a.seq - b.seq)
+        .flatMap(({ notice, seq }) =>
+          envelope(deps, notice, {
+            ...at,
+            seqs: { ...at.seqs, [workspaceId]: seq },
+          })
+        )
+    );
   }).pipe(Effect.withSpan("Notices.messages"));
 
 interface StepContext {
@@ -184,6 +191,19 @@ interface Sequenced {
   readonly notice: Notice | null;
   readonly seq: number;
 }
+
+const LIVE_LAG = Duration.toMillis("30 seconds");
+const MAX_AGE = Duration.toMillis("2 minutes");
+
+const arrivedLive = (
+  sent: number,
+  stored: StoredChatEvent,
+  now: Date,
+  since: number
+) =>
+  sent > since &&
+  stored.createdAt.getTime() - sent <= LIVE_LAG &&
+  now.getTime() - sent <= MAX_AGE;
 
 const upsertNotices = (
   { deps, viewer, prefs, dndUntil, now }: StepContext,
@@ -218,7 +238,7 @@ const upsertNotices = (
             (item) =>
               item.message.conversationId === stored.event.conversationId &&
               item.message.id === stored.event.messageId &&
-              item.message.sentAt.getTime() > since
+              arrivedLive(item.message.sentAt.getTime(), stored, now, since)
           );
           return {
             seq: stored.seq,
@@ -299,12 +319,12 @@ export const reminderNotices = (
           new Date(now)
         ),
     });
-    return [
-      ...due.flat(),
-      ...sent.flatMap((notice) => sentNotice(notice, prefs)),
-    ]
-      .toSorted((a, b) => a.at.getTime() - b.at.getTime())
-      .flatMap((notice) =>
-        envelope(deps, notice, { ...at, remindersAt: notice.at.getTime() })
-      );
+    return yield* claimed(
+      deps,
+      [...due.flat(), ...sent.flatMap((notice) => sentNotice(notice, prefs))]
+        .toSorted((a, b) => a.at.getTime() - b.at.getTime())
+        .flatMap((notice) =>
+          envelope(deps, notice, { ...at, remindersAt: notice.at.getTime() })
+        )
+    );
   }).pipe(Effect.withSpan("Notices.reminders"));
