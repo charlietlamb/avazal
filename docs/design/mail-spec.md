@@ -172,3 +172,9 @@ One row anatomy; only the sender lane prefix and the trailing slot change.
 - The board draws the sidebar filter glyph and the inbox search glyph without behaviour; ⌘K stays the search entry, so neither is rendered.
 - Sent lists threads whose last message is the owner's; older sent threads that have a reply since live in the inbox tabs.
 - `COMPOSER_CARD` (12px radius, `raised` fill) is used for the mail composer as the brief asks; the board draws a 10px radius on a 2% fill.
+- Edge board 09 (search) is Parked: mail has no thread search query; ⌘K stays the search entry.
+- Edge board 11 draws a "Stop" while drafting; there is no cancel-drafting action, so it is Parked.
+- Edge board 17 draws "Send as link" for an oversized attachment; there is no link-upload action, so only Retry and Edit render.
+- Edge board 20 draws Unsubscribe and an images-blocked notice; threads carry no List-Unsubscribe header and remote images always load through the proxy, so both are Parked.
+- Edge board 23 (reply collapsed while reading a long thread) is built only as the collapsed draft row; the board's scroll-linked collapse is not.
+- Edge board 29 asks before sending without a subject, but there is no subject suggestion, so the suggested-subject row and "Use subject and send" are Parked.
