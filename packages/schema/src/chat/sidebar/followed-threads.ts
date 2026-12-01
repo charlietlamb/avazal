@@ -1,17 +1,22 @@
 import { Schema } from "effect";
-import { ExternalId } from "../ids";
+import {
+  ExternalId,
+  SlackMemberId,
+  SlackMessageId,
+  SlackThreadRootId,
+} from "../ids";
 
 export const FOLLOWED_THREADS_MAX = 5000;
 
 export const ThreadRead = Schema.Struct({
-  messageId: ExternalId,
+  messageId: SlackMessageId,
   at: Schema.Date,
 });
 export type ThreadRead = typeof ThreadRead.Type;
 
 export const FollowedThreadRef = Schema.Struct({
   conversationId: ExternalId,
-  rootId: ExternalId,
+  rootId: SlackThreadRootId,
   lastRead: Schema.NullOr(ThreadRead),
 });
 export type FollowedThreadRef = typeof FollowedThreadRef.Type;
@@ -23,7 +28,7 @@ export const FollowedThreadKey = FollowedThreadRef.pick(
 export type FollowedThreadKey = typeof FollowedThreadKey.Type;
 
 export const FollowedThreadsSnapshot = Schema.Struct({
-  memberId: ExternalId,
+  memberId: SlackMemberId,
   threads: Schema.Array(FollowedThreadRef).pipe(
     Schema.maxItems(FOLLOWED_THREADS_MAX)
   ),

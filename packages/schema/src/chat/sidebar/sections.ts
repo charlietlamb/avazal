@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { PrefixedId } from "../../ids/prefixed-id";
-import { ConversationId, ExternalId } from "../ids";
+import { ConversationId, ExternalId, SlackMemberId } from "../ids";
 import {
   SlackConversationActivity,
   SlackNotificationSettings,
@@ -20,7 +20,11 @@ export const SidebarSectionType = Schema.Literal(
 );
 export type SidebarSectionType = typeof SidebarSectionType.Type;
 
-export const SidebarSectionId = PrefixedId("chss_", "SidebarSectionId");
+export const SidebarSectionId = PrefixedId(
+  "chss_",
+  "SidebarSectionId",
+  "Chat sidebar section"
+);
 export type SidebarSectionId = typeof SidebarSectionId.Type;
 
 export const SidebarSection = Schema.Struct({
@@ -90,7 +94,7 @@ export const SlackSidebarSection = Schema.Struct({
 export type SlackSidebarSection = typeof SlackSidebarSection.Type;
 
 export const SlackSidebarSnapshot = Schema.Struct({
-  memberId: ExternalId,
+  memberId: SlackMemberId,
   lastUpdated: Schema.NonNegativeInt,
   sections: Schema.Array(SlackSidebarSection).pipe(
     Schema.maxItems(SIDEBAR_SNAPSHOT_MAX_SECTIONS),

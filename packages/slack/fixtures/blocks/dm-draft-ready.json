@@ -29,7 +29,7 @@
             "text": "Send",
             "emoji": true
           },
-          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"tracking_send\",\"input\":{\"draftId\":\"chdr_csv_export\"}}}",
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_reply\",\"input\":{\"draft\":\"chdr_csv_export\"}}}",
           "style": "primary"
         },
         {

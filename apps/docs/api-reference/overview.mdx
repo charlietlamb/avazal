@@ -3,7 +3,9 @@ title: Overview
 description: Every operation in the Avazal API, generated from the same contract the server runs.
 ---
 
-Every operation is `POST https://api.avazal.com/v1/<resource>.<action>` with a JSON body and a JSON response. There are no path parameters or query strings: ids and filters go in the body.
+import { openapiUrl, operationUrl, referenceUrl } from "/snippets/facts.mdx";
+
+Every operation is <code>POST {operationUrl}</code> with a JSON body and a JSON response. There are no path parameters or query strings: ids and filters go in the body.
 
 ```bash
 curl -X POST https://api.avazal.com/v1/<resource>.<action> \
@@ -20,6 +22,6 @@ Each page in this reference shows the operation's request and response schemas, 
 
 ## OpenAPI
 
-The reference is built from Avazal's OpenAPI 3.1 document. The live document for the running server is at [`https://api.avazal.com/v1/openapi.json`](https://api.avazal.com/v1/openapi.json), with an interactive explorer at [`https://api.avazal.com/v1/docs`](https://api.avazal.com/v1/docs). Use it to generate a client in any language.
+The reference on this site is built from Avazal's OpenAPI 3.1 document. The server also publishes its own live copy at <a href={openapiUrl}><code>{openapiUrl}</code></a>, with an interactive reference at <a href={referenceUrl}><code>{referenceUrl}</code></a>. Both always match the running server, so use them to generate a client in any language or to check an operation that is newer than these pages.
 
-MCP tools are the same operations with `.` replaced by `_`, such as `threads_list` for `threads.list`. See the [tool catalogue](/mcp-tools).
+MCP tools are the same operations with `.` replaced by `_`, such as `messages_list` for `messages.list`. See the [tool catalogue](/mcp-tools).

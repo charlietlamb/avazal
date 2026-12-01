@@ -15,8 +15,7 @@ import { DevicePanel } from "@/components/settings/agents/connect/device-panel";
 import { KeyForm } from "@/components/settings/agents/connect/key-form";
 import { OAuthPanel } from "@/components/settings/agents/connect/oauth-panel";
 import { RoutineForm } from "@/components/settings/agents/connect/routine-form";
-
-const POLL_MS = 1500;
+import { POLL } from "@/data/policy";
 
 const AGENTS = CONNECTABLE.map((harness) => ({
   value: harness,
@@ -43,7 +42,7 @@ function RouteBody({
   const list =
     useQuery({
       ...credentialsQuery(),
-      refetchInterval: state.waiting === null ? false : POLL_MS,
+      refetchInterval: state.waiting === null ? false : POLL.pending,
     }).data ?? [];
   const signIn = useSignIn(state, onState);
   const { access, harness } = state;

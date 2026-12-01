@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { Probability } from "../../ai/probability";
-import { ConversationId, ExternalId } from "../../chat/ids";
+import { ConversationId, ExternalId, SlackMessageId } from "../../chat/ids";
 import { TriggerSensitivity } from "../policy";
 
 export const FiredAt = Schema.Struct({
@@ -19,7 +19,7 @@ export type RunMatch = typeof RunMatch.Type;
 export const Fired = Schema.Union(
   Schema.TaggedStruct("Matched", {
     conversationId: ConversationId,
-    messageId: ExternalId,
+    messageId: SlackMessageId,
     threadId: Schema.optional(ExternalId),
     score: Schema.optional(FiredAt),
   }),

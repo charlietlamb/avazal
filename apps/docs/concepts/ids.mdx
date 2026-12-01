@@ -1,32 +1,27 @@
 ---
-title: Ids
-description: How Avazal ids look and which ones come from Slack.
+title: IDs
+description: How Avazal IDs look and which ones carry Slack's own IDs.
 ---
 
-Avazal ids are strings with a short prefix that says what they point to. Treat them as opaque: pass them back exactly as you got them.
+import Ids from "/snippets/ids.mdx";
+import { runHeader } from "/snippets/facts.mdx";
 
-| Prefix | Points to | Example input field |
-| --- | --- | --- |
-| `mthr_` | Mail thread | `threadId` |
-| `mcmp_` | New-message draft | `draftId` on `drafts.*` |
-| `mdrf_` | Reply draft on a thread | `draftId` on `threads.*` and `meetings.*` |
-| `mout_` | Email waiting to send | `outboxId` |
-| `chws_` | Connected Slack workspace | `workspaceId` |
-| `chcv_` | Slack channel or DM | `conversationId` |
-| `cevt_` | Calendar event | `eventId` |
-| `cnt_` | Contact | `contactId` |
-| `doc_` | Document or folder | `id`, `parentId` |
-| `drev_` | Document revision | `expectedRevisionId` |
-| `arun_` | Agent run | `x-avazal-run` header |
-| `aask_` | A run's question to a person | `askId` |
-| `trg_` | Trigger | `triggerId` |
+Every object has one string `id` and a `url` that opens it. Treat ids as opaque: pass them back exactly as you got them. Inputs that take an object, such as `id`, `target`, `list` or `conversation`, accept its id, and `search.resolve` turns a Slack, Linear, Gmail or Avazal link into one. A run's id goes in the <code>{runHeader}</code> header.
 
-## Slack ids
+<Ids />
 
-Things that live in Slack keep Slack's own ids, always next to the Avazal `conversationId` they belong to:
+## IDs that carry their parents
 
-- **Messages** use their Slack timestamp as `messageId`, such as `1733050000.123456`. It is the same value as `ts` in a Slack permalink. A thread is named by its root message, so `threadRootId` is the root's `messageId`.
-- **Slack Lists and canvases** use the Slack file id as `fileId`, such as `F07…`.
-- **List items** use the Slack row id as `itemId`.
+Things that live in Slack keep Slack's own ids inside an id that names the conversation they belong to, so an id alone says where it lives:
 
-To turn a Slack link into these ids, call [`refs.resolve`](/concepts/links).
+| Object | ID |
+| --- | --- |
+| Conversation | `chcv_…` (Slack channel or DM) or `mthr_…` (email thread) |
+| Chat message | `chcv_…@<ts>`, with the Slack timestamp such as `1733050000.123456`. A thread is named by its root message |
+| Email | `mmsg_…`. Its drafts are `mdrf_…` and `mcmp_…`, and a scheduled send is `mout_…` |
+| Slack List or canvas | `chcv_…/<file id>`. A canvas Avazal has opened is also a `doc_…` id |
+| Slack List task | `chcv_…/<file id>/<item id>` |
+| Linear issue | An identifier such as `ENG-123`, or its UUID |
+| Slack member | `chws_…@<member id>` |
+
+To turn a link into an id, call [`search.resolve`](/concepts/links).

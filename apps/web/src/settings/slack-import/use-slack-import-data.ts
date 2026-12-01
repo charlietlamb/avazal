@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { workspacesQuery } from "@/chat/data/chat-queries";
 import { membersById } from "@/chat/directory/chat-directory";
 import { isSyncing } from "@/chat/workspace/workspace-state";
+import { POLL } from "@/data/policy";
 import { organizationSettingsQuery } from "@/settings/api/settings-queries";
 import { settleImport } from "@/settings/slack-import/slack-import-mutations";
 import {
@@ -13,8 +14,6 @@ import {
   unjoinedChannelsQuery,
 } from "@/settings/slack-import/slack-import-queries";
 import { channelRows } from "@/settings/slack-import/slack-import-rows";
-
-const SYNC_POLL_MS = 2000;
 
 export function useSlackImportData() {
   const queryClient = useQueryClient();
@@ -28,7 +27,7 @@ export function useSlackImportData() {
     permits(organization.data.role, { chatImport: ["manage"] });
   const connection = slack.find((entry) => entry.workspace.id === workspaceId);
   const syncing = connection !== undefined && isSyncing(connection);
-  const whileSyncing = syncing ? SYNC_POLL_MS : undefined;
+  const whileSyncing = syncing ? POLL.syncing : undefined;
   const target = manager ? workspaceId : null;
   const settingsOptions = importSettingsQuery(target);
   const settings = useQuery({

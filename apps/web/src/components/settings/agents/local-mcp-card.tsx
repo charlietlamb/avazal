@@ -5,8 +5,10 @@ import type {
   LocalMcpStatus,
 } from "@avazal/schema/desktop/desktop";
 import {
+  APP_CLI_PATH,
   LOCAL_AGENTS,
   type LocalAgent,
+  mcpArgs,
 } from "@avazal/schema/desktop/local-mcp";
 import { Badge } from "@avazal/ui/components/badge/badge";
 import { Button } from "@avazal/ui/components/buttons/button";
@@ -26,10 +28,7 @@ import {
 
 const LOADING: LocalMcpStatus = {
   running: true,
-  cli: {
-    command: "/Applications/Avazal.app/Contents/Resources/bin/avazal",
-    args: ["mcp"],
-  },
+  cli: { command: APP_CLI_PATH, args: mcpArgs() },
   agents: LOCAL_AGENTS.map((agent) => ({ agent, added: false })),
   clients: [],
 };

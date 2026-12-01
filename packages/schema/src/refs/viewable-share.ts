@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { ArtifactItem, ArtifactKind } from "../agents/runs/artifacts";
+import { describedId } from "../ids/prefixed-id";
 import { UserId } from "../principal";
 import { viewableRef } from "./viewable";
 
@@ -17,7 +18,10 @@ export type ShareToken = typeof ShareToken.Type;
 
 export const ViewableShare = Schema.Struct({
   token: ShareToken,
-  enabledBy: UserId,
+  enabledBy: describedId(
+    UserId,
+    "The Avazal user who turned the public link on."
+  ),
   enabledAt: Schema.Date,
 });
 export type ViewableShare = typeof ViewableShare.Type;

@@ -23,8 +23,13 @@ export type MessageSource = typeof MessageSource.Type;
 
 export const MessageRef = Schema.Struct({
   source: MessageSource,
-  conversationId: Schema.String,
-  id: Schema.String,
+  conversationId: Schema.String.annotations({
+    description:
+      "The chcv_ conversation the message is in, from conversations_list.",
+  }),
+  id: Schema.String.annotations({
+    description: "The message, a Slack message ts such as 1733050000.123456.",
+  }),
 });
 export type MessageRef = typeof MessageRef.Type;
 

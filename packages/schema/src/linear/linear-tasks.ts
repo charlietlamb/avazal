@@ -45,7 +45,9 @@ export const LinearTaskSource = Schema.Struct({
 export type LinearTaskSource = typeof LinearTaskSource.Type;
 
 export const LinearTaskCreate = Schema.Struct({
-  teamId: Schema.String,
+  teamId: Schema.String.annotations({
+    description: "A team id from linear_teams.",
+  }),
   ...TaskCreate.fields,
 });
 export type LinearTaskCreate = typeof LinearTaskCreate.Type;

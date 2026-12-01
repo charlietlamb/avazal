@@ -1,4 +1,8 @@
 import type { AgentAuthentication } from "@avazal/schema/public/agent-authentication";
+import {
+  API_REFERENCE_PATH,
+  OPENAPI_PATH,
+} from "@avazal/schema/public/endpoints";
 import { PublicApi } from "@avazal/schema/public/public-api";
 import {
   HttpApiBuilder,
@@ -10,107 +14,61 @@ import {
 import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
 import { AgentAuthenticationLive } from "./agent-authentication";
-import { PublicAmbientLive } from "./handlers/ambient";
+import { PublicAccountsLive } from "./handlers/accounts";
+import { PublicArtifactsLive } from "./handlers/artifacts";
 import { PublicAsksLive } from "./handlers/asks";
-import { PublicAssistantLive } from "./handlers/assistant/assistant";
-import { PublicAttachmentsLive } from "./handlers/attachments";
-import { PublicChannelsLive } from "./handlers/channels";
-import { PublicConversationsLive, PublicWorkspacesLive } from "./handlers/chat";
+import { PublicCommentsLive } from "./handlers/comments";
+import { PublicConversationsLive } from "./handlers/conversations";
 import { PublicDocumentsLive } from "./handlers/documents";
-import {
-  PublicBookmarksLive,
-  PublicFilesLive,
-  PublicHuddlesLive,
-  PublicPinsLive,
-} from "./handlers/files";
+import { PublicEmojiLive } from "./handlers/emoji";
+import { PublicEventsLive } from "./handlers/events";
+import { PublicFilesLive } from "./handlers/files";
 import { PublicInboxLive } from "./handlers/inbox";
-import { PublicLinearLive } from "./handlers/linear";
-import { PublicListItemsLive } from "./handlers/list-items";
-import { PublicDraftsLive, PublicThreadsLive } from "./handlers/mail";
-import {
-  PublicDraftingLive,
-  PublicMailboxesLive,
-} from "./handlers/mail-settings";
-import { PublicMessageActionsLive } from "./handlers/message-actions";
-import { PublicMessageListsLive } from "./handlers/message-lists";
+import { PublicLinksLive } from "./handlers/links";
+import { PublicListsLive } from "./handlers/lists";
+import { PublicMeLive } from "./handlers/me";
 import { PublicMessagesLive } from "./handlers/messages";
-import { PublicOutboxLive } from "./handlers/outbox";
-import {
-  PublicPeopleLive,
-  PublicProfileLive,
-  PublicUsergroupsLive,
-} from "./handlers/people";
-import { PublicRefsLive } from "./handlers/refs";
+import { PublicNotificationsLive } from "./handlers/notifications";
+import { PublicPeopleLive } from "./handlers/people";
+import { PublicReactionsLive } from "./handlers/reactions";
 import { PublicRunsLive } from "./handlers/runs";
-import { PublicActivityLive, PublicLaterLive } from "./handlers/saved";
-import {
-  PublicAvailabilityLive,
-  PublicMeetingsLive,
-} from "./handlers/scheduling";
+import { PublicSearchLive } from "./handlers/search";
+import { PublicSettingsLive } from "./handlers/settings";
 import { PublicSharesLive } from "./handlers/shares";
-import { PublicCanvasesLive, PublicListsLive } from "./handlers/surfaces";
-import { PublicTodosLive } from "./handlers/todos";
+import { PublicTasksLive } from "./handlers/tasks";
 import { PublicTriggersLive } from "./handlers/triggers";
-import { PublicWorkLive } from "./handlers/work";
-import {
-  PublicCalendarsLive,
-  PublicContactsLive,
-  PublicEventsLive,
-  PublicMeLive,
-  PublicSearchLive,
-} from "./handlers/workspace";
 import { internalApiLayer } from "./internal-api";
 import { PersonAuthenticationLive, personCalls } from "./person-calls";
 
 const GroupsLive = Layer.mergeAll(
   PublicMeLive,
-  PublicInboxLive,
+  PublicAccountsLive,
+  PublicSettingsLive,
   PublicSearchLive,
-  PublicRefsLive,
-  PublicThreadsLive,
-  PublicDraftsLive,
-  PublicOutboxLive,
-  PublicAttachmentsLive,
-  PublicMailboxesLive,
-  PublicDraftingLive,
-  PublicWorkspacesLive,
+  PublicInboxLive,
   PublicConversationsLive,
-  PublicChannelsLive,
   PublicMessagesLive,
-  PublicMessageActionsLive,
-  PublicMessageListsLive,
-  PublicLaterLive,
-  PublicActivityLive,
+  PublicReactionsLive,
+  PublicEmojiLive,
   PublicFilesLive,
-  PublicPinsLive,
-  PublicBookmarksLive,
-  PublicHuddlesLive,
   PublicPeopleLive,
-  PublicUsergroupsLive,
-  PublicProfileLive,
   PublicListsLive,
-  PublicListItemsLive,
-  PublicTodosLive,
-  PublicCanvasesLive,
-  PublicEventsLive,
-  PublicCalendarsLive,
-  PublicAvailabilityLive,
-  PublicMeetingsLive,
-  PublicContactsLive,
-  PublicDocumentsLive,
-  PublicWorkLive,
-  PublicLinearLive,
+  PublicTasksLive,
+  PublicCommentsLive,
+  PublicLinksLive,
   PublicSharesLive,
+  PublicDocumentsLive,
+  PublicEventsLive,
+  PublicNotificationsLive,
+  PublicTriggersLive,
   PublicRunsLive,
-  PublicAsksLive,
-  PublicAmbientLive,
-  PublicAssistantLive,
-  PublicTriggersLive
+  PublicArtifactsLive,
+  PublicAsksLive
 );
 
 const DocsLive = Layer.mergeAll(
-  HttpApiBuilder.middlewareOpenApi({ path: "/v1/openapi.json" }),
-  HttpApiScalar.layer({ path: "/v1/docs" })
+  HttpApiBuilder.middlewareOpenApi({ path: OPENAPI_PATH }),
+  HttpApiScalar.layer({ path: API_REFERENCE_PATH })
 );
 
 const publicApiLive = <R>(

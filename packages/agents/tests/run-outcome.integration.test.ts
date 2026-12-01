@@ -8,7 +8,8 @@ import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Option } from "effect";
-import { type NewRun, RunStore } from "../src/repositories/run-store";
+import { RunStore } from "../src/repositories/run-store";
+import type { NewRun } from "../src/repositories/run-store-shape";
 import { AgentsTestLive, tenancy } from "./support/agents-test-live";
 
 const newRun = (owner: Member, id: string): NewRun => ({

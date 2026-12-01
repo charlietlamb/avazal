@@ -7,7 +7,11 @@ import { AgentScopes } from "./agent-scopes";
 import { HarnessId } from "./runs/harness";
 import { AgentConnectionId } from "./runs/ids";
 
-export const AgentIdentityId = PrefixedId("agid_", "AgentIdentityId");
+export const AgentIdentityId = PrefixedId(
+  "agid_",
+  "AgentIdentityId",
+  "Agent identity"
+);
 export type AgentIdentityId = typeof AgentIdentityId.Type;
 
 export const HANDLE_PATTERN = /^[a-z][a-z0-9-]{0,23}$/;

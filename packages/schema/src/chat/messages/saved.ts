@@ -9,7 +9,12 @@ import {
   verbsDistinct,
 } from "../../assistant/reactions";
 import { Member } from "../chat";
-import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  SlackMessageId,
+  SlackThreadRootId,
+} from "../ids";
 import {
   DEFAULT_NOTICE_SETTINGS,
   NoticeSettings,
@@ -24,7 +29,7 @@ export type SavedSource = typeof SavedSource.Type;
 
 export const DraftKey = Schema.Struct({
   conversationId: ConversationId,
-  threadRootId: Schema.NullOr(ExternalId),
+  threadRootId: Schema.NullOr(SlackThreadRootId),
 });
 export type DraftKey = typeof DraftKey.Type;
 
@@ -63,13 +68,13 @@ export type LaterState = typeof LaterState.Type;
 
 export const LaterKey = Schema.Struct({
   conversationId: ConversationId,
-  messageId: ExternalId,
+  messageId: SlackMessageId,
 });
 export type LaterKey = typeof LaterKey.Type;
 
 export const ActivityDoneKey = Schema.Struct({
   conversationId: ConversationId,
-  messageId: ExternalId,
+  messageId: SlackMessageId,
 });
 export type ActivityDoneKey = typeof ActivityDoneKey.Type;
 

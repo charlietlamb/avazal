@@ -17,7 +17,7 @@ import {
   ConnectInvites,
   ConnectResult,
 } from "../../chat/connections/connect";
-import { ExternalId } from "../../chat/ids";
+import { SlackMemberId } from "../../chat/ids";
 import {
   OperationHeaders,
   OperationId,
@@ -85,7 +85,9 @@ export class ChatPeopleApi extends HttpApiGroup.make("chatPeople")
       "member",
       "/v1/chat/workspaces/:workspaceId/members/:memberId"
     )
-      .setPath(Schema.Struct({ ...WorkspacePath.fields, memberId: ExternalId }))
+      .setPath(
+        Schema.Struct({ ...WorkspacePath.fields, memberId: SlackMemberId })
+      )
       .addSuccess(MemberProfile)
       .addError(HttpApiError.NotFound)
   )

@@ -13,58 +13,66 @@ const templates = resourceTemplates(publicOperations());
 describe("mcp resources", () => {
   test("every get operation tagged as a resource becomes a template", () => {
     expect(templates.map(uriTemplateOf).toSorted()).toEqual([
-      "avazal://canvases/{conversationId}/{fileId}",
-      "avazal://contacts/{contactId}",
-      "avazal://conversations/{conversationId}",
-      "avazal://document-context/{id}",
-      "avazal://document-revisions/{id}/{revisionId}",
+      "avazal://conversations/{id}",
       "avazal://documents/{id}",
-      "avazal://drafts/{draftId}",
-      "avazal://events/{eventId}",
-      "avazal://linear-issues/{key}",
-      "avazal://list-items/{conversationId}/{fileId}/{itemId}",
-      "avazal://lists/{conversationId}/{fileId}",
-      "avazal://meetings/{draftId}",
-      "avazal://messages/{conversationId}/{messageId}",
-      "avazal://people/{workspaceId}/{memberId}",
-      "avazal://threads/{threadId}",
-      "avazal://work-items/{conversationId}/{id}",
+      "avazal://events/{id}",
+      "avazal://files/{id}",
+      "avazal://lists/{id}",
+      "avazal://messages/{id}",
+      "avazal://people/{id}",
+      "avazal://tasks/{id}",
+      "avazal://triggers/{id}",
     ]);
     expect(new Set(templates.map(({ kind }) => kind)).size).toBe(
       templates.length
     );
   });
 
-  test("a message uri reads messages_get with both ids", () => {
-    const uri = uriOf("messages", "chcv_general", "1720000000.000100");
+  test("a message uri reads messages_get with its one id", () => {
+    const uri = uriOf("messages", "chcv_general@1720000000.000100");
 
     expect(parseUri(uri, templates)).toMatchObject({
       template: { path: "/v1/messages.get" },
-      args: { conversationId: "chcv_general", messageId: "1720000000.000100" },
+      args: { id: "chcv_general@1720000000.000100" },
+    });
+  });
+
+  test("an id with slashes, such as a Slack List item, stays one id", () => {
+    const uri = uriOf("tasks", "chcv_general/F123/Rec1");
+
+    expect(parseUri(uri, templates)).toMatchObject({
+      template: { path: "/v1/tasks.get" },
+      args: { id: "chcv_general/F123/Rec1" },
     });
   });
 
   test("uris with the wrong number of ids or an unknown kind do not resolve", () => {
     expect(
-      parseUri("avazal://messages/chcv_general", templates)
+      parseUri("avazal://messages/chcv_general/extra", templates)
     ).toBeUndefined();
-    expect(parseUri("avazal://messages/chcv_a//", templates)).toBeUndefined();
+    expect(parseUri("avazal://messages/", templates)).toBeUndefined();
+    expect(parseUri("avazal://messages//", templates)).toBeUndefined();
     expect(parseUri("avazal://secrets/1", templates)).toBeUndefined();
+    expect(parseUri("avazal://canvases/doc_1", templates)).toBeUndefined();
     expect(parseUri("https://avazal.com/o/doc_1", templates)).toBeUndefined();
   });
 
   test("a key only sees resources for the scopes it holds", () => {
-    const kinds = resourceTemplates(agentTools(["chat:read"])).map(
-      ({ kind }) => kind
-    );
+    const kindsOf = (...scopes: Parameters<typeof agentTools>[0]) =>
+      resourceTemplates(agentTools(scopes))
+        .map(({ kind }) => kind)
+        .toSorted();
 
-    expect(kinds.toSorted()).toEqual([
+    expect(kindsOf("messages:read")).toEqual([
       "conversations",
-      "list-items",
-      "lists",
+      "files",
       "messages",
-      "people",
-      "work-items",
     ]);
+    expect(kindsOf("tasks:read", "people:read")).toEqual([
+      "lists",
+      "people",
+      "tasks",
+    ]);
+    expect(kindsOf("messages:send")).toEqual([]);
   });
 });

@@ -19,6 +19,7 @@ import { type RunDetail, withEnvelope } from "@/agents/run-detail";
 import { userPresence } from "@/lib/desktop/user-presence";
 import { connectEventStream } from "@/lib/network/event-stream";
 import { shareConnection } from "@/lib/network/shared-connection";
+import { replaceById } from "@/lib/replace-by-id";
 
 export const applyEnvelope = (
   queryClient: QueryClient,
@@ -31,8 +32,9 @@ export const applyEnvelope = (
   );
   if (envelope.event._tag === "StateChanged") {
     const state = detail?.run.state ?? envelope.event.state;
-    queryClient.setQueryData<readonly RunView[]>(runKeys.list(), (runs) =>
-      runs?.map((run) => (run.id === runId ? { ...run, state } : run))
+    queryClient.setQueryData<readonly RunView[]>(
+      runKeys.list(),
+      (runs) => runs && replaceById(runs, runId, (run) => ({ ...run, state }))
     );
     queryClient
       .invalidateQueries({ queryKey: runKeys.list() })

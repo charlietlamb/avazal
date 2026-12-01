@@ -3,10 +3,9 @@ import type { ExternalId } from "@avazal/schema/chat/ids";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
-import { cn } from "@avazal/ui/lib/utils";
 import { useRef } from "react";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
-import { PANEL_SURFACE } from "@/components/shell/app-sidebar-style";
+import { PanePlane } from "@/components/shell/pane-plane";
 import { TaskBoard } from "@/components/tasks/board/task-board";
 import { NewItemDialog } from "@/components/tasks/new-item/new-item-dialog";
 import { TaskPane } from "@/components/tasks/pane/task-pane";
@@ -56,19 +55,9 @@ export function TasksTab({
           <SidePane.Layout
             pane={
               tab.pane === null ? null : (
-                <div
-                  className="flex h-full min-h-0 bg-background p-2"
-                  data-design="todo-pane-plane"
-                >
-                  <div
-                    className={cn(
-                      PANEL_SURFACE,
-                      "[--pane-edge:var(--color-border)]"
-                    )}
-                  >
-                    <TaskPane {...tab.pane} />
-                  </div>
-                </div>
+                <PanePlane design="todo-pane-plane">
+                  <TaskPane {...tab.pane} />
+                </PanePlane>
               )
             }
           >

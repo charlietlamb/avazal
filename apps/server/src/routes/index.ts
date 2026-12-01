@@ -3,6 +3,7 @@ import {
   ErrorResponseSchema,
   HealthResponseSchema,
 } from "@avazal/schema/api/api";
+import { API_PATH, MCP_PATH } from "@avazal/schema/public/endpoints";
 import { json } from "../http/json";
 import type { ApiHandler } from "./api";
 import { type ErrorUrlOf, handleAuth } from "./auth/handler";
@@ -11,8 +12,8 @@ const isAuthPath = (pathname: string) =>
   pathname === "/api/auth" || pathname.startsWith("/api/auth/");
 
 const isApiPath = (pathname: string) =>
-  pathname === "/mcp" ||
-  pathname.startsWith("/v1/") ||
+  pathname === MCP_PATH ||
+  pathname.startsWith(`${API_PATH}/`) ||
   pathname.startsWith("/webhooks/");
 
 export type DevRoute = (request: Request) => Promise<Response>;

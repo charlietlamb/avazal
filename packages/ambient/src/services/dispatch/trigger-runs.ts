@@ -2,7 +2,7 @@ import { Connections } from "@avazal/agents/repositories/connections";
 import type {
   DailyRunLimit,
   HourlyRunLimit,
-} from "@avazal/agents/repositories/run-store";
+} from "@avazal/agents/repositories/run-store-shape";
 import { RunControl } from "@avazal/agents/services/run-control";
 import { Billing } from "@avazal/billing/ports/billing";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";

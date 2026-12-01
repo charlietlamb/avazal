@@ -1,31 +1,81 @@
 import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { ChatReadApi } from "../api/chat/read";
-import { ChatSearchApi } from "../api/chat/search";
-import { ChatSavedApi } from "../api/chat/surfaces";
-import { ChatWriteApi } from "../api/chat/write";
-import { MessageHit, SearchParams, SearchSort } from "../chat/api/search";
-import { Member } from "../chat/chat";
-import { ExternalId } from "../chat/ids";
+import { ActivityKind, ActivityTab } from "../chat/api/read";
+import { SearchHas, SearchSort } from "../chat/api/search";
 import { ChatMessage } from "../chat/messages/message";
-import { RichText } from "../chat/messages/rich-text";
+import { LaterState } from "../chat/messages/saved";
+import { ThreadDraft } from "../mail/ai";
+import {
+  Attachment,
+  AttachmentId,
+  ReceivedAttachment,
+} from "../mail/content/attachment";
 import { AgentAuthentication } from "./agent-authentication";
-import { ConversationRef } from "./chat";
-import { endpointOf, rpc, rpcFrom, rpcList } from "./rpc";
+import { Body } from "./body";
+import { PublicId, publicId } from "./ids";
+import { DeletedId, ItemFields } from "./item";
+import { rpc, rpcList } from "./rpc";
 
-export const MessageRef = Schema.Struct({
-  ...ConversationRef.fields,
-  messageId: ExternalId,
+export const AccountId = Schema.String.pipe(
+  Schema.pattern(/^(chws|macc)_/)
+).annotations({
+  description:
+    "A Slack workspace (chws_…) or a mailbox (macc_…), from accounts_list.",
+});
+
+export const MessageSource = Schema.Literal("slack", "gmail").annotations({
+  description: "Slack chat or email.",
+});
+
+export const MessageState = Schema.Literal("sent", "draft", "scheduled");
+
+const SlackProvider = Schema.Struct({
+  source: Schema.Literal("slack"),
+  message: ChatMessage,
+});
+
+const MailProvider = Schema.Struct({
+  source: Schema.Literal("gmail"),
+  subject: Schema.String,
+  to: Schema.Array(Schema.String),
+  cc: Schema.Array(Schema.String),
+  bcc: Schema.Array(Schema.String),
+  attachments: Schema.Array(Schema.Union(Attachment, ReceivedAttachment)),
+  draft: Schema.optional(ThreadDraft),
 });
 
 export const PublicMessage = Schema.Struct({
-  ...ChatMessage.fields,
-  markdown: Schema.String.annotations({
-    description: "The message content as markdown, with mentions as @name.",
+  ...ItemFields,
+  conversation: Schema.NullOr(Schema.String).annotations({
+    description: "The conversation it belongs to, null for a new-email draft.",
   }),
+  thread: Schema.NullOr(Schema.String).annotations({
+    description: "The thread root's message id when it is a thread reply.",
+  }),
+  state: MessageState,
+  from: Schema.NullOr(Schema.String),
+  at: Schema.NullOr(Schema.Date).annotations({
+    description:
+      "When it was sent, will be sent (scheduled), or was last edited (draft).",
+  }),
+  markdown: Schema.String.annotations({
+    description:
+      "The content as markdown, with chat mentions as @name. Email text for email.",
+  }),
+  saved: Schema.optional(
+    Schema.Struct({
+      state: LaterState,
+      remindAt: Schema.NullOr(Schema.Date),
+    })
+  ),
+  activity: Schema.optional(
+    Schema.Struct({ kind: ActivityKind, at: Schema.Date, done: Schema.Boolean })
+  ),
+  provider: Schema.optional(Schema.Union(SlackProvider, MailProvider)),
 }).annotations({
   identifier: "PublicMessage",
-  description: "A chat message with its content also rendered as markdown.",
+  description:
+    "A chat message or an email, sent, drafted or scheduled. Its id is the one every messages operation takes.",
 });
 export type PublicMessage = typeof PublicMessage.Type;
 
@@ -40,148 +90,209 @@ const MessageContext = Schema.Struct({
     description:
       "The thread the message starts or replies in, oldest reply first. Null when it is not in a thread.",
   }),
-  members: Schema.Array(Member),
-});
-export type MessageContext = typeof MessageContext.Type;
-
-export const MessageBody = Schema.Struct({
-  text: Schema.optional(Schema.NonEmptyString).annotations({
-    description: "Plain text. Use this or content.",
-  }),
-  content: Schema.optional(RichText).annotations({
-    description: "Rich text blocks. Use this or text.",
-  }),
 });
 
-const hasBody = (body: {
-  readonly text?: string;
-  readonly content?: RichText;
-}) => body.text !== undefined || body.content !== undefined;
+export const Recipients = Schema.Struct({
+  to: Schema.optional(Schema.Array(Schema.String)),
+  cc: Schema.optional(Schema.Array(Schema.String)),
+  bcc: Schema.optional(Schema.Array(Schema.String)),
+}).annotations({
+  description: "Email addresses, as `Name <a@b.com>` or `a@b.com`.",
+});
 
-export const withBody = <
-  A extends { readonly text?: string; readonly content?: RichText },
-  I,
-  R,
->(
-  schema: Schema.Schema<A, I, R>
-) =>
-  schema.pipe(
-    Schema.filter(hasBody, { message: () => "Pass text or content" })
-  );
+export const AttachedFile = Schema.Struct({
+  id: AttachmentId.annotations({
+    description: "An upload, the att_ id files_create returns.",
+  }),
+  name: Schema.NonEmptyTrimmedString.annotations({
+    description: "The file name the email shows.",
+  }),
+}).annotations({
+  identifier: "AttachedFile",
+  description: "A file uploaded with files_create, attached to an email.",
+});
+export type AttachedFile = typeof AttachedFile.Type;
 
-export const Reaction = Schema.Struct({
-  ...MessageRef.fields,
-  emoji: Schema.NonEmptyString,
+const Saved = Schema.NullOr(
+  Schema.Struct({
+    state: Schema.optional(LaterState),
+    remindAt: Schema.optional(Schema.NullOr(Schema.Date)),
+  })
+).annotations({
+  description:
+    "Save for later with an optional state and reminder; null removes it.",
+});
+
+const MessageId = publicId({
+  description:
+    "A message id from messages_list, messages_get or conversations_get.",
+});
+
+const ConversationRef = publicId({
+  description: "A conversation id from conversations_list.",
+});
+
+export const CreateMessage = Schema.Struct({
+  conversation: Schema.optional(ConversationRef),
+  thread: Schema.optional(MessageId).annotations({
+    description: "Reply in the thread of this root message.",
+  }),
+  account: Schema.optional(AccountId).annotations({
+    description: "The mailbox to write a new email from.",
+  }),
+  ...Body.fields,
+  ...Recipients.fields,
+  subject: Schema.optional(Schema.String),
+  from: Schema.optional(Schema.String).annotations({
+    description: "A send-as address of the mailbox.",
+  }),
+  attachments: Schema.optional(Schema.Array(AttachedFile)),
+  forward: Schema.optional(MessageId).annotations({
+    description:
+      "Forward this message to conversation (chat) or to `to` (email).",
+  }),
+  broadcast: Schema.optional(Schema.Boolean).annotations({
+    description: "Also show a thread reply in the channel.",
+  }),
+  draft: Schema.optional(Schema.Boolean).annotations({
+    description: "Save instead of sending.",
+  }),
+  sendAt: Schema.optional(Schema.Date).annotations({
+    description: "Send at this time instead of now.",
+  }),
+  gapValues: Schema.optional(
+    Schema.Record({ key: Schema.String, value: Schema.String })
+  ).annotations({
+    description: "Answers for the gaps in an email reply draft.",
+  }),
+});
+
+export const UpdateMessage = Schema.Struct({
+  id: MessageId,
+  ...Body.fields,
+  recipients: Schema.optional(Recipients),
+  subject: Schema.optional(Schema.String),
+  attachments: Schema.optional(Schema.Array(AttachedFile)),
+  pinned: Schema.optional(Schema.Boolean),
+  read: Schema.optional(Schema.Boolean).annotations({
+    description: "true reads up to this message, false marks unread from it.",
+  }),
+  saved: Schema.optional(Saved),
+  done: Schema.optional(Schema.Boolean).annotations({
+    description: "Clear (true) or restore an activity item.",
+  }),
+  sendAt: Schema.optional(Schema.Date).annotations({
+    description: "Reschedule a scheduled email.",
+  }),
+  stale: Schema.optional(Schema.Literal(false)).annotations({
+    description: "false keeps a stale email reply draft as it is.",
+  }),
+});
+
+export const MessageFilters = Schema.Struct({
+  conversation: Schema.optional(ConversationRef),
+  thread: Schema.optional(MessageId),
+  account: Schema.optional(AccountId),
+  source: Schema.optional(MessageSource),
+  state: Schema.optional(MessageState),
+  mine: Schema.optional(Schema.Boolean),
+  pinned: Schema.optional(Schema.Boolean),
+  saved: Schema.optional(LaterState),
+  following: Schema.optional(Schema.Boolean),
+  activity: Schema.optional(ActivityTab),
+  query: Schema.optional(Schema.String),
+  from: Schema.optional(PublicId).annotations({
+    description: "Only messages from this person (people_list id).",
+  }),
+  after: Schema.optional(Schema.Date),
+  before: Schema.optional(Schema.Date),
+  has: Schema.optional(SearchHas),
+  sort: Schema.optional(SearchSort),
+});
+
+export const SendMessage = Schema.Struct({
+  id: MessageId,
+  conversation: Schema.optional(ConversationRef),
+  sendAt: Schema.optional(Schema.Date),
 });
 
 export class PublicMessagesApi extends HttpApiGroup.make("messages")
   .add(
-    rpcList("messages", "list", endpointOf(ChatReadApi, "messages"), {
-      scope: "chat:read",
+    rpcList("messages", "list", {
+      scope: "messages:read",
       risk: "read",
-      summary: "List messages in a channel or DM",
+      summary: "List or search messages",
       description:
-        "Messages in a channel or DM, newest first; each next page goes further back in time. Thread replies are not included: read them with messages_replies. conversationId comes from conversations_list.",
+        "Pick what to list with one filter. conversation: its messages, newest first (an email thread's messages oldest first). thread: a chat thread's root then replies. state draft or scheduled: unsent messages. mine: messages you sent. pinned, saved, following and activity: those lists. query: search, with from, after, before, has and sort. Slack needs account (from accounts_list) unless conversation is given.",
       item: PublicMessage,
-      filters: ConversationRef.fields,
-      extra: { members: Schema.Array(Member) },
+      filters: MessageFilters.fields,
     })
   )
   .add(
     rpc("messages", "get", {
-      scope: "chat:read",
+      scope: "messages:read",
       risk: "read",
       summary: "Read a message",
       resource: "messages",
       description:
-        "One message, with its whole thread when it starts or replies in one. messageId is the message's id, its Slack ts, from messages_list or messages_search; refs_resolve turns a Slack permalink into both ids.",
+        "One chat message with its whole thread when it starts or replies in one, or a new-email draft or scheduled email. Reply drafts come with conversations_get.",
     })
-      .setPayload(MessageRef)
+      .setPayload(Schema.Struct({ id: MessageId }))
       .addSuccess(MessageContext)
-      .addError(endpointOf(ChatReadApi, "replies").errorSchema)
   )
   .add(
-    rpcList("messages", "replies", endpointOf(ChatReadApi, "replies"), {
-      scope: "chat:read",
-      risk: "read",
-      summary: "Read a thread's replies",
-      description:
-        "A thread's root message, then its replies oldest first. conversationId comes from conversations_list and messageId is the root message's id from messages_list or messages_threads.",
-      item: PublicMessage,
-      filters: MessageRef.fields,
-      extra: { root: PublicMessage, members: Schema.Array(Member) },
-    })
-  )
-  .add(
-    rpcList("messages", "search", endpointOf(ChatSearchApi, "search"), {
-      scope: "chat:read",
-      risk: "read",
-      summary: "Search chat messages",
-      description:
-        "Searches a workspace's messages by text in q, best match first, or newest first when sort is newest. type dms searches only DMs; threads includes thread replies. in narrows to one conversationId from conversations_list, from to one Slack member id from people_list, after and before to a date range, and has to messages with a link, file, reaction or pin. workspaceId comes from workspaces_list.",
-      item: Schema.Struct({ ...MessageHit.fields, message: PublicMessage }),
-      filters: {
-        ...SearchParams.omit("provider", "page").fields,
-        type: Schema.optional(Schema.Literal("messages", "dms")),
-        threads: Schema.optional(Schema.Boolean),
-        sort: Schema.optional(SearchSort),
-      },
-      extra: { members: Schema.Array(Member) },
-    })
-  )
-  .add(
-    rpcFrom("messages", "send", endpointOf(ChatWriteApi, "send"), {
-      scope: "chat:write",
+    rpc("messages", "create", {
+      scope: "messages:write",
       risk: "outward",
-      summary: "Post a message",
+      inAppWhen: "draft",
+      summary: "Post, reply, write or forward a message",
       description:
-        "Posts a message as you in a channel or DM. Set threadRootId to the root message's id to reply in its thread, and broadcast to also show that reply in the channel. conversationId comes from conversations_list or conversations_open_dm.",
-    }).setPayload(
-      withBody(
-        Schema.Struct({
-          ...ConversationRef.fields,
-          ...MessageBody.fields,
-          threadRootId: Schema.optional(ExternalId),
-          broadcast: Schema.optional(Schema.Boolean),
+        "Posts to a conversation, replies in a thread, writes an email (to, cc, bcc, subject) or forwards (forward). draft saves instead of sending; sendAt schedules. On an email thread with no body Avazal writes the reply draft in the background; read it with conversations_get. Sending an email reply needs its reply draft. Needs the messages:send scope unless draft.",
+    })
+      .setPayload(CreateMessage)
+      .addSuccess(
+        Schema.NullOr(PublicMessage).annotations({
+          description:
+            "The message, or null when Avazal was asked to write an email reply draft in the background.",
         })
       )
-    )
   )
   .add(
-    rpcFrom("messages", "draft", endpointOf(ChatSavedApi, "saveDraft"), {
-      scope: "chat:write",
-      risk: "inApp",
-      summary: "Save a draft message",
+    rpc("messages", "update", {
+      scope: "messages:write",
+      risk: "outward",
+      summary: "Edit a message or change its state",
       description:
-        "Puts a draft in the composer of a channel, DM or thread for you to review and send. Nothing is posted. Set threadRootId to the root message's id to draft a thread reply. List drafts with messages_drafts. conversationId comes from conversations_list or conversations_open_dm.",
-    }).setPayload(
-      withBody(
+        "Edits a message or draft you wrote (body, recipients, subject, attachments) and changes its pinned, read, saved, done or sendAt state. Fields apply in that order.",
+    })
+      .setPayload(UpdateMessage)
+      .addSuccess(PublicMessage)
+  )
+  .add(
+    rpc("messages", "delete", {
+      scope: "messages:write",
+      risk: "outward",
+      summary: "Delete a message, draft or scheduled send",
+      description:
+        "Deletes a message you posted for everyone, discards a draft, or cancels a scheduled send. Cancelling a scheduled email puts it back as a draft, returned as restored.",
+    })
+      .setPayload(Schema.Struct({ id: MessageId }))
+      .addSuccess(
         Schema.Struct({
-          ...ConversationRef.fields,
-          ...MessageBody.fields,
-          threadRootId: Schema.optional(ExternalId),
+          id: DeletedId,
+          restored: Schema.NullOr(PublicMessage),
         })
       )
-    )
   )
   .add(
-    rpcFrom("messages", "edit", endpointOf(ChatWriteApi, "edit"), {
-      scope: "chat:write",
+    rpc("messages", "send", {
+      scope: "messages:send",
       risk: "outward",
-      summary: "Edit a message you posted",
+      summary: "Send a draft or scheduled message now",
       description:
-        "Replaces the text of a message you posted; everyone sees it marked edited. conversationId comes from conversations_list and messageId from messages_list or messages_sent.",
-    }).setPayload(
-      withBody(Schema.Struct({ ...MessageRef.fields, ...MessageBody.fields }))
-    )
-  )
-  .add(
-    rpcFrom("messages", "react", endpointOf(ChatWriteApi, "react"), {
-      scope: "chat:write",
-      risk: "outward",
-      summary: "React to a message",
-      description:
-        "Adds your emoji reaction to a message. emoji is the Slack name without colons, such as eyes or white_check_mark; workspaces_emoji lists custom ones. Remove it with messages_unreact. conversationId comes from conversations_list and messageId from messages_list.",
-    }).setPayload(Reaction)
+        "Sends a draft or a scheduled message immediately, or at sendAt for an email draft. conversation is the thread, required for an email reply draft.",
+    })
+      .setPayload(SendMessage)
+      .addSuccess(PublicMessage)
   )
   .middleware(AgentAuthentication) {}

@@ -6,10 +6,8 @@ import {
   DemoState,
 } from "@avazal/schema/dev/demo";
 import { queryOptions } from "@tanstack/react-query";
+import { POLL } from "@/data/policy";
 import { jsonBody, requestJson } from "@/lib/network/api";
-
-const PLAYING_POLL_MS = 750;
-const IDLE_POLL_MS = 4000;
 
 const path = (name: string) => `${DEMO_API_PATH}/${name}`;
 
@@ -32,7 +30,7 @@ export const demoStateQuery = queryOptions({
   queryFn: () => requestJson(DemoState, path("state")),
   retry: false,
   refetchInterval: (query) =>
-    query.state.data?.playing === true ? PLAYING_POLL_MS : IDLE_POLL_MS,
+    query.state.data?.playing === true ? POLL.live : POLL.steady,
 });
 
 const post = (name: string, body: unknown = {}) =>

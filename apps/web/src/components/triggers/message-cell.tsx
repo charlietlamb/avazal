@@ -1,7 +1,7 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { firstName } from "@/mail/compose/recipients/addresses";
-import type { Sender } from "@/triggers/trigger-history";
+import type { Sender } from "@/triggers/senders";
 
 export function MessageCell({
   className,

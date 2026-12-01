@@ -10,19 +10,26 @@ interface TodoToastAction {
   readonly run: () => void;
 }
 
+const undoAction = (run: () => void): TodoToastAction => ({
+  key: "Z",
+  label: "Undo",
+  run,
+});
+
 export const showTodoToast = ({
-  action,
+  action: given,
   duration = TODO_TOAST_MS,
   id,
+  onUndo,
   title,
-  undo = false,
 }: {
   readonly action?: TodoToastAction;
   readonly duration?: number;
   readonly id: string;
+  readonly onUndo?: () => void;
   readonly title: string;
-  readonly undo?: boolean;
 }) => {
+  const action = onUndo === undefined ? given : undoAction(onUndo);
   const run = () => {
     panelToasts.dismiss(id);
     action?.run();
@@ -43,10 +50,7 @@ export const showTodoToast = ({
           )}
         </Toast.Body>
       ),
-      undo:
-        undo && action !== undefined
-          ? { run, until: Date.now() + duration }
-          : null,
+      undo: onUndo === undefined ? null : { run, until: Date.now() + duration },
     },
     duration
   );

@@ -1,12 +1,20 @@
 import { STATUS_CODES } from "node:http";
-import { type AgentScope, grants } from "@avazal/schema/agents/agent-scopes";
-import { FileNode } from "@avazal/schema/documents/documents";
+import {
+  type AgentScope,
+  allows,
+  grants,
+} from "@avazal/schema/agents/agent-scopes";
 import {
   agentOperations,
   type PublicOperation,
 } from "@avazal/schema/public/catalog";
+import { DOCS_URL } from "@avazal/schema/public/docs";
+import { PublicDocument } from "@avazal/schema/public/documents";
+import { API_PATH } from "@avazal/schema/public/endpoints";
+import { MCP_SERVER_NAME } from "@avazal/schema/public/mcp-config";
 import type { Me } from "@avazal/schema/public/me";
 import { Page } from "@avazal/schema/public/page";
+import { toolHints } from "@avazal/schema/public/risk";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import {
   CallToolRequestSchema,
@@ -32,17 +40,22 @@ export type Rpc = (path: string, body: unknown) => Promise<Response>;
 
 type McpIdentity = Me["identity"];
 
-const SERVER_INFO = { name: "avazal", title: "Avazal", version: "1.0.0" };
+const SERVER_INFO = {
+  name: MCP_SERVER_NAME,
+  title: "Avazal",
+  version: "1.0.0",
+};
 const JSON_MIME = "application/json";
 const INSTRUCTIONS = [
-  "Avazal is a shared workspace for mail, Slack chat (messages, threads, Slack List todos and canvases), calendar, contacts and documents.",
-  "Each tool is one call to the Avazal API (POST /v1/<resource>.<action>) and acts as the member who created the API key, limited to the key's scopes.",
-  "Start with search_query to find anything by keyword, or threads_list, conversations_list and documents_list to browse. Ids carry a prefix such as mthr_, chcv_ or doc_.",
+  "Avazal is a shared workspace for messages (Slack chat and email), tasks (Slack Lists and Linear), documents (Avazal docs and Slack canvases), calendar events, people and automations. Slack, Gmail, Linear, GitHub and Google Calendar are sources behind those concepts.",
+  `Each tool is one call to the Avazal API (POST ${API_PATH}/<concept>.<verb>) and acts as the member who created the API key, limited to the key's scopes.`,
+  "Start with search_query to find anything by keyword, or conversations_list, tasks_list and documents_list to browse. Every object has one id, such as chcv_x (a channel), chcv_x@<ts> (a message), mthr_ (an email thread), chcv_x/<file>/<item> (a list item), ENG-123 (a Linear issue) or doc_, and a url that opens it.",
   "List tools return items and nextCursor. Pass nextCursor back as cursor for the next page; null means the last page.",
-  "When someone pastes a link (a Slack message, thread, List or canvas, or an avazal.com link), call refs_resolve, then read what it points to with the get tool it names.",
-  "Records are also readable as resources, for example avazal://threads/{threadId}, avazal://messages/{conversationId}/{messageId} or avazal://documents/{id}.",
-  "Tools marked destructive reach people or systems outside Avazal (threads_reply, drafts_send, messages_send) and act immediately; confirm with the user first.",
-  "In a run Avazal handed to you, save pages, screenshots, reports and files you make with runs_artifact, finish with runs_report, and call runs_ask with an action before any destructive tool.",
+  "When someone pastes a link (a Slack message, thread, List or canvas, a Linear issue or an avazal.com link), call search_resolve, then read what it points to with the concept's get tool.",
+  "Records are also readable as resources: avazal://<concept>/{id}, for example avazal://tasks/{id} or avazal://documents/{id}.",
+  "Tools marked destructive reach people or systems outside Avazal (such as messages_create without draft, and messages_send) and act immediately; confirm with the user first.",
+  "In a run Avazal handed to you, save pages, screenshots, reports and files you make with artifacts_create, finish with runs_update, and call runs_ask with an action before any destructive tool.",
+  `Guides, scopes and every tool are documented at ${DOCS_URL}.`,
 ].join("\n");
 
 const instructionsFor = (identity: McpIdentity) =>
@@ -50,7 +63,7 @@ const instructionsFor = (identity: McpIdentity) =>
     ? INSTRUCTIONS
     : [
         INSTRUCTIONS,
-        `You post as ${identity.name} (@${identity.handle}). People prompt you by writing @${identity.handle} in Slack; call inbox_next to wait for prompts and reply with messages_send in the prompt's threadRootId.`,
+        `You post as ${identity.name} (@${identity.handle}). People prompt you by writing @${identity.handle} in Slack; call inbox_next to wait for prompts and reply with messages_create, passing the prompt's thread.`,
         identity.instructions,
       ]
         .filter((line) => line !== "")
@@ -95,13 +108,7 @@ const describeTool = (tool: PublicOperation) => ({
   ...(tool.outputSchema === undefined
     ? {}
     : { outputSchema: tool.outputSchema }),
-  annotations: {
-    title: tool.title,
-    readOnlyHint: tool.risk === "read",
-    destructiveHint: tool.risk === "outward" || tool.askFirst,
-    idempotentHint: tool.risk === "read",
-    openWorldHint: tool.risk === "outward",
-  },
+  annotations: { title: tool.title, ...toolHints(tool.risk, tool.askFirst) },
 });
 
 const missing = (what: string) =>
@@ -114,12 +121,10 @@ const rpcFailure = async (response: Response) =>
     JSON.parse((await readJson(response)).text)
   );
 
-const decodeDocumentPage = Schema.decodeUnknownPromise(Page(FileNode));
+const decodeDocumentPage = Schema.decodeUnknownPromise(Page(PublicDocument));
 
 export const agentTools = (scopes: readonly AgentScope[]) =>
-  agentOperations().filter(
-    ({ scope }) => scope === null || grants(scopes, scope)
-  );
+  agentOperations().filter(({ scope }) => allows(scopes, scope));
 
 /* One server per request: the key's scopes decide which tools, resources and prompts exist, and nothing outlives the call. */
 export const makeMcpServer = (
@@ -179,7 +184,7 @@ export const makeMcpServer = (
     return {
       resources: page.items.map((node) => ({
         uri: uriOf("documents", node.id),
-        name: node.name,
+        name: node.title,
         mimeType: JSON_MIME,
       })),
       ...(page.nextCursor === null ? {} : { nextCursor: page.nextCursor }),

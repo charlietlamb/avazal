@@ -1,0 +1,15 @@
+import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import { TriggerReconnect } from "@/components/triggers/list/trigger-reconnect";
+import { TriggerTurnOn } from "@/components/triggers/list/trigger-turn-on";
+import { pauseOf } from "@/triggers/trigger-list";
+import type { TriggerMeta } from "@/triggers/use-trigger-meta";
+
+export const rowActionOf = (meta: TriggerMeta, trigger: Trigger) => {
+  if (!meta.canEdit(trigger)) {
+    return null;
+  }
+  if (pauseOf(trigger)?.reason === "key_broken") {
+    return <TriggerReconnect meta={meta} trigger={trigger} />;
+  }
+  return trigger.suggested ? <TriggerTurnOn trigger={trigger} /> : null;
+};

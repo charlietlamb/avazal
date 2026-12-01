@@ -1,0 +1,9 @@
+{/* Generated from code by `bun run docs:generate`. Do not edit by hand. */}
+
+| Prompt | What it does | Arguments | Scope |
+| --- | --- | --- | --- |
+| `triage_inbox` | Walk the inbox and suggest what to reply to, archive or ignore. | `tab` (optional) | `messages:read` |
+| `draft_reply` | Read a mail thread and prepare a reply for review. | `threadId`, `intent` (optional) | `messages:write` |
+| `catch_up_chat` | Summarise unread chat conversations and what needs an answer. | None | `messages:read` |
+| `read_link` | Open a pasted Slack message, thread, List, canvas or Avazal link and summarise it. | `url` | `search:read` |
+| `prepare_meeting` | Gather context on an event's attendees from mail, chat and documents. | `eventId` | `events:read` |

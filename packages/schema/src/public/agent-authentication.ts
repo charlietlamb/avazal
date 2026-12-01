@@ -4,6 +4,7 @@ import { AgentScope } from "../agents/agent-scopes";
 import { AskAction } from "../agents/runs/events";
 import { AccessPending } from "../errors";
 import { CurrentMember } from "../principal";
+import { API_KEY_EXAMPLE } from "./endpoints";
 
 export const API_KEY_HEADER = "x-api-key";
 export const RUN_HEADER = "x-avazal-run";
@@ -79,13 +80,12 @@ export const withAgentSecurity = (spec: Record<string, unknown>) => ({
         type: "apiKey",
         in: "header",
         name: API_KEY_HEADER,
-        description:
-          "An Avazal API key (avz_…) created in Settings → API keys.",
+        description: `An Avazal API key (${API_KEY_EXAMPLE}) created in Settings → API keys.`,
       },
       bearer: {
         type: "http",
         scheme: "bearer",
-        description: "The same API key sent as `Authorization: Bearer avz_…`.",
+        description: `The same API key sent as \`Authorization: Bearer ${API_KEY_EXAMPLE}\`.`,
       },
     },
   },

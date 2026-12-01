@@ -30,11 +30,8 @@ import { makeMemberOf, makeSignedIn } from "../authentication";
 import { answered } from "../chat/chat-errors";
 import type { SharedReach } from "./shared-access";
 import { sharedEventStream } from "./shared-events";
-import {
-  SharedObjects,
-  SharedObjectsLive,
-  type SharedWriter,
-} from "./shared-objects";
+import { SharedObjects, SharedObjectsLive } from "./shared-objects";
+import type { SharedWriter } from "./shared-standing";
 import { isSyncedField, SAME_FIELDS, syncedFieldMap } from "./synced-list";
 
 const SIGNED_OUT: SharedVisitor = { _tag: "SignedOut" };

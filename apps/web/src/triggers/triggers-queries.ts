@@ -1,5 +1,7 @@
+import { isLive } from "@avazal/schema/agents/runs/describe";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
+import type { TriggerSensitivity } from "@avazal/schema/ambient/policy";
 import type {
   PastMatch,
   PastMatchesQuery,
@@ -18,17 +20,25 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { Schema } from "effect";
+import { optimisticMutation } from "@/data/mutate";
+import { POLL, pollWhile } from "@/data/policy";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { apiErrorBody } from "@/lib/network/api";
+import { upsertById } from "@/lib/replace-by-id";
+import { draftFrom } from "@/triggers/trigger-draft";
 import {
   createTrigger,
   describeTrigger,
+  fetchMatchLevels,
   fetchPastMatches,
   fetchTriggerRuns,
+  fetchTriggerSkips,
   fetchTriggers,
   markNotAMatch,
   reconnectTrigger,
   removeTrigger,
+  retryTriggerRun,
+  runTriggerNow,
   toggleTrigger,
   updateTrigger,
 } from "@/triggers/triggers-api";
@@ -42,12 +52,52 @@ export const triggersQuery = () =>
     meta: INLINE_ERRORS,
   });
 
+const RUNS_KEY = ["trigger-runs"] as const;
+const SKIPS_KEY = ["trigger-skips"] as const;
+
+const anyLive = (runs: Awaited<ReturnType<typeof fetchTriggerRuns>>) =>
+  runs.some((run) => isLive(run.state));
+
 export const triggerRunsQuery = () =>
   queryOptions({
-    queryKey: ["trigger-runs"],
+    queryKey: RUNS_KEY,
     queryFn: ({ signal }) => fetchTriggerRuns(signal),
+    refetchInterval: pollWhile(anyLive, POLL.steady),
     meta: INLINE_ERRORS,
   });
+
+export const triggerSkipsQuery = () =>
+  queryOptions({
+    queryKey: SKIPS_KEY,
+    queryFn: ({ signal }) => fetchTriggerSkips(signal),
+    meta: INLINE_ERRORS,
+  });
+
+export const matchLevelsQuery = (query: PastMatchesQuery) =>
+  queryOptions({
+    queryKey: ["trigger-match-levels", query],
+    queryFn: ({ signal }) => fetchMatchLevels(query, signal),
+    placeholderData: keepPreviousData,
+    meta: INLINE_ERRORS,
+  });
+
+function useStartRun<Input>(start: (input: Input) => Promise<unknown>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: start,
+    meta: INLINE_ERRORS,
+    onSettled: () =>
+      Promise.all(
+        [RUNS_KEY, TRIGGERS_KEY].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey })
+        )
+      ),
+  });
+}
+
+export const useRunNow = () => useStartRun(runTriggerNow);
+
+export const useRetryRun = () => useStartRun(retryTriggerRun);
 
 export const pastMatchesQuery = (query: PastMatchesQuery) =>
   queryOptions({
@@ -65,14 +115,16 @@ const sameMessage = (a: MessageRef, b: MessageRef) =>
 export function useNotAMatch(triggerId: TriggerId, query: PastMatchesQuery) {
   const queryClient = useQueryClient();
   const { queryKey } = pastMatchesQuery(query);
-  const miss = useMutation({
-    mutationFn: (message: MessageRef) => markNotAMatch(triggerId, message),
-    onMutate: (message) =>
-      queryClient.setQueryData<readonly PastMatch[]>(queryKey, (list) =>
-        list?.filter((match) => !sameMessage(match.message, message))
-      ),
-    onError: () => queryClient.invalidateQueries({ queryKey }),
-  });
+  const miss = useMutation(
+    optimisticMutation<MessageRef>(queryClient, {
+      run: (message) => markNotAMatch(triggerId, message),
+      scope: () => [queryKey],
+      patch: (message) =>
+        queryClient.setQueryData<readonly PastMatch[]>(queryKey, (list) =>
+          list?.filter((match) => !sameMessage(match.message, message))
+        ),
+    })
+  );
   return miss.mutate;
 }
 
@@ -81,6 +133,7 @@ type Triggers = readonly Trigger[];
 function useTriggerCache() {
   const queryClient = useQueryClient();
   return {
+    queryClient,
     patch: (id: TriggerId, change: (trigger: Trigger) => Trigger | null) =>
       queryClient.setQueryData<Triggers>(TRIGGERS_KEY, (list) =>
         list?.flatMap((trigger) => {
@@ -93,9 +146,7 @@ function useTriggerCache() {
       ),
     put: (saved: Trigger) =>
       queryClient.setQueryData<Triggers>(TRIGGERS_KEY, (list = []) =>
-        list.some((trigger) => trigger.id === saved.id)
-          ? list.map((trigger) => (trigger.id === saved.id ? saved : trigger))
-          : [...list, saved]
+        upsertById(list, saved)
       ),
     refresh: () => queryClient.invalidateQueries({ queryKey: TRIGGERS_KEY }),
   };
@@ -128,16 +179,35 @@ export function useDescribeTrigger() {
 
 export function useToggleTrigger() {
   const cache = useTriggerCache();
-  const toggle = useMutation({
-    mutationFn: ({ enabled, id }: { enabled: boolean; id: TriggerId }) =>
-      toggleTrigger(id, enabled),
-    meta: INLINE_ERRORS,
-    onMutate: ({ enabled, id }) =>
-      cache.patch(id, (trigger) => ({ ...trigger, enabled })),
-    onSuccess: cache.put,
-    onError: cache.refresh,
-  });
+  const toggle = useMutation(
+    optimisticMutation<{ enabled: boolean; id: TriggerId }>(cache.queryClient, {
+      meta: INLINE_ERRORS,
+      run: ({ enabled, id }) => toggleTrigger(id, enabled),
+      scope: () => [TRIGGERS_KEY],
+      patch: ({ enabled, id }) =>
+        cache.patch(id, (trigger) => ({ ...trigger, enabled })),
+    })
+  );
   return (id: TriggerId, enabled: boolean) => toggle.mutate({ enabled, id });
+}
+
+export function useSetSensitivity(trigger: Trigger) {
+  const cache = useTriggerCache();
+  return useMutation(
+    optimisticMutation<TriggerSensitivity, Trigger>(cache.queryClient, {
+      meta: INLINE_ERRORS,
+      run: (sensitivity) => {
+        const draft = draftFrom(trigger);
+        return draft === null
+          ? Promise.reject(new Error("Reconnect the agent first."))
+          : updateTrigger(trigger.id, { ...draft, sensitivity });
+      },
+      scope: () => [TRIGGERS_KEY],
+      patch: (sensitivity) =>
+        cache.patch(trigger.id, (current) => ({ ...current, sensitivity })),
+      succeeded: cache.put,
+    })
+  );
 }
 
 export function useReconnectTrigger(trigger: Trigger) {

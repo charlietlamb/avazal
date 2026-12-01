@@ -22,6 +22,8 @@
     "./repositories/run-outcomes": "./src/repositories/run-outcomes.ts",
     "./repositories/run-rows": "./src/repositories/run-rows.ts",
     "./repositories/run-store": "./src/repositories/run-store.ts",
+    "./repositories/run-store-append": "./src/repositories/run-store-append.ts",
+    "./repositories/run-store-shape": "./src/repositories/run-store-shape.ts",
     "./repositories/sealed-rows": "./src/repositories/sealed-rows.ts",
     "./services/asks": "./src/services/asks.ts",
     "./services/harnesses": "./src/services/harnesses.ts",

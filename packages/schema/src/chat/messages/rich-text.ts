@@ -1,5 +1,11 @@
 import { Schema } from "effect";
-import { ExternalId } from "../ids";
+import {
+  type ExternalId,
+  SlackChannelId,
+  SlackFileId,
+  SlackMemberId,
+  SlackUsergroupId,
+} from "../ids";
 
 export const TextStyle = Schema.Struct({
   bold: Schema.optional(Schema.Boolean),
@@ -24,15 +30,15 @@ export const RichTextLink = Schema.TaggedStruct("Link", {
 });
 
 export const MemberMention = Schema.TaggedStruct("MemberMention", {
-  memberId: ExternalId,
+  memberId: SlackMemberId,
 });
 
 export const ConversationMention = Schema.TaggedStruct("ConversationMention", {
-  conversationExternalId: ExternalId,
+  conversationExternalId: SlackChannelId,
 });
 
 export const GroupMention = Schema.TaggedStruct("GroupMention", {
-  groupId: ExternalId,
+  groupId: SlackUsergroupId,
 });
 
 export const BroadcastRange = Schema.Literal("here", "channel", "everyone");
@@ -61,7 +67,7 @@ export const RichTextColor = Schema.TaggedStruct("Color", {
 });
 
 export const RichTextCanvas = Schema.TaggedStruct("Canvas", {
-  fileId: ExternalId,
+  fileId: SlackFileId,
 });
 
 export const Inline = Schema.Union(

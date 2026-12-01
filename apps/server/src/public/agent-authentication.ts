@@ -7,7 +7,13 @@ import {
 import { AgentRefinement } from "@avazal/auth/agents/agent-refinement";
 import { Membership } from "@avazal/auth/membership/membership";
 import { Billing } from "@avazal/billing/ports/billing";
-import { grants } from "@avazal/schema/agents/agent-scopes";
+import {
+  type AgentScope,
+  conceptScope,
+  grants,
+  isTargetScope,
+  type ScopeRule,
+} from "@avazal/schema/agents/agent-scopes";
 import { isFinal, ToolInput } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { AccessPending } from "@avazal/schema/errors";
@@ -22,10 +28,13 @@ import {
   ToolNotGranted,
 } from "@avazal/schema/public/agent-authentication";
 import {
+  asksFirst,
   operationName,
   operationNamed,
   requiredScopes,
 } from "@avazal/schema/public/catalog";
+import { API_KEY_EXAMPLE } from "@avazal/schema/public/endpoints";
+import { conceptOf, targetIn } from "@avazal/schema/public/ids";
 import { HttpServerRequest } from "@effect/platform";
 import { Effect, Layer, Option, Schema } from "effect";
 import { INTERNAL_ORIGIN } from "./internal-api";
@@ -42,8 +51,7 @@ const credentialOf = (headers: Readonly<Record<string, string | undefined>>) =>
 
 const unauthorized = () =>
   new KeyRequired({
-    message:
-      "Send a valid Avazal API key as `Authorization: Bearer avz_…` or `x-api-key`. Keys that are revoked, expired or whose member left the organization stop working; create one in Settings → API keys.",
+    message: `Send a valid Avazal API key as \`Authorization: Bearer ${API_KEY_EXAMPLE}\` or \`${API_KEY_HEADER}\`. Keys that are revoked, expired or whose member left the organization stop working; create one in Settings → API keys.`,
   });
 
 const outsideRun = () =>
@@ -54,6 +62,25 @@ const outsideRun = () =>
 const decodeInput = Schema.decodeUnknown(Schema.parseJson(ToolInput));
 
 const decodeRunId = Schema.decodeUnknown(AgentRunId);
+
+/* A target-scoped operation with no readable target still needs some scope it could use; the handler then rejects the input. */
+const scopeFor = (
+  rule: ScopeRule,
+  input: ToolInput
+): Option.Option<AgentScope> => {
+  if (!isTargetScope(rule)) {
+    return Option.fromNullable(rule);
+  }
+  return Option.orElse(
+    Option.map(targetIn(input), (target) =>
+      conceptScope(conceptOf(target), rule.access)
+    ),
+    () =>
+      Option.fromNullable(rule.concepts[0]).pipe(
+        Option.map((concept) => conceptScope(concept, rule.access))
+      )
+  );
+};
 
 interface RunClaim {
   readonly gone: () => KeyRequired | OutsideRun;
@@ -128,16 +155,24 @@ export const AgentAuthenticationLive = Layer.effect(
         return yield* new AccessPending();
       }
       const pathname = new URL(request.url, INTERNAL_ORIGIN).pathname;
-      const scope = requiredScopes().get(pathname) ?? null;
-      if (scope !== null && !grants(agent.scopes, scope)) {
+      const input = yield* request.text.pipe(
+        Effect.flatMap(decodeInput),
+        Effect.orElseSucceed(() => ({}))
+      );
+      const scope = scopeFor(requiredScopes().get(pathname) ?? null, input);
+      if (Option.isSome(scope) && !grants(agent.scopes, scope.value)) {
         return yield* new ScopeRequired({
-          scope,
-          message: `This key is missing the ${scope} scope. Create a key with it in Settings → API keys.`,
+          scope: scope.value,
+          message: `This key is missing the ${scope.value} scope. Create a key with it in Settings → API keys.`,
         });
       }
       if (Option.isNone(run)) {
         const tool = operationName(pathname);
-        if (Option.exists(operationNamed(tool), (found) => found.askFirst)) {
+        if (
+          Option.exists(operationNamed(tool), (found) =>
+            asksFirst(found, input)
+          )
+        ) {
           return yield* new ToolNotGranted({
             tool,
             message: `${tool} needs a person's approval, so it only runs inside an agent run that asked first.`,
@@ -145,10 +180,6 @@ export const AgentAuthenticationLive = Layer.effect(
         }
         return { ...member, agent };
       }
-      const input = yield* request.text.pipe(
-        Effect.flatMap(decodeInput),
-        Effect.orElseSucceed(() => ({}))
-      );
       yield* gate.authorize(run.value, {
         tool: operationName(pathname),
         input,

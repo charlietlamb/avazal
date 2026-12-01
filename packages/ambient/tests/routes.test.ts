@@ -251,7 +251,7 @@ describe("schedule posting", () => {
       rostersOf(privateTriage, privateEng)
     );
     expect(effects(result.routes)).toEqual(["post"]);
-    expect(result.preapproved).toEqual(["messages_send"]);
+    expect(result.preapproved).toEqual(["messages_create"]);
     expect(result.places).toEqual([cid("eng")]);
     expect(result.reads).toEqual([cid("triage")]);
   });
@@ -263,7 +263,7 @@ describe("schedule posting", () => {
       rostersOf(publicTriage, publicEng)
     );
     expect(effects(result.routes)).toEqual(["post"]);
-    expect(result.preapproved).toEqual(["messages_send"]);
+    expect(result.preapproved).toEqual(["messages_create"]);
   });
 
   test("a shared customer channel read stays a draft in an internal channel", () => {
@@ -380,7 +380,7 @@ describe("message rules", () => {
     expect(effects(result.routes)).toEqual(["post"]);
     expect(result.places).toEqual([cid("general")]);
     expect(result.reads).toEqual([cid("support")]);
-    expect(result.preapproved).toEqual(["messages_send"]);
+    expect(result.preapproved).toEqual(["messages_create"]);
   });
 
   test("a private source into a private channel with a subset roster posts", () => {
@@ -455,7 +455,7 @@ describe("message rules", () => {
       rostersOf(customers)
     );
     expect(effects(result.routes)).toEqual(["post"]);
-    expect(result.preapproved).toEqual(["messages_send"]);
+    expect(result.preapproved).toEqual(["messages_create"]);
     expect(result.places).toEqual([cid("customers")]);
   });
 
@@ -484,7 +484,7 @@ describe("message rules", () => {
       rosters
     );
     expect(effects(avazal.routes)).toEqual(["post"]);
-    expect(avazal.preapproved).toEqual(["messages_send"]);
+    expect(avazal.preapproved).toEqual(["messages_create"]);
     expect(avazal.places).toEqual([cid("support")]);
   });
 
@@ -530,7 +530,7 @@ describe("message rules", () => {
       rostersOf(sharedSupport, eng)
     );
     expect(effects(result.routes)).toEqual(["ask", "post"]);
-    expect(result.preapproved).toEqual(["messages_send"]);
+    expect(result.preapproved).toEqual(["messages_create"]);
     expect(result.places).toEqual([cid("eng")]);
     expect(result.reads).toEqual([cid("support")]);
   });
@@ -545,7 +545,7 @@ describe("message rules", () => {
       "support",
       rostersOf(customerGroup, place("eng", "private", people("a")))
     );
-    expect(result.preapproved).toEqual(["messages_send"]);
+    expect(result.preapproved).toEqual(["messages_create"]);
     expect(result.places).not.toContain(cid("support"));
   });
 
@@ -907,7 +907,7 @@ describe("runApprovalsOf", () => {
         rostersOf(internal)
       )
     ).toEqual({
-      preapproved: ["messages_send"],
+      preapproved: ["messages_create"],
       places: [{ conversationId: conv("support"), threadRootId: ROOT }],
       reads: [conv("support")],
       routes: [],
@@ -927,7 +927,7 @@ describe("runApprovalsOf", () => {
         rostersOf(sharedSupport, eng)
       )
     ).toEqual({
-      preapproved: ["messages_send"],
+      preapproved: ["messages_create"],
       places: [{ conversationId: conv("eng") }],
       reads: [conv("support")],
       routes: [],

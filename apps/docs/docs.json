@@ -1,27 +1,41 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "almond",
+  "theme": "mint",
   "name": "Avazal",
   "description": "Avazal is a shared workspace for mail, Slack, calendar, contacts and documents. Agents reach all of it through one API and MCP server.",
   "colors": {
-    "primary": "#171816",
-    "light": "#f7f7f7",
-    "dark": "#171816"
+    "primary": "#17171A",
+    "light": "#ECECEE",
+    "dark": "#1200FF"
+  },
+  "background": {
+    "color": {
+      "light": "#F7F7F8",
+      "dark": "#000000"
+    }
   },
   "appearance": {
     "default": "dark"
   },
   "contextual": {
-    "options": ["copy", "view", "chatgpt", "claude"]
+    "options": ["copy", "view", "chatgpt", "claude"],
+    "display": "header"
   },
   "fonts": {
     "heading": {
-      "family": "Geist",
-      "weight": 500
+      "family": "Inter",
+      "weight": 600
     },
     "body": {
-      "family": "Geist"
+      "family": "Inter"
     }
+  },
+  "icons": {
+    "library": "lucide"
+  },
+  "styling": {
+    "eyebrows": "section",
+    "codeblocks": "system"
   },
   "favicon": "/favicon.svg",
   "logo": {
@@ -42,15 +56,31 @@
     "tabs": [
       {
         "tab": "Documentation",
-        "icon": "book",
         "groups": [
           {
             "group": "Get started",
-            "pages": ["introduction", "quickstart", "authentication"]
+            "pages": [
+              "introduction",
+              "quickstart",
+              "authentication",
+              "security"
+            ]
           },
           {
             "group": "MCP",
             "pages": ["mcp", "mcp-tools"]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/messages",
+              "guides/tasks",
+              "guides/documents",
+              "guides/events",
+              "guides/people",
+              "guides/identities",
+              "guides/automations"
+            ]
           },
           {
             "group": "Concepts",
@@ -60,29 +90,11 @@
               "concepts/links",
               "concepts/errors"
             ]
-          },
-          {
-            "group": "Guides",
-            "pages": [
-              "guides/chat",
-              "guides/todos",
-              "guides/documents",
-              "guides/mail",
-              "guides/calendar",
-              "guides/contacts",
-              "guides/linear",
-              "guides/identities"
-            ]
-          },
-          {
-            "group": "Trust",
-            "pages": ["security"]
           }
         ]
       },
       {
         "tab": "API reference",
-        "icon": "code",
         "groups": [
           {
             "group": "Start here",
@@ -112,6 +124,11 @@
   "footer": {
     "socials": {
       "website": "https://www.avazal.com"
+    }
+  },
+  "seo": {
+    "metatags": {
+      "canonical": "https://docs.avazal.com"
     }
   }
 }

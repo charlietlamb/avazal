@@ -1,0 +1,85 @@
+import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import { cn } from "@avazal/ui/lib/utils";
+import { CaretRightIcon } from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
+import { useNow } from "@/agents/use-now";
+import { PaneProblemRun } from "@/components/triggers/pane/pane-problem-run";
+import { PaneRunLine } from "@/components/triggers/pane/pane-run-line";
+import { TONE_FILL } from "@/components/triggers/status-dot";
+import type { SourceNames } from "@/triggers/run-source";
+import type { RunEntry } from "@/triggers/trigger-runs";
+
+const SHOWN = 6;
+const BARS = 14;
+
+export function PaneRuns({
+  editable,
+  entries,
+  names,
+  trigger,
+}: {
+  readonly editable: boolean;
+  readonly entries: readonly RunEntry[];
+  readonly names: SourceNames;
+  readonly trigger: Trigger;
+}) {
+  const now = useNow();
+  const shown = entries.slice(0, SHOWN);
+  const problem = shown.find((entry) => entry.fix !== null);
+  return (
+    <section className="flex flex-col pb-5" data-design="pane-runs">
+      <div className="flex items-center gap-2.5 px-5 pt-7 pb-2.5">
+        <h3 className="font-medium text-ink text-label leading-4">Runs</h3>
+        <span aria-hidden="true" className="flex flex-1 items-center gap-0.5">
+          {entries
+            .slice(0, BARS)
+            .reverse()
+            .map((entry) => (
+              <span
+                className={cn(
+                  "h-3 w-1 shrink-0 rounded-[1.5px]",
+                  TONE_FILL[entry.status]
+                )}
+                key={entry.key}
+              />
+            ))}
+        </span>
+        <Link
+          className="flex h-6 items-center gap-1 rounded-sm px-2 font-medium text-ink text-xs leading-4 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
+          search={{ of: trigger.id, view: "runs" }}
+          to="/settings/triggers"
+        >
+          All runs
+          <CaretRightIcon className="size-2.5 text-ink-secondary" />
+        </Link>
+      </div>
+      {shown.length === 0 ? (
+        <p className="px-5 text-ink-body text-label leading-5">
+          No runs yet. Run it now from the menu to see it work.
+        </p>
+      ) : (
+        <ul className="mx-3 flex flex-col">
+          {shown.map((entry) =>
+            entry === problem ? (
+              <PaneProblemRun
+                editable={editable}
+                entry={entry}
+                key={entry.key}
+                names={names}
+                now={now}
+                trigger={trigger}
+              />
+            ) : (
+              <PaneRunLine
+                entry={entry}
+                key={entry.key}
+                names={names}
+                now={now}
+              />
+            )
+          )}
+        </ul>
+      )}
+    </section>
+  );
+}

@@ -1,7 +1,8 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Option, Schema } from "effect";
+import { describedId } from "../../ids/prefixed-id";
 import { ConnectRecovery } from "../connections/connect";
-import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
+import { ChatWorkspaceId, ConversationId, SlackMessageId } from "../ids";
 import { OperationId } from "../operations/operation-result";
 
 export const ChatWriteOutcome = Schema.Literal("unknown", "delivered");
@@ -12,10 +13,18 @@ export class ChatRejected extends Schema.TaggedError<ChatRejected>()(
   {
     reason: Schema.String,
     outcome: Schema.optional(ChatWriteOutcome),
-    reconciliationId: Schema.optional(OperationId),
+    reconciliationId: Schema.optional(
+      describedId(
+        OperationId,
+        "The write Avazal is still checking with Slack. Read the conversation again before retrying."
+      )
+    ),
     reconnect: Schema.optional(Schema.Boolean),
     retryAfterSeconds: Schema.optional(
-      Schema.NonNegative.pipe(Schema.finite())
+      describedId(
+        Schema.NonNegative.pipe(Schema.finite()),
+        "Seconds to wait before retrying when Slack rate-limited the write."
+      )
     ),
     code: Schema.optional(Schema.String),
     recovery: Schema.optional(ConnectRecovery),
@@ -40,7 +49,7 @@ export const ConversationPath = Schema.Struct({
 
 export const MessagePath = Schema.Struct({
   conversationId: ConversationId,
-  messageId: ExternalId,
+  messageId: SlackMessageId,
 });
 
 export const ReactionPath = Schema.Struct({

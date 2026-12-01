@@ -17,6 +17,7 @@ import { draftsQuery, sentQuery } from "@/chat/saved/saved-queries";
 import { patchChatSearch } from "@/chat/search/chat-search-patches";
 import { showChatNotice } from "@/components/chat/feedback/chat-toasts";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { optimisticMutation } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export function useSavedLists(
@@ -56,22 +57,18 @@ export function useSavedLists(
   const failed = (title: string) => () =>
     showChatNotice(`chat-saved-${title}`, title);
 
-  const removeDraft = useMutation({
-    meta: INLINE_ERRORS,
-    mutationFn: async (key: DraftKey) => {
-      await slackDraft(key, null);
-      await saved.deleteDraft(key);
-    },
-    onMutate: (key) => {
-      const before = queryClient.getQueryData(draftsOptions.queryKey);
-      patchDrafts((page) => withoutDraft(page, key));
-      return before;
-    },
-    onError: (_error, _key, before) => {
-      queryClient.setQueryData(draftsOptions.queryKey, before);
-      failed("Couldn't delete the draft")();
-    },
-  });
+  const removeDraft = useMutation(
+    optimisticMutation<DraftKey>(queryClient, {
+      meta: INLINE_ERRORS,
+      run: async (key) => {
+        await slackDraft(key, null);
+        await saved.deleteDraft(key);
+      },
+      scope: () => [draftsOptions.queryKey],
+      patch: (key) => patchDrafts((page) => withoutDraft(page, key)),
+      failed: failed("Couldn't delete the draft"),
+    })
+  );
 
   const cancel = useMutation({
     meta: INLINE_ERRORS,

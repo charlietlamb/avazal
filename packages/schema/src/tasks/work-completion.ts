@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { ConversationId } from "../chat/ids";
+import { describedId } from "../ids/prefixed-id";
 
 export const WorkCompletionState = Schema.Literal(
   "queued",
@@ -15,12 +16,23 @@ export const WorkCompletionOrigin = Schema.Literal("manual", "merge", "repair");
 export type WorkCompletionOrigin = typeof WorkCompletionOrigin.Type;
 
 export const WorkCompletion = Schema.Struct({
-  id: Schema.UUID,
-  version: Schema.Positive.pipe(Schema.int()),
+  id: describedId(
+    Schema.UUID,
+    "The request that set completion. Pass the same requestId to work_complete to retry it."
+  ),
+  version: describedId(
+    Schema.Positive.pipe(Schema.int()),
+    "Rises with every completion change. Pass it to work_complete as expectedVersion."
+  ),
   desired: Schema.Boolean,
   state: WorkCompletionState,
   origin: WorkCompletionOrigin,
-  pullNumber: Schema.NullOr(Schema.Positive.pipe(Schema.int())),
+  pullNumber: Schema.NullOr(
+    describedId(
+      Schema.Positive.pipe(Schema.int()),
+      "The merged pull request that completed the item, if one did."
+    )
+  ),
   changed: Schema.Boolean,
   inspecting: Schema.Boolean,
 });

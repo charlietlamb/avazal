@@ -10,11 +10,9 @@ const NO_HOLDS: DoneHolds = new Map();
 const TOAST_ID = "tasks:done";
 
 export function useDoneToggle({
-  arm,
   doneField,
   save,
 }: {
-  readonly arm: () => void;
   readonly doneField: TaskField | undefined;
   readonly save: (
     itemId: ExternalId,
@@ -42,12 +40,10 @@ export function useDoneToggle({
       clearTimeout(release.current);
     }
     release.current = setTimeout(() => setHolds(NO_HOLDS), TODO_TOAST_MS);
-    arm();
     showTodoToast({
-      action: { key: "Z", label: "Undo", run: () => set(!done) },
       id: `${TOAST_ID}:${task.id}`,
+      onUndo: () => set(!done),
       title: done ? "Moved to Completed" : "Back in Todo",
-      undo: true,
     });
   };
 

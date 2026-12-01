@@ -3,6 +3,8 @@ title: Security
 description: How Avazal protects your data and what agent keys can reach.
 ---
 
+import { traceHeader } from "/snippets/facts.mdx";
+
 ## Encryption at rest
 
 - **Your content is sealed before it is stored.** Chat messages, email, calendar entries, contacts, AI output and names are encrypted with AES-256-GCM by the server before they reach the database, queues or file storage. Someone with a copy of the database or a backup can't read them.
@@ -22,4 +24,4 @@ The server can read your content while it works, because syncing Slack and mail 
 
 ## Reporting a problem
 
-Email [hello@avazal.com](mailto:hello@avazal.com) with what you found. Include the `x-trace-id` header from any response involved.
+Email [hello@avazal.com](mailto:hello@avazal.com) with what you found. Include the <code>{traceHeader}</code> header from any response involved.

@@ -27,7 +27,7 @@ import {
 } from "../../chat/api/read";
 import { ChatEmoji } from "../../chat/chat";
 import { FeaturedWorkflowList } from "../../chat/featured-workflows";
-import { ExternalId } from "../../chat/ids";
+import { ExternalId, SlackFileId } from "../../chat/ids";
 import { Authentication } from "../authentication";
 
 export class ChatReadApi extends HttpApiGroup.make("chatRead")
@@ -130,7 +130,7 @@ export class ChatReadApi extends HttpApiGroup.make("chatRead")
       "file",
       "/v1/chat/workspaces/:workspaceId/files/:fileId"
     )
-      .setPath(Schema.Struct({ ...WorkspacePath.fields, fileId: ExternalId }))
+      .setPath(Schema.Struct({ ...WorkspacePath.fields, fileId: SlackFileId }))
       .setUrlParams(
         Schema.Struct({
           variant: Schema.optionalWith(Schema.Literal("thumb", "full"), {

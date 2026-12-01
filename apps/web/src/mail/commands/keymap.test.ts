@@ -18,7 +18,6 @@ const LIST: KeyContext = {
   sendable: false,
   threadOpen: false,
   typing: false,
-  undoable: false,
 };
 const THREAD: KeyContext = { ...LIST, threadOpen: true };
 const DRAFT: KeyContext = { ...THREAD, sendable: true };
@@ -135,22 +134,8 @@ describe("resolveKey", () => {
     ]).toEqual(["none", "none", "none", "none", "none"]);
   });
 
-  test("z undoes a send only inside the undo window and never while typing", () => {
-    const undoable = { ...THREAD, undoable: true };
-    expect([
-      command("z", undoable),
-      command("z", { ...COMPOSE, undoable: true, typing: false }),
-      command("z", { ...undoable, typing: true }),
-      command("z", THREAD),
-      command("Shift+Z", undoable),
-      command("Meta+z", undoable),
-      command("z", { ...undoable, menuOpen: true }),
-    ]).toEqual([
-      "send.undo",
-      "send.undo",
-      "none",
-      "none",
-      "none",
+  test("z is left to the app wide undo shortcut", () => {
+    expect([command("z", THREAD), command("z", LIST)]).toEqual([
       "none",
       "none",
     ]);

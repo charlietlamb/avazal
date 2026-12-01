@@ -2,6 +2,7 @@ import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { ChatRejected } from "../../chat/api/chat";
 import { ConversationId } from "../../chat/ids";
+import { describedId } from "../../ids/prefixed-id";
 import { WorkItemId } from "../../tasks/work";
 import {
   WorkDevelopment,
@@ -22,7 +23,10 @@ export const DevelopmentLink = Schema.Struct({
 
 export const PullChoice = Schema.Struct({
   ...scope.fields,
-  pullId: Schema.NonEmptyTrimmedString,
+  pullId: describedId(
+    Schema.NonEmptyTrimmedString,
+    "A pull request id from development.pulls in work_get."
+  ),
   expectedVersion: Schema.NonNegativeInt,
 });
 

@@ -25,22 +25,15 @@ export function useMailKeymap({
   canDraft,
   canFillGap,
   canSend,
-  canUndo,
   run,
 }: {
   readonly context: Omit<
     KeyContext,
-    | "draftOpen"
-    | "gapPending"
-    | "onControl"
-    | "typing"
-    | "sendable"
-    | "undoable"
+    "draftOpen" | "gapPending" | "onControl" | "typing" | "sendable"
   >;
   readonly canDraft: () => boolean;
   readonly canFillGap: () => boolean;
   readonly canSend: () => boolean;
-  readonly canUndo: () => boolean;
   readonly run: (id: CommandId, via?: CommandVia) => void;
 }) {
   const pending = useRef<string | undefined>(undefined);
@@ -53,7 +46,6 @@ export function useMailKeymap({
     onControl: isOnControl(asElement(target)),
     typing: isTypingIn(asElement(target)),
     sendable: canSend(),
-    undoable: canUndo(),
   });
 
   const gate = usePaneCommandGate();

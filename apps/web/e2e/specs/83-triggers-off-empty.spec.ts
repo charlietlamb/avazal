@@ -45,7 +45,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.getByRole("button", { name: "New trigger" })).toHaveCount(
       0
     );
-    await expect(page.getByRole("link", { name: "History" })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Runs" })).toHaveCount(0);
     await expectLoaded(page, offState(page));
     expect(calls).toEqual([]);
     await page.screenshot({
@@ -54,12 +54,15 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-test("with triggers off the history and editor routes show the off state and load no runs", async ({
+test("with triggers off the runs view and editor route show the off state and load no runs", async ({
   page,
 }) => {
   await featuresWith(page, false);
   const calls = triggerCalls(page);
-  for (const path of ["/settings/triggers/history", "/settings/triggers/new"]) {
+  for (const path of [
+    "/settings/triggers?view=runs",
+    "/settings/triggers/new",
+  ]) {
     await page.goto(path);
     await expect(offState(page)).toBeVisible();
     await expect(page.locator('[data-design="trigger-editor"]')).toHaveCount(0);
@@ -69,7 +72,7 @@ test("with triggers off the history and editor routes show the off state and loa
 });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`with triggers on and no rules the table says so with zero counts · ${theme}`, async ({
+  test(`with triggers on and no rules the page invites a first trigger · ${theme}`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: theme });
@@ -90,19 +93,15 @@ for (const theme of ["light", "dark"] as const) {
     });
     await page.reload();
 
-    const table = page.locator('[data-design="triggers-table"]');
-    await expect(table.getByText("No triggers yet")).toBeVisible();
+    const empty = page.locator('[data-design="triggers-empty"]');
     await expect(
-      table.getByText(
-        "A trigger runs an agent when a message arrives or on a schedule."
-      )
+      empty.getByRole("heading", { name: "Put an agent on watch" })
     ).toBeVisible();
-    for (const tab of ["All", "Team", "Just you"]) {
-      await expect(page.getByRole("tab", { name: `${tab} 0` })).toBeVisible();
-    }
+    await expect(empty.getByLabel("Describe a trigger")).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "New trigger" })
-    ).toBeVisible();
+      empty.locator('[data-design="describe-examples"]').getByRole("button")
+    ).toHaveCount(5);
+    await expect(page.getByRole("tab")).toHaveCount(0);
     await expect(offState(page)).toHaveCount(0);
     await page.screenshot({
       path: join(BOARD_SHOTS, `6TK-0-empty-${theme}.png`),
@@ -113,7 +112,7 @@ for (const theme of ["light", "dark"] as const) {
 const gate = (page: Page) => page.locator('[data-design="triggers-gate"]');
 
 const triggersTable = (page: Page) =>
-  page.locator('[data-design="triggers-table"]');
+  page.locator('[data-design="triggers-body"], [data-design="triggers-empty"]');
 
 for (const theme of ["light", "dark"] as const) {
   test(`while features load the page shows the settings skeleton, not a blank pane · ${theme}`, async ({

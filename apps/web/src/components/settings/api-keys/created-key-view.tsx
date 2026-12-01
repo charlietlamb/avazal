@@ -1,9 +1,10 @@
 import type { CreatedAgentKey } from "@avazal/schema/agents/agent-keys";
+import { operationPath } from "@avazal/schema/public/endpoints";
+import { bearer, remoteMcpConfig } from "@avazal/schema/public/mcp-config";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
 import { CodeBlock } from "@avazal/ui/components/code/code-block";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
-import { mcpConfig } from "@/settings/api-keys/agent-scope-options";
 
 export function CreatedKeyView({
   created,
@@ -34,12 +35,15 @@ export function CreatedKeyView({
       </div>
       <div className="flex flex-col gap-1.5">
         <p className="font-medium text-[13px] text-ink">Connect over MCP</p>
-        <CodeBlock code={mcpConfig(origin, created.secret)} language="json" />
+        <CodeBlock
+          code={remoteMcpConfig(origin, created.secret)}
+          language="json"
+        />
       </div>
       <div className="flex flex-col gap-1.5">
         <p className="font-medium text-[13px] text-ink">Or call the API</p>
         <CodeBlock
-          code={`curl -X POST ${origin}/v1/me.get \\\n  -H "Authorization: Bearer ${created.secret}"`}
+          code={`curl -X POST ${origin}${operationPath("me.get")} \\\n  -H "Authorization: ${bearer(created.secret)}"`}
           language="bash"
         />
       </div>

@@ -38,7 +38,7 @@ const markArchived =
       ),
     };
 
-export function useTaskArchive(key: TaskSourceKey, arm: () => void) {
+export function useTaskArchive(key: TaskSourceKey) {
   const backend = useSurfacesBackend();
   const queryClient = useQueryClient();
   const queryKey = tasksKey(key);
@@ -89,12 +89,10 @@ export function useTaskArchive(key: TaskSourceKey, arm: () => void) {
     const set = (value: boolean) =>
       mutation.mutate({ archived: value, id: work.id, itemId: task.id });
     set(archived);
-    arm();
     showTodoToast({
-      action: { key: "Z", label: "Undo", run: () => set(!archived) },
       id: toastId(work.id),
+      onUndo: () => set(!archived),
       title: archived ? "Archived" : "Restored",
-      undo: true,
     });
   };
 }

@@ -3,6 +3,8 @@ title: Errors and rate limits
 description: Error bodies, status codes, trace ids and how to retry.
 ---
 
+import { traceHeader } from "/snippets/facts.mdx";
+
 ## Error bodies
 
 Errors are JSON with a `_tag` naming the error and a `message` written to be read by a person or a model. Some carry more fields, such as the missing `scope`.
@@ -10,8 +12,8 @@ Errors are JSON with a `_tag` naming the error and a `message` written to be rea
 ```json
 {
   "_tag": "ScopeRequired",
-  "scope": "mail:send",
-  "message": "This key is missing the mail:send scope. Create a key with it in Settings → API keys."
+  "scope": "messages:send",
+  "message": "This key is missing the messages:send scope. Create a key with it in Settings → API keys."
 }
 ```
 
@@ -42,4 +44,4 @@ Retrying is always safe for `read` operations. A `429` means the call was turned
 
 ## Trace ids
 
-Every response has an `x-trace-id` header, and `500` bodies repeat it as `traceId`. Include it when you report a problem.
+Every response has a <code>{traceHeader}</code> header, and `500` bodies repeat it as `traceId`. Include it when you report a problem.
