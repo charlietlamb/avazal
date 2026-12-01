@@ -33,6 +33,10 @@ import {
 } from "./ingest-receive";
 
 export interface ChatIngestShape {
+  readonly accept: (
+    provider: ChatProviderId,
+    request: IngestRequest
+  ) => Effect.Effect<Received, Transient | SyncError | InvalidSignature>;
   readonly fetchReplies: (
     workspaceId: ChatWorkspaceId,
     conversationId: ExternalId,
@@ -156,7 +160,7 @@ export const ChatIngestLive = Layer.effect(
         return true;
       });
 
-    const { receive, verify } = yield* ingestReceiver(process);
+    const { accept, receive, verify } = yield* ingestReceiver(process);
 
     const runFollowUps = (
       workspaceId: ChatWorkspaceId,
@@ -220,6 +224,7 @@ export const ChatIngestLive = Layer.effect(
       );
 
     return ChatIngest.of({
+      accept,
       fetchReplies,
       followUps: runFollowUps,
       processSealed,

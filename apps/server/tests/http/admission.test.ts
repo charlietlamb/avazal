@@ -56,6 +56,25 @@ describe("admission", () => {
     expect((await fetch(new Request(SIDEBAR))).status).toBe(200);
   });
 
+  test("slack event acks keep their own lane while requests are full", async () => {
+    const { fetch, release, rejected } = admitted("10 seconds");
+    const busy = [fetch(new Request(SIDEBAR)), fetch(new Request(SIDEBAR))];
+    const acks = await Promise.all(
+      Array.from({ length: 20 }, () =>
+        fetch(
+          new Request("http://localhost/webhooks/slack/events", {
+            method: "POST",
+          })
+        )
+      )
+    );
+    expect(acks.every((ack) => ack.status === 200)).toBe(true);
+    expect((await fetch(new Request(SIDEBAR))).status).toBe(503);
+    release();
+    await Promise.all(busy);
+    expect(rejected()).toBe(1);
+  });
+
   test("health checks skip a full gate", async () => {
     const { fetch, release, rejected } = admitted("10 seconds");
     const busy = [fetch(new Request(SIDEBAR)), fetch(new Request(SIDEBAR))];

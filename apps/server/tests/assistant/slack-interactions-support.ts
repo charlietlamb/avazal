@@ -83,6 +83,7 @@ export interface Options {
 const fakeIngest = Layer.succeed(
   ChatIngest,
   ChatIngest.of({
+    accept: () => Effect.dieMessage("accept is not used by interactions"),
     fetchReplies: () => Effect.void,
     followUps: () => Effect.void,
     processSealed: () => Effect.void,

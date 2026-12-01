@@ -9,6 +9,7 @@ import { percentile } from "./percentile";
 
 const TICK_MS = 5;
 const HEALTH_EVERY_MS = 20;
+const CPU_WINDOW_MS = 1000;
 const APPLY_CHUNK = 500;
 const MB = 1024 * 1024;
 
@@ -161,10 +162,15 @@ export const applyAll = (
     }
   });
 
-export const monitor = (fetch: (request: Request) => Promise<Response>) => {
+export const monitor = (
+  fetch: (request: Request) => Promise<Response>,
+  healthEveryMs = HEALTH_EVERY_MS
+) => {
   let last = performance.now();
   let block = 0;
   let peak = process.memoryUsage.rss();
+  let cpuFrom = { at: last, used: process.cpuUsage() };
+  let cpuPeak = 0;
   const health: number[] = [];
   let probing = true;
   const timer = setInterval(() => {
@@ -173,6 +179,13 @@ export const monitor = (fetch: (request: Request) => Promise<Response>) => {
     last = now;
     peak = Math.max(peak, process.memoryUsage.rss());
   }, TICK_MS);
+  const cpuTimer = setInterval(() => {
+    const now = { at: performance.now(), used: process.cpuUsage() };
+    const usedMicros =
+      now.used.user - cpuFrom.used.user + now.used.system - cpuFrom.used.system;
+    cpuPeak = Math.max(cpuPeak, usedMicros / 10 / (now.at - cpuFrom.at));
+    cpuFrom = now;
+  }, CPU_WINDOW_MS);
   const probe = (async () => {
     let due = performance.now();
     while (probing) {
@@ -180,14 +193,16 @@ export const monitor = (fetch: (request: Request) => Promise<Response>) => {
       await (await fetch(new Request(`${API_ORIGIN}/healthz`))).arrayBuffer();
       const done = performance.now();
       health.push(done - due);
-      due = Math.max(due + HEALTH_EVERY_MS, done);
+      due = Math.max(due + healthEveryMs, done);
     }
   })();
   return async () => {
     probing = false;
     clearInterval(timer);
+    clearInterval(cpuTimer);
     await probe;
     return {
+      maxCpuPercent: Math.round(cpuPeak),
       maxBlockMs: Math.round(block),
       healthMaxMs: Math.round(percentile(health, 1)),
       healthP95Ms: Math.round(percentile(health, 0.95)),
