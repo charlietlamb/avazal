@@ -21,7 +21,7 @@ const TYPE_OF: Readonly<Record<ObjectSummary["_tag"], SearchType>> = {
   File: "file",
   Person: "person",
   Run: "run",
-  Artifact: "artifact",
+  Artifact: "document",
   LinearIssue: "linear_issue",
 };
 

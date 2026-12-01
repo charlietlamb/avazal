@@ -224,7 +224,7 @@ export const triggerTools = once((): readonly string[] => [
   "messages_create",
   "runs_update",
   "runs_ask",
-  "artifacts_create",
+  "documents_save",
 ]);
 
 export const asksFirst = (

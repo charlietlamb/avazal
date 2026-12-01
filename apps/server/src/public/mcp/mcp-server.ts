@@ -67,7 +67,7 @@ const INSTRUCTIONS = [
   "When someone pastes a link (a Slack message, thread, List or canvas, a Linear issue or an avazal.com link), call search_resolve, then read what it points to by its id.",
   "Records are also readable as resources: avazal://<concept>/{id}, for example avazal://tasks/{id} or avazal://documents/{id}.",
   "Tools marked destructive reach people or systems outside Avazal (such as messages_create without draft, and messages_send) and act immediately; confirm with the user first.",
-  "In a run Avazal handed to you, save pages, screenshots, reports and files you make with artifacts_create, finish with runs_update, and call runs_ask with an action before any destructive tool.",
+  "In a run Avazal handed to you, save pages, screenshots, reports and files you make with documents_save, finish with runs_update, and call runs_ask with an action before any destructive tool.",
   `Guides, scopes and every tool are documented at ${DOCS_URL}.`,
 ];
 

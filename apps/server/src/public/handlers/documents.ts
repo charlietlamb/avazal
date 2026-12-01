@@ -1,4 +1,7 @@
+import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import type { FileNode } from "@avazal/schema/documents/documents";
+import type { PublicDocument } from "@avazal/schema/public/documents";
 import { PublicApi } from "@avazal/schema/public/public-api";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
@@ -11,7 +14,14 @@ import {
   readDocument,
 } from "../documents/operations";
 import { documentIdOf, documentRef } from "../documents/ref";
+import {
+  isRunOutput,
+  listRunOutputs,
+  readRunOutput,
+  saveRunOutput,
+} from "../documents/run-outputs";
 import { createDocument, documentSources } from "../documents/sources";
+import type { InternalClient } from "../internal-api";
 import { paginate } from "../page";
 
 interface NodeFilters {
@@ -26,42 +36,75 @@ const matches =
     (query === undefined ||
       node.name.toLowerCase().includes(query.toLowerCase()));
 
+interface ListFilters extends NodeFilters {
+  readonly account?: ChatWorkspaceId;
+  readonly conversation?: ConversationId;
+  readonly kind?: PublicDocument["kind"];
+  readonly run?: AgentRunId;
+  readonly source?: keyof typeof documentSources;
+}
+
+const documentsIn = (api: InternalClient, filters: ListFilters) =>
+  api.documents.list().pipe(
+    Effect.flatMap(({ nodes }) =>
+      Effect.forEach(
+        filters.source === undefined
+          ? Object.values(documentSources)
+          : [documentSources[filters.source]],
+        (source) => source.list(api, nodes.filter(matches(filters)), filters)
+      )
+    ),
+    Effect.map((lists) => lists.flat())
+  );
+
+const listsOutputs = ({ source, parentId, conversation, run }: ListFilters) =>
+  run !== undefined ||
+  (source !== "slack" && parentId === undefined && conversation === undefined);
+
 export const PublicDocumentsLive = HttpApiBuilder.group(
   PublicApi,
   "documents",
   (handlers) =>
     handlers
       .handle("list", ({ payload }) =>
-        paginate(
-          "documents.list",
-          payload,
-          {
-            key: (item) => [item.updatedAt ?? "", item.id],
-            order: ["desc", "asc"],
-          },
-          (api) =>
-            api.documents.list().pipe(
-              Effect.flatMap(({ nodes }) =>
-                Effect.forEach(
-                  payload.source === undefined
-                    ? Object.values(documentSources)
-                    : [documentSources[payload.source]],
-                  (source) =>
-                    source.list(api, nodes.filter(matches(payload)), payload)
-                )
-              ),
-              Effect.map((lists) => lists.flat())
-            )
-        )
+        Effect.gen(function* () {
+          const outputs: readonly PublicDocument[] = listsOutputs(payload)
+            ? yield* listRunOutputs(payload.run, payload.query)
+            : [];
+          return yield* paginate(
+            "documents.list",
+            payload,
+            {
+              key: (item: PublicDocument) => [item.updatedAt ?? "", item.id],
+              order: ["desc", "asc"],
+            },
+            (api) =>
+              Effect.map(
+                payload.run === undefined
+                  ? documentsIn(api, payload)
+                  : Effect.succeed<readonly PublicDocument[]>([]),
+                (documents) =>
+                  [...documents, ...outputs].filter(
+                    ({ kind }) =>
+                      payload.kind === undefined || kind === payload.kind
+                  )
+              )
+          );
+        })
       )
       .handle("get", ({ payload }) =>
-        Effect.flatMap(documentRef(payload.id), (ref) =>
-          delegateWith(
+        Effect.gen(function* () {
+          if (isRunOutput(payload.id)) {
+            return yield* readRunOutput(payload.id);
+          }
+          const ref = yield* documentRef(payload.id);
+          return yield* delegateWith(
             (api) => readDocument(api, ref, payload),
             ({ document, ...extras }) => documentItem(document, extras)
-          )
-        )
+          );
+        })
       )
+      .handle("save", ({ payload }) => saveRunOutput(payload))
       .handle("create", ({ payload }) =>
         delegate((api) => createDocument(api, payload))
       )

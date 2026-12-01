@@ -199,13 +199,13 @@ Describe a trigger in words, create, change, pause, delete or run one, or start 
 
 ### `run`
 
-For an agent in a run Avazal handed it: report progress or finish, ask its person a question or approval, or save an artifact.
+For an agent in a run Avazal handed it: report progress or finish, ask its person a question or approval, or save what it made as a document.
 
 | `action` | What it does | Operation | Scope | Risk | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `report` | report progress or finish | [`runs.update`](/api-reference/overview) | Any key | In app |  |
 | `ask` | ask the person, or get approval for an action | [`runs.ask`](/api-reference/overview) | Any key | In app |  |
-| `artifact` | save a page, report or file | [`artifacts.create`](/api-reference/overview) | Any key | In app |  |
+| `save` | save a page, screenshots, report or file | [`documents.save`](/api-reference/overview) | Any key | In app |  |
 
 ## One tool per operation
 

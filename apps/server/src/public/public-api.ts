@@ -15,7 +15,6 @@ import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
 import { AgentAuthenticationLive } from "./agent-authentication";
 import { PublicAccountsLive } from "./handlers/accounts";
-import { PublicArtifactsLive } from "./handlers/artifacts";
 import { PublicAsksLive } from "./handlers/asks";
 import { PublicCommentsLive } from "./handlers/comments";
 import { PublicConversationsLive } from "./handlers/conversations";
@@ -62,7 +61,6 @@ const GroupsLive = Layer.mergeAll(
   PublicNotificationsLive,
   PublicTriggersLive,
   PublicRunsLive,
-  PublicArtifactsLive,
   PublicAsksLive
 );
 

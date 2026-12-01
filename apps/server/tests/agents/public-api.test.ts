@@ -36,7 +36,7 @@ describe("public api", () => {
     }
     expect(unscoped.sort()).toEqual([
       "/v1/accounts.list",
-      "/v1/artifacts.create",
+      "/v1/documents.save",
       "/v1/me.get",
       "/v1/runs.answer",
       "/v1/runs.ask",

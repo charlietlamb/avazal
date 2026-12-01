@@ -2,12 +2,11 @@ import {
   ArtifactId,
   type ArtifactInput,
   type ArtifactItem,
-  type ArtifactSaved,
 } from "@avazal/schema/agents/runs/artifacts";
+import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { profilePhotoDimensions } from "@avazal/schema/chat/profile-photo";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
-import { viewableUrl } from "@avazal/schema/refs/parsers/avazal";
 import {
   Array as Arr,
   Clock,
@@ -33,10 +32,14 @@ export class Artifacts extends Context.Tag("@avazal/agents/Artifacts")<
     readonly save: (
       run: Pick<RunRow, "id" | "organizationId" | "source">,
       input: ArtifactInput
-    ) => Effect.Effect<ArtifactSaved>;
+    ) => Effect.Effect<ArtifactRow>;
     readonly rows: (
       viewer: Member,
       ids: readonly ArtifactId[]
+    ) => Effect.Effect<readonly ArtifactRow[]>;
+    readonly recent: (
+      viewer: Member,
+      runId?: AgentRunId
     ) => Effect.Effect<readonly ArtifactRow[]>;
     readonly body: (
       viewer: Member,
@@ -47,6 +50,8 @@ export class Artifacts extends Context.Tag("@avazal/agents/Artifacts")<
 >() {}
 
 const newArtifactId = makeBrandedId(ArtifactId, "aart");
+
+const RECENT_LIMIT = 500;
 
 const bytesOf = (data: string) =>
   Encoding.decodeBase64(data).pipe(Effect.orDie);
@@ -86,7 +91,7 @@ export const ArtifactsLive = Layer.effect(
         size: bytes.byteLength,
         ...profilePhotoDimensions(bytes, file.mimeType),
       }));
-      yield* store.insert({
+      const row: ArtifactRow = {
         id,
         organizationId: run.organizationId,
         runId: run.id,
@@ -95,7 +100,8 @@ export const ArtifactsLive = Layer.effect(
         title: input.title,
         items,
         createdAt: new Date(yield* Clock.currentTimeMillis),
-      });
+      };
+      yield* store.insert(row);
       yield* runs.append(run, [
         {
           event: {
@@ -108,11 +114,16 @@ export const ArtifactsLive = Layer.effect(
           key: `artifact:${id}`,
         },
       ]);
-      return { id, url: viewableUrl(run.organizationId, id) };
+      return row;
     });
 
     const rows = (viewer: Member, ids: readonly ArtifactId[]) =>
       store.find(viewer.organizationId, ids);
+
+    const recent = (viewer: Member, runId?: AgentRunId) =>
+      store
+        .recent(viewer.organizationId, runId, RECENT_LIMIT)
+        .pipe(Effect.withSpan("Artifacts.recent"));
 
     const body = (viewer: Member, id: ArtifactId, index: number) =>
       rows(viewer, [id]).pipe(
@@ -134,6 +145,6 @@ export const ArtifactsLive = Layer.effect(
         Effect.withSpan("Artifacts.body")
       );
 
-    return Artifacts.of({ save, rows, body });
+    return Artifacts.of({ save, rows, recent, body });
   })
 );

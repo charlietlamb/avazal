@@ -65,7 +65,7 @@ Three operations are only for runs. They need no scope, and calling them outside
 | Operation | Use it to |
 | --- | --- |
 | `runs.ask` | Ask the person who started the run a question, or set `action` to get approval for an outward call. If the answer is pending, report `needs_you` and stop; the answer comes back to you later |
-| `artifacts.create` | Save a page, screenshots, a markdown report or a file. It shows on the run card and opens beside the chat. Pages render sandboxed with no network, so inline every script, style and image |
+| `documents.save` | Save a page, screenshots, a markdown report or a file as a document. It shows on the run card, lists in `documents.list` with `run` and opens beside the chat. Pages render sandboxed with no network, so inline every script, style and image |
 | `runs.update` | Finish: a one-line `summary`, a `status` of `done`, `needs_you` or `failed`, and up to 10 `outcomes` with links. A second call replaces the first |
 
 A typical outward step in a run:
