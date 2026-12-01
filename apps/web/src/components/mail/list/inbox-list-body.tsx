@@ -27,7 +27,7 @@ export function InboxListBody({
 }) {
   switch (inbox.status) {
     case "loading":
-      return <ThreadRowSkeletons view={view} />;
+      return <ThreadRowSkeletons />;
     case "error":
       return (
         <div className="px-3 py-2.5">

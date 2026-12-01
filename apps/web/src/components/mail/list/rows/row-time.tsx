@@ -8,7 +8,7 @@ export function RowTime({
 }: ComponentProps<typeof List.Meta>) {
   return (
     <List.Meta
-      className={cn("w-14 text-ink-faint normal-nums", className)}
+      className={cn("w-15 text-ink-faint normal-nums", className)}
       {...props}
     />
   );

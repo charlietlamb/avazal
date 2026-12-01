@@ -1,6 +1,6 @@
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { KbdKeys } from "@avazal/ui/components/kbd";
-import { ReaderHeader } from "@/components/mail/reader/reader-header";
+import { ReaderBar } from "@/components/mail/reader/reader-bar";
 import { useFirstKeysOf } from "@/keyboard/keyboard-store";
 import type { ShortcutId } from "@/keyboard/shortcuts";
 import type { ReaderIntro } from "@/mail/reader/reader-intro";
@@ -12,7 +12,7 @@ function HintKeys({ ids }: { readonly ids: readonly ShortcutId[] }) {
 export function EmptyReader({ intro }: { readonly intro: ReaderIntro | null }) {
   return (
     <>
-      <ReaderHeader />
+      <ReaderBar />
       {intro ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-5 pb-12">
           <EmptyState variant="pane">

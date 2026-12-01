@@ -1,6 +1,5 @@
 import { memo } from "react";
 import { RowChip } from "@/components/mail/list/rows/row-chip";
-import { RowSquare } from "@/components/mail/list/rows/row-square";
 import { RowTime } from "@/components/mail/list/rows/row-time";
 import { ThreadMailRow } from "@/components/mail/list/rows/thread-mail-row";
 import { rowChip } from "@/mail/list/row-chip";
@@ -16,7 +15,6 @@ export const DraftThreadRow = memo(function DraftThreadRow({
 }: ThreadRowProps) {
   return (
     <ThreadMailRow
-      leading={<RowSquare tab={null} />}
       photo={photo}
       preview={thread.draft?.preview ?? thread.snippet}
       sender={thread.draft ? toSender(thread) : undefined}

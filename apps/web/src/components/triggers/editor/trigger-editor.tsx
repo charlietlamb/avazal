@@ -9,13 +9,13 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { Link } from "@tanstack/react-router";
 import { agentOptions } from "@/agents/composer/agent-choices";
+import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
 import { BODY_TEXT } from "@/components/mail/compose/compose-body";
 import {
   ComposeField,
   FIELD_INPUT,
   FIELD_LABEL,
 } from "@/components/mail/compose/compose-field";
-import { CARD } from "@/components/mail/drafts/draft-card";
 import { LeaveGuard } from "@/components/settings/forms/leave-guard";
 import { AgentPicker } from "@/components/triggers/editor/agent-picker";
 import { NextSlots } from "@/components/triggers/editor/next-slots";
@@ -66,7 +66,7 @@ export function TriggerEditor({
   return (
     <>
       <form
-        className={cn(CARD, "w-160 max-w-full shrink-0")}
+        className={cn(COMPOSER_CARD, "relative w-160 max-w-full shrink-0")}
         data-design="trigger-editor"
         onSubmit={(event) => {
           event.preventDefault();
