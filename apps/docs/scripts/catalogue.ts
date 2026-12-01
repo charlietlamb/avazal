@@ -14,7 +14,7 @@ import {
 import { code, GENERATED, snippet, table } from "./markdown";
 import type { Spec } from "./spec";
 
-const EXAMPLE_OPERATION = "threads.list";
+const EXAMPLE_OPERATION = "conversations.list";
 const EXAMPLE_TOOL = operationName(operationPath(EXAMPLE_OPERATION));
 
 const tagOf = (spec: Spec, operation: PublicOperation) =>

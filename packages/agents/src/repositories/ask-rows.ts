@@ -8,7 +8,7 @@ import type {
 import type { AskAction } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId, AskId } from "@avazal/schema/agents/runs/ids";
 import type { Member, OrganizationId } from "@avazal/schema/principal";
-import type { AskInput } from "@avazal/schema/public/runs";
+import type { AskInput } from "@avazal/schema/public/run-ask";
 import { and, eq, gt, inArray, isNull, ne, type SQL } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, type Option } from "effect";
 import { SealedAsks } from "./sealed-rows";

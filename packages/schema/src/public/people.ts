@@ -1,104 +1,128 @@
 import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { ChatPeopleApi } from "../api/chat/people";
-import {
-  DndRequest,
-  PresenceRequest,
-  ProfileRequest,
-} from "../chat/api/people";
-import { Member, MemberStatus, Usergroup } from "../chat/chat";
-import { ExternalId } from "../chat/ids";
+import { MemberStatus, PresenceState } from "../chat/chat";
+import { ChatWorkspaceId, ConversationId } from "../chat/ids";
+import { ContactMeeting, ContactThread, Strength } from "../contacts/contacts";
 import { AgentAuthentication } from "./agent-authentication";
-import { WorkspaceRef } from "./chat";
-import { endpointOf, rpcFrom, rpcList } from "./rpc";
+import { PublicId } from "./ids";
+import { ItemFields } from "./item";
+import { rpc, rpcList } from "./rpc";
 
-const WORKSPACE = "workspaceId comes from workspaces_list.";
+const SlackProfile = Schema.TaggedStruct("slack", {
+  displayName: Schema.NullOr(Schema.String),
+  timeZone: Schema.NullOr(Schema.String),
+  pronouns: Schema.NullOr(Schema.String),
+  status: Schema.NullOr(MemberStatus),
+  presence: Schema.optional(Schema.NullOr(PresenceState)),
+  admin: Schema.Boolean,
+  guest: Schema.Boolean,
+  bot: Schema.Boolean,
+});
+
+const ContactProfile = Schema.TaggedStruct("contacts", {
+  company: Schema.NullOr(Schema.String),
+  strength: Strength,
+  pinned: Schema.Boolean,
+  lastInteractionAt: Schema.NullOr(Schema.Date),
+  emails: Schema.optional(Schema.Array(Schema.String)),
+  typicalReplyHours: Schema.optional(Schema.NullOr(Schema.Number)),
+  lastEmailedAt: Schema.optional(Schema.NullOr(Schema.Date)),
+  lastMetAt: Schema.optional(Schema.NullOr(Schema.Date)),
+  nextMeetingAt: Schema.optional(Schema.NullOr(Schema.Date)),
+  threads: Schema.optional(Schema.Array(ContactThread)),
+  meetings: Schema.optional(Schema.Array(ContactMeeting)),
+});
+
+export const PublicPerson = Schema.Struct({
+  ...ItemFields,
+  name: Schema.String,
+  email: Schema.NullOr(Schema.String),
+  title: Schema.NullOr(Schema.String),
+  photoUrl: Schema.NullOr(Schema.String),
+  account: Schema.NullOr(Schema.String).annotations({
+    description: "The Slack workspace a member belongs to; null for contacts.",
+  }),
+  provider: Schema.Union(SlackProfile, ContactProfile),
+}).annotations({
+  identifier: "PublicPerson",
+  description:
+    "A contact (cnt_…) or a Slack workspace member (chws_…@<member id>).",
+});
+export type PublicPerson = typeof PublicPerson.Type;
+
+export const PublicUserGroup = Schema.Struct({
+  ...ItemFields,
+  name: Schema.String,
+  handle: Schema.String,
+  description: Schema.NullOr(Schema.String),
+  account: ChatWorkspaceId,
+  members: Schema.Array(Schema.String).annotations({
+    description: "The ids of the group's members, as people_get takes them.",
+  }),
+}).annotations({
+  identifier: "PublicUserGroup",
+  description: "A Slack user group such as @design.",
+});
+export type PublicUserGroup = typeof PublicUserGroup.Type;
+
+const PersonRef = Schema.Struct({
+  id: PublicId.annotations({
+    description: "A person's id from people_list: cnt_… or chws_…@<member id>.",
+  }),
+});
 
 export class PublicPeopleApi extends HttpApiGroup.make("people")
   .add(
-    rpcList("people", "list", endpointOf(ChatPeopleApi, "members"), {
-      scope: "chat:read",
+    rpcList("people", "list", {
+      scope: "people:read",
       risk: "read",
-      summary: "Find people in a Slack workspace",
-      description: `People in a workspace, matched by name, display name or email when query is set. Each externalId is the Slack member id other tools take as memberId. ${WORKSPACE}`,
-      item: Member,
+      summary: "List people",
+      description:
+        "Contacts (the default), or Slack workspace members when account, conversation or source slack is set. query matches name, display name or email. groups lists a workspace's user groups instead. account comes from accounts_list and conversation from conversations_list.",
+      item: Schema.Union(PublicPerson, PublicUserGroup),
       filters: {
-        ...WorkspaceRef.fields,
+        account: Schema.optional(ChatWorkspaceId),
+        conversation: Schema.optional(ConversationId).annotations({
+          description: "List the members of this channel or DM.",
+        }),
         query: Schema.optional(Schema.String),
+        source: Schema.optional(Schema.Literal("slack", "contacts")),
+        groups: Schema.optional(Schema.Boolean).annotations({
+          description: "List user groups of account instead of people.",
+        }),
       },
     })
   )
   .add(
-    rpcFrom("people", "get", endpointOf(ChatPeopleApi, "member"), {
-      scope: "chat:read",
+    rpc("people", "get", {
+      scope: "people:read",
       risk: "read",
-      summary: "Read a person's Slack profile",
+      summary: "Read a person",
       resource: "people",
-      description: `One person's profile, status, time zone and whether they are active now. memberId is a Slack member id from people_list or any message's author. ${WORKSPACE}`,
-    }).setPayload(
-      Schema.Struct({ ...WorkspaceRef.fields, memberId: ExternalId })
-    )
-  )
-  .middleware(AgentAuthentication) {}
-
-export class PublicUsergroupsApi extends HttpApiGroup.make("usergroups")
-  .add(
-    rpcList("usergroups", "list", endpointOf(ChatPeopleApi, "usergroups"), {
-      scope: "chat:read",
-      risk: "read",
-      summary: "List user groups",
-      description: `A workspace's user groups, such as @design, with their handles and member ids. ${WORKSPACE}`,
-      item: Usergroup,
-      filters: WorkspaceRef.fields,
-      extra: { members: Schema.Array(Member) },
+      description:
+        "A contact with their addresses and your recent email threads and meetings with them, or a Slack member's profile, status, time zone and presence.",
     })
-  )
-  .middleware(AgentAuthentication) {}
-
-export class PublicProfileApi extends HttpApiGroup.make("profile")
-  .add(
-    rpcFrom("profile", "set_status", endpointOf(ChatPeopleApi, "setStatus"), {
-      scope: "chat:write",
-      risk: "outward",
-      summary: "Set my Slack status",
-      description: `Sets the status everyone sees next to your name: emoji is a Slack name with colons such as :palm_tree:, or null; expiresAt is an ISO date-time or null to keep it. Clear it with empty text and a null emoji. ${WORKSPACE}`,
-    }).setPayload(
-      Schema.Struct({ ...WorkspaceRef.fields, ...MemberStatus.fields })
-    )
+      .setPayload(PersonRef)
+      .addSuccess(PublicPerson)
   )
   .add(
-    rpcFrom("profile", "set_dnd", endpointOf(ChatPeopleApi, "setDnd"), {
-      scope: "chat:write",
-      risk: "outward",
-      summary: "Pause my notifications",
-      description: `Turns on do not disturb until an ISO date-time, or turns it off with null. Others see that you are not being notified. ${WORKSPACE}`,
-    }).setPayload(
-      Schema.Struct({ ...WorkspaceRef.fields, ...DndRequest.fields })
-    )
-  )
-  .add(
-    rpcFrom(
-      "profile",
-      "set_presence",
-      endpointOf(ChatPeopleApi, "setPresence"),
-      {
-        scope: "chat:write",
-        risk: "outward",
-        summary: "Set me active or away",
-        description: `Sets whether others see you as away, or back to automatic. ${WORKSPACE}`,
-      }
-    ).setPayload(
-      Schema.Struct({ ...WorkspaceRef.fields, ...PresenceRequest.fields })
-    )
-  )
-  .add(
-    rpcFrom("profile", "update", endpointOf(ChatPeopleApi, "setProfile"), {
-      scope: "chat:write",
-      risk: "outward",
-      summary: "Edit my Slack profile",
-      description: `Changes your full name, display name, title or pronouns; fields you leave out stay as they are. ${WORKSPACE}`,
-    }).setPayload(
-      Schema.Struct({ ...WorkspaceRef.fields, ...ProfileRequest.fields })
-    )
+    rpc("people", "update", {
+      scope: "people:write",
+      risk: "inApp",
+      summary: "Pin, hide or rename a contact",
+      description:
+        "Changes how a contact shows in Avazal: pinned keeps them at the top, hidden removes them from lists, name sets the name you see (null restores theirs). Only the fields you pass change, and nobody else is told.",
+    })
+      .setPayload(
+        Schema.Struct({
+          ...PersonRef.fields,
+          pinned: Schema.optional(Schema.Boolean),
+          hidden: Schema.optional(Schema.Boolean),
+          name: Schema.optional(
+            Schema.NullOr(Schema.String.pipe(Schema.maxLength(200)))
+          ),
+        })
+      )
+      .addSuccess(PublicPerson)
   )
   .middleware(AgentAuthentication) {}
