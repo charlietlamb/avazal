@@ -67,6 +67,9 @@ export const LinearIssue = Schema.Struct({
   team: Schema.Struct(TeamFields),
   createdAt: Schema.Date,
   updatedAt: Schema.Date,
+}).annotations({
+  identifier: "LinearIssue",
+  description: "A Linear issue with its state, assignee, labels and team.",
 });
 export type LinearIssue = typeof LinearIssue.Type;
 

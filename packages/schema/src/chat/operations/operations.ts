@@ -31,7 +31,10 @@ export const OperationAvailability = Schema.Union(
   Schema.TaggedStruct("Forbidden", { reason: Schema.String }),
   Schema.TaggedStruct("Unsupported", {}),
   Schema.TaggedStruct("Unavailable", { reason: Schema.String })
-);
+).annotations({
+  identifier: "OperationAvailability",
+  description: "Whether a chat operation can run, and why not when it can't.",
+});
 export type OperationAvailability = typeof OperationAvailability.Type;
 
 const unsupported = (): OperationAvailability => ({ _tag: "Unsupported" });

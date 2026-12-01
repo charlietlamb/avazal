@@ -40,6 +40,9 @@ export const FileNode = Schema.Struct({
   version: Schema.Int,
   updatedAt: Schema.String,
   source: Schema.optional(FileSource),
+}).annotations({
+  identifier: "FileNode",
+  description: "A document or folder in the file tree.",
 });
 export type FileNode = typeof FileNode.Type;
 export const DocumentDraft = Schema.Struct({
