@@ -1,4 +1,7 @@
-import type { InboxMailbox } from "@avazal/schema/mail/api/inbox";
+import type {
+  InboxMailbox,
+  SortProgress,
+} from "@avazal/schema/mail/api/inbox";
 import { MailAccountStatusTag } from "@avazal/schema/mail/events";
 import { Schema } from "effect";
 
@@ -108,4 +111,23 @@ export const firstSync = (
   )
     ? "sorting"
     : null;
+};
+
+const reauthRequired = Schema.is(
+  MailAccountStatusTag.pipe(Schema.pickLiteral("ReauthRequired"))
+);
+
+export const isReauthRequired = ({ status }: Pick<InboxMailbox, "status">) =>
+  reauthRequired(status);
+
+const sumSorting = (
+  mailboxes: readonly MailboxSync[],
+  field: keyof SortProgress
+) => mailboxes.reduce((sum, { sorting }) => sum + (sorting?.[field] ?? 0), 0);
+
+export const importProgress = (
+  mailboxes: readonly MailboxSync[]
+): SortProgress | null => {
+  const total = sumSorting(mailboxes, "total");
+  return total === 0 ? null : { sorted: sumSorting(mailboxes, "sorted"), total };
 };

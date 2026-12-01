@@ -5,19 +5,20 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 const SPINNER_SHARE = 0.28;
 
 export function ProgressRing({
+  className,
   progress,
-  quiet,
 }: {
+  readonly className?: string;
   readonly progress: number | undefined;
-  readonly quiet: boolean;
 }) {
   const share = progress ?? SPINNER_SHARE;
   return (
     <svg
       aria-hidden="true"
       className={cn(
-        "size-3.5 shrink-0 -rotate-90",
-        progress === undefined && "motion-safe:animate-spin"
+        "size-4 shrink-0 -rotate-90",
+        progress === undefined && "motion-safe:animate-spin",
+        className
       )}
       fill="none"
       viewBox="0 0 14 14"
@@ -30,7 +31,7 @@ export function ProgressRing({
         strokeWidth="1.75"
       />
       <circle
-        className={quiet ? "stroke-ink-faint" : "stroke-brand-text"}
+        className="stroke-ink"
         cx="7"
         cy="7"
         r={RING_RADIUS}

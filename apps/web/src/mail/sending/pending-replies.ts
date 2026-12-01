@@ -1,6 +1,6 @@
 import type { ReplyRequest, ThreadMessage } from "@avazal/schema/mail/ai";
 import type { SendAccepted } from "@avazal/schema/mail/sending/outbox";
-import { isSettledPhase, type TrackedSend } from "@/mail/sending/send-phase";
+import type { TrackedSend } from "@/mail/sending/send-phase";
 
 const INGEST_TOLERANCE_MS = 2000;
 
@@ -25,8 +25,7 @@ export const pendingReplyMessage = (
 const showsMessage = (send: TrackedSend, threadId: string) =>
   send.origin.kind === "reply" &&
   send.origin.threadId === threadId &&
-  send.phase._tag !== "Scheduled" &&
-  (!isSettledPhase(send.phase) || send.phase._tag === "Sent");
+  send.phase._tag !== "Undone";
 
 const ingested = (messages: readonly ThreadMessage[], pending: ThreadMessage) =>
   messages.some(
@@ -37,7 +36,7 @@ const ingested = (messages: readonly ThreadMessage[], pending: ThreadMessage) =>
 
 export interface ShownMessages {
   readonly messages: readonly ThreadMessage[];
-  readonly sendingIds: ReadonlySet<string>;
+  readonly outgoing: ReadonlyMap<string, TrackedSend>;
 }
 
 export const withPendingReplies = (
@@ -48,11 +47,13 @@ export const withPendingReplies = (
   const pending = [...sends]
     .filter((send) => showsMessage(send, threadId))
     .flatMap((send) =>
-      send.origin.kind === "reply" ? [send.origin.message] : []
+      send.origin.kind === "reply"
+        ? [{ message: send.origin.message, send }]
+        : []
     )
-    .filter((message) => !ingested(messages, message));
+    .filter(({ message }) => !ingested(messages, message));
   return {
-    messages: [...messages, ...pending],
-    sendingIds: new Set(pending.map((message) => message.id)),
+    messages: [...messages, ...pending.map(({ message }) => message)],
+    outgoing: new Map(pending.map(({ message, send }) => [message.id, send])),
   };
 };
