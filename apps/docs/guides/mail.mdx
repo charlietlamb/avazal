@@ -1,6 +1,6 @@
 ---
 title: Mail
-description: Triage the inbox, read threads, draft replies and send mail.
+description: Triage the inbox, draft, forward and send mail, attach files and undo sends.
 ---
 
 Mail works on your team's shared inbox. Reading needs `mail:read`, drafting and archiving need `mail:write`, and sending needs `mail:send`.
@@ -68,3 +68,51 @@ curl -X POST https://api.avazal.com/v1/drafts.create \
 - `drafts.update` saves a new version with the same fields. A person can open and edit the draft in Avazal at any time.
 - `drafts.send` sends it, or schedules it with `sendAt`. It needs `mail:send`.
 - `drafts.list` and `drafts.get` read your new-message drafts.
+- `drafts.delete` deletes a draft you no longer want.
+
+`mailboxes.list` returns your connected mailboxes; each `id` is the `accountId` for `drafts.create`. `mailboxes.senders` lists one mailbox's send-as addresses and signatures, so you can pass one as `from`.
+
+## Forward an email
+
+`threads.forward` turns one message into a new-message draft with the original quoted and its attachments included. `messageId` is a message's `id` from `threads.get`.
+
+```bash
+avazal threads.forward --messageId … --timeZone Europe/London
+```
+
+Add recipients with `drafts.update`, then send it with `drafts.send`.
+
+## Edit, keep or discard a reply draft
+
+Reply drafts live on their thread, with the `mdrf_` id in `draft.id` from `threads.get`.
+
+- `threads.save_draft` saves your version of the body, and optionally its recipients and attachments, without sending.
+- `threads.discard_draft` throws the draft away.
+- `threads.keep_draft` keeps a draft whose status turned `Stale` because a new message arrived, and marks it `Ready` again.
+
+`drafting.get` says whether Avazal drafts replies for you and which instructions it follows. `drafting.update` turns drafting on or off and replaces the instructions.
+
+## Attachments
+
+Upload a file as base64, then put the returned attachment in the `attachments` of `drafts.create`, `drafts.update`, `threads.save_draft` or `threads.reply`:
+
+```bash
+curl -X POST https://api.avazal.com/v1/attachments.upload \
+  -H "Authorization: Bearer $AVAZAL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"filename": "agenda.txt", "contentType": "text/plain", "data": "MS4gTGF1bmNoIHBsYW4="}'
+```
+
+One message can carry at most 25 MB. `attachments.delete` removes an upload you no longer need, by its `key`.
+
+`attachments.get` downloads an attachment of a message you received or sent, base64 encoded. Pass the message's `id` from `threads.get` as `messageId` and the attachment's position in its `attachments` as `index`, starting at 0.
+
+## Undo or reschedule a send
+
+`threads.reply` and `drafts.send` return an `mout_` `outboxId` and an `undoUntil` time. Until the email leaves:
+
+- `outbox.cancel` stops it and puts it back as a draft. This is undo send.
+- `outbox.reschedule` moves it to a new `sendAt`.
+- `outbox.send_now` sends a scheduled email straight away.
+
+`outbox.list` returns every email waiting to go out, soonest first. Rescheduling and sending now need `mail:send`; cancelling needs `mail:write`.
