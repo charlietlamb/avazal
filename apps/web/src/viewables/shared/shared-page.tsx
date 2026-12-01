@@ -7,6 +7,7 @@ import type {
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { PanePlane } from "@/components/shell/pane-plane";
 import { DOCUMENT_BAR, DocumentCrumb } from "@/viewables/document-crumb";
 import { MadeWithAvazal } from "@/viewables/shared/made-with-avazal";
 import { SharedBody } from "@/viewables/shared/shared-body";
@@ -51,13 +52,15 @@ function SharedLoading() {
       <DocumentBar>
         <span className="skeleton-block h-3 w-40 rounded-sm" />
       </DocumentBar>
-      <div className="flex flex-col items-center px-5 py-10 sm:px-6">
-        <div className="flex w-170 max-w-full flex-col gap-4">
-          <span className="skeleton-block h-7 w-2/5 rounded-md" />
-          <span className="skeleton-block h-3 w-1/4 rounded-sm" />
-          <span className="skeleton-block mt-3 h-3 w-full rounded-sm" />
-          <span className="skeleton-block h-3 w-11/12 rounded-sm" />
-          <span className="skeleton-block h-3 w-3/5 rounded-sm" />
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]">
+        <div className="flex flex-col items-center px-5 pt-12 pb-10 sm:px-6">
+          <div className="flex w-170 max-w-full flex-col gap-4">
+            <span className="skeleton-block h-7 w-2/5 rounded-md" />
+            <span className="skeleton-block h-3 w-1/4 rounded-sm" />
+            <span className="skeleton-block mt-3 h-3 w-full rounded-sm" />
+            <span className="skeleton-block h-3 w-11/12 rounded-sm" />
+            <span className="skeleton-block h-3 w-3/5 rounded-sm" />
+          </div>
         </div>
       </div>
     </div>
@@ -101,9 +104,13 @@ export function SharedPage({ token }: { readonly token: ShareToken }) {
   if (query.isError) {
     return <SharedUnavailable />;
   }
-  return query.data === undefined ? (
-    <SharedLoading />
-  ) : (
-    <SharedDocumentPage document={query.data} token={token} />
+  return (
+    <PanePlane design="shared-page">
+      {query.data === undefined ? (
+        <SharedLoading />
+      ) : (
+        <SharedDocumentPage document={query.data} token={token} />
+      )}
+    </PanePlane>
   );
 }

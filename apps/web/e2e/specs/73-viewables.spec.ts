@@ -1,6 +1,13 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { CHAT_STATE, prepareChat } from "../chat";
 import {
+  layoutScore,
+  recordShifts,
+  settle,
+  shiftReport,
+  takeShifts,
+} from "../layout-shift";
+import {
   disconnectSlack,
   linkSlack,
   linkSlackSignIn,
@@ -404,9 +411,7 @@ for (const theme of ["dark", "light"] as const) {
       const link = popover.locator("[data-share-link]");
       await expect(link).toHaveValue(new RegExp(`${path}$`));
       await expect(popover.locator("[data-share-reset]")).toHaveCount(0);
-      await popover
-        .getByRole("button", { name: "Public", exact: true })
-        .click();
+      await popover.locator("[data-share-level=public]").click();
       await expect(share).toHaveAttribute("data-viewable-access", "public");
       await expect(link).toHaveValue(SHARE_LINK);
       await expect(popover.locator("[data-share-reset]")).toBeVisible();
@@ -414,7 +419,7 @@ for (const theme of ["dark", "light"] as const) {
       await page.screenshot({
         path: info.outputPath(`channel-${kind}-share-${theme}.png`),
       });
-      await popover.getByRole("button", { name: "Org", exact: true }).click();
+      await popover.locator("[data-share-level=org]").click();
       await expect(share).toHaveAttribute("data-viewable-access", "org");
       await page.keyboard.press("Escape");
       await actions.getByRole("button", { name: "More actions" }).click();
@@ -477,6 +482,82 @@ for (const theme of ["dark", "light"] as const) {
     await page.screenshot({ path: info.outputPath(`web-todo-${theme}.png`) });
   });
 }
+
+const expectStill = async (page: Page) => {
+  await settle(page);
+  const shifts = await takeShifts(page);
+  expect(layoutScore(shifts), shiftReport(shifts)).toBe(0);
+};
+
+test("the canvas and to-do pages hold still from first paint", async ({
+  page,
+}) => {
+  await recordShifts(page);
+  await page.goto(canvasPath());
+  await expect(
+    frame(page, "canvas").getByText(CANVAS_TEXT).first()
+  ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await expectStill(page);
+  await page.goto(todoPath());
+  await expect(
+    frame(page, "todo")
+      .locator("[data-design=todo-pane]")
+      .getByText(TODO)
+      .first()
+  ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await expectStill(page);
+});
+
+const openTab = async (page: Page, index: number) => {
+  await recordShifts(page);
+  await page.goto(
+    `/chat?workspace=${workspaceId}&conversation=${channelId}&panel=${channelTabs()[index]?.panel}`
+  );
+  await expect(shareButton(tabActions(page))).toHaveAttribute(
+    "data-viewable-access",
+    "org",
+    { timeout: SYNC_TIMEOUT_MS }
+  );
+  await expectStill(page);
+};
+
+for (const [index, kind] of ["canvas", "list"].entries()) {
+  test(`the channel ${kind} tab holds still from first paint`, async ({
+    page,
+  }) => {
+    await openTab(page, index);
+  });
+}
+
+test("the copy menu and share levels hold still", async ({ page }) => {
+  await openTab(page, 0);
+  const actions = tabActions(page);
+  await actions.getByRole("button", { name: "Copy", exact: true }).click();
+  await expect(page.locator("[data-copy-menu]")).toBeVisible();
+  await expectStill(page);
+  await page.keyboard.press("Escape");
+  await shareButton(actions).click();
+  const popover = page.locator("[data-share-popover]");
+  const height = await popover.evaluate(
+    (node) => node.getBoundingClientRect().height
+  );
+  await popover.locator("[data-share-level=public]").click();
+  await expect(popover.locator("[data-share-reset]")).toBeVisible();
+  await expectStill(page);
+  expect(
+    await popover.evaluate((node) => node.getBoundingClientRect().height)
+  ).toBe(height);
+  await popover.locator("[data-share-level=org]").click();
+  await expect(shareButton(actions)).toHaveAttribute(
+    "data-viewable-access",
+    "org"
+  );
+  await expectStill(page);
+  expect(
+    await popover.evaluate((node) => node.getBoundingClientRect().height)
+  ).toBe(height);
+  await page.keyboard.press("Escape");
+});
 
 for (const { kind, path, theme, title, content } of [
   {

@@ -5,6 +5,7 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import type { CopyItem } from "@/viewables/share/copy-menu";
 import { useResolvedViewable } from "@/viewables/use-resolved-viewable";
 import { ViewableActions } from "@/viewables/viewable-actions";
+import { ViewableActionsPlaceholder } from "@/viewables/viewable-actions-placeholder";
 
 interface TabActionsProps {
   readonly copies?: readonly CopyItem[];
@@ -26,7 +27,10 @@ function ResolvedTabActions({
   readonly workspace: string;
   readonly workspaceName: string | null;
 }) {
-  const { viewable } = useResolvedViewable(workspace, id, objectRef);
+  const { pending, viewable } = useResolvedViewable(workspace, id, objectRef);
+  if (pending) {
+    return <ViewableActionsPlaceholder />;
+  }
   return viewable === null ? (
     fallback
   ) : (

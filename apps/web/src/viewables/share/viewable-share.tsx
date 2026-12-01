@@ -2,52 +2,35 @@ import type { ViewableLevel } from "@avazal/schema/refs/viewable-share";
 import { sharedPagePath } from "@avazal/schema/refs/viewable-share";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
-import { Input } from "@avazal/ui/components/inputs/input";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/overlays/popover";
-import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { useCopy } from "@avazal/ui/hooks/use-copy";
+import { MENU_FIELD, MENU_LABEL, MENU_SEPARATOR } from "@avazal/ui/lib/popup";
+import { cn } from "@avazal/ui/lib/utils";
 import {
   ArrowCounterClockwiseIcon,
-  CheckIcon,
-  CopyIcon,
   ExportIcon,
-  GlobeIcon,
-  type Icon,
-  LockSimpleIcon,
-  UsersThreeIcon,
+  LinkIcon,
 } from "@phosphor-icons/react";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useRef } from "react";
 import { webLink } from "@/lib/desktop/web-link";
+import { ShareLevelRow } from "@/viewables/share/share-level-row";
 import { useViewableShare } from "@/viewables/share/use-viewable-share";
 import type { Viewable } from "@/viewables/viewables";
 
-const LEVELS: Readonly<
-  Record<ViewableLevel, { readonly icon: Icon; readonly label: string }>
-> = {
-  private: { icon: LockSimpleIcon, label: "Just me" },
-  org: { icon: UsersThreeIcon, label: "Org" },
-  public: { icon: GlobeIcon, label: "Public" },
-};
-
 const CHAT_LEVELS: readonly ViewableLevel[] = ["org", "public"];
 
-const PROTOCOL = /^https?:\/\//;
-
-const describe = (level: ViewableLevel, workspaceName: string | null) => {
-  switch (level) {
-    case "private":
-      return "Only you can open it.";
-    case "org":
-      return `Anyone in ${workspaceName ?? "your workspace"} can open it.`;
-    default:
-      return "Anyone with the link can view. No sign-in, read-only.";
-  }
+const FOOTNOTES: Readonly<Record<ViewableLevel, string>> = {
+  private: "Not shared with anyone.",
+  org: "Members sign in to open it.",
+  public: "Anyone with the link can view.",
 };
+
+const PROTOCOL = /^https?:\/\//;
 
 const webLinkQuery = (path: string) =>
   queryOptions({
@@ -56,38 +39,36 @@ const webLinkQuery = (path: string) =>
     staleTime: Number.POSITIVE_INFINITY,
   });
 
-function useShareLink(path: string) {
+function ShareLink({ path }: { readonly path: string }) {
   const { data: link = "" } = useQuery(webLinkQuery(path));
   const { copied, copy } = useCopy();
-  const Glyph = copied ? CheckIcon : CopyIcon;
-  return {
-    field: (
-      <Input
+  return (
+    <div className={cn(MENU_FIELD, "mx-0 my-0.5 pr-1")}>
+      <LinkIcon aria-hidden="true" className="size-3.5" />
+      <input
         aria-label="Link"
-        className="truncate bg-alpha-4 font-mono text-ink-muted shadow-none"
+        className="min-w-0 flex-1 truncate bg-transparent font-mono text-ink-muted text-xs leading-4 outline-none"
         data-share-link=""
         onFocus={(event) => event.currentTarget.select()}
         readOnly
-        size="sm"
         value={link.replace(PROTOCOL, "")}
       />
-    ),
-    copy: (
       <Button
-        className="ml-auto px-2"
+        aria-label={copied ? "Copied" : "Copy link"}
+        className="h-6.5 w-15 bg-chip px-0 text-ink-menu"
         data-share-copy=""
         disabled={link === ""}
         onClick={() => copy(link)}
-        size="sm"
+        size="compact-sm"
         variant="ghost"
       >
-        <Glyph />
-        {copied ? "Copied" : "Copy link"}
+        {copied ? "Copied" : "Copy"}
       </Button>
-    ),
-  };
+    </div>
+  );
 }
 
+/* Paper S1 · A: menu rows for who can open it, the link field, one fixed footnote line. */
 export function ViewableShare({
   viewable,
   workspaceName,
@@ -99,9 +80,6 @@ export function ViewableShare({
   const popup = useRef<HTMLDivElement>(null);
   const level = access?.level ?? "org";
   const share = access?.share ?? null;
-  const link = useShareLink(
-    share === null ? viewable.href : sharedPagePath(share.token)
-  );
   return (
     <Popover>
       <PopoverTrigger
@@ -113,53 +91,45 @@ export function ViewableShare({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="flex w-80 flex-col gap-2.5 p-2"
+        className="flex w-75 flex-col p-1"
         data-share-popover=""
         initialFocus={popup}
         ref={popup}
       >
-        {link.field}
-        <Tabs
-          aria-label="Who can open it"
-          className="w-full"
-          size="md"
-          variant="segmented"
-        >
-          {(access?.levels ?? CHAT_LEVELS).map((option) => {
-            const { icon: OptionIcon, label } = LEVELS[option];
-            return (
-              <Tabs.Tab
-                active={option === level}
-                className="flex-1 justify-center whitespace-nowrap"
-                data-share-level={option}
-                disabled={saving || access === null}
-                key={option}
-                onClick={() => option !== level && setLevel(option)}
-              >
-                <OptionIcon className="size-3.5" weight="bold" />
-                {label}
-              </Tabs.Tab>
-            );
-          })}
-        </Tabs>
-        <p className="px-1 text-ink-muted text-xs leading-4">
-          {describe(level, workspaceName)}
-        </p>
-        <div className="flex items-center">
+        <fieldset className="flex flex-col">
+          <legend className={MENU_LABEL}>Who can open it</legend>
+          {(access?.levels ?? CHAT_LEVELS).map((option) => (
+            <ShareLevelRow
+              active={option === level}
+              disabled={saving || access === null}
+              key={option}
+              level={option}
+              onSelect={() => option !== level && setLevel(option)}
+              workspaceName={workspaceName}
+            />
+          ))}
+        </fieldset>
+        <div className={cn(MENU_SEPARATOR, "mx-0")} />
+        <ShareLink
+          path={share === null ? viewable.href : sharedPagePath(share.token)}
+        />
+        <div className="flex h-7 shrink-0 items-center gap-2 pr-1 pl-2">
+          <p className="min-w-0 flex-1 truncate text-ink-subtle text-xs leading-4">
+            {FOOTNOTES[level]}
+          </p>
           {share === null ? null : (
             <Button
-              className="px-2 text-ink-muted"
+              className="h-6 gap-1.25 px-1.5 font-normal text-ink-faint [&_svg]:size-3"
               data-share-reset=""
               disabled={saving}
               onClick={resetLink}
-              size="sm"
+              size="compact-sm"
               variant="ghost"
             >
-              <ArrowCounterClockwiseIcon />
+              <ArrowCounterClockwiseIcon aria-hidden="true" />
               Reset link
             </Button>
           )}
-          {link.copy}
         </div>
       </PopoverContent>
     </Popover>

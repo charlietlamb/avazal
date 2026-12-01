@@ -7,6 +7,7 @@ import { useChatEvents } from "@/chat/realtime/use-chat-events";
 import type { ChatView } from "@/chat/view/chat-view";
 import { ChatScope } from "@/components/chat/shell/chat-scope";
 import { useChatDirectoryValue } from "@/components/chat/shell/use-chat-directory-value";
+import { ViewableLoading } from "@/viewables/viewable-loading";
 
 export function ViewableScope({
   children,
@@ -34,7 +35,7 @@ export function ViewableScope({
     null;
   return (
     <ChatScope actions={actions} directory={directory}>
-      {conversation === null ? null : children(conversation)}
+      {conversation === null ? <ViewableLoading /> : children(conversation)}
     </ChatScope>
   );
 }
