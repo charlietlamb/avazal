@@ -60,8 +60,8 @@ export const renderTurnOn = (
           action_id: "Call:turn-on",
           text: plain("Turn on", 75),
           value: callValue({
-            tool: "triggers_set_enabled",
-            input: { triggerId: id, enabled: true },
+            tool: "triggers_update",
+            input: { id, enabled: true },
           }),
           style: "primary",
         },
@@ -76,8 +76,8 @@ export const renderTurnOn = (
           action_id: "Call:delete",
           text: plain("Delete", 75),
           value: callValue({
-            tool: "triggers_remove",
-            input: { triggerId: id },
+            tool: "triggers_delete",
+            input: { id },
           }),
         },
       ],
