@@ -66,7 +66,12 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           const db = yield* Database;
           const items = workItemsStore(db);
           const [task] = yield* items.attach(
-            { organizationId, sourceWorkspaceId: "T1", sourceListId: "FC" },
+            {
+              organizationId,
+              sourceProvider: "slack",
+              sourceWorkspaceId: "T1",
+              sourceListId: "FC",
+            },
             [row]
           );
           if (!task?.work) {
@@ -480,7 +485,11 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           const db = yield* Database;
           const work = workItemsStore(db);
           const links = workDocumentsStore(db);
-          const source = { sourceWorkspaceId: "T1", sourceListId: "F1" };
+          const source = {
+            sourceProvider: "slack" as const,
+            sourceWorkspaceId: "T1",
+            sourceListId: "F1",
+          };
           const org = first.owner.organizationId;
           const otherOrg = second.owner.organizationId;
           const [mine] = yield* work.attach(
@@ -557,7 +566,12 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           const readable = yield* createDocument("Readable");
           const missing = yield* createDocument("Missing body");
           const [task] = yield* workItemsStore(db).attach(
-            { organizationId, sourceWorkspaceId: "T1", sourceListId: fileId },
+            {
+              organizationId,
+              sourceProvider: "slack",
+              sourceWorkspaceId: "T1",
+              sourceListId: fileId,
+            },
             [row]
           );
           if (!task?.work) {
@@ -634,6 +648,7 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
         const [task] = yield* workItemsStore(db).attach(
           {
             organizationId,
+            sourceProvider: "slack",
             sourceWorkspaceId: "T1",
             sourceListId: "F2",
           },
@@ -804,7 +819,12 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           new Date(newerAt.getTime() + 3)
         );
         const [withChip] = yield* workItemsStore(db).attach(
-          { organizationId, sourceListId: "F2", sourceWorkspaceId: "T1" },
+          {
+            organizationId,
+            sourceProvider: "slack",
+            sourceListId: "F2",
+            sourceWorkspaceId: "T1",
+          },
           [row]
         );
         expect(withChip?.work?.development).toEqual({
@@ -864,7 +884,12 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
             .where(eq(githubInstallation.id, target.installationId))
         );
         const [revoked] = yield* workItemsStore(db).attach(
-          { organizationId, sourceListId: "F2", sourceWorkspaceId: "T1" },
+          {
+            organizationId,
+            sourceProvider: "slack",
+            sourceListId: "F2",
+            sourceWorkspaceId: "T1",
+          },
           [row]
         );
         expect(revoked?.work?.development).toBeUndefined();
@@ -880,7 +905,12 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           const db = yield* Database;
           const { organizationId, userId } = owner;
           const [task] = yield* workItemsStore(db).attach(
-            { organizationId, sourceWorkspaceId: "T1", sourceListId: "FDR" },
+            {
+              organizationId,
+              sourceProvider: "slack",
+              sourceWorkspaceId: "T1",
+              sourceListId: "FDR",
+            },
             [row]
           );
           if (!task?.work) {
@@ -1070,6 +1100,7 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
         const store = workItemsStore(yield* Database);
         const source = {
           organizationId: first.owner.organizationId,
+          sourceProvider: "slack" as const,
           sourceWorkspaceId: "T1",
           sourceListId: "F1",
         };

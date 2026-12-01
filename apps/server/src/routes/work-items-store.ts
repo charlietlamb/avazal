@@ -6,6 +6,7 @@ import {
 } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
 import type { Task } from "@avazal/schema/tasks/tasks";
+import type { TaskListKey } from "@avazal/schema/tasks/todo-fields";
 import {
   type DevelopmentChip,
   type WorkItem,
@@ -15,17 +16,11 @@ import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Clock, Effect } from "effect";
 
-interface Source {
-  readonly organizationId: string;
-  readonly sourceListId: string;
-  readonly sourceWorkspaceId: string;
-}
-
 const query = tracedQuery("WorkItems");
-const belongsTo = (source: Source) =>
+const belongsTo = (source: TaskListKey) =>
   and(
     eq(workItem.organizationId, source.organizationId),
-    eq(workItem.sourceProvider, "slack"),
+    eq(workItem.sourceProvider, source.sourceProvider),
     eq(workItem.sourceWorkspaceId, source.sourceWorkspaceId),
     eq(workItem.sourceListId, source.sourceListId)
   );
@@ -99,7 +94,7 @@ const listChips = (
   });
 
 export const workItemsStore = (db: typeof Database.Service) => ({
-  attach: (source: Source, tasks: readonly Task[]) => {
+  attach: (source: TaskListKey, tasks: readonly Task[]) => {
     if (tasks.length === 0) {
       return Effect.succeed(tasks);
     }
@@ -119,7 +114,6 @@ export const workItemsStore = (db: typeof Database.Service) => ({
             .values(
               missing.map((sourceRowId) => ({
                 ...source,
-                sourceProvider: "slack",
                 sourceRowId,
               }))
             )

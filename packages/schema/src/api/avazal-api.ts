@@ -18,6 +18,7 @@ import { SchedulingApi } from "./calendar/scheduling";
 import { ChangeRequestsApi } from "./change-requests";
 import { ChatChannelsApi } from "./chat/channels";
 import { ChatEventsApi } from "./chat/events";
+import { ChatListFieldsApi } from "./chat/list-fields";
 import { NoticesApi } from "./chat/notices";
 import { ChatPeopleApi } from "./chat/people";
 import { ChatReadApi } from "./chat/read";
@@ -97,6 +98,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(ChatSearchApi)
   .add(ChatSavedApi)
   .add(ChatSurfacesApi)
+  .add(ChatListFieldsApi)
   .add(WorkApi)
   .add(WorkDevelopmentApi)
   .add(WorkDocumentsApi)

@@ -38,6 +38,7 @@ export type NewRun = Omit<
   | "deliveries"
   | "triggerCause"
   | "match"
+  | "captain"
 >;
 
 export interface StartSnapshot extends RunApprovals {

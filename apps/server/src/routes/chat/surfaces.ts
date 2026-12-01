@@ -2,7 +2,6 @@ import { TaskViewStore } from "@avazal/chat/repositories/surfaces/task-views";
 import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
 import { ChatTabTitles } from "@avazal/chat-sync/services/surfaces/chat-tab-titles";
 import { TaskCommentsService } from "@avazal/chat-sync/services/tasks/task-comments";
-import { Database } from "@avazal/db/client";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type {
@@ -12,10 +11,11 @@ import type {
 } from "@avazal/schema/chat/surfaces";
 import { CurrentMember, type Session } from "@avazal/schema/principal";
 import { type Task, taskViewKey } from "@avazal/schema/tasks/tasks";
+import { todoFieldIdOf } from "@avazal/schema/tasks/todo-fields";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
-import { workItemsStore } from "../work-items-store";
 import { answered, stored } from "./chat-errors";
+import { type ListPath, makeTodoLists } from "./todo-lists";
 
 const fileQuery = (urlParams: {
   readonly kind: FileFilter;
@@ -67,29 +67,13 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
       const tabTitles = yield* ChatTabTitles;
       const comments = yield* TaskCommentsService;
       const views = yield* TaskViewStore;
-      const workItems = workItemsStore(yield* Database);
-      const attachWork = (
-        member: Session,
-        sourceListId: ExternalId,
-        sourceWorkspaceId: string | undefined,
-        tasks: readonly Task[]
-      ) =>
-        sourceWorkspaceId === undefined
-          ? Effect.succeed(tasks)
-          : workItems.attach(
-              {
-                organizationId: member.organizationId,
-                sourceListId,
-                sourceWorkspaceId,
-              },
-              tasks
-            );
-      const attachWorkToTask =
-        (member: Session, fileId: ExternalId) =>
+      const lists = yield* makeTodoLists;
+      const valuedTask =
+        (member: Session, path: ListPath) =>
         (task: Task & { readonly sourceWorkspaceId?: string }) =>
           Effect.map(
-            attachWork(member, fileId, task.sourceWorkspaceId, [task]),
-            ([attached]) => attached ?? task
+            lists.valued(member, path, task.sourceWorkspaceId, [task]),
+            ([valued]) => valued ?? task
           );
 
       const titled = (member: Session, directory: CanvasDirectory) =>
@@ -246,44 +230,38 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
           )
         )
         .handle("tasks", ({ path }) =>
-          Effect.gen(function* () {
-            const member = yield* CurrentMember;
-            const source = yield* surfaces.tasks(
-              member,
-              path.conversationId,
-              path.fileId
-            );
-            const tasks = yield* attachWork(
-              member,
-              path.fileId,
-              source.sourceWorkspaceId,
-              source.tasks
-            );
-            return { ...source, tasks };
-          }).pipe(answered("ChatSurfacesApi.tasks"), Effect.annotateLogs(path))
+          Effect.flatMap(CurrentMember, (member) =>
+            Effect.flatMap(
+              surfaces.tasks(member, path.conversationId, path.fileId),
+              (source) => lists.merged(member, path, source)
+            )
+          ).pipe(answered("ChatSurfacesApi.tasks"), Effect.annotateLogs(path))
         )
         .handle("createTask", ({ path, payload }) =>
           Effect.flatMap(CurrentMember, (member) =>
             surfaces
               .createTask(member, path.conversationId, path.fileId, payload)
-              .pipe(Effect.flatMap(attachWorkToTask(member, path.fileId)))
+              .pipe(Effect.flatMap(valuedTask(member, path)))
           ).pipe(
             answered("ChatSurfacesApi.createTask"),
             Effect.annotateLogs(path)
           )
         )
         .handle("updateTask", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
-            surfaces
-              .updateTask(
-                member,
-                path.conversationId,
-                path.fileId,
-                path.itemId,
-                payload
-              )
-              .pipe(Effect.flatMap(attachWorkToTask(member, path.fileId)))
-          ).pipe(
+          Effect.flatMap(CurrentMember, (member) => {
+            const fieldId = todoFieldIdOf(payload.fieldId);
+            return fieldId === undefined
+              ? surfaces
+                  .updateTask(
+                    member,
+                    path.conversationId,
+                    path.fileId,
+                    path.itemId,
+                    payload
+                  )
+                  .pipe(Effect.flatMap(valuedTask(member, path)))
+              : lists.writeValue(member, path, fieldId, payload.value);
+          }).pipe(
             answered("ChatSurfacesApi.updateTask"),
             Effect.annotateLogs(path)
           )
@@ -311,7 +289,7 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
                 path.itemId,
                 payload
               )
-              .pipe(Effect.flatMap(attachWorkToTask(member, path.fileId)))
+              .pipe(Effect.flatMap(valuedTask(member, path)))
           ).pipe(
             answered("ChatSurfacesApi.attachTaskFiles"),
             Effect.annotateLogs(path)

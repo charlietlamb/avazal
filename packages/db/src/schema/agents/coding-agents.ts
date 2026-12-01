@@ -26,6 +26,7 @@ import {
   jsonb,
   pgTable,
   text,
+  unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { member } from "../auth/members";
@@ -215,10 +216,12 @@ export const agentRun = pgTable(
     match: jsonb("match").$type<unknown>(),
     leaseOwner: text("lease_owner"),
     leaseUntil: instant("lease_until"),
+    captain: jsonb("captain").$type<unknown>(),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },
   (table) => [
+    unique("agent_runs_tenant_unique").on(table.id, table.organizationId),
     index("agent_runs_requester_idx").on(
       table.organizationId,
       table.requesterUserId,

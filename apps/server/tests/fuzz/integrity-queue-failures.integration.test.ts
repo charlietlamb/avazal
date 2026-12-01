@@ -126,6 +126,7 @@ const run: RunRow = {
   outcome: null,
   deliveries: null,
   match: null,
+  captain: null,
   leaseOwner: null,
   leaseUntil: null,
   createdAt: new Date(0),
