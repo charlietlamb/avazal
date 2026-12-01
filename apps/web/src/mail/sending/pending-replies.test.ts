@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ThreadMessage } from "@avazal/schema/mail/ai";
+import { DraftId, type ThreadMessage } from "@avazal/schema/mail/ai";
 import { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import { withPendingReplies } from "@/mail/sending/pending-replies";
 import type { SendPhase, TrackedSend } from "@/mail/sending/send-phase";
@@ -33,6 +33,12 @@ const reply = (
     kind: "reply",
     threadId,
     message: message("pending:mout_1", sendAt, true),
+    reply: {
+      draftId: DraftId.make("mdrf_1"),
+      body: "Hi",
+      gapValues: {},
+      recipients: { to: [], cc: [] },
+    },
   },
   outboxId: OutboxId.make("mout_1"),
   phase,
@@ -43,7 +49,7 @@ const reply = (
 
 const ids = (shown: ReturnType<typeof withPendingReplies>) => ({
   messages: shown.messages.map(({ id }) => id),
-  sending: [...shown.sendingIds],
+  outgoing: [...shown.outgoing.keys()],
 });
 
 const thread = [message("m1", AT(10), false)];
@@ -54,7 +60,7 @@ describe("withPendingReplies", () => {
       ids(withPendingReplies(thread, [reply({ _tag: "Undoable" })], "thr_1"))
     ).toEqual({
       messages: ["m1", "pending:mout_1"],
-      sending: ["pending:mout_1"],
+      outgoing: ["pending:mout_1"],
     });
   });
 
@@ -70,8 +76,8 @@ describe("withPendingReplies", () => {
         )
       ),
     ]).toEqual([
-      { messages: ["m1", "pending:mout_1"], sending: ["pending:mout_1"] },
-      { messages: ["m1", "m2"], sending: [] },
+      { messages: ["m1", "pending:mout_1"], outgoing: ["pending:mout_1"] },
+      { messages: ["m1", "m2"], outgoing: [] },
     ]);
   });
 
@@ -87,20 +93,27 @@ describe("withPendingReplies", () => {
     ).toEqual(["m0", "m1", "pending:mout_1"]);
   });
 
-  test("drops undone, failed, and scheduled replies and other threads' replies", () => {
+  test("drops undone replies and other threads' replies", () => {
     expect(
       ids(
         withPendingReplies(
           thread,
-          [
-            reply({ _tag: "Undone" }),
-            reply({ _tag: "Failed", reconnect: true }),
-            reply({ _tag: "Scheduled" }),
-            reply({ _tag: "Undoable" }, "thr_2"),
-          ],
+          [reply({ _tag: "Undone" }), reply({ _tag: "Undoable" }, "thr_2")],
           "thr_1"
         )
       )
-    ).toEqual({ messages: ["m1"], sending: [] });
+    ).toEqual({ messages: ["m1"], outgoing: [] });
+  });
+
+  test("keeps scheduled and failed replies in the stream", () => {
+    const phases: SendPhase[] = [
+      { _tag: "Scheduled" },
+      { _tag: "Failed", reason: null, reconnect: false },
+    ];
+    for (const phase of phases) {
+      expect(
+        ids(withPendingReplies(thread, [reply(phase)], "thr_1")).outgoing
+      ).toEqual(["pending:mout_1"]);
+    }
   });
 });
