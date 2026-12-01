@@ -1,55 +1,15 @@
+import { DEFAULT_SENSITIVITY } from "@avazal/schema/ambient/policy";
 import { isPlaceId } from "@avazal/schema/ambient/triggers/prompt";
-import type {
-  ReportRoute,
-  TriggerAgent,
-} from "@avazal/schema/ambient/triggers/trigger";
+import type { ReportRoute } from "@avazal/schema/ambient/triggers/trigger";
 import type { Filter } from "@avazal/schema/filters/filter";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
 import { clockLabel, daysLabel } from "@/triggers/schedule-days";
 import { LEVEL_LABEL } from "@/triggers/sensitivity";
 import type { TriggerValues } from "@/triggers/trigger-draft";
-import {
-  type RouteNames,
-  routeLabel,
-  routesAllowed,
-} from "@/triggers/trigger-routes";
+import { type RouteNames, routeLabel } from "@/triggers/trigger-routes";
 import { clauseLabel, clausesOf } from "@/triggers/trigger-sentence";
 
-export type WhenValues = Pick<
-  TriggerValues,
-  "conditions" | "kind" | "schedule" | "sensitivity"
->;
-
-export interface Pins {
-  readonly agent?: TriggerAgent;
-  readonly routes?: readonly ReportRoute[];
-  readonly when?: WhenValues;
-}
-
-export type ChipId = keyof Pins;
-
-export const whenOf = ({
-  conditions,
-  kind,
-  schedule,
-  sensitivity,
-}: WhenValues): WhenValues => ({ conditions, kind, schedule, sensitivity });
-
-export const pinnedValues = (
-  base: TriggerValues,
-  { agent, routes, when }: Pins
-): TriggerValues => {
-  const pinned: TriggerValues = {
-    ...base,
-    ...when,
-    ...(agent === undefined ? {} : { agent }),
-    ...(routes === undefined ? {} : { routes }),
-  };
-  return { ...pinned, routes: routesAllowed(pinned.kind, pinned.routes) };
-};
-
-export const unpin = (pins: Pins, chip: ChipId): Pins =>
-  Object.fromEntries(Object.entries(pins).filter(([key]) => key !== chip));
+type WhenValues = Pick<TriggerValues, "conditions" | "kind" | "schedule">;
 
 const JUDGED = new Set([
   "type",
@@ -60,7 +20,7 @@ const JUDGED = new Set([
   "prompt",
 ]);
 
-export const judges = (conditions: readonly Filter[]) =>
+const judges = (conditions: readonly Filter[]) =>
   conditions.some(({ fieldId }) => JUDGED.has(fieldId));
 
 const placeLabel = (id: string, label: string) =>
@@ -107,7 +67,7 @@ const PLACE_WORDS = [
 ] as const;
 
 export const whenLabel = (
-  { conditions, kind, schedule, sensitivity }: WhenValues,
+  { conditions, kind, schedule }: WhenValues,
   fields: ReadonlyMap<string, FilterField>
 ): string | null => {
   if (kind === "schedule") {
@@ -120,25 +80,10 @@ export const whenLabel = (
     const labels = labelsOf(conditions, fieldId, fields, tag);
     return labels.length === 0 ? [] : [`${word} ${labels.join(", ")}`];
   });
-  const label = [leadOf(conditions, fields), ...places].join(" ");
-  return judges(conditions) ? `${label} · ${LEVEL_LABEL[sensitivity]}` : label;
+  return [leadOf(conditions, fields), ...places].join(" ");
 };
 
-export interface ChipNames {
-  readonly byId: ReadonlyMap<string, FilterField>;
-  readonly names: RouteNames;
-}
-
-export const chipsLabel = (
-  values: TriggerValues,
-  { byId, names }: ChipNames,
-  agent: string
-) =>
-  [whenLabel(whenOf(values), byId), routesLabel(values.routes, names), agent]
-    .filter((label) => label !== null)
-    .join(" · ");
-
-export const routesLabel = (
+const routesLabel = (
   routes: readonly ReportRoute[],
   names: RouteNames
 ): string | null => {
@@ -149,3 +94,39 @@ export const routesLabel = (
   const label = routeLabel(first, names);
   return rest.length === 0 ? label : `${label} +${rest.length}`;
 };
+
+const sensitivityLabel = ({ conditions, kind, sensitivity }: TriggerValues) =>
+  kind === "message" &&
+  (judges(conditions) || sensitivity !== DEFAULT_SENSITIVITY)
+    ? LEVEL_LABEL[sensitivity]
+    : null;
+
+export interface ChipNames {
+  readonly byId: ReadonlyMap<string, FilterField>;
+  readonly names: RouteNames;
+}
+
+export const resolvedLabel = (
+  values: TriggerValues,
+  { byId, names }: ChipNames,
+  agent?: string
+) =>
+  [
+    whenLabel(values, byId),
+    routesLabel(values.routes, names),
+    sensitivityLabel(values),
+    agent,
+  ]
+    .filter((label) => label !== null && label !== undefined)
+    .join(" · ");
+
+const WATCHES = new Set(["where", "from"]);
+
+export const missingOf = ({ conditions, kind, routes }: TriggerValues) => ({
+  when:
+    kind === "message" &&
+    !conditions.some(
+      ({ fieldId, op }) => WATCHES.has(fieldId) && op._tag === "Is"
+    ),
+  routes: routes.length === 0,
+});

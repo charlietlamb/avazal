@@ -1,5 +1,11 @@
 import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
-import { type KeyboardEvent, useId, useReducer, useState } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  useId,
+  useReducer,
+  useState,
+} from "react";
 import type { KeyIntent } from "@/chat/composer/editor/composer-keys";
 import {
   composerReducer,
@@ -13,6 +19,9 @@ import {
   type PromptValue,
   readPrompt,
   refElement,
+  retime,
+  timeTokenOf,
+  wrapTimes,
   writePrompt,
 } from "@/prompt/prompt-dom";
 import { promptKey } from "@/prompt/prompt-keys";
@@ -55,6 +64,7 @@ export function usePromptInput({
 }: PromptInputOptions) {
   const [state, dispatch] = useReducer(composerReducer, NOTE, initialComposer);
   const [value, setValue] = useState(initial ?? EMPTY_PROMPT);
+  const [time, setTime] = useState<Element | null>(null);
   const listId = useId();
   const mac = useMetaKeyLabel() === "⌘";
   const matched =
@@ -72,6 +82,9 @@ export function usePromptInput({
   const read = () =>
     editor.ref.current === null ? EMPTY_PROMPT : readPrompt(editor.ref.current);
   const sync = () => {
+    if (editor.ref.current !== null) {
+      wrapTimes(editor.ref.current);
+    }
     const next = read();
     setValue(next);
     onChange?.(next);
@@ -157,8 +170,21 @@ export function usePromptInput({
   };
 
   return {
-    state: { autocomplete, suggestions, value },
+    state: { autocomplete, suggestions, time, value },
     actions: {
+      closeTime: () => setTime(null),
+      openTime: (event: MouseEvent<HTMLDivElement>) => {
+        const token = timeTokenOf(event.target);
+        if (token !== null) {
+          setTime(token);
+        }
+      },
+      retime: (phrase: string) => {
+        if (time !== null) {
+          retime(time, phrase);
+          sync();
+        }
+      },
       choose,
       clear: () => {
         editor.clear();

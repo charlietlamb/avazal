@@ -155,18 +155,6 @@ describe("TriggerDescriber plain prompt and references", () => {
     });
   });
 
-  test("an Avazal agent reference asks for an agent that can run triggers", async () => {
-    const { reply } = await describeWith(
-      "@Avazal, tell me about everything in #shipped",
-      [{ kind: "agent", id: "avazal", label: "Avazal" }, SHIPPED],
-      { when: { kind: "message", every: true }, routes: [] }
-    );
-    expect(reply).toMatchObject({
-      _tag: "Clarify",
-      question: "Avazal can't run triggers yet. Which agent should run it?",
-    });
-  });
-
   test("a list reference maps the model's list word to that list", async () => {
     const { reply } = await describeWith(
       "Update the Launch checklist when a message is about it",

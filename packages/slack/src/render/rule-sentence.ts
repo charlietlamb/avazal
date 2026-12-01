@@ -39,6 +39,7 @@ const PLACES: Readonly<Record<string, string>> = {
   "@dms": "your DMs",
   "@email": "email",
   "@slack-connect": "Slack Connect channels",
+  "@replies": "thread replies",
 };
 
 const TYPE_WORD: Readonly<Record<string, string>> = {

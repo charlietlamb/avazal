@@ -2,18 +2,21 @@ import { describe, expect, test } from "bun:test";
 import type { TriggerCondition } from "@avazal/schema/ambient/triggers/trigger";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
 import {
-  chipsLabel,
-  pinnedValues,
-  unpin,
+  missingOf,
+  resolvedLabel,
   whenLabel,
-  whenOf,
 } from "@/triggers/trigger-compose";
-import { AVAZAL, newValues } from "@/triggers/trigger-draft";
+import { newValues } from "@/triggers/trigger-draft";
 import type { RouteNames } from "@/triggers/trigger-routes";
 
 const IN_SHIPPED: TriggerCondition = {
   fieldId: "where",
   op: { _tag: "Is", values: ["chcv_shipped"] },
+};
+
+const NOT_IN_SECRET: TriggerCondition = {
+  fieldId: "where",
+  op: { _tag: "IsNot", values: ["chcv_secret"] },
 };
 
 const FITS: TriggerCondition = { fieldId: "prompt", op: { _tag: "NotEmpty" } };
@@ -28,7 +31,7 @@ const byId = new Map([
 const names: RouteNames = {
   channel: (id) => id.replace("chcv_", ""),
   list: () => "Roadmap",
-  owner: { pick: "Message me", pill: "Messages you" },
+  owner: { pick: "Message me", pill: "DM you" },
 };
 
 const base = {
@@ -37,46 +40,57 @@ const base = {
   routes: [{ _tag: "Me" as const }],
 };
 
-describe("pinnedValues", () => {
-  test("unpinned chips follow the words", () => {
-    expect(pinnedValues(base, {})).toEqual(base);
-  });
-
-  test("a pinned chip wins over what the words say", () => {
-    const routes = [{ _tag: "Thread" as const, mode: "draft" as const }];
-    expect(pinnedValues(base, { routes }).routes).toEqual(routes);
-  });
-
-  test("pinning a schedule drops routes a schedule can't use", () => {
-    const when = { ...whenOf(base), kind: "schedule" as const };
-    const pinned = pinnedValues(
-      { ...base, routes: [...base.routes, { _tag: "Thread", mode: "draft" }] },
-      { when }
-    );
-    expect(pinned.kind).toBe("schedule");
-    expect(pinned.routes).toEqual([{ _tag: "Me" }]);
-  });
-
-  test("unpinning lets the words decide again", () => {
-    const pins = { agent: AVAZAL, routes: [] };
-    expect(unpin(pins, "routes")).toEqual({ agent: AVAZAL });
-  });
-});
-
-describe("chip labels", () => {
+describe("what the words resolved to", () => {
   test("every message in a channel skips sensitivity", () => {
-    expect(whenLabel(whenOf(base), byId)).toBe("New messages in #shipped");
+    expect(resolvedLabel(base, { byId, names })).toBe(
+      "New messages in #shipped · DM you"
+    );
   });
 
   test("a judged rule shows its sensitivity", () => {
     expect(
-      whenLabel(whenOf({ ...base, conditions: [IN_SHIPPED, FITS] }), byId)
-    ).toBe("Matching messages in #shipped · Standard");
+      resolvedLabel(
+        { ...base, conditions: [IN_SHIPPED, FITS] },
+        { byId, names }
+      )
+    ).toBe("Matching messages in #shipped · DM you · Standard");
   });
 
-  test("a list row reads when, where it sends and the agent", () => {
-    expect(chipsLabel(base, { byId, names }, "Avazal")).toBe(
-      "New messages in #shipped · Messages you · Avazal"
+  test("strictness set in the words shows without a condition", () => {
+    expect(
+      resolvedLabel({ ...base, sensitivity: "strict" }, { byId, names })
+    ).toBe("New messages in #shipped · DM you · Strict");
+  });
+
+  test("an exclusion stays on the line", () => {
+    expect(
+      whenLabel({ ...base, conditions: [IN_SHIPPED, NOT_IN_SECRET] }, byId)
+    ).toBe("New messages in #shipped not in #secret");
+  });
+
+  test("a list row adds the agent", () => {
+    expect(resolvedLabel(base, { byId, names }, "Claude Code")).toBe(
+      "New messages in #shipped · DM you · Claude Code"
     );
+  });
+});
+
+describe("missing", () => {
+  test("a message rule with nowhere to watch needs a when", () => {
+    expect(missingOf({ ...base, conditions: [FITS] })).toEqual({
+      routes: false,
+      when: true,
+    });
+  });
+
+  test("an exclusion alone does not say when", () => {
+    expect(missingOf({ ...base, conditions: [NOT_IN_SECRET] }).when).toBe(true);
+  });
+
+  test("a schedule always says when, and no route needs a where", () => {
+    expect(missingOf({ ...base, kind: "schedule", routes: [] })).toEqual({
+      routes: true,
+      when: false,
+    });
   });
 });

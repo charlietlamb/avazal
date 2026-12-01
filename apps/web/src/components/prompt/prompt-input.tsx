@@ -43,6 +43,7 @@ export function PromptInput({
         )}
         contentEditable
         data-prompt-input=""
+        onClick={actions.openTime}
         onKeyDown={actions.keyDown}
         ref={ref}
         role="textbox"

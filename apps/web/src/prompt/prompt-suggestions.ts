@@ -12,7 +12,7 @@ import type { Place } from "@/triggers/places";
 import type { ShownAgent } from "@/triggers/shown-agent";
 import { listTitle } from "@/triggers/trigger-routes";
 
-export interface PromptAgent {
+interface PromptAgent {
   readonly detail: string | null;
   readonly harness: ShownAgent;
   readonly id: string;

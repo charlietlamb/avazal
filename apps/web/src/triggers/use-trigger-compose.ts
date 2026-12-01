@@ -4,6 +4,7 @@ import type {
 } from "@avazal/schema/ambient/triggers/describe";
 import {
   nameFrom,
+  type TriggerAgent,
   type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
@@ -15,12 +16,7 @@ import { toAppError } from "@/errors/app-error";
 import { hasStatus } from "@/lib/network/api";
 import { EMPTY_PROMPT, type PromptValue } from "@/prompt/prompt-dom";
 import { usePromptInput } from "@/prompt/use-prompt-input";
-import {
-  type ChipId,
-  type Pins,
-  pinnedValues,
-  unpin,
-} from "@/triggers/trigger-compose";
+import { missingOf } from "@/triggers/trigger-compose";
 import {
   draftOf,
   newValues,
@@ -96,7 +92,7 @@ export function useTriggerCompose({
   const navigate = useNavigate();
   const { admin, credentials, zoneOf } = useTriggerMeta();
   const [scope, setScope] = useState<TriggerScope>(saved?.scope ?? "personal");
-  const [pins, setPins] = useState<Pins>({});
+  const [agentPin, setAgentPin] = useState<TriggerAgent | null>(null);
   const [dismissed, setDismissed] = useState<readonly string[]>([]);
   const sources = usePromptSources(scope);
   const fields = useTriggerFields(scope);
@@ -137,7 +133,13 @@ export function useTriggerCompose({
     const name =
       saved !== null && unchanged(value) ? saved.name : nameFrom(value.text);
     const scoped = withScope(
-      pinnedValues({ ...base, name, prompt: value, scope }, pins),
+      {
+        ...base,
+        ...(agentPin === null ? {} : { agent: agentPin }),
+        name,
+        prompt: value,
+        scope,
+      },
       scope,
       shared
     );
@@ -168,7 +170,7 @@ export function useTriggerCompose({
           }
           if (id === null) {
             prompt.actions.clear();
-            setPins({});
+            setAgentPin(null);
             setDismissed([]);
           }
           navigate({
@@ -200,19 +202,21 @@ export function useTriggerCompose({
   );
   const values = composed(reply, live);
   const draft = draftOf(values);
-  const pin = <Chip extends ChipId>(chip: Chip, value: Pins[Chip]) =>
-    setPins((current) => ({ ...current, [chip]: value }));
+  const missing =
+    fresh && reply?._tag === "Drafted"
+      ? missingOf(values)
+      : { routes: false, when: false };
 
   return {
     state: {
       clarify,
-      dirty:
-        saved !== null && (!unchanged(live) || Object.keys(pins).length > 0),
+      dirty: saved !== null && (!unchanged(live) || agentPin !== null),
       failure: saveFailure(save) ?? failure,
       fresh,
-      pinned: pins,
+      missing,
+      pinnedAgent: agentPin !== null,
       ready:
-        !(blank || save.isPending) &&
+        !(blank || save.isPending || missing.when || missing.routes) &&
         (!fresh || (draft !== null && clarify === null)),
       saving: save.isPending,
       scope,
@@ -224,7 +228,7 @@ export function useTriggerCompose({
         setDismissed((current) => [...current, phrase]),
       discard: () => {
         prompt.actions.load(saved?.prompt ?? EMPTY_PROMPT);
-        setPins({});
+        setAgentPin(null);
         setDismissed([]);
         setScope(saved?.scope ?? "personal");
       },
@@ -232,25 +236,14 @@ export function useTriggerCompose({
         prompt.actions.load(value);
         settle(value, 0);
       },
-      pin,
+      pinAgent: setAgentPin,
       scope: (next: TriggerScope) => {
         if (next === "personal" || admin) {
           setScope(next);
         }
       },
-      detailed: () =>
-        id === null
-          ? navigate({
-              search: draft === null ? {} : { draft },
-              to: "/settings/triggers/new",
-            })
-          : navigate({
-              params: { triggerId: id },
-              search: { detailed: true },
-              to: "/settings/triggers/$triggerId",
-            }),
       submit: () => submit(live),
-      unpin: (chip: ChipId) => setPins((current) => unpin(current, chip)),
+      unpinAgent: () => setAgentPin(null),
     },
     meta: {
       admin,

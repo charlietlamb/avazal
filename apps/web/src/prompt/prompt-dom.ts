@@ -12,6 +12,7 @@ import {
 import { Option, Schema } from "effect";
 import { plainSpaces } from "@/chat/composer/editor/chars";
 import { TOKEN_ATTRIBUTE } from "@/chat/composer/editor/composer-tokens";
+import { TYPED_TIME, WRITTEN_TIME } from "@/prompt/prompt-time";
 
 export interface PromptValue {
   readonly refs: readonly PromptRef[];
@@ -21,6 +22,9 @@ export interface PromptValue {
 export const EMPTY_PROMPT: PromptValue = { refs: [], text: "" };
 
 const REF_TOKEN = "Ref";
+const TIME_TOKEN = "Time";
+const TIME_ICON = "◷";
+const CAPITAL = /^[A-Z]/;
 const TEXT_NODE = 3;
 const ELEMENT_NODE = 1;
 const LINE_TAGS = new Set(["DIV", "P", "LI"]);
@@ -51,6 +55,70 @@ export const refElement = (doc: Document, ref: PromptRefTarget) => {
   return element;
 };
 
+const timeElement = (doc: Document, phrase: string) => {
+  const element = doc.createElement("span");
+  element.setAttribute(TOKEN_ATTRIBUTE, TIME_TOKEN);
+  element.setAttribute("data-label", phrase);
+  element.setAttribute("contenteditable", "false");
+  element.setAttribute("role", "button");
+  element.className = `${inlineRefClass("ref")} cursor-pointer`;
+  element.replaceChildren(...inlineRefChildren(doc, TIME_ICON, phrase));
+  return element;
+};
+
+const isTimeToken = (element: Element) =>
+  element.getAttribute(TOKEN_ATTRIBUTE) === TIME_TOKEN;
+
+export const timeTokenOf = (target: EventTarget | null) =>
+  target instanceof Element
+    ? target.closest(`[${TOKEN_ATTRIBUTE}="${TIME_TOKEN}"]`)
+    : null;
+
+export const retime = (element: Element, phrase: string) => {
+  const was = element.getAttribute("data-label") ?? "";
+  const next = CAPITAL.test(was)
+    ? `${phrase[0]?.toUpperCase()}${phrase.slice(1)}`
+    : phrase;
+  element.setAttribute("data-label", next);
+  element.replaceChildren(
+    ...inlineRefChildren(element.ownerDocument, TIME_ICON, next)
+  );
+};
+
+const withTimes = (doc: Document, text: string) => {
+  const parts: (Node | string)[] = [];
+  let at = 0;
+  for (const match of text.matchAll(WRITTEN_TIME)) {
+    parts.push(text.slice(at, match.index), timeElement(doc, match[0]));
+    at = match.index + match[0].length;
+  }
+  parts.push(text.slice(at));
+  return parts.filter((part) => part !== "");
+};
+
+const textNodesOf = (root: Node): Text[] =>
+  [...root.childNodes].flatMap((child) => {
+    if (child.nodeType === TEXT_NODE) {
+      return [child as Text];
+    }
+    return child.nodeType === ELEMENT_NODE &&
+      !(child as Element).hasAttribute(TOKEN_ATTRIBUTE)
+      ? textNodesOf(child)
+      : [];
+  });
+
+export const wrapTimes = (root: Node) =>
+  textNodesOf(root).filter((node) => {
+    const [match] = (node.textContent ?? "").matchAll(TYPED_TIME);
+    if (match === undefined) {
+      return false;
+    }
+    const phrase = node.splitText(match.index);
+    phrase.splitText(match[0].length);
+    phrase.replaceWith(timeElement(node.ownerDocument, match[0]));
+    return true;
+  }).length > 0;
+
 const readTarget = (element: Element) =>
   element.getAttribute(TOKEN_ATTRIBUTE) === REF_TOKEN
     ? Option.getOrNull(
@@ -77,6 +145,10 @@ const readInto = (parent: Node, out: Reading) => {
       continue;
     }
     const element = child as Element;
+    if (isTimeToken(element)) {
+      out.text += element.getAttribute("data-label") ?? "";
+      continue;
+    }
     const target = readTarget(element);
     if (target !== null) {
       const start = out.text.length;
@@ -113,9 +185,12 @@ export const readPrompt = (root: Node): PromptValue => {
 export const writePrompt = (doc: Document, { refs, text }: PromptValue) => {
   const fragment = doc.createDocumentFragment();
   const end = refs.reduce((at, ref) => {
-    fragment.append(text.slice(at, ref.start), refElement(doc, ref));
+    fragment.append(
+      ...withTimes(doc, text.slice(at, ref.start)),
+      refElement(doc, ref)
+    );
     return ref.end;
   }, 0);
-  fragment.append(text.slice(end));
+  fragment.append(...withTimes(doc, text.slice(end)));
   return fragment;
 };

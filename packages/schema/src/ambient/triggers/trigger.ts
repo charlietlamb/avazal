@@ -50,6 +50,10 @@ export const PRIVATE_PLACES: readonly string[] = ["@dms", "@email"];
 
 export const EXTERNAL_SENDER = "external";
 
+export const APP_SENDER = "app";
+
+export const REPLY_PLACE = "@replies";
+
 export const isPrivatePlace = (id: string) => PRIVATE_PLACES.includes(id);
 
 const readsPrivatePlace = ({ fieldId, op }: TriggerCondition) =>

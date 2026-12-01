@@ -194,10 +194,8 @@ test("a trigger toggles, opens in its pane, edits and deletes", async ({
   await row.getByRole("button", { name: "Open Questions" }).click();
   await pane.getByRole("button", { name: "Questions actions" }).click();
   await page.getByRole("menuitem", { name: "Edit" }).click();
-  await page
-    .locator('[data-design="trigger-composer"]')
-    .getByRole("button", { name: "Open the detailed editor" })
-    .click();
+  await expect(page.locator('[data-design="trigger-composer"]')).toBeVisible();
+  await page.goto(`${page.url()}?detailed=true`);
   const editor = page.locator('[data-design="trigger-editor"]');
   await editor.getByLabel("Name").fill("Customer questions");
   await editor.getByRole("button", { name: "Save" }).click();

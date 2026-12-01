@@ -13,9 +13,19 @@ const hintOf = ({ access, label }: Connection) =>
 const choiceOf = (key: Connection) => `${harnessName(key)} ${hintOf(key)}`;
 
 const matches = (word: string) => (key: Connection) =>
+  key.id === word ||
   [harnessName(key), key.harness, key.label, choiceOf(key)].some((alias) =>
     normalise(alias).includes(word)
   );
+
+const missingQuestion = (word: string | undefined) => {
+  if (word === undefined) {
+    return "You haven't connected an agent yet. Connect one, then describe the rule again.";
+  }
+  return normalise(word) === "avazal"
+    ? "Avazal can't run triggers yet. Which agent should run it?"
+    : `You haven't connected an agent called "${word}". Which agent should run it?`;
+};
 
 const connected = ({ id, targets }: Connection): TriggerAgent => ({
   _tag: "Connected",
@@ -29,17 +39,12 @@ export const resolveAgent = (
 ): Either.Either<TriggerAgent, Clarify> => {
   const usable = keys.filter(({ status }) => status === "ok");
   const found =
-    word === undefined ? usable.slice(0, 1) : usable.filter(matches(normalise(word)));
+    word === undefined
+      ? usable.slice(0, 1)
+      : usable.filter(matches(normalise(word)));
   const [only, second] = found;
   if (only === undefined) {
-    return Either.left(
-      clarify(
-        word === undefined
-          ? "You haven't connected an agent yet. Connect one, then describe the rule again."
-          : `You haven't connected an agent called "${word}". Which agent should run it?`,
-        usable.map(choiceOf)
-      )
-    );
+    return Either.left(clarify(missingQuestion(word), usable.map(choiceOf)));
   }
   return second === undefined
     ? Either.right(connected(only))

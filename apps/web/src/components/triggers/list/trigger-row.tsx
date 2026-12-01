@@ -8,7 +8,7 @@ import { StatusDot } from "@/components/triggers/status-dot";
 import { CARD_ROW, ROW_LINK } from "@/components/triggers/trigger-card";
 import { TriggerSwitch } from "@/components/triggers/trigger-switch";
 import { personTime } from "@/mail/mail-time";
-import { type ChipNames, chipsLabel } from "@/triggers/trigger-compose";
+import { type ChipNames, resolvedLabel } from "@/triggers/trigger-compose";
 import { valuesOf } from "@/triggers/trigger-draft";
 import { justFired, pauseOf, triggerState } from "@/triggers/trigger-list";
 import type { RunEntry } from "@/triggers/trigger-runs";
@@ -75,7 +75,7 @@ export function TriggerRow({
             className="truncate text-ink-muted text-xs leading-4.5"
             data-design="trigger-chips"
           >
-            {chipsLabel(valuesOf(trigger), fields, agentName(agent))}
+            {resolvedLabel(valuesOf(trigger), fields, agentName(agent))}
           </span>
         </span>
         <span className="flex w-65 shrink-0 items-center gap-2 max-xl:w-52">

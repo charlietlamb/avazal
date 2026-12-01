@@ -230,7 +230,7 @@ describe("matchLabel", () => {
   test("a where-only trigger fires on an app post", () => {
     const app = chatFacts(
       { conversationId: "chcv_support", direct: false, shared: false },
-      { memberId: null, groupIds: [], orgId: null }
+      { memberId: null, groupIds: [], orgId: null, kind: "app" }
     );
     const place = makeTrigger([is("where", "chcv_support")]);
     const person = makeTrigger([is("from", "member:U_priya")]);
@@ -290,6 +290,32 @@ describe("matchLabel", () => {
     );
     const trigger = makeTrigger([is("from", "member:U_deploybot")]);
     expect(matchLabel([trigger], label(), answers, bot)).toEqual([trigger]);
+  });
+
+  test("skipping bot messages and thread replies drops them in the place", () => {
+    const place = (reply: boolean) => ({
+      conversationId: "chcv_support",
+      direct: false,
+      reply,
+      shared: false,
+    });
+    const person = { memberId: "U_priya", groupIds: [], orgId: null };
+    const quiet = makeTrigger([
+      is("where", "chcv_support"),
+      isNot("where", "@replies"),
+      isNot("from", "app"),
+    ]);
+    const fires = (facts: ReturnType<typeof chatFacts>) =>
+      matchLabel([quiet], label(), answers, facts).length > 0;
+    expect(
+      fires(chatFacts(place(false), { ...person, kind: "teammate" }))
+    ).toBe(true);
+    expect(fires(chatFacts(place(true), { ...person, kind: "teammate" }))).toBe(
+      false
+    );
+    expect(fires(chatFacts(place(false), { ...person, kind: "app" }))).toBe(
+      false
+    );
   });
 
   test("email is its own place", () => {
@@ -452,7 +478,7 @@ describe("sensitivity levels", () => {
 describe("a trigger's own words", () => {
   const facts = chatFacts(
     { conversationId: "chcv_support", direct: false, shared: false },
-    { memberId: "U_priya", groupIds: [], orgId: null }
+    { memberId: "U_priya", groupIds: [], orgId: null, kind: "teammate" }
   );
   const label: Classification = {
     message: { source: "chat", conversationId: "chcv_support", id: "1.0" },

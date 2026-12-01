@@ -16,6 +16,10 @@ const readsCustomers = (kind: WhenKind, conditions: readonly Filter[]) =>
       op.values.includes(EXTERNAL_SENDER)
   );
 
+const SAY_WHEN = "Say when: mention a #channel or a time";
+
+const SAY_WHERE = "Say where the result goes, e.g. “DM me”";
+
 const ROW =
   "flex min-h-8 items-center gap-2 rounded-row px-2.5 py-1.5 text-label leading-4";
 
@@ -27,17 +31,35 @@ export function ComposeNotes({
   const { actions, state } = compose;
   const instead = state.values.routes.some(({ _tag }) => _tag === "Me");
   const note = state.failure ?? state.clarify;
-  const guessed =
-    state.pinned.when === undefined &&
-    readsCustomers(state.values.kind, state.values.conditions);
-  if (note === null && state.unsupported.length === 0 && !guessed) {
+  const guessed = readsCustomers(state.values.kind, state.values.conditions);
+  const missing = [
+    ...(state.missing.when ? [SAY_WHEN] : []),
+    ...(state.missing.routes ? [SAY_WHERE] : []),
+  ];
+  if (
+    note === null &&
+    state.unsupported.length === 0 &&
+    !guessed &&
+    missing.length === 0
+  ) {
     return null;
   }
   return (
     <div className="flex flex-col gap-1 px-2 pb-1" data-design="compose-notes">
+      {missing.map((text) => (
+        <p
+          className={cn(ROW, "bg-attention-surface text-attention")}
+          data-design="compose-missing"
+          key={text}
+          role="status"
+        >
+          <WarningCircleIcon className="size-3.5 shrink-0" />
+          <span className="min-w-0 flex-1 font-medium">{text}</span>
+        </p>
+      ))}
       {guessed ? (
         <p className={cn(ROW, "text-ink-muted")} role="status">
-          “Customers” means anyone outside your team. Change who in When.
+          “Customers” means anyone outside your team. Name people to narrow it.
         </p>
       ) : null}
       {state.unsupported.map((phrase) => (

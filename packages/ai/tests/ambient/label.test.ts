@@ -231,23 +231,31 @@ describe("a trigger's own words", () => {
     expect(decided.answers?.about).toEqual({ trg_topic: p(0.9) });
   });
 
-  const arrival = (text: string, authorKind: "member" | "app") =>
-    ({
-      authorKind,
-      place: { direct: false },
-      text,
-      threadId: "2.0",
-    }) as ChatArrival;
+  const arrival = (text: string, ownApp = false): ChatArrival => ({
+    author: { memberId: "U_a", groupIds: [], orgId: null, kind: "teammate" },
+    edited: false,
+    ownApp,
+    place: {
+      conversationId: "chcv_a",
+      direct: false,
+      shared: false,
+      kind: "channel",
+    },
+    sentAt: new Date(0),
+    text,
+    threadId: "2.0",
+    urls: [],
+  });
 
   const facts = chatFacts(
     { conversationId: "chcv_a", direct: false, shared: false },
-    { memberId: "U_a", groupIds: [], orgId: null }
+    { memberId: "U_a", groupIds: [], orgId: null, kind: "teammate" }
   );
 
   test.each([
-    ["a short message", arrival("ok", "member")],
-    ["an emoji-only message", arrival("shipped 🚀", "member")],
-    ["an app post", arrival("deploy finished for the web app", "app")],
+    ["a short message", arrival("ok")],
+    ["an emoji-only message", arrival("shipped 🚀")],
+    ["our own app's post", arrival("deploy finished for the web app", true)],
   ] as const)("a where-only trigger fires on %s, which never reaches Jev", (_name, found) => {
     const place = trigger("place", [where]);
     expect(reachesJev(found, "2.0")).toBe(false);
@@ -260,7 +268,7 @@ describe("a trigger's own words", () => {
 
   test("a where-only trigger fires on a short thread reply and on a fallback label", () => {
     const place = trigger("place", [where]);
-    expect(reachesJev(arrival("done", "member"), "1.0")).toBe(true);
+    expect(reachesJev(arrival("done"), "1.0")).toBe(true);
     expect(matchLabel([place], fallbackLabel(ref), undefined, facts)).toEqual([
       place,
     ]);

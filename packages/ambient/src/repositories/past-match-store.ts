@@ -133,6 +133,7 @@ export const PastMatchStoreLive = Layer.effect(
             at: ambientLabel.createdAt,
             conversationId: chatMessage.conversationId,
             externalId: chatMessage.externalId,
+            threadRootId: chatMessage.threadRootId,
             workspaceId: chatMessage.workspaceId,
             content: chatMessage.content,
             authorExternalId: chatMessage.authorExternalId,
@@ -248,6 +249,9 @@ export const PastMatchStoreLive = Layer.effect(
             {
               conversationId: row.conversationId,
               direct: isDirectKind(row.kind),
+              reply:
+                row.threadRootId !== null &&
+                row.threadRootId !== row.externalId,
               shared: row.shared !== "none",
             },
             {

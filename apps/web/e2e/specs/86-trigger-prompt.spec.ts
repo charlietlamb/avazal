@@ -67,9 +67,7 @@ const LABELLER_TRIGGER_CACHE_MS = 31_000;
 const SETTLE_MS = 5000;
 const SHOTS = join(import.meta.dirname, "../test-results/trigger-composer");
 const TRIGGERS_PATH = "/v1/triggers";
-const NEW_URL = /\/settings\/triggers\/new\?draft=/;
 const CREATE = /^Create/;
-const DRAFTS_IN_THREAD = /^Drafts in the thread/;
 const DELIVERED_TO_ME = /"route":"Me"[^}]*"ok":true/;
 const BUG = "the export button is broken, throws an error";
 const CHATTER = "morning all, coffee anyone";
@@ -92,8 +90,13 @@ const composer = (page: Page) =>
 const input = (page: Page) =>
   page.getByRole("textbox", { name: "Describe a trigger" });
 
-const chip = (page: Page, name: "When" | "Agent" | "Send to") =>
-  composer(page).getByRole("button", { name, exact: true });
+const agentChip = (page: Page) =>
+  composer(page).getByRole("button", { name: "Agent", exact: true });
+
+const resolved = (page: Page) =>
+  page.locator('[data-design="trigger-resolved"]');
+
+const timeToken = (page: Page) => input(page).locator('[data-token="Time"]');
 
 const token = (page: Page, label: string) =>
   input(page).locator(`[data-kind="channel"][data-label="${label}"]`);
@@ -243,9 +246,8 @@ test("everything new in a picked channel is saved verbatim, fires once and messa
     "Message me a summary of everything new in ",
     { channel: "shipped" },
   ]);
-  await expect(chip(page, "When")).toHaveText("New messages in #shipped");
-  await expect(chip(page, "Send to")).toHaveText("Messages you");
-  await expect(chip(page, "Agent")).toContainText("Scripted");
+  await expect(resolved(page)).toContainText("New messages in #shipped · ");
+  await expect(agentChip(page)).toContainText("Scripted");
   const id = await create(page);
 
   const saved = await storedTrigger(page, id);
@@ -279,7 +281,8 @@ test("a weekday schedule reads both picked channels and fires on its slot", asyn
     " and ",
     { channel: "eng" },
   ]);
-  await expect(chip(page, "When")).toContainText("Weekdays");
+  await expect(timeToken(page)).toHaveText("◷Every weekday at 5 PM");
+  await expect(resolved(page)).toContainText("Weekdays at 17:00");
   const id = await create(page);
 
   const saved = await storedTrigger(page, id);
@@ -311,9 +314,8 @@ test("a rule in the owner's words judges each message and drafts in the thread",
     { channel: "support" },
     " reports a bug, draft a fix and reply in the thread",
   ]);
-  await expect(chip(page, "When")).toHaveText(
-    "Matching messages in #support · Standard"
-  );
+  await expect(resolved(page)).toContainText("Matching messages in #support");
+  await expect(resolved(page)).toContainText("· Standard");
   const id = await create(page);
 
   const saved = await storedTrigger(page, id);
@@ -340,7 +342,7 @@ test("anything posted in one channel is summarised to another", async ({
     ", post a two-line summary to ",
     { channel: "leadership" },
   ]);
-  await expect(chip(page, "When")).toHaveText("New messages in #incidents");
+  await expect(resolved(page)).toContainText("New messages in #incidents");
   const id = await create(page);
 
   const saved = await storedTrigger(page, id);
@@ -373,28 +375,44 @@ test("an ask no route can do shows as a can't-do-yet callout", async ({
   await expect(gap).toHaveCount(0);
 });
 
-test("a pinned Send to chip wins over the words and unpins back", async ({
+test("words with no when or no destination say what's missing and block Create", async ({
+  page,
+}) => {
+  await fresh(page);
+  await compose(page, ["Message me a summary of everything new"]);
+  const missing = composer(page).locator('[data-design="compose-missing"]');
+  await expect(missing).toHaveText("Say when: mention a #channel or a time");
+  await expect(
+    composer(page).getByRole("button", { name: CREATE })
+  ).toBeDisabled();
+
+  await input(page).pressSequentially(" in ");
+  await (await channelPick(page, "", "shipped")).click();
+  await expect(missing).toHaveCount(0);
+  await expect(
+    composer(page).getByRole("button", { name: CREATE })
+  ).toBeEnabled();
+});
+
+test("picking a time in the token's picker rewrites the words", async ({
   page,
 }) => {
   await fresh(page);
   await compose(page, [
-    "Message me a summary of everything new in ",
+    "Every weekday at 5 PM, message me what went out in ",
     { channel: "shipped" },
   ]);
-  await expect(chip(page, "Send to")).toHaveText("Messages you");
-  await chip(page, "Send to").click();
-  const popover = page.locator('[data-design="send-popover"]');
-  await popover.getByText("+ route").click();
-  await page.getByRole("menuitem", { name: DRAFTS_IN_THREAD }).click();
-  await expect(chip(page, "Send to")).toHaveAttribute("data-pinned", "");
-  await expect(chip(page, "Send to")).toContainText("Messages you");
+  await timeToken(page).click();
+  const picker = page.locator('[data-design="time-picker"]');
+  await picker.getByRole("button", { name: "Friday" }).click();
+  await expect(timeToken(page)).toHaveText(
+    "◷Mondays, Tuesdays, Wednesdays and Thursdays at 5 PM"
+  );
   await page.keyboard.press("Escape");
   const id = await create(page);
-  const saved = await storedTrigger(page, id);
-  expect(saved.prompt).toBe(
-    "Message me a summary of everything new in #shipped"
+  expect((await storedTrigger(page, id)).prompt).toBe(
+    "Mondays, Tuesdays, Wednesdays and Thursdays at 5 PM, message me what went out in #shipped"
   );
-  expect(saved.routes.map(({ _tag }) => _tag)).toContain("Thread");
 });
 
 test("a legacy trigger without refs still fires on a bug message", async ({
@@ -444,14 +462,28 @@ for (const theme of ["light", "dark"] as const) {
     );
     await shot(page, "menu", theme);
     await option.click();
-    await expect(chip(page, "When")).toHaveText("New messages in #shipped");
+    await expect(resolved(page)).toContainText("New messages in #shipped");
     await shot(page, "filled", theme);
-    await chip(page, "When").click();
-    await shot(page, "when-popover", theme);
-    await page.keyboard.press("Escape");
     await create(page);
-    await expect(triggerRow(page, "Message me a summary")).toBeVisible();
+    const row = triggerRow(page, "Message me a summary");
+    await expect(row).toBeVisible();
     await shot(page, "list-row", theme);
+
+    await compose(page, ["Every weekday at 5 PM, message me what went out"]);
+    await timeToken(page).click();
+    await expect(page.locator('[data-design="time-picker"]')).toBeVisible();
+    await shot(page, "time-picker", theme);
+    await page.keyboard.press("Escape");
+    await input(page).press("ControlOrMeta+a");
+    await input(page).press("Backspace");
+
+    await compose(page, ["Message me a summary of everything new"]);
+    await expect(
+      composer(page).locator('[data-design="compose-missing"]')
+    ).toBeVisible();
+    await shot(page, "missing-when", theme);
+    await input(page).press("ControlOrMeta+a");
+    await input(page).press("Backspace");
 
     await compose(page, [
       "When someone posts in ",
@@ -463,11 +495,11 @@ for (const theme of ["light", "dark"] as const) {
     ).toBeVisible();
     await shot(page, "cant-do-yet", theme);
 
-    await composer(page)
-      .getByRole("button", { name: "Open the detailed editor" })
-      .click();
-    await expect(page).toHaveURL(NEW_URL);
-    await expect(page.locator('[data-design="trigger-editor"]')).toBeVisible();
-    await shot(page, "editor", theme);
+    const summary = "Message me a summary of everything new in #shipped";
+    await row.getByRole("button", { name: `Open ${summary}` }).click();
+    await page.getByRole("button", { name: `${summary} actions` }).click();
+    await page.getByRole("menuitem", { name: "Edit" }).click();
+    await expect(resolved(page)).toContainText("New messages in #shipped");
+    await shot(page, "edit", theme);
   });
 }

@@ -14,7 +14,6 @@ const BOARD_SHOTS = join(import.meta.dirname, "../test-results/brain");
 const DESCRIBE_URL = "**/v1/triggers/describe";
 const TRIGGERS_URL = "**/v1/triggers";
 const TRIGGERS_PATH = /\/v1\/triggers$/;
-const NEW_URL = /\/settings\/triggers\/new\?draft=/;
 const LIST_URL = /\/settings\/triggers$/;
 const CREATE = /^Create/;
 
@@ -81,8 +80,11 @@ const composer = (page: Page) =>
 
 const input = (page: Page) => composer(page).getByLabel("Describe a trigger");
 
-const chip = (page: Page, name: "When" | "Agent" | "Send to") =>
-  composer(page).getByRole("button", { name, exact: true });
+const agentChip = (page: Page) =>
+  composer(page).getByRole("button", { name: "Agent", exact: true });
+
+const resolved = (page: Page) =>
+  page.locator('[data-design="trigger-resolved"]');
 
 const createButton = (page: Page) =>
   composer(page).getByRole("button", { name: CREATE });
@@ -102,8 +104,7 @@ for (const theme of ["light", "dark"] as const) {
     const sent = await describeWith(page, [{ json: drafted() }]);
     await page.goto("/settings/triggers");
     await expect(input(page)).toBeVisible();
-    await expect(chip(page, "When")).toHaveText("When?");
-    await expect(chip(page, "Send to")).toHaveText("Send to?");
+    await expect(resolved(page)).toHaveText("");
     await expect(createButton(page)).toBeDisabled();
     await page.screenshot({
       path: join(BOARD_SHOTS, `p-4-0-empty-${theme}.png`),
@@ -111,9 +112,8 @@ for (const theme of ["light", "dark"] as const) {
 
     await type(page, WORDS);
 
-    await expect(chip(page, "When")).toContainText("Weekdays");
-    await expect(chip(page, "Send to")).toHaveText("Messages you");
-    await expect(chip(page, "Agent")).toContainText("Avazal");
+    await expect(resolved(page)).toContainText("Weekdays");
+    await expect(agentChip(page)).not.toContainText("Avazal");
     await expect(input(page)).toHaveText(WORDS);
     await expect(createButton(page)).toBeEnabled();
     expect(sent.at(-1)?.postDataJSON()).toEqual({
@@ -180,7 +180,7 @@ test("Create saves the words verbatim with the derived structure and clears the 
   const words = `${WORDS} ${Date.now()}`;
   await page.reload();
   await type(page, words);
-  await expect(chip(page, "When")).toContainText("Weekdays");
+  await expect(resolved(page)).toContainText("Weekdays");
 
   const created = page.waitForResponse(isCreate);
   await createButton(page).click();
@@ -218,7 +218,7 @@ test("Create shows the server's refusal inline and keeps the words", async ({
   await describeWith(page, [{ json: drafted() }]);
   await page.goto("/settings/triggers");
   await type(page, WORDS);
-  await expect(chip(page, "Agent")).toContainText("Avazal");
+  await expect(agentChip(page)).not.toContainText("Avazal");
 
   const refused = page.waitForResponse(isCreate);
   await createButton(page).click();
@@ -230,32 +230,6 @@ test("Create shows the server's refusal inline and keeps the words", async ({
   await expect(input(page)).toHaveText(WORDS);
 });
 
-test("the detailed editor opens the composed rule without saving", async ({
-  page,
-}) => {
-  await describeWith(page, [{ json: drafted() }]);
-  const posts: string[] = [];
-  page.on("request", (request) => {
-    if (
-      request.method() === "POST" &&
-      TRIGGERS_PATH.test(new URL(request.url()).pathname)
-    ) {
-      posts.push(request.url());
-    }
-  });
-  await page.goto("/settings/triggers");
-  await type(page, WORDS);
-  await expect(chip(page, "When")).toContainText("Weekdays");
-  await composer(page)
-    .getByRole("button", { name: "Open the detailed editor" })
-    .click();
-
-  await expect(page).toHaveURL(NEW_URL);
-  const editor = page.locator('[data-design="trigger-editor"]');
-  await expect(editor.getByLabel("Name")).toHaveValue(WORDS);
-  expect(posts).toEqual([]);
-});
-
 test("the DM Edit link prefills, describes once and clears the param", async ({
   page,
 }) => {
@@ -263,7 +237,7 @@ test("the DM Edit link prefills, describes once and clears the param", async ({
   await page.goto(`/settings/triggers?describe=${encodeURIComponent(WORDS)}`);
 
   await expect(input(page)).toHaveText(WORDS);
-  await expect(chip(page, "When")).toContainText("Weekdays");
+  await expect(resolved(page)).toContainText("Weekdays");
   await expect(page).toHaveURL(LIST_URL);
   expect(sent).toHaveLength(1);
 
