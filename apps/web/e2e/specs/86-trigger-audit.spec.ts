@@ -365,12 +365,22 @@ test("a Thread draft route puts the report in the thread as a draft", async ({
 });
 
 test("a prompt naming no place fires on on-topic messages anywhere and skips the rest", async () => {
-  const plain = (await runsOf("Plain")).length;
-  const everything = (await runsOf("Everything")).length;
+  const fires = async (name: string) =>
+    (await runsOf(name)).length +
+    (
+      await stackQuery(
+        "SELECT 1 FROM trigger_skips WHERE trigger_id = $1 AND reason = 'hourly_limit'",
+        [ids[name]]
+      )
+    ).length;
+  const firesOf = (name: string) =>
+    expect.poll(() => fires(name), { timeout: SYNC_TIMEOUT_MS });
+  const plain = await fires("Plain");
+  const everything = await fires("Everything");
   await post("Lunch is at noon in the kitchen today");
-  await runCount("Everything").toBe(everything + 1);
-  expect(await runsOf("Plain")).toHaveLength(plain);
+  await firesOf("Everything").toBe(everything + 1);
+  expect(await fires("Plain")).toBe(plain);
   await post("The billing page throws an error on submit");
-  await runCount("Plain").toBe(plain + 1);
-  await runCount("Everything").toBe(everything + 2);
+  await firesOf("Plain").toBe(plain + 1);
+  await firesOf("Everything").toBe(everything + 2);
 });
