@@ -7,12 +7,14 @@ import { useNotificationPrefs } from "@/components/settings/notifications/notifi
 import { NotificationPrefsProvider } from "@/components/settings/notifications/notification-prefs-provider";
 import { NotificationsBlocked } from "@/components/settings/notifications/notifications-blocked";
 import { ReminderTimeRow } from "@/components/settings/notifications/reminder-time-row";
+import { SlackDefaultsRow } from "@/components/settings/notifications/slack-defaults-row";
 
 function NotificationsBody() {
   const { meta } = useNotificationPrefs();
   return (
     <SkeletonScope loading={!meta.loaded}>
       <NotificationsBlocked />
+      <SlackDefaultsRow />
       <SettingsCard>
         <DesktopNotificationsRow />
         <ReminderTimeRow />

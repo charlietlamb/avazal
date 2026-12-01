@@ -82,9 +82,36 @@ export const followedRoots = async (
   return new Set(rows.map((row) => messageKey(row.conversationId, row.rootId)));
 };
 
-export const dndUntilOf = async (db: Db, viewer: Viewer) => {
+const DAY_MS = 86_400_000;
+
+interface DndRow {
+  readonly dndScheduleEnd: Date | null;
+  readonly dndScheduleStart: Date | null;
+  readonly dndUntil: Date | null;
+}
+
+export const dndActiveUntil = (row: DndRow, now: Date): Date | null => {
+  if (row.dndUntil !== null && row.dndUntil > now) {
+    return row.dndUntil;
+  }
+  const start = row.dndScheduleStart?.getTime();
+  const end = row.dndScheduleEnd?.getTime();
+  if (start === undefined || end === undefined || now.getTime() < start) {
+    return null;
+  }
+  const length = end - start;
+  const elapsed = now.getTime() - start;
+  const offset = length < DAY_MS ? elapsed % DAY_MS : elapsed;
+  return offset < length ? new Date(now.getTime() - offset + length) : null;
+};
+
+export const dndUntilOf = async (db: Db, viewer: Viewer, now: Date) => {
   const [row] = await db
-    .select({ dndUntil: chatPresence.dndUntil })
+    .select({
+      dndUntil: chatPresence.dndUntil,
+      dndScheduleStart: chatPresence.dndScheduleStart,
+      dndScheduleEnd: chatPresence.dndScheduleEnd,
+    })
     .from(chatPresence)
     .where(
       and(
@@ -93,7 +120,7 @@ export const dndUntilOf = async (db: Db, viewer: Viewer) => {
       )
     )
     .limit(1);
-  return row?.dndUntil ?? null;
+  return row === undefined ? null : dndActiveUntil(row, now);
 };
 
 const SOMEONE = "Someone";

@@ -209,6 +209,12 @@ export const seePresence = async (
       : { providerState: change.state, providerCheckedAt: change.at }),
     ...(change.inCall === undefined ? {} : { inCall: change.inCall }),
     ...(change.dndUntil === undefined ? {} : { dndUntil: change.dndUntil }),
+    ...(change.dndSchedule === undefined
+      ? {}
+      : {
+          dndScheduleStart: change.dndSchedule?.start ?? null,
+          dndScheduleEnd: change.dndSchedule?.end ?? null,
+        }),
   };
   const insert = context.tx.insert(chatPresence).values({
     workspaceId: context.workspaceId,

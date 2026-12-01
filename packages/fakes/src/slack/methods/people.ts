@@ -62,6 +62,27 @@ export const peopleMethods: MethodFamily = {
     presenceOf(state.workspace, caller.userId).away = presence === "away";
     return {};
   }),
+  "dnd.info": userMethod(({ state, now }, caller) => {
+    const { schedule, snoozeUntil } = presenceOf(
+      state.workspace,
+      caller.userId
+    );
+    const seconds = Math.floor(now / 1000);
+    const snoozing = snoozeUntil !== undefined && snoozeUntil > seconds;
+    return {
+      dnd_enabled: schedule !== undefined,
+      ...(schedule === undefined
+        ? {}
+        : { next_dnd_start_ts: schedule.start, next_dnd_end_ts: schedule.end }),
+      snooze_enabled: snoozing,
+      ...(snoozing
+        ? {
+            snooze_endtime: snoozeUntil,
+            snooze_remaining: snoozeUntil - seconds,
+          }
+        : {}),
+    };
+  }),
   "dnd.setSnooze": userMethod(({ state, params, now }, caller) => {
     const minutes = Number(requiredParam(params, "num_minutes"));
     const until = Math.floor(now / 1000) + minutes * 60;

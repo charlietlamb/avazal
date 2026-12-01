@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { emojiQuery, workspacesQuery } from "@/chat/data/chat-queries";
+import { emojiQuery } from "@/chat/data/chat-queries";
 import { emojiSet } from "@/chat/emoji/emoji";
 import {
   ChatDirectoryContext,
   useChatDirectory,
 } from "@/components/chat/shell/chat-context";
+import { useSlackWorkspace } from "@/components/settings/slack/use-slack-workspace";
 
 export function SlackEmojiScope({
   children,
@@ -13,11 +14,7 @@ export function SlackEmojiScope({
   readonly children: ReactNode;
 }) {
   const directory = useChatDirectory();
-  const workspaces = useQuery(workspacesQuery);
-  const slack =
-    workspaces.data?.find(
-      (connection) => connection.workspace.provider === "slack"
-    )?.workspace ?? null;
+  const slack = useSlackWorkspace();
   const emoji = useQuery(emojiQuery(slack?.id ?? null));
   return (
     <ChatDirectoryContext

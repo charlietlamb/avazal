@@ -68,6 +68,9 @@ export const SidebarPage = Schema.Struct({
   slackSidebar: Schema.optionalWith(Schema.NullOr(SlackSidebarPrefs), {
     default: () => null,
   }),
+  slackNotifications: Schema.optionalWith(Schema.Boolean, {
+    default: () => false,
+  }),
 });
 export type SidebarPage = typeof SidebarPage.Type;
 

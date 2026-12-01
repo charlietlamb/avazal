@@ -298,6 +298,7 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
             call(`/v1/chat/sidebar?workspaceId=${workspaceId}`),
             (response) => ({
               slackSidebar: response.body.slackSidebar,
+              slackNotifications: response.body.slackNotifications,
               activeAt: (
                 response.body.rows as readonly {
                   activeAt: string | null;
@@ -317,12 +318,20 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
           ...older,
           prefs: { filter: "unreads", hideMuted: true },
           activity: [{ conversationId: SLACK.general, latestAt }],
+          notifications: {
+            notifyAbout: "mentions",
+            threadReplies: true,
+            keywords: [],
+            channels: [],
+          },
         });
         const withFilter = yield* sidebar();
 
         expect(withoutFilter.slackSidebar).toBeNull();
+        expect(withoutFilter.slackNotifications).toBe(false);
         expect(withFilter).toEqual({
           slackSidebar: { filter: "unreads", hideMuted: true },
+          slackNotifications: true,
           activeAt: latestAt,
         });
       }).pipe(Effect.scoped)

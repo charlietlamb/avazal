@@ -142,6 +142,7 @@ export const sidebarRead = (
             workspace: workspaceFromRow(workspace),
             threads,
             slackSidebar: slack.prefs,
+            slackNotifications: slack.notifications,
             rows: opened.flatMap(({ membership }, index) => {
               const conversation = conversations[index];
               if (conversation === undefined) {

@@ -12,6 +12,7 @@ type SectionSettings = Pick<SidebarSection, "filter" | "sort">;
 
 export interface SlackSidebarView {
   readonly latestAt: (externalId: string) => Date | null;
+  readonly notifications: boolean;
   readonly prefs: SlackSidebarPrefs | null;
   readonly settingsOf: (externalId: string | null) => SectionSettings;
 }
@@ -47,6 +48,7 @@ export const slackSidebarOf = (
       )
     );
     return {
+      notifications: row?.snapshot.notifications != null,
       prefs: row?.snapshot.prefs ?? null,
       latestAt: (externalId) => latest.get(externalId) ?? null,
       settingsOf: (externalId) =>

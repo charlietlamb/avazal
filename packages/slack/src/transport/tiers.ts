@@ -65,6 +65,7 @@ const SLACK_METHODS = {
   "conversations.setTopic": { tier: "tier2", retry: "never" },
   "conversations.unarchive": { tier: "tier2", retry: "never" },
   "dnd.endSnooze": { tier: "tier2", retry: "never" },
+  "dnd.info": { tier: "tier3", retry: "safe" },
   "dnd.setSnooze": { tier: "tier2", retry: "safe" },
   "emoji.list": { tier: "tier2", retry: "safe" },
   "files.completeUploadExternal": { tier: "tier4", retry: "never" },

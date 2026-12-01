@@ -739,15 +739,28 @@ describe("workspace events", () => {
   });
 
   test.each([
-    ["dndUpdatedUser", "U0CBQ8M13UN", 1_792_910_046.0001, at(1_792_920_000)],
-    ["dndUpdatedSnoozed", "U0CBNGCUAKY", 1_792_910_047.0001, at(1_792_911_000)],
-    ["dndOff", "U0CBQ8M13UN", 1_792_910_048.0001, null],
-  ] as const)("%s sets dndUntil", (name, memberId, seconds, dndUntil) => {
+    [
+      "dndUpdatedUser",
+      "U0CBQ8M13UN",
+      1_792_910_046.0001,
+      at(1_792_920_000),
+      { start: at(1_792_900_000), end: at(1_792_920_000) },
+    ],
+    [
+      "dndUpdatedSnoozed",
+      "U0CBNGCUAKY",
+      1_792_910_047.0001,
+      at(1_792_911_000),
+      { start: at(1_792_950_000), end: at(1_792_980_000) },
+    ],
+    ["dndOff", "U0CBQ8M13UN", 1_792_910_048.0001, null, null],
+  ] as const)("%s sets dndUntil and the schedule", (name, memberId, seconds, dndUntil, dndSchedule) => {
     expect(mapped(name).changes).toEqual([
       {
         _tag: "PresenceSeen",
         memberId: id(memberId),
         dndUntil,
+        dndSchedule,
         at: at(seconds),
       },
     ]);
