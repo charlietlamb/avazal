@@ -1,0 +1,52 @@
+---
+title: Canvases and documents
+description: Read Slack canvases as markdown, and read, create and edit documents.
+---
+
+Documents are Avazal's own pages, kept in a folder tree. Slack canvases can be read through the same model: reading a canvas brings it into your documents. Reading needs `documents:read`; creating and editing need `documents:write`.
+
+## Slack canvases
+
+`canvases.list` finds canvases in a workspace, or in one channel or DM when you pass `conversationId`. `canvases.get` reads one as markdown.
+
+```bash
+avazal canvases.list --workspaceId chws_…
+avazal canvases.get --conversationId chcv_… --fileId F07…
+```
+
+`canvases.get` returns the canvas `markdown` and its document `node`, whose `id` is a `doc_` id. The first read brings the canvas into Avazal's documents, the same as opening it in the app, and from then on `canvases.list` shows its `documentId`.
+
+## Read documents
+
+```bash
+avazal documents.list
+avazal documents.get --id doc_…
+```
+
+`documents.list` returns every document and folder, most recently updated first. Each node has a `parentId`, so you can rebuild the folder tree, and a `kind` of `file` or `folder`. `documents.get` returns the `markdown` and the `revisionId` you need to edit it.
+
+Over MCP, documents are also resources: `resources/list` returns them, and `avazal://documents/{id}` reads one.
+
+## Create a document or folder
+
+```bash
+curl -X POST https://api.avazal.com/v1/documents.create \
+  -H "Authorization: Bearer $AVAZAL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"parentId": null, "name": "Launch notes", "kind": "file", "markdown": "# Launch notes\n\n- Ship on Thursday"}'
+```
+
+Set `parentId` to a folder's id to create it inside that folder, or `null` for the top level. Use `kind: "folder"` for a folder.
+
+## Edit a document
+
+`documents.update` replaces the whole content. Pass the `revisionId` you read as `expectedRevisionId`:
+
+```bash
+curl -X POST https://api.avazal.com/v1/documents.update \
+  -H "Authorization: Bearer $AVAZAL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"id": "doc_…", "expectedRevisionId": "drev_…", "markdown": "# Launch notes\n\n- Ship on Friday"}'
+```
+
+If someone changed the document since you read it, the update is rejected, so you never overwrite their edit. Read it again, apply your change to the new content and retry with the new `revisionId`.

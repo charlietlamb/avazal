@@ -1,0 +1,70 @@
+---
+title: Mail
+description: Triage the inbox, read threads, draft replies and send mail.
+---
+
+Mail works on your team's shared inbox. Reading needs `mail:read`, drafting and archiving need `mail:write`, and sending needs `mail:send`.
+
+## Triage the inbox
+
+```bash
+avazal threads.list --tab needs_reply --limit 25
+```
+
+`threads.list` returns threads newest first. `tab` is `needs_reply`, `updates`, `other` or `all`, the same tabs as the app, and `folder: "drafts"` opens the Drafts folder. Each row has the subject, a snippet, the sender, `unread`, `messageCount` and whether a draft is waiting.
+
+Read a thread with `threads.get`:
+
+```bash
+avazal threads.get --threadId mthr_…
+```
+
+It returns the `thread`, every message in it and the reply `draft` Avazal prepared, if any.
+
+Change a thread's state with `threads.update` and an `action` of `archive`, `unarchive`, `markRead` or `markUnread`. These sync to the mailbox provider, so the change shows in Gmail too.
+
+The MCP prompt `triage_inbox` walks the inbox and suggests what to reply to, archive or ignore, without changing anything until you confirm.
+
+## Reply to a thread
+
+<Steps>
+  <Step title="Get a draft">
+    If the thread has no `draft` yet, call `threads.draft_reply`. Drafting runs in the background; read the thread again with `threads.get` until `draft.status._tag` is `Ready`.
+  </Step>
+  <Step title="Send it">
+    Pass the draft's `id` as `draftId` with the final body and recipients:
+
+    ```bash
+    curl -X POST https://api.avazal.com/v1/threads.reply \
+      -H "Authorization: Bearer $AVAZAL_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "threadId": "mthr_…",
+        "draftId": "mdrf_…",
+        "body": "Thanks, Thursday works. I will send the agenda tomorrow.",
+        "recipients": { "to": ["dana@example.com"], "cc": [] },
+        "gapValues": {}
+      }'
+    ```
+
+    `body` is the text to send, so you can send the draft as it is or edit it first. `gapValues` fills any blanks the draft left in `draft.status.draft.gaps`; pass `{}` when there are none. Set `sendAt` to an ISO date to schedule the reply.
+  </Step>
+</Steps>
+
+`threads.reply` is `outward`: the email goes out. The MCP prompt `draft_reply` prepares a reply and only sends it once you approve.
+
+## Write a new email
+
+New messages are drafts you create, save and send.
+
+```bash
+curl -X POST https://api.avazal.com/v1/drafts.create \
+  -H "Authorization: Bearer $AVAZAL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"to": ["dana@example.com"], "cc": [], "bcc": [], "subject": "Agenda for Thursday", "body": "Hi Dana, here is the agenda."}'
+```
+
+- `drafts.create` returns the draft with its `mcmp_` id. Pass `accountId` or `from` to choose which mailbox sends it.
+- `drafts.update` saves a new version with the same fields. A person can open and edit the draft in Avazal at any time.
+- `drafts.send` sends it, or schedules it with `sendAt`. It needs `mail:send`.
+- `drafts.list` and `drafts.get` read your new-message drafts.

@@ -1,0 +1,39 @@
+---
+title: Calendar
+description: List events, read attendees and context, and answer invites.
+---
+
+Reading needs `calendar:read`; answering invites needs `calendar:write`.
+
+## List events
+
+`events.list` returns events on your selected calendars between `from` and `to`, earliest first. The range can be at most 62 days.
+
+```bash
+curl -X POST https://api.avazal.com/v1/events.list \
+  -H "Authorization: Bearer $AVAZAL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"from": "2026-12-01T00:00:00Z", "to": "2026-12-08T00:00:00Z", "timeZone": "Europe/London"}'
+```
+
+`timeZone` is an IANA time zone name. Each event has its `id`, `calendarId`, `title`, `time`, `status` and a `meetingLink` when there is one.
+
+`calendars.list` returns your calendars, primary calendars first.
+
+## Read an event
+
+```bash
+avazal events.get --eventId cevt_…
+```
+
+`events.get` adds the organizer, attendees and their responses, the description, whether it repeats, and the email `thread` about it, if any.
+
+The MCP prompt `prepare_meeting` reads an event and looks up recent mail, chat and documents for each attendee to write a short brief.
+
+## Answer an invite
+
+```bash
+avazal events.respond --eventId cevt_… --response accepted
+```
+
+`response` is `accepted`, `declined` or `tentative`. It is `outward`: the organizer is told.

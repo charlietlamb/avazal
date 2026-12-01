@@ -1,0 +1,25 @@
+---
+title: Overview
+description: Every operation in the Avazal API, generated from the same contract the server runs.
+---
+
+Every operation is `POST https://api.avazal.com/v1/<resource>.<action>` with a JSON body and a JSON response. There are no path parameters or query strings: ids and filters go in the body.
+
+```bash
+curl -X POST https://api.avazal.com/v1/<resource>.<action> \
+  -H "Authorization: Bearer $AVAZAL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ … }'
+```
+
+Each page in this reference shows the operation's request and response schemas, its errors and the scope it needs. Use the playground on any page to call it with your key.
+
+- [Authentication and scopes](/authentication) covers keys, scopes and risk.
+- [Pagination](/concepts/pagination) covers `cursor`, `limit` and `nextCursor`.
+- [Errors and rate limits](/concepts/errors) covers error bodies and `Retry-After`.
+
+## OpenAPI
+
+The reference is built from Avazal's OpenAPI 3.1 document. The live document for the running server is at [`https://api.avazal.com/v1/openapi.json`](https://api.avazal.com/v1/openapi.json), with an interactive explorer at [`https://api.avazal.com/v1/docs`](https://api.avazal.com/v1/docs). Use it to generate a client in any language.
+
+MCP tools are the same operations with `.` replaced by `_`, such as `threads_list` for `threads.list`. See the [tool catalogue](/mcp-tools).

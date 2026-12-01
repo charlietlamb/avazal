@@ -1,0 +1,57 @@
+---
+title: Todos in Slack Lists
+description: List the todos assigned to you and read Slack Lists and their items.
+---
+
+Todos live in Slack Lists. Avazal reads them live from Slack, so an agent sees the same items, fields and comments you do. Everything here needs `chat:read`.
+
+## My todos
+
+`todos.mine` returns the List items assigned to you across every List you can see in a workspace, most recently updated first.
+
+```bash
+avazal todos.mine --workspaceId chws_…
+```
+
+```json
+{
+  "items": [
+    {
+      "conversationId": "chcv_…",
+      "fileId": "F07…",
+      "itemId": "Rec…",
+      "title": "Send the board deck",
+      "listTitle": "Launch",
+      "done": false,
+      "commentCount": 2,
+      "updatedAt": "2026-11-30T16:20:00.000Z"
+    }
+  ],
+  "nextCursor": null
+}
+```
+
+Only open items are returned unless you pass `includeDone: true`.
+
+## Read an item
+
+Pass the three ids from a todo to `lists.item`:
+
+```bash
+avazal lists.item --conversationId chcv_… --fileId F07… --itemId Rec…
+```
+
+It returns the `item`, the `list` it belongs to with its fields, the `members` it mentions, and its `comments` oldest first. `comments` is `null` when Slack doesn't let Avazal read them.
+
+## Read a whole List
+
+`lists.list` finds Lists in a workspace, or in one channel or DM when you pass `conversationId`. `lists.get` reads one List with its fields and every item:
+
+```bash
+avazal lists.list --workspaceId chws_…
+avazal lists.get --conversationId chcv_… --fileId F07…
+```
+
+Item values are keyed by field id. Each field in `fields` has a name and a role, such as `title`, `done`, `assignee`, `due` or `status`, so you can read an item without knowing how the List was set up.
+
+Pasted List links work too: [`refs.resolve`](/concepts/links) returns a `List` object, with `item` set when the link points to one row.

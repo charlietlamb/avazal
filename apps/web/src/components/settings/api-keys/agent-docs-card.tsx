@@ -1,3 +1,4 @@
+import { API_REFERENCE_URL } from "@avazal/schema/public/docs";
 import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
 import { List } from "@avazal/ui/components/list/list";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
@@ -48,7 +49,7 @@ export function AgentDocsCard() {
         <SettingsLane kind="action">
           <a
             className="inline-flex items-center gap-1 font-medium text-[13px] text-ink-secondary hover:text-ink"
-            href="/v1/docs"
+            href={API_REFERENCE_URL}
             rel="noopener"
             target="_blank"
           >

@@ -1,0 +1,31 @@
+---
+title: Ids
+description: How Avazal ids look and which ones come from Slack.
+---
+
+Avazal ids are strings with a short prefix that says what they point to. Treat them as opaque: pass them back exactly as you got them.
+
+| Prefix | Points to | Example input field |
+| --- | --- | --- |
+| `mthr_` | Mail thread | `threadId` |
+| `mcmp_` | New-message draft | `draftId` on `drafts.*` |
+| `mdrf_` | Reply draft on a thread | `draftId` on `threads.reply` |
+| `chws_` | Connected Slack workspace | `workspaceId` |
+| `chcv_` | Slack channel or DM | `conversationId` |
+| `cevt_` | Calendar event | `eventId` |
+| `cnt_` | Contact | `contactId` |
+| `doc_` | Document or folder | `id`, `parentId` |
+| `drev_` | Document revision | `expectedRevisionId` |
+| `arun_` | Agent run | `x-avazal-run` header |
+| `aask_` | A run's question to a person | `askId` |
+| `trg_` | Trigger | `triggerId` |
+
+## Slack ids
+
+Things that live in Slack keep Slack's own ids, always next to the Avazal `conversationId` they belong to:
+
+- **Messages** use their Slack timestamp as `messageId`, such as `1733050000.123456`. It is the same value as `ts` in a Slack permalink. A thread is named by its root message, so `threadRootId` is the root's `messageId`.
+- **Slack Lists and canvases** use the Slack file id as `fileId`, such as `F07…`.
+- **List items** use the Slack row id as `itemId`.
+
+To turn a Slack link into these ids, call [`refs.resolve`](/concepts/links).
