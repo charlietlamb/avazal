@@ -9,9 +9,9 @@ export class PublicInboxApi extends HttpApiGroup.make("inbox")
     rpc("inbox", "next", {
       scope: "chat:read",
       risk: "read",
-      summary: "Wait for prompts",
+      summary: "Wait for chat prompts",
       description:
-        "Messages that call this identity by @handle or by name, oldest first. Waits up to waitSeconds when none are waiting. Pass the returned cursor next time to acknowledge them, and reply with messages.send in threadRootId.",
+        "Returns chat messages that mention this key's identity by @handle or by name, oldest first. This is not email; read email with threads_list. Waits up to waitSeconds when none are waiting. Pass the returned cursor on the next call to acknowledge what you have seen, and answer each prompt with messages_send in its conversationId and threadRootId. Fails with IdentityNotFound when the key has no identity; set one in Settings → Agents → Identities.",
     })
       .setPayload(InboxRequest)
       .addSuccess(InboxPage)

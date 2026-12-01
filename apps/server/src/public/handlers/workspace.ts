@@ -83,21 +83,25 @@ export const PublicCalendarsLive = HttpApiBuilder.group(
   PublicApi,
   "calendars",
   (handlers) =>
-    handlers.handle("list", ({ payload }) =>
-      paginate(
-        "calendars.list",
-        payload,
-        {
-          key: (calendar) => [
-            calendar.primary ? 0 : 1,
-            calendar.summary,
-            calendar.id,
-          ],
-          order: ["asc", "asc", "asc"],
-        },
-        (api) => api.calendar.listCalendars()
+    handlers
+      .handle("list", ({ payload }) =>
+        paginate(
+          "calendars.list",
+          payload,
+          {
+            key: (calendar) => [
+              calendar.primary ? 0 : 1,
+              calendar.summary,
+              calendar.id,
+            ],
+            order: ["asc", "asc", "asc"],
+          },
+          (api) => api.calendar.listCalendars()
+        )
       )
-    )
+      .handle("select", ({ payload }) =>
+        delegate((api) => api.calendar.selectCalendars({ payload }))
+      )
 );
 
 export const PublicContactsLive = HttpApiBuilder.group(

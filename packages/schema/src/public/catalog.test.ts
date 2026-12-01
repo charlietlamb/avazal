@@ -9,6 +9,44 @@ import {
 import { PublicApi } from "./public-api";
 
 const DOCUMENT_WORK_LINEAR = /^(documents|work|linear|shares)_/;
+const MAIL_AND_CALENDAR_ADDED = [
+  "threads_save_draft",
+  "threads_discard_draft",
+  "threads_keep_draft",
+  "threads_forward",
+  "drafts_delete",
+  "outbox_list",
+  "outbox_cancel",
+  "outbox_reschedule",
+  "outbox_send_now",
+  "attachments_upload",
+  "attachments_get",
+  "attachments_delete",
+  "mailboxes_list",
+  "mailboxes_senders",
+  "drafting_get",
+  "drafting_update",
+  "calendars_select",
+  "availability_get",
+  "availability_update",
+  "availability_find",
+  "meetings_get",
+  "meetings_book",
+];
+
+const MAIL_AND_CALENDAR_GROUPS = [
+  "threads",
+  "drafts",
+  "outbox",
+  "attachments",
+  "mailboxes",
+  "drafting",
+  "events",
+  "calendars",
+  "availability",
+  "meetings",
+  "contacts",
+];
 
 const endpointPaths = () => {
   const paths: string[] = [];
@@ -240,6 +278,63 @@ describe("public catalog", () => {
       DOCUMENT_WORK_LINEAR.test(name)
     )) {
       expect(operation.description.length).toBeGreaterThan(60);
+    }
+  });
+
+  test("mail, calendar and scheduling actions from the app are operations", () => {
+    const added = Object.fromEntries(
+      publicOperations()
+        .filter(({ name }) => MAIL_AND_CALENDAR_ADDED.includes(name))
+        .map(({ name, scope, risk, paginated }) => [
+          name,
+          `${scope} ${risk}${paginated ? " paged" : ""}`,
+        ])
+    );
+
+    expect(added).toEqual({
+      threads_save_draft: "mail:write inApp",
+      threads_discard_draft: "mail:write inApp",
+      threads_keep_draft: "mail:write inApp",
+      threads_forward: "mail:write inApp",
+      drafts_delete: "mail:write inApp",
+      outbox_list: "mail:read read paged",
+      outbox_cancel: "mail:write inApp",
+      outbox_reschedule: "mail:send outward",
+      outbox_send_now: "mail:send outward",
+      attachments_upload: "mail:write inApp",
+      attachments_get: "mail:read read",
+      attachments_delete: "mail:write inApp",
+      mailboxes_list: "mail:read read paged",
+      mailboxes_senders: "mail:read read",
+      drafting_get: "mail:read read",
+      drafting_update: "mail:write inApp",
+      calendars_select: "calendar:write inApp",
+      availability_get: "calendar:read read",
+      availability_update: "calendar:write inApp",
+      availability_find: "calendar:read read",
+      meetings_get: "calendar:read read",
+      meetings_book: "calendar:write outward",
+    });
+    expect(triggerTools()).toEqual(
+      expect.arrayContaining(["attachments_get", "availability_find"])
+    );
+    expect(personTools()).not.toContain("meetings_book");
+  });
+
+  test("mail, calendar and contacts operations say where each id they take comes from", () => {
+    const groups = MAIL_AND_CALENDAR_GROUPS.map((group) => `/v1/${group}.`);
+    for (const operation of publicOperations()) {
+      if (!groups.some((prefix) => operation.path.startsWith(prefix))) {
+        continue;
+      }
+      const ids = (operation.inputSchema.required ?? []).filter((field) =>
+        field.endsWith("Id")
+      );
+      for (const id of ids) {
+        expect(`${operation.name}: ${operation.description}`).toContain(
+          `${id} is`
+        );
+      }
     }
   });
 

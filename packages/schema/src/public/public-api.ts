@@ -3,6 +3,7 @@ import { withAgentSecurity } from "./agent-authentication";
 import { PublicAmbientApi } from "./ambient";
 import { PublicAsksApi } from "./asks";
 import { PublicAssistantApi } from "./assistant";
+import { PublicAttachmentsApi } from "./attachments";
 import { PublicCalendarsApi, PublicEventsApi } from "./calendar";
 import { PublicConversationsApi, PublicWorkspacesApi } from "./chat";
 import { PublicContactsApi } from "./contacts";
@@ -10,9 +11,12 @@ import { PublicDocumentsApi } from "./documents";
 import { PublicInboxApi } from "./inbox";
 import { PublicLinearApi } from "./linear";
 import { PublicDraftsApi, PublicThreadsApi } from "./mail";
+import { PublicDraftingApi, PublicMailboxesApi } from "./mail-settings";
 import { PublicMeApi } from "./me";
 import { PublicMessagesApi } from "./messages";
+import { PublicOutboxApi } from "./outbox";
 import { PublicRunsApi } from "./runs";
+import { PublicAvailabilityApi, PublicMeetingsApi } from "./scheduling";
 import { PublicRefsApi, PublicSearchApi } from "./search";
 import { PublicSharesApi } from "./shares";
 import { PublicCanvasesApi, PublicListsApi, PublicTodosApi } from "./surfaces";
@@ -32,6 +36,10 @@ export class PublicApi extends HttpApi.make("avazal")
   .add(PublicRefsApi)
   .add(PublicThreadsApi)
   .add(PublicDraftsApi)
+  .add(PublicOutboxApi)
+  .add(PublicAttachmentsApi)
+  .add(PublicMailboxesApi)
+  .add(PublicDraftingApi)
   .add(PublicWorkspacesApi)
   .add(PublicConversationsApi)
   .add(PublicMessagesApi)
@@ -40,6 +48,8 @@ export class PublicApi extends HttpApi.make("avazal")
   .add(PublicCanvasesApi)
   .add(PublicEventsApi)
   .add(PublicCalendarsApi)
+  .add(PublicAvailabilityApi)
+  .add(PublicMeetingsApi)
   .add(PublicContactsApi)
   .add(PublicDocumentsApi)
   .add(PublicWorkApi)

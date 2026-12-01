@@ -13,14 +13,24 @@ import { AgentAuthenticationLive } from "./agent-authentication";
 import { PublicAmbientLive } from "./handlers/ambient";
 import { PublicAsksLive } from "./handlers/asks";
 import { PublicAssistantLive } from "./handlers/assistant/assistant";
+import { PublicAttachmentsLive } from "./handlers/attachments";
 import { PublicConversationsLive, PublicWorkspacesLive } from "./handlers/chat";
 import { PublicDocumentsLive } from "./handlers/documents";
 import { PublicInboxLive } from "./handlers/inbox";
 import { PublicLinearLive } from "./handlers/linear";
 import { PublicDraftsLive, PublicThreadsLive } from "./handlers/mail";
+import {
+  PublicDraftingLive,
+  PublicMailboxesLive,
+} from "./handlers/mail-settings";
 import { PublicMessagesLive } from "./handlers/messages";
+import { PublicOutboxLive } from "./handlers/outbox";
 import { PublicRefsLive } from "./handlers/refs";
 import { PublicRunsLive } from "./handlers/runs";
+import {
+  PublicAvailabilityLive,
+  PublicMeetingsLive,
+} from "./handlers/scheduling";
 import { PublicSharesLive } from "./handlers/shares";
 import {
   PublicCanvasesLive,
@@ -46,6 +56,10 @@ const GroupsLive = Layer.mergeAll(
   PublicRefsLive,
   PublicThreadsLive,
   PublicDraftsLive,
+  PublicOutboxLive,
+  PublicAttachmentsLive,
+  PublicMailboxesLive,
+  PublicDraftingLive,
   PublicWorkspacesLive,
   PublicConversationsLive,
   PublicMessagesLive,
@@ -54,6 +68,8 @@ const GroupsLive = Layer.mergeAll(
   PublicCanvasesLive,
   PublicEventsLive,
   PublicCalendarsLive,
+  PublicAvailabilityLive,
+  PublicMeetingsLive,
   PublicContactsLive,
   PublicDocumentsLive,
   PublicWorkLive,

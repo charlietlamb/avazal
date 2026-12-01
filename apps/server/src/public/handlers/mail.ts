@@ -45,9 +45,29 @@ export const PublicThreadsLive = HttpApiBuilder.group(
       .handle("draft_reply", ({ payload }) =>
         delegate((api) => api.drafts.request({ path: payload }))
       )
+      .handle("save_draft", ({ payload: { draftId, ...edit } }) =>
+        delegate((api) => api.drafts.edit({ path: { draftId }, payload: edit }))
+      )
+      .handle("discard_draft", ({ payload }) =>
+        delegate((api) => api.drafts.discard({ path: payload }))
+      )
+      .handle("keep_draft", ({ payload }) =>
+        delegate((api) => api.drafts.keep({ path: payload }))
+      )
       .handle("reply", ({ payload: { threadId, ...reply } }) =>
         delegate((api) =>
           api.drafts.reply({ path: { threadId }, payload: reply })
+        )
+      )
+      .handle("forward", ({ payload: { messageId, ...forward } }) =>
+        delegate((api) =>
+          api.compose
+            .forward({ path: { messageId }, payload: forward })
+            .pipe(
+              Effect.flatMap((prefill) =>
+                api.compose.create({ payload: prefill })
+              )
+            )
         )
       )
 );
@@ -79,6 +99,11 @@ export const PublicDraftsLive = HttpApiBuilder.group(
       .handle("update", ({ payload: { draftId, ...fields } }) =>
         delegate((api) =>
           api.compose.save({ path: { composeId: draftId }, payload: fields })
+        )
+      )
+      .handle("delete", ({ payload }) =>
+        delegate((api) =>
+          api.compose.remove({ path: { composeId: payload.draftId } })
         )
       )
       .handle("send", ({ payload: { draftId, ...options } }) =>

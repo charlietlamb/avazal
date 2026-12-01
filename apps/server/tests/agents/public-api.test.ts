@@ -87,20 +87,21 @@ describe("public api", () => {
 describe("risk", () => {
   test("everything that sends or answers people is outward", () => {
     expect(operationsAt("outward").toSorted()).toEqual([
-      "contacts_update",
       "documents_publish",
       "drafts_send",
       "events_respond",
       "linear_comment",
       "linear_create",
       "linear_update",
+      "meetings_book",
       "messages_edit",
       "messages_react",
       "messages_send",
+      "outbox_reschedule",
+      "outbox_send_now",
       "shares_disable",
       "shares_enable",
       "threads_reply",
-      "threads_update",
       "tracking_send",
       "work_complete",
     ]);
