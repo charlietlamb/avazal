@@ -8,6 +8,7 @@ import { PublicConversationsApi, PublicWorkspacesApi } from "./chat";
 import { PublicContactsApi } from "./contacts";
 import { PublicDocumentsApi } from "./documents";
 import { PublicInboxApi } from "./inbox";
+import { PublicLinearApi } from "./linear";
 import { PublicDraftsApi, PublicThreadsApi } from "./mail";
 import { PublicMeApi } from "./me";
 import { PublicMessagesApi } from "./messages";
@@ -15,6 +16,7 @@ import { PublicRunsApi } from "./runs";
 import { PublicRefsApi, PublicSearchApi } from "./search";
 import { PublicCanvasesApi, PublicListsApi, PublicTodosApi } from "./surfaces";
 import { PublicTriggersApi } from "./triggers";
+import { PublicWorkApi } from "./work";
 
 export const PUBLIC_API_DESCRIPTION = `Every operation is \`POST /v1/<resource>.<action>\` with a JSON body, so agents and scripts call Avazal the same way.
 
@@ -39,6 +41,8 @@ export class PublicApi extends HttpApi.make("avazal")
   .add(PublicCalendarsApi)
   .add(PublicContactsApi)
   .add(PublicDocumentsApi)
+  .add(PublicWorkApi)
+  .add(PublicLinearApi)
   .add(PublicRunsApi)
   .add(PublicAsksApi)
   .add(PublicAmbientApi)

@@ -16,12 +16,16 @@ describe("mcp resources", () => {
       "avazal://canvases/{conversationId}/{fileId}",
       "avazal://contacts/{contactId}",
       "avazal://conversations/{conversationId}",
+      "avazal://document-context/{id}",
+      "avazal://document-revisions/{id}/{revisionId}",
       "avazal://documents/{id}",
       "avazal://events/{eventId}",
+      "avazal://linear-issues/{key}",
       "avazal://list-items/{conversationId}/{fileId}/{itemId}",
       "avazal://lists/{conversationId}/{fileId}",
       "avazal://messages/{conversationId}/{messageId}",
       "avazal://threads/{threadId}",
+      "avazal://work-items/{conversationId}/{id}",
     ]);
     expect(new Set(templates.map(({ kind }) => kind)).size).toBe(
       templates.length
@@ -56,6 +60,7 @@ describe("mcp resources", () => {
       "list-items",
       "lists",
       "messages",
+      "work-items",
     ]);
   });
 });

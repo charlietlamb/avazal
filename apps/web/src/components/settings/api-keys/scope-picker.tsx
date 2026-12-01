@@ -8,6 +8,7 @@ import {
   EnvelopeSimpleIcon,
   FileTextIcon,
   type Icon,
+  KanbanIcon,
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react";
 import {
@@ -26,6 +27,7 @@ const AREA_ICONS: Readonly<Record<string, Icon>> = {
   calendar: CalendarBlankIcon,
   documents: FileTextIcon,
   contacts: AddressBookIcon,
+  linear: KanbanIcon,
   search: MagnifyingGlassIcon,
 };
 

@@ -58,6 +58,11 @@ export const SCOPE_AREAS: readonly ScopeArea[] = [
     levels: readWrite("contacts:read", "contacts:write"),
   },
   {
+    area: "linear",
+    label: "Linear",
+    levels: readWrite("linear:read", "linear:write"),
+  },
+  {
     area: "search",
     label: "Search",
     levels: [NONE, { label: "Read", scopes: ["search:read"] }],

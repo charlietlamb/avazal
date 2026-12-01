@@ -12,6 +12,8 @@ export const AGENT_SCOPES = [
   "documents:write",
   "contacts:read",
   "contacts:write",
+  "linear:read",
+  "linear:write",
   "search:read",
 ] as const;
 

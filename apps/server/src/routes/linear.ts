@@ -37,6 +37,13 @@ export const LinearApiLive = HttpApiBuilder.group(
             )
           )
         )
+        .handle("create", ({ payload }) =>
+          connected("create", ({ token }, member) =>
+            Effect.flatMap(actorOf(member), (actor) =>
+              provider.create(token, payload, actor)
+            )
+          )
+        )
         .handle("issue", ({ path: { key } }) =>
           connected("issue", ({ token }) => issueOf(token, key))
         )
