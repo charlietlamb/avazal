@@ -323,9 +323,9 @@ for (const theme of ["dark", "light"] as const) {
       ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
       await expect(shown.getByRole("link", { name: "Open run" })).toBeVisible();
       await expect(shown.getByText("Claude Code · # general")).toBeVisible();
-      await expect(shown.locator("[data-viewable-access=private]")).toHaveText(
-        "Just me"
-      );
+      await expect(
+        shown.getByRole("button", { name: "Share", exact: true })
+      ).toHaveAttribute("data-viewable-access", "private");
       await page.screenshot({
         path: info.outputPath(`web-${kind}-${theme}.png`),
       });
@@ -412,9 +412,16 @@ const tokens = new Map<Kind, string>();
 const sharedPath = (kind: Kind) => `/share/${tokens.get(kind) ?? ""}`;
 const sharedApi = (kind: Kind) => `/v1/shared/${tokens.get(kind) ?? ""}`;
 const UNAVAILABLE = "This link isn’t available";
+const SHARE_LINK = /share\//;
 
 const accessPill = (page: Page, kind: Kind) =>
-  frame(page, kind).locator("[data-viewable-access]");
+  frame(page, kind).getByRole("button", { name: "Share", exact: true });
+
+const LEVEL_IDS = {
+  "Just me": "private",
+  Org: "org",
+  Public: "public",
+} as const;
 
 const sharePopover = (page: Page) => page.locator("[data-share-popover]");
 const accessApi = (kind: Kind) => `/v1/viewables/${idOf(kind)}/access`;
@@ -437,7 +444,10 @@ const choose = async (page: Page, kind: Kind, level: Level) => {
     "aria-pressed",
     "true"
   );
-  await expect(accessPill(page, kind)).toHaveText(level);
+  await expect(accessPill(page, kind)).toHaveAttribute(
+    "data-viewable-access",
+    LEVEL_IDS[level]
+  );
 };
 
 const tokenOf = async (page: Page, kind: Kind) => {
@@ -457,15 +467,12 @@ const publish = async (page: Page, kind: Kind) => {
 };
 
 for (const theme of ["dark", "light"] as const) {
-  test(`the more menu opens the Share popover · ${theme}`, async ({
+  test(`the share icon opens the Share popover · ${theme}`, async ({
     page,
   }, info) => {
     await page.emulateMedia({ colorScheme: theme });
     await page.goto(pathOf("report"));
-    await frame(page, "report")
-      .getByRole("button", { name: "More actions" })
-      .click();
-    await page.getByRole("menuitem", { name: "Share…" }).click();
+    await accessPill(page, "report").click();
     const popover = sharePopover(page);
     await expect(levelButton(page, "Just me")).toHaveAttribute(
       "aria-pressed",
@@ -486,7 +493,7 @@ for (const theme of ["dark", "light"] as const) {
       path: info.outputPath(`share-popover-org-${theme}.png`),
     });
     await choose(page, "report", "Public");
-    await expect(popover.locator("[data-share-link]")).toContainText("share/");
+    await expect(popover.locator("[data-share-link]")).toHaveValue(SHARE_LINK);
     await expect(popover.locator("[data-share-reset]")).toBeVisible();
     await settled(popover);
     await page.screenshot({
@@ -494,8 +501,8 @@ for (const theme of ["dark", "light"] as const) {
     });
     const before = await tokenOf(page, "report");
     await popover.locator("[data-share-reset]").click();
-    await expect(popover.locator("[data-share-link]")).not.toContainText(
-      before
+    await expect(popover.locator("[data-share-link]")).not.toHaveValue(
+      new RegExp(before)
     );
     await choose(page, "report", "Just me");
     await page.keyboard.press("Escape");
@@ -703,9 +710,10 @@ for (const theme of ["dark", "light"] as const) {
         exact: true,
       })
     ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
-    await expect(
-      frame(mate, "report").locator("[data-viewable-access=org]")
-    ).toHaveText("Org");
+    await expect(accessPill(mate, "report")).toHaveAttribute(
+      "data-viewable-access",
+      "org"
+    );
     await choose(page, "report", "Just me");
     await mate.goto(pathOf("report"));
     await expect(

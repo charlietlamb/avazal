@@ -1,27 +1,20 @@
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { ICON_BUTTON_LOOKS } from "@avazal/ui/lib/styles/buttons/icon-button-looks";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { desktop } from "@/lib/desktop/desktop";
 import { openInBrowser } from "@/lib/desktop/web-link";
-import { useCopyLink } from "@/viewables/share/use-copy-link";
+import {
+  type CopyItem,
+  CopyMenu,
+  copyLinkItem,
+} from "@/viewables/share/copy-menu";
 import { ViewableShare } from "@/viewables/share/viewable-share";
+import { useViewableOpener } from "@/viewables/viewable-framed";
 import { ViewableMenu } from "@/viewables/viewable-menu";
 import type { Viewable } from "@/viewables/viewables";
 
-function CopyLink({ viewable }: { readonly viewable: Viewable }) {
-  const { CopyIcon, copied, copyLink } = useCopyLink();
-  return (
-    <IconButton
-      aria-label={copied ? "Link copied" : "Copy link"}
-      className="ml-1"
-      look="header"
-      onClick={() => copyLink(viewable.href)}
-    >
-      <CopyIcon weight="bold" />
-    </IconButton>
-  );
-}
+const NO_COPIES: readonly CopyItem[] = [];
 
 export function OpenOnWeb({ viewable }: { readonly viewable: Viewable }) {
   return desktop === null ? (
@@ -33,7 +26,7 @@ export function OpenOnWeb({ viewable }: { readonly viewable: Viewable }) {
       target="_blank"
       title="Open in new tab"
     >
-      <ArrowSquareOutIcon weight="bold" />
+      <ArrowSquareOutIcon aria-hidden="true" />
     </a>
   ) : (
     <IconButton
@@ -42,36 +35,29 @@ export function OpenOnWeb({ viewable }: { readonly viewable: Viewable }) {
       onClick={() => openInBrowser(viewable.href)}
       title="Open in browser"
     >
-      <ArrowSquareOutIcon weight="bold" />
+      <ArrowSquareOutIcon aria-hidden="true" />
     </IconButton>
   );
 }
 
 export function ViewableActions({
+  copies = NO_COPIES,
   menu = null,
-  opener,
   viewable,
   workspaceName,
 }: {
+  readonly copies?: readonly CopyItem[];
   readonly menu?: ReactNode;
-  readonly opener?: ReactNode;
   readonly viewable: Viewable;
   readonly workspaceName: string | null;
 }) {
-  const [sharing, setSharing] = useState(false);
+  const opener = useViewableOpener();
   return (
     <>
-      <ViewableShare
-        onOpenChange={setSharing}
-        open={sharing}
-        viewable={viewable}
-        workspaceName={workspaceName}
-      />
-      <CopyLink viewable={viewable} />
+      <CopyMenu items={[copyLinkItem(viewable.href), ...copies]} />
+      <ViewableShare viewable={viewable} workspaceName={workspaceName} />
       {opener ?? <OpenOnWeb viewable={viewable} />}
-      <ViewableMenu onShare={() => setSharing(true)} viewable={viewable}>
-        {menu}
-      </ViewableMenu>
+      <ViewableMenu viewable={viewable}>{menu}</ViewableMenu>
     </>
   );
 }

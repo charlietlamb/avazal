@@ -5,7 +5,7 @@ const ICON_XS = "size-6 [&_svg:not([class*='size-'])]:size-3.5";
 const MAIL_ICON =
   "size-7 rounded-sm text-icon hover:bg-selected hover:text-ink-secondary [&_svg:not([class*='size-'])]:size-3.75";
 const HEADER =
-  "size-7 rounded-control text-icon hover:text-ink-secondary [&_svg]:size-3.75";
+  "size-7 rounded-control text-icon hover:text-ink-secondary aria-expanded:bg-alpha-4 aria-expanded:text-ink [&_svg]:size-3.75";
 const ROW = "size-5 rounded-xs text-ink-subtle";
 
 export const ICON_BUTTON_LOOKS = {

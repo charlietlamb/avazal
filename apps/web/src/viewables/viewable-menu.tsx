@@ -40,11 +40,9 @@ function SourceItem({ viewable }: { readonly viewable: Viewable }) {
 
 export function ViewableMenu({
   children,
-  onShare,
   viewable,
 }: {
   readonly children?: ReactNode;
-  readonly onShare: () => void;
   readonly viewable: Viewable;
 }) {
   const { summary } = viewable;
@@ -52,13 +50,12 @@ export function ViewableMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <IconButton aria-label="More actions" look="header">
-            <DotsThreeIcon weight="bold" />
+          <IconButton aria-label="More actions" look="header" title="More">
+            <DotsThreeIcon aria-hidden="true" />
           </IconButton>
         }
       />
       <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuItem onClick={onShare}>Share…</DropdownMenuItem>
         {desktop === null ? null : (
           <DropdownMenuItem
             data-open-in-browser=""
