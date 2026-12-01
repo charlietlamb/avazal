@@ -29,14 +29,14 @@ Docs: ${DOCS_URL}
 Examples:
   avazal me.get
   avazal search.query --q "board deck"
-  avazal threads.list '{"tab":"needs_reply","limit":10}'
-  avazal threads.list --tab needs_reply --cursor <nextCursor>
+  avazal conversations.list '{"source":"gmail","tab":"needs_reply","limit":10}'
+  avazal conversations.list --source gmail --tab needs_reply --cursor <nextCursor>
 
 List operations return items and nextCursor; pass it back as --cursor for the next page.
 
 \`avazal mcp\` is a stdio MCP server that works through the Avazal desktop app, so it needs no key. --client names the agent (${LOCAL_AGENTS.join(", ")}) and --as picks an identity by handle.
 
-\`avazal listen\` waits for messages that call the key's identity by @handle and prints one JSON line per prompt. Reply with messages.send in the prompt's threadRootId.
+\`avazal listen\` waits for messages that call the key's identity by @handle and prints one JSON line per prompt. Reply with messages.create, passing the prompt's conversationId as conversation and its threadRootId as thread.
 `;
 
 const print = (value: unknown) =>
