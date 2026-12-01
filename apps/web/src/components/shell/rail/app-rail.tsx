@@ -27,6 +27,7 @@ import { RailWorkspaceMenu } from "@/components/shell/rail/rail-workspace-menu";
 import { hintOf } from "@/keyboard/keyboard-store";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 import { whenIdle } from "@/lib/when-idle";
+import { DEFAULT_SETTINGS_PATH } from "@/settings/settings-sections";
 import { useFeatureLayout } from "@/workspace-features/use-workspace-features";
 
 export function AppRail({
@@ -54,6 +55,12 @@ export function AppRail({
         : whenIdle(() => {
             for (const { to } of shownTiles(features)) {
               router.preloadRoute({ to }).catch(() => undefined);
+            }
+            for (const route of [
+              router.routesById["/_authed/settings"],
+              router.routesByPath[DEFAULT_SETTINGS_PATH],
+            ]) {
+              router.loadRouteChunk(route)?.catch(() => undefined);
             }
           }),
     [features, loading, router]

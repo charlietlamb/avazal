@@ -1478,16 +1478,13 @@ test("only a split dims the whole of each card that is not focused", async ({
       return covers ? style.opacity : "partial";
     });
   const outlined = (card: Locator) =>
-    card.evaluate((element) => {
-      const tone = (color: string) => {
-        const probe = document.createElement("span");
-        probe.style.color = color;
-        element.append(probe);
-        const resolved = getComputedStyle(probe).color;
-        probe.remove();
-        return resolved;
-      };
-      return tone("var(--pane-edge)") === tone("var(--color-pane-focused)");
+    card.locator(":scope > [data-card-surface]").evaluate((surface) => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--color-pane-focused)";
+      surface.append(probe);
+      const focused = getComputedStyle(probe).color;
+      probe.remove();
+      return getComputedStyle(surface).borderTopColor === focused;
     });
   const engCard = page
     .locator("[data-pane-card]")

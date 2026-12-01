@@ -284,20 +284,21 @@ const play = (
     .finally(running.stop);
 };
 
-export const animateLayout = (update: () => void) => {
-  current?.stop();
-  if (keyed) {
-    update();
-    return;
-  }
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  takePlaced();
-  holdLayout();
-  const before = planes();
-  const boxesBefore = rects(BOXES);
-  const ridersBefore = rects(RIDERS);
-  const zone = document.querySelector(DROP_ZONE)?.getBoundingClientRect();
-  flushSync(update);
+interface Start {
+  readonly before: Planes;
+  readonly boxesBefore: ReadonlyMap<HTMLElement, DOMRect>;
+  readonly reduced: boolean;
+  readonly ridersBefore: ReadonlyMap<HTMLElement, DOMRect>;
+  readonly zone: DOMRect | undefined;
+}
+
+const playChange = ({
+  before,
+  boxesBefore,
+  reduced,
+  ridersBefore,
+  zone,
+}: Start) => {
   const after = planes();
   const placed = takePlaced();
   const dropped =
@@ -338,4 +339,36 @@ export const animateLayout = (update: () => void) => {
         ...glideMotions(change),
       ];
   play(motions, { duration: reduced ? duration / 2 : duration, easing }, undo);
+};
+
+export const animateLayout = (update: () => void) => {
+  current?.stop();
+  if (keyed) {
+    update();
+    return;
+  }
+  takePlaced();
+  holdLayout();
+  const start: Start = {
+    before: planes(),
+    boxesBefore: rects(BOXES),
+    reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+    ridersBefore: rects(RIDERS),
+    zone: document.querySelector(DROP_ZONE)?.getBoundingClientRect(),
+  };
+  flushSync(update);
+  const frame = requestAnimationFrame(() => {
+    current = null;
+    playChange(start);
+  });
+  const pending: Running = {
+    stop: () => {
+      cancelAnimationFrame(frame);
+      if (current === pending) {
+        current = null;
+      }
+      releaseLayout();
+    },
+  };
+  current = pending;
 };
