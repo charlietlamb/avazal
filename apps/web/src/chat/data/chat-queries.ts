@@ -31,14 +31,11 @@ import { chatKeys } from "@/chat/data/chat-keys";
 import { withLatest } from "@/chat/messages/message-window";
 import { noteWorkspaces } from "@/chat/realtime/workspace-arrivals";
 import { isImporting, isSyncing } from "@/chat/workspace/workspace-state";
-import { polled, STREAMED } from "@/data/policy";
+import { POLL, polled, STREAMED } from "@/data/policy";
 import { INLINE_ERRORS, MISSING_INLINE } from "@/errors/error-policy";
 import { seedRefs } from "@/objects/ref-queries";
 
 const SCHEDULED_STALE_MS = 300_000;
-const SIDEBAR_CHECK_MS = 300_000;
-const SYNC_POLL_MS = 2000;
-const IMPORT_POLL_MS = 15_000;
 const sortedBySendAt = (list: readonly ScheduledMessage[]) =>
   list.toSorted(
     (left, right) => left.sendAt.getTime() - right.sendAt.getTime()
@@ -54,9 +51,9 @@ export const workspacesQuery = queryOptions({
   refetchInterval: (query) => {
     const connections = query.state.data ?? [];
     if (connections.some(isSyncing)) {
-      return SYNC_POLL_MS;
+      return POLL.syncing;
     }
-    return connections.some(isImporting) ? IMPORT_POLL_MS : false;
+    return connections.some(isImporting) ? POLL.slow : false;
   },
 });
 
@@ -73,7 +70,7 @@ export const sidebarQuery = (workspaceId: ChatWorkspaceId | null) =>
       ? ({ signal }) => fetchSidebar(workspaceId, signal)
       : skipToken,
     ...STREAMED,
-    refetchInterval: SIDEBAR_CHECK_MS,
+    refetchInterval: POLL.rare,
   });
 
 export const latestPage = (
@@ -162,7 +159,7 @@ export const threadsQuery = (
       ? ({ signal }) => fetchThreads(workspaceId, limit, signal)
       : skipToken,
     ...STREAMED,
-    refetchInterval: SIDEBAR_CHECK_MS,
+    refetchInterval: POLL.rare,
     placeholderData: keepPreviousData,
   });
 

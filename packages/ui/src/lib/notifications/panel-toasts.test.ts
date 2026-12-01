@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   createPanelToasts,
   type PanelNotifier,
+  undoLatest,
 } from "@avazal/ui/lib/notifications/panel-toasts";
 import { createElement } from "react";
 
@@ -81,5 +82,21 @@ describe("panel toasts", () => {
     );
     store.latestUndo(0)?.run();
     expect(order).toEqual(["a2"]);
+  });
+
+  test("undoLatest runs the newest live undo and says whether it found one", () => {
+    const store = createPanelToasts(recording().notifier);
+    const order: string[] = [];
+    expect(undoLatest(store)).toBe(false);
+    store.show(
+      {
+        id: "a",
+        render,
+        undo: { run: () => order.push("a"), until: Date.now() + 1000 },
+      },
+      1
+    );
+    expect(undoLatest(store)).toBe(true);
+    expect(order).toEqual(["a"]);
   });
 });

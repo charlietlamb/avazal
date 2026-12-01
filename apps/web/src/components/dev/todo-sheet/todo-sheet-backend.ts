@@ -18,6 +18,7 @@ import {
 } from "@/components/dev/todo-sheet/todo-sheet-fixture";
 import type { TodoSheetScene } from "@/components/dev/todo-sheet/todo-sheet-scenes";
 import { ApiError } from "@/lib/network/api";
+import { replaceById } from "@/lib/replace-by-id";
 import { withSavedShape } from "@/tasks/views/list-views";
 
 const TODO_SHEET_SAVED = "todo-sheet:saved";
@@ -140,7 +141,7 @@ export const todoSheetBackend = (
   const replace = (task: Task) => {
     source = {
       ...source,
-      tasks: source.tasks.map((entry) => (entry.id === task.id ? task : entry)),
+      tasks: replaceById(source.tasks, task.id, () => task),
     };
     return task;
   };

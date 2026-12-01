@@ -39,7 +39,7 @@ export function useMailCommands({
   const { dispatch } = store;
   const editor = useDraftEditor();
   const cursor = () => store.getState().cursor;
-  const { act, drafts, undoSend } = useMailActions();
+  const { act, drafts } = useMailActions();
   const forward = useForwardMessage();
   const readerCommands = useReaderCommands();
   const doneWithUndo = useDoneToast();
@@ -201,7 +201,6 @@ export function useMailCommands({
     },
     "thread.forward": () => forward(detail),
     "draft.send": () => editor.current?.send(),
-    "send.undo": undoSend.run,
     "pane.toggle": () => dispatch({ type: "togglePane" }),
   };
 

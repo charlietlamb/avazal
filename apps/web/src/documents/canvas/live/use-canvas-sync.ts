@@ -1,6 +1,7 @@
 import type { Document } from "@avazal/schema/documents/documents";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
+import { POLL } from "@/data/policy";
 import {
   fetchDocumentOperation,
   publishDocument,
@@ -33,9 +34,9 @@ export function useCanvasSync(document: Document, paused: boolean) {
     refetchInterval: (query) => {
       const state = query.state.data?.state;
       if (state === "queued" || state === "applying") {
-        return 1000;
+        return POLL.live;
       }
-      return state === "unknown" ? 5000 : false;
+      return state === "unknown" ? POLL.steady : false;
     },
     meta: INLINE_ERRORS,
   });

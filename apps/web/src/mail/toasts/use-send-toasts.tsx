@@ -1,8 +1,5 @@
 import type { OutboxId } from "@avazal/schema/mail/sending/outbox";
-import {
-  panelToasts,
-  panelUndo,
-} from "@avazal/ui/lib/notifications/panel-toasts";
+import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { SendToast } from "@/components/mail/sending/send-toast";
@@ -15,7 +12,6 @@ import { useReopenDraft } from "@/mail/drafts/use-reopen-draft";
 import type { TrackedSend } from "@/mail/sending/send-phase";
 import { type SendSnapshot, sendTracker } from "@/mail/sending/send-tracker";
 import { useMailNavigate } from "@/mail/state/mail-navigation";
-import type { UndoSend } from "@/mail/state/mail-state";
 import { SCHEDULED_VIEW } from "@/mail/state/mail-view";
 import {
   type SendToastAction,
@@ -25,7 +21,7 @@ import {
 const UNDO_ERRORS: ErrorMeta = { inlineErrors: ["AlreadySent"] };
 const SEND_NOW_ERRORS: ErrorMeta = { inlineErrors: ["AlreadySent"] };
 
-export function useSendToasts(): UndoSend {
+export function useSendToasts() {
   const navigate = useMailNavigate();
   const reopen = useReopenDraft();
   const shown = useRef(new Map<OutboxId, string>());
@@ -122,6 +118,4 @@ export function useSendToasts(): UndoSend {
     () => sendTracker.subscribe(() => present(sendTracker.snapshot())),
     []
   );
-
-  return panelUndo;
 }

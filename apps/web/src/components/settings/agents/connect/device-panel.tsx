@@ -11,8 +11,7 @@ import { cliLine } from "@/agents/agent-labels";
 import { devicesQuery } from "@/agents/agents-queries";
 import { useConnect } from "@/agents/use-credential-actions";
 import { PendingNote } from "@/components/settings/agents/connect/pending-note";
-
-const POLL_MS = 3000;
+import { POLL } from "@/data/policy";
 
 export function DevicePanel({
   harness,
@@ -24,7 +23,7 @@ export function DevicePanel({
   readonly onConnected: (connection: Connection) => unknown;
 }) {
   const devices =
-    useQuery({ ...devicesQuery(), refetchInterval: POLL_MS }).data ?? [];
+    useQuery({ ...devicesQuery(), refetchInterval: POLL.preparing }).data ?? [];
   const { failure, pending, submit } = useConnect(onConnected);
   const { name } = HARNESS_INFO[harness];
   const found = devices.flatMap((device) => {

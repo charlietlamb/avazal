@@ -37,14 +37,14 @@ import {
   stateOf,
   viewOf,
 } from "../repositories/run-rows";
-import {
-  type DailyRunLimit,
-  type HourlyRunLimit,
-  type NewRun,
-  type RunQuota,
-  RunStore,
-  type StartSnapshot,
-} from "../repositories/run-store";
+import { RunStore } from "../repositories/run-store";
+import type {
+  DailyRunLimit,
+  HourlyRunLimit,
+  NewRun,
+  RunQuota,
+  StartSnapshot,
+} from "../repositories/run-store-shape";
 import { Harnesses } from "./harnesses";
 import { messageRunId } from "./run-ids";
 import { makeSessionOf } from "./run-sessions";

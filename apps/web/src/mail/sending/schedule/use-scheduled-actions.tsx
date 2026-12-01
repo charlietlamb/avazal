@@ -6,6 +6,7 @@ import {
 } from "@avazal/ui/lib/notifications/panel-toasts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { SendToast } from "@/components/mail/sending/send-toast";
+import { replaceById } from "@/lib/replace-by-id";
 import { cancelSend, rescheduleSend, sendNow } from "@/mail/api/outbox-api";
 import { refreshMail, SCHEDULED_KEY } from "@/mail/data/mail-queries";
 import { useReopenDraft } from "@/mail/drafts/use-reopen-draft";
@@ -17,7 +18,7 @@ const CANCELLED_NOTICE = "scheduled-cancelled";
 
 const replaced =
   (updated: ScheduledSend) => (sends: readonly ScheduledSend[] | undefined) =>
-    sends?.map((send) => (send.id === updated.id ? updated : send));
+    sends && replaceById(sends, updated.id, () => updated);
 
 export function useScheduledActions(outboxId: OutboxId) {
   const queryClient = useQueryClient();

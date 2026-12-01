@@ -4,6 +4,7 @@ import type {
   DocumentRevisionId,
 } from "@avazal/schema/documents/documents";
 import { queryOptions } from "@tanstack/react-query";
+import { POLL } from "@/data/policy";
 import {
   fetchDocument,
   fetchDocumentHistory,
@@ -38,7 +39,7 @@ export const documentQuery = (id: DocumentId) =>
     queryFn: ({ signal }) => fetchDocument(id, signal),
     staleTime: 15_000,
     gcTime: 30 * 60_000,
-    refetchInterval: 15_000,
+    refetchInterval: POLL.slow,
     meta: INLINE_ERRORS,
   });
 export const documentHistoryQuery = (id: DocumentId) =>

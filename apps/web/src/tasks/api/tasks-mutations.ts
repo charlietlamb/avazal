@@ -10,6 +10,7 @@ import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { showTodoToast } from "@/components/tasks/todo-toast";
 import { snapshotOf } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { replaceById } from "@/lib/replace-by-id";
 import { taskDeleteMutation } from "@/tasks/api/task-delete-mutation";
 import { type TaskSourceKey, tasksKey } from "@/tasks/api/tasks-queries";
 import { useQuietMutation } from "@/tasks/api/use-quiet-mutation";
@@ -51,7 +52,7 @@ const mapTasks = (
 ): TaskSource => ({ ...source, tasks: update(source.tasks) });
 
 const replaceTask = (id: ExternalId, next: Task) => (tasks: readonly Task[]) =>
-  tasks.map((task) => (task.id === id ? next : task));
+  replaceById(tasks, id, () => next);
 
 const withValue = (
   values: Values,

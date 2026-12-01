@@ -1,5 +1,6 @@
 import type { ConversationKind } from "@avazal/schema/chat/chat";
 import type { DocumentId, FileNode } from "@avazal/schema/documents/documents";
+import { upsertById } from "@/lib/replace-by-id";
 
 export type FilePlace = "file" | "folder" | "provider" | ConversationKind;
 
@@ -162,6 +163,4 @@ export const upsertNode = (
   nodes: readonly FileNode[],
   node: FileNode
 ): readonly FileNode[] =>
-  nodes.some((item) => item.id === node.id)
-    ? nodes.map((item) => (item.id === node.id ? { ...item, ...node } : item))
-    : [...nodes, node];
+  upsertById(nodes, node, (item) => ({ ...item, ...node }));

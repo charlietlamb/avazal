@@ -11,6 +11,7 @@ import {
   useOutboxEntries,
 } from "@/chat/composer/sending/chat-write";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { POLL } from "@/data/policy";
 
 const groupKey = (entry: OutboxEntry) =>
   JSON.stringify(deliveryQuery(entry).queryKey);
@@ -26,7 +27,7 @@ export function useDeliveryConfirmation() {
   const landed = useQueries({
     queries: groups.map((entry) => ({
       ...deliveryQuery(entry),
-      refetchInterval: 5000,
+      refetchInterval: POLL.steady,
     })),
     combine: (results) => {
       const messages = new Map(

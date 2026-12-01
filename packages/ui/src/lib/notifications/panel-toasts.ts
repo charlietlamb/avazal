@@ -63,7 +63,8 @@ export const dismissThen = (id: string, run: () => void) => () => {
   run();
 };
 
-export const panelUndo = {
-  available: () => panelToasts.latestUndo(Date.now()) !== undefined,
-  run: () => panelToasts.latestUndo(Date.now())?.run(),
+export const undoLatest = (store: PanelToastStore = panelToasts) => {
+  const undo = store.latestUndo(Date.now());
+  undo?.run();
+  return undo !== undefined;
 };

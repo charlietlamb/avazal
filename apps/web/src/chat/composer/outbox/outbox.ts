@@ -15,6 +15,7 @@ import {
 } from "@avazal/schema/chat/messages/rich-text";
 import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import { blankMessage, hostedFile } from "@/chat/messages/blank-message";
+import { replaceById } from "@/lib/replace-by-id";
 import { createListeners } from "@/lib/storage/external-store";
 
 export type OutboxStatus =
@@ -99,9 +100,7 @@ export const createOutbox = (seed: readonly OutboxEntry[] = []): Outbox => {
     add: (entry) => commit([...current, entry]),
     remove: (id) => commit(current.filter((entry) => entry.id !== id)),
     setStatus: (id, status) =>
-      commit(
-        current.map((entry) => (entry.id === id ? { ...entry, status } : entry))
-      ),
+      commit(replaceById(current, id, (entry) => ({ ...entry, status }))),
   };
 };
 

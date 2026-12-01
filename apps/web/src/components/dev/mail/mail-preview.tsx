@@ -1,5 +1,4 @@
 import type { OutboxId } from "@avazal/schema/mail/sending/outbox";
-import { panelUndo } from "@avazal/ui/lib/notifications/panel-toasts";
 import { useState } from "react";
 import { DESIGN_NOW } from "@/components/dev/design/design-fixtures";
 import {
@@ -68,7 +67,6 @@ export function MailPreview({
           connect: () => undefined,
           drafts,
           retry: () => undefined,
-          undoSend: panelUndo,
         }}
         compose={compose}
         inbox={

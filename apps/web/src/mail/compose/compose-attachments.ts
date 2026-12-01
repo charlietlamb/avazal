@@ -5,6 +5,7 @@ import {
   formatSize,
   MESSAGE_LIMIT_BYTES,
 } from "@avazal/schema/mail/content/attachment";
+import { replaceById } from "@/lib/replace-by-id";
 
 export type AttachmentInput = typeof Attachment.Encoded;
 
@@ -59,8 +60,7 @@ const update = (
   uploads: readonly PendingUpload[],
   id: string,
   state: UploadState
-) =>
-  uploads.map((upload) => (upload.id === id ? { ...upload, state } : upload));
+) => replaceById(uploads, id, (upload) => ({ ...upload, state }));
 
 export const reduceUploads = (
   uploads: readonly PendingUpload[],

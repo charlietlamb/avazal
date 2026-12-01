@@ -1,4 +1,4 @@
-import type { StartSnapshot } from "@avazal/agents/repositories/run-store";
+import type { StartSnapshot } from "@avazal/agents/repositories/run-store-shape";
 import { canSee, isShared, type Rosters } from "@avazal/chat/domain/rosters";
 import type {
   ReportRoute,

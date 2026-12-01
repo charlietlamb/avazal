@@ -12,7 +12,8 @@ import {
   type Scope,
   Stream,
 } from "effect";
-import { AGENT_RUNS_CHANNEL, RunStore } from "../repositories/run-store";
+import { RunStore } from "../repositories/run-store";
+import { AGENT_RUNS_CHANNEL } from "../repositories/run-store-append";
 
 const Notice = Schema.Struct({
   organizationId: Schema.String,

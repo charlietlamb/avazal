@@ -22,11 +22,10 @@ import { useOlderMessages } from "@/chat/messages/history/use-older-messages";
 import { useThreadImport } from "@/chat/messages/history/use-thread-import";
 import { type ChatView, messageAnchor } from "@/chat/view/chat-view";
 import { selectConnection } from "@/chat/workspace/workspace-state";
+import { POLL } from "@/data/policy";
 import { isNotFound } from "@/lib/network/api";
 
 const NONE = [] as const;
-const CONNECT_POLL_MS = 1000;
-
 export function useChatData(
   view: ChatView,
   selected: ChatWorkspaceId | undefined
@@ -35,7 +34,7 @@ export function useChatData(
   const workspaces = useQuery({
     ...workspacesQuery,
     refetchInterval:
-      linking === null ? workspacesQuery.refetchInterval : CONNECT_POLL_MS,
+      linking === null ? workspacesQuery.refetchInterval : POLL.live,
   });
   const navigate = useNavigate();
   const selectedGone =

@@ -8,7 +8,8 @@ import type { ExternalRun } from "../harness/harness";
 import { isRetryable } from "../harness/harness-error";
 import { Connections, type Resolved } from "../repositories/connections";
 import { type RunRow, stateOf, viewOf } from "../repositories/run-rows";
-import { type NewRun, RunStore } from "../repositories/run-store";
+import { RunStore } from "../repositories/run-store";
+import type { NewRun } from "../repositories/run-store-shape";
 import { hashedRunId } from "./run-ids";
 import { titleFrom } from "./run-title";
 

@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
-import { type Appended, RunStore } from "@avazal/agents/repositories/run-store";
+import { RunStore } from "@avazal/agents/repositories/run-store";
+import type { Appended } from "@avazal/agents/repositories/run-store-shape";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
