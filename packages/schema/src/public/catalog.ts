@@ -1,11 +1,12 @@
 import { HttpApi, OpenApi } from "@effect/platform";
 import { Context, Option } from "effect";
-import type { AgentScope } from "../agents/agent-scopes";
+import type { ScopeRule } from "../agents/agent-scopes";
 import { operationOf } from "./endpoints";
 import { PublicApi } from "./public-api";
 import type { Risk } from "./risk";
 import {
   AskFirst,
+  InAppWhen,
   Paginated,
   PersonOnly,
   RequiredRisk,
@@ -23,6 +24,7 @@ export interface ObjectSchema {
 export interface PublicOperation {
   readonly askFirst: boolean;
   readonly description: string;
+  readonly inAppWhen: string | null;
   readonly inputSchema: ObjectSchema;
   readonly name: string;
   readonly outputSchema: ObjectSchema | undefined;
@@ -31,7 +33,7 @@ export interface PublicOperation {
   readonly personOnly: boolean;
   readonly resource: string | null;
   readonly risk: Risk;
-  readonly scope: AgentScope | null;
+  readonly scope: ScopeRule;
   readonly title: string;
 }
 
@@ -50,11 +52,12 @@ interface Operation {
 
 interface Annotations {
   readonly askFirst: boolean;
+  readonly inAppWhen: string | null;
   readonly paginated: boolean;
   readonly personOnly: boolean;
   readonly resource: string | null;
   readonly risk: Risk;
-  readonly scope: AgentScope | null;
+  readonly scope: ScopeRule;
 }
 
 type Definitions = Readonly<Record<string, unknown>>;
@@ -85,6 +88,11 @@ const annotations = once(() => {
           AskFirst,
           () => false
         ),
+        inAppWhen: Context.getOrElse(
+          endpoint.annotations,
+          InAppWhen,
+          () => null
+        ),
         personOnly: Context.getOrElse(
           endpoint.annotations,
           PersonOnly,
@@ -105,7 +113,7 @@ const annotations = once(() => {
 });
 
 export const requiredScopes = once(
-  (): ReadonlyMap<string, AgentScope | null> =>
+  (): ReadonlyMap<string, ScopeRule> =>
     new Map([...annotations()].map(([path, { scope }]) => [path, scope]))
 );
 
@@ -205,9 +213,17 @@ export const personTools = once((): readonly string[] => [
 
 export const triggerTools = once((): readonly string[] => [
   ...operationsAt("read"),
-  "messages_draft",
-  "threads_draft_reply",
-  "runs_report",
-  "runs_artifact",
+  "messages_create",
+  "runs_update",
   "runs_ask",
+  "artifacts_create",
 ]);
+
+/* An operation runs at its declared risk, except that its inAppWhen field, when true, keeps it inside Avazal. */
+export const riskOf = (
+  operation: Pick<PublicOperation, "risk" | "inAppWhen">,
+  input: Readonly<Record<string, unknown>>
+): Risk =>
+  operation.inAppWhen !== null && input[operation.inAppWhen] === true
+    ? "inApp"
+    : operation.risk;
