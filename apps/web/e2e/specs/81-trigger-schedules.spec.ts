@@ -117,14 +117,14 @@ test("a schedule shows its zone and next runs only on the viewer's own rule", as
       : route.fallback()
   );
 
-  await page.goto("/settings/triggers/trg_mine");
+  await page.goto("/settings/triggers/trg_mine?detailed=true");
   await expect(
     editor(page).getByRole("combobox", { name: "Time" })
   ).toContainText("16:00");
   await expect(editor(page).getByText(LONDON, { exact: true })).toBeVisible();
   await expect(nextSlots(page).getByText(FRIDAY_AT_FOUR)).toHaveCount(3);
 
-  await page.goto("/settings/triggers/trg_teammate");
+  await page.goto("/settings/triggers/trg_teammate?detailed=true");
   await expect(
     editor(page).getByRole("combobox", { name: "Time" })
   ).toContainText("16:00");
@@ -149,13 +149,15 @@ test("a schedule saves and reopens with its days, time and next runs", async ({
   await form.getByRole("combobox", { name: "Time" }).click();
   await page.getByRole("option", { name: "16:00" }).click();
   await form.getByRole("button", { name: "Agent" }).click();
-  await page.getByRole("menuitem", { name: "Scripted" }).click();
+  await page.getByRole("menuitem", { name: "Scripted" }).first().click();
   await form.getByRole("button", { name: "Save" }).click();
 
   await expect(page).toHaveURL(LIST_URL);
   await page.getByRole("button", { name: `Open ${name}` }).click();
   await page.getByRole("button", { name: `${name} actions` }).click();
   await page.getByRole("menuitem", { name: "Edit" }).click();
+  await expect(page.locator('[data-design="trigger-composer"]')).toBeVisible();
+  await page.goto(`${page.url()}?detailed=true`);
   await expect(
     form.getByRole("button", { name: "On a schedule" })
   ).toHaveAttribute("aria-pressed", "true");
@@ -192,7 +194,7 @@ test("switching to Team clears a personal key, so Save waits for a team agent", 
   await form.getByLabel("Prompt").fill("Summarise this week's bugs.");
   await form.getByRole("button", { name: "On a schedule" }).click();
   await form.getByRole("button", { name: "Agent" }).click();
-  await page.getByRole("menuitem", { name: "Scripted" }).click();
+  await page.getByRole("menuitem", { name: "Scripted" }).first().click();
   await expect(form.getByRole("button", { name: "Agent" })).toContainText(
     "Scripted"
   );

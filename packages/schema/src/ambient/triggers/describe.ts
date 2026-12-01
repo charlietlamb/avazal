@@ -1,13 +1,22 @@
 import { Schema } from "effect";
+import { TriggerSensitivity } from "../policy";
+import { PromptRefs, REFS_MISPLACED, refsPointAt } from "./prompt";
 import { WHEN_SOURCES } from "./sources";
-import { ListAction, TriggerDraft } from "./trigger";
+import { ListAction, TriggerDraft, TriggerScope } from "./trigger";
 
 const mode = Schema.Literal("draft", "post");
+
+const { from, item, where } = WHEN_SOURCES.message.describeFields;
 
 export const DescribedWhen = Schema.Union(
   Schema.Struct({
     kind: Schema.Literal("message"),
-    ...WHEN_SOURCES.message.describeFields,
+    where,
+    notIn: where,
+    from,
+    notFrom: from,
+    item,
+    every: Schema.optional(Schema.Boolean),
   }),
   Schema.Struct({
     kind: Schema.Literal("schedule"),
@@ -17,6 +26,7 @@ export const DescribedWhen = Schema.Union(
 export type DescribedWhen = typeof DescribedWhen.Type;
 
 export const DescribedRoute = Schema.Union(
+  Schema.TaggedStruct("Me", {}),
   Schema.TaggedStruct("Thread", { mode }),
   Schema.TaggedStruct("Channel", {
     channel: Schema.NonEmptyTrimmedString,
@@ -31,12 +41,18 @@ export const DescribedRoute = Schema.Union(
 );
 export type DescribedRoute = typeof DescribedRoute.Type;
 
+export const MAX_UNSUPPORTED = 4;
+
 export const Described = Schema.Struct({
-  name: Schema.NonEmptyTrimmedString,
   when: DescribedWhen,
   agent: Schema.optional(Schema.NonEmptyTrimmedString),
-  prompt: Schema.NonEmptyTrimmedString,
   routes: Schema.Array(DescribedRoute),
+  sensitivity: Schema.optional(TriggerSensitivity),
+  unsupported: Schema.optional(
+    Schema.Array(Schema.NonEmptyTrimmedString).pipe(
+      Schema.maxItems(MAX_UNSUPPORTED)
+    )
+  ),
 });
 export type Described = typeof Described.Type;
 
@@ -50,14 +66,23 @@ export const DESCRIBE_TEXT_MAX = 1000;
 
 export const DescribeInput = Schema.Struct({
   text: Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(DESCRIBE_TEXT_MAX)),
+  refs: Schema.optional(PromptRefs),
+  scope: Schema.optional(TriggerScope),
   current: Schema.optional(TriggerDraft),
-});
+}).pipe(
+  Schema.filter(
+    ({ refs = [], text }) => refsPointAt(text, refs) || REFS_MISPLACED
+  )
+);
 export type DescribeInput = typeof DescribeInput.Type;
 
 export const DescribeReply = Schema.Union(
   Schema.TaggedStruct("Drafted", {
     draft: TriggerDraft,
     notes: Schema.Array(Schema.String),
+    unsupported: Schema.optionalWith(Schema.Array(Schema.String), {
+      default: () => [],
+    }),
   }),
   Clarify
 );

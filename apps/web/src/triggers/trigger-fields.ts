@@ -4,7 +4,7 @@ import type {
 } from "@avazal/schema/ambient/classification";
 import { itemListKey } from "@avazal/schema/ambient/triggers/item-list";
 import {
-  PRIVATE_PLACES,
+  EXTERNAL_SENDER,
   type TriggerField,
   type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
@@ -21,11 +21,13 @@ import {
   HashIcon,
   type Icon,
   ListChecksIcon,
+  QuotesIcon,
   TagIcon,
   UserIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { createElement } from "react";
+import { placesFor } from "@/triggers/places";
 import { listTitle } from "@/triggers/trigger-routes";
 
 const PRIORITY_LABEL: Readonly<Record<Priority, string>> = {
@@ -43,12 +45,6 @@ const TYPE_LABEL: Readonly<Record<MessageType, string>> = {
   other: "Other",
 };
 
-const PLACE_LABEL: Readonly<Record<string, string>> = {
-  "@dms": "DMs",
-  "@email": "Email",
-  "@slack-connect": "Slack Connect",
-};
-
 const MEMBER_PREFIX = "member:";
 
 export const NO_DATES: FilterDates = {
@@ -64,6 +60,8 @@ export interface TriggerSources {
   readonly scope: TriggerScope;
 }
 
+const EXCLUDABLE: FilterField["ops"] = ["Is", "IsNot"];
+
 const entries = (labels: Readonly<Record<string, string>>) =>
   Object.entries(labels).map(([id, label]) => ({ id, label }));
 
@@ -71,12 +69,13 @@ const field = (
   id: TriggerField,
   label: string,
   icon: Icon,
-  options: () => readonly FilterValue[]
+  options: () => readonly FilterValue[],
+  ops: FilterField["ops"] = ["Is"]
 ): FilterField => ({
   icon: createElement(icon),
   id,
   label,
-  ops: ["Is"],
+  ops,
   valueLabel: (value) =>
     options().find((option) => option.id === value)?.label ?? value,
   values: (query) =>
@@ -85,18 +84,18 @@ const field = (
 
 const placeOptions = ({ channels, scope }: TriggerSources) => [
   ...channels.map(({ id, name }) => ({ id, label: name ?? "channel" })),
-  ...entries(PLACE_LABEL).filter(
-    ({ id }) => scope === "personal" || !PRIVATE_PLACES.includes(id)
-  ),
+  ...placesFor(scope),
 ];
 
-const personOptions = ({ people }: TriggerSources) =>
-  people
+const personOptions = ({ people }: TriggerSources) => [
+  { id: EXTERNAL_SENDER, label: "Customers" },
+  ...people
     .filter((person) => person.kind === "person" && !person.deleted)
     .map((person) => ({
       id: `${MEMBER_PREFIX}${person.externalId}`,
       label: person.displayName || person.name,
-    }));
+    })),
+];
 
 const listOptions = ({ lists }: TriggerSources) =>
   lists.map((list) => ({
@@ -112,8 +111,8 @@ export const triggerFields = (sources: TriggerSources): FilterField[] => [
   field("priority", "Priority", WarningCircleIcon, () =>
     entries(PRIORITY_LABEL)
   ),
-  field("where", "In", HashIcon, () => placeOptions(sources)),
-  field("from", "From", UserIcon, () => personOptions(sources)),
+  field("where", "In", HashIcon, () => placeOptions(sources), EXCLUDABLE),
+  field("from", "From", UserIcon, () => personOptions(sources), EXCLUDABLE),
   field("item", "Open item in", ListChecksIcon, () => listOptions(sources)),
   {
     icon: createElement(ChatTextIcon),
@@ -121,6 +120,14 @@ export const triggerFields = (sources: TriggerSources): FilterField[] => [
     label: "About",
     ops: ["Contains"],
     valueLabel: (value) => value,
+    values: () => [],
+  },
+  {
+    icon: createElement(QuotesIcon),
+    id: "prompt",
+    label: "Fits your words",
+    ops: ["NotEmpty"],
+    valueLabel: () => "your words",
     values: () => [],
   },
 ];

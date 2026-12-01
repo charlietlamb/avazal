@@ -14,6 +14,7 @@ import {
 import type {
   Autocomplete,
   ComposerAction,
+  TextRange,
 } from "@/chat/composer/editor/composer-state";
 import {
   relabelTokens,
@@ -65,14 +66,19 @@ export interface EditorOptions {
   readonly autocomplete: Autocomplete | null;
   readonly autoFocus: boolean;
   readonly dispatch: Dispatch<ComposerAction>;
-  readonly initial: RichText | null;
+  readonly initial: (() => Node) | null;
   readonly labels: TokenLabels;
   readonly labelsVersion: string;
   readonly onBlur?: () => void;
   readonly onChange?: (content: RichText) => void;
-  readonly onFiles: (files: readonly File[]) => void;
-  readonly pasteMentions: (text: string) => readonly PastePiece[];
+  readonly onFiles?: (files: readonly File[]) => void;
+  readonly pasteMentions?: (text: string) => readonly PastePiece[];
+  readonly plain?: boolean;
 }
+
+const asText = (text: string): readonly PastePiece[] => [
+  { _tag: "Text", text },
+];
 
 export function useComposerEditor({
   autocomplete,
@@ -84,7 +90,8 @@ export function useComposerEditor({
   onBlur,
   onChange,
   onFiles,
-  pasteMentions,
+  pasteMentions = asText,
+  plain = false,
 }: EditorOptions) {
   const ref = useRef<HTMLDivElement>(null);
   const seeded = useRef(false);
@@ -101,7 +108,7 @@ export function useComposerEditor({
     }
     seeded.current = true;
     if (initial !== null) {
-      root.replaceChildren(writeRichText(document, initial, labels));
+      root.replaceChildren(initial());
       dispatch({ type: "edited", empty: isEmpty(root) });
     }
     if (autoFocus) {
@@ -184,7 +191,7 @@ export function useComposerEditor({
       insertCodeText(document, text);
       return;
     }
-    const markup = active.has("code") ? null : parseMarkup(text);
+    const markup = plain || active.has("code") ? null : parseMarkup(text);
     if (markup === null || !(text.includes("\n") || hasFormatting(markup))) {
       pastePieces(pasteMentions(text));
       return;
@@ -202,6 +209,29 @@ export function useComposerEditor({
     }
   };
 
+  const replace = (content: Node, focus = true) =>
+    withRoot((root) => {
+      root.replaceChildren(content);
+      if (focus) {
+        root.focus();
+        placeCaretAtEnd(root);
+      }
+      changed(root);
+    });
+
+  const atTrigger = (
+    insert: (selection: Selection, range: TextRange) => void
+  ) =>
+    withRoot((root) => {
+      const selection = document.getSelection();
+      if (latest.current === null || selection === null) {
+        return;
+      }
+      insert(selection, latest.current.range);
+      dispatch({ type: "autocomplete", match: null });
+      changed(root);
+    });
+
   return {
     ref,
     read: () =>
@@ -211,15 +241,9 @@ export function useComposerEditor({
         root.replaceChildren();
         onChange?.(EMPTY_RICH_TEXT);
       }),
+    replace,
     load: (content: RichText, focus = true) =>
-      withRoot((root) => {
-        root.replaceChildren(writeRichText(document, content, labels));
-        if (focus) {
-          root.focus();
-          placeCaretAtEnd(root);
-        }
-        changed(root);
-      }),
+      replace(writeRichText(document, content, labels), focus),
     blur: () => withRoot((root) => root.blur()),
     focus: () =>
       withRoot((root) => {
@@ -227,30 +251,17 @@ export function useComposerEditor({
         placeCaretAtEnd(root);
       }),
     choose: (suggestion: Suggestion) =>
-      withRoot((root) => {
-        const selection = document.getSelection();
-        if (latest.current === null || selection === null) {
-          return;
-        }
-        if (suggestion.kind === "command") {
-          insertText(
-            selection,
-            latest.current.range,
-            `${suggestion.command.name} `
-          );
-          dispatch({ type: "autocomplete", match: null });
-          changed(root);
-          return;
-        }
-        insertToken(
-          selection,
-          latest.current.range,
-          suggestionToken(suggestion),
-          labels
-        );
-        dispatch({ type: "autocomplete", match: null });
-        changed(root);
-      }),
+      atTrigger((selection, range) =>
+        suggestion.kind === "command"
+          ? insertText(selection, range, `${suggestion.command.name} `)
+          : insertToken(
+              selection,
+              range,
+              tokenElement(document, suggestionToken(suggestion), labels)
+            )
+      ),
+    chooseToken: (token: Element) =>
+      atTrigger((selection, range) => insertToken(selection, range, token)),
     insertEmoji: (name: string) =>
       withRoot((root) => {
         root.focus();
@@ -383,6 +394,7 @@ export function useComposerEditor({
       onInput: (event: FormEvent<HTMLDivElement>) => {
         const native = event.nativeEvent;
         if (
+          !plain &&
           native instanceof InputEvent &&
           native.inputType === "insertText" &&
           native.data !== null
@@ -395,11 +407,11 @@ export function useComposerEditor({
         event.preventDefault();
         const files = [...event.clipboardData.files];
         if (files.length > 0) {
-          onFiles(files);
+          onFiles?.(files);
           return;
         }
         const text = event.clipboardData.getData("text/plain");
-        const url = linkUrl(text);
+        const url = plain ? null : linkUrl(text);
         const selection = document.getSelection();
         if (url === null) {
           pasteText(event.currentTarget, text);

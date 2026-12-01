@@ -1,7 +1,5 @@
 import { normalise } from "./pick-named";
 
-export const EXTERNAL_SENDER = "external";
-
 const CUSTOMER_WORDS = [
   "customer",
   "customers",

@@ -1,14 +1,14 @@
-import type { AgentPick } from "@avazal/schema/agents/runs/run";
 import {
   DEFAULT_SENSITIVITY,
   type TriggerSensitivity,
 } from "@avazal/schema/ambient/policy";
 import { WHEN_SOURCES } from "@avazal/schema/ambient/triggers/sources";
 import {
+  canRunTriggers,
   PRIVATE_PLACES,
-  pickOf,
   type ReportRoute,
   type Trigger,
+  type TriggerAgent,
   TriggerDraft,
   type TriggerScope,
   type TriggerWhen,
@@ -17,6 +17,8 @@ import {
 import type { Weekday } from "@avazal/schema/calendar/scheduling";
 import type { Filter } from "@avazal/schema/filters/filter";
 import { Option, Schema } from "effect";
+import { type AgentOption, choiceOf } from "@/agents/composer/agent-choices";
+import { EMPTY_PROMPT, type PromptValue } from "@/prompt/prompt-dom";
 import { routesAllowed } from "@/triggers/trigger-routes";
 import { isComplete } from "@/triggers/trigger-sentence";
 
@@ -26,12 +28,14 @@ export interface ScheduleValues {
   readonly reads: readonly string[];
 }
 
+export const AVAZAL: TriggerAgent = { _tag: "Avazal" };
+
 export interface TriggerValues {
-  readonly agent: AgentPick | null;
+  readonly agent: TriggerAgent;
   readonly conditions: readonly Filter[];
   readonly kind: WhenKind;
   readonly name: string;
-  readonly prompt: string;
+  readonly prompt: PromptValue;
   readonly routes: readonly ReportRoute[];
   readonly schedule: ScheduleValues;
   readonly scope: TriggerScope;
@@ -45,11 +49,11 @@ const NEW_SCHEDULE: ScheduleValues = {
 };
 
 export const newValues = (scope: TriggerScope): TriggerValues => ({
-  agent: null,
+  agent: AVAZAL,
   conditions: [],
   kind: "message",
   name: "",
-  prompt: "",
+  prompt: EMPTY_PROMPT,
   routes: WHEN_SOURCES.message.defaultRoutes,
   schedule: NEW_SCHEDULE,
   scope,
@@ -68,13 +72,13 @@ const withoutPrivatePlaces = (condition: Filter): readonly Filter[] => {
     : [{ ...condition, op: { _tag: "Is", values } }];
 };
 
-const sharedPick = (
-  agent: AgentPick | null,
+const sharedAgent = (
+  agent: TriggerAgent,
   sharedConnectionIds: readonly string[]
 ) =>
-  agent !== null && sharedConnectionIds.includes(agent.connectionId)
+  agent._tag === "Avazal" || sharedConnectionIds.includes(agent.connectionId)
     ? agent
-    : null;
+    : AVAZAL;
 
 export const withScope = (
   values: TriggerValues,
@@ -85,7 +89,7 @@ export const withScope = (
     ? { ...values, scope }
     : {
         ...values,
-        agent: sharedPick(values.agent, sharedConnectionIds),
+        agent: sharedAgent(values.agent, sharedConnectionIds),
         conditions: values.conditions.flatMap(withoutPrivatePlaces),
         scope,
       };
@@ -105,15 +109,16 @@ export const valuesOf = ({
   agent,
   name,
   prompt,
+  refs = [],
   routes = [],
   scope,
   sensitivity = DEFAULT_SENSITIVITY,
   when,
 }: Pick<Trigger, "agent" | "name" | "prompt" | "scope" | "when"> &
-  Pick<TriggerDraft, "routes" | "sensitivity">): TriggerValues => ({
-  agent: pickOf(agent),
+  Pick<TriggerDraft, "refs" | "routes" | "sensitivity">): TriggerValues => ({
+  agent: agent ?? AVAZAL,
   name,
-  prompt,
+  prompt: { text: prompt, refs },
   routes,
   scope,
   sensitivity,
@@ -124,6 +129,7 @@ export const draftFrom = ({
   agent,
   name,
   prompt,
+  refs,
   routes,
   scope,
   sensitivity,
@@ -131,7 +137,16 @@ export const draftFrom = ({
 }: Trigger): TriggerDraft | null =>
   agent === null
     ? null
-    : { agent, name, prompt, routes, scope, sensitivity, when };
+    : {
+        agent,
+        name,
+        prompt,
+        ...(refs === undefined ? {} : { refs }),
+        routes,
+        scope,
+        sensitivity,
+        when,
+      };
 
 const whenOf = ({ conditions, kind, schedule }: TriggerValues) =>
   kind === "message"
@@ -140,16 +155,30 @@ const whenOf = ({ conditions, kind, schedule }: TriggerValues) =>
 
 const decodeDraft = Schema.decodeUnknownOption(TriggerDraft);
 
+export const runnableAgent = (
+  agent: TriggerAgent,
+  options: readonly AgentOption[]
+): TriggerAgent => {
+  const [first] = options;
+  return canRunTriggers(agent) || first === undefined
+    ? agent
+    : { _tag: "Connected", ...choiceOf(first, null).pick };
+};
+
 export const draftOf = (values: TriggerValues) =>
-  Option.getOrNull(
-    decodeDraft({
-      agent:
-        values.agent === null ? null : { _tag: "Connected", ...values.agent },
-      name: values.name,
-      prompt: values.prompt,
-      routes: routesAllowed(values.kind, values.routes),
-      scope: values.scope,
-      sensitivity: values.sensitivity,
-      when: whenOf(values),
-    })
-  );
+  canRunTriggers(values.agent)
+    ? Option.getOrNull(
+        decodeDraft({
+          agent: values.agent,
+          name: values.name,
+          prompt: values.prompt.text,
+          ...(values.prompt.refs.length === 0
+            ? {}
+            : { refs: values.prompt.refs }),
+          routes: routesAllowed(values.kind, values.routes),
+          scope: values.scope,
+          sensitivity: values.sensitivity,
+          when: whenOf(values),
+        })
+      )
+    : null;

@@ -311,7 +311,7 @@ for (const theme of ["light", "dark"] as const) {
     }, info) => {
       await page.emulateMedia({ colorScheme: theme });
       const [created] = await seed(page, [name]);
-      await page.goto(`/settings/triggers/${created?.id}`);
+      await page.goto(`/settings/triggers/${created?.id}?detailed=true`);
       const editor = page.locator('[data-design="trigger-editor"]');
       await expect(editor.getByLabel("Name")).toHaveValue(name);
       await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
@@ -350,7 +350,7 @@ for (const [label, name] of Object.entries(HOSTILE_NAMES)) {
     page,
   }) => {
     const [first] = await seed(page, [NORMAL]);
-    await page.goto(`/settings/triggers/${first?.id}`);
+    await page.goto(`/settings/triggers/${first?.id}?detailed=true`);
     const editor = page.locator('[data-design="trigger-editor"]');
     await editor.getByLabel("Name").fill(name);
     await editor.getByRole("button", { name: "Save" }).click();

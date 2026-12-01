@@ -4,9 +4,10 @@ import {
   Clarify,
   DESCRIBE_TEXT_MAX,
   type Described,
+  type DescribeInput,
   type DescribeReply,
 } from "@avazal/schema/ambient/triggers/describe";
-import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
+import { type PromptRef, refsOf } from "@avazal/schema/ambient/triggers/prompt";
 import type { Member } from "@avazal/schema/principal";
 import {
   Array as Arr,
@@ -29,6 +30,7 @@ import type { Directory } from "../../domain/triggers/directory";
 import { clarify } from "../../domain/triggers/pick-named";
 import { sendersAsked } from "../../domain/triggers/resolve-conditions";
 import { resolveDescribed } from "../../domain/triggers/resolve-draft";
+import { anchored } from "../../domain/triggers/resolve-refs";
 import { DraftModel } from "../drafts/draft-model";
 import { retryOnce } from "../drafts/retry-once";
 import { type SenderQuery, TriggerLookups } from "./trigger-lookups";
@@ -61,12 +63,16 @@ export const TriggerDescriberLive = Layer.effect(
         { concurrency: "unbounded" }
       );
 
-    const ask = (text: string, current: Option.Option<Described>) =>
+    const ask = (
+      text: string,
+      refs: readonly PromptRef[],
+      current: Option.Option<Described>
+    ) =>
       retryOnce(
         model.object({
           task: "describe",
           name: "trigger_describe",
-          prompt: describePrompt(text, current),
+          prompt: describePrompt(text, refs, current),
           schema: DescribeOutput,
         }),
         (error) => error._tag === "DraftMalformed"
@@ -74,19 +80,23 @@ export const TriggerDescriberLive = Layer.effect(
 
     const describe = (
       member: Member,
-      text: string,
-      current: Option.Option<TriggerDraft>
+      { text, refs = [], scope, current: before }: DescribeInput
     ) =>
       Effect.gen(function* () {
         if (text.trim().length > DESCRIBE_TEXT_MAX) {
           return TOO_LONG;
         }
+        const current = Option.fromNullable(before);
         const known = yield* directoryFor(member, {
-          ids: Option.match(current, { onNone: () => [], onSome: senderIdsOf }),
+          ids: [
+            ...Option.match(current, { onNone: () => [], onSome: senderIdsOf }),
+            ...refsOf(refs, "person"),
+          ],
           words: [],
         });
         const { answer } = yield* ask(
           text,
+          refs,
           Option.map(current, (draft) => describeCurrent(draft, known))
         );
         if (isClarify(answer)) {
@@ -94,7 +104,7 @@ export const TriggerDescriberLive = Layer.effect(
         }
         const asked = yield* lookups.senders(member, {
           ids: [],
-          words: sendersAsked(answer.when),
+          words: sendersAsked(anchored(answer, refs).when),
         });
         const directory: Directory = {
           ...known,
@@ -104,13 +114,20 @@ export const TriggerDescriberLive = Layer.effect(
           ),
         };
         return Either.match(
-          resolveDescribed(answer, { text, current, directory }),
+          resolveDescribed(answer, {
+            text,
+            refs,
+            current,
+            directory,
+            scope: scope ?? before?.scope ?? "personal",
+          }),
           {
             onLeft: identity,
-            onRight: ({ draft, notes }): DescribeReply => ({
+            onRight: ({ draft, notes, unsupported }): DescribeReply => ({
               _tag: "Drafted",
               draft,
               notes,
+              unsupported: [...unsupported],
             }),
           }
         );

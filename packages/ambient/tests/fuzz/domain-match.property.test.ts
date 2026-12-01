@@ -19,6 +19,7 @@ import type {
 } from "@avazal/schema/ambient/triggers/trigger";
 import {
   TriggerCondition as ConditionSchema,
+  FITS_PROMPT,
   TriggerDraft,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
@@ -493,20 +494,20 @@ describe("fuzz: Is and IsNot are exact opposites", () => {
 
 describe("fuzz: empty and degenerate conditions", () => {
   property(
-    "fuzz: no conditions match every label except a fallback label",
+    "fuzz: no conditions match every label, a fallback label included",
     () => {
       assertProperty(
         FastCheck.property(label, answers, facts, (found, scored, place) => {
           expect(
             matchesWhen([], found, scoresOf(found, scored), place, "standard")
-          ).toBe(found.source !== "fallback");
+          ).toBe(true);
         })
       );
     }
   );
 
   property(
-    "fuzz: a fallback label never matches any rule, however permissive",
+    "fuzz: a fallback label never matches a rule that judges the message, however permissive",
     () => {
       assertProperty(
         FastCheck.property(
@@ -517,7 +518,12 @@ describe("fuzz: empty and degenerate conditions", () => {
           (when, type, scored, place) => {
             const found = classification(type, "fallback");
             expect(
-              matchLabel([triggerOf("personal", when)], found, scored, place)
+              matchLabel(
+                [triggerOf("personal", [...when, FITS_PROMPT])],
+                found,
+                scored,
+                place
+              )
             ).toEqual([]);
           }
         )
@@ -582,7 +588,7 @@ describe("fuzz: empty and degenerate conditions", () => {
               { fieldId, op: { _tag: "Empty" } },
             ]);
             expect(matchLabel([rule], found, scored, place).length === 1).toBe(
-              !hasKey && found.source !== "fallback"
+              !hasKey
             );
           }
         )

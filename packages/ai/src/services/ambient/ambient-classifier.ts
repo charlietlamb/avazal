@@ -77,7 +77,7 @@ export const AmbientClassifierLive = Layer.effect(
       jev
         .decide(
           jevState(arrival, job.messageId, items),
-          ambientQuestions(candidates.topics, items)
+          ambientQuestions(candidates.topics, candidates.prompts, items)
         )
         .pipe(
           Effect.tap(() =>
@@ -129,7 +129,10 @@ export const AmbientClassifierLive = Layer.effect(
         if (!needsLabel(seen, arrival)) {
           return "unchanged" as const;
         }
-        const facts = chatFacts(arrival.place, arrival.author);
+        const facts = chatFacts(
+          { ...arrival.place, reply: arrival.threadId !== job.messageId },
+          arrival.author
+        );
         const candidates = yield* labels.candidates(job.organizationId, facts);
         const items = yield* labels.items(
           job.organizationId,

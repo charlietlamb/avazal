@@ -261,9 +261,7 @@ describe("fuzz: the reply draft is retried once and then fails", () => {
 });
 
 const describedWith = (routes: readonly DescribedRoute[]): Described => ({
-  name: "Fuzz rule",
-  when: { kind: "message", type: ["bug"] },
-  prompt: "Look into it",
+  when: { kind: "message", every: false },
   routes,
 });
 
@@ -292,6 +290,8 @@ const resolved = (text: string, routes: readonly DescribedRoute[]) =>
   resolveDescribed(describedWith(routes), {
     text,
     current: Option.none(),
+    refs: [],
+    scope: "personal",
     directory: EVAL_DIRECTORY,
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Option } from "effect";
+import { nameFrom } from "@avazal/schema/ambient/triggers/trigger";
 import { EVAL_DIRECTORY } from "../../evals/trigger-describe/directory";
 import { describeCurrent } from "../../src/domain/triggers/describe-current";
 import {
@@ -7,33 +7,30 @@ import {
   draftOfCase,
   expectedWords,
   makeHarness,
-  rule,
 } from "./describer-harness";
 import { is, message } from "./tv-rules";
 
 const IDS = /org:|chcv_|acred_|member:/;
 
 describe("TriggerDescriber edits and retries", () => {
-  test("DS-06: an edit sends the current rule in words and changes only what was asked", async () => {
+  test("DS-06: an edit sends the current structure in words and the new text becomes the prompt", async () => {
     const harness = makeHarness();
     const current = await draftOfCase("tv-3");
     const words = describeCurrent(current, EVAL_DIRECTORY);
+    const text = "When anything comes in from Acme, DM me a summary of it";
     harness.scripted.scriptObject(
-      answer({
-        ...words,
-        when: { ...words.when, priority: ["normal"] },
-      })
+      answer({ ...words, when: { ...words.when, every: true } })
     );
-    const reply = await harness.describe(
-      "make it normal priority",
-      Option.some(current)
-    );
+    const reply = await harness.describe(text, { current });
     expect<unknown>(reply).toEqual({
       _tag: "Drafted",
       notes: [],
+      unsupported: [],
       draft: {
         ...current,
-        when: message(is("priority", "normal"), is("from", "org:acme")),
+        name: nameFrom(text),
+        prompt: text,
+        when: message(is("from", "org:acme")),
       },
     });
     const [request] = harness.scripted.objectRequests();
@@ -44,16 +41,15 @@ describe("TriggerDescriber edits and retries", () => {
   test("DS-06: an edit keeps a post route the current rule already had", async () => {
     const harness = makeHarness();
     const current = await draftOfCase("tv-7");
+    const text = "Fridays at 4, summarise the week's bugs in #triage for #eng";
     harness.scripted.scriptObject(
-      answer({
-        ...describeCurrent(current, EVAL_DIRECTORY),
-        name: "Weekly bugs",
-      })
+      answer(describeCurrent(current, EVAL_DIRECTORY))
     );
-    expect(await harness.describe("rename it", Option.some(current))).toEqual({
+    expect(await harness.describe(text, { current })).toEqual({
       _tag: "Drafted",
       notes: [],
-      draft: { ...current, name: "Weekly bugs" },
+      unsupported: [],
+      draft: { ...current, name: nameFrom(text), prompt: text },
     });
   });
 
@@ -64,9 +60,7 @@ describe("TriggerDescriber edits and retries", () => {
     harness.scripted.scriptObject(
       answer({ ...words, when: { ...words.when, where: ["DMs"] } })
     );
-    expect(
-      await harness.describe("only DMs", Option.some(current))
-    ).toMatchObject({
+    expect(await harness.describe("only DMs", { current })).toMatchObject({
       _tag: "Clarify",
       question: "A team trigger can't watch DMs or email.",
     });
@@ -76,7 +70,7 @@ describe("TriggerDescriber edits and retries", () => {
     const harness = makeHarness();
     harness.scripted.scriptObject(
       answer(7),
-      answer(rule(await expectedWords("tv-3")))
+      answer(await expectedWords("tv-3"))
     );
     expect(await harness.describe("urgent from Acme")).toMatchObject({
       _tag: "Drafted",

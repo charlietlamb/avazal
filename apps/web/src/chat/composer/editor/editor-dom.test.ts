@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { Window } from "happy-dom";
-import type { TokenLabels } from "@/chat/composer/editor/composer-tokens";
+import {
+  type TokenLabels,
+  tokenElement,
+} from "@/chat/composer/editor/composer-tokens";
 import { placeCaretAtEnd } from "@/chat/composer/editor/editor-caret";
 import {
   applyInlineShortcut,
@@ -58,14 +61,17 @@ describe("editor DOM", () => {
   });
 
   test("choosing a mention swaps the query for a chip and a space", () => {
-    const { place, root, selection } = setup("hey @ma there");
+    const { document, place, root, selection } = setup("hey @ma there");
     const node = firstText(root);
     place(node, 7);
     insertToken(
       selection,
       { node, start: 4, end: 7 },
-      { _tag: "MemberMention", memberId: ExternalId.make("U1") },
-      LABELS
+      tokenElement(
+        document,
+        { _tag: "MemberMention", memberId: ExternalId.make("U1") },
+        LABELS
+      )
     );
     expect(readRichText(root)).toEqual({
       blocks: [

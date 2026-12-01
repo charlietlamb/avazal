@@ -190,7 +190,7 @@ const world = (slug: string) =>
           },
           text,
           threadId: null,
-          candidates: { triggers: [trigger], topics: [] },
+          candidates: { triggers: [trigger], topics: [], prompts: [] },
           facts: { where: [{ id: conversationId, label: "team" }], from: [] },
         });
         return {

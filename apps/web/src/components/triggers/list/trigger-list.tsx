@@ -5,7 +5,10 @@ import { TriggerRow } from "@/components/triggers/list/trigger-row";
 import { CARD } from "@/components/triggers/trigger-card";
 import { SCOPE_LABEL, triggerGroups } from "@/triggers/trigger-list";
 import type { RunEntry } from "@/triggers/trigger-runs";
-import type { TriggerMeta } from "@/triggers/use-trigger-meta";
+import {
+  type TriggerMeta,
+  useTriggerFields,
+} from "@/triggers/use-trigger-meta";
 
 export function TriggerList({
   latest,
@@ -21,6 +24,10 @@ export function TriggerList({
   readonly triggers: readonly Trigger[];
 }) {
   const now = useNow();
+  const fields = {
+    personal: useTriggerFields("personal"),
+    team: useTriggerFields("team"),
+  };
   return (
     <div className="flex flex-col gap-6" data-design="triggers-list">
       {triggerGroups(triggers).map(({ rows, scope }) => (
@@ -34,6 +41,7 @@ export function TriggerList({
           <ul>
             {rows.map((trigger) => (
               <TriggerRow
+                fields={fields[scope]}
                 key={trigger.id}
                 latest={latest.get(trigger.id)}
                 meta={meta}

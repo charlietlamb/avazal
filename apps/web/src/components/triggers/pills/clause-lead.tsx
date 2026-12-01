@@ -1,23 +1,11 @@
 import { Badge } from "@avazal/ui/components/badge/badge";
-import {
-  ChatCircleIcon,
-  EnvelopeSimpleIcon,
-  ListChecksIcon,
-} from "@phosphor-icons/react";
-import { HashIcon, SharedIcon } from "@/components/chat/chat-icons";
+import { ListChecksIcon } from "@phosphor-icons/react";
+import { HashIcon } from "@/components/chat/chat-icons";
 import { ContactAvatar } from "@/contacts/contact-avatar";
+import { isPlaceToken, PLACES } from "@/triggers/places";
 import { type Clause, valuesOf } from "@/triggers/trigger-sentence";
 
-const PLACE_ICONS = {
-  "@dms": ChatCircleIcon,
-  "@email": EnvelopeSimpleIcon,
-  "@slack-connect": SharedIcon,
-} as const;
-
 const ICON = "size-2.5 shrink-0 text-icon";
-
-const isPlaceToken = (value: string): value is keyof typeof PLACE_ICONS =>
-  value in PLACE_ICONS;
 
 export function ClauseLead({
   clause,
@@ -40,7 +28,7 @@ export function ClauseLead({
         />
       ) : null;
     case "where": {
-      const Icon = isPlaceToken(value) ? PLACE_ICONS[value] : HashIcon;
+      const Icon = isPlaceToken(value) ? PLACES[value].icon : HashIcon;
       return <Icon className={ICON} />;
     }
     case "item":

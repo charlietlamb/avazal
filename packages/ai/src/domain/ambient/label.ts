@@ -1,5 +1,5 @@
 import type { Shortlisted } from "@avazal/ambient/domain/triggers/item-match";
-import { aboutOf } from "@avazal/ambient/domain/triggers/match";
+import { aboutOf, promptOf } from "@avazal/ambient/domain/triggers/match";
 import type { Candidates } from "@avazal/ambient/services/labels";
 import { Probability } from "@avazal/schema/ai/probability";
 import type {
@@ -11,7 +11,7 @@ import type {
 import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { Array as Arr, Predicate } from "effect";
-import { itemVerdicts, topicAnswers } from "./questions";
+import { itemVerdicts, promptAnswers, topicAnswers } from "./questions";
 
 interface AmbientAnswers {
   readonly asks_action: Probability;
@@ -79,11 +79,15 @@ const labelOf = (
 
 const triggerAnswers = (
   triggers: readonly Trigger[],
-  byTopic: Readonly<Record<string, Probability>>
+  byTopic: Readonly<Record<string, Probability>>,
+  byPrompt: Readonly<Record<string, Probability>>
 ): Readonly<Record<string, Probability>> =>
   Object.fromEntries(
     triggers.flatMap((trigger) => {
-      const answered = aboutOf(trigger).map((topic) => byTopic[topic]);
+      const answered = [
+        ...aboutOf(trigger).map((topic) => byTopic[topic]),
+        ...promptOf(trigger).map((prompt) => byPrompt[prompt]),
+      ];
       return Arr.isNonEmptyReadonlyArray(answered) &&
         answered.every(Predicate.isNotUndefined)
         ? [[trigger.id, Probability.make(Math.min(...answered))]]
@@ -94,7 +98,7 @@ const triggerAnswers = (
 export const decidedLabel = (
   message: MessageRef,
   decision: AmbientDecision | undefined,
-  { topics, triggers }: Candidates,
+  { prompts, topics, triggers }: Candidates,
   items: readonly Shortlisted[] = []
 ): Decided =>
   decision === undefined
@@ -105,7 +109,8 @@ export const decidedLabel = (
           messageType: decision.answers.message_type.probabilities,
           about: triggerAnswers(
             triggers,
-            topicAnswers(topics, decision.answers)
+            topicAnswers(topics, decision.answers),
+            promptAnswers(prompts, decision.answers)
           ),
           ...(items.length === 0
             ? {}

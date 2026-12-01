@@ -45,11 +45,11 @@ describe("TriggerDraft", () => {
     expect(Either.isRight(decode(draft("team", "C_support")))).toBe(true);
   });
 
-  test("trims the name and rejects unknown fields and empty conditions", () => {
+  test("trims the name, rejects unknown fields and takes no conditions as every message", () => {
     const decoded = decode(draft("team", "C_support"));
     expect(Either.getOrThrow(decoded).name).toBe("Bugs");
     expect(
-      Either.isLeft(
+      Either.isRight(
         decode({
           ...draft("team", "C_support"),
           when: { _tag: "Message", conditions: [] },

@@ -126,7 +126,7 @@ const matchIn = (slug: string, messageId: string) =>
           type: "bug",
         }),
         threadId: null,
-        candidates: { topics: [], triggers: [target] },
+        candidates: { prompts: [], topics: [], triggers: [target] },
         facts: FACTS,
       })
     );

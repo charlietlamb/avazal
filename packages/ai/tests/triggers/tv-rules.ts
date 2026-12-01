@@ -1,7 +1,11 @@
+import { nameFrom } from "@avazal/schema/ambient/triggers/trigger";
+
 export const is = (fieldId: string, ...values: string[]) => ({
   fieldId,
   op: { _tag: "Is", values },
 });
+
+export const FITS = { fieldId: "prompt", op: { _tag: "NotEmpty" } };
 
 const CAPY = {
   _tag: "Connected",
@@ -28,67 +32,47 @@ const drafted = (
 ) => ({
   _tag: "Drafted",
   notes,
+  unsupported: [],
+  draft: { scope: "personal", agent, when, routes },
+});
+
+export const verbatim = (
+  text: string,
+  reply: ReturnType<typeof drafted>,
+  refs: readonly object[] = []
+) => ({
+  ...reply,
   draft: {
-    name: "A rule",
-    scope: "personal",
-    prompt: "Do the thing",
-    agent,
-    when,
-    routes,
+    ...reply.draft,
+    name: nameFrom(text),
+    prompt: text,
+    ...(refs.length === 0 ? {} : { refs }),
   },
 });
 
 export const TV_RULES = [
-  [
-    "tv-1",
-    drafted(CAPY, message(is("type", "bug")), [
-      { _tag: "Thread", mode: "draft" },
-    ]),
-  ],
+  ["tv-1", drafted(CAPY, message(FITS), [{ _tag: "Thread", mode: "draft" }])],
   [
     "tv-2",
     drafted(
-      CLAUDE,
-      message(
-        is("type", "bug"),
-        is("where", "chcv_support"),
-        is("from", "external")
-      ),
+      CAPY,
+      message(is("where", "chcv_support"), is("from", "external"), FITS),
       [{ _tag: "Thread", mode: "post" }],
-      ["Claude will ask first before it posts in a shared channel."]
+      ["Capy will ask first before it posts in a shared channel."]
     ),
   ],
-  [
-    "tv-3",
-    drafted(
-      CLAUDE,
-      message(is("priority", "urgent"), is("from", "org:acme")),
-      []
-    ),
-  ],
-  [
-    "tv-4",
-    drafted(
-      CLAUDE,
-      message(is("type", "question"), {
-        fieldId: "about",
-        op: { _tag: "Contains", text: "billing" },
-      }),
-      [{ _tag: "Thread", mode: "draft" }]
-    ),
-  ],
+  ["tv-3", drafted(CAPY, message(is("from", "org:acme"), FITS), [])],
+  ["tv-4", drafted(CAPY, message(FITS), [{ _tag: "Thread", mode: "draft" }])],
   [
     "tv-5",
-    drafted(
-      CLAUDE,
-      message(is("type", "feature_request"), is("where", "@slack-connect")),
-      [{ _tag: "List", conversationId: "chcv_product", listId: "F0FEATURES" }]
-    ),
+    drafted(CAPY, message(is("where", "@slack-connect"), FITS), [
+      { _tag: "List", conversationId: "chcv_product", listId: "F0FEATURES" },
+    ]),
   ],
   [
     "tv-6",
     drafted(
-      CLAUDE,
+      CAPY,
       { _tag: "Schedule", days: WEEKDAYS, at: "09:00", reads: [] },
       []
     ),
@@ -96,7 +80,7 @@ export const TV_RULES = [
   [
     "tv-7",
     drafted(
-      CLAUDE,
+      CAPY,
       {
         _tag: "Schedule",
         days: ["friday"],

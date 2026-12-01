@@ -2,38 +2,39 @@ import type {
   Described,
   DescribedWhen,
 } from "@avazal/schema/ambient/triggers/describe";
+import type { PromptRef } from "@avazal/schema/ambient/triggers/prompt";
 import {
+  FITS_PROMPT,
+  nameFrom,
   type ReportRoute,
   TriggerDraft,
   type TriggerScope,
   type TriggerWhen,
   watchingUpdates,
 } from "@avazal/schema/ambient/triggers/trigger";
-import { Array as Arr, Either, Option, ParseResult, Schema } from "effect";
+import { Either, type Option, ParseResult, Schema } from "effect";
 import type { Directory } from "./directory";
 import { clarify, type Resolution } from "./pick-named";
-import { resolveAgent } from "./resolve-agent";
+import { agentWord, resolveAgent } from "./resolve-agent";
 import { messageConditions } from "./resolve-conditions";
+import { anchored, checkRefs } from "./resolve-refs";
 import { resolveRoutes } from "./resolve-routes";
 import { scheduleWhen } from "./resolve-schedule";
 import { guardPosts, postsInSharedPlace } from "./route-checks";
 
-const MAX_NAME = 60;
-
 export interface ResolveContext {
   readonly current: Option.Option<TriggerDraft>;
   readonly directory: Directory;
+  readonly refs: readonly PromptRef[];
+  readonly scope: TriggerScope;
   readonly text: string;
 }
 
 export interface Resolved {
   readonly draft: TriggerDraft;
   readonly notes: readonly string[];
+  readonly unsupported: readonly string[];
 }
-
-const NOTHING_TO_WATCH = clarify(
-  "What should set it off? For example a bug, a message from a customer, or a channel."
-);
 
 const whenOf = (
   when: DescribedWhen,
@@ -42,12 +43,16 @@ const whenOf = (
 ): Resolution<TriggerWhen> =>
   when.kind === "schedule"
     ? scheduleWhen(when, directory)
-    : Either.flatMap(messageConditions(when, directory), (stated) => {
-        const conditions = watchingUpdates(stated, routes);
-        return Arr.isNonEmptyReadonlyArray(conditions)
-          ? Either.right<TriggerWhen>({ _tag: "Message", conditions })
-          : Either.left(NOTHING_TO_WATCH);
-      });
+    : Either.map(
+        messageConditions(when, directory),
+        (stated): TriggerWhen => ({
+          _tag: "Message",
+          conditions: watchingUpdates(
+            when.every === true ? stated : [...stated, FITS_PROMPT],
+            routes
+          ),
+        })
+      );
 
 const validated = (candidate: TriggerDraft): Resolution<TriggerDraft> =>
   Schema.validateEither(TriggerDraft)(candidate).pipe(
@@ -60,27 +65,36 @@ const validated = (candidate: TriggerDraft): Resolution<TriggerDraft> =>
   );
 
 export const resolveDescribed = (
-  described: Described,
-  { current, directory, text }: ResolveContext
+  structure: Described,
+  { current, directory, refs, scope, text }: ResolveContext
 ): Resolution<Resolved> =>
   Either.gen(function* () {
-    const agent = yield* resolveAgent(described.agent, directory.keys);
+    yield* checkRefs(refs, directory);
+    const described = anchored(structure, refs);
+    const agent = yield* resolveAgent(
+      described.agent,
+      scope === "team"
+        ? directory.keys.filter(({ shared }) => shared)
+        : directory.keys
+    );
     const routes = yield* resolveRoutes(described.routes, directory);
     const when = yield* whenOf(described.when, directory, routes);
     const guarded = guardPosts(text, current, routes);
     const draft = yield* validated({
-      name: described.name.slice(0, MAX_NAME),
-      scope: Option.match(current, {
-        onNone: (): TriggerScope => "personal",
-        onSome: ({ scope }) => scope,
-      }),
+      name: nameFrom(text),
+      scope,
       when,
       agent,
-      prompt: described.prompt,
+      prompt: text,
+      ...(refs.length === 0 ? {} : { refs }),
       routes: guarded.routes,
+      ...(described.sensitivity === undefined
+        ? {}
+        : { sensitivity: described.sensitivity }),
     });
     return {
       draft,
+      unsupported: described.unsupported ?? [],
       notes: [
         ...(guarded.downgraded
           ? ['Saved as a draft. Say "post" if it should post instead.']
@@ -88,7 +102,7 @@ export const resolveDescribed = (
         ...(draft.agent._tag === "Connected" &&
         postsInSharedPlace(draft, directory.channels)
           ? [
-              `${described.agent ?? "The agent"} will ask first before it posts in a shared channel.`,
+              `${structure.agent ?? agentWord(draft.agent, directory.keys) ?? "The agent"} will ask first before it posts in a shared channel.`,
             ]
           : []),
       ],

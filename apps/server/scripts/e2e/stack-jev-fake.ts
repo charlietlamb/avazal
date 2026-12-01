@@ -35,6 +35,16 @@ const StackState = Schema.Struct({
 });
 
 const decodeState = Schema.decodeUnknownOption(StackState);
+const BREAKAGE = /bug|broken|error|crash/i;
+const PROMPT_KEY = /^prompt_\d+$/;
+
+const BUG_TYPE = {
+  bug: 0.97,
+  question: 0,
+  request: 0,
+  feature_request: 0,
+  other: 0.03,
+};
 
 const probability = (
   key: string,
@@ -45,6 +55,9 @@ const probability = (
   const topic = TOPIC.exec(JSON.stringify(question))?.[1];
   if (topic !== undefined) {
     return text.toLowerCase().includes(topic.toLowerCase()) ? 0.95 : 0.04;
+  }
+  if (PROMPT_KEY.test(key)) {
+    return BREAKAGE.test(text) ? 0.97 : 0.03;
   }
   if (key === "needs_reply") {
     return asks ? 0.92 : 0.08;
@@ -75,14 +88,17 @@ const stackAnswers: JevAnswers = ({ questions, state }) => {
     onNone: () => [],
     onSome: ({ todos: found }) => found,
   });
-  return Record.map(questions, (question, key) =>
-    ITEM.test(key)
-      ? itemAnswer(
-          todos.find((todo) => todo.key === key),
-          text
-        )
-      : probability(key, question, text, asks)
-  );
+  return Record.map(questions, (question, key) => {
+    if (ITEM.test(key)) {
+      return itemAnswer(
+        todos.find((todo) => todo.key === key),
+        text
+      );
+    }
+    return key === "message_type" && BREAKAGE.test(text)
+      ? BUG_TYPE
+      : probability(key, question, text, asks);
+  });
 };
 
 export const stackJevReply = (request: JevRequest) =>

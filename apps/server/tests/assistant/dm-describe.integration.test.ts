@@ -267,7 +267,7 @@ it.live(ChatApiHarness, 180_000)("DM describe", (it) => {
         yield* run(job);
         const proposed = yield* lastReply(ada);
         expect(proposed.text).toBe(
-          `When a bug from a customer comes in <#${SLACK.general}>, ${key.label} drafts a reply in the thread.`
+          `When a message from a customer comes in <#${SLACK.general}> that fits your words, ${key.label} drafts a reply in the thread.`
         );
         expect(
           buttonsOf(proposed.blocks).map(({ text }) => text?.text)

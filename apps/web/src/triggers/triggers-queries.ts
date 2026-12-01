@@ -4,6 +4,10 @@ import { markUndone, type RunView } from "@avazal/schema/agents/runs/run";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import type { TriggerSensitivity } from "@avazal/schema/ambient/policy";
 import type {
+  DescribeInput,
+  DescribeReply,
+} from "@avazal/schema/ambient/triggers/describe";
+import type {
   PastMatch,
   PastMatchesQuery,
 } from "@avazal/schema/ambient/triggers/past-match";
@@ -16,6 +20,7 @@ import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import {
   keepPreviousData,
   queryOptions,
+  skipToken,
   type UseMutationResult,
   useMutation,
   useQueryClient,
@@ -187,10 +192,41 @@ export function useSaveTrigger(id: TriggerId | null) {
   });
 }
 
-export function useDescribeTrigger() {
-  return useMutation({
-    mutationFn: describeTrigger,
+export const describeQuery = (input: DescribeInput | null) =>
+  queryOptions({
+    queryKey: ["trigger-describe", input],
+    queryFn: input === null ? skipToken : () => describeTrigger(input),
+    placeholderData: keepPreviousData,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
     meta: INLINE_ERRORS,
+  });
+
+export interface PromptSave {
+  readonly draftFor: (reply: DescribeReply | null) => TriggerDraft | null;
+  readonly input: DescribeInput | null;
+}
+
+export function useSavePrompt(id: TriggerId | null) {
+  const cache = useTriggerCache();
+  return useMutation({
+    mutationFn: async ({ draftFor, input }: PromptSave) => {
+      const reply =
+        input === null
+          ? null
+          : await cache.queryClient.fetchQuery(describeQuery(input));
+      const draft = draftFor(reply);
+      if (draft === null) {
+        return null;
+      }
+      return id === null ? createTrigger(draft) : updateTrigger(id, draft);
+    },
+    meta: INLINE_ERRORS,
+    onSuccess: (saved) => {
+      if (saved !== null) {
+        cache.put(saved);
+      }
+    },
   });
 }
 

@@ -49,6 +49,7 @@ stack_env() {
   export GOOGLE_CALENDAR_API_URL="$gmail"
   export GOOGLE_CALENDAR_WEBHOOK_URL="http://127.0.0.1:$SERVER_PORT/webhooks/calendar"
   export E2E_GMAIL_CONTROL_URL="http://127.0.0.1:$GMAIL_CONTROL_PORT"
+  export ANTHROPIC_API_URL="$E2E_GMAIL_CONTROL_URL/anthropic"
 }
 
 stack_slack_env() {

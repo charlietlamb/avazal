@@ -1,8 +1,9 @@
-import type {
-  ReportRoute,
-  TriggerCondition,
-  TriggerDraft,
-  TriggerField,
+import {
+  fitsPrompt,
+  type ReportRoute,
+  type TriggerCondition,
+  type TriggerDraft,
+  type TriggerField,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Weekday } from "@avazal/schema/calendar/scheduling";
 import { escaped } from "./text";
@@ -38,6 +39,7 @@ const PLACES: Readonly<Record<string, string>> = {
   "@dms": "your DMs",
   "@email": "email",
   "@slack-connect": "Slack Connect channels",
+  "@replies": "thread replies",
 };
 
 const TYPE_WORD: Readonly<Record<string, string>> = {
@@ -141,6 +143,7 @@ const whenOfMessage = (
     from.length === 0 ? "" : ` from ${listed(from, "or")}`,
     where.length === 0 ? " comes in" : ` comes in ${listed(where, "or")}`,
     about.length === 0 ? "" : ` about ${listed(about, "or")}`,
+    fitsPrompt(conditions) ? " that fits your words" : "",
   ].join("");
 };
 

@@ -1,11 +1,6 @@
 import { NBSP, ZERO_WIDTH_SPACE } from "@/chat/composer/editor/chars";
 import type { TextRange } from "@/chat/composer/editor/composer-state";
-import {
-  type ComposerToken,
-  TOKEN_ATTRIBUTE,
-  type TokenLabels,
-  tokenElement,
-} from "@/chat/composer/editor/composer-tokens";
+import { TOKEN_ATTRIBUTE } from "@/chat/composer/editor/composer-tokens";
 import type { LinkShortcut } from "@/chat/composer/rich-text/links";
 import type { MarkupSpan } from "@/chat/composer/rich-text/markup-inline";
 import {
@@ -138,14 +133,13 @@ const collapseAfter = (selection: Selection, node: Text) => {
 export const insertToken = (
   selection: Selection,
   range: TextRange,
-  token: ComposerToken,
-  labels: TokenLabels
+  token: Element
 ) => {
   const doc = range.node.ownerDocument;
   const after = range.node.splitText(range.end);
   range.node.data = range.node.data.slice(0, range.start);
   const space = doc.createTextNode(NBSP);
-  after.before(tokenElement(doc, token, labels), space);
+  after.before(token, space);
   if (after.data.startsWith(" ") || after.data.startsWith(NBSP)) {
     after.data = after.data.slice(1);
   }

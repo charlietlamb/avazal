@@ -157,7 +157,14 @@ export const DmDescribeLive = Layer.effect(
           return renderClarify(reply, text);
         }
         return renderDescribed(
-          { draft: reply.draft, notes: reply.notes, words: text },
+          {
+            draft: reply.draft,
+            notes: [
+              ...reply.notes,
+              ...reply.unsupported.map((asked) => `Can't do yet: ${asked}`),
+            ],
+            words: text,
+          },
           yield* namesOf(job, reply.draft),
           links
         );
