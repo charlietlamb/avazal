@@ -11,12 +11,12 @@ export function MessageAvatar({
   const image = useContactPhoto(message.fromEmail);
   return (
     <ContactAvatar
-      className="rounded-xs"
+      className="mt-px rounded-md"
       email={message.fromEmail}
       image={image}
       name={messageSender(message)}
       owner={message.fromOwner}
-      size={16}
+      size={32}
     />
   );
 }

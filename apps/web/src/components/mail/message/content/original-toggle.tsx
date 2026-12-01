@@ -11,7 +11,7 @@ export function OriginalToggle({
   return (
     <button
       aria-pressed={view.original}
-      className="shrink-0 cursor-pointer text-ink-faint text-xs leading-4 hover:text-ink-muted"
+      className="ml-auto shrink-0 cursor-pointer text-ink-faint text-xs leading-4 hover:text-ink-muted"
       onClick={toggleOriginal}
       type="button"
     >

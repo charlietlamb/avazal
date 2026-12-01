@@ -32,8 +32,8 @@ export function MailThreadBody({ threadId }: { readonly threadId: string }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]">
       <SkeletonScope loading={query.data === undefined}>
-        <div className="flex flex-col gap-3 px-5 pt-4 pb-5">
-          <h2 className="font-semibold text-ink text-title [overflow-wrap:anywhere]">
+        <div className="flex flex-col gap-3 pt-4 pb-5">
+          <h2 className="px-4 font-semibold text-ink text-title [overflow-wrap:anywhere]">
             {displaySubject(detail.thread.subject)}
           </h2>
           <ThreadMessages

@@ -3,6 +3,7 @@ import { FOLDERS } from "@/mail/inbox/folders";
 import { INBOX_TABS, TAB_ORDER } from "@/mail/inbox/tabs";
 
 export interface TabView {
+  readonly mailbox?: string;
   readonly tab: InboxTab;
 }
 
@@ -58,14 +59,23 @@ export const viewEmpty = (view: MailView) =>
     scheduled: () => "Nothing scheduled",
   });
 
-export const viewKey = (view: MailView) =>
+export const mailboxOf = (view: MailView) =>
+  isTabView(view) ? view.mailbox : undefined;
+
+const baseKey = (view: MailView) =>
   matchView(view, {
     tab: (tab) => `tab:${tab}`,
     folder: (folder) => `folder:${folder}`,
     scheduled: () => "scheduled",
   });
 
+export const viewKey = (view: MailView) => {
+  const mailbox = mailboxOf(view);
+  return mailbox === undefined ? baseKey(view) : `${baseKey(view)}:${mailbox}`;
+};
+
 export const LISTED_VIEWS: readonly MailView[] = [
   ...TAB_ORDER.map((tab) => ({ tab })),
   { folder: "drafts" },
+  { folder: "sent" },
 ];

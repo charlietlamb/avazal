@@ -18,6 +18,7 @@ const page = (): InboxPage => {
 const props = (inboxPage: InboxPage): MailSidebarProps => ({
   now: new Date(0),
   page: inboxPage,
+  scheduled: null,
   user: null,
   view: { tab: "needs_reply" },
 });

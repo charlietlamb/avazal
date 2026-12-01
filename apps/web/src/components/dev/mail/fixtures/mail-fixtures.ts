@@ -7,7 +7,9 @@ import {
 } from "@/components/dev/mail/fixtures/mail-fixture-edits";
 import {
   pageFor as fixturePage,
+  withMailboxes,
   fixtureMailbox as mailbox,
+  fixtureMailboxes,
   type ThreadMode,
   threadState,
 } from "@/components/dev/mail/fixtures/mail-fixture-page";
@@ -24,12 +26,12 @@ import type { MailView } from "@/mail/state/mail-view";
 
 const FIXTURE_FAILURE = new TypeError("Failed to fetch");
 
-const DETAILS: readonly ThreadDetail[] = [
+const DETAILS: readonly ThreadDetail[] = withMailboxes([
   ...NEEDS_REPLY,
   ...DRAFTING,
   ...UPDATES,
   ...OTHER,
-];
+]);
 
 const SETS: Partial<Record<FixtureState, readonly ThreadDetail[]>> = {
   stress: STRESS,
@@ -68,7 +70,7 @@ export const fixtureInbox = (
       return {
         status: "ready",
         pending: false,
-        page: pageFor(view, [], [mailbox("Live")]),
+        page: pageFor(view, [], fixtureMailboxes("Live")),
       };
     case "disconnected":
       return { status: "ready", pending: false, page: pageFor(view, [], []) };
@@ -98,7 +100,7 @@ export const fixtureInbox = (
       return {
         status: "ready",
         pending: false,
-        page: pageFor(view, listed(edits, state), [mailbox("Live")]),
+        page: pageFor(view, listed(edits, state), fixtureMailboxes("Live")),
       };
   }
 };
