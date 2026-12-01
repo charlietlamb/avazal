@@ -31,6 +31,17 @@ const CANVAS_TEXT = "Volume tiers go live with the new page on Tuesday.";
 const TODO = "Ship volume tiers to prod";
 const STANDALONE_TODO = "Delete standalone launch follow-up";
 const MESSAGE = "Launch copy is in the canvas, and the follow-up is a to-do.";
+const LIST = "Launch";
+const EMPTY_LIST = "Launch retro";
+const LONG_CANVAS = "Launch runbook";
+const LONG_LINE = "Runbook step";
+const SIGNED_OUT = { storageState: { cookies: [], origins: [] } };
+
+interface AccessBody {
+  readonly level: string;
+  readonly levels: readonly string[];
+  readonly share: { readonly token: string } | null;
+}
 
 let canvasId = "";
 let listId = "";
@@ -38,9 +49,23 @@ let itemId = "";
 let standaloneItemId = "";
 let workspaceId = "";
 let channelId = "";
+let emptyListId = "";
+let longCanvasId = "";
 
 const canvasPath = () => `/${workspaceId}/v/canvas_${canvasId}`;
 const todoPath = (id = itemId) => `/${workspaceId}/v/todo_${listId}_${id}`;
+const listPath = () => `/${workspaceId}/v/list_${listId}`;
+const accessApi = (id: string) => `/v1/viewables/${id}/access`;
+
+const setLevel = async (
+  page: Page,
+  id: string,
+  level: "org" | "public"
+): Promise<AccessBody> => {
+  const response = await page.request.put(accessApi(id), { data: { level } });
+  expect(response.status(), await response.text()).toBe(200);
+  return response.json();
+};
 
 const posted = (page: Page) =>
   page.locator("[data-message]", { hasText: MESSAGE });
@@ -48,7 +73,7 @@ const posted = (page: Page) =>
 const card = (page: Page, kind: "canvas" | "todo") =>
   posted(page).locator(`[data-viewable-card=${kind}]`);
 
-const frame = (page: Page, kind: "canvas" | "todo") =>
+const frame = (page: Page, kind: "canvas" | "list" | "todo") =>
   page.locator(`[data-viewable=${kind}]`);
 
 const paneOf = (page: Page, kind: "canvas" | "todo") =>
@@ -89,7 +114,7 @@ test.beforeAll(async ({ browser }) => {
     label: CANVAS,
   });
   const list = await slackControl<SeededList>("/list", {
-    title: "Launch",
+    title: LIST,
     user: SLACK.bob,
     schema: [
       { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
@@ -113,6 +138,39 @@ test.beforeAll(async ({ browser }) => {
     type: "list",
     fileId: listId,
     label: "Launch",
+  });
+  const empty = await slackControl<SeededList>("/list", {
+    title: EMPTY_LIST,
+    user: SLACK.bob,
+    schema: [
+      { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
+      { id: "Col1", name: "Done", type: "todo_completed" },
+    ],
+    items: [],
+  });
+  emptyListId = empty.id;
+  await slackControl("/tab", {
+    channel: CHANNEL,
+    type: "list",
+    fileId: emptyListId,
+    label: EMPTY_LIST,
+  });
+  const steps = Array.from(
+    { length: 60 },
+    (_, index) => `<h2>${LONG_LINE} ${index}</h2><p>${CANVAS_TEXT}</p>`
+  ).join("");
+  const long = await slackControl<{ readonly id: string }>("/canvas", {
+    title: LONG_CANVAS,
+    html: `<h1>${LONG_CANVAS}</h1>${steps}`,
+    markdown: steps,
+    user: SLACK.alice,
+  });
+  longCanvasId = long.id;
+  await slackControl("/tab", {
+    channel: CHANNEL,
+    type: "canvas",
+    fileId: longCanvasId,
+    label: LONG_CANVAS,
   });
   const listUrl = `https://acme.slack.com/lists/T0ACME/${listId}?record_id=${itemId}`;
   await slackControl("/post", {
@@ -198,9 +256,7 @@ for (const theme of ["dark", "light"] as const) {
     await expect(pane.getByText(CANVAS_TEXT).first()).toBeVisible({
       timeout: SYNC_TIMEOUT_MS,
     });
-    await expect(pane.locator("[data-viewable-access=workspace]")).toHaveText(
-      "Workspace"
-    );
+    await expect(pane.locator("[data-viewable-access=org]")).toHaveText("Org");
     await expect(pane.getByRole("button", { name: "Copy link" })).toBeVisible();
     await expect(
       pane.getByRole("link", { name: "Open in new tab" })
@@ -280,21 +336,58 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
-test("the web link shows nothing of the object to a signed-out visitor", async ({
+for (const theme of ["dark", "light"] as const) {
+  test(`a signed-out visitor gets a sign-in page that names nothing of the object · ${theme}`, async ({
+    browser,
+  }, info) => {
+    const context = await browser.newContext(SIGNED_OUT);
+    const page = await context.newPage();
+    await page.emulateMedia({ colorScheme: theme });
+    for (const path of [canvasPath(), listPath()]) {
+      await page.goto(path);
+      await expect(
+        page.getByRole("heading", { name: "Sign in to view this" })
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Continue with Slack" })
+      ).toBeVisible();
+      expect(await page.content()).not.toContain(CANVAS);
+      expect(await page.content()).not.toContain(LIST);
+      await expect(frame(page, "canvas")).toHaveCount(0);
+    }
+    await page.screenshot({ path: info.outputPath(`sign-in-${theme}.png`) });
+    const resolved = await page.request.post("/v1/refs/resolve", {
+      data: { urls: [canvasPath()] },
+    });
+    expect(resolved.ok()).toBe(false);
+    await context.close();
+  });
+}
+
+test("Continue with Slack starts sign-in that returns to the object", async ({
   browser,
 }) => {
-  const context = await browser.newContext({
-    storageState: { cookies: [], origins: [] },
-  });
+  const context = await browser.newContext(SIGNED_OUT);
   const page = await context.newPage();
+  const hydrated = page.waitForResponse((response) =>
+    response.url().endsWith("/api/auth/get-session")
+  );
   await page.goto(canvasPath());
-  await expect(page.locator("body")).toBeVisible();
-  await expect(page.getByText(CANVAS_TEXT)).toHaveCount(0);
-  await expect(frame(page, "canvas")).toHaveCount(0);
-  const resolved = await page.request.post("/v1/refs/resolve", {
-    data: { urls: [canvasPath()] },
-  });
-  expect(resolved.ok()).toBe(false);
+  await hydrated;
+  await page.getByRole("button", { name: "Continue with Slack" }).click();
+  await expect
+    .poll(
+      async () => {
+        const session = await page.request.get("/api/auth/get-session");
+        return (await session.json())?.user?.id ?? null;
+      },
+      { timeout: SYNC_TIMEOUT_MS }
+    )
+    .not.toBeNull();
+  await page.waitForURL((url) => url.pathname === canvasPath());
+  await expect(
+    page.getByRole("heading", { name: "Sign in to view this" })
+  ).toHaveCount(0);
   await context.close();
 });
 
@@ -324,32 +417,83 @@ test("the web link is denied to someone outside the workspace", async ({
   await page.goto(canvasPath());
   await expect(page.getByText(CANVAS_TEXT)).toHaveCount(0);
   await expect(frame(page, "canvas")).toHaveCount(0);
-  for (const id of [`canvas_${canvasId}`, `todo_${listId}_${itemId}`]) {
-    const share = await page.request.put(`/v1/viewables/${id}/share`);
-    expect(share.status()).toBe(404);
+  for (const id of [
+    `canvas_${canvasId}`,
+    `list_${listId}`,
+    `todo_${listId}_${itemId}`,
+  ]) {
+    expect((await page.request.get(accessApi(id))).status()).toBe(404);
+    expect(
+      (
+        await page.request.put(accessApi(id), { data: { level: "public" } })
+      ).status()
+    ).toBe(404);
+    expect((await page.request.post(`${accessApi(id)}/reset`)).status()).toBe(
+      404
+    );
   }
   await context.close();
 });
 
+test("a canvas, a list and a to-do are Org by default and never Just me", async ({
+  page,
+}) => {
+  await page.goto(canvasPath());
+  for (const id of [
+    `canvas_${canvasId}`,
+    `list_${listId}`,
+    `todo_${listId}_${itemId}`,
+  ]) {
+    const access: AccessBody = await (
+      await page.request.get(accessApi(id))
+    ).json();
+    expect(access).toMatchObject({
+      level: "org",
+      levels: ["org", "public"],
+      share: null,
+    });
+    const refused = await page.request.put(accessApi(id), {
+      data: { level: "private" },
+    });
+    expect(refused.status()).toBe(403);
+  }
+});
+
 for (const theme of ["dark", "light"] as const) {
-  test(`a canvas and a to-do publish read-only links that work signed out until turned off · ${theme}`, async ({
+  test(`the whole list opens as its own page for a member · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto(listPath());
+    const list = frame(page, "list");
+    await expect(
+      list.locator("header").getByRole("heading", { name: LIST, exact: true })
+    ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+    await expect(list.getByText(TODO).first()).toBeVisible({
+      timeout: SYNC_TIMEOUT_MS,
+    });
+    await expect(list.locator("[data-viewable-access=org]")).toHaveText("Org");
+    await page.screenshot({ path: info.outputPath(`web-list-${theme}.png`) });
+  });
+}
+
+for (const theme of ["dark", "light"] as const) {
+  test(`a canvas, a list and a to-do go Public read-only, and leaving Public kills the link · ${theme}`, async ({
     browser,
     page,
   }, info) => {
     await page.goto(canvasPath());
-    const links = new Map<"canvas" | "todo", string>();
-    for (const [kind, id] of [
-      ["canvas", `canvas_${canvasId}`],
-      ["todo", `todo_${listId}_${itemId}`],
-    ] as const) {
-      const share = await page.request.put(`/v1/viewables/${id}/share`);
-      expect(share.status()).toBe(200);
-      const { token } = (await share.json()) as { readonly token: string };
-      links.set(kind, `/share/${token}`);
+    const ids = {
+      canvas: `canvas_${canvasId}`,
+      list: `list_${listId}`,
+      todo: `todo_${listId}_${itemId}`,
+    } as const;
+    const links = new Map<keyof typeof ids, string>();
+    for (const [kind, id] of Object.entries(ids)) {
+      const { share } = await setLevel(page, id, "public");
+      links.set(kind as keyof typeof ids, `/share/${share?.token ?? ""}`);
     }
-    const context = await browser.newContext({
-      storageState: { cookies: [], origins: [] },
-    });
+    const context = await browser.newContext(SIGNED_OUT);
     const visitor = await context.newPage();
     await visitor.emulateMedia({ colorScheme: theme });
     await visitor.goto(links.get("canvas") ?? "");
@@ -357,15 +501,49 @@ for (const theme of ["dark", "light"] as const) {
     await expect(canvas.getByText(CANVAS_TEXT)).toBeVisible({
       timeout: SYNC_TIMEOUT_MS,
     });
+    await expect(visitor.locator("header [data-made-with]")).toHaveText(
+      "Made with Avazal"
+    );
+    await expect(canvas.locator("[data-document-byline]")).toBeVisible();
     await expect(visitor.getByText("launch", { exact: true })).toHaveCount(0);
-    await expect(visitor.getByText("edited")).toHaveCount(0);
     await visitor.screenshot({
       path: info.outputPath(`public-canvas-${theme}.png`),
+    });
+    await visitor.setViewportSize({ width: 390, height: 844 });
+    await visitor.screenshot({
+      path: info.outputPath(`public-canvas-mobile-${theme}.png`),
+    });
+    await visitor.setViewportSize({ width: 1280, height: 800 });
+    const refused: string[] = [];
+    visitor.on("response", (response) => {
+      if (response.status() === 401) {
+        refused.push(new URL(response.url()).pathname);
+      }
+    });
+    await visitor.goto(links.get("list") ?? "");
+    const list = visitor.locator("[data-shared-viewable=list]");
+    await expect(list.getByText(TODO).first()).toBeVisible({
+      timeout: SYNC_TIMEOUT_MS,
+    });
+    await expect(list.getByText(STANDALONE_TODO).first()).toBeVisible();
+    await expect(visitor.getByRole("button", { name: "New item" })).toHaveCount(
+      0
+    );
+    await expect(visitor.getByRole("textbox")).toHaveCount(0);
+    await list.getByText(TODO).first().click({ button: "right" });
+    await expect(visitor.getByRole("menuitem", { name: "Rename" })).toHaveCount(
+      0
+    );
+    await visitor.keyboard.press("Escape");
+    await expect(visitor.getByText("You're signed out")).toHaveCount(0);
+    expect(refused).toEqual([]);
+    await visitor.screenshot({
+      path: info.outputPath(`public-list-${theme}.png`),
     });
     await visitor.goto(links.get("todo") ?? "");
     const todo = visitor.locator("[data-shared-viewable=todo]");
     await expect(
-      todo.locator("header").getByRole("heading", { name: TODO })
+      todo.getByRole("heading", { name: TODO, exact: true })
     ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
     await expect(todo.locator("[data-shared-status=open]")).toBeVisible();
     await expect(visitor.getByRole("textbox")).toHaveCount(0);
@@ -373,15 +551,105 @@ for (const theme of ["dark", "light"] as const) {
     await visitor.screenshot({
       path: info.outputPath(`public-todo-${theme}.png`),
     });
-    for (const id of [`canvas_${canvasId}`, `todo_${listId}_${itemId}`]) {
-      const off = await page.request.delete(`/v1/viewables/${id}/share`);
-      expect(off.status()).toBe(204);
+    for (const id of Object.values(ids)) {
+      expect((await setLevel(page, id, "org")).share).toBeNull();
     }
     for (const link of links.values()) {
       await visitor.goto(link);
       await expect(
         visitor.getByText("This link isn’t available")
       ).toBeVisible();
+      expect(await visitor.content()).not.toContain(CANVAS);
+      expect(
+        (
+          await visitor.request.get(`/v1${link.replace("/share", "/shared")}`)
+        ).status()
+      ).toBe(404);
+    }
+    await visitor.screenshot({
+      path: info.outputPath(`public-dead-link-${theme}.png`),
+    });
+    await context.close();
+  });
+}
+
+test("resetting a public link kills the old one and keeps the page public", async ({
+  browser,
+  page,
+}) => {
+  const id = `canvas_${canvasId}`;
+  await page.goto(canvasPath());
+  const before = (await setLevel(page, id, "public")).share?.token ?? "";
+  const reset = await page.request.post(`${accessApi(id)}/reset`);
+  expect(reset.status()).toBe(200);
+  const after: AccessBody = await reset.json();
+  expect(after.level).toBe("public");
+  expect(after.share?.token).not.toBe(before);
+  const context = await browser.newContext(SIGNED_OUT);
+  const visitor = await context.newPage();
+  expect((await visitor.request.get(`/v1/shared/${before}`)).status()).toBe(
+    404
+  );
+  await visitor.goto(`/share/${after.share?.token ?? ""}`);
+  await expect(
+    visitor.locator("[data-shared-viewable=canvas]").getByText(CANVAS_TEXT)
+  ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await setLevel(page, id, "org");
+  await context.close();
+});
+
+for (const theme of ["dark", "light"] as const) {
+  test(`edge states: loading, an empty list and a long canvas · ${theme}`, async ({
+    browser,
+    page,
+  }, info) => {
+    await page.goto(canvasPath());
+    const tokens = new Map<string, string>();
+    for (const id of [`list_${emptyListId}`, `canvas_${longCanvasId}`]) {
+      await expect(async () => {
+        const { share } = await setLevel(page, id, "public");
+        tokens.set(id, share?.token ?? "");
+      }).toPass({ timeout: SYNC_TIMEOUT_MS });
+    }
+    const context = await browser.newContext(SIGNED_OUT);
+    const visitor = await context.newPage();
+    await visitor.emulateMedia({ colorScheme: theme });
+    const held = Promise.withResolvers<void>();
+    await visitor.route("**/v1/shared/*", async (route) => {
+      await held.promise;
+      await route.continue();
+    });
+    await visitor.goto(`/share/${tokens.get(`list_${emptyListId}`) ?? ""}`);
+    await expect(visitor.locator("[data-shared-loading]")).toBeVisible();
+    expect(await visitor.content()).not.toContain(EMPTY_LIST);
+    await visitor.screenshot({
+      path: info.outputPath(`public-loading-${theme}.png`),
+    });
+    held.resolve();
+    const list = visitor.locator("[data-shared-viewable=list]");
+    await expect(
+      list.getByRole("heading", { name: EMPTY_LIST, exact: true })
+    ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+    await expect(list.locator("[data-list-meta]")).toContainText("0 items");
+    await visitor.screenshot({
+      path: info.outputPath(`public-empty-list-${theme}.png`),
+    });
+    await visitor.goto(`/share/${tokens.get(`canvas_${longCanvasId}`) ?? ""}`);
+    const long = visitor.locator("[data-shared-viewable=canvas]");
+    await expect(long.getByText(`${LONG_LINE} 59`)).toBeAttached({
+      timeout: SYNC_TIMEOUT_MS,
+    });
+    const scroller = long.locator(".overflow-y-auto").first();
+    expect(
+      await scroller.evaluate((node) => node.scrollHeight > node.clientHeight)
+    ).toBe(true);
+    await long.getByText(`${LONG_LINE} 59`).scrollIntoViewIfNeeded();
+    await expect(visitor.locator("header [data-made-with]")).toBeVisible();
+    await visitor.screenshot({
+      path: info.outputPath(`public-long-canvas-${theme}.png`),
+    });
+    for (const id of tokens.keys()) {
+      await setLevel(page, id, "org");
     }
     await context.close();
   });

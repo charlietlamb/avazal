@@ -21,6 +21,9 @@ export const ArtifactKind = Schema.Literal(
 });
 export type ArtifactKind = typeof ArtifactKind.Type;
 
+export const ArtifactVisibility = Schema.Literal("private", "org");
+export type ArtifactVisibility = typeof ArtifactVisibility.Type;
+
 export const MAX_ARTIFACT_BYTES = 5_000_000;
 export const MAX_ARTIFACT_IMAGES = 12;
 const MAX_BASE64 = Math.ceil(MAX_ARTIFACT_BYTES / 3) * 4;

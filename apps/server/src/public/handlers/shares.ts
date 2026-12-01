@@ -12,25 +12,28 @@ export const PublicSharesLive = HttpApiBuilder.group(
       .handle("get", ({ payload: { target } }) =>
         Effect.gen(function* () {
           const viewableId = yield* viewableKeyOf(target);
-          const share = yield* call((api) =>
-            api.viewableShares.share({ path: { viewableId } })
+          const access = yield* call((api) =>
+            api.viewableAccess.access({ path: { viewableId } })
           );
-          return shareOf(target, share);
+          return shareOf(target, access.share);
         }).pipe(relayed)
       )
       .handle("update", ({ payload: { target, shared } }) =>
         Effect.gen(function* () {
           const viewableId = yield* viewableKeyOf(target);
-          if (!shared) {
-            yield* call((api) =>
-              api.viewableShares.disableShare({ path: { viewableId } })
-            );
-            return shareOf(target, null);
-          }
-          const share = yield* call((api) =>
-            api.viewableShares.enableShare({ path: { viewableId } })
+          const current = yield* call((api) =>
+            api.viewableAccess.access({ path: { viewableId } })
           );
-          return shareOf(target, share);
+          if (shared === (current.level === "public")) {
+            return shareOf(target, current.share);
+          }
+          const access = yield* call((api) =>
+            api.viewableAccess.setLevel({
+              path: { viewableId },
+              payload: { level: shared ? "public" : "org" },
+            })
+          );
+          return shareOf(target, access.share);
         }).pipe(relayed)
       )
 );
