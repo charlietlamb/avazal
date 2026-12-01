@@ -2,7 +2,6 @@ import { List } from "@avazal/ui/components/list/list";
 import { memo } from "react";
 import { DoneActions } from "@/components/mail/list/done-actions";
 import { RowChip } from "@/components/mail/list/rows/row-chip";
-import { RowSquare } from "@/components/mail/list/rows/row-square";
 import { RowTime } from "@/components/mail/list/rows/row-time";
 import { ThreadMailRow } from "@/components/mail/list/rows/thread-mail-row";
 import { rowChip } from "@/mail/list/row-chip";
@@ -16,11 +15,7 @@ export const InboxThreadRow = memo(function InboxThreadRow({
   view,
 }: ThreadRowProps) {
   return (
-    <ThreadMailRow
-      leading={<RowSquare tab={thread.tab} />}
-      photo={photo}
-      thread={thread}
-    >
+    <ThreadMailRow photo={photo} thread={thread}>
       <RowChip chip={rowChip(thread, view)} />
       <List.Swap>
         <RowTime>{rowTime(thread.lastMessageAt, now)}</RowTime>
