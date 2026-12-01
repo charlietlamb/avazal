@@ -17,6 +17,7 @@ import {
 import { draftBookmark } from "@/chat/saved/bookmark-cache";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";
+import { fixtureFields } from "@/components/dev/chat/backends/fixture-fields";
 import { FIXTURE_TAB_TITLES } from "@/components/dev/chat/chat-surface-tabs";
 import { audioFixtureHref } from "@/components/dev/chat/fixtures/chat-audio-fixtures";
 import { FIXTURE_MEMBERS } from "@/components/dev/chat/fixtures/chat-fixture-store";
@@ -133,6 +134,12 @@ export const fixtureSurfacesBackend = (
     return bookmark;
   };
   return {
+    ...fixtureFields({
+      read: () => tasks,
+      write: (next) => {
+        tasks = next;
+      },
+    }),
     setMergeRule: () =>
       Promise.reject(rejected("work", "Work item not found.")),
     setArchived: () => Promise.reject(rejected("work", "Work item not found.")),

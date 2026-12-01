@@ -65,6 +65,14 @@ describe("fitLanes", () => {
     expect(shape(712).dropped).toEqual(["Priority", "Message", "Context"]);
   });
 
+  test("an Avazal field's lane makes room for its mark", () => {
+    const estimate = {
+      ...field("Estimate", { _tag: "Number" }),
+      origin: "avazal" as const,
+    };
+    expect(fitLanes([estimate], 1128).lanes[0]?.width).toBe(112);
+  });
+
   test("too narrow for any lane keeps only the title", () => {
     expect(shape(420)).toEqual({
       lanes: [],

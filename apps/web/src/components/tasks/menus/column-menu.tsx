@@ -20,14 +20,18 @@ import { MENU_ICON as ICON } from "@avazal/ui/lib/styles/table-toolbar/tool-clas
 import { addFilter } from "@avazal/ui/lib/table-toolbar/filter-list";
 import { useTableToolbar } from "@avazal/ui/lib/table-toolbar/table-toolbar-context";
 import { cn } from "@avazal/ui/lib/utils";
+import { EyeSlashIcon } from "@phosphor-icons/react";
+import { useRef } from "react";
 import { FieldIcon } from "@/components/tasks/cells/field-icon";
-import { useTasks } from "@/components/tasks/tasks-context";
+import { AvazalMark } from "@/components/tasks/fields/avazal-mark";
 import {
-  groupBy,
-  isGroupable,
-  sortBy,
-  toggleHidden,
-} from "@/tasks/views/view-edits";
+  TodoFieldHead,
+  TodoFieldTail,
+} from "@/components/tasks/fields/todo-field-items";
+import { useFieldToggle } from "@/components/tasks/fields/use-field-toggle";
+import { useTasks } from "@/components/tasks/tasks-context";
+import { isTodoField } from "@/tasks/fields/todo-fields";
+import { groupBy, isGroupable, sortBy } from "@/tasks/views/view-edits";
 
 export function ColumnMenu({
   className,
@@ -38,7 +42,10 @@ export function ColumnMenu({
   readonly design?: string;
   readonly field: TaskField;
 }) {
-  const { edit, view } = useTasks("edit", "view");
+  const { edit, tab, view } = useTasks("edit", "tab", "view");
+  const toggle = useFieldToggle();
+  const head = useRef<HTMLSpanElement>(null);
+  const todo = isTodoField(field) ? field : null;
   const toolbar = useTableToolbar();
   const filterField = toolbar.meta.fields.find(
     (entry) => entry.id === field.id
@@ -51,6 +58,7 @@ export function ColumnMenu({
         className
       )}
       data-design={design}
+      ref={head}
     >
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger
@@ -61,9 +69,12 @@ export function ColumnMenu({
         <DropdownMenuContent
           align="start"
           alignOffset={24}
-          className="w-52.5"
+          className={todo === null ? "w-52.5" : "w-58"}
           sideOffset={2}
         >
+          {todo === null ? null : (
+            <TodoFieldHead anchor={() => head.current} field={todo} />
+          )}
           <DropdownMenuItem onClick={() => edit(sortBy(field.id, "asc"))}>
             <span className={ICON}>
               <SortUpGlyph />
@@ -104,11 +115,14 @@ export function ColumnMenu({
             </DropdownMenuItem>
           ) : null}
           {field.role === "title" ? null : (
-            <DropdownMenuItem onClick={() => edit(toggleHidden(field.id))}>
-              <span className={ICON} />
-              Hide field
+            <DropdownMenuItem onClick={() => toggle(field, false)}>
+              <span className={ICON}>
+                <EyeSlashIcon />
+              </span>
+              {todo === null ? "Hide field" : `Hide in ${tab.label}`}
             </DropdownMenuItem>
           )}
+          {todo === null ? null : <TodoFieldTail field={todo} />}
         </DropdownMenuContent>
       </DropdownMenu>
       <span className="pointer-events-none flex text-ink-faint [&_svg]:size-3">
@@ -122,6 +136,7 @@ export function ColumnMenu({
       >
         {field.name}
       </span>
+      <AvazalMark field={field} />
       {sorted ? (
         <span className="pointer-events-none flex text-ink">
           <SortUpGlyph

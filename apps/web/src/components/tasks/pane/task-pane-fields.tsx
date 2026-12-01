@@ -1,9 +1,11 @@
 import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
+import { PlusGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import type { ClipboardEvent } from "react";
 import { useComposerDropzone } from "@/chat/composer/attachments/use-composer-dropzone";
 import { ComposerDropOverlay } from "@/components/chat/composer/attachments/composer-drop-overlay";
 import { PANE_CHIP_LOOK, PANE_LOOK } from "@/components/tasks/cells/cell-look";
 import { FieldCell } from "@/components/tasks/cells/field-cell";
+import { AddFieldMenu } from "@/components/tasks/fields/add-field-menu";
 import { TaskFiles, UploadingFiles } from "@/components/tasks/files/task-files";
 import { TaskFilesContext } from "@/components/tasks/files/task-files-context";
 import {
@@ -12,6 +14,7 @@ import {
 } from "@/components/tasks/files/use-task-files";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { isBlankValue } from "@/tasks/cells/shown-value";
+import { listEditable } from "@/tasks/fields/todo-fields";
 
 const SECTION_KINDS: ReadonlySet<string> = new Set(["Text", "Ref", "Unknown"]);
 const CHIP_ROLES: ReadonlySet<string> = new Set([
@@ -68,6 +71,7 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
           !isBlankValue(field, task.values[field.id])))
   );
   const chips = fields.filter(isChip);
+  const addable = listEditable(source);
   const properties = fields.filter(
     (field) => !(isChip(field) || isSection(field))
   );
@@ -87,7 +91,7 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
         onPaste={paste}
         ref={drop.ref}
       >
-        {chips.length === 0 ? null : (
+        {chips.length === 0 && !addable ? null : (
           <dl className="flex flex-wrap gap-1.5" data-design="todo-pane-chips">
             {chips.map((field) => (
               <div
@@ -101,6 +105,20 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
                 </dd>
               </div>
             ))}
+            {addable ? (
+              <AddFieldMenu
+                trigger={
+                  <button
+                    className="flex h-7 items-center gap-1.5 rounded-control bg-alpha-4 px-2 text-ink-muted text-label leading-4.5 outline-none hover:bg-alpha-8 hover:text-ink focus-visible:bg-alpha-8 data-popup-open:bg-alpha-8 [&_svg]:size-3"
+                    data-design="todo-pane-add-field"
+                    type="button"
+                  >
+                    <PlusGlyph />
+                    Add field
+                  </button>
+                }
+              />
+            ) : null}
           </dl>
         )}
         {properties.length === 0 ? null : (

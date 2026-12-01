@@ -46,6 +46,8 @@ export const TodoFieldId = Schema.transform(
 export const todoFieldKey = Schema.encodeSync(TodoFieldId);
 export const todoFieldIdOf = (fieldId: string) =>
   Option.getOrUndefined(Schema.decodeOption(TodoFieldId)(fieldId));
+export const isTodoFieldId = (fieldId: string) =>
+  todoFieldIdOf(fieldId) !== undefined;
 
 export const TodoFieldKind = Schema.Literal(
   "text",
@@ -92,6 +94,38 @@ export const NewTodoField = Schema.Struct({
   showIn: Schema.optionalWith(ShowIn, { default: () => "all" as const }),
 });
 export type NewTodoField = typeof NewTodoField.Type;
+
+type TodoFieldShape = Pick<NewTodoField, "kind" | "multi" | "options">;
+
+const RATING_MAX = 5;
+
+const TYPE_OF: Readonly<
+  Record<TodoFieldKind, (input: TodoFieldShape) => FieldType>
+> = {
+  text: () => ({ _tag: "Text" }),
+  number: () => ({ _tag: "Number" }),
+  select: ({ multi, options }) => ({
+    _tag: "Choice",
+    variant: "select",
+    multi,
+    options: options.map((label, index) => ({
+      id: `opt${index + 1}`,
+      label,
+      color: null,
+      group: null,
+    })),
+  }),
+  person: ({ multi }) => ({ _tag: "Person", multi }),
+  date: () => ({ _tag: "Date" }),
+  checkbox: () => ({ _tag: "Checkbox" }),
+  link: () => ({ _tag: "Link" }),
+  email: () => ({ _tag: "Contact", kind: "email" }),
+  rating: () => ({ _tag: "Rating", max: RATING_MAX }),
+  agent: () => ({ _tag: "Agent" }),
+};
+
+export const todoFieldType = (input: TodoFieldShape): FieldType =>
+  TYPE_OF[input.kind](input);
 
 export const TodoFieldPatch = Schema.Struct({
   name: Schema.optional(NewListField.fields.name),

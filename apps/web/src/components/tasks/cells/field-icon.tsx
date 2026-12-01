@@ -1,4 +1,5 @@
 import type { ListFieldKind, TaskField } from "@avazal/schema/tasks/tasks";
+import type { TodoFieldKind } from "@avazal/schema/tasks/todo-fields";
 import {
   CalendarBlankIcon,
   CaretCircleDownIcon,
@@ -17,6 +18,7 @@ import {
   PaperclipIcon,
   PencilSimpleIcon,
   PhoneIcon,
+  RobotIcon,
   StarIcon,
   TextAlignLeftIcon,
   ThumbsUpIcon,
@@ -55,10 +57,16 @@ const LIST_FIELD_ICONS: Readonly<Record<ListFieldKind, Icon>> = {
 export const fieldTypeIcon = (type: ListFieldType): Icon =>
   type.id === "status" ? CircleDashedIcon : LIST_FIELD_ICONS[type.kind];
 
+export const todoKindIcon = (kind: TodoFieldKind): Icon =>
+  kind === "agent" ? RobotIcon : LIST_FIELD_ICONS[kind];
+
 export function FieldIcon({ field }: { readonly field: TaskField }) {
   const { type } = field;
   if (type._tag === "Choice" && type.variant === "priority") {
     return <PriorityBars level={0} />;
+  }
+  if (type._tag === "Agent") {
+    return <RobotIcon aria-hidden />;
   }
   const kind = listKindOf(type);
   const Icon =

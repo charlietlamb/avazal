@@ -9,6 +9,7 @@ import { LockSimpleIcon, XIcon } from "@phosphor-icons/react";
 import type { TaskItem } from "@/chat/surfaces/task-item";
 import { seededTaskPreview } from "@/chat/surfaces/task-preview";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
+import { FieldOverlays } from "@/components/tasks/fields/field-overlays";
 import {
   TaskPane,
   type TaskPanePosition,
@@ -127,6 +128,7 @@ export function TaskItemPane({
           <TaskPane {...tab.pane} />
         )}
         <TaskDeleteConfirmation deletion={tab.deletion} />
+        <FieldOverlays />
       </WithMembers>
     </TasksContext>
   );

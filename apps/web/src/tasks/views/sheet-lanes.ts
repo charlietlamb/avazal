@@ -31,10 +31,13 @@ export interface SheetLanes {
   readonly lanes: readonly SheetLane[];
 }
 
+const MARK_WIDTH = 16;
+
 const laneOf = (field: TaskField): SheetLane => ({
   field,
   width:
-    field.role === "priority" ? PRIORITY_WIDTH : LANE_WIDTH[field.type._tag],
+    (field.role === "priority" ? PRIORITY_WIDTH : LANE_WIDTH[field.type._tag]) +
+    (field.origin === "avazal" ? MARK_WIDTH : 0),
 });
 
 export const fitLanes = (

@@ -72,7 +72,8 @@ export const withTodoValues = (
 export const mergeTodoFields = (
   source: TaskSource,
   fields: readonly TodoField[],
-  values: TodoValues
+  values: TodoValues,
+  actorId: string
 ): TaskSource =>
   fields.length === 0
     ? source
@@ -82,7 +83,7 @@ export const mergeTodoFields = (
           source.fields,
           (field) => field.id,
           fields,
-          taskFieldOf
+          (field) => taskFieldOf(field, actorId)
         ),
         views: source.views.map((view) => mergeView(view, fields)),
         tasks: withTodoValues(source.tasks, values),

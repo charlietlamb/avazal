@@ -7,6 +7,7 @@ import { useRef } from "react";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { PanePlane } from "@/components/shell/pane-plane";
 import { TaskBoard } from "@/components/tasks/board/task-board";
+import { FieldOverlays } from "@/components/tasks/fields/field-overlays";
 import { NewItemDialog } from "@/components/tasks/new-item/new-item-dialog";
 import { TaskPane } from "@/components/tasks/pane/task-pane";
 import { TaskTable } from "@/components/tasks/table/task-table";
@@ -110,6 +111,7 @@ export function TasksTab({
           </SidePane.Layout>
         </div>
         <TaskDeleteConfirmation deletion={tab.deletion} />
+        <FieldOverlays />
         <DialogPresence value={context.adding}>
           {(values) => (
             <NewItemDialog

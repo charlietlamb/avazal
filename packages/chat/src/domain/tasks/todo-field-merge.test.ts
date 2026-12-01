@@ -80,14 +80,15 @@ const source: TaskSource = {
 
 describe("mergeTodoFields", () => {
   test("a list without Avazal fields is returned unchanged", () => {
-    expect(mergeTodoFields(source, [], new Map())).toBe(source);
+    expect(mergeTodoFields(source, [], new Map(), "user")).toBe(source);
   });
 
   test("fields sit after their anchor in creation order, unanchored ones last", () => {
     const merged = mergeTodoFields(
       source,
       [todoField(ESTIMATE), todoField(OWNER, { afterFieldId: "gone" })],
-      new Map()
+      new Map(),
+      "user"
     );
     expect(merged.fields.map((field) => field.id)).toEqual([
       "Col0",
@@ -102,7 +103,8 @@ describe("mergeTodoFields", () => {
     const merged = mergeTodoFields(
       source,
       [todoField(ESTIMATE, { defaultVisible: false, views: { All: true } })],
-      new Map()
+      new Map(),
+      "user"
     );
     expect(merged.views.map((entry) => entry.columns)).toEqual([
       [
@@ -121,7 +123,8 @@ describe("mergeTodoFields", () => {
     const merged = mergeTodoFields(
       source,
       [todoField(ESTIMATE)],
-      new Map([[WORK, { [`avz:${ESTIMATE}`]: { _tag: "Number", value: 3 } }]])
+      new Map([[WORK, { [`avz:${ESTIMATE}`]: { _tag: "Number", value: 3 } }]]),
+      "user"
     );
     expect(merged.tasks[0]?.values).toEqual({
       Col0: { _tag: "Text", rich: { blocks: [] } },
@@ -133,8 +136,22 @@ describe("mergeTodoFields", () => {
     const merged = mergeTodoFields(
       source,
       [todoField(ESTIMATE, { slackColumnId: "Col9" })],
-      new Map()
+      new Map(),
+      "user"
     );
     expect(merged.fields[1]?.origin).toBe("source");
+  });
+
+  test("fields carry their visibility and whether this viewer manages them", () => {
+    const fields = [
+      todoField(ESTIMATE, { defaultVisible: false, views: { All: true } }),
+    ];
+    const mine = mergeTodoFields(source, fields, new Map(), "user");
+    const theirs = mergeTodoFields(source, fields, new Map(), "someone");
+    expect(mine.fields[1]).toMatchObject({
+      visibility: { byDefault: false, views: { All: true } },
+      manageable: true,
+    });
+    expect(theirs.fields[1]?.manageable).toBe(false);
   });
 });

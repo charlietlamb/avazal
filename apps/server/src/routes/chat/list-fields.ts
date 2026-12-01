@@ -26,9 +26,11 @@ export const ChatListFieldsApiLive = HttpApiBuilder.group(
         .handle("createField", ({ path, payload }) =>
           inList(path).pipe(
             Effect.flatMap(({ member, key, source }) =>
-              fields.create(key, member.userId, payload, source.fields)
+              Effect.map(
+                fields.create(key, member.userId, payload, source.fields),
+                (field) => taskFieldOf(field, member.userId)
+              )
             ),
-            Effect.map(taskFieldOf),
             answered("ChatListFieldsApi.createField"),
             Effect.annotateLogs(path)
           )
@@ -36,15 +38,17 @@ export const ChatListFieldsApiLive = HttpApiBuilder.group(
         .handle("updateField", ({ path, payload }) =>
           inList(path).pipe(
             Effect.flatMap(({ member, key, source }) =>
-              fields.update(
-                key,
-                member.userId,
-                path.fieldId,
-                payload,
-                source.fields
+              Effect.map(
+                fields.update(
+                  key,
+                  member.userId,
+                  path.fieldId,
+                  payload,
+                  source.fields
+                ),
+                (field) => taskFieldOf(field, member.userId)
               )
             ),
-            Effect.map(taskFieldOf),
             answered("ChatListFieldsApi.updateField"),
             Effect.annotateLogs(path)
           )
@@ -60,10 +64,12 @@ export const ChatListFieldsApiLive = HttpApiBuilder.group(
         )
         .handle("setFieldViews", ({ path, payload }) =>
           inList(path).pipe(
-            Effect.flatMap(({ key }) =>
-              fields.setViews(key, path.fieldId, payload.views)
+            Effect.flatMap(({ member, key }) =>
+              Effect.map(
+                fields.setViews(key, path.fieldId, payload.views),
+                (field) => taskFieldOf(field, member.userId)
+              )
             ),
-            Effect.map(taskFieldOf),
             answered("ChatListFieldsApi.setFieldViews"),
             Effect.annotateLogs(path)
           )

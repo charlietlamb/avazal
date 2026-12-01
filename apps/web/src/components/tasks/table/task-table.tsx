@@ -1,4 +1,5 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
+import { PlusGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import {
   type DataBlock,
   DataTable,
@@ -6,6 +7,7 @@ import {
 import { cn } from "@avazal/ui/lib/utils";
 import { FunnelIcon, PlusIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { AddFieldMenu } from "@/components/tasks/fields/add-field-menu";
 import { useListColumns } from "@/components/tasks/list/use-list-columns";
 import { RowActions } from "@/components/tasks/menus/row-actions";
 import { TableMessage } from "@/components/tasks/messages/table-message";
@@ -23,6 +25,7 @@ import type { TasksContent } from "@/components/tasks/use-tasks-tab";
 import { useTodoRestore } from "@/components/tasks/use-todo-restore";
 import { useStore } from "@/lib/storage/external-store";
 import { TableScopeContext } from "@/tasks/cells/table-scope";
+import { listEditable } from "@/tasks/fields/todo-fields";
 import { isTaskDone } from "@/tasks/task-done";
 import { createdTodo } from "@/tasks/todo-places";
 import type { AppliedView } from "@/tasks/views/apply-view";
@@ -82,9 +85,7 @@ export function TaskTable({
     source.capabilities.create &&
     titleField !== undefined &&
     takesNewItems(tab);
-  const readOnly =
-    !source.capabilities.create &&
-    source.fields.every((field) => !field.editable);
+  const readOnly = !listEditable(source);
   const tableColumns = useTaskColumns(titleField, fit, loading);
   const listColumns = useListColumns(titleField, lanes, loading);
   const list = layout === "list";
@@ -170,6 +171,22 @@ export function TaskTable({
                 )
         }
         actionsClassName="w-10 justify-center [&>span]:justify-center"
+        actionsHeader={
+          list ? null : (
+            <AddFieldMenu
+              trigger={
+                <button
+                  aria-label="Add field"
+                  className="flex size-full items-center justify-center text-ink-faint outline-none hover:bg-alpha-4 hover:text-ink focus-visible:inset-ring focus-visible:inset-ring-ink-muted data-popup-open:bg-alpha-4 data-popup-open:text-ink"
+                  data-design="todo-add-field"
+                  type="button"
+                >
+                  <PlusGlyph />
+                </button>
+              }
+            />
+          )
+        }
         actionsReveal="always"
         body={body}
         className="min-h-0 overflow-y-auto [scrollbar-width:none] [&_tr]:transition-[background-color,box-shadow] [&_tr]:duration-control [&_tr]:ease-out"

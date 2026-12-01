@@ -13,6 +13,7 @@ import {
   type TaskListKey,
   type TodoFieldPatch,
   type TodoFieldVisibility,
+  todoFieldType,
 } from "@avazal/schema/tasks/todo-fields";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer } from "effect";
@@ -21,7 +22,6 @@ import {
   nameTaken,
   type TodoField,
   type TodoFieldDefinition,
-  todoFieldType,
 } from "../../domain/tasks/todo-field";
 import { TodoFieldRows } from "../sealing/sealed-tables";
 
