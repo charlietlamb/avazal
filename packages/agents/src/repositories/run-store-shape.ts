@@ -1,4 +1,5 @@
 import type { Envelope, RunEvent } from "@avazal/schema/agents/runs/events";
+import type { CaptainSnapshot } from "@avazal/schema/agents/runs/harness";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type {
   RouteDelivery,
@@ -40,7 +41,7 @@ export type NewRun = Omit<
   | "match"
   | "captain"
   | "threadKey"
->;
+> & { readonly captain?: CaptainSnapshot | null };
 
 export interface StartSnapshot extends RunApprovals {
   readonly routes?: readonly ReportRoute[];

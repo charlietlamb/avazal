@@ -179,3 +179,15 @@ export class FieldReadOnly extends Schema.TaggedError<FieldReadOnly>()(
   {},
   HttpApiSchema.annotations({ status: 400 })
 ) {}
+
+export class ClaimHeld extends Schema.TaggedError<ClaimHeld>()(
+  "ClaimHeld",
+  { holder: Schema.String },
+  HttpApiSchema.annotations({ status: 409 })
+) {}
+
+export class IdentityRequired extends Schema.TaggedError<IdentityRequired>()(
+  "IdentityRequired",
+  {},
+  HttpApiSchema.annotations({ status: 403 })
+) {}

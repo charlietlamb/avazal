@@ -283,8 +283,13 @@ export const slackSyncUnavailable = (
     : { value: "Text only", reason: "Slack sync supports text fields for now" };
 };
 
-export const choiceUnavailable = (picked: TodoFieldChoice) =>
-  picked.kind === "agent" ? "Agent fields aren't available yet" : null;
+export const choiceUnavailable = (
+  picked: TodoFieldChoice,
+  fields: readonly TaskField[]
+) =>
+  picked.kind === "agent" && fields.some((field) => field.type._tag === "Agent")
+    ? "This list already has an Agent field"
+    : null;
 
 export const retypeBlocked = (
   source: Pick<TaskSource, "tasks">,

@@ -1,4 +1,7 @@
-import type { Target } from "@avazal/schema/agents/runs/harness";
+import type {
+  CaptainSnapshot,
+  Target,
+} from "@avazal/schema/agents/runs/harness";
 import {
   type AgentRef,
   type ClaimLink,
@@ -116,6 +119,7 @@ export const workItemAgentClaim = pgTable(
     organizationId: organizationId(),
     agent: jsonb("agent").$type<AgentRef>().notNull(),
     target: jsonb("target").$type<Target>(),
+    captain: jsonb("captain").$type<CaptainSnapshot>(),
     runId: text("run_id"),
     linkedFrom: text("linked_from").notNull(),
     viaUserId: text("via_user_id"),

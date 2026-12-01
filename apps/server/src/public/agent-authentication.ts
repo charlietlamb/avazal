@@ -21,6 +21,7 @@ import type { Agent, Member } from "@avazal/schema/principal";
 import {
   AgentAuthentication,
   API_KEY_HEADER,
+  CLIENT_HEADER,
   KeyRequired,
   OutsideRun,
   RUN_HEADER,
@@ -147,10 +148,14 @@ export const AgentAuthenticationLive = Layer.effect(
       const run = yield* Effect.transposeMapOption(claim, (found) =>
         grantOf(member, found)
       );
-      const agent = yield* refine(member, verified.agent).pipe(
+      const refined = yield* refine(member, verified.agent).pipe(
         Effect.flatten,
         Effect.mapError(unauthorized)
       );
+      const agent: Agent =
+        request.headers[CLIENT_HEADER] === "mcp"
+          ? { ...refined, client: "mcp" }
+          : refined;
       if (!(yield* billing.hasAccess({ id: member.organizationId }))) {
         return yield* new AccessPending();
       }

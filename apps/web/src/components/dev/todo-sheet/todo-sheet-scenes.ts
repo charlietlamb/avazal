@@ -7,6 +7,10 @@ import {
   VIEWER,
 } from "@avazal/schema/tasks/tasks";
 import {
+  AGENT_FIELD,
+  AGENT_FIELD_TASKS,
+} from "@/components/dev/todo-sheet/todo-agent-field";
+import {
   CUSTOM_FIELD_TASKS,
   CUSTOM_FIELDS,
 } from "@/components/dev/todo-sheet/todo-custom-fields";
@@ -25,6 +29,7 @@ import {
   SCHEMA_TASKS,
 } from "@/components/dev/todo-sheet/todo-sheet-schemas";
 import { STATUS_PICKER_FIELD } from "@/components/dev/todo-sheet/todo-status-field";
+import { groupByLevel } from "@/tasks/agents/agent-group";
 import { DUE_WINDOWS } from "@/tasks/views/due-windows";
 import { markEdited } from "@/tasks/views/list-views";
 import type { TodoLayout } from "@/tasks/views/todo-layout";
@@ -49,6 +54,7 @@ export interface TodoSheetScene {
 const WIDE = 1176;
 const NARROW = 760;
 const FULL = 1400;
+const AGENT_HIDDEN = ["Message", "Context", "Due", "Priority"];
 
 const BASE: TodoSheetScene = {
   comments: "native",
@@ -238,6 +244,35 @@ const SCENES = {
     tasks: CUSTOM_FIELD_TASKS,
     view: edited({ hidden: ["Message", "Context"] }),
     views: CUSTOM_VIEWS,
+    width: FULL,
+  }),
+  "agent-field": scene({
+    fields: [AGENT_FIELD],
+    tasks: AGENT_FIELD_TASKS,
+    view: edited({ hidden: AGENT_HIDDEN }),
+    width: FULL,
+  }),
+  "agent-field-group": scene({
+    fields: [AGENT_FIELD],
+    tasks: AGENT_FIELD_TASKS,
+    view: edited({
+      groupBy: groupByLevel(AGENT_FIELD.id, "captain"),
+      hidden: AGENT_HIDDEN,
+    }),
+    width: FULL,
+  }),
+  "agent-field-board": scene({
+    fields: [AGENT_FIELD],
+    layout: "board",
+    tasks: AGENT_FIELD_TASKS,
+    view: edited({ groupBy: groupByLevel(AGENT_FIELD.id, "state") }),
+    width: FULL,
+  }),
+  "agent-field-list": scene({
+    fields: [AGENT_FIELD],
+    layout: "list",
+    tasks: AGENT_FIELD_TASKS,
+    view: edited({ groupBy: groupByLevel(AGENT_FIELD.id, "captain") }),
     width: FULL,
   }),
   "delete-single": scene({

@@ -4,6 +4,7 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat/ids";
+import { CurrentMember } from "@avazal/schema/principal";
 import { InvalidId } from "@avazal/schema/public/errors";
 import { fileId, itemId, memberId } from "@avazal/schema/public/ids";
 import type { TaskPerson } from "@avazal/schema/public/tasks";
@@ -83,7 +84,26 @@ const taskHandle = (ref: ItemRef): TaskHandle => {
     fileId: ref.fileId,
     itemId: ref.itemId,
   };
+  const heartbeat = <A, E, R>(write: Effect.Effect<A, E, R>) =>
+    Effect.tap(write, () =>
+      Effect.flatMap(CurrentMember, (member) =>
+        member.agent === undefined
+          ? Effect.void
+          : Effect.ignoreLogged(
+              call((api) => api.chatListFields.agentHeartbeat({ path }))
+            )
+      )
+    );
   return {
+    claim: (agent) =>
+      Effect.asVoid(
+        call((api) =>
+          api.chatListFields.pickAgent({
+            path,
+            payload: { agent, target: null },
+          })
+        )
+      ),
     read: Effect.flatMap(readList(ref), ({ rows }) =>
       Option.match(
         Arr.findFirst(rows, ({ task }) => task.id === ref.itemId),
@@ -101,22 +121,26 @@ const taskHandle = (ref: ItemRef): TaskHandle => {
     ),
     update: (updates) =>
       Arr.isNonEmptyReadonlyArray(updates)
-        ? Effect.map(
-            applyAmbient(tasksUpdate, {
-              conversationId: ref.conversationId,
-              listId: ref.fileId,
-              itemId: ref.itemId,
-              updates,
-            }),
-            ({ undo }) => undo
+        ? heartbeat(
+            Effect.map(
+              applyAmbient(tasksUpdate, {
+                conversationId: ref.conversationId,
+                listId: ref.fileId,
+                itemId: ref.itemId,
+                updates,
+              }),
+              ({ undo }) => undo
+            )
           )
         : Effect.succeed(undefined),
     delete: Effect.asVoid(call((api) => api.chatSurfaces.deleteTask({ path }))),
     comments: (api, cursor) =>
       api.chatSurfaces.taskComments({ path, urlParams: { cursor } }),
     comment: (content) =>
-      call((api) =>
-        api.chatSurfaces.commentOnTask({ path, payload: { content } })
+      heartbeat(
+        call((api) =>
+          api.chatSurfaces.commentOnTask({ path, payload: { content } })
+        )
       ),
     work: (row) => slackWork(ref.conversationId, row),
   };

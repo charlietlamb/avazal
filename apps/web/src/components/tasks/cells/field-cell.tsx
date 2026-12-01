@@ -39,7 +39,7 @@ const HINTS: Readonly<Record<FieldKind, string>> = {
   Link: "Add",
   Contact: "Add",
   Ref: "Add link",
-  Agent: "Add",
+  Agent: "Pick",
   Unknown: "Add",
 };
 
@@ -79,7 +79,12 @@ export const FieldCell = memo(function FieldCell({
   readonly look: CellLook;
   readonly task: Task;
 }) {
-  const { doneField, save, today } = useTasks("doneField", "save", "today");
+  const { doneField, pickAgent, save, today } = useTasks(
+    "doneField",
+    "pickAgent",
+    "save",
+    "today"
+  );
   const { active, commit, commitRich, initial, start, value } = useCellEdit(
     task,
     field
@@ -135,7 +140,8 @@ export const FieldCell = memo(function FieldCell({
       design,
       field,
       lane: look.lane,
-      save: (next: FieldValue) => save(task.id, field.id, next),
+      save: (next: FieldValue) =>
+        (kind === "Agent" ? pickAgent : save)(task.id, field.id, next),
       value,
       view,
     };

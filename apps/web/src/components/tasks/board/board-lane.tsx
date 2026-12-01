@@ -34,7 +34,7 @@ export function BoardLane({
     >
       <header className="flex h-8 shrink-0 items-center gap-2 px-1">
         {field === undefined ? null : (
-          <LaneLead field={field} laneKey={lane.key} />
+          <LaneLead field={field} laneKey={lane.key} tasks={lane.tasks} />
         )}
         <h3 className="truncate font-medium text-ink text-label leading-4.5">
           {lane.label}

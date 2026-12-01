@@ -1,27 +1,41 @@
+import { withClaims } from "@avazal/chat/domain/tasks/agent-claim";
+import type { TodoField } from "@avazal/chat/domain/tasks/todo-field";
 import {
   mergeTodoFields,
   withTodoValues,
 } from "@avazal/chat/domain/tasks/todo-field-merge";
+import { AgentClaims } from "@avazal/chat/repositories/tasks/agent-claims";
 import { TodoFieldValues } from "@avazal/chat/repositories/tasks/todo-field-values";
 import { TodoFields } from "@avazal/chat/repositories/tasks/todo-fields";
 import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
-import { WriteNotFound } from "@avazal/chat-sync/services/writes/write-context";
+import {
+  type WriteError,
+  WriteNotFound,
+} from "@avazal/chat-sync/services/writes/write-context";
 import { Database } from "@avazal/db/client";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
-import type { FieldValue, Task, TaskSource } from "@avazal/schema/tasks/tasks";
+import type {
+  FieldValue,
+  Task,
+  TaskField,
+  TaskSource,
+} from "@avazal/schema/tasks/tasks";
 import {
   FieldNotFound,
   type TaskListKey,
   taskListKey,
+  todoFieldKey,
 } from "@avazal/schema/tasks/todo-fields";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { workItemsStore } from "../work-items-store";
 
 export interface ListPath {
   readonly conversationId: ConversationId;
   readonly fileId: ExternalId;
 }
+
+export type ItemPath = ListPath & { readonly itemId: ExternalId };
 
 type Source = TaskSource & { readonly sourceWorkspaceId?: string };
 
@@ -36,29 +50,66 @@ const keyOf = (member: Session, path: ListPath, sourceWorkspaceId: string) =>
     sourceWorkspaceId
   );
 
+export const agentFieldOf = (fields: readonly TodoField[]) =>
+  fields.find((field) => field.type._tag === "Agent");
+
 export const makeTodoLists = Effect.gen(function* () {
   const surfaces = yield* ChatSurfaces;
   const fields = yield* TodoFields;
   const values = yield* TodoFieldValues;
+  const claims = yield* AgentClaims;
   const workItems = workItemsStore(yield* Database);
 
-  const load = (key: TaskListKey, tasks: readonly Task[]) =>
+  const load = (
+    key: TaskListKey,
+    tasks: readonly Task[],
+    sourceFields: Effect.Effect<readonly TaskField[], WriteError>
+  ) =>
     Effect.gen(function* () {
       const attached = yield* workItems.attach(key, tasks);
       const listed = yield* fields.list(key);
-      const read =
-        listed.length === 0
-          ? new Map()
-          : yield* values.read(
-              key.organizationId,
-              attached.flatMap((task) => (task.work ? [task.work.id] : []))
-            );
-      return { tasks: attached, fields: listed, values: read };
+      if (listed.length === 0) {
+        return { tasks: attached, fields: listed, values: new Map() };
+      }
+      const ids = attached.flatMap((task) => (task.work ? [task.work.id] : []));
+      const read = yield* values.read(key.organizationId, ids);
+      const agent = agentFieldOf(listed);
+      if (agent === undefined) {
+        return { tasks: attached, fields: listed, values: read };
+      }
+      const claimed = yield* claims.read(key.organizationId, ids);
+      return {
+        tasks: attached,
+        fields: listed,
+        values:
+          claimed.claims.size === 0
+            ? read
+            : withClaims(
+                read,
+                attached,
+                yield* sourceFields,
+                todoFieldKey(agent.id),
+                claimed,
+                new Date(yield* Clock.currentTimeMillis)
+              ),
+      };
     });
 
-  const valuedIn = (key: TaskListKey, tasks: readonly Task[]) =>
-    Effect.map(load(key, tasks), (loaded) =>
+  const valuedIn = (
+    key: TaskListKey,
+    tasks: readonly Task[],
+    sourceFields: Effect.Effect<readonly TaskField[], WriteError>
+  ) =>
+    Effect.map(load(key, tasks, sourceFields), (loaded) =>
       withTodoValues(loaded.tasks, loaded.values)
+    );
+
+  const fieldsAt = (member: Session, path: ListPath) =>
+    Effect.map(
+      surfaces.tasks(member, path.conversationId, path.fileId, {
+        recent: true,
+      }),
+      (source) => source.fields
     );
 
   const valued = (
@@ -69,13 +120,21 @@ export const makeTodoLists = Effect.gen(function* () {
   ) =>
     sourceWorkspaceId === undefined
       ? Effect.succeed(tasks)
-      : valuedIn(keyOf(member, path, sourceWorkspaceId), tasks);
+      : valuedIn(
+          keyOf(member, path, sourceWorkspaceId),
+          tasks,
+          fieldsAt(member, path)
+        );
 
   const merged = (member: Session, path: ListPath, source: Source) =>
     source.sourceWorkspaceId === undefined
       ? Effect.succeed(source)
       : Effect.map(
-          load(keyOf(member, path, source.sourceWorkspaceId), source.tasks),
+          load(
+            keyOf(member, path, source.sourceWorkspaceId),
+            source.tasks,
+            Effect.succeed(source.fields)
+          ),
           (loaded) =>
             mergeTodoFields(
               { ...source, tasks: loaded.tasks },
@@ -102,12 +161,7 @@ export const makeTodoLists = Effect.gen(function* () {
       };
     });
 
-  const writeValue = (
-    member: Session,
-    path: ListPath & { readonly itemId: ExternalId },
-    fieldId: string,
-    value: FieldValue
-  ) =>
+  const item = (member: Session, path: ItemPath) =>
     Effect.gen(function* () {
       const { key, source } = yield* list(member, path);
       const task = source.tasks.find(
@@ -116,26 +170,43 @@ export const makeTodoLists = Effect.gen(function* () {
       if (task === undefined) {
         return yield* new WriteNotFound();
       }
-      const field = (yield* fields.list(key)).find(
-        (candidate) => candidate.id === fieldId
-      );
-      if (field === undefined) {
-        return yield* new FieldNotFound();
-      }
       const [attached] = yield* workItems.attach(key, [task]);
       if (attached?.work === undefined) {
         return yield* new WriteNotFound();
       }
+      const reread = valuedIn(key, [task], Effect.succeed(source.fields)).pipe(
+        Effect.map(([written]) => written ?? attached)
+      );
+      return {
+        key,
+        task: attached,
+        workItemId: attached.work.id,
+        fields: yield* fields.list(key),
+        reread,
+      };
+    });
+
+  const writeValue = (
+    member: Session,
+    path: ItemPath,
+    fieldId: string,
+    value: FieldValue
+  ) =>
+    Effect.gen(function* () {
+      const found = yield* item(member, path);
+      const field = found.fields.find((candidate) => candidate.id === fieldId);
+      if (field === undefined) {
+        return yield* new FieldNotFound();
+      }
       yield* values.write(
-        key.organizationId,
+        found.key.organizationId,
         member.userId,
         field,
-        attached.work.id,
+        found.workItemId,
         value
       );
-      const [written] = yield* valuedIn(key, [task]);
-      return written ?? attached;
+      return yield* found.reread;
     }).pipe(Effect.withSpan("TodoLists.writeValue"));
 
-  return { list, merged, valued, writeValue };
+  return { item, list, merged, valued, writeValue };
 });

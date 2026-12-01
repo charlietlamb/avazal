@@ -15,7 +15,7 @@ type FieldMethods = Pick<
   "createField" | "deleteField" | "setFieldViews" | "updateField"
 >;
 
-interface SourceStore {
+export interface SourceStore {
   readonly read: () => TaskSource;
   readonly write: (source: TaskSource) => void;
 }

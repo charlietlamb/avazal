@@ -39,12 +39,14 @@ export function BoardCard({
     titleField === undefined
       ? undefined
       : keysOf(task.values[titleField.id], titleField, nameOf)[0]?.label;
-  const valued = (role: TaskField["role"]) =>
+  const valuedWhere = (matches: (field: TaskField) => boolean) =>
     fields.filter(
       (field) =>
-        field.role === role &&
+        matches(field) &&
         (task.values[field.id] ?? EMPTY_VALUE)._tag !== "Empty"
     );
+  const valued = (role: TaskField["role"]) =>
+    valuedWhere((field) => field.role === role);
   const meta = (field: TaskField) => (
     <FieldView
       context={context}
@@ -53,7 +55,10 @@ export function BoardCard({
       value={task.values[field.id]}
     />
   );
-  const lead = META_ROLES.flatMap(valued);
+  const lead = [
+    ...META_ROLES.flatMap(valued),
+    ...valuedWhere((field) => field.type._tag === "Agent"),
+  ];
   const priority = valued("priority");
   const comments = task.comments ?? 0;
   const hasMeta = lead.length + priority.length + comments > 0;

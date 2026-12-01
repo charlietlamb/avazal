@@ -9,6 +9,7 @@ import {
   ChatDirectoryContext,
 } from "@/components/chat/shell/chat-context";
 import { FIXTURE_DIRECTORY_BACKEND } from "@/components/dev/chat/backends/chat-directory-backend";
+import { FIXTURE_VIEWER } from "@/components/dev/chat/backends/fixture-agents";
 import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat/fixtures/chat-fixture-board";
 import { todoSheetBackend } from "@/components/dev/todo-sheet/todo-sheet-backend";
 import {
@@ -23,7 +24,9 @@ import {
   type TodoSheetBoard,
   todoSheetScene,
 } from "@/components/dev/todo-sheet/todo-sheet-scenes";
+import { useAgentSelfClaim } from "@/components/dev/todo-sheet/use-agent-self-claim";
 import { TasksTab } from "@/components/tasks/tasks-tab";
+import { ViewerContext } from "@/tasks/agents/use-viewer";
 import { rememberTodoPlace } from "@/tasks/todo-places";
 import { setTodoLayout } from "@/tasks/views/todo-layout";
 
@@ -91,6 +94,7 @@ export function TodoSheetPreview({
     setTodoLayout(TODO_SHEET_FILE, scene.layout);
     return todoSheetBackend(scene, board === "merge-rule");
   });
+  useAgentSelfClaim(backend);
   if (TEAM === undefined) {
     return null;
   }
@@ -98,14 +102,16 @@ export function TodoSheetPreview({
     <ChatDirectoryContext value={DIRECTORY}>
       <DirectoryBackendContext value={DIRECTORY_BACKEND}>
         <SurfacesBackendContext value={backend}>
-          <main
-            className="relative flex overflow-clip bg-panel"
-            data-todo-sheet-frame=""
-            ref={claimToasts}
-            style={{ width: scene.width, height: SHEET_HEIGHT }}
-          >
-            <TasksTab conversation={TEAM} fileId={TODO_SHEET_FILE} />
-          </main>
+          <ViewerContext value={FIXTURE_VIEWER}>
+            <main
+              className="relative flex overflow-clip bg-panel"
+              data-todo-sheet-frame=""
+              ref={claimToasts}
+              style={{ width: scene.width, height: SHEET_HEIGHT }}
+            >
+              <TasksTab conversation={TEAM} fileId={TODO_SHEET_FILE} />
+            </main>
+          </ViewerContext>
         </SurfacesBackendContext>
       </DirectoryBackendContext>
     </ChatDirectoryContext>

@@ -19,6 +19,7 @@ import { NoticeReadsLive } from "@avazal/chat/repositories/notices/notice-reads"
 import { ChatSidebarStoreLive } from "@avazal/chat/repositories/sidebar/chat-sidebar-store";
 import { ChatSurfaceReadsLive } from "@avazal/chat/repositories/surfaces/surfaces";
 import { TaskViewStoreLive } from "@avazal/chat/repositories/surfaces/task-views";
+import { AgentClaimsLive } from "@avazal/chat/repositories/tasks/agent-claims";
 import { TodoFieldValuesLive } from "@avazal/chat/repositories/tasks/todo-field-values";
 import { TodoFieldsLive } from "@avazal/chat/repositories/tasks/todo-fields";
 import { AgentInboxLive } from "@avazal/chat/services/agent-inbox";
@@ -103,6 +104,7 @@ export const ChatLive = Layer.mergeAll(
   TaskViewStoreLive,
   TodoFieldsLive,
   TodoFieldValuesLive,
+  AgentClaimsLive,
   AgentInboxLive.pipe(
     Layer.provide(
       Layer.mergeAll(

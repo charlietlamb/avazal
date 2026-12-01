@@ -24,6 +24,7 @@ import { useTasks } from "@/components/tasks/tasks-context";
 import type { TasksContent } from "@/components/tasks/use-tasks-tab";
 import { useTodoRestore } from "@/components/tasks/use-todo-restore";
 import { useStore } from "@/lib/storage/external-store";
+import { groupFieldOf } from "@/tasks/agents/agent-group";
 import { TableScopeContext } from "@/tasks/cells/table-scope";
 import { listEditable } from "@/tasks/fields/todo-fields";
 import { isTaskDone } from "@/tasks/task-done";
@@ -89,7 +90,7 @@ export function TaskTable({
   const tableColumns = useTaskColumns(titleField, fit, loading);
   const listColumns = useListColumns(titleField, lanes, loading);
   const list = layout === "list";
-  const groupField = source.fields.find((field) => field.id === view.groupBy);
+  const groupField = groupFieldOf(source.fields, view.groupBy);
   const addIn = (key: string | null) => {
     const values = canCreate ? groupValues(groupField, key) : null;
     return values === null ? null : () => setAdding(values);
@@ -104,8 +105,9 @@ export function TaskTable({
               <GroupHeader
                 className={cn(list && "h-8.5")}
                 count={group.tasks.length}
+                detail={group.detail}
                 label={group.label}
-                lead={groupLead(source, view.groupBy, group.key)}
+                lead={groupLead(source, view.groupBy, group.key, group.tasks)}
                 onAdd={addIn(group.key)}
                 onToggle={() => edit(toggleCollapsed(group.key))}
                 open={!group.collapsed}

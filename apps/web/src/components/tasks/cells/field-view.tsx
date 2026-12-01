@@ -8,6 +8,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { LinkInline } from "@/components/chat/rich/links/link-inline";
 import { RichTextView } from "@/components/chat/rich-text";
+import { AgentView } from "@/components/tasks/agents/agent-view";
 import type { CellPlace } from "@/components/tasks/cells/cell-look";
 import { ChoiceView } from "@/components/tasks/cells/choice-view";
 import { PeopleView } from "@/components/tasks/cells/people-view";
@@ -167,7 +168,10 @@ const VIEWS: Readonly<Record<FieldKind, Render>> = {
     value._tag === "Refs" ? (
       <MessageRefs done={faint} refs={value.refs} />
     ) : null,
-  Agent: () => null,
+  Agent: (value, _field, { done, place }) =>
+    value._tag === "Agent" ? (
+      <AgentView claim={value.claim} done={done} place={place} />
+    ) : null,
 };
 
 export function FieldView({

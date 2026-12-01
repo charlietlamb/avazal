@@ -13,6 +13,7 @@ const GROUPABLE: ReadonlySet<FieldKind> = new Set([
   "Person",
   "Checkbox",
   "Date",
+  "Agent",
 ]);
 
 export const isGroupable = (field: TaskField) => GROUPABLE.has(field.type._tag);

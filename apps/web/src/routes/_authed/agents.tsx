@@ -20,12 +20,15 @@ export const Route = createFileRoute("/_authed/agents")({
 });
 
 function AgentsRoute() {
-  const { run } = Route.useSearch();
+  const { agent, run } = Route.useSearch();
   const navigate = Route.useNavigate();
   const user = useSessionUser();
   return (
     <AgentsScreen
-      onSelect={(id) => navigate({ search: { run: id ?? undefined } })}
+      agent={agent ?? null}
+      onSelect={(id) =>
+        navigate({ search: (prev) => ({ ...prev, run: id ?? undefined }) })
+      }
       selectedId={run ?? null}
       user={user}
     />

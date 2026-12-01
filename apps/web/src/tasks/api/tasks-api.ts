@@ -35,7 +35,7 @@ const encodeThread = Schema.encodeSync(TaskCommentThread);
 export const listPath = (conversationId: ConversationId, fileId: ExternalId) =>
   `/v1/chat/conversations/${conversationId}/lists/${encodeURIComponent(fileId)}`;
 
-const itemPath = (
+export const itemPath = (
   conversationId: ConversationId,
   fileId: ExternalId,
   itemId: ExternalId

@@ -8,6 +8,12 @@ import {
   type TaskView,
 } from "@avazal/schema/tasks/tasks";
 import { Schema } from "effect";
+import {
+  groupFieldOf,
+  groupKeyOf,
+  noGroupLabel,
+  parseGroupBy,
+} from "@/tasks/agents/agent-group";
 import type { DoneHolds } from "@/tasks/done-holds";
 import {
   compareKeys,
@@ -26,6 +32,7 @@ import { inTabSection, tabFilters, withViewer } from "@/tasks/views/tab-filter";
 
 interface TaskGroup {
   readonly collapsed: boolean;
+  readonly detail: string | null;
   readonly key: string | null;
   readonly label: string;
   readonly tasks: readonly Task[];
@@ -109,7 +116,9 @@ export function applyView(input: ApplyInput): AppliedView {
   const needle = search.trim().toLowerCase();
   const passes = (filters: readonly Filter[]) => (task: Task) =>
     filters.every((filter) => {
-      const field = byId.get(filter.fieldId);
+      const field = byId.get(
+        parseGroupBy(filter.fieldId).fieldId ?? filter.fieldId
+      );
       return (
         field === undefined ||
         !isComplete(filter) ||
@@ -155,26 +164,29 @@ export function applyView(input: ApplyInput): AppliedView {
   const group = (
     key: string | null,
     label: string,
-    tasks: readonly Task[]
+    tasks: readonly Task[],
+    detail: string | null = null
   ): TaskGroup => ({
     key,
     label,
+    detail,
     tasks,
     collapsed: view.collapsed.includes(key ?? ""),
   });
-  const groupField = view.groupBy === null ? undefined : byId.get(view.groupBy);
+  const groupField = groupFieldOf(source.fields, view.groupBy);
   const dueField =
     view.groupBy === DUE_WINDOWS
       ? fieldWithRole(source.fields, "due")
       : undefined;
   const byField = (field: TaskField) =>
-    bucketsOf(shown, (task) => keys(task, field)[0])
+    bucketsOf(shown, (task) => groupKeyOf(keys(task, field), view.groupBy))
       .toSorted(byKey)
       .map((bucket) =>
         group(
           bucket.key?.id ?? null,
-          bucket.key?.label ?? `No ${field.name.toLowerCase()}`,
-          bucket.tasks
+          bucket.key?.label ?? noGroupLabel(field, view.groupBy),
+          bucket.tasks,
+          bucket.key?.detail || null
         )
       );
   const byDueWindow = (field: TaskField) =>
