@@ -213,5 +213,5 @@ test("a trigger toggles, opens in its pane, edits and deletes", async ({
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Delete" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByText("Put an agent on watch")).toBeVisible();
+  await expect(page.getByText("Start from an example")).toBeVisible();
 });

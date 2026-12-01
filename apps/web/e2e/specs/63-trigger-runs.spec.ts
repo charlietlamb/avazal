@@ -79,7 +79,7 @@ for (const theme of ["light", "dark"] as const) {
 
     await clearTriggers(page);
     await page.goto("/settings/triggers");
-    await expect(page.getByText("Put an agent on watch")).toBeVisible();
+    await expect(page.getByText("Start from an example")).toBeVisible();
     await shot("empty");
   });
 }

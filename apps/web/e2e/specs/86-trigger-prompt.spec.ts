@@ -93,9 +93,6 @@ const input = (page: Page) =>
 const agentChip = (page: Page) =>
   composer(page).getByRole("button", { name: "Agent", exact: true });
 
-const resolved = (page: Page) =>
-  page.locator('[data-design="trigger-resolved"]');
-
 const timeToken = (page: Page) => input(page).locator('[data-token="Time"]');
 
 const token = (page: Page, label: string) =>
@@ -246,7 +243,9 @@ test("everything new in a picked channel is saved verbatim, fires once and messa
     "Message me a summary of everything new in ",
     { channel: "shipped" },
   ]);
-  await expect(resolved(page)).toContainText("New messages in #shipped · ");
+  await expect(
+    composer(page).getByRole("button", { name: CREATE })
+  ).toBeEnabled();
   await expect(agentChip(page)).toContainText("Scripted");
   const id = await create(page);
 
@@ -281,8 +280,10 @@ test("a weekday schedule reads both picked channels and fires on its slot", asyn
     " and ",
     { channel: "eng" },
   ]);
-  await expect(timeToken(page)).toHaveText("◷Every weekday at 5 PM");
-  await expect(resolved(page)).toContainText("Weekdays at 17:00");
+  await expect(timeToken(page)).toHaveText("Every weekday at 5 PM");
+  await expect(
+    composer(page).getByRole("button", { name: CREATE })
+  ).toBeEnabled();
   const id = await create(page);
 
   const saved = await storedTrigger(page, id);
@@ -314,8 +315,9 @@ test("a rule in the owner's words judges each message and drafts in the thread",
     { channel: "support" },
     " reports a bug, draft a fix and reply in the thread",
   ]);
-  await expect(resolved(page)).toContainText("Matching messages in #support");
-  await expect(resolved(page)).toContainText("· Standard");
+  await expect(
+    composer(page).getByRole("button", { name: CREATE })
+  ).toBeEnabled();
   const id = await create(page);
 
   const saved = await storedTrigger(page, id);
@@ -342,7 +344,9 @@ test("anything posted in one channel is summarised to another", async ({
     ", post a two-line summary to ",
     { channel: "leadership" },
   ]);
-  await expect(resolved(page)).toContainText("New messages in #incidents");
+  await expect(
+    composer(page).getByRole("button", { name: CREATE })
+  ).toBeEnabled();
   const id = await create(page);
 
   const saved = await storedTrigger(page, id);
@@ -406,7 +410,7 @@ test("picking a time in the token's picker rewrites the words", async ({
   const picker = page.locator('[data-design="time-picker"]');
   await picker.getByRole("button", { name: "Friday" }).click();
   await expect(timeToken(page)).toHaveText(
-    "◷Mondays, Tuesdays, Wednesdays and Thursdays at 5 PM"
+    "Mondays, Tuesdays, Wednesdays and Thursdays at 5 PM"
   );
   await page.keyboard.press("Escape");
   const id = await create(page);
@@ -462,7 +466,9 @@ for (const theme of ["light", "dark"] as const) {
     );
     await shot(page, "menu", theme);
     await option.click();
-    await expect(resolved(page)).toContainText("New messages in #shipped");
+    await expect(
+      composer(page).getByRole("button", { name: CREATE })
+    ).toBeEnabled();
     await shot(page, "filled", theme);
     await create(page);
     const row = triggerRow(page, "Message me a summary");
@@ -499,7 +505,7 @@ for (const theme of ["light", "dark"] as const) {
     await row.getByRole("button", { name: `Open ${summary}` }).click();
     await page.getByRole("button", { name: `${summary} actions` }).click();
     await page.getByRole("menuitem", { name: "Edit" }).click();
-    await expect(resolved(page)).toContainText("New messages in #shipped");
+    await expect(input(page)).toContainText("Message me a summary");
     await shot(page, "edit", theme);
   });
 }

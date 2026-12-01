@@ -5,6 +5,7 @@ import {
   refText,
 } from "@avazal/schema/ambient/triggers/prompt";
 import {
+  INLINE_REF_ICON,
   type InlineRefTone,
   inlineRefChildren,
   inlineRefClass,
@@ -23,7 +24,7 @@ export const EMPTY_PROMPT: PromptValue = { refs: [], text: "" };
 
 const REF_TOKEN = "Ref";
 const TIME_TOKEN = "Time";
-const TIME_ICON = "◷";
+const SVG = "http://www.w3.org/2000/svg";
 const CAPITAL = /^[A-Z]/;
 const TEXT_NODE = 3;
 const ELEMENT_NODE = 1;
@@ -55,6 +56,27 @@ export const refElement = (doc: Document, ref: PromptRefTarget) => {
   return element;
 };
 
+const clockGlyph = (doc: Document) => {
+  const glyph = doc.createElement("span");
+  glyph.className = INLINE_REF_ICON;
+  glyph.setAttribute("aria-hidden", "true");
+  const svg = doc.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.5");
+  svg.setAttribute("stroke-linecap", "round");
+  const face = doc.createElementNS(SVG, "circle");
+  face.setAttribute("cx", "8");
+  face.setAttribute("cy", "8");
+  face.setAttribute("r", "6.25");
+  const hands = doc.createElementNS(SVG, "path");
+  hands.setAttribute("d", "M8 4.75V8l2.25 1.5");
+  svg.append(face, hands);
+  glyph.append(svg);
+  return glyph;
+};
+
 const timeElement = (doc: Document, phrase: string) => {
   const element = doc.createElement("span");
   element.setAttribute(TOKEN_ATTRIBUTE, TIME_TOKEN);
@@ -62,7 +84,7 @@ const timeElement = (doc: Document, phrase: string) => {
   element.setAttribute("contenteditable", "false");
   element.setAttribute("role", "button");
   element.className = `${inlineRefClass("ref")} cursor-pointer`;
-  element.replaceChildren(...inlineRefChildren(doc, TIME_ICON, phrase));
+  element.replaceChildren(clockGlyph(doc), phrase);
   return element;
 };
 
@@ -80,9 +102,7 @@ export const retime = (element: Element, phrase: string) => {
     ? `${phrase[0]?.toUpperCase()}${phrase.slice(1)}`
     : phrase;
   element.setAttribute("data-label", next);
-  element.replaceChildren(
-    ...inlineRefChildren(element.ownerDocument, TIME_ICON, next)
-  );
+  element.replaceChildren(clockGlyph(element.ownerDocument), next);
 };
 
 const withTimes = (doc: Document, text: string) => {

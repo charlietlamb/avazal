@@ -19,6 +19,7 @@ const CREATE = /^Create/;
 
 const AVAZAL = { _tag: "Avazal" } as const;
 const WORDS = "Every weekday at 9, tell me what I missed";
+const REFUSAL = "The Avazal agent isn't available yet.";
 
 const draft = (agent: unknown = AVAZAL) => ({
   name: "Morning catch-up",
@@ -83,9 +84,6 @@ const input = (page: Page) => composer(page).getByLabel("Describe a trigger");
 const agentChip = (page: Page) =>
   composer(page).getByRole("button", { name: "Agent", exact: true });
 
-const resolved = (page: Page) =>
-  page.locator('[data-design="trigger-resolved"]');
-
 const createButton = (page: Page) =>
   composer(page).getByRole("button", { name: CREATE });
 
@@ -104,7 +102,6 @@ for (const theme of ["light", "dark"] as const) {
     const sent = await describeWith(page, [{ json: drafted() }]);
     await page.goto("/settings/triggers");
     await expect(input(page)).toBeVisible();
-    await expect(resolved(page)).toHaveText("");
     await expect(createButton(page)).toBeDisabled();
     await page.screenshot({
       path: join(BOARD_SHOTS, `p-4-0-empty-${theme}.png`),
@@ -112,7 +109,7 @@ for (const theme of ["light", "dark"] as const) {
 
     await type(page, WORDS);
 
-    await expect(resolved(page)).toContainText("Weekdays");
+    await expect(createButton(page)).toBeEnabled();
     await expect(agentChip(page)).not.toContainText("Avazal");
     await expect(input(page)).toHaveText(WORDS);
     await expect(createButton(page)).toBeEnabled();
@@ -146,6 +143,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.screenshot({
       path: join(BOARD_SHOTS, `p-4-0-cant-do-yet-${theme}.png`),
     });
+    await page.keyboard.press("Escape");
     await callout.getByRole("button", { name: "Got it" }).click();
     await expect(callout).toHaveCount(0);
   });
@@ -180,7 +178,7 @@ test("Create saves the words verbatim with the derived structure and clears the 
   const words = `${WORDS} ${Date.now()}`;
   await page.reload();
   await type(page, words);
-  await expect(resolved(page)).toContainText("Weekdays");
+  await expect(createButton(page)).toBeEnabled();
 
   const created = page.waitForResponse(isCreate);
   await createButton(page).click();
@@ -216,6 +214,14 @@ test("Create shows the server's refusal inline and keeps the words", async ({
   page,
 }) => {
   await describeWith(page, [{ json: drafted() }]);
+  await page.route(TRIGGERS_URL, (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({
+          status: 422,
+          json: { _tag: "AgentUnavailable", message: REFUSAL },
+        })
+      : route.fallback()
+  );
   await page.goto("/settings/triggers");
   await type(page, WORDS);
   await expect(agentChip(page)).not.toContainText("Avazal");
@@ -224,9 +230,7 @@ test("Create shows the server's refusal inline and keeps the words", async ({
   await createButton(page).click();
   expect((await refused).status()).toBe(422);
 
-  await expect(composer(page).getByRole("alert")).toHaveText(
-    "The Avazal agent isn't available yet."
-  );
+  await expect(composer(page).getByRole("alert")).toHaveText(REFUSAL);
   await expect(input(page)).toHaveText(WORDS);
 });
 
@@ -237,7 +241,7 @@ test("the DM Edit link prefills, describes once and clears the param", async ({
   await page.goto(`/settings/triggers?describe=${encodeURIComponent(WORDS)}`);
 
   await expect(input(page)).toHaveText(WORDS);
-  await expect(resolved(page)).toContainText("Weekdays");
+  await expect(createButton(page)).toBeEnabled();
   await expect(page).toHaveURL(LIST_URL);
   expect(sent).toHaveLength(1);
 

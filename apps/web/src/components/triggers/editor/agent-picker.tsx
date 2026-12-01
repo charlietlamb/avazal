@@ -42,9 +42,7 @@ export function AgentPicker({
             <AgentPill
               aria-label="Agent"
               chevron
-              harness={
-                value._tag === "Avazal" ? "avazal" : (selected?.harness ?? null)
-              }
+              harness={selected?.harness ?? null}
               render={<button type="button" />}
             />
           )

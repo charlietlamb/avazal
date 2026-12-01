@@ -12,7 +12,6 @@ import { ScopeMenu } from "@/components/triggers/compose/scope-menu";
 import { TimePicker } from "@/components/triggers/compose/time-picker";
 import { AgentPicker } from "@/components/triggers/editor/agent-picker";
 import { AgentIcon, agentName } from "@/components/triggers/pills/agent-icon";
-import { resolvedLabel } from "@/triggers/trigger-compose";
 import type { TriggerCompose } from "@/triggers/use-trigger-compose";
 import { useTriggerMeta } from "@/triggers/use-trigger-meta";
 
@@ -26,12 +25,8 @@ export function TriggerComposer({
   const { actions, meta, prompt, state } = compose;
   const { shownOf } = useTriggerMeta();
   const runnable = canRunTriggers(state.values.agent);
-  const resolved =
-    prompt.state.value.text.trim() === ""
-      ? ""
-      : resolvedLabel(state.values, meta.fields);
   return (
-    <div className={cn("flex w-full flex-col gap-2", className)}>
+    <div className={cn("flex w-full flex-col", className)}>
       <section
         className={cn(COMPOSER_CARD, "w-full rounded-window")}
         data-design="trigger-composer"
@@ -88,15 +83,6 @@ export function TriggerComposer({
           />
         </div>
       </section>
-      <p
-        className={cn(
-          "h-4 truncate px-4 text-ink-faint text-xs leading-4 transition-opacity duration-control ease-out",
-          !state.fresh && "opacity-60"
-        )}
-        data-design="trigger-resolved"
-      >
-        {resolved}
-      </p>
       <TimePicker prompt={prompt} zone={meta.zone} />
     </div>
   );

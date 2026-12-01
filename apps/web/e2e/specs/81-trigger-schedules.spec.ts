@@ -117,14 +117,14 @@ test("a schedule shows its zone and next runs only on the viewer's own rule", as
       : route.fallback()
   );
 
-  await page.goto("/settings/triggers/trg_mine");
+  await page.goto("/settings/triggers/trg_mine?detailed=true");
   await expect(
     editor(page).getByRole("combobox", { name: "Time" })
   ).toContainText("16:00");
   await expect(editor(page).getByText(LONDON, { exact: true })).toBeVisible();
   await expect(nextSlots(page).getByText(FRIDAY_AT_FOUR)).toHaveCount(3);
 
-  await page.goto("/settings/triggers/trg_teammate");
+  await page.goto("/settings/triggers/trg_teammate?detailed=true");
   await expect(
     editor(page).getByRole("combobox", { name: "Time" })
   ).toContainText("16:00");
