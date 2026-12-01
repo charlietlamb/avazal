@@ -1,3 +1,4 @@
+import type { InboxMailbox } from "@avazal/schema/mail/api/inbox";
 import type { ComposeDraftId } from "@avazal/schema/mail/ai";
 import { useQuery } from "@tanstack/react-query";
 import { ComposeForm } from "@/components/mail/compose/compose-form";
@@ -11,14 +12,21 @@ import { composeQuery } from "@/mail/data/mail-queries";
 
 export function ComposeSaved({
   id,
+  mailboxes,
   sender,
 }: {
   readonly id: ComposeDraftId;
+  readonly mailboxes: readonly InboxMailbox[];
   readonly sender: ComposeSender | null;
 }) {
   const { data, error } = useQuery(composeQuery(id));
   if (data) {
-    return <ComposeForm draft={data} key={id} sender={sender} />;
+    return <ComposeForm
+        draft={data}
+        key={id}
+        mailboxes={mailboxes}
+        sender={sender}
+      />;
   }
   if (isNotFound(error)) {
     return <ComposeMissing />;

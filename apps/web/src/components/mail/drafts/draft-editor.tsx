@@ -34,7 +34,7 @@ function DraftEditorSurface({
       aria-multiline
       className={cn(
         "min-h-5.25 whitespace-pre-wrap text-sm leading-5.25 caret-caret outline-none [overflow-wrap:anywhere] [&>[data-paragraph]:not(:first-child)]:mt-2",
-        stale ? "text-ink-faint" : "text-ink-body"
+        stale ? "text-icon" : "text-ink-body"
       )}
       contentEditable="plaintext-only"
       data-primary-input=""

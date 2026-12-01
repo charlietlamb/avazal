@@ -1,3 +1,4 @@
+import type { InboxMailbox } from "@avazal/schema/mail/api/inbox";
 import type { ComposeCreate, ComposeDraft } from "@avazal/schema/mail/ai";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { cn } from "@avazal/ui/lib/utils";
@@ -12,19 +13,22 @@ import {
   type ComposeSender,
 } from "@/components/mail/compose/compose-from-row";
 import { ComposeSubject } from "@/components/mail/compose/compose-subject";
+import { ComposeSubjectAsk } from "@/components/mail/compose/compose-subject-ask";
 import { DropOverlay } from "@/components/mail/compose/drop-overlay";
 import { MailToolbar } from "@/components/mail/compose/mail-toolbar";
 import { RecipientRow } from "@/components/mail/compose/recipients/recipient-row";
 import { RECIPIENT_LABELS, RECIPIENT_ROWS } from "@/mail/compose/compose-send";
 import { showsFromPicker } from "@/mail/compose/recipients/send-as";
-import { hasRecipient, useComposeForm } from "@/mail/compose/use-compose-form";
+import { isSendable, useComposeForm } from "@/mail/compose/use-compose-form";
 
 export function ComposeForm({
   draft,
+  mailboxes,
   prefill = null,
   sender,
 }: {
   readonly draft: ComposeDraft | null;
+  readonly mailboxes: readonly InboxMailbox[];
   readonly prefill?: ComposeCreate | null;
   readonly sender: ComposeSender | null;
 }) {
@@ -55,9 +59,12 @@ export function ComposeForm({
             <form.Field name="from">
               {(field) => (
                 <ComposeFromRow
+                  accountId={compose.accountId}
                   aliases={showsFromPicker(aliases) ? aliases : null}
                   from={field.state.value}
+                  mailboxes={mailboxes}
                   onFrom={field.handleChange}
+                  onMailbox={compose.switchMailbox}
                   sender={sender}
                 />
               )}
@@ -94,6 +101,7 @@ export function ComposeForm({
             <form.Field name="subject">
               {(field) => (
                 <ComposeSubject
+                  inputRef={compose.subject}
                   onChange={field.handleChange}
                   value={field.state.value}
                 />
@@ -114,7 +122,7 @@ export function ComposeForm({
               onRemove={compose.attachments.dismiss}
             />
           </div>
-          <form.Subscribe selector={(state) => hasRecipient(state.values)}>
+          <form.Subscribe selector={(state) => isSendable(state.values)}>
             {(ready) => (
               <MailToolbar
                 blocked={!ready}
@@ -126,6 +134,13 @@ export function ComposeForm({
               />
             )}
           </form.Subscribe>
+          {compose.subjectAsk ? (
+            <ComposeSubjectAsk
+              onAdd={compose.addSubject}
+              onDismiss={compose.dismissSubjectAsk}
+              onSend={compose.sendWithoutSubject}
+            />
+          ) : null}
         </section>
       </div>
     </>

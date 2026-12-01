@@ -12,6 +12,7 @@ export function MailNavItem({
   design,
   go,
   icon,
+  trailing,
 }: {
   readonly active: boolean;
   readonly children: ReactNode;
@@ -20,6 +21,7 @@ export function MailNavItem({
   readonly design: string;
   readonly go: MailTarget;
   readonly icon: ReactNode;
+  readonly trailing?: ReactNode;
 }) {
   return (
     <SidebarItem>
@@ -34,6 +36,7 @@ export function MailNavItem({
       >
         <SidebarItem.Icon>{icon}</SidebarItem.Icon>
         <SidebarItem.Label>{children}</SidebarItem.Label>
+        {trailing}
         {count === undefined ? null : (
           <SidebarItem.Slot
             className="w-4.5 justify-center group-data-active/menu-button:text-ink-muted"
