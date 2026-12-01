@@ -1,15 +1,11 @@
 import type { ReactElement } from "react";
-import { todoKindIcon } from "@/components/tasks/cells/field-icon";
+import { choiceIcon } from "@/components/tasks/cells/field-icon";
 import { FieldTypeMenu } from "@/components/tasks/menus/field-type-menu";
 import { useTasks } from "@/components/tasks/tasks-context";
 import {
   choiceUnavailable,
   TODO_FIELD_CHOICES,
-  type TodoFieldChoice,
 } from "@/tasks/fields/todo-fields";
-
-export const choiceIcon = (choice: TodoFieldChoice) =>
-  todoKindIcon(choice.kind);
 
 export function AddFieldMenu({
   anchor,

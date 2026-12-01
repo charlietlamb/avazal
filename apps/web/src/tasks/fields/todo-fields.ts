@@ -49,6 +49,8 @@ export type FieldEdit =
     }
   | { readonly _tag: "Delete"; readonly field: TaskField };
 
+export type FieldFormTarget = Exclude<FieldEdit, { readonly _tag: "Delete" }>;
+
 const choice = (
   id: string,
   label: string,
@@ -101,8 +103,14 @@ export const choiceOf = (type: FieldType): TodoFieldChoice => {
 export const isTodoField = (field: TaskField): field is TodoTaskField =>
   field.visibility !== undefined;
 
-const optionsOf = (picked: TodoFieldChoice) =>
-  picked.kind === "select" ? STARTER_OPTIONS : [];
+const optionsOf = (picked: TodoFieldChoice, from?: FieldType) => {
+  if (picked.kind !== "select") {
+    return [];
+  }
+  return from?._tag === "Choice"
+    ? from.options.map((option) => option.label)
+    : STARTER_OPTIONS;
+};
 
 export const newTodoField = (
   name: string,
@@ -116,12 +124,15 @@ export const newTodoField = (
   showIn,
 });
 
-export const typeChange = (picked: TodoFieldChoice): FieldChange => ({
+export const typeChange = (
+  picked: TodoFieldChoice,
+  from: FieldType
+): FieldChange => ({
   patch: {
     type: todoFieldType({
       kind: picked.kind,
       multi: picked.multi,
-      options: optionsOf(picked),
+      options: optionsOf(picked, from),
     }),
   },
   views: [],
@@ -140,9 +151,8 @@ export const showInOf = (
   const shown = tabs
     .filter((tab) => isShownIn(visibility, tab.id))
     .map((tab) => tab.id);
-  return visibility.byDefault || !Arr.isNonEmptyReadonlyArray(shown)
-    ? "all"
-    : shown;
+  const everywhere = visibility.byDefault && shown.length === tabs.length;
+  return everywhere || !Arr.isNonEmptyReadonlyArray(shown) ? "all" : shown;
 };
 
 export const toggleShowIn = (
@@ -188,7 +198,7 @@ export const editOf = (
       ...(name === "" || name === field.name ? {} : { name }),
       ...(edit.choice === choiceOf(field.type)
         ? {}
-        : typeChange(edit.choice).patch),
+        : typeChange(edit.choice, field.type).patch),
       ...(moved ? { defaultVisible: edit.showIn === "all" } : {}),
     },
     views: moved
@@ -199,6 +209,9 @@ export const editOf = (
       : [],
   };
 };
+
+export const hasChange = ({ patch, views }: FieldChange) =>
+  Object.keys(patch).length > 0 || views.length > 0;
 
 export const fieldAfter = (
   field: TaskField,

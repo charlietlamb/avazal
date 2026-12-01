@@ -57,7 +57,7 @@ const LIST_FIELD_ICONS: Readonly<Record<ListFieldKind, Icon>> = {
 export const fieldTypeIcon = (type: ListFieldType): Icon =>
   type.id === "status" ? CircleDashedIcon : LIST_FIELD_ICONS[type.kind];
 
-export const todoKindIcon = (kind: TodoFieldKind): Icon =>
+export const choiceIcon = ({ kind }: { readonly kind: TodoFieldKind }): Icon =>
   kind === "agent" ? RobotIcon : LIST_FIELD_ICONS[kind];
 
 export function FieldIcon({ field }: { readonly field: TaskField }) {

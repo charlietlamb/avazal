@@ -11,6 +11,7 @@ import {
   deleteNotice,
   editOf,
   fieldAfter,
+  hasChange,
   newTodoField,
   retypeBlocked,
   showInLabel,
@@ -19,6 +20,7 @@ import {
   TODO_FIELD_CHOICES,
   type TodoTaskField,
   toggleShowIn,
+  typeChange,
   withSharedVisibility,
 } from "@/tasks/fields/todo-fields";
 import type { ViewTab } from "@/tasks/views/list-views";
@@ -103,10 +105,11 @@ describe("Show in", () => {
     expect(showInLabel("all", TABS)).toBe("All views");
   });
 
-  test("a field shown everywhere by default reads as All views", () => {
-    expect(showInOf({ byDefault: true, views: { "@done": false } }, TABS)).toBe(
-      "all"
-    );
+  test("a field reads as All views only while it shows in every view", () => {
+    expect(showInOf({ byDefault: true, views: {} }, TABS)).toBe("all");
+    expect(
+      showInOf({ byDefault: true, views: { "@done": false } }, TABS)
+    ).toEqual(["@open", "Sprint"]);
     expect(
       showInOf({ byDefault: false, views: { Sprint: true } }, TABS)
     ).toEqual(["Sprint"]);
@@ -202,5 +205,39 @@ describe("permissions and copy", () => {
       value: "Text only",
       reason: "Slack sync supports text fields for now",
     });
+  });
+});
+
+describe("changing a field's type", () => {
+  const SIZES = [
+    { id: "opt1", label: "Small", color: null, group: null },
+    { id: "opt2", label: "Large", color: null, group: null },
+  ];
+  const SIZE = {
+    _tag: "Choice",
+    variant: "select",
+    multi: false,
+    options: SIZES,
+  } as const;
+  const MULTI = choiceOf({ ...SIZE, multi: true });
+
+  test("a select keeps its options when it becomes multi-select", () => {
+    expect(typeChange(MULTI, SIZE).patch.type).toEqual({
+      ...SIZE,
+      multi: true,
+    });
+  });
+
+  test("a number becoming a select starts with the starter options", () => {
+    expect(typeChange(MULTI, ESTIMATE.type).patch.type).toMatchObject({
+      _tag: "Choice",
+      multi: true,
+      options: [{ label: "Option 1" }, { label: "Option 2" }],
+    });
+  });
+
+  test("an unchanged form is not a change", () => {
+    expect(hasChange({ patch: {}, views: [] })).toBe(false);
+    expect(hasChange({ patch: { name: "Points" }, views: [] })).toBe(true);
   });
 });

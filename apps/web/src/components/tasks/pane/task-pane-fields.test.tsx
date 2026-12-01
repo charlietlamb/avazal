@@ -129,7 +129,10 @@ const render = (fields: readonly TaskField[], task: Task) =>
             people: [],
             save: () => undefined,
             setEditing: () => undefined,
-            source: { fields } as unknown as TaskSource,
+            source: {
+              capabilities: { create: false, comments: "none" },
+              fields,
+            } as unknown as TaskSource,
             today: "2026-11-22",
           } as unknown as TasksContextValue
         }

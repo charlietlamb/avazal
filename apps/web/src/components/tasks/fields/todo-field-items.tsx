@@ -12,7 +12,7 @@ import {
   SlidersHorizontalIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
-import { choiceIcon } from "@/components/tasks/fields/add-field-menu";
+import { choiceIcon } from "@/components/tasks/cells/field-icon";
 import { DisabledHint } from "@/components/tasks/fields/disabled-hint";
 import { useTasks } from "@/components/tasks/tasks-context";
 import {
@@ -46,7 +46,8 @@ export function TodoFieldHead({
           {field.name}
         </span>
         <span className="text-ink-faint text-xs leading-4">
-          {choiceOf(field.type).label} · Only in Avazal
+          {choiceOf(field.type).label}
+          {field.origin === "avazal" ? " · Only in Avazal" : null}
         </span>
       </div>
       <DropdownMenuSeparator />
@@ -99,7 +100,9 @@ export function TodoFieldTail({ field }: { readonly field: TodoTaskField }) {
                 <DisabledHint key={choice.id} reason={reason}>
                   <DropdownMenuItem
                     disabled={reason !== null}
-                    onClick={() => saveField({ field, ...typeChange(choice) })}
+                    onClick={() =>
+                      saveField({ field, ...typeChange(choice, field.type) })
+                    }
                   >
                     <Icon aria-hidden />
                     {choice.label}
