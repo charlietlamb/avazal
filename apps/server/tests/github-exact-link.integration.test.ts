@@ -6,10 +6,7 @@ import { eq, sql } from "drizzle-orm";
 import { Effect, Redacted } from "effect";
 import { raceTransactions } from "../../../packages/agents/tests/support/native-github-fixture";
 import { apiWithoutWorker } from "./api-client";
-import {
-  applyFixtureLink,
-  exactLinkFixture,
-} from "./github-exact-link-fixture";
+import { exactLinkFixture } from "./github-exact-link-fixture";
 
 it.live(apiWithoutWorker(), 60_000)(
   "offline GitHub exact link and receipt",
@@ -25,12 +22,9 @@ it.live(apiWithoutWorker(), 60_000)(
               (yield* f.store.admitVerifiedNative(f.event, selection))._tag
             ).toBe("Admitted");
             const claim = yield* f.claim("rollback");
-            const evidence = yield* f.resolve;
             const [item] = f.items;
-            const apply = () =>
-              f.db.transaction((tx) =>
-                applyFixtureLink(tx, f, claim, evidence, item)
-              );
+            const write = yield* f.prepare(claim);
+            const apply = () => f.db.transaction(write);
             yield* Effect.promise(async () => {
               await f.db.execute(
                 sql`alter table ${nativeActionReceipt} add constraint fake_receipt_failure check (false) not valid`
@@ -49,7 +43,10 @@ it.live(apiWithoutWorker(), 60_000)(
               yield* f.development.read(f.organizationId, item)
             ).toBeUndefined();
             expect(yield* f.receipts).toEqual([]);
-            expect(yield* Effect.promise(apply)).toBe("linked");
+            const retry = yield* f.prepare(claim);
+            expect(yield* Effect.promise(() => f.db.transaction(retry))).toBe(
+              "linked"
+            );
             expect(
               (yield* f.development.read(f.organizationId, item))?.projection
             ).toMatchObject({
@@ -104,19 +101,18 @@ it.live(apiWithoutWorker(), 60_000)(
               ...admission,
               _tag: "Existing",
             });
-            const evidence = yield* f.resolve;
             const [left, right] = f.items;
+            const writeFirst = yield* f.prepare(a, left);
+            const writeSecond = yield* f.prepare(b, right);
             expect(
               yield* Effect.promise(() =>
                 raceTransactions(
                   f.db,
                   async (tx) => {
-                    expect(
-                      await applyFixtureLink(tx, f, a, evidence, left)
-                    ).toBe("linked");
+                    expect(await writeFirst(tx)).toBe("linked");
                     return () => Promise.resolve();
                   },
-                  (tx) => applyFixtureLink(tx, f, b, evidence, right)
+                  writeSecond
                 )
               )
             ).toBe("replay");
@@ -128,11 +124,7 @@ it.live(apiWithoutWorker(), 60_000)(
             ).toBeUndefined();
             expect(yield* f.receipts).toHaveLength(1);
             expect(
-              yield* Effect.promise(() =>
-                f.db.transaction((tx) =>
-                  applyFixtureLink(tx, f, a, evidence, left)
-                )
-              )
+              yield* Effect.promise(() => f.db.transaction(writeFirst))
             ).toBe("replay");
           })
         )
@@ -168,13 +160,13 @@ it.live(apiWithoutWorker(), 60_000)(
                 null
               )
             ).not.toBeNull();
-            const apply = (item = empty) =>
-              Effect.promise(() =>
-                f.db.transaction((tx) =>
-                  applyFixtureLink(tx, f, claim, evidence, item)
-                )
-              );
-            expect(yield* apply(manual)).toBe("blocked");
+            const writeManual = yield* f.prepare(claim, manual);
+            const writeEmpty = yield* f.prepare(claim, empty);
+            const apply = () =>
+              Effect.promise(() => f.db.transaction(writeEmpty));
+            expect(
+              yield* Effect.promise(() => f.db.transaction(writeManual))
+            ).toBe("blocked");
             expect(
               (yield* f.development.read(f.organizationId, manual))?.projection
                 ?.kind
@@ -186,6 +178,9 @@ it.live(apiWithoutWorker(), 60_000)(
             f.project.scope = "another-project";
             expect(yield* apply()).toBe("stale");
             f.project.scope = selection.scope.projectScope;
+            f.project.deny = true;
+            expect(yield* apply()).toBe("stale");
+            f.project.deny = false;
             f.project.revision = "revision-two";
             expect(yield* apply()).toBe("stale");
             f.project.revision =

@@ -1,7 +1,3 @@
-import {
-  lockNativeAction,
-  writeNativeActionReceipt,
-} from "@avazal/agents/repositories/native-action-receipt";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { nativeActionReceipt, trigger, workItem } from "@avazal/db/schema";
 import type { GitHubMerge } from "@avazal/schema/ambient/triggers/native-event";
@@ -12,20 +8,36 @@ import { WorkItemId } from "@avazal/schema/tasks/work";
 import { eq } from "drizzle-orm";
 import { Duration, Effect, Option, Redacted } from "effect";
 import { githubApiOrigin, githubAppConfig } from "../src/routes/github-app";
-import { writeExactDevelopmentLink } from "../src/routes/work-development-exact-target";
 import { workDevelopmentStore } from "../src/routes/work-development-store";
+import { makeGithubExactLink } from "../src/worker/github-exact-link";
 import { makeGithubRecordedMergeResolver } from "../src/worker/github-recorded-merge";
-import { fixture } from "./github-merge-facts-fixture";
+import { fixture, pull } from "./github-merge-facts-fixture";
+
+type Claim = Parameters<ReturnType<typeof makeGithubExactLink>>[0];
 
 const projectScope = "synthetic-project";
 const conversationId = toConversationId("chcv_exact_link_fixture");
-type Claim = Parameters<typeof lockNativeAction>[1];
-type Tx = Parameters<typeof lockNativeAction>[0];
 
 export const exactLinkFixture = Effect.fnUntraced(function* (
   installation: number
 ) {
-  const f = yield* fixture(installation);
+  const project = {
+    revision: "revision-one",
+    scope: projectScope,
+    prose: "private prose",
+    providerMismatch: false,
+    deny: false,
+    policyChecks: 0,
+    lockChecks: 0,
+    eligible: new Map<string, WorkItemId>(),
+  };
+  const f = yield* fixture(installation, {
+    pull: (id) =>
+      pull(id, {
+        body: project.prose,
+        ...(project.providerMismatch ? { id: id * 10 + 1 } : {}),
+      }),
+  });
   yield* f.worker.process(yield* f.send(77));
   const [fact] = yield* f.read;
   if (!fact) {
@@ -58,7 +70,7 @@ export const exactLinkFixture = Effect.fnUntraced(function* (
           sourceRowId,
         }))
       )
-      .returning({ id: workItem.id })
+      .returning({ id: workItem.id, keyNumber: workItem.keyNumber })
   );
   if (!(first && second)) {
     return yield* Effect.dieMessage("Missing work items");
@@ -94,24 +106,81 @@ export const exactLinkFixture = Effect.fnUntraced(function* (
   const origin = yield* githubApiOrigin.pipe(
     Effect.withConfigProvider(f.config)
   );
-  const project = { revision: "revision-one", scope: projectScope };
+  const items = [
+    WorkItemId.make(first.id),
+    WorkItemId.make(second.id),
+  ] as const;
+  const keys: readonly [string, string] = [
+    `WORK-${first.keyNumber}`,
+    `WORK-${second.keyNumber}`,
+  ] as const;
+  const exactLink = makeGithubExactLink(f.db, Option.getOrThrow(app), origin);
+  const projectRevision = (access: {
+    actorUserId: string;
+    organizationId: string;
+    projectScope: string;
+  }) =>
+    Effect.sync(() =>
+      access.organizationId === f.organizationId &&
+      access.actorUserId === f.owner.userId &&
+      access.projectScope === project.scope &&
+      !project.deny
+        ? project.revision
+        : null
+    );
+  const authority: NonNullable<Parameters<typeof exactLink>[1]> = {
+    projectRevision,
+    resolveWorkspaceReference: (actor, reference) =>
+      Effect.sync(() => {
+        if (
+          actor.actorUserId !== f.owner.userId ||
+          actor.organizationId !== f.organizationId ||
+          reference._tag !== "Key"
+        ) {
+          return Option.none();
+        }
+        return Option.fromNullable(items[keys.indexOf(reference.key)]);
+      }),
+    authorizeRuleTarget: (rule, item, revision) =>
+      Effect.sync(() => {
+        project.policyChecks++;
+        const allowed = project.eligible.get(rule.ruleId);
+        return revision === project.revision && (!allowed || allowed === item)
+          ? conversationId
+          : null;
+      }),
+    lockAuthorizedTarget: (_tx, rule, target, revision) => {
+      project.lockChecks++;
+      const allowed = project.eligible.get(rule.ruleId);
+      return Promise.resolve(
+        !project.deny &&
+          revision === project.revision &&
+          rule.scope.projectScope === project.scope &&
+          target.conversationId === conversationId &&
+          (!allowed || allowed === target.workItemId)
+      );
+    },
+  };
   const resolve = makeGithubRecordedMergeResolver(
     f.db,
     Option.getOrThrow(app),
     origin,
-    (access) =>
-      Effect.sync(() =>
-        access.organizationId === f.organizationId &&
-        access.actorUserId === f.owner.userId &&
-        access.projectScope === project.scope
-          ? project.revision
-          : null
-      )
+    projectRevision
   );
   return {
     ...f,
     event,
-    items: [WorkItemId.make(first.id), WorkItemId.make(second.id)] as const,
+    items,
+    keys,
+    prepare: (claim: Claim, item = items[0]) => {
+      project.prose = keys[item === items[0] ? 0 : 1];
+      return exactLink(claim, authority).pipe(
+        Effect.map(Option.fromNullable),
+        Effect.map(Option.getOrThrow)
+      );
+    },
+    evaluate: (claim: Claim, hasAuthority = true) =>
+      exactLink(claim, hasAuthority ? authority : undefined),
     project,
     selection,
     store,
@@ -147,56 +216,3 @@ export const exactLinkFixture = Effect.fnUntraced(function* (
     ),
   };
 });
-
-type Fixture = Effect.Effect.Success<ReturnType<typeof exactLinkFixture>>;
-type Evidence = Effect.Effect.Success<Fixture["resolve"]>;
-
-export const applyFixtureLink = async (
-  tx: Tx,
-  f: Fixture,
-  claim: Claim,
-  evidence: Evidence,
-  workItemId: WorkItemId
-) => {
-  const { fact, authority, projection } = Redacted.value(evidence);
-  const { selection, event } = claim.input;
-  if (
-    selection.organizationId !== authority.organizationId ||
-    selection.actorUserId !== authority.actorUserId ||
-    selection.scope.projectScope !== authority.projectScope ||
-    String(event.installationId) !== fact.installationId ||
-    String(event.repositoryId) !== fact.repositoryId ||
-    String(event.pullRequestId) !== fact.pullRequestId ||
-    event.baseRef !== fact.baseRef ||
-    event.mergeSha !== fact.mergeSha ||
-    event.occurredAt.getTime() !== fact.mergedAt.getTime()
-  ) {
-    return "stale";
-  }
-  const permit = await lockNativeAction(
-    tx,
-    claim,
-    selection.ruleRevision,
-    event
-  );
-  if (permit._tag !== "Permit") {
-    return permit._tag === "Existing" ? "replay" : "stale";
-  }
-  if (
-    f.project.revision !== authority.projectRevision ||
-    f.project.scope !== authority.projectScope ||
-    !f.items.includes(workItemId)
-  ) {
-    return "stale";
-  }
-  const result = await writeExactDevelopmentLink(
-    tx,
-    { ...authority, ...fact, workItemId, expectedRevision: 0 },
-    { conversationId, observedAt: fact.receivedAt },
-    projection
-  );
-  if (result === "linked") {
-    await writeNativeActionReceipt(tx, permit, "linked");
-  }
-  return result;
-};
