@@ -15,6 +15,7 @@ import {
 } from "effect";
 import type { Framed } from "../harness/harness";
 import type { HarnessError } from "../harness/harness-error";
+import { NativeRun } from "../ports/native-run";
 import { RunReplies } from "../ports/run-replies";
 import { Connections } from "../repositories/connections";
 import type { RunRow } from "../repositories/run-rows";
@@ -43,6 +44,7 @@ const lastCursor = (batch: Chunk.Chunk<Framed>) =>
 
 export const makeRunWatcher = Effect.gen(function* () {
   const store = yield* RunStore;
+  const native = yield* Effect.serviceOption(NativeRun);
   const connections = yield* Connections;
   const sessionOf = yield* makeSessionOf;
   const replies = yield* RunReplies;
@@ -135,29 +137,48 @@ export const makeRunWatcher = Effect.gen(function* () {
     );
 
   const watch = (row: RunRow) =>
-    begin(row).pipe(
+    (row.executor === "native"
+      ? Option.match(native, {
+          onNone: () => store.release(row.id, owner, true),
+          onSome: (runner) =>
+            runner
+              .step(row, owner)
+              .pipe(
+                Effect.flatMap((next) =>
+                  next === "wait"
+                    ? Effect.void
+                    : store.release(row.id, owner, next === "continue")
+                )
+              ),
+        })
+      : begin(row)
+    ).pipe(
       Effect.catchAllCause((cause) =>
         Effect.logError("agent run watch crashed", cause)
       ),
-      Effect.zipRight(replies.refresh(row.id)),
+      Effect.zipRight(
+        row.executor === "native" ? Effect.void : replies.refresh(row.id)
+      ),
       Effect.ensuring(Effect.sync(() => watching.delete(row.id))),
       Effect.ensuring(wake.nudge),
       Effect.annotateLogs({ runId: row.id, harness: row.harness }),
       Effect.withSpan("RunWatcher.watch")
     );
 
-  const claimPass = store.claim(owner, CLAIM_LIMIT, LEASE).pipe(
-    Effect.flatMap((rows) =>
-      Effect.forEach(
-        rows.filter((row) => !watching.has(row.id)),
-        (row) => {
-          watching.add(row.id);
-          return FiberSet.run(fibers, watch(row));
-        },
-        { discard: true }
+  const claimPass = store
+    .claim(owner, CLAIM_LIMIT, LEASE, Option.isSome(native))
+    .pipe(
+      Effect.flatMap((rows) =>
+        Effect.forEach(
+          rows.filter((row) => !watching.has(row.id)),
+          (row) => {
+            watching.add(row.id);
+            return FiberSet.run(fibers, watch(row));
+          },
+          { discard: true }
+        )
       )
-    )
-  );
+    );
 
   const untilDue = (due: Date) =>
     Effect.map(Clock.currentTimeMillis, (now) =>
@@ -165,7 +186,11 @@ export const makeRunWatcher = Effect.gen(function* () {
     );
 
   const tick = claimPass.pipe(
-    Effect.zipRight(Effect.suspend(() => store.nextClaimable([...watching]))),
+    Effect.zipRight(
+      Effect.suspend(() =>
+        store.nextClaimable([...watching], Option.isSome(native))
+      )
+    ),
     Effect.flatMap(
       Option.match({
         onNone: () => Effect.succeedNone,

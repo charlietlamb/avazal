@@ -1,0 +1,189 @@
+import { NativeRun } from "@avazal/agents/ports/native-run";
+import { type RunRow, stateOf } from "@avazal/agents/repositories/run-rows";
+import { RunStore } from "@avazal/agents/repositories/run-store";
+import { isFinal } from "@avazal/schema/agents/runs/events";
+import {
+  NativeProgress,
+  type SlackNativeInput,
+} from "@avazal/schema/ambient/triggers/native-slack";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { Effect, Layer, Option, Schema } from "effect";
+import { SlackNative } from "../../ports/slack-native";
+import { makeNativeProgress } from "../../repositories/native-run-progress";
+import { TriggerStore } from "../../repositories/trigger-store";
+import { makeDecide } from "./native-decide";
+import { makeSend } from "./native-delivery";
+
+const decodeProgress = Schema.decodeUnknownOption(NativeProgress);
+
+export const NativeSlackRunnerLive = Layer.effect(
+  NativeRun,
+  Effect.gen(function* () {
+    const rules = yield* TriggerStore;
+    const runs = yield* RunStore;
+    const slack = yield* SlackNative;
+    const persist = yield* makeNativeProgress;
+    const decide = yield* makeDecide;
+    const send = yield* makeSend;
+
+    const currentOwner = Effect.fn("NativeSlack.currentOwner")(function* (
+      row: RunRow,
+      input: SlackNativeInput
+    ) {
+      if (row.triggerId === null) {
+        return Option.none();
+      }
+      const stored = yield* rules.load(row.triggerId as TriggerId);
+      return Option.flatMap(stored, (rule) =>
+        rule.organizationId === row.organizationId &&
+        rule.revision === input.ruleRevision &&
+        rule.trigger.enabled &&
+        rule.trigger.paused === null &&
+        rule.trigger.agent?._tag === "Avazal" &&
+        rule.trigger.scope === "personal" &&
+        rule.trigger.ownerId === row.requesterUserId
+          ? rule.owner
+          : Option.none()
+      );
+    });
+
+    const finish = (row: RunRow, failed: boolean) =>
+      runs
+        .append(row, [
+          {
+            event: { _tag: "StateChanged", state: failed ? "failed" : "done" },
+            key: "native:settled",
+          },
+        ])
+        .pipe(Effect.as("done" as const));
+
+    const step = Effect.fn("NativeSlack.step")(function* (
+      row: RunRow,
+      leaseOwner: string
+    ): Effect.fn.Return<"continue" | "done" | "wait"> {
+      const { nativeInput: input } = row;
+      const progress = decodeProgress(row.nativeProgress);
+      if (isFinal(stateOf(row))) {
+        return "done";
+      }
+      if (input === null || Option.isNone(progress)) {
+        return yield* finish(row, true);
+      }
+      const { execution, delivery, attempts } = progress.value;
+      const save = (next: NativeProgress) =>
+        persist(row, leaseOwner, next).pipe(Effect.as("continue" as const));
+      if (delivery._tag === "Sending") {
+        return yield* save({
+          execution,
+          attempts,
+          delivery: { _tag: "Uncertain", reason: "send_unconfirmed" },
+        });
+      }
+      if (delivery._tag !== "Pending" && delivery._tag !== "RetryableFailure") {
+        return yield* finish(
+          row,
+          delivery._tag !== "Delivered" && delivery._tag !== "Skipped"
+        );
+      }
+      const owner = yield* currentOwner(row, input);
+      const blocked = (
+        reason: "rule_changed" | "access_revoked" | "destination_changed"
+      ) =>
+        save({
+          attempts,
+          execution:
+            execution._tag === "Queued"
+              ? { _tag: "ExecutionBlocked", reason }
+              : execution,
+          delivery: { _tag: "Blocked", reason },
+        });
+      if (Option.isNone(owner)) {
+        return yield* blocked("rule_changed");
+      }
+      if (!(yield* slack.canRead(owner.value, input))) {
+        return yield* blocked("access_revoked");
+      }
+      if (execution._tag === "Queued") {
+        const decision = yield* decide(owner.value, input);
+        if (decision._tag !== "SlackResult") {
+          return yield* save({
+            execution: decision,
+            attempts,
+            delivery:
+              decision._tag === "NoAction"
+                ? { _tag: "Skipped", reason: "no_action" }
+                : { _tag: "Blocked", reason: decision.reason },
+          });
+        }
+        yield* persist(
+          row,
+          leaseOwner,
+          {
+            execution: { _tag: "ReadyToSend", resultRef: row.id },
+            attempts,
+            delivery:
+              input.event._tag === "Preview"
+                ? { _tag: "Skipped", reason: "preview" }
+                : { _tag: "Pending" },
+          },
+          { result: decision }
+        );
+        return "continue";
+      }
+      const { nativeResult: result } = row;
+      if (
+        execution._tag !== "ReadyToSend" ||
+        result === null ||
+        input.event._tag === "Preview"
+      ) {
+        return yield* finish(row, true);
+      }
+
+      const destination = yield* slack.destination(
+        owner.value,
+        input.destination
+      );
+      if (destination === "changed") {
+        return yield* blocked("destination_changed");
+      }
+      if (destination === "dm_off") {
+        return yield* save({
+          execution,
+          attempts,
+          delivery: { _tag: "Skipped", reason: "dm_off" },
+        });
+      }
+      const incremented = attempts + 1;
+      const reserved = yield* persist(
+        row,
+        leaseOwner,
+        {
+          execution,
+          attempts: incremented,
+          delivery: { _tag: "Sending" },
+        },
+        { requireRevision: input.ruleRevision }
+      );
+      if (!reserved) {
+        return "continue";
+      }
+      const sent = yield* send(
+        row,
+        owner.value,
+        input.destination,
+        result.text,
+        incremented
+      );
+      const persisted = yield* persist(row, leaseOwner, {
+        execution,
+        attempts: incremented,
+        delivery: sent,
+      });
+      return persisted && sent._tag === "RetryableFailure"
+        ? "wait"
+        : "continue";
+    });
+
+    return NativeRun.of({ step });
+  })
+);

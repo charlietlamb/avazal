@@ -24,6 +24,7 @@ import type {
   Fired,
   FiredAt,
 } from "@avazal/schema/ambient/triggers/fired";
+import type { SlackNativeInput } from "@avazal/schema/ambient/triggers/native-slack";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { Member } from "@avazal/schema/principal";
 import {
@@ -56,6 +57,7 @@ import {
   TriggerRostersLive,
 } from "../../repositories/trigger-rosters";
 import type { StoredTrigger } from "../../repositories/trigger-store";
+import { makeNativeLaunch } from "../native/native-launch";
 import type { Matched } from "../trigger-matches";
 import { followUpText } from "./trigger-packet";
 import { TriggerPauses } from "./trigger-pauses";
@@ -68,15 +70,19 @@ const TriggerDailyRuns = Config.integer("TRIGGER_DAILY_RUNS").pipe(
   Config.withDefault(20)
 );
 
-export interface TriggerStart {
+type Start = {
   readonly cause: TriggerCause;
-  readonly draft: RunDraft;
   readonly fire: ThreadFire;
   readonly overlap: boolean;
   readonly runId: AgentRunId;
   readonly score?: FiredAt;
   readonly thread?: string;
-}
+};
+
+export type ConnectedTriggerStart = Start & { readonly draft: RunDraft };
+export type TriggerStart =
+  | ConnectedTriggerStart
+  | (Start & { readonly nativeInput: SlackNativeInput });
 
 export type LaunchError =
   | AgentRejected
@@ -112,6 +118,7 @@ export const TriggerRunsLive = Layer.effect(
   TriggerRuns,
   Effect.gen(function* () {
     const keys = yield* Connections;
+    const { launchNative, nativeEnabled } = yield* makeNativeLaunch;
     const reads = yield* ChatReads;
     const control = yield* RunControl;
     const billing = yield* Billing;
@@ -140,7 +147,7 @@ export const TriggerRunsLive = Layer.effect(
         );
 
     const contextOf = (
-      { owner, enabledAt }: StoredTrigger,
+      { owner, enabledAt, trigger }: StoredTrigger,
       fired: Fired
     ): Effect.Effect<AdmitContext> =>
       Option.match(owner, {
@@ -159,14 +166,24 @@ export const TriggerRunsLive = Layer.effect(
                 { id: member.organizationId, entityId: member.userId },
                 "triggers"
               ),
-              keys: keys.list(member),
+              keys:
+                trigger.agent?._tag === "Avazal"
+                  ? Effect.succeed([])
+                  : keys.list(member),
               thread:
                 fired._tag === "Matched"
                   ? threadOf(member, fired)
                   : Effect.succeedNone,
             },
             { concurrency: "unbounded" }
-          ).pipe(Effect.map((parts) => ({ ...parts, owner, enabledAt }))),
+          ).pipe(
+            Effect.map((parts) => ({
+              ...parts,
+              owner,
+              enabledAt,
+              nativeEnabled,
+            }))
+          ),
       });
 
     const admitted = (
@@ -198,9 +215,10 @@ export const TriggerRunsLive = Layer.effect(
       original: Trigger,
       member: Member,
       timeZone: string | null,
-      { cause, draft, fire, score, runId, overlap, thread }: TriggerStart
+      start: TriggerStart
     ) =>
       Effect.gen(function* () {
+        const { cause, fire, score, runId, overlap, thread } = start;
         const at = yield* Clock.currentTimeMillis;
         const day = dayWindow(new Date(at), timeZone);
         const drafted =
@@ -208,49 +226,52 @@ export const TriggerRunsLive = Layer.effect(
         const trigger = drafted
           ? { ...original, routes: draftedRoutes(original.routes) }
           : original;
-        const known = yield* rosters.load(
-          member.organizationId,
-          placesNamed(trigger, fire)
-        );
+        const quota = {
+          cause,
+          ...(cause === "message"
+            ? {
+                hourly: {
+                  limit: hourlyRuns,
+                  since: new Date(at - Duration.toMillis(Duration.hours(1))),
+                },
+              }
+            : {}),
+          limit: dailyRuns,
+          ...(score === undefined ? {} : { match: { ...score, drafted } }),
+          overlap,
+          ...(thread === undefined ? {} : { thread }),
+          since: day.since,
+          triggerId: trigger.id,
+        };
         const keyBroken = pauses.pause(member, trigger, "key_broken", null);
-        return yield* control
-          .startForTrigger(member, draft, {
-            approvals: runApprovalsOf(trigger, fire, known),
-            runId,
-            quota: {
-              cause,
-              ...(cause === "message"
-                ? {
-                    hourly: {
-                      limit: hourlyRuns,
-                      since: new Date(
-                        at - Duration.toMillis(Duration.hours(1))
-                      ),
-                    },
-                  }
-                : {}),
-              limit: dailyRuns,
-              ...(score === undefined ? {} : { match: { ...score, drafted } }),
-              overlap,
-              ...(thread === undefined ? {} : { thread }),
-              since: day.since,
-              triggerId: trigger.id,
-            },
-          })
-          .pipe(
-            Effect.tap((run) =>
-              Effect.logInfo("trigger run started").pipe(
-                Effect.annotateLogs({ runId: run.id })
-              )
-            ),
-            Effect.tapErrorTag("DailyRunLimit", () =>
-              pauses.pause(member, trigger, "daily_limit", day.until)
-            ),
-            Effect.tapErrorTag("ConnectionNotFound", () => keyBroken),
-            Effect.tapErrorTag("AgentRejected", (error) =>
-              error.reason === "unauthorized" ? keyBroken : Effect.void
+        const begin =
+          "nativeInput" in start
+            ? launchNative(trigger, member, runId, start.nativeInput, quota)
+            : Effect.gen(function* () {
+                const known = yield* rosters.load(
+                  member.organizationId,
+                  placesNamed(trigger, fire)
+                );
+                return yield* control.startForTrigger(member, start.draft, {
+                  approvals: runApprovalsOf(trigger, fire, known),
+                  runId,
+                  quota,
+                });
+              });
+        return yield* begin.pipe(
+          Effect.tap((run) =>
+            Effect.logInfo("trigger run started").pipe(
+              Effect.annotateLogs({ runId: run.id })
             )
-          );
+          ),
+          Effect.tapErrorTag("DailyRunLimit", () =>
+            pauses.pause(member, trigger, "daily_limit", day.until)
+          ),
+          Effect.tapErrorTag("ConnectionNotFound", () => keyBroken),
+          Effect.tapErrorTag("AgentRejected", (error) =>
+            error.reason === "unauthorized" ? keyBroken : Effect.void
+          )
+        );
       });
 
     const forward = Effect.fn("TriggerRuns.forward")(

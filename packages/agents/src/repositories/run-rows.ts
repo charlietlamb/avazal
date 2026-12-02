@@ -24,17 +24,29 @@ import {
   type TriggerCause,
 } from "@avazal/schema/agents/runs/run";
 import { RunMatch } from "@avazal/schema/ambient/triggers/fired";
+import {
+  NativeProgress,
+  type SlackNativeInput,
+  type SlackResult,
+} from "@avazal/schema/ambient/triggers/native-slack";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Option, Schema } from "effect";
 import { ThreadReply } from "../ports/run-replies";
 
 export type RunRow = Omit<
   typeof agentRun.$inferSelect,
-  "title" | "source" | "outcome" | "routesQueuedAt"
+  | "title"
+  | "source"
+  | "outcome"
+  | "routesQueuedAt"
+  | "nativeInput"
+  | "nativeResult"
 > & {
   readonly title: string;
   readonly source: RunSource;
   readonly outcome: RunOutcome | null;
+  readonly nativeInput: SlackNativeInput | null;
+  readonly nativeResult: SlackResult | null;
 };
 
 export const viewColumns = {
@@ -45,6 +57,8 @@ export const viewColumns = {
   access: agentRun.access,
   triggerId: agentRun.triggerId,
   triggerCause: agentRun.triggerCause,
+  executor: agentRun.executor,
+  nativeProgress: agentRun.nativeProgress,
   harness: agentRun.harness,
   model: agentRun.model,
   modelFallback: agentRun.modelFallback,
@@ -81,6 +95,7 @@ const decodeState = Schema.decodeUnknownSync(RunState);
 const decodeTarget = Schema.decodeUnknownOption(Target);
 const decodeCaptain = Schema.decodeUnknownOption(CaptainSnapshot);
 const decodeReply = Schema.decodeUnknownOption(ThreadReply);
+const decodeNativeProgress = Schema.decodeUnknownOption(NativeProgress);
 const decodeMatch = Schema.decodeUnknownOption(RunMatch);
 const decodeDeliveries = Schema.decodeUnknownOption(
   Schema.Array(RouteDelivery)
@@ -150,6 +165,11 @@ export const viewOf = (row: RunViewRow): RunView => ({
   ...Option.match(decodeMatch(row.match), {
     onNone: () => ({}),
     onSome: (match) => ({ match }),
+  }),
+  ...(row.executor === "native" ? { executor: row.executor } : {}),
+  ...Option.match(decodeNativeProgress(row.nativeProgress), {
+    onNone: () => ({}),
+    onSome: (nativeProgress) => ({ nativeProgress }),
   }),
   ...reportOf(row),
   ...modelOf(row),

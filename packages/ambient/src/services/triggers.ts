@@ -27,7 +27,6 @@ import {
 } from "@avazal/schema/ambient/triggers/prompt";
 import type { TriggerSkip } from "@avazal/schema/ambient/triggers/skip";
 import {
-  canRunTriggers,
   isPlaced,
   isPrivatePlace,
   itemListsOf,
@@ -51,6 +50,7 @@ import {
 } from "effect";
 import { keyProblem } from "../domain/triggers/key-problem";
 import { isSharedId } from "../domain/triggers/routes";
+import { SlackNative } from "../ports/slack-native";
 import { TriggerDescriber } from "../ports/trigger-describer";
 import { ReceiptStore, ReceiptStoreLive } from "../repositories/receipt-store";
 import {
@@ -60,6 +60,7 @@ import {
 import { TriggerSkips, TriggerSkipsLive } from "../repositories/trigger-skips";
 import { TriggerStore } from "../repositories/trigger-store";
 import { DescribeRateLimit } from "./describe-rate-limit";
+import { settingsOf } from "./native/native-policy";
 import { TriggerNotices, TriggerNoticesLive } from "./trigger-notices";
 
 type Forbidden = HttpApiError.Forbidden;
@@ -137,15 +138,6 @@ const TriggersPerOrg = Config.integer("TRIGGERS_PER_ORG").pipe(
 const notFound = () =>
   new TriggerNotFound({ message: "No trigger with that id is yours." });
 
-const requireAvailable = ({ agent }: TriggerDraft) =>
-  canRunTriggers(agent)
-    ? Effect.void
-    : Effect.fail(
-        new AgentUnavailable({
-          message: "The Avazal agent isn't available yet.",
-        })
-      );
-
 const mayWrite = (member: Member, scope: TriggerScope, ownerId: string) =>
   scope === "team"
     ? permits(member.role, { agent: ["manage"] })
@@ -204,6 +196,7 @@ export const TriggersLive = Layer.effect(
   Triggers,
   Effect.gen(function* () {
     const store = yield* TriggerStore;
+    const native = yield* Effect.serviceOption(SlackNative);
     const keys = yield* Connections;
     const runStore = yield* RunStore;
     const skips = yield* TriggerSkips;
@@ -282,6 +275,27 @@ export const TriggersLive = Layer.effect(
           });
     });
 
+    const requireExecutor = Effect.fn("Triggers.requireExecutor")(function* (
+      member: Member,
+      draft: Trigger | TriggerDraft
+    ) {
+      if (draft.agent?._tag !== "Avazal") {
+        return yield* requireAgent(member, draft.scope, pickOf(draft.agent));
+      }
+      const settings = settingsOf(draft);
+      if (
+        Option.isNone(native) ||
+        settings === undefined ||
+        (yield* native.value.destination(member, settings.destination)) ===
+          "changed"
+      ) {
+        return yield* new AgentUnavailable({
+          message:
+            "The Avazal Slack runner is unavailable or needs an approved Slack destination.",
+        });
+      }
+    });
+
     const stored = (found: Effect.Effect<Option.Option<Trigger>>) =>
       Effect.flatMap(
         found,
@@ -300,10 +314,9 @@ export const TriggersLive = Layer.effect(
       member: Member,
       draft: TriggerDraft
     ) {
-      yield* requireAvailable(draft);
       yield* requireWrite(member, draft.scope, member.userId);
       yield* requirePlaces(member, member.userId, draft);
-      yield* requireAgent(member, draft.scope, pickOf(draft.agent));
+      yield* requireExecutor(member, draft);
       if ((yield* store.count(member.organizationId)) >= limit) {
         return yield* new TriggerLimit({
           message: `A workspace can have at most ${limit} triggers.`,
@@ -323,11 +336,10 @@ export const TriggersLive = Layer.effect(
       id: TriggerId,
       draft: TriggerDraft
     ) {
-      yield* requireAvailable(draft);
       const existing = yield* writable(member, id);
       yield* requireWrite(member, draft.scope, existing.ownerId);
       yield* requirePlaces(member, existing.ownerId, draft);
-      yield* requireAgent(member, draft.scope, pickOf(draft.agent));
+      yield* requireExecutor(member, draft);
       const saved = yield* stored(
         store.update(
           member.organizationId,
@@ -359,7 +371,7 @@ export const TriggersLive = Layer.effect(
         return yield* pause(member, id);
       }
       const existing = yield* writable(member, id);
-      yield* requireAgent(member, existing.scope, pickOf(existing.agent));
+      yield* requireExecutor(member, existing);
       return yield* stored(store.setEnabled(member.organizationId, id, true));
     });
 

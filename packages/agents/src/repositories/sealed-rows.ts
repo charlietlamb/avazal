@@ -18,6 +18,10 @@ import { ArtifactItem } from "@avazal/schema/agents/runs/artifacts";
 import { AskAnswer } from "@avazal/schema/agents/runs/decisions-api";
 import { AskAction, RunEvent } from "@avazal/schema/agents/runs/events";
 import { RunOutcome, RunSource } from "@avazal/schema/agents/runs/run";
+import {
+  SlackNativeInput,
+  SlackResult,
+} from "@avazal/schema/ambient/triggers/native-slack";
 import { AskInput } from "@avazal/schema/public/run-ask";
 import { Schema } from "effect";
 
@@ -47,6 +51,8 @@ export const SealedRuns = sealedTable(agentRun, {
     title: Schema.String,
     source: RunSource,
     outcome: Schema.NullOr(RunOutcome),
+    nativeInput: Schema.NullOr(SlackNativeInput),
+    nativeResult: Schema.NullOr(SlackResult),
   },
 });
 

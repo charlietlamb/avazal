@@ -6,7 +6,7 @@ import {
   eq,
   inArray,
   isNull,
-  lt,
+  lte,
   notInArray,
   or,
   sql,
@@ -26,7 +26,8 @@ export const makeRunLease = (
   const claim = Effect.fn("RunStore.claim")(function* (
     owner: string,
     limit: number,
-    lease: Duration.Duration
+    lease: Duration.Duration,
+    includeNative = true
   ) {
     const at = yield* now;
     const until = yield* later(lease);
@@ -36,7 +37,8 @@ export const makeRunLease = (
       .where(
         and(
           eq(agentRun.watch, true),
-          or(isNull(agentRun.leaseUntil), lt(agentRun.leaseUntil, at))
+          includeNative ? undefined : eq(agentRun.executor, "connected"),
+          or(isNull(agentRun.leaseUntil), lte(agentRun.leaseUntil, at))
         )
       )
       .orderBy(asc(agentRun.updatedAt))
@@ -52,7 +54,7 @@ export const makeRunLease = (
     return yield* sealed.open(SealedRuns, claimed);
   });
 
-  const nextClaimable = (held: readonly string[]) =>
+  const nextClaimable = (held: readonly string[], includeNative = true) =>
     Effect.flatMap(now, (at) =>
       Effect.promise(() =>
         db
@@ -65,6 +67,7 @@ export const makeRunLease = (
           .where(
             and(
               eq(agentRun.watch, true),
+              includeNative ? undefined : eq(agentRun.executor, "connected"),
               held.length === 0 ? undefined : notInArray(agentRun.id, [...held])
             )
           )
