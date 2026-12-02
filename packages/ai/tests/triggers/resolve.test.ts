@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { ReportRoute } from "@avazal/schema/ambient/triggers/trigger";
+import type { Described } from "@avazal/schema/ambient/triggers/describe";
+import type {
+  MessageWhen,
+  ReportRoute,
+} from "@avazal/schema/ambient/triggers/trigger";
 import { toConversationId } from "@avazal/schema/chat/ids";
 import { Effect, Either, Option } from "effect";
 import { triggerDescribeCases } from "../../evals/suites/trigger-describe";
@@ -266,5 +270,78 @@ describe("describing a draft and resolving it again", () => {
       )
     );
     expect(again).toEqual(drafted.map(({ draft }) => Either.right(draft)));
+  });
+});
+
+describe("a person reference to yourself", () => {
+  const text =
+    "whenever something comes into #shipped can u update me in @Charlie Lamb dm";
+  const refs = [
+    {
+      kind: "channel" as const,
+      id: "chcv_shipped",
+      label: "shipped",
+      start: text.indexOf("#shipped"),
+      end: text.indexOf("#shipped") + "#shipped".length,
+    },
+    {
+      kind: "person" as const,
+      id: "member:UCHARLIE",
+      label: "Charlie Lamb",
+      start: text.indexOf("@Charlie"),
+      end: text.indexOf(" dm"),
+    },
+  ];
+  const resolveWith = (routes: Described["routes"], from?: string[]) =>
+    resolveDescribed(
+      {
+        when: {
+          kind: "message",
+          where: ["shipped"],
+          every: true,
+          ...(from === undefined ? {} : { from }),
+        },
+        routes,
+      },
+      {
+        text,
+        refs,
+        scope: "personal",
+        current: Option.none(),
+        directory: EVAL_DIRECTORY,
+      }
+    );
+  const everythingInShipped: MessageWhen = {
+    _tag: "Message",
+    conditions: [
+      { fieldId: "where", op: { _tag: "Is", values: ["chcv_shipped"] } },
+    ],
+  };
+
+  test.each([
+    ["no route", []],
+    ["the Me route", [{ _tag: "Me" }]],
+    [
+      "a channel named after you",
+      [{ _tag: "Channel", channel: "Charlie Lamb", mode: "draft" }],
+    ],
+    ["your DMs", [{ _tag: "Channel", channel: "dm", mode: "draft" }]],
+  ] as const)("with %s it messages you and watches every sender", (_, routes) => {
+    const { draft } = Either.getOrThrow(resolveWith(routes));
+    expect(draft.routes).toEqual([{ _tag: "Me" }]);
+    expect(draft.when).toEqual(everythingInShipped);
+  });
+
+  test("naming yourself as the sender keeps you as the sender", () => {
+    const { draft } = Either.getOrThrow(
+      resolveWith([{ _tag: "Me" }], ["Charlie Lamb"])
+    );
+    expect(draft.when).toEqual({
+      _tag: "Message",
+      conditions: [
+        ...everythingInShipped.conditions,
+        { fieldId: "from", op: { _tag: "Is", values: ["member:UCHARLIE"] } },
+      ],
+    });
   });
 });

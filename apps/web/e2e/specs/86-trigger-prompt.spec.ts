@@ -464,6 +464,45 @@ test("a legacy trigger without refs still fires on a bug message", async ({
   await firesOnce(id);
 });
 
+test("updating me in my own DM creates a rule that messages me", async ({
+  page,
+}) => {
+  await fresh(page);
+  await compose(page, [
+    "whenever something comes into ",
+    { channel: "shipped" },
+    " can u update me in ",
+  ]);
+  await input(page).pressSequentially("@Alic");
+  await page
+    .getByRole("listbox")
+    .getByRole("option")
+    .filter({ hasText: "Alice" })
+    .first()
+    .click();
+  const me = input(page).locator('[data-kind="person"]');
+  await expect(me).toBeVisible();
+  await input(page).pressSequentially("dm");
+  const button = composer(page).getByRole("button", { name: CREATE });
+  await expect(button).toBeEnabled({ timeout: SYNC_TIMEOUT_MS });
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    await shot(page, "self-mention", theme);
+  }
+  const label = (await me.getAttribute("data-label")) ?? "";
+  const id = await create(page);
+
+  const saved = await storedTrigger(page, id);
+  expect(saved.prompt).toBe(
+    `whenever something comes into #shipped can u update me in @${label} dm`
+  );
+  expect(saved.routes).toEqual([{ _tag: "Me" }]);
+  expect(whereOf(saved)).toEqual([ids.shipped]);
+  expect(
+    saved.when.conditions?.filter(({ fieldId }) => fieldId === "from")
+  ).toEqual([]);
+});
+
 for (const theme of ["light", "dark"] as const) {
   test(`composer states, list row and editor · ${theme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });

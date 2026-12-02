@@ -122,6 +122,13 @@ export const TriggerLookupsLive = Layer.effect(
             )
           )
         ).pipe(Effect.withSpan("TriggerLookups.lists")),
+      me: (member) =>
+        viewersOf(member).pipe(
+          Effect.map((viewers) =>
+            viewers.map(({ memberId }) => `member:${memberId}`)
+          ),
+          Effect.withSpan("TriggerLookups.me")
+        ),
       senders: (member, query) =>
         inEach(member, sendersIn(member, query)).pipe(
           Effect.withSpan("TriggerLookups.senders")

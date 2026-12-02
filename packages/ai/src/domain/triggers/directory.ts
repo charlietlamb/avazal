@@ -22,5 +22,6 @@ export interface Directory {
   readonly channels: readonly NamedChannel[];
   readonly keys: readonly Connection[];
   readonly lists: readonly NamedList[];
+  readonly me: readonly string[];
   readonly senders: readonly NamedSender[];
 }
