@@ -1,27 +1,26 @@
-import type { TriggerCause } from "@avazal/schema/agents/runs/run";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
-import { FilterPill } from "@/components/chat/home/filter-pill";
+import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
+import { pillClass } from "@avazal/ui/lib/pill";
 import {
-  CAUSE_LABEL,
   type EntryStatus,
   type RunFilters as Filters,
   STATUS_LABEL,
 } from "@/triggers/trigger-runs";
 
-const optionsOf = <Value extends string>(
-  any: string,
-  labels: Readonly<Record<Value, string>>
-) => [
-  { label: any, value: null },
-  ...(Object.keys(labels) as Value[]).map((value) => ({
-    label: labels[value],
+const OUTCOMES = [
+  { label: "All outcomes", value: null },
+  ...(Object.keys(STATUS_LABEL) as EntryStatus[]).map((value) => ({
+    label: STATUS_LABEL[value],
     value,
   })),
 ];
 
-const STATUS_OPTIONS = optionsOf<EntryStatus>("Any status", STATUS_LABEL);
-const CAUSE_OPTIONS = optionsOf<TriggerCause>("Any source", CAUSE_LABEL);
+const pill = pillClass({ variant: "filter" }, "h-6.5 rounded-pill");
+const triggerPill = pillClass(
+  { variant: "filter" },
+  "h-6.5 min-w-0 max-w-56 shrink rounded-pill"
+);
 
 export function RunFilters({
   filters,
@@ -32,34 +31,27 @@ export function RunFilters({
   readonly onChange: (change: Partial<Filters>) => void;
   readonly triggers: readonly Trigger[];
 }) {
+  const selected = triggers.find(({ id }) => id === filters.triggerId);
   return (
-    <div
-      className="flex shrink-0 items-center gap-1.5"
-      data-design="run-filters"
-    >
-      <FilterPill<TriggerId | null>
+    <div className="flex shrink-0 items-center gap-2" data-design="run-filters">
+      <TableToolbar.Choice<TriggerId | null>
+        className={triggerPill}
         label="Trigger"
-        on={filters.triggerId !== null}
         onChange={(triggerId) => onChange({ triggerId })}
         options={[
           { label: "All triggers", value: null },
           ...triggers.map(({ id, name }) => ({ label: name, value: id })),
         ]}
         value={filters.triggerId}
-      />
-      <FilterPill<EntryStatus | null>
-        label="Status"
-        on={filters.status !== null}
+      >
+        <span className="truncate">{selected?.name ?? "All triggers"}</span>
+      </TableToolbar.Choice>
+      <TableToolbar.Choice<EntryStatus | null>
+        className={pill}
+        label="Outcome"
         onChange={(status) => onChange({ status })}
-        options={STATUS_OPTIONS}
+        options={OUTCOMES}
         value={filters.status}
-      />
-      <FilterPill<TriggerCause | null>
-        label="Source"
-        on={filters.cause !== null}
-        onChange={(cause) => onChange({ cause })}
-        options={CAUSE_OPTIONS}
-        value={filters.cause}
       />
     </div>
   );

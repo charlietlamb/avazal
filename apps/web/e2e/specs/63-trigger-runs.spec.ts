@@ -14,6 +14,7 @@ const OF_URL = /of=trg_/;
 const RUN_URL = /\/agents\?run=arun_/;
 const DRAFTED = /saved as draft$/;
 const SKIPPED_URL = /status=skipped/;
+const DETAILS_URL = /[?&]run=arun_/;
 const STANDARD = /^Standard/;
 const RELAXED = /^Relaxed/;
 const ANY = /.*/;
@@ -24,6 +25,8 @@ const SENSITIVITY_ESTIMATE = /^Would have caught/;
 const INSET_OUTLINE = /0px 0px 0px 1px inset/;
 
 const runs = (page: Page) => page.locator('[data-design="trigger-run"]');
+const details = (page: Page) =>
+  page.getByRole("complementary", { name: "Run details" });
 const paneRuns = (page: Page) =>
   triggerPane(page).locator('[data-design="pane-run"]');
 
@@ -116,10 +119,18 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("tab", { name: "Runs" }).click();
     await expect(page).toHaveURL(RUNS_URL);
     const failed = runs(page).and(page.locator('[data-status="failed"]'));
-    await expect(failed.getByRole("button", { name: "Retry" })).not.toHaveCSS(
-      "box-shadow",
-      INSET_OUTLINE
+    await expect(failed.getByRole("button")).toHaveCSS("height", "35px");
+    const filters = page.locator('[data-design="run-filters"]');
+    await expect(filters.getByRole("button")).toHaveCount(2);
+    await expect(filters.getByRole("button", { name: "Outcome" })).toHaveCSS(
+      "height",
+      "26px"
     );
+    await failed.getByRole("button").click();
+    await expect(details(page)).toHaveCSS("width", "400px");
+    await expect(
+      details(page).getByRole("button", { name: "Retry" })
+    ).not.toHaveCSS("box-shadow", INSET_OUTLINE);
     await shot("runs");
 
     await clearTriggers(page);
@@ -198,7 +209,15 @@ test("channel remediation is distinct from agent retry and opens the existing ed
     [seededRuns.undelivered]
   );
   await page.reload();
-  await delivery.getByRole("link", { name: "Post elsewhere" }).click();
+  await expect(delivery).toBeVisible();
+  await page.getByRole("tab", { name: "Runs" }).click();
+  await runs(page)
+    .and(page.locator('[data-status="undelivered"]'))
+    .getByRole("button")
+    .click();
+  await expect(details(page)).toContainText("The owner isn't in that channel.");
+  await details(page).getByRole("link", { name: "Post elsewhere" }).click();
+  await expect(editor.getByText("Reports", { exact: true })).toBeVisible();
   await editor.getByRole("button", { name: REMOVE_CHANNEL_POST }).click();
   await editor.getByRole("button", { name: "+ route" }).click();
   await page.getByRole("menuitem", { name: DRAFT_IN_THREAD_ROUTE }).click();
@@ -268,14 +287,20 @@ test("Runs lists trigger runs and skips, newest first, by day", async ({
   await expect(runs(page)).toHaveCount(5);
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await expect(page.getByText("Yesterday")).toBeVisible();
+  const skipped = runs(page).and(page.locator('[data-status="skipped"]'));
+  await skipped.getByRole("button").press("Enter");
+  await expect(details(page)).toContainText("Close, would run at Relaxed");
   await expect(
-    runs(page).and(page.locator('[data-status="skipped"]'))
-  ).toContainText("Close, would run at Relaxed");
+    details(page).getByRole("link", { name: "Open agent run" })
+  ).toHaveCount(0);
+  await details(page)
+    .getByRole("button", { name: "Close run details" })
+    .click();
   await expect(
     runs(page).filter({ hasText: DONE_MESSAGE }).first()
   ).toHaveAttribute("data-status", "done");
 
-  await page.getByRole("button", { name: "Status" }).click();
+  await page.getByRole("button", { name: "Outcome" }).click();
   await page.getByRole("menuitem", { name: "Skipped" }).click();
   await expect(page).toHaveURL(SKIPPED_URL);
   await expect(runs(page)).toHaveCount(1);
@@ -290,16 +315,22 @@ test("a failed run opens with its cause, a draft link and Retry", async ({
   await page.goto("/settings/triggers?view=runs");
 
   const failed = runs(page).and(page.locator('[data-status="failed"]'));
-  const fix = failed.locator('[data-design="run-fix"]');
+  const row = failed.getByRole("button");
+  await expect(row).toHaveAttribute("aria-pressed", "false");
+  await row.click();
+  await expect(page).toHaveURL(DETAILS_URL);
+  await page.reload();
+  const fix = details(page).locator('[data-design="run-fix"]');
   await expect(fix).toBeVisible();
   await expect(fix.locator("span").first()).toHaveText(DRAFTED);
   await expect(fix.getByRole("link", { name: "Open draft" })).toBeVisible();
 
-  const toggle = failed.getByRole("button", { name: `${ESCALATIONS}: Failed` });
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await toggle.click();
+  await expect(row).toHaveAttribute("aria-pressed", "true");
+  await details(page)
+    .getByRole("button", { name: "Close run details" })
+    .click();
   await expect(fix).toHaveCount(0);
-  await toggle.click();
+  await row.click();
   await expect(fix).toBeVisible();
 
   const before = await runs(page).count();
@@ -311,8 +342,7 @@ test("a failed run opens with its cause, a draft link and Retry", async ({
   await fix.getByRole("button", { name: "Retry" }).click();
   expect((await retried).ok()).toBe(true);
   await expect(runs(page)).toHaveCount(before + 1);
-  await page.getByRole("button", { name: "Source" }).click();
-  await page.getByRole("menuitem", { name: "Retry" }).click();
+  await page.goto("/settings/triggers?view=runs&cause=retry");
   await expect(runs(page)).toHaveCount(1);
   await expect(runs(page).first()).toContainText(ESCALATIONS);
 });
@@ -374,8 +404,9 @@ test("the pane changes sensitivity, runs now and links to its runs", async ({
   await runs(page)
     .and(page.locator('[data-status="done"]'))
     .first()
-    .getByRole("link")
+    .getByRole("button")
     .click();
+  await details(page).getByRole("link", { name: "Open agent run" }).click();
   await expect(page).toHaveURL(RUN_URL);
 });
 

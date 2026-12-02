@@ -11,24 +11,28 @@ import { CreateTrigger } from "@/components/triggers/compose/create-trigger";
 import { DeleteTriggerDialog } from "@/components/triggers/delete-trigger-dialog";
 import { TriggerList } from "@/components/triggers/list/trigger-list";
 import { TriggerPane } from "@/components/triggers/pane/trigger-pane";
+import { RunDetailsPane } from "@/components/triggers/runs/run-details-pane";
 import { RunFilters } from "@/components/triggers/runs/run-filters";
 import { RunsTab } from "@/components/triggers/runs/runs-tab";
 import { TriggersEmpty } from "@/components/triggers/triggers-empty";
 import { TriggersFrame } from "@/components/triggers/triggers-frame";
+import { sourceLine } from "@/triggers/run-source";
 import { triggerGroups } from "@/triggers/trigger-list";
 import {
   type EntryStatus,
   type RunFilters as Filters,
+  filterEntries,
   latestRuns,
 } from "@/triggers/trigger-runs";
 import { triggersQuery } from "@/triggers/triggers-queries";
-import { useRunEntries } from "@/triggers/use-run-entries";
+import { useRunEntries, useSourceNames } from "@/triggers/use-run-entries";
 import { useTriggerMeta } from "@/triggers/use-trigger-meta";
 
 export interface TriggersSearch {
   readonly cause?: TriggerCause;
   readonly describe?: string;
   readonly of?: TriggerId;
+  readonly run?: string;
   readonly status?: EntryStatus;
   readonly trigger?: TriggerId;
   readonly view?: "runs";
@@ -42,6 +46,7 @@ export function TriggersSection({
   const triggers = useQuery(triggersQuery());
   const meta = useTriggerMeta();
   const runs = useRunEntries();
+  const names = useSourceNames(meta);
   const navigate = useNavigate();
   const [removing, setRemoving] = useState<Trigger | null>(null);
   const filters: Filters = {
@@ -56,20 +61,36 @@ export function TriggersSection({
     : triggerGroups(list).flatMap(({ rows }) => rows);
   const selectedIndex = ordered.findIndex(({ id }) => id === search.trigger);
   const selected = ordered[selectedIndex];
+  const visibleRuns = runsView ? filterEntries(runs.entries, filters) : [];
+  const selectedRun = visibleRuns.find(({ key }) => key === search.run);
+  const runTrigger = list.find(({ id }) => id === selectedRun?.triggerId);
   const open = (change: TriggersSearch) =>
     navigate({ search: change, to: "/settings/triggers" });
-  if (triggers.data?.length === 0) {
+  if (!runsView && triggers.data?.length === 0) {
     return (
       <TriggersFrame title="Triggers">
         <TriggersEmpty describe={search.describe} />
       </TriggersFrame>
     );
   }
+  const runPane =
+    selectedRun === undefined ? null : (
+      <RunDetailsPane
+        editable={runTrigger !== undefined && meta.canEdit(runTrigger)}
+        entry={selectedRun}
+        key={selectedRun.key}
+        onClose={() => open({ ...search, run: undefined })}
+        source={sourceLine(selectedRun, names)}
+        trigger={runTrigger}
+      />
+    );
   return (
     <>
       <SidePane.Layout
         pane={
-          selected === undefined ? null : (
+          selected === undefined ? (
+            runPane
+          ) : (
             <TriggerPane
               entries={runs.entries.filter(
                 ({ triggerId }) => triggerId === selected.id
@@ -87,7 +108,10 @@ export function TriggersSection({
         }
         raised
       >
-        <TriggersFrame raised={selected !== undefined} title="Triggers">
+        <TriggersFrame
+          raised={selected !== undefined || runPane !== null}
+          title="Triggers"
+        >
           <div
             className="no-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 pt-4 pb-6"
             data-design="triggers-body"
@@ -120,7 +144,9 @@ export function TriggersSection({
                   </Tabs.Count>
                 </Tabs.Tab>
               </Tabs>
-              {runsView ? (
+            </div>
+            {runsView ? (
+              <div className="flex min-w-0 flex-col gap-4 pt-4">
                 <RunFilters
                   filters={filters}
                   onChange={(change) => {
@@ -134,19 +160,19 @@ export function TriggersSection({
                   }}
                   triggers={list}
                 />
-              ) : null}
-            </div>
-            {runsView ? (
-              <SettingsQueryState noun="runs" query={runs.query}>
-                {() => (
-                  <RunsTab
-                    entries={runs.entries}
-                    filters={filters}
-                    meta={meta}
-                    triggers={list}
-                  />
-                )}
-              </SettingsQueryState>
+                <SettingsQueryState noun="runs" query={runs.query}>
+                  {() => (
+                    <RunsTab
+                      entries={visibleRuns}
+                      hasRuns={runs.entries.length > 0}
+                      names={names}
+                      onSelect={(run) => open({ ...search, run })}
+                      selected={selectedRun?.key}
+                      triggers={list}
+                    />
+                  )}
+                </SettingsQueryState>
+              </div>
             ) : (
               <>
                 <div className="pt-4 pb-6">
