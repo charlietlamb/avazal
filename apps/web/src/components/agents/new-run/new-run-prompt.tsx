@@ -13,7 +13,6 @@ import { NewRunCaptain } from "@/components/agents/new-run/new-run-captain";
 import { NewRunImages } from "@/components/agents/new-run/new-run-images";
 import { NewRunMessage } from "@/components/agents/new-run/new-run-message";
 import { NewRunReply } from "@/components/agents/new-run/new-run-reply";
-import { NewRunSetup } from "@/components/agents/new-run/new-run-setup";
 import { ComposerAgentPicks } from "@/components/chat/composer/agent/composer-agent-picks";
 import { ComposerDropOverlay } from "@/components/chat/composer/attachments/composer-drop-overlay";
 import { SendButton } from "@/components/chat/composer/toolbar/send-button";
@@ -26,17 +25,16 @@ import {
 export function NewRunPrompt({
   context,
   initialPrompt,
-  layout = "compact",
   onStarted,
+  submitLabel = "Start",
 }: {
   readonly context: RunContext | undefined;
   readonly onStarted: (run: RunView) => void;
   readonly initialPrompt?: string;
-  readonly layout?: "compact" | "editor";
+  readonly submitLabel?: string;
 }) {
   const { agent, attach, captains, failure, form, quote, submit, submitting } =
     useNewRun({ context, initialPrompt, onStarted });
-  const editor = layout === "editor";
   const { dragging, ref: dropRef } = useComposerDropzone(true, attach, false);
   const [prompt, setPrompt] = useState<HTMLTextAreaElement | null>(null);
   const focusOnMount = useCallback((node: HTMLTextAreaElement | null) => {
@@ -78,28 +76,13 @@ export function NewRunPrompt({
       {context === undefined ? null : (
         <NewRunMessage message={context.message} />
       )}
-      {editor ? (
-        <>
-          <NewRunSetup agent={agent} captains={captains} form={form} />
-          <label
-            className="px-4 pt-3 font-medium text-ink-secondary text-xs"
-            htmlFor="prompt"
-          >
-            Task
-          </label>
-        </>
-      ) : null}
       <form.Field name="prompt">
         {(field) => (
           <textarea
-            aria-describedby={editor ? "run-task-hint" : undefined}
-            aria-label={editor ? undefined : "Prompt"}
+            aria-label="Prompt"
             className={cn(
               PROMPT_INPUT,
-              "max-h-80 px-4",
-              editor
-                ? "min-h-23 pt-2 pb-3 placeholder:text-ink-muted"
-                : "min-h-20 pt-3.5"
+              "max-h-80 min-h-20 px-4 pt-3.5 placeholder:text-ink-muted"
             )}
             id="prompt"
             onBlur={field.handleBlur}
@@ -137,38 +120,22 @@ export function NewRunPrompt({
           Couldn't start the run. {failure}
         </p>
       )}
-      <div
-        className={cn(
-          "flex items-center gap-1.5",
-          editor
-            ? "min-h-12 border-border-subtle border-t-thin py-2 pr-3 pl-4"
-            : "h-11 px-2.5"
-        )}
-      >
-        {editor ? (
-          <p
-            className="min-w-0 flex-1 text-ink-muted text-xs"
-            id="run-task-hint"
-          >
-            Use @ or # to add context
-          </p>
-        ) : (
-          <>
-            <ComposerAgentPicks agent={agent} />
+      <div className="flex min-h-11 items-end gap-1.5 px-2.5 py-2.5">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1">
+          <ComposerAgentPicks agent={agent} />
+          {context?.source._tag === "ChatThread" ? (
             <span className="min-w-0 flex-1">
-              {context?.source._tag === "ChatThread" ? (
-                <NewRunReply
-                  form={form}
-                  onToggle={() => requestAnimationFrame(() => prompt?.focus())}
-                />
-              ) : null}
+              <NewRunReply
+                form={form}
+                onToggle={() => requestAnimationFrame(() => prompt?.focus())}
+              />
             </span>
-            <NewRunCaptain agent={agent} captains={captains} form={form} />
-          </>
-        )}
+          ) : null}
+          <NewRunCaptain agent={agent} captains={captains} form={form} />
+        </div>
         <SendButton
           keys="enter"
-          label={editor ? "Start run" : "Start"}
+          label={submitLabel}
           onSubmit={submit}
           ready={
             filled &&

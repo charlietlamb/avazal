@@ -3,6 +3,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { PlusIcon } from "@phosphor-icons/react";
 import { NewRunPrompt } from "@/components/agents/new-run/new-run-prompt";
 import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
+import { NewTabBackdrop } from "@/components/new-tab/background/new-tab-backdrop";
 import { usePaneBar } from "@/panes/frame/pane-header";
 
 export function AgentsHome({
@@ -32,26 +33,27 @@ export function AgentsHome({
         </h2>
         {bar.trail}
       </header>
-      <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-7">
-        <div className="flex w-160 max-w-full shrink-0 flex-col gap-5">
-          <div className="flex flex-col gap-1 px-0.5">
-            <h1 className="font-semibold text-2xl text-ink leading-8 tracking-tight">
-              Start an agent run
+      <section
+        aria-label="New run composer"
+        className="relative isolate min-h-0 flex-1"
+      >
+        <NewTabBackdrop background={null} />
+        <div className="relative h-full overflow-y-auto px-4 pt-5 [scrollbar-gutter:stable_both-edges] before:block before:h-[min(26%,15rem)]">
+          <div className="mx-auto flex w-full max-w-180 flex-col gap-5 pb-6">
+            <h1 className="text-balance text-center font-strong text-ink text-jumbo tracking-heading">
+              What should we work on?
             </h1>
-            <p className="text-ink-muted text-label leading-5">
-              Send a one-off task to a coding agent.
-            </p>
-          </div>
-          <div className={COMPOSER_CARD} data-composer-card="">
-            <NewRunPrompt
-              context={undefined}
-              initialPrompt={prompt}
-              layout="editor"
-              onStarted={onStarted}
-            />
+            <div className={COMPOSER_CARD} data-composer-card="">
+              <NewRunPrompt
+                context={undefined}
+                initialPrompt={prompt}
+                onStarted={onStarted}
+                submitLabel="Start run"
+              />
+            </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
