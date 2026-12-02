@@ -56,6 +56,7 @@ The shell is made of planes. One user action moves one plane as the lead. Every 
 
 | Plane | Open | Close | Holds still |
 |---|---|---|---|
+| New tab ↔ run composer | The new scene settles up 8px on `enter`; tab slot, sidebar and backdrop stay still | Search settles down 8px on `exit`. Both directions are instant on keyboard and reduced motion | No motion on the outgoing scene, and focus follows the input without waiting |
 | Sidebar | Slides in from the left edge while the main card narrows with it | Slides out to the left while the main card widens | The rail and the tab bar's position |
 | Main card | Never enters or exits. It only changes shape with the sidebar, docked panes and splits. It shows its final layout from frame 1, pinned left-top and clipped by the moving edge. Nothing crossfades, dims or blurs: the card's surface and colours hold steady and only its edge moves | Same | Right-edge controls (`layout-end`) and the reading column (`layout-centre`) ride the edge they belong to and land with it |
 | Docked pane: Todo item, thread, canvas comments, agent run | Slides in from where the card's edge lands (beside a split too), the card's edge following on the same curve as one seam | Slides back out the way it came, above the card, as the card's edge follows | The conversation beside it narrows in the same move |
