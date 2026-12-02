@@ -12,13 +12,17 @@ import {
   PAST_MATCH_LEVELS_PATH,
   PAST_MATCHES_PATH,
   TRIGGER_DESCRIBE_PATH,
+  TRIGGER_PREVIEW_PATH,
   TRIGGER_RETRY_PATH,
   TRIGGER_RUN_NOW_PATH,
   TRIGGER_RUNS_PATH,
   TRIGGER_SKIPS_PATH,
   TRIGGERS_PATH,
 } from "../../ambient/triggers/api";
-import { DescribeInput, DescribeReply } from "../../ambient/triggers/describe";
+import {
+  ComposeDescribeInput,
+  ComposeDescribeReply,
+} from "../../ambient/triggers/describe";
 import {
   AgentUnavailable,
   SharedKeyRequired,
@@ -26,6 +30,10 @@ import {
   TriggerLimit,
   TriggerNotFound,
 } from "../../ambient/triggers/errors";
+import {
+  TriggerPreviewInput,
+  TriggerPreviewReply,
+} from "../../ambient/triggers/github-draft";
 import {
   PastMatch,
   PastMatchesQuery,
@@ -62,9 +70,14 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
   )
   .add(
     HttpApiEndpoint.post("describe", TRIGGER_DESCRIBE_PATH)
-      .setPayload(DescribeInput)
-      .addSuccess(DescribeReply)
+      .setPayload(ComposeDescribeInput)
+      .addSuccess(ComposeDescribeReply)
       .addError(RateLimited)
+  )
+  .add(
+    HttpApiEndpoint.post("preview", TRIGGER_PREVIEW_PATH)
+      .setPayload(TriggerPreviewInput)
+      .addSuccess(TriggerPreviewReply)
   )
   .add(
     HttpApiEndpoint.put("update", `${TRIGGERS_PATH}/:triggerId`)

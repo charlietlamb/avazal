@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { TriggerSensitivity } from "../policy";
+import { GithubDraft, GithubDraftReply } from "./github-draft";
 import { PromptRefs, REFS_MISPLACED, refsPointAt } from "./prompt";
 import { WHEN_SOURCES } from "./sources";
 import { ListAction, TriggerDraft, TriggerScope } from "./trigger";
@@ -64,16 +65,17 @@ export type Clarify = typeof Clarify.Type;
 
 export const DESCRIBE_TEXT_MAX = 1000;
 
-export const DescribeInput = Schema.Struct({
+const DescribeFields = Schema.Struct({
   text: Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(DESCRIBE_TEXT_MAX)),
   refs: Schema.optional(PromptRefs),
   scope: Schema.optional(TriggerScope),
   current: Schema.optional(TriggerDraft),
-}).pipe(
-  Schema.filter(
-    ({ refs = [], text }) => refsPointAt(text, refs) || REFS_MISPLACED
-  )
-);
+});
+
+const validRefs = ({ refs = [], text }: typeof DescribeFields.Type) =>
+  refsPointAt(text, refs) || REFS_MISPLACED;
+
+export const DescribeInput = DescribeFields.pipe(Schema.filter(validRefs));
 export type DescribeInput = typeof DescribeInput.Type;
 
 export const DescribeReply = Schema.Union(
@@ -87,3 +89,15 @@ export const DescribeReply = Schema.Union(
   Clarify
 );
 export type DescribeReply = typeof DescribeReply.Type;
+
+export const ComposeDescribeInput = Schema.Struct({
+  ...DescribeFields.fields,
+  currentGithub: Schema.optional(GithubDraft),
+}).pipe(Schema.filter(validRefs));
+export type ComposeDescribeInput = typeof ComposeDescribeInput.Type;
+
+export const ComposeDescribeReply = Schema.Union(
+  DescribeReply,
+  GithubDraftReply
+);
+export type ComposeDescribeReply = typeof ComposeDescribeReply.Type;

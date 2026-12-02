@@ -19,6 +19,7 @@
     "./ambient/step-keys": "./src/ambient/step-keys.ts",
     "./ambient/triggers/describe": "./src/ambient/triggers/describe.ts",
     "./ambient/triggers/fired": "./src/ambient/triggers/fired.ts",
+    "./ambient/triggers/github-draft": "./src/ambient/triggers/github-draft.ts",
     "./ambient/triggers/item-list": "./src/ambient/triggers/item-list.ts",
     "./ambient/triggers/skip": "./src/ambient/triggers/skip.ts",
     "./ambient/triggers/sources": "./src/ambient/triggers/sources.ts",

@@ -1,10 +1,12 @@
 import { TriggerTry } from "@avazal/ambient/services/dispatch/trigger-try";
 import { PastMatches } from "@avazal/ambient/services/past-matches";
 import { Triggers } from "@avazal/ambient/services/triggers";
+
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
+import { describeGithubDraft, previewTrigger } from "./trigger-preview";
 
 export const TriggersApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -27,10 +29,13 @@ export const TriggersApiLive = HttpApiBuilder.group(
           ).pipe(Effect.withSpan("TriggersApi.create"))
         )
         .handle("describe", ({ payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
-            triggers.describe(member, payload)
-          ).pipe(Effect.withSpan("TriggersApi.describe"))
+          payload.currentGithub === undefined
+            ? Effect.flatMap(CurrentMember, (member) =>
+                triggers.describe(member, payload)
+              ).pipe(Effect.withSpan("TriggersApi.describe"))
+            : describeGithubDraft(payload.currentGithub)
         )
+        .handle("preview", ({ payload }) => previewTrigger(payload))
         .handle("update", ({ path, payload }) =>
           Effect.flatMap(CurrentMember, (member) =>
             triggers.update(member, path.triggerId, payload)
