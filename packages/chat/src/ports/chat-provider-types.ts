@@ -237,6 +237,7 @@ export interface CanvasContent {
 }
 
 export interface TaskContent {
+  readonly progressEditable?: boolean;
   readonly capabilities: TaskCapabilities;
   readonly defaultView: string | null;
   readonly fields: readonly TaskField[];
