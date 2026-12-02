@@ -2,7 +2,12 @@ import type { DocumentId } from "@avazal/schema/documents/documents";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkDocument } from "@avazal/schema/tasks/work-documents";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
-import { FileTextIcon, LockSimpleIcon, XIcon } from "@phosphor-icons/react";
+import {
+  FileTextIcon,
+  LockSimpleIcon,
+  PlusIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -88,7 +93,12 @@ export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
     remove.isError ||
     visible.length > 0
   );
-  let action = <PaneAction disabled>Link document</PaneAction>;
+  let action = (
+    <PaneAction disabled>
+      <PlusIcon />
+      Link document
+    </PaneAction>
+  );
   if (links.isError) {
     action = (
       <PaneAction disabled={recovery.retryDisabled} onClick={recovery.retry}>

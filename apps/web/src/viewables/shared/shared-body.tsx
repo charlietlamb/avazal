@@ -49,7 +49,7 @@ export function SharedBody({
     case "Artifact":
       return (
         <>
-          <div className="mx-auto flex w-full max-w-180 flex-col gap-3 px-8 pt-10">
+          <div className="mx-auto flex w-full max-w-180 flex-col gap-3 px-8 pt-12">
             <CanvasTitle>{content.title}</CanvasTitle>
             {byline}
           </div>

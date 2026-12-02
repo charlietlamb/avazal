@@ -55,8 +55,8 @@ export function TaskPane({
           title && <TaskPaneTitle field={title} task={task} />
         )}
         <TaskPaneFields task={task} />
-        {painted && task.work && <TaskDevelopment work={task.work} />}
-        {painted && task.work && <TaskDocuments id={task.work.id} />}
+        {task.work && <TaskDevelopment work={task.work} />}
+        {task.work && <TaskDocuments id={task.work.id} />}
       </TaskComments>
     </SidePane>
   );

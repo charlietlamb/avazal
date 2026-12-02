@@ -1,6 +1,14 @@
 import type { ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
-import { useTabActionsSlot } from "@/components/chat/tabs/tab-actions-slot";
+import {
+  useHasTabActions,
+  useTabActionsSlot,
+} from "@/components/chat/tabs/tab-actions-slot";
+
+function CanvasActions({ children }: { readonly children: ReactNode }) {
+  const slot = useTabActionsSlot();
+  return slot === null ? null : createPortal(children, slot);
+}
 
 export function CanvasFrame({
   actions,
@@ -15,18 +23,18 @@ export function CanvasFrame({
   readonly outline?: ReactNode;
   readonly scrollRef?: RefObject<HTMLDivElement | null>;
 }) {
-  const slot = useTabActionsSlot();
+  const inBar = useHasTabActions();
   return (
     <section
       aria-label={label}
       className="canvas-document relative flex min-h-0 min-w-0 flex-1 flex-col"
     >
-      {slot === null ? (
-        <header className="flex h-11 shrink-0 items-center justify-end gap-1 border-border-subtle border-b pr-3">
+      {inBar ? (
+        <CanvasActions>{actions}</CanvasActions>
+      ) : (
+        <header className="flex h-11 shrink-0 items-center justify-end gap-0.5 border-border-subtle border-b pr-3">
           {actions}
         </header>
-      ) : (
-        createPortal(actions, slot)
       )}
       {outline}
       <div

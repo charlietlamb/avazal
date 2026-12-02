@@ -1,13 +1,21 @@
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import { CommentGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
+import { CloudCheckIcon } from "@phosphor-icons/react";
 import { CanvasFrame } from "@/documents/canvas/canvas-frame";
 import { CanvasSkeleton } from "@/documents/canvas/canvas-skeleton";
 import { CANVAS_ACTIONS } from "@/documents/document/document-header-actions";
 import { DocumentSaveIndicator } from "@/documents/document/document-save-indicator";
 import { useAfter } from "@/documents/use-after";
+import { HeaderRule } from "@/viewables/header-rule";
+import { ViewableActionsPlaceholder } from "@/viewables/viewable-actions-placeholder";
 
 const SLOW_MS = 4000;
 
-const RESTING_ACTIONS = Object.values(CANVAS_ACTIONS);
+const TOOLS = [
+  { icon: CloudCheckIcon, label: "Sync" },
+  { icon: CommentGlyph, label: "Comments" },
+  CANVAS_ACTIONS.source,
+];
 
 export function CanvasLoading() {
   const slow = useAfter(SLOW_MS);
@@ -15,16 +23,16 @@ export function CanvasLoading() {
     <CanvasFrame
       actions={
         <>
-          <DocumentSaveIndicator
-            status={
-              slow ? "Slack is slow, still trying…" : "Opening from Slack…"
-            }
-          />
-          {RESTING_ACTIONS.map(({ icon: Icon, label }) => (
+          {slow ? (
+            <DocumentSaveIndicator status="Slack is slow, still trying…" />
+          ) : null}
+          {TOOLS.map(({ icon: Icon, label }) => (
             <IconButton aria-label={label} disabled key={label} look="header">
               <Icon aria-hidden="true" />
             </IconButton>
           ))}
+          <HeaderRule />
+          <ViewableActionsPlaceholder />
         </>
       }
       label="Opening canvas"

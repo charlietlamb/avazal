@@ -49,7 +49,7 @@ export function CopyMenu({ items }: { readonly items: readonly CopyItem[] }) {
       >
         <Glyph aria-hidden="true" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44" data-copy-menu="">
+      <DropdownMenuContent align="end" className="w-52" data-copy-menu="">
         {items.map(({ icon: ItemIcon, label, value }) => (
           <DropdownMenuItem
             key={label}

@@ -448,7 +448,7 @@ const settled = (locator: Locator) =>
 type Level = "Just me" | "Org" | "Public";
 
 const levelButton = (page: Page, level: Level) =>
-  sharePopover(page).getByRole("button", { name: level, exact: true });
+  sharePopover(page).locator(`[data-share-level=${LEVEL_IDS[level]}]`);
 
 const choose = async (page: Page, kind: Kind, level: Level) => {
   await levelButton(page, level).click();
@@ -490,7 +490,9 @@ for (const theme of ["dark", "light"] as const) {
       "aria-pressed",
       "true"
     );
-    await expect(popover.getByText("Only you can open it.")).toBeVisible();
+    await expect(
+      popover.getByText("Only you can open it", { exact: true })
+    ).toBeVisible();
     await expect(
       popover.getByRole("button", { name: "Copy link" })
     ).toBeVisible();

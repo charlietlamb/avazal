@@ -30,6 +30,7 @@ import { DocumentModeSwitch } from "@/documents/document/document-mode-switch";
 import { useDocumentForm } from "@/documents/document/use-document-form";
 import { downloadMarkdown } from "@/documents/markdown/download-markdown";
 import { SlackDocumentDirectory } from "@/documents/slack/slack-document-directory";
+import { HeaderRule } from "@/viewables/header-rule";
 import { CopyMenu, copyMarkdownItem } from "@/viewables/share/copy-menu";
 import { ViewableTabActions } from "@/viewables/viewable-tab-actions";
 
@@ -93,6 +94,7 @@ export function ConnectedCanvasDocument({
         saved={live.saved}
       />
       <DocumentModeSwitch mode={mode} onMode={setMode} />
+      <HeaderRule />
       <ViewableTabActions
         copies={copies}
         fallback={

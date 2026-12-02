@@ -6,10 +6,12 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { InConversation } from "@/components/chat/conversation/in-conversation";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { PanePlane } from "@/components/shell/pane-plane";
 import { AgentSource } from "@/viewables/artifacts/agent-source";
 import { useResolvedViewable } from "@/viewables/use-resolved-viewable";
 import { ViewableNoAccess } from "@/viewables/viewable-access";
 import { ViewableFrame } from "@/viewables/viewable-frame";
+import { ViewableLoading } from "@/viewables/viewable-loading";
 import { ViewableScope } from "@/viewables/viewable-scope";
 import type { Viewable } from "@/viewables/viewables";
 
@@ -74,13 +76,28 @@ function ResolvedViewable({
   readonly workspace: string;
 }) {
   const { pending, viewable } = useResolvedViewable(workspace, id, objectRef);
-  if (pending) {
-    return null;
-  }
-  if (viewable === null) {
+  if (!pending && viewable === null) {
     return <ViewableNoAccess id={id} />;
   }
-  return <ViewableContent viewable={viewable} />;
+  return (
+    <ViewablePlane>
+      {viewable === null ? (
+        <ViewableLoading />
+      ) : (
+        <ViewableContent viewable={viewable} />
+      )}
+    </ViewablePlane>
+  );
+}
+
+/* Paper H1 · A: an object's own page sits 8px in from the window, like every other pane. */
+function ViewablePlane({ children }: { readonly children: ReactNode }) {
+  const { inPane } = usePaneScope();
+  return inPane ? (
+    children
+  ) : (
+    <PanePlane design="viewable-page">{children}</PanePlane>
+  );
 }
 
 /* One object's own page: the split pane shows it beside the chat, a new tab full width. */
