@@ -61,7 +61,11 @@ export function AgentsScreen({
   const ready = credentials.some(isUsable);
   const openNewRun = () => {
     onSelect(null);
-    document.getElementById("prompt")?.focus();
+    document
+      .querySelector<HTMLTextAreaElement>(
+        '[aria-label="New run composer"] textarea'
+      )
+      ?.focus();
   };
   const editPrompt = (prompt: string) => {
     setDraft((current) => ({ prompt, version: current.version + 1 }));

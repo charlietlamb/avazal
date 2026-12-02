@@ -60,6 +60,7 @@ export type HomeTab = typeof HomeTab.Type;
 export const BlankTab = Schema.Struct({
   id: Schema.String,
   kind: Schema.Literal("blank"),
+  mode: Schema.optional(Schema.Literal("run")),
 });
 export type BlankTab = typeof BlankTab.Type;
 

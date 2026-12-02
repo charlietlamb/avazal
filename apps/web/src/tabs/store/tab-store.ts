@@ -121,6 +121,15 @@ export const showNewTab = () => {
   }
 };
 
+export const setBlankTabMode = (id: string, mode: "run" | undefined) => {
+  const tabs = snapshot();
+  const index = tabs.findIndex((tab) => tab.id === id);
+  const tab = tabs[index];
+  if (tab !== undefined && isBlankTab(tab) && tab.mode !== mode) {
+    write(tabs.with(index, { ...tab, mode }));
+  }
+};
+
 export const showBlankTab = (id: string) => shownBlank.set(id);
 
 export const hideBlankTab = () => shownBlank.set(null);

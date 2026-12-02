@@ -1,10 +1,10 @@
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
-import { useCallback, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { pickerKeyDown } from "@/agents/composer/picker-keys";
 import { runPrompt } from "@/agents/run-prompt";
-import { useNewRun } from "@/agents/use-new-run";
+import { type NewRunDraft, useNewRun } from "@/agents/use-new-run";
 import type { RunContext } from "@/agents/use-run-context";
 import { useComposerDropzone } from "@/chat/composer/attachments/use-composer-dropzone";
 import { PROMPT_INPUT } from "@/components/agents/composer/prompt-card";
@@ -24,17 +24,19 @@ import {
 
 export function NewRunPrompt({
   context,
+  draft,
   initialPrompt,
   onStarted,
   submitLabel = "Start",
 }: {
   readonly context: RunContext | undefined;
+  readonly draft?: NewRunDraft;
   readonly onStarted: (run: RunView) => void;
   readonly initialPrompt?: string;
   readonly submitLabel?: string;
 }) {
   const { agent, attach, captains, failure, form, quote, submit, submitting } =
-    useNewRun({ context, initialPrompt, onStarted });
+    useNewRun({ context, draft, initialPrompt, onStarted });
   const { dragging, ref: dropRef } = useComposerDropzone(true, attach, false);
   const [prompt, setPrompt] = useState<HTMLTextAreaElement | null>(null);
   const focusOnMount = useCallback((node: HTMLTextAreaElement | null) => {
@@ -59,6 +61,7 @@ export function NewRunPrompt({
       form.setFieldValue("mentions", (mentions) => [...mentions, picked]);
     },
   });
+  const promptId = useId();
   const filled = useStore(
     form.store,
     (state) => runPrompt(state.values.prompt, quote) !== ""
@@ -84,7 +87,7 @@ export function NewRunPrompt({
               PROMPT_INPUT,
               "max-h-80 min-h-20 px-4 pt-3.5 placeholder:text-ink-muted"
             )}
-            id="prompt"
+            id={promptId}
             onBlur={field.handleBlur}
             onChange={(event) => {
               field.handleChange(event.target.value);
