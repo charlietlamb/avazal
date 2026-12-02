@@ -204,6 +204,7 @@ export const agentRun = pgTable(
     executor: text("executor", { enum: ["connected", "native"] })
       .notNull()
       .default("connected"),
+    nativeKind: text("native_kind", { enum: ["github"] }),
     nativeInput: sealed("native_input"),
     nativeResult: sealed("native_result"),
     nativeProgress: jsonb("native_progress").$type<unknown>(),
@@ -256,6 +257,10 @@ export const agentRun = pgTable(
       .where(
         sql`${table.routesQueuedAt} is null and ${table.routes} is not null`
       ),
+    check(
+      "agent_runs_native_kind_check",
+      sql`${table.nativeKind} is null or (${table.nativeKind} = 'github' and ${table.executor} = 'native')`
+    ),
     oneOf("agent_runs_harness_check", table.harness, HarnessId.literals),
     oneOf("agent_runs_access_check", table.access, RunAccess.literals),
     oneOf(

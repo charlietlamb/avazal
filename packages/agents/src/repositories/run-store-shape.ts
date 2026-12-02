@@ -8,12 +8,16 @@ import type {
 } from "@avazal/schema/agents/runs/run";
 import type { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
 import type { RunMatch } from "@avazal/schema/ambient/triggers/fired";
+import type { GitHubMerge } from "@avazal/schema/ambient/triggers/native-event";
+import type { GitHubNativeSelection } from "@avazal/schema/ambient/triggers/native-github";
+import type { SlackNativeInput } from "@avazal/schema/ambient/triggers/native-slack";
 import type { ReportRoute } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import type { Member, RunApprovals } from "@avazal/schema/principal";
 import { Data, type Duration, type Effect, type Option } from "effect";
 import type { ThreadReply } from "../ports/run-replies";
+import type { GitHubNativeClaim } from "./native-github-claim";
 import type { RunRow } from "./run-rows";
 
 export interface Appended {
@@ -49,12 +53,10 @@ export type NewRun = Omit<
   | "nativeProgress"
 > &
   Partial<
-    Pick<
-      RunRow,
-      "model" | "modelFallback" | "executor" | "nativeInput" | "nativeProgress"
-    >
+    Pick<RunRow, "model" | "modelFallback" | "executor" | "nativeProgress">
   > & {
     readonly captain?: CaptainSnapshot | null;
+    readonly nativeInput?: SlackNativeInput | null;
   };
 
 export interface StartSnapshot extends RunApprovals {
@@ -84,6 +86,14 @@ export class DailyRunLimit extends Data.TaggedError("DailyRunLimit") {}
 export class HourlyRunLimit extends Data.TaggedError("HourlyRunLimit") {}
 
 export interface RunStoreShape {
+  readonly admitVerifiedNative: (
+    event: GitHubMerge,
+    selection: GitHubNativeSelection
+  ) => Effect.Effect<
+    | { readonly _tag: "Admitted" | "Existing"; readonly runId: AgentRunId }
+    | { readonly _tag: "Ineligible" }
+  >;
+
   readonly append: (
     row: Pick<RunRow, "id" | "organizationId">,
     events: readonly Appended[],
@@ -100,6 +110,11 @@ export interface RunStoreShape {
     includeNative?: boolean,
     held?: readonly string[]
   ) => Effect.Effect<readonly RunRow[]>;
+  readonly claimGithub: (
+    owner: string,
+    limit: number,
+    lease: Duration.Duration
+  ) => Effect.Effect<readonly GitHubNativeClaim[]>;
   readonly create: (run: NewRun) => Effect.Effect<Option.Option<RunRow>>;
   readonly createWithin: (
     run: NewRun,
