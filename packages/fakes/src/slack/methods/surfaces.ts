@@ -15,6 +15,7 @@ import {
   bookmarkJson,
   bookmarksIn,
   createList,
+  type FakeList,
   listOf,
 } from "../workspace/surfaces";
 import {
@@ -68,6 +69,35 @@ const fieldOf = (cell: Readonly<Record<string, unknown>>): JsonObject => {
   return key === "rich_text"
     ? { rich_text: value, text: plainText(value), value: plainText(value) }
     : { [key]: value, value };
+};
+
+const MAX_CELLS = 100;
+
+const CELL_KEY: Readonly<Record<string, (typeof VALUE_KEYS)[number]>> = {
+  text: "rich_text",
+  number: "number",
+  date: "date",
+  select: "select",
+  user: "user",
+  checkbox: "checkbox",
+  rating: "rating",
+  link: "link",
+  email: "email",
+};
+
+const columnCell = (
+  list: FakeList,
+  cell: Readonly<Record<string, unknown>>
+) => {
+  const column = list.schema.find(({ id }) => id === cell.column_id);
+  if (column === undefined) {
+    throw new SlackError({ code: "column_not_found" });
+  }
+  const key = CELL_KEY[String(column.type)];
+  if (key !== undefined && !(key in cell)) {
+    throw new SlackError({ code: "invalid_input_type" });
+  }
+  return fieldOf(cell);
 };
 
 const listFor = (
@@ -339,12 +369,15 @@ export const surfacesMethods: MethodFamily = {
     ({ state, params, now, emit }, caller) => {
       const list = listFor(state, params);
       const cells = cellsParam(params, "cells");
+      if (cells.length > MAX_CELLS) {
+        throw new SlackError({ code: "invalid_arguments" });
+      }
       for (const cell of cells) {
         const item = list.items.get(String(cell.row_id));
         if (item === undefined) {
           throw new SlackError({ code: "row_not_found" });
         }
-        item.fields.set(String(cell.column_id), fieldOf(cell));
+        item.fields.set(String(cell.column_id), columnCell(list, cell));
         item.updated = Math.floor(now / 1000);
       }
       emit({

@@ -6,7 +6,10 @@ import type { FieldFormTarget } from "@/tasks/fields/todo-fields";
 
 export function FieldForm() {
   const { fieldEdit, setFieldEdit } = useTasks("fieldEdit", "setFieldEdit");
-  const target = fieldEdit?._tag === "Delete" ? null : fieldEdit;
+  const target =
+    fieldEdit?._tag === "Create" || fieldEdit?._tag === "Edit"
+      ? fieldEdit
+      : null;
   const [shown, setShown] = useState<{
     readonly key: number;
     readonly target: FieldFormTarget;

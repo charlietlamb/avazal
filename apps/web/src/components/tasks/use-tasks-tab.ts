@@ -181,6 +181,9 @@ export function useTasksTab(
     setEditing: (editing) => patchUi({ editing }),
     setFieldEdit: (fieldEdit) => patchUi({ fieldEdit }),
     slackView: viewTab.slackView,
+    syncField: (start) => {
+      fields.sync(start).catch(() => undefined);
+    },
     source,
     tab,
     tabs,

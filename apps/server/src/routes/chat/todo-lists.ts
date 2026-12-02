@@ -1,5 +1,8 @@
 import { withClaims } from "@avazal/chat/domain/tasks/agent-claim";
-import type { TodoField } from "@avazal/chat/domain/tasks/todo-field";
+import type {
+  FieldActor,
+  TodoField,
+} from "@avazal/chat/domain/tasks/todo-field";
 import {
   mergeTodoFields,
   withTodoValues,
@@ -37,7 +40,15 @@ export interface ListPath {
 
 export type ItemPath = ListPath & { readonly itemId: ExternalId };
 
-type Source = TaskSource & { readonly sourceWorkspaceId?: string };
+type Source = TaskSource & {
+  readonly listOwner?: boolean;
+  readonly sourceWorkspaceId?: string;
+};
+
+const actorOf = (member: Session, source: Source): FieldActor => ({
+  userId: member.userId,
+  listOwner: source.listOwner === true,
+});
 
 const keyOf = (member: Session, path: ListPath, sourceWorkspaceId: string) =>
   taskListKey(
@@ -140,23 +151,24 @@ export const makeTodoLists = Effect.gen(function* () {
               { ...source, tasks: loaded.tasks },
               loaded.fields,
               loaded.values,
-              member.userId
+              actorOf(member, source)
             )
         );
 
-  const list = (member: Session, path: ListPath) =>
+  const list = (member: Session, path: ListPath, fresh = false) =>
     Effect.gen(function* () {
       const source = yield* surfaces.tasks(
         member,
         path.conversationId,
         path.fileId,
-        { recent: true }
+        { recent: !fresh }
       );
       if (source.sourceWorkspaceId === undefined) {
         return yield* new WriteNotFound();
       }
       return {
         key: keyOf(member, path, source.sourceWorkspaceId),
+        actor: actorOf(member, source),
         source,
       };
     });

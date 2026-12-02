@@ -181,7 +181,7 @@ export const todoSheetBackend = (
         return { archived };
       }),
     fetchTasks: () => loadOutcome(scene, source),
-    canWriteSlackViews: () => scene.slackWrites,
+    canAskSlack: () => scene.slackWrites,
     writeSlackListView: (write) =>
       reply(() => {
         const target = write.target;

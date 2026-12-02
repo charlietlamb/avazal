@@ -99,12 +99,13 @@ export const makeSurfaces = ({
 
   const tasks = (fileId: ExternalId): Surface<TaskContent> =>
     Effect.gen(function* () {
-      const [{ title, columns, views, defaultView, items }, counts] =
+      const [{ title, owner, columns, views, defaultView, items }, counts] =
         yield* Effect.all([listContent(fileId), commentCounts(fileId)], {
           concurrency: 2,
         });
       return {
         title,
+        ...(owner === undefined ? {} : { owner }),
         fields: columns.map(toTaskField),
         tasks: withCommentCounts(
           [

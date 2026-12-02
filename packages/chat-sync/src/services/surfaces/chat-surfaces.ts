@@ -170,7 +170,9 @@ export interface ChatSurfacesShape {
     conversationId: ConversationId,
     fileId: ExternalId,
     options?: { readonly recent?: boolean }
-  ) => Surface<WithSourceWorkspace<TaskSource>>;
+  ) => Surface<
+    WithSourceWorkspace<TaskSource> & { readonly listOwner?: boolean }
+  >;
   readonly todos: (
     session: Session,
     workspaceId: ChatWorkspaceId
@@ -455,6 +457,7 @@ export const ChatSurfacesLive = Layer.effect(
           ref: { _tag: "SlackList" as const, conversationId, fileId },
           ...content,
           sourceWorkspaceId: writer.viewer.workspace.externalId,
+          listOwner: content.owner === writer.viewer.memberId,
           members: yield* reads.members(
             writer.viewer,
             taskMemberIds(content.tasks)

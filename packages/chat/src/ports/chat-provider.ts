@@ -1,4 +1,5 @@
 import type { PostingPlan } from "@avazal/schema/agents/identity-posting";
+import type { SlackOAuthCheck } from "@avazal/schema/api/chat/slack-column-checks";
 import type { RemoteMessageParams } from "@avazal/schema/chat/api/search";
 import type {
   ConnectCommand,
@@ -239,6 +240,9 @@ export interface ChatSession {
   readonly setPresence: (state: "auto" | "away") => Write<void>;
   readonly setProfile: (patch: ProfilePatch) => Write<void>;
   readonly setStatus: (status: MemberStatusRequest) => Write<void>;
+  readonly slackColumnChecks?: (
+    listId: ExternalId
+  ) => Write<readonly SlackOAuthCheck[]>;
   readonly startCanvasComment?: (
     fileId: ExternalId,
     block: string

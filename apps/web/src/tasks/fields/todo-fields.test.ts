@@ -12,11 +12,15 @@ import {
   editOf,
   fieldAfter,
   hasChange,
+  isManagedField,
+  isSlackField,
   newTodoField,
+  renameBlocked,
   retypeBlocked,
   showInLabel,
   showInOf,
-  slackSyncUnavailable,
+  syncBlocked,
+  syncRowOf,
   TODO_FIELD_CHOICES,
   type TodoTaskField,
   toggleShowIn,
@@ -171,40 +175,108 @@ describe("shared visibility", () => {
   });
 });
 
+const NOTES: TaskField = {
+  id: "Col0NOTES",
+  name: "Notes",
+  type: { _tag: "Text" },
+  role: null,
+  editable: true,
+  system: false,
+  origin: "source",
+  sync: null,
+  manageable: true,
+};
+
 describe("permissions and copy", () => {
   test("only the creator deletes or changes the type", () => {
     const theirs = { ...ESTIMATE, manageable: false };
-    expect(deleteBlocked(ESTIMATE)).toBeNull();
-    expect(deleteBlocked(theirs)).toBe(
+    expect(deleteBlocked(ESTIMATE, true)).toBeNull();
+    expect(deleteBlocked(theirs, true)).toBe(
       "Only the field's creator can delete it"
     );
-    expect(retypeBlocked(source([]), theirs)).toBe(
+    expect(retypeBlocked(source([]), theirs, true)).toBe(
       "Only the field's creator can change its type"
     );
   });
 
   test("the type changes only while the field is empty", () => {
-    expect(retypeBlocked(source([null]), ESTIMATE)).toBeNull();
-    expect(retypeBlocked(source([3]), ESTIMATE)).toBe(
+    expect(retypeBlocked(source([null]), ESTIMATE, true)).toBeNull();
+    expect(retypeBlocked(source([3]), ESTIMATE, true)).toBe(
       "Clear the field's values to change its type"
     );
   });
 
   test("the delete notice counts values", () => {
-    expect(deleteNotice(6)).toBe(
+    expect(deleteNotice(ESTIMATE, 6)).toBe(
       "Removes the field and its 6 values from every view, for everyone. It's only in Avazal, so Slack isn't touched. This can't be undone."
     );
-    expect(deleteNotice(0)).toStartWith("Removes the field from every view");
+    expect(deleteNotice(ESTIMATE, 0)).toStartWith(
+      "Removes the field from every view"
+    );
+    expect(deleteNotice(NOTES, 6)).toBe(
+      "Removes the Notes column and its 6 values from the Slack list, for everyone in Slack and Avazal. This can't be undone."
+    );
   });
 
-  test("Slack sync explains why it is off", () => {
-    expect(slackSyncUnavailable("number", false).reason).toBe(
-      "Slack adds columns only in the desktop app"
-    );
-    expect(slackSyncUnavailable("number", true)).toEqual({
-      value: "Text only",
-      reason: "Slack sync supports text fields for now",
+  test("Slack sync turns on only for text fields in the desktop app", () => {
+    expect(syncRowOf(null, "number", false)).toEqual({
+      checked: false,
+      reason: "Slack adds columns only in the desktop app",
+      value: "Desktop app only",
     });
+    expect(syncRowOf(null, "number", true)).toEqual({
+      checked: false,
+      reason: "Slack sync supports text fields for now",
+      value: "Text only",
+    });
+    expect(syncRowOf(null, "text", true).reason).toBeNull();
+    expect(syncRowOf(NOTES, "text", true)).toMatchObject({
+      checked: true,
+      value: "In Slack",
+    });
+    expect(syncBlocked(ESTIMATE)).toBe(
+      "Slack sync supports text fields for now"
+    );
+  });
+});
+
+describe("Slack fields", () => {
+  test("only Slack columns the server rated are managed", () => {
+    expect(isSlackField(NOTES)).toBe(true);
+    expect(isSlackField({ ...NOTES, manageable: undefined })).toBe(false);
+    expect(isManagedField({ ...NOTES, manageable: undefined })).toBe(false);
+  });
+
+  test("in the browser every Slack setting says it needs the desktop app", () => {
+    const reason = "Slack fields change only in the desktop app";
+    expect(renameBlocked(NOTES, false)).toBe(reason);
+    expect(deleteBlocked(NOTES, false)).toBe(reason);
+    expect(retypeBlocked(source([]), NOTES, false)).toBe(reason);
+    expect(renameBlocked(ESTIMATE, false)).toBeNull();
+  });
+
+  test("on desktop the creator or list owner deletes, and types stay text", () => {
+    expect(renameBlocked(NOTES, true)).toBeNull();
+    expect(deleteBlocked(NOTES, true)).toBeNull();
+    expect(deleteBlocked({ ...NOTES, manageable: false }, true)).toBe(
+      "Only the field's creator or the list owner can delete it"
+    );
+    expect(
+      retypeBlocked(source([]), { ...NOTES, manageable: false }, true)
+    ).toBe("Only the list owner can change types");
+    expect(retypeBlocked(source([]), NOTES, true)).toBe(
+      "Slack sync supports text fields for now"
+    );
+  });
+
+  test("a Slack field's edit leaves views alone", () => {
+    expect(
+      editOf(
+        NOTES,
+        { choice: choiceOf(NOTES.type), name: "Context", showIn: ["Sprint"] },
+        TABS
+      )
+    ).toEqual({ patch: { name: "Context" }, views: [] });
   });
 });
 

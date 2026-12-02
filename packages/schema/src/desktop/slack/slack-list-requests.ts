@@ -66,7 +66,7 @@ const ProvenSlackColumnType = Schema.Literal("text");
 const ListColumnTarget = {
   ...WorkspaceTarget,
   fileId: Schema.String,
-  key: Schema.String,
+  columnId: Schema.String,
 };
 
 export class CreateListColumn extends Schema.TaggedRequest<CreateListColumn>()(

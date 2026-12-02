@@ -1,3 +1,4 @@
+import { SlackNotDone } from "@avazal/schema/desktop/slack/slack-failure";
 import type { TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
 import {
   type NewTodoField,
@@ -6,13 +7,21 @@ import {
 } from "@avazal/schema/tasks/todo-fields";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { later } from "@/components/dev/settle";
+import { SlackRequestFailed } from "@/lib/desktop/ask-slack";
 import { ApiError } from "@/lib/network/api";
 import { replaceById } from "@/lib/replace-by-id";
 import { fieldAfter } from "@/tasks/fields/todo-fields";
 
 type FieldMethods = Pick<
   SurfacesBackend,
-  "createField" | "deleteField" | "setFieldViews" | "updateField"
+  | "createField"
+  | "createSlackColumn"
+  | "deleteField"
+  | "deleteSlackColumn"
+  | "renameSlackColumn"
+  | "setFieldViews"
+  | "syncFieldToSlack"
+  | "updateField"
 >;
 
 export interface SourceStore {
@@ -98,5 +107,105 @@ export const fixtureFields = ({ read, write }: SourceStore): FieldMethods => {
           fields: source.fields.filter((field) => field.id !== fieldId),
         });
       }),
+    ...fixtureSlackColumns({ read, write }, change),
+  };
+};
+
+const COPY_MS = 700;
+const COPY_CHUNK = 2;
+const PARTIAL = /partial/i;
+
+const slackRefusal = (method: string) =>
+  new SlackRequestFailed(
+    new SlackNotDone({ reason: "invalid_arguments", method })
+  );
+
+const fixtureSlackColumns = (
+  { read, write }: SourceStore,
+  change: (fieldId: string, next: (field: TaskField) => TaskField) => TaskField
+): Omit<
+  FieldMethods,
+  "createField" | "deleteField" | "setFieldViews" | "updateField"
+> => {
+  const columns = new Map<string, string>();
+  const partial = new Set<string>();
+  let made = 0;
+  const finish = (field: TaskField, columnId: string) => {
+    const source = read();
+    const slack: TaskField = {
+      ...field,
+      id: columnId,
+      origin: "source",
+      sync: null,
+      visibility: undefined,
+      manageable: true,
+    };
+    write({
+      ...source,
+      fields: replaceById(source.fields, field.id, () => slack),
+      tasks: source.tasks.map((task) => {
+        const { [field.id]: value, ...rest } = task.values;
+        return value === undefined
+          ? task
+          : { ...task, values: { ...rest, [columnId]: value } };
+      }),
+    });
+    return slack;
+  };
+  return {
+    createSlackColumn: ({ name }) =>
+      later(() => {
+        if (FAIL.test(name)) {
+          throw slackRefusal("lists.columns.create");
+        }
+        made += 1;
+        return { id: `Col0DEV${made}`, key: `col0dev${made}` };
+      }, LATENCY_MS),
+    renameSlackColumn: ({ name }) =>
+      later(() => {
+        if (FAIL.test(name)) {
+          throw slackRefusal("lists.columns.update");
+        }
+      }, LATENCY_MS),
+    deleteSlackColumn: ({ columnId }) =>
+      later(() => {
+        if (
+          FAIL.test(read().fields.find((f) => f.id === columnId)?.name ?? "")
+        ) {
+          throw slackRefusal("lists.columns.delete");
+        }
+      }, LATENCY_MS),
+    syncFieldToSlack: (_conversationId, _fileId, fieldId, columnId) =>
+      later(() => {
+        const column = columnId ?? columns.get(fieldId) ?? "";
+        columns.set(fieldId, column);
+        const source = read();
+        const field = source.fields.find((entry) => entry.id === fieldId);
+        if (field === undefined) {
+          throw new ApiError("fields", NOT_FOUND, { _tag: "FieldNotFound" });
+        }
+        const total =
+          field.sync?.total ??
+          source.tasks.filter((task) => task.values[fieldId] !== undefined)
+            .length;
+        const done = Math.min(total, (field.sync?.done ?? 0) + COPY_CHUNK);
+        if (
+          done === total &&
+          PARTIAL.test(field.name) &&
+          !partial.has(fieldId)
+        ) {
+          partial.add(fieldId);
+          return change(fieldId, (entry) => ({
+            ...entry,
+            sync: { state: "partial", done: total - 1, total },
+          }));
+        }
+        return done === total
+          ? finish(field, column)
+          : change(fieldId, (entry) => ({
+              ...entry,
+              sync: { state: "copying", done, total },
+            }));
+      }, COPY_MS),
   };
 };

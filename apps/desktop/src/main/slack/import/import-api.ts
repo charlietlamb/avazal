@@ -1,4 +1,8 @@
 import {
+  SlackColumnCheckRun,
+  SlackOAuthCheck,
+} from "@avazal/schema/api/chat/slack-column-checks";
+import {
   SlackAgentStatusSeen,
   SlackReadMarked,
   SlackTypingSeen,
@@ -68,6 +72,10 @@ export class ImportApi extends Context.Tag("@avazal/desktop/ImportApi")<
       workspaceId: string,
       snapshot: typeof SlackSidebarSnapshot.Encoded
     ) => Effect.Effect<SidebarImported, ImportApiError>;
+    readonly columnChecks: (
+      workspaceId: string,
+      listId: string
+    ) => Effect.Effect<readonly SlackOAuthCheck[], ImportApiError>;
     readonly plan: (
       workspaceId: string
     ) => Effect.Effect<ImportPlan, ImportApiError>;
@@ -241,6 +249,19 @@ export const makeImportApi = ({
           call(path, send("POST", body), () => Effect.void)
         ),
         Effect.withSpan("ImportApi.readMarked")
+      );
+    },
+    columnChecks: (workspaceId, listId) => {
+      const path = workspacePath(workspaceId, "dev/slack-column-checks");
+      return validJsonBody(path, SlackColumnCheckRun, { listId }).pipe(
+        Effect.flatMap((body) =>
+          call(
+            path,
+            send("POST", body),
+            Schema.decodeUnknown(Schema.Array(SlackOAuthCheck))
+          )
+        ),
+        Effect.withSpan("ImportApi.columnChecks")
       );
     },
     importBatch: (workspaceId, batch) => {

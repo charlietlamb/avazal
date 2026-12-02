@@ -17,10 +17,10 @@ import { callSlack } from "./call-slack";
 import { Acknowledged, confirmed, confirmedValue } from "./confirm";
 import type { SlackHandlers } from "./slack-handler";
 
-const columnIn = (teamId: string, fileId: string, key: string) =>
+const columnIn = (teamId: string, fileId: string, columnId: string) =>
   callSlack(teamId, "files.info", { file: fileId }, ListFileInfo).pipe(
     Effect.map(({ file }) =>
-      columnsOf(file).find((column) => column.key === key)
+      columnsOf(file).find((column) => column.id === columnId)
     )
   );
 
@@ -49,8 +49,8 @@ export const listColumnHandlers: SlackHandlers<
   },
   RenameListColumn: {
     resync: false,
-    run: (teamId, { fileId, key, name }) =>
-      columnIn(teamId, fileId, key).pipe(
+    run: (teamId, { fileId, columnId, name }) =>
+      columnIn(teamId, fileId, columnId).pipe(
         Effect.filterOrFail(
           (column): column is ListColumn => column !== undefined,
           () =>
@@ -67,30 +67,27 @@ export const listColumnHandlers: SlackHandlers<
             Acknowledged
           )
         ),
-        Effect.zipRight(columnIn(teamId, fileId, key)),
+        Effect.zipRight(columnIn(teamId, fileId, columnId)),
         Effect.flatMap((column) => confirmed(column?.name === name))
       ),
   },
   DeleteListColumn: {
     resync: false,
-    run: (teamId, { fileId, key }) => {
-      const gone = columnIn(teamId, fileId, key).pipe(
-        Effect.map((column) => column === undefined)
-      );
-      return callSlack(
-        teamId,
-        LIST_COLUMN_DELETE,
-        deleteColumnParams(fileId, key),
-        Acknowledged
-      ).pipe(
-        Effect.catchAll((error) =>
-          Effect.flatMap(gone, (already) =>
-            already ? Effect.void : Effect.fail(error)
-          )
-        ),
-        Effect.zipRight(gone),
-        Effect.flatMap(confirmed)
-      );
-    },
+    run: (teamId, { fileId, columnId }) =>
+      columnIn(teamId, fileId, columnId).pipe(
+        Effect.flatMap((column) =>
+          column === undefined
+            ? Effect.void
+            : callSlack(
+                teamId,
+                LIST_COLUMN_DELETE,
+                deleteColumnParams(fileId, column.key),
+                Acknowledged
+              ).pipe(
+                Effect.zipRight(columnIn(teamId, fileId, columnId)),
+                Effect.flatMap((after) => confirmed(after === undefined))
+              )
+        )
+      ),
   },
 };

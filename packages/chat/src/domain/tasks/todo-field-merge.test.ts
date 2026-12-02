@@ -7,6 +7,7 @@ import { mergeTodoFields } from "./todo-field-merge";
 
 const ESTIMATE = "00000000-0000-4000-8000-000000000001";
 const OWNER = "00000000-0000-4000-8000-000000000002";
+const USER = { userId: "user", listOwner: false };
 const WORK = WorkItemId.make("00000000-0000-4000-8000-0000000000aa");
 
 const slackField = (id: string): TaskField => ({
@@ -79,8 +80,24 @@ const source: TaskSource = {
 };
 
 describe("mergeTodoFields", () => {
-  test("a list without Avazal fields is returned unchanged", () => {
-    expect(mergeTodoFields(source, [], new Map(), "user")).toBe(source);
+  test("a list without Avazal fields keeps its fields, views and tasks", () => {
+    const merged = mergeTodoFields(source, [], new Map(), USER);
+    expect(merged.fields.map((field) => field.id)).toEqual(["Col0", "Col1"]);
+    expect(merged.views).toEqual(source.views);
+    expect(merged.tasks).toEqual(source.tasks);
+  });
+
+  test("a Slack text column is manageable by the list owner only", () => {
+    const owner = mergeTodoFields(source, [], new Map(), {
+      userId: "someone",
+      listOwner: true,
+    });
+    const member = mergeTodoFields(source, [], new Map(), USER);
+    expect(owner.fields.map((field) => field.manageable)).toEqual([true, true]);
+    expect(member.fields.map((field) => field.manageable)).toEqual([
+      false,
+      false,
+    ]);
   });
 
   test("fields sit after their anchor in creation order, unanchored ones last", () => {
@@ -88,7 +105,7 @@ describe("mergeTodoFields", () => {
       source,
       [todoField(ESTIMATE), todoField(OWNER, { afterFieldId: "gone" })],
       new Map(),
-      "user"
+      USER
     );
     expect(merged.fields.map((field) => field.id)).toEqual([
       "Col0",
@@ -104,7 +121,7 @@ describe("mergeTodoFields", () => {
       source,
       [todoField(ESTIMATE, { defaultVisible: false, views: { All: true } })],
       new Map(),
-      "user"
+      USER
     );
     expect(merged.views.map((entry) => entry.columns)).toEqual([
       [
@@ -124,7 +141,7 @@ describe("mergeTodoFields", () => {
       source,
       [todoField(ESTIMATE)],
       new Map([[WORK, { [`avz:${ESTIMATE}`]: { _tag: "Number", value: 3 } }]]),
-      "user"
+      USER
     );
     expect(merged.tasks[0]?.values).toEqual({
       Col0: { _tag: "Text", rich: { blocks: [] } },
@@ -132,22 +149,61 @@ describe("mergeTodoFields", () => {
     });
   });
 
-  test("a mirrored field reads as a source field", () => {
+  test("a synced field is its Slack column, managed by its creator", () => {
+    const fields = [todoField(ESTIMATE, { slackColumnId: "Col1" })];
+    const mine = mergeTodoFields(source, fields, new Map(), USER);
+    const theirs = mergeTodoFields(source, fields, new Map(), {
+      userId: "someone",
+      listOwner: false,
+    });
+    expect(mine.fields.map((field) => field.id)).toEqual(["Col0", "Col1"]);
+    expect(mine.fields[1]).toMatchObject({
+      origin: "source",
+      manageable: true,
+    });
+    expect(mine.fields[0]?.manageable).toBe(false);
+    expect(theirs.fields[1]?.manageable).toBe(false);
+  });
+
+  test("while copying, the field stays in Avazal and hides its Slack column", () => {
     const merged = mergeTodoFields(
       source,
-      [todoField(ESTIMATE, { slackColumnId: "Col9" })],
+      [
+        todoField(ESTIMATE, {
+          type: { _tag: "Text" },
+          slackColumnId: "Col0",
+          sync: { state: "copying", done: 1, total: 2 },
+        }),
+      ],
       new Map(),
-      "user"
+      USER
     );
-    expect(merged.fields[1]?.origin).toBe("source");
+    expect(merged.fields.map((field) => field.id)).toEqual([
+      "Col1",
+      `avz:${ESTIMATE}`,
+    ]);
+    expect(merged.fields[1]).toMatchObject({
+      origin: "avazal",
+      sync: { state: "copying", done: 1, total: 2 },
+    });
+    expect(merged.views[1]?.columns).toEqual([
+      { fieldId: `avz:${ESTIMATE}`, visible: true },
+    ]);
+    expect(merged.tasks[0]?.values[`avz:${ESTIMATE}`]).toEqual({
+      _tag: "Text",
+      rich: { blocks: [] },
+    });
   });
 
   test("fields carry their visibility and whether this viewer manages them", () => {
     const fields = [
       todoField(ESTIMATE, { defaultVisible: false, views: { All: true } }),
     ];
-    const mine = mergeTodoFields(source, fields, new Map(), "user");
-    const theirs = mergeTodoFields(source, fields, new Map(), "someone");
+    const mine = mergeTodoFields(source, fields, new Map(), USER);
+    const theirs = mergeTodoFields(source, fields, new Map(), {
+      userId: "someone",
+      listOwner: false,
+    });
     expect(mine.fields[1]).toMatchObject({
       visibility: { byDefault: false, views: { All: true } },
       manageable: true,

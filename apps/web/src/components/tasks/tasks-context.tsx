@@ -7,7 +7,6 @@ import type {
   TaskSource,
   TaskView,
 } from "@avazal/schema/tasks/tasks";
-import type { NewTodoField } from "@avazal/schema/tasks/todo-fields";
 import {
   createContext,
   type ReactNode,
@@ -18,9 +17,10 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createListeners } from "@/lib/storage/external-store";
-import type { FieldSave } from "@/tasks/api/field-mutations";
+import type { FieldSave } from "@/tasks/api/field-writes";
+import type { FieldSyncStart } from "@/tasks/api/slack-field-sync";
 import type { AttachVars } from "@/tasks/api/tasks-mutations";
-import type { FieldEdit } from "@/tasks/fields/todo-fields";
+import type { FieldEdit, NewField } from "@/tasks/fields/todo-fields";
 import type { NameOf } from "@/tasks/filters/field-keys";
 import type { ViewTab } from "@/tasks/views/list-views";
 import type { ViewEdit } from "@/tasks/views/view-edits";
@@ -40,7 +40,7 @@ export interface CellRef {
 }
 
 export interface TasksContextValue {
-  readonly addField: (field: NewTodoField) => Promise<TaskField>;
+  readonly addField: (field: NewField) => Promise<TaskField>;
   readonly adding: Task["values"] | null;
   readonly archive: (task: Task) => void;
   readonly attachFiles: (vars: AttachVars) => Promise<Task>;
@@ -75,6 +75,7 @@ export interface TasksContextValue {
   readonly setFieldEdit: (edit: FieldEdit | null) => void;
   readonly slackView: SlackViewSave;
   readonly source: TaskSource;
+  readonly syncField: (start: FieldSyncStart) => void;
   readonly tab: ViewTab;
   readonly tabs: readonly ViewTab[];
   readonly today: string;
@@ -102,6 +103,7 @@ const ACTIONS: ReadonlySet<Key> = new Set<Key>([
   "setAdding",
   "setEditing",
   "setFieldEdit",
+  "syncField",
   "toggleDone",
 ]);
 

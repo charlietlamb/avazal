@@ -7,6 +7,9 @@ import type {
 } from "@avazal/schema/tasks/tasks";
 import { todoFieldKey } from "@avazal/schema/tasks/todo-fields";
 import {
+  type FieldActor,
+  isSyncedToSlack,
+  slackFieldOf,
   type TodoField,
   type TodoValues,
   taskFieldOf,
@@ -44,10 +47,14 @@ const placed = <A>(
   return out;
 };
 
-const mergeView = (view: ListView, fields: readonly TodoField[]): ListView => ({
+const mergeView = (
+  view: ListView,
+  fields: readonly TodoField[],
+  copying: ReadonlySet<string>
+): ListView => ({
   ...view,
   columns: placed<ListViewColumn>(
-    view.columns,
+    view.columns.filter((column) => !copying.has(column.fieldId)),
     (column) => column.fieldId,
     fields,
     (field) => ({
@@ -69,22 +76,58 @@ export const withTodoValues = (
     },
   }));
 
+const withCopied = (
+  tasks: readonly Task[],
+  fields: readonly TodoField[]
+): readonly Task[] => {
+  const copying = fields.flatMap((field) =>
+    field.slackColumnId === null
+      ? []
+      : [[todoFieldKey(field.id), field.slackColumnId] as const]
+  );
+  return copying.length === 0
+    ? tasks
+    : tasks.map((task) => ({
+        ...task,
+        values: {
+          ...Object.fromEntries(
+            copying.flatMap(([key, columnId]) => {
+              const copied = task.values[columnId];
+              return copied === undefined ? [] : [[key, copied] as const];
+            })
+          ),
+          ...task.values,
+        },
+      }));
+};
+
 export const mergeTodoFields = (
   source: TaskSource,
   fields: readonly TodoField[],
   values: TodoValues,
-  actorId: string
-): TaskSource =>
-  fields.length === 0
-    ? source
-    : {
-        ...source,
-        fields: placed<TaskField>(
-          source.fields,
-          (field) => field.id,
-          fields,
-          (field) => taskFieldOf(field, actorId)
-        ),
-        views: source.views.map((view) => mergeView(view, fields)),
-        tasks: withTodoValues(source.tasks, values),
-      };
+  actor: FieldActor
+): TaskSource => {
+  const own = fields.filter((field) => !isSyncedToSlack(field));
+  const linked = new Map(
+    fields.flatMap((field) =>
+      field.slackColumnId !== null && isSyncedToSlack(field)
+        ? [[field.slackColumnId, field] as const]
+        : []
+    )
+  );
+  const copying = new Set(own.flatMap((field) => field.slackColumnId ?? []));
+  const columns = source.fields
+    .filter((field) => !copying.has(field.id))
+    .map((field) => slackFieldOf(field, linked.get(field.id), actor));
+  return {
+    ...source,
+    fields: placed<TaskField>(
+      columns,
+      (field) => field.id,
+      own,
+      (field) => taskFieldOf(field, actor)
+    ),
+    views: source.views.map((view) => mergeView(view, own, copying)),
+    tasks: withCopied(withTodoValues(source.tasks, values), own),
+  };
+};

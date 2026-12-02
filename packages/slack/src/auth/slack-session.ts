@@ -39,6 +39,7 @@ import {
 } from "../provider/reads/task-comment-continuations";
 import { readTaskCommentPage } from "../provider/reads/task-comment-page";
 import { makeAdmin } from "../provider/writes/slack-admin";
+import { makeColumnChecks } from "../provider/writes/slack-column-checks";
 import {
   makeTaskComments,
   taskCommentsSince,
@@ -362,6 +363,7 @@ export const makeSession = (
       ),
     ...makePresence({ read, write, now }),
     ...makeSearch(read),
+    ...makeColumnChecks(raw),
     ...writes,
     ...makeSurfaces({
       call: writeCall,
