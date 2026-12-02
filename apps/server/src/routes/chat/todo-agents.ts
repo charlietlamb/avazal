@@ -1,3 +1,4 @@
+import { RunControl } from "@avazal/agents/services/run-control";
 import { Rejected } from "@avazal/chat/domain/errors";
 import {
   heldBy,
@@ -8,8 +9,10 @@ import {
 import { AgentClaims } from "@avazal/chat/repositories/tasks/agent-claims";
 import type { Target } from "@avazal/schema/agents/runs/harness";
 import type { Member } from "@avazal/schema/principal";
+import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import {
   type AgentClaim,
+  type AgentHandoffMode,
   type AgentPick,
   type AgentRef,
   agentKey,
@@ -37,6 +40,7 @@ export const makeTodoAgents = Effect.gen(function* () {
   const lists = yield* makeTodoLists;
   const claims = yield* AgentClaims;
   const choices = yield* makeAgentChoices;
+  const runs = yield* RunControl;
 
   const selfOf = Effect.fn("TodoAgents.selfOf")(function* (member: Member) {
     const agent = member.agent;
@@ -68,14 +72,20 @@ export const makeTodoAgents = Effect.gen(function* () {
     };
   });
 
-  const choiceFor = (member: Member, agent: AgentRef, target: Target | null) =>
+  const choiceFor = (
+    member: Member,
+    agent: AgentRef,
+    target: Target | null,
+    mode: AgentHandoffMode
+  ) =>
     Effect.flatMap(choices(member), (all) => {
       const key = agentKey(agent);
       const choice =
         all.find(
           (candidate) =>
             agentKey(candidate.agent) === key &&
-            (target === null || candidate.target?.id === target.id)
+            ((mode === "assign" && target === null) ||
+              candidate.target?.id === target?.id)
         ) ?? null;
       return choice === null
         ? Effect.fail(new Rejected({ reason: "Pick one of your agents." }))
@@ -136,19 +146,35 @@ export const makeTodoAgents = Effect.gen(function* () {
     member: Member,
     at: Claimed,
     agent: AgentRef,
-    target: Target | null
+    target: Target | null,
+    mode: AgentHandoffMode,
+    path: ItemPath
   ) {
     if (member.agent !== undefined) {
       return yield* new FieldReadOnly();
     }
     if (
+      mode === "assign" &&
       at.active?.linkedFrom === "manual" &&
+      (at.active.mode ?? "assign") === "assign" &&
       sameClaim(at.active, agent, target)
     ) {
       return;
     }
-    const choice = yield* choiceFor(member, agent, target);
-    yield* claims.record(member.organizationId, at.workItemId, {
+    if (mode !== "assign" && (agent._tag !== "Captain" || target === null)) {
+      return yield* new Rejected({
+        reason: "Pick a captain and project for this handoff.",
+      });
+    }
+    const choice = yield* choiceFor(member, agent, target, mode);
+    if (mode !== "assign" && !choice.modes?.includes(mode)) {
+      return yield* new Rejected({
+        reason: "That agent cannot use this handoff mode.",
+      });
+    }
+    const runId = yield* claims.assign(member.organizationId, at.workItemId, {
+      mode,
+      conversationId: path.conversationId,
       agent: choice.agent,
       captain: choice.profile.captain,
       target: choice.target,
@@ -157,20 +183,60 @@ export const makeTodoAgents = Effect.gen(function* () {
       viaUserId: member.userId,
       live: false,
     });
+    if (
+      runId === null ||
+      choice.agent._tag !== "Captain" ||
+      choice.target === null
+    ) {
+      return;
+    }
+    const id = `tsk_${path.fileId}.${path.itemId}` as const;
+    const run = yield* runs
+      .startForTodo(
+        member,
+        {
+          connectionId: choice.agent.connectionId,
+          captainId: choice.agent.captainId,
+          targetId: choice.target.id,
+          source: { _tag: "Object", id, label: "Todo" },
+          title: "Todo handoff",
+          prompt: `Your requester assigned you a Todo and started this run for it. Begin now.
+
+${objectUrl(id)}
+
+Open the Todo in Avazal with your own access for its current details and linked context. Don't redo completed work or change the human assignee or Todo status.`,
+          bound: false,
+        },
+        runId
+      )
+      .pipe(
+        Effect.mapError((error) => new Rejected({ reason: error.message }))
+      );
+    if (run.state === "failed") {
+      return yield* new Rejected({
+        reason:
+          "This handoff's launch failed. Check the linked run before starting another.",
+      });
+    }
   });
 
   const pick = Effect.fn("TodoAgents.pick")(function* (
     member: Member,
     path: ItemPath,
-    { agent, target }: AgentPick
+    { agent, target, mode }: AgentPick
   ) {
+    if ((agent === "me" || agent === null) && mode !== undefined) {
+      return yield* new Rejected({
+        reason: "A handoff mode requires an agent choice.",
+      });
+    }
     const at = yield* claimAt(member, path);
     if (agent === "me") {
       yield* claimSelf(member, at);
     } else if (agent === null) {
       yield* clear(member, at);
     } else {
-      yield* choose(member, at, agent, target);
+      yield* choose(member, at, agent, target, mode ?? "assign", path);
     }
     return yield* at.reread;
   });

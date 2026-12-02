@@ -73,9 +73,23 @@ const paintedIn = async (page: Page) => {
   });
 };
 
+const handoff = (page: Page) =>
+  page.getByRole("dialog", { name: "Agent handoff" });
+
+const chooseAgent = (page: Page) =>
+  handoff(page)
+    .getByRole("button", { name: "Choose agent", exact: true })
+    .click();
+
+const closeHandoff = async (page: Page) => {
+  await page.keyboard.press("Escape");
+  await expect(handoff(page)).toHaveCount(0);
+};
+
 const timedOpen = async (page: Page, title: string) => {
-  await armPaint(page);
   await cell(page, title).click();
+  await armPaint(page);
+  await chooseAgent(page);
   const opened = await paintedIn(page);
   await page.getByRole("menuitem", { name: CAPY_ITEM }).hover();
   await expect(
@@ -84,6 +98,7 @@ const timedOpen = async (page: Page, title: string) => {
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
+  await closeHandoff(page);
   return opened;
 };
 
@@ -131,12 +146,14 @@ test("the directory picks up a captain added or removed in the harness", async (
   const menu = page.getByRole("menu").last();
   const open = async () => {
     await cell(page, TITLE).click();
+    await chooseAgent(page);
     await page.getByRole("menuitem", { name: CAPY_ITEM }).hover();
   };
   const close = async () => {
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
+    await closeHandoff(page);
   };
   await open();
   await expect(menu).not.toContainText("Cleo");
@@ -162,6 +179,7 @@ for (const theme of ["light", "dark"]) {
     }, theme);
     await openSheet(page);
     await cell(page, TITLE).click();
+    await chooseAgent(page);
     await page.getByRole("menuitem", { name: CAPY_ITEM }).hover();
     await expect(
       page.getByRole("menuitemcheckbox", { name: ADA_ITEM })

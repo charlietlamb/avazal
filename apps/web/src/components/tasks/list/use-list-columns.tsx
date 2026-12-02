@@ -6,6 +6,7 @@ import { SkeletonTitle } from "@/components/tasks/cells/skeleton-cells";
 import { TitleCell } from "@/components/tasks/cells/title-cell";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { isTaskDone } from "@/tasks/task-done";
+import { hasTodoStatus } from "@/tasks/todo-status";
 import { laneKey } from "@/tasks/views/lane-key";
 import type { ListLanes } from "@/tasks/views/list-lanes";
 
@@ -15,6 +16,7 @@ export function useListColumns(
   loading: boolean
 ): DataColumn<Task>[] {
   const { doneField, source } = useTasks("doneField", "source");
+  const withCheck = hasTodoStatus(source.fields);
   const indexOf = (task: Task) => source.tasks.indexOf(task);
   const lane =
     (end: boolean) =>
@@ -50,10 +52,7 @@ export function useListColumns(
             header: null,
             cell: (task: Task) =>
               loading ? (
-                <SkeletonTitle
-                  check={doneField !== undefined}
-                  index={indexOf(task)}
-                />
+                <SkeletonTitle check={withCheck} index={indexOf(task)} />
               ) : (
                 <TitleCell field={titleField} task={task} />
               ),

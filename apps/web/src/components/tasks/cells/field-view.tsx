@@ -168,9 +168,9 @@ const VIEWS: Readonly<Record<FieldKind, Render>> = {
     value._tag === "Refs" ? (
       <MessageRefs done={faint} refs={value.refs} />
     ) : null,
-  Agent: (value, _field, { done, place }) =>
+  Agent: (value, _field, { done }) =>
     value._tag === "Agent" ? (
-      <AgentView claim={value.claim} done={done} place={place} />
+      <AgentView claim={value.claim} done={done} />
     ) : null,
 };
 
