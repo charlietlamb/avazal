@@ -1,6 +1,5 @@
 import type { RunView } from "@avazal/schema/agents/runs/run";
-import { NewRunPrompt } from "@/components/agents/new-run/new-run-prompt";
-import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
+import { AgentsComposer } from "@/components/agents/new-run/agents-composer";
 import { NewTabBackdrop } from "@/components/new-tab/background/new-tab-backdrop";
 
 export function AgentsHome({
@@ -17,18 +16,8 @@ export function AgentsHome({
     >
       <NewTabBackdrop background={null} />
       <div className="relative h-full overflow-y-auto px-4 pt-5 [scrollbar-gutter:stable_both-edges] before:block before:h-[min(26%,15rem)]">
-        <div className="mx-auto flex w-full max-w-180 flex-col gap-5 pb-6">
-          <h1 className="text-balance text-center font-strong text-ink text-jumbo tracking-heading">
-            What should we work on?
-          </h1>
-          <div className={COMPOSER_CARD} data-composer-card="">
-            <NewRunPrompt
-              context={undefined}
-              initialPrompt={prompt}
-              onStarted={onStarted}
-              submitLabel="Start run"
-            />
-          </div>
+        <div className="mx-auto w-full max-w-180 pb-6">
+          <AgentsComposer onStarted={onStarted} prompt={prompt} />
         </div>
       </div>
     </section>
