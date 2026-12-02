@@ -26,7 +26,10 @@ export function SettingsFrame({
         <AppSidebarProvider>
           <SettingsCommands>
             <SettingsSidebar now={now} page={page} user={user} />
-            <AppPanel bar={<SettingsTabBar />}>
+            <AppPanel
+              bar={<SettingsTabBar />}
+              surfaceClassName='has-[[data-design="trigger-pane"]]:rounded-none has-[[data-design="trigger-pane"]]:border-0 has-[[data-design="trigger-pane"]]:bg-transparent'
+            >
               <SettingsContent>{children}</SettingsContent>
             </AppPanel>
           </SettingsCommands>

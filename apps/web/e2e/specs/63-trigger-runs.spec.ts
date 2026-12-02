@@ -51,6 +51,7 @@ for (const theme of ["light", "dark"] as const) {
   }, info) => {
     test.setTimeout(120_000);
     await page.emulateMedia({ colorScheme: theme });
+    await page.setViewportSize({ width: 1440, height: 900 });
     const shot = (name: string) =>
       page.screenshot({ path: info.outputPath(`after-${name}-${theme}.png`) });
     await seeded(page);
@@ -69,7 +70,25 @@ for (const theme of ["light", "dark"] as const) {
     await expect(
       triggerPane(page).locator('[data-design="run-fix"]')
     ).toBeVisible();
+    const pane = await triggerPane(page).boundingBox();
+    const sliderTrack = triggerPane(page).locator(
+      '[data-design="sensitivity-track"]'
+    );
+    const track = await sliderTrack.boundingBox();
+    const list = await page
+      .locator('[data-design="triggers-body"]')
+      .boundingBox();
+    expect(pane?.width).toBeCloseTo(400, 0);
+    expect(track?.width).toBeCloseTo(360, 0);
+    expect(track?.height).toBe(28);
+    await expect(sliderTrack).toHaveCSS("border-radius", "8px");
+    expect(pane?.y).toBeCloseTo((list?.y ?? 0) - 44, 0);
     await shot("pane");
+    await triggerPane(page)
+      .getByRole("button", { name: "Close trigger" })
+      .click();
+    await expect(triggerPane(page)).toHaveCount(0);
+    await expect(escalations).toBeVisible();
 
     await page.getByRole("tab", { name: "Runs" }).click();
     await expect(page).toHaveURL(RUNS_URL);
@@ -83,6 +102,46 @@ for (const theme of ["light", "dark"] as const) {
     await shot("empty");
   });
 }
+
+test("opening a new tab preserves its card while a trigger pane is open", async ({
+  page,
+}) => {
+  await seeded(page);
+  const surface = page.locator("main[data-card-surface]");
+  const border = await surface.evaluate(
+    (card) => getComputedStyle(card).borderTopWidth
+  );
+  expect(Number.parseFloat(border)).toBeGreaterThan(0);
+
+  await openPane(page, ESCALATIONS);
+  await expect(surface).toHaveCSS("border-top-width", "0px");
+  await page.getByRole("button", { name: "New tab" }).click();
+  await expect(page.getByRole("region", { name: "New tab" })).toBeVisible();
+  await expect(surface).toHaveCSS("border-top-width", border);
+});
+
+test("the trigger pane preserves the Settings focus outline in a split", async ({
+  page,
+}) => {
+  await seeded(page);
+  await openPane(page, ESCALATIONS);
+
+  await page.locator('[data-tab-id="settings"]').click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Split down" }).click();
+
+  const main = page.locator('[data-pane-card="main"]');
+  const surface = main.locator(":scope > [data-card-surface]");
+  await expect(page.locator("[data-pane-split]")).toBeVisible();
+  await expect(main).not.toHaveAttribute("data-focused", "");
+  const restColor = await surface.evaluate(
+    (card) => getComputedStyle(card).borderTopColor
+  );
+
+  await main.getByRole("heading", { name: "Triggers", exact: true }).click();
+  await expect(main).toHaveAttribute("data-focused", "");
+  await expect(surface).toHaveCSS("border-top-width", "1px");
+  await expect(surface).not.toHaveCSS("border-top-color", restColor);
+});
 
 test("Runs lists trigger runs and skips, newest first, by day", async ({
   page,
@@ -168,6 +227,25 @@ test("the pane changes sensitivity, runs now and links to its runs", async ({
   await expect(
     triggerPane(page).getByRole("slider", { name: "Sensitivity" })
   ).toHaveAttribute("aria-valuetext", RELAXED);
+
+  await slider.press("ArrowLeft");
+  await expect(slider).toHaveAttribute("aria-valuetext", STANDARD);
+  const track = pane.locator('[data-design="sensitivity-track"]');
+  const box = await track.boundingBox();
+  if (box === null) {
+    throw new Error("Sensitivity track is hidden");
+  }
+  const clicked = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/v1/triggers/${ids.escalations}`) &&
+      response.request().method() === "PUT" &&
+      response.request().postDataJSON().sensitivity === "relaxed"
+  );
+  await track.click({
+    position: { x: (box.width * 5) / 6, y: box.height / 2 },
+  });
+  expect((await clicked).ok()).toBe(true);
+  await expect(slider).toHaveAttribute("aria-valuetext", RELAXED);
 
   const before = await paneRuns(page).count();
   await pane.getByRole("button", { name: `${ESCALATIONS} actions` }).click();
