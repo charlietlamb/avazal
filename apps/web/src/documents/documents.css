@@ -324,7 +324,7 @@
 }
 .document-editor .ProseMirror {
   flex: 1;
-  padding-inline: max(24px, calc((100% - 660px) / 2));
+  padding-inline: max(24px, calc((100% - 680px) / 2));
   padding-bottom: 40px;
   cursor: text;
 }
@@ -333,16 +333,17 @@
   a:not([href^="http:" i], [href^="https:" i], [href^="mailto:" i]) {
   cursor: text;
 }
-.document-edit-frame > .document-prose:not(.document-editor) {
-  width: min(660px, calc(100% - 48px));
+.document-edit-frame > .document-prose:not(.document-editor),
+.document-edit-frame > .document-reader-overlay > .document-prose {
+  width: min(680px, calc(100% - 48px));
   padding-bottom: 40px;
   margin-inline: auto;
 }
 [data-document-layout] .document-editor .ProseMirror,
 [data-document-layout]
   .document-edit-frame
-  > .document-prose:not(.document-editor) {
-  padding-top: 40px;
+  > :is(.document-prose:not(.document-editor), .document-reader-overlay) {
+  padding-top: 48px;
 }
 .document-editor .ProseMirror > :only-child:has(> br:only-child) {
   position: relative;
@@ -354,7 +355,7 @@
   content: "Start writing…";
 }
 .canvas-skeleton {
-  width: min(660px, calc(100% - 48px));
-  padding-top: 40px;
+  width: min(680px, calc(100% - 48px));
+  padding-top: 48px;
   margin-inline: auto;
 }

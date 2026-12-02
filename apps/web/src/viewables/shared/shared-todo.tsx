@@ -17,7 +17,7 @@ export function SharedTodo({
 }) {
   const Status = done ? CheckCircleIcon : CircleIcon;
   return (
-    <div className="flex flex-col items-center px-5 py-10 sm:px-6">
+    <div className="flex flex-col items-center px-5 pt-12 pb-10 sm:px-6">
       <div className="flex w-170 max-w-full flex-col gap-5">
         <div className="flex flex-col gap-3">
           <CanvasTitle>{title}</CanvasTitle>

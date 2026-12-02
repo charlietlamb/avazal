@@ -16,3 +16,5 @@ export const useTabActionsStore = () =>
   useState(() => createStore<HTMLElement | null>(null))[0];
 
 export const useTabActionsSlot = () => useStore(use(TabActionsSlot) ?? NO_SLOT);
+
+export const useHasTabActions = () => use(TabActionsSlot) !== null;

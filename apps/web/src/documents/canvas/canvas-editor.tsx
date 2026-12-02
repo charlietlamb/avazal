@@ -34,7 +34,7 @@ export function CanvasEditor({
         </Suspense>
       </div>
       {ready ? null : (
-        <div className="pointer-events-none absolute inset-x-0 top-0">
+        <div className="document-reader-overlay pointer-events-none absolute inset-x-0 top-0">
           <DocumentReader markdown={markdown} />
         </div>
       )}
