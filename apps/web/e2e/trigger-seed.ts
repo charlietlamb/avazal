@@ -234,7 +234,7 @@ export const seedTriggers = async (page: Page) => {
       },
     ],
   });
-  await attach(runs.done ?? "", ids.escalations ?? "", "message", 60 * 26, {
+  await attach(runs.done ?? "", ids.escalations ?? "", "message", 60 * 24, {
     match: {
       sensitivity: "standard",
       typeP: 0.96,
