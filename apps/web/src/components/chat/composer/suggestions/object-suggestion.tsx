@@ -1,7 +1,9 @@
 import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu/suggestion-menu";
+import { TodoStatusIcon } from "@avazal/ui/components/todo-status/todo-status-icon";
 import type { SuggestionProps } from "@/components/chat/composer/suggestions/suggestion-row";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { objectKind } from "@/objects/object-kinds";
+import { referenceStatus } from "@/tasks/todo-status";
 
 export function ObjectSuggestion({
   query,
@@ -9,11 +11,16 @@ export function ObjectSuggestion({
 }: SuggestionProps<"object">) {
   const kind = objectKind(summary);
   const Icon = kind.icon(summary);
+  const status = referenceStatus(summary);
   const detail = kind.detail(summary, new Date(), browserTimeZone());
   return (
     <>
       <SuggestionMenu.Lead>
-        <Icon weight="bold" />
+        {status === null ? (
+          <Icon weight="bold" />
+        ) : (
+          <TodoStatusIcon label={status.label} status={status.group} />
+        )}
       </SuggestionMenu.Lead>
       <SuggestionMenu.Name match={query}>
         {kind.label(summary)}

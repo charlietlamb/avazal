@@ -18,6 +18,7 @@ const connectionChoice = (
   connection: Connection,
   target: Target | null
 ): AgentChoice => ({
+  modes: ["assign"],
   agent: { _tag: "Harness", connectionId: connection.id },
   profile: {
     name: HARNESS_INFO[connection.harness].name,
@@ -32,6 +33,7 @@ const identityChoice = (
   identity: AgentIdentity,
   harnessOf: (identity: AgentIdentity) => HarnessId | null
 ): AgentChoice => ({
+  modes: ["assign"],
   agent: { _tag: "Identity", identityId: identity.id },
   profile: {
     name: identity.name,
@@ -57,6 +59,10 @@ export const makeAgentChoices = Effect.gen(function* () {
             Effect.map((found) =>
               found.map(
                 ({ id, name, avatar, crew }): AgentChoice => ({
+                  modes:
+                    connection.harness === "capy" && connection.status === "ok"
+                      ? ["assign", "inform", "start"]
+                      : ["assign"],
                   agent: {
                     _tag: "Captain",
                     connectionId: connection.id,

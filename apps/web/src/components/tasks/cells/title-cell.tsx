@@ -7,10 +7,11 @@ import { useCellEdit } from "@/components/tasks/cells/editors/use-cell-edit";
 import { TaskCheck } from "@/components/tasks/cells/task-check";
 import { TitleTail } from "@/components/tasks/cells/title-tail";
 import { TitleText } from "@/components/tasks/cells/title-text";
-import { useTasks } from "@/components/tasks/tasks-context";
+import { useTasks, useTasksSelect } from "@/components/tasks/tasks-context";
 import { usePrefetchItem } from "@/tasks/api/use-prefetch-item";
 import { cellKey } from "@/tasks/cells/cell-focus";
 import { isTaskDone } from "@/tasks/task-done";
+import { hasTodoStatus } from "@/tasks/todo-status";
 
 export const TitleCell = memo(function TitleCell({
   field,
@@ -23,7 +24,9 @@ export const TitleCell = memo(function TitleCell({
   const prefetch = usePrefetchItem(task);
   const { active, commit, initial, start } = useCellEdit(task, field);
   const done = isTaskDone(task, doneField);
-  const withCheck = doneField !== undefined;
+  const withCheck = useTasksSelect((state) =>
+    hasTodoStatus(state.source.fields)
+  );
   const development = task.work?.development;
   const DevelopmentIcon =
     development?.kind === "pull" ? GitPullRequestIcon : GitBranchIcon;
