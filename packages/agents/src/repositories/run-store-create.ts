@@ -6,6 +6,7 @@ import { and, count, eq, gt, gte, notInArray, sql } from "drizzle-orm";
 import { Array as Arr, Duration, Effect, Option, Schema } from "effect";
 import type { RunRow } from "./run-rows";
 import type { RunTx, StoreContext } from "./run-store-context";
+import { makePrepareRun } from "./run-store-prepare";
 import {
   DailyRunLimit,
   HourlyRunLimit,
@@ -13,9 +14,6 @@ import {
   type RunQuota,
   type StartSnapshot,
 } from "./run-store-shape";
-import { SealedRuns } from "./sealed-rows";
-
-const START_GRACE = Duration.minutes(2);
 
 const isFinal = (state: string) =>
   FINAL_STATES.some((final) => final === state);
@@ -82,48 +80,11 @@ const inserted = (full: RunRow, wasInserted: boolean) =>
     : Option.none();
 
 export const makeRunCreate = (
-  { db, sealed, now, later }: StoreContext,
+  context: StoreContext,
   overlapMax: Duration.Duration
 ) => {
-  const prepare = Effect.fn("RunStore.prepare")(function* (
-    run: NewRun,
-    origin: Pick<RunQuota, "cause" | "match" | "thread" | "triggerId"> | null,
-    approvals: StartSnapshot | null
-  ) {
-    const at = yield* now;
-    const full = {
-      ...run,
-      model: run.model ?? null,
-      executor: run.executor ?? "connected",
-      nativeInput: run.nativeInput ?? null,
-      nativeResult: null,
-      nativeProgress: run.nativeProgress ?? null,
-      modelFallback: run.modelFallback ?? null,
-      lastSeq: 0,
-      watch: true,
-      leaseOwner: run.executor === "native" ? null : "starting",
-      leaseUntil: run.executor === "native" ? null : yield* later(START_GRACE),
-      reply: null,
-      triggerId: origin?.triggerId ?? null,
-      triggerCause: origin?.cause ?? null,
-      match: origin?.match ?? null,
-      threadKey: origin?.thread ?? null,
-      captain: run.captain ?? null,
-      preapproved: approvals?.preapproved ?? null,
-      places: approvals?.places ?? null,
-      reads: approvals?.reads ?? null,
-      routes: approvals?.routes ?? null,
-      outcome: null,
-      deliveries: null,
-      createdAt: at,
-      updatedAt: at,
-    };
-    const [sealedRow] = yield* sealed.seal(SealedRuns, [full]);
-    if (sealedRow === undefined) {
-      return yield* Effect.die(new Error("sealing returned no row"));
-    }
-    return { full, sealedRow };
-  });
+  const { db } = context;
+  const prepare = makePrepareRun(context);
 
   const create = Effect.fn("RunStore.create")(function* (run: NewRun) {
     const { full, sealedRow } = yield* prepare(run, null, null);
