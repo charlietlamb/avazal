@@ -4,7 +4,7 @@ import { Effect, Schema } from "effect";
 
 const ColumnCheckStep = Schema.Struct({
   check: Schema.Union(
-    Schema.Literal(1, 2, 3, 5),
+    Schema.Literal(1, 2, 3, 4, 5, 6),
     Schema.Literal("setup", "cleanup")
   ),
   method: Schema.String,

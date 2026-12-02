@@ -88,14 +88,14 @@ describe("SlackBridge list columns", () => {
     });
   });
 
-  test("renames by key, sending the stored options back, and confirms the new name", async () => {
+  test("renames by column id, resolving its key, sending the stored options back, and confirms the new name", async () => {
     const { ask, sent, columns } = setup();
     await ask(create);
     expect(
       await ask({
         _tag: "RenameListColumn",
         ...target,
-        key: "col01",
+        columnId: "Col01",
         name: "Probe notes",
       })
     ).toEqual({ _tag: "Done" });
@@ -116,7 +116,7 @@ describe("SlackBridge list columns", () => {
       await ask({
         _tag: "RenameListColumn",
         ...target,
-        key: "col09",
+        columnId: "Col09",
         name: "Gone",
       })
     ).toEqual({
@@ -127,13 +127,13 @@ describe("SlackBridge list columns", () => {
     expect(sent("lists.columns.update")).toEqual([]);
   });
 
-  test("deletes by key, and an already deleted column counts as deleted", async () => {
+  test("deletes by column id, and an already deleted column counts as deleted", async () => {
     const { ask, sent, columns } = setup();
     await ask(create);
     const remove = {
       _tag: "DeleteListColumn",
       ...target,
-      key: "col01",
+      columnId: "Col01",
     } satisfies SlackRequestInput;
     expect(await ask(remove)).toEqual({ _tag: "Done" });
     expect(sent("lists.columns.delete")[0]?.params).toEqual({
@@ -151,7 +151,7 @@ describe("SlackBridge list columns", () => {
         _tag: "DeleteListColumn",
         ...target,
         fileId: "F0OTHER",
-        key: "col01",
+        columnId: "Col01",
       })
     ).toEqual({
       _tag: "NotDone",

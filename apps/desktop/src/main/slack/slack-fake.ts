@@ -1,3 +1,7 @@
+import {
+  DISPOSABLE_SLACK_LIST,
+  type SlackOAuthCheck,
+} from "@avazal/schema/api/chat/slack-column-checks";
 import type {
   SlackAgentStatusSeen,
   SlackReadMarked,
@@ -20,7 +24,11 @@ import type { SlackSidebarSnapshot } from "@avazal/schema/chat/sidebar/sections"
 import { Effect, Layer, Option, Schema, Stream } from "effect";
 import { SlackImport } from "./import/import";
 import { ImportApi } from "./import/import-api";
-import { ImportRejected } from "./import/import-api-errors";
+import {
+  type ImportApiError,
+  ImportApiFailed,
+  ImportRejected,
+} from "./import/import-api-errors";
 import { type FakeList, makeFakeLists } from "./slack-fake-lists";
 import {
   type FakeWorkspace,
@@ -602,6 +610,23 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
   };
 };
 
+const OAUTH_CHECKS: readonly SlackOAuthCheck[] = [
+  {
+    check: 4,
+    method: "slackLists.items.update",
+    args: ["list_id", "cells"],
+    ok: false,
+    error: "unknown_column",
+  },
+  {
+    check: 6,
+    method: "lists.columns.create",
+    args: ["list_id", "view_id", "name", "type", "options"],
+    ok: false,
+    error: "not_allowed_token_type",
+  },
+];
+
 const newestFirst = (a: string, b: string) => Number(b) - Number(a);
 
 interface ServerChannel {
@@ -618,6 +643,10 @@ export const makeFakeServer = (options: {
   }[];
   readonly behind?: readonly FollowedThreadKey[];
   readonly claimed?: readonly string[];
+  readonly columnChecks?: Effect.Effect<
+    readonly SlackOAuthCheck[],
+    ImportApiError
+  >;
   readonly memberId?: string;
   readonly partial?: Readonly<Record<string, readonly string[]>>;
   readonly teamId?: string;
@@ -640,6 +669,7 @@ export const makeFakeServer = (options: {
     ])
   );
   const batches: MessageImportBatch[] = [];
+  const columnChecks: { workspaceId: string; listId: string }[] = [];
   let connectionReads = 0;
   for (const [id, stored] of Object.entries(options.partial ?? {})) {
     const channel = channels.get(id);
@@ -708,6 +738,17 @@ export const makeFakeServer = (options: {
         connectionReads += 1;
         return [connection];
       }),
+      columnChecks: (workspaceId, listId) => {
+        columnChecks.push({ workspaceId, listId });
+        return listId === DISPOSABLE_SLACK_LIST
+          ? (options.columnChecks ?? Effect.succeed(OAUTH_CHECKS))
+          : Effect.fail(
+              new ImportApiFailed({
+                path: "dev/slack-column-checks",
+                status: 403,
+              })
+            );
+      },
       plan: () =>
         Effect.succeed({
           memberId: ExternalId.make(memberId),
@@ -792,6 +833,7 @@ export const makeFakeServer = (options: {
     connection,
     connectionReads: () => connectionReads,
     batches,
+    columnChecks,
     threadSnapshots,
     sidebarSnapshots,
     agentStatusSeen,

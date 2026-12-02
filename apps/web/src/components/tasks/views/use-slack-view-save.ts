@@ -86,7 +86,7 @@ export function useSlackViewSave({
   );
   const save = (target: SlackListViewTarget) =>
     mutation.mutate({ target, saved: view });
-  const writable = backend.canWriteSlackViews() && key.workspaceId !== null;
+  const writable = backend.canAskSlack() && key.workspaceId !== null;
   return {
     changed: differsFromSlack(tab, view),
     discard: () => reset(null),

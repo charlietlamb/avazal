@@ -2,7 +2,7 @@ import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { todoField, todoFieldValue, todoViewField } from "@avazal/db/schema";
 import { isUniqueViolation } from "@avazal/db/unique-violation";
-import type { TaskField } from "@avazal/schema/tasks/tasks";
+import type { FieldSync, TaskField } from "@avazal/schema/tasks/tasks";
 import {
   AgentFieldExists,
   FieldForbidden,
@@ -19,6 +19,8 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer } from "effect";
 import {
   canManageField,
+  type FieldActor,
+  isSyncedToSlack,
   nameTaken,
   type TodoField,
   type TodoFieldDefinition,
@@ -35,9 +37,15 @@ export interface TodoFieldsShape {
   readonly list: (list: TaskListKey) => Effect.Effect<readonly TodoField[]>;
   readonly remove: (
     list: TaskListKey,
-    actorId: string,
+    actor: FieldActor,
     id: string
   ) => Effect.Effect<void, FieldNotFound | FieldForbidden>;
+  readonly setSlack: (
+    list: TaskListKey,
+    id: string,
+    columnId: string,
+    sync: FieldSync | null
+  ) => Effect.Effect<TodoField, FieldNotFound>;
   readonly setViews: (
     list: TaskListKey,
     id: string,
@@ -45,7 +53,7 @@ export interface TodoFieldsShape {
   ) => Effect.Effect<TodoField, FieldNotFound>;
   readonly update: (
     list: TaskListKey,
-    actorId: string,
+    actor: FieldActor,
     id: string,
     patch: TodoFieldPatch,
     sourceFields: readonly TaskField[]
@@ -159,7 +167,11 @@ export const TodoFieldsLive = Layer.effect(
       sourceFields: readonly TaskField[],
       except?: string
     ) =>
-      nameTaken(name, [...sourceFields, ...fields], except)
+      nameTaken(
+        name,
+        [...sourceFields, ...fields.filter((field) => !isSyncedToSlack(field))],
+        except
+      )
         ? Effect.fail(new FieldNameTaken({ name }))
         : Effect.void;
 
@@ -223,7 +235,7 @@ export const TodoFieldsLive = Layer.effect(
 
     const update: TodoFieldsShape["update"] = (
       key,
-      actorId,
+      actor,
       id,
       patch,
       sourceFields
@@ -237,7 +249,7 @@ export const TodoFieldsLive = Layer.effect(
         const name = patch.name ?? field.name;
         const type = patch.type ?? field.type;
         if (type._tag !== field.type._tag) {
-          if (!canManageField(field, actorId)) {
+          if (!canManageField(field, actor)) {
             return yield* new FieldForbidden();
           }
           if (yield* hasValues(id)) {
@@ -264,10 +276,10 @@ export const TodoFieldsLive = Layer.effect(
         return yield* Effect.orDie(find(key, id));
       }).pipe(Effect.withSpan("TodoFields.update"));
 
-    const remove: TodoFieldsShape["remove"] = (key, actorId, id) =>
+    const remove: TodoFieldsShape["remove"] = (key, actor, id) =>
       Effect.gen(function* () {
         const field = yield* find(key, id);
-        if (!canManageField(field, actorId)) {
+        if (!canManageField(field, actor)) {
           return yield* new FieldForbidden();
         }
         yield* Effect.promise(() =>
@@ -298,6 +310,23 @@ export const TodoFieldsLive = Layer.effect(
         return yield* Effect.orDie(find(key, id));
       }).pipe(Effect.withSpan("TodoFields.setViews"));
 
-    return TodoFields.of({ list, create, update, remove, setViews });
+    const setSlack: TodoFieldsShape["setSlack"] = (key, id, columnId, sync) =>
+      Effect.gen(function* () {
+        yield* find(key, id);
+        const now = new Date(yield* Clock.currentTimeMillis);
+        yield* Effect.promise(() =>
+          db
+            .update(todoField)
+            .set({
+              slackColumnId: sql`coalesce(${todoField.slackColumnId}, ${columnId})`,
+              sync,
+              updatedAt: now,
+            })
+            .where(and(inList(key), eq(todoField.id, id)))
+        );
+        return yield* Effect.orDie(find(key, id));
+      }).pipe(Effect.withSpan("TodoFields.setSlack"));
+
+    return TodoFields.of({ list, create, update, remove, setSlack, setViews });
   })
 );

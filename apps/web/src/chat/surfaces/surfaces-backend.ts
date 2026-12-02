@@ -16,12 +16,19 @@ import {
 } from "@/chat/api/surfaces-api";
 import { connectSlackCanvas } from "@/documents/api/document-sync-api";
 import { readCanvasComments } from "@/documents/canvas/comments/desktop-canvas-comments";
+import { canAskSlack } from "@/lib/desktop/ask-slack";
 import { fetchAgentChoices, pickAgent } from "@/tasks/api/agent-api";
 import { setSlackArchived } from "@/tasks/api/desktop-item-archive";
+import {
+  createSlackColumn,
+  deleteSlackColumn,
+  renameSlackColumn,
+} from "@/tasks/api/desktop-list-columns";
 import {
   createField,
   deleteField,
   setFieldViews,
+  syncFieldToSlack,
   updateField,
 } from "@/tasks/api/fields-api";
 import {
@@ -42,22 +49,21 @@ import {
   commentThroughDesktop,
   readTaskCommentThread,
 } from "@/tasks/links/desktop-task-comments";
-import {
-  canWriteSlackViews,
-  writeSlackListView,
-} from "@/tasks/views/desktop-list-views";
+import { writeSlackListView } from "@/tasks/views/desktop-list-views";
 
 export const API_SURFACES_BACKEND = {
   addBookmark,
   attachTaskFiles,
-  canWriteSlackViews,
+  canAskSlack,
   commentOnTask,
   commentThroughDesktop,
   connectCanvas: connectSlackCanvas,
   createField,
+  createSlackColumn,
   createSurface,
   createTask,
   deleteField,
+  deleteSlackColumn,
   deleteTask,
   editBookmark,
   fetchAgentChoices,
@@ -77,12 +83,14 @@ export const API_SURFACES_BACKEND = {
   readCanvasComments,
   readTaskCommentThread,
   removeBookmark,
+  renameSlackColumn,
   saveTaskView,
   setArchived,
   setFieldViews,
   setMergeRule,
   setSlackArchived,
   startCanvasComment,
+  syncFieldToSlack,
   updateField,
   updateTask,
   writeSlackListView,

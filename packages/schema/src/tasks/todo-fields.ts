@@ -191,3 +191,26 @@ export class IdentityRequired extends Schema.TaggedError<IdentityRequired>()(
   {},
   HttpApiSchema.annotations({ status: 403 })
 ) {}
+
+export class SlackSyncUnavailable extends Schema.TaggedError<SlackSyncUnavailable>()(
+  "SlackSyncUnavailable",
+  {
+    reason: Schema.Literal(
+      "no_desktop_session",
+      "type_unproven",
+      "linear_source"
+    ),
+  },
+  HttpApiSchema.annotations({ status: 409 })
+) {}
+
+export class SlackColumnNotFound extends Schema.TaggedError<SlackColumnNotFound>()(
+  "SlackColumnNotFound",
+  {},
+  HttpApiSchema.annotations({ status: 404 })
+) {}
+
+export const TodoFieldSlack = Schema.Struct({
+  columnId: Schema.optional(Schema.String),
+});
+export type TodoFieldSlack = typeof TodoFieldSlack.Type;

@@ -49,6 +49,7 @@ import { ChatWriteApiLive } from "./chat/messages/write";
 import { NoticesApiLive } from "./chat/notices";
 import { ChatPeopleApiLive } from "./chat/people";
 import { RealtimeApiLive } from "./chat/realtime";
+import { ChatSlackColumnChecksApiLive } from "./chat/slack-column-checks";
 import { ChatSurfacesApiLive } from "./chat/surfaces";
 import { ChatWorkspacesApiLive } from "./chat/workspaces";
 import { ContactsApiLive } from "./contacts";
@@ -132,6 +133,7 @@ const GroupsLive = Layer.mergeAll(
   ChatSavedApiLive,
   ChatSurfacesApiLive,
   ChatListFieldsApiLive,
+  ChatSlackColumnChecksApiLive,
   WorkApiLive,
   WorkDocumentsApiLive,
   WorkDevelopmentApiLive,

@@ -24,6 +24,7 @@ import { ChatPeopleApi } from "./chat/people";
 import { ChatReadApi } from "./chat/read";
 import { RealtimeApi } from "./chat/realtime";
 import { ChatSearchApi } from "./chat/search";
+import { ChatSlackColumnChecksApi } from "./chat/slack-column-checks";
 import { ChatSavedApi, ChatSurfacesApi } from "./chat/surfaces";
 import { ChatWebhooksApi, GithubWebhooksApi } from "./chat/webhooks";
 import { ChatWorkspacesApi } from "./chat/workspaces";
@@ -99,6 +100,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(ChatSavedApi)
   .add(ChatSurfacesApi)
   .add(ChatListFieldsApi)
+  .add(ChatSlackColumnChecksApi)
   .add(WorkApi)
   .add(WorkDevelopmentApi)
   .add(WorkDocumentsApi)

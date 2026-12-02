@@ -18,14 +18,21 @@ import {
   FieldTypeLocked,
   IdentityRequired,
   NewTodoField,
+  SlackColumnNotFound,
+  SlackSyncUnavailable,
   TodoFieldId,
   TodoFieldPatch,
+  TodoFieldSlack,
   TodoFieldViews,
 } from "../../tasks/todo-fields";
 import { Authentication } from "../authentication";
 import { FilePath, ListItemPath } from "./surfaces";
 
 const FieldPath = Schema.Struct({ ...FilePath.fields, fieldId: TodoFieldId });
+const AnyFieldPath = Schema.Struct({
+  ...FilePath.fields,
+  fieldId: Schema.String,
+});
 
 const LIST = "/v1/chat/conversations/:conversationId/lists/:fileId";
 const FIELDS = `${LIST}/fields`;
@@ -42,7 +49,7 @@ export class ChatListFieldsApi extends HttpApiGroup.make("chatListFields")
   )
   .add(
     HttpApiEndpoint.patch("updateField", FIELD)
-      .setPath(FieldPath)
+      .setPath(AnyFieldPath)
       .setPayload(TodoFieldPatch)
       .addSuccess(TaskField)
       .addError(FieldNotFound)
@@ -50,13 +57,25 @@ export class ChatListFieldsApi extends HttpApiGroup.make("chatListFields")
       .addError(FieldTypeLocked)
       .addError(FieldForbidden)
       .addError(AgentFieldExists)
+      .addError(SlackColumnNotFound)
+      .addError(SlackSyncUnavailable)
   )
   .add(
     HttpApiEndpoint.del("deleteField", FIELD)
-      .setPath(FieldPath)
+      .setPath(AnyFieldPath)
       .addSuccess(HttpApiSchema.NoContent)
       .addError(FieldNotFound)
       .addError(FieldForbidden)
+  )
+  .add(
+    HttpApiEndpoint.post("syncFieldToSlack", `${FIELD}/slack`)
+      .setPath(FieldPath)
+      .setPayload(TodoFieldSlack)
+      .addSuccess(TaskField)
+      .addError(FieldNotFound)
+      .addError(FieldForbidden)
+      .addError(SlackColumnNotFound)
+      .addError(SlackSyncUnavailable)
   )
   .add(
     HttpApiEndpoint.put("setFieldViews", `${FIELD}/views`)

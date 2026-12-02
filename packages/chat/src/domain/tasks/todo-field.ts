@@ -28,26 +28,55 @@ export interface TodoField extends TodoFieldDefinition {
   readonly views: Readonly<Record<string, boolean>>;
 }
 
-export const canManageField = (field: TodoField, actorId: string) =>
-  field.createdByUserId === actorId;
+export interface FieldActor {
+  readonly listOwner: boolean;
+  readonly userId: string;
+}
+
+export const canManageField = (
+  field: Pick<TodoField, "createdByUserId"> | undefined,
+  actor: FieldActor
+) => actor.listOwner || field?.createdByUserId === actor.userId;
+
+export const isSyncedToSlack = (field: TodoField) =>
+  field.slackColumnId !== null && field.sync === null;
+
+export const isSlackTextColumn = (field: TaskField) =>
+  field.origin === "source" &&
+  field.type._tag === "Text" &&
+  field.editable &&
+  !field.system &&
+  field.role === null;
 
 const visibilityOf = (field: TodoField) => ({
   byDefault: field.defaultVisible,
   views: field.views,
 });
 
-export const taskFieldOf = (field: TodoField, actorId: string): TaskField => ({
+export const taskFieldOf = (
+  field: TodoField,
+  actor: FieldActor
+): TaskField => ({
   id: todoFieldKey(field.id),
   name: field.name,
   type: field.type,
   role: null,
   editable: true,
   system: false,
-  origin: field.slackColumnId === null ? "avazal" : "source",
+  origin: "avazal",
   sync: field.sync,
   visibility: visibilityOf(field),
-  manageable: canManageField(field, actorId),
+  manageable: canManageField(field, actor),
 });
+
+export const slackFieldOf = (
+  column: TaskField,
+  linked: TodoField | undefined,
+  actor: FieldActor
+): TaskField =>
+  isSlackTextColumn(column)
+    ? { ...column, manageable: canManageField(linked, actor) }
+    : column;
 
 export const visibleIn = (field: TodoField, viewId: string) =>
   isShownIn(visibilityOf(field), viewId);

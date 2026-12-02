@@ -11,6 +11,11 @@ import type { TodoField, TodoValues } from "../../domain/tasks/todo-field";
 import { TodoFieldValueRows } from "../sealing/sealed-tables";
 
 export interface TodoFieldValuesShape {
+  readonly clear: (
+    organizationId: string,
+    fieldId: string,
+    workItemIds: readonly WorkItemId[]
+  ) => Effect.Effect<void>;
   readonly read: (
     organizationId: string,
     workItemIds: readonly WorkItemId[]
@@ -121,6 +126,29 @@ export const TodoFieldValuesLive = Layer.effect(
         Effect.annotateLogs({ fieldId: field.id, workItemId })
       );
 
-    return TodoFieldValues.of({ read, write });
+    const clear: TodoFieldValuesShape["clear"] = (
+      organizationId,
+      fieldId,
+      workItemIds
+    ) =>
+      workItemIds.length === 0
+        ? Effect.void
+        : Effect.promise(() =>
+            db
+              .delete(todoFieldValue)
+              .where(
+                and(
+                  eq(todoFieldValue.organizationId, organizationId),
+                  eq(todoFieldValue.fieldId, fieldId),
+                  inArray(todoFieldValue.workItemId, [...workItemIds])
+                )
+              )
+          ).pipe(
+            Effect.asVoid,
+            Effect.withSpan("TodoFieldValues.clear"),
+            Effect.annotateLogs({ fieldId, items: workItemIds.length })
+          );
+
+    return TodoFieldValues.of({ clear, read, write });
   })
 );

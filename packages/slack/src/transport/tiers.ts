@@ -71,6 +71,7 @@ const SLACK_METHODS = {
   "files.completeUploadExternal": { tier: "tier4", retry: "never" },
   "files.getUploadURLExternal": { tier: "tier4", retry: "never" },
   "files.info": { tier: "tier4", retry: "safe" },
+  "lists.columns.create": { tier: "tier2", retry: "never" },
   "oauth.v2.access": { tier: "none", retry: "never" },
   "pins.add": { tier: "tier2", retry: "never" },
   "pins.list": { tier: "tier2", retry: "safe" },

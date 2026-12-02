@@ -51,6 +51,11 @@ const nameOf = (type: SlackColumnType) => `${PREFIX}${type}`;
 const ours = (file: ListFile) =>
   columnsOf(file).filter((column) => column.name.startsWith(PREFIX));
 
+const strays = (file: ListFile, baseline: ReadonlySet<string>) =>
+  columnsOf(file).filter(
+    (column) => column.name.startsWith(PREFIX) || !baseline.has(column.key)
+  );
+
 const choicesOf = (column: ListColumn | undefined): readonly unknown[] => {
   const choices = column?.options?.choices;
   return Array.isArray(choices) ? choices : [];
@@ -178,13 +183,20 @@ const botCell = (probe: Probe, listId: string, column: ListColumn) =>
     );
   });
 
-export const cleanUp = (probe: Probe, listId: string) =>
+export const cleanUp = (
+  probe: Probe,
+  listId: string,
+  baseline: ReadonlySet<string>
+) =>
   Effect.gen(function* () {
     const before = yield* readList(probe, listId, "cleanup", (file) => ({
-      ours: ours(file).length,
+      ours: strays(file, baseline).length,
     }));
     yield* Effect.forEach(
-      Option.match(before, { onNone: () => [], onSome: ours }),
+      Option.match(before, {
+        onNone: () => [],
+        onSome: (file) => strays(file, baseline),
+      }),
       (column) =>
         probe(
           "cleanup",
@@ -196,7 +208,7 @@ export const cleanUp = (probe: Probe, listId: string) =>
     const after = yield* readList(probe, listId, "cleanup");
     return Option.getOrNull(
       Option.map(after, (file) =>
-        ours(file).map(({ type, key }) => ({ type, key }))
+        strays(file, baseline).map(({ type, key }) => ({ type, key }))
       )
     );
   });

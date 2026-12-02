@@ -44,12 +44,21 @@ export type FieldEdit =
   | {
       readonly _tag: "Edit";
       readonly anchor: Element;
-      readonly field: TodoTaskField;
+      readonly field: TaskField;
       readonly rename: boolean;
     }
-  | { readonly _tag: "Delete"; readonly field: TaskField };
+  | { readonly _tag: "Delete"; readonly field: TaskField }
+  | { readonly _tag: "Sync"; readonly field: TaskField };
 
-export type FieldFormTarget = Exclude<FieldEdit, { readonly _tag: "Delete" }>;
+export type FieldFormTarget = Extract<
+  FieldEdit,
+  { readonly _tag: "Create" | "Edit" }
+>;
+
+export interface NewField {
+  readonly field: NewTodoField;
+  readonly slackView: string | null;
+}
 
 const choice = (
   id: string,
@@ -102,6 +111,12 @@ export const choiceOf = (type: FieldType): TodoFieldChoice => {
 
 export const isTodoField = (field: TaskField): field is TodoTaskField =>
   field.visibility !== undefined;
+
+export const isSlackField = (field: TaskField) =>
+  field.origin === "source" && field.manageable !== undefined;
+
+export const isManagedField = (field: TaskField) =>
+  isTodoField(field) || isSlackField(field);
 
 const optionsOf = (picked: TodoFieldChoice, from?: FieldType) => {
   if (picked.kind !== "select") {
@@ -179,7 +194,7 @@ const sameShowIn = (left: ShowIn, right: ShowIn, tabs: readonly ViewTab[]) =>
   tabs.every((tab) => showsIn(left, tab.id) === showsIn(right, tab.id));
 
 export const editOf = (
-  field: TodoTaskField,
+  field: TaskField,
   edit: {
     readonly choice: TodoFieldChoice;
     readonly name: string;
@@ -188,11 +203,9 @@ export const editOf = (
   tabs: readonly ViewTab[]
 ): FieldChange => {
   const name = edit.name.trim();
-  const moved = !sameShowIn(
-    showInOf(field.visibility, tabs),
-    edit.showIn,
-    tabs
-  );
+  const moved =
+    field.visibility !== undefined &&
+    !sameShowIn(showInOf(field.visibility, tabs), edit.showIn, tabs);
   return {
     patch: {
       ...(name === "" || name === field.name ? {} : { name }),
@@ -262,25 +275,54 @@ export const valueCount = (
   source.tasks.filter((task) => !isBlankValue(field, task.values[field.id]))
     .length;
 
-export const deleteNotice = (count: number) => {
-  const values =
-    count === 0 ? "" : ` and its ${count} ${count === 1 ? "value" : "values"}`;
-  return `Removes the field${values} from every view, for everyone. It's only in Avazal, so Slack isn't touched. This can't be undone.`;
-};
+const valuesOf = (count: number) =>
+  count === 0 ? "" : ` and its ${count} ${count === 1 ? "value" : "values"}`;
 
-export const slackSyncUnavailable = (
+export const deleteNotice = (field: TaskField, count: number) =>
+  isSlackField(field)
+    ? `Removes the ${field.name} column${valuesOf(count)} from the Slack list, for everyone in Slack and Avazal. This can't be undone.`
+    : `Removes the field${valuesOf(count)} from every view, for everyone. It's only in Avazal, so Slack isn't touched. This can't be undone.`;
+
+export const SLACK_FIELDS_DESKTOP_ONLY =
+  "Slack fields change only in the desktop app";
+const TEXT_ONLY = "Slack sync supports text fields for now";
+
+export interface SyncRow {
+  readonly checked: boolean;
+  readonly reason: string | null;
+  readonly value: string;
+}
+
+export const syncRowOf = (
+  field: TaskField | null,
   kind: TodoFieldKind,
-  inDesktopApp: boolean
-) => {
-  if (!inDesktopApp) {
+  canAskSlack: boolean
+): SyncRow => {
+  if (field !== null && isSlackField(field)) {
     return {
-      value: "Desktop app only",
-      reason: "Slack adds columns only in the desktop app",
+      checked: true,
+      reason: "Delete the column to take it out of Slack",
+      value: "In Slack",
     };
   }
-  return kind === "text"
-    ? { value: "Only in Avazal", reason: "Slack sync isn't available yet" }
-    : { value: "Text only", reason: "Slack sync supports text fields for now" };
+  if (!canAskSlack) {
+    return {
+      checked: false,
+      reason: "Slack adds columns only in the desktop app",
+      value: "Desktop app only",
+    };
+  }
+  if (kind !== "text") {
+    return { checked: false, reason: TEXT_ONLY, value: "Text only" };
+  }
+  if (field?.manageable === false) {
+    return {
+      checked: false,
+      reason: "Only the field's creator can sync it to Slack",
+      value: "Only in Avazal",
+    };
+  }
+  return { checked: false, reason: null, value: "Only in Avazal" };
 };
 
 export const choiceUnavailable = (
@@ -291,10 +333,34 @@ export const choiceUnavailable = (
     ? "This list already has an Agent field"
     : null;
 
+const slackBlocked = (
+  canAskSlack: boolean,
+  field: TaskField,
+  owner: string
+) => {
+  if (!canAskSlack) {
+    return SLACK_FIELDS_DESKTOP_ONLY;
+  }
+  return field.manageable === false ? owner : null;
+};
+
+export const renameBlocked = (field: TaskField, canAskSlack: boolean) =>
+  isSlackField(field) && !canAskSlack ? SLACK_FIELDS_DESKTOP_ONLY : null;
+
 export const retypeBlocked = (
   source: Pick<TaskSource, "tasks">,
-  field: TaskField
+  field: TaskField,
+  canAskSlack: boolean
 ) => {
+  if (isSlackField(field)) {
+    return (
+      slackBlocked(
+        canAskSlack,
+        field,
+        "Only the list owner can change types"
+      ) ?? TEXT_ONLY
+    );
+  }
   if (field.manageable === false) {
     return "Only the field's creator can change its type";
   }
@@ -303,5 +369,36 @@ export const retypeBlocked = (
     : null;
 };
 
-export const deleteBlocked = (field: TaskField) =>
-  field.manageable === false ? "Only the field's creator can delete it" : null;
+export const deleteBlocked = (field: TaskField, canAskSlack: boolean) => {
+  if (isSlackField(field)) {
+    return slackBlocked(
+      canAskSlack,
+      field,
+      "Only the field's creator or the list owner can delete it"
+    );
+  }
+  return field.manageable === false
+    ? "Only the field's creator can delete it"
+    : null;
+};
+
+export const syncBlocked = (field: TaskField) => {
+  if (field.type._tag !== "Text") {
+    return TEXT_ONLY;
+  }
+  return field.manageable === false
+    ? "Only the field's creator can sync it to Slack"
+    : null;
+};
+
+export const slackViewOf = (source: TaskSource, tab: ViewTab) =>
+  tab.slack?.id ?? source.defaultView ?? source.views[0]?.id ?? null;
+
+export const slackViewNames = (source: TaskSource, field: TaskField) =>
+  source.views
+    .filter(
+      (view) =>
+        field.visibility === undefined || isShownIn(field.visibility, view.id)
+    )
+    .map((view) => view.name)
+    .join(", ");

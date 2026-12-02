@@ -24,7 +24,7 @@ function FieldDeleteDialog({
   });
   return (
     <ChatDialog
-      description={deleteNotice(valueCount(source, field))}
+      description={deleteNotice(field, valueCount(source, field))}
       onClose={onClose}
       pending={remove.isPending}
       title={`Delete ${field.name}?`}

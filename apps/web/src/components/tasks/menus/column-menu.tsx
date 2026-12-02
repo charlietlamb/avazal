@@ -30,7 +30,7 @@ import {
 } from "@/components/tasks/fields/todo-field-items";
 import { useFieldToggle } from "@/components/tasks/fields/use-field-toggle";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { isTodoField } from "@/tasks/fields/todo-fields";
+import { isManagedField, isTodoField } from "@/tasks/fields/todo-fields";
 import { groupBy, isGroupable, sortBy } from "@/tasks/views/view-edits";
 
 export function ColumnMenu({
@@ -45,7 +45,7 @@ export function ColumnMenu({
   const { edit, tab, view } = useTasks("edit", "tab", "view");
   const toggle = useFieldToggle();
   const head = useRef<HTMLSpanElement>(null);
-  const todo = isTodoField(field) ? field : null;
+  const todo = isManagedField(field) ? field : null;
   const toolbar = useTableToolbar();
   const filterField = toolbar.meta.fields.find(
     (entry) => entry.id === field.id
@@ -119,7 +119,7 @@ export function ColumnMenu({
               <span className={ICON}>
                 <EyeSlashIcon />
               </span>
-              {todo === null ? "Hide field" : `Hide in ${tab.label}`}
+              {isTodoField(field) ? `Hide in ${tab.label}` : "Hide field"}
             </DropdownMenuItem>
           )}
           {todo === null ? null : <TodoFieldTail field={todo} />}

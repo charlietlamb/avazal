@@ -1,3 +1,4 @@
+import { DISPOSABLE_SLACK_LIST } from "@avazal/schema/api/chat/slack-column-checks";
 import type {
   SlackHistoryRequest,
   SlackImportStatuses,
@@ -21,7 +22,7 @@ import {
   SlackBridge,
   serializeOutcome,
 } from "./bridge/slack-bridge";
-import { DISPOSABLE_LIST, runColumnChecks } from "./checks/column-checks";
+import { runColumnChecks } from "./checks/column-checks";
 import { saveColumnChecks } from "./checks/column-checks-report";
 import { SlackImport } from "./import/import";
 import { ImportApi } from "./import/import-api";
@@ -171,7 +172,7 @@ export const makeDesktopSlack = ({
         Effect.flatMap(ready, (slackRuntime) =>
           Effect.tryPromise(() =>
             slackRuntime.runPromise(
-              runColumnChecks(DISPOSABLE_LIST, appVersion)
+              runColumnChecks(DISPOSABLE_SLACK_LIST, appVersion)
             )
           )
         ).pipe(Effect.flatMap((report) => saveColumnChecks(dir, report)))

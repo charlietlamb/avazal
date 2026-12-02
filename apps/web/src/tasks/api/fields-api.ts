@@ -56,6 +56,18 @@ export const deleteField = async (
   });
 };
 
+export const syncFieldToSlack = (
+  conversationId: ConversationId,
+  fileId: ExternalId,
+  fieldId: string,
+  columnId?: string
+) =>
+  requestJson(
+    TaskField,
+    `${fieldPath(conversationId, fileId, fieldId)}/slack`,
+    jsonBody("POST", columnId === undefined ? {} : { columnId })
+  );
+
 export const setFieldViews = (
   conversationId: ConversationId,
   fileId: ExternalId,

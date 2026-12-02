@@ -240,6 +240,7 @@ export interface TaskContent {
   readonly capabilities: TaskCapabilities;
   readonly defaultView: string | null;
   readonly fields: readonly TaskField[];
+  readonly owner?: string;
   readonly tasks: readonly Task[];
   readonly title: string;
   readonly views: readonly ListView[];

@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
-import { type FieldSave, fieldSaveMutation } from "@/tasks/api/field-mutations";
+import { fieldSaveMutation } from "@/tasks/api/field-mutations";
+import type { FieldSave } from "@/tasks/api/field-writes";
 import { type TaskSourceKey, tasksKey } from "@/tasks/api/tasks-queries";
 
 const KEY: TaskSourceKey = {

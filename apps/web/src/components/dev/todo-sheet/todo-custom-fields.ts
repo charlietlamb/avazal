@@ -43,3 +43,63 @@ export const CUSTOM_FIELD_TASKS: readonly Task[] = tasksOf(ROWS).map((task) => {
         },
       };
 });
+
+const SUMMARY = fixtureTodoField("9b3e4c60-3d9f-4e77-9c73-2f3b1a5c2d33", {
+  name: "Summary",
+  kind: "text",
+  multi: false,
+  options: [],
+  showIn: "all",
+});
+
+const slackText = (id: string, name: string, manageable: boolean) => ({
+  id,
+  name,
+  type: { _tag: "Text" } as const,
+  role: null,
+  editable: true,
+  system: false,
+  origin: "source" as const,
+  sync: null,
+  manageable,
+});
+
+const NOTES = slackText("Col0NOTES", "Notes", true);
+const RISK = slackText("Col0RISK", "Risk", false);
+
+export const SLACK_FIELDS = [ESTIMATE, SUMMARY, NOTES, RISK];
+
+const note = (value: string) => ({
+  _tag: "Text" as const,
+  rich: {
+    blocks: [
+      {
+        _tag: "Section" as const,
+        inlines: [{ _tag: "Text" as const, text: value }],
+      },
+    ],
+  },
+});
+
+const SLACK_VALUES: Readonly<Record<string, readonly [string, string]>> = {
+  Rec001: ["Retry budget doubled", "Blocks the refund flow"],
+  Rec002: ["Patch is in review", "Customer facing"],
+  Rec003: ["Waiting on infra", "Low"],
+  Rec004: ["Owen pairing", "Needs a rollback plan"],
+};
+
+export const SLACK_FIELD_TASKS: readonly Task[] = CUSTOM_FIELD_TASKS.map(
+  (task) => {
+    const values = SLACK_VALUES[task.id];
+    return values === undefined
+      ? task
+      : {
+          ...task,
+          values: {
+            ...task.values,
+            [SUMMARY.id]: note(values[0]),
+            [NOTES.id]: note(values[1]),
+          },
+        };
+  }
+);

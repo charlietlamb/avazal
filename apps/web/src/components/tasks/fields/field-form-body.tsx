@@ -15,10 +15,8 @@ import { ShowInMenu } from "@/components/tasks/fields/show-in-menu";
 import { useChoiceUnavailable } from "@/components/tasks/fields/use-choice-unavailable";
 import { useFieldForm } from "@/components/tasks/fields/use-field-form";
 import { FieldTypeMenu } from "@/components/tasks/menus/field-type-menu";
-import { desktop } from "@/lib/desktop/desktop";
 import {
   type FieldFormTarget,
-  slackSyncUnavailable,
   TODO_FIELD_CHOICES,
 } from "@/tasks/fields/todo-fields";
 
@@ -34,14 +32,16 @@ export function FieldFormBody({
 }: {
   readonly target: FieldFormTarget;
 }) {
-  const { close, editing, form, retype, status } = useFieldForm(target);
+  const { close, editing, form, retype, showsViews, status, sync } =
+    useFieldForm(target);
   const unavailable = useChoiceUnavailable();
-  const { choice, name, showIn } = useStore(
-    form.store,
-    (state) => state.values
-  );
+  const {
+    choice,
+    name,
+    showIn,
+    sync: syncing,
+  } = useStore(form.store, (state) => state.values);
   const input = useRef<HTMLInputElement>(null);
-  const sync = slackSyncUnavailable(choice.kind, desktop !== null);
   const Icon = choiceIcon(choice);
   return (
     <PopoverContent
@@ -103,23 +103,30 @@ export function FieldFormBody({
               </div>
             </DisabledHint>
           )}
-          <ShowInMenu
-            onChange={(next) => form.setFieldValue("showIn", next)}
-            showIn={showIn}
-          />
+          {showsViews ? (
+            <ShowInMenu
+              onChange={(next) => form.setFieldValue("showIn", next)}
+              showIn={showIn}
+            />
+          ) : null}
           <DisabledHint className="w-full" reason={sync.reason}>
             <div className={ROW} data-design="field-sync">
               <RowText
-                dim={desktop === null}
+                dim={sync.reason !== null && !sync.checked}
                 label="Sync to Slack"
-                muted
-                value={sync.value}
+                muted={sync.reason !== null}
+                value={
+                  syncing && sync.reason === null ? "In Slack" : sync.value
+                }
               />
               <Switch
                 aria-label="Sync to Slack"
-                checked={false}
+                checked={sync.checked || (syncing && sync.reason === null)}
                 className="ml-auto"
-                disabled
+                disabled={sync.reason !== null}
+                onCheckedChange={(checked) =>
+                  form.setFieldValue("sync", checked)
+                }
                 size="sm"
               />
             </div>

@@ -138,6 +138,7 @@
     "./api/chat/read": "./src/api/chat/read.ts",
     "./api/chat/realtime": "./src/api/chat/realtime.ts",
     "./api/chat/search": "./src/api/chat/search.ts",
+    "./api/chat/slack-column-checks": "./src/api/chat/slack-column-checks.ts",
     "./api/chat/list-fields": "./src/api/chat/list-fields.ts",
     "./api/chat/surfaces": "./src/api/chat/surfaces.ts",
     "./api/chat/webhooks": "./src/api/chat/webhooks.ts",

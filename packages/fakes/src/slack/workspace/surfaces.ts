@@ -60,7 +60,7 @@ export interface FakeList {
   readonly creator: string;
   readonly id: string;
   readonly items: Map<string, FakeListItem>;
-  readonly schema: readonly JsonObject[];
+  readonly schema: JsonObject[];
   readonly viewEdits: Map<string, JsonObject>;
 }
 
@@ -180,7 +180,7 @@ export const createList = (
   const list = {
     id,
     creator: input.user,
-    schema: input.schema,
+    schema: [...input.schema],
     items: seedListItems(workspace, now, id, input),
     viewEdits: new Map(),
     access: new Map(),
@@ -202,6 +202,10 @@ export interface FakeSurfaceOperations {
   readonly addList: (
     input: FakeListInput
   ) => Effect.Effect<{ readonly id: string; readonly itemIds: string[] }>;
+  readonly addListColumn: (
+    listId: string,
+    column: JsonObject
+  ) => Effect.Effect<void>;
   readonly addTab: (channel: string, tab: FakeTab) => Effect.Effect<void>;
   readonly bookmarks: (
     channel: string
@@ -216,6 +220,10 @@ export interface FakeSurfaceOperations {
     listId: string,
     itemId: string
   ) => Effect.Effect<FakeListItem | undefined>;
+  readonly removeListColumn: (
+    listId: string,
+    columnId: string
+  ) => Effect.Effect<void>;
   readonly setListsAllowed: (allowed: boolean) => Effect.Effect<void>;
 }
 
@@ -254,6 +262,18 @@ export const makeSurfaceOperations = (
       Effect.map(Clock.currentTimeMillis, (now) => {
         const list = createList(workspace, now, input);
         return { id: list.id, itemIds: [...list.items.keys()] };
+      }),
+    addListColumn: (listId, column) =>
+      Effect.sync(() => {
+        surfaces.lists.get(listId)?.schema.push(column);
+      }),
+    removeListColumn: (listId, columnId) =>
+      Effect.sync(() => {
+        const schema = surfaces.lists.get(listId)?.schema ?? [];
+        const index = schema.findIndex(({ id }) => id === columnId);
+        if (index >= 0) {
+          schema.splice(index, 1);
+        }
       }),
     addTab: (channel, tab) =>
       Effect.sync(() => {

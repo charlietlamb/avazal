@@ -1,3 +1,4 @@
+import type { TaskField } from "@avazal/schema/tasks/tasks";
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -7,11 +8,13 @@ import {
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_ICON as ICON } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
 import {
+  ArrowsClockwiseIcon,
   ArrowsLeftRightIcon,
   PencilSimpleIcon,
   SlidersHorizontalIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
+import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { choiceIcon } from "@/components/tasks/cells/field-icon";
 import { DisabledHint } from "@/components/tasks/fields/disabled-hint";
 import { useTasks } from "@/components/tasks/tasks-context";
@@ -19,9 +22,10 @@ import {
   choiceOf,
   choiceUnavailable,
   deleteBlocked,
+  renameBlocked,
   retypeBlocked,
+  syncBlocked,
   TODO_FIELD_CHOICES,
-  type TodoTaskField,
   typeChange,
 } from "@/tasks/fields/todo-fields";
 
@@ -30,9 +34,11 @@ export function TodoFieldHead({
   field,
 }: {
   readonly anchor: () => Element | null;
-  readonly field: TodoTaskField;
+  readonly field: TaskField;
 }) {
   const { source, setFieldEdit } = useTasks("source", "setFieldEdit");
+  const canAskSlack = useSurfacesBackend().canAskSlack();
+  const locked = renameBlocked(field, canAskSlack);
   const edit = (rename: boolean) => {
     const at = anchor();
     if (at !== null) {
@@ -51,36 +57,73 @@ export function TodoFieldHead({
         </span>
       </div>
       <DropdownMenuSeparator />
-      <DropdownMenuItem onClick={() => edit(true)}>
-        <span className={ICON}>
-          <PencilSimpleIcon />
-        </span>
-        Rename
-      </DropdownMenuItem>
-      <DropdownMenuItem onClick={() => edit(false)}>
-        <span className={ICON}>
-          <SlidersHorizontalIcon />
-        </span>
-        Edit field
-        <span className="ml-auto text-ink-subtle text-xs">
-          {retypeBlocked(source, field) === null ? "Type, views" : "Views"}
-        </span>
-      </DropdownMenuItem>
+      <DisabledHint reason={locked}>
+        <DropdownMenuItem
+          className="w-full"
+          disabled={locked !== null}
+          onClick={() => edit(true)}
+        >
+          <span className={ICON}>
+            <PencilSimpleIcon />
+          </span>
+          Rename
+        </DropdownMenuItem>
+      </DisabledHint>
+      <DisabledHint reason={locked}>
+        <DropdownMenuItem
+          className="w-full"
+          disabled={locked !== null}
+          onClick={() => edit(false)}
+        >
+          <span className={ICON}>
+            <SlidersHorizontalIcon />
+          </span>
+          Edit field
+          <span className="ml-auto text-ink-subtle text-xs">
+            {retypeBlocked(source, field, canAskSlack) === null
+              ? "Type, views"
+              : "Views"}
+          </span>
+        </DropdownMenuItem>
+      </DisabledHint>
     </>
   );
 }
 
-export function TodoFieldTail({ field }: { readonly field: TodoTaskField }) {
+function SyncItem({ field }: { readonly field: TaskField }) {
+  const { setFieldEdit } = useTasks("setFieldEdit");
+  const reason = syncBlocked(field);
+  return (
+    <DisabledHint reason={reason}>
+      <DropdownMenuItem
+        className="w-full"
+        disabled={reason !== null}
+        onClick={() => setFieldEdit({ _tag: "Sync", field })}
+      >
+        <span className={ICON}>
+          <ArrowsClockwiseIcon />
+        </span>
+        Sync to Slack…
+      </DropdownMenuItem>
+    </DisabledHint>
+  );
+}
+
+export function TodoFieldTail({ field }: { readonly field: TaskField }) {
   const { saveField, setFieldEdit, source } = useTasks(
     "saveField",
     "setFieldEdit",
     "source"
   );
-  const retype = retypeBlocked(source, field);
-  const remove = deleteBlocked(field);
+  const canAskSlack = useSurfacesBackend().canAskSlack();
+  const retype = retypeBlocked(source, field, canAskSlack);
+  const remove = deleteBlocked(field, canAskSlack);
   const current = choiceOf(field.type);
   return (
     <>
+      {field.origin === "avazal" && canAskSlack ? (
+        <SyncItem field={field} />
+      ) : null}
       <DropdownMenuSeparator />
       <DropdownMenuSub>
         <DisabledHint reason={retype}>
@@ -116,7 +159,7 @@ export function TodoFieldTail({ field }: { readonly field: TodoTaskField }) {
       <DropdownMenuSeparator />
       <DisabledHint reason={remove}>
         <DropdownMenuItem
-          className="text-destructive"
+          className="w-full text-destructive"
           disabled={remove !== null}
           onClick={() => setFieldEdit({ _tag: "Delete", field })}
         >

@@ -9,6 +9,7 @@ import {
   SlackRequest,
 } from "@avazal/schema/desktop/slack/slack-request";
 import { Cause, Exit, Option, Schema } from "effect";
+import { desktop } from "@/lib/desktop/desktop";
 
 export type DesktopCaller = NonNullable<DesktopBridge["call"]>;
 
@@ -80,3 +81,15 @@ export const isRefused = (error: unknown) =>
 
 export const slackFailureLine = (error: unknown) =>
   error instanceof SlackRequestFailed ? error.message : null;
+
+export const canAskSlack = () => desktop?.call !== undefined;
+
+export const askDesktopSlack = <R extends SlackRequest>(
+  request: R,
+  missing: string
+) => {
+  const call = desktop?.call;
+  return call === undefined
+    ? Promise.reject(new Error(missing))
+    : askSlack(call, request);
+};

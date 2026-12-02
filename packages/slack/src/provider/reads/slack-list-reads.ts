@@ -77,6 +77,7 @@ export const makeListReads = (
       isList(file)
         ? Effect.as(remember(fileId, file.list_metadata?.schema ?? []), {
             title: surfaceTitle(file),
+            owner: file.user,
             columns: file.list_metadata?.schema ?? [],
             ...toListViews(
               file.list_metadata,

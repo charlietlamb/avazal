@@ -13,6 +13,8 @@ import {
 import {
   CUSTOM_FIELD_TASKS,
   CUSTOM_FIELDS,
+  SLACK_FIELD_TASKS,
+  SLACK_FIELDS,
 } from "@/components/dev/todo-sheet/todo-custom-fields";
 import { CELL_CASES } from "@/components/dev/todo-sheet/todo-sheet-cells";
 import {
@@ -243,6 +245,25 @@ const SCENES = {
     fields: CUSTOM_FIELDS,
     tasks: CUSTOM_FIELD_TASKS,
     view: edited({ hidden: ["Message", "Context"] }),
+    views: CUSTOM_VIEWS,
+    width: FULL,
+  }),
+  "slack-fields": scene({
+    fields: SLACK_FIELDS,
+    slackWrites: true,
+    tasks: SLACK_FIELD_TASKS,
+    view: edited({
+      hidden: ["Message", "Context", "Priority", "Due", "Assignee"],
+    }),
+    views: CUSTOM_VIEWS,
+    width: FULL,
+  }),
+  "slack-fields-browser": scene({
+    fields: SLACK_FIELDS,
+    tasks: SLACK_FIELD_TASKS,
+    view: edited({
+      hidden: ["Message", "Context", "Priority", "Due", "Assignee"],
+    }),
     views: CUSTOM_VIEWS,
     width: FULL,
   }),
