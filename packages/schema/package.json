@@ -20,6 +20,7 @@
     "./ambient/triggers/describe": "./src/ambient/triggers/describe.ts",
     "./ambient/triggers/fired": "./src/ambient/triggers/fired.ts",
     "./ambient/triggers/native-event": "./src/ambient/triggers/native-event.ts",
+    "./ambient/triggers/native-github": "./src/ambient/triggers/native-github.ts",
     "./ambient/triggers/native-slack": "./src/ambient/triggers/native-slack.ts",
     "./ambient/triggers/item-list": "./src/ambient/triggers/item-list.ts",
     "./ambient/triggers/skip": "./src/ambient/triggers/skip.ts",

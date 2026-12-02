@@ -19,7 +19,7 @@ const ScheduleWindow = Schema.TaggedStruct("ScheduleWindow", {
   occurredAt: Schema.Date,
 });
 
-const GitHubMerge = Schema.TaggedStruct("GitHubMerge", {
+export const GitHubMerge = Schema.TaggedStruct("GitHubMerge", {
   occurredAt: Schema.Date,
   installationId: Schema.Int.pipe(Schema.positive()),
   repositoryId: Schema.Int.pipe(Schema.positive()),
@@ -27,6 +27,8 @@ const GitHubMerge = Schema.TaggedStruct("GitHubMerge", {
   mergeSha: Schema.NonEmptyString,
   baseRef: Schema.NonEmptyString,
 });
+
+export type GitHubMerge = typeof GitHubMerge.Type;
 
 export const NativeEvent = Schema.Union(
   SlackMessage,
