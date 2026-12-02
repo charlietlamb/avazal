@@ -1,5 +1,12 @@
 import { sql } from "drizzle-orm";
-import { check, index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  index,
+  pgTable,
+  primaryKey,
+  text,
+} from "drizzle-orm/pg-core";
 import { instant } from "../columns";
 import { sealed } from "../crypto/columns";
 import { chatWorkspace } from "./workspaces";
@@ -14,12 +21,17 @@ export const nativeSlackInbox = pgTable(
     receivedAt: instant("received_at").notNull(),
     availableAt: instant("available_at"),
     payload: sealed("payload"),
+    legacyOwned: boolean("legacy_owned").notNull().default(false),
   },
   (table) => [
     primaryKey({ columns: [table.workspaceId, table.deliveryId] }),
     check(
       "native_slack_inbox_pending_check",
       sql`(${table.availableAt} is null) = (${table.payload} is null)`
+    ),
+    check(
+      "native_slack_inbox_legacy_bodyless_check",
+      sql`not ${table.legacyOwned} or (${table.availableAt} is null and ${table.payload} is null)`
     ),
     index("native_slack_inbox_pending_idx")
       .on(table.availableAt)

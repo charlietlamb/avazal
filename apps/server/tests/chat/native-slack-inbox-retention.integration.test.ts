@@ -290,6 +290,7 @@ it.live(harness, 90_000)("native Slack inbox retention", (it) => {
               workspaceId,
               deliveryId,
               receivedAt,
+              legacyOwned: false,
               availableAt: null,
               payload: null,
             },

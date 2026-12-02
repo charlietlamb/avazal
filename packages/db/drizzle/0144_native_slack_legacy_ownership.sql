@@ -1,0 +1,2 @@
+ALTER TABLE "native_slack_inbox" ADD COLUMN "legacy_owned" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "native_slack_inbox" ADD CONSTRAINT "native_slack_inbox_legacy_bodyless_check" CHECK (not "native_slack_inbox"."legacy_owned" or ("native_slack_inbox"."available_at" is null and "native_slack_inbox"."payload" is null));

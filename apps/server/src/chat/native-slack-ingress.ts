@@ -98,9 +98,9 @@ export const NativeSlackIngressLive = Layer.effect(
     });
 
     return VerifiedIngestInbox.of({
-      owns: (provider, workspaceId, deliveryId) =>
+      signedOwns: (provider, workspaceId, deliveryId) =>
         provider === "slack"
-          ? inbox.seen({ workspaceId, deliveryId }, false)
+          ? inbox.signedOwns({ workspaceId, deliveryId })
           : Effect.succeed(false),
       persist: (input) =>
         persist(input).pipe(

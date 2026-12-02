@@ -129,7 +129,8 @@ export const ChatIngestLive = Layer.effect(
       workspace,
       provider,
       payload,
-      deliveryId
+      deliveryId,
+      mode
     ) =>
       Effect.gen(function* () {
         const decoded = yield* decode(provider, {
@@ -139,15 +140,24 @@ export const ChatIngestLive = Layer.effect(
         if (Option.isNone(decoded)) {
           return true;
         }
-        const { changes, followUps } = decoded.value;
+        const { followUps } = decoded.value;
         const accounts = yield* store.activeAccounts(workspace.id);
-        const known = yield* fetchUnknown(workspace, changes, accounts);
+        const { known, discovered } = yield* fetchUnknown(
+          workspace,
+          decoded.value.changes,
+          accounts,
+          provider === "slack" && mode !== "inbox"
+        );
+        const changes =
+          discovered.length === 0
+            ? decoded.value.changes
+            : [...discovered, ...decoded.value.changes];
         const applied = yield* chatStore.apply(workspace.id, changes, {
           accounts,
           conversations: known,
-          ...(deliveryId === undefined
+          ...(mode === "queued" && provider !== "slack"
             ? {}
-            : { delivery: { provider, deliveryId } }),
+            : { delivery: { provider, deliveryId, mode } }),
           live: true,
           organizationId: workspace.organizationId,
         });
@@ -159,7 +169,7 @@ export const ChatIngestLive = Layer.effect(
         yield* members.afterApply(workspace.id, changes);
         yield* tasks.seen(workspace.id, changes);
         yield* announce(workspace, decoded.value, conversations);
-        yield* checkGaps(workspace, changes, conversations);
+        yield* checkGaps(workspace, decoded.value.changes, conversations);
         yield* Effect.forEach(
           followUpJobs(workspace.id, followUps),
           (job) => jobs.enqueue(job),
@@ -199,7 +209,13 @@ export const ChatIngestLive = Layer.effect(
       ) {
         const workspace = yield* store.workspace(workspaceId);
         if (Option.isSome(workspace)) {
-          yield* process(workspace.value, provider, payload, deliveryId);
+          yield* process(
+            workspace.value,
+            provider,
+            payload,
+            deliveryId,
+            "inbox"
+          );
         }
       }
     );
@@ -213,7 +229,7 @@ export const ChatIngestLive = Layer.effect(
       ) {
         if (
           Option.isSome(inbox) &&
-          (yield* inbox.value.owns(provider, workspaceId, deliveryId))
+          (yield* inbox.value.signedOwns(provider, workspaceId, deliveryId))
         ) {
           return;
         }
@@ -225,7 +241,16 @@ export const ChatIngestLive = Layer.effect(
           yield* Effect.logInfo("chat delivery for a destroyed scope dropped");
           return;
         }
-        yield* process(workspace.value, provider, payload.value);
+        if (workspace.value.provider !== provider) {
+          return;
+        }
+        yield* process(
+          workspace.value,
+          provider,
+          payload.value,
+          deliveryId,
+          "queued"
+        );
       },
       (effect, workspaceId, _provider, deliveryId) =>
         Effect.annotateLogs(effect, { workspaceId, deliveryId })

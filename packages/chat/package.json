@@ -33,6 +33,7 @@
     "./repositories/accounts/slack-actors": "./src/repositories/accounts/slack-actors.ts",
     "./repositories/activity/chat-activity-done": "./src/repositories/activity/chat-activity-done.ts",
     "./repositories/chat-deliveries": "./src/repositories/chat-deliveries.ts",
+    "./repositories/slack-delivery-ownership": "./src/repositories/slack-delivery-ownership.ts",
     "./repositories/chat-events": "./src/repositories/chat-events.ts",
     "./repositories/tasks/task-rows": "./src/repositories/tasks/task-rows.ts",
     "./repositories/tasks/agent-claims": "./src/repositories/tasks/agent-claims.ts",

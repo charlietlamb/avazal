@@ -10,7 +10,7 @@ export class VerifiedIngestInbox extends Context.Tag(
 )<
   VerifiedIngestInbox,
   {
-    readonly owns: (
+    readonly signedOwns: (
       provider: ChatProviderId,
       workspaceId: ChatWorkspaceId,
       deliveryId: string

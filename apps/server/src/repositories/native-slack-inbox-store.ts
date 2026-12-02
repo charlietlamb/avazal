@@ -1,3 +1,7 @@
+import {
+  acceptSlackInboxDelivery,
+  slackInboxDelivery,
+} from "@avazal/chat/repositories/slack-delivery-ownership";
 import { chatScope } from "@avazal/crypto/scopes/scope";
 import { sealedTable } from "@avazal/crypto/sealing/sealed-table";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
@@ -86,18 +90,9 @@ const makeStore = Effect.gen(function* () {
       return yield* Effect.dieMessage("Slack inbox payload was not sealed");
     }
     const at = new Date(yield* Clock.currentTimeMillis);
-    const rows = yield* Effect.promise(() =>
-      db
-        .insert(nativeSlackInbox)
-        .values({
-          ...row,
-          receivedAt: at,
-          availableAt: at,
-        })
-        .onConflictDoNothing()
-        .returning({ deliveryId: nativeSlackInbox.deliveryId })
+    return yield* Effect.promise(() =>
+      db.transaction((tx) => acceptSlackInboxDelivery(tx, key, at, row.payload))
     );
-    return rows.length > 0;
   });
 
   const open = Effect.fn("NativeSlackInboxStore.open")(function* (
@@ -121,7 +116,14 @@ const makeStore = Effect.gen(function* () {
     return { payload: row?.payload, ciphertext: stored.payload };
   });
 
-  return { seen, insert, open, ...leases };
+  const signedOwns = Effect.fn("NativeSlackInboxStore.signedOwns")(function* (
+    key: InboxKey
+  ) {
+    const row = yield* Effect.promise(() => slackInboxDelivery(db, key));
+    return row?.legacyOwned === false;
+  });
+
+  return { seen, signedOwns, insert, open, ...leases };
 });
 
 export class NativeSlackInboxStore extends Context.Tag(
