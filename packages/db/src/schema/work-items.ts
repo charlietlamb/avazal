@@ -1,3 +1,4 @@
+import type { TodoProgress } from "@avazal/schema/tasks/tasks";
 import type { WorkMergeBaseline } from "@avazal/schema/tasks/work-completion";
 import {
   boolean,
@@ -34,6 +35,8 @@ export const workItem = pgTable(
     mergeBaseline: jsonb("merge_baseline").$type<WorkMergeBaseline>(),
     completionVersion: integer("completion_version").notNull().default(0),
     archivedAt: instant("archived_at"),
+    todoProgress: text("todo_progress").$type<TodoProgress>(),
+    todoProgressSourceAt: instant("todo_progress_source_at"),
   },
   (table) => [
     unique("work_item_tenant_unique").on(table.id, table.organizationId),

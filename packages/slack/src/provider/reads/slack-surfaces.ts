@@ -4,6 +4,7 @@ import type { ChatSession } from "@avazal/chat/ports/chat-provider";
 import type { TaskContent } from "@avazal/chat/ports/chat-provider-types";
 import { FeaturedWorkflow } from "@avazal/schema/chat/featured-workflows";
 import { ExternalId } from "@avazal/schema/chat/ids";
+import { checkboxOnly } from "@avazal/schema/tasks/todo-progress";
 import type { FieldValue } from "@avazal/schema/tasks/tasks";
 import { Effect, Option, Schema } from "effect";
 import {
@@ -43,6 +44,7 @@ export interface SurfaceDeps {
   readonly call: SessionCall<ChatWriteError>;
   readonly download: (url: string) => Surface<string>;
   readonly listed: boolean;
+  readonly listsWrite?: Surface<boolean>;
   readonly schemas?: ListSchemas;
 }
 
@@ -61,11 +63,19 @@ type SurfaceMethods = Required<
     | "pins"
     | "removeBookmark"
     | "taskFields"
+    | "taskForProgress"
     | "tasks"
     | "updateTask"
     | "attachTaskFiles"
   >
 >;
+
+const canEditList = (permission: {
+  readonly access?: string | undefined;
+  readonly editable?: boolean | undefined;
+}) =>
+  permission.editable === true &&
+  (permission.access === "owner" || permission.access === "write" || permission.access === "edit");
 
 const NOT_A_CANVAS = new Rejected({ reason: "This file isn't a canvas" });
 const CanvasCreated = Schema.Struct({ canvas_id: Schema.String });
@@ -88,6 +98,7 @@ export const makeSurfaces = ({
   call,
   download,
   listed,
+  listsWrite = Effect.succeed(false),
   schemas = newListSchemas(),
 }: SurfaceDeps): SurfaceMethods => {
   const commentCounts = listCommentCounts(call, listed);
@@ -99,14 +110,23 @@ export const makeSurfaces = ({
 
   const tasks = (fileId: ExternalId): Surface<TaskContent> =>
     Effect.gen(function* () {
-      const [{ title, owner, columns, views, defaultView, items }, counts] =
+      const [{ title, owner, columns, views, defaultView, items, permission }, counts] =
         yield* Effect.all([listContent(fileId), commentCounts(fileId)], {
           concurrency: 2,
         });
+      const fields = columns.map(toTaskField);
+      const representative = items.open[0] ?? items.archived[0];
+      const progressEditable = checkboxOnly(fields) && (yield* listsWrite) &&
+        (canEditList(permission) || (representative !== undefined &&
+          (yield* itemInfo(fileId, ExternalId.make(representative.id)).pipe(
+            Effect.map((read) => canEditList(read.permission)),
+            Effect.orElseSucceed(() => false)
+          ))));
       return {
         title,
+        ...(progressEditable ? { progressEditable } : {}),
         ...(owner === undefined ? {} : { owner }),
-        fields: columns.map(toTaskField),
+        fields,
         tasks: withCommentCounts(
           [
             ...items.open.map((item) => toTask(columns, item)),
@@ -288,6 +308,17 @@ export const makeSurfaces = ({
     taskFields: (fileId) =>
       Effect.map(columnsFor(fileId, []), (columns) => columns.map(toTaskField)),
     tasks,
+    taskForProgress: (fileId, itemId) =>
+      Effect.gen(function* () {
+        if (!(yield* listsWrite)) {
+          return yield* new Rejected({ reason: "Reconnect Slack to grant lists:write" });
+        }
+        const { columns, item, permission, currentSchema } = yield* itemInfo(fileId, itemId);
+        if (!canEditList(permission) || !currentSchema || item.id !== itemId) {
+          return yield* new Rejected({ reason: "Slack did not confirm edit access to this item" });
+        }
+        return { fields: columns.map(toTaskField), task: toTask(columns, item) };
+      }).pipe(Effect.withSpan("SlackSurfaces.taskForProgress")),
     createTask: (fileId, create) =>
       Effect.gen(function* () {
         const columns = yield* columnsFor(fileId, Object.keys(create.values));

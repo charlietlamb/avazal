@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { FieldValue, Task, TaskSource } from "@avazal/schema/tasks/tasks";
+import {
+  progressValue,
+  TODO_PROGRESS_FIELD,
+} from "@avazal/schema/tasks/todo-progress";
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import {
   taskCreateMutation,
@@ -95,6 +99,34 @@ describe("task mutations", () => {
     slow.reject(new Error("offline"));
     await editA.catch(() => undefined);
     expect(titles(client)).toEqual({ a: text("A"), b: text("B2") });
+  });
+
+  test("a failed progress clear restores the status without editing the checkbox", async () => {
+    const client = new QueryClient();
+    const blocked = { ...task("a", "A"), progress: "blocked" as const };
+    client.setQueryData(tasksKey(KEY), { ...SOURCE, tasks: [blocked] });
+    const row = () => client.getQueryData<TaskSource>(tasksKey(KEY))?.tasks[0];
+    await new MutationObserver(
+      client,
+      taskValueMutation(
+        client,
+        KEY,
+        (vars) => {
+          expect(vars.value).toEqual({ _tag: "Empty" });
+          expect(row()?.progress).toBeUndefined();
+          expect(row()?.values).toEqual(blocked.values);
+          return Promise.reject(new Error("offline"));
+        },
+        IGNORE
+      )
+    )
+      .mutate({
+        itemId: blocked.id,
+        fieldId: TODO_PROGRESS_FIELD,
+        value: progressValue(undefined),
+      })
+      .catch(() => undefined);
+    expect(row()).toEqual(blocked);
   });
 
   test("a failed add removes only its draft row", async () => {
