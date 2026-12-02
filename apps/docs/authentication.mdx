@@ -1,6 +1,6 @@
 ---
 title: Authentication and scopes
-description: How keys authenticate, what each scope allows, and how read, in-app and outward operations behave.
+description: How keys and OAuth sign-in authenticate, what each scope allows, and how read, in-app and outward operations behave.
 icon: key-round
 ---
 
@@ -8,7 +8,7 @@ import ApprovalOnly from "/snippets/approval-only.mdx";
 import KeyHeaders from "/snippets/key-headers.mdx";
 import Risks from "/snippets/risks.mdx";
 import Scopes from "/snippets/scopes.mdx";
-import { keyHeader, runHeader } from "/snippets/facts.mdx";
+import { apiOrigin, keyHeader, mcpUrl, runHeader } from "/snippets/facts.mdx";
 
 ## Send your key
 
@@ -18,15 +18,35 @@ Every request carries an Avazal API key in one of two headers:
 
 If both are present, <code>{keyHeader}</code> wins. Requests without a valid key get `401` with `_tag: "KeyRequired"`. A key stops working when it is revoked or expires, or when the member who created it leaves the organization.
 
+API keys suit scripts, CI, the REST API and MCP clients without sign-in support. MCP clients that support sign-in can skip the key: see [OAuth sign-in for clients](#oauth-sign-in-for-clients).
+
 ## What a key acts as
 
 A key acts as the member who created it, in one organization. Every call runs with that member's current role and visibility, so a key can never see or do more than its member. On top of that, the key only reaches the operations its scopes allow.
 
+A sign-in connection works the same way: it acts as the member who approved it, in the workspace they picked, with the scopes they approved.
+
 Call `me.get` to see the member, organization, role and scopes a key carries, and the [identity](/guides/identities) it posts as, if any.
+
+## OAuth sign-in for clients
+
+An MCP client that follows the [MCP authorization spec](https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization) can connect with just <code>{mcpUrl}</code>. See [Connect an agent](/connect#add-the-server-by-url-and-sign-in) for the steps in each client.
+
+A request without a credential gets `401` with a pointer to the sign-in metadata. The client then:
+
+1. Reads the protected resource metadata at <code>{apiOrigin}/.well-known/oauth-protected-resource</code>. It is also served at `/.well-known/oauth-protected-resource/mcp`.
+2. Reads the authorization server metadata at <code>{apiOrigin}/.well-known/oauth-authorization-server</code>. The issuer is `https://www.avazal.com/api/auth`, and the metadata is also served at `/.well-known/oauth-authorization-server/api/auth`.
+3. Registers itself with [dynamic client registration](https://datatracker.ietf.org/doc/html/rfc7591).
+4. Opens the browser for the authorization code flow with PKCE (`S256`). The resource indicator is <code>{mcpUrl}</code>.
+5. Sends the access token as a bearer token on every MCP request.
+
+The person signs in with Slack or Google, picks a workspace if they have several, and approves per-area access on a consent screen. Areas start at read access and can only be lowered or raised up to what the app asked for. The scopes are the ones listed [below](#scopes), plus `offline_access` for staying signed in.
+
+Access tokens last 1 hour. Refresh tokens last 30 days and rotate on every use. Every operation enforces the same scopes and workspace as an API key. People revoke an app under **Connected apps** in **Settings → API keys**, which cuts it off immediately, and leaving the workspace does the same.
 
 ## Scopes
 
-Pick scopes per area when you create the key in **Settings → API keys**. Each area has levels, and a higher level includes the ones below it. New keys start with the scopes marked below, and you can change them before you create the key.
+Pick scopes per area when you create the key in **Settings → API keys**. A sign-in approves the same scopes on its consent screen. Each area has levels, and a higher level includes the ones below it. New keys start with the scopes marked below, and you can change them before you create the key.
 
 <Scopes />
 

@@ -4,6 +4,7 @@ import { SharedCardShell } from "@/components/shared/shared-card-shell";
 
 export function SharedCardFrame({
   actions,
+  backdrop,
   body,
   footer,
   mark,
@@ -11,6 +12,7 @@ export function SharedCardFrame({
   title,
 }: {
   readonly actions?: ReactNode;
+  readonly backdrop?: ReactNode;
   readonly body: string;
   readonly footer?: ReactNode;
   readonly mark: ReactNode;
@@ -18,7 +20,7 @@ export function SharedCardFrame({
   readonly title: string;
 }) {
   return (
-    <SharedCardShell footer={footer}>
+    <SharedCardShell backdrop={backdrop} footer={footer}>
       <AccessCard>
         {mark}
         <h1 className="pt-5 font-semibold text-ink text-subject tracking-[-0.01em]">
