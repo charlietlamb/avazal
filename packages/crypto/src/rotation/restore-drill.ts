@@ -1,7 +1,7 @@
 import { Database } from "@avazal/db/client";
 import { dataKey } from "@avazal/db/schema";
 import { asc } from "drizzle-orm";
-import { Effect, Either } from "effect";
+import { Clock, Effect, Either } from "effect";
 import { KeyDestroyed } from "../errors";
 import { DataKeyId } from "../keys/data-keys/data-key-id";
 import { Keyring } from "../keys/keyring";
@@ -86,9 +86,15 @@ const tallyRows = (
   spec: AnySealedTable,
   scope: KeyScope,
   keys: ScopeKeys | undefined,
-  rows: readonly Row[]
+  rows: readonly Row[],
+  clock: Clock.Clock
 ) => {
   for (const row of rows) {
+    if (
+      spec.readable?.canOpen(row, clock.unsafeCurrentTimeMillis()) === false
+    ) {
+      continue;
+    }
     const scoped = { ...row, [spec.scope[0]]: scopeIdOf(scope) };
     for (const [cell, value] of sealedCells(spec, scoped)) {
       const result = openCell(spec, keys, scoped, cell, value);
@@ -107,6 +113,7 @@ export const restoreDrill = (registry: SealedRegistry, samplePerScope = 20) =>
   Effect.gen(function* () {
     const keyring = yield* Keyring;
     const db = yield* Database;
+    const clock = yield* Clock.clockWith(Effect.succeed);
     const keyIdsByScope = groupByScope(
       yield* Effect.promise(() =>
         db
@@ -138,9 +145,16 @@ export const restoreDrill = (registry: SealedRegistry, samplePerScope = 20) =>
       );
       for (const spec of tables) {
         const rows = yield* Effect.promise(() =>
-          sampleRows(db, spec, scope, keyIds, samplePerScope)
+          sampleRows(
+            db,
+            spec,
+            scope,
+            keyIds,
+            samplePerScope,
+            clock.unsafeCurrentTimeMillis()
+          )
         );
-        tallyRows(tally, spec, scope, keys, rows);
+        tallyRows(tally, spec, scope, keys, rows, clock);
       }
     }
     const report: DrillReport = {

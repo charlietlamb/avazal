@@ -9,7 +9,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { LOOKUP_KEY_ID_OFFSET } from "../blind/blind-index";
 import {
   type DataKeyId,
@@ -110,22 +110,38 @@ export const resealBatch = (
   keyId: DataKeyId,
   limit: number
 ): Effect.Effect<number> =>
-  orDie(() =>
-    db.transaction(async (tx) => {
-      const stored: Row[] = await tx
-        .select()
-        .from(spec.table)
-        .where(rowsOnKey(spec, keys.scope, keyId))
-        .limit(limit)
-        .for("update", { skipLocked: true });
-      for (const row of stored) {
-        const scoped = { ...row, [spec.scope[0]]: scopeIdOf(keys.scope) };
-        const resealed = sealRow(spec, keys, openRow(spec, keys, scoped));
-        await writeRow(tx, spec, row, resealed);
-      }
-      return stored.length;
-    })
-  ).pipe(Effect.withSpan("TableReseal.resealBatch"));
+  Effect.gen(function* () {
+    const clock = yield* Clock.clockWith(Effect.succeed);
+    return yield* orDie(() =>
+      db.transaction(async (tx) => {
+        const stored: Row[] = await tx
+          .select()
+          .from(spec.table)
+          .where(
+            and(
+              rowsOnKey(spec, keys.scope, keyId),
+              spec.readable?.where(clock.unsafeCurrentTimeMillis())
+            )
+          )
+          .limit(limit)
+          .for("update", { skipLocked: true });
+        let written = 0;
+        for (const row of stored) {
+          if (
+            spec.readable?.canOpen(row, clock.unsafeCurrentTimeMillis()) ===
+            false
+          ) {
+            continue;
+          }
+          const scoped = { ...row, [spec.scope[0]]: scopeIdOf(keys.scope) };
+          const resealed = sealRow(spec, keys, openRow(spec, keys, scoped));
+          await writeRow(tx, spec, row, resealed);
+          written += 1;
+        }
+        return written;
+      })
+    );
+  }).pipe(Effect.withSpan("TableReseal.resealBatch"));
 
 export const referencesKey = (
   db: Db,
@@ -149,12 +165,17 @@ export const sampleRows = (
   spec: AnySealedTable,
   scope: KeyScope,
   keyIds: readonly DataKeyId[],
-  limit: number
+  limit: number,
+  now: number
 ): Promise<Row[]> =>
   db
     .select()
     .from(spec.table)
     .where(
-      and(inScope(spec, scope), or(...keyIds.map((id) => onKey(spec, id))))
+      and(
+        inScope(spec, scope),
+        or(...keyIds.map((id) => onKey(spec, id))),
+        spec.readable?.where(now)
+      )
     )
     .limit(limit);

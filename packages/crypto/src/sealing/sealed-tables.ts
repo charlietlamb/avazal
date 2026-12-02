@@ -73,7 +73,8 @@ export interface SealedTablesShape {
     R extends Row,
   >(
     table: SealedTable<T, C, L>,
-    rows: readonly R[]
+    rows: readonly R[],
+    canOpen?: (row: R) => boolean
   ) => Effect.Effect<Opened<C, R>[]>;
   readonly seal: <
     T extends Table,
@@ -127,14 +128,18 @@ const makeSealedTables = Effect.gen(function* () {
       })
     ).pipe(Effect.withSpan("SealedTables.seal"));
 
-  const open: SealedTablesShape["open"] = (spec, rows) => {
+  const open: SealedTablesShape["open"] = (spec, rows, canOpen) => {
     const scoped = rows.map((row) => [row, spec.scopeOf(row)] as const);
     return keysFor(scoped.map(([, scope]) => scope)).pipe(
       Effect.flatMap((loaded) =>
         inSlices(scoped, (slice) =>
           slice.flatMap(([row, scope]) => {
             const keys = loaded.get(scope);
-            if (keys === undefined || keys instanceof KeyDestroyed) {
+            if (
+              keys === undefined ||
+              keys instanceof KeyDestroyed ||
+              canOpen?.(row) === false
+            ) {
               return [];
             }
             try {

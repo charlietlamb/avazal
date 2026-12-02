@@ -1,7 +1,10 @@
 import { TriggerDispatch } from "@avazal/ambient/services/dispatch/trigger-dispatch";
 import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
 import { Cause, Effect, Option } from "effect";
-import { NativeSlackInboxStore } from "../repositories/native-slack-inbox-store";
+import {
+  NativeSlackInboxStore,
+  type SlackInboxSelection,
+} from "../repositories/native-slack-inbox-store";
 import { isKeyDestroyed } from "../worker/key-defect";
 
 const retryLater = (message: string) =>
@@ -16,6 +19,35 @@ export const makeNativeSlackInboxRecovery = Effect.gen(function* () {
   const ingest = yield* ChatIngest;
   const dispatch = yield* TriggerDispatch;
 
+  const admit = (
+    selections: readonly SlackInboxSelection[],
+    active: Effect.Effect<boolean>
+  ) =>
+    Effect.gen(function* () {
+      let settled = true;
+      for (const { event, revision, triggerId } of selections) {
+        if (!(yield* active)) {
+          return false;
+        }
+        const accepted = yield* dispatch.fire(
+          triggerId,
+          {
+            _tag: "Matched",
+            conversationId: event.conversationId,
+            messageId: event.messageId,
+            threadId: event.threadRootId,
+          },
+          revision,
+          event
+        );
+        settled = settled && accepted;
+      }
+      if (!settled) {
+        yield* Effect.logWarning("Slack inbox admission will retry");
+      }
+      return settled;
+    });
+
   return Effect.gen(function* () {
     const pending = yield* inbox.claim();
     yield* Effect.forEach(
@@ -23,42 +55,28 @@ export const makeNativeSlackInboxRecovery = Effect.gen(function* () {
       (row) =>
         Effect.gen(function* () {
           const { leaseUntil } = row;
-          if (row.payload === null || leaseUntil === null) {
+          const active = inbox.isActive(row, leaseUntil);
+          const opened = yield* inbox.open(row, leaseUntil);
+          if (opened === undefined || !(yield* active)) {
             return;
           }
-          const payload = yield* inbox.open(row, row.payload);
-          if (Option.isSome(payload)) {
-            const { rawBody, selections } = payload.value;
-            yield* ingest.processPersisted(
-              row.workspaceId,
-              "slack",
-              row.deliveryId,
-              rawBody
-            );
-            let settled = true;
-            for (const { event, revision, triggerId } of selections) {
-              const accepted = yield* dispatch.fire(
-                triggerId,
-                {
-                  _tag: "Matched",
-                  conversationId: event.conversationId,
-                  messageId: event.messageId,
-                  threadId: event.threadRootId,
-                },
-                revision,
-                event
-              );
-              settled = settled && accepted;
-            }
-            if (!settled) {
-              yield* Effect.logWarning("Slack inbox admission will retry");
-              return;
-            }
+          if (opened.payload === undefined) {
+            return yield* inbox.complete(row, leaseUntil, opened.ciphertext);
           }
-          yield* inbox.complete(row, leaseUntil);
+
+          const { rawBody, selections } = opened.payload;
+          yield* ingest.processPersisted(
+            row.workspaceId,
+            "slack",
+            row.deliveryId,
+            rawBody
+          );
+          if (yield* admit(selections, active)) {
+            yield* inbox.complete(row, leaseUntil);
+          }
         }).pipe(
           Effect.catchSomeDefect((defect) =>
-            isKeyDestroyed(defect) && row.leaseUntil !== null
+            isKeyDestroyed(defect)
               ? Option.some(inbox.complete(row, row.leaseUntil))
               : Option.none()
           ),

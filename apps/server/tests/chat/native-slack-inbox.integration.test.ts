@@ -11,61 +11,26 @@ import { Database } from "@avazal/db/client";
 import {
   agentConnection,
   agentRun,
-  chatAccount,
   chatDelivery,
   chatMessage,
   nativeSlackInbox,
 } from "@avazal/db/schema";
 import { SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { AgentConnectionId, AgentRunId } from "@avazal/schema/agents/runs/ids";
-import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
-import { SlackMemberId, toAccountId } from "@avazal/schema/chat/ids";
-import { signBody } from "@avazal/slack/auth/signature";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq, sql } from "drizzle-orm";
-import { Clock, Effect, Layer, Option, Redacted, Schema } from "effect";
-import { makeFetch } from "../../src/app";
+import { Clock, Effect, Option, Redacted, Schema } from "effect";
 import { makeNativeSlackInboxRecovery } from "../../src/chat/native-slack-inbox-recovery";
-import {
-  NativeSlackInboxStore,
-  NativeSlackInboxStoreLive,
-} from "../../src/repositories/native-slack-inbox-store";
-import { UnusedPushVerifier } from "../api-client";
-import {
-  API_ORIGIN,
-  openWorkspace,
-  servicesHarness,
-  TEST_OUTBOX_CONFIG,
-  TEST_SLACK_SIGNING_SECRET,
-} from "../worker/worker-harness";
+import { SealedNativeSlackInbox } from "../../src/repositories/native-slack-inbox-store";
+import { openWorkspace } from "../worker/worker-harness";
 import { connectSlack, SLACK } from "./chat-write-harness";
+import {
+  makeInboxHarness,
+  pinnedSlackDraft,
+  signedDelivery,
+} from "./native-slack-inbox-harness";
 
-const allowed = new Set(["org-unallocated"]);
-const harness = NativeSlackInboxStoreLive.pipe(
-  Layer.provideMerge(
-    servicesHarness({ enabled: false }, TEST_OUTBOX_CONFIG, allowed)
-  ),
-  Layer.provideMerge(UnusedPushVerifier)
-);
-
-const signedDelivery = Effect.fn("signedDelivery")(function* (rawBody: string) {
-  const fetch = yield* makeFetch;
-  const timestamp = String(Math.floor((yield* Clock.currentTimeMillis) / 1000));
-  const signature = signBody(TEST_SLACK_SIGNING_SECRET, timestamp, rawBody);
-  return Effect.promise(() =>
-    fetch(
-      new Request(`${API_ORIGIN}/webhooks/slack/events`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-slack-request-timestamp": timestamp,
-          "x-slack-signature": signature,
-        },
-        body: rawBody,
-      })
-    )
-  );
-});
+const { allowed, harness } = makeInboxHarness();
 
 it.live(harness, 90_000)("native Slack inbox", (it) => {
   it.effect(
@@ -78,39 +43,8 @@ it.live(harness, 90_000)("native Slack inbox", (it) => {
         );
         allowed.add(owner.organizationId);
         const db = yield* Database;
-        const [account] = yield* Effect.promise(() =>
-          db
-            .select()
-            .from(chatAccount)
-            .where(eq(chatAccount.workspaceId, linked.workspaceId))
-        );
         const conversationId = linked.conversationOf(SLACK.general);
-        const draft: TriggerDraft = {
-          name: "Pinned Slack",
-          scope: "personal",
-          when: {
-            _tag: "Message",
-            conditions: [
-              {
-                fieldId: "where",
-                op: { _tag: "Is", values: [conversationId] },
-              },
-            ],
-          },
-          routes: [{ _tag: "Me" }],
-          agent: {
-            _tag: "Avazal",
-            slack: {
-              destination: {
-                accountId: toAccountId(account?.id),
-                workspaceId: linked.workspaceId,
-                memberId: SlackMemberId.make(linked.memberId),
-              },
-              recipe: "forward",
-            },
-          },
-          prompt: "",
-        };
+        const draft = yield* pinnedSlackDraft(linked);
         const rules = yield* TriggerStore;
         const stable = yield* rules.insert(owner, draft, true);
         const edited = yield* rules.insert(owner, draft, true);
@@ -151,7 +85,6 @@ it.live(harness, 90_000)("native Slack inbox", (it) => {
               )
             )
         );
-        const inbox = yield* NativeSlackInboxStore;
         const key = eq(nativeSlackInbox.workspaceId, linked.workspaceId);
         const entries = Effect.promise(() =>
           db.select().from(nativeSlackInbox).where(key)
@@ -186,12 +119,11 @@ it.live(harness, 90_000)("native Slack inbox", (it) => {
         expect(
           Buffer.from(pending.payload).includes(Buffer.from(rawBody))
         ).toBe(false);
-        const payload = Option.getOrThrow(
-          yield* inbox.open(
-            { workspaceId: linked.workspaceId, deliveryId: pending.deliveryId },
-            pending.payload
-          )
+        const [opened] = yield* (yield* SealedTables).open(
+          SealedNativeSlackInbox,
+          [pending]
         );
+        const payload = Option.getOrThrow(Option.fromNullable(opened?.payload));
         expect(payload.rawBody).toBe(rawBody);
         expect(
           payload.selections.map(({ triggerId }) => triggerId).sort()
