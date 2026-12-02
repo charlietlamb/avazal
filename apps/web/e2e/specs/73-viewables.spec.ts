@@ -831,13 +831,35 @@ test("resetting a public link kills the old one and keeps the page public", asyn
   page,
 }) => {
   const id = `canvas_${canvasId}`;
-  await page.goto(canvasPath());
   const before = (await setLevel(page, id, "public")).share?.token ?? "";
-  const reset = await page.request.post(`${accessApi(id)}/reset`);
-  expect(reset.status()).toBe(200);
-  const after: AccessBody = await reset.json();
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(canvasPath());
+  const share = shareButton(frame(page, "canvas"));
+  await expect(share).toHaveAttribute("data-viewable-access", "public");
+  await share.click();
+  const popover = page.locator("[data-share-popover]");
+  const link = popover.getByRole("textbox", { name: "Link", exact: true });
+  await expect(link).toHaveValue(new RegExp(`/share/${before}$`));
+  await popover.getByRole("button", { name: "Copy link", exact: true }).click();
+  await expect(popover.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+    new RegExp(`/share/${before}$`)
+  );
+  const reset = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === `${accessApi(id)}/reset` &&
+      response.request().method() === "POST"
+  );
+  await popover.getByRole("button", { name: "Reset link" }).click();
+  const response = await reset;
+  expect(response.status()).toBe(200);
+  const after: AccessBody = await response.json();
   expect(after.level).toBe("public");
   expect(after.share?.token).not.toBe(before);
+  await expect(link).toHaveValue(new RegExp(`/share/${after.share?.token}$`));
+  await expect(
+    popover.getByRole("button", { name: "Copy link", exact: true })
+  ).toBeEnabled();
   const context = await browser.newContext(SIGNED_OUT);
   const visitor = await context.newPage();
   expect((await visitor.request.get(`/v1/shared/${before}`)).status()).toBe(

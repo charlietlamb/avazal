@@ -1,7 +1,11 @@
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { attachmentStore } from "@/chat/composer/attachments/attachment-store";
+import {
+  attachmentStore,
+  clearAttachments,
+  removeAttachments,
+} from "@/chat/composer/attachments/attachment-store";
 import { useComposerUploads } from "@/chat/composer/attachments/use-composer-uploads";
 import { rejectionOf } from "@/chat/surfaces/surface-errors";
 import { useTasks } from "@/components/tasks/tasks-context";
@@ -34,6 +38,8 @@ export function useTaskFiles(task: Task) {
   const pending = useSyncExternalStore(store.subscribe, store.get, store.get);
   const sending = useRef(false);
 
+  useEffect(() => () => clearAttachments(store), [store]);
+
   useEffect(() => {
     if (
       field === undefined ||
@@ -58,27 +64,25 @@ export function useTaskFiles(task: Task) {
       itemId: task.id,
       fieldId: field.id,
       fileIds: [first, ...rest],
-    })
-      .then(
-        () =>
-          store.set((current) =>
-            current.filter((attachment) => !ready.has(attachment.id))
-          ),
-        (error: unknown) =>
-          store.set((current) =>
-            current.map((attachment) =>
-              ready.has(attachment.id)
-                ? {
-                    ...attachment,
-                    state: { _tag: "Failed", reason: attachReason(error) },
-                  }
-                : attachment
-            )
-          )
-      )
-      .finally(() => {
+    }).then(
+      () => {
         sending.current = false;
-      });
+        removeAttachments(store, (attachment) => ready.has(attachment.id));
+      },
+      (error: unknown) => {
+        sending.current = false;
+        store.set((current) =>
+          current.map((attachment) =>
+            ready.has(attachment.id)
+              ? {
+                  ...attachment,
+                  state: { _tag: "Failed", reason: attachReason(error) },
+                }
+              : attachment
+          )
+        );
+      }
+    );
   }, [attachFiles, field, pending, store, task.id]);
 
   return {

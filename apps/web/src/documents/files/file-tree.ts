@@ -26,11 +26,13 @@ interface Shelf {
   readonly place: FilePlace;
 }
 
-export const fileAncestors = (
-  nodes: readonly FileNode[],
+const indexNodes = (nodes: readonly FileNode[]) =>
+  new Map(nodes.map((node) => [node.id, node]));
+
+const indexedAncestors = (
+  indexed: ReadonlyMap<DocumentId, FileNode>,
   id: DocumentId | null
 ): readonly FileNode[] => {
-  const indexed = new Map(nodes.map((node) => [node.id, node]));
   const seen = new Set<DocumentId>();
   const result: FileNode[] = [];
   let current = id;
@@ -45,6 +47,11 @@ export const fileAncestors = (
   }
   return result;
 };
+
+export const fileAncestors = (
+  nodes: readonly FileNode[],
+  id: DocumentId | null
+) => indexedAncestors(indexNodes(nodes), id);
 
 const shelvesOf = (node: FileNode): readonly Shelf[] => {
   if (node.source === undefined) {
@@ -75,11 +82,7 @@ const placedParent = (ids: ReadonlySet<string>, node: FileNode) =>
     ? node.parentId
     : (shelvesOf(node).at(-1)?.key ?? null);
 
-export const fileTrail = (
-  nodes: readonly FileNode[],
-  id: DocumentId | null
-): readonly FileCrumb[] => {
-  const chain = fileAncestors(nodes, id);
+const crumbsOf = (chain: readonly FileNode[]): readonly FileCrumb[] => {
   const root = chain[0];
   const shelves =
     root === undefined || root.parentId !== null ? [] : shelvesOf(root);
@@ -88,6 +91,14 @@ export const fileTrail = (
     ...chain.map((node) => ({ key: node.id, name: node.name })),
   ];
 };
+
+export const buildFileTrails = (nodes: readonly FileNode[]) => {
+  const indexed = indexNodes(nodes);
+  return (id: DocumentId | null) => crumbsOf(indexedAncestors(indexed, id));
+};
+
+export const fileTrail = (nodes: readonly FileNode[], id: DocumentId | null) =>
+  buildFileTrails(nodes)(id);
 
 const NAME_ORDER = new Intl.Collator(undefined, {
   numeric: true,

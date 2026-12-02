@@ -318,6 +318,7 @@ test("a pushed message paints into the open conversation without a refetch", () 
     chatKeys.sidebar(workspaceId),
     chatKeys.activity(workspaceId),
     chatKeys.assistant,
+    chatKeys.sent(workspaceId),
   ]);
   close();
 });

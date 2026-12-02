@@ -7,7 +7,9 @@ import {
   withStreamMessage,
 } from "@/chat/composer/outbox/outbox";
 import { withLandedReply } from "@/chat/composer/sending/thread-summary";
+import { chatKeys } from "@/chat/data/chat-keys";
 import { messagesQuery, repliesQuery } from "@/chat/data/chat-queries";
+import { invalidateChat } from "@/chat/data/invalidate-chat";
 
 const land = (
   queryClient: QueryClient,
@@ -40,4 +42,7 @@ export const landEntry = (
 ) => {
   settle(entry.id, message.id);
   land(queryClient, entry, message);
+  invalidateChat(queryClient, chatKeys.sent(entry.workspaceId)).catch(
+    () => undefined
+  );
 };
