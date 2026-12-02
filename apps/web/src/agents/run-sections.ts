@@ -1,7 +1,18 @@
 import type { RunState } from "@avazal/schema/agents/runs/events";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 
-type RunSectionId = "needs" | "running" | "idle" | "failed";
+const SECTION_OF = {
+  needs_input: "needs",
+  working: "running",
+  queued: "running",
+  review: "recent",
+  cancelled: "recent",
+  failed: "recent",
+  done: "history",
+  undone: "history",
+} as const satisfies Record<RunState, string>;
+
+type RunSectionId = (typeof SECTION_OF)[RunState];
 
 export interface RunSection {
   readonly id: RunSectionId;
@@ -9,44 +20,43 @@ export interface RunSection {
   readonly runs: readonly RunView[];
 }
 
-const SECTION_OF: Readonly<Record<RunState, RunSectionId | null>> = {
-  needs_input: "needs",
-  working: "running",
-  queued: "running",
-  review: "idle",
-  cancelled: "idle",
-  failed: "failed",
-  done: null,
-  undone: null,
-};
+const LABELS = {
+  needs: "Needs you",
+  running: "Running",
+  recent: "Recent",
+  history: "History",
+} as const;
 
-const SECTIONS: readonly { id: RunSectionId; label: string }[] = [
-  { id: "needs", label: "Needs you" },
-  { id: "running", label: "Running" },
-  { id: "idle", label: "Idle" },
-  { id: "failed", label: "Failed" },
-];
+const RECENT_LIMIT = 5;
 
-const newest = (a: RunView, b: RunView) =>
-  b.updatedAt.getTime() - a.updatedAt.getTime();
+export const groupRuns = (
+  runs: readonly RunView[],
+  query = ""
+): readonly RunSection[] => {
+  const sections: Record<RunSectionId, RunView[]> = {
+    needs: [],
+    running: [],
+    recent: [],
+    history: [],
+  };
 
-export const groupRuns = (runs: readonly RunView[]): readonly RunSection[] =>
-  SECTIONS.map(({ id, label }) => ({
-    id,
-    label,
-    runs: runs.filter((run) => SECTION_OF[run.state] === id).toSorted(newest),
-  })).filter((section) => section.runs.length > 0);
+  for (const run of runs.toSorted(
+    (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()
+  )) {
+    const section = SECTION_OF[run.state];
+    if (section === "recent" && sections.recent.length === RECENT_LIMIT) {
+      sections.history.push(run);
+    } else {
+      sections[section].push(run);
+    }
+  }
 
-const IDLE_SHOWN = 5;
-
-export const shownRuns = (
-  section: RunSection,
-  selectedId: RunView["id"] | null,
-  expanded: boolean
-) => {
-  const capped =
-    section.id === "idle" &&
-    !expanded &&
-    section.runs.findIndex((run) => run.id === selectedId) < IDLE_SHOWN;
-  return capped ? section.runs.slice(0, IDLE_SHOWN) : section.runs;
+  return (Object.keys(LABELS) as RunSectionId[]).flatMap((id) => {
+    const matches = sections[id].filter((run) =>
+      run.title.toLowerCase().includes(query)
+    );
+    return matches.length === 0
+      ? []
+      : [{ id, label: LABELS[id], runs: matches }];
+  });
 };

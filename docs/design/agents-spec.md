@@ -4,16 +4,20 @@ Source: Paper file "avazal premium", page "Agents · premium · round 1" (`p-M-4
 
 A refinement of today's page, not a new model: runs start from the New run pane (composer, target, captain and agent pickers) and are managed from the sidebar (open, steer, stop, cancel).
 
-## Run list (A1, A3, A4)
+## Run list
+
+Sidebar source: Paper “Charlie 2”, “Avazal run”, A1 · Agents sidebar · Collapsed history (B5HP-1). This supersedes the sidebar treatment on the older boards; the conversation and composer are unchanged.
 
 Owner: `apps/web/src/components/agents/sidebar/`, grouping in `apps/web/src/agents/run-sections.ts`.
 
 | Element | Value |
 |---|---|
-| Groups | Needs you, Running, Idle, Failed, in that order; empty groups are hidden. Heading carries a plain count. Built with the shared `SidebarSection` (`packages/ui`), also used by the Notifications sidebar (`home-screens-spec.md` 19b). |
+| Navigation | One New run action with a quiet filled row and its existing keyboard shortcut. Filter stays in the header; Coding agents opens settings. |
+| Groups | Needs you, Running, Recent, History, in that order. Empty groups are hidden and only the first two show counts. Shared `SidebarSection` headings, 12px type and compact spacing. |
 | Row | 28px `SidebarItem` row: state mark, title (one line, truncated), relative time. |
 | State mark | Amber dot for Needs you, live mark for Running, red mark for Failed (`run-state-mark.tsx`). |
-| Idle cap | First five rows, then "Show N more". |
+| Recent | The five most recently updated idle, cancelled or failed runs, newest first. Failed runs keep their per-row status mark. |
+| History | A collapsed disclosure below a hairline. Older runs and completed or undone runs are available here, newest first. Filtering matches titles across all groups and reveals matching History rows without changing the disclosure preference. Opening or collapsing History does not change the open run. |
 | Empty (A6) | "No runs yet" list empty state beside the New run pane. |
 | Skeleton (A7) | Placeholder runs rendered through the same rows (`run-placeholders.ts`, `SkeletonScope`); geometry matches loaded rows, no layout shift. |
 
@@ -38,7 +42,7 @@ The real failure reason from the run's final state, a red Failed status, and an 
 
 | Board element | Source |
 |---|---|
-| Groups, marks, titles, times | `RunView` (`state`, `title`, `updatedAt`) |
+| Groups, History, marks, titles, times | `GET /v1/agents/runs`, using `RunView.state`, `title` and `updatedAt`; grouping and filtering are local. |
 | Started from | `RunView.source` |
 | Model · cost | `Transcript.usage` (`model`, `costUsd`) |
 | Pull request | latest `PullRequest` transcript part |
@@ -85,6 +89,6 @@ Source: Paper "Avazal 2", page "Connect an agent · redesign", Identities · A b
 
 Identities: A Slack app per identity (I4) was dropped by owner decision, so there is no own-app option.
 
-Parked on the boards and not built (no run data): child runs (A5, 15Q4-4), plan checklist, PR checks status, PR numbers on list rows, archive, unread state.
+Parked on the boards and not built (no run data): child runs (A5, 15Q4-4), plan checklist, PR checks status, PR numbers on list rows, manual archiving, unread state.
 
 A6 draws a "Default" chip and "Used 2h ago" on connection rows. Neither has an API yet (`is_default` and a last-used time on connections), so both are parked.

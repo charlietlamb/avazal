@@ -50,9 +50,8 @@ export function AgentsSidebar({
           filtering={query !== ""}
           onSelect={onSelect}
           sections={groupRuns(
-            runsByAgent(runs.data, agent, identities.data ?? []).filter((run) =>
-              run.title.toLowerCase().includes(query)
-            )
+            runsByAgent(runs.data, agent, identities.data ?? []),
+            query
           )}
           selectedId={selectedId}
         />
@@ -72,9 +71,7 @@ export function AgentsSidebar({
   return (
     <aside aria-label="Agents navigation" className={cn(SIDEBAR_PANEL, "pt-0")}>
       <AgentsSidebarHead
-        canStart={canStart}
         filtering={filtering}
-        onNewRun={onNewRun}
         onToggleFilter={() => form.setFieldValue("filtering", !filtering)}
       />
       <div className="flex min-h-0 flex-1 flex-col px-2">
