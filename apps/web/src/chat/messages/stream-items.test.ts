@@ -62,7 +62,11 @@ describe("streamItems", () => {
         message("2", "2026-10-25T09:04:00Z", "U0MAYA"),
         message("3", "2026-10-25T09:05:00Z", "U0DAN"),
         message("4", "2026-10-25T09:20:00Z", "U0DAN"),
-        { ...message("5", "2026-10-25T09:21:00Z", "U0DAN"), kind: "system" },
+        {
+          ...message("5", "2026-10-25T09:21:00Z", "U0DAN"),
+          kind: "system",
+          system: { _tag: "pinned", messageId: null },
+        },
       ],
       null,
       me,
@@ -80,6 +84,24 @@ describe("streamItems", () => {
       ["4", false],
       ["5", false],
     ]);
+  });
+
+  test("skips system rows with nothing to describe", () => {
+    const blank: ChatMessage = {
+      ...message("2", "2026-10-25T09:01:00Z", "U0MAYA"),
+      kind: "system",
+      system: { _tag: "unknown", subtype: "assistant_app_thread" },
+    };
+    const items = streamItems(
+      [message("1", "2026-10-25T09:00:00Z", "U0MAYA"), blank],
+      null,
+      me,
+      new Date("2026-10-25T12:00:00Z"),
+      "UTC"
+    );
+    expect(
+      items.flatMap((item) => (item.kind === "message" ? [item.key] : []))
+    ).toEqual(["1"]);
   });
 
   test("follow-ups group thread replies from the same person", () => {

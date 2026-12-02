@@ -1,6 +1,7 @@
 import type { ReadCursor } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import { dayKey, dayLabel } from "@avazal/ui/lib/time/time-label";
 import { rowKey } from "@/chat/composer/outbox/outbox";
 
@@ -73,6 +74,11 @@ const isMembership = (message: ChatMessage) =>
   message.deletedAt === null &&
   (message.system?._tag === "joined" || message.system?._tag === "left");
 
+const isBlankSystem = (message: ChatMessage) =>
+  message.kind === "system" &&
+  (message.system === null || message.system._tag === "unknown") &&
+  plainText(message.content).trim() === "";
+
 const foldMembership = (items: readonly StreamItem[]): readonly StreamItem[] =>
   items.reduce<StreamItem[]>((folded, item) => {
     if (item.kind !== "message" || !isMembership(item.message)) {
@@ -106,6 +112,9 @@ export const streamItems = (
   let day: string | null = null;
   let previous: ChatMessage | null = null;
   const items = messages.flatMap((message): readonly StreamItem[] => {
+    if (isBlankSystem(message)) {
+      return [];
+    }
     const key = dayKey(message.sentAt, timeZone);
     const divider: readonly StreamItem[] =
       key === day
