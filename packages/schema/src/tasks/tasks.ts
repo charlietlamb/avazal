@@ -210,7 +210,11 @@ export type FieldValue = typeof FieldValue.Type;
 
 export const EMPTY_VALUE: FieldValue = { _tag: "Empty" };
 
+export const TodoProgress = Schema.Literal("in_progress", "blocked");
+export type TodoProgress = typeof TodoProgress.Type;
+
 export const Task = Schema.Struct({
+  progress: Schema.optional(TodoProgress),
   id: SlackListItemId,
   work: Schema.optional(WorkItem),
   archived: Schema.optional(Schema.Boolean),
@@ -282,6 +286,7 @@ export const ListView = Schema.Struct({
 export type ListView = typeof ListView.Type;
 
 export const TaskSource = Schema.Struct({
+  progressEditable: Schema.optional(Schema.Boolean),
   ref: TaskSourceRef,
   title: Schema.String,
   fields: Schema.Array(TaskField),

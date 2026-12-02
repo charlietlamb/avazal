@@ -50,6 +50,7 @@ import {
   type TaskValueUpdate,
   taskMemberIds,
 } from "@avazal/schema/tasks/tasks";
+import { TODO_PROGRESS_FIELD } from "@avazal/schema/tasks/todo-progress";
 import { Context, Duration, Effect, Layer, Option } from "effect";
 import { newlyPinned, unpinned } from "../../domain/pin-changes";
 import {
@@ -64,6 +65,8 @@ import { FetchKey } from "./fetch-key";
 import { makeFreshReads } from "./fresh-reads";
 import { listFields } from "./list-fields";
 import { ListReads } from "./list-reads";
+import { makeTodoProgressStore } from "./todo-progress-store";
+import { updateTodoProgress } from "./todo-progress-write";
 
 type Surface<A> = Effect.Effect<A, WriteError>;
 type Stored<A> = Effect.Effect<A, WriteNotFound>;
@@ -182,7 +185,8 @@ export interface ChatSurfacesShape {
     conversationId: ConversationId,
     fileId: ExternalId,
     itemId: ExternalId,
-    update: TaskValueUpdate
+    update: TaskValueUpdate,
+    expectedProgressRevision?: string
   ) => Surface<WithSourceWorkspace<Task>>;
 }
 
@@ -227,6 +231,13 @@ const pinsSkipped = (reason: string) =>
     Effect.as(Option.none<ChangePage>())
   );
 
+const progressScope = (writer: ConversationWriter, fileId: ExternalId) => ({
+  organizationId: writer.scope.organizationId,
+  sourceWorkspaceId: writer.viewer.workspace.externalId,
+  sourceListId: fileId,
+  sourceProvider: "slack" as const,
+});
+
 const BOOKMARK_READ_TTL = Duration.seconds(60);
 
 export const ChatSurfacesLive = Layer.effect(
@@ -236,6 +247,7 @@ export const ChatSurfacesLive = Layer.effect(
     const reads = yield* ChatSurfaceReads;
     const store = yield* ChatStore;
     const lists = yield* ListReads;
+    const progress = yield* makeTodoProgressStore;
     const bookmarkReads = yield* makeFreshReads<
       readonly Bookmark[],
       WriteError
@@ -453,9 +465,15 @@ export const ChatSurfacesLive = Layer.effect(
           fileId,
           options?.recent === true
         );
+        const tasks = yield* progress.project(
+          progressScope(writer, fileId),
+          content.fields,
+          content.tasks
+        );
         return {
           ref: { _tag: "SlackList" as const, conversationId, fileId },
           ...content,
+          tasks,
           sourceWorkspaceId: writer.viewer.workspace.externalId,
           listOwner: content.owner === writer.viewer.memberId,
           members: yield* reads.members(
@@ -499,6 +517,7 @@ export const ChatSurfacesLive = Layer.effect(
       Effect.gen(function* () {
         const writer = yield* gated(session, conversationId, "lists");
         yield* writer.run((chat) => chat.deleteTask(fileId, itemId));
+        yield* progress.clear(progressScope(writer, fileId), itemId);
         yield* patchTasks(writer, fileId, (tasks) =>
           tasks.filter((task) => task.id !== itemId)
         );
@@ -512,10 +531,32 @@ export const ChatSurfacesLive = Layer.effect(
       conversationId,
       fileId,
       itemId,
-      update
+      update,
+      expectedProgressRevision
     ) =>
       Effect.gen(function* () {
         const writer = yield* gated(session, conversationId, "lists");
+        if (update.fieldId === TODO_PROGRESS_FIELD) {
+          const scope = progressScope(writer, fileId);
+          const task = yield* updateTodoProgress({
+            fetch: writer.run(
+              (chat) =>
+                chat.taskForProgress?.(fileId, itemId) ??
+                Effect.fail(
+                  new Rejected({
+                    reason: "Slack did not confirm edit access to this item",
+                  })
+                )
+            ),
+            itemId,
+            value: update.value,
+            expectedRevision: expectedProgressRevision,
+            list: readList(writer, fileId, false),
+            write: (revision, next) =>
+              progress.write(scope, itemId, revision, next),
+          });
+          return { ...task, sourceWorkspaceId: scope.sourceWorkspaceId };
+        }
         const task = yield* writer.run((chat) =>
           chat.updateTask(fileId, itemId, update)
         );
