@@ -19,6 +19,44 @@ function blocks(page: Page) {
   });
 }
 
+async function expectCodeGutters(page: Page) {
+  const codeBlocks = page.locator(".document-prose [data-code-block]");
+  await expect(
+    codeBlocks.getByRole("button", { name: "Copy code" })
+  ).toHaveCount(2);
+  for (const block of await codeBlocks.all()) {
+    const { left, right, overlapsCopy } = await block.evaluate((element) => {
+      const frame = element.getBoundingClientRect();
+      const pre = element.querySelector("pre");
+      const code = pre?.querySelector("code");
+      const button = element.querySelector("button");
+      if (!(pre && code && button)) {
+        throw new Error("Expected a code block with a copy button");
+      }
+      const content = pre.getBoundingClientRect();
+      const style = getComputedStyle(pre);
+      const copy = button.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      return {
+        left: content.left - frame.left + Number.parseFloat(style.paddingLeft),
+        right:
+          frame.right - content.right + Number.parseFloat(style.paddingRight),
+        overlapsCopy: Array.from(range.getClientRects()).some(
+          (line) =>
+            line.right > copy.left &&
+            line.left < copy.right &&
+            line.top < copy.bottom &&
+            line.bottom > copy.top
+        ),
+      };
+    });
+    expect(left).toBeGreaterThan(0);
+    expect(right).toBe(left);
+    expect(overlapsCopy).toBe(false);
+  }
+}
+
 for (const theme of ["light", "dark"]) {
   for (const width of [1440, 375]) {
     test(`document blocks preserve geometry in ${theme} at ${width}px`, async ({
@@ -37,6 +75,7 @@ for (const theme of ["light", "dark"]) {
         page.getByRole("heading", { name: "Northwind launch guide" })
       ).toBeVisible();
       await expect(page.locator(".document-prose table")).toHaveCount(1);
+      await expectCodeGutters(page);
       const edited = await blocks(page);
       await page.screenshot({
         path: `../../.audit/files-sync/screenshots/typography-${theme}-${width}-edit.png`,
@@ -50,6 +89,7 @@ for (const theme of ["light", "dark"]) {
         page.getByRole("textbox", { name: "Document editor" })
       ).toHaveCount(0);
       await expect(page.locator(".document-prose table")).toHaveCount(1);
+      await expectCodeGutters(page);
       expect(await blocks(page)).toEqual(edited);
       await page.screenshot({
         path: `../../.audit/files-sync/screenshots/typography-${theme}-${width}-read.png`,

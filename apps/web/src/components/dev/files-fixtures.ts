@@ -116,6 +116,11 @@ const release = { ready: true };
 await publish(release);
 \`\`\`
 
+\`\`\`
+release status --include version, environment, owner, checks, approvals, and rollback plan
+release publish --confirm
+\`\`\`
+
 | Owner | Responsibility |
 | --- | --- |
 | Maya | Customer communication |

@@ -176,16 +176,16 @@
   @apply code-block;
 }
 .document-prose [data-code-block] {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  @apply code-block;
+  display: flow-root;
+  @apply code-frame px-3 py-2.5;
 }
 .document-prose [data-code-block] > pre {
-  padding: 0 24px 0 0;
+  padding: 0;
   background: none;
   box-shadow: none;
+}
+.document-prose [data-code-header] {
+  @apply mb-1.5 block font-mono;
 }
 .document-prose [data-code-copy] {
   display: contents;

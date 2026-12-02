@@ -10,7 +10,7 @@ export function CodeBlockBar({
   return (
     <>
       <CopyButton
-        className="absolute top-1.5 right-1.5"
+        className="float-end ms-1.5 -me-1.5 -mt-1"
         label="Copy code"
         size="inline"
         value={code}
