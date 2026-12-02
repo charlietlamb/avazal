@@ -974,6 +974,13 @@
       "when": 1796219959233,
       "tag": "0138_todo_agent_handoff",
       "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1796233620740,
+      "tag": "0139_todo_progress",
+      "breakpoints": true
     }
   ]
 }

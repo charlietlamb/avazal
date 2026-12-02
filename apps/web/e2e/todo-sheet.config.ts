@@ -7,6 +7,7 @@ export default defineConfig({
   testDir: "./design-specs",
   testMatch: [
     "todo-sheet-parity.spec.ts",
+    "todo-progress.spec.ts",
     "todo-context-fuzz.spec.ts",
     "todo-pane-hover-fuzz.spec.ts",
     "todo-group-handoff.spec.ts",

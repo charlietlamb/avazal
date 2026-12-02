@@ -10,7 +10,7 @@ import type * as DeviceKey from "../../src/data/device-cache/device-key";
 import type * as DeviceSeal from "../../src/data/device-cache/seal";
 import type * as DeviceStore from "../../src/data/device-cache/store";
 import type * as LazyPanes from "../../src/panes/lazy-panes";
-import { callOperation, mintKey } from "../agents";
+import { callOperation, mintKey, operationResult } from "../agents";
 import { CHAT_STATE, prepareChat } from "../chat";
 import { expectInstant, loadingIn, openTimed } from "../instant";
 import {
@@ -737,6 +737,118 @@ test("an agent reads a channel's canvases and lists, publishes a canvas draft, a
       object: expect.objectContaining({ title: "Agent brief" }),
     },
   ]);
+});
+
+test("MCP tracks checkbox-only Todo progress in Avazal without changing Slack fields", async ({
+  page,
+}) => {
+  const create = async (title: string, user: string) => {
+    const { id: fileId } = await slackControl<{ readonly id: string }>(
+      "/list",
+      {
+        title,
+        user,
+        schema: [
+          { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
+          { id: "Col1", name: "Completed", type: "todo_completed" },
+          { id: "Col2", name: "Assignee", type: "todo_assignee" },
+        ],
+        items: [
+          {
+            fields: {
+              Col0: { text: title },
+              Col1: { checkbox: false },
+              Col2: { user: [SLACK.bob] },
+            },
+          },
+        ],
+      }
+    );
+    await slackControl("/tab", {
+      channel: SLACK.general,
+      type: "list",
+      fileId,
+      label: title,
+    });
+    return `${generalId}/${fileId}`;
+  };
+  const writable = await create("Agent progress", SLACK.alice);
+  const readonly = await create("Read-only progress", SLACK.bob);
+  await page.goto("/");
+  const writer = await mintKey(page, ["tasks:read", "tasks:write"]);
+  const reader = await mintKey(page, ["tasks:read"]);
+  const tool = <A>(name: string, args: object) =>
+    callOperation<A>(page, writer, name, args);
+  const onlyTask = async (list: string) => {
+    const { items } = await tool<{ items: PublicTask[] }>("tasks_list", {
+      list,
+    });
+    expect(items).toHaveLength(1);
+    return items[0] as PublicTask;
+  };
+  const list = await tool<PublicList>("lists_get", { id: writable });
+  expect(list.progressStatuses).toEqual(["In progress", "Blocked", "Open"]);
+  expect(list.fields?.map(({ id }) => id)).toEqual(["Col0", "Col1", "Col2"]);
+  const initial = await onlyTask(writable);
+  const denied = await onlyTask(readonly);
+  expect(initial).toMatchObject({ status: "Open", done: false });
+  const id = initial.id;
+  expect(
+    (
+      await operationResult(page, reader, "tasks_update", {
+        id,
+        status: "Blocked",
+      })
+    ).isError
+  ).toBe(true);
+  expect(
+    (
+      await operationResult(page, writer, "tasks_update", {
+        id: denied.id,
+        status: "Blocked",
+      })
+    ).isError
+  ).toBe(true);
+  expect(await onlyTask(readonly)).toEqual(denied);
+
+  const get = () => tool<PublicTask>("tasks_get", { id });
+  const update = (change: object) =>
+    tool<PublicTask>("tasks_update", { id, ...change });
+  for (const status of ["In progress", "Blocked", "In progress"]) {
+    expect(await update({ status })).toMatchObject({
+      status,
+      done: false,
+      undo: expect.any(Object),
+    });
+    expect(await get()).toMatchObject({
+      status,
+      done: false,
+      fields: initial.fields,
+      assignees: initial.assignees,
+      updatedAt: initial.updatedAt,
+    });
+  }
+  expect(await update({ done: true })).toMatchObject({
+    status: "Completed",
+    done: true,
+  });
+  expect(
+    (
+      await operationResult(page, writer, "tasks_update", {
+        id,
+        status: "Blocked",
+      })
+    ).isError
+  ).toBe(true);
+  expect(await update({ done: false })).toMatchObject({
+    status: "Open",
+    done: false,
+  });
+  expect(await get()).toMatchObject({
+    status: "Open",
+    done: false,
+    assignees: initial.assignees,
+  });
 });
 
 test("an agent completes a Slack task, comments on it, and reacts and unreacts to a message over MCP", async ({

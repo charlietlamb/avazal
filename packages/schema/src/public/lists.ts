@@ -15,6 +15,10 @@ export const PublicList = Schema.Struct({
     description:
       "Only on lists_get: each field's id, type, role and options, such as a status's choices and a Linear team's labels.",
   }),
+  progressStatuses: Schema.optional(Schema.Array(Schema.String)).annotations({
+    description:
+      "Avazal-only statuses that tasks_update can set on open, checkbox-only Slack Todos. Not Slack fields.",
+  }),
   members: Schema.optional(Schema.Array(TaskPerson)).annotations({
     description: "Only on lists_get: the people tasks can be assigned to.",
   }),

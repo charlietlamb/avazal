@@ -158,6 +158,7 @@ export const AmbientEffect = Schema.Union(
         fieldId: Schema.String,
         previous: FieldValue,
         value: FieldValue,
+        progressRevision: Schema.optional(Schema.String),
       })
     ),
     summary: Schema.String,
