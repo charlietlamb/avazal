@@ -25,11 +25,8 @@ export function CreateTrigger({
   return (
     <>
       <TriggerComposer compose={compose} />
-      {examples ? (
-        <ComposeExamples
-          channels={compose.meta.fields.channels}
-          onPick={compose.actions.pick}
-        />
+      {examples && compose.prompt.state.value.text.trim() === "" ? (
+        <ComposeExamples onPick={compose.actions.pick} />
       ) : null}
     </>
   );

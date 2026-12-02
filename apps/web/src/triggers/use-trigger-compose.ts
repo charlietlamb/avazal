@@ -1,8 +1,12 @@
 import type { TriggerSensitivity } from "@avazal/schema/ambient/policy";
 import type {
-  DescribeInput,
-  DescribeReply,
+  ComposeDescribeInput,
+  ComposeDescribeReply,
 } from "@avazal/schema/ambient/triggers/describe";
+import {
+  type GithubDraftReply,
+  wantsGithubMerge,
+} from "@avazal/schema/ambient/triggers/github-draft";
 import {
   nameFrom,
   type TriggerAgent,
@@ -30,6 +34,7 @@ import {
   saveFailure,
   useSavePrompt,
 } from "@/triggers/triggers-queries";
+import { useGithubTriggerDraft } from "@/triggers/use-github-trigger-draft";
 import { usePromptSources } from "@/triggers/use-prompt-sources";
 import { useTriggerFields, useTriggerMeta } from "@/triggers/use-trigger-meta";
 
@@ -51,8 +56,8 @@ const samePrompt = (a: PromptValue, b: PromptValue) =>
   hashKey([a]) === hashKey([b]);
 
 function useStructure(
-  asked: DescribeInput | null,
-  typed: DescribeInput | null,
+  asked: ComposeDescribeInput | null,
+  typed: ComposeDescribeInput | null,
   dismissed: ReadonlySet<string>
 ) {
   const structure = useQuery(describeQuery(asked));
@@ -62,7 +67,8 @@ function useStructure(
       ? typed === null
       : hashKey([asked]) === hashKey([typed]) &&
         !structure.isPlaceholderData &&
-        !structure.isFetching;
+        !structure.isFetching &&
+        !structure.isError;
   return {
     clarify: fresh && reply?._tag === "Clarify" ? reply.question : null,
     failure:
@@ -98,6 +104,8 @@ export function useTriggerCompose({
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(
     () => new Set()
   );
+  const github = useGithubTriggerDraft();
+  const isGithub = (text: string) => id === null && wantsGithubMerge(text);
   const sources = usePromptSources(scope);
   const fields = useTriggerFields(scope);
   const save = useSavePrompt(id);
@@ -116,7 +124,7 @@ export function useTriggerCompose({
   const unchanged = (value: PromptValue) =>
     saved !== null && scope === saved.scope && samePrompt(value, saved.prompt);
 
-  const inputOf = (value: PromptValue | null): DescribeInput | null =>
+  const inputOf = (value: PromptValue | null): ComposeDescribeInput | null =>
     value === null || value.text.trim() === "" || unchanged(value)
       ? null
       : {
@@ -124,9 +132,10 @@ export function useTriggerCompose({
           scope,
           text: value.text,
           ...(current === null ? {} : { current }),
+          ...(isGithub(value.text) ? { currentGithub: github.draft } : {}),
         };
 
-  const composed = (reply: DescribeReply | null, value: PromptValue) => {
+  const composed = (reply: ComposeDescribeReply | null, value: PromptValue) => {
     const base =
       reply?._tag === "Drafted"
         ? valuesOf(reply.draft)
@@ -157,7 +166,7 @@ export function useTriggerCompose({
   };
 
   const submit = (value: PromptValue) => {
-    if (value.text.trim() === "" || save.isPending) {
+    if (value.text.trim() === "" || save.isPending || isGithub(value.text)) {
       return;
     }
     clearTimeout(timer.current);
@@ -166,7 +175,9 @@ export function useTriggerCompose({
       {
         input: inputOf(value),
         draftFor: (reply) =>
-          reply?._tag === "Clarify" ? null : draftOf(composed(reply, value)),
+          reply === null || reply._tag === "Drafted"
+            ? draftOf(composed(reply, value))
+            : null,
       },
       {
         onSuccess: (trigger) => {
@@ -195,7 +206,7 @@ export function useTriggerCompose({
     label: "Describe a trigger",
     onChange: (value) => settle(value),
     onSubmit: submit,
-    placeholder: "Whenever someone posts in #channel, DM me a summary…",
+    placeholder: "Describe what should happen and when…",
     sources,
   });
 
@@ -208,6 +219,9 @@ export function useTriggerCompose({
   );
   const values = composed(reply, live);
   const draft = draftOf(values);
+  const githubMode = isGithub(live.text);
+  const githubReply: GithubDraftReply | null =
+    reply !== null && reply._tag === "GithubDraft" ? reply : null;
 
   return {
     state: {
@@ -217,8 +231,14 @@ export function useTriggerCompose({
         !(unchanged(live) && agentPin === null && sensitivityPin === null),
       failure: saveFailure(save) ?? failure,
       fresh,
+      github: githubMode
+        ? {
+            reply: githubReply,
+            actions: github.actions,
+          }
+        : null,
       ready:
-        !(blank || save.isPending) &&
+        !(blank || save.isPending || githubMode) &&
         (!fresh || (draft !== null && clarify === null)),
       saving: save.isPending,
       scope,
@@ -230,6 +250,7 @@ export function useTriggerCompose({
         setDismissed((current) => new Set(current).add(phrase)),
       discard: () => {
         prompt.actions.load(saved?.prompt ?? EMPTY_PROMPT);
+        github.actions.reset();
         setAgentPin(null);
         setSensitivityPin(null);
         setDismissed(new Set());

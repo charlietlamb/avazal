@@ -96,8 +96,10 @@ for (const theme of ["light", "dark"] as const) {
     const empty = page.locator('[data-design="triggers-empty"]');
     await expect(empty.getByLabel("Describe a trigger")).toBeVisible();
     await expect(
-      empty.locator('[data-design="compose-examples"]').getByRole("button")
-    ).toHaveCount(5);
+      empty.locator('[data-design="compose-examples"]').getByRole("button", {
+        name: "When a PR merges into main, link it to its matching Todo item.",
+      })
+    ).toHaveCount(1);
     await expect(page.getByRole("tab")).toHaveCount(0);
     await expect(offState(page)).toHaveCount(0);
     await page.screenshot({

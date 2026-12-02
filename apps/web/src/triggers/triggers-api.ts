@@ -5,14 +5,19 @@ import {
   PAST_MATCH_LEVELS_PATH,
   PAST_MATCHES_PATH,
   TRIGGER_DESCRIBE_PATH,
+  TRIGGER_PREVIEW_PATH,
   TRIGGER_RUNS_PATH,
   TRIGGER_SKIPS_PATH,
   TRIGGERS_PATH,
 } from "@avazal/schema/ambient/triggers/api";
 import {
-  type DescribeInput,
-  DescribeReply,
+  type ComposeDescribeInput,
+  ComposeDescribeReply,
 } from "@avazal/schema/ambient/triggers/describe";
+import {
+  type TriggerPreviewInput,
+  TriggerPreviewReply,
+} from "@avazal/schema/ambient/triggers/github-draft";
 import {
   PastMatch,
   type PastMatchesQuery,
@@ -98,5 +103,16 @@ export const undoChange = async (receiptId: string) => {
   });
 };
 
-export const describeTrigger = (input: DescribeInput) =>
-  requestJson(DescribeReply, TRIGGER_DESCRIBE_PATH, jsonBody("POST", input));
+export const describeTrigger = (input: ComposeDescribeInput) =>
+  requestJson<ComposeDescribeReply, typeof ComposeDescribeReply.Encoded>(
+    ComposeDescribeReply,
+    TRIGGER_DESCRIBE_PATH,
+    jsonBody("POST", input)
+  );
+
+export const previewGithubTrigger = (input: TriggerPreviewInput) =>
+  requestJson(
+    TriggerPreviewReply,
+    TRIGGER_PREVIEW_PATH,
+    jsonBody("POST", input)
+  );

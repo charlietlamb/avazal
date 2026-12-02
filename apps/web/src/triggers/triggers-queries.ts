@@ -4,8 +4,8 @@ import { markUndone, type RunView } from "@avazal/schema/agents/runs/run";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import type { TriggerSensitivity } from "@avazal/schema/ambient/policy";
 import type {
-  DescribeInput,
-  DescribeReply,
+  ComposeDescribeInput,
+  ComposeDescribeReply,
 } from "@avazal/schema/ambient/triggers/describe";
 import type {
   PastMatch,
@@ -195,19 +195,22 @@ export function useSaveTrigger(id: TriggerId | null) {
   });
 }
 
-export const describeQuery = (input: DescribeInput | null) =>
+export const describeQuery = (input: ComposeDescribeInput | null) =>
   queryOptions({
     queryKey: ["trigger-describe", input],
     queryFn: input === null ? skipToken : () => describeTrigger(input),
     placeholderData: keepPreviousData,
-    staleTime: Number.POSITIVE_INFINITY,
+    staleTime:
+      input?.currentGithub === undefined ? Number.POSITIVE_INFINITY : 0,
     retry: false,
     meta: INLINE_ERRORS,
   });
 
 export interface PromptSave {
-  readonly draftFor: (reply: DescribeReply | null) => TriggerDraft | null;
-  readonly input: DescribeInput | null;
+  readonly draftFor: (
+    reply: ComposeDescribeReply | null
+  ) => TriggerDraft | null;
+  readonly input: ComposeDescribeInput | null;
 }
 
 export function useSavePrompt(id: TriggerId | null) {

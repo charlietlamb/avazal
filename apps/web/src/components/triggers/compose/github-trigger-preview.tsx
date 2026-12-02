@@ -1,0 +1,111 @@
+import {
+  type GithubDraftReply,
+  GithubDraftScope,
+  type TriggerPreviewInput,
+  type TriggerPreviewReply,
+} from "@avazal/schema/ambient/triggers/github-draft";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { hashKey, useMutation } from "@tanstack/react-query";
+import { Schema } from "effect";
+import { useState } from "react";
+import { GithubDraftPicker } from "@/components/triggers/compose/github-draft-picker";
+import { INLINE_ERRORS } from "@/errors/error-policy";
+import { previewGithubTrigger } from "@/triggers/triggers-api";
+
+const OUTCOME: Readonly<Record<TriggerPreviewReply["outcome"], string>> = {
+  "would-link": "Would link a PR",
+  "already-linked": "PR already linked",
+  "no-match": "No matching Todo item",
+  blocked: "Preview blocked",
+  unavailable: "Preview unavailable",
+};
+
+const decodeScope = Schema.decodeUnknownOption(GithubDraftScope);
+
+export function GithubTriggerPreview({
+  reply,
+  pending,
+  prompt,
+}: {
+  readonly reply: GithubDraftReply | null;
+  readonly pending: boolean;
+  readonly prompt: string;
+}) {
+  const [selected, setSelected] = useState<{
+    key: string;
+    selector: string;
+  } | null>(null);
+  const preview = useMutation({
+    mutationFn: ({ input }: { input: TriggerPreviewInput; key: string }) =>
+      previewGithubTrigger(input),
+    meta: INLINE_ERRORS,
+  });
+  const key = hashKey([prompt, reply?.draft]);
+  const choices = reply?.recordedMerges ?? [];
+  const merge = choices.find(
+    (choice) => selected?.key === key && choice.selector === selected.selector
+  );
+  const scope = decodeScope(reply?.draft);
+  const current = !pending && scope._tag === "Some" && merge !== undefined;
+  const shown =
+    current &&
+    preview.variables?.key === key &&
+    preview.variables?.input.selector === merge.selector;
+  let result = "";
+  if (!pending && reply?.options === null) {
+    result = "GitHub preview unavailable";
+  }
+  if (shown && preview.isError) {
+    result = "Couldn’t run preview. Try again.";
+  }
+  if (shown && preview.data !== undefined) {
+    result = OUTCOME[preview.data.outcome];
+  }
+  return (
+    <>
+      <div className="flex flex-col gap-0.5">
+        <h3 className="font-medium text-ink text-label">Try it</h3>
+        <p className="text-ink-muted text-xs">
+          Preview only. No Todo items are changed.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <GithubDraftPicker
+          choices={choices.map(({ label, selector }) => ({
+            key: selector,
+            label,
+            value: selector,
+          }))}
+          disabled={pending}
+          label="Recent GitHub event"
+          onChange={(selector) => {
+            preview.reset();
+            setSelected({ key, selector });
+          }}
+          value={merge?.label}
+        />
+        <Button
+          disabled={!current || preview.isPending}
+          onClick={() => {
+            if (current) {
+              preview.mutate({
+                input: { draft: scope.value, selector: merge.selector },
+                key,
+              });
+            }
+          }}
+          size="compact-sm"
+          variant="line"
+        >
+          Run preview
+        </Button>
+      </div>
+      <div
+        aria-live="polite"
+        className="min-h-10 rounded-lg border bg-raised px-3 py-2 text-ink-body text-label"
+      >
+        {result}
+      </div>
+    </>
+  );
+}

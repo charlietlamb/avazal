@@ -1,0 +1,156 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const PATH = "/settings/triggers";
+const DESCRIBE = "**/v1/triggers/describe";
+const PREVIEW = "**/v1/triggers/preview";
+const DRAFT = {
+  installationId: "42",
+  repositoryIds: ["77"],
+  baseRefs: ["main"],
+  projectScope: "product",
+};
+const TRIGGER_WRITE = /^\/v1\/triggers(?:$|\/(?!describe$|preview$))/;
+const SELECTOR = "recorded_merge_412";
+const PROMPT = "When a PR merges into main, link it to its matching Todo item.";
+
+const prompt = (page: Page) => page.getByLabel("Describe a trigger");
+const github = (page: Page) =>
+  page.getByRole("button", { name: PROMPT, exact: true });
+const pick = async (page: Page, button: string, item: string) => {
+  await page.getByRole("button", { name: button, exact: true }).click();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
+};
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`GitHub draft previews an authorized merge without saving · ${colorScheme}`, async ({
+    page,
+  }, testInfo) => {
+    await page.emulateMedia({ colorScheme });
+    const requests: unknown[] = [];
+    const writes: string[] = [];
+    await page.route(DESCRIBE, async (route) => {
+      const { currentGithub: draft } = route.request().postDataJSON();
+      await route.fulfill({
+        json: {
+          _tag: "GithubDraft",
+          draft,
+          missing: Object.keys(DRAFT).filter((key) => !(key in draft)),
+          options: {
+            repositories: [
+              {
+                id: "77",
+                installationId: "42",
+                label: "avazal/web",
+                baseRefs: ["main"],
+              },
+            ],
+            projects: [{ id: "product", label: "Product" }],
+          },
+          recordedMerges:
+            Object.keys(draft).length === 4 && draft.baseRefs
+              ? [
+                  {
+                    selector: SELECTOR,
+                    label: "avazal/web #412 · Merged into main",
+                  },
+                ]
+              : [],
+        },
+      });
+    });
+    await page.route(PREVIEW, async (route) => {
+      requests.push(route.request().postDataJSON());
+      await route.fulfill({
+        json: { outcome: "would-link", usesCredits: false },
+      });
+    });
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (
+        request.method() !== "GET" &&
+        (TRIGGER_WRITE.test(path) || path.includes("/development"))
+      ) {
+        writes.push(path);
+      }
+    });
+
+    await page.goto(PATH);
+    await github(page).click();
+    await expect(prompt(page)).toHaveText(PROMPT);
+    await expect(
+      page.getByRole("button", { name: "Run preview" })
+    ).toBeDisabled();
+    await pick(page, "Repository", "avazal/web");
+    await pick(page, "Base branch", "main");
+    await pick(page, "Task project", "Product");
+    await pick(
+      page,
+      "Recent GitHub event",
+      "avazal/web #412 · Merged into main"
+    );
+    await page.getByRole("button", { name: "Run preview" }).click();
+    await expect(
+      page.getByText("Would link a PR", { exact: true })
+    ).toBeVisible();
+    expect(requests).toEqual([{ draft: DRAFT, selector: SELECTOR }]);
+    await expect(prompt(page)).toHaveText(PROMPT);
+    await expect(
+      page.getByRole("button", { name: "Create trigger", exact: true })
+    ).toBeDisabled();
+    await page.screenshot({
+      path: testInfo.outputPath(`github-draft-${colorScheme}.png`),
+    });
+    await prompt(page).press("End");
+    await prompt(page).pressSequentially(" Only exact references.");
+    await expect(
+      page.getByText("Would link a PR", { exact: true })
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Task project", exact: true })
+    ).toHaveText("Product");
+    await prompt(page).press("Enter");
+    expect(writes).toEqual([]);
+
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(prompt(page)).toHaveText("");
+    await page.getByRole("button", { name: "Dismiss GitHub example" }).click();
+    await page.reload();
+    await expect(prompt(page)).toBeVisible();
+    await expect(github(page)).toHaveCount(0);
+    expect(writes).toEqual([]);
+  });
+}
+
+test("real authenticated HTTP stays unavailable without a reader", async ({
+  page,
+  playwright,
+}) => {
+  await page.goto(PATH);
+  await github(page).click();
+  await expect(
+    page.getByText("GitHub preview unavailable", { exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Repository", exact: true })
+  ).toBeDisabled();
+  const input = { draft: DRAFT, selector: SELECTOR };
+  const preview = await page.request.post("/v1/triggers/preview", {
+    data: input,
+  });
+  expect(preview.status()).toBe(200);
+  expect(await preview.json()).toEqual({
+    outcome: "unavailable",
+    usesCredits: false,
+  });
+  const invalid = await page.request.post("/v1/triggers/preview", {
+    data: { ...input, draft: { ...DRAFT, baseRefs: ["*"] } },
+  });
+  expect(invalid.status()).toBe(400);
+  const anonymous = await playwright.request.newContext({
+    baseURL: page.url(),
+    storageState: { cookies: [], origins: [] },
+  });
+  const denied = await anonymous.post("/v1/triggers/preview", { data: input });
+  expect(denied.status()).toBe(401);
+  await anonymous.dispose();
+});
