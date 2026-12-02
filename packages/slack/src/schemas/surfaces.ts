@@ -54,6 +54,8 @@ export type SlackListColumn = typeof SlackListColumn.Type;
 
 export const SurfaceFile = Schema.Struct({
   ...SlackFile.fields,
+  access: Schema.optional(Schema.String),
+  editable: Schema.optional(Schema.Boolean),
   updated: Schema.optional(Schema.Number),
   last_editor: Schema.optional(Schema.String),
   list_metadata: Schema.optional(
@@ -122,6 +124,8 @@ export const ListItemResult = Schema.Struct({ item: SlackListItem });
 
 export const ListItemInfo = Schema.Struct({
   list: Schema.Struct({
+    access: Schema.optional(Schema.String),
+    editable: Schema.optional(Schema.Boolean),
     list_metadata: Schema.optional(
       Schema.Struct({ schema: Schema.optional(Schema.Array(SlackListColumn)) })
     ),

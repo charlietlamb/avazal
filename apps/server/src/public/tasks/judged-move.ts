@@ -7,6 +7,10 @@ import {
   withUpdates,
 } from "@avazal/schema/tasks/task-stance";
 import type { TaskValueUpdate } from "@avazal/schema/tasks/tasks";
+import {
+  progressValue,
+  TODO_PROGRESS_FIELD,
+} from "@avazal/schema/tasks/todo-progress";
 import { Effect } from "effect";
 import type { TaskRow } from "./model";
 
@@ -23,8 +27,12 @@ export const keepsJudgedMove = (
       return;
     }
     const { fields } = row.list;
-    const before = stanceOf(fields, row.task.values);
-    const after = stanceOf(fields, withUpdates(row.task.values, updates));
+    const values = {
+      ...row.task.values,
+      [TODO_PROGRESS_FIELD]: progressValue(row.task.progress),
+    };
+    const before = stanceOf(fields, values);
+    const after = stanceOf(fields, withUpdates(values, updates));
     if (before === null || after === null || fitsMove(move, before, after)) {
       return;
     }
