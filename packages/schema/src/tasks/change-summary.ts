@@ -7,6 +7,11 @@ import {
   type Task,
   type TaskField,
 } from "./tasks";
+import {
+  progressOf,
+  TODO_PROGRESS_FIELD,
+  TODO_PROGRESS_LABELS,
+} from "./todo-progress";
 
 export interface FieldChange {
   readonly fieldId: string;
@@ -47,12 +52,20 @@ const titleOf = (fields: readonly TaskField[], task: Task) => {
   return value._tag === "Text" ? plainText(value.rich) : "";
 };
 
+const progressLabel = (value: FieldValue) => {
+  const progress = progressOf(value);
+  return progress === undefined ? "Open" : TODO_PROGRESS_LABELS[progress];
+};
+
 export const changeSummary = (
   fields: readonly TaskField[],
   task: Task,
   changes: readonly FieldChange[]
 ) => {
   const moves = changes.map(({ fieldId, previous, value }) => {
+    if (fieldId === TODO_PROGRESS_FIELD) {
+      return `${progressLabel(previous)} → ${progressLabel(value)}`;
+    }
     const field = fields.find(({ id }) => id === fieldId);
     return field === undefined
       ? "changed"

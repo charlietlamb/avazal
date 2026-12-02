@@ -133,7 +133,7 @@ export const PublicTasksLive = HttpApiBuilder.group(
         Effect.gen(function* () {
           const { handle } = yield* taskOf(payload.id);
           const row = yield* handle.read;
-          const updates = yield* updatesFor(row.list.fields, payload);
+          const updates = yield* updatesFor(row.list.fields, payload, row);
           const self = yield* agentSelfOf(row.list.fields, payload);
           yield* keepsJudgedMove(row, updates);
           const undo = yield* handle.update(updates);
