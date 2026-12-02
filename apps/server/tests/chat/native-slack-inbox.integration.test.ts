@@ -11,6 +11,7 @@ import {
   agentRun,
   chatAccount,
   chatDelivery,
+  chatMessage,
   nativeSlackInbox,
 } from "@avazal/db/schema";
 import { SlackFake } from "@avazal/fakes/slack/slack-fake";
@@ -19,7 +20,7 @@ import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
 import { SlackMemberId, toAccountId } from "@avazal/schema/chat/ids";
 import { signBody } from "@avazal/slack/auth/signature";
 import { it } from "@avazal/testing/effect-test";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Clock, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { makeFetch } from "../../src/app";
 import { makeNativeSlackInboxRecovery } from "../../src/chat/native-slack-inbox-recovery";
@@ -66,7 +67,7 @@ const signedDelivery = Effect.fn("signedDelivery")(function* (rawBody: string) {
 
 it.live(harness, 90_000)("native Slack inbox", (it) => {
   it.effect(
-    "recovers after chat dedup without a queue consumer, never reselecting edited or disabled rules",
+    "acknowledges only durable deliveries and recovers pinned rules without a queue consumer",
     () =>
       Effect.gen(function* () {
         const linked = yield* connectSlack("native-inbox");
@@ -113,6 +114,7 @@ it.live(harness, 90_000)("native Slack inbox", (it) => {
         const edited = yield* rules.insert(owner, draft, true);
         const disabled = yield* rules.insert(owner, draft, true);
         const revised = yield* rules.insert(owner, draft, true);
+        const newlyEnabled = yield* rules.insert(owner, draft, false);
         const selected = [stable.id, edited.id, disabled.id, revised.id].sort();
         const fake = yield* SlackFake;
         const posted = yield* fake.post({
@@ -122,13 +124,57 @@ it.live(harness, 90_000)("native Slack inbox", (it) => {
         });
         const rawBody = JSON.stringify(posted.envelope);
         const deliver = yield* signedDelivery(rawBody);
-        expect((yield* deliver).status).toBe(200);
-
+        const markers = Effect.promise(() =>
+          db
+            .select()
+            .from(chatDelivery)
+            .where(
+              and(
+                eq(chatDelivery.provider, "slack"),
+                eq(
+                  chatDelivery.deliveryId,
+                  `${linked.workspaceId}:${posted.envelope.event_id}`
+                )
+              )
+            )
+        );
+        const messages = Effect.promise(() =>
+          db
+            .select()
+            .from(chatMessage)
+            .where(
+              and(
+                eq(chatMessage.conversationId, conversationId),
+                eq(chatMessage.externalId, posted.ts)
+              )
+            )
+        );
         const inbox = yield* NativeSlackInboxStore;
         const key = eq(nativeSlackInbox.workspaceId, linked.workspaceId);
         const entries = Effect.promise(() =>
           db.select().from(nativeSlackInbox).where(key)
         );
+        const failed = yield* Effect.scoped(
+          Effect.acquireRelease(
+            Effect.promise(() =>
+              db.execute(
+                sql`alter table native_slack_inbox add constraint reject_new_inbox_rows check (false) not valid`
+              )
+            ),
+            () =>
+              Effect.promise(() =>
+                db.execute(
+                  sql`alter table native_slack_inbox drop constraint reject_new_inbox_rows`
+                )
+              )
+          ).pipe(Effect.zipRight(deliver))
+        );
+        expect(failed.status).toBe(503);
+        expect(yield* entries).toEqual([]);
+        expect(yield* markers).toEqual([]);
+        expect(yield* messages).toEqual([]);
+
+        expect((yield* deliver).status).toBe(200);
         const [pending] = yield* entries;
         if (!pending?.payload) {
           return yield* Effect.dieMessage(
@@ -165,21 +211,7 @@ it.live(harness, 90_000)("native Slack inbox", (it) => {
           })
         );
         yield* blockedScan;
-        const marker = yield* Effect.promise(() =>
-          db
-            .select()
-            .from(chatDelivery)
-            .where(
-              and(
-                eq(chatDelivery.provider, "slack"),
-                eq(
-                  chatDelivery.deliveryId,
-                  `${linked.workspaceId}:${pending.deliveryId}`
-                )
-              )
-            )
-        );
-        expect(marker).toHaveLength(1);
+        expect(yield* markers).toHaveLength(1);
         expect(yield* runs).toEqual([]);
         expect((yield* entries)[0]?.payload).not.toBeNull();
 
@@ -225,7 +257,7 @@ it.live(harness, 90_000)("native Slack inbox", (it) => {
           ...draft,
           name: "New revision",
         });
-        expect((yield* deliver).status).toBe(200);
+        yield* rules.setEnabled(owner.organizationId, newlyEnabled.id, true);
         expect((yield* entries)[0]?.payload).toEqual(pending.payload);
 
         yield* Effect.promise(() =>
@@ -260,7 +292,10 @@ it.live(harness, 90_000)("native Slack inbox", (it) => {
           payload: null,
         });
 
-        expect((yield* deliver).status).toBe(200);
+        const duplicates = yield* Effect.all([deliver, deliver], {
+          concurrency: 2,
+        });
+        expect(duplicates.map(({ status }) => status)).toEqual([200, 200]);
         yield* scan;
         expect(yield* runs).toEqual(admitted);
         expect(yield* entries).toHaveLength(1);
