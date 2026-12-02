@@ -1,11 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import type { fixtureAgents } from "@/components/dev/chat/backends/fixture-agents";
+import type {
+  CaptainChange,
+  fixtureAgents,
+} from "@/components/dev/chat/backends/fixture-agents";
 
 const AGENT_SELF_CLAIM_HOOK = "todoSheetAgent";
+const CAPTAIN_HOOK = "todoSheetCaptain";
 
-export function useAgentSelfClaim(
-  backend: Pick<ReturnType<typeof fixtureAgents>, "selfClaim">
+export function useAgentFixtureHooks(
+  backend: Pick<ReturnType<typeof fixtureAgents>, "changeCaptain" | "selfClaim">
 ) {
   const queryClient = useQueryClient();
   useEffect(() => {
@@ -17,8 +21,12 @@ export function useAgentSelfClaim(
         queryClient.invalidateQueries().catch(() => undefined);
       }
     );
+    Reflect.set(globalThis, CAPTAIN_HOOK, (change: CaptainChange) =>
+      backend.changeCaptain(change)
+    );
     return () => {
       Reflect.deleteProperty(globalThis, AGENT_SELF_CLAIM_HOOK);
+      Reflect.deleteProperty(globalThis, CAPTAIN_HOOK);
     };
   }, [backend, queryClient]);
 }

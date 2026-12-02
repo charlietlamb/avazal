@@ -1,11 +1,8 @@
 import type { AgentKey } from "@avazal/schema/agents/agent-keys";
 import { scopeSummary } from "@avazal/schema/agents/scope-levels";
-import { Button } from "@avazal/ui/components/buttons/button";
-import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
-import { useState } from "react";
-import { ApiKeyLine } from "@/components/settings/api-keys/api-key-line";
-
-const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+import { KeyIcon } from "@phosphor-icons/react";
+import { RevocableRow } from "@/components/settings/api-keys/revocable-row";
+import { SETTINGS_DATE } from "@/settings/api-keys/settings-date";
 
 const usage = (key: AgentKey) =>
   [
@@ -13,10 +10,10 @@ const usage = (key: AgentKey) =>
     scopeSummary(key.scopes),
     key.lastUsedAt === null
       ? "Never used"
-      : `Last used ${DATE.format(key.lastUsedAt)}`,
+      : `Last used ${SETTINGS_DATE.format(key.lastUsedAt)}`,
     key.expiresAt === null
       ? "No expiry"
-      : `Expires ${DATE.format(key.expiresAt)}`,
+      : `Expires ${SETTINGS_DATE.format(key.expiresAt)}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -28,31 +25,14 @@ export function ApiKeyRow({
   readonly agentKey: AgentKey;
   readonly onRevoke: () => Promise<void>;
 }) {
-  const [confirming, setConfirming] = useState(false);
   return (
-    <>
-      <ApiKeyLine
-        action={
-          <Button
-            onClick={() => setConfirming(true)}
-            size="mail"
-            variant="line"
-          >
-            Revoke
-          </Button>
-        }
-        description={usage(agentKey)}
-        name={agentKey.name}
-      />
-      <ConfirmDialog
-        confirmLabel="Revoke"
-        description={`Agents using ${agentKey.name} lose access immediately. This can't be undone.`}
-        onClose={() => setConfirming(false)}
-        onConfirm={onRevoke}
-        open={confirming}
-        title={`Revoke ${agentKey.name}?`}
-        tone="destructive"
-      />
-    </>
+    <RevocableRow
+      action="Revoke"
+      description={usage(agentKey)}
+      icon={KeyIcon}
+      name={agentKey.name}
+      onRevoke={onRevoke}
+      warning={`Agents using ${agentKey.name} lose access immediately. This can't be undone.`}
+    />
   );
 }

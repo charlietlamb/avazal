@@ -28,6 +28,7 @@ import {
   agentIdentitiesQuery,
   agentKeysQuery,
 } from "@/settings/api/settings-queries";
+import { agentDirectoryKey } from "@/tasks/agents/agent-directory";
 
 const takenBody = apiErrorBody(HandleTaken);
 const invalidBody = apiErrorBody(IdentityInvalid);
@@ -40,6 +41,7 @@ const useRefreshIdentities = () => {
         queryKey: agentIdentitiesQuery.queryKey,
       }),
       queryClient.invalidateQueries({ queryKey: agentKeysQuery.queryKey }),
+      queryClient.invalidateQueries({ queryKey: agentDirectoryKey }),
     ]);
 };
 

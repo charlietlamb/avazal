@@ -38,6 +38,7 @@ export function CellInput({
     if (settled.current) {
       return;
     }
+    settled.current = true;
     settled.current = onExit(exit, raw);
   };
   return (

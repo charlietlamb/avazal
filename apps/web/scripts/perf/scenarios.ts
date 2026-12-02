@@ -35,6 +35,7 @@ export const GENERAL = /^general\b/;
 export const DESIGN = /^design\b/;
 const PILOT_PLAN = /Pilot plan/;
 const MESSAGES = /^Messages$/;
+const SETTINGS_MENU_ITEM = /^Settings/;
 const CANVAS = { selector: "h1", text: "Northwind pilot plan" } as const;
 
 export const LOADS: readonly Load[] = [
@@ -136,6 +137,22 @@ export const INTERACTIONS: readonly Interaction[] = [
     act: (page) =>
       page.locator("[data-thread]").first().click({ timeout: STEP_MS }),
     target: { selector: "article h1" },
+  },
+  {
+    name: "chat → settings (account menu)",
+    setup: async (page) => {
+      await page.goto(CHAT_ALL, { waitUntil: "commit", timeout: STEP_MS });
+      await page.locator(CHAT_SIDEBAR).waitFor({ timeout: STEP_MS });
+      await page
+        .getByRole("navigation", { name: "Apps" })
+        .getByRole("button", { name: "Account and status" })
+        .click({ timeout: STEP_MS });
+    },
+    act: (page) =>
+      page.getByRole("menuitem", { name: SETTINGS_MENU_ITEM }).click({
+        timeout: STEP_MS,
+      }),
+    target: { selector: "main h1", text: "Profile" },
   },
   {
     name: "settings profile → members",

@@ -29,6 +29,7 @@ export function PaneSensitivity({
         disabled={!editable}
         onChange={(level) => set.mutate(level)}
         value={trigger.sensitivity}
+        variant="pane"
       />
       <p
         className="min-h-4 text-ink-body text-xs leading-4"

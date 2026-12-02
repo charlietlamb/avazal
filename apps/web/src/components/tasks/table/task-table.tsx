@@ -198,6 +198,7 @@ export function TaskTable({
         headProps={{ "data-design": "todo-columns" }}
         isSelected={(task) => task.id === selected}
         label={source.title}
+        minWidth={list ? undefined : fit.minWidth}
         onKeyDown={keys}
         rowKey={(task) => task.id}
         rowProps={(task) => ({

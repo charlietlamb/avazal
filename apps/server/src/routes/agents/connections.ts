@@ -6,6 +6,7 @@ import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Redacted } from "effect";
+import { makeAgentChoices } from "../../agents/agent-choices";
 import { noStoreRedirect } from "../connection-actor";
 
 export const AgentConnectionsApiLive = HttpApiBuilder.group(
@@ -15,6 +16,7 @@ export const AgentConnectionsApiLive = HttpApiBuilder.group(
     Effect.gen(function* () {
       const connections = yield* Connections;
       const captains = yield* RunCaptains;
+      const choices = yield* makeAgentChoices;
       const { url } = yield* AuthConfig;
       const redirectUri = new URL(OAUTH_CALLBACK_PATH, url).href;
       const settings = new URL("/settings/coding-agents", url);
@@ -66,6 +68,11 @@ export const AgentConnectionsApiLive = HttpApiBuilder.group(
           ).pipe(
             Effect.withSpan("AgentConnectionsApi.captains"),
             Effect.annotateLogs({ connectionId: path.connectionId })
+          )
+        )
+        .handle("choices", () =>
+          Effect.flatMap(CurrentMember, choices).pipe(
+            Effect.withSpan("AgentConnectionsApi.choices")
           )
         )
         .handle("remove", ({ path }) =>

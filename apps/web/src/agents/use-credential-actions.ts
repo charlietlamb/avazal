@@ -16,11 +16,15 @@ import {
 } from "@/agents/agents-api";
 import { runKeys } from "@/agents/agents-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { agentDirectoryKey } from "@/tasks/agents/agent-directory";
 
 const useRefreshCredentials = () => {
   const queryClient = useQueryClient();
   return () =>
-    queryClient.invalidateQueries({ queryKey: runKeys.credentials() });
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: runKeys.credentials() }),
+      queryClient.invalidateQueries({ queryKey: agentDirectoryKey }),
+    ]);
 };
 
 export function useRemoveCredential() {

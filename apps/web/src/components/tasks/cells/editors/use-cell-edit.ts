@@ -28,14 +28,27 @@ export function useCellEdit(task: Task, field: TaskField) {
   const { save, setEditing, today } = useTasks("save", "setEditing", "today");
   const latest = useTasksLatest();
   const table = use(TableScopeContext);
+  const pane = table === null;
+  const cellOf = (fieldId: string) => ({ itemId: task.id, fieldId, pane });
   const active = useTasksSelect(
-    ({ editing }) => editing?.itemId === task.id && editing.fieldId === field.id
+    ({ editing }) =>
+      editing?.itemId === task.id &&
+      editing.fieldId === field.id &&
+      (editing.pane ?? false) === pane
   );
   const value = task.values[field.id] ?? EMPTY_VALUE;
   const initial = active ? editableText(value, latest().nameOf) : "";
+  const focus = (fieldId: string) => {
+    const scope =
+      table?.current ??
+      document.activeElement?.closest('[data-design="todo-pane"]');
+    if (scope !== null && scope !== undefined) {
+      focusCell(task.id, fieldId, scope);
+    }
+  };
   const stay = () => {
     setEditing(null);
-    focusCell(task.id, field.id, table?.current ?? undefined);
+    focus(field.id);
   };
   const step = (delta: number) => {
     const { cells } = latest();
@@ -45,8 +58,8 @@ export function useCellEdit(task: Task, field: TaskField) {
       return;
     }
     const text = next.editable && isInputKind(next.type._tag);
-    setEditing(text ? { itemId: task.id, fieldId: next.id } : null);
-    focusCell(task.id, next.id, table?.current ?? undefined);
+    setEditing(text ? cellOf(next.id) : null);
+    focus(next.id);
   };
   const leave = (exit: CellExit) => {
     if (exit === "blur") {
@@ -88,7 +101,7 @@ export function useCellEdit(task: Task, field: TaskField) {
     commit,
     commitRich,
     initial,
-    start: () => setEditing({ itemId: task.id, fieldId: field.id }),
+    start: () => setEditing(cellOf(field.id)),
     value,
   };
 }

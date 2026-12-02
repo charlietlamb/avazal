@@ -30,6 +30,7 @@ import {
 } from "@/components/tasks/fields/todo-field-items";
 import { useFieldToggle } from "@/components/tasks/fields/use-field-toggle";
 import { useTasks } from "@/components/tasks/tasks-context";
+import { revealOnMount } from "@/tasks/fields/revealed-field";
 import { isManagedField, isTodoField } from "@/tasks/fields/todo-fields";
 import { groupBy, isGroupable, sortBy } from "@/tasks/views/view-edits";
 
@@ -65,6 +66,7 @@ export function ColumnMenu({
           aria-label={`${field.name} field`}
           className="absolute inset-0 outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
           data-head-trigger=""
+          ref={revealOnMount(field.id)}
         />
         <DropdownMenuContent
           align="start"

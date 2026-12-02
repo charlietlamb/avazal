@@ -5,6 +5,7 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { AgentDocsCard } from "@/components/settings/api-keys/agent-docs-card";
 import { ApiKeyRow } from "@/components/settings/api-keys/api-key-row";
+import { ConnectedAppsCard } from "@/components/settings/api-keys/connected-apps-card";
 import { CreateKeyDialog } from "@/components/settings/api-keys/create-key-dialog";
 import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
@@ -55,6 +56,7 @@ export function ApiKeysSection() {
           </SettingsCard>
         )}
       </SettingsQueryState>
+      <ConnectedAppsCard />
       <AgentDocsCard />
       <CreateKeyDialog onClose={() => setCreating(false)} open={creating} />
     </SettingsSection>

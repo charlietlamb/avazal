@@ -8,12 +8,10 @@ export function ComposeChip({
   className,
   empty,
   icon,
-  pinned,
   ...props
 }: ComponentProps<"button"> & {
   readonly empty: boolean;
   readonly icon: ReactNode;
-  readonly pinned: boolean;
 }) {
   return (
     <button
@@ -23,11 +21,9 @@ export function ComposeChip({
         empty
           ? "inset-ring inset-ring-line-strong pr-1.75 text-ink-faint"
           : "text-ink-secondary",
-        pinned && "bg-chip text-ink",
         className
       )}
       data-design="compose-chip"
-      data-pinned={pinned ? "" : undefined}
       onMouseDown={(event) => event.preventDefault()}
       type="button"
       {...props}

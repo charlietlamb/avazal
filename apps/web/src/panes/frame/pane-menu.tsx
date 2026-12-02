@@ -17,8 +17,10 @@ import {
   closeOtherPanes,
   closePane,
   evenOutPanes,
+  keepPaneOpen,
   splitPane,
   toggleZoom,
+  useContextualThreadPane,
   useZoomedPane,
 } from "@/panes/pane-store";
 
@@ -30,6 +32,7 @@ export function PaneMenu({
   readonly href: string;
   readonly id: string;
 }) {
+  const contextual = useContextualThreadPane(id);
   const zoomed = useZoomedPane() === id;
   const close = () => animateLayout(() => closePane(id));
   const openInMain = () => {
@@ -59,6 +62,11 @@ export function PaneMenu({
         </DropdownMenuItem>
         {id === MAIN_PANE ? null : (
           <>
+            {contextual ? (
+              <DropdownMenuItem onClick={() => keepPaneOpen(id)}>
+                Keep open
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuItem onClick={openInMain}>
               Open in main view
             </DropdownMenuItem>

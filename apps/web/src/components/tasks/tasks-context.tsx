@@ -37,6 +37,7 @@ interface SlackViewSave {
 export interface CellRef {
   readonly fieldId: string;
   readonly itemId: ExternalId;
+  readonly pane?: boolean;
 }
 
 export interface TasksContextValue {

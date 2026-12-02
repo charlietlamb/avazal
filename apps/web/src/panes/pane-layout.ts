@@ -1,11 +1,19 @@
 import { Schema } from "effect";
 
+const ThreadSource = Schema.Struct({
+  card: Schema.String,
+  place: Schema.String,
+});
+
+export type ThreadSource = typeof ThreadSource.Type;
+
 /* `size` is a flex weight: siblings share space in proportion to it. */
 export const Pane = Schema.Struct({
   id: Schema.String,
   href: Schema.String,
   size: Schema.optional(Schema.Number),
   pinned: Schema.optional(Schema.Boolean),
+  threadSource: Schema.optional(ThreadSource),
 });
 export type Pane = typeof Pane.Type;
 
@@ -21,6 +29,7 @@ export type PaneColumn = typeof PaneColumn.Type;
 export const PaneLayout = Schema.Struct({
   columns: Schema.Array(PaneColumn),
   main: Schema.optional(Schema.Number),
+  parked: Schema.optional(Schema.Array(Pane)),
 });
 export type PaneLayout = typeof PaneLayout.Type;
 
@@ -193,7 +202,10 @@ export const removePane = (layout: PaneLayout, id: string): PaneLayout => {
     return layout;
   }
   const next = takeOut(layout, id);
-  return panesOf(next).length === 0 ? EMPTY_LAYOUT : next;
+  if (panesOf(next).length !== 0) {
+    return next;
+  }
+  return next.parked?.length ? { ...next, columns: [] } : EMPTY_LAYOUT;
 };
 
 export const locatePane = (layout: PaneLayout, id: string) => {
@@ -270,7 +282,7 @@ const mapPanes = (
 
 export const pinPane = (layout: PaneLayout, id: string): PaneLayout =>
   mapPanes(layout, (pane) =>
-    pane.id === id && !pane.pinned ? { ...pane, pinned: true } : pane
+    pane.id === id ? { ...pane, pinned: true, threadSource: undefined } : pane
   );
 
 export const setPaneHref = (
@@ -292,6 +304,7 @@ export const setWeights = (
   layout: PaneLayout,
   weights: Readonly<Record<string, number>>
 ): PaneLayout => ({
+  ...layout,
   columns: layout.columns.map((column) => ({
     ...column,
     size: weights[column.id] ?? column.size,
@@ -303,6 +316,7 @@ export const setWeights = (
 });
 
 export const evenOut = (layout: PaneLayout): PaneLayout => ({
+  ...layout,
   columns: layout.columns.map(({ id, panes }) => ({
     id,
     panes: panes.map(({ size: _, ...pane }) => pane),

@@ -7,6 +7,7 @@ import {
   OAuthCallbackParams,
 } from "../../agents/connections/connection";
 import {
+  AGENT_CHOICES_PATH,
   CONNECTIONS_PATH,
   OAUTH_CALLBACK_PATH,
   OAUTH_PATH,
@@ -19,6 +20,7 @@ import {
 } from "../../agents/runs/errors";
 import { Captain } from "../../agents/runs/harness";
 import { AgentConnectionId } from "../../agents/runs/ids";
+import { AgentChoice } from "../../tasks/agent-claim";
 import { Authentication } from "../authentication";
 
 const ConnectionPath = Schema.Struct({ connectionId: AgentConnectionId });
@@ -58,6 +60,11 @@ export class AgentConnectionsApi extends HttpApiGroup.make("agentConnections")
       .addSuccess(Schema.Array(Captain))
       .addError(ConnectionNotFound)
       .addError(AgentRejected)
+  )
+  .add(
+    HttpApiEndpoint.get("choices", AGENT_CHOICES_PATH).addSuccess(
+      Schema.Array(AgentChoice)
+    )
   )
   .add(
     HttpApiEndpoint.del("remove", `${CONNECTIONS_PATH}/:connectionId`)

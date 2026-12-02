@@ -2,20 +2,28 @@ import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import { cn } from "@avazal/ui/lib/utils";
 import { LightningIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { TRIGGER_PLANE } from "@/components/triggers/trigger-plane-style";
 
 export function TriggersFrame({
   actions,
   children,
+  raised = false,
   tabs,
   title,
 }: {
   readonly actions?: ReactNode;
   readonly children: ReactNode;
+  readonly raised?: boolean;
   readonly tabs?: ReactNode;
   readonly title: ReactNode;
 }) {
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div
+      className={cn(
+        "flex min-h-0 min-w-0 flex-1 flex-col",
+        raised && TRIGGER_PLANE
+      )}
+    >
       <HeaderBar
         className={cn(
           "gap-2 border-border-subtle",

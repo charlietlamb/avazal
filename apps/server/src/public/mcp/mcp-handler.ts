@@ -4,23 +4,31 @@ import {
   RUN_HEADER,
 } from "@avazal/schema/public/agent-authentication";
 import { Me } from "@avazal/schema/public/me";
+import { resourceMetadataUrl } from "@avazal/schema/public/oauth";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { Schema } from "effect";
+import { publicOrigin } from "../../http/public-origin";
 import { makeMcpServer, TOOLSETS, type ToolsetName } from "./mcp-server";
 
 type WebHandler = (request: Request) => Promise<Response>;
 
 const FORWARDED_HEADERS = ["authorization", API_KEY_HEADER, RUN_HEADER];
 
-const jsonRpcError = (status: number, code: number, message: string) =>
+const jsonRpcError = (
+  status: number,
+  code: number,
+  message: string,
+  headers: HeadersInit = {}
+) =>
   Response.json(
     { jsonrpc: "2.0", error: { code, message }, id: null },
-    {
-      status,
-      headers:
-        status === 401 ? { "WWW-Authenticate": 'Bearer realm="avazal"' } : {},
-    }
+    { status, headers }
   );
+
+const signInRequired = (request: Request) =>
+  jsonRpcError(401, -32_001, "Sign in to Avazal, or send an Avazal API key", {
+    "WWW-Authenticate": `Bearer realm="avazal", resource_metadata="${resourceMetadataUrl(publicOrigin(request))}"`,
+  });
 
 const credentialHeaders = (request: Request) => {
   const headers = new Headers({
@@ -75,9 +83,7 @@ export const makeMcpHandler =
       );
     const me = await rpc("/v1/me.get", {});
     if (!me.ok) {
-      return me.status === 401
-        ? jsonRpcError(401, -32_001, "Send an Avazal API key")
-        : me;
+      return me.status === 401 ? signInRequired(request) : me;
     }
     const transport = new WebStandardStreamableHTTPServerTransport({
       enableJsonResponse: true,

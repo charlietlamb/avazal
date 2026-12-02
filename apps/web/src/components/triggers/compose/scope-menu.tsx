@@ -5,10 +5,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
-import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { MENU_HINT } from "@avazal/ui/lib/popup";
-import { cn } from "@avazal/ui/lib/utils";
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { UserIcon } from "@phosphor-icons/react";
+import { ComposeChip } from "@/components/triggers/compose/compose-chip";
 import { SCOPE_LABEL } from "@/triggers/trigger-list";
 
 const HINT: Readonly<Record<TriggerScope, string>> = {
@@ -30,16 +29,18 @@ export function ScopeMenu({
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
-        aria-label="Who it's for"
-        className={cn(
-          "flex h-6.5 shrink-0 items-center gap-1.5 rounded-row px-2 text-ink-muted text-label outline-none hover:bg-alpha-4 hover:text-ink-secondary aria-expanded:bg-alpha-8",
-          FOCUS_RING
-        )}
-        data-design="scope-menu"
-      >
-        {SCOPE_LABEL[scope]}
-        <CaretDownIcon className="size-2.5 text-ink-faint" weight="bold" />
-      </DropdownMenuTrigger>
+        render={
+          <ComposeChip
+            aria-label="Who it's for"
+            className="shrink-0"
+            data-design="scope-menu"
+            empty={false}
+            icon={<UserIcon />}
+          >
+            {SCOPE_LABEL[scope]}
+          </ComposeChip>
+        }
+      />
       <DropdownMenuContent align="end" className="w-52">
         {SCOPES.map((option) => (
           <DropdownMenuItem

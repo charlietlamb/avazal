@@ -7,7 +7,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
-import { PanePlane } from "@/components/shell/pane-plane";
 import { CreateTrigger } from "@/components/triggers/compose/create-trigger";
 import { DeleteTriggerDialog } from "@/components/triggers/delete-trigger-dialog";
 import { TriggerList } from "@/components/triggers/list/trigger-list";
@@ -64,106 +63,111 @@ export function TriggersSection({
     );
   }
   return (
-    <TriggersFrame title="Triggers">
+    <>
       <SidePane.Layout
         pane={
           selected === undefined ? null : (
-            <PanePlane design="trigger-pane-plane">
-              <TriggerPane
-                entries={runs.entries.filter(
-                  ({ triggerId }) => triggerId === selected.id
-                )}
-                key={selected.id}
-                meta={meta}
-                onRemove={() => setRemoving(selected)}
-                trigger={selected}
-              />
-            </PanePlane>
+            <TriggerPane
+              entries={runs.entries.filter(
+                ({ triggerId }) => triggerId === selected.id
+              )}
+              key={selected.id}
+              meta={meta}
+              onRemove={() => setRemoving(selected)}
+              trigger={selected}
+            />
           )
         }
+        raised
       >
-        <div
-          className="no-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 pt-4 pb-6"
-          data-design="triggers-body"
-        >
-          <div className="flex h-7 shrink-0 items-center gap-1.5">
-            <Tabs
-              aria-label="Triggers views"
-              className="flex-1"
-              render={<div />}
-              role="tablist"
-              size="md"
-              variant="toolbar"
-            >
-              <Tabs.Tab active={!runsView} onClick={() => open({})} role="tab">
-                Triggers
-                <Tabs.Count>{triggers.data?.length ?? ""}</Tabs.Count>
-              </Tabs.Tab>
-              <Tabs.Tab
-                active={runsView}
-                onClick={() => open({ view: "runs" })}
-                role="tab"
+        <TriggersFrame raised={selected !== undefined} title="Triggers">
+          <div
+            className="no-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 pt-4 pb-6"
+            data-design="triggers-body"
+          >
+            <div className="flex h-7 shrink-0 items-center gap-1.5">
+              <Tabs
+                aria-label="Triggers views"
+                className="flex-1"
+                render={<div />}
+                role="tablist"
+                size="md"
+                variant="toolbar"
               >
-                Runs
-                <Tabs.Count>
-                  {runs.query.data === undefined ? "" : runs.entries.length}
-                </Tabs.Count>
-              </Tabs.Tab>
-            </Tabs>
-            {runsView ? (
-              <RunFilters
-                filters={filters}
-                onChange={(change) => {
-                  const next = { ...filters, ...change };
-                  open({
-                    cause: next.cause ?? undefined,
-                    of: next.triggerId ?? undefined,
-                    status: next.status ?? undefined,
-                    view: "runs",
-                  });
-                }}
-                triggers={list}
-              />
-            ) : null}
-          </div>
-          {runsView ? (
-            <SettingsQueryState noun="runs" query={runs.query}>
-              {() => (
-                <RunsTab
-                  entries={runs.entries}
+                <Tabs.Tab
+                  active={!runsView}
+                  onClick={() => open({})}
+                  role="tab"
+                >
+                  Triggers
+                  <Tabs.Count>{triggers.data?.length ?? ""}</Tabs.Count>
+                </Tabs.Tab>
+                <Tabs.Tab
+                  active={runsView}
+                  onClick={() => open({ view: "runs" })}
+                  role="tab"
+                >
+                  Runs
+                  <Tabs.Count>
+                    {runs.query.data === undefined ? "" : runs.entries.length}
+                  </Tabs.Count>
+                </Tabs.Tab>
+              </Tabs>
+              {runsView ? (
+                <RunFilters
                   filters={filters}
-                  meta={meta}
+                  onChange={(change) => {
+                    const next = { ...filters, ...change };
+                    open({
+                      cause: next.cause ?? undefined,
+                      of: next.triggerId ?? undefined,
+                      status: next.status ?? undefined,
+                      view: "runs",
+                    });
+                  }}
                   triggers={list}
                 />
-              )}
-            </SettingsQueryState>
-          ) : (
-            <>
-              <div className="pt-4 pb-6">
-                <CreateTrigger examples={false} linked={search.describe} />
-              </div>
-              <SettingsQueryState noun="triggers" query={triggers}>
-                {(loaded) => (
-                  <TriggerList
-                    latest={latestRuns(runs.entries)}
+              ) : null}
+            </div>
+            {runsView ? (
+              <SettingsQueryState noun="runs" query={runs.query}>
+                {() => (
+                  <RunsTab
+                    entries={runs.entries}
+                    filters={filters}
                     meta={meta}
-                    onOpen={(id) =>
-                      open({ trigger: id === selected?.id ? undefined : id })
-                    }
-                    selected={selected?.id}
-                    triggers={loaded}
+                    triggers={list}
                   />
                 )}
               </SettingsQueryState>
-            </>
-          )}
-        </div>
+            ) : (
+              <>
+                <div className="pt-4 pb-6">
+                  <CreateTrigger examples={false} linked={search.describe} />
+                </div>
+                <SettingsQueryState noun="triggers" query={triggers}>
+                  {(loaded) => (
+                    <TriggerList
+                      latest={latestRuns(runs.entries)}
+                      meta={meta}
+                      onOpen={(id) =>
+                        open({ trigger: id === selected?.id ? undefined : id })
+                      }
+                      selected={selected?.id}
+                      triggers={loaded}
+                    />
+                  )}
+                </SettingsQueryState>
+              </>
+            )}
+          </div>
+        </TriggersFrame>
       </SidePane.Layout>
       <DeleteTriggerDialog
         onClose={() => setRemoving(null)}
         onDeleted={() => open({})}
         trigger={removing}
       />
-    </TriggersFrame>
+    </>
   );
 }

@@ -33,6 +33,7 @@ import {
   setWeights,
   splitDrop,
   stepFocus,
+  type ThreadSource,
   withMain,
 } from "@/panes/pane-layout";
 import { paneRoomOf } from "@/panes/pane-room";
@@ -41,6 +42,11 @@ import {
   mainRouter,
   paneRouterFor,
 } from "@/panes/pane-routers";
+import {
+  sameThreadSource,
+  showThreadsAt,
+  threadPlace,
+} from "@/panes/thread-placement";
 import type { OpenTab } from "@/tabs/store/tab-schema";
 import { watchTabMoves } from "@/tabs/store/tab-store";
 
@@ -66,6 +72,9 @@ const layoutOf = (state: PaneState) => {
   if (layout === undefined) {
     return EMPTY_LAYOUT;
   }
+  if (layout.columns.length === 0) {
+    return layout;
+  }
   const placed = placedMain.get(layout) ?? withMain(layout);
   placedMain.set(layout, placed);
   return placed;
@@ -77,7 +86,8 @@ const withLayout = (
   layout: PaneLayout | undefined
 ) => {
   const { [tab]: _old, ...rest } = layouts;
-  return layout === undefined || layout.columns.length === 0
+  return layout === undefined ||
+    (layout.columns.length === 0 && !layout.parked?.length)
     ? rest
     : { ...rest, [tab]: layout };
 };
@@ -123,6 +133,11 @@ export const usePaneHrefs = () => {
 export const useFocusedPane = () => useStore(focusedStore);
 export const useZoomedPane = () => useStore(zoomedStore);
 export const usePaneTabs = () => useStore(tabsStore);
+export const useContextualThreadPane = (id: string) =>
+  useStore(
+    stateStore,
+    (state) => locatePane(layoutOf(state), id)?.pane.threadSource !== undefined
+  );
 
 const cardOf = (id: string) =>
   document.querySelector<HTMLElement>(`[data-pane-card="${id}"]`);
@@ -217,6 +232,9 @@ export const focusedRouter = () => {
   return pane === undefined ? mainRouter() : paneRouterFor(pane.id, pane.href);
 };
 
+export const keepPaneOpen = (id: string) =>
+  layoutStore.set(pinPane(layoutStore.get(), id));
+
 export const movePane = (id: string, drop: PaneDrop) => {
   place(id);
   layoutStore.set(pinPane(moveIn(layoutStore.get(), id, drop), id));
@@ -235,6 +253,23 @@ const closeMain = () => {
   return true;
 };
 
+const setVisibleLayout = (layout: PaneLayout, returnFocus?: string) => {
+  layoutStore.set(layout);
+  const missing = (id: string) =>
+    id !== MAIN_PANE && locatePane(layout, id) === null;
+  if (missing(focusedStore.get())) {
+    const fallback = returnFocus ?? MAIN_PANE;
+    focusPane(
+      missing(fallback) ? MAIN_PANE : fallback,
+      returnFocus !== undefined
+    );
+  }
+  const zoomed = zoomedStore.get();
+  if (zoomed !== null && (missing(zoomed) || layout.columns.length === 0)) {
+    zoomedStore.set(null);
+  }
+};
+
 export const closePane = (id: string): boolean => {
   if (id === MAIN_PANE) {
     return closeMain();
@@ -245,21 +280,28 @@ export const closePane = (id: string): boolean => {
   }
   const order = focusOrder(layout);
   const before = order[order.indexOf(id) - 1] ?? MAIN_PANE;
-  layoutStore.set(removePane(layout, id));
-  forgetPaneRouter(id);
+  const remaining = removePane(layout, id);
+  const next = showThreadsAt(remaining, id, null);
+  setVisibleLayout(next, before);
   const tabs = new Map(tabsStore.get());
-  tabs.delete(id);
+  for (const pane of [
+    id,
+    ...[...panesOf(remaining), ...(remaining.parked ?? [])]
+      .filter((pane) => pane.threadSource?.card === id)
+      .map((pane) => pane.id),
+  ]) {
+    forgetPaneRouter(pane);
+    tabs.delete(pane);
+  }
   tabsStore.set(tabs);
-  if (zoomedStore.get() === id) {
-    zoomedStore.set(null);
-  }
-  if (focusedStore.get() === id) {
-    focusPane(before, true);
-  }
   return true;
 };
 
 export const closeOtherPanes = (keep: string) => {
+  const source = locatePane(layoutStore.get(), keep)?.pane.threadSource;
+  if (source !== undefined && source.card !== MAIN_PANE) {
+    keepPaneOpen(keep);
+  }
   for (const id of focusOrder(layoutStore.get())) {
     if (id !== keep && id !== MAIN_PANE) {
       closePane(id);
@@ -268,8 +310,19 @@ export const closeOtherPanes = (keep: string) => {
   focusPane(keep, true);
 };
 
-export const setPaneHref = (id: string, href: string) =>
-  layoutStore.set(setHrefIn(layoutStore.get(), id, href));
+export const setPaneHref = (id: string, href: string) => {
+  const layout = layoutStore.get();
+  if (locatePane(layout, id) !== null) {
+    setVisibleLayout(
+      showThreadsAt(setHrefIn(layout, id, href), id, threadPlace(href))
+    );
+  }
+};
+
+export const syncMainThreads = (href: string) =>
+  setVisibleLayout(
+    showThreadsAt(layoutStore.get(), MAIN_PANE, threadPlace(href))
+  );
 
 export const resizePanes = (weights: Readonly<Record<string, number>>) =>
   layoutStore.set(setWeights(layoutStore.get(), weights));
@@ -306,8 +359,8 @@ export const stepPaneFocus = (by: 1 | -1) => {
 };
 
 const forgetPanes = (layout: PaneLayout | undefined) => {
-  for (const column of layout?.columns ?? []) {
-    for (const pane of column.panes) {
+  if (layout !== undefined) {
+    for (const pane of [...panesOf(layout), ...(layout.parked ?? [])]) {
       forgetPaneRouter(pane.id);
     }
   }
@@ -322,6 +375,10 @@ export const showTabPanes = (tab: string) => {
   stateStore.set({ ...state, tab });
   zoomedStore.set(null);
   focusedStore.set(MAIN_PANE);
+  const href = mainRouter()?.state.location.href;
+  if (href !== undefined) {
+    syncMainThreads(href);
+  }
 };
 
 /* A tab that navigates in place keeps its split; a closed tab drops it. */
@@ -439,28 +496,14 @@ export const isDockedPane = (href: string) => {
 export const hasPaneGrid = () =>
   document.querySelector("[data-pane-grid]") !== null;
 
-/* Paper MP8: one pane of a kind per tab. It opens there, moved beside the card
-   it came from unless pinned, else in a new column beside that card, else in
-   the right-most pane when no column fits. Null outside the pane grid, so the
-   caller navigates instead. */
-const openPaneOfKind = (
+const reusePane = (
+  layout: PaneLayout,
+  target: Pane,
   href: string,
-  origin: Element | null,
-  kind: (url: URL) => boolean,
-  { focus = true }: PaneFocus = {}
+  from: string | null,
+  { focus = true }: PaneFocus
 ) => {
-  if (!hasPaneGrid()) {
-    return null;
-  }
-  const layout = layoutStore.get();
-  const panes = panesOf(layout);
-  const same = panes.find((pane) => kind(new URL(pane.href, "http://pane")));
-  const target =
-    same ?? (paneRoomOf(layout) === "open" ? undefined : panes.at(-1));
-  if (target === undefined) {
-    return openPane(href, origin, { focus });
-  }
-  const moved = moveBeside(layout, target.id, cardAt(origin));
+  const moved = moveBeside(layout, target.id, from);
   if (moved !== layout) {
     place(target.id);
     layoutStore.set(moved);
@@ -477,11 +520,47 @@ const openPaneOfKind = (
   return target.id;
 };
 
+const openPaneOfKind = (
+  href: string,
+  origin: Element | null,
+  kind: (url: URL) => boolean,
+  options: PaneFocus = {}
+) => {
+  if (!hasPaneGrid()) {
+    return null;
+  }
+  const layout = layoutStore.get();
+  const panes = panesOf(layout);
+  const same = panes.find((pane) => kind(new URL(pane.href, "http://pane")));
+  const target =
+    same ??
+    (paneRoomOf(layout) === "open"
+      ? undefined
+      : panes.findLast((pane) => !isThread(new URL(pane.href, "http://pane"))));
+  return target === undefined
+    ? openPane(href, origin, options)
+    : reusePane(layout, target, href, cardAt(origin), options);
+};
+
 export const openThreadPane = (
   href: string,
   origin: Element | null,
-  options?: PaneFocus
-) => openPaneOfKind(href, origin, isThread, options);
+  source: ThreadSource,
+  options: PaneFocus = {}
+) => {
+  const layout = layoutStore.get();
+  const panes = panesOf(layout);
+  const existing =
+    panes.find(
+      (pane) => pane.threadSource === undefined && pane.href === href
+    ) ?? panes.find((pane) => sameThreadSource(pane.threadSource, source));
+  return existing === undefined
+    ? openPane(href, origin, options, {
+        ...newPane(href),
+        threadSource: source,
+      })
+    : reusePane(layout, existing, href, source.card, options);
+};
 
 export const openRunPane = (href: string, origin: Element | null) =>
   openPaneOfKind(href, origin, isAgentRun);

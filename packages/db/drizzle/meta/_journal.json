@@ -960,6 +960,13 @@
       "when": 1796175796279,
       "tag": "0136_agent_models",
       "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1796210338438,
+      "tag": "0137_mcp_oauth",
+      "breakpoints": true
     }
   ]
 }

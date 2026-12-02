@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { workItemAgentClaim } from "@avazal/db/schema";
 import { SlackFake } from "@avazal/fakes/slack/slack-fake";
+import { AGENT_CHOICES_PATH } from "@avazal/schema/agents/connections/connections-api";
 import { IDENTITIES_PATH } from "@avazal/schema/agents/identity-api";
 import { CLIENT_HEADER } from "@avazal/schema/public/agent-authentication";
 import { itemId } from "@avazal/schema/public/ids";
@@ -150,7 +151,7 @@ it.live(ChatApiHarness, 180_000)("agent claims", (it) => {
         expect(ended.status).toBe(200);
         expect(ended.body.fields[fieldId]).toBeUndefined();
 
-        const choices = yield* call(`${path}/agents/choices`, json("GET"));
+        const choices = yield* call(AGENT_CHOICES_PATH, json("GET"));
         const pick = choices.body.find(
           (choice: { profile: { name: string } }) =>
             choice.profile.name === "Ranger"

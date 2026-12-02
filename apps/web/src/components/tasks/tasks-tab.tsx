@@ -11,7 +11,6 @@ import { FieldOverlays } from "@/components/tasks/fields/field-overlays";
 import { NewItemDialog } from "@/components/tasks/new-item/new-item-dialog";
 import { TaskPane } from "@/components/tasks/pane/task-pane";
 import { TaskTable } from "@/components/tasks/table/task-table";
-import { useMeasuredWidth } from "@/components/tasks/table/use-measured-width";
 import { TaskDeleteConfirmation } from "@/components/tasks/task-delete-confirmation";
 import { TasksContext } from "@/components/tasks/tasks-context";
 import { TasksFailed } from "@/components/tasks/tasks-failed";
@@ -21,7 +20,6 @@ import { useTasksTab } from "@/components/tasks/use-tasks-tab";
 import { useTodoArrows } from "@/components/tasks/use-todo-arrows";
 import { ApiError } from "@/lib/network/api";
 
-const PAGE_INSET = 48;
 const NOT_FOUND = 404;
 
 const isNoAccess = (error: unknown) =>
@@ -37,8 +35,7 @@ export function TasksTab({
   readonly conversation: Conversation;
   readonly fileId: ExternalId;
 }) {
-  const { measure, width } = useMeasuredWidth();
-  const tab = useTasksTab(conversation, fileId, width - PAGE_INSET);
+  const tab = useTasksTab(conversation, fileId);
   const { context } = tab;
   const sheet = useRef<HTMLDivElement>(null);
   useTodoArrows(context, sheet);
@@ -66,16 +63,13 @@ export function TasksTab({
               <div
                 className="flex min-h-0 min-w-0 flex-1 flex-col px-6 pt-1.5 pb-6"
                 data-design="todo-body"
-                ref={measure}
               >
                 <TasksToolbar
                   counts={tab.error === null ? tab.counts : null}
-                  dropped={tab.layout === "table" ? tab.fit.dropped : []}
                   loading={tab.loading || tab.error !== null}
                   onTab={tab.setTab}
                   properties={[
                     ...tab.fit.lanes.map((lane) => lane.field),
-                    ...tab.fit.dropped,
                     ...tab.applied.hiddenFields,
                   ]}
                   tabs={tab.tabs}

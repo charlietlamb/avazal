@@ -12,7 +12,6 @@ import { PromptInput } from "@/components/prompt/prompt-input";
 import { ComposeChip } from "@/components/triggers/compose/compose-chip";
 import { ComposeNotes } from "@/components/triggers/compose/compose-notes";
 import { ComposePlus } from "@/components/triggers/compose/compose-plus";
-import { PinnedNote } from "@/components/triggers/compose/pinned-note";
 import { ScopeMenu } from "@/components/triggers/compose/scope-menu";
 import { SensitivityChip } from "@/components/triggers/compose/sensitivity-chip";
 import { TimePicker } from "@/components/triggers/compose/time-picker";
@@ -42,7 +41,7 @@ export function TriggerComposer({
         data-design="trigger-composer"
       >
         <div className="flex min-h-15 px-4 pt-3.5 pb-2">
-          <PromptInput className="text-body leading-5.5" prompt={prompt} />
+          <PromptInput className="text-title leading-5.5" prompt={prompt} />
         </div>
         <ComposeNotes compose={compose} />
         <div
@@ -51,11 +50,6 @@ export function TriggerComposer({
         >
           <ComposePlus prompt={prompt} />
           <AgentPicker
-            footer={
-              state.pinnedAgent ? (
-                <PinnedNote onUnpin={actions.unpinAgent} />
-              ) : null
-            }
             onChange={actions.pinAgent}
             options={meta.agents}
             scope={state.scope}
@@ -70,7 +64,6 @@ export function TriggerComposer({
                     <PlugIcon />
                   )
                 }
-                pinned={state.pinnedAgent}
               >
                 {runnable ? agentName(harness) : "Connect an agent"}
                 {model === null ? null : (

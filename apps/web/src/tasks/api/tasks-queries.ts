@@ -38,21 +38,6 @@ export const tasksQuery = (backend: SurfacesBackend, key: TaskSourceKey) =>
     meta: INLINE_ERRORS,
   });
 
-const CHOICES_STALE_MS = 60_000;
-
-export const agentChoicesQuery = (
-  backend: SurfacesBackend,
-  key: TaskSourceKey
-) =>
-  queryOptions({
-    queryKey: [...tasksKey(key), "agent-choices"] as const,
-    queryFn: ({ signal }) =>
-      backend.fetchAgentChoices(key.conversationId, key.fileId, signal),
-    staleTime: CHOICES_STALE_MS,
-    retry: false,
-    meta: INLINE_ERRORS,
-  });
-
 export const taskViewQuery = (
   backend: SurfacesBackend,
   key: TaskSourceKey,
