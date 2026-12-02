@@ -45,3 +45,19 @@ test.each([
   expect(prompt).toContain("MCP is unavailable, access is read-only or denied");
   expect(prompt).toContain("report the proposed update");
 });
+
+test.each([
+  todoInformPreface,
+  todoStartPrompt(todo),
+])("distinguishes local progress from checkbox completion and cites verified evidence", (prompt) => {
+  expect(prompt).toContain("Prefer a matching writable native status");
+  expect(prompt).toContain(
+    "only if the list advertises it in progressStatuses"
+  );
+  expect(prompt).toContain("send status without done");
+  expect(prompt).toContain("send done: true without status");
+  expect(prompt).toContain("Re-read after writing to confirm what was saved");
+  expect(prompt).toContain("cite its exact URL");
+  expect(prompt).toContain("whether the Todo update was confirmed");
+  expect(prompt).toContain("edit linked Linear work");
+});
