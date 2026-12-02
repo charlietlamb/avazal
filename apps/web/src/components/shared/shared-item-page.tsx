@@ -25,7 +25,7 @@ export function SharedItemPage({
   readonly item: Extract<ListObject, { _tag: "Item" }>;
 }) {
   const navigate = useNavigate();
-  const tab = useTasksTab(conversation, item.fileId, 0);
+  const tab = useTasksTab(conversation, item.fileId);
   const { source } = tab.context;
   const task = tab.loading
     ? source.tasks[0]

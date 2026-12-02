@@ -32,7 +32,7 @@ export function FieldTypeMenu<T extends FieldTypeOption>({
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
   const shown = types.filter((type) =>
-    type.label.toLowerCase().includes(needle)
+    `${type.id} ${type.label}`.toLowerCase().includes(needle)
   );
   return (
     <DropdownMenu modal={false} onOpenChange={() => setQuery("")}>

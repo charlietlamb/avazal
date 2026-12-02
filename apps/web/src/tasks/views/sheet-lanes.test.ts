@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { FieldType, TaskField } from "@avazal/schema/tasks/tasks";
-import { fitLanes } from "@/tasks/views/sheet-lanes";
+import { sheetLanes } from "@/tasks/views/sheet-lanes";
 
 const field = (
   id: string,
@@ -20,49 +20,42 @@ const field = (
 const FIELDS = [
   field("Assignee", { _tag: "Person", multi: true }, "assignee"),
   field("Due date", { _tag: "Date" }, "due"),
+  field("Message", { _tag: "Ref" }),
+  field("Context", { _tag: "Text" }),
   field(
     "Priority",
     { _tag: "Choice", variant: "priority", multi: false, options: [] },
     "priority"
   ),
-  field("Message", { _tag: "Ref" }),
-  field("Context", { _tag: "Text" }),
 ];
 
-const shape = (available: number) => {
-  const fit = fitLanes(FIELDS, available);
-  return {
-    lanes: fit.lanes.map((lane) => [lane.field.id, lane.width]),
-    dropped: fit.dropped.map((entry) => entry.id),
-  };
+const AGENT = {
+  ...field("Agent", { _tag: "Agent" }),
+  origin: "avazal" as const,
 };
 
-describe("fitLanes", () => {
-  test("01: the 1128px table keeps every lane", () => {
-    expect(shape(1128)).toEqual({
-      lanes: [
-        ["Assignee", 150],
-        ["Due date", 104],
-        ["Priority", 96],
-        ["Message", 150],
-        ["Context", 172],
-      ],
-      dropped: [],
-    });
+const shape = (fields: readonly TaskField[]) =>
+  sheetLanes(fields).lanes.map((lane) => [lane.field.id, lane.width]);
+
+describe("sheetLanes", () => {
+  test("keeps every lane at its width", () => {
+    expect(shape(FIELDS)).toEqual([
+      ["Assignee", 150],
+      ["Due date", 104],
+      ["Message", 150],
+      ["Context", 172],
+      ["Priority", 96],
+    ]);
   });
 
-  test("05: beside the pane Priority, Message and Context drop", () => {
-    expect(shape(756)).toEqual({
-      lanes: [
-        ["Assignee", 150],
-        ["Due date", 104],
-      ],
-      dropped: ["Priority", "Message", "Context"],
-    });
+  test("the standard lanes fit the 1138px table beside a 400px title", () => {
+    expect(sheetLanes(FIELDS).minWidth).toBe(1112);
   });
 
-  test("13: the narrow window keeps Assignee and Due date", () => {
-    expect(shape(712).dropped).toEqual(["Priority", "Message", "Context"]);
+  test("an Agent field added last stays a lane and widens the sheet past 1138px", () => {
+    const fit = sheetLanes([...FIELDS, AGENT]);
+    expect(fit.lanes.at(-1)).toEqual({ field: AGENT, width: 200 });
+    expect(fit.minWidth).toBe(1312);
   });
 
   test("an Avazal field's lane makes room for its mark", () => {
@@ -70,13 +63,10 @@ describe("fitLanes", () => {
       ...field("Estimate", { _tag: "Number" }),
       origin: "avazal" as const,
     };
-    expect(fitLanes([estimate], 1128).lanes[0]?.width).toBe(112);
+    expect(sheetLanes([estimate]).lanes[0]?.width).toBe(112);
   });
 
-  test("too narrow for any lane keeps only the title", () => {
-    expect(shape(420)).toEqual({
-      lanes: [],
-      dropped: ["Assignee", "Due date", "Priority", "Message", "Context"],
-    });
+  test("with no lanes the sheet needs only the title and actions", () => {
+    expect(sheetLanes([])).toEqual({ lanes: [], minWidth: 440 });
   });
 });

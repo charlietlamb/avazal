@@ -33,7 +33,7 @@ import { taskToolbar } from "@/tasks/filters/task-toolbar";
 import { type AppliedView, applyView } from "@/tasks/views/apply-view";
 import { boardFieldOf, boardLanes, boardView } from "@/tasks/views/board-lanes";
 import { listLanes } from "@/tasks/views/list-lanes";
-import { fitLanes } from "@/tasks/views/sheet-lanes";
+import { sheetLanes } from "@/tasks/views/sheet-lanes";
 import { useTodoLayout } from "@/tasks/views/todo-layout";
 import { clearFilters } from "@/tasks/views/view-edits";
 
@@ -76,7 +76,6 @@ const contentOf = (
 export function useTasksTab(
   conversation: Conversation,
   fileId: ExternalId,
-  width: number,
   pinned: ExternalId | null = null
 ) {
   const backend = useSurfacesBackend();
@@ -127,9 +126,8 @@ export function useTasksTab(
     view: boardView(view, boardField),
   });
   const ordered = applied.ordered;
-  const fit = fitLanes(
-    applied.fields.filter((field) => field.role !== "title"),
-    width
+  const fit = sheetLanes(
+    applied.fields.filter((field) => field.role !== "title")
   );
   const titleField = applied.fields.find((field) => field.role === "title");
   const title = titleField === undefined ? [] : [titleField];

@@ -18,8 +18,8 @@ const LANE_WIDTH: Readonly<Record<FieldKind, number>> = {
 
 const PRIORITY_WIDTH = 96;
 const ACTIONS_WIDTH = 40;
-/* Board 05 drops Priority beside the pane with 366px of title, board 01 keeps every lane with 416. */
 const TITLE_MIN = 400;
+const MARK_WIDTH = 16;
 
 interface SheetLane {
   readonly field: TaskField;
@@ -27,11 +27,9 @@ interface SheetLane {
 }
 
 export interface SheetLanes {
-  readonly dropped: readonly TaskField[];
   readonly lanes: readonly SheetLane[];
+  readonly minWidth: number;
 }
-
-const MARK_WIDTH = 16;
 
 const laneOf = (field: TaskField): SheetLane => ({
   field,
@@ -40,19 +38,13 @@ const laneOf = (field: TaskField): SheetLane => ({
     (field.origin === "avazal" ? MARK_WIDTH : 0),
 });
 
-export const fitLanes = (
-  fields: readonly TaskField[],
-  available: number
-): SheetLanes => {
+export const sheetLanes = (fields: readonly TaskField[]): SheetLanes => {
   const lanes = fields.map(laneOf);
-  let used = ACTIONS_WIDTH;
-  let count = 0;
-  for (const lane of lanes) {
-    if (available - used - lane.width < TITLE_MIN) {
-      break;
-    }
-    used += lane.width;
-    count += 1;
-  }
-  return { lanes: lanes.slice(0, count), dropped: fields.slice(count) };
+  return {
+    lanes,
+    minWidth: lanes.reduce(
+      (sum, lane) => sum + lane.width,
+      TITLE_MIN + ACTIONS_WIDTH
+    ),
+  };
 };
