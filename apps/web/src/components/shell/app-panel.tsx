@@ -65,7 +65,7 @@ export function AppPanel({
             className={cn(
               PANEL_SURFACE,
               "min-w-0 flex-col",
-              blank === null && surfaceClassName
+              blank === null && !split && surfaceClassName
             )}
             data-card-surface=""
             ref={claimToasts}

@@ -120,6 +120,29 @@ test("opening a new tab preserves its card while a trigger pane is open", async 
   await expect(surface).toHaveCSS("border-top-width", border);
 });
 
+test("the trigger pane preserves the Settings focus outline in a split", async ({
+  page,
+}) => {
+  await seeded(page);
+  await openPane(page, ESCALATIONS);
+
+  await page.locator('[data-tab-id="settings"]').click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Split down" }).click();
+
+  const main = page.locator('[data-pane-card="main"]');
+  const surface = main.locator(":scope > [data-card-surface]");
+  await expect(page.locator("[data-pane-split]")).toBeVisible();
+  await expect(main).not.toHaveAttribute("data-focused", "");
+  const restColor = await surface.evaluate(
+    (card) => getComputedStyle(card).borderTopColor
+  );
+
+  await main.getByRole("heading", { name: "Triggers", exact: true }).click();
+  await expect(main).toHaveAttribute("data-focused", "");
+  await expect(surface).toHaveCSS("border-top-width", "1px");
+  await expect(surface).not.toHaveCSS("border-top-color", restColor);
+});
+
 test("Runs lists trigger runs and skips, newest first, by day", async ({
   page,
 }) => {
