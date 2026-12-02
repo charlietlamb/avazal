@@ -1,6 +1,7 @@
 import type { AgentChoice } from "@avazal/schema/tasks/agent-claim";
 import {
   DropdownMenu,
+  type DropdownMenuActions,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -9,7 +10,7 @@ import {
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { PickerSearch } from "@avazal/ui/components/table-toolbar/picker-search";
 import { DateTime } from "effect";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { AgentPickGroup } from "@/components/tasks/agents/agent-pick-group";
 import { AgentPickItem } from "@/components/tasks/agents/agent-pick-item";
 import type { EditorProps } from "@/components/tasks/cells/editors/editor-props";
@@ -34,7 +35,7 @@ export function AgentPickMenu({
   const choices = directory.data ?? [];
   const viewer = useViewer();
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(opened ?? false);
+  const actions = useRef<DropdownMenuActions>(null);
   const claim = claimOf(value);
   const held = claim === null ? null : choiceId(claim);
   const searching = query.trim() !== "";
@@ -45,16 +46,18 @@ export function AgentPickMenu({
     if (!same && (choice !== undefined || claim !== null)) {
       save(pickValue(choice, viewer, DateTime.unsafeNow()));
     }
-    setOpen(false);
+    actions.current?.close();
   };
   return (
     <DropdownMenu
+      actionsRef={actions}
+      defaultOpen={opened}
       modal={false}
       onOpenChange={(next) => {
-        setOpen(next);
-        setQuery("");
+        if (!next) {
+          setQuery("");
+        }
       }}
-      open={open}
     >
       <DropdownMenuTrigger
         className={lane}
@@ -66,6 +69,7 @@ export function AgentPickMenu({
       <DropdownMenuContent
         align="start"
         className="max-h-80 w-60 overflow-y-auto"
+        keepMounted
         sideOffset={4}
       >
         <PickerSearch
