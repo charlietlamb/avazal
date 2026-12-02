@@ -32,7 +32,10 @@ import { appendChatEvents } from "./chat-events";
 import type { Tx } from "./db/tx";
 import { MemberNames, MemberNamesLive } from "./members/member-names";
 import { WorkspaceOrgs, WorkspaceOrgsLive } from "./members/workspace-orgs";
-import { commitLegacySlackDelivery } from "./slack-delivery-ownership";
+import {
+  claimDirectSlackDelivery,
+  commitQueuedSlackDelivery,
+} from "./slack-delivery-ownership";
 
 export interface ApplyOptions {
   readonly accounts?: readonly ApplyAccount[];
@@ -69,26 +72,33 @@ const RETRYABLE = new Set(["40001", "40P01", "23503"]);
 
 const retryable = (error: unknown) => RETRYABLE.has(pgErrorCode(error) ?? "");
 
-const legacySlackDelivery = (delivery: ApplyOptions["delivery"]) =>
-  delivery?.provider === "slack" && delivery.mode !== "inbox"
-    ? delivery
-    : undefined;
-
-const commitLegacy = async (
+const guardDelivery = async (
   tx: Tx,
   workspaceId: ChatWorkspaceId,
-  delivery: NonNullable<ApplyOptions["delivery"]>,
+  delivery: ApplyOptions["delivery"],
   now: Date
 ) => {
-  const committed = await commitLegacySlackDelivery(
-    tx,
-    { workspaceId, deliveryId: delivery.deliveryId },
-    now,
-    delivery.mode === "queued" ? "queued" : "direct"
-  );
-  if (!committed) {
+  if (delivery === undefined) {
+    return { claimed: true };
+  }
+  if (delivery.provider !== "slack" || delivery.mode === "inbox") {
+    return { claimed: await claimDelivery(tx, workspaceId, delivery, now) };
+  }
+  const key = { workspaceId, deliveryId: delivery.deliveryId };
+  if (delivery.mode === "queued") {
+    return {
+      claimed: true,
+      finish: async () => {
+        if (!(await commitQueuedSlackDelivery(tx, key, now))) {
+          throw new DeliveryAlreadyOwned();
+        }
+      },
+    };
+  }
+  if (!(await claimDirectSlackDelivery(tx, key, now))) {
     throw new DeliveryAlreadyOwned();
   }
+  return { claimed: true };
 };
 
 const unchanged = (options: ApplyOptions): Option.Option<Applied> =>
@@ -144,23 +154,18 @@ export const ChatStoreLive = Layer.effect(
       announced: readonly SQL[]
     ) =>
       db.transaction(async (tx): Promise<Option.Option<Applied>> => {
-        const { delivery } = options;
-        const legacy = legacySlackDelivery(delivery);
-        if (
-          delivery !== undefined &&
-          legacy === undefined &&
-          !(await claimDelivery(tx, workspaceId, delivery, now))
-        ) {
+        const guard = await guardDelivery(
+          tx,
+          workspaceId,
+          options.delivery,
+          now
+        );
+        if (!guard.claimed) {
           return Option.none();
         }
-        const commit = async (applied: Option.Option<Applied>) => {
-          if (legacy !== undefined) {
-            await commitLegacy(tx, workspaceId, legacy, now);
-          }
-          return applied;
-        };
         if (changes.length === 0) {
-          return commit(unchanged(options));
+          await guard.finish?.();
+          return unchanged(options);
         }
         const organizationId =
           options.organizationId ?? (await organizationOf(tx, workspaceId));
@@ -184,7 +189,8 @@ export const ChatStoreLive = Layer.effect(
         for (const notice of announced) {
           await tx.execute(notice);
         }
-        return commit(Option.some({ conversations: context.conversations }));
+        await guard.finish?.();
+        return Option.some({ conversations: context.conversations });
       });
 
     const attempt = (...args: Parameters<typeof transact>) =>

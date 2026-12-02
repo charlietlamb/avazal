@@ -8,8 +8,10 @@ export interface ChatDelivery {
   readonly provider: string;
 }
 
-const keyOf = (workspaceId: ChatWorkspaceId, delivery: ChatDelivery) =>
-  `${workspaceId}:${delivery.deliveryId}`;
+export const chatDeliveryKey = (
+  workspaceId: ChatWorkspaceId,
+  deliveryId: string
+) => `${workspaceId}:${deliveryId}`;
 
 const deliveryMatches = (
   workspaceId: ChatWorkspaceId,
@@ -17,7 +19,10 @@ const deliveryMatches = (
 ) =>
   and(
     eq(chatDelivery.provider, delivery.provider),
-    eq(chatDelivery.deliveryId, keyOf(workspaceId, delivery))
+    eq(
+      chatDelivery.deliveryId,
+      chatDeliveryKey(workspaceId, delivery.deliveryId)
+    )
   );
 
 export const hasDelivery = async (
@@ -42,7 +47,7 @@ export const claimDelivery = async (
     .insert(chatDelivery)
     .values({
       provider: delivery.provider,
-      deliveryId: keyOf(workspaceId, delivery),
+      deliveryId: chatDeliveryKey(workspaceId, delivery.deliveryId),
       receivedAt,
     })
     .onConflictDoNothing()

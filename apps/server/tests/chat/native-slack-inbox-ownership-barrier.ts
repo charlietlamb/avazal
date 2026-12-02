@@ -3,7 +3,13 @@ import { chatMessage } from "@avazal/db/schema";
 import { type SQL, sql } from "drizzle-orm";
 import { Effect, Schedule } from "effect";
 
-export const holdDatabaseLock = (lock: SQL) =>
+type Transaction = Parameters<
+  Parameters<typeof Database.Service.transaction>[0]
+>[0];
+
+export const holdDatabaseTransaction = (
+  prepare: (tx: Transaction) => Promise<unknown>
+) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const held = Promise.withResolvers<number>();
@@ -11,7 +17,7 @@ export const holdDatabaseLock = (lock: SQL) =>
     const transaction = yield* Effect.acquireRelease(
       Effect.sync(() => {
         const pending = db.transaction(async (tx) => {
-          await tx.execute(lock);
+          await prepare(tx);
           const { rows } = await tx.execute<{ pid: number }>(
             sql`select pg_backend_pid() as pid`
           );
@@ -43,12 +49,19 @@ export const holdDatabaseLock = (lock: SQL) =>
     };
   });
 
-export const waitForBlockedBy = (pid: number) =>
+export const holdDatabaseLock = (lock: SQL) =>
+  holdDatabaseTransaction((tx) => tx.execute(lock));
+
+export const waitForBlockedBy = (pid: number, advisoryQuery?: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const { rows } = yield* Effect.promise(() =>
       db.execute<{ pid: number }>(
-        sql`select pid from pg_stat_activity where ${pid}::int = any(pg_blocking_pids(pid))`
+        sql`
+          select pid from pg_stat_activity
+          where ${pid}::int = any(pg_blocking_pids(pid))
+          ${advisoryQuery === undefined ? sql.empty() : sql`and wait_event = 'advisory' and strpos(query, ${advisoryQuery}) > 0`}
+        `
       )
     );
     const [waiter] = rows;

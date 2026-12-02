@@ -31,21 +31,36 @@ export const signedDelivery = Effect.fn("signedDelivery")(function* (
   rawBody: string
 ) {
   const fetch = yield* makeFetch;
-  const timestamp = String(Math.floor((yield* Clock.currentTimeMillis) / 1000));
-  const signature = signBody(TEST_SLACK_SIGNING_SECRET, timestamp, rawBody);
+  const request = yield* signedSlackRequest(rawBody);
   return Effect.promise(() =>
     fetch(
       new Request(`${API_ORIGIN}/webhooks/slack/events`, {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-slack-request-timestamp": timestamp,
-          "x-slack-signature": signature,
+          ...request.headers,
         },
         body: rawBody,
       })
     )
   );
+});
+
+export const signedSlackRequest = Effect.fn("signedSlackRequest")(function* (
+  rawBody: string
+) {
+  const timestamp = String(Math.floor((yield* Clock.currentTimeMillis) / 1000));
+  return {
+    rawBody,
+    headers: {
+      "x-slack-request-timestamp": timestamp,
+      "x-slack-signature": signBody(
+        TEST_SLACK_SIGNING_SECRET,
+        timestamp,
+        rawBody
+      ),
+    },
+  };
 });
 
 type Linked = Effect.Effect.Success<ReturnType<typeof connectSlack>>;

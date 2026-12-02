@@ -1,9 +1,10 @@
-import { advisoryXactLock } from "@avazal/db/advisory-lock";
-import { nativeSlackInbox } from "@avazal/db/schema";
+import { advisoryXactLockQuery } from "@avazal/db/advisory-lock";
+import { chatDelivery, nativeSlackInbox } from "@avazal/db/schema";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   type ChatDelivery,
+  chatDeliveryKey,
   claimDelivery,
   hasDelivery,
 } from "./chat-deliveries";
@@ -19,9 +20,8 @@ const slackDelivery = ({ deliveryId }: SlackDeliveryKey) => ({
   deliveryId,
 });
 
-const lock = (tx: Tx, { workspaceId, deliveryId }: SlackDeliveryKey) =>
-  advisoryXactLock(
-    tx,
+const ownershipLock = ({ workspaceId, deliveryId }: SlackDeliveryKey) =>
+  advisoryXactLockQuery(
     JSON.stringify(["chat-delivery", "slack", workspaceId, deliveryId]),
     "hashtextextended"
   );
@@ -69,29 +69,47 @@ export const acceptSlackInboxDelivery = async (
   receivedAt: Date,
   payload: Uint8Array
 ) => {
-  await lock(tx, key);
+  await tx.execute(ownershipLock(key));
   if (await hasDelivery(tx, key.workspaceId, slackDelivery(key))) {
     return false;
   }
   return insertInboxDelivery(tx, key, receivedAt, payload, false);
 };
 
-export const commitLegacySlackDelivery = async (
+export const claimDirectSlackDelivery = async (
   tx: Tx,
   key: SlackDeliveryKey,
-  receivedAt: Date,
-  mode: "direct" | "queued"
+  receivedAt: Date
 ) => {
-  await lock(tx, key);
+  const { workspaceId, deliveryId } = key;
+  const received = receivedAt.toISOString();
+  const result = await tx.execute(sql`
+    with ownership_lock as materialized (${ownershipLock(key)}),
+    receipt as (
+      insert into ${chatDelivery} (provider, delivery_id, received_at)
+      select 'slack', ${chatDeliveryKey(workspaceId, deliveryId)}, ${received}::timestamptz
+      from ownership_lock
+      on conflict do nothing
+      returning 1
+    )
+    insert into ${nativeSlackInbox} (workspace_id, delivery_id, received_at, legacy_owned)
+    select ${workspaceId}, ${deliveryId}, ${received}::timestamptz, true
+    from receipt
+    on conflict do nothing
+    returning 1
+  `);
+  return result.rows.length > 0;
+};
+
+export const commitQueuedSlackDelivery = async (
+  tx: Tx,
+  key: SlackDeliveryKey,
+  receivedAt: Date
+) => {
+  await tx.execute(ownershipLock(key));
   const existing = await slackInboxDelivery(tx, key);
   if (existing !== undefined) {
-    return mode === "queued" && existing.legacyOwned;
-  }
-  if (
-    mode === "direct" &&
-    !(await claimDelivery(tx, key.workspaceId, slackDelivery(key), receivedAt))
-  ) {
-    return false;
+    return existing.legacyOwned;
   }
   return insertInboxDelivery(tx, key, receivedAt, null, true);
 };
@@ -107,7 +125,7 @@ export const reserveQueuedDelivery = (
   }
   return db.transaction(async (tx) => {
     const key = { workspaceId, deliveryId: delivery.deliveryId };
-    await lock(tx, key);
+    await tx.execute(ownershipLock(key));
     return (
       (await slackInboxDelivery(tx, key)) === undefined &&
       (await claimDelivery(tx, workspaceId, delivery, receivedAt))

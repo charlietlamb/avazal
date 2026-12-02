@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { TriggerStore } from "@avazal/ambient/repositories/trigger-store";
 import { ingestPayloads } from "@avazal/chat-sync/repositories/ingest-payload";
 import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
+import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
 import { Database } from "@avazal/db/client";
 import {
   agentRun,
@@ -15,7 +16,11 @@ import { Clock, Duration, Effect, Option } from "effect";
 import { pruneExpired } from "../../../../packages/chat-sync/src/services/backfill/retention-prune";
 import { openWorkspace } from "../worker/worker-harness";
 import { connectSlack, SLACK } from "./chat-write-harness";
-import { pinnedSlackDraft, signedDelivery } from "./native-slack-inbox-harness";
+import {
+  pinnedSlackDraft,
+  signedDelivery,
+  signedSlackRequest,
+} from "./native-slack-inbox-harness";
 
 export const ownershipDelivery = Effect.fn("ownershipDelivery")(function* (
   slug: string,
@@ -53,6 +58,12 @@ export const ownershipDelivery = Effect.fn("ownershipDelivery")(function* (
   );
   const deliver = yield* signedDelivery(rawBody);
   const sync = yield* ChatSync;
+  const ingest = yield* ChatIngest;
+  const receiveDirect = signedSlackRequest(rawBody).pipe(
+    Effect.flatMap((request) =>
+      ingest.receive("slack", request, { trusted: false })
+    )
+  );
   const job = {
     _tag: "ChatIngest",
     workspaceId,
@@ -127,6 +138,8 @@ export const ownershipDelivery = Effect.fn("ownershipDelivery")(function* (
     markers,
     messages,
     pruneMarkers,
+    rawBody,
+    receiveDirect,
     job,
     runLegacy: sync.handle(job),
     runs,
