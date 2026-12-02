@@ -92,9 +92,9 @@ const closeHandoff = async (page: Page) => {
   await expect(handoff(page)).toHaveCount(0);
 };
 
-const timedOpen = async (page: Page) => {
+const timedOpen = async (page: Page, activate = () => chooseAgent(page)) => {
   await armPaint(page);
-  await chooseAgent(page);
+  await activate();
   const opened = await paintedIn(page);
   await page.getByRole("menuitem", { name: CAPY_ITEM }).hover();
   await expect(
@@ -118,8 +118,7 @@ test("captain rows paint within a frame budget once the directory has loaded", a
   page,
 }, info) => {
   await openSheet(page);
-  await cell(page, TITLE).click();
-  const cold = await timedOpen(page);
+  const cold = await timedOpen(page, () => cell(page, TITLE).click());
   const warm: Awaited<ReturnType<typeof timedOpen>>[] = [];
   for (let open = 0; open < WARM_OPENS; open += 1) {
     warm.push(await timedOpen(page));
@@ -151,7 +150,6 @@ test("the directory picks up a captain added or removed in the harness", async (
   const menu = page.getByRole("menu").last();
   const open = async () => {
     await cell(page, TITLE).click();
-    await chooseAgent(page);
     await page.getByRole("menuitem", { name: CAPY_ITEM }).hover();
   };
   const close = async () => {
@@ -182,7 +180,6 @@ for (const theme of ["light", "dark"]) {
     }, theme);
     await openSheet(page);
     await cell(page, TITLE).click();
-    await chooseAgent(page);
     await page.getByRole("menuitem", { name: CAPY_ITEM }).hover();
     await expect(
       page.getByRole("menuitemcheckbox", { name: ADA_ITEM })

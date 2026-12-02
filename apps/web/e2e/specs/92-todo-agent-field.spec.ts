@@ -106,7 +106,6 @@ for (const theme of ["light", "dark"]) {
     }, info) => {
       await open(page, "agent-field");
       await cell(page, FIELDS.none).click();
-      await chooseAgent(page);
       await expect(page.getByRole("menu")).toContainText("Automatic");
       await expect(page.getByRole("menu")).toContainText("Capy");
       await expect(page.getByRole("menu")).toContainText("Claude Code");
@@ -136,7 +135,6 @@ for (const theme of ["light", "dark"]) {
       await expect(titleStatus).toHaveAttribute("data-todo-status", "todo");
       const trigger = cell(page, FIELDS.none);
       await trigger.click();
-      await chooseAgent(page);
       const search = page.getByRole("textbox", {
         name: "Agent, captain or project…",
       });
@@ -185,7 +183,6 @@ for (const theme of ["light", "dark"]) {
       await expect(trigger).toBeFocused();
       await expect(agentOf(page, FIELDS.none)).toHaveCount(0);
       await trigger.press("Enter");
-      await chooseAgent(page);
       await search.fill("Ada");
       await search.press("Enter");
       await handoff.getByRole("radio", { name: "Inform" }).focus();
@@ -254,7 +251,6 @@ for (const theme of ["light", "dark"]) {
       await open(page, "agent-field", ITEM.none);
       const pane = page.locator(PANE);
       await pane.getByRole("button", { name: "Pick an agent" }).click();
-      await chooseAgent(page);
       await menuItem(page, "Devin").click();
       await confirm(page, "Assign agent");
       await expect(pane).toContainText("Devin");

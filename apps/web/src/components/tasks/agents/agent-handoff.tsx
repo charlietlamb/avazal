@@ -47,7 +47,9 @@ export function AgentHandoff({
   const mod = useMetaKeyLabel();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(opened ?? false);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(
+    (opened ?? false) && claim === null
+  );
   const [draft, setDraft] = useState<{
     readonly choice: AgentChoice | null;
     readonly mode: AgentHandoffMode;
@@ -83,9 +85,9 @@ export function AgentHandoff({
     <Popover
       onOpenChange={(next) => {
         setOpen(next);
+        setPickerOpen(next && claim === null);
         if (!next) {
           setDraft(null);
-          setPickerOpen(false);
         }
       }}
       open={open}
@@ -104,6 +106,7 @@ export function AgentHandoff({
         aria-label="Agent handoff"
         className="w-83 rounded-[10px] border border-line-strong text-xs leading-4 [scrollbar-gutter:auto]"
         finalFocus={trigger}
+        initialFocus={pickerOpen ? false : undefined}
         onKeyDown={(event) => {
           if (
             event.key === "Enter" &&
@@ -144,6 +147,7 @@ export function AgentHandoff({
             onPick={(next) =>
               setDraft({ choice: next, mode: preferredMode(next) })
             }
+            open={pickerOpen}
           >
             {choice === null ? (
               <span className="min-w-0 truncate text-ink-muted text-label">

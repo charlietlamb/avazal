@@ -14,7 +14,7 @@ The Agent cell and item pane open the same 332 × 153 popover with a 310 × 32 s
 | Inform | Assign & inform | Queues the Todo for the requester's next matching Avazal-started session with that captain. No direct message or run starts. Default when supported. |
 | Start | Assign & start | Explicitly starts one linked run in the selected project. |
 
-Choosing an agent or mode edits a draft. The picker has search, loading, no-match and retry states. Enter selects a picker result without committing the draft. Tab reaches confirmation, arrow keys select a mode and Cmd/Ctrl+Enter confirms only when the nested picker is closed. Escape closes the nested picker first, then discards the draft and restores focus to the trigger. Clear with Automatic and confirm; clearing does not start work.
+On an unassigned Todo, opening the Agent control opens the picker immediately. Choosing an agent or mode edits a draft. The picker has search, loading, no-match and retry states. Enter selects a picker result without committing the draft. Tab reaches confirmation, arrow keys select a mode and Cmd/Ctrl+Enter confirms only when the nested picker is closed. Escape closes the nested picker first, then discards the draft and restores focus to the trigger. Clear with Automatic and confirm; clearing does not start work.
 
 ## Delivery and run tracking
 

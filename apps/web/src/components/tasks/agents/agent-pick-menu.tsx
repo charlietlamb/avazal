@@ -22,17 +22,20 @@ export function AgentPickMenu({
   held,
   onOpenChange,
   onPick,
+  open,
 }: {
   readonly children: ReactNode;
   readonly held: string | null;
   readonly onOpenChange: (open: boolean) => void;
   readonly onPick: (choice: AgentChoice | null) => void;
+  readonly open: boolean;
 }) {
   const directory = useAgentDirectory();
   const choices = directory.isError ? [] : (directory.data ?? []);
   const [query, setQuery] = useState("");
   const actions = useRef<DropdownMenuActions>(null);
   const search = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const searching = query.trim() !== "";
   const found = choices.filter((choice) => pickMatches(choice, query));
   const [first] = found;
@@ -51,16 +54,20 @@ export function AgentPickMenu({
           setQuery("");
         }
       }}
+      open={open}
     >
       <DropdownMenuTrigger
         aria-label="Choose agent"
         className="flex h-8 w-full min-w-0 items-center gap-2 rounded-[6px] bg-alpha-8 px-2.25 text-left outline-none ring-1 ring-border ring-inset hover:bg-selected focus-visible:ring-line-strong data-popup-open:bg-selected"
+        ref={trigger}
       >
         {children}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
+        anchor={trigger}
         className="max-h-80 w-60 overflow-y-auto"
+        finalFocus={trigger}
         keepMounted
         sideOffset={4}
       >

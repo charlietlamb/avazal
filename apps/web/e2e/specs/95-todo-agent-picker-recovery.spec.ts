@@ -31,7 +31,6 @@ const open = async (page: Page) => {
   await page
     .getByRole("button", { name: "Pick an agent", exact: true })
     .click();
-  await page.getByRole("button", { name: "Choose agent", exact: true }).click();
   return page.getByRole("textbox", { name: "Agent, captain or project…" });
 };
 
