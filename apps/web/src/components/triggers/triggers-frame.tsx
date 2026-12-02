@@ -1,18 +1,21 @@
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import { cn } from "@avazal/ui/lib/utils";
-import { LightningIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, LightningIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { TRIGGER_PLANE } from "@/components/triggers/trigger-plane-style";
 
 export function TriggersFrame({
   actions,
   children,
+  onBack,
   raised = false,
   tabs,
   title,
 }: {
   readonly actions?: ReactNode;
   readonly children: ReactNode;
+  readonly onBack?: (() => void) | undefined;
   readonly raised?: boolean;
   readonly tabs?: ReactNode;
   readonly title: ReactNode;
@@ -31,11 +34,17 @@ export function TriggersFrame({
         )}
         size="lg"
       >
-        <LightningIcon
-          aria-hidden="true"
-          className="size-4 shrink-0 text-icon"
-          weight="bold"
-        />
+        {onBack === undefined ? (
+          <LightningIcon
+            aria-hidden="true"
+            className="size-4 shrink-0 text-icon"
+            weight="bold"
+          />
+        ) : (
+          <IconButton aria-label="Back to Triggers" onClick={onBack}>
+            <CaretLeftIcon />
+          </IconButton>
+        )}
         <HeaderBar.Title className="flex min-w-0 items-center gap-2">
           {title}
         </HeaderBar.Title>

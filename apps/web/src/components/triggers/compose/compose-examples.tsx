@@ -9,8 +9,10 @@ const EXAMPLE =
   "When a PR merges into main, link it to its matching Todo item.";
 
 export function ComposeExamples({
+  onDismiss,
   onPick,
 }: {
+  readonly onDismiss: () => void;
   readonly onPick: (value: PromptValue) => void;
 }) {
   const owner = useSessionUser()?.id;
@@ -36,7 +38,10 @@ export function ComposeExamples({
           </button>
           <IconButton
             aria-label="Dismiss GitHub example"
-            onClick={() => store("dismissed")}
+            onClick={() => {
+              onDismiss();
+              store("dismissed");
+            }}
           >
             <XIcon />
           </IconButton>

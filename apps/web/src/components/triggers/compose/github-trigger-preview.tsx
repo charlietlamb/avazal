@@ -10,6 +10,7 @@ import { Schema } from "effect";
 import { useState } from "react";
 import { GithubDraftPicker } from "@/components/triggers/compose/github-draft-picker";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { githubDraftChoices } from "@/triggers/github-draft-choices";
 import { previewGithubTrigger } from "@/triggers/triggers-api";
 
 const OUTCOME: Readonly<Record<TriggerPreviewReply["outcome"], string>> = {
@@ -46,7 +47,20 @@ export function GithubTriggerPreview({
     (choice) => selected?.key === key && choice.selector === selected.selector
   );
   const scope = decodeScope(reply?.draft);
-  const current = !pending && scope._tag === "Some" && merge !== undefined;
+  const { branch, project, repo } = githubDraftChoices(reply);
+  const hasExactScope =
+    scope._tag === "Some" &&
+    scope.value.repositoryIds.length === 1 &&
+    scope.value.baseRefs.length === 1;
+  const scopeLabel =
+    hasExactScope &&
+    branch !== undefined &&
+    project !== undefined &&
+    repo !== undefined
+      ? `${repo.label} · ${branch} · ${project.label}`
+      : null;
+  const current =
+    !pending && hasExactScope && merge !== undefined && scopeLabel !== null;
   const shown =
     current &&
     preview.variables?.key === key &&
@@ -67,6 +81,11 @@ export function GithubTriggerPreview({
         <h3 className="font-medium text-ink text-label">Try it</h3>
         <p className="text-ink-muted text-xs">
           Preview only. No Todo items are changed.
+        </p>
+        <p className="min-h-4 text-ink-muted text-xs">
+          {!pending && scopeLabel !== null
+            ? `Preview uses your selections: ${scopeLabel}.`
+            : null}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">

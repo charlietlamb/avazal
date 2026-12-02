@@ -1,6 +1,7 @@
 import type { GithubDraftReply } from "@avazal/schema/ambient/triggers/github-draft";
 import { GithubLogoIcon } from "@phosphor-icons/react";
 import { GithubDraftPicker } from "@/components/triggers/compose/github-draft-picker";
+import { githubDraftChoices } from "@/triggers/github-draft-choices";
 import type { GithubDraftActions } from "@/triggers/use-github-trigger-draft";
 
 const choice = (id: string, label = id) => ({ key: id, value: id, label });
@@ -14,22 +15,17 @@ export function GithubDraftFields({
   readonly actions: GithubDraftActions;
   readonly pending: boolean;
 }) {
-  const { options, draft } = reply ?? {};
-  const repo = options?.repositories.find(
-    ({ id, installationId }) =>
-      draft?.repositoryIds?.[0] === id &&
-      draft.installationId === installationId
-  );
-  const branch = repo?.baseRefs.find((ref) => draft?.baseRefs?.[0] === ref);
-  const project = options?.projects.find(
-    ({ id }) => draft?.projectScope === id
-  );
+  const { branch, project, repo } = githubDraftChoices(reply);
+  const options = reply?.options;
   return (
     <div className="flex min-h-9 flex-wrap items-center gap-1.5 px-2 pt-1 pb-2">
-      <span className="flex items-center gap-1.5 px-1 text-ink-secondary text-label">
-        <GithubLogoIcon className="size-3.5" />
-        GitHub · PR merged
-      </span>
+      <div className="flex items-center gap-2 px-1 text-xs">
+        <span className="text-ink-muted">Inferred from prompt</span>
+        <span className="flex items-center gap-1.5 text-ink-secondary">
+          <GithubLogoIcon className="size-3.5" />
+          GitHub · PR merged
+        </span>
+      </div>
       <GithubDraftPicker
         choices={(options?.repositories ?? []).map((item) => ({
           key: `${item.installationId}:${item.id}`,
@@ -59,6 +55,9 @@ export function GithubDraftFields({
         onChange={actions.project}
         value={project?.label}
       />
+      <span className="px-1 text-ink-muted text-xs">
+        Installation name unavailable
+      </span>
     </div>
   );
 }

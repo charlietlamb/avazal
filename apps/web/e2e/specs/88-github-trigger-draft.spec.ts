@@ -10,8 +10,12 @@ const DRAFT = {
   projectScope: "product",
 };
 const TRIGGER_WRITE = /^\/v1\/triggers(?:$|\/(?!describe$|preview$))/;
+const TODO_WRITE =
+  /^\/v1\/(?:work(?:\/|$)|chat\/conversations\/[^/]+\/(?:lists|surfaces)(?:\/|$))/;
 const SELECTOR = "recorded_merge_412";
 const PROMPT = "When a PR merges into main, link it to its matching Todo item.";
+const EVENT = "avazal/web #412 · Merged into main";
+const SCOPE = "Preview uses your selections: avazal/web · main · Product.";
 
 const prompt = (page: Page) => page.getByLabel("Describe a trigger");
 const github = (page: Page) =>
@@ -41,7 +45,7 @@ for (const colorScheme of ["light", "dark"] as const) {
                 id: "77",
                 installationId: "42",
                 label: "avazal/web",
-                baseRefs: ["main"],
+                baseRefs: ["main", "release"],
               },
             ],
             projects: [{ id: "product", label: "Product" }],
@@ -51,7 +55,7 @@ for (const colorScheme of ["light", "dark"] as const) {
               ? [
                   {
                     selector: SELECTOR,
-                    label: "avazal/web #412 · Merged into main",
+                    label: EVENT,
                   },
                 ]
               : [],
@@ -68,7 +72,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       const path = new URL(request.url()).pathname;
       if (
         request.method() !== "GET" &&
-        (TRIGGER_WRITE.test(path) || path.includes("/development"))
+        (TRIGGER_WRITE.test(path) || TODO_WRITE.test(path))
       ) {
         writes.push(path);
       }
@@ -78,16 +82,21 @@ for (const colorScheme of ["light", "dark"] as const) {
     await github(page).click();
     await expect(prompt(page)).toHaveText(PROMPT);
     await expect(
+      page.getByRole("heading", { name: "New trigger" })
+    ).toBeVisible();
+    await expect(page.getByText("Inferred from prompt")).toBeVisible();
+    await expect(page.getByText("Installation name unavailable")).toBeVisible();
+    await expect(
       page.getByRole("button", { name: "Run preview" })
     ).toBeDisabled();
     await pick(page, "Repository", "avazal/web");
     await pick(page, "Base branch", "main");
     await pick(page, "Task project", "Product");
-    await pick(
-      page,
-      "Recent GitHub event",
-      "avazal/web #412 · Merged into main"
-    );
+    await expect(page.getByText(SCOPE, { exact: true })).toBeVisible();
+    await pick(page, "Recent GitHub event", EVENT);
+    await expect(
+      page.getByRole("button", { name: "Recent GitHub event" })
+    ).toHaveText(EVENT);
     await page.getByRole("button", { name: "Run preview" }).click();
     await expect(
       page.getByText("Would link a PR", { exact: true })
@@ -97,23 +106,47 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(
       page.getByRole("button", { name: "Create trigger", exact: true })
     ).toBeDisabled();
-    await page.screenshot({
-      path: testInfo.outputPath(`github-draft-${colorScheme}.png`),
-    });
-    await prompt(page).press("End");
-    await prompt(page).pressSequentially(" Only exact references.");
+    const edited = PROMPT.replace("into main", "into release");
+    await prompt(page).fill(edited);
     await expect(
       page.getByText("Would link a PR", { exact: true })
     ).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "Task project", exact: true })
     ).toHaveText("Product");
+    await expect(
+      page.getByRole("button", { name: "Base branch", exact: true })
+    ).toHaveText("main");
+    await expect(page.getByText(SCOPE, { exact: true })).toBeVisible();
+    await pick(page, "Recent GitHub event", EVENT);
+    await page.getByRole("button", { name: "Run preview" }).click();
+    await expect(
+      page.getByText("Would link a PR", { exact: true })
+    ).toBeVisible();
+    expect(requests).toEqual([
+      { draft: DRAFT, selector: SELECTOR },
+      { draft: DRAFT, selector: SELECTOR },
+    ]);
+    await expect(prompt(page)).toHaveText(edited);
+    await page.screenshot({
+      path: testInfo.outputPath(`github-draft-${colorScheme}.png`),
+    });
     await prompt(page).press("Enter");
     expect(writes).toEqual([]);
 
-    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await page.getByRole("button", { name: "Back to Triggers" }).press("Enter");
+    await expect(
+      page.getByRole("heading", { name: "Triggers", exact: true })
+    ).toBeVisible();
     await expect(prompt(page)).toHaveText("");
-    await page.getByRole("button", { name: "Dismiss GitHub example" }).click();
+    await expect(prompt(page)).toBeFocused();
+    await github(page).press("Tab");
+    const dismiss = page.getByRole("button", {
+      name: "Dismiss GitHub example",
+    });
+    await expect(dismiss).toBeFocused();
+    await dismiss.press("Enter");
+    await expect(prompt(page)).toBeFocused();
     await page.reload();
     await expect(prompt(page)).toBeVisible();
     await expect(github(page)).toHaveCount(0);

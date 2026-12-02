@@ -3,11 +3,12 @@ import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
-import { useQuery } from "@tanstack/react-query";
+import { cn } from "@avazal/ui/lib/utils";
+import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState } from "react";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
-import { CreateTrigger } from "@/components/triggers/compose/create-trigger";
+import { TriggerComposer } from "@/components/triggers/compose/trigger-composer";
 import { DeleteTriggerDialog } from "@/components/triggers/delete-trigger-dialog";
 import { TriggerList } from "@/components/triggers/list/trigger-list";
 import { TriggerPane } from "@/components/triggers/pane/trigger-pane";
@@ -25,6 +26,7 @@ import {
   latestRuns,
 } from "@/triggers/trigger-runs";
 import { triggersQuery } from "@/triggers/triggers-queries";
+import { useCreateTrigger } from "@/triggers/use-create-trigger";
 import { useRunEntries, useSourceNames } from "@/triggers/use-run-entries";
 import { useTriggerMeta } from "@/triggers/use-trigger-meta";
 
@@ -44,6 +46,25 @@ export function TriggersSection({
   readonly search: TriggersSearch;
 }) {
   const triggers = useQuery(triggersQuery());
+  if (search.view !== "runs" && triggers.data?.length === 0) {
+    return <TriggersEmpty describe={search.describe} />;
+  }
+  return (
+    <TriggersViews
+      key={search.view ?? "triggers"}
+      search={search}
+      triggers={triggers}
+    />
+  );
+}
+
+function TriggersViews({
+  search,
+  triggers,
+}: {
+  readonly search: TriggersSearch;
+  readonly triggers: UseQueryResult<readonly Trigger[]>;
+}) {
   const meta = useTriggerMeta();
   const runs = useRunEntries();
   const names = useSourceNames(meta);
@@ -59,6 +80,8 @@ export function TriggersSection({
   };
   const list = triggers.data ?? [];
   const runsView = search.view === "runs";
+  const compose = useCreateTrigger(runsView ? undefined : search.describe);
+  const github = !runsView && compose.state.github !== null;
   const ordered = runsView
     ? []
     : triggerGroups(list).flatMap(({ rows }) => rows);
@@ -76,20 +99,10 @@ export function TriggersSection({
     }
     restoreFocus.current = null;
     target.row?.focus();
-    if (
-      target.row === null ||
-      target.row.ownerDocument.activeElement !== target.row
-    ) {
+    if (target.row?.ownerDocument.activeElement !== target.row) {
       runsTabRef.current?.focus();
     }
   }, [search.run]);
-  if (!runsView && triggers.data?.length === 0) {
-    return (
-      <TriggersFrame title="Triggers">
-        <TriggersEmpty describe={search.describe} />
-      </TriggersFrame>
-    );
-  }
   const runPane =
     selectedRun === undefined ? null : (
       <RunDetailsPane
@@ -104,39 +117,40 @@ export function TriggersSection({
         trigger={runTrigger}
       />
     );
+  const pane =
+    selected === undefined ? (
+      runPane
+    ) : (
+      <TriggerPane
+        entries={runs.entries.filter(
+          ({ triggerId }) => triggerId === selected.id
+        )}
+        meta={meta}
+        neighbors={[
+          ordered[selectedIndex - 1]?.id,
+          ordered[selectedIndex + 1]?.id,
+        ]}
+        onRemove={() => setRemoving(selected)}
+        onSelect={(id) => open({ ...search, trigger: id })}
+        trigger={selected}
+      />
+    );
   return (
     <>
-      <SidePane.Layout
-        pane={
-          selected === undefined ? (
-            runPane
-          ) : (
-            <TriggerPane
-              entries={runs.entries.filter(
-                ({ triggerId }) => triggerId === selected.id
-              )}
-              meta={meta}
-              neighbors={[
-                ordered[selectedIndex - 1]?.id,
-                ordered[selectedIndex + 1]?.id,
-              ]}
-              onRemove={() => setRemoving(selected)}
-              onSelect={(id) => open({ ...search, trigger: id })}
-              trigger={selected}
-            />
-          )
-        }
-        raised
-      >
+      <SidePane.Layout pane={github ? null : pane} raised>
         <TriggersFrame
-          raised={selected !== undefined || runPane !== null}
-          title="Triggers"
+          onBack={github ? compose.actions.discard : undefined}
+          raised={!github && (selected !== undefined || runPane !== null)}
+          title={github ? "New trigger" : "Triggers"}
         >
           <div
             className="no-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 pt-4 pb-6"
             data-design="triggers-body"
           >
-            <div className="flex h-7 shrink-0 items-center gap-1.5">
+            <div
+              className="h-7 shrink-0 items-center gap-1.5 [&:not([hidden])]:flex"
+              hidden={github}
+            >
               <Tabs
                 aria-label="Triggers views"
                 className="flex-1"
@@ -198,22 +212,26 @@ export function TriggersSection({
               </div>
             ) : (
               <>
-                <div className="pt-4 pb-6">
-                  <CreateTrigger examples={false} linked={search.describe} />
+                <div className={cn("pb-6", !github && "pt-4")}>
+                  <TriggerComposer compose={compose} />
                 </div>
-                <SettingsQueryState noun="triggers" query={triggers}>
-                  {(loaded) => (
-                    <TriggerList
-                      latest={latestRuns(runs.entries)}
-                      meta={meta}
-                      onOpen={(id) =>
-                        open({ trigger: id === selected?.id ? undefined : id })
-                      }
-                      selected={selected?.id}
-                      triggers={loaded}
-                    />
-                  )}
-                </SettingsQueryState>
+                <div hidden={github}>
+                  <SettingsQueryState noun="triggers" query={triggers}>
+                    {(loaded) => (
+                      <TriggerList
+                        latest={latestRuns(runs.entries)}
+                        meta={meta}
+                        onOpen={(id) =>
+                          open({
+                            trigger: id === selected?.id ? undefined : id,
+                          })
+                        }
+                        selected={selected?.id}
+                        triggers={loaded}
+                      />
+                    )}
+                  </SettingsQueryState>
+                </div>
               </>
             )}
           </div>

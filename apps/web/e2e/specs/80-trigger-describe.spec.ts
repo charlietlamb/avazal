@@ -279,6 +279,19 @@ test("an Avazal-agent rule shows Avazal on its row", async ({ page }) => {
     "Avazal"
   );
   await expect(row.getByText("Pick an agent")).toHaveCount(0);
+
+  await input(page).fill(
+    "When a PR merges into main, link it to its matching Todo item."
+  );
+  await expect(
+    page.getByRole("heading", { name: "New trigger" })
+  ).toBeVisible();
+  await expect(row).toBeHidden();
+  await page.getByRole("button", { name: "Back to Triggers" }).press("Enter");
+  await expect(input(page)).toHaveText("");
+  await expect(input(page)).toBeFocused();
+  await expect(row).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Runs" })).toBeVisible();
 });
 
 test("DS-07 a rate-limited describe says when to try again", async ({

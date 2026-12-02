@@ -26,13 +26,16 @@ export function GithubDraftPicker<Value>({
         render={
           <Button
             aria-label={label}
+            className="h-auto min-h-7 min-w-0 max-w-full py-1"
             disabled={disabled || choices.length === 0}
             size="compact-sm"
             variant="line"
           />
         }
       >
-        <span className="max-w-48 truncate">{value ?? label}</span>
+        <span className="wrap-anywhere whitespace-normal text-left">
+          {value ?? label}
+        </span>
         <CaretDownIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent>
