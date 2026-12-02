@@ -9,17 +9,16 @@ import {
 } from "@avazal/db/schema";
 import { SlackMessage } from "@avazal/schema/ambient/triggers/native-event";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
-import { type ChatWorkspaceId, toWorkspaceId } from "@avazal/schema/chat/ids";
-import { and, asc, eq, lte, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import {
-  Clock,
-  Context,
-  Duration,
-  Effect,
-  Layer,
-  Option,
-  Schema,
-} from "effect";
+  type InboxKey,
+  inboxIdentity,
+  isRetained,
+  leaseIsCurrent,
+  makeInboxLeases,
+  withinRetention,
+} from "./native-slack-inbox-leases";
 
 const Selection = Schema.Struct({
   event: SlackMessage,
@@ -36,29 +35,21 @@ type Payload = typeof Payload.Type;
 
 export const SealedNativeSlackInbox = sealedTable(nativeSlackInbox, {
   scope: ["workspaceId", chatScope],
+  reseal: {
+    where: withinRetention,
+    canOpen: ({ receivedAt }, now) =>
+      receivedAt instanceof Date && isRetained(receivedAt, now),
+  },
   rowId: ["workspaceId", "deliveryId"],
   cells: { payload: Payload },
 });
-interface Key {
-  readonly deliveryId: string;
-  readonly workspaceId: ChatWorkspaceId;
-}
-
-const BATCH = 16;
-const LEASE = Duration.toMillis("2 minutes");
-
-const identity = ({ workspaceId, deliveryId }: Key) =>
-  and(
-    eq(nativeSlackInbox.workspaceId, workspaceId),
-    eq(nativeSlackInbox.deliveryId, deliveryId)
-  );
-
 const makeStore = Effect.gen(function* () {
   const db = yield* Database;
   const sealed = yield* SealedTables;
+  const { readLease, ...leases } = makeInboxLeases(db);
 
   const seen = Effect.fn("NativeSlackInboxStore.seen")(function* (
-    key: Key,
+    key: InboxKey,
     includeLegacy: boolean
   ) {
     const { workspaceId, deliveryId } = key;
@@ -76,7 +67,7 @@ const makeStore = Effect.gen(function* () {
     const [result] = yield* Effect.promise(() =>
       db
         .select({
-          exists: sql<boolean>`exists (${db.select({ id: nativeSlackInbox.deliveryId }).from(nativeSlackInbox).where(identity(key))}) ${legacy}`,
+          exists: sql<boolean>`exists (${db.select({ id: nativeSlackInbox.deliveryId }).from(nativeSlackInbox).where(inboxIdentity(key))}) ${legacy}`,
         })
         .from(chatWorkspace)
         .where(eq(chatWorkspace.id, workspaceId))
@@ -85,16 +76,16 @@ const makeStore = Effect.gen(function* () {
   });
 
   const insert = Effect.fn("NativeSlackInboxStore.insert")(function* (
-    key: Key,
+    key: InboxKey,
     payload: Payload
   ) {
-    const at = new Date(yield* Clock.currentTimeMillis);
     const [row] = yield* sealed.seal(SealedNativeSlackInbox, [
       { ...key, payload },
     ]);
     if (row === undefined) {
       return yield* Effect.dieMessage("Slack inbox payload was not sealed");
     }
+    const at = new Date(yield* Clock.currentTimeMillis);
     const rows = yield* Effect.promise(() =>
       db
         .insert(nativeSlackInbox)
@@ -109,71 +100,28 @@ const makeStore = Effect.gen(function* () {
     return rows.length > 0;
   });
 
-  const claim = Effect.fn("NativeSlackInboxStore.claim")(function* () {
-    const now = yield* Clock.currentTimeMillis;
-    const until = new Date(now + LEASE);
-    const due = db.$with("due_native_slack").as(
-      db
-        .select({
-          workspaceId: nativeSlackInbox.workspaceId,
-          deliveryId: nativeSlackInbox.deliveryId,
-        })
-        .from(nativeSlackInbox)
-        .where(lte(nativeSlackInbox.availableAt, new Date(now)))
-        .orderBy(asc(nativeSlackInbox.availableAt))
-        .limit(BATCH)
-        .for("update", { skipLocked: true })
-    );
-    const rows = yield* Effect.promise(() =>
-      db
-        .with(due)
-        .update(nativeSlackInbox)
-        .set({ availableAt: until })
-        .from(due)
-        .where(
-          and(
-            eq(nativeSlackInbox.workspaceId, due.workspaceId),
-            eq(nativeSlackInbox.deliveryId, due.deliveryId)
-          )
-        )
-        .returning({
-          workspaceId: nativeSlackInbox.workspaceId,
-          deliveryId: nativeSlackInbox.deliveryId,
-          leaseUntil: nativeSlackInbox.availableAt,
-          payload: nativeSlackInbox.payload,
-        })
-    );
-    return rows.map((row) => ({
-      ...row,
-      workspaceId: toWorkspaceId(row.workspaceId),
-    }));
-  });
-
   const open = Effect.fn("NativeSlackInboxStore.open")(function* (
-    key: Key,
-    payload: Uint8Array
+    key: InboxKey,
+    leaseUntil: Date
   ) {
-    const [row] = yield* sealed.open(SealedNativeSlackInbox, [
-      { ...key, payload },
-    ]);
+    const stored = yield* readLease(key, leaseUntil, true);
+    if (!stored?.payload) {
+      return Option.none<Payload>();
+    }
+    const clock = yield* Clock.clockWith(Effect.succeed);
+    const [row] = yield* sealed.open(
+      SealedNativeSlackInbox,
+      [{ ...key, payload: stored.payload }],
+      () =>
+        leaseIsCurrent(
+          { ...stored, leaseUntil },
+          clock.unsafeCurrentTimeMillis()
+        )
+    );
     return Option.fromNullable(row?.payload);
   });
 
-  const complete = Effect.fn("NativeSlackInboxStore.complete")(
-    (key: Key, leaseUntil: Date) =>
-      Effect.asVoid(
-        Effect.promise(() =>
-          db
-            .update(nativeSlackInbox)
-            .set({ availableAt: null, payload: null })
-            .where(
-              and(identity(key), eq(nativeSlackInbox.availableAt, leaseUntil))
-            )
-        )
-      )
-  );
-
-  return { seen, insert, claim, open, complete };
+  return { seen, insert, open, ...leases };
 });
 
 export class NativeSlackInboxStore extends Context.Tag(

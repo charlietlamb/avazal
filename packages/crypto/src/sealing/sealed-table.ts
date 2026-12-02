@@ -1,6 +1,11 @@
 import { matchesQuery, type SearchQuery } from "@avazal/schema/search/query";
 import { normalise } from "@avazal/schema/search/text";
-import { getTableColumns, getTableName, type Table } from "drizzle-orm";
+import {
+  getTableColumns,
+  getTableName,
+  type SQL,
+  type Table,
+} from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { Schema, SchemaAST } from "effect";
 import type { KeyScope } from "../scopes/scope";
@@ -33,6 +38,10 @@ export interface SealedTableSpec<
 > {
   readonly cells: C;
   readonly lookups?: { readonly [K in L]: LookupSpec<C> };
+  readonly reseal?: {
+    readonly where: (now: number) => SQL;
+    readonly canOpen: (row: Row, now: number) => boolean;
+  };
   readonly rowId: readonly Columns<T>[];
   readonly scope: readonly [string, (id: string) => KeyScope];
   readonly sealedAs?: string;
