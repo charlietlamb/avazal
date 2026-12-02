@@ -112,7 +112,7 @@ export const fixtureFor = Effect.fn("NativeSlackTest.fixtureFor")(function* (
         : {
             _tag: "Message",
             conditions: [
-              { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+              { fieldId: "where", op: { _tag: "Is", values: [conversationId] } },
             ],
           },
     agent: {

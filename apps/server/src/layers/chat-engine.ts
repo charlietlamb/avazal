@@ -1,6 +1,7 @@
 import { MessageArrivalsLive } from "@avazal/ai/services/ambient/message-arrivals";
 import { ReceiptStoreLive } from "@avazal/ambient/repositories/receipt-store";
 import { DraftEditsLive } from "@avazal/ambient/services/assistant/draft-edit";
+import { TriggerStoreLive } from "@avazal/ambient/repositories/trigger-store";
 import { MembershipLive } from "@avazal/auth/membership/membership";
 import { SlackSurfaces } from "@avazal/chat/ports/slack-surfaces";
 import { SlackActorsLive } from "@avazal/chat/repositories/accounts/slack-actors";
@@ -17,6 +18,7 @@ import { Effect, Layer, Option } from "effect";
 import { SlackLinksLive } from "@/agents/slack-links";
 import { ReactionGateLive } from "@/assistant/reaction-gate";
 import { IngestAnnouncementsLive } from "@/chat/ingest-announcements";
+import { NativeSlackArrivalsLive } from "../chat/native-slack-arrivals";
 import { AppEventsGateLive } from "../assistant/app-events";
 import { AssistantIntentsLive } from "../assistant/assistant-intents";
 import { AssistantPicksLive } from "../assistant/assistant-picks";
@@ -107,6 +109,7 @@ export const ChatEngineLive = SocketModeLive.pipe(
       Layer.provide(
         Layer.mergeAll(
           MessageArrivalsLive,
+          NativeSlackArrivalsLive.pipe(Layer.provide(TriggerStoreLive)),
           SlackLinksLive,
           ReactionGateLive.pipe(Layer.provide(ChatPreferencesStoreLive)),
           AppEventsRouteLive

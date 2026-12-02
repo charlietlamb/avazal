@@ -178,7 +178,11 @@ export const AmbientLabelsLive = Layer.effect(
             organizationId,
             found.map(({ ownerId }) => ownerId)
           );
-          return found.filter(({ ownerId }) => owners.has(ownerId));
+          return found.filter(
+            ({ agent, ownerId }) =>
+              !(agent?._tag === "Avazal" && agent.slack !== undefined) &&
+              owners.has(ownerId)
+          );
         }),
     });
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
