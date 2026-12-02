@@ -24,6 +24,12 @@ const ENUM = "enum or status tag";
 const CURSOR = "provider sync cursor";
 
 const READABLE: Readonly<Record<string, string>> = {
+  "github_merge_fact.organization_id": ID,
+  "github_merge_fact.installation_id": ID,
+  "github_merge_fact.repository_id": ID,
+  "github_merge_fact.pull_request_id": ID,
+  "github_merge_fact.base_ref": "verified destination branch for trigger scope",
+  "github_merge_fact.merge_sha": "verified merge commit identifier",
   "github_delivery.event": ENUM,
   "github_delivery.installation_id": ID,
   "github_delivery.repository_id": ID,
