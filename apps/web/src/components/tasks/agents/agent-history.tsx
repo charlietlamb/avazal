@@ -4,6 +4,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/overlays/popover";
+import { FOCUS_RING_INSET } from "@avazal/ui/lib/keyboard/focus";
 import { DateTime } from "effect";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { AgentAvatar } from "@/components/tasks/agents/agent-avatar";
@@ -19,7 +20,7 @@ export function AgentHistory({
   return (
     <Popover>
       <PopoverTrigger
-        className="rounded-sm text-ink-muted text-xs leading-4 outline-none hover:text-ink focus-visible:text-ink data-popup-open:text-ink"
+        className={`ml-auto h-6 rounded-sm px-2 text-ink-muted text-xs outline-none hover:bg-alpha-4 hover:text-ink data-popup-open:bg-alpha-4 ${FOCUS_RING_INSET}`}
         data-design="agent-history"
       >
         {historyLabel(history.length)}

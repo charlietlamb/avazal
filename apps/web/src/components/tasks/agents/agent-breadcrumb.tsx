@@ -3,47 +3,51 @@ import type { AgentClaim } from "@avazal/schema/tasks/agent-claim";
 import { CaretRightIcon, FolderIcon } from "@phosphor-icons/react";
 import { Fragment } from "react";
 import { AgentMark } from "@/components/agents/agent-mark";
-import { CaptainAvatar } from "@/components/agents/new-run/captain-avatar";
-
-const PART = "flex min-w-0 items-center gap-1";
 
 export function AgentBreadcrumb({
   claim: { profile, target },
+  name,
 }: {
   readonly claim: AgentClaim;
+  readonly name: string;
 }) {
   const { captain, harness } = profile;
+  const provider = harness === null ? null : HARNESS_INFO[harness].name;
+  const project = target?.label.trim();
+  const hasProject = project !== undefined && project.length > 0;
   const parts = [
-    ...(harness === null
+    ...(harness === null || provider === name
       ? []
       : [
-          <span className={PART} key="harness">
+          <span className="flex shrink-0 items-center gap-1" key="harness">
             <AgentMark harness={harness} size={16} />
-            {HARNESS_INFO[harness].name}
+            <span>{provider}</span>
           </span>,
         ]),
     ...(captain === null
       ? []
       : [
-          <span className={PART} key="captain">
-            <CaptainAvatar captain={captain} className="rounded-full" />
-            <span className="truncate">
-              {captain.name} · {captain.crew} crew
+          <span className="shrink-0 whitespace-nowrap" key="crew">
+            {captain.crew} crew
+          </span>,
+        ]),
+    ...(hasProject
+      ? [
+          <span className="flex min-w-0 items-center gap-1" key="project">
+            <FolderIcon aria-hidden className="size-3.5 shrink-0" />
+            <span className="truncate" title={project}>
+              {project}
             </span>
           </span>,
-        ]),
-    ...(target === null
-      ? []
-      : [
-          <span className={PART} key="project">
-            <FolderIcon aria-hidden className="size-3.5 shrink-0" />
-            <span className="truncate">{target.label}</span>
-          </span>,
-        ]),
+        ]
+      : []),
   ];
+  if (parts.length === 0) {
+    return null;
+  }
   return (
     <span
-      className="flex min-w-0 items-center gap-1.5 text-ink-muted text-xs leading-4"
+      className="flex min-w-0 items-center gap-1.5 text-ink-muted text-xs"
       data-design="agent-breadcrumb"
     >
       {parts.map((part, index) => (

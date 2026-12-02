@@ -40,6 +40,8 @@ const past = (choice: keyof typeof AGENTS, hours: number): PastClaim => ({
   endedAt: ago(hours),
 });
 
+const longCaptainName = "MarinaPapadopoulosInfrastructureCaptain";
+
 const claims: Readonly<Record<number, AgentClaim>> = {
   1: fixtureClaim(AGENTS.devin, {
     heartbeatAt: ago(0.1),
@@ -90,6 +92,24 @@ const claims: Readonly<Record<number, AgentClaim>> = {
   }),
 };
 
+const cardEdgeClaims: Readonly<Record<number, AgentClaim>> = {
+  9: fixtureClaim(AGENTS.ada, {
+    profile: { ...AGENTS.ada.profile, name: longCaptainName },
+    target: {
+      id: "long-project",
+      label: "infrastructure/release-validation-and-automation",
+    },
+    since: ago(1),
+    informDelivery: "unconfirmed",
+  }),
+  10: fixtureClaim(CLAUDE, {
+    profile: { name: " ", harness: null, picture: null, captain: null },
+    target: null,
+    since: ago(1),
+    via: null,
+  }),
+};
+
 const ROWS: readonly SheetItem[] = [
   { id: 1, title: "Webhook retries fire twice for refunds", who: ["charlie"] },
   { id: 2, title: "Fix CVE-2026-4411 in acme/web", who: ["charlie"] },
@@ -107,9 +127,9 @@ const ROWS: readonly SheetItem[] = [
   { id: 10, title: "Update the pricing page screenshots", who: ["charlie"] },
 ];
 
-export const AGENT_FIELD_TASKS: readonly Task[] = tasksOf(ROWS).map(
-  (task, index) => {
-    const claim = claims[ROWS.length - index];
+const withClaims = (values: Readonly<Record<number, AgentClaim>>) =>
+  tasksOf(ROWS).map((task, index): Task => {
+    const claim = values[ROWS.length - index];
     return claim === undefined
       ? task
       : {
@@ -119,5 +139,8 @@ export const AGENT_FIELD_TASKS: readonly Task[] = tasksOf(ROWS).map(
             [AGENT_FIELD.id]: { _tag: "Agent", claim },
           },
         };
-  }
-);
+  });
+
+export const AGENT_FIELD_TASKS = withClaims(claims);
+
+export const AGENT_CARD_TASKS = withClaims({ ...claims, ...cardEdgeClaims });

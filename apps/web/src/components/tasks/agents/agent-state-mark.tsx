@@ -45,9 +45,6 @@ const labelOf = (claim: AgentClaim) => {
       return "Assigned";
     }
   }
-  if (claim.state === "working") {
-    return null;
-  }
   return claim.state === "pr_open" ? prLabel(claim) : STATE_LABELS[claim.state];
 };
 
@@ -61,17 +58,25 @@ export function AgentStateMark({
   const label = labelOf(claim);
   return (
     <span
-      aria-label={label ?? STATE_LABELS[claim.state]}
+      aria-label={label}
       className={cn(
-        "flex shrink-0 items-center gap-1 text-ink-muted text-xs leading-4",
-        claim.state === "needs_you" && "text-attention"
+        "flex max-w-full shrink-0 items-center gap-1 text-xs",
+        compact
+          ? "text-ink-muted"
+          : "rounded-control bg-chip px-1.5 py-0.5 text-ink-secondary",
+        compact && claim.state === "needs_you" && "text-attention",
+        !compact && claim.state === "failed" && "[&>svg]:text-destructive"
       )}
       data-design="agent-state"
       data-state={claim.state}
       role="img"
     >
       {GLYPHS[claim.state]}
-      {label === null || compact ? null : <span>{label}</span>}
+      {compact ? null : (
+        <span className="min-w-0 truncate" title={label}>
+          {label}
+        </span>
+      )}
     </span>
   );
 }
