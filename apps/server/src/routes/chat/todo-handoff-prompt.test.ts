@@ -21,9 +21,9 @@ test("hands off the public MCP item ID and a separate readable link", () => {
 
 test("Inform permits only authorized reconciliation and does not start work", () => {
   expect(todoInformPreface).toContain("Do not begin work");
-  expect(todoInformPreface).toContain("only progress change Inform permits");
-  expect(todoInformPreface).toContain("verified evidence");
-  expect(todoInformPreface).toContain("only with permission");
+  expect(todoInformPreface).toContain(
+    "Inform permits only authorized reconciliation of verified completed work and recording its evidence"
+  );
 });
 
 test("Start checks prior completion and uses scoped progress guidance", () => {
@@ -31,7 +31,7 @@ test("Start checks prior completion and uses scoped progress guidance", () => {
   expect(prompt).toContain("already complete before doing any work");
   expect(prompt).toContain("once work actually starts or resumes");
   expect(prompt).toContain("blocker and next action");
-  expect(prompt).toContain("A merged PR is evidence, not completion");
+  expect(prompt).toContain("verify that the exact PR is merged");
 });
 
 test.each([
@@ -49,7 +49,7 @@ test.each([
 test.each([
   todoInformPreface,
   todoStartPrompt(todo),
-])("distinguishes local progress from checkbox completion and cites verified evidence", (prompt) => {
+])("distinguishes local progress from authoritative completion", (prompt) => {
   expect(prompt).toContain(
     "For nonterminal progress, prefer a matching writable native status"
   );
@@ -64,11 +64,47 @@ test.each([
     "If the checkbox is read-only, report the proposed completion"
   );
   expect(prompt).toContain(
-    "If there is no checkbox, use a matching writable terminal native status"
+    "If there is no checkbox, use a matching writable native status in the done group"
   );
   expect(prompt).toContain("report completion only if done is true");
   expect(prompt).toContain("Re-read after writing to confirm what was saved");
-  expect(prompt).toContain("cite its exact URL");
-  expect(prompt).toContain("whether the Todo update was confirmed");
-  expect(prompt).toContain("edit linked Linear work");
+  expect(prompt).toContain(
+    "stop reconciliation rather than writing another field"
+  );
+});
+
+test.each([
+  todoInformPreface,
+  todoStartPrompt(todo),
+])("records qualifying completion evidence separately on the exact Todo", (prompt) => {
+  expect(prompt).toContain(
+    "its changes satisfy this Todo's acceptance criteria"
+  );
+  expect(prompt).toContain("confirm done: true by reading the exact Todo");
+  expect(prompt).toContain(
+    "If it already reads done: true, do not update it again"
+  );
+  expect(prompt).toContain(
+    "read (type: comments, id: exact Todo ID) and follow nextCursor"
+  );
+  expect(prompt).toContain("do not post another");
+  expect(prompt).toContain(
+    "If nextCursor repeats any cursor already seen or otherwise fails to advance, stop pagination and treat the duplicate check as incomplete"
+  );
+  expect(prompt).toContain(
+    "If you cannot finish checking for existing evidence, do not post; report evidence as unconfirmed"
+  );
+  expect(prompt).toContain(
+    "only with comment permission, call comment (action: create, target: exact Todo ID, text: plain text) once"
+  );
+  expect(prompt).toContain(
+    "direct merged PR URL, outcome, and material acceptance or verification details you actually confirmed"
+  );
+  expect(prompt).toContain(
+    "Do not change the linked development URL, description, human assignee"
+  );
+  expect(prompt).toContain("write to linked Linear work");
+  expect(prompt).toContain("returned comment ID and markdown or by reading");
+  expect(prompt).toContain("do not retry the write blindly");
+  expect(prompt).toContain("completion and comment outcomes separately");
 });
