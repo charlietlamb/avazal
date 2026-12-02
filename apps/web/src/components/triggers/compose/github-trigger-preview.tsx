@@ -9,16 +9,20 @@ import { hashKey, useMutation } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { useState } from "react";
 import { GithubDraftPicker } from "@/components/triggers/compose/github-draft-picker";
+import { StatusDot } from "@/components/triggers/status-dot";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { githubDraftChoices } from "@/triggers/github-draft-choices";
+import type { StatusTone } from "@/triggers/trigger-runs";
 import { previewGithubTrigger } from "@/triggers/triggers-api";
 
-const OUTCOME: Readonly<Record<TriggerPreviewReply["outcome"], string>> = {
-  "would-link": "Would link a PR",
-  "already-linked": "PR already linked",
-  "no-match": "No matching Todo item",
-  blocked: "Preview blocked",
-  unavailable: "Preview unavailable",
+const OUTCOME: Readonly<
+  Record<TriggerPreviewReply["outcome"], { label: string; tone: StatusTone }>
+> = {
+  "would-link": { label: "Would link a PR", tone: "done" },
+  "already-linked": { label: "PR already linked", tone: "done" },
+  "no-match": { label: "No matching Todo item", tone: "skipped" },
+  blocked: { label: "Preview blocked", tone: "failed" },
+  unavailable: { label: "Preview unavailable", tone: "idle" },
 };
 
 const decodeScope = Schema.decodeUnknownOption(GithubDraftScope);
@@ -65,15 +69,14 @@ export function GithubTriggerPreview({
     current &&
     preview.variables?.key === key &&
     preview.variables?.input.selector === merge.selector;
-  let result = "";
+  const outcome =
+    shown && preview.data !== undefined ? OUTCOME[preview.data.outcome] : null;
+  let message = "";
   if (!pending && reply?.options === null) {
-    result = "GitHub preview unavailable";
+    message = "GitHub preview unavailable";
   }
   if (shown && preview.isError) {
-    result = "Couldn’t run preview. Try again.";
-  }
-  if (shown && preview.data !== undefined) {
-    result = OUTCOME[preview.data.outcome];
+    message = "Couldn’t run preview. Try again.";
   }
   return (
     <>
@@ -121,9 +124,16 @@ export function GithubTriggerPreview({
       </div>
       <div
         aria-live="polite"
-        className="min-h-10 rounded-lg border bg-raised px-3 py-2 text-ink-body text-label"
+        className="flex min-h-10 items-center rounded-lg border bg-raised px-3.5 py-2 text-ink-body text-xs"
       >
-        {result}
+        {outcome === null ? (
+          message
+        ) : (
+          <div className="flex items-center gap-2">
+            <StatusDot tone={outcome.tone} />
+            <span>{outcome.label}</span>
+          </div>
+        )}
       </div>
     </>
   );

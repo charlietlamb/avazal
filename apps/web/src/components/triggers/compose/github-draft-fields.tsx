@@ -18,46 +18,57 @@ export function GithubDraftFields({
   const { branch, project, repo } = githubDraftChoices(reply);
   const options = reply?.options;
   return (
-    <div className="flex min-h-9 flex-wrap items-center gap-1.5 px-2 pt-1 pb-2">
-      <div className="flex items-center gap-2 px-1 text-xs">
-        <span className="text-ink-muted">Inferred from prompt</span>
+    <div className="flex flex-col gap-2 px-3.5 pt-1 pb-3 text-xs">
+      <section
+        aria-label="Inferred from prompt"
+        className="flex flex-wrap items-center gap-x-2 gap-y-1"
+      >
+        <span className="font-medium text-ink-muted">Inferred from prompt</span>
         <span className="flex items-center gap-1.5 text-ink-secondary">
-          <GithubLogoIcon className="size-3.5" />
+          <GithubLogoIcon aria-hidden="true" className="size-3.5" />
           GitHub · PR merged
         </span>
-      </div>
-      <GithubDraftPicker
-        choices={(options?.repositories ?? []).map((item) => ({
-          key: `${item.installationId}:${item.id}`,
-          label: item.label,
-          value: item,
-        }))}
-        disabled={pending}
-        label="Repository"
-        onChange={({ id, installationId }) =>
-          actions.repository(installationId, id)
-        }
-        value={repo?.label}
-      />
-      <GithubDraftPicker
-        choices={(repo?.baseRefs ?? []).map((ref) => choice(ref))}
-        disabled={pending}
-        label="Base branch"
-        onChange={actions.branch}
-        value={branch}
-      />
-      <GithubDraftPicker
-        choices={(options?.projects ?? []).map(({ id, label }) =>
-          choice(id, label)
-        )}
-        disabled={pending}
-        label="Task project"
-        onChange={actions.project}
-        value={project?.label}
-      />
-      <span className="px-1 text-ink-muted text-xs">
-        Installation name unavailable
-      </span>
+      </section>
+      <fieldset
+        aria-label="Scope selections"
+        className="flex flex-wrap items-center gap-1.5 border-subtle border-t pt-2"
+      >
+        <span className="mr-0.5 font-medium text-ink-muted">
+          Scope selections
+        </span>
+        <GithubDraftPicker
+          choices={(options?.repositories ?? []).map((item) => ({
+            key: `${item.installationId}:${item.id}`,
+            label: item.label,
+            value: item,
+          }))}
+          disabled={pending}
+          label="Repository"
+          onChange={({ id, installationId }) =>
+            actions.repository(installationId, id)
+          }
+          value={repo?.label}
+        />
+        <GithubDraftPicker
+          choices={(repo?.baseRefs ?? []).map((ref) => choice(ref))}
+          disabled={pending}
+          label="Base branch"
+          onChange={actions.branch}
+          value={branch}
+        />
+        <GithubDraftPicker
+          choices={(options?.projects ?? []).map(({ id, label }) =>
+            choice(id, label)
+          )}
+          disabled={pending}
+          label="Task project"
+          onChange={actions.project}
+          value={project?.label}
+        />
+        <span className="px-1 text-ink-muted">
+          Installation name unavailable
+        </span>
+      </fieldset>
     </div>
   );
 }

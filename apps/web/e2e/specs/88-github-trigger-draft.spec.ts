@@ -84,8 +84,18 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(
       page.getByRole("heading", { name: "New trigger" })
     ).toBeVisible();
-    await expect(page.getByText("Inferred from prompt")).toBeVisible();
-    await expect(page.getByText("Installation name unavailable")).toBeVisible();
+    const inferred = page.getByRole("region", { name: "Inferred from prompt" });
+    const scope = page.getByRole("group", { name: "Scope selections" });
+    await expect(inferred.getByText("GitHub · PR merged")).toBeVisible();
+    await expect(inferred.getByRole("button")).toHaveCount(0);
+    for (const name of ["Repository", "Base branch", "Task project"]) {
+      await expect(
+        scope.getByRole("button", { name, exact: true })
+      ).toBeVisible();
+    }
+    await expect(
+      scope.getByText("Installation name unavailable")
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Run preview" })
     ).toBeDisabled();
@@ -101,6 +111,11 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(
       page.getByText("Would link a PR", { exact: true })
     ).toBeVisible();
+    const result = page.locator('[aria-live="polite"]').filter({
+      hasText: "Would link a PR",
+    });
+    await expect(result.locator('[data-tone="done"]')).toBeVisible();
+    await expect(result).toHaveText("Would link a PR");
     expect(requests).toEqual([{ draft: DRAFT, selector: SELECTOR }]);
     await expect(prompt(page)).toHaveText(PROMPT);
     await expect(
