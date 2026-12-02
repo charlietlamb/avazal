@@ -36,6 +36,7 @@ type FeedItem<A> =
 
 const SILENCE = Duration.seconds(15);
 const STABLE = Duration.seconds(30);
+const WAKE_COOLDOWN_MS = Duration.toMillis("6 seconds");
 const BEAT = { _tag: "Beat" } as const;
 
 const itemsOf =
@@ -89,8 +90,15 @@ const connection = <A>(
     })
   );
 
-const woken = (wake: Stream.Stream<unknown>) =>
+const woken = (wake: Stream.Stream<unknown>, lastWake: Ref.Ref<number>) =>
   wake.pipe(
+    Stream.filterEffect(() =>
+      Effect.flatMap(Clock.currentTimeMillis, (now) =>
+        Ref.modify(lastWake, (previous) =>
+          now >= previous + WAKE_COOLDOWN_MS ? [true, now] : [false, previous]
+        )
+      )
+    ),
     Stream.take(1),
     Stream.flatMap(() => Stream.fail(new FeedLost({ reason: "woken" })))
   );
@@ -118,11 +126,12 @@ export const sseFeed = <A>(
     Effect.gen(function* () {
       const lastId = yield* Ref.make<string | null>(null);
       const attempts = yield* Ref.make(0);
+      const lastWake = yield* Ref.make(Number.NEGATIVE_INFINITY);
       const session = Stream.unwrap(
         Effect.map(Clock.currentTimeMillis, (openedAt) =>
           Stream.merge(
             connection(options, format, lastId),
-            woken(options.wake),
+            woken(options.wake, lastWake),
             { haltStrategy: "either" }
           ).pipe(
             Stream.timeoutFail(

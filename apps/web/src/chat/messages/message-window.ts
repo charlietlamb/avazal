@@ -3,13 +3,12 @@ import type { Member } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatArrived } from "@avazal/schema/chat/live-events";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { compareMessages } from "@/chat/messages/message-order";
 
 export const OLDER_PAGE = 100;
 
-const sortsBefore = (left: ChatMessage, right: ChatMessage) => {
-  const delta = left.sentAt.getTime() - right.sentAt.getTime();
-  return delta < 0 || (delta === 0 && left.id < right.id);
-};
+const sortsBefore = (left: ChatMessage, right: ChatMessage) =>
+  compareMessages(left, right) < 0;
 
 const withMembers = (
   kept: readonly Member[],
@@ -43,9 +42,6 @@ export const withOlder = (
     historyCut: older.historyCut,
   };
 };
-
-const bySent = (left: ChatMessage, right: ChatMessage) =>
-  sortsBefore(left, right) ? -1 : 1;
 
 const appendsAfter = (
   last: ChatMessage | undefined,
@@ -90,7 +86,7 @@ export const withArrived = (
     messages: [
       ...window.messages.filter((message) => !replaced.has(message.id)),
       ...fits,
-    ].toSorted(bySent),
+    ].toSorted(compareMessages),
     members: withMembers(window.members, arrived.members),
   };
 };

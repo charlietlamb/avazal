@@ -20,7 +20,7 @@ import type {
 } from "@avazal/schema/chat/notices/notice-settings";
 import { messageKey } from "../domain/messages/message-key";
 import {
-  MESSAGE_NOTICE_KIND,
+  messageNoticeRoute,
   type NoticeRules,
   noticeReason,
   noticeText,
@@ -93,13 +93,7 @@ export const messageNotice = (
 ): Notice | null => {
   const reason = noticeReason(found.facts, rules);
   const route =
-    reason === null
-      ? null
-      : routeFor(
-          MESSAGE_NOTICE_KIND[reason],
-          { ...rules.prefs, notices: rules.notices },
-          rules.slackOpen
-        );
+    reason === null ? null : messageNoticeRoute(reason, found.facts, rules);
   if (reason === null || route === null) {
     return null;
   }

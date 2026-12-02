@@ -10,7 +10,10 @@ import {
   type NoticeRoute,
   noticeRoute,
 } from "@avazal/schema/chat/notices/notice-settings";
-import type { SlackNotificationSettings } from "@avazal/schema/chat/sidebar/slack-sidebar";
+import type {
+  SlackChannelNotify,
+  SlackNotificationSettings,
+} from "@avazal/schema/chat/sidebar/slack-sidebar";
 import { Option } from "effect";
 
 export type MessageReason = Exclude<
@@ -26,6 +29,7 @@ export interface NoticeFacts {
   readonly direct: boolean;
   readonly edited: boolean;
   readonly followedReply: boolean;
+  readonly groupDm?: boolean;
   readonly mention: "direct" | "broadcast" | null;
   readonly muted: boolean;
   readonly reply: boolean;
@@ -33,8 +37,10 @@ export interface NoticeFacts {
 }
 
 export interface NoticeRules {
+  readonly channels: ReadonlyMap<string, SlackChannelNotify>;
+  readonly desktopPush?: boolean;
   readonly dndUntil: Date | null;
-  readonly levels: ReadonlyMap<string, NotifyAbout>;
+  readonly groupDmNotifyAbout?: NotifyAbout;
   readonly me: string;
   readonly now: Date;
   readonly prefs: Pick<
@@ -66,36 +72,50 @@ export const keywordHit = (text: string, keywords: readonly string[]) =>
 export const followSlack = (
   prefs: NoticeRules["prefs"],
   slack: Option.Option<SlackNotificationSettings>
-): Pick<NoticeRules, "levels" | "prefs"> =>
+): Pick<
+  NoticeRules,
+  "channels" | "desktopPush" | "groupDmNotifyAbout" | "prefs"
+> =>
   Option.match(slack, {
-    onNone: () => ({ prefs, levels: new Map() }),
+    onNone: () => ({ prefs, channels: new Map() }),
     onSome: (settings) => ({
       prefs: {
         ...prefs,
-        notifyAbout: settings.notifyAbout,
-        threadReplies: settings.threadReplies,
-        keywords: settings.keywords,
+        notifyAbout: settings.notifyAbout ?? prefs.notifyAbout,
+        threadReplies: settings.threadReplies ?? prefs.threadReplies,
+        keywords: settings.keywords ?? prefs.keywords,
       },
-      levels: new Map(
-        settings.channels.map((channel) => [
+      desktopPush: settings.desktopPush,
+      groupDmNotifyAbout: settings.groupDmNotifyAbout,
+      channels: new Map(
+        (settings.channels ?? []).map((channel) => [
           channel.conversationId,
-          channel.notifyAbout,
+          channel,
         ])
       ),
     }),
   });
 
-const levelOf = (facts: NoticeFacts, rules: NoticeRules) =>
-  rules.levels.get(facts.conversationId) ?? rules.prefs.notifyAbout;
+const groupDmLevel = (facts: NoticeFacts, rules: NoticeRules) =>
+  facts.groupDm ? rules.groupDmNotifyAbout : undefined;
 
-export const MESSAGE_NOTICE_KIND: Readonly<Record<MessageReason, NoticeKind>> =
-  {
-    dm: "dm",
-    mention: "mention",
-    reply: "reply",
-    keyword: "keyword",
-    message: "mention",
-  };
+const levelOf = (facts: NoticeFacts, rules: NoticeRules) =>
+  rules.channels.get(facts.conversationId)?.notifyAbout ??
+  groupDmLevel(facts, rules) ??
+  rules.prefs.notifyAbout;
+
+const directNeedsMention = (facts: NoticeFacts, rules: NoticeRules) =>
+  facts.groupDm &&
+  (rules.channels.get(facts.conversationId)?.notifyAbout ??
+    groupDmLevel(facts, rules)) === "mentions";
+
+const MESSAGE_NOTICE_KIND: Readonly<Record<MessageReason, NoticeKind>> = {
+  dm: "dm",
+  mention: "mention",
+  reply: "reply",
+  keyword: "keyword",
+  message: "mention",
+};
 
 export const routeFor = (
   kind: NoticeKind,
@@ -107,6 +127,27 @@ export const routeFor = (
     ? null
     : noticeRoute(channels, prefs.desktopNotifications);
 };
+
+export const messageNoticeRoute = (
+  reason: MessageReason,
+  { conversationId, muted }: Pick<NoticeFacts, "conversationId" | "muted">,
+  rules: NoticeRules & {
+    readonly notices: ChatPreferences["notices"];
+    readonly slackOpen: boolean;
+  }
+): NoticeRoute | null =>
+  routeFor(
+    MESSAGE_NOTICE_KIND[reason],
+    {
+      notices: rules.notices,
+      desktopNotifications:
+        !muted &&
+        rules.prefs.desktopNotifications &&
+        (rules.channels.get(conversationId)?.desktopPush ??
+          rules.desktopPush) !== false,
+    },
+    rules.slackOpen
+  );
 
 const silent = (facts: NoticeFacts, rules: NoticeRules) =>
   (rules.dndUntil !== null && rules.dndUntil > rules.now) ||
@@ -120,7 +161,12 @@ const replyReason = (
   facts: NoticeFacts,
   rules: NoticeRules
 ): MessageReason | null => {
-  if (!facts.followedReply) {
+  if (
+    !(
+      facts.followedReply ||
+      rules.channels.get(facts.conversationId)?.followAllThreads
+    )
+  ) {
     return null;
   }
   if (rules.prefs.threadReplies) {
@@ -136,12 +182,17 @@ export const noticeReason = (
   if (silent(facts, rules)) {
     return null;
   }
-  if (facts.direct) {
-    return facts.muted ? null : "dm";
+  if (facts.direct && facts.muted) {
+    return null;
+  }
+  if (facts.direct && !directNeedsMention(facts, rules)) {
+    return "dm";
   }
   if (
     facts.mention === "direct" ||
-    (facts.mention === "broadcast" && !facts.muted)
+    (facts.mention === "broadcast" &&
+      !facts.muted &&
+      !rules.channels.get(facts.conversationId)?.suppressBroadcasts)
   ) {
     return "mention";
   }

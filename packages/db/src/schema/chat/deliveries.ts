@@ -1,4 +1,4 @@
-import { index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { index, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
 import { instant } from "../columns";
 
 export const chatDelivery = pgTable(
@@ -6,6 +6,7 @@ export const chatDelivery = pgTable(
   {
     provider: text("provider").notNull(),
     deliveryId: text("delivery_id").notNull(),
+    noticeFeedId: uuid("notice_feed_id"),
     receivedAt: instant("received_at").notNull(),
   },
   (table) => [

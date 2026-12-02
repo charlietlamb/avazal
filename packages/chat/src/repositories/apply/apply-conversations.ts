@@ -17,7 +17,6 @@ import {
   inArray,
   isNotNull,
   isNull,
-  lt,
   ne,
   notInArray,
   or,
@@ -415,7 +414,8 @@ export const setReadCursor = async (
       ? undefined
       : or(
           isNull(chatMembership.lastReadAt),
-          lt(chatMembership.lastReadAt, change.at)
+          sql`(${chatMembership.lastReadAt}, coalesce(${chatMembership.lastReadMessageId}, '')) <
+            (${change.at.toISOString()}::timestamptz, ${change.messageId})`
         );
     const moved = await context.tx
       .update(chatMembership)
@@ -444,7 +444,9 @@ export const setThreadState = async (
   }
   const moves = change.rewind
     ? sql`excluded.last_read_at is not null`
-    : sql`excluded.last_read_at > coalesce(${chatThreadState.lastReadAt}, '-infinity'::timestamptz)`;
+    : sql`(excluded.last_read_at, excluded.last_read_message_id) >
+      (coalesce(${chatThreadState.lastReadAt}, '-infinity'::timestamptz),
+       coalesce(${chatThreadState.lastReadMessageId}, ''))`;
   const next = {
     following: sql`excluded.following`,
     lastReadMessageId: sql`case when ${moves} then excluded.last_read_message_id else ${chatThreadState.lastReadMessageId} end`,

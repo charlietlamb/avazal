@@ -32,20 +32,28 @@ export const threadAccount = eq(chatAccount.id, chatThreadState.accountId);
 const connectedAt = sql`case when ${chatThreadState.source} = 'avazal'
   then ${chatAccount.createdAt} else '-infinity'::timestamptz end`;
 
-const readPoint = (viewer: Viewer) => sql`greatest(coalesce(
-  ${chatThreadState.lastReadAt},
-  (select max(${mine.sentAt}) from ${source("mine")}
-    where ${inThread(mine)} and ${mine.authorExternalId} = ${viewer.memberId}),
-  '-infinity'::timestamptz
-), ${connectedAt})`;
+const replyPosition = (row: typeof reply | typeof mine | typeof fresh) =>
+  sql`(${row.sentAt}, ${row.externalId})`;
+
+const afterRead = (row: typeof reply | typeof fresh) =>
+  sql`${row.sentAt} > ${connectedAt}
+    and ${replyPosition(row)} > (
+      coalesce(${chatThreadState.lastReadAt}, '-infinity'::timestamptz),
+      coalesce(${chatThreadState.lastReadMessageId}, '')
+    )`;
+
+const afterOwnReply = (viewer: Viewer) =>
+  sql`(${chatThreadState.lastReadAt} is not null or not exists (
+    select 1 from ${source("mine")}
+    where ${inThread(mine)}
+      and ${mine.authorExternalId} = ${viewer.memberId}
+      and ${replyPosition(mine)} >= ${replyPosition(reply)}
+  ))`;
 
 export const repliedSinceRead = sql`exists (
   select 1 from ${source("fresh")}
   where ${inThread(fresh)}
-    and ${fresh.sentAt} > greatest(
-      coalesce(${chatThreadState.lastReadAt}, '-infinity'::timestamptz),
-      ${connectedAt}
-    )
+    and ${afterRead(fresh)}
 )`;
 
 export const unreadCount = sql<number>`count(*)::int`;
@@ -64,7 +72,8 @@ export const unreadReplies = <Fields extends Record<string, SQL.Aliased>>(
         ne(reply.externalId, chatThreadState.rootMessageId),
         isNull(reply.deletedAt),
         sql`${reply.authorExternalId} is distinct from ${viewer.memberId}`,
-        sql`${reply.sentAt} > ${readPoint(viewer)}`
+        afterRead(reply),
+        afterOwnReply(viewer)
       )
     )
     .as("unread_replies");

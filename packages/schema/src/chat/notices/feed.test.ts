@@ -138,6 +138,51 @@ describe("noticeFeed", () => {
     });
   });
 
+  test("wake bursts keep the reopened feed alive until the cooldown passes", async () => {
+    const program = Effect.gen(function* () {
+      const wakes = yield* PubSub.unbounded<void>();
+      const server = scripted([
+        () => respond([frame("a")]),
+        () => respond([frame("b")]),
+        () => respond([frame("c")]),
+      ]);
+      const seen: string[] = [];
+      const feed = yield* noticeFeed({
+        connect: server.connect,
+        wake: Stream.fromPubSub(wakes),
+      }).pipe(
+        Stream.runForEach(({ id }) =>
+          Effect.sync(() => {
+            seen.push(id);
+          })
+        ),
+        Effect.fork
+      );
+      const advance = Effect.gen(function* () {
+        yield* Effect.promise(() => new Promise((done) => setTimeout(done, 0)));
+        yield* TestClock.adjust("100 millis");
+      });
+      yield* advance;
+      yield* PubSub.publish(wakes, undefined);
+      yield* advance;
+      for (let i = 0; i < 15; i += 1) {
+        yield* PubSub.publish(wakes, undefined);
+        yield* advance;
+      }
+      expect(seen).toEqual(["a", "b"]);
+      expect(server.asked).toEqual([null, "cursor-a"]);
+
+      yield* TestClock.adjust("6 seconds");
+      yield* PubSub.publish(wakes, undefined);
+      yield* advance;
+      yield* Fiber.interrupt(feed);
+      expect(seen).toEqual(["a", "b", "c"]);
+      expect(server.asked).toEqual([null, "cursor-a", "cursor-b"]);
+    }).pipe(Effect.provide(TestContext.TestContext));
+
+    await Effect.runPromise(program);
+  });
+
   test("a stream that keeps opening and closing backs off instead of looping", async () => {
     const program = Effect.gen(function* () {
       const server = scripted([]);

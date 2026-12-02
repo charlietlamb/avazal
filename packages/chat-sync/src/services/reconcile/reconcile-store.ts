@@ -12,18 +12,13 @@ import {
   type ExternalId,
   toAccountId,
 } from "@avazal/schema/chat/ids";
-import {
-  and,
-  between,
-  eq,
-  inArray,
-  isNull,
-  lt,
-  ne,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
+
+interface MessagePosition {
+  readonly id: string;
+  readonly sentAt: Date;
+}
 
 export interface ReconcileStoreShape {
   readonly storedReplyCounts: (
@@ -32,8 +27,8 @@ export interface ReconcileStoreShape {
   ) => Effect.Effect<ReadonlyMap<string, number>>;
   readonly storedTopLevel: (
     conversationId: ConversationId,
-    from: Date,
-    to: Date
+    from: MessagePosition,
+    to: MessagePosition
   ) => Effect.Effect<readonly string[]>;
   readonly unreadAccounts: (
     conversationId: ConversationId
@@ -52,8 +47,8 @@ export const ReconcileStoreLive = Layer.effect(
 
     const storedTopLevel = (
       conversationId: ConversationId,
-      from: Date,
-      to: Date
+      from: MessagePosition,
+      to: MessagePosition
     ) =>
       traced("storedTopLevel")(() =>
         db
@@ -62,7 +57,9 @@ export const ReconcileStoreLive = Layer.effect(
           .where(
             and(
               eq(chatMessage.conversationId, conversationId),
-              between(chatMessage.sentAt, from, to),
+              sql`(${chatMessage.sentAt}, ${chatMessage.externalId}) between
+                (${from.sentAt.toISOString()}::timestamptz, ${from.id}) and
+                (${to.sentAt.toISOString()}::timestamptz, ${to.id})`,
               isNull(chatMessage.deletedAt),
               or(
                 isNull(chatMessage.threadRootId),
@@ -90,7 +87,14 @@ export const ReconcileStoreLive = Layer.effect(
               eq(chatAccount.status, "active"),
               or(
                 isNull(chatMembership.lastReadAt),
-                lt(chatMembership.lastReadAt, chatConversation.latestMessageAt)
+                lt(chatMembership.lastReadAt, chatConversation.latestMessageAt),
+                sql`${chatMembership.lastReadAt} = ${chatConversation.latestMessageAt}
+                  and exists (
+                    select 1 from ${chatMessage}
+                    where ${chatMessage.conversationId} = ${chatConversation.id}
+                      and ${chatMessage.sentAt} = ${chatMembership.lastReadAt}
+                      and ${chatMessage.externalId} > coalesce(${chatMembership.lastReadMessageId}, '')
+                  )`
               )
             )
           )
