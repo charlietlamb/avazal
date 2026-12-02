@@ -39,6 +39,7 @@ export interface ListInfo {
   readonly fields: readonly TaskField[];
   readonly id: string;
   readonly members: readonly TaskPerson[];
+  readonly progressEditable?: boolean;
   readonly source: "slack" | "linear";
   readonly title: string;
   readonly url: string | null;

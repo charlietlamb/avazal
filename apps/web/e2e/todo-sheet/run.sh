@@ -16,5 +16,7 @@ if ! curl -sf -m 5 "$DESIGN_BASE_URL/dev/todo-sheet" >/dev/null 2>&1; then
 fi
 status=0
 bun x playwright test -c e2e/todo-sheet.config.ts "$@" || status=$?
-cat test-results/todo-sheet/report.md
+if [ -f test-results/todo-sheet/report.md ]; then
+  cat test-results/todo-sheet/report.md
+fi
 exit "$status"

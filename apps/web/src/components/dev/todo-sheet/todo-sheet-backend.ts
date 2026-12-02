@@ -3,6 +3,7 @@ import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
 import { withAttachedFiles } from "@avazal/schema/tasks/task-files";
 import type { Task, TaskSource, TaskView } from "@avazal/schema/tasks/tasks";
+import { TODO_PROGRESS_FIELD } from "@avazal/schema/tasks/todo-progress";
 import { WorkItemId } from "@avazal/schema/tasks/work";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { fixtureSurfacesBackend } from "@/components/dev/chat/backends/chat-surfaces-backend";
@@ -21,6 +22,7 @@ import {
 import type { TodoSheetScene } from "@/components/dev/todo-sheet/todo-sheet-scenes";
 import { ApiError } from "@/lib/network/api";
 import { replaceById } from "@/lib/replace-by-id";
+import { withProgressValue } from "@/tasks/task-progress";
 import { withSavedShape } from "@/tasks/views/list-views";
 
 const TODO_SHEET_SAVED = "todo-sheet:saved";
@@ -88,6 +90,7 @@ const sourceOf = (scene: TodoSheetScene): TaskSource => ({
     editable: field.editable && !scene.readOnly,
   })),
   tasks: scene.tasks,
+  progressEditable: scene.progressEditable === true && !scene.readOnly,
   members: TODO_SHEET_MEMBERS,
   link: {
     webUrl: "https://app.slack.com/client/T0AUTUMN/C0TEAM",
@@ -284,11 +287,15 @@ export const todoSheetBackend = (
         window.dispatchEvent(
           new CustomEvent(TODO_SHEET_SAVED, { detail: update })
         );
-        return replace({
-          ...current,
-          values: { ...current.values, [update.fieldId]: update.value },
-          updatedAt: new Date(),
-        });
+        const updated = { ...current, updatedAt: new Date() };
+        return replace(
+          update.fieldId === TODO_PROGRESS_FIELD
+            ? withProgressValue(updated, update.value)
+            : {
+                ...updated,
+                values: { ...current.values, [update.fieldId]: update.value },
+              }
+        );
       }),
   };
 };
