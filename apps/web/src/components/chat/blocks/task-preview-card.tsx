@@ -6,6 +6,7 @@ import {
   type TaskField,
 } from "@avazal/schema/tasks/tasks";
 import { localDateKey } from "@avazal/schema/time/zoned-time";
+import { TodoStatusIcon } from "@avazal/ui/components/todo-status/todo-status-icon";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { ListChecksIcon } from "@phosphor-icons/react";
@@ -27,6 +28,7 @@ import { MessagePill, MORE } from "@/components/tasks/messages/message-refs";
 import { useJumpToMessage } from "@/components/tasks/messages/use-jump-to-message";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { isTaskDone } from "@/tasks/task-done";
+import { taskStatus } from "@/tasks/todo-status";
 
 const MAX_ROWS = 5;
 
@@ -92,6 +94,7 @@ export function TaskPreviewCard({
   const { now } = useChatDirectory();
   const link = useTaskPreviewLink(conversation, preview);
   const done = isTaskDone(preview.task, fieldWithRole(preview.fields, "done"));
+  const status = taskStatus(preview.task, preview.fields);
   const rows = shownFields(preview);
   const context = {
     done,
@@ -108,8 +111,12 @@ export function TaskPreviewCard({
         )}
         {...link}
       >
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-alpha-4 text-ink-muted [&_svg]:size-4.5">
-          <ListChecksIcon />
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-alpha-4 text-ink-muted">
+          {status === null ? (
+            <ListChecksIcon aria-hidden className="size-4.5" />
+          ) : (
+            <TodoStatusIcon label={status.label} status={status.group} />
+          )}
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
           <span

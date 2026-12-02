@@ -33,6 +33,7 @@ import { Array as Arr, Context, Effect, Layer, Match, Option } from "effect";
 import type { HarnessClient } from "../harness/harness";
 import { isRetryable, rejected } from "../harness/harness-error";
 import { RepoAccess, usesRepos } from "../ports/repo-access";
+import { RunTodoContext } from "../ports/run-todo-context";
 import { Connections } from "../repositories/connections";
 import { requesterOf } from "../repositories/requesters";
 import {
@@ -87,6 +88,11 @@ export interface RunControlShape {
   readonly start: (
     member: Member,
     draft: RunDraft
+  ) => Effect.Effect<RunView, ConnectionNotFound | AgentRejected>;
+  readonly startForTodo: (
+    member: Member,
+    draft: RunDraft,
+    id: AgentRunId
   ) => Effect.Effect<RunView, ConnectionNotFound | AgentRejected>;
   readonly startForTrigger: (
     member: Member,
@@ -183,6 +189,7 @@ export const RunControlLive = Layer.effect(
     const repos = yield* RepoAccess;
     const sessionOf = yield* makeSessionOf;
     const sessionLinks = yield* SessionLinks;
+    const todoContext = yield* Effect.serviceOption(RunTodoContext);
 
     const secretsFor = (
       member: Member,
@@ -243,7 +250,8 @@ export const RunControlLive = Layer.effect(
       member: Member,
       draft: RunDraft,
       id: AgentRunId,
-      insert: (run: NewRun) => Effect.Effect<Option.Option<RunRow>, E>
+      insert: (run: NewRun) => Effect.Effect<Option.Option<RunRow>, E>,
+      intent: "direct" | "todo" | "trigger"
     ) =>
       Effect.gen(function* () {
         const { connection, client } = yield* connections.resolve(
@@ -262,6 +270,12 @@ export const RunControlLive = Layer.effect(
           ) ?? null;
         const model = resolveModel(connection.harness, draft.model);
         const captain = yield* captainOf(client, draft);
+        if (intent === "todo" && (connection.harness !== "capy" || target === null || captain === null)) {
+          return yield* new AgentRejected({
+            reason: "rejected",
+            message: "That captain is not available in the selected project.",
+          });
+        }
         const created = yield* insert({
           id,
           organizationId: member.organizationId,
@@ -292,12 +306,23 @@ export const RunControlLive = Layer.effect(
           );
         }
         const row = created.value;
+        const inbox = intent === "direct" &&
+          connection.harness === "capy" &&
+          target !== null &&
+          captain !== null &&
+          Option.isSome(todoContext) &&
+          member.agent === undefined
+          ? todoContext.value
+          : null;
+        const prompt = inbox === null || target === null || captain === null
+          ? draft.prompt
+          : yield* inbox.prepare(member, id, connection.id, target.id, captain.id, draft.prompt);
         yield* store.append(row, [
           {
             event: {
               _tag: "UserMessage",
               messageId: yield* makeId("arev"),
-              text: draft.prompt,
+              text: prompt,
               images: draft.images,
               by: requester.name,
               via: "avazal",
@@ -308,7 +333,7 @@ export const RunControlLive = Layer.effect(
         const external = yield* client
           .start({
             requestId: id,
-            prompt: draft.prompt,
+            prompt,
             images: draft.images ?? [],
             title,
             targetId: draft.targetId,
@@ -340,6 +365,9 @@ export const RunControlLive = Layer.effect(
             Effect.mapError(rejected)
           );
         yield* store.attach(id, external);
+        if (inbox !== null) {
+          yield* inbox.delivered(member.organizationId, id);
+        }
         const attached = {
           ...row,
           externalId: external.id,
@@ -366,13 +394,18 @@ export const RunControlLive = Layer.effect(
         draft.connectionId,
         draft.source
       );
-      return yield* launch(member, draft, id, store.create);
+      return yield* launch(member, draft, id, store.create, "direct");
     });
+
+    const startForTodo = Effect.fn("RunControl.startForTodo")(
+      (member: Member, draft: RunDraft, id: AgentRunId) =>
+        launch(member, draft, id, store.create, "todo")
+    );
 
     const startForTrigger = Effect.fn("RunControl.startForTrigger")(
       (member: Member, draft: RunDraft, origin: RunOrigin) =>
         launch(member, draft, origin.runId, (run) =>
-          store.createWithin(run, origin.quota, origin.approvals)
+          store.createWithin(run, origin.quota, origin.approvals), "trigger"
         )
     );
 
@@ -473,6 +506,7 @@ export const RunControlLive = Layer.effect(
 
     return RunControl.of({
       start,
+      startForTodo,
       startForTrigger,
       snapshot: (member, runId) =>
         Effect.gen(function* () {
