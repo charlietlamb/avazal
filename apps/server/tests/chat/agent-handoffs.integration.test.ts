@@ -1,0 +1,299 @@
+import { expect } from "bun:test";
+import { Auth } from "@avazal/auth";
+import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
+import { Database } from "@avazal/db/client";
+import { chatAccount } from "@avazal/db/schema";
+import { SlackFake } from "@avazal/fakes/slack/slack-fake";
+import {
+  AGENT_CHOICES_PATH,
+  CONNECTIONS_PATH,
+} from "@avazal/schema/agents/connections/connections-api";
+import { RUNS_PATH } from "@avazal/schema/agents/runs/runs-api";
+import { toAccountId } from "@avazal/schema/chat/ids";
+import { it } from "@avazal/testing/effect-test";
+import { eq } from "drizzle-orm";
+import { Effect } from "effect";
+import { ChatApiHarness, signedIn } from "./chat-read-harness";
+import {
+  connectWithChannel,
+  json,
+  linkSlack,
+  SLACK,
+} from "./chat-write-harness";
+
+const RUN_ID = /^arun_/u;
+
+const projects = [
+  { id: "project", name: "Project" },
+  { id: "other", name: "Other project" },
+];
+
+const captain = (projectId: string) => ({
+  id: "lander",
+  projectId,
+  name: "Lander",
+  avatar: { kind: "emoji", value: "🦫", background: "#333333" },
+  status: "idle",
+  archived: false,
+});
+
+const TEAMMATE = { id: "U0HANDOFFMATE", email: "handoffmate@acme.test" };
+
+const joinOrganization = (organizationId: string) =>
+  Effect.gen(function* () {
+    const auth = yield* Auth;
+    const teammate = yield* signedIn("handoffmate");
+    yield* Effect.promise(() =>
+      auth.api.addMember({
+        body: { organizationId, userId: teammate.owner.userId, role: "member" },
+      })
+    );
+    yield* Effect.promise(() =>
+      teammate.session.post("/api/auth/organization/set-active", {
+        organizationId,
+      })
+    );
+    return teammate;
+  });
+
+const capy = Effect.acquireRelease(
+  Effect.sync(() => {
+    const previous = process.env.CAPY_API_URL;
+    const messages: Record<string, unknown>[] = [];
+    const behavior = { createStatus: 201, verifyStatus: 200 };
+    const threads = new Map<string, Record<string, unknown>>();
+    const server = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      async fetch(request) {
+        const path = new URL(request.url).pathname;
+        if (path === "/projects") {
+          return Response.json({ items: projects });
+        }
+        if (path === "/captains") {
+          return Response.json({
+            items: projects.map(({ id }) => captain(id)),
+            cursor: null,
+          });
+        }
+        if (path === "/users") {
+          return Response.json({
+            items: [
+              { id: "owner", email: "handoff@acme.test" },
+              { id: "teammate", email: TEAMMATE.email },
+            ],
+          });
+        }
+        if (path === "/threads" && request.method === "POST") {
+          const body = (await request.json()) as Record<string, unknown>;
+          messages.push(body);
+          if (behavior.createStatus !== 201) {
+            return Response.json(
+              { message: "Capy did not confirm the launch." },
+              { status: behavior.createStatus }
+            );
+          }
+          const id = `thread_${messages.length}`;
+          const thread = {
+            id,
+            projectId: body.projectId,
+            authorId: body.authorId,
+            status: "working",
+          };
+          threads.set(id, thread);
+          return Response.json(thread);
+        }
+        return Response.json(
+          threads.get(path.split("/").at(-1) ?? "") ?? null,
+          {
+            status: behavior.verifyStatus,
+          }
+        );
+      },
+    });
+    process.env.CAPY_API_URL = server.url.origin;
+    return { behavior, messages, previous, server };
+  }),
+  ({ previous, server }) =>
+    Effect.promise(async () => {
+      if (previous === undefined) {
+        delete process.env.CAPY_API_URL;
+      } else {
+        process.env.CAPY_API_URL = previous;
+      }
+      await server.stop(true);
+    })
+);
+
+it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
+  it.effect(
+    "assigns silently, delivers inform once to the matching session, and starts one linked run",
+    () =>
+      Effect.gen(function* () {
+        const { behavior, messages } = yield* capy;
+        const slack = yield* SlackFake;
+        const { call, conversationId, organizationId, workspaceId, channel } =
+          yield* connectWithChannel("handoff");
+        const teammate = yield* joinOrganization(organizationId);
+        const list = yield* slack.surfaces.addList({
+          title: "Launch",
+          user: SLACK.bob,
+          schema: [
+            { id: "Col0", name: "Item", type: "text", is_primary_column: true },
+          ],
+          items: [{ fields: { Col0: { text: "Rate card" } } }],
+        });
+        const [item] = list.itemIds;
+        const path = `/v1/chat/conversations/${conversationId}/lists/${list.id}`;
+        const agentPath = `${path}/items/${item}/agent`;
+        const created = yield* call(
+          `${path}/fields`,
+          json("POST", { name: "Agent", kind: "agent" })
+        );
+        expect(created.status).toBe(201);
+        const fieldId: string = created.body.id;
+        const connected = yield* call(
+          CONNECTIONS_PATH,
+          json("POST", {
+            _tag: "PasteKey",
+            key: "capy_test_handoff",
+            shared: true,
+          })
+        );
+        expect(connected.status).toBe(201);
+        const choices = yield* call(AGENT_CHOICES_PATH, json("GET"));
+        expect(choices.status).toBe(200);
+        const choice = choices.body.find(
+          (entry: { target?: { id: string } }) => entry.target?.id === "project"
+        );
+        expect(choice.modes).toEqual(["assign", "inform", "start"]);
+        const pick = (mode: string) =>
+          call(
+            agentPath,
+            json("PUT", { mode, agent: choice.agent, target: choice.target })
+          );
+        const claim = (result: {
+          body: { values: Record<string, { claim: unknown }> };
+        }) => result.body.values[fieldId]?.claim;
+        const start = (targetId: string, launch = call) =>
+          launch(
+            RUNS_PATH,
+            json("POST", {
+              connectionId: connected.body.id,
+              captainId: "lander",
+              targetId,
+              prompt: "Look through the project.",
+              source: { _tag: "Direct" },
+              bound: false,
+            })
+          );
+        const read = () =>
+          Effect.map(call(path, json("GET")), (result) =>
+            claim({ body: result.body.tasks[0] })
+          );
+        const todoLink = `/o/tsk_${list.id}.${item}`;
+        const assigned = yield* pick("assign");
+        expect(assigned.status).toBe(200);
+        expect(claim(assigned)).toMatchObject({ mode: "assign", runId: null });
+        const informed = yield* pick("inform");
+        expect(informed.status).toBe(200);
+        expect(claim(informed)).toMatchObject({ mode: "inform", runId: null });
+        expect(claim(informed)).not.toHaveProperty("informedAt");
+        expect(messages).toHaveLength(0);
+
+        expect((yield* start("other")).status).toBe(201);
+        expect(messages.at(-1)?.message).not.toContain(todoLink);
+        expect((yield* start("project", teammate.call)).status).toBe(201);
+        expect(messages.at(-1)?.message).not.toContain(todoLink);
+        expect(yield* read()).toMatchObject({ informDelivery: "queued" });
+
+        yield* slack.addUser({
+          ...TEAMMATE,
+          name: "handoffmate",
+          realName: "Handoff teammate",
+        });
+        yield* slack.join({ channel, user: TEAMMATE.id });
+        yield* slack.consentAs(TEAMMATE.id);
+        yield* linkSlack(teammate.session);
+        const db = yield* Database;
+        const [account] = yield* Effect.promise(() =>
+          db
+            .select({
+              id: chatAccount.id,
+              workspaceId: chatAccount.workspaceId,
+            })
+            .from(chatAccount)
+            .where(eq(chatAccount.userId, teammate.owner.userId))
+        );
+        expect(account?.workspaceId).toBe(workspaceId);
+        const sync = yield* ChatSync;
+        yield* sync.handle({
+          _tag: "ChatWorkspaceSync",
+          workspaceId,
+          accountId: toAccountId(account?.id),
+        });
+        expect((yield* teammate.call(path)).status).toBe(200);
+
+        behavior.createStatus = 422;
+        expect(
+          (yield* start("project", teammate.call)).status
+        ).toBeGreaterThanOrEqual(400);
+        expect(messages.at(-1)).toMatchObject({
+          authorId: "teammate",
+          message: expect.stringContaining(todoLink),
+        });
+        expect(yield* read()).toMatchObject({ informDelivery: "queued" });
+        behavior.createStatus = 201;
+        expect((yield* start("project", teammate.call)).status).toBe(201);
+        expect(messages.at(-1)?.message).toContain(todoLink);
+        expect(yield* read()).toMatchObject({
+          informDelivery: "delivered",
+          informedAt: expect.any(String),
+        });
+        expect((yield* start("project")).status).toBe(201);
+        expect(messages.at(-1)?.message).not.toContain(todoLink);
+
+        expect((yield* pick("assign")).status).toBe(200);
+        expect((yield* pick("inform")).status).toBe(200);
+        behavior.verifyStatus = 403;
+        expect((yield* start("project")).status).toBeGreaterThanOrEqual(400);
+        expect(messages.at(-1)?.message).toContain(todoLink);
+        expect(yield* read()).toMatchObject({ informDelivery: "unconfirmed" });
+        behavior.verifyStatus = 200;
+        expect((yield* start("project")).status).toBe(201);
+        expect(messages.at(-1)?.message).not.toContain(todoLink);
+
+        expect((yield* pick("assign")).status).toBe(200);
+        expect((yield* pick("inform")).status).toBe(200);
+        const started = yield* pick("start");
+        expect(started.status).toBe(200);
+        expect(claim(started)).toMatchObject({
+          mode: "start",
+          runId: expect.stringMatching(RUN_ID),
+        });
+        const startMessage = messages.at(-1)?.message;
+        expect(messages.at(-1)).toMatchObject({
+          projectId: "project",
+          captainId: "lander",
+        });
+        expect(String(startMessage).split(todoLink)).toHaveLength(2);
+        const beforeRepeat = messages.length;
+        const repeated = yield* pick("start");
+        expect(repeated.status).toBe(200);
+        expect(claim(repeated)).toEqual(claim(started));
+        expect(messages).toHaveLength(beforeRepeat);
+
+        expect((yield* pick("assign")).status).toBe(200);
+        behavior.createStatus = 503;
+        const failed = yield* pick("start");
+        expect(failed.status).toBeGreaterThanOrEqual(400);
+        expect(yield* read()).toMatchObject({
+          mode: "start",
+          state: "failed",
+          runId: expect.stringMatching(RUN_ID),
+        });
+        expect((yield* pick("start")).status).toBeGreaterThanOrEqual(400);
+        expect(messages).toHaveLength(beforeRepeat + 1);
+      }).pipe(Effect.scoped)
+  );
+});
