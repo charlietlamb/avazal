@@ -32,9 +32,10 @@ AVAZAL_VERSION="$version" AVAZAL_UPDATE_URL="$feed" \
   AVAZAL_WEB_URL="${AVAZAL_WEB_URL:-https://www.avazal.com}" \
   bash scripts/package-local.sh release
 
+requirement='anchor apple generic and identifier "com.avazal.desktop" and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "CDLJ22ULYQ"'
 for arch in arm64 x64; do
   app="$out/mac$([[ $arch == x64 ]] || echo "-$arch")/Avazal.app"
-  codesign --verify --deep --strict "$app"
+  codesign --verify --deep --strict --test-requirement "=$requirement" "$app"
   xcrun stapler validate "$app"
   spctl --assess --type execute "$app"
 done
