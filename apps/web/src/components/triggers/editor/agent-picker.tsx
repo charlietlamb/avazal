@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
-import { Fragment, type ReactElement, type ReactNode } from "react";
+import { Fragment, type ReactElement } from "react";
 import type { AgentOption } from "@/agents/composer/agent-choices";
 import { AgentMark } from "@/components/agents/agent-mark";
 import { AgentMenuRow } from "@/components/triggers/editor/agent-menu-row";
@@ -18,14 +18,12 @@ import { AgentPill } from "@/components/triggers/pills/agent-pill";
 import { agentMenu } from "@/triggers/agent-menu";
 
 export function AgentPicker({
-  footer,
   onChange,
   options,
   scope,
   trigger,
   value,
 }: {
-  readonly footer?: ReactNode;
   readonly onChange: (agent: TriggerAgent) => void;
   readonly options: readonly AgentOption[];
   readonly scope: TriggerScope;
@@ -73,7 +71,6 @@ export function AgentPicker({
             </DropdownMenuGroup>
           </Fragment>
         ))}
-        {footer}
       </DropdownMenuContent>
     </DropdownMenu>
   );

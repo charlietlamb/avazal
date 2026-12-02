@@ -71,6 +71,11 @@ const TRIGGERS_PATH = "/v1/triggers";
 const CREATE = /^Create/;
 const BUG = "the export button is broken, throws an error";
 const CHATTER = "morning all, coffee anyone";
+const LEVEL_ROWS = [
+  /^Strict\s*Only runs on unmistakable matches$/,
+  /^Standard\s*Runs on clear matches$/,
+  /^Relaxed\s*Runs on looser matches and posts them as drafts$/,
+];
 
 const ids: Record<Channel, string> = {
   shipped: "",
@@ -334,7 +339,6 @@ test("a rule in the owner's words judges each message and drafts in the thread",
   await sensitivityChip(page).click();
   await page.getByRole("slider").press("ArrowLeft");
   await expect(sensitivityChip(page)).toHaveText("Strict");
-  await expect(sensitivityChip(page)).toHaveAttribute("data-pinned", "");
   await page.keyboard.press("Escape");
   const id = await create(page);
 
@@ -488,6 +492,12 @@ test("updating me in my own DM creates a rule that messages me", async ({
   for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await shot(page, "self-mention", theme);
+    await sensitivityChip(page).click();
+    await expect(
+      page.locator('[data-design="sensitivity-levels"] li')
+    ).toHaveText(LEVEL_ROWS);
+    await shot(page, "sensitivity-popover", theme);
+    await page.keyboard.press("Escape");
   }
   const label = (await me.getAttribute("data-label")) ?? "";
   const id = await create(page);

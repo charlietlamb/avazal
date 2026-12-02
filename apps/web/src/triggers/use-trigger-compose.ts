@@ -214,8 +214,6 @@ export function useTriggerCompose({
         !(unchanged(live) && agentPin === null && sensitivityPin === null),
       failure: saveFailure(save) ?? failure,
       fresh,
-      pinnedAgent: agentPin !== null,
-      pinnedSensitivity: sensitivityPin !== null,
       ready:
         !(blank || save.isPending) &&
         (!fresh || (draft !== null && clarify === null)),
@@ -246,8 +244,6 @@ export function useTriggerCompose({
         }
       },
       submit: () => submit(live),
-      unpinAgent: () => setAgentPin(null),
-      unpinSensitivity: () => setSensitivityPin(null),
     },
     meta: {
       admin,
