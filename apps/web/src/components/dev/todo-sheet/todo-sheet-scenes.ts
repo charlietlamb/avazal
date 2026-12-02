@@ -56,6 +56,7 @@ export interface TodoSheetScene {
 const WIDE = 1176;
 const NARROW = 760;
 const FULL = 1400;
+const DESKTOP_PANEL = 1194;
 const AGENT_HIDDEN = ["Message", "Context", "Due", "Priority"];
 
 const BASE: TodoSheetScene = {
@@ -272,6 +273,11 @@ const SCENES = {
     tasks: AGENT_FIELD_TASKS,
     view: edited({ hidden: AGENT_HIDDEN }),
     width: FULL,
+  }),
+  "agent-field-added": scene({
+    fields: [AGENT_FIELD],
+    tasks: AGENT_FIELD_TASKS,
+    width: DESKTOP_PANEL,
   }),
   "agent-field-group": scene({
     fields: [AGENT_FIELD],

@@ -10,6 +10,7 @@ import { useSlackFieldSync } from "@/tasks/api/slack-field-sync";
 import { taskSourceCache } from "@/tasks/api/tasks-mutations";
 import type { TaskSourceKey } from "@/tasks/api/tasks-queries";
 import { useQuietMutation } from "@/tasks/api/use-quiet-mutation";
+import { revealField } from "@/tasks/fields/revealed-field";
 import { fieldAfter, type NewField } from "@/tasks/fields/todo-fields";
 
 export const fieldSaveMutation = (
@@ -60,6 +61,7 @@ export function useFieldMutations(key: TaskSourceKey) {
     meta: INLINE_ERRORS,
     mutationFn: (field: NewField) => writes.create(field),
     onSuccess: (field: TaskField) => {
+      revealField(field.id);
       cache.patchFields((fields) => [...fields, field]);
       showTodoToast({
         id: `todo:field:${field.id}`,

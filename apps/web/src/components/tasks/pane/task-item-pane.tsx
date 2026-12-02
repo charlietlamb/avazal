@@ -72,7 +72,6 @@ export function TaskItemPane({
   const tab = useTasksTab(
     conversation,
     item.fileId,
-    0,
     pinned ? item.itemId : null
   );
   const [placeholder] = tab.context.source.tasks;

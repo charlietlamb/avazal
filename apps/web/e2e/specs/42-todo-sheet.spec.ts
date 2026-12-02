@@ -53,6 +53,42 @@ test.describe("todo sheet v2", () => {
   test("the merge switch saves before GitHub or a branch is linked", async ({
     page,
   }) => {
+    await page.route("**/v1/work/items/*?conversationId=**", (route) =>
+      route.fulfill({
+        json: {
+          source: {
+            ref: {
+              _tag: "SlackList",
+              conversationId: "chcv_c0team",
+              fileId: "F0TODOSHEET",
+            },
+            fields: [],
+            members: [],
+            capabilities: { create: true, comments: "native" },
+          },
+          task: {
+            id: "Rec003",
+            values: {},
+            createdAt: null,
+            createdBy: null,
+            updatedAt: null,
+            comments: 0,
+            position: null,
+            viewPositions: {},
+          },
+          completion: {
+            version: 0,
+            operation: null,
+            automaticEnabled: false,
+            writable: true,
+            completed: false,
+          },
+          development: null,
+          documents: [],
+          automation: { enabled: false, revision: 0 },
+        },
+      })
+    );
     await open(page, "merge-rule", 3);
     const pane = page.getByRole("complementary", { name: "Item details" });
     const rule = pane.getByRole("switch", { name: "Auto-complete on merge" });
@@ -165,19 +201,33 @@ test.describe("todo sheet v2", () => {
     await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
   });
 
-  test("an invalid message link keeps the cell open and says why", async ({
+  test("a non-Slack URL keeps the message picker open without attaching", async ({
     page,
   }) => {
     await open(page);
-    await cell(page, "UI: Volume tiers", "message").click();
-    await page.keyboard.type("notion.so/acme");
-    await page.keyboard.press("Enter");
+    const message = () => cell(page, "UI: Volume tiers", "message");
+    await message().click();
+    const input = page.getByRole("combobox", {
+      name: "Search messages or paste a Slack link",
+    });
+    await input.fill("https://notion.so/acme");
+    await input.press("Enter");
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue("https://notion.so/acme");
     await expect(
-      page.getByText("That isn't a Slack message link")
+      page.getByText(
+        "Type at least two characters or paste a Slack message link."
+      )
     ).toBeVisible();
-    await expect(
-      page.getByRole("textbox", { name: "Message" })
-    ).toHaveAttribute("aria-invalid", "true");
+    const attach = page.getByRole("button", { name: "Attach Slack message" });
+    await expect(attach).toHaveCount(0);
+    await input.fill(
+      "https://autumn.slack.com/archives/C0TEAM/p1793700000000060"
+    );
+    await expect(attach).toBeVisible();
+    await input.press("Escape");
+    await expect(input).toHaveCount(0);
+    await expect(message()).toHaveText("Add link");
   });
 
   test("completing holds the row in Open, Undo brings it back", async ({
@@ -355,6 +405,35 @@ test.describe("todo sheet v2", () => {
   });
 
   test("the pane shows the linked message as a card", async ({ page }) => {
+    await page.route("**/v1/chat/search/message?**", (route) =>
+      route.fulfill({
+        json: {
+          provider: "searched",
+          message: {
+            conversationId: "C0TEAM",
+            channelName: "team",
+            messageId: "1793700000.000060",
+            authorId: "U0TANVIR5",
+            sentAt: "2026-11-03T09:30:00.000Z",
+            threadRootId: null,
+            url: "https://autumn.slack.com/archives/C0TEAM/p1793700000000060",
+            content: {
+              blocks: [
+                {
+                  _tag: "Section",
+                  inlines: [
+                    {
+                      _tag: "Text",
+                      text: "Their next reset date looks a month out",
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      })
+    );
     await open(page, "05-views-item-open", 6);
     const pane = page.getByRole("complementary", { name: "Item details" });
     const card = pane.locator('[data-design="todo-message-card"]');
