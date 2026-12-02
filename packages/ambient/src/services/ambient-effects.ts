@@ -28,6 +28,10 @@ import {
   fieldWithRole,
   type TaskValueUpdate,
 } from "@avazal/schema/tasks/tasks";
+import {
+  progressValue,
+  TODO_PROGRESS_FIELD,
+} from "@avazal/schema/tasks/todo-progress";
 import { and, eq } from "drizzle-orm";
 import { Array as Arr, Clock, Context, Effect, Layer, Option } from "effect";
 import { messageObject } from "../domain/links/message-object";
@@ -281,13 +285,19 @@ export const AmbientEffectsLive = Layer.effect(
         )
       ).pipe(Effect.withSpan("AmbientEffects.createTask"));
 
-    const writeField = (member: Session, at: TaskAt, update: TaskValueUpdate) =>
+    const writeField = (
+      member: Session,
+      at: TaskAt,
+      update: TaskValueUpdate,
+      progressRevision?: FieldChange["progressRevision"]
+    ) =>
       surfaces.updateTask(
         member,
         at.conversationId,
         at.listId,
         at.itemId,
-        update
+        update,
+        progressRevision
       );
 
     const restoreFields = (
@@ -297,8 +307,15 @@ export const AmbientEffectsLive = Layer.effect(
     ) =>
       Effect.forEach(
         changes,
-        ({ fieldId, previous }) =>
-          writeField(member, at, { fieldId, value: previous }),
+        ({ fieldId, previous, progressRevision }) =>
+          writeField(
+            member,
+            at,
+            { fieldId, value: previous },
+            progressRevision === undefined
+              ? undefined
+              : { ...progressRevision, version: progressRevision.version + 1 }
+          ),
         { discard: true }
       );
 
@@ -311,6 +328,14 @@ export const AmbientEffectsLive = Layer.effect(
         member,
         origin,
         Effect.gen(function* () {
+          if (
+            updates.length > 1 &&
+            updates.some(({ fieldId }) => fieldId === TODO_PROGRESS_FIELD)
+          ) {
+            return yield* rejected(
+              "Set Avazal progress separately from other Todo fields"
+            );
+          }
           const { conversationId, listId, itemId } = at;
           const list = yield* surfaces.tasks(member, conversationId, listId);
           const task = list.tasks.find(({ id }) => id === itemId);
@@ -319,13 +344,24 @@ export const AmbientEffectsLive = Layer.effect(
           }
           const changes = Arr.map(updates, ({ fieldId, value }) => ({
             fieldId,
-            previous: task.values[fieldId] ?? EMPTY_VALUE,
+            previous:
+              fieldId === TODO_PROGRESS_FIELD
+                ? progressValue(task.progress)
+                : (task.values[fieldId] ?? EMPTY_VALUE),
             value,
+            ...(fieldId === TODO_PROGRESS_FIELD && task.updatedAt !== null
+              ? {
+                  progressRevision: {
+                    sourceAt: task.updatedAt.toISOString(),
+                    version: task.progressVersion ?? 0,
+                  },
+                }
+              : {}),
           }));
           yield* Effect.forEach(
             changes,
-            ({ fieldId, value }, index) =>
-              writeField(member, at, { fieldId, value }).pipe(
+            ({ fieldId, value, progressRevision }, index) =>
+              writeField(member, at, { fieldId, value }, progressRevision).pipe(
                 Effect.tapError(() =>
                   Effect.ignore(
                     restoreFields(member, at, changes.slice(0, index))
