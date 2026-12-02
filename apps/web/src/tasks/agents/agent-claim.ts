@@ -1,6 +1,7 @@
 import {
   type AgentChoice,
   type AgentClaim,
+  type AgentHandoffMode,
   type AgentPick,
   agentKey,
   type ClaimPerson,
@@ -36,15 +37,23 @@ export const pendingClaim = (
 export const pickValue = (
   choice: AgentChoice | undefined,
   via: ClaimPerson | null,
-  now: DateTime.Utc
+  now: DateTime.Utc,
+  mode?: AgentHandoffMode
 ): FieldValue =>
   choice === undefined
     ? EMPTY_VALUE
-    : { _tag: "Agent", claim: pendingClaim(choice, via, now) };
+    : {
+        _tag: "Agent",
+        claim: {
+          ...pendingClaim(choice, via, now),
+          ...(mode === undefined ? {} : { mode }),
+        },
+      };
 
 export const pickOf = (value: FieldValue): AgentPick => {
   const claim = claimOf(value);
   return {
+    ...(claim?.mode === undefined ? {} : { mode: claim.mode }),
     agent: claim?.agent ?? null,
     target: claim?.target ?? null,
   };

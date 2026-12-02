@@ -25,12 +25,15 @@ const openSheet = async (page: Page) => {
 
 const armPaint = (page: Page) =>
   page.evaluate((selector) => {
-    const timing = { start: 0, painted: 0, loading: false };
+    const timing = { start: 0, painted: 0, loading: false, marks: [] as [string, number, boolean][] };
     Reflect.set(window, "agentPaint", timing);
     const shown = (element: Element, text: string) =>
       element.checkVisibility() && (element.textContent ?? "").includes(text);
+    const capy = () => [...document.querySelectorAll(selector)].some((item) => shown(item, "Capy"));
+    const mark = (event: string) => timing.marks.push([event, performance.now() - timing.start, capy()]);
     const afterPaint = new MessageChannel();
     afterPaint.port1.onmessage = () => {
+      mark("message");
       timing.loading ||= [...document.querySelectorAll('[role="menu"]')].some(
         (menu) => shown(menu, "Loading agents")
       );
@@ -44,7 +47,12 @@ const armPaint = (page: Page) =>
       }
       requestAnimationFrame(nextFrame);
     };
-    const nextFrame = () => afterPaint.port2.postMessage(null);
+    const nextFrame = () => {
+      mark("rAF");
+      afterPaint.port2.postMessage(null);
+    };
+    document.addEventListener("mousedown", () => mark("mousedown"), {capture: true, once: true});
+    document.addEventListener("click", () => mark("click"), {capture: true, once: true});
     document.addEventListener(
       "pointerdown",
       () => {
@@ -64,18 +72,33 @@ const paintedIn = async (page: Page) => {
     )
     .toBeGreaterThan(0);
   return page.evaluate(() => {
-    const { loading, painted, start } = Reflect.get(window, "agentPaint") as {
+    const { loading, marks, painted, start } = Reflect.get(window, "agentPaint") as {
       loading: boolean;
+      marks: [string, number, boolean][];
       painted: number;
       start: number;
     };
-    return { loading, ms: painted - start };
+    return { loading, marks, ms: painted - start };
   });
 };
 
+const handoff = (page: Page) =>
+  page.getByRole("dialog", { name: "Agent handoff" });
+
+const chooseAgent = (page: Page) =>
+  handoff(page)
+    .getByRole("button", { name: "Choose agent", exact: true })
+    .click();
+
+const closeHandoff = async (page: Page) => {
+  await page.keyboard.press("Escape");
+  await expect(handoff(page)).toHaveCount(0);
+};
+
 const timedOpen = async (page: Page, title: string) => {
-  await armPaint(page);
   await cell(page, title).click();
+  await armPaint(page);
+  await chooseAgent(page);
   const opened = await paintedIn(page);
   await page.getByRole("menuitem", { name: CAPY_ITEM }).hover();
   await expect(
@@ -84,6 +107,7 @@ const timedOpen = async (page: Page, title: string) => {
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
+  await closeHandoff(page);
   return opened;
 };
 
@@ -111,7 +135,7 @@ test("captain rows paint within a frame budget once the directory has loaded", a
   const warmMedian = warmMs[Math.floor(warmMs.length / 2)] ?? 0;
   info.annotations.push({
     type: "agent-menu",
-    description: JSON.stringify({ cold, warmMs, other }),
+    description: JSON.stringify({ cold, warm, other }),
   });
   for (const { loading, ms } of [cold, ...warm, other]) {
     expect(loading).toBe(false);
@@ -131,12 +155,14 @@ test("the directory picks up a captain added or removed in the harness", async (
   const menu = page.getByRole("menu").last();
   const open = async () => {
     await cell(page, TITLE).click();
+    await chooseAgent(page);
     await page.getByRole("menuitem", { name: CAPY_ITEM }).hover();
   };
   const close = async () => {
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
+    await closeHandoff(page);
   };
   await open();
   await expect(menu).not.toContainText("Cleo");
@@ -162,6 +188,7 @@ for (const theme of ["light", "dark"]) {
     }, theme);
     await openSheet(page);
     await cell(page, TITLE).click();
+    await chooseAgent(page);
     await page.getByRole("menuitem", { name: CAPY_ITEM }).hover();
     await expect(
       page.getByRole("menuitemcheckbox", { name: ADA_ITEM })
