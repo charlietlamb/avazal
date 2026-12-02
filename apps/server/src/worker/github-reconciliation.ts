@@ -9,6 +9,7 @@ import {
 import { resolveGithubDevelopment } from "../routes/github-development-provider";
 import { delayUntilDue } from "./due-wakes";
 import { githubInbox } from "./github-inbox";
+import { makeGithubMergeFacts } from "./github-merge-facts";
 import { reconcileGithubProjection } from "./github-projection";
 import { githubReconciliationStore } from "./github-reconciliation-store";
 import { makeWorkMergeObserver } from "./work-merge-observer";
@@ -115,6 +116,9 @@ export const makeGithubReconciliation = Effect.gen(function* () {
   const store = githubReconciliationStore(database);
   const app = yield* githubAppConfig;
   const origin = yield* githubApiOrigin;
+  const recordMerge = Option.isSome(app)
+    ? yield* makeGithubMergeFacts(app.value, origin)
+    : () => Effect.void;
   const publishObservation = yield* makeWorkMergeObserver;
   const knownDeletion = (row: Target["row"], deletion: Deletion) =>
     Effect.gen(function* () {
@@ -240,6 +244,7 @@ export const makeGithubReconciliation = Effect.gen(function* () {
       if (!delivery) {
         return;
       }
+      const merged = yield* Effect.either(recordMerge(delivery));
       const { installationId, repositoryId, event } = delivery;
       if (
         installationId &&
@@ -252,6 +257,7 @@ export const makeGithubReconciliation = Effect.gen(function* () {
           recordedDeletion(delivery)
         );
       }
+      yield* merged;
       yield* inbox.settle(id, delivery.fence, yield* observeTime);
     }).pipe(
       Effect.withSpan("GithubReconciliation.process"),
