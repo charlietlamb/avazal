@@ -26,7 +26,7 @@ Owner: `apps/web/src/components/agents/sidebar/`, grouping in `apps/web/src/agen
 Source: Paper “Charlie 2”, “Avazal run”, A1 · New run · Composer canvas (B5PB-0). The run editor and its layout studies are superseded.
 
 - New run is a blank writing surface, not an overview and not an automatic reopen of the latest thread. Existing threads stay in the sidebar’s triage and history groups. The canvas is the same with or without recent activity.
-- Keep the pane header and reuse the default New tab dither, without the personal photo or its settings. Center a writing lane up to 720px wide, above the vertical midpoint, with “What should we work on?” and the shared outlined composer. The lane shrinks to fit and its top stays put as the draft grows.
+- In the main Agents view, start the default New tab dither at the top of the panel, without a separate New run header or personal photo settings. Split panes keep their standard pane controls. Center a writing lane up to 720px wide, above the vertical midpoint, with “What should we work on?” and the shared outlined composer. The lane shrinks to fit and its top stays put as the draft grows.
 - Put the prompt first and keep autofocus. Agent, target and Captain (when available) share the composer footer with Start run. Pickers can wrap in narrow panes without pushing Start run offscreen.
 - Empty prompts cannot start; Enter submits and Shift+Enter adds a line. Draft prefill, mention picking, image paste/drop, route notices and errors retain their existing behavior. The no-agent screen and contextual run dialog are unchanged.
 

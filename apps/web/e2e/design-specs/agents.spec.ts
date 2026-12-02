@@ -107,12 +107,17 @@ for (const theme of ["light", "dark"] as const) {
     const prompt = composer.getByRole("textbox", { name: "Prompt" });
     const agent = composer.getByRole("button", { name: AGENT_PICKER });
     const start = composer.getByRole("button", { name: "Start run" });
+    const panel = page.getByRole("main");
+    await expect(
+      panel.getByRole("heading", { name: "New run", exact: true })
+    ).toHaveCount(0);
     await expect(backdrop.locator("canvas")).toBeVisible();
     await expect(heading).toBeVisible();
     await expect(prompt).toBeFocused();
     await expect(start).toBeDisabled();
     await expect(agent).toBeVisible();
     const frame = await visibleBox(canvas);
+    expect(frame.y - (await visibleBox(panel)).y).toBeLessThanOrEqual(1);
     const card = await visibleBox(composer);
     expect(card.width).toBe(720);
     expect(card.x + card.width / 2).toBeCloseTo(frame.x + frame.width / 2);
