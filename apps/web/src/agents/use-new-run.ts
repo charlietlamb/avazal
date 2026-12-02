@@ -24,12 +24,26 @@ const IGNORE = () => undefined;
 const NO_IMAGES: readonly RunImageAttachment[] = [];
 const NO_MENTIONS: readonly PickedObject[] = [];
 
+const initialValues = (bound: boolean, prompt: string) => ({
+  bound,
+  captainId: null as string | null,
+  images: NO_IMAGES,
+  mentions: NO_MENTIONS,
+  prompt,
+});
+
+export interface NewRunDraft {
+  values?: ReturnType<typeof initialValues>;
+}
+
 export function useNewRun({
   context,
+  draft,
   onStarted,
   initialPrompt = "",
 }: {
   readonly context: RunContext | undefined;
+  readonly draft?: NewRunDraft;
   readonly onStarted: (run: RunView) => void;
   readonly initialPrompt?: string;
 }) {
@@ -46,12 +60,15 @@ export function useNewRun({
     },
   });
   const form = useAppForm({
-    defaultValues: {
-      bound: context?.replyInThread ?? false,
-      captainId: null as string | null,
-      images: NO_IMAGES,
-      mentions: NO_MENTIONS,
-      prompt: initialPrompt,
+    defaultValues:
+      draft?.values ??
+      initialValues(context?.replyInThread ?? false, initialPrompt),
+    listeners: {
+      onChange: ({ formApi }) => {
+        if (draft !== undefined) {
+          draft.values = formApi.state.values;
+        }
+      },
     },
     onSubmit: async ({ value }) => {
       const pick = agent.state.selected?.pick;
