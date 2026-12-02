@@ -5,12 +5,14 @@ import type {
   AdmitRefusal,
   Fired,
 } from "@avazal/schema/ambient/triggers/fired";
+import type { SlackNativeSettings } from "@avazal/schema/ambient/triggers/native-slack";
 import { pickOf, type Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { ThreadPage } from "@avazal/schema/chat/api/read";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { Member } from "@avazal/schema/principal";
 import { Either, Option } from "effect";
 import { keyProblem } from "./key-problem";
+import { settingsOf } from "./native-policy";
 
 export interface MatchedThread {
   readonly message: ChatMessage;
@@ -21,15 +23,18 @@ export interface AdmitContext {
   readonly enabledAt: Date | null;
   readonly entitled: boolean;
   readonly keys: readonly Connection[];
+  readonly nativeEnabled?: boolean;
   readonly owner: Option.Option<Member>;
   readonly thread: Option.Option<MatchedThread>;
 }
 
-export interface Admitted {
-  readonly agent: AgentPick;
+export type Admitted = {
   readonly member: Member;
   readonly thread: Option.Option<MatchedThread>;
-}
+} & (
+  | { readonly executor: "connected"; readonly agent: AgentPick }
+  | { readonly executor: "native"; readonly settings: SlackNativeSettings }
+);
 
 const refusal = (tag: AdmitRefusal["_tag"]): AdmitRefusal => ({ _tag: tag });
 
@@ -80,9 +85,33 @@ export const admit = (
   if (Option.isSome(unseen)) {
     return Either.left(unseen.value);
   }
+  if (trigger.agent?._tag === "Avazal") {
+    const settings = settingsOf(trigger);
+    if (!(context.nativeEnabled && settings !== undefined)) {
+      return Either.left(refusal("FeatureOff"));
+    }
+    if (
+      fired._tag === "Due" &&
+      context.enabledAt !== null &&
+      fired.slot < context.enabledAt
+    ) {
+      return Either.left(refusal("BeforeEnabled"));
+    }
+    return Either.right({
+      executor: "native",
+      settings,
+      member,
+      thread: context.thread,
+    });
+  }
   const agent = pickOf(trigger.agent);
   return agent === null ||
     Option.isSome(keyProblem(context.keys, trigger.scope, agent))
     ? Either.left(refusal("KeyBroken"))
-    : Either.right({ agent, member, thread: context.thread });
+    : Either.right({
+        executor: "connected",
+        agent,
+        member,
+        thread: context.thread,
+      });
 };

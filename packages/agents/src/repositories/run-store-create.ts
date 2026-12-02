@@ -94,11 +94,15 @@ export const makeRunCreate = (
     const full = {
       ...run,
       model: run.model ?? null,
+      executor: run.executor ?? "connected",
+      nativeInput: run.nativeInput ?? null,
+      nativeResult: null,
+      nativeProgress: run.nativeProgress ?? null,
       modelFallback: run.modelFallback ?? null,
       lastSeq: 0,
       watch: true,
-      leaseOwner: "starting",
-      leaseUntil: yield* later(START_GRACE),
+      leaseOwner: run.executor === "native" ? null : "starting",
+      leaseUntil: run.executor === "native" ? null : yield* later(START_GRACE),
       reply: null,
       triggerId: origin?.triggerId ?? null,
       triggerCause: origin?.cause ?? null,
@@ -152,7 +156,9 @@ export const makeRunCreate = (
           .from(agentRun)
           .where(eq(agentRun.id, run.id));
         if (existing !== undefined) {
-          return isFinal(existing.state) ? "existing" : { active: run.id };
+          return run.executor === "native" || isFinal(existing.state)
+            ? "existing"
+            : { active: run.id };
         }
         const active = await activeRun(tx, run, quota, overlapSince);
         if (active !== undefined) {

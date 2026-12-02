@@ -57,7 +57,7 @@ export const makeSettle = (
         runOutcomeOf(envelopes.map(({ event }) => event))
       );
     }
-    if (Option.isNone(runSettled)) {
+    if (Option.isNone(runSettled) || run.value.executor === "native") {
       return;
     }
     yield* Effect.forEach(
