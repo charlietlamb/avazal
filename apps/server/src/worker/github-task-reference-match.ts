@@ -13,8 +13,13 @@ type TaskReference =
     };
 
 const referenceTokens =
-  /(?:[a-zA-Z][a-zA-Z\d+.-]*:\/\/|\/\/|www\.)[^\s<>()`"']+|(?<![\p{L}\p{N}\p{M}_/-])WORK-[1-9]\d*(?![\p{L}\p{N}\p{M}_/-])/gu;
-const keyStart = /^WORK-/;
+  /(?:[a-zA-Z][a-zA-Z\d+.-]*:\/\/|\/\/|www\.)[^\s<>()`"']+|(?<![\p{L}\p{N}\p{M}_/-])(?<emphasis>_{0,3})(?<key>WORK-[1-9]\d*)\k<emphasis>(?![\p{L}\p{N}\p{M}_/-])/gu;
+const urlOpening = /(?<!\*)\*{1,3}$|(?<!_)_{1,3}$|[[“‘]$/u;
+const urlClosers: Readonly<Record<string, string>> = {
+  "[": "]",
+  "“": "”",
+  "‘": "’",
+};
 const sentenceEnd = /[.,;!]+$/;
 const taskOrigins = new Set([
   "https://avazal.com",
@@ -25,13 +30,28 @@ const taskParams = new Set(["workspace", "conversation", "panel", "item"]);
 const decodeConversation = Schema.decodeUnknownOption(ConversationId);
 const decodeExternal = Schema.decodeUnknownOption(ExternalId);
 
-const parseTaskReference = (
-  token: string
-): TaskReference | null | undefined => {
-  if (keyStart.test(token)) {
-    return { _tag: "Key", key: token };
+const referenceToken = (match: RegExpMatchArray, prose: string) => {
+  const [token = ""] = match;
+  const key = match.groups?.key;
+  if (key !== undefined) {
+    return key;
   }
   const raw = token.replace(sentenceEnd, "");
+  const index = match.index ?? 0;
+  const opener = urlOpening.exec(
+    prose.slice(Math.max(0, index - 4), index)
+  )?.[0];
+  if (opener === undefined) {
+    return raw;
+  }
+  const closer = urlClosers[opener] ?? opener;
+  return raw.endsWith(closer) ? raw.slice(0, -closer.length) : raw;
+};
+
+const parseTaskReference = (raw: string): TaskReference | null | undefined => {
+  if (raw.startsWith("WORK-")) {
+    return { _tag: "Key", key: raw };
+  }
   if (!URL.canParse(raw)) {
     return;
   }
@@ -90,7 +110,9 @@ export const matchGithubTaskReferences = <R>(
     let target: WorkItemId | undefined;
     const prose = [text.title ?? "", text.body ?? ""].join("\n");
     const tokens = new Set(
-      Array.from(prose.matchAll(referenceTokens), ([token]) => token)
+      Array.from(prose.matchAll(referenceTokens), (match) =>
+        referenceToken(match, prose)
+      )
     );
     for (const token of tokens) {
       const reference = parseTaskReference(token);

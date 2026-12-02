@@ -83,6 +83,50 @@ describe("GitHub task references", () => {
     }
   });
 
+  test.each([
+    "_WORK-42_",
+    "__WORK-42__",
+    "___WORK-42___",
+  ])("recognizes standalone underscore emphasis %s", (body) => {
+    expect(matchReferences({ body })).toEqual(matched);
+  });
+
+  test.each([
+    "_WORK-43_",
+    "__WORK-43__",
+    "___WORK-43___",
+  ])("abstains on an emphasized second key, including when hidden: %s", (body) => {
+    const text = { title: "WORK-42", body };
+    const hideSecond: Resolve = (ref) =>
+      Effect.map(
+        resolve(ref),
+        Option.filter((id) => id !== second)
+      );
+    expect(matchReferences(text)).toEqual(abstain);
+    expect(matchReferences(text, hideSecond)).toEqual(abstain);
+  });
+
+  test.each([
+    ["**", "**"],
+    ["__", "__"],
+    ["[", "]"],
+    ["“", "”"],
+    ["‘", "’"],
+    ["<", ">"],
+    ["[Task](", ")"],
+  ])("recognizes a canonical URL surrounded by %s and %s", (open, close) => {
+    expect(matchReferences({ body: `${open}${taskUrl}${close}.` })).toEqual(
+      matched
+    );
+    expect(
+      matchReferences({ body: `WORK-43 and ${open}${taskUrl}${close}` })
+    ).toEqual(abstain);
+  });
+
+  test("does not remove a URL suffix without a paired opener", () => {
+    expect(matchReferences({ body: `${taskUrl}**` })).toEqual(abstain);
+  });
+
   test("does not infer a key from a branch, a partial identifier or an unrelated URL", () => {
     const resolver = () => {
       throw new Error("Nonreferences must not be looked up");
@@ -90,7 +134,7 @@ describe("GitHub task references", () => {
     expect(
       matchReferences(
         {
-          body: "work-42 WORK-042 WORK-42a X-WORK-42 αWORK-42 WORK-42_1 feature/WORK-42 https://example.test/WORK-42",
+          body: "work-42 WORK-042 WORK-42a X-WORK-42 αWORK-42 WORK-42_1 feature/WORK-42 prefix_WORK-42_suffix prefix__WORK-42__suffix _WORK-42__ __WORK-42_ https://example.test/__WORK-42__",
         },
         resolver
       )
