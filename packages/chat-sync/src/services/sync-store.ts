@@ -1,10 +1,10 @@
 import {
   type ChatDelivery,
-  claimDelivery,
   releaseDelivery,
 } from "@avazal/chat/repositories/chat-deliveries";
 import { importable } from "@avazal/chat/repositories/db/importable";
 import { joinedMembership } from "@avazal/chat/repositories/members/membership";
+import { reserveQueuedDelivery } from "@avazal/chat/repositories/slack-delivery-ownership";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -375,7 +375,7 @@ export const SyncStoreLive = Layer.effect(
       recordDelivery: (workspaceId, delivery) =>
         Effect.flatMap(Clock.currentTimeMillis, (now) =>
           traced("recordDelivery")(() =>
-            claimDelivery(db, workspaceId, delivery, new Date(now))
+            reserveQueuedDelivery(db, workspaceId, delivery, new Date(now))
           )
         ),
       forgetDelivery: (workspaceId, delivery) =>

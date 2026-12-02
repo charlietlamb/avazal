@@ -46,7 +46,8 @@ export type ProcessDelivery = (
   workspace: SyncWorkspace,
   provider: ChatProviderId,
   payload: string,
-  deliveryId?: string
+  deliveryId: string,
+  mode: "direct" | "queued" | "inbox"
 ) => Effect.Effect<boolean, SyncError>;
 
 export const ingestReceiver = (process: ProcessDelivery) =>
@@ -120,7 +121,7 @@ export const ingestReceiver = (process: ProcessDelivery) =>
       queue(provider, workspace.id, deliveryId, rawBody);
 
     const applyNow: Deliver = (provider, workspace, deliveryId, rawBody) =>
-      process(workspace, provider, rawBody, deliveryId).pipe(
+      process(workspace, provider, rawBody, deliveryId, "direct").pipe(
         Effect.timeout(LIVE_APPLY_TIMEOUT),
         Effect.map((applied): Delivered => (applied ? "applied" : "dropped")),
         Effect.withSpan("ChatIngest.applyNow"),

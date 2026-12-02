@@ -11,6 +11,27 @@ export interface ChatDelivery {
 const keyOf = (workspaceId: ChatWorkspaceId, delivery: ChatDelivery) =>
   `${workspaceId}:${delivery.deliveryId}`;
 
+const deliveryMatches = (
+  workspaceId: ChatWorkspaceId,
+  delivery: ChatDelivery
+) =>
+  and(
+    eq(chatDelivery.provider, delivery.provider),
+    eq(chatDelivery.deliveryId, keyOf(workspaceId, delivery))
+  );
+
+export const hasDelivery = async (
+  db: Db | Tx,
+  workspaceId: ChatWorkspaceId,
+  delivery: ChatDelivery
+) => {
+  const [row] = await db
+    .select({ deliveryId: chatDelivery.deliveryId })
+    .from(chatDelivery)
+    .where(deliveryMatches(workspaceId, delivery));
+  return row !== undefined;
+};
+
 export const claimDelivery = async (
   db: Db | Tx,
   workspaceId: ChatWorkspaceId,
@@ -33,12 +54,4 @@ export const releaseDelivery = (
   db: Db,
   workspaceId: ChatWorkspaceId,
   delivery: ChatDelivery
-) =>
-  db
-    .delete(chatDelivery)
-    .where(
-      and(
-        eq(chatDelivery.provider, delivery.provider),
-        eq(chatDelivery.deliveryId, keyOf(workspaceId, delivery))
-      )
-    );
+) => db.delete(chatDelivery).where(deliveryMatches(workspaceId, delivery));
