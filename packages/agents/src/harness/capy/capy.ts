@@ -12,7 +12,12 @@ import type {
   SessionHarnessClient,
 } from "../harness";
 import { vendorSetting } from "../harness-config";
-import { harnessError, unlessHidden } from "../harness-error";
+import {
+  type HarnessError,
+  harnessError,
+  startNotAccepted,
+  unlessHidden,
+} from "../harness-error";
 import { imageBytes } from "../image-blob";
 import { sseFrames } from "../sse-frames";
 import { bearer, type VendorHttp, vendorHttp } from "../vendor-http";
@@ -32,6 +37,16 @@ const SILENCE = "45 seconds";
 const PAGE = 50;
 const RECENT = 10;
 const PROJECTS_AT_ONCE = 4;
+
+const CREATE_REFUSALS: ReadonlySet<number> = new Set([
+  400, 401, 403, 404, 422, 429,
+]);
+
+const classifyCreateError = (error: HarnessError) =>
+  (error.status !== undefined && CREATE_REFUSALS.has(error.status)) ||
+  (error.status === 409 && error.providerTag === "capy/CrewRefused")
+    ? startNotAccepted(error)
+    : error;
 
 const isCaptainStatus = Schema.is(CaptainStatus);
 
@@ -161,26 +176,32 @@ const capyClient = (
       if (input.targetId === null) {
         return yield* harnessError("rejected", "Pick a Capy project.");
       }
-      const authorId = yield* memberOf(api, input.requester);
-      const files = yield* uploadImages(api, http, input.images);
-      const crew = input.captainId !== null;
-      const created = yield* api.json(
-        HttpClientRequest.post("/threads").pipe(
-          HttpClientRequest.bodyUnsafeJson({
-            requestId: input.requestId,
-            projectId: input.targetId,
-            title: input.title,
-            message: input.prompt,
-            authorId,
-            captainId: input.captainId ?? undefined,
-            visibility: crew ? undefined : "private",
-            environmentVariables: Object.entries(input.secrets).map(
-              ([name, value]) => ({ name, value })
-            ),
-          })
-        ),
-        CapyThread
+      const authorId = yield* memberOf(api, input.requester).pipe(
+        Effect.mapError(startNotAccepted)
       );
+      const files = yield* uploadImages(api, http, input.images).pipe(
+        Effect.mapError(startNotAccepted)
+      );
+      const crew = input.captainId !== null;
+      const created = yield* api
+        .json(
+          HttpClientRequest.post("/threads").pipe(
+            HttpClientRequest.bodyUnsafeJson({
+              requestId: input.requestId,
+              projectId: input.targetId,
+              title: input.title,
+              message: input.prompt,
+              authorId,
+              captainId: input.captainId ?? undefined,
+              visibility: crew ? undefined : "private",
+              environmentVariables: Object.entries(input.secrets).map(
+                ([name, value]) => ({ name, value })
+              ),
+            })
+          ),
+          CapyThread
+        )
+        .pipe(Effect.mapError(classifyCreateError));
       const thread = yield* api.json(
         HttpClientRequest.get(threadPath(created.id)),
         CapyThread

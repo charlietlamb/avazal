@@ -1,6 +1,5 @@
 import type { AgentChoice } from "@avazal/schema/tasks/agent-claim";
 import {
-  DropdownMenu,
   type DropdownMenuActions,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
@@ -10,62 +9,52 @@ import {
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { PickerSearch } from "@avazal/ui/components/table-toolbar/picker-search";
 import { MENU_HINT } from "@avazal/ui/lib/popup";
-import { DateTime } from "effect";
+import { Menu } from "@base-ui/react/menu";
 import { type ReactNode, useRef, useState } from "react";
 import { AgentPickGroup } from "@/components/tasks/agents/agent-pick-group";
 import { AgentPickItem } from "@/components/tasks/agents/agent-pick-item";
-import type { EditorProps } from "@/components/tasks/cells/editors/editor-props";
-import { choiceId, claimOf, pickValue } from "@/tasks/agents/agent-claim";
+import { choiceId } from "@/tasks/agents/agent-claim";
 import { pickGroups, pickMatches } from "@/tasks/agents/agent-pick";
 import { useAgentDirectory } from "@/tasks/agents/use-agent-directory";
-import { useViewer } from "@/tasks/agents/use-viewer";
 
 export function AgentPickMenu({
-  cell,
   children,
-  design,
-  lane,
-  opened,
-  save,
-  value,
-}: Pick<
-  EditorProps,
-  "cell" | "design" | "lane" | "opened" | "save" | "value"
-> & { readonly children: ReactNode }) {
+  held,
+  onOpenChange,
+  onPick,
+}: {
+  readonly children: ReactNode;
+  readonly held: string | null;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onPick: (choice: AgentChoice | null) => void;
+}) {
   const directory = useAgentDirectory();
   const choices = directory.isError ? [] : (directory.data ?? []);
-  const viewer = useViewer();
   const [query, setQuery] = useState("");
   const actions = useRef<DropdownMenuActions>(null);
   const search = useRef<HTMLInputElement>(null);
-  const claim = claimOf(value);
-  const held = claim === null ? null : choiceId(claim);
   const searching = query.trim() !== "";
   const found = choices.filter((choice) => pickMatches(choice, query));
   const [first] = found;
   const empty = choices.length === 0 ? "No agents available" : "No matches";
-  const pick = (choice: AgentChoice | undefined) => {
-    const same = choice !== undefined && choiceId(choice) === held;
-    if (!same && (choice !== undefined || claim !== null)) {
-      save(pickValue(choice, viewer, DateTime.unsafeNow()));
-    }
+  const pick = (choice: AgentChoice | null) => {
+    onPick(choice);
     actions.current?.close();
   };
   return (
-    <DropdownMenu
+    <Menu.Root
       actionsRef={actions}
-      defaultOpen={opened}
       modal={false}
       onOpenChange={(next) => {
+        onOpenChange(next);
         if (!next) {
           setQuery("");
         }
       }}
     >
       <DropdownMenuTrigger
-        className={lane}
-        data-cell={cell}
-        data-design={design}
+        aria-label="Choose agent"
+        className="flex h-8 w-full min-w-0 items-center gap-2 rounded-[6px] bg-alpha-8 px-2.25 text-left outline-none ring-1 ring-border ring-inset hover:bg-selected focus-visible:ring-line-strong data-popup-open:bg-selected"
       >
         {children}
       </DropdownMenuTrigger>
@@ -89,8 +78,8 @@ export function AgentPickMenu({
         {searching ? null : (
           <>
             <DropdownMenuCheckboxItem
-              checked={claim === null}
-              onCheckedChange={() => pick(undefined)}
+              checked={held === null}
+              onCheckedChange={() => pick(null)}
             >
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 Automatic
@@ -141,6 +130,6 @@ export function AgentPickMenu({
             ))
           : null}
       </DropdownMenuContent>
-    </DropdownMenu>
+    </Menu.Root>
   );
 }

@@ -30,7 +30,21 @@ const GLYPHS: Readonly<Record<AgentClaim["state"], ReactNode>> = {
   stale: <ClockIcon aria-hidden className={ICON} />,
 };
 
+const DELIVERY_LABELS = {
+  queued: "Queued",
+  unconfirmed: "Delivery unconfirmed",
+  delivered: "Informed",
+} satisfies Record<NonNullable<AgentClaim["informDelivery"]>, string>;
+
 const labelOf = (claim: AgentClaim) => {
+  if (claim.state === "pending") {
+    if (claim.informDelivery !== undefined) {
+      return DELIVERY_LABELS[claim.informDelivery];
+    }
+    if (claim.mode === "assign") {
+      return "Assigned";
+    }
+  }
   if (claim.state === "working") {
     return null;
   }
@@ -47,7 +61,7 @@ export function AgentStateMark({
   const label = labelOf(claim);
   return (
     <span
-      aria-label={STATE_LABELS[claim.state]}
+      aria-label={label ?? STATE_LABELS[claim.state]}
       className={cn(
         "flex shrink-0 items-center gap-1 text-ink-muted text-xs leading-4",
         claim.state === "needs_you" && "text-attention"
