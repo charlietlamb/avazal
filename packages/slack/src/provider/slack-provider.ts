@@ -148,8 +148,14 @@ export const makeSlackProvider = Effect.gen(function* () {
   const http = yield* HttpClient.HttpClient;
   const identities = yield* Cache.makeWith({
     capacity: IDENTITY_CAPACITY,
-    lookup: (token: Redacted.Redacted) =>
-      wire.call("auth.test", {}, AuthTest, { token, teamId: null }),
+    lookup: (token: Redacted.Redacted) => {
+      const caller = { token, teamId: null };
+      return wire.callWithScopes === undefined
+        ? wire.call("auth.test", {}, AuthTest, caller)
+        : wire
+            .callWithScopes("auth.test", {}, AuthTest, caller)
+            .pipe(Effect.map(({ result, scopes }) => ({ ...result, scopes })));
+    },
     timeToLive: (exit) => (Exit.isSuccess(exit) ? IDENTITY_TTL : Duration.zero),
   });
   const titles = yield* Ref.make<ReadonlyMap<string, string>>(new Map());

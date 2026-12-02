@@ -1,5 +1,6 @@
 import type { PublicList } from "@avazal/schema/public/lists";
 import { PublicApi } from "@avazal/schema/public/public-api";
+import { TODO_PROGRESS_LABELS } from "@avazal/schema/tasks/todo-progress";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { openPage } from "../page";
@@ -19,6 +20,9 @@ const summary = ({ id, url, source, title }: ListInfo): PublicList => ({
 const detail = (info: ListInfo): PublicList => ({
   ...summary(info),
   fields: info.fields,
+  ...(info.progressEditable === true
+    ? { progressStatuses: [...Object.values(TODO_PROGRESS_LABELS), "Open"] }
+    : {}),
   members: info.members,
 });
 

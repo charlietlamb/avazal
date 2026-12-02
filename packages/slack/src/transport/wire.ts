@@ -157,6 +157,15 @@ export interface SlackWireShape {
     caller: Caller,
     multipart?: FormData
   ) => Effect.Effect<A, WireError>;
+  readonly callWithScopes?: <A, I>(
+    method: SlackMethod,
+    params: Params,
+    schema: Schema.Schema<A, I>,
+    caller: Caller
+  ) => Effect.Effect<
+    { readonly result: A; readonly scopes: string | null },
+    WireError
+  >;
 }
 
 export class SlackWire extends Context.Tag("@avazal/slack/SlackWire")<
@@ -269,7 +278,7 @@ export const SlackWireLive = Layer.effect(
       maxWait: Duration.Duration,
       background: boolean,
       multipart?: FormData
-    ): Effect.Effect<A, WireError> =>
+    ) =>
       Effect.gen(function* () {
         yield* reserve(method, caller.teamId, maxWait, background);
         const request = requestOf(method, params, multipart).pipe(
@@ -306,14 +315,17 @@ export const SlackWireLive = Layer.effect(
             failureOf(method, envelope.value.error ?? "unknown_error")
           );
         }
-        return yield* Schema.decodeUnknown(Schema.parseJson(schema))(body).pipe(
+        const result = yield* Schema.decodeUnknown(Schema.parseJson(schema))(
+          body
+        ).pipe(
           Effect.mapError(
             () => new SlackApiError({ method, error: UNDECODABLE_RESPONSE })
           )
         );
+        return { result, scopes: response.headers["x-oauth-scopes"] ?? null };
       });
 
-    const call = <A, I>(
+    const callWithScopes = <A, I>(
       method: SlackMethod,
       params: Params,
       schema: Schema.Schema<A, I>,
@@ -354,6 +366,18 @@ export const SlackWireLive = Layer.effect(
         Effect.annotateLogs({ method, teamId: caller.teamId ?? "" })
       );
 
-    return SlackWire.of({ call });
+    const call: SlackWireShape["call"] = (
+      method,
+      params,
+      schema,
+      caller,
+      multipart
+    ) =>
+      Effect.map(
+        callWithScopes(method, params, schema, caller, multipart),
+        ({ result }) => result
+      );
+
+    return SlackWire.of({ call, callWithScopes });
   })
 );
