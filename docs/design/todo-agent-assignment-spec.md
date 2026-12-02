@@ -30,3 +30,7 @@ Start validates the captain and project before saving the assignment and reservi
 | Explicit Start | Selected captain and project; current Todo link | One linked run |
 
 `PUT /v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/agent` accepts an `AgentPick` and returns `200 OK` with the full updated `Task`, not a standalone claim or run. The Agent field in `Task.values` contains the claim, including delivery status or the run ID when available.
+
+## External MCP progress
+
+Inform and Start include the canonical Todo ID and a readable link. Agents use the [existing Avazal MCP connection](https://docs.avazal.com/connect) and native status options; handoff does not grant write access. Inform never starts work and can reconcile verified completion only with permission. Start checks for completed work first, then reports actual start, blocker with next action, resume, and verified completion. A merged PR does not by itself complete a Todo. If an update cannot be made safely, report the proposed change instead.
