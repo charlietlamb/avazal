@@ -170,6 +170,7 @@ export const seedTriggers = async (page: Page) => {
         });
       const failed = await run(messages.failed, channel);
       const done = await run(messages.done, sources.done);
+      const undelivered = await run("Webhooks are failing", sources.skipped);
       const scheduled = await run(
         "Catch up on what I missed",
         sources.scheduled
@@ -181,7 +182,12 @@ export const seedTriggers = async (page: Page) => {
           catchUp: catchUp.id,
           dms: dms.id,
         },
-        runs: { failed: failed.id, done: done.id, scheduled: scheduled.id },
+        runs: {
+          failed: failed.id,
+          done: done.id,
+          scheduled: scheduled.id,
+          undelivered: undelivered.id,
+        },
       };
     },
     {
@@ -225,12 +231,14 @@ export const seedTriggers = async (page: Page) => {
   );
   await attach(runs.failed ?? "", ids.escalations ?? "", "message", 20, {
     match: { sensitivity: "relaxed", typeP: 0.84, aboutP: null, drafted: true },
+  });
+  await attach(runs.undelivered ?? "", ids.escalations ?? "", "message", 30, {
     deliveries: [
       {
         route: "Channel",
         ok: false,
-        reason: "Shared channels need the Avazal agent to post.",
-        at: new Date().toISOString(),
+        reason: "The owner isn't in that channel.",
+        at: new Date(Date.now() - 29 * 60_000).toISOString(),
       },
     ],
   });
@@ -246,7 +254,7 @@ export const seedTriggers = async (page: Page) => {
         route: "Channel",
         ok: true,
         reason: null,
-        at: new Date().toISOString(),
+        at: new Date(Date.now() - 23 * 60 * 60_000).toISOString(),
       },
     ],
   });

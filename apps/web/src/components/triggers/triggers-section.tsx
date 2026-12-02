@@ -15,6 +15,7 @@ import { RunFilters } from "@/components/triggers/runs/run-filters";
 import { RunsTab } from "@/components/triggers/runs/runs-tab";
 import { TriggersEmpty } from "@/components/triggers/triggers-empty";
 import { TriggersFrame } from "@/components/triggers/triggers-frame";
+import { triggerGroups } from "@/triggers/trigger-list";
 import {
   type EntryStatus,
   type RunFilters as Filters,
@@ -50,9 +51,11 @@ export function TriggersSection({
   };
   const list = triggers.data ?? [];
   const runsView = search.view === "runs";
-  const selected = runsView
-    ? undefined
-    : list.find((trigger) => trigger.id === search.trigger);
+  const ordered = runsView
+    ? []
+    : triggerGroups(list).flatMap(({ rows }) => rows);
+  const selectedIndex = ordered.findIndex(({ id }) => id === search.trigger);
+  const selected = ordered[selectedIndex];
   const open = (change: TriggersSearch) =>
     navigate({ search: change, to: "/settings/triggers" });
   if (triggers.data?.length === 0) {
@@ -71,9 +74,13 @@ export function TriggersSection({
               entries={runs.entries.filter(
                 ({ triggerId }) => triggerId === selected.id
               )}
-              key={selected.id}
               meta={meta}
+              neighbors={[
+                ordered[selectedIndex - 1]?.id,
+                ordered[selectedIndex + 1]?.id,
+              ]}
               onRemove={() => setRemoving(selected)}
+              onSelect={(id) => open({ ...search, trigger: id })}
               trigger={selected}
             />
           )

@@ -17,6 +17,10 @@ const SKIPPED_URL = /status=skipped/;
 const STANDARD = /^Standard/;
 const RELAXED = /^Relaxed/;
 const ANY = /.*/;
+const OPEN_TRIGGER = /^Open /;
+const REMOVE_CHANNEL_POST = /^Remove Posts in #/;
+const DRAFT_IN_THREAD_ROUTE = /Drafts in the thread/;
+const SENSITIVITY_ESTIMATE = /^Would have caught/;
 
 const runs = (page: Page) => page.locator('[data-design="trigger-run"]');
 const paneRuns = (page: Page) =>
@@ -28,12 +32,12 @@ const seeded = async (page: Page) => {
     .poll(async () =>
       (
         await stackQuery<{ state: string }>(
-          "SELECT state FROM agent_runs WHERE id = $1",
-          [seed.runs.failed]
+          "SELECT state FROM agent_runs WHERE id = ANY($1) ORDER BY id = $2 DESC",
+          [[seed.runs.failed, seed.runs.undelivered], seed.runs.failed]
         )
       ).map(({ state }) => state)
     )
-    .toEqual(["failed"]);
+    .toEqual(["failed", "review"]);
   await page.reload();
   return seed;
 };
@@ -70,6 +74,13 @@ for (const theme of ["light", "dark"] as const) {
     await expect(
       triggerPane(page).locator('[data-design="run-fix"]')
     ).toBeVisible();
+    await expect(triggerPane(page)).toHaveCSS(
+      "border-radius",
+      theme === "light" ? "10px" : "12px"
+    );
+    await expect(
+      triggerPane(page).locator('[data-design="trigger-delivery-fix"]')
+    ).toBeVisible();
     const pane = await triggerPane(page).boundingBox();
     const sliderTrack = triggerPane(page).locator(
       '[data-design="sensitivity-track"]'
@@ -83,6 +94,9 @@ for (const theme of ["light", "dark"] as const) {
     expect(track?.height).toBe(28);
     await expect(sliderTrack).toHaveCSS("border-radius", "8px");
     expect(pane?.y).toBeCloseTo((list?.y ?? 0) - 44, 0);
+    await expect(
+      triggerPane(page).getByText(SENSITIVITY_ESTIMATE)
+    ).toBeVisible();
     await shot("pane");
     await triggerPane(page)
       .getByRole("button", { name: "Close trigger" })
@@ -102,6 +116,84 @@ for (const theme of ["light", "dark"] as const) {
     await shot("empty");
   });
 }
+
+test("pane navigation follows the visible row order without wrapping", async ({
+  page,
+}) => {
+  await seeded(page);
+  const rows = page.locator('[data-design="trigger-row"]');
+  await expect(rows).toHaveCount(4);
+  const count = await rows.count();
+  const rowButton = (index: number) =>
+    rows.nth(index).getByRole("button", { name: OPEN_TRIGGER });
+  await rowButton(0).click();
+  const pane = triggerPane(page);
+  const previous = pane.getByRole("button", { name: "Previous trigger" });
+  const next = pane.getByRole("button", { name: "Next trigger" });
+  await expect(previous).toBeDisabled();
+  await next.focus();
+  for (let index = 1; index < count; index++) {
+    await next.press("Enter");
+    await expect(rowButton(index)).toHaveAttribute("aria-pressed", "true");
+    await expect(next).toBeFocused();
+  }
+  await expect(next).toBeDisabled();
+  await next.press("Enter");
+  await expect(rowButton(count - 1)).toHaveAttribute("aria-pressed", "true");
+  await previous.click();
+  await expect(rowButton(count - 2)).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(rowButton(count - 2)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("channel remediation is distinct from agent retry and opens the existing editor", async ({
+  page,
+}) => {
+  const { ids, runs: seededRuns } = await seeded(page);
+  await openPane(page, ESCALATIONS);
+  const pane = triggerPane(page);
+  const delivery = pane.locator('[data-design="trigger-delivery-fix"]');
+  const retry = pane.locator('[data-design="run-fix"]');
+  await expect(delivery).toContainText("The owner isn't in that channel.");
+  await expect(delivery.getByRole("button", { name: "Retry" })).toHaveCount(0);
+  await expect(retry.getByRole("button", { name: "Retry" })).toBeVisible();
+  const slider = await pane.getByRole("slider").boundingBox();
+  expect((await delivery.boundingBox())?.y).toBeLessThan(slider?.y ?? 0);
+  expect((await retry.boundingBox())?.y).toBeGreaterThan(slider?.y ?? 0);
+  await delivery.getByRole("link", { name: "Post elsewhere" }).click();
+  await expect(page).toHaveURL(
+    `/settings/triggers/${ids.escalations}?detailed=true`
+  );
+  const editor = page.locator('[data-design="trigger-editor"]');
+  await expect(editor.getByText("Reports", { exact: true })).toBeVisible();
+
+  await page.goBack();
+  await expect(delivery).toBeVisible();
+  await stackQuery(
+    "UPDATE agent_runs SET deliveries = jsonb_set(deliveries, '{0,at}', to_jsonb(now())) WHERE id = $1",
+    [seededRuns.done]
+  );
+  await page.reload();
+  await expect(pane).toBeVisible();
+  await expect(retry).toBeVisible();
+  await expect(delivery).toHaveCount(0);
+
+  await stackQuery(
+    "UPDATE agent_runs SET deliveries = jsonb_set(deliveries, '{0,at}', to_jsonb(now())) WHERE id = $1",
+    [seededRuns.undelivered]
+  );
+  await page.reload();
+  await delivery.getByRole("link", { name: "Post elsewhere" }).click();
+  await editor.getByRole("button", { name: REMOVE_CHANNEL_POST }).click();
+  await editor.getByRole("button", { name: "+ route" }).click();
+  await page.getByRole("menuitem", { name: DRAFT_IN_THREAD_ROUTE }).click();
+  await editor.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL("/settings/triggers");
+  await openPane(page, ESCALATIONS);
+  await expect(pane).toContainText("drafts in the thread");
+  await expect(delivery).toHaveCount(0);
+  await expect(retry).toBeVisible();
+});
 
 test("opening a new tab preserves its card while a trigger pane is open", async ({
   page,
@@ -150,7 +242,7 @@ test("Runs lists trigger runs and skips, newest first, by day", async ({
   await page.getByRole("tab", { name: "Runs" }).click();
   await expect(page).toHaveURL(RUNS_URL);
 
-  await expect(runs(page)).toHaveCount(4);
+  await expect(runs(page)).toHaveCount(5);
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await expect(page.getByText("Yesterday")).toBeVisible();
   await expect(
