@@ -13,7 +13,7 @@ Users want to add columns to a Todo list, choose per column whether it syncs to 
 - A field belongs to the list; views only choose where it shows. A field limited to picked views stays hidden in views made later.
 - Fields live in Avazal by default. Sync to Slack is desktop only and offered per type once that type's live check passes (text today). An Avazal field can move to Slack later, one way.
 - Delete and type change: the field's creator or the list owner. Rename and delete of a Slack field ship in the first Slack PR; delete asks first.
-- Agent is a field type, one per list. Its value is a claim on a real agent (captain, identity or harness connection) with project, run, the "via" person and a heartbeat. State comes only from activity, including Pending and Stale (30 minutes without activity). A manual pick records a claim only and wins until cleared; Start run stays its own action. The assignee stays human.
+- Agent is a field type, one per list. Its value is a claim on a real agent (captain, identity or harness connection) with project, run, the "via" person and a heartbeat. State comes only from activity, including Pending and Stale (30 minutes without activity). A manual pick wins until cleared. Assign records ownership, Inform queues context and only Start launches a run. The assignee stays human.
 - An agent sets its own claim through Avazal's MCP or API, with its identity's key or the desktop's local MCP: `tasks_update` with `"me"` in the Agent field. That write is the claim and its heartbeat. It can claim only as itself, capped by its owner.
 - Agent mirrors to Slack as a name-only single-select, written only when the agent changes and shown in Slack as the Avazal app; a Slack edit becomes a manual pick. A People column comes after live check 5.
 - Hoplite links at project level only.
@@ -58,7 +58,7 @@ Rules every board carries:
 4. **Sync to Slack is a choice at creation, desktop app only.** `lists.columns.*` is session-only; the public API can't add a column to an existing list. In the browser, or for an unproven type, the toggle is off and disabled with a short inline value and a hover tooltip, and the field is created in Avazal. Browser (05.1, 05.4): "Desktop app only", tooltip "Slack adds columns only in the desktop app". Unproven type (01.2): "Text only", tooltip "Slack sync supports text fields for now".
 5. **An Avazal field can later sync to Slack** from its menu (04.1 → 04.2). One way, explicit, idempotent: create the Slack column, copy every value, then flip the field to `source`. Until every value is copied, the field stays in Avazal (04.4). There is no Slack → Avazal move; to take a field out of Slack, delete the column.
 6. **Linear lists store every added field in Avazal.** Linear has no custom fields. The form shows "Stored · In Avazal" instead of the toggle (05.2), with no helper line.
-7. **Agent is a field type** in the type picker beside Text, Number and the rest (01.1, 01.5). One Agent field per list; once added, Agent is greyed in the picker. Its value is a **claim**: who picked the item up, pointing at a real agent (see "Agent field value"). The agent is the **delegate**, never the assignee: Assignee stays the accountable person, and the cell shows "via <person>" (Linear's delegate, Vercel Board's "fx via ada"). The claim is filled automatically from the signals below; an agent can set its own claim over MCP or API (06.9, decision 15); anyone who can edit items can pick or clear an agent by hand (06.6), and **a manual pick wins until it is cleared**. State is always derived from activity and shown beside the agent (06.1, 06.7); nobody sets it.
+7. **Agent is a field type** in the type picker beside Text, Number and the rest (01.1, 01.5). One Agent field per list; once added, Agent is greyed in the picker. Its value is a **claim**: who picked the item up, pointing at a real agent (see "Agent field value"). The agent is the **delegate**, never the assignee: Assignee stays the accountable person, and the pane shows who made the assignment. The claim is filled automatically from the signals below; an agent can set its own claim over MCP or API (06.9, decision 15); anyone who can edit items can pick or clear an agent by hand (06.6), and **a manual pick wins until it is cleared**. State is derived from activity and shown in the pane, not the table cell.
 8. **Agent can sync to Slack as a one-way single-select mirror** (01.5, 06.10). Avazal creates a Slack select column, written as the Avazal app (cell writes use the OAuth token; "via <person>" stays in Avazal's activity), with one choice per agent, adds a choice when a new agent appears, and writes a cell **only when the agent changes, never on a state change**. Choices are name-only, because a Slack select can't show a picture. When someone edits the Slack cell directly, Avazal reads it as a manual pick; clearing it clears the manual pick. Never a People column until live check 5 (bot id in a user cell) passes; that is the upgrade path, and it would show the bot's real avatar in Slack. The toggle follows decision 4: until check 1 proves `select`, it shows the 01.2 disabled state.
 9. **Field types for Avazal fields**: Text, Number, Select, Multi-select, Person, Date, Checkbox, Link, Email, Rating, Agent (01.1). Sync to Slack is offered per type only once that type's live check passes.
 10. **Delete and type change: the field's creator or the list owner** (decided).
@@ -70,9 +70,9 @@ Rules every board carries:
 16. **Agent mirror writes show in Slack as the Avazal app** (decided).
 17. **One Agent field per list** (decided).
 18. **Stale after 30 minutes without activity** (decided).
-19. **A manual pick records the claim only** (decided); Start run stays its own action. **Hoplite links at project level** until it exposes swarms (decided).
+19. **Manual Agent handoff** follows the [Agent handoff spec](./todo-agent-assignment-spec.md): Assign records ownership, Inform queues context for the requester's next matching Avazal-started session and Start explicitly launches one run. The Agent cell shows identity only; the pane shows claim state. **Hoplite links at project level** until it exposes swarms.
 
-## How agents are modelled today
+## Agent model before custom Todo fields
 
 | Concept | Where it lives | Stored or live | Meaning |
 |---|---|---|---|
@@ -89,7 +89,7 @@ Rules every board carries:
 
 How they relate: a harness has connections; a connection lists targets; a Capy target lists captains with crews; an identity fronts a connection or a harness; a run belongs to a connection and a target, and may be linked to a Slack thread and the vendor's bot member.
 
-Gaps that block a durable "who picked this up":
+Gaps the custom fields work was designed to address:
 
 - **Captain is not persisted.** `agent_runs` has no captain column and `target` holds only `{id, label}`, so a run can't say which captain did the work once Capy's list changes.
 - **No link from a run to a Todo item.** Nothing records that a run was started from, or is working on, an item.
@@ -137,14 +137,19 @@ export const AgentRef = Schema.Union(
 
 export const AgentClaim = Schema.Struct({
   agent: AgentRef,
+  profile: AgentProfile,
   target: Schema.NullOr(Target),
   runId: Schema.NullOr(AgentRunId),
+  mode: Schema.optional(AgentHandoffMode),
+  informDelivery: Schema.optional(InformDelivery),
+  informedAt: Schema.optional(Schema.DateTimeUtc),
   state: AgentState,
-  via: Schema.NullOr(UserId),
+  via: Schema.NullOr(ClaimPerson),
   linkedFrom: Schema.Literal("run", "mcp", "api", "slack_thread", "slack_cell", "manual"),
   links: Schema.Array(Schema.Struct({ label: Schema.String, url: Schema.String })),
   heartbeatAt: Schema.NullOr(Schema.DateTimeUtc),
   since: Schema.DateTimeUtc,
+  history: Schema.Array(PastClaim),
 });
 ```
 
@@ -162,9 +167,9 @@ export const AgentClaim = Schema.Struct({
 | `stale` | no event for 30 min while pending or working | no write for 30 min | heartbeat lapsed |
 
 - **Heartbeat.** Every run event, bot reply or write by the claiming identity on the item moves `heartbeatAt`. The claim is the lease; a lapsed heartbeat makes it `stale`, never cleared.
-- **Manual pick** writes a claim with `linkedFrom: "manual"`, `runId: null`, `state: pending`, `via` = the picker. It records the claim only, never starts a run, and wins over derived signals until cleared. Starting a run from the item is explicit, so it replaces any claim.
+- **Manual pick** writes a claim with `linkedFrom: "manual"` and `via` set to the picker. It wins over derived signals until cleared. Assign and Inform do not start runs. Only an explicit Start links a new run to the claim.
 - **Slack choice label**: captain → "Ada · Capy"; identity → its name; harness → the harness name. Clashes get a numeric suffix ("Claude 2"), like Linear. The choice `value` is the reference key, so renames don't break the mapping; Avazal updates the label when the name changes.
-- Clicking the chip opens the run when there is one, otherwise the agent on the Agents screen, or the vendor via `externalUrl`.
+- The table cell opens the handoff picker. The pane has a separate link to the run or agent.
 
 ### Agent avatars
 
@@ -177,7 +182,9 @@ One resolver, `agentAvatar(ref)`, used by the cell, board card, list row, pane, 
 
 Identities, Slack members and logos are stored. Captain avatars are live, so the captain's `{name, avatar}` is **snapshotted** onto `agent_runs.captain` and onto the claim when the link is made, and refreshed whenever the captains list is fetched (pick menu, new run). Cells never fetch live.
 
-### Tables (one additive migration, `packages/db/drizzle/0129_todo_fields.sql`)
+### Tables
+
+The custom fields migration is `0130_todo_fields.sql`. The additive `0138_todo_agent_handoff.sql` migration adds the mode, conversation, launch reservation and delivery tracking to `work_item_agent_claim`.
 
 | Table | Columns | Keys |
 |---|---|---|
@@ -229,7 +236,7 @@ An agent claims an item by writing its Agent field through the public API, the s
 - **Precedence.** A manual pick, or another agent's claim that is live and not stale, wins: the write fails `ClaimHeld` (409) with the holder's name. A stale or ended claim is replaced and moves to History.
 - **Heartbeat and state.** Each `"me"` write, and each later `tasks_update` or comment by the same identity on the item, moves `heartbeatAt`. The claim reads `working` while the heartbeat is under 30 minutes old, then `stale`. It reads `done` when the item is marked done. A bound run's state wins over all of that. PR state comes from `work_development` as for any claim.
 - **Attribution.** `linkedFrom` is `mcp` when the call came through the MCP handler (`apps/server/src/public/mcp/`) and `api` otherwise. The pane hint reads "Set by Claude via MCP · for Priya Raman" (06.9).
-- The pick menu (06.6) lists only agents from the person's connections and identities, grouped by harness, then project, then captain. Search covers all three. "Automatic" clears a manual pick.
+- The pick menu (06.6) lists only agents from the person's connections and identities, grouped by harness, then project, then captain. Search covers all three. Choose "Automatic" and confirm to clear a manual pick.
 - Filter (06.5) and group (06.8) work at each level: harness, captain, project, state. A "Delegated by me" option filters on `via`. Items keep their human assignee, so they stay in "Assignee is me" views.
 - Past runs aren't linked retroactively.
 
@@ -244,10 +251,10 @@ All under the existing list routes in `packages/schema/src/api/chat/surfaces.ts`
 | DELETE | `…/fields/:fieldId` | → `204`; deletes the Slack column on desktop | 04.5, 04.8 |
 | PUT | `…/fields/:fieldId/views` | `{ views: [{ viewId, visible }] }` → `TaskField` | 02.1, 01.4 |
 | POST | `…/fields/:fieldId/slack` | → `FieldSync` (starts or resumes the copy) | 04.2–04.4 |
-| PUT | `…/items/:itemId/agent` | `{ agent: AgentRef \| null }` → `AgentClaim \| null` (manual pick or clear) | 06.6 |
+| PUT | `…/items/:itemId/agent` | `AgentPick` → updated `Task` with the Agent field in `values` (manual handoff or clear) | [Agent handoff](./todo-agent-assignment-spec.md) |
 
 - Other values keep `PATCH …/items/:itemId` with `TaskValueUpdate`. Agent through that path → `400 FieldReadOnly`.
-- `GET …/agents/choices` returns the pick menu tree from connections and identities, with captains fetched live and snapshotted.
+- The picker uses the shared Agent directory with per-choice handoff capabilities. On older APIs it falls back to the active list’s `GET …/agents/choices` route.
 - Public API: `lists.get` returns fields with `origin`; `tasks.update.fields` accepts `avz:` ids, and `"me"` or `null` for the Agent field (see "Agent self-claim"). Field create/delete stay app-only in v1.
 
 ## Client
@@ -261,7 +268,7 @@ Adding `Agent` breaks compilation of every total `Record<FieldKind, …>`. The r
 | File | Shape | Change |
 |---|---|---|
 | `packages/schema/src/tasks/tasks.ts` `VALUE_FOR` | total | `Agent: "Agent"` |
-| `apps/web/src/components/tasks/cells/field-view.tsx` `VIEWS` | total | Agent chip: avatar, name, state mark |
+| `apps/web/src/components/tasks/cells/field-view.tsx` `VIEWS` | total | Agent cell: avatar and name |
 | `apps/web/src/components/tasks/cells/editors/field-editors.ts` | total | Agent → pick menu |
 | `apps/web/src/tasks/views/sheet-lanes.ts` `LANE_WIDTH` | total | Agent 184 |
 | `apps/web/src/tasks/filters/field-keys.ts` `KEYS` | total | harness, captain, project, state, via |
@@ -279,7 +286,7 @@ Guard: a type-level test asserting each field-kind table is `Record<FieldKind, �
 - Header `+` (01.1), "Add field" in Display → Properties (01.4) and in the pane chip row (06.2) open the same `FieldTypeMenu`, then the field form (01.2, 01.5).
 - The field form is one popover: name, Type, Show in, Sync to Slack (or Stored on Linear). Enter submits.
 - The field menu (04.1): Rename, Edit field, Sort, Hide in <view>, Sync to Slack… (Avazal fields, desktop), Change type, Delete field. Slack fields on desktop rename and delete in Slack (04.7, 04.8); in the browser they're disabled and explain themselves on hover (05.3).
-- Agent cell, hover card (06.7), pane card (06.2) with "linked from", including "Set by <agent> via MCP" (06.9), pick menu (06.6).
+- Agent cell with avatar and name; the pane keeps state and attribution, including "Set by <agent> via MCP" (06.9). The [handoff board](./todo-agent-assignment-spec.md) supersedes the table, hover and picker treatments in 06.1, 06.6 and 06.7.
 - Disabled controls use the shared tooltip; no reason lines (05.4).
 - Copy progress is a bottom toast with count and bar (04.3); partial failure keeps the toast with Retry (04.4).
 

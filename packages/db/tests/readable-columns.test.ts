@@ -246,6 +246,10 @@ const READABLE: Readonly<Record<string, string>> = {
   "work_item_agent_claim.captain":
     "vendor captain id, name and avatar snapshot",
   "work_item_agent_claim.run_id": ID,
+  "work_item_agent_claim.launch_run_id": ID,
+  "work_item_agent_claim.handoff_mode": ENUM,
+  "work_item_agent_claim.conversation_id": ID,
+  "work_item_agent_claim.delivery_run_id": ID,
   "work_item_agent_claim.linked_from": ENUM,
   "work_item_agent_claim.via_user_id": ID,
   "work_item_agent_claim.links": "vendor session and pull request links",
