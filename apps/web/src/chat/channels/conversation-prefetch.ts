@@ -41,6 +41,7 @@ import {
 } from "@/chat/surfaces/surfaces-queries";
 import { prefetchCanvasTab, prefetchListTab } from "@/chat/tabs/tab-prefetch";
 import { selectConnection } from "@/chat/workspace/workspace-state";
+import { warmQuery } from "@/data/warm-query";
 import { preloadRichEditor } from "@/documents/editor/editor-preload";
 import { eachInTurn } from "@/lib/each-in-turn";
 import { whenIdle } from "@/lib/when-idle";
@@ -122,10 +123,7 @@ const prefetchDetails = (
 ) => {
   const load = <T, K extends QueryKey>(
     options: FetchQueryOptions<T, Error, T, K>
-  ) =>
-    onlyMissing
-      ? queryClient.ensureQueryData(options).catch(() => undefined)
-      : queryClient.prefetchQuery(options);
+  ) => warmQuery(queryClient, options, onlyMissing);
   return Promise.all([
     load(conversationQuery(id, conversationId)),
     load(
@@ -163,6 +161,16 @@ export const prefetchConversation = (
     prefetchDetails(queryClient, workspace, conversationId),
   ]);
 };
+
+const previewConversation = (
+  queryClient: QueryClient,
+  workspace: Workspace,
+  conversationId: ConversationId
+) =>
+  Promise.all([
+    warmQuery(queryClient, messagesQuery(workspace.id, conversationId), true),
+    prefetchDetails(queryClient, workspace, conversationId, true),
+  ]);
 
 const warmConversation = async (
   queryClient: QueryClient,
@@ -321,7 +329,8 @@ export const preloadChat = async (
   }: {
     readonly conversation: ConversationId | undefined;
     readonly workspace: string | undefined;
-  }
+  },
+  preload: boolean
 ) => {
   const connection = selectConnection(
     await queryClient.ensureQueryData(workspacesQuery),
@@ -332,6 +341,7 @@ export const preloadChat = async (
   }
   warmWorkspaceOnce(queryClient, connection.workspace);
   if (conversation !== undefined) {
-    await prefetchConversation(queryClient, connection.workspace, conversation);
+    const warm = preload ? previewConversation : prefetchConversation;
+    await warm(queryClient, connection.workspace, conversation);
   }
 };

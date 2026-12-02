@@ -56,7 +56,7 @@ export const Route = createFileRoute("/_authed/chat")({
       warmOpenedConversation(queryClient, deps);
     }
     if (!context.isInitialLoad()) {
-      preloadChat(queryClient, deps).catch(() => undefined);
+      preloadChat(queryClient, deps, preload).catch(() => undefined);
       return;
     }
     const [workspaces] = await Promise.allSettled([
