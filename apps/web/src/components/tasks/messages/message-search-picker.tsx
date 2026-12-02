@@ -89,7 +89,11 @@ export function MessageSearchPicker({
         className="h-8 w-full min-w-0 rounded-control bg-transparent px-2 text-ink text-label outline-none ring-1 ring-border ring-inset placeholder:text-ink-subtle focus:ring-ring disabled:opacity-50"
         onBlur={leave}
         onKeyDown={(event) => {
-          if (event.key === "Enter" && pasted !== null) {
+          if (
+            event.key === "Enter" &&
+            (pasted !== null || state.messages.length === 0)
+          ) {
+            event.preventBaseUIHandler();
             event.preventDefault();
             event.stopPropagation();
             paste();

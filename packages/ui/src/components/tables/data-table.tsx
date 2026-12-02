@@ -89,7 +89,7 @@ const FROZEN_HEAD = cn(FROZEN, "bg-inherit [background-image:inherit]");
 
 const FROZEN_CELL = cn(
   FROZEN,
-  "bg-panel group-has-focus-visible/row:bg-linear-to-b group-has-focus-visible/row:from-alpha-4 group-has-focus-visible/row:to-alpha-4"
+  "bg-panel group-hover/row:bg-linear-to-b group-hover/row:from-alpha-4 group-hover/row:to-alpha-4 group-has-focus-visible/row:bg-linear-to-b group-has-focus-visible/row:from-alpha-4 group-has-focus-visible/row:to-alpha-4"
 );
 
 const GROUP_BODY = "flex flex-col [view-timeline:--group_block]";

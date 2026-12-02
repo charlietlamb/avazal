@@ -5,6 +5,7 @@ const SCROLLER = '[data-design="todo-scroll"] table';
 const DISPLAY_MENU = '[data-design="todo-display-menu"]';
 const ADD_FIELD = '[data-design="todo-properties-add-field"]';
 const FORM = '[data-design="field-form"]';
+const GRADIENT = /linear-gradient/u;
 
 const head = (page: Page, name: string) =>
   page.getByRole("button", { name: `${name} field`, exact: true });
@@ -63,6 +64,11 @@ for (const theme of ["light", "dark"]) {
       });
       await expect(head(page, "Agent")).toBeInViewport({ ratio: 1 });
       expect(await head(page, "Todo").boundingBox()).toEqual(title);
+      const frozen = page
+        .locator(`${SCROLLER} tr[data-row] td:first-child`)
+        .first();
+      await frozen.hover();
+      await expect(frozen).toHaveCSS("background-image", GRADIENT);
       await capture(page, info, `02-agent-reached-${theme}`);
     });
 
@@ -117,7 +123,7 @@ for (const theme of ["light", "dark"]) {
       await display(page);
       await page
         .locator(DISPLAY_MENU)
-        .getByRole("button", { name: "Researcher", exact: true })
+        .getByRole("button", { name: "Researcher" })
         .click();
       await expect(head(page, "Researcher")).toHaveCount(0);
       await page.locator(ADD_FIELD).click();
