@@ -120,7 +120,8 @@ const loadOutcome = (scene: TodoSheetScene, source: TaskSource) => {
 export const todoSheetBackend = (
   scene: TodoSheetScene,
   mergeRule = false
-): SurfacesBackend & Pick<ReturnType<typeof fixtureAgents>, "selfClaim"> => {
+): SurfacesBackend &
+  Pick<ReturnType<typeof fixtureAgents>, "changeCaptain" | "selfClaim"> => {
   let source = sourceOf(scene);
   if (mergeRule) {
     source = {

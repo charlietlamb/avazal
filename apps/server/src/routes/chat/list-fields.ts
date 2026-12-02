@@ -106,14 +106,6 @@ export const ChatListFieldsApiLive = HttpApiBuilder.group(
             answered("ChatListFieldsApi.agentHeartbeat"),
             Effect.annotateLogs(path)
           )
-        )
-        .handle("agentChoices", ({ path }) =>
-          Effect.flatMap(CurrentMember, (member) =>
-            Effect.zipRight(lists.list(member, path), agents.choices(member))
-          ).pipe(
-            answered("ChatListFieldsApi.agentChoices"),
-            Effect.annotateLogs(path)
-          )
         );
     })
 );

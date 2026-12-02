@@ -6,7 +6,7 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 import { ChatRejected } from "../../chat/api/chat";
-import { AgentChoice, AgentPick } from "../../tasks/agent-claim";
+import { AgentPick } from "../../tasks/agent-claim";
 import { Task, TaskField } from "../../tasks/tasks";
 import {
   AgentFieldExists,
@@ -101,11 +101,6 @@ export class ChatListFieldsApi extends HttpApiGroup.make("chatListFields")
     )
       .setPath(ListItemPath)
       .addError(IdentityRequired)
-  )
-  .add(
-    HttpApiEndpoint.get("agentChoices", `${LIST}/agents/choices`)
-      .setPath(FilePath)
-      .addSuccess(Schema.Array(AgentChoice))
   )
   .addError(HttpApiError.NotFound)
   .addError(ChatRejected)

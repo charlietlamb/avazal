@@ -24,8 +24,9 @@ import {
   type TodoSheetBoard,
   todoSheetScene,
 } from "@/components/dev/todo-sheet/todo-sheet-scenes";
-import { useAgentSelfClaim } from "@/components/dev/todo-sheet/use-agent-self-claim";
+import { useAgentFixtureHooks } from "@/components/dev/todo-sheet/use-agent-fixture-hooks";
 import { TasksTab } from "@/components/tasks/tasks-tab";
+import { agentDirectoryQuery } from "@/tasks/agents/agent-directory";
 import { ViewerContext } from "@/tasks/agents/use-viewer";
 import { rememberTodoPlace } from "@/tasks/todo-places";
 import { setTodoLayout } from "@/tasks/views/todo-layout";
@@ -92,9 +93,13 @@ export function TodoSheetPreview({
       tabId: scene.tab,
     });
     setTodoLayout(TODO_SHEET_FILE, scene.layout);
-    return todoSheetBackend(scene, board === "merge-rule");
+    const sheet = todoSheetBackend(scene, board === "merge-rule");
+    queryClient
+      .prefetchQuery(agentDirectoryQuery(sheet))
+      .catch(() => undefined);
+    return sheet;
   });
-  useAgentSelfClaim(backend);
+  useAgentFixtureHooks(backend);
   if (TEAM === undefined) {
     return null;
   }

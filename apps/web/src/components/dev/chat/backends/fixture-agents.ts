@@ -19,7 +19,10 @@ import { claimOf, pendingClaim } from "@/tasks/agents/agent-claim";
 
 type AgentMethods = Pick<SurfacesBackend, "fetchAgentChoices" | "pickAgent">;
 
+export type CaptainChange = "add" | "remove";
+
 const LATENCY_MS = 150;
+const DIRECTORY_LATENCY_MS = 250;
 const NOT_FOUND = 404;
 const BAD_REQUEST = 400;
 
@@ -52,6 +55,7 @@ const captain = (
 
 const ADA = captain("captain_ada", "Ada", "🧭", "#2F4A3A", 3);
 const BO = captain("captain_bo", "Bo", "⚓", "#3A3F5C", 2);
+const CLEO = captain("captain_cleo", "Cleo", "🐙", "#5C3A4A", 1);
 
 const harnessChoice = (
   harness: "codex" | "cursor" | "devin" | "hoplite",
@@ -130,6 +134,7 @@ const withClaim = (task: Task, fieldId: string, claim: AgentClaim | null) => {
 
 export const fixtureAgents = ({ read, write }: SourceStore) => {
   const reply = <T>(value: () => T) => later(value, LATENCY_MS);
+  let choices = AGENT_CHOICES;
   const lookup = (itemId: string) => {
     const source = read();
     const field = source.fields.find((entry) => entry.type._tag === "Agent");
@@ -156,7 +161,7 @@ export const fixtureAgents = ({ read, write }: SourceStore) => {
     return saved;
   };
   const methods: AgentMethods = {
-    fetchAgentChoices: () => reply(() => AGENT_CHOICES),
+    fetchAgentChoices: () => later(() => choices, DIRECTORY_LATENCY_MS),
     pickAgent: (_conversationId, _fileId, itemId, pick) =>
       reply(() => {
         if (pick.agent === "me") {
@@ -167,7 +172,7 @@ export const fixtureAgents = ({ read, write }: SourceStore) => {
           const choice =
             agent === null
               ? undefined
-              : AGENT_CHOICES.find(
+              : choices.find(
                   (entry) =>
                     sameAgent(entry.agent, agent) &&
                     entry.target?.id === pick.target?.id
@@ -194,5 +199,11 @@ export const fixtureAgents = ({ read, write }: SourceStore) => {
               via: FIXTURE_PRIYA,
             })
       ),
+    changeCaptain: (change: CaptainChange) => {
+      choices =
+        change === "add"
+          ? [...AGENT_CHOICES, captainChoice(CLEO, "acme/web")]
+          : AGENT_CHOICES;
+    },
   };
 };
