@@ -13,6 +13,7 @@ import { ago } from "@avazal/ui/lib/time/time-label";
 import type { ReactNode } from "react";
 import { CanvasTab } from "@/components/chat/tabs/canvas/canvas-tab";
 import { TaskItemPane } from "@/panes/lazy-panes";
+import { referenceStatus } from "@/tasks/todo-status";
 import { ArtifactBody } from "@/viewables/artifacts/artifact-body";
 import { memberArtifact } from "@/viewables/artifacts/artifact-content";
 import { artifactMeta } from "@/viewables/artifacts/artifact-meta";
@@ -129,7 +130,9 @@ const detailOf = (summary: ViewableSummary, now: Date) => {
     case "List":
       return summary.itemTitle === undefined
         ? null
-        : [summary.title, summary.itemDone ? "Done" : "Open"].join(" · ");
+        : [summary.title, referenceStatus(summary)?.label]
+            .filter(Boolean)
+            .join(" · ");
     default:
       return summary satisfies never;
   }
