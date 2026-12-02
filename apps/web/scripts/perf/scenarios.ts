@@ -35,7 +35,6 @@ export const GENERAL = /^general\b/;
 export const DESIGN = /^design\b/;
 const PILOT_PLAN = /Pilot plan/;
 const MESSAGES = /^Messages$/;
-const ACCOUNT_BUTTON = /^Account(?: and status)?$/;
 const SETTINGS_MENU_ITEM = /^Settings/;
 const CANVAS = { selector: "h1", text: "Northwind pilot plan" } as const;
 
@@ -146,7 +145,7 @@ export const INTERACTIONS: readonly Interaction[] = [
       await page.locator(CHAT_SIDEBAR).waitFor({ timeout: STEP_MS });
       await page
         .getByRole("navigation", { name: "Apps" })
-        .getByRole("button", { name: ACCOUNT_BUTTON })
+        .getByRole("button", { name: "Account and status" })
         .click({ timeout: STEP_MS });
     },
     act: (page) =>

@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 
 const WORKSPACE = "Avazal Test";
 const MEMBERS = /\d+ members?/;
-const ACCOUNT_BUTTON = /^Account(?: and status)?$/;
 const SETTINGS_MENU_ITEM = /^Settings/;
 const ORGANIZATION_SETTINGS = /\/settings\/organization/;
 
@@ -43,7 +42,7 @@ test("the chat account menu opens Profile settings", async ({ page }) => {
   await page.goto("/chat");
   await page
     .getByRole("navigation", { name: "Apps" })
-    .getByRole("button", { name: ACCOUNT_BUTTON })
+    .getByRole("button", { name: "Account and status" })
     .click();
   await page.getByRole("menuitem", { name: SETTINGS_MENU_ITEM }).click();
   await expect(
