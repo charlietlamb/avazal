@@ -8,6 +8,7 @@ import type {
 } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 import { type MouseEvent, memo, useState } from "react";
+import { AgentEmptyTrigger } from "@/components/tasks/agents/agent-empty-trigger";
 import { type CellLook, EDITING } from "@/components/tasks/cells/cell-look";
 import { CellInput } from "@/components/tasks/cells/editors/cell-input";
 import { ChannelEditor } from "@/components/tasks/cells/editors/channel-editor";
@@ -48,6 +49,22 @@ const editorOf = (type: FieldType) =>
     ? ChannelEditor
     : FIELD_EDITORS[type._tag];
 
+function editorTrigger(kind: FieldKind, lane: string, empty: boolean) {
+  if (kind !== "Agent") {
+    return { lane };
+  }
+  return {
+    label: empty ? "Assign agent" : undefined,
+    lane: cn(lane, "group/agent"),
+  };
+}
+
+const saveEditor = <Save,>(kind: FieldKind, pickAgent: Save, save: Save) =>
+  kind === "Agent" ? pickAgent : save;
+
+const clickPoint = (event: MouseEvent): Point | null =>
+  event.detail > 0 ? { x: event.clientX, y: event.clientY } : null;
+
 const dateGlyph = (field: TaskField, look: CellLook) =>
   look.named && field.type._tag === "Date" ? <FieldIcon field={field} /> : null;
 
@@ -58,6 +75,9 @@ function EmptyHint({
   readonly field: TaskField;
   readonly look: CellLook;
 }) {
+  if (field.type._tag === "Agent") {
+    return <AgentEmptyTrigger />;
+  }
   return look.named ? (
     <span className={look.hint}>
       <FieldIcon field={field} />
@@ -91,9 +111,7 @@ export const FieldCell = memo(function FieldCell({
   );
   const [clicked, setClicked] = useState<Point | null>(null);
   const open = (event: MouseEvent) => {
-    setClicked(
-      event.detail > 0 ? { x: event.clientX, y: event.clientY } : null
-    );
+    setClicked(clickPoint(event));
     start();
   };
   const empty = isBlankValue(field, value);
@@ -135,13 +153,13 @@ export const FieldCell = memo(function FieldCell({
     );
   }
   if (Editor !== null) {
+    const saveValue = saveEditor(kind, pickAgent, save);
     const props = {
       cell,
       design,
       field,
-      lane: look.lane,
-      save: (next: FieldValue) =>
-        (kind === "Agent" ? pickAgent : save)(task.id, field.id, next),
+      ...editorTrigger(kind, look.lane, empty),
+      save: (next: FieldValue) => saveValue(task.id, field.id, next),
       value,
       view,
     };

@@ -1,0 +1,67 @@
+import type { ChoiceGroup } from "@avazal/schema/tasks/tasks";
+import { cn } from "@avazal/ui/lib/utils";
+
+const TONE = {
+  backlog: "text-ink-muted",
+  todo: "text-ink-secondary",
+  doing: "text-attention",
+  done: "text-success",
+  canceled: "text-ink-faint",
+} satisfies Record<ChoiceGroup, string>;
+
+export function TodoStatusIcon({
+  className,
+  label,
+  status,
+}: {
+  readonly className?: string;
+  readonly label?: string;
+  readonly status: ChoiceGroup;
+}) {
+  return (
+    <svg
+      aria-hidden={label === undefined ? true : undefined}
+      aria-label={label}
+      className={cn("shrink-0", TONE[status], className)}
+      data-todo-status={status}
+      fill="none"
+      height={14}
+      role={label === undefined ? undefined : "img"}
+      viewBox="0 0 14 14"
+      width={14}
+    >
+      {status === "done" ? (
+        <circle cx={7} cy={7} fill="currentColor" r={6.3} />
+      ) : (
+        <circle
+          cx={7}
+          cy={7}
+          r={5.6}
+          stroke="currentColor"
+          strokeDasharray={status === "backlog" ? "1.4 1.95" : undefined}
+          strokeWidth={1.4}
+        />
+      )}
+      {status === "doing" && (
+        <path d="M7 3.4A3.6 3.6 0 0 1 7 10.6Z" fill="currentColor" />
+      )}
+      {status === "done" && (
+        <path
+          className="stroke-panel"
+          d="M4.4 7.1l1.8 1.8 3.5-3.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.5}
+        />
+      )}
+      {status === "canceled" && (
+        <path
+          d="M5 5l4 4M9 5l-4 4"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth={1.4}
+        />
+      )}
+    </svg>
+  );
+}

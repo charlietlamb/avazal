@@ -187,6 +187,7 @@ test("a Capy crew refusal explains itself in Capy's words", async () => {
   );
   expect(failure).toMatchObject({
     reason: "rejected",
+    startNotAccepted: true,
     message: "Only the Captain's people can join its crew.",
   });
 });

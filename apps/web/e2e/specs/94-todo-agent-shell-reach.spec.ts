@@ -45,7 +45,7 @@ const capture = async (page: Page, info: TestInfo, name: string) => {
   await info.attach(name, { path, contentType: "image/png" });
 };
 
-test.use({ storageState: CHAT_STATE, viewport: { width: 1512, height: 945 } });
+test.use({ storageState: CHAT_STATE, viewport: { width: 1440, height: 900 } });
 
 test.beforeAll(async ({ browser }) => {
   test.skip(SLACK_CONTROL === undefined, "needs the Slack fake");
@@ -172,6 +172,9 @@ for (const theme of ["light", "dark"] as const) {
     await expect(agent).toBeInViewport({ ratio: 1 });
     await capture(page, info, `shell-agent-reached-${theme}`);
     await agent.click();
+    await page
+      .getByRole("button", { name: "Choose agent", exact: true })
+      .click();
     await expect(
       page.getByRole("menu").getByRole("menuitemcheckbox", {
         name: "Automatic No agent",
@@ -186,5 +189,27 @@ for (const theme of ["light", "dark"] as const) {
     ).toBeVisible();
     expect(await title.boundingBox()).toEqual(titleBounds);
     await capture(page, info, `shell-agent-picker-${theme}`);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("dialog", { name: "Agent handoff" })
+    ).toBeHidden();
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await table.evaluate((node) => {
+      node.scrollLeft = 0;
+    });
+    for (const name of [
+      "Todo",
+      "Assignee",
+      "Due date",
+      "Priority",
+      "Message",
+      "Context",
+      "Agent",
+    ]) {
+      await expect(head(page, name)).toBeInViewport({ ratio: 1 });
+    }
+    await expect(chatSidebar(page)).toBeInViewport({ ratio: 1 });
+    await capture(page, info, `shell-wide-all-fields-${theme}`);
   });
 }

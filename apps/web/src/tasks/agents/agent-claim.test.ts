@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import {
   EMPTY_VALUE,
@@ -7,7 +8,11 @@ import {
   type TaskSource,
 } from "@avazal/schema/tasks/tasks";
 import { ClaimHeld } from "@avazal/schema/tasks/todo-fields";
-import { MutationObserver, QueryClient } from "@tanstack/react-query";
+import {
+  MutationObserver,
+  QueryClient,
+  QueryObserver,
+} from "@tanstack/react-query";
 import { DateTime } from "effect";
 import {
   AGENTS,
@@ -126,6 +131,54 @@ describe("pick mutation", () => {
     expect(claimIn(client)?.profile.name).toBe("Claude");
     await mutation;
     expect(claimIn(client)?.profile.name).toBe("Claude");
+  });
+
+  test("a failed start refreshes the open pane with the persisted run", async () => {
+    const client = new QueryClient();
+    const queryKey = tasksKey(KEY);
+    client.setQueryData(queryKey, SOURCE);
+    const value = pickValue(AGENTS.ada, FIXTURE_VIEWER, NOW, "start");
+    const started = {
+      ...pendingClaim(AGENTS.ada, FIXTURE_VIEWER, NOW),
+      mode: "start",
+      state: "failed",
+      runId: AgentRunId.make("arun_failed"),
+    } as const;
+    const refetched = Promise.withResolvers<void>();
+    const source = new QueryObserver(client, {
+      queryKey,
+      queryFn: () => ({
+        ...SOURCE,
+        tasks: [
+          { ...task, values: { [FIELD]: { _tag: "Agent", claim: started } } },
+        ],
+      }),
+      refetchOnMount: false,
+    });
+    const unsubscribe = source.subscribe(({ fetchStatus, data }) => {
+      if (fetchStatus === "idle" && data !== SOURCE) {
+        refetched.resolve();
+      }
+    });
+    try {
+      const failure = new ApiError("agent", 422, {
+        reason: "Capy rejected the run",
+      });
+      const seen: unknown[] = [];
+      await expect(
+        run(client, Promise.reject(failure), seen).mutate({
+          itemId: task.id,
+          fieldId: FIELD,
+          value,
+        })
+      ).rejects.toBe(failure);
+      await refetched.promise;
+      expect(seen).toEqual([failure]);
+      expect(claimIn(client)).toEqual(started);
+    } finally {
+      unsubscribe();
+      client.clear();
+    }
   });
 
   test("rolls back when another agent holds the item and names the holder", async () => {
