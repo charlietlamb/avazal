@@ -362,6 +362,7 @@ test("legacy source scope stays visible until explicitly cleared", async ({
     (url) => url.searchParams.get("run") === seededRuns.failed
   );
   await expect(clearSource).toHaveCount(0);
+  await expect(trigger).toBeFocused();
   await expect(filters.getByRole("button")).toHaveCount(2);
   await expect(runs(page)).toHaveCount(5);
   await expect(schedule).toBeVisible();

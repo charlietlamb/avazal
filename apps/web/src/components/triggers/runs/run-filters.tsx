@@ -3,6 +3,7 @@ import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { ChipCloseGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import { pillClass } from "@avazal/ui/lib/pill";
+import { useRef } from "react";
 import {
   CAUSE_LABEL,
   type EntryStatus,
@@ -39,6 +40,7 @@ export function RunFilters({
   readonly onClearSource: () => void;
   readonly triggers: readonly Trigger[];
 }) {
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const selected = triggers.find(({ id }) => id === filters.triggerId);
   const source = filters.cause === null ? null : CAUSE_LABEL[filters.cause];
   return (
@@ -54,6 +56,7 @@ export function RunFilters({
           { label: "All triggers", value: null },
           ...triggers.map(({ id, name }) => ({ label: name, value: id })),
         ]}
+        ref={triggerRef}
         value={filters.triggerId}
       >
         <span className="truncate">{selected?.name ?? "All triggers"}</span>
@@ -69,7 +72,10 @@ export function RunFilters({
         <button
           aria-label={`Clear Source filter: ${source}`}
           className={sourcePill}
-          onClick={onClearSource}
+          onClick={() => {
+            triggerRef.current?.focus();
+            onClearSource();
+          }}
           type="button"
         >
           Source: {source}
