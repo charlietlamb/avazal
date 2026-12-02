@@ -4,6 +4,7 @@ import {
   agentIdentity,
   agentRun,
   user,
+  workItem,
   workItemAgentClaim,
 } from "@avazal/db/schema";
 import { Provider } from "@avazal/schema/agents/connections/access";
@@ -14,26 +15,34 @@ import {
   type IdentityPicture,
   picturePath,
 } from "@avazal/schema/agents/identity";
-import { RunState } from "@avazal/schema/agents/runs/events";
+import { FINAL_STATES, RunState } from "@avazal/schema/agents/runs/events";
 import {
   type CaptainSnapshot,
   HarnessId,
   Target,
 } from "@avazal/schema/agents/runs/harness";
-import type {
-  AgentConnectionId,
+import {
+  type AgentConnectionId,
   AgentRunId,
 } from "@avazal/schema/agents/runs/ids";
+import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import { UserId } from "@avazal/schema/principal";
-import type { AgentRef, ClaimSource } from "@avazal/schema/tasks/agent-claim";
+import {
+  type AgentHandoffMode,
+  type AgentRef,
+  type ClaimSource,
+  sameAgent,
+} from "@avazal/schema/tasks/agent-claim";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
+import { Rejected } from "../../domain/errors";
 import type {
   AgentNames,
   ClaimRecord,
   ItemClaims,
 } from "../../domain/tasks/agent-claim";
+import { makeAgentHandoffs } from "./agent-handoffs";
 
 export interface NewClaim {
   readonly agent: AgentRef;
@@ -44,6 +53,23 @@ export interface NewClaim {
   readonly target: Target | null;
   readonly viaUserId: string | null;
 }
+
+interface NewHandoff extends NewClaim {
+  readonly conversationId: string;
+  readonly mode: AgentHandoffMode;
+}
+
+const sameHandoff = (
+  existing: typeof workItemAgentClaim.$inferSelect | undefined,
+  handoff: NewHandoff
+) =>
+  existing?.linkedFrom === "manual" &&
+  (existing.handoffMode ?? "assign") === handoff.mode &&
+  sameAgent(existing.agent, handoff.agent) &&
+  existing.target?.id === handoff.target?.id &&
+  (handoff.mode !== "start" || existing.viaUserId === handoff.viaUserId);
+
+const decodeRunId = Schema.decodeUnknownSync(AgentRunId);
 
 export interface RunAgent {
   readonly captain: CaptainSnapshot | null;
@@ -57,10 +83,16 @@ export interface ClaimsRead {
 }
 
 export interface AgentClaimsShape {
+  readonly assign: (
+    organizationId: string,
+    workItemId: WorkItemId,
+    claim: NewHandoff
+  ) => Effect.Effect<AgentRunId | null, Rejected>;
   readonly end: (
     organizationId: string,
     workItemId: WorkItemId
-  ) => Effect.Effect<void>;
+  ) => Effect.Effect<void, Rejected>;
+  readonly handoffs: ReturnType<typeof makeAgentHandoffs>;
   readonly read: (
     organizationId: string,
     workItemIds: readonly WorkItemId[]
@@ -69,7 +101,7 @@ export interface AgentClaimsShape {
     organizationId: string,
     workItemId: WorkItemId,
     claim: NewClaim
-  ) => Effect.Effect<void>;
+  ) => Effect.Effect<void, Rejected>;
   readonly renew: (
     organizationId: string,
     workItemId: WorkItemId
@@ -101,7 +133,10 @@ const claimColumns = {
   agent: workItemAgentClaim.agent,
   target: workItemAgentClaim.target,
   captain: workItemAgentClaim.captain,
-  runId: workItemAgentClaim.runId,
+  runId: agentRun.id,
+  mode: workItemAgentClaim.handoffMode,
+  informedAt: workItemAgentClaim.informedAt,
+  deliveryRunId: workItemAgentClaim.deliveryRunId,
   linkedFrom: workItemAgentClaim.linkedFrom,
   links: workItemAgentClaim.links,
   heartbeatAt: workItemAgentClaim.heartbeatAt,
@@ -128,7 +163,10 @@ const selectClaims = (
     .leftJoin(
       agentRun,
       and(
-        eq(agentRun.id, workItemAgentClaim.runId),
+        eq(
+          agentRun.id,
+          sql`coalesce(${workItemAgentClaim.runId}, ${workItemAgentClaim.launchRunId})`
+        ),
         eq(agentRun.organizationId, workItemAgentClaim.organizationId)
       )
     )
@@ -142,8 +180,21 @@ const selectClaims = (
 
 type ClaimRow = Awaited<ReturnType<typeof selectClaims>>[number];
 
+const informDeliveryOf = ({ mode, informedAt, deliveryRunId }: ClaimRow) => {
+  if (mode !== "inform") {
+    return;
+  }
+  if (informedAt !== null) {
+    return "delivered";
+  }
+  return deliveryRunId === null ? "queued" : "unconfirmed";
+};
+
 const recordOf = (row: ClaimRow): ClaimRecord => ({
   agent: row.agent,
+  mode: row.mode ?? undefined,
+  informedAt: row.informedAt ?? undefined,
+  informDelivery: informDeliveryOf(row),
   captain: row.captain,
   createdAt: row.createdAt,
   endedAt: row.endedAt,
@@ -305,19 +356,77 @@ export const AgentClaimsLive = Layer.effect(
         Effect.annotateLogs({ items: workItemIds.length })
       );
 
-    const record: AgentClaimsShape["record"] = (
-      organizationId,
-      workItemId,
-      claim
-    ) =>
-      Effect.gen(function* () {
-        const at = yield* now;
-        yield* Effect.promise(() =>
-          db.transaction(async (tx) => {
-            await tx
-              .update(workItemAgentClaim)
-              .set({ endedAt: at })
-              .where(activeOf(organizationId, workItemId));
+    const replace = Effect.fn("AgentClaims.replace")(function* (
+      organizationId: string,
+      workItemId: WorkItemId,
+      claim: NewClaim | null,
+      handoff?: NewHandoff
+    ) {
+      const at = yield* now;
+      const launchRunId =
+        handoff?.mode === "start"
+          ? yield* makeBrandedId(AgentRunId, "arun")
+          : null;
+      const result = yield* Effect.promise(() =>
+        db.transaction(async (tx) => {
+          await tx
+            .select({ id: workItem.id })
+            .from(workItem)
+            .where(
+              and(
+                eq(workItem.organizationId, organizationId),
+                eq(workItem.id, workItemId)
+              )
+            )
+            .for("update");
+          const active = activeOf(organizationId, workItemId);
+          const [existing] = await tx
+            .select()
+            .from(workItemAgentClaim)
+            .where(active)
+            .for("update");
+          if (
+            existing !== undefined &&
+            handoff !== undefined &&
+            sameHandoff(existing, handoff)
+          ) {
+            return existing.launchRunId === null
+              ? null
+              : decodeRunId(existing.launchRunId);
+          }
+          if (existing?.launchRunId) {
+            const [finished] = await tx
+              .select({ id: agentRun.id })
+              .from(agentRun)
+              .where(
+                and(
+                  eq(agentRun.organizationId, organizationId),
+                  eq(agentRun.id, existing.launchRunId),
+                  inArray(agentRun.state, [...FINAL_STATES])
+                )
+              );
+            if (finished === undefined) {
+              return new Rejected({
+                reason:
+                  "Stop or finish the linked run before changing the assignment.",
+              });
+            }
+          }
+          if (
+            existing?.handoffMode === "inform" &&
+            existing.deliveryRunId !== null &&
+            existing.informedAt === null
+          ) {
+            return new Rejected({
+              reason:
+                "Delivery is not confirmed. Check the captain session before changing the assignment.",
+            });
+          }
+          await tx
+            .update(workItemAgentClaim)
+            .set({ endedAt: at })
+            .where(active);
+          if (claim !== null) {
             await tx.insert(workItemAgentClaim).values({
               workItemId,
               organizationId,
@@ -325,17 +434,41 @@ export const AgentClaimsLive = Layer.effect(
               target: claim.target,
               captain: claim.captain,
               runId: claim.runId,
+              launchRunId,
+              handoffMode: handoff?.mode,
+              conversationId: handoff?.conversationId,
               linkedFrom: claim.linkedFrom,
               viaUserId: claim.viaUserId,
               links: [],
               heartbeatAt: claim.live ? at : null,
               createdAt: at,
             });
-          })
-        );
-      }).pipe(
+          }
+          return launchRunId;
+        })
+      );
+      return result instanceof Rejected ? yield* result : result;
+    });
+
+    const record: AgentClaimsShape["record"] = (
+      organizationId,
+      workItemId,
+      claim
+    ) =>
+      replace(organizationId, workItemId, claim).pipe(
+        Effect.asVoid,
         Effect.withSpan("AgentClaims.record"),
         Effect.annotateLogs({ workItemId, linkedFrom: claim.linkedFrom })
+      );
+
+    const assign: AgentClaimsShape["assign"] = (
+      organizationId,
+      workItemId,
+      claim
+    ) =>
+      replace(organizationId, workItemId, claim, claim).pipe(
+        Effect.withSpan("AgentClaims.assign"),
+        Effect.annotateLogs({ workItemId, mode: claim.mode })
       );
 
     const renew: AgentClaimsShape["renew"] = (organizationId, workItemId) =>
@@ -353,14 +486,7 @@ export const AgentClaimsLive = Layer.effect(
       );
 
     const end: AgentClaimsShape["end"] = (organizationId, workItemId) =>
-      Effect.flatMap(now, (at) =>
-        Effect.promise(() =>
-          db
-            .update(workItemAgentClaim)
-            .set({ endedAt: at })
-            .where(activeOf(organizationId, workItemId))
-        )
-      ).pipe(
+      replace(organizationId, workItemId, null).pipe(
         Effect.asVoid,
         Effect.withSpan("AgentClaims.end"),
         Effect.annotateLogs({ workItemId })
@@ -398,6 +524,14 @@ export const AgentClaimsLive = Layer.effect(
         Effect.annotateLogs({ runId })
       );
 
-    return AgentClaims.of({ end, read, record, renew, runAgent });
+    return AgentClaims.of({
+      assign,
+      end,
+      handoffs: makeAgentHandoffs(db),
+      read,
+      record,
+      renew,
+      runAgent,
+    });
   })
 );

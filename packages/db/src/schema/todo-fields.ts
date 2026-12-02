@@ -3,6 +3,7 @@ import type {
   Target,
 } from "@avazal/schema/agents/runs/harness";
 import {
+  AgentHandoffMode,
   type AgentRef,
   type ClaimLink,
   ClaimSource,
@@ -121,6 +122,11 @@ export const workItemAgentClaim = pgTable(
     target: jsonb("target").$type<Target>(),
     captain: jsonb("captain").$type<CaptainSnapshot>(),
     runId: text("run_id"),
+    launchRunId: text("launch_run_id"),
+    handoffMode: text("handoff_mode").$type<AgentHandoffMode>(),
+    conversationId: text("conversation_id"),
+    informedAt: instant("informed_at"),
+    deliveryRunId: text("delivery_run_id"),
     linkedFrom: text("linked_from").notNull(),
     viaUserId: text("via_user_id"),
     links: jsonb("links").$type<readonly ClaimLink[]>().notNull(),
@@ -132,6 +138,16 @@ export const workItemAgentClaim = pgTable(
     uniqueIndex("work_item_agent_claim_active_unique")
       .on(table.workItemId)
       .where(sql`${table.endedAt} is null`),
+    oneOf(
+      "work_item_agent_claim_handoff_mode_check",
+      table.handoffMode,
+      AgentHandoffMode.literals
+    ),
+    index("work_item_agent_claim_queued_idx")
+      .on(table.organizationId, table.viaUserId)
+      .where(
+        sql`${table.endedAt} is null and ${table.handoffMode} = 'inform' and ${table.informedAt} is null`
+      ),
     oneOf(
       "work_item_agent_claim_linked_from_check",
       table.linkedFrom,
