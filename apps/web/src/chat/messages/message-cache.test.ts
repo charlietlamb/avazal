@@ -7,7 +7,9 @@ import type {
 } from "@avazal/schema/chat/api/read";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import fc from "fast-check";
 import {
+  cursorAt,
   edited,
   pinnedAs,
   reacted,
@@ -254,6 +256,40 @@ describe("read state", () => {
       false,
     ]);
     expect(readsThrough(null, messages[0] as ChatMessage)).toBe(false);
+  });
+
+  test("optimistic mark unread preserves Slack microsecond order within the cursor millisecond", () => {
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(fc.integer({ min: 0, max: 999 }), { minLength: 2 }),
+        fc.nat(),
+        (micros, offset) => {
+          const ordered = micros
+            .toSorted((a, b) => a - b)
+            .map((micro) =>
+              message(
+                `1800000000.123${String(micro).padStart(3, "0")}`,
+                "2027-01-15T08:00:00.123Z"
+              )
+            );
+          const split = 1 + (offset % (ordered.length - 1));
+          const selected = ordered[split];
+          if (selected === undefined) {
+            throw new Error("Expected a message to mark unread");
+          }
+          const target = unreadTarget(ordered, selected.id);
+          if (target === null) {
+            throw new Error("Expected the preceding message");
+          }
+          const cursor = cursorAt(target);
+          expect(
+            ordered.filter((entry) => readsThrough(cursor, entry))
+          ).toEqual(ordered.slice(0, split));
+          expect(unreadCount(ordered, cursor, me)).toBe(ordered.length - split);
+        }
+      ),
+      { seed: 918_202, numRuns: 300 }
+    );
   });
 
   test("sidebar unread clears mentions only when read", () => {

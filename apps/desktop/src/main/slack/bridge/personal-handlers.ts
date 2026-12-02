@@ -1,6 +1,6 @@
 import { SlackNotDone } from "@avazal/schema/desktop/slack/slack-failure";
 import type { SetSaved } from "@avazal/schema/desktop/slack/slack-personal-requests";
-import { Effect, Match, Schema } from "effect";
+import { Effect, Match, Option, Schema } from "effect";
 import { SlackWeb } from "../transport/web-api";
 import { writeDraft } from "../views/slack-drafts";
 import { mutedIn, NotificationPrefs } from "../views/slack-notification-prefs";
@@ -79,9 +79,11 @@ export const personalHandlers: SlackHandlers<
       ).pipe(
         Effect.flatMap((result) =>
           confirmed(
-            mutedIn(result.all_notifications_prefs).includes(
-              request.conversationId
-            ) === request.muted
+            Option.exists(
+              mutedIn(result.all_notifications_prefs),
+              (muted) =>
+                muted.includes(request.conversationId) === request.muted
+            )
           )
         )
       ),

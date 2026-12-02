@@ -978,8 +978,15 @@
     {
       "idx": 139,
       "version": "7",
-      "when": 1796234287699,
-      "tag": "0139_todo_progress",
+      "when": 1796228351390,
+      "tag": "0139_notice_feed_claim",
+      "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1796236842784,
+      "tag": "0140_todo_progress",
       "breakpoints": true
     }
   ]

@@ -5,11 +5,13 @@ import {
   DEFAULT_NOTICE_SETTINGS,
   type NoticeChannels,
   type NoticeKind,
+  type NoticeRoute,
 } from "@avazal/schema/chat/notices/notice-settings";
-import { Option } from "effect";
+import { FastCheck, Option } from "effect";
 import {
   followSlack,
   keywordHit,
+  messageNoticeRoute,
   type NoticeFacts,
   type NoticeRules,
   noticeReason,
@@ -114,7 +116,7 @@ const rules = (
   overrides: Partial<NoticeRules> = {}
 ): NoticeRules => ({
   dndUntil: null,
-  levels: new Map(),
+  channels: new Map(),
   me: "U0ME",
   now: NOW,
   prefs: { ...DEFAULT_CHAT_PREFERENCES, ...prefs },
@@ -229,11 +231,18 @@ describe("noticeReason", () => {
   });
 
   test("a channel's own level overrides the workspace level", () => {
-    const levels = new Map([["C0GENERAL", "all" as const]]);
-    expect(noticeReason(facts(), rules({}, { levels }))).toBe("message");
+    const conversationId = x("C0GENERAL");
+    const channels = new Map([
+      [conversationId, { conversationId, notifyAbout: "all" as const }],
+    ]);
+    expect(noticeReason(facts(), rules({}, { channels }))).toBe("message");
     const silenced = rules(
       { notifyAbout: "all" },
-      { levels: new Map([["C0GENERAL", "nothing" as const]]) }
+      {
+        channels: new Map([
+          [conversationId, { conversationId, notifyAbout: "nothing" }],
+        ]),
+      }
     );
     expect(noticeReason(facts({ mention: "direct" }), silenced)).toBeNull();
     expect(noticeReason(facts({ conversationId: "C0OTHER" }), silenced)).toBe(
@@ -243,11 +252,149 @@ describe("noticeReason", () => {
 });
 
 describe("followSlack", () => {
+  test("fuzzes Slack and Avazal desktop toggles without changing in-app delivery", () => {
+    const toggle = FastCheck.option(FastCheck.boolean(), { nil: undefined });
+    FastCheck.assert(
+      FastCheck.property(
+        toggle,
+        toggle,
+        FastCheck.boolean(),
+        FastCheck.boolean(),
+        FastCheck.boolean(),
+        FastCheck.boolean(),
+        (desktopPush, channelPush, master, desktop, inApp, muted) => {
+          const conversationId = x("C0GENERAL");
+          const base = rules({ desktopNotifications: master });
+          const prefs = followSlack(
+            base.prefs,
+            Option.some({
+              desktopPush,
+              channels: [{ conversationId, desktopPush: channelPush }],
+            })
+          );
+          const setup = {
+            ...base,
+            ...prefs,
+            slackOpen: false,
+            notices: {
+              ...DEFAULT_NOTICE_SETTINGS,
+              mention: { ...DEFAULT_NOTICE_SETTINGS.mention, desktop, inApp },
+            },
+          };
+          const route = (override: boolean | undefined): NoticeRoute | null => {
+            if (!muted && master && desktop && override !== false) {
+              return { delivery: "native", inApp };
+            }
+            return inApp ? { delivery: "inApp", inApp: true } : null;
+          };
+          expect(
+            messageNoticeRoute("mention", { conversationId, muted }, setup)
+          ).toEqual(route(channelPush ?? desktopPush));
+          expect(
+            messageNoticeRoute(
+              "mention",
+              { conversationId: "C0OTHER", muted },
+              setup
+            )
+          ).toEqual(route(desktopPush));
+        }
+      ),
+      { seed: 712_388, numRuns: 300 }
+    );
+  });
+
+  test("group DM defaults and exceptions do not silence one-to-one DMs", () => {
+    const conversationId = x("G0EXCEPTION");
+    const base = rules();
+    const applied = {
+      ...base,
+      ...followSlack(
+        base.prefs,
+        Option.some({
+          groupDmNotifyAbout: "mentions",
+          channels: [{ conversationId, notifyAbout: "all" }],
+        })
+      ),
+    };
+    expect(noticeReason(facts({ direct: true }), applied)).toBe("dm");
+    expect(
+      noticeReason(facts({ direct: true, groupDm: true }), applied)
+    ).toBeNull();
+    expect(
+      noticeReason(
+        facts({ direct: true, groupDm: true, mention: "direct" }),
+        applied
+      )
+    ).toBe("mention");
+    expect(
+      noticeReason(
+        facts({ direct: true, groupDm: true, conversationId }),
+        applied
+      )
+    ).toBe("dm");
+  });
+
+  test("does not let an absent Slack field overwrite local settings", () => {
+    const base = rules({
+      desktopNotifications: false,
+      notifyAbout: "all",
+      threadReplies: false,
+      keywords: ["outage"],
+    });
+    expect(
+      followSlack(base.prefs, Option.some({ channels: [] })).prefs
+    ).toEqual(base.prefs);
+    const cleared = followSlack(
+      base.prefs,
+      Option.some({ keywords: [], channels: [] })
+    );
+    expect(cleared.prefs).toEqual({ ...base.prefs, keywords: [] });
+  });
+
+  test("channel-specific broadcast and thread rules do not leak to other conversations", () => {
+    const conversationId = x("C0GENERAL");
+    const base = rules();
+    const applied = {
+      ...base,
+      ...followSlack(
+        base.prefs,
+        Option.some({
+          channels: [
+            {
+              conversationId,
+              suppressBroadcasts: true,
+              followAllThreads: true,
+            },
+          ],
+        })
+      ),
+    };
+
+    expect(noticeReason(facts({ mention: "broadcast" }), applied)).toBeNull();
+    expect(noticeReason(facts({ mention: "direct" }), applied)).toBe("mention");
+    expect(
+      noticeReason(
+        facts({ mention: "broadcast", conversationId: "C0OTHER" }),
+        applied
+      )
+    ).toBe("mention");
+    expect(noticeReason(facts({ reply: true }), applied)).toBe("reply");
+    expect(
+      noticeReason(facts({ reply: true, conversationId: "C0OTHER" }), applied)
+    ).toBeNull();
+    expect(
+      noticeReason(facts({ reply: true }), {
+        ...applied,
+        prefs: { ...applied.prefs, threadReplies: false },
+      })
+    ).toBeNull();
+  });
+
   test("Slack's settings replace Avazal's when the sidebar import carries them", () => {
     const prefs = rules().prefs;
     expect(followSlack(prefs, Option.none())).toEqual({
       prefs,
-      levels: new Map(),
+      channels: new Map(),
     });
     const followed = followSlack(
       prefs,
@@ -263,7 +410,7 @@ describe("followSlack", () => {
       threadReplies: false,
       keywords: ["northwind"],
     });
-    expect(followed.levels.get("C0GENERAL")).toBe("nothing");
+    expect(followed.channels.get("C0GENERAL")?.notifyAbout).toBe("nothing");
   });
 });
 

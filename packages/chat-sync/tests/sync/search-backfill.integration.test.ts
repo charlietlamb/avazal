@@ -9,6 +9,7 @@ import { SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
 import {
   type ChatWorkspaceId,
+  toAccountId,
   toConversationId,
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
@@ -81,6 +82,7 @@ const settleSearch = runQueue(
   (groupId) => groupId.endsWith(":history")
 );
 const BOB_ONLY = "C0BOBONLY";
+const UNJOINED = "C0UNJOINEDSEED";
 const FULL = "C0FULLSEED";
 const FULL_MESSAGES = 120;
 
@@ -103,10 +105,63 @@ it.live(harness(false, { unlisted: true }), 10 * 60_000)(
   "search-first backfill",
   (it) => {
     it.effect(
+      "search does not import history for a public channel the linked account has not joined",
+      () =>
+        Effect.gen(function* () {
+          const fake = yield* SlackFake;
+          yield* fake.setAutoEvents(false);
+          const first = yield* connect("seed_public_bob", bob);
+          yield* settleSearch;
+          yield* takeJobs;
+          const workspaceId = yield* workspaceIdOf(first.organizationId);
+          yield* fake.addConversation({
+            id: UNJOINED,
+            kind: "public_channel",
+            name: "unjoined-seed",
+            members: [bob],
+          });
+          const sync = yield* ChatSync;
+          yield* sync.handle({
+            _tag: "ChatWorkspaceSync",
+            workspaceId,
+            accountId: toAccountId(first.accountId),
+          });
+          yield* takeJobs;
+          expect((yield* storedIn(workspaceId, UNJOINED)).stored).toBe(0);
+          yield* fake.post({
+            channel: UNJOINED,
+            user: bob,
+            text: "publicly searchable but not joined by Alice",
+          });
+          const second = yield* connect("seed_public_alice", alice, first);
+          yield* takeJobs;
+          yield* sync.handle({
+            _tag: "ChatWorkspaceSync",
+            workspaceId,
+            accountId: toAccountId(second.accountId),
+          });
+          yield* sync.handle({ _tag: "ChatBackfill", workspaceId });
+          yield* takeJobs;
+
+          expect(
+            yield* fakeRequests("search.messages", alice)
+          ).not.toHaveLength(0);
+          expect((yield* storedIn(workspaceId, UNJOINED)).stored).toBe(0);
+          expect(
+            (yield* storedIn(workspaceId, DEFAULT_WORKSPACE.secret)).stored
+          ).toBe(1);
+        })
+    );
+
+    it.effect(
       "a second account skips conversations the first already seeded",
       () =>
         Effect.gen(function* () {
           const fake = yield* SlackFake;
+          const aliceBefore = (yield* fakeRequests("search.messages", alice))
+            .length;
+          const bobBefore = (yield* fakeRequests("search.messages", bob))
+            .length;
           yield* fake.setAutoEvents(false);
           yield* fake.addConversation({
             id: BOB_ONLY,
@@ -119,8 +174,12 @@ it.live(harness(false, { unlisted: true }), 10 * 60_000)(
           yield* settleSearch;
           yield* connect("seed_shared_bob", bob, first);
           yield* settleSearch;
-          const [aliceFirst] = yield* fakeRequests("search.messages", alice);
-          const [bobFirst] = yield* fakeRequests("search.messages", bob);
+          const aliceFirst = (yield* fakeRequests("search.messages", alice))[
+            aliceBefore
+          ];
+          const bobFirst = (yield* fakeRequests("search.messages", bob))[
+            bobBefore
+          ];
           expect([
             aliceFirst?.params.query,
             String(bobFirst?.params.query).includes(`-in:<#${general}>`),

@@ -160,6 +160,7 @@ export interface MessageCursor {
 
 export interface RecentRequest {
   readonly before: MessageCursor | null;
+  readonly changeScope?: ReadonlySet<ExternalId>;
   readonly count: number;
   readonly excluding: readonly ExternalId[];
   readonly page: number;

@@ -1,11 +1,14 @@
 import { expect } from "bun:test";
 import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
+import { Database } from "@avazal/db/client";
+import { chatMessage } from "@avazal/db/schema";
 import {
   type FakeConversationKind,
   SlackFake,
 } from "@avazal/fakes/slack/slack-fake";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
+import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { ChatApiHarness } from "../chat-read-harness";
 import { connectSlack, json, SLACK } from "../chat-write-harness";
@@ -102,9 +105,14 @@ const scenario = (seed: number) =>
     });
     const people = [SLACK.alice, SLACK.bob];
     let clock = Math.floor(Date.now() / 1000) - 30 * 86_400;
+    let micros = 0;
     const nextTs = () => {
-      clock += random.int(1, 600);
-      return `${clock}.000${random.int(100, 999)}`;
+      if (random.chance(0.6) || micros >= 990) {
+        clock += random.int(1, 600);
+        micros = 0;
+      }
+      micros += random.int(1, 9);
+      return `${clock}.${String(micros).padStart(6, "0")}`;
     };
     const content = () =>
       random.pick([
@@ -357,6 +365,121 @@ it.live(ChatApiHarness, 900_000)("onboarding unread fuzz", (it) => {
           yield* expectRows("stale slack position", cleared, threads);
         }
         expect(problems).toEqual([]);
+      }).pipe(Effect.scoped)
+  );
+});
+
+it.live(ChatApiHarness, 60_000)(
+  "Slack cursor precision at onboarding",
+  (it) => {
+    it.effect(
+      "keeps microsecond unread boundaries through refresh and mark read",
+      () =>
+        Effect.gen(function* () {
+          const fake = yield* SlackFake;
+          const slug = "onboardprecision";
+          const me = "U0ONBOARDPRECISION";
+          const channel = "C0ONBOARDPRECISION";
+          yield* fake.addConversation({
+            id: channel,
+            kind: "public_channel",
+            name: slug,
+            members: [me, SLACK.alice],
+          });
+          const second = Math.floor(Date.now() / 1000) - 3600;
+          const first = `${second}.123001`;
+          const middle = `${second}.123002`;
+          const last = `${second}.123099`;
+          for (const ts of [first, middle, last]) {
+            yield* fake.post({
+              channel,
+              user: SLACK.alice,
+              ...mentioning(me, ts),
+              ts,
+            });
+          }
+          yield* fake.setLastRead(channel, me, first);
+
+          const { call, workspaceId, conversationOf, refresh } =
+            yield* connectSlack(slug);
+          const unread = () =>
+            Effect.map(
+              call(`/v1/chat/sidebar?workspaceId=${workspaceId}`),
+              ({ body }) => {
+                const row = (body.rows as Row[]).find(
+                  ({ conversation }) => conversation.externalId === channel
+                );
+                return { mentions: row?.mentions, unread: row?.unread };
+              }
+            );
+          expect(yield* unread()).toEqual({ mentions: 2, unread: 2 });
+          yield* fake.setLastRead(channel, me, middle);
+          yield* refresh(channel);
+          expect(yield* unread()).toEqual({ mentions: 1, unread: 1 });
+          yield* fake.setLastRead(channel, me, first);
+          yield* refresh(channel);
+          expect(yield* unread()).toEqual({ mentions: 1, unread: 1 });
+          const response = yield* call(
+            "/v1/realtime/read",
+            json("POST", {
+              conversationId: conversationOf(channel),
+              messageId: last,
+            })
+          );
+          expect(response.status).toBe(204);
+          expect(yield* unread()).toEqual(NOTHING);
+          yield* fake.setLastRead(channel, me, middle);
+          yield* refresh(channel);
+          expect(yield* unread()).toEqual(NOTHING);
+        }).pipe(Effect.scoped)
+    );
+  }
+);
+
+it.live(ChatApiHarness, 60_000)("Slack reconcile page boundary", (it) => {
+  it.effect(
+    "does not delete older messages sharing the newest page's timestamp",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const db = yield* Database;
+        const slug = "onboardpagecut";
+        const me = "U0ONBOARDPAGECUT";
+        const channel = "C0ONBOARDPAGECUT";
+        yield* fake.addConversation({
+          id: channel,
+          kind: "public_channel",
+          name: slug,
+          members: [me, SLACK.alice],
+        });
+        const second = Math.floor(Date.now() / 1000) - 3600;
+        const timestamp = (micros: number) =>
+          `${second}.${String(micros).padStart(6, "0")}`;
+        const post = (micros: number) =>
+          fake.post({
+            channel,
+            user: SLACK.alice,
+            text: `message ${micros}`,
+            ts: timestamp(micros),
+          });
+        yield* post(1);
+        const { conversationOf, refresh } = yield* connectSlack(slug);
+        for (let micros = 2; micros <= 101; micros += 1) {
+          yield* post(micros);
+        }
+        yield* refresh(channel);
+        const rows = yield* Effect.promise(() =>
+          db
+            .select({ deletedAt: chatMessage.deletedAt })
+            .from(chatMessage)
+            .where(
+              and(
+                eq(chatMessage.conversationId, conversationOf(channel)),
+                eq(chatMessage.externalId, timestamp(1))
+              )
+            )
+        );
+        expect(rows).toEqual([{ deletedAt: null }]);
       }).pipe(Effect.scoped)
   );
 });

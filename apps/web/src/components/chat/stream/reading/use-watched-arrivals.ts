@@ -16,10 +16,18 @@ interface Arrivals {
 
 const advance = (
   seen: Arrivals,
-  now: Omit<Arrivals, "watched"> & { readonly watching: boolean }
+  now: Omit<Arrivals, "watched"> & {
+    readonly heldUnread: boolean;
+    readonly watching: boolean;
+  }
 ): Arrivals => {
   const same = seen.conversationId === now.conversationId;
-  if (same && seen.unread === now.unread && seen.loaded === now.loaded) {
+  if (
+    same &&
+    seen.unread === now.unread &&
+    seen.loaded === now.loaded &&
+    (!now.heldUnread || seen.watched === null)
+  ) {
     return seen;
   }
   const arrivedWhileWatching =
@@ -27,8 +35,9 @@ const advance = (
     seen.loaded &&
     seen.unread === null &&
     now.unread !== null &&
+    !now.heldUnread &&
     now.watching;
-  const kept = same ? seen.watched : null;
+  const kept = same && !now.heldUnread ? seen.watched : null;
   return {
     conversationId: now.conversationId,
     loaded: now.loaded,
@@ -41,11 +50,13 @@ const advance = (
 export function useWatchedArrivals({
   atBottom,
   conversationId,
+  heldUnread,
   items,
   loading,
 }: {
   readonly atBottom: boolean;
   readonly conversationId: ConversationId;
+  readonly heldUnread: boolean;
   readonly items: readonly StreamItem[];
   readonly loading: boolean;
 }): readonly StreamItem[] {
@@ -64,6 +75,7 @@ export function useWatchedArrivals({
     conversationId,
     loaded: !loading,
     unread,
+    heldUnread,
     watching: atBottom && attended,
   });
   if (next !== seen) {

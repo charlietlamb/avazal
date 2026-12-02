@@ -98,7 +98,7 @@ describe("messageNotice", () => {
     }) as NoticeMessage;
   const rules = {
     dndUntil: null,
-    levels: new Map(),
+    channels: new Map(),
     me: "U_ME",
     now: new Date(0),
     prefs: DEFAULT_CHAT_PREFERENCES,

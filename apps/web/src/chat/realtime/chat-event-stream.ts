@@ -186,7 +186,7 @@ export const connectChatEvents = ({
   const start = () => {
     const resumed = takeResume<number>(scope);
     if (resumed === undefined) {
-      return baseline();
+      return baseline().then(() => refreshReads(queryClient, workspaceId));
     }
     cursor = resumed.through;
     since = resumed.since;

@@ -22,6 +22,7 @@ import {
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/data/chat-keys";
 import { isMessageAt, type MessageKey } from "@/chat/messages/message-key";
+import { isAfterReadCursor } from "@/chat/messages/message-order";
 import { isUnreadFor } from "@/chat/messages/stream-items";
 
 export type MessageUpdate = (message: ChatMessage) => ChatMessage;
@@ -216,10 +217,7 @@ export const unreadCount = (
 export const readsThrough = (
   cursor: ReadCursor | null,
   message: ChatMessage
-): boolean =>
-  cursor !== null &&
-  (cursor.messageId === message.id ||
-    cursor.at.getTime() >= message.sentAt.getTime());
+): boolean => cursor !== null && !isAfterReadCursor(message, cursor);
 
 export const withReadCursor = (
   page: MessagePage,

@@ -1,5 +1,5 @@
 {
-  "id": "95fb31c3-a261-4bfe-889f-2094a2959c86",
+  "id": "cfbd63e4-71c8-46fe-9d22-4c3a4a8b605f",
   "prevId": "09b37890-e4e2-4c6f-9535-f2e6a2774560",
   "version": "7",
   "dialect": "postgresql",
@@ -6467,6 +6467,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "notice_feed_id": {
+          "name": "notice_feed_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "received_at": {
           "name": "received_at",
@@ -15308,25 +15314,6 @@
         },
         "archived_at": {
           "name": "archived_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "todo_progress_version": {
-          "name": "todo_progress_version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "todo_progress": {
-          "name": "todo_progress",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "todo_progress_source_at": {
-          "name": "todo_progress_source_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

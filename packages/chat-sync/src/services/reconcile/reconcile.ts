@@ -38,15 +38,20 @@ const pageWindow = (changes: readonly ChatChange[]) => {
   const sent = changes.flatMap((change) =>
     change._tag === "MessageUpserted" ? [change.message] : []
   );
-  if (sent.length === 0) {
-    return Option.none();
-  }
-  const times = sent.map((message) => message.sentAt.getTime());
-  return Option.some({
-    from: new Date(Math.min(...times)),
-    to: new Date(Math.max(...times)),
-    ids: new Set<string>(sent.map((message) => message.id)),
-  });
+  sent.sort(
+    (left, right) =>
+      left.sentAt.getTime() - right.sentAt.getTime() ||
+      (left.id < right.id ? -1 : Number(left.id > right.id))
+  );
+  const from = sent[0];
+  const to = sent.at(-1);
+  return from === undefined || to === undefined
+    ? Option.none()
+    : Option.some({
+        from,
+        to,
+        ids: new Set<string>(sent.map((message) => message.id)),
+      });
 };
 
 const missedDeletes = (
