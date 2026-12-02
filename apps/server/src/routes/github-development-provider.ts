@@ -201,17 +201,26 @@ const openRepository = (
   app: App,
   origin: string,
   grant: Grant,
-  identity: DevelopmentIdentity,
-  expectedRepositoryId?: string
+  location:
+    | Pick<DevelopmentIdentity, "owner" | "repo">
+    | { repositoryId: string }
 ) =>
   Effect.gen(function* () {
+    const expectedRepositoryId =
+      "repositoryId" in location ? location.repositoryId : undefined;
+    if (
+      expectedRepositoryId !== undefined &&
+      !grant.repositoryIds.includes(expectedRepositoryId)
+    ) {
+      return yield* new HttpApiError.Forbidden();
+    }
     const token = yield* githubInstallationToken(app, grant.id, origin);
     const get: RepositoryRead["get"] = (path, schema) =>
       githubRequest(path, Redacted.value(token), schema, origin);
     const repo = yield* get(
-      expectedRepositoryId === undefined
-        ? `/repos/${identity.owner}/${identity.repo}`
-        : `/repositories/${encodeURIComponent(expectedRepositoryId)}`,
+      "repositoryId" in location
+        ? `/repositories/${encodeURIComponent(location.repositoryId)}`
+        : `/repos/${location.owner}/${location.repo}`,
       GithubRepository
     );
     const repositoryId = String(repo.id);
@@ -247,8 +256,9 @@ const observe = (
       app,
       origin,
       grant,
-      identity,
-      expectedRepositoryId
+      expectedRepositoryId === undefined
+        ? identity
+        : { repositoryId: expectedRepositoryId }
     );
     const observation: {
       readonly branchCreatedAt?: Date;
@@ -340,3 +350,17 @@ export const readGithubPullText = (
       return { title, body: body ?? undefined };
     })
   ).pipe(Effect.withSpan("GitHubDevelopment.readPullText"));
+
+export const readGithubPullByRepositoryId = (
+  app: App,
+  origin: string,
+  grant: Grant,
+  repositoryId: string,
+  number: number
+) =>
+  Effect.gen(function* () {
+    const { repository } = yield* openRepository(app, origin, grant, {
+      repositoryId,
+    });
+    return yield* fetchPull(repository, number);
+  }).pipe(Effect.withSpan("GitHubDevelopment.readPullByRepositoryId"));
