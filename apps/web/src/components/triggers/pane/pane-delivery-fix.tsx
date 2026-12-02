@@ -68,8 +68,8 @@ export function PaneDeliveryFix({
       {editable ? (
         <Link
           className={cn(
-            buttonVariants({ size: "mail", variant: "default" }),
-            "self-start px-3 text-xs shadow-none"
+            buttonVariants({ size: "mail", variant: "ghost" }),
+            "self-start px-3 text-ink-body text-xs"
           )}
           params={{ triggerId: trigger.id }}
           search={{ detailed: true }}

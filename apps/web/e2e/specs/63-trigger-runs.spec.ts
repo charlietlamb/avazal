@@ -21,6 +21,7 @@ const OPEN_TRIGGER = /^Open /;
 const REMOVE_CHANNEL_POST = /^Remove Posts in #/;
 const DRAFT_IN_THREAD_ROUTE = /Drafts in the thread/;
 const SENSITIVITY_ESTIMATE = /^Would have caught/;
+const INSET_OUTLINE = /0px 0px 0px 1px inset/;
 
 const runs = (page: Page) => page.locator('[data-design="trigger-run"]');
 const paneRuns = (page: Page) =>
@@ -78,9 +79,17 @@ for (const theme of ["light", "dark"] as const) {
       "border-radius",
       theme === "light" ? "10px" : "12px"
     );
-    await expect(
-      triggerPane(page).locator('[data-design="trigger-delivery-fix"]')
-    ).toBeVisible();
+    const retry = triggerPane(page).getByRole("button", { name: "Retry" });
+    await expect(retry).toHaveCSS("box-shadow", INSET_OUTLINE);
+    const postElsewhere = triggerPane(page).getByRole("link", {
+      name: "Post elsewhere",
+    });
+    await expect(postElsewhere).toBeVisible();
+    await expect(postElsewhere).toHaveCSS(
+      "background-color",
+      "rgba(0, 0, 0, 0)"
+    );
+    await expect(postElsewhere).toHaveCSS("box-shadow", "none");
     const pane = await triggerPane(page).boundingBox();
     const sliderTrack = triggerPane(page).locator(
       '[data-design="sensitivity-track"]'
@@ -107,7 +116,10 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("tab", { name: "Runs" }).click();
     await expect(page).toHaveURL(RUNS_URL);
     const failed = runs(page).and(page.locator('[data-status="failed"]'));
-    await expect(failed.locator('[data-design="run-fix"]')).toBeVisible();
+    await expect(failed.getByRole("button", { name: "Retry" })).not.toHaveCSS(
+      "box-shadow",
+      INSET_OUTLINE
+    );
     await shot("runs");
 
     await clearTriggers(page);
@@ -155,12 +167,15 @@ test("channel remediation is distinct from agent retry and opens the existing ed
   const delivery = pane.locator('[data-design="trigger-delivery-fix"]');
   const retry = pane.locator('[data-design="run-fix"]');
   await expect(delivery).toContainText("The owner isn't in that channel.");
+  await expect(delivery.locator("time[datetime]")).toBeVisible();
   await expect(delivery.getByRole("button", { name: "Retry" })).toHaveCount(0);
   await expect(retry.getByRole("button", { name: "Retry" })).toBeVisible();
   const slider = await pane.getByRole("slider").boundingBox();
   expect((await delivery.boundingBox())?.y).toBeLessThan(slider?.y ?? 0);
   expect((await retry.boundingBox())?.y).toBeGreaterThan(slider?.y ?? 0);
-  await delivery.getByRole("link", { name: "Post elsewhere" }).click();
+  const postElsewhere = delivery.getByRole("link", { name: "Post elsewhere" });
+  await postElsewhere.focus();
+  await postElsewhere.press("Enter");
   await expect(page).toHaveURL(
     `/settings/triggers/${ids.escalations}?detailed=true`
   );
@@ -193,6 +208,14 @@ test("channel remediation is distinct from agent retry and opens the existing ed
   await expect(pane).toContainText("drafts in the thread");
   await expect(delivery).toHaveCount(0);
   await expect(retry).toBeVisible();
+
+  const retried = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/${seededRuns.failed}/retry`) &&
+      response.request().method() === "POST"
+  );
+  await retry.getByRole("button", { name: "Retry" }).click();
+  expect((await retried).ok()).toBe(true);
 });
 
 test("opening a new tab preserves its card while a trigger pane is open", async ({
