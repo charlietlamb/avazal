@@ -49,7 +49,7 @@ export const makeNativeLaunch = Effect.gen(function* () {
     }
     const runs = store.value;
     const { event } = input;
-    const inserted = yield* runs.createWithin(
+    const inserted = yield* runs.createSlackWithin(
       {
         id: runId,
         organizationId: member.organizationId,

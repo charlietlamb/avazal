@@ -6,10 +6,11 @@ import { Database } from "@avazal/db/client";
 import { trigger } from "@avazal/db/schema";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { it } from "@avazal/testing/effect-test";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   Deferred,
   Effect,
+  Fiber,
   Layer,
   Schema,
   TestClock,
@@ -17,6 +18,8 @@ import {
 } from "effect";
 import { sendAt } from "../src/domain/triggers/schedule";
 import { AmbientQueue } from "../src/ports/ambient-queue";
+import { TriggerStore } from "../src/repositories/trigger-store";
+import { TriggerDispatchRuns } from "../src/services/dispatch/trigger-dispatch";
 import { AmbientNotices } from "../src/services/notices/notices";
 import { TriggerBacklog } from "../src/services/trigger-backlog";
 import {
@@ -104,6 +107,93 @@ it.live(NativeTestLive)("native Slack durable recovery", (it) => {
         }).pipe(Effect.provide(isolatedWatcher));
       }).pipe(Effect.provide(TestContext.TestContext))
   );
+
+  for (const alreadyAdmitted of [false, true]) {
+    it.effect(
+      `keeps the current same-slot revision when the old run was ${alreadyAdmitted ? "admitted" : "in flight"}`,
+      () =>
+        Effect.gen(function* () {
+          const { save, post, fake } = yield* fixtureFor(
+            `same-slot-${alreadyAdmitted}`,
+            "schedule"
+          );
+          const rule = yield* save;
+          yield* post;
+          const slot = new Date("2026-12-02T10:00:02Z");
+          yield* TestClock.setTime(sendAt(rule.id, slot));
+          const db = yield* Database;
+          const store = yield* TriggerStore;
+          yield* Effect.promise(() =>
+            db
+              .update(trigger)
+              .set({ nextRunAt: slot })
+              .where(eq(trigger.id, rule.id))
+          );
+
+          const loaded = yield* Deferred.make<void>();
+          const resume = yield* Deferred.make<void>();
+          const oldTick = alreadyAdmitted
+            ? yield* tick.pipe(Effect.as(null))
+            : yield* tick.pipe(
+                Effect.provide(
+                  TriggerDispatchRuns.pipe(
+                    Layer.provide(
+                      Layer.succeed(TriggerStore, {
+                        ...store,
+                        load: (id) =>
+                          store.load(id).pipe(
+                            Effect.tap(() =>
+                              Deferred.succeed(loaded, undefined)
+                            ),
+                            Effect.tap(() => Deferred.await(resume))
+                          ),
+                      })
+                    )
+                  )
+                ),
+                Effect.fork
+              );
+          if (oldTick !== null) {
+            yield* Deferred.await(loaded);
+          }
+          yield* Effect.promise(() =>
+            db
+              .update(trigger)
+              .set({
+                nextRunAt: slot,
+                leaseUntil: null,
+                revision: sql`${trigger.revision} + 1`,
+              })
+              .where(eq(trigger.id, rule.id))
+          );
+          if (oldTick === null) {
+            const [old] = yield* rawRuns(rule);
+            const oldId = Schema.decodeUnknownSync(AgentRunId)(old?.id);
+            expect(yield* tick).toBe(0);
+            expect(yield* nativeStep(oldId)).toBe("continue");
+            expect(yield* nativeStep(oldId)).toBe("done");
+            yield* TestClock.adjust("121 seconds");
+            expect(fake.modelCalls).toEqual([]);
+            expect(fake.sends).toEqual([]);
+          } else {
+            yield* Deferred.succeed(resume, undefined);
+            yield* Fiber.join(oldTick);
+            expect(yield* rawRuns(rule)).toEqual([]);
+          }
+          expect(yield* tick).toBe(1);
+          expect(yield* tick).toBe(0);
+          const rows = yield* rawRuns(rule);
+          const queued = rows.filter(({ state }) => state === "queued");
+          expect(queued).toHaveLength(1);
+          expect(
+            (yield* runRow(queued[0]?.id ?? "")).nativeInput
+          ).toMatchObject({
+            ruleRevision: 2,
+            event: { _tag: "ScheduleWindow", occurredAt: slot },
+          });
+        }).pipe(Effect.provide(TestContext.TestContext))
+    );
+  }
 
   for (const reason of ["feature_off", "model_unavailable"] as const) {
     it.effect(

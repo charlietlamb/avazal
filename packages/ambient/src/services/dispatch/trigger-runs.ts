@@ -2,6 +2,7 @@ import { Connections } from "@avazal/agents/repositories/connections";
 import type {
   DailyRunLimit,
   HourlyRunLimit,
+  NativeRuleChanged,
 } from "@avazal/agents/repositories/run-store-shape";
 import { RunControl } from "@avazal/agents/services/run-control";
 import { Billing } from "@avazal/billing/ports/billing";
@@ -89,6 +90,7 @@ export type LaunchError =
   | ConnectionNotFound
   | DailyRunLimit
   | HourlyRunLimit
+  | NativeRuleChanged
   | RunOverlap;
 
 export interface TriggerRunsShape {
@@ -248,7 +250,7 @@ export const TriggerRunsLive = Layer.effect(
           triggerId: trigger.id,
         };
         const keyBroken = pauses.pause(member, trigger, "key_broken", null);
-        const begin =
+        const begin: Effect.Effect<RunView, LaunchError> =
           "nativeInput" in start
             ? launchNative(trigger, member, runId, start.nativeInput, quota)
             : Effect.gen(function* () {

@@ -222,6 +222,13 @@ it.live(NativeTestLive)("native Slack dispatch", (it) => {
         yield* post;
         yield* TestClock.adjust("1 second");
         const slot = new Date("2026-12-02T10:00:02Z");
+        const db = yield* Database;
+        yield* Effect.promise(() =>
+          db
+            .update(trigger)
+            .set({ nextRunAt: slot })
+            .where(eq(trigger.id, target.id))
+        );
         const dispatch = yield* TriggerDispatch;
         const stored = yield* (yield* TriggerStore).load(target.id);
         const revision = Option.getOrUndefined(stored)?.revision;

@@ -193,15 +193,18 @@ export const TriggerTickerLive = Layer.effect(
     const admitNative = ({ at, fires }: Batch) =>
       Effect.gen(function* () {
         yield* waitUntil(at);
+        let advanced = 0;
         for (const { due, advance } of fires) {
-          yield* dispatch.fire(
+          const complete = yield* dispatch.fire(
             due.id,
             { _tag: "Due", slot: due.slot },
             due.revision
           );
-          yield* store.advance([advance]);
+          if (complete) {
+            advanced += yield* store.advance([advance]);
+          }
         }
-        return fires.length;
+        return advanced;
       });
 
     const fireDue = Effect.gen(function* () {

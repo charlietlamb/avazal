@@ -90,7 +90,9 @@ const recordingHandlers = (handled: string[]) => {
       deliver: record("DeliverNotice"),
       blocked: () => Effect.succeedNone,
     }),
-    Layer.succeed(TriggerDispatch, { fire: record("FireTrigger") }),
+    Layer.succeed(TriggerDispatch, {
+      fire: () => Effect.as(record("FireTrigger")(), true),
+    }),
     Layer.succeed(TriggerTicker, {
       tick: Effect.as(record("TriggerTick")(), 0),
     }),

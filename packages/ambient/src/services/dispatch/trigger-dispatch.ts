@@ -37,7 +37,7 @@ export interface TriggerDispatchShape {
     triggerId: TriggerId,
     fired: Fired,
     nativeRevision?: number
-  ) => Effect.Effect<void>;
+  ) => Effect.Effect<boolean>;
 }
 
 export class TriggerDispatch extends Context.Tag(
@@ -69,7 +69,8 @@ export const TriggerDispatchLive = Layer.effect(
     ) {
       const found = yield* store.load(triggerId);
       if (Option.isNone(found)) {
-        return yield* refused({ _tag: "Gone" });
+        yield* refused({ _tag: "Gone" });
+        return false;
       }
       const stored = found.value;
       const agent = stored.trigger.agent;
@@ -78,7 +79,8 @@ export const TriggerDispatchLive = Layer.effect(
         native !== (nativeRevision !== undefined) ||
         (native && stored.revision !== nativeRevision)
       ) {
-        return yield* refused({ _tag: "Off" });
+        yield* refused({ _tag: "Off" });
+        return false;
       }
       const decision = yield* runs.admit(stored, fired);
       if (Either.isLeft(decision)) {
@@ -86,18 +88,47 @@ export const TriggerDispatchLive = Layer.effect(
           onNone: () => Effect.void,
           onSome: (reason) => skip(stored, fired, reason),
         });
-        return yield* refused(decision.left);
+        yield* refused(decision.left);
+        return true;
       }
       const admitted = decision.right;
       if (Option.exists(admitted.thread, ({ message }) => isTrivial(message))) {
-        return yield* skip(stored, fired, "trivial");
+        yield* skip(stored, fired, "trivial");
+        return true;
       }
       const run = yield* startOf(stored, fired, admitted);
       if (Option.isNone(run)) {
-        return yield* Effect.logWarning("trigger slot has no run yet");
+        yield* Effect.logWarning("trigger slot has no run yet");
+        return false;
+      }
+      if (admitted.executor === "native") {
+        return yield* launchNative(stored, fired, admitted, run.value);
       }
       yield* launch(stored, fired, admitted, run.value, true);
+      return true;
     });
+
+    const launchNative = (
+      stored: StoredTrigger,
+      fired: Fired,
+      admitted: Admitted,
+      start: TriggerStart
+    ) =>
+      runs
+        .launch(stored.trigger, admitted.member, stored.ownerTimeZone, start)
+        .pipe(
+          Effect.as(true),
+          Effect.catchTags({
+            NativeRuleChanged: () => Effect.succeed(false),
+            RunOverlap: () => Effect.succeed(false),
+            AgentRejected: () => Effect.succeed(false),
+            ConnectionNotFound: () => Effect.succeed(false),
+            DailyRunLimit: () =>
+              skip(stored, fired, "daily_limit").pipe(Effect.as(true)),
+            HourlyRunLimit: () =>
+              skip(stored, fired, "hourly_limit").pipe(Effect.as(true)),
+          })
+        );
 
     const overlapped = (stored: StoredTrigger, fired: Fired) =>
       Effect.logInfo("trigger run overlaps a run in progress").pipe(
@@ -147,6 +178,7 @@ export const TriggerDispatchLive = Layer.effect(
         .pipe(
           Effect.asVoid,
           Effect.catchTags({
+            NativeRuleChanged: () => Effect.void,
             DailyRunLimit: () => skip(stored, fired, "daily_limit"),
             HourlyRunLimit: () => skip(stored, fired, "hourly_limit"),
             ConnectionNotFound: () => skip(stored, fired, "key_broken"),

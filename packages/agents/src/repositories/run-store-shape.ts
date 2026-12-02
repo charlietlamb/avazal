@@ -84,6 +84,7 @@ export interface RunQuota {
 
 export class DailyRunLimit extends Data.TaggedError("DailyRunLimit") {}
 export class HourlyRunLimit extends Data.TaggedError("HourlyRunLimit") {}
+export class NativeRuleChanged extends Data.TaggedError("NativeRuleChanged") {}
 
 export interface RunStoreShape {
   readonly admitVerifiedNative: (
@@ -116,6 +117,16 @@ export interface RunStoreShape {
     lease: Duration.Duration
   ) => Effect.Effect<readonly GitHubNativeClaim[]>;
   readonly create: (run: NewRun) => Effect.Effect<Option.Option<RunRow>>;
+  readonly createSlackWithin: (
+    run: NewRun & {
+      readonly executor: "native";
+      readonly nativeInput: SlackNativeInput;
+    },
+    quota: RunQuota
+  ) => Effect.Effect<
+    Option.Option<RunRow>,
+    DailyRunLimit | HourlyRunLimit | RunOverlap | NativeRuleChanged
+  >;
   readonly createWithin: (
     run: NewRun,
     quota: RunQuota,

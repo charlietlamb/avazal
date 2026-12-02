@@ -1,8 +1,20 @@
-import { agentRun } from "@avazal/db/schema";
+import { agentRun, trigger } from "@avazal/db/schema";
 import { FINAL_STATES } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
-import { and, count, eq, gt, gte, notInArray, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  eq,
+  gt,
+  gte,
+  isNotNull,
+  isNull,
+  lte,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import { Array as Arr, Duration, Effect, Option, Schema } from "effect";
 import type { RunRow } from "./run-rows";
 import type { RunTx, StoreContext } from "./run-store-context";
@@ -10,6 +22,7 @@ import { makePrepareRun } from "./run-store-prepare";
 import {
   DailyRunLimit,
   HourlyRunLimit,
+  NativeRuleChanged,
   type NewRun,
   type RunQuota,
   type StartSnapshot,
@@ -74,6 +87,58 @@ const capped = async (tx: RunTx, run: NewRun, quota: RunQuota) => {
     : undefined;
 };
 
+const matchingEvent = (event: NonNullable<NewRun["nativeInput"]>["event"]) => {
+  switch (event._tag) {
+    case "ScheduleWindow":
+      return and(
+        eq(trigger.kind, "schedule"),
+        eq(trigger.nextRunAt, event.occurredAt)
+      );
+    case "SlackMessage":
+      return eq(trigger.kind, "message");
+    case "Preview":
+      return;
+    default:
+      return event satisfies never;
+  }
+};
+
+const reuseExisting = (run: NewRun, state: string) =>
+  run.executor === "native" || isFinal(state)
+    ? ("existing" as const)
+    : { active: run.id };
+
+const lockCurrentSlackRule = async (
+  tx: RunTx,
+  run: NewRun,
+  quota: RunQuota,
+  at: Date
+) => {
+  const input = run.nativeInput;
+  if (input == null) {
+    return false;
+  }
+  const { event } = input;
+  const [current] = await tx
+    .select({ id: trigger.id })
+    .from(trigger)
+    .where(
+      and(
+        eq(trigger.id, quota.triggerId),
+        eq(trigger.organizationId, run.organizationId),
+        eq(trigger.ownerUserId, run.requesterUserId),
+        eq(trigger.revision, input.ruleRevision),
+        eq(trigger.enabled, true),
+        eq(trigger.agentKind, "avazal"),
+        isNotNull(trigger.nativeSlack),
+        or(isNull(trigger.pausedReason), lte(trigger.pausedUntil, at)),
+        matchingEvent(event)
+      )
+    )
+    .for("update");
+  return current !== undefined;
+};
+
 const inserted = (full: RunRow, wasInserted: boolean) =>
   wasInserted
     ? Option.some({ ...full, leaseOwner: null, leaseUntil: null })
@@ -112,14 +177,18 @@ export const makeRunCreate = (
         await tx.execute(
           sql`select pg_advisory_xact_lock(hashtext(${quota.triggerId}))`
         );
+        if (
+          run.executor === "native" &&
+          !(await lockCurrentSlackRule(tx, run, quota, full.createdAt))
+        ) {
+          return "stale" as const;
+        }
         const [existing] = await tx
           .select({ state: agentRun.state })
           .from(agentRun)
           .where(eq(agentRun.id, run.id));
         if (existing !== undefined) {
-          return run.executor === "native" || isFinal(existing.state)
-            ? "existing"
-            : { active: run.id };
+          return reuseExisting(run, existing.state);
         }
         const active = await activeRun(tx, run, quota, overlapSince);
         if (active !== undefined) {
@@ -133,6 +202,9 @@ export const makeRunCreate = (
         return "created" as const;
       })
     );
+    if (outcome === "stale") {
+      return yield* new NativeRuleChanged();
+    }
     if (outcome === "full") {
       return yield* new DailyRunLimit();
     }
@@ -148,5 +220,15 @@ export const makeRunCreate = (
     return inserted(full, outcome === "created");
   });
 
-  return { create, createWithin };
+  return {
+    create,
+    createWithin: (run: NewRun, quota: RunQuota, approvals?: StartSnapshot) =>
+      createWithin(run, quota, approvals).pipe(
+        Effect.catchTag("NativeRuleChanged", Effect.die)
+      ),
+    createSlackWithin: (
+      run: NewRun & { readonly executor: "native" },
+      quota: RunQuota
+    ) => createWithin(run, quota),
+  };
 };

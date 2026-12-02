@@ -91,7 +91,8 @@ export const nativeStart = Effect.fn("NativeSlack.prepare")(function* (
             organizationId,
             "native",
             trigger.id,
-            nativeEventKey(event)
+            nativeEventKey(event),
+            String(revision)
           )
         : (previewId as AgentRunId),
     overlap: previewId === undefined,

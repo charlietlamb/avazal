@@ -52,9 +52,7 @@ export const AmbientJobsLive = Layer.effect(
           RunReaction: reactions.run,
           DeliverNotice: notices.deliver,
           FireTrigger: ({ triggerId, fired, nativeRevision }) =>
-            nativeRevision === undefined
-              ? dispatch.fire(triggerId, fired)
-              : dispatch.fire(triggerId, fired, nativeRevision),
+            Effect.asVoid(dispatch.fire(triggerId, fired, nativeRevision)),
           TriggerTick: () => Effect.asVoid(ticker.tick),
           TrackRun: tracking.settled,
           DescribeInDm: dmDescribe.run,
