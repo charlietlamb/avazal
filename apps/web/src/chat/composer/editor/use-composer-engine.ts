@@ -2,6 +2,7 @@ import type { Conversation } from "@avazal/schema/chat/chat";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
+import { enterLatest } from "@avazal/ui/lib/notifications/panel-toasts";
 import {
   type KeyboardEvent,
   useReducer,
@@ -164,6 +165,7 @@ export function useComposerEngine({
     pasteMentions: pasteMentionsFor(conversation, directory),
   });
   const ready = canSend(state, attachments);
+  const blank = state.empty && attachments.length === 0;
 
   const choose = (suggestion: Suggestion) => {
     editor.choose(suggestion);
@@ -178,6 +180,9 @@ export function useComposerEngine({
 
   const submit = () => {
     if (!ready) {
+      if (blank) {
+        enterLatest();
+      }
       return;
     }
     const outcome = onSubmit({
@@ -269,7 +274,7 @@ export function useComposerEngine({
     const code = enclosing(root, anchor, ["PRE"]);
     const intent = composerKey(event, {
       agent: agent?.keys ?? "off",
-      blank: state.empty && attachments.length === 0,
+      blank,
       cancellable: onCancel !== undefined,
       attachable: attach,
       codeEnd:

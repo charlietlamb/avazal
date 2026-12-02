@@ -78,16 +78,18 @@ export const showChatReminder = (
   title: string,
   detail: string,
   open: () => void
-) =>
+) => {
+  const act = dismissThen(id, open);
   panelToasts.show(
     {
+      enter: act,
       id,
       undo: null,
       render: () => (
         <Toast.Body>
           <Toast.Icon render={<ToastBellIcon />} tone="ink" />
           <Toast.Lines detail={detail} title={title} />
-          <Toast.Action onClick={dismissThen(id, open)}>
+          <Toast.Action onClick={act}>
             Open
             <Kbd>↵</Kbd>
           </Toast.Action>
@@ -96,6 +98,7 @@ export const showChatReminder = (
     },
     UNTIL_ACTED
   );
+};
 
 export const failureNotice =
   (service: string) => (id: string, title: string, error: unknown) =>
