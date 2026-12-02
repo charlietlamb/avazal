@@ -1187,10 +1187,9 @@ test("a thread opens beside the channel it came from and stays where it is dragg
     ((await thread.boundingBox())?.x ?? 0) + 1
   );
 
-  const notes = message(mainCard(page), "Call notes attached");
-  await notes.hover();
-  await notes.getByRole("link", { name: "Reply to thread" }).click();
-  await expect(threadPane(page)).not.toContainText(LOOKS_GOOD);
+  await sidebarLink(page, "general").click();
+  await expect(mainCard(page)).toContainText("Message #general");
+  await expect(threadPane(page)).toContainText(LOOKS_GOOD);
   await pause(page);
   expect(await right(eng)).toBeLessThanOrEqual(
     ((await thread.boundingBox())?.x ?? 0) + 1

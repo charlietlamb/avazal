@@ -4,6 +4,7 @@ import { parseChatSearch } from "@/chat/search/parse-chat-search";
 import { RouteError } from "@/components/errors/route-error";
 import { warmSession } from "@/lib/auth/get-session";
 import { registerPaneRouters } from "@/panes/pane-routers";
+import { syncMainThreads } from "@/panes/pane-store";
 import { queryClient } from "@/query-client";
 import { routeTree } from "./routeTree.gen";
 
@@ -36,6 +37,7 @@ export function getRouter() {
   });
   router.subscribe("onResolved", () => {
     initialLoad = false;
+    syncMainThreads(router.state.location.href);
   });
   registerPaneRouters(router, createPaneRouter);
   return router;

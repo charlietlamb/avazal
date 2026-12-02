@@ -2,6 +2,8 @@
 
 Source: Paper file "Charlie 2", page "Multi-pane" (`p-1A-2`). Chosen boards: **MP1 · 4 panes · nested grid · cards** (`87QD-2`) and **MP2·B · Drag to split · insertion line** (`8C1W-4`). Opening rules: **MP8** thread pane (`8IYE-1`), **MP9** Activity + thread pane (`8JDM-1`), **MP10** right-click (`8JSU-1`), and the **MP8–10 · Opening rules** board (`8NNN-1`). Refinements: **MP11 · Activity · divider · refined edges** (`8PU4-0`) and **MP12 · Drag a pane up to the tabs** (`8Q8N-0`). Supporting boards: MP3 ⌘K to the side, MP4 zoom, MP5 new empty pane, MP6 pane header menu, MP7 narrow switcher. Paper is the source of truth: board first, then this spec, then the code.
 
+Thread navigation is specified on the **Multi-pane · Thread navigation** board in Avazal run (`B5HH-0`).
+
 This spec covers the split grid. The single side pane (thread, profile, file preview without a grid) stays in `side-panes-spec.md`.
 
 Decisions the boards carry:
@@ -47,7 +49,9 @@ Decisions the boards carry:
 | Action | Result | Board |
 |---|---|---|
 | Click a link (channel, DM, email, event, person) | Navigates the pane it was clicked in. | MP10 |
-| View thread, the reply count, `T` on a focused message | Opens the thread in a pane at the far right. If the tab already has a thread pane, that pane navigates instead. When the tab is full, the last pane takes it. | MP8 |
+| View thread, the reply count, `T` on a focused message | Opens a contextual pane beside the source card or reuses that card’s contextual thread. If the layout is full, open the thread inside the source card rather than replacing an independent pane. | MP8 · Thread navigation |
+| Leave a channel or DM with a contextual thread open | Navigate in the same tab and hide the thread. Returning via history or the sidebar restores its reading position and draft. Closing the pane explicitly prevents restoration. | Thread navigation |
+| Keep open (thread pane menu) | Makes a contextual thread independent in place. Independent panes, including manually split or dragged panes, stay put when the source card navigates. | Thread navigation |
 | Thread in the Activity preview | Same thread pane; Activity keeps its list and preview. | MP9 |
 | Canvas comments (the toolbar button, a block's marker or Add comment) | Opens the comments in their own pane at the far right, `?comments=` on the canvas link, reused like the thread pane. Its header carries the pane menu and close; Esc closes it. New comment shows only the composer, no quote of the block. Without a grid the comments stay in the canvas card's side pane. | MP8 |
 | Right-click a link | Open in new tab, Open in new pane. Text fields, the tab strip and rows with their own menus keep theirs. | MP10 |
