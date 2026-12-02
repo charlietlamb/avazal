@@ -42,7 +42,7 @@ const withUnfurl = (url: string, thumbUrl: string): ChatMessage => ({
   ],
 });
 
-test("replacing a failed link unfurl shows the new preview", () =>
+test("updating a failed link unfurl shows the new preview", () =>
   withDom(async () => {
     jest.useFakeTimers();
     const host = document.createElement("div");
@@ -65,7 +65,7 @@ test("replacing a failed link unfurl shows the new preview", () =>
       const thumb =
         "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
       const edited = {
-        ...withUnfurl("https://example.com/second", thumb),
+        ...withUnfurl("https://example.com/first", thumb),
         editedAt: new Date(1),
       };
       await act(() =>
@@ -77,5 +77,38 @@ test("replacing a failed link unfurl shows the new preview", () =>
     } finally {
       await act(() => root.unmount());
       jest.useRealTimers();
+    }
+  }));
+
+test("moving a link unfurl keeps its mounted preview", () =>
+  withDom(async () => {
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    const first = withUnfurl(
+      "https://example.com/first",
+      "https://example.com/first.png"
+    );
+    const second = withUnfurl(
+      "https://example.com/second",
+      "https://example.com/second.png"
+    );
+    try {
+      await act(() =>
+        root.render(<MessagePayload message={first} tone="default" />)
+      );
+      const preview = host.querySelector("img");
+      expect(preview).not.toBeNull();
+      const edited = {
+        ...first,
+        attachments: [...second.attachments, ...first.attachments],
+      };
+      await act(() =>
+        root.render(<MessagePayload message={edited} tone="default" />)
+      );
+      expect(
+        host.querySelector('img[src="https://example.com/first.png"]')
+      ).toBe(preview);
+    } finally {
+      await act(() => root.unmount());
     }
   }));

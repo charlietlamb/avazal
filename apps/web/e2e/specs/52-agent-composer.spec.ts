@@ -110,9 +110,9 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
   await expect(card.locator("[data-run-answer]")).toHaveText(["1Yes", "2No"]);
   await shot(page, "3-run-card");
 
-  const viewRun = row.getByRole("link").filter({ hasText: "View run" });
-  await viewRun.hover();
+  const viewRun = openRun(card);
   await expect(viewRun).toHaveAttribute("href", RUN_LINK);
+  await viewRun.hover();
   await shot(page, "3c-view-run");
   await viewRun.click();
   await expect(page).not.toHaveURL(AGENTS_URL);

@@ -1,6 +1,12 @@
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { StreamItem } from "@/chat/messages/stream-items";
 import { useMessageActions } from "@/components/chat/message/message-actions-context";
 import { useEscapeToMarkRead } from "@/components/chat/stream/reading/use-escape-to-mark-read";
@@ -85,20 +91,21 @@ const newestSeen = (
     return null;
   }
   const view = scroller.getBoundingClientRect();
-  const seen = [...scroller.querySelectorAll("[data-index]")].flatMap((row) => {
-    const box = row.getBoundingClientRect();
+  let newest: ChatMessage | null = null;
+  for (const row of scroller.querySelectorAll("[data-index]")) {
     const item = items[Number(row.getAttribute("data-index"))];
-    return box.bottom > view.top &&
-      box.bottom <= view.bottom + 1 &&
-      item?.kind === "message"
-      ? [item.message]
-      : [];
-  });
-  return seen.reduce<ChatMessage | null>(
-    (newest, message) =>
-      newest === null || message.sentAt > newest.sentAt ? message : newest,
-    null
-  );
+    if (
+      item?.kind !== "message" ||
+      (newest !== null && item.message.sentAt <= newest.sentAt)
+    ) {
+      continue;
+    }
+    const { bottom } = row.getBoundingClientRect();
+    if (bottom > view.top && bottom <= view.bottom + 1) {
+      newest = item.message;
+    }
+  }
+  return newest;
 };
 
 interface Seen {
@@ -149,7 +156,7 @@ export function useUnreadLine({
   const [seen, setSeen] = useState<Seen>({ line: null, through: null });
   const landed = useRef<ConversationId | null>(null);
   const value = useMessageActions();
-  const unread = unreadOf(items);
+  const unread = useMemo(() => unreadOf(items), [items]);
   const firstUnreadId = unread?.first.id ?? null;
   const unreadSeen = firstUnreadId === null || seen.line === firstUnreadId;
   const lineIndex = unread === null ? null : unread.line;

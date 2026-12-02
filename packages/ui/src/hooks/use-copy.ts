@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 const COPY_RESET_MS = 1500;
 
-export function useCopy() {
-  const [copied, setCopied] = useState(false);
+export function useCopy(value?: string) {
+  const [copiedValue, setCopiedValue] = useState<string | null>(null);
   const timeoutRef = useRef<number | null>(null);
 
   const clearReset = useCallback(() => {
@@ -17,18 +17,18 @@ export function useCopy() {
   useEffect(() => clearReset, [clearReset]);
 
   const copy = useCallback(
-    (value: string) =>
-      copyText(value).then(
+    (text: string) =>
+      copyText(text).then(
         () => {
-          setCopied(true);
+          setCopiedValue(text);
           clearReset();
           timeoutRef.current = window.setTimeout(
-            () => setCopied(false),
+            () => setCopiedValue(null),
             COPY_RESET_MS
           );
         },
         (error: unknown) => {
-          setCopied(false);
+          setCopiedValue(null);
           console.error("Copy failed", error);
           showFailureToast({ id: "copy-failed", title: "Couldn't copy" });
         }
@@ -36,5 +36,8 @@ export function useCopy() {
     [clearReset]
   );
 
-  return { copied, copy };
+  return {
+    copied: copiedValue !== null && (value === undefined || value === copiedValue),
+    copy,
+  };
 }

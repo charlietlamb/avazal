@@ -9,7 +9,7 @@ export function SectionBlock({ block }: RichBlockProps<"Section">) {
       <DataTableBlock
         block={{ kind: "data_table", table: part.table }}
         id={`section-table:${index}`}
-        key={`table:${index}`}
+        key={part.key}
       />
     ) : (
       <p className="whitespace-pre-wrap" key={`text:${index}`}>

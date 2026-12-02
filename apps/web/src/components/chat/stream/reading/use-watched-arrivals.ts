@@ -1,5 +1,5 @@
 import type { ConversationId } from "@avazal/schema/chat/ids";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   dropNewLine,
   newLineKey,
@@ -50,7 +50,10 @@ export function useWatchedArrivals({
   readonly loading: boolean;
 }): readonly StreamItem[] {
   const attended = useWindowAttention();
-  const unread = loading ? null : newLineKey(items);
+  const unread = useMemo(
+    () => (loading ? null : newLineKey(items)),
+    [items, loading]
+  );
   const [seen, setSeen] = useState<Arrivals>({
     conversationId,
     loaded: !loading,
@@ -66,7 +69,9 @@ export function useWatchedArrivals({
   if (next !== seen) {
     setSeen(next);
   }
-  return unread !== null && unread === next.watched
-    ? dropNewLine(items)
-    : items;
+  const hideLine = unread !== null && unread === next.watched;
+  return useMemo(
+    () => (hideLine ? dropNewLine(items) : items),
+    [hideLine, items]
+  );
 }

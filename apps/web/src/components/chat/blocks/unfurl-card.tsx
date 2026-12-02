@@ -55,12 +55,13 @@ export function UnfurlCard({
             <MediaPreview
               alt={unfurl.title ?? ""}
               className={CARD_MEDIA}
+              key={unfurl.imageUrl}
               play={unfurl.video === true}
               url={unfurl.imageUrl}
             />
           )}
         </span>
-        {thumb === null ? null : <ThumbImage src={thumb} />}
+        {thumb === null ? null : <ThumbImage key={thumb} src={thumb} />}
       </a>
     </LinkContextMenu>
   );
