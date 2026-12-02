@@ -1,8 +1,20 @@
 import { expect } from "bun:test";
-import { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import { Database } from "@avazal/db/client";
+import { agentConnection, trigger } from "@avazal/db/schema";
+import { AgentConnectionId, AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { ConversationId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
-import { Effect, Either, Option, Schema, TestClock, TestContext } from "effect";
+import { eq, sql } from "drizzle-orm";
+import {
+  Clock,
+  Effect,
+  Either,
+  Option,
+  Schema,
+  TestClock,
+  TestContext,
+} from "effect";
+import { TriggerStore } from "../src/repositories/trigger-store";
 import { TriggerDispatch } from "../src/services/dispatch/trigger-dispatch";
 import { TriggerTry } from "../src/services/dispatch/trigger-try";
 import { Triggers } from "../src/services/triggers";
@@ -136,6 +148,71 @@ it.live(NativeTestLive)("native Slack dispatch", (it) => {
   );
 
   it.effect(
+    "refuses jobs queued before an executor or native revision change",
+    () =>
+      Effect.gen(function* () {
+        const { draft, owner, post, fake, conversationId } =
+          yield* fixtureFor("fence");
+        const db = yield* Database;
+        const dispatch = yield* TriggerDispatch;
+        const store = yield* TriggerStore;
+        const connectionId = AgentConnectionId.make("acred_executor_fence");
+        const at = new Date(yield* Clock.currentTimeMillis);
+        yield* Effect.promise(() =>
+          db.insert(agentConnection).values({
+            id: connectionId,
+            organizationId: owner.organizationId,
+            ownerUserId: owner.userId,
+            provider: "fake",
+            accessKind: "key",
+            label: "Fixture agent",
+            principal: "fixture",
+            hint: "",
+            shared: false,
+            status: "ok",
+            secret: Buffer.from("fixture only"),
+            targets: [],
+            createdAt: at,
+            updatedAt: at,
+          })
+        );
+        const connected = {
+          ...draft,
+          agent: { _tag: "Connected", connectionId, targetId: null },
+        } as const;
+        const rule = yield* store.insert(owner, connected);
+        yield* post;
+        yield* store.update(owner.organizationId, rule.id, draft);
+        const revision = Option.getOrThrow(yield* store.load(rule.id)).revision;
+        const fired = {
+          _tag: "Matched",
+          conversationId,
+          messageId: SOURCE_MESSAGE,
+        } as const;
+
+        yield* dispatch.fire(rule.id, fired);
+        yield* Effect.promise(() =>
+          db
+            .update(trigger)
+            .set({
+              revision: sql`${trigger.revision} + 1`,
+            })
+            .where(eq(trigger.id, rule.id))
+        );
+        yield* dispatch.fire(rule.id, fired, revision);
+        const edited = Option.getOrThrow(yield* store.load(rule.id)).revision;
+        yield* store.update(owner.organizationId, rule.id, connected);
+        expect(
+          Option.getOrThrow(yield* store.load(rule.id)).trigger.agent?._tag
+        ).toBe("Connected");
+        yield* dispatch.fire(rule.id, fired, edited);
+        expect(yield* rawRuns(rule)).toEqual([]);
+        expect(fake.modelCalls).toEqual([]);
+        expect(fake.sends).toEqual([]);
+      }).pipe(Effect.provide(TestContext.TestContext))
+  );
+
+  it.effect(
     "a scheduled window is admitted once and sent to its pinned recipient",
     () =>
       Effect.gen(function* () {
@@ -146,8 +223,10 @@ it.live(NativeTestLive)("native Slack dispatch", (it) => {
         yield* TestClock.adjust("1 second");
         const slot = new Date("2026-12-02T10:00:02Z");
         const dispatch = yield* TriggerDispatch;
-        yield* dispatch.fire(target.id, { _tag: "Due", slot });
-        yield* dispatch.fire(target.id, { _tag: "Due", slot });
+        const stored = yield* (yield* TriggerStore).load(target.id);
+        const revision = Option.getOrUndefined(stored)?.revision;
+        yield* dispatch.fire(target.id, { _tag: "Due", slot }, revision);
+        yield* dispatch.fire(target.id, { _tag: "Due", slot }, revision);
         const rows = yield* rawRuns(target);
         expect(rows).toHaveLength(1);
         const runId = Schema.decodeUnknownSync(AgentRunId)(rows[0]?.id);

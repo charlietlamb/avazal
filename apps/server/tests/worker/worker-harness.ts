@@ -55,6 +55,10 @@ import { eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Option, Redacted } from "effect";
 import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
 import { OrganizationDeletionLive } from "@/keys/repositories/organization-deletion-live";
+import {
+  NativeSlackOrganizations,
+  NativeSlackServerLive,
+} from "../../src/agents/native-slack-pilot";
 import { AssistantCallsNoop } from "../../src/assistant/run-assistant-call";
 import { DemoContactProjectionLive } from "../../src/dev/demo-contacts";
 import { DevSandbox, type DevSandboxShape } from "../../src/dev/dev-sandbox";
@@ -251,7 +255,8 @@ const aiHarness = (outbox: typeof OutboxConfig.Service) =>
 
 const domainHarness = (
   ai: ReturnType<typeof aiHarness>,
-  sandbox: DevSandboxShape
+  sandbox: DevSandboxShape,
+  nativeOrganizations: ReadonlySet<string> = new Set()
 ) =>
   Layer.merge(
     withAssistant(
@@ -259,7 +264,9 @@ const domainHarness = (
         Layer.provide(TestDocumentContentStore),
         Layer.provideMerge(ai),
         Layer.provideMerge(AgentAccessLive),
-        Layer.provideMerge(AmbientLive),
+        Layer.provideMerge(
+          AmbientLive.pipe(Layer.provideMerge(NativeSlackServerLive))
+        ),
         Layer.provideMerge(triggerDescribeWith(draftModel.layer)),
         Layer.provideMerge(AgentsLive),
         Layer.provideMerge(MailProviderLive),
@@ -267,6 +274,9 @@ const domainHarness = (
         withTriggerDispatch,
         withTriggerTry,
         withBrain,
+        Layer.provide(
+          Layer.succeed(NativeSlackOrganizations, nativeOrganizations)
+        ),
         Layer.provideMerge(Infrastructure),
         Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
       )
@@ -276,8 +286,9 @@ const domainHarness = (
 
 export const servicesHarness = (
   sandbox: DevSandboxShape,
-  outbox: typeof OutboxConfig.Service
-) => domainHarness(aiHarness(outbox), sandbox);
+  outbox: typeof OutboxConfig.Service,
+  nativeOrganizations?: ReadonlySet<string>
+) => domainHarness(aiHarness(outbox), sandbox, nativeOrganizations);
 
 export const classifyingWorkerHarness = (
   jevLayer: Layer.Layer<Jev>,

@@ -181,7 +181,7 @@ export const TriggerRunsLive = Layer.effect(
               ...parts,
               owner,
               enabledAt,
-              nativeEnabled,
+              nativeEnabled: nativeEnabled(member.organizationId),
             }))
           ),
       });
@@ -193,7 +193,9 @@ export const TriggerRunsLive = Layer.effect(
       Option.match(offRefusal(stored.trigger), {
         onSome: (off) => Effect.succeed(Either.left(off)),
         onNone: () =>
-          stored.trigger.agent?._tag === "Avazal" && !nativeEnabled
+          stored.trigger.agent?._tag === "Avazal" &&
+          stored.trigger.agent.slack !== undefined &&
+          !nativeEnabled(stored.organizationId)
             ? Effect.succeed(Either.left({ _tag: "FeatureOff" }))
             : Effect.map(contextOf(stored, fired), (context) =>
                 admit(stored.trigger, fired, context)

@@ -41,6 +41,9 @@ export interface TriggerStoreShape {
   ) => Effect.Effect<Trigger>;
   readonly list: (member: Member) => Effect.Effect<readonly Trigger[]>;
   readonly load: (id: TriggerId) => Effect.Effect<Option.Option<StoredTrigger>>;
+  readonly nativeMessageRules: (
+    organizationId: string
+  ) => Effect.Effect<readonly StoredTrigger[]>;
   readonly pause: (
     organizationId: string,
     id: TriggerId,
@@ -107,6 +110,15 @@ export const TriggerStoreLive = Layer.effect(
           organizationId,
           and(eq(trigger.enabled, true), eq(trigger.kind, kind))
         ).pipe(Effect.withSpan("TriggerStore.enabledFor")),
+      nativeMessageRules: (organizationId) =>
+        stored(
+          and(
+            eq(trigger.organizationId, organizationId),
+            eq(trigger.enabled, true),
+            eq(trigger.kind, "message"),
+            eq(trigger.agentKind, "avazal")
+          )
+        ).pipe(Effect.withSpan("TriggerStore.nativeMessageRules")),
       get: (organizationId, id) =>
         one(organizationId, id).pipe(Effect.withSpan("TriggerStore.get")),
       count: (organizationId) =>

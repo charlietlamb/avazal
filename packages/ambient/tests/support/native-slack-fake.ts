@@ -30,6 +30,9 @@ const makeSlackFixture = () => ({
   message: Option.none<ChatMessage>(),
   evidence: [] as SlackEvidence[],
   readAllowed: true,
+  accessChecks: 0,
+  modelAvailable: true,
+  enabled: true,
   destination: "approved" as "approved" | "changed" | "dm_off",
   resolvedModel: PINNED_MODEL,
   sendOutcomes: [] as (SendOutcome | "interrupt")[],
@@ -59,10 +62,17 @@ const forOrg = (organizationId: string) => {
 };
 
 export const FakeSlackLive = Layer.succeed(SlackNative, {
+  enabledFor: (organizationId) =>
+    fixtures.get(organizationId)?.enabled !== false,
+  modelAvailable: (organizationId) => forOrg(organizationId).modelAvailable,
   destination: (owner) =>
     Effect.sync(() => forOrg(owner.organizationId).destination),
   canRead: (owner) =>
-    Effect.sync(() => forOrg(owner.organizationId).readAllowed),
+    Effect.sync(() => {
+      const fixture = forOrg(owner.organizationId);
+      fixture.accessChecks++;
+      return fixture.readAllowed;
+    }),
   evidence: (owner, input) =>
     Effect.sync(() => {
       const fixture = forOrg(owner.organizationId);
