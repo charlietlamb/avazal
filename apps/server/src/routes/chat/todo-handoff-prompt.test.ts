@@ -1,0 +1,74 @@
+import { expect, test } from "bun:test";
+import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
+import {
+  todoHandoffReference,
+  todoInformPreface,
+  todoStartPrompt,
+} from "./todo-handoff-prompt";
+
+const todo = {
+  conversationId: toConversationId("chcv_12345678"),
+  fileId: toExternalId("F123"),
+  itemId: toExternalId("REC456"),
+};
+
+test("hands off the public MCP item ID and a separate readable link", () => {
+  const reference = todoHandoffReference(todo);
+  expect(reference).toContain("Todo ID: chcv_12345678/F123/REC456");
+  expect(reference).toContain("https://www.avazal.com/o/tsk_F123.REC456");
+  expect(todoStartPrompt(todo)).toContain(reference);
+});
+
+test("Inform permits only authorized reconciliation and does not start work", () => {
+  expect(todoInformPreface).toContain("Do not begin work");
+  expect(todoInformPreface).toContain("only progress change Inform permits");
+  expect(todoInformPreface).toContain("verified evidence");
+  expect(todoInformPreface).toContain("only with permission");
+});
+
+test("Start checks prior completion and uses scoped progress guidance", () => {
+  const prompt = todoStartPrompt(todo);
+  expect(prompt).toContain("already complete before doing any work");
+  expect(prompt).toContain("once work actually starts or resumes");
+  expect(prompt).toContain("blocker and next action");
+  expect(prompt).toContain("A merged PR is evidence, not completion");
+});
+
+test.each([
+  todoInformPreface,
+  todoStartPrompt(todo),
+])("includes the existing MCP tools and a fallback for an unavailable write", (prompt) => {
+  expect(prompt).toContain("https://docs.avazal.com/connect");
+  expect(prompt).toContain("read (type: task) with the exact Todo ID");
+  expect(prompt).toContain("read (type: list) with the returned list ID");
+  expect(prompt).toContain("task (action: update), and only if authorized");
+  expect(prompt).toContain("MCP is unavailable, access is read-only or denied");
+  expect(prompt).toContain("report the proposed update");
+});
+
+test.each([
+  todoInformPreface,
+  todoStartPrompt(todo),
+])("distinguishes local progress from checkbox completion and cites verified evidence", (prompt) => {
+  expect(prompt).toContain(
+    "For nonterminal progress, prefer a matching writable native status"
+  );
+  expect(prompt).toContain(
+    "only if the list advertises it in progressStatuses"
+  );
+  expect(prompt).toContain("send status without done");
+  expect(prompt).toContain(
+    "send done: true without status only if the checkbox is writable, even when the list also has a native Status"
+  );
+  expect(prompt).toContain(
+    "If the checkbox is read-only, report the proposed completion"
+  );
+  expect(prompt).toContain(
+    "If there is no checkbox, use a matching writable terminal native status"
+  );
+  expect(prompt).toContain("report completion only if done is true");
+  expect(prompt).toContain("Re-read after writing to confirm what was saved");
+  expect(prompt).toContain("cite its exact URL");
+  expect(prompt).toContain("whether the Todo update was confirmed");
+  expect(prompt).toContain("edit linked Linear work");
+});

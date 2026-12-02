@@ -9,7 +9,6 @@ import {
 import { AgentClaims } from "@avazal/chat/repositories/tasks/agent-claims";
 import type { Target } from "@avazal/schema/agents/runs/harness";
 import type { Member } from "@avazal/schema/principal";
-import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import {
   type AgentClaim,
   type AgentHandoffMode,
@@ -27,6 +26,7 @@ import {
 } from "@avazal/schema/tasks/todo-fields";
 import { Effect, Option } from "effect";
 import { makeAgentChoices } from "../../agents/agent-choices";
+import { todoStartPrompt } from "./todo-handoff-prompt";
 import { agentFieldOf, type ItemPath, makeTodoLists } from "./todo-lists";
 
 const claimIn = (task: Task, fieldKey: string): AgentClaim | null => {
@@ -201,11 +201,7 @@ export const makeTodoAgents = Effect.gen(function* () {
           targetId: choice.target.id,
           source: { _tag: "Object", id, label: "Todo" },
           title: "Todo handoff",
-          prompt: `Your requester assigned you a Todo and started this run for it. Begin now.
-
-${objectUrl(id)}
-
-Open the Todo in Avazal with your own access for its current details and linked context. Don't redo completed work or change the human assignee or Todo status.`,
+          prompt: todoStartPrompt(path),
           bound: false,
         },
         assign.pipe(

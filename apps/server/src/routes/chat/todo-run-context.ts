@@ -3,15 +3,10 @@ import { AgentClaims } from "@avazal/chat/repositories/tasks/agent-claims";
 import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
 import { MAX_PROMPT } from "@avazal/schema/agents/runs/run";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
-import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import { Effect, Layer, Option, Schema } from "effect";
+import { todoHandoffReference, todoInformPreface } from "./todo-handoff-prompt";
 
 const decodeConversationId = Schema.decodeUnknownOption(ConversationId);
-
-const PREFACE =
-  "You were informed of these Todos for this session. Being informed did not start work. " +
-  "Open each Todo in Avazal with your own access to see its current details and linked context; " +
-  "don't redo completed work or change the human assignee or Todo status.";
 
 export const TodoRunContextLive = Layer.effect(
   RunTodoContext,
@@ -36,7 +31,7 @@ export const TodoRunContextLive = Layer.effect(
             targetId,
             captainId
           );
-          const prefix = `${prompt}\n\n${PREFACE}\n`;
+          const prefix = `${prompt}\n\n${todoInformPreface}\n`;
           let length = prefix.length;
           const eligible: { id: string; text: string }[] = [];
           for (const row of queued) {
@@ -62,7 +57,7 @@ export const TodoRunContextLive = Layer.effect(
             ) {
               continue;
             }
-            const text = `- ${objectUrl(todo)}`;
+            const text = `- ${todoHandoffReference({ conversationId: conversation.value, fileId, itemId: ExternalId.make(row.itemId) })}`;
             if (length + text.length + 1 > MAX_PROMPT) {
               break;
             }

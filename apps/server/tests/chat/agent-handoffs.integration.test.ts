@@ -198,6 +198,7 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
             claim({ body: result.body.tasks[0] })
           );
         const todoLink = `/o/tsk_${list.id}.${item}`;
+        const todoId = `Todo ID: ${conversationId}/${list.id}/${item}`;
         const assigned = yield* pick("assign");
         expect(assigned.status).toBe(200);
         expect(claim(assigned)).toMatchObject({ mode: "assign", runId: null });
@@ -283,6 +284,10 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
         behavior.createStatus = 201;
         expect((yield* start("project")).status).toBe(201);
         expect(messages.at(-1)?.message).toContain(todoLink);
+        expect(messages.at(-1)?.message).toContain(todoId);
+        expect(messages.at(-1)?.message).toContain(
+          "Do not begin work on the Todos listed below."
+        );
         expect(yield* read()).toMatchObject({
           informDelivery: "delivered",
           informedAt: expect.any(String),
@@ -341,6 +346,9 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
           captainId: "lander",
         });
         expect(String(startMessage).split(todoLink)).toHaveLength(2);
+        expect(startMessage).toContain(todoId);
+        expect(startMessage).toContain("Check whether it is already complete");
+        expect(startMessage).not.toContain("Do not begin work");
         const beforeRepeat = messages.length;
         const repeated = yield* pick("start");
         expect(repeated.status).toBe(200);
