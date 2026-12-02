@@ -16,6 +16,7 @@ type Receipt = Extract<
 export class SlackNative extends Context.Tag("@avazal/ambient/SlackNative")<
   SlackNative,
   {
+    readonly enabledFor?: (organizationId: string) => boolean;
     readonly destination: (
       member: Member,
       approved: SlackDestination

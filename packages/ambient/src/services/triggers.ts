@@ -286,7 +286,11 @@ export const TriggersLive = Layer.effect(
       if (
         Option.isNone(native) ||
         settings === undefined ||
-        (yield* native.value.destination(member, settings.destination)) ===
+        native.value.enabledFor?.(member.organizationId) === false ||
+        (yield* native.value.destination(member, settings.destination).pipe(
+          Effect.timeoutOption("5 seconds"),
+          Effect.map(Option.getOrElse(() => "changed" as const))
+        )) ===
           "changed"
       ) {
         return yield* new AgentUnavailable({

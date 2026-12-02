@@ -19,6 +19,7 @@ import { IdentityWakes } from "@avazal/chat-sync/services/surfaces/identity-wake
 import { Array as Arr, Effect, Layer, Option } from "effect";
 import { AppEventsGate } from "../assistant/app-events";
 import { ReactionGate } from "../assistant/reaction-gate";
+import { NativeSlackArrivals } from "./native-slack-arrivals";
 
 const arrivalOf = ({
   conversationId,
@@ -68,6 +69,7 @@ export const IngestAnnouncementsLive = Layer.effect(
     const gate = yield* ReactionGate;
     const appEvents = yield* AppEventsGate;
     const queue = yield* AmbientQueue;
+    const native = yield* Effect.serviceOption(NativeSlackArrivals);
 
     const enqueue = (jobs: readonly AmbientJob[]) =>
       Arr.isNonEmptyReadonlyArray(jobs)
@@ -102,6 +104,9 @@ export const IngestAnnouncementsLive = Layer.effect(
           ),
           Arr.isNonEmptyReadonlyArray(arrived)
             ? arrivals.arrived(arrived.map(arrivalOf))
+            : Effect.void,
+          Option.isSome(native)
+            ? Effect.forEach(arrived, native.value.arrived, { discard: true })
             : Effect.void,
         ],
         { discard: true }

@@ -1,4 +1,5 @@
 import {
+  NativeExecution,
   SlackDecision,
   type SlackEvidence,
   type SlackNativeInput,
@@ -28,6 +29,7 @@ const boundedEvidence = (
 };
 
 const decode = Schema.decodeUnknownOption(SlackDecision);
+const decodeExecution = Schema.decodeUnknownOption(NativeExecution);
 
 const validate = (
   raw: unknown,
@@ -36,6 +38,14 @@ const validate = (
 ) => {
   const decision = decode(raw);
   if (Option.isNone(decision)) {
+    const blocked = decodeExecution(raw);
+    if (
+      Option.isSome(blocked) &&
+      blocked.value._tag === "ExecutionBlocked" &&
+      blocked.value.reason === "model_unavailable"
+    ) {
+      return blocked.value;
+    }
     return { _tag: "ExecutionBlocked", reason: "invalid_result" } as const;
   }
   const result = decision.value;
