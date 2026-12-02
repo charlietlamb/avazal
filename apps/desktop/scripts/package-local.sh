@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 source scripts/trace.sh
 source scripts/variant.sh "${1:-local}"
 sign=()
-if [[ "${1:-local}" == release && "$CSC_NAME" == "Developer ID Application:"* ]]; then
+if [[ "${1:-local}" == release ]]; then
   source scripts/apple-signing.sh
   load_apple_signing
   sign=(with_apple_signing)

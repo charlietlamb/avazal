@@ -6,12 +6,12 @@ export MAIN_VITE_AVAZAL_WEB_URL="${AVAZAL_WEB_URL:-http://localhost:3005}"
 name=Avazal
 options=(-c.productName="$name")
 targets=(--dir -c.publish=null)
-default_identity="Avazal Local Development"
+export CSC_NAME="${CSC_NAME:-Avazal Local Development}"
 case "${1:-local}" in
   local) ;;
   release)
     : "${AVAZAL_VERSION:?Set AVAZAL_VERSION}"
-    default_identity="Developer ID Application: Charlie Lamb (CDLJ22ULYQ)"
+    CSC_NAME="Developer ID Application: Charlie Lamb (CDLJ22ULYQ)"
     targets=(-c.directories.output=release/publish '-c.mac.artifactName=${productName}-${version}-${arch}-mac.${ext}' -c.extraMetadata.version="$AVAZAL_VERSION" -c.publish.url="$AVAZAL_UPDATE_URL" -c.publish.channel=latest)
     ;;
   dev)
@@ -21,7 +21,6 @@ case "${1:-local}" in
     ;;
   *) echo "Expected local, dev or release" >&2; return 1 ;;
 esac
-export CSC_NAME="${CSC_NAME:-$default_identity}"
 if [[ "$CSC_NAME" != "Developer ID Application:"* ]]; then
   export MAIN_VITE_AVAZAL_MOCK_KEYCHAIN=1
   options+=('-c.mac.signIgnore=\.(pak|woff2?|ttf|otf|png|jpe?g|webp|icns|car)$' -c.mac.timestamp=none -c.mac.entitlements=scripts/entitlements-local.plist -c.mac.entitlementsInherit=scripts/entitlements-local.plist)
