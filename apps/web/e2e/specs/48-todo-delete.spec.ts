@@ -183,13 +183,8 @@ for (const theme of ["light", "dark"]) {
       ).toHaveCount(0);
       await page.keyboard.press("Escape");
       await page.locator(ROW).hover();
-      await page
-        .locator(ROW)
-        .getByRole("button", { name: "Item actions" })
-        .click();
-      await expect(page.getByRole("menu")).toBeVisible();
       await expect(
-        page.getByRole("menuitem", { name: "Delete issue…" })
+        page.locator(ROW).getByRole("button", { name: "Item actions" })
       ).toHaveCount(0);
     });
   });
