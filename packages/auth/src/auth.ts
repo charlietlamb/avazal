@@ -58,6 +58,7 @@ import {
 } from "./membership/member-queries";
 import { membershipHooks } from "./membership/membership-hooks";
 import { membershipPlugin } from "./membership/membership-plugin";
+import { mcpProvider, OAUTH_CLOSED_PATHS } from "./oauth/mcp-provider";
 import { OrganizationBrand } from "./organizations/organization-brand";
 import { OrganizationDeletion } from "./organizations/organization-deletion";
 import { makeBrandWorkspace } from "./organizations/workspace-branding";
@@ -184,7 +185,7 @@ const makeAuth = Effect.gen(function* () {
       `${DESKTOP_SCHEME}:/`,
       `${DEV_DESKTOP_SCHEME}:/`,
     ],
-    disabledPaths: [...AGENT_KEY_PATHS],
+    disabledPaths: [...AGENT_KEY_PATHS, ...OAUTH_CLOSED_PATHS],
     hooks: { before: githubLinkOnly },
     onAPIError: { errorURL: new URL(SIGN_IN_RESULT_PATH, config.url).href },
     advanced: {
@@ -343,6 +344,7 @@ const makeAuth = Effect.gen(function* () {
       membershipPlugin(memberLifecycle),
       multiSession(),
       apiKey(agentKeyOptions),
+      mcpProvider(config.url),
       rememberDeviceSession(),
       electron({
         cookiePrefix: "avazal",

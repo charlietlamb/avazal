@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const WORKSPACE = "Avazal Test";
 const MEMBERS = /\d+ members?/;
+const SETTINGS_MENU_ITEM = /^Settings/;
 const ORGANIZATION_SETTINGS = /\/settings\/organization/;
 
 test("the rail opens with the workspace logo and its menu", async ({
@@ -35,4 +36,16 @@ test("the account menu no longer lists workspaces", async ({ page }) => {
   await expect(
     page.getByRole("menu").getByText("Workspaces", { exact: true })
   ).toHaveCount(0);
+});
+
+test("the chat account menu opens Profile settings", async ({ page }) => {
+  await page.goto("/chat");
+  await page
+    .getByRole("navigation", { name: "Apps" })
+    .getByRole("button", { name: "Account and status" })
+    .click();
+  await page.getByRole("menuitem", { name: SETTINGS_MENU_ITEM }).click();
+  await expect(
+    page.getByRole("heading", { name: "Profile", exact: true })
+  ).toBeVisible();
 });

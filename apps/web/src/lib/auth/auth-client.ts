@@ -1,4 +1,5 @@
 import { ac, roles } from "@avazal/schema/access/org-permissions";
+import { oauthProviderClient } from "@better-auth/oauth-provider/client";
 import {
   genericOAuthClient,
   multiSessionClient,
@@ -22,6 +23,7 @@ export const authClient = createAuthClient({
     organizationClient({ ac, roles }),
     genericOAuthClient(),
     multiSessionClient(),
+    oauthProviderClient(),
   ],
   ...(desktop
     ? {

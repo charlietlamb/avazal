@@ -26,6 +26,7 @@
     "@better-auth/core": "1.6.33",
     "@better-auth/drizzle-adapter": "1.6.33",
     "@better-auth/electron": "1.6.33",
+    "@better-auth/oauth-provider": "1.6.33",
     "@biomejs/biome": "2.4.16",
     "@effect/ai": "0.37.0",
     "@effect/ai-anthropic": "0.27.0",

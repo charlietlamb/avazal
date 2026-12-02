@@ -1,0 +1,517 @@
+import { expect } from "bun:test";
+import { createHash, randomBytes } from "node:crypto";
+import { Database } from "@avazal/db/client";
+import { member } from "@avazal/db/schema";
+import { MCP_PATH } from "@avazal/schema/public/endpoints";
+import { signUp } from "@avazal/testing/auth-session";
+import { it } from "@avazal/testing/effect-test";
+import { and, eq } from "drizzle-orm";
+import { Effect } from "effect";
+import { makeFetch } from "../../src/app";
+import { ApiHarness, apiClient } from "../api-client";
+import { API_ORIGIN, authSession } from "../worker/worker-harness";
+
+const ISSUER = `${API_ORIGIN}/api/auth`;
+const RESOURCE = `${API_ORIGIN}${MCP_PATH}`;
+const REDIRECT_URI = "http://127.0.0.1:33418/callback";
+const REQUESTED =
+  "messages:read messages:write messages:send search:read offline_access";
+const APPROVED = "messages:read search:read offline_access";
+
+const base64url = (bytes: Buffer) => bytes.toString("base64url");
+
+const pkce = () => {
+  const verifier = base64url(randomBytes(32));
+  return {
+    verifier,
+    challenge: base64url(createHash("sha256").update(verifier).digest()),
+  };
+};
+
+interface Sent {
+  readonly body: any;
+  readonly headers: Headers;
+  readonly status: number;
+}
+
+const client = Effect.map(
+  makeFetch,
+  (fetch) =>
+    (path: string, init: RequestInit = {}): Effect.Effect<Sent> =>
+      Effect.promise(async () => {
+        const response = await fetch(
+          new Request(path.startsWith("http") ? path : `${API_ORIGIN}${path}`, {
+            redirect: "manual",
+            ...init,
+          })
+        );
+        const text = await response.text();
+        return {
+          status: response.status,
+          headers: response.headers,
+          body: text.startsWith("{") ? JSON.parse(text) : text,
+        };
+      })
+);
+
+type Client = Effect.Effect.Success<typeof client>;
+
+const form = (fields: Record<string, string>) => ({
+  method: "POST",
+  headers: { "content-type": "application/x-www-form-urlencoded" },
+  body: new URLSearchParams(fields).toString(),
+});
+
+const json = (body: unknown, headers: Record<string, string> = {}) => ({
+  method: "POST",
+  headers: {
+    accept: "application/json, text/event-stream",
+    "content-type": "application/json",
+    ...headers,
+  },
+  body: JSON.stringify(body),
+});
+
+const mcp = (send: Client, token: string, body: unknown) =>
+  send(MCP_PATH, json(body, { authorization: `Bearer ${token}` }));
+
+const register = (send: Client) =>
+  Effect.map(
+    send(
+      "/api/auth/oauth2/register",
+      json({
+        client_name: "Test MCP client",
+        redirect_uris: [REDIRECT_URI],
+        token_endpoint_auth_method: "none",
+        grant_types: ["authorization_code", "refresh_token"],
+        response_types: ["code"],
+      })
+    ),
+    (registered) => {
+      expect([200, 201]).toContain(registered.status);
+      return registered.body.client_id as string;
+    }
+  );
+
+const authorizeUrl = (
+  clientId: string,
+  challenge: string | undefined,
+  scope = REQUESTED
+) =>
+  `/api/auth/oauth2/authorize?${new URLSearchParams({
+    response_type: "code",
+    client_id: clientId,
+    redirect_uri: REDIRECT_URI,
+    scope,
+    state: "state-1",
+    resource: RESOURCE,
+    ...(challenge === undefined
+      ? {}
+      : { code_challenge: challenge, code_challenge_method: "S256" }),
+  })}`;
+
+const signedIn = (email: string) =>
+  Effect.gen(function* () {
+    const session = yield* authSession;
+    yield* signUp(session, email);
+    const call = yield* apiClient(session);
+    expect((yield* call("/v1/org/settings")).status).toBe(200);
+    return { call, cookie: session.jar.header() };
+  });
+
+const connect = (email: string, approved = APPROVED) =>
+  Effect.gen(function* () {
+    const send = yield* client;
+    const { call, cookie } = yield* signedIn(email);
+    const clientId = yield* register(send);
+    const { challenge, verifier } = pkce();
+    const authorize = yield* send(authorizeUrl(clientId, challenge), {
+      headers: { cookie },
+    });
+    expect(authorize.status).toBe(302);
+    const consentPage = new URL(authorize.headers.get("location") ?? "");
+    expect(consentPage.pathname).toBe("/oauth");
+    const consent = yield* send(
+      "/api/auth/oauth2/consent",
+      json(
+        {
+          accept: true,
+          scope: approved,
+          oauth_query: consentPage.search.slice(1),
+        },
+        { cookie, origin: API_ORIGIN }
+      )
+    );
+    expect(consent.status).toBe(200);
+    const back = new URL(consent.body.url);
+    expect(`${back.origin}${back.pathname}`).toBe(REDIRECT_URI);
+    expect(back.searchParams.get("state")).toBe("state-1");
+    const code = back.searchParams.get("code") ?? "";
+    const exchange = (
+      codeVerifier: string,
+      resource: string | null = RESOURCE
+    ) =>
+      send(
+        "/api/auth/oauth2/token",
+        form({
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: REDIRECT_URI,
+          client_id: clientId,
+          code_verifier: codeVerifier,
+          ...(resource === null ? {} : { resource }),
+        })
+      );
+    return { call, clientId, cookie, exchange, send, verifier };
+  });
+
+const tokensOf = (sent: Sent) => {
+  expect(sent.status).toBe(200);
+  return sent.body as {
+    access_token: string;
+    refresh_token: string;
+    expires_in: number;
+    scope: string;
+  };
+};
+
+it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
+  it.effect("an anonymous mcp request points at the resource metadata", () =>
+    Effect.gen(function* () {
+      const send = yield* client;
+      const denied = yield* send(
+        MCP_PATH,
+        json({ jsonrpc: "2.0", id: 1, method: "initialize" })
+      );
+
+      expect(denied.status).toBe(401);
+      expect(denied.headers.get("www-authenticate")).toBe(
+        `Bearer realm="avazal", resource_metadata="${API_ORIGIN}/.well-known/oauth-protected-resource"`
+      );
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("serves protected resource and authorization server metadata", () =>
+    Effect.gen(function* () {
+      const send = yield* client;
+      const resources = yield* Effect.all(
+        [
+          "/.well-known/oauth-protected-resource",
+          "/.well-known/oauth-protected-resource/mcp",
+        ].map((path) => send(path))
+      );
+      const servers = yield* Effect.all(
+        [
+          "/.well-known/oauth-authorization-server",
+          "/.well-known/oauth-authorization-server/api/auth",
+        ].map((path) => send(path))
+      );
+
+      for (const resource of resources) {
+        expect(resource.status).toBe(200);
+        expect(resource.headers.get("access-control-allow-origin")).toBe("*");
+        expect(resource.body).toMatchObject({
+          resource: RESOURCE,
+          authorization_servers: [ISSUER],
+          bearer_methods_supported: ["header"],
+        });
+        expect(resource.body.scopes_supported).toContain("messages:read");
+      }
+      for (const server of servers) {
+        expect(server.status).toBe(200);
+        expect(server.body).toMatchObject({
+          issuer: ISSUER,
+          authorization_endpoint: `${ISSUER}/oauth2/authorize`,
+          token_endpoint: `${ISSUER}/oauth2/token`,
+          registration_endpoint: `${ISSUER}/oauth2/register`,
+          revocation_endpoint: `${ISSUER}/oauth2/revoke`,
+          code_challenge_methods_supported: ["S256"],
+        });
+        expect(server.body.grant_types_supported).toEqual([
+          "authorization_code",
+          "refresh_token",
+        ]);
+      }
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("authorize without pkce is refused", () =>
+    Effect.gen(function* () {
+      const send = yield* client;
+      const { cookie } = yield* signedIn("oauth-pkce@agents.test");
+      const clientId = yield* register(send);
+      const refused = yield* send(authorizeUrl(clientId, undefined), {
+        headers: { cookie },
+      });
+      const back = new URL(refused.headers.get("location") ?? "");
+
+      expect(`${back.origin}${back.pathname}`).toBe(REDIRECT_URI);
+      expect(back.searchParams.get("error")).toBe("invalid_request");
+      expect(back.searchParams.get("code")).toBeNull();
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("an unregistered redirect uri never receives a code", () =>
+    Effect.gen(function* () {
+      const send = yield* client;
+      const { cookie } = yield* signedIn("oauth-redirect@agents.test");
+      const clientId = yield* register(send);
+      const url = authorizeUrl(clientId, pkce().challenge).replace(
+        encodeURIComponent(REDIRECT_URI),
+        encodeURIComponent("http://evil.test/callback")
+      );
+      const refused = yield* send(url, { headers: { cookie } });
+
+      expect(refused.headers.get("location") ?? "").not.toContain("evil.test");
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "the code flow issues a token that acts with the approved scopes only",
+    () =>
+      Effect.gen(function* () {
+        const { exchange, send, verifier } = yield* connect(
+          "oauth-flow@agents.test"
+        );
+        const tokens = tokensOf(yield* exchange(verifier));
+        const replay = yield* exchange(verifier);
+
+        expect(replay.status).toBeGreaterThanOrEqual(400);
+        expect(replay.body.access_token).toBeUndefined();
+        expect(tokens.access_token.startsWith("avz_at_")).toBe(true);
+        expect(tokens.refresh_token.startsWith("avz_rt_")).toBe(true);
+        expect(tokens.expires_in).toBe(3600);
+        expect(tokens.scope.split(" ").sort()).toEqual(
+          APPROVED.split(" ").sort()
+        );
+
+        const me = yield* send(
+          "/v1/me.get",
+          json({}, { authorization: `Bearer ${tokens.access_token}` })
+        );
+        expect(me.status).toBe(200);
+        expect(me.body.key).toMatchObject({
+          name: "Test MCP client",
+          scopes: ["messages:read", "search:read"],
+        });
+
+        const tools = yield* mcp(send, tokens.access_token, {
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/list",
+        });
+        const names = (tools.body.result.tools as { name: string }[]).map(
+          (tool) => tool.name
+        );
+        expect(names).toEqual(expect.arrayContaining(["search", "whoami"]));
+        expect(names).not.toContain("send");
+
+        const whoami = yield* mcp(send, tokens.access_token, {
+          jsonrpc: "2.0",
+          id: 2,
+          method: "tools/call",
+          params: { name: "whoami", arguments: {} },
+        });
+        expect(whoami.body.result.isError).toBeFalsy();
+        expect(JSON.stringify(whoami.body.result)).toContain(
+          me.body.organizationId
+        );
+
+        const search = yield* mcp(send, tokens.access_token, {
+          jsonrpc: "2.0",
+          id: 3,
+          method: "tools/call",
+          params: { name: "search", arguments: { query: "hello" } },
+        });
+        expect(search.body.result.isError).toBeFalsy();
+
+        const write = yield* send(
+          "/v1/messages.create",
+          json(
+            { to: ["a@b.test"], subject: "Hi", draft: true },
+            { authorization: `Bearer ${tokens.access_token}` }
+          )
+        );
+        expect(write.status).toBe(403);
+        expect(write.body).toMatchObject({
+          _tag: "ScopeRequired",
+          scope: "messages:write",
+        });
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect("a token is only issued for the mcp resource", () =>
+    Effect.gen(function* () {
+      const { exchange, verifier } = yield* connect(
+        "oauth-resource@agents.test"
+      );
+      const missing = yield* exchange(verifier, null);
+      expect(missing.status).toBe(400);
+      expect(missing.body.error).toBe("invalid_target");
+      const foreign = yield* exchange(verifier, "https://other.test/mcp");
+
+      expect(foreign.status).toBe(400);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("a wrong code verifier fails and burns the code", () =>
+    Effect.gen(function* () {
+      const { exchange, verifier } = yield* connect(
+        "oauth-verifier@agents.test"
+      );
+      const wrong = yield* exchange(pkce().verifier);
+      const after = yield* exchange(verifier);
+
+      expect(wrong.status).toBeGreaterThanOrEqual(400);
+      expect(wrong.body.access_token).toBeUndefined();
+      expect(after.status).toBeGreaterThanOrEqual(400);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("refresh tokens rotate and reusing one revokes the family", () =>
+    Effect.gen(function* () {
+      const { clientId, exchange, send, verifier } = yield* connect(
+        "oauth-refresh@agents.test"
+      );
+      const first = tokensOf(yield* exchange(verifier));
+      const refresh = (token: string) =>
+        send(
+          "/api/auth/oauth2/token",
+          form({
+            grant_type: "refresh_token",
+            refresh_token: token,
+            client_id: clientId,
+            resource: RESOURCE,
+          })
+        );
+      const me = (token: string) =>
+        Effect.map(
+          send("/v1/me.get", json({}, { authorization: `Bearer ${token}` })),
+          (sent) => sent.status
+        );
+      const second = tokensOf(yield* refresh(first.refresh_token));
+      expect(second.refresh_token).not.toBe(first.refresh_token);
+      expect(yield* me(second.access_token)).toBe(200);
+
+      const reused = yield* refresh(first.refresh_token);
+      expect(reused.status).toBe(400);
+      expect((yield* refresh(second.refresh_token)).status).toBe(400);
+      expect(yield* me(second.access_token)).toBe(401);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "disconnecting the app or revoking the token stops it at once",
+    () =>
+      Effect.gen(function* () {
+        const { call, clientId, exchange, send, verifier } = yield* connect(
+          "oauth-revoke@agents.test"
+        );
+        const tokens = tokensOf(yield* exchange(verifier));
+        const me = (token: string) =>
+          send("/v1/me.get", json({}, { authorization: `Bearer ${token}` }));
+        expect((yield* me(tokens.access_token)).status).toBe(200);
+
+        const listed = yield* call("/v1/agents/apps");
+        expect(listed.status).toBe(200);
+        expect(listed.body).toHaveLength(1);
+        expect(listed.body[0]).toMatchObject({
+          name: "Test MCP client",
+          scopes: ["messages:read", "search:read"],
+        });
+
+        const disconnected = yield* call(
+          `/v1/agents/apps/${listed.body[0].id}`,
+          {
+            method: "DELETE",
+          }
+        );
+        expect(disconnected.status).toBe(204);
+        expect((yield* me(tokens.access_token)).status).toBe(401);
+        expect((yield* call("/v1/agents/apps")).body).toHaveLength(0);
+
+        const again = yield* connect("oauth-revoke-2@agents.test");
+        const fresh = tokensOf(yield* again.exchange(again.verifier));
+        const revoked = yield* send(
+          "/api/auth/oauth2/revoke",
+          form({
+            token: fresh.access_token,
+            token_type_hint: "access_token",
+            client_id: again.clientId,
+          })
+        );
+        expect(revoked.status).toBe(200);
+        expect((yield* me(fresh.access_token)).status).toBe(401);
+        expect(clientId).not.toBe(again.clientId);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect("an api key keeps working next to oauth", () =>
+    Effect.gen(function* () {
+      const { call } = yield* signedIn("oauth-key@agents.test");
+      const send = yield* client;
+      const created = yield* call("/v1/agents/keys", {
+        method: "POST",
+        body: JSON.stringify({ name: "Key", scopes: ["search:read"] }),
+      });
+      const secret = created.body.secret as string;
+      const bearer = yield* send(
+        "/v1/me.get",
+        json({}, { authorization: `Bearer ${secret}` })
+      );
+      const header = yield* send(
+        "/v1/me.get",
+        json({}, { "x-api-key": secret })
+      );
+      const fake = yield* send(
+        "/v1/me.get",
+        json({}, { authorization: "Bearer avz_at_not-a-token" })
+      );
+
+      expect(bearer.status).toBe(200);
+      expect(header.status).toBe(200);
+      expect(bearer.body.key.scopes).toEqual(["search:read"]);
+      expect(fake.status).toBe(401);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("connected apps are scoped to the approved workspace", () =>
+    Effect.gen(function* () {
+      const { call, exchange, send, verifier } = yield* connect(
+        "oauth-workspace@agents.test"
+      );
+      const tokens = tokensOf(yield* exchange(verifier));
+      const me = () =>
+        send(
+          "/v1/me.get",
+          json({}, { authorization: `Bearer ${tokens.access_token}` })
+        );
+      const identity = yield* me();
+      expect(identity.status).toBe(200);
+      const listed = yield* call("/v1/agents/apps");
+      expect(listed.body).toHaveLength(1);
+
+      const other = yield* signedIn("oauth-other-workspace@agents.test");
+      expect((yield* other.call("/v1/agents/apps")).body).toEqual([]);
+      expect(
+        (yield* other.call(`/v1/agents/apps/${listed.body[0].id}`, {
+          method: "DELETE",
+        })).status
+      ).toBe(404);
+      expect((yield* me()).status).toBe(200);
+
+      const db = yield* Database;
+      yield* Effect.promise(() =>
+        db
+          .delete(member)
+          .where(
+            and(
+              eq(member.userId, identity.body.userId),
+              eq(member.organizationId, identity.body.organizationId)
+            )
+          )
+      );
+      expect((yield* me()).status).toBe(401);
+    }).pipe(Effect.scoped)
+  );
+});

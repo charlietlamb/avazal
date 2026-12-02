@@ -5,7 +5,7 @@ interface ScopeLevel {
   readonly scopes: readonly AgentScope[];
 }
 
-interface ScopeArea {
+export interface ScopeArea {
   readonly area: string;
   readonly label: string;
   readonly levels: readonly ScopeLevel[];
@@ -79,6 +79,19 @@ export const withLevel = (
   );
 
 export const DEFAULT_SCOPES: readonly AgentScope[] = READ_SCOPES;
+
+export const areasWithin = (allowed: readonly string[]) =>
+  SCOPE_AREAS.map(
+    (area): ScopeArea => ({
+      ...area,
+      levels: area.levels.filter((level) =>
+        level.scopes.every((scope) => allowed.includes(scope))
+      ),
+    })
+  ).filter((area) => area.levels.length > 1);
+
+export const lowestLevels = (areas: readonly ScopeArea[]) =>
+  areas.flatMap((area) => area.levels[1]?.scopes ?? []);
 
 export const scopeSummary = (scopes: readonly AgentScope[]) => {
   if (scopes.length === AGENT_SCOPES.length) {

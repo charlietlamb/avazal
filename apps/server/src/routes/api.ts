@@ -25,6 +25,7 @@ import {
   AccessRequestsApiLive,
   PendingAuthenticationLive,
 } from "./access-requests";
+import { AgentAppsApiLive } from "./agents/apps";
 import { AgentArtifactsApiLive } from "./agents/artifacts";
 import { AgentConnectionsApiLive } from "./agents/connections";
 import { AgentDecisionsApiLive } from "./agents/decisions";
@@ -102,6 +103,7 @@ const GroupsLive = Layer.mergeAll(
   MailSettingsApiLive,
   OrganizationApiLive,
   AgentKeysApiLive,
+  AgentAppsApiLive,
   AgentIdentitiesApiLive,
   AgentPicturesApiLive,
   AgentConnectionsApiLive,

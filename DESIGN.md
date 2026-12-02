@@ -59,6 +59,8 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `search-hit` | Matched terms in chat search results (`highlighted-text.tsx`, Paper P11). |
 | `control` | Inputs and outlined controls. |
 
+The app authorization pages reuse the shared landing card and legal footer without the landing backdrop. Sign-in, consent and error states sit on the neutral `panel` surface in both themes.
+
 ### Lines
 
 Hairlines follow the screen: `--line-width` is 1px, and 0.5px at `min-resolution: 2dppx`. Tailwind's default border width is `--line-width`, so `border`, `border-b` and `divide-y` draw a 0.5px line on Retina and 1px elsewhere. On 2x screens `border` and `border-subtle` resolve through `--divider` and `--divider-subtle`, which raise the line's alpha by 1.6× and 1.5× so a half-width line reads the same. Controls keep a full 1px edge with `border-control` (buttons, fields). `panel-edge`, `shadow-rule`, `shadow-pane` and the table hairlines use the same width. Paper "Charlie 2", page "Premium polish".

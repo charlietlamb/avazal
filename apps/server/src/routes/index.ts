@@ -4,12 +4,19 @@ import {
   HealthResponseSchema,
 } from "@avazal/schema/api/api";
 import { API_PATH, MCP_PATH } from "@avazal/schema/public/endpoints";
+import { AUTH_BASE_PATH, DISCOVERY_PATHS } from "@avazal/schema/public/oauth";
+import { withOpenCors } from "../http/cors";
 import { json } from "../http/json";
 import type { ApiHandler } from "./api";
+import { discovery } from "./auth/discovery";
 import { type ErrorUrlOf, handleAuth } from "./auth/handler";
 
 const isAuthPath = (pathname: string) =>
-  pathname === "/api/auth" || pathname.startsWith("/api/auth/");
+  pathname === AUTH_BASE_PATH || pathname.startsWith(`${AUTH_BASE_PATH}/`);
+
+const OAUTH_CLIENT_PATHS = ["register", "token", "revoke"].map(
+  (endpoint) => `${AUTH_BASE_PATH}/oauth2/${endpoint}`
+);
 
 const isApiPath = (pathname: string) =>
   pathname === MCP_PATH ||
@@ -41,6 +48,14 @@ export const route = (
 
   if (pathname === "/healthz/deep") {
     return deepHealth();
+  }
+
+  if (DISCOVERY_PATHS.includes(pathname)) {
+    return withOpenCors(request, (open) => discovery(open, auth));
+  }
+
+  if (OAUTH_CLIENT_PATHS.includes(pathname)) {
+    return withOpenCors(request, (open) => auth.handler(open));
   }
 
   if (isAuthPath(pathname)) {

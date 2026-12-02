@@ -1,21 +1,23 @@
 import { List } from "@avazal/ui/components/list/list";
-import { KeyIcon } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 
 export function ApiKeyLine({
   action,
+  icon: LineIcon,
   description,
   name,
 }: {
   readonly action: ReactNode;
   readonly description: string;
+  readonly icon: Icon;
   readonly name: string;
 }) {
   return (
     <List.Row>
       <span className="flex size-7.5 shrink-0 items-center justify-center rounded-tile bg-soft text-icon">
-        <KeyIcon className="size-3.5" />
+        <LineIcon className="size-3.5" />
       </span>
       <List.Content>
         <List.Title>{name}</List.Title>
