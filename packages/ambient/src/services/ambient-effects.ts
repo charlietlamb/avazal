@@ -28,6 +28,10 @@ import {
   fieldWithRole,
   type TaskValueUpdate,
 } from "@avazal/schema/tasks/tasks";
+import {
+  progressValue,
+  TODO_PROGRESS_FIELD,
+} from "@avazal/schema/tasks/todo-progress";
 import { and, eq } from "drizzle-orm";
 import { Array as Arr, Clock, Context, Effect, Layer, Option } from "effect";
 import { messageObject } from "../domain/links/message-object";
@@ -319,7 +323,10 @@ export const AmbientEffectsLive = Layer.effect(
           }
           const changes = Arr.map(updates, ({ fieldId, value }) => ({
             fieldId,
-            previous: task.values[fieldId] ?? EMPTY_VALUE,
+            previous:
+              fieldId === TODO_PROGRESS_FIELD
+                ? progressValue(task.progress)
+                : (task.values[fieldId] ?? EMPTY_VALUE),
             value,
           }));
           yield* Effect.forEach(

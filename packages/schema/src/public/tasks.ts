@@ -213,7 +213,7 @@ export class PublicTasksApi extends HttpApiGroup.make("tasks")
       scope: "tasks:write",
       risk: "outward",
       summary: "Update a task",
-      description: `Changes only what you pass. ${COMMON} Slack List tasks also take development (a branch or pull request url, {pullId} to choose among a branch's pull requests, or null to unlink), completeOnMerge and archived.`,
+      description: `Changes only what you pass. ${COMMON} On open checkbox-only Slack Todos, status takes In progress, Blocked, or Open when lists_get advertises progressStatuses. These statuses stay in Avazal; done controls the Slack checkbox. Slack List tasks also take development (a branch or pull request url, {pullId} to choose among a branch's pull requests, or null to unlink), completeOnMerge and archived.`,
     })
       .setPayload(
         Schema.Struct({
