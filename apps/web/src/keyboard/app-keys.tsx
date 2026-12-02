@@ -1,5 +1,9 @@
+import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { keyToken } from "@avazal/ui/lib/keyboard/key-chord";
-import { undoLatest } from "@avazal/ui/lib/notifications/panel-toasts";
+import {
+  enterLatest,
+  undoLatest,
+} from "@avazal/ui/lib/notifications/panel-toasts";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { useSpaceSearch } from "@/chat/view/use-chat-home";
@@ -62,6 +66,15 @@ const blocked = (event: KeyboardEvent) =>
     event.target instanceof Element &&
     event.target.closest(DIALOG) !== null);
 
+const USES_ENTER = `${DIALOG}, a[href], button, input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"], [role="menuitem"], [role="option"], [role="tab"], [role="checkbox"], [role="gridcell"], [role="row"]`;
+
+const ownsEnter = (event: KeyboardEvent) =>
+  handledElsewhere(event) ||
+  (event.target instanceof Element &&
+    event.target.closest(USES_ENTER) !== null);
+
+const TOAST_KEYS = { enter: enterLatest } as const;
+
 export function AppKeys(): null {
   const router = useRouter();
   const { toggle: toggleTheme } = useToggleTheme();
@@ -110,6 +123,8 @@ export function AppKeys(): null {
     ) as CommandHandlers,
     { anyPane: true, capture: true, ignore: blocked, stop: true }
   );
+
+  useKeymap(TOAST_KEYS, { anyPane: true, ignore: ownsEnter });
 
   const onMenuCommand = useEffectEvent((id: string) => {
     if (isAppCommand(id)) {

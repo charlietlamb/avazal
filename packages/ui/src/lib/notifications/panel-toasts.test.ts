@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   createPanelToasts,
+  enterLatest,
   type PanelNotifier,
   undoLatest,
 } from "@avazal/ui/lib/notifications/panel-toasts";
@@ -96,6 +97,26 @@ describe("panel toasts", () => {
       undefined,
       [],
     ]);
+  });
+
+  test("Enter runs the newest toast's action until it closes", () => {
+    const sonner = recording();
+    const store = createPanelToasts(sonner.notifier);
+    const opened: string[] = [];
+    store.show(
+      { enter: () => opened.push("a"), id: "a", render, undo: null },
+      1
+    );
+    store.show(
+      { enter: () => opened.push("b"), id: "b", render, undo: null },
+      1
+    );
+    store.show({ id: "plain", render, undo: null }, 1);
+    expect(enterLatest(store)).toBe(true);
+    sonner.gone.get("b")?.();
+    enterLatest(store);
+    store.dismiss("a");
+    expect([opened, enterLatest(store)]).toEqual([["b", "a"], false]);
   });
 
   test("undoLatest runs the newest live undo and says whether it found one", () => {
