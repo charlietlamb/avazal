@@ -110,6 +110,22 @@ const listFor = (
   return listOf(state.workspace, requiredParam(params, "list_id"));
 };
 
+const listPermission = (
+  state: MethodContext["state"],
+  list: FakeList,
+  userId: string
+) => {
+  if (list.creator === userId) {
+    return { access: "owner", editable: true };
+  }
+  const mayWrite = [...list.access].some(
+    ([channel, level]) =>
+      level === "write" &&
+      state.workspace.conversations.get(channel)?.members.has(userId)
+  );
+  return { access: mayWrite ? "write" : "read", editable: mayWrite };
+};
+
 const archiveRecords = ({ state, params }: MethodContext) => {
   const list = listFor(state, params);
   const ids = requiredParam(params, "ids").split(",");
@@ -244,6 +260,7 @@ export const surfacesMethods: MethodFamily = {
               filetype: "list",
               mode: "list",
               pretty_type: "List",
+              ...listPermission(state, list, caller.userId),
               list_metadata: { schema: list.schema, ...listViewsJson(list) },
             },
     };
@@ -323,7 +340,7 @@ export const surfacesMethods: MethodFamily = {
     };
   }),
   "lists.records.archive": userMethod(archiveRecords),
-  "slackLists.items.info": userMethod(({ state, params }) => {
+  "slackLists.items.info": userMethod(({ state, params }, caller) => {
     const list = listFor(state, params);
     const item = list.items.get(requiredParam(params, "id"));
     if (item === undefined) {
@@ -332,12 +349,13 @@ export const surfacesMethods: MethodFamily = {
     return {
       list: {
         id: list.id,
+        ...listPermission(state, list, caller.userId),
         list_metadata: { schema: list.schema, ...listViewsJson(list) },
       },
       record: listItemJson(list, item),
     };
   }),
-  "slackLists.items.create": userMethod(({ state, params }) => {
+  "slackLists.items.create": userMethod(({ state, params, now }) => {
     const list = listFor(state, params);
     const cells = cellsParam(params, "initial_fields");
     const id = `Rec0${String(nextSequence(state.workspace)).padStart(6, "0")}`;
@@ -348,7 +366,7 @@ export const surfacesMethods: MethodFamily = {
     const item = {
       id,
       comments: undefined,
-      updated: undefined,
+      updated: Math.floor(now / 1000),
       fields: new Map(
         cells.map((cell) => [String(cell.column_id), fieldOf(cell)])
       ),
