@@ -19,6 +19,7 @@ import { IdentityRouterLive } from "@/agents/identity-router";
 import { RunSettledLive, SettledObserversLive } from "@/agents/run-settled";
 import { RunSlackLive } from "@/agents/run-slack";
 import { AmbientQueueLive } from "../assistant/ambient-jobs";
+import { TodoRunContextLive } from "../routes/chat/todo-run-context";
 import { AmbientNoticesServerLive } from "./ambient-notices";
 import { TriggerBacklogServerLive } from "./trigger-backlog";
 
@@ -59,7 +60,12 @@ export const AgentsLive = Layer.mergeAll(
 
 export const withRunControl = <A, E, R>(features: Layer.Layer<A, E, R>) =>
   IdentityRouterLive.pipe(
-    Layer.provideMerge(Layer.mergeAll(RunControlLive, DeviceRunsLive)),
+    Layer.provideMerge(
+      Layer.mergeAll(
+        RunControlLive.pipe(Layer.provide(TodoRunContextLive)),
+        DeviceRunsLive
+      )
+    ),
     Layer.provideMerge(RunSlackLive),
     Layer.provideMerge(features)
   );
