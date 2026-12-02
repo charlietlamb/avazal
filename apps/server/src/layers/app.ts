@@ -5,6 +5,7 @@ import { AutumnConfigLive } from "@avazal/billing/services/autumn-config";
 import { DocumentContentStoreLive } from "@avazal/documents/repositories/content-store";
 import { Layer } from "effect";
 import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
+import { NativeSlackServerLive } from "../agents/native-slack-pilot";
 import { ServerConfigLive } from "../config";
 import { AgentsLive, withRunControl } from "./agents";
 import { AiLive } from "./ai";
@@ -24,11 +25,13 @@ const DomainLive = Layer.mergeAll(
   ServerConfigLive,
   OrganizationSettingsLive,
   KeyLifecycleLive,
-  FeaturesLive.pipe(
+  AmbientLive.pipe(
+    Layer.provideMerge(NativeSlackServerLive),
+    Layer.provideMerge(FeaturesLive),
     Layer.provide(DocumentContentStoreLive),
     Layer.provideMerge(AiLive),
     Layer.provideMerge(AgentAccessLive),
-    Layer.provideMerge(AmbientLive),
+
     Layer.provideMerge(TriggerDescribeLive),
     Layer.provideMerge(AgentsLive),
     Layer.provideMerge(MailProviderLive),

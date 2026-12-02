@@ -12,7 +12,7 @@ import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { Member } from "@avazal/schema/principal";
 import { Either, Option } from "effect";
 import { keyProblem } from "./key-problem";
-import { settingsOf } from "./native-policy";
+import { matchesNativeSource, settingsOf } from "./native-policy";
 
 export interface MatchedThread {
   readonly message: ChatMessage;
@@ -89,6 +89,12 @@ export const admit = (
     const settings = settingsOf(trigger);
     if (!(context.nativeEnabled && settings !== undefined)) {
       return Either.left(refusal("FeatureOff"));
+    }
+    if (
+      fired._tag === "Matched" &&
+      !matchesNativeSource(trigger, fired.conversationId)
+    ) {
+      return Either.left(refusal("Unreadable"));
     }
     if (
       fired._tag === "Due" &&

@@ -5,7 +5,7 @@ import type {
   SlackEvidence,
   SlackNativeInput,
 } from "@avazal/schema/ambient/triggers/native-slack";
-import type { Member } from "@avazal/schema/principal";
+import type { Member, OrganizationId } from "@avazal/schema/principal";
 import { Context, type Effect, type Option } from "effect";
 
 type Receipt = Extract<
@@ -16,6 +16,7 @@ type Receipt = Extract<
 export class SlackNative extends Context.Tag("@avazal/ambient/SlackNative")<
   SlackNative,
   {
+    readonly enabledFor?: (organizationId: OrganizationId) => boolean;
     readonly destination: (
       member: Member,
       approved: SlackDestination
