@@ -37,7 +37,12 @@ export function RunRow({
         <SidebarItem.Label>{run.title}</SidebarItem.Label>
         <span className="flex w-8 shrink-0 items-center justify-end">
           {isMarked(run.state) ? (
-            <RunStateMark state={run.state} />
+            <>
+              <RunStateMark state={run.state} />
+              {run.state === "failed" ? (
+                <span className="sr-only">Failed</span>
+              ) : null}
+            </>
           ) : (
             <SidebarItem.Slot variant="time">
               {lastUsed(run.updatedAt, now)}

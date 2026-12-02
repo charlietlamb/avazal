@@ -1,47 +1,55 @@
 import { expect, test } from "bun:test";
 import { elapsed, stepVerb } from "@avazal/schema/agents/runs/describe";
 import type { RunView } from "@avazal/schema/agents/runs/run";
-import { groupRuns, shownRuns } from "@/agents/run-sections";
+import { groupRuns } from "@/agents/run-sections";
 
 const run = (id: string, state: RunView["state"], minute: number) =>
   ({
     id,
     state,
+    title: id,
     updatedAt: new Date(2026, 10, 12, 9, minute),
   }) as unknown as RunView;
 
-test("groups runs by state in board order, newest first, hiding archived runs and empty sections", () => {
+test("groups active runs first and limits Recent to five without surfacing archived runs", () => {
   const sections = groupRuns([
-    run("arun_a", "done", 1),
-    run("arun_b", "working", 2),
-    run("arun_c", "queued", 5),
-    run("arun_d", "needs_input", 3),
-    run("arun_e", "review", 4),
+    run("archived", "done", 19),
+    run("undone", "undone", 18),
+    run("older failure", "failed", 2),
+    run("running", "working", 1),
+    run("queued", "queued", 8),
+    run("waiting", "needs_input", 3),
+    run("cancelled", "cancelled", 4),
+    run("review 1", "review", 5),
+    run("recent failure", "failed", 6),
+    run("review 2", "review", 7),
+    run("review 3", "review", 9),
   ]);
-  expect(sections.map((section) => section.id)).toEqual([
-    "needs",
-    "running",
-    "idle",
-  ]);
-  expect(sections[1]?.runs.map((r) => String(r.id))).toEqual([
-    "arun_c",
-    "arun_b",
+  expect(
+    sections.map(({ id, runs }) => [id, runs.map((item) => item.title)])
+  ).toEqual([
+    ["needs", ["waiting"]],
+    ["running", ["queued", "running"]],
+    [
+      "recent",
+      ["review 3", "review 2", "recent failure", "review 1", "cancelled"],
+    ],
+    ["history", ["archived", "undone", "older failure"]],
   ]);
 });
 
-const many = (state: RunView["state"]) =>
-  groupRuns(
-    Array.from({ length: 8 }, (_, minute) =>
-      run(`arun_${minute}`, state, minute)
-    )
-  )[0] ?? { id: "idle" as const, label: "", runs: [] };
-
-test("Idle shows its newest five until expanded or the open run is further down", () => {
-  const idle = many("review");
-  expect(shownRuns(idle, null, false)).toHaveLength(5);
-  expect(shownRuns(idle, null, true)).toHaveLength(8);
-  expect(shownRuns(idle, idle.runs[6]?.id ?? null, false)).toHaveLength(8);
-  expect(shownRuns(many("failed"), null, false)).toHaveLength(8);
+test("filtering finds archived and older runs without promoting them into Recent", () => {
+  const runs = [
+    run("match archived", "done", 19),
+    run("match old", "review", 1),
+    ...Array.from({ length: 5 }, (_, i) => run(`fresh ${i}`, "review", i + 2)),
+  ];
+  const sections = groupRuns(runs, "match");
+  expect(sections.map(({ id }) => id)).toEqual(["history"]);
+  expect(sections[0]?.runs.map(({ title }) => title)).toEqual([
+    "match archived",
+    "match old",
+  ]);
 });
 
 test("formats elapsed time", () => {

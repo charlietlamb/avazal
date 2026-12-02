@@ -26,7 +26,7 @@ const rowBoxes = (page: Page, scope: string) =>
   );
 
 for (const theme of ["light", "dark"] as const) {
-  test(`run list: groups by state, Idle caps at five · ${theme}`, async ({
+  test(`run list: triage stays visible and History starts collapsed · ${theme}`, async ({
     page,
   }, info) => {
     await open(page, "review", theme);
@@ -36,20 +36,52 @@ for (const theme of ["light", "dark"] as const) {
     await expect(sidebar.getByRole("heading", { level: 2 })).toHaveText([
       "Needs you1",
       "Running1",
-      "Idle7",
-      "Failed1",
+      "Recent",
+      "History",
     ]);
-    const idle = sidebar.getByRole("list", { name: "Idle" });
-    await expect(idle.locator("[data-run]")).toHaveCount(5);
+    const historyToggle = sidebar.getByRole("button", { name: "History" });
+    const history = sidebar.getByRole("list", { name: "History" });
+    const recent = sidebar.getByRole("list", { name: "Recent" });
+    await expect(historyToggle).toHaveAttribute("aria-expanded", "false");
+    await expect(history).toHaveCount(0);
+    await expect(recent.locator("[data-run]")).toHaveCount(5);
     await expect(
       sidebar.getByRole("list", { name: "Needs you" }).locator("[data-mark]")
     ).toHaveAttribute("data-mark", "needs");
-    await expect(
-      sidebar.getByRole("list", { name: "Failed" }).locator("[data-mark]")
-    ).toHaveAttribute("data-mark", "failed");
+    await expect(recent.locator("[data-mark]")).toHaveAttribute(
+      "data-mark",
+      "failed"
+    );
     await page.screenshot({ path: info.outputPath(`list-${theme}.png`) });
-    await idle.getByRole("button", { name: "Show 2 more" }).click();
-    await expect(idle.locator("[data-run]")).toHaveCount(7);
+
+    await historyToggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(historyToggle).toHaveAttribute("aria-expanded", "true");
+    const archived = history.getByRole("button", {
+      name: "Audit unused exports",
+      exact: false,
+    });
+    await expect(archived).toBeVisible();
+
+    await sidebar.getByRole("button", { name: "Filter runs" }).click();
+    const filter = sidebar.getByPlaceholder("Filter runs");
+    await filter.fill("does not match");
+    await expect(sidebar.getByText("No matching runs.")).toBeVisible();
+    await filter.press("Escape");
+    await expect(historyToggle).toHaveAttribute("aria-expanded", "true");
+    await historyToggle.click();
+    await expect(history).toHaveCount(0);
+
+    await sidebar.getByRole("button", { name: "Filter runs" }).click();
+    await filter.fill("audit unused");
+    await expect(history.locator("[data-run]")).toHaveCount(1);
+    await archived.click();
+    await expect(archived).toHaveAttribute("aria-current", "true");
+    await filter.press("Escape");
+    await expect(historyToggle).toHaveAttribute("aria-expanded", "false");
+    await expect(
+      page.getByRole("heading", { name: "Audit unused exports" })
+    ).toBeVisible();
   });
 
   test(`new run: the composer starts runs with its pickers · ${theme}`, async ({

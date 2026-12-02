@@ -14,10 +14,10 @@ export function AgentsNav({
   readonly toFix: number;
 }) {
   return (
-    <ul aria-label="Agents" className="flex flex-col">
+    <ul aria-label="Agents" className="flex flex-col gap-0.5">
       <SidebarItem>
         <SidebarItem.Button
-          className="h-7"
+          className="h-7 bg-alpha-4 font-medium text-ink hover:bg-alpha-8"
           disabled={!canStart}
           onClick={onNewRun}
         >
@@ -36,7 +36,7 @@ export function AgentsNav({
           <SidebarItem.Icon>
             <PlugsConnectedIcon />
           </SidebarItem.Icon>
-          <SidebarItem.Label>Agents</SidebarItem.Label>
+          <SidebarItem.Label>Coding agents</SidebarItem.Label>
           {toFix > 0 ? (
             <SidebarItem.Slot
               className="w-auto pr-1 text-warning"
