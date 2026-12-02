@@ -50,12 +50,23 @@ test.each([
   todoInformPreface,
   todoStartPrompt(todo),
 ])("distinguishes local progress from checkbox completion and cites verified evidence", (prompt) => {
-  expect(prompt).toContain("Prefer a matching writable native status");
+  expect(prompt).toContain(
+    "For nonterminal progress, prefer a matching writable native status"
+  );
   expect(prompt).toContain(
     "only if the list advertises it in progressStatuses"
   );
   expect(prompt).toContain("send status without done");
-  expect(prompt).toContain("send done: true without status");
+  expect(prompt).toContain(
+    "send done: true without status only if the checkbox is writable, even when the list also has a native Status"
+  );
+  expect(prompt).toContain(
+    "If the checkbox is read-only, report the proposed completion"
+  );
+  expect(prompt).toContain(
+    "If there is no checkbox, use a matching writable terminal native status"
+  );
+  expect(prompt).toContain("report completion only if done is true");
   expect(prompt).toContain("Re-read after writing to confirm what was saved");
   expect(prompt).toContain("cite its exact URL");
   expect(prompt).toContain("whether the Todo update was confirmed");
