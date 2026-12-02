@@ -38,6 +38,7 @@ interface HistoryThrottle {
 export interface Harness {
   readonly cdn: CdnFaults;
   readonly chaos: Chaos;
+  deduplicatePosts: boolean;
   readonly emitted: Envelope[];
   readonly failures: Failure[];
   fileLatencyMs: number;
@@ -72,6 +73,7 @@ export const makeHarness = (): Harness => ({
   pacing: new Map(),
   requests: [],
   throttle: undefined,
+  deduplicatePosts: true,
 });
 
 export type ThrottleVerdict =

@@ -62,12 +62,17 @@ export class SlackFake extends Context.Tag("@avazal/fakes/slack/SlackFake")<
 >() {}
 
 export interface SlackFakeOptions {
+  readonly afterApiResponse?: (
+    method: string,
+    response: Response
+  ) => Response | Promise<Response>;
   readonly apiAppId?: string;
   readonly appToken?: string;
   readonly autoEvents?: boolean;
   readonly clientId?: string;
   readonly clientSecret?: string;
   readonly consentingUser?: string;
+  readonly deduplicatePosts?: boolean;
   readonly port?: number;
   readonly team?: FakeTeam;
   readonly unlisted?: boolean;
@@ -101,11 +106,12 @@ export const makeSlackFake = (options: SlackFakeOptions = {}) =>
     if (options.unlisted === true) {
       state.harness.throttle = unlistedThrottle();
     }
+    state.harness.deduplicatePosts = options.deduplicatePosts ?? true;
     const operations = makeOperations(state);
     const { baseUrl } = yield* serveSocketFake<SocketData>({
       port: options.port ?? 0,
-      fetch: (request, server) =>
-        handle(
+      fetch: async (request, server) => {
+        const response = await handle(
           {
             state,
             server,
@@ -117,7 +123,12 @@ export const makeSlackFake = (options: SlackFakeOptions = {}) =>
             },
           },
           request
-        ),
+        );
+        const path = new URL(request.url).pathname;
+        return response !== undefined && path.startsWith("/api/")
+          ? (options.afterApiResponse?.(path.slice(5), response) ?? response)
+          : response;
+      },
       websocket: socketHandlers(state.hub, state.config.apiAppId),
     });
     const apiUrl = `${baseUrl}/api`;

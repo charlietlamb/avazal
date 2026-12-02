@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Effect } from "effect";
-import { SlackFake } from "../../src/slack/slack-fake";
+import { makeSlackFake, SlackFake } from "../../src/slack/slack-fake";
 import { call, run } from "./support";
 
 const AGENT = "U0AGENT";
@@ -257,5 +257,31 @@ describe("SlackFake agents", () => {
         ).toBe(1);
         expect((yield* fake.appMentions()).length).toBe(1);
       })
+    ));
+  test("a fake can opt out of client_msg_id deduplication", () =>
+    Effect.runPromise(
+      Effect.gen(function* () {
+        const fake = yield* makeSlackFake({ deduplicatePosts: false });
+        const token = yield* fake.grantToken("U0ALICE");
+        const params = {
+          channel: GENERAL,
+          text: "Repeated message",
+          client_msg_id: "pending-1",
+        };
+        const post = call("chat.postMessage", params, token).pipe(
+          Effect.provideService(SlackFake, fake)
+        );
+        const first = yield* post;
+        const second = yield* post;
+        const conversation = yield* fake.conversation(GENERAL);
+        expect(first.body.ok).toBe(true);
+        expect(second.body.ok).toBe(true);
+        expect(second.body.ts).not.toBe(first.body.ts);
+        expect(
+          conversation?.messages
+            .filter(({ client_msg_id }) => client_msg_id === "pending-1")
+            .map(({ ts }) => ts)
+        ).toEqual([first.body.ts, second.body.ts]);
+      }).pipe(Effect.scoped)
     ));
 });

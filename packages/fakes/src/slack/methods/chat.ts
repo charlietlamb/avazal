@@ -132,7 +132,7 @@ export const chatMethods: MethodFamily = {
     }
     const clientMessageId = textParam(params, "client_msg_id");
     const earlier =
-      clientMessageId === undefined
+      clientMessageId === undefined || !state.harness.deduplicatePosts
         ? undefined
         : sentBefore(conversation, caller.userId, clientMessageId);
     if (earlier !== undefined) {

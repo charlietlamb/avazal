@@ -170,47 +170,48 @@ const FakeConfigs = Layer.effectContext(
   ).pipe(Effect.flatMap(Layer.build), Effect.scoped)
 );
 
-const Infrastructure = Layer.mergeAll(
-  FakeConfigs,
-  SlackConfigs,
-  LinearConfigs,
-  EmailLive.pipe(
-    Layer.provide(
-      Layer.succeed(EmailConfig, {
-        apiKey: Option.none(),
-        appName: "Avazal",
-        from: "Avazal <test@example.com>",
-      })
+const infrastructureWith = (slack: typeof SlackFakeLive) =>
+  Layer.mergeAll(
+    FakeConfigs,
+    SlackConfigs,
+    LinearConfigs,
+    EmailLive.pipe(
+      Layer.provide(
+        Layer.succeed(EmailConfig, {
+          apiKey: Option.none(),
+          appName: "Avazal",
+          from: "Avazal <test@example.com>",
+        })
+      )
+    ),
+    Layer.succeed(OrganizationBrand, {
+      lookup: (domain) =>
+        domain === BRANDED_DOMAIN
+          ? Effect.succeedSome(TEST_BRAND)
+          : Effect.succeedNone,
+    }),
+    GmailQuotaLive,
+    FetchHttpClient.layer,
+    TestJobQueue,
+    TestOutboxQueue,
+    TestAttachmentStore,
+    ContactJobsLive.pipe(Layer.provide(TestJobQueue)),
+    KeyLifecycleLive.pipe(Layer.provide(TestJobQueue)),
+    OrganizationDeletionLive,
+    DemoContactProjectionLive,
+    DueWakesLive
+  ).pipe(
+    Layer.provideMerge(CryptoMemoryKmsLive),
+    Layer.provideMerge(
+      Layer.mergeAll(
+        TestDatabase,
+        GmailFakeLive,
+        slack,
+        LinearFakeLive,
+        TestBilling
+      )
     )
-  ),
-  Layer.succeed(OrganizationBrand, {
-    lookup: (domain) =>
-      domain === BRANDED_DOMAIN
-        ? Effect.succeedSome(TEST_BRAND)
-        : Effect.succeedNone,
-  }),
-  GmailQuotaLive,
-  FetchHttpClient.layer,
-  TestJobQueue,
-  TestOutboxQueue,
-  TestAttachmentStore,
-  ContactJobsLive.pipe(Layer.provide(TestJobQueue)),
-  KeyLifecycleLive.pipe(Layer.provide(TestJobQueue)),
-  OrganizationDeletionLive,
-  DemoContactProjectionLive,
-  DueWakesLive
-).pipe(
-  Layer.provideMerge(CryptoMemoryKmsLive),
-  Layer.provideMerge(
-    Layer.mergeAll(
-      TestDatabase,
-      GmailFakeLive,
-      SlackFakeLive,
-      LinearFakeLive,
-      TestBilling
-    )
-  )
-);
+  );
 
 const jev = makeJevMemory((request) =>
   Object.fromEntries(Object.keys(request.questions).map((key) => [key, 0]))
@@ -256,7 +257,8 @@ const aiHarness = (outbox: typeof OutboxConfig.Service) =>
 const domainHarness = (
   ai: ReturnType<typeof aiHarness>,
   sandbox: DevSandboxShape,
-  nativeOrganizations: ReadonlySet<string> = new Set()
+  nativeOrganizations: ReadonlySet<string> = new Set(),
+  slack = SlackFakeLive
 ) =>
   Layer.merge(
     withAssistant(
@@ -277,7 +279,7 @@ const domainHarness = (
         Layer.provide(
           Layer.succeed(NativeSlackOrganizations, nativeOrganizations)
         ),
-        Layer.provideMerge(Infrastructure),
+        Layer.provideMerge(infrastructureWith(slack)),
         Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
       )
     ),
@@ -287,8 +289,9 @@ const domainHarness = (
 export const servicesHarness = (
   sandbox: DevSandboxShape,
   outbox: typeof OutboxConfig.Service,
-  nativeOrganizations?: ReadonlySet<string>
-) => domainHarness(aiHarness(outbox), sandbox, nativeOrganizations);
+  nativeOrganizations?: ReadonlySet<string>,
+  slack?: typeof SlackFakeLive
+) => domainHarness(aiHarness(outbox), sandbox, nativeOrganizations, slack);
 
 export const classifyingWorkerHarness = (
   jevLayer: Layer.Layer<Jev>,
