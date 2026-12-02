@@ -89,7 +89,10 @@ test.each([
   );
   expect(prompt).toContain("do not post another");
   expect(prompt).toContain(
-    "If you cannot check for existing evidence, report that instead of posting"
+    "If nextCursor repeats any cursor already seen or otherwise fails to advance, stop pagination and treat the duplicate check as incomplete"
+  );
+  expect(prompt).toContain(
+    "If you cannot finish checking for existing evidence, do not post; report evidence as unconfirmed"
   );
   expect(prompt).toContain(
     "only with comment permission, call comment (action: create, target: exact Todo ID, text: plain text) once"
