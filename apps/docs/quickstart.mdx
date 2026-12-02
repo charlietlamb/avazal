@@ -52,7 +52,9 @@ import {
     ```
   </Step>
   <Step title="Connect an MCP client">
-    Point any MCP client that speaks streamable HTTP at <code>{mcpUrl}</code> and send the key as a bearer token:
+    If your client supports sign-in, add <code>{mcpUrl}</code> by URL, sign in to Avazal and approve access. You don't need a key. See [Add the server by URL and sign in](/connect#add-the-server-by-url-and-sign-in).
+
+    Otherwise, point any MCP client that speaks streamable HTTP at <code>{mcpUrl}</code> and send the key as a bearer token:
 
     <RemoteMcpConfig />
 

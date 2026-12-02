@@ -1,8 +1,10 @@
 import { ServerUnreachable } from "@avazal/schema/errors";
+import { AUTH_BASE_PATH } from "@avazal/schema/public/oauth";
 import { Schema } from "effect";
 import { serverUrl } from "./server-url";
 
 const METHODS_WITHOUT_BODY = new Set(["GET", "HEAD"]);
+const OAUTH_AUTHORIZE_PATH = `${AUTH_BASE_PATH}/oauth2/authorize`;
 
 export function proxyToServer({ request }: { request: Request }) {
   return forward(request, new URL(request.url).pathname);
@@ -37,10 +39,14 @@ async function forward(request: Request, pathname: string) {
   const body = METHODS_WITHOUT_BODY.has(request.method.toUpperCase())
     ? undefined
     : await request.arrayBuffer();
+  const authorizeNavigation =
+    pathname === OAUTH_AUTHORIZE_PATH &&
+    request.headers.get("sec-fetch-mode") !== "cors";
 
   return fetch(target, {
     headers,
     method: request.method,
+    ...(authorizeNavigation ? { mode: "same-origin" } : {}),
     redirect: "manual",
     signal: request.signal,
     ...(body && body.byteLength > 0 ? { body } : {}),
