@@ -4,6 +4,7 @@ import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import { dayKey, dayLabel } from "@avazal/ui/lib/time/time-label";
 import { rowKey } from "@/chat/composer/outbox/outbox";
+import { isAfterReadCursor } from "@/chat/messages/message-order";
 
 export type StreamItem =
   | { readonly kind: "day"; readonly key: string; readonly label: string }
@@ -58,7 +59,7 @@ const authorId = (message: ChatMessage) =>
 
 export const isUnreadFor =
   (cursor: ReadCursor, me: ExternalId | null) => (message: ChatMessage) =>
-    message.sentAt.getTime() > cursor.at.getTime() &&
+    isAfterReadCursor(message, cursor) &&
     authorId(message) !== me &&
     message.kind !== "system" &&
     message.deletedAt === null;

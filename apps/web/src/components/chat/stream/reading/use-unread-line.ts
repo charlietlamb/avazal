@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { compareMessages } from "@/chat/messages/message-order";
 import type { StreamItem } from "@/chat/messages/stream-items";
 import { useMessageActions } from "@/components/chat/message/message-actions-context";
 import { useEscapeToMarkRead } from "@/components/chat/stream/reading/use-escape-to-mark-read";
@@ -96,7 +97,7 @@ const newestSeen = (
     const item = items[Number(row.getAttribute("data-index"))];
     if (
       item?.kind !== "message" ||
-      (newest !== null && item.message.sentAt <= newest.sentAt)
+      (newest !== null && compareMessages(item.message, newest) <= 0)
     ) {
       continue;
     }
@@ -125,7 +126,7 @@ const seenAfter = (
   }
   const kept = same ? seen.through : null;
   const through =
-    newest !== null && (kept === null || newest.sentAt > kept.sentAt)
+    newest !== null && (kept === null || compareMessages(newest, kept) > 0)
       ? newest
       : kept;
   return same && through === kept ? seen : { line, through };

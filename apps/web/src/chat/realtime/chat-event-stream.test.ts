@@ -463,9 +463,18 @@ const replies = chatKeys.replies(
   ExternalId.make("1.0")
 );
 
+test("a cold stream refreshes reads that may predate its event baseline", async () => {
+  const { close, source } = connect();
+  await reopen(source());
+  expect(listed).toEqual([Number.MAX_SAFE_INTEGER]);
+  expect(invalidated).toEqual(reads);
+  close();
+});
+
 test("a brief drop catches up from the event log without refetching reads, and live frames keep arriving", async () => {
   const { close, reconnect, source } = connect();
   await reopen(source());
+  invalidated = [];
   source().onerror?.(new Event("error"));
   reconnect();
   await reopen(source());
@@ -479,6 +488,7 @@ test("a brief drop catches up from the event log without refetching reads, and l
 test("a stream back after a long gap refetches the sidebar and threads once", async () => {
   const { close, reconnect, source } = connect();
   await reopen(source());
+  invalidated = [];
   source().onerror?.(new Event("error"));
   source().onerror?.(new Event("error"));
   setSystemTime(new Date(Date.now() + READS_GAP_MS));
@@ -525,6 +535,7 @@ test("a stream opened after a reload replays from the saved cursor", async () =>
 test("events a reconnected stream replays are not applied twice", async () => {
   const { close, source } = connect();
   await reopen(source());
+  invalidated = [];
   source().onmessage?.(
     message(
       JSON.stringify(
