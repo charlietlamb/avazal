@@ -29,6 +29,7 @@ export const channelRefreshKeys = (
         chatKeys.directory(workspaceId),
         chatKeys.messages(workspaceId, conversationId),
         chatKeys.sidebar(workspaceId),
+        ...(action === "leave" ? [chatKeys.sent(workspaceId)] : []),
       ];
 
 export const useChannelRefresh = (workspaceId: ChatWorkspaceId | null) => {

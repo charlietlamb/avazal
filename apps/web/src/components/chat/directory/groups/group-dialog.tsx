@@ -1,6 +1,7 @@
 import type { Usergroup } from "@avazal/schema/chat/chat";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
+import { useId } from "react";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { SlackPermissionNotice } from "@/components/chat/connect/slack-permission-notice";
 import {
@@ -20,6 +21,7 @@ export function GroupDialog({
 }) {
   const { save, allowed, unresolved, errorTitle, onRejected } =
     useGroupWrite(onClose);
+  const handleHint = useId();
   const form = useAppForm({
     defaultValues: groupDraft(group),
     onSubmit: ({ value }) => {
@@ -68,6 +70,7 @@ export function GroupDialog({
         <form.Field name="handle">
           {(field) => (
             <input
+              aria-describedby={handleHint}
               className={FIELD}
               disabled={save.isPending}
               id="group-handle"
@@ -78,7 +81,7 @@ export function GroupDialog({
             />
           )}
         </form.Field>
-        <p className="text-ink-subtle text-xs">
+        <p className="text-ink-subtle text-xs" id={handleHint}>
           Use lowercase letters, numbers, hyphens or underscores.
         </p>
         <label className={FIELD_LABEL} htmlFor="group-description">

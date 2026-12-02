@@ -22,8 +22,14 @@ describe("channelRefreshKeys", () => {
       chatKeys.messages(workspaceId, conversationId),
       chatKeys.sidebar(workspaceId),
     ];
-    expect(channelRefreshKeys(workspaceId, "leave", conversationId)).toEqual(
+    expect(channelRefreshKeys(workspaceId, undefined, conversationId)).toEqual(
       keys
     );
+  });
+
+  test("leaving a channel refreshes Sent because it only includes current memberships", () => {
+    expect(
+      channelRefreshKeys(workspaceId, "leave", conversationId)
+    ).toContainEqual(chatKeys.sent(workspaceId));
   });
 });
