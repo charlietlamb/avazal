@@ -62,7 +62,11 @@ export function AppPanel({
         className={open && !isMobile ? undefined : "pl-[7px]"}
         main={
           <main
-            className={cn(PANEL_SURFACE, "min-w-0 flex-col", surfaceClassName)}
+            className={cn(
+              PANEL_SURFACE,
+              "min-w-0 flex-col",
+              blank === null && surfaceClassName
+            )}
             data-card-surface=""
             ref={claimToasts}
           >

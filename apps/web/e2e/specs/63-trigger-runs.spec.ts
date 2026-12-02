@@ -103,6 +103,23 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
+test("opening a new tab preserves its card while a trigger pane is open", async ({
+  page,
+}) => {
+  await seeded(page);
+  const surface = page.locator("main[data-card-surface]");
+  const border = await surface.evaluate(
+    (card) => getComputedStyle(card).borderTopWidth
+  );
+  expect(Number.parseFloat(border)).toBeGreaterThan(0);
+
+  await openPane(page, ESCALATIONS);
+  await expect(surface).toHaveCSS("border-top-width", "0px");
+  await page.getByRole("button", { name: "New tab" }).click();
+  await expect(page.getByRole("region", { name: "New tab" })).toBeVisible();
+  await expect(surface).toHaveCSS("border-top-width", border);
+});
+
 test("Runs lists trigger runs and skips, newest first, by day", async ({
   page,
 }) => {
