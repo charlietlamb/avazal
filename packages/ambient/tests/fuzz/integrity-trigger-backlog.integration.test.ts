@@ -20,6 +20,7 @@ import {
 import { AmbientQueue } from "../../src/ports/ambient-queue";
 import { TriggerBacklogStoreLive } from "../../src/repositories/trigger-backlog";
 import { TriggerStore } from "../../src/repositories/trigger-store";
+import { TriggerDispatch } from "../../src/services/dispatch/trigger-dispatch";
 import { AmbientLabels, AmbientLabelsLive } from "../../src/services/labels";
 import {
   REQUEUE_CHUNK,
@@ -72,6 +73,7 @@ const BacklogTestLive = Layer.mergeAll(
   QueuedMatches
 ).pipe(
   Layer.provideMerge(TriggerBacklogLive),
+  Layer.provide(Layer.mock(TriggerDispatch, {})),
   Layer.provideMerge(TriggerBacklogStoreLive),
   Layer.provideMerge(Entitled),
   Layer.provideMerge(EffectsTestLive)

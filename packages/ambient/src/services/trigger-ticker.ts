@@ -29,6 +29,7 @@ import {
   type SlotAdvance,
   TriggerStore,
 } from "../repositories/trigger-store";
+import { TriggerDispatch } from "./dispatch/trigger-dispatch";
 import { AmbientNotices } from "./notices/notices";
 import { TriggerBacklog } from "./trigger-backlog";
 import { entitledTriggerOwners } from "./trigger-entitlements";
@@ -66,9 +67,6 @@ interface Planned {
 const fireOf = (due: DueSlot): FireTrigger => ({
   _tag: "FireTrigger",
   triggerId: due.id,
-  ...(due.nativeRevision === undefined
-    ? {}
-    : { nativeRevision: due.nativeRevision }),
   fired: { _tag: "Due", slot: due.slot },
 });
 
@@ -104,6 +102,7 @@ const plan = (now: Date) => (due: DueSlot) =>
         id: due.id,
         slot: due.slot,
         next: Either.getOrNull(nextSlot(due.schedule, zone, now)),
+        nativeRevision: due.nativeRevision,
       },
     })
   );
@@ -127,6 +126,7 @@ export const TriggerTickerLive = Layer.effect(
   Effect.gen(function* () {
     const store = yield* TriggerStore;
     const native = yield* Effect.serviceOption(SlackNative);
+    const dispatch = yield* TriggerDispatch;
     const queue = yield* AmbientQueue;
     const billing = yield* Billing;
     const budget = yield* TriggerTickBudget;
@@ -190,6 +190,20 @@ export const TriggerTickerLive = Layer.effect(
         Effect.as(fires.length)
       );
 
+    const admitNative = ({ at, fires }: Batch) =>
+      Effect.gen(function* () {
+        yield* waitUntil(at);
+        for (const { due, advance } of fires) {
+          yield* dispatch.fire(
+            due.id,
+            { _tag: "Due", slot: due.slot },
+            due.nativeRevision
+          );
+          yield* store.advance([advance]);
+        }
+        return fires.length;
+      });
+
     const fireDue = Effect.gen(function* () {
       const deadline =
         (yield* Clock.currentTimeMillis) + Duration.toMillis(budget);
@@ -226,7 +240,11 @@ export const TriggerTickerLive = Layer.effect(
       yield* passOver(off, logSlot("schedule_slot_native_off"));
       yield* passOver(withheld, unentitled);
       yield* skip(late);
-      return yield* Stream.fromIterable(batchesOf(fires)).pipe(
+      const [connected, nativeFires] = Arr.partition(
+        fires,
+        ({ due }) => due.nativeRevision !== undefined
+      );
+      const queued = Stream.fromIterable(batchesOf(connected)).pipe(
         Stream.mapEffect(send),
         Stream.catchAll((error) =>
           Stream.fromEffect(
@@ -237,6 +255,14 @@ export const TriggerTickerLive = Layer.effect(
         ),
         Stream.runSum
       );
+      const admitted = Stream.fromIterable(batchesOf(nativeFires)).pipe(
+        Stream.mapEffect(admitNative),
+        Stream.runSum
+      );
+      const [sent, persisted] = yield* Effect.all([queued, admitted], {
+        concurrency: 2,
+      });
+      return sent + persisted;
     });
 
     const tick = Effect.all({

@@ -59,7 +59,7 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
     Arr.isNonEmptyReadonlyArray(moves)
       ? Effect.promise(() =>
           db.execute(
-            sql`update ${trigger} set next_run_at = v.next, lease_until = null from (values ${slotValues(moves)}) as v(id, slot, next) where ${trigger.id} = v.id and ${trigger.nextRunAt} = v.slot and ${guard}`
+            sql`update ${trigger} set next_run_at = v.next, lease_until = null from (values ${slotValues(moves)}) as v(id, slot, next, native_revision) where (v.native_revision is null or ${trigger.revision} = v.native_revision) and ${trigger.id} = v.id and ${trigger.nextRunAt} = v.slot and ${guard}`
           )
         ).pipe(Effect.map((result) => result.rowCount ?? 0))
       : Effect.succeed(0);
@@ -208,7 +208,12 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
 
   const advance = (slots: readonly SlotAdvance[]) =>
     moveSlots(
-      slots.map(({ id, slot, next }) => ({ id, from: slot, to: next })),
+      slots.map(({ id, slot, next, nativeRevision }) => ({
+        id,
+        from: slot,
+        to: next,
+        nativeRevision,
+      })),
       sql`true`
     ).pipe(Effect.withSpan("TriggerStore.advance"));
 

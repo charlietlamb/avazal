@@ -25,7 +25,7 @@ const adapter = (allowed: ReadonlySet<string>) =>
     Effect.gen(function* () {
       return SlackNative.of({
         ...(yield* makeNativeSlackProvider),
-        decide: yield* makeNativeSlackDecide,
+        ...(yield* makeNativeSlackDecide),
         enabledFor: (organizationId) => allowed.has(organizationId),
       });
     })

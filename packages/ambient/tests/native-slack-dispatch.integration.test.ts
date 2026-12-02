@@ -1,11 +1,19 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { trigger } from "@avazal/db/schema";
-import { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import { agentConnection, trigger } from "@avazal/db/schema";
+import { AgentConnectionId, AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { ConversationId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { eq, sql } from "drizzle-orm";
-import { Effect, Either, Option, Schema, TestClock, TestContext } from "effect";
+import {
+  Clock,
+  Effect,
+  Either,
+  Option,
+  Schema,
+  TestClock,
+  TestContext,
+} from "effect";
 import { TriggerStore } from "../src/repositories/trigger-store";
 import { TriggerDispatch } from "../src/services/dispatch/trigger-dispatch";
 import { TriggerTry } from "../src/services/dispatch/trigger-try";
@@ -143,12 +151,38 @@ it.live(NativeTestLive)("native Slack dispatch", (it) => {
     "refuses jobs queued before an executor or native revision change",
     () =>
       Effect.gen(function* () {
-        const { save, post, fake, conversationId } = yield* fixtureFor("fence");
-        const rule = yield* save;
-        yield* post;
+        const { draft, owner, post, fake, conversationId } =
+          yield* fixtureFor("fence");
         const db = yield* Database;
         const dispatch = yield* TriggerDispatch;
         const store = yield* TriggerStore;
+        const connectionId = AgentConnectionId.make("acred_executor_fence");
+        const at = new Date(yield* Clock.currentTimeMillis);
+        yield* Effect.promise(() =>
+          db.insert(agentConnection).values({
+            id: connectionId,
+            organizationId: owner.organizationId,
+            ownerUserId: owner.userId,
+            provider: "fake",
+            accessKind: "key",
+            label: "Fixture agent",
+            principal: "fixture",
+            hint: "",
+            shared: false,
+            status: "ok",
+            secret: Buffer.from("fixture only"),
+            targets: [],
+            createdAt: at,
+            updatedAt: at,
+          })
+        );
+        const connected = {
+          ...draft,
+          agent: { _tag: "Connected", connectionId, targetId: null },
+        } as const;
+        const rule = yield* store.insert(owner, connected);
+        yield* post;
+        yield* store.update(owner.organizationId, rule.id, draft);
         const revision = Option.getOrThrow(yield* store.load(rule.id)).revision;
         const fired = {
           _tag: "Matched",
@@ -167,15 +201,10 @@ it.live(NativeTestLive)("native Slack dispatch", (it) => {
         );
         yield* dispatch.fire(rule.id, fired, revision);
         const edited = Option.getOrThrow(yield* store.load(rule.id)).revision;
-        yield* Effect.promise(() =>
-          db
-            .update(trigger)
-            .set({
-              agentKind: "connected",
-              revision: sql`${trigger.revision} + 1`,
-            })
-            .where(eq(trigger.id, rule.id))
-        );
+        yield* store.update(owner.organizationId, rule.id, connected);
+        expect(
+          Option.getOrThrow(yield* store.load(rule.id)).trigger.agent?._tag
+        ).toBe("Connected");
         yield* dispatch.fire(rule.id, fired, edited);
         expect(yield* rawRuns(rule)).toEqual([]);
         expect(fake.modelCalls).toEqual([]);

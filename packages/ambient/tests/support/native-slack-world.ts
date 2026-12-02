@@ -82,7 +82,7 @@ export const NativeOffLive = persistence(TestLive);
 export const NativeTestLive = persistence(
   TestLive.pipe(
     Layer.provideMerge(NativeSlackRunnerLive),
-    Layer.provide(FakeSlackLive)
+    Layer.provideMerge(FakeSlackLive)
   )
 );
 

@@ -17,6 +17,7 @@ export interface DueSlot {
 
 export interface SlotAdvance {
   readonly id: TriggerId;
+  readonly nativeRevision?: number;
   readonly next: Date | null;
   readonly slot: Date;
 }
@@ -24,6 +25,7 @@ export interface SlotAdvance {
 export interface SlotMove {
   readonly from: Date;
   readonly id: string;
+  readonly nativeRevision?: number;
   readonly to: Date | null;
 }
 
@@ -51,8 +53,8 @@ export const unleasedFuture = (at: Date) => {
 export const slotValues = (moves: readonly SlotMove[]) =>
   sql.join(
     moves.map(
-      ({ id, from, to }) =>
-        sql`(${id}, ${from.toISOString()}::timestamptz, ${to?.toISOString() ?? null}::timestamptz)`
+      ({ id, from, to, nativeRevision }) =>
+        sql`(${id}, ${from.toISOString()}::timestamptz, ${to?.toISOString() ?? null}::timestamptz, ${nativeRevision ?? null}::integer)`
     ),
     sql`, `
   );

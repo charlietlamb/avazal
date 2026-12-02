@@ -81,7 +81,7 @@ const evidence = [
 
 const decideRun = (run: SlackNativeInput) =>
   Effect.gen(function* () {
-    const decide = yield* makeNativeSlackDecide;
+    const { decide } = yield* makeNativeSlackDecide;
     return yield* decide(member, run, evidence);
   });
 

@@ -47,6 +47,7 @@ import {
   TriggerStore,
   TriggerStoreLive,
 } from "../src/repositories/trigger-store";
+import { TriggerDispatch } from "../src/services/dispatch/trigger-dispatch";
 import { AmbientNotices } from "../src/services/notices/notices";
 import { TriggerBacklog } from "../src/services/trigger-backlog";
 import {
@@ -119,6 +120,7 @@ const FakeQueue = Layer.succeed(
   })
 );
 
+const NoNativeDispatch = Layer.mock(TriggerDispatch, {});
 const NoResend = Layer.mock(AmbientNotices, { resend: Effect.succeed(0) });
 const NoRequeue = Layer.mock(TriggerBacklog, { requeue: Effect.succeed(0) });
 
@@ -131,6 +133,7 @@ const TickerTestLive = TriggerTickerLive.pipe(
   Layer.provideMerge(FakeQueue),
   Layer.provideMerge(FakeBilling),
   Layer.provideMerge(NoResend),
+  Layer.provide(NoNativeDispatch),
   Layer.provideMerge(NoRequeue),
   Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
@@ -278,6 +281,7 @@ const tickOn = (store: typeof TriggerStore.Service) =>
         Layer.provide(FakeQueue),
         Layer.provide(FakeBilling),
         Layer.provide(NoResend),
+        Layer.provide(NoNativeDispatch),
         Layer.provide(NoRequeue)
       )
     ),

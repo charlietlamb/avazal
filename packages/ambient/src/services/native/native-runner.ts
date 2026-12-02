@@ -186,6 +186,33 @@ export const NativeSlackRunnerLive = Layer.effect(
         : "continue";
     });
 
+    const missingModel = ({ row, input, progress }: Job) =>
+      progress.execution._tag === "Queued" &&
+      input.recipe === "summarize" &&
+      !slack.modelAvailable(row.organizationId);
+
+    const runAuthorized = Effect.fn("NativeSlack.runAuthorized")(function* (
+      job: Job,
+      owner: Member
+    ) {
+      const { block } = updates(job);
+      if (missingModel(job)) {
+        return yield* block("model_unavailable");
+      }
+      const canRead = yield* slack
+        .canRead(owner, job.input)
+        .pipe(
+          Effect.timeoutOption("5 seconds"),
+          Effect.map(Option.getOrElse(() => false))
+        );
+      if (!canRead) {
+        return yield* block("access_revoked");
+      }
+      return job.progress.execution._tag === "Queued"
+        ? yield* execute(job, owner)
+        : yield* deliver(job, owner);
+    });
+
     const step = Effect.fn("NativeSlack.step")(function* (
       row: RunRow,
       leaseOwner: string
@@ -199,7 +226,7 @@ export const NativeSlackRunnerLive = Layer.effect(
         return yield* finish(row, true);
       }
       const job = { row, input, leaseOwner, progress: progress.value };
-      const { execution, delivery } = job.progress;
+      const { delivery } = job.progress;
       const { save, block } = updates(job);
       if (delivery._tag === "Sending") {
         return yield* save({
@@ -220,18 +247,7 @@ export const NativeSlackRunnerLive = Layer.effect(
       if (Option.isNone(owner)) {
         return yield* block("rule_changed");
       }
-      const canRead = yield* slack
-        .canRead(owner.value, input)
-        .pipe(
-          Effect.timeoutOption("5 seconds"),
-          Effect.map(Option.getOrElse(() => false))
-        );
-      if (!canRead) {
-        return yield* block("access_revoked");
-      }
-      return execution._tag === "Queued"
-        ? yield* execute(job, owner.value)
-        : yield* deliver(job, owner.value);
+      return yield* runAuthorized(job, owner.value);
     });
 
     return NativeRun.of({ step });

@@ -34,5 +34,5 @@ export const makeNativeSlackDecide = Effect.gen(function* () {
       })
   );
 
-  return decide;
+  return { decide, modelAvailable: () => Option.isSome(claude) };
 });
