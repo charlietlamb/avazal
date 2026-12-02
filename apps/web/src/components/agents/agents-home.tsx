@@ -32,15 +32,21 @@ export function AgentsHome({
         </h2>
         {bar.trail}
       </header>
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-22">
-        <div className="flex w-160 max-w-full flex-col gap-4">
-          <h1 className="px-7 font-semibold text-ink text-page tracking-[-0.01em]">
-            What should the agent do?
-          </h1>
+      <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-7">
+        <div className="flex w-160 max-w-full shrink-0 flex-col gap-5">
+          <div className="flex flex-col gap-1 px-0.5">
+            <h1 className="font-semibold text-2xl text-ink leading-8 tracking-tight">
+              Start an agent run
+            </h1>
+            <p className="text-ink-muted text-label leading-5">
+              Send a one-off task to a coding agent.
+            </p>
+          </div>
           <div className={COMPOSER_CARD} data-composer-card="">
             <NewRunPrompt
               context={undefined}
               initialPrompt={prompt}
+              layout="editor"
               onStarted={onStarted}
             />
           </div>

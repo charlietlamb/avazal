@@ -84,14 +84,17 @@ for (const theme of ["light", "dark"] as const) {
     ).toBeVisible();
   });
 
-  test(`new run: the composer starts runs with its pickers · ${theme}`, async ({
+  test(`new run: the editor keeps the task and agent picker in one card · ${theme}`, async ({
     page,
   }, info) => {
     await open(page, "new-run", theme);
     await expect(
-      page.getByRole("heading", { name: "What should the agent do?" })
+      page.getByRole("heading", { name: "Start an agent run" })
     ).toBeVisible();
-    const prompt = page.getByRole("textbox", { name: "Prompt" });
+    const prompt = page.getByRole("textbox", { name: "Task" });
+    await expect(prompt).toHaveAccessibleDescription(
+      "Use @ or # to add context"
+    );
     await expect(prompt).toBeFocused();
     await expect(
       page.getByRole("button", { name: AGENT_PICKER })
