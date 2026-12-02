@@ -1,36 +1,46 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
-import {
-  type CheckSize,
-  TaskCheckbox,
-} from "@/components/tasks/cells/task-checkbox";
-import { useTasks } from "@/components/tasks/tasks-context";
+import { HoverTickGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
+import { TodoStatusIcon } from "@avazal/ui/components/todo-status/todo-status-icon";
+import { useTasks, useTasksSelect } from "@/components/tasks/tasks-context";
+import { taskStatus } from "@/tasks/todo-status";
 
 export function TaskCheck({
   done,
   onToggle,
-  size = "row",
   task,
 }: {
   readonly done: boolean;
   readonly onToggle?: (() => void) | null;
-  readonly size?: CheckSize;
   readonly task: Task;
 }) {
   const { doneField, toggleDone } = useTasks("doneField", "toggleDone");
+  const fields = useTasksSelect((state) => state.source.fields);
+  const status = taskStatus(task, fields);
+  if (doneField === undefined) {
+    return status === null ? (
+      <span className="size-3.5 shrink-0" />
+    ) : (
+      <TodoStatusIcon label={status.label} status={status.group} />
+    );
+  }
   return (
     <button
+      aria-description={status?.label}
       aria-label={done ? "Mark not done" : "Mark done"}
       aria-pressed={done}
       className="group/check -m-1 flex shrink-0 rounded-full p-1 outline-none focus-visible:[&>span]:ring-2 focus-visible:[&>span]:ring-ring/40"
       disabled={
-        onToggle === undefined
-          ? doneField?.editable !== true
-          : onToggle === null
+        onToggle === undefined ? !doneField.editable : onToggle === null
       }
       onClick={() => (onToggle ? onToggle() : toggleDone(task))}
       type="button"
     >
-      <TaskCheckbox checked={done} size={size} />
+      <span className="relative flex size-3.5 shrink-0 items-center justify-center rounded-full">
+        {status && <TodoStatusIcon status={status.group} />}
+        {!done && status?.group === "todo" && (
+          <HoverTickGlyph className="absolute hidden text-ink-faint group-enabled/check:group-hover/check:block" />
+        )}
+      </span>
     </button>
   );
 }

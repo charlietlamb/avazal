@@ -88,7 +88,12 @@ export const PastClaim = Schema.Struct({
 });
 export type PastClaim = typeof PastClaim.Type;
 
+export const AgentHandoffMode = Schema.Literal("assign", "inform", "start");
+export type AgentHandoffMode = typeof AgentHandoffMode.Type;
+
 export const AgentClaim = Schema.Struct({
+  mode: Schema.optional(AgentHandoffMode),
+  informedAt: Schema.optional(Schema.DateTimeUtc),
   agent: AgentRef,
   profile: AgentProfile,
   target: Schema.NullOr(Target),
@@ -108,6 +113,7 @@ export const AgentClaim = Schema.Struct({
 export type AgentClaim = typeof AgentClaim.Type;
 
 export const AgentChoice = Schema.Struct({
+  modes: Schema.optional(Schema.Array(AgentHandoffMode)),
   agent: AgentRef,
   profile: AgentProfile,
   target: Schema.NullOr(Target),
@@ -115,6 +121,7 @@ export const AgentChoice = Schema.Struct({
 export type AgentChoice = typeof AgentChoice.Type;
 
 export const AgentPick = Schema.Struct({
+  mode: Schema.optional(AgentHandoffMode),
   agent: Schema.Union(AgentRef, Schema.Literal("me"), Schema.Null),
   target: Schema.optionalWith(Schema.NullOr(Target), {
     default: () => null,
