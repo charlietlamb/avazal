@@ -9,6 +9,7 @@ import {
 import { resolveGithubDevelopment } from "../routes/github-development-provider";
 import { delayUntilDue } from "./due-wakes";
 import { githubInbox } from "./github-inbox";
+import { makeGithubMergeFacts } from "./github-merge-facts";
 import { reconcileGithubProjection } from "./github-projection";
 import { githubReconciliationStore } from "./github-reconciliation-store";
 import { makeWorkMergeObserver } from "./work-merge-observer";
@@ -112,6 +113,7 @@ const linkedHeadFor = (
 export const makeGithubReconciliation = Effect.gen(function* () {
   const database = yield* Database;
   const inbox = githubInbox(database);
+  const recordMerge = yield* makeGithubMergeFacts;
   const store = githubReconciliationStore(database);
   const app = yield* githubAppConfig;
   const origin = yield* githubApiOrigin;
@@ -240,6 +242,7 @@ export const makeGithubReconciliation = Effect.gen(function* () {
       if (!delivery) {
         return;
       }
+      yield* recordMerge(delivery);
       const { installationId, repositoryId, event } = delivery;
       if (
         installationId &&
