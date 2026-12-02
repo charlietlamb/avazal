@@ -10,12 +10,10 @@ import { listEditable } from "@/tasks/fields/todo-fields";
 
 export function DisplayProperties({
   anchor,
-  dropped,
   fields,
   onAddField,
 }: {
   readonly anchor: () => Element | null;
-  readonly dropped: readonly TaskField[];
   readonly fields: readonly TaskField[];
   readonly onAddField: () => void;
 }) {
@@ -29,17 +27,12 @@ export function DisplayProperties({
       <div className="flex flex-wrap gap-1.5">
         {fields.map((field) => {
           const shown = !view.hidden.includes(field.id);
-          const noRoom = shown && dropped.includes(field);
           return (
             <Pill
-              className={cn(
-                "h-6 gap-1.25 px-2",
-                !(shown && !noRoom) && "text-ink-faint"
-              )}
+              className={cn("h-6 gap-1.25 px-2", !shown && "text-ink-faint")}
               key={field.id}
               on={shown}
               onClick={() => toggle(field, !shown)}
-              title={noRoom ? "No room at this width" : undefined}
               variant="toggle"
             >
               {field.name}

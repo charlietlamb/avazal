@@ -7,14 +7,12 @@ import type { ViewTab } from "@/tasks/views/list-views";
 
 export function TasksToolbar({
   counts,
-  dropped,
   loading,
   onTab,
   properties,
   tabs,
 }: {
   readonly counts: ReadonlyMap<string, number> | null;
-  readonly dropped: readonly TaskField[];
   readonly loading: boolean;
   readonly onTab: (tabId: string) => void;
   readonly properties: readonly TaskField[];
@@ -33,7 +31,7 @@ export function TasksToolbar({
         <TableToolbar.Search label={source.title} />
         <ViewSave />
         <TableToolbar.Filter />
-        <DisplayMenu dropped={dropped} fields={properties} />
+        <DisplayMenu fields={properties} />
         {loading || source.capabilities.create ? (
           <TableToolbar.Action
             data-design="todo-new-item"

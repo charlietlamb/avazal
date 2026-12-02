@@ -16,10 +16,8 @@ import { DisplayProperties } from "@/components/tasks/menus/display/display-prop
 import { useTasks } from "@/components/tasks/tasks-context";
 
 export function DisplayMenu({
-  dropped,
   fields,
 }: {
-  readonly dropped: readonly TaskField[];
   readonly fields: readonly TaskField[];
 }) {
   const { view } = useTasks("view");
@@ -49,7 +47,6 @@ export function DisplayMenu({
         <div className={MENU_SEPARATOR} />
         <DisplayProperties
           anchor={() => ref.current}
-          dropped={dropped}
           fields={fields}
           onAddField={() => setOpen(false)}
         />

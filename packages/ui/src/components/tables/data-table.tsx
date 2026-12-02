@@ -1,7 +1,7 @@
 import { ListActions } from "@avazal/ui/components/list/list-actions";
 import { ListRow } from "@avazal/ui/components/list/list-row";
 import { cn } from "@avazal/ui/lib/utils";
-import type { KeyboardEvent, ReactNode, Ref } from "react";
+import type { CSSProperties, KeyboardEvent, ReactNode, Ref } from "react";
 
 export interface DataColumn<Row> {
   readonly align?: "start" | "end";
@@ -79,7 +79,18 @@ export type RowSpan<Row> =
 
 export type DataTableVariant = keyof typeof VARIANTS;
 
-const FROZEN = "sticky left-0 z-1";
+const SCROLL_X =
+  "@container overflow-x-auto [&_tbody]:min-w-(--table-min) [&_tr]:min-w-(--table-min) [&_tr>:nth-child(2)]:shadow-none!";
+
+const FROZEN =
+  "sticky left-0 z-1 [box-shadow:inherit] after:absolute after:inset-y-0 after:right-0 after:w-(--line-width) after:bg-(--divider-subtle)";
+
+const FROZEN_HEAD = cn(FROZEN, "bg-inherit [background-image:inherit]");
+
+const FROZEN_CELL = cn(
+  FROZEN,
+  "bg-panel group-hover/row:bg-linear-to-b group-hover/row:from-alpha-4 group-hover/row:to-alpha-4 group-has-focus-visible/row:bg-linear-to-b group-has-focus-visible/row:from-alpha-4 group-has-focus-visible/row:to-alpha-4"
+);
 
 const GROUP_BODY = "flex flex-col [view-timeline:--group_block]";
 
@@ -113,10 +124,10 @@ export function DataTable<Row>({
   columns,
   frameClassName,
   frameDesign,
-  frozen = false,
   headProps,
   isSelected,
   label,
+  minWidth,
   onKeyDown,
   rowKey,
   rowOverlay,
@@ -135,10 +146,10 @@ export function DataTable<Row>({
   readonly columns: readonly DataColumn<Row>[];
   readonly frameClassName?: string;
   readonly frameDesign?: string;
-  readonly frozen?: boolean;
   readonly headProps?: DataAttributes;
   readonly isSelected?: (row: Row) => boolean;
   readonly label: string;
+  readonly minWidth?: number;
   readonly onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
   readonly rowKey: (row: Row) => string;
   readonly rowOverlay?: (row: Row) => ReactNode;
@@ -149,7 +160,9 @@ export function DataTable<Row>({
   readonly windowRows?: (rows: readonly Row[]) => readonly RowSpan<Row>[];
 }) {
   const look = VARIANTS[variant];
-  const frozenAt = (index: number) => frozen && index === 0 && FROZEN;
+  const scrolls = minWidth !== undefined;
+  const frozenAt = (index: number, frozen: string) =>
+    scrolls && index === 0 && frozen;
   const fullRow = (
     key: string,
     content: ReactNode,
@@ -164,7 +177,8 @@ export function DataTable<Row>({
     >
       <td
         className={cn(
-          "sticky left-0 flex h-full min-w-0 flex-1 items-center p-0",
+          "sticky left-0 flex h-full min-w-0 items-center p-0",
+          scrolls ? "w-[100cqw] shrink-0" : "flex-1",
           cellClassName
         )}
       >
@@ -176,7 +190,11 @@ export function DataTable<Row>({
     <>
       {columns.map((column, index) => (
         <td
-          className={cn(laneClass(column), look.cell, frozenAt(index))}
+          className={cn(
+            laneClass(column),
+            look.cell,
+            frozenAt(index, FROZEN_CELL)
+          )}
           key={column.id}
           style={laneStyle(column)}
         >
@@ -223,10 +241,15 @@ export function DataTable<Row>({
     /* biome-ignore lint/a11y/noNoninteractiveElementInteractions: with onKeyDown the table is a grid whose cells take the arrow keys */
     <table
       aria-label={label}
-      className={cn("flex flex-col", className)}
+      className={cn("flex flex-col", scrolls && SCROLL_X, className)}
       onKeyDown={onKeyDown}
       ref={tableRef}
       role={onKeyDown === undefined ? undefined : "grid"}
+      style={
+        scrolls
+          ? ({ "--table-min": `${minWidth}px` } as CSSProperties)
+          : undefined
+      }
     >
       <thead className="contents">
         <tr
@@ -239,7 +262,7 @@ export function DataTable<Row>({
                 laneClass(column),
                 "truncate font-medium text-xs leading-4",
                 look.headCell,
-                frozenAt(index)
+                frozenAt(index, FROZEN_HEAD)
               )}
               key={column.id}
               scope="col"

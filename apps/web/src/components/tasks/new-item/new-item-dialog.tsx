@@ -219,7 +219,7 @@ export function NewItemDialog({
       ? itemDrafts.get(initial.fileId)
       : { ...EMPTY_DRAFT, ...prefill }
   );
-  const tab = useTasksTab(list.conversation, list.fileId, 0);
+  const tab = useTasksTab(list.conversation, list.fileId);
   return (
     <TasksContext value={tab.context}>
       <WithMembers members={tab.context.source.members}>
