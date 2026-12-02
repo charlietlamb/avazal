@@ -2,7 +2,7 @@
 
 What happens when a person gives a Todo to an agent, or an agent takes one for itself. Extends the Agent field in [`todo-custom-fields-spec.md`](./todo-custom-fields-spec.md) and replaces its decision 19. **Status: proposal for Charlie's review. Nothing here is built.**
 
-Paper: [Avazal board · Todo · Custom fields](https://app.paper.design/file/01M8467GC75AMRA6EBX6K3PDKH/p-6-0), sections 08–11.
+Paper: [Avazal board · Todo · Custom fields](https://app.paper.design/file/01M8467GC75AMRA6EBX6K3PDKH/p-6-0), sections 08–12.
 
 ## The problem
 
@@ -42,6 +42,32 @@ All boards are dark. The strongest variation of each attempt, and the hover card
 | | C1 · The agent decides how it takes work | `1QCL-0` | |
 | | C2 · Assign adds to the agent's queue | `1QNO-0` | |
 | | C3 · Offer and take, both reversible | `1R1A-0` | |
+
+## D: Todo icons and expanded assignment surfaces
+
+A follow-up exploration based on Charlie’s two December 2 references. These boards are alternatives for review, not approval to build or a change to the mode contract below.
+
+| Board | Dark | Light |
+|---|---|---|
+| D1 · Status icons in the table, shared card, search, mention and item pane; status menu open | `1SJL-1` | |
+| D2 · Assignment dialog with agent menu open | `1SP4-1` | `1SP7-1` |
+| D3 · Assignment sheet with agent menu open | `1SP5-1` | |
+| D4 · Expanded assignment popover with agent menu open | `1SP6-1` | |
+
+Use the Todo’s status glyph wherever that Todo is referenced: dashed ring for Backlog, empty ring for Todo, half-filled ring for In progress, checked disc for Done, crossed ring for Canceled. Keep the same 16px geometry across surfaces. Colour reinforces shape; it is never the only status signal. Icons in shared references describe the Todo’s status, not the agent’s run. The agent stays a separate logo and name. Reuse the actual Capy, Codex, Claude Code, Cursor and Devin assets from the app rather than letter substitutes. Lando and Ada remain named captains under the Capy mark, with project context in the picker.
+
+The expanded assignment surface shows one agent dropdown, three explicit choices (**Read next session**, **Start now · 1 run**, **Only track**), an optional note and one confirmation action. Read next session maps to Notify; Only track maps to Label. Changing the selection does nothing until confirmation. Cancel or Escape discards the draft, including an agent pick; closing the agent menu alone returns focus to its trigger. Arrow keys navigate each choice group, Enter selects, Tab reaches the confirmation, and focus returns to the originating cell on dismissal. The primary action should name the effect: Assign to Lando for Notify/Label, Start with Lando for Start. The drawn boards show Notify selected. Capability restrictions remain those in Modes; an unreachable agent cannot select Notify or Start.
+
+**Recommendation for the expanded path: D4.** It keeps the Todo table in view and makes the cost explicit without turning a small assignment into a page-level interruption. D2 has more room for a long note or multi-item assignment; D3 makes sense from an already-open item pane, but is too much surface for a table-cell pick. Keep the earlier B1 fast picker as an alternative, not an additional mandatory step. This recommendation is a design option awaiting Charlie’s choice, not a replacement of the earlier proposal without review.
+
+### Data and gaps
+
+| Surface | Existing reads | Writes | Status |
+|---|---|---|---|
+| D1 references and status menu | Todo status/title, claim and agent directory used by the current Todo surfaces | Existing Todo status update; reference activation opens the existing Todo pane | Design exploration only |
+| D2–D4 assignment | Same Todo and agent directory; proposed resolved assign mode | Proposed Label/Notify/Start contract below; no new endpoint is implemented by this PR | Parked pending decision and assignment API |
+
+The Todo remains Done in the Changelog example when assigned. Assignment never reopens it or starts work implicitly; the already-done reconciliation and exact agent message remain in boards 10.3 and 10.4. Loading, errors, capability failures and downstream states continue to follow section 10, not new meanings invented by these surfaces.
 
 ## Modes
 
