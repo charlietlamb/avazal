@@ -5,6 +5,7 @@ import {
   type ReactNode,
   useEffect,
   useEffectEvent,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -40,10 +41,13 @@ const targetIndex = (
   items: readonly StreamItem[],
   targetMessage: string | undefined
 ) => {
+  if (targetMessage === undefined) {
+    return;
+  }
   const index = items.findIndex(
     (item) => item.kind === "message" && item.message.id === targetMessage
   );
-  return targetMessage === undefined || index === -1 ? undefined : index;
+  return index === -1 ? undefined : index;
 };
 
 const channelName = (conversation: Conversation) =>
@@ -117,9 +121,10 @@ export function MessageStream({
       loading,
     }),
   });
+  const keys = useMemo(() => items.map((item) => item.key), [items]);
   const stream = useStreamVirtualizer({
     anchorTo: "end",
-    keys: items.map((item) => item.key),
+    keys,
     scroller,
   });
   useMessageKeys({

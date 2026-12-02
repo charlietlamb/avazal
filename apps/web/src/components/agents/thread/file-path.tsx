@@ -5,7 +5,7 @@ import { fileKindOf } from "@/components/chat/files/file-kind";
 import { fileExtension } from "@/lib/storage/file-name";
 
 export function FilePath({ path }: { readonly path: string }) {
-  const { copied, copy } = useCopy();
+  const { copied, copy } = useCopy(path);
   const name = path.slice(path.lastIndexOf("/") + 1);
   const kind = fileKindOf(fileExtension(name));
   const Glyph = copied ? CheckIcon : kind.icon;

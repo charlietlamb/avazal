@@ -14,12 +14,8 @@ export function NewRunImages({ form }: { readonly form: NewRun["form"] }) {
       {(field) =>
         field.state.value.length === 0 ? null : (
           <ul className="flex gap-2 px-4 pb-1" data-attachments="">
-            {field.state.value.map((image, index) => (
-              <li
-                className={MEDIA_TILE}
-                key={`${index}-${image.name}`}
-                title={image.name}
-              >
+            {field.state.value.map(({ id, image }, index) => (
+              <li className={MEDIA_TILE} key={id} title={image.name}>
                 <img
                   alt=""
                   className="size-full object-cover"

@@ -1,6 +1,7 @@
 import type {
   MessageAuthor,
   WorkObject,
+  WorkObjectAction,
 } from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
 import { slackDate } from "@/chat/slack-date";
@@ -13,6 +14,16 @@ import {
   LINK_TITLE,
 } from "@/components/chat/files/attachment-source";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+
+const keyedActions = (actions: readonly WorkObjectAction[]) => {
+  const occurrences = new Map<string, number>();
+  return actions.map((action) => {
+    const identity = JSON.stringify([action.url, action.label]);
+    const occurrence = occurrences.get(identity) ?? 0;
+    occurrences.set(identity, occurrence + 1);
+    return { action, key: `${identity}:${occurrence}` };
+  });
+};
 
 export function WorkObjectCard({
   author,
@@ -88,11 +99,11 @@ export function WorkObjectCard({
             )}
             <ActionScopeProvider>
               <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
-                {workObject.actions.map((action, index) => (
+                {keyedActions(workObject.actions).map(({ action, key }) => (
                   <BlockButton
                     button={{ ...action, action: null, confirm: null }}
-                    id={`work-object:${index}`}
-                    key={`${action.label}:${index}`}
+                    id={key}
+                    key={key}
                   />
                 ))}
               </span>

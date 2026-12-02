@@ -1,4 +1,5 @@
 import type {
+  Attachment,
   ChatFile,
   ChatMessage,
 } from "@avazal/schema/chat/messages/message";
@@ -59,6 +60,44 @@ const showsContent = (message: ChatMessage) =>
 
 export const editedInHeader = (message: ChatMessage) =>
   message.editedAt !== null && !showsContent(message);
+
+const attachmentIdentity = (attachment: Attachment): string | null => {
+  switch (attachment._tag) {
+    case "Unfurl":
+      return attachment.url;
+    case "TaskPreview":
+      return `${attachment.sourceId}:${attachment.task.id}`;
+    case "MessageShare":
+      return `${attachment.conversationExternalId}:${attachment.messageId}`;
+    case "WorkObject":
+      return attachment.url;
+    case "Card":
+      return (
+        attachment.titleUrl ??
+        attachment.imageUrl ??
+        attachment.thumbUrl ??
+        attachment.title
+      );
+    default:
+      return attachment.provider;
+  }
+};
+
+const keyedAttachments = (attachments: readonly Attachment[]) => {
+  if (attachments.length === 0) {
+    return [];
+  }
+  const occurrences = new Map<string, number>();
+  return attachments.map((attachment) => {
+    const identity = JSON.stringify([
+      attachment._tag,
+      attachmentIdentity(attachment),
+    ]);
+    const occurrence = occurrences.get(identity) ?? 0;
+    occurrences.set(identity, occurrence + 1);
+    return { attachment, key: `${identity}:${occurrence}` };
+  });
+};
 
 const withActor = (content: RichText, name: string): RichText => {
   const [first, ...rest] = content.blocks;
@@ -141,14 +180,10 @@ export function MessagePayload({
         <SnippetFile file={file} key={file.id} />
       ))}
       <FileChips files={own.files.filter(isChipFile)} />
-      {attachments.map((attachment, index) => (
+      {keyedAttachments(attachments).map(({ attachment, key }) => (
         <ChatAttachment
           attachment={attachment}
-          key={
-            attachment._tag === "Unfurl"
-              ? `Unfurl:${index}:${attachment.url}`
-              : `${attachment._tag}:${index}`
-          }
+          key={key}
           message={message}
           sourceUrl={sharedMessageUrl(message, attachment)}
         />

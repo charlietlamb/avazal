@@ -39,12 +39,15 @@ test("scroll tracking skips row geometry until there is an unread line", () =>
     const line = document.createElement("div");
     const row = document.createElement("div");
     line.setAttribute("data-new-line", "");
+    line.setAttribute("data-index", "0");
     row.setAttribute("data-index", "1");
     scroller.append(line, row);
     const rect = (top: number, height: number) =>
       new window.DOMRect(0, top, 100, height);
     spyOn(scroller, "getBoundingClientRect").mockReturnValue(rect(0, 100));
-    spyOn(line, "getBoundingClientRect").mockReturnValue(rect(10, 10));
+    const measureLine = spyOn(line, "getBoundingClientRect").mockReturnValue(
+      rect(10, 10)
+    );
     const measure = spyOn(row, "getBoundingClientRect").mockReturnValue(
       rect(20, 20)
     );
@@ -71,7 +74,8 @@ test("scroll tracking skips row geometry until there is an unread line", () =>
 
       items = [{ kind: "new", key: "new", read: false }, item];
       await probe.rerender();
-      expect(measure).toHaveBeenCalled();
+      expect(measure).toHaveBeenCalledTimes(1);
+      expect(measureLine).toHaveBeenCalledTimes(1);
       expect(probe.current().seenThrough?.id).toBe(message.id);
     } finally {
       await probe.unmount();

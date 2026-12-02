@@ -164,6 +164,13 @@ function DormantTrigger({
         className:
           typeof className === "function" ? className(state) : className,
         disabled: nativeButton ? disabled : undefined,
+        onClickCapture: (event) => {
+          if (!(disabled || event.defaultPrevented) && event.detail === 0) {
+            event.preventDefault();
+            event.stopPropagation();
+            wake("press");
+          }
+        },
         onFocus: () => wake("focus"),
         onPointerDown: (event) =>
           wake(event.button === 0 ? "press" : "pointer"),

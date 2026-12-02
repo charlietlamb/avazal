@@ -3,15 +3,18 @@ import { ENTER_MOTION } from "@avazal/ui/lib/motion";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { CheckCircleIcon } from "@phosphor-icons/react";
+import type { Ref } from "react";
 import { ArrowOutIcon } from "@/components/chat/chat-icons";
 
 export function ChangeRequestSent({
   onNew,
   prompt,
+  ref,
   sessionUrl,
 }: {
   readonly onNew: () => void;
   readonly prompt: string;
+  readonly ref: Ref<HTMLAnchorElement>;
   readonly sessionUrl: string;
 }) {
   return (
@@ -34,12 +37,12 @@ export function ChangeRequestSent({
       </div>
       <div className="flex items-center gap-2 pt-0.5 pl-6">
         <a
-          autoFocus
           className={cn(
             buttonVariants({ variant: "line", size: "mail" }),
             "gap-1.5"
           )}
           href={sessionUrl}
+          ref={ref}
           rel="noreferrer"
           target="_blank"
         >

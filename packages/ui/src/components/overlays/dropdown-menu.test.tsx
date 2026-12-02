@@ -1,6 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { useShortcutClick } from "@avazal/ui/hooks/keyboard/use-shortcut-click";
 import { installDom } from "@avazal/ui/lib/test-dom";
+import type { HTMLButtonElement as DomButton } from "happy-dom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -51,48 +52,68 @@ function ShortcutDropdown({
   );
 }
 
-for (const disabled of [false, true]) {
-  test(`a cold dropdown shortcut activates once with disabled=${disabled}`, async () => {
-    const host = window.document.createElement("div");
-    window.document.body.append(host);
-    const origin = window.document.createElement("button");
-    window.document.body.append(origin);
-    const root = createRoot(host as never);
-    let clicks = 0;
-    try {
-      await act(() =>
-        root.render(
-          <ShortcutDropdown
-            disabled={disabled}
-            onClick={() => {
-              clicks += 1;
-            }}
-          />
-        )
-      );
-      expect(window.document.querySelector('[role="menu"]')).toBeNull();
-      origin.focus();
-      await act(() => {
-        origin.dispatchEvent(
-          new window.KeyboardEvent("keydown", {
-            bubbles: true,
-            cancelable: true,
-            key: "f",
-          })
+const activate = {
+  shortcut: (origin: DomButton) =>
+    origin.dispatchEvent(
+      new window.KeyboardEvent("keydown", {
+        bubbles: true,
+        cancelable: true,
+        key: "f",
+      })
+    ),
+  "synthetic click": (_origin: DomButton, trigger: DomButton) =>
+    trigger.click(),
+  "pointer press": (_origin: DomButton, trigger: DomButton) =>
+    trigger.dispatchEvent(
+      new window.PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 0,
+        pointerType: "mouse",
+      })
+    ),
+};
+
+for (const [name, press] of Object.entries(activate)) {
+  for (const disabled of [false, true]) {
+    test(`a cold dropdown ${name} activates once with disabled=${disabled}`, async () => {
+      const host = window.document.createElement("div");
+      window.document.body.append(host);
+      const origin = window.document.createElement("button");
+      window.document.body.append(origin);
+      const root = createRoot(host as never);
+      let clicks = 0;
+      try {
+        await act(() =>
+          root.render(
+            <ShortcutDropdown
+              disabled={disabled}
+              onClick={() => {
+                clicks += 1;
+              }}
+            />
+          )
         );
-      });
-      await act(() => new Promise((resolve) => setTimeout(resolve, 40)));
-      expect(window.document.querySelector('[role="menu"]') !== null).toBe(
-        !disabled
-      );
-      expect(clicks).toBe(disabled ? 0 : 1);
-      if (disabled) {
-        expect(window.document.activeElement).toBe(origin);
+        expect(window.document.querySelector('[role="menu"]')).toBeNull();
+        const trigger = host.querySelector("button");
+        if (trigger === null) {
+          throw new Error("Missing dormant dropdown trigger");
+        }
+        expect(trigger.getAttribute("aria-expanded")).toBeNull();
+        origin.focus();
+        await act(() => press(origin, trigger));
+        await act(() => new Promise((resolve) => setTimeout(resolve, 40)));
+        expect(window.document.querySelector('[role="menu"]') !== null).toBe(
+          !disabled
+        );
+        expect(clicks).toBe(disabled ? 0 : 1);
+        if (disabled) {
+          expect(window.document.activeElement).toBe(origin);
+        }
+      } finally {
+        await act(() => root.unmount());
+        host.remove();
+        origin.remove();
       }
-    } finally {
-      await act(() => root.unmount());
-      host.remove();
-      origin.remove();
-    }
-  });
+    });
+  }
 }

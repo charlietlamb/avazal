@@ -1,5 +1,5 @@
 import type { ConversationId } from "@avazal/schema/chat/ids";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   keepLine,
   newLineKey,
@@ -51,7 +51,7 @@ export function useReadLine({
   readonly items: readonly StreamItem[];
   readonly preserve?: boolean;
 }): readonly StreamItem[] {
-  const live = newLineKey(items);
+  const live = useMemo(() => newLineKey(items), [items]);
   const [held, setHeld] = useState<HeldLine>({
     before: live,
     conversationId,
@@ -61,7 +61,12 @@ export function useReadLine({
   if (line !== held) {
     setHeld(line);
   }
-  return line.before === null || line.before === live
-    ? items
-    : keepLine(items, line.before, live === null);
+  const before = line.before;
+  return useMemo(
+    () =>
+      before === null || before === live
+        ? items
+        : keepLine(items, before, live === null),
+    [before, items, live]
+  );
 }

@@ -1,25 +1,54 @@
-import { describe, expect, test } from "bun:test";
-import { useRichDocumentEditor } from "@/documents/document/document-editors";
+import { expect, test } from "bun:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-  loadedRichEditor,
-  loadRichEditor,
-} from "@/documents/editor/editor-preload";
-import { renderHook, withDom } from "@/testing/render-hook";
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterContextProvider,
+} from "@tanstack/react-router";
+import { act, Suspense } from "react";
+import { createRoot } from "react-dom/client";
+import { RichDocumentEditor } from "@/documents/document/document-editors";
+import { loadRichEditor } from "@/documents/editor/editor-preload";
+import { withDom } from "@/testing/render-hook";
 
-describe("rich document editor component", () => {
-  test("stays the same component when the editor module loads after mount", () =>
-    withDom(async () => {
-      expect(loadedRichEditor()).toBeNull();
-      const rendered = await renderHook(useRichDocumentEditor);
-      const mounted = rendered.current();
-      const module = await loadRichEditor();
-      await rendered.rerender();
-      expect(module.RichDocumentEditor).not.toBe(mounted);
-      expect(rendered.current()).toBe(mounted);
-      await rendered.unmount();
+const value = "---\ntitle: Example\n---\n\n# Example";
+const noChange = () => undefined;
 
-      const warmed = await renderHook(useRichDocumentEditor);
-      expect(warmed.current()).toBe(module.RichDocumentEditor);
-      await warmed.unmount();
-    }));
-});
+test("the lazy rich editor keeps its mounted surface on the warm path", () =>
+  withDom(async () => {
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    const client = new QueryClient();
+    const router = createRouter({
+      routeTree: createRootRoute(),
+      history: createMemoryHistory(),
+    });
+    await router.load();
+    const render = (onChange: (markdown: string) => void) =>
+      root.render(
+        <RouterContextProvider router={router}>
+          <QueryClientProvider client={client}>
+            <Suspense fallback="Loading">
+              <RichDocumentEditor onChange={onChange} value={value} />
+            </Suspense>
+          </QueryClientProvider>
+        </RouterContextProvider>
+      );
+    try {
+      await act(() => render(noChange));
+      await act(async () => {
+        await loadRichEditor();
+      });
+      const mounted = host.querySelector('[role="status"]');
+      expect(mounted?.textContent).toContain("frontmatter");
+      await act(() => render(() => undefined));
+      expect(host.querySelector('[role="status"]')).toBe(mounted);
+
+      await act(() => root.render(null));
+      await act(() => render(noChange));
+      expect(host.querySelector('[role="status"]')).not.toBeNull();
+    } finally {
+      await act(() => root.unmount());
+    }
+  }));

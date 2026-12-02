@@ -6,6 +6,7 @@ import {
   emptyTranscript,
   type Transcript,
 } from "@avazal/schema/agents/runs/transcript";
+import { shareDeep } from "@/lib/equal-deep";
 
 export interface RunDetail {
   readonly run: RunView;
@@ -16,6 +17,15 @@ export const detailOf = ({ run, events }: RunSnapshot): RunDetail => ({
   run,
   transcript: foldAll(emptyTranscript, events),
 });
+
+export const shareRunDetail = (previous: unknown, incoming: unknown) => {
+  const current = previous as RunDetail | undefined;
+  const next = incoming as RunDetail;
+  return current !== undefined &&
+    next.transcript.lastSeq < current.transcript.lastSeq
+    ? current
+    : shareDeep(current, next);
+};
 
 export const withEnvelope = (
   detail: RunDetail | undefined,
