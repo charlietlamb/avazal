@@ -23,7 +23,7 @@ import { SlackMemberId, toAccountId } from "@avazal/schema/chat/ids";
 import { signBody } from "@avazal/slack/auth/signature";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq, sql } from "drizzle-orm";
-import { Clock, Effect, Layer, Option, Redacted, Schema } from "effect";
+import { Clock, Duration, Effect, Layer, Option, Redacted, Schema, TestClock, TestContext } from "effect";
 import { makeFetch } from "../../src/app";
 import { makeNativeSlackInboxRecovery } from "../../src/chat/native-slack-inbox-recovery";
 import {
@@ -68,6 +68,52 @@ const signedDelivery = Effect.fn("signedDelivery")(function* (rawBody: string) {
 });
 
 it.live(harness, 90_000)("native Slack inbox", (it) => {
+  it.effect("claims only fresh rows and scrubs expired due and leased rows", () =>
+    Effect.gen(function* () {
+      const linked = yield* connectSlack("native-inbox-retention");
+      const inbox = yield* NativeSlackInboxStore;
+      const db = yield* Database;
+      const now = yield* Clock.currentTimeMillis;
+      const cutoff = now - Duration.toMillis("7 days");
+      const workspaceId = linked.workspaceId;
+      const fixtures = [
+        { deliveryId: "fresh", receivedAt: new Date(cutoff + 1), availableAt: new Date(now) },
+        { deliveryId: "exact", receivedAt: new Date(cutoff), availableAt: new Date(now) },
+        { deliveryId: "expired-lease", receivedAt: new Date(cutoff - 1), availableAt: new Date(now + 60_000) },
+      ];
+      for (const fixture of fixtures) {
+        const key = { workspaceId, deliveryId: fixture.deliveryId };
+        expect(yield* inbox.insert(key, { rawBody: "fixture", selections: [] })).toBe(true);
+        yield* Effect.promise(() =>
+          db.update(nativeSlackInbox).set({
+            receivedAt: fixture.receivedAt,
+            availableAt: fixture.availableAt,
+          }).where(and(
+            eq(nativeSlackInbox.workspaceId, workspaceId),
+            eq(nativeSlackInbox.deliveryId, fixture.deliveryId)
+          ))
+        );
+      }
+      const claimed = yield* Effect.gen(function* () {
+        yield* TestClock.setTime(now);
+        return yield* Effect.all([inbox.claim(), inbox.claim()], { concurrency: 2 });
+      }).pipe(Effect.provide(TestContext.TestContext));
+      expect(claimed.flat().map(({ deliveryId }) => deliveryId)).toEqual(["fresh"]);
+      const rows = yield* Effect.promise(() =>
+        db.select().from(nativeSlackInbox).where(eq(nativeSlackInbox.workspaceId, workspaceId))
+      );
+      for (const fixture of fixtures.slice(1)) {
+        expect(rows.find(({ deliveryId }) => deliveryId === fixture.deliveryId)).toMatchObject({
+          workspaceId,
+          deliveryId: fixture.deliveryId,
+          receivedAt: fixture.receivedAt,
+          availableAt: null,
+          payload: null,
+        });
+      }
+    }).pipe(Effect.scoped)
+  );
+
   it.effect(
     "acknowledges only durable deliveries and recovers pinned rules without a queue consumer",
     () =>
