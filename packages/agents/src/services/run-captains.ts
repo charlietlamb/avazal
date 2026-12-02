@@ -5,9 +5,14 @@ import type {
 import type { Captain } from "@avazal/schema/agents/runs/harness";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { Member } from "@avazal/schema/principal";
-import { Context, Effect, Layer } from "effect";
+import { Context, Duration, Effect, Layer } from "effect";
 import { rejected } from "../harness/harness-error";
 import { Connections } from "../repositories/connections";
+import { makeStaleWhileRevalidate } from "./stale-while-revalidate";
+
+const CAPTAINS_FRESH = Duration.seconds(30);
+
+const NO_CAPTAINS: readonly Captain[] = [];
 
 export interface RunCaptainsShape {
   readonly list: (
@@ -24,19 +29,28 @@ export class RunCaptains extends Context.Tag("@avazal/agents/RunCaptains")<
 
 export const RunCaptainsLive = Layer.effect(
   RunCaptains,
-  Effect.map(Connections, (connections) =>
-    RunCaptains.of({
+  Effect.gen(function* () {
+    const connections = yield* Connections;
+    const known = yield* makeStaleWhileRevalidate<
+      readonly Captain[],
+      AgentRejected
+    >(CAPTAINS_FRESH);
+    return RunCaptains.of({
       list: Effect.fn("RunCaptains.list")(function* (
         member: Member,
         connectionId: AgentConnectionId,
         targetId: string
       ) {
         const { client } = yield* connections.resolve(member, connectionId);
-        if (client.captains === undefined) {
-          return [];
+        const { captains } = client;
+        if (captains === undefined) {
+          return NO_CAPTAINS;
         }
-        return yield* client.captains(targetId).pipe(Effect.mapError(rejected));
+        return yield* known.get(
+          `${connectionId}:${targetId}`,
+          captains(targetId).pipe(Effect.mapError(rejected))
+        );
       }),
-    })
-  )
+    });
+  })
 );

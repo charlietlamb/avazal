@@ -15,7 +15,7 @@ import { AgentPickItem } from "@/components/tasks/agents/agent-pick-item";
 import type { EditorProps } from "@/components/tasks/cells/editors/editor-props";
 import { choiceId, claimOf, pickValue } from "@/tasks/agents/agent-claim";
 import { pickGroups, pickMatches } from "@/tasks/agents/agent-pick";
-import { useAgentChoices } from "@/tasks/agents/use-agent-choices";
+import { useAgentDirectory } from "@/tasks/agents/use-agent-directory";
 import { useViewer } from "@/tasks/agents/use-viewer";
 
 export function AgentPickMenu({
@@ -30,7 +30,8 @@ export function AgentPickMenu({
   EditorProps,
   "cell" | "design" | "lane" | "opened" | "save" | "value"
 > & { readonly children: ReactNode }) {
-  const choices = useAgentChoices().data ?? [];
+  const directory = useAgentDirectory();
+  const choices = directory.data ?? [];
   const viewer = useViewer();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(opened ?? false);
@@ -85,6 +86,9 @@ export function AgentPickMenu({
               </span>
             </DropdownMenuCheckboxItem>
             <DropdownMenuSeparator />
+            {directory.isPending ? (
+              <DropdownMenuItem disabled>Loading agents…</DropdownMenuItem>
+            ) : null}
             {pickGroups(choices).map((group) => (
               <AgentPickGroup
                 group={group}

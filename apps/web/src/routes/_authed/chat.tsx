@@ -18,6 +18,7 @@ import {
 import { API_SAVED_BACKEND } from "@/chat/saved/saved-backend";
 import { preferencesQuery } from "@/chat/saved/saved-queries";
 import { validateChatSearch } from "@/chat/search/chat-search";
+import { API_SURFACES_BACKEND } from "@/chat/surfaces/surfaces-backend";
 import { chatHomeSearch } from "@/chat/view/chat-home";
 import { panesOf } from "@/chat/view/chat-panes";
 import { chatView } from "@/chat/view/chat-view";
@@ -26,6 +27,7 @@ import { ChatPage } from "@/components/chat/shell/chat-page";
 import { deviceCacheReady } from "@/lib/auth/get-session";
 import { queryClient } from "@/query-client";
 import { forgetUnavailableWorkspaceTabs } from "@/tabs/store/tab-store";
+import { agentDirectoryQuery } from "@/tasks/agents/agent-directory";
 
 export const Route = createFileRoute("/_authed/chat")({
   ssr: false,
@@ -41,6 +43,9 @@ export const Route = createFileRoute("/_authed/chat")({
       return;
     }
     await deviceCacheReady();
+    queryClient
+      .prefetchQuery(agentDirectoryQuery(API_SURFACES_BACKEND))
+      .catch(() => undefined);
     if (
       deps.workspace !== undefined &&
       deps.conversation !== undefined &&
