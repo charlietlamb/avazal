@@ -1,6 +1,6 @@
 # Infra owner actions
 
-One-time AWS changes that agents prepare but do not apply. Run them from the repository root on `main` with the admin AWS profile (`us-east-2`). Every script previews with `DRY_RUN=1` and is safe to re-run.
+Owner-only infrastructure procedures. The scripts describe repository intent, not what is currently applied. Verify live settings before acting and apply changes only with explicit approval. Run approved AWS commands from the repository root on `main` with the appropriate profile (`us-east-2` unless noted).
 
 ## 1. Server resources (required, $0)
 
@@ -9,7 +9,7 @@ DRY_RUN=1 bash infra/server.sh
 bash infra/server.sh
 ```
 
-Reconciles queues, the data key, the attachments bucket, schedules and the instance role's policies. It defaults to `SKIP_COMPUTE=1` and `TASK_ROLE=AppRunnerAvazalInstanceRole`, so it never creates the Fargate stack. This run moves each EventBridge schedule onto its own FIFO group (`schedule:SweepStale`, `schedule:ChatSweep`, …), so a slow sweep no longer delays the others. It no longer writes any lifecycle rule to `avazal-attachments`; check `aws s3api get-bucket-lifecycle-configuration --bucket avazal-attachments` still answers `NoSuchLifecycleConfiguration`, because document bodies live under `org/*/documents/` in that bucket.
+Reconciles queues, the data key, the attachments bucket, schedules and the instance role's policies. It defaults to `SKIP_COMPUTE=1` and `TASK_ROLE=AppRunnerAvazalInstanceRole`, so it never creates the Fargate stack. The script configures each EventBridge schedule with its own FIFO group so a slow sweep does not delay the others; verify the live targets separately. The script no longer writes any lifecycle rule to `avazal-attachments`. The owner's Nov 30, 2026 check returned `NoSuchLifecycleConfiguration`; recheck with `aws s3api get-bucket-lifecycle-configuration --bucket avazal-attachments` before relying on that result, because this bucket holds document bodies.
 
 ## 2. Alarms (+$3 to $5 a month)
 
@@ -26,18 +26,20 @@ Creates the `avazal-server-alarms` topic in `us-east-2` and `us-east-1`, the Rou
 | `avazal-server-dlq-<queue>` | any message sits in `mail-sync-dlq.fifo`, `mail-ai-dlq`, `mail-ai-backfill-dlq` or `mail-outbox-dlq` |
 | `avazal-server-mail-sync-backlog` | the oldest `mail-sync.fifo` message is over 30 minutes old for 15 minutes; failing jobs retry after 15 s, 1, 4 and 15 minutes (about 20 minutes) before dead-lettering, so normal backoff stays under it and the DLQ alarm catches real losses |
 
-Confirm the two subscription emails AWS sends to `charlie@avazal.com`; until then nothing is delivered, including the deploy watcher's alerts. `avazal-server-uptime` (`us-east-1`) should read `OK` within five minutes. `avazal-server-dlq-mail-sync-dlq` fires at once until step 3 empties that queue. The $2 is the health check and alarms; the checkers also keep App Runner's vCPU billed through the few idle gaps it had, up to about $2 more (see [Alarms](deploy-server.md#alarms)).
+Check which alarms and subscriptions already exist before reconciling. Confirm any pending subscription emails AWS sends to `charlie@avazal.com`; a pending subscription does not receive alerts. Verify the uptime alarm in `us-east-1`, DLQ alarm state, and watcher delivery separately; the watcher also needs a working SNS publish path. The $2 is the health check and alarms; the checkers also keep App Runner's vCPU billed through the few idle gaps it had, up to about $2 more (see [Alarms](deploy-server.md#alarms)).
 
 ## 3. Dead-letter queues
 
 ```sh
-bash infra/redrive-dlq.sh inspect mail-sync-dlq.fifo            # depth and the 10 oldest jobs
+bash infra/redrive-dlq.sh inspect mail-sync-dlq.fifo            # approximate counts and CloudWatch age
 DRY_RUN=0 bash infra/redrive-dlq.sh redrive mail-sync-dlq.fifo  # back to mail-sync.fifo, 5 a second
 bash infra/redrive-dlq.sh status mail-sync-dlq.fifo             # move task progress
 DRY_RUN=0 bash infra/redrive-dlq.sh purge mail-sync-dlq.fifo    # or delete them for good
 ```
 
-`redrive` and `purge` only print what they would do without `DRY_RUN=0`. `RATE` sets the redrive speed. Purge jobs that are sweeps or schedules (they rerun on their own); redrive per-account work such as backfills. On Nov 30 `mail-sync-dlq.fifo` held 1,144 messages, none newer than Nov 20.
+Inspection reads only queue metadata and the [SQS CloudWatch metric](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html) `ApproximateAgeOfOldestMessage` (requires `cloudwatch:GetMetricStatistics`). It reports an approximate maximum for the last 15 completed one-minute buckets, not a sample of individual messages. For a DLQ, the metric measures time since transfer, not original send time or remaining retention. Missing or unavailable data is unknown, not zero; sparse data covers only the reported buckets. Metrics may lag or be absent on inactive queues, and reading queue attributes can wake metric publication without receiving any messages.
+
+`redrive` and `purge` only print what they would do without exactly `DRY_RUN=0`. `RATE` sets the redrive speed. Confirm the disposition with the owner before running either: redrive moves messages back to their source queues and purge deletes the entire DLQ, not just particular job types. Queue counts and age alone cannot establish which jobs are present or which ones recovered.
 
 ## 4. Secrets Manager to SSM Parameter Store (−$6 a month)
 
@@ -63,7 +65,7 @@ DRY_RUN=1 bash infra/secrets-to-ssm.sh retire
 bash infra/secrets-to-ssm.sh retire
 ```
 
-Refuses to run while the service still references Secrets Manager. Schedules each source secret for deletion with a 30 day recovery window. Secrets Manager does not bill secrets scheduled for deletion, so the $6 a month stops here. After the window, drop the now unused `read-avazal-secrets` policy from the instance role. Before running it, give any other reader of these secrets `ssm:GetParameter` on the parameters instead: the `avazal-ci` policy `deploy-avazal-server` (not in this repository) reads `avazal/server/core/DATABASE_URL` for the `Deploy server` workflow, which is off while Actions is blocked.
+Refuses to run while the service still references Secrets Manager. Schedules each source secret for deletion with a 30 day recovery window. Secrets Manager does not bill secrets scheduled for deletion, so the $6 a month stops here. After the window, drop the now unused `read-avazal-secrets` policy from the instance role. Before running it, give any other reader of these secrets `ssm:GetParameter` on the parameters instead: the `avazal-ci` policy `deploy-avazal-server` (not in this repository) reads `avazal/server/core/DATABASE_URL` for the [`Deploy server` workflow](deploy-server.md#deploy).
 
 From then on, add or change a server secret with `aws ssm put-parameter --type SecureString --overwrite --name /avazal/server/core/<NAME> --value <value>`. The next deploy attaches a new name; a changed value needs a deploy to reach running instances.
 
@@ -90,15 +92,15 @@ It never applies without `DRY_RUN=0` and at least one item name. Each item check
 
 ## 7. Vercel build volume
 
-Vercel bills builds per CPU minute, so a 30 vCPU Turbo machine (the default for new Pro projects) costs $0.105 a build minute against $0.014 on Standard. November had about 2,030 builds of about 50 seconds each: 877 production builds from main and 1,156 previews.
+November 2026 GitHub deployment statuses showed 877 production and 1,156 preview builds, with 13 sampled builds averaging about 49 seconds. That predates the version gate and is not invoice evidence or a basis for estimating current savings.
 
-Vercel now builds only when the `version` in `apps/web/package.json` changes (`scripts/vercel/ignore-build.sh`), on main and on preview branches alike; every other push is cancelled before the build starts. `charlie/`, `claude/`, `devin/` and `hoplite/` branches don't deploy at all (`apps/web/vercel.json`). To ship web, run `bun web:release` (bumps the patch version) and merge that commit to main. To redeploy without a bump, use Redeploy on the latest production deployment in Vercel and untick "Use project's Ignore Build Step".
+See [Web after the API](deploy-server.md#web-after-the-api) for the version gate and branch exclusions configured in the repo. To rebuild an existing deployment without a bump, an authorized operator can use **Redeploy** on the intended deployment in Vercel and untick **Use project's Ignore Build Step**. That rebuilds the selected revision; it is not a way to deploy a different commit.
 
-Dashboard settings, in Vercel unless noted:
+Dashboard settings to verify and consider, not confirmed current values:
 
 | Setting | Where | Change | Saves a month |
 | --- | --- | --- | --- |
-| Build machine | `avazal` → Settings → Build and Deployment → Build Machine | Standard (or Elastic) instead of Turbo; builds take longer but cost about a seventh per minute | most of the build line, ~$40–60 at November's volume |
+| Build machine | `avazal` → Settings → Build and Deployment → Build Machine | Standard (or Elastic) instead of Turbo; builds take longer but cost about a seventh per minute | Re-estimate using post-gate usage |
 | Concurrent builds | `avazal` → Settings → Build and Deployment → On-Demand Concurrent Builds | Run up to one build per branch: a newer push skips queued older ones | a few builds; pushes to main are rarely within a build's length |
 | Spend Management | Team → Settings → Billing → Spend Management | Set a monthly budget (e.g. $40) with alerts at 50/75/100%; leave "pause production deployments" off so the site stays up | caps surprises |
 | Usage check | Team → Usage | Confirm Build CPU Minutes is the main line and Fast Origin Transfer and Edge Requests stay inside the included 10 GB and 10M | — |
