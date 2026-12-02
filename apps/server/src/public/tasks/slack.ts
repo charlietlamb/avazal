@@ -50,6 +50,7 @@ const infoOf = (ref: ListRef, source: TaskSource): ListInfo => ({
   url: objectUrl(`lst_${ref.fileId}`),
   source: "slack",
   title: source.title,
+  ...(source.progressEditable === true ? { progressEditable: true } : {}),
   fields: source.fields,
   members: source.members.map(personOf),
 });
