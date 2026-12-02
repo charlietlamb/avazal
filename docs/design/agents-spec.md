@@ -1,12 +1,12 @@
 # Agents page spec
 
-Source: Paper file "avazal premium", page "Agents · premium · round 1" (`p-M-4`), direction A · Triage. Boards: 18W5-4 (index), 13QN-4 (A1 run list + New run), 14DM-4 (A2 open run), 17PT-4 (A2 light), 14OO-4 (A3 waiting on you), 15GD-4 (A4 failed + long title), 15ZV-4 (A6 empty), 166S-4 (A7 skeleton). The New run composer is the C6 "Outlined" style (page `p-I-1`, RVC-3 dark / S5A-3 light). Paper is the source of truth: board first, then this spec, then the code.
+Source: Paper file "avazal premium", page "Agents · premium · round 1" (`p-M-4`), direction A · Triage. Boards: 18W5-4 (index), 13QN-4 (A1 run list + New run), 14DM-4 (A2 open run), 17PT-4 (A2 light), 14OO-4 (A3 waiting on you), 15GD-4 (A4 failed + long title), 15ZV-4 (A6 empty), 166S-4 (A7 skeleton). Paper is the source of truth: board first, then this spec, then the code.
 
 A refinement of today's page, not a new model: runs start from the New run pane (composer, target, captain and agent pickers) and are managed from the sidebar (open, steer, stop, cancel).
 
 ## Run list
 
-Sidebar source: Paper “Charlie 2”, “Avazal run”, A1 · Agents sidebar · Collapsed history (B5HP-1). This supersedes the sidebar treatment on the older boards; the conversation and composer are unchanged.
+Sidebar source: Paper “Charlie 2”, “Avazal run”, A1 · Agents sidebar · Collapsed history (B5HP-1). This supersedes the sidebar treatment on the older boards; the conversation is unchanged.
 
 Owner: `apps/web/src/components/agents/sidebar/`, grouping in `apps/web/src/agents/run-sections.ts`.
 
@@ -20,6 +20,21 @@ Owner: `apps/web/src/components/agents/sidebar/`, grouping in `apps/web/src/agen
 | History | A collapsed disclosure below a hairline. Older runs and completed or undone runs are available here, newest first. Filtering matches titles across all groups and reveals matching History rows without changing the disclosure preference. Opening or collapsing History does not change the open run. |
 | Empty (A6) | "No runs yet" list empty state beside the New run pane. |
 | Skeleton (A7) | Placeholder runs rendered through the same rows (`run-placeholders.ts`, `SkeletonScope`); geometry matches loaded rows, no layout shift. |
+
+## New run (A1)
+
+Source: Paper “Charlie 2”, “Avazal run”, A1 · New run · Run editor (B5MV-1). Compared with the writing canvas and split brief on the layout studies board (B5MU-1), the editor keeps all fields visible in one lane and follows the Trigger editor's layout.
+
+- Keep the pane header and anchor a centered, 640px maximum-width editor near the top, with a heading and one line of orientation. The lane shrinks to fit narrow panes.
+- The raised, outlined card uses aligned rows for the agent and its target, and for Captain when the selected agent and target support it. Task is a full-width, labelled writing area and keeps autofocus.
+- Show the mention hint with the Start run action. An empty task cannot start; Enter submits and Shift+Enter adds a line. Image paste/drop, draft prefill, route notices and errors keep their existing behavior. The no-agent screen and the compact, contextual run dialog are unchanged.
+
+| Board element | Source |
+|---|---|
+| Agent and target | `GET /v1/agents/connections` and the existing target picker |
+| Captain | Captains for the selected connection and target |
+| Task, images and Start run | Local draft; `POST /v1/agents/runs` |
+| Mention picker | `GET /v1/refs/search` |
 
 ## Open run (A2)
 

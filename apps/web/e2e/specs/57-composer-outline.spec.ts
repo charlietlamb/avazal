@@ -201,13 +201,17 @@ for (const theme of ["dark", "light"] as const) {
       await expect(prompt).toBeFocused();
       const card = cardOf(prompt);
       await expectOutlined(card, true);
-      await expect(card.getByRole("button", { name: "Start" })).toBeDisabled();
+      await expect(
+        card.getByRole("button", { name: "Start run" })
+      ).toBeDisabled();
       await shot(page, `agents-${theme}-focused`);
       await prompt.blur();
       await expectOutlined(card, false);
       await shot(page, `agents-${theme}-empty`);
       await prompt.fill("Fix the invite links\nand add a test");
-      await expect(card.getByRole("button", { name: "Start" })).toBeEnabled();
+      await expect(
+        card.getByRole("button", { name: "Start run" })
+      ).toBeEnabled();
       await prompt.focus();
       await shot(page, `agents-${theme}-draft`);
     });

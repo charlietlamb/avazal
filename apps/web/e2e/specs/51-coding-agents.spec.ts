@@ -130,7 +130,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await connectFakeAgent(page);
     await expect(
-      page.getByRole("heading", { name: "What should the agent do?" })
+      page.getByRole("heading", { name: "Start an agent run" })
     ).toBeVisible();
     const prompt = page.locator("#prompt");
     await expect(prompt).toBeFocused();
