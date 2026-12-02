@@ -30,7 +30,10 @@ import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Clock, Effect, Layer, Option, Schema, TestClock } from "effect";
-import { TriggerStoreLive } from "../../src/repositories/trigger-store";
+import {
+  TriggerStore,
+  TriggerStoreLive,
+} from "../../src/repositories/trigger-store";
 import {
   TriggerDispatch,
   TriggerDispatchRuns,
@@ -112,7 +115,10 @@ export const fixtureFor = Effect.fn("NativeSlackTest.fixtureFor")(function* (
         : {
             _tag: "Message",
             conditions: [
-              { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+              {
+                fieldId: "where",
+                op: { _tag: "Is", values: [conversationId] },
+              },
             ],
           },
     agent: {
@@ -163,12 +169,21 @@ export const fixtureFor = Effect.fn("NativeSlackTest.fixtureFor")(function* (
   const rules = yield* Triggers;
   const dispatch = yield* TriggerDispatch;
   const save = rules.create(owner, draft);
+  const store = yield* TriggerStore;
   const fire = (target: Trigger) =>
-    dispatch.fire(target.id, {
-      _tag: "Matched",
-      conversationId,
-      messageId: SOURCE_MESSAGE,
-    });
+    store.load(target.id).pipe(
+      Effect.flatMap((stored) =>
+        dispatch.fire(
+          target.id,
+          {
+            _tag: "Matched",
+            conversationId,
+            messageId: SOURCE_MESSAGE,
+          },
+          Option.getOrUndefined(stored)?.revision
+        )
+      )
+    );
   const post = Effect.gen(function* () {
     yield* TestClock.adjust("1 second");
     const sentAt = new Date(yield* Clock.currentTimeMillis);

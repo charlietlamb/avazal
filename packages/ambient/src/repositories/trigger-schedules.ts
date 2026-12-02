@@ -126,6 +126,9 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
           organizationId: trigger.organizationId,
           ownerId: trigger.ownerUserId,
           schedule: trigger.schedule,
+          agentKind: trigger.agentKind,
+          nativeSlack: trigger.nativeSlack,
+          revision: trigger.revision,
           slot: trigger.nextRunAt,
           timeZone: sql<
             string | null
@@ -140,6 +143,9 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
         Option.map(
           ({ schedule, slot }): DueSlot => ({
             id: decodeId(row.id),
+            ...(row.agentKind === "avazal" && row.nativeSlack !== null
+              ? { nativeRevision: row.revision }
+              : {}),
             organizationId: row.organizationId,
             ownerId: row.ownerId,
             schedule,

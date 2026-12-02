@@ -43,6 +43,7 @@ export type DeliverNotice = typeof DeliverNotice.Type;
 export const FireTrigger = Schema.TaggedStruct("FireTrigger", {
   triggerId: TriggerId,
   fired: Fired,
+  nativeRevision: Schema.optional(Schema.Int),
 });
 export type FireTrigger = typeof FireTrigger.Type;
 
@@ -151,6 +152,22 @@ export const ambientDedupOf = (
     case "RefreshHome":
       return homeDedupOf(job, nowMillis);
     case "FireTrigger":
+      if (job.nativeRevision !== undefined) {
+        const identity =
+          job.fired._tag === "Due"
+            ? job.fired.slot.getTime()
+            : [job.fired.conversationId, job.fired.messageId];
+        return {
+          id: digest(
+            JSON.stringify([
+              "native",
+              job.triggerId,
+              job.nativeRevision,
+              identity,
+            ])
+          ),
+        };
+      }
       return {
         id:
           job.fired._tag === "Due"

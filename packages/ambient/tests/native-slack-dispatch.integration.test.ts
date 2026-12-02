@@ -1,8 +1,12 @@
 import { expect } from "bun:test";
+import { Database } from "@avazal/db/client";
+import { trigger } from "@avazal/db/schema";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { ConversationId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
+import { eq, sql } from "drizzle-orm";
 import { Effect, Either, Option, Schema, TestClock, TestContext } from "effect";
+import { TriggerStore } from "../src/repositories/trigger-store";
 import { TriggerDispatch } from "../src/services/dispatch/trigger-dispatch";
 import { TriggerTry } from "../src/services/dispatch/trigger-try";
 import { Triggers } from "../src/services/triggers";
@@ -136,6 +140,50 @@ it.live(NativeTestLive)("native Slack dispatch", (it) => {
   );
 
   it.effect(
+    "refuses jobs queued before an executor or native revision change",
+    () =>
+      Effect.gen(function* () {
+        const { save, post, fake, conversationId } = yield* fixtureFor("fence");
+        const rule = yield* save;
+        yield* post;
+        const db = yield* Database;
+        const dispatch = yield* TriggerDispatch;
+        const store = yield* TriggerStore;
+        const revision = Option.getOrThrow(yield* store.load(rule.id)).revision;
+        const fired = {
+          _tag: "Matched",
+          conversationId,
+          messageId: SOURCE_MESSAGE,
+        } as const;
+
+        yield* dispatch.fire(rule.id, fired);
+        yield* Effect.promise(() =>
+          db
+            .update(trigger)
+            .set({
+              revision: sql`${trigger.revision} + 1`,
+            })
+            .where(eq(trigger.id, rule.id))
+        );
+        yield* dispatch.fire(rule.id, fired, revision);
+        const edited = Option.getOrThrow(yield* store.load(rule.id)).revision;
+        yield* Effect.promise(() =>
+          db
+            .update(trigger)
+            .set({
+              agentKind: "connected",
+              revision: sql`${trigger.revision} + 1`,
+            })
+            .where(eq(trigger.id, rule.id))
+        );
+        yield* dispatch.fire(rule.id, fired, edited);
+        expect(yield* rawRuns(rule)).toEqual([]);
+        expect(fake.modelCalls).toEqual([]);
+        expect(fake.sends).toEqual([]);
+      }).pipe(Effect.provide(TestContext.TestContext))
+  );
+
+  it.effect(
     "a scheduled window is admitted once and sent to its pinned recipient",
     () =>
       Effect.gen(function* () {
@@ -146,8 +194,10 @@ it.live(NativeTestLive)("native Slack dispatch", (it) => {
         yield* TestClock.adjust("1 second");
         const slot = new Date("2026-12-02T10:00:02Z");
         const dispatch = yield* TriggerDispatch;
-        yield* dispatch.fire(target.id, { _tag: "Due", slot });
-        yield* dispatch.fire(target.id, { _tag: "Due", slot });
+        const stored = yield* (yield* TriggerStore).load(target.id);
+        const revision = Option.getOrUndefined(stored)?.revision;
+        yield* dispatch.fire(target.id, { _tag: "Due", slot }, revision);
+        yield* dispatch.fire(target.id, { _tag: "Due", slot }, revision);
         const rows = yield* rawRuns(target);
         expect(rows).toHaveLength(1);
         const runId = Schema.decodeUnknownSync(AgentRunId)(rows[0]?.id);

@@ -180,7 +180,8 @@ const [refresh] = sampleOf(RefreshHome);
 const [call] = sampleOf(RunAssistantCall);
 const [reaction] = sampleOf(RunReaction);
 const [notice] = sampleOf(DeliverNotice);
-const [fire] = sampleOf(FireTrigger);
+const [{ triggerId }] = sampleOf(FireTrigger);
+const fire = { _tag: "FireTrigger", triggerId } as const;
 const [tick] = sampleOf(TriggerTick);
 const [track] = sampleOf(TrackRun);
 const [routed] = sampleOf(RouteRun);
@@ -273,6 +274,17 @@ describe("ambientDedupOf", () => {
     expect(ambientDedupOf({ ...fire, fired: match }, 0, keyOf)).toEqual({
       id: `${fire.triggerId}:${match.conversationId}:${match.messageId}`,
     });
+  });
+
+  test("a native fire deduplicates only within its selected revision", () => {
+    const due = { ...fire, fired: { _tag: "Due" as const, slot: SLOT } };
+    const native = { ...due, nativeRevision: 1 };
+    const identity = ambientDedupOf(native, 0, dedupHash);
+    expect(ambientDedupOf(native, 600_000, dedupHash)).toEqual(identity);
+    expect(ambientDedupOf(due, 0, dedupHash)).not.toEqual(identity);
+    expect(
+      ambientDedupOf({ ...native, nativeRevision: 2 }, 0, dedupHash)
+    ).not.toEqual(identity);
   });
 
   test("a tick is keyed by its minute", () => {

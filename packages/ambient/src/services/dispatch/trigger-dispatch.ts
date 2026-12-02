@@ -33,7 +33,11 @@ import { startOf } from "./trigger-starts";
 import { TriggerTryLive } from "./trigger-try";
 
 export interface TriggerDispatchShape {
-  readonly fire: (triggerId: TriggerId, fired: Fired) => Effect.Effect<void>;
+  readonly fire: (
+    triggerId: TriggerId,
+    fired: Fired,
+    nativeRevision?: number
+  ) => Effect.Effect<void>;
 }
 
 export class TriggerDispatch extends Context.Tag(
@@ -60,13 +64,22 @@ export const TriggerDispatchLive = Layer.effect(
 
     const fire = Effect.fn("TriggerDispatch.fire")(function* (
       triggerId: TriggerId,
-      fired: Fired
+      fired: Fired,
+      nativeRevision: number | undefined
     ) {
       const found = yield* store.load(triggerId);
       if (Option.isNone(found)) {
         return yield* refused({ _tag: "Gone" });
       }
       const stored = found.value;
+      const agent = stored.trigger.agent;
+      const native = agent?._tag === "Avazal" && agent.slack !== undefined;
+      if (
+        native !== (nativeRevision !== undefined) ||
+        (native && stored.revision !== nativeRevision)
+      ) {
+        return yield* refused({ _tag: "Off" });
+      }
       const decision = yield* runs.admit(stored, fired);
       if (Either.isLeft(decision)) {
         yield* Option.match(skipReasonOf(decision.left), {
@@ -156,8 +169,8 @@ export const TriggerDispatchLive = Layer.effect(
         );
 
     return TriggerDispatch.of({
-      fire: (triggerId, fired) =>
-        fire(triggerId, fired).pipe(
+      fire: (triggerId, fired, nativeRevision) =>
+        fire(triggerId, fired, nativeRevision).pipe(
           Effect.annotateLogs({
             triggerId,
             ...(fired._tag === "Matched"

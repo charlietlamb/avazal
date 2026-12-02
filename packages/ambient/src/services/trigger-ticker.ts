@@ -23,6 +23,7 @@ import {
   slotDecision,
 } from "../domain/triggers/schedule";
 import { AmbientQueue } from "../ports/ambient-queue";
+import { SlackNative } from "../ports/slack-native";
 import {
   type DueSlot,
   type SlotAdvance,
@@ -65,6 +66,9 @@ interface Planned {
 const fireOf = (due: DueSlot): FireTrigger => ({
   _tag: "FireTrigger",
   triggerId: due.id,
+  ...(due.nativeRevision === undefined
+    ? {}
+    : { nativeRevision: due.nativeRevision }),
   fired: { _tag: "Due", slot: due.slot },
 });
 
@@ -122,6 +126,7 @@ export const TriggerTickerLive = Layer.effect(
   TriggerTicker,
   Effect.gen(function* () {
     const store = yield* TriggerStore;
+    const native = yield* Effect.serviceOption(SlackNative);
     const queue = yield* AmbientQueue;
     const billing = yield* Billing;
     const budget = yield* TriggerTickBudget;
@@ -204,11 +209,21 @@ export const TriggerTickerLive = Layer.effect(
       const now = new Date(yield* Clock.currentTimeMillis);
       const entitled = yield* entitledOwners(claimed);
       const planned = yield* Effect.forEach(claimed, plan(now));
-      const [withheld, allowed] = Arr.partition(
+      const [off, enabled] = Arr.partition(
         planned,
+        ({ due }) =>
+          due.nativeRevision === undefined ||
+          Option.exists(
+            native,
+            (slack) => slack.enabledFor?.(due.organizationId) !== false
+          )
+      );
+      const [withheld, allowed] = Arr.partition(
+        enabled,
         ({ due }) => entitled.get(due.organizationId)?.has(due.ownerId) === true
       );
       const [late, fires] = Arr.partition(allowed, ({ fire }) => fire);
+      yield* passOver(off, logSlot("schedule_slot_native_off"));
       yield* passOver(withheld, unentitled);
       yield* skip(late);
       return yield* Stream.fromIterable(batchesOf(fires)).pipe(

@@ -5,7 +5,13 @@ import type { Fired } from "@avazal/schema/ambient/triggers/fired";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { ThreadPage } from "@avazal/schema/chat/api/read";
-import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import {
+  ChatAccountId,
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+  SlackMemberId,
+} from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import { Member } from "@avazal/schema/principal";
@@ -225,8 +231,39 @@ describe("admit", () => {
       expected: "KeyBroken",
     },
     {
-      name: "Avazal is off without the native executor",
+      name: "a legacy Avazal choice without a Slack pin still needs a connected key",
       trigger: { ...trigger, agent: { _tag: "Avazal" as const } },
+      fired: matched,
+      context,
+      expected: "KeyBroken",
+    },
+    {
+      name: "a pinned Slack rule is off without the native executor",
+      trigger: {
+        ...trigger,
+        scope: "personal" as const,
+        when: {
+          _tag: "Message" as const,
+          conditions: [
+            {
+              fieldId: "where",
+              op: { _tag: "Is" as const, values: [matched.conversationId] },
+            },
+          ],
+        },
+        routes: [{ _tag: "Me" as const }],
+        agent: {
+          _tag: "Avazal" as const,
+          slack: {
+            destination: {
+              accountId: ChatAccountId.make("chac_owner"),
+              workspaceId: ChatWorkspaceId.make("chws_team"),
+              memberId: SlackMemberId.make("U0ALICE"),
+            },
+            recipe: "forward" as const,
+          },
+        },
+      },
       fired: matched,
       context,
       expected: "FeatureOff",

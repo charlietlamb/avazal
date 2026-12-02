@@ -19,9 +19,15 @@ export const makeNativeLaunch = Effect.gen(function* () {
   const slack = yield* Effect.serviceOption(SlackNative);
   const store = yield* Effect.serviceOption(RunStore);
   const wake = yield* Effect.serviceOption(RunWake);
-  const nativeEnabled = [runner, slack, store, wake].every(
+  const available = [runner, slack, store, wake].every(
     (service) => service._tag === "Some"
   );
+  const nativeEnabled = (organizationId: string) =>
+    available &&
+    Option.exists(
+      slack,
+      (adapter) => adapter.enabledFor?.(organizationId) !== false
+    );
 
   const launchNative = Effect.fn("TriggerRuns.launchNative")(function* (
     trigger: Trigger,
@@ -34,7 +40,11 @@ export const makeNativeLaunch = Effect.gen(function* () {
       reason: "rejected",
       message: "Native trigger execution is unavailable.",
     });
-    if (!nativeEnabled || Option.isNone(store) || Option.isNone(wake)) {
+    if (
+      !nativeEnabled(member.organizationId) ||
+      Option.isNone(store) ||
+      Option.isNone(wake)
+    ) {
       return yield* unavailable;
     }
     const runs = store.value;

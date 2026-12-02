@@ -213,6 +213,9 @@ export const NativeSlackRunnerLive = Layer.effect(
           delivery._tag !== "Delivered" && delivery._tag !== "Skipped"
         );
       }
+      if (slack.enabledFor?.(row.organizationId) === false) {
+        return yield* block("feature_off");
+      }
       const owner = yield* currentOwner(row, input);
       if (Option.isNone(owner)) {
         return yield* block("rule_changed");
