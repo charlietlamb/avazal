@@ -38,9 +38,9 @@ export function SensitivitySlider({
         <Slider.Label className="text-ink-body">Sensitivity</Slider.Label>
         <span className="font-medium text-ink">{LEVEL_LABEL[value]}</span>
       </span>
-      <Slider.Control className="relative flex h-7 touch-none items-center rounded-md bg-chip px-2.5 data-disabled:opacity-50">
+      <Slider.Control className="relative flex h-7 touch-none items-center rounded-pill bg-chip px-2.5 data-disabled:opacity-50">
         <Slider.Track className="relative h-full w-full">
-          <Slider.Indicator className="absolute inset-y-0 -left-2.5 rounded-l-md bg-accent" />
+          <Slider.Indicator className="absolute inset-y-0 -left-2.5 rounded-l-pill bg-selected" />
           {LEVELS.map((level, index) => (
             <span
               aria-hidden="true"
@@ -50,7 +50,7 @@ export function SensitivitySlider({
             />
           ))}
           <Slider.Thumb
-            className="h-5 w-4 rounded-[5px] bg-raised shadow-line outline-none transition-[left] duration-control ease-out has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink-muted"
+            className="h-5 w-4 rounded-[5px] bg-ink shadow-[0_1px_2px_rgb(0_0_0/25%)] outline-none transition-[left] duration-control ease-out has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink-muted"
             getAriaValueText={(_, index) =>
               `${LEVEL_LABEL[levelAt(index)]}: ${LEVEL_HINT[levelAt(index)]}`
             }
