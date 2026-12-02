@@ -3,6 +3,7 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 import { authClient } from "@/lib/auth/auth-client";
 import { unwrap } from "@/lib/auth/auth-result";
 import { fetchAiSettings } from "@/mail/api/drafts-api";
+import { fetchAgentApps } from "@/settings/api/agent-apps-api";
 import {
   fetchAgentIdentities,
   fetchBotStatus,
@@ -69,6 +70,12 @@ export const agentIdentitiesQuery = queryOptions({
 export const botStatusQuery = queryOptions({
   queryKey: ["settings", "agent-bot"],
   queryFn: ({ signal }) => fetchBotStatus(signal),
+  meta: INLINE_ERRORS,
+});
+
+export const agentAppsQuery = queryOptions({
+  queryKey: ["settings", "agent-apps"],
+  queryFn: ({ signal }) => fetchAgentApps(signal),
   meta: INLINE_ERRORS,
 });
 

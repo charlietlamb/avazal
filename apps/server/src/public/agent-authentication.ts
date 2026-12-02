@@ -5,6 +5,7 @@ import {
   type VerifiedKey,
 } from "@avazal/auth/agents/agent-credentials";
 import { AgentRefinement } from "@avazal/auth/agents/agent-refinement";
+import { OAuthGrants } from "@avazal/auth/agents/oauth-grants";
 import { Membership } from "@avazal/auth/membership/membership";
 import { Billing } from "@avazal/billing/ports/billing";
 import {
@@ -36,6 +37,7 @@ import {
 } from "@avazal/schema/public/catalog";
 import { API_KEY_EXAMPLE } from "@avazal/schema/public/endpoints";
 import { conceptOf, targetIn } from "@avazal/schema/public/ids";
+import { isOAuthAccessToken } from "@avazal/schema/public/oauth";
 import { HttpServerRequest } from "@effect/platform";
 import { Effect, Layer, Option, Schema } from "effect";
 import { INTERNAL_ORIGIN } from "./internal-api";
@@ -109,6 +111,7 @@ export const AgentAuthenticationLive = Layer.effect(
   AgentAuthentication,
   Effect.gen(function* () {
     const credentials = yield* AgentCredentials;
+    const oauth = yield* OAuthGrants;
     const membership = yield* Membership;
     const billing = yield* Billing;
     const refinement = yield* Effect.serviceOption(AgentRefinement);
@@ -135,9 +138,9 @@ export const AgentAuthenticationLive = Layer.effect(
       const secret = yield* credentialOf(request.headers).pipe(
         Effect.mapError(unauthorized)
       );
-      const verified = yield* credentials
-        .verify(secret)
-        .pipe(Effect.flatten, Effect.mapError(unauthorized));
+      const verified = yield* (
+        isOAuthAccessToken(secret) ? oauth.verify : credentials.verify
+      )(secret).pipe(Effect.flatten, Effect.mapError(unauthorized));
       const member = yield* membership
         .lookup(verified.userId, verified.organizationId)
         .pipe(Effect.flatten, Effect.mapError(unauthorized));
