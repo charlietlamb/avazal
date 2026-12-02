@@ -75,6 +75,7 @@ export const Agent = Schema.Struct({
   identityId: Schema.optional(Schema.NonEmptyTrimmedString),
   identity: Schema.optional(ActingIdentity),
   run: Schema.optional(RunGrant),
+  client: Schema.optional(Schema.Literal("mcp")),
 });
 export type Agent = typeof Agent.Type;
 

@@ -23,6 +23,7 @@ import { useDoneToggle } from "@/components/tasks/use-done-toggle";
 import { useTaskDelete } from "@/components/tasks/use-task-delete";
 import { useViewTab } from "@/components/tasks/views/use-view-tab";
 import { browserTimeZone } from "@/lib/browser-time-zone";
+import { useViewer } from "@/tasks/agents/use-viewer";
 import { useFieldMutations } from "@/tasks/api/field-mutations";
 import { useTaskMutations } from "@/tasks/api/tasks-mutations";
 import { tasksQuery } from "@/tasks/api/tasks-queries";
@@ -84,6 +85,7 @@ export function useTasksTab(
   const key = { workspaceId, conversationId: conversation.id, fileId };
   const tasks = useQuery({ ...tasksQuery(backend, key), enabled });
   const mutations = useTaskMutations(key);
+  const viewer = useViewer();
   const fields = useFieldMutations(key);
   const { listed } = useConversationMembers(conversation);
   const [ui, setUi] = useState(INITIAL_UI);
@@ -169,6 +171,8 @@ export function useTasksTab(
     nameOf,
     open: (itemId) => select(itemId),
     people: mergePeople(listed, source.members),
+    pickAgent: (itemId, fieldId, value) =>
+      mutations.pickAgent({ itemId, fieldId, value }),
     rows: ordered,
     save,
     saveField: fields.save,
@@ -219,7 +223,8 @@ export function useTasksTab(
       context,
       ui.search,
       (search) => patchUi({ search }),
-      me
+      me,
+      viewer?.id ?? null
     ),
   };
 }

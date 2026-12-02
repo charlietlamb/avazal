@@ -5,7 +5,11 @@ import {
   type RunEvent,
   RunState,
 } from "@avazal/schema/agents/runs/events";
-import { HarnessId, Target } from "@avazal/schema/agents/runs/harness";
+import {
+  CaptainSnapshot,
+  HarnessId,
+  Target,
+} from "@avazal/schema/agents/runs/harness";
 import type {
   AgentConnectionId,
   AgentRunId,
@@ -46,6 +50,7 @@ export const viewColumns = {
   modelFallback: agentRun.modelFallback,
   title: agentRun.title,
   target: agentRun.target,
+  captain: agentRun.captain,
   state: agentRun.state,
   externalUrl: agentRun.externalUrl,
   source: agentRun.source,
@@ -74,6 +79,7 @@ const decodeHarness = Schema.decodeUnknownSync(HarnessId);
 const decodeAccess = Schema.decodeUnknownSync(RunAccess);
 const decodeState = Schema.decodeUnknownSync(RunState);
 const decodeTarget = Schema.decodeUnknownOption(Target);
+const decodeCaptain = Schema.decodeUnknownOption(CaptainSnapshot);
 const decodeReply = Schema.decodeUnknownOption(ThreadReply);
 const decodeMatch = Schema.decodeUnknownOption(RunMatch);
 const decodeDeliveries = Schema.decodeUnknownOption(
@@ -127,6 +133,10 @@ export const viewOf = (row: RunViewRow): RunView => ({
   access: accessOf(row),
   title: row.title,
   target: Option.getOrNull(decodeTarget(row.target)),
+  ...Option.match(decodeCaptain(row.captain), {
+    onNone: () => ({}),
+    onSome: (captain) => ({ captain }),
+  }),
   state: stateOf(row),
   externalUrl: row.externalUrl,
   replyId: Option.getOrNull(decodeReply(row.reply))?.messageId ?? null,

@@ -5,7 +5,10 @@ import {
   RunAccess,
 } from "@avazal/schema/agents/connections/access";
 import { RunState } from "@avazal/schema/agents/runs/events";
-import { HarnessId } from "@avazal/schema/agents/runs/harness";
+import {
+  type CaptainSnapshot,
+  HarnessId,
+} from "@avazal/schema/agents/runs/harness";
 import { TriggerCause } from "@avazal/schema/agents/runs/run";
 import {
   DEFAULT_SENSITIVITY,
@@ -221,7 +224,7 @@ export const agentRun = pgTable(
     threadKey: text("thread_key"),
     leaseOwner: text("lease_owner"),
     leaseUntil: instant("lease_until"),
-    captain: jsonb("captain").$type<unknown>(),
+    captain: jsonb("captain").$type<CaptainSnapshot>(),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },

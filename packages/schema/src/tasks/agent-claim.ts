@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { AgentIdentityId } from "../agents/identity";
-import { Target } from "../agents/runs/harness";
+import { CaptainSnapshot, HarnessId, Target } from "../agents/runs/harness";
 import { AgentConnectionId, AgentRunId } from "../agents/runs/ids";
 import { UserId } from "../principal";
 
@@ -15,6 +15,22 @@ export const AgentRef = Schema.Union(
   Schema.TaggedStruct("Harness", { connectionId: AgentConnectionId })
 );
 export type AgentRef = typeof AgentRef.Type;
+
+export const agentKey = (ref: AgentRef): string => {
+  switch (ref._tag) {
+    case "Captain":
+      return `captain:${ref.connectionId}:${ref.captainId}`;
+    case "Identity":
+      return `identity:${ref.identityId}`;
+    case "Harness":
+      return `harness:${ref.connectionId}`;
+    default:
+      return ref satisfies never;
+  }
+};
+
+export const sameAgent = (left: AgentRef, right: AgentRef) =>
+  agentKey(left) === agentKey(right);
 
 export const AgentState = Schema.Literal(
   "pending",
@@ -44,19 +60,67 @@ export const ClaimLink = Schema.Struct({
 });
 export type ClaimLink = typeof ClaimLink.Type;
 
+export const AgentProfile = Schema.Struct({
+  name: Schema.String,
+  harness: Schema.NullOr(HarnessId),
+  picture: Schema.NullOr(Schema.String),
+  captain: Schema.NullOr(CaptainSnapshot),
+}).annotations({
+  identifier: "AgentProfile",
+  description:
+    "How the agent shows: its name, harness, the identity's or Slack bot's picture, and the captain it is when it is one.",
+});
+export type AgentProfile = typeof AgentProfile.Type;
+
+export const ClaimPerson = Schema.Struct({
+  id: UserId.annotations({
+    description: "The member the agent acts for, from the workspace's members.",
+  }),
+  name: Schema.String,
+});
+export type ClaimPerson = typeof ClaimPerson.Type;
+
+export const PastClaim = Schema.Struct({
+  agent: AgentRef,
+  profile: AgentProfile,
+  since: Schema.DateTimeUtc,
+  endedAt: Schema.DateTimeUtc,
+});
+export type PastClaim = typeof PastClaim.Type;
+
 export const AgentClaim = Schema.Struct({
   agent: AgentRef,
+  profile: AgentProfile,
   target: Schema.NullOr(Target),
   runId: Schema.NullOr(AgentRunId),
   state: AgentState,
-  via: Schema.NullOr(UserId),
+  via: Schema.NullOr(ClaimPerson),
   linkedFrom: ClaimSource,
   links: Schema.Array(ClaimLink),
   heartbeatAt: Schema.NullOr(Schema.DateTimeUtc),
   since: Schema.DateTimeUtc,
+  history: Schema.Array(PastClaim),
 }).annotations({
   identifier: "AgentClaim",
   description:
     "Who picked the item up: an agent, the project and run it works in, and the person it acts for.",
 });
 export type AgentClaim = typeof AgentClaim.Type;
+
+export const AgentChoice = Schema.Struct({
+  agent: AgentRef,
+  profile: AgentProfile,
+  target: Schema.NullOr(Target),
+}).annotations({ identifier: "AgentChoice" });
+export type AgentChoice = typeof AgentChoice.Type;
+
+export const AgentPick = Schema.Struct({
+  agent: Schema.Union(AgentRef, Schema.Literal("me"), Schema.Null),
+  target: Schema.optionalWith(Schema.NullOr(Target), {
+    default: () => null,
+  }),
+}).annotations({
+  description:
+    'A person picks an agent from the choices or null to clear; an agent passes "me" to claim the item or null to end its own claim.',
+});
+export type AgentPick = typeof AgentPick.Type;

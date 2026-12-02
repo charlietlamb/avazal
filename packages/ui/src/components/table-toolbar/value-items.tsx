@@ -38,7 +38,13 @@ export function ValueItems({
       }
     >
       {lead}
-      <span className="min-w-0 flex-1 truncate">{option.label}</span>
+      {(option.depth ?? 0) > 0 ? <span className="w-3 shrink-0" /> : null}
+      {option.icon}
+      <span className="min-w-0 truncate">{option.label}</span>
+      {option.detail === undefined ? null : (
+        <span className="shrink-0 text-ink-muted text-xs">{option.detail}</span>
+      )}
+      <span className="flex-1" />
       {option.count === undefined ? null : (
         <span className={MENU_COUNT}>{option.count}</span>
       )}

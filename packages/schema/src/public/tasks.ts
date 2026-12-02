@@ -37,9 +37,15 @@ const Values = Schema.Record({
   value: FieldValue.annotations({ identifier: "FieldValue" }),
 });
 
+export const AgentSelf = Schema.Literal("me", null);
+export type AgentSelf = typeof AgentSelf.Type;
+
 const ValueInputs = Schema.Record({
   key: Schema.String,
-  value: FieldValueInput.annotations({ identifier: "FieldValueInput" }),
+  value: Schema.Union(
+    FieldValueInput.annotations({ identifier: "FieldValueInput" }),
+    AgentSelf
+  ),
 });
 
 const TaskDocument = Schema.Struct({
@@ -128,7 +134,7 @@ export const TaskFields = {
   labels: Schema.optional(Schema.Array(Schema.String)),
   fields: Schema.optional(ValueInputs).annotations({
     description:
-      "Values by field id, for fields the common ones don't cover, such as a Slack List's custom columns. Set after the common fields.",
+      'Values by field id, set after the common fields; Agent takes "me" to claim, null to end.',
   }),
 };
 

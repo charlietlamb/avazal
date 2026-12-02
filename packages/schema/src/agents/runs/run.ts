@@ -11,7 +11,7 @@ import { MessageAuthor } from "../../chat/messages/message";
 import { ObjectId } from "../../refs/object-id";
 import { RunAccess } from "../connections/access";
 import { Outcome, RunState } from "./events";
-import { Delivery, HarnessId, Target } from "./harness";
+import { CaptainSnapshot, Delivery, HarnessId, Target } from "./harness";
 import { AgentConnectionId, AgentRunId } from "./ids";
 import { RunImage } from "./image";
 import { RunModel } from "./models";
@@ -81,6 +81,7 @@ export const RunView = Schema.Struct({
   access: RunAccess,
   title: Schema.String,
   target: Schema.NullOr(Target),
+  captain: Schema.optional(CaptainSnapshot),
   state: RunState,
   externalUrl: Schema.NullOr(Schema.String),
   replyId: Schema.NullOr(Schema.String),

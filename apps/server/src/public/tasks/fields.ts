@@ -6,6 +6,7 @@ import {
 import { richTextMarkdown } from "@avazal/schema/chat/messages/rich-text-markdown";
 import { Unsupported } from "@avazal/schema/public/errors";
 import {
+  type AgentSelf,
   type PublicTask,
   TaskFields,
   type TaskPerson,
@@ -171,6 +172,9 @@ const supported = (fields: readonly TaskField[]) =>
     .map(([name]) => name);
 
 /* Maps the common task fields onto this list's field roles; what the list has no field for is Unsupported, naming what it does support. */
+const isSelf = (value: unknown): value is AgentSelf =>
+  value === null || value === "me";
+
 export const updatesFor = (
   fields: readonly TaskField[],
   input: CommonFields
@@ -217,10 +221,9 @@ export const updatesFor = (
       )
     ),
   ];
-  const raw = Object.entries(input.fields ?? {}).map(([fieldId, value]) => ({
-    fieldId,
-    value,
-  }));
+  const raw = Object.entries(input.fields ?? {}).flatMap(([fieldId, value]) =>
+    isSelf(value) ? [] : [{ fieldId, value }]
+  );
   return Either.all(steps).pipe(
     Either.map((updates) => [...updates.flat(), ...raw]),
     Either.mapLeft(
@@ -231,6 +234,28 @@ export const updatesFor = (
     ),
     (result) => Effect.suspend(() => result)
   );
+};
+
+export const agentSelfOf = (
+  fields: readonly TaskField[],
+  input: CommonFields
+): Effect.Effect<Option.Option<AgentSelf>, Unsupported> => {
+  const picks = Object.entries(input.fields ?? {}).filter(([, value]) =>
+    isSelf(value)
+  );
+  const [pick] = picks;
+  if (pick === undefined) {
+    return Effect.succeed(Option.none());
+  }
+  const [fieldId, value] = pick;
+  const field = fields.find((candidate) => candidate.id === fieldId);
+  return picks.length === 1 && field?.type._tag === "Agent"
+    ? Effect.succeed(Option.some(value as AgentSelf))
+    : Effect.fail(
+        new Unsupported({
+          message: `"me" and null go only in this list's Agent field, not ${fieldId}.`,
+        })
+      );
 };
 
 export const valuesOf = (updates: readonly TaskValueUpdate[]) =>

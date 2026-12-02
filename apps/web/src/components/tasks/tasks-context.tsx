@@ -56,6 +56,11 @@ export interface TasksContextValue {
   readonly nameOf: NameOf;
   readonly open: (itemId: ExternalId) => void;
   readonly people: readonly Member[];
+  readonly pickAgent: (
+    itemId: ExternalId,
+    fieldId: string,
+    value: FieldValue
+  ) => void;
   readonly requestDelete: (task: Task, origin: HTMLElement | null) => void;
   readonly rows: readonly Task[];
   readonly save: (
@@ -91,6 +96,7 @@ const ACTIONS: ReadonlySet<Key> = new Set<Key>([
   "edit",
   "follow",
   "open",
+  "pickAgent",
   "save",
   "saveField",
   "setAdding",

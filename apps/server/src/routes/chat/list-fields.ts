@@ -5,6 +5,7 @@ import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { answered } from "./chat-errors";
+import { makeTodoAgents } from "./todo-agents";
 import { type ListPath, makeTodoLists } from "./todo-lists";
 
 export const ChatListFieldsApiLive = HttpApiBuilder.group(
@@ -13,6 +14,7 @@ export const ChatListFieldsApiLive = HttpApiBuilder.group(
   (handlers) =>
     Effect.gen(function* () {
       const lists = yield* makeTodoLists;
+      const agents = yield* makeTodoAgents;
       const fields = yield* TodoFields;
       const inList = (path: ListPath) =>
         Effect.flatMap(CurrentMember, (member) =>
@@ -71,6 +73,30 @@ export const ChatListFieldsApiLive = HttpApiBuilder.group(
               )
             ),
             answered("ChatListFieldsApi.setFieldViews"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("pickAgent", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            agents.pick(member, path, payload)
+          ).pipe(
+            answered("ChatListFieldsApi.pickAgent"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("agentHeartbeat", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            agents.touch(member, path)
+          ).pipe(
+            answered("ChatListFieldsApi.agentHeartbeat"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("agentChoices", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            Effect.zipRight(lists.list(member, path), agents.choices(member))
+          ).pipe(
+            answered("ChatListFieldsApi.agentChoices"),
             Effect.annotateLogs(path)
           )
         );

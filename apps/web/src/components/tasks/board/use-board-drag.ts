@@ -32,7 +32,7 @@ const leaves = (event: DragEvent<HTMLElement>) =>
 export function useBoardDrag(field: TaskField | undefined) {
   const { save } = useTasks("save");
   const [drag, setDrag] = useState<Drag | null>(null);
-  const movable = field?.editable === true;
+  const movable = field?.editable === true && field.type._tag !== "Agent";
   const card = (itemId: ExternalId, key: string | null) =>
     movable
       ? {

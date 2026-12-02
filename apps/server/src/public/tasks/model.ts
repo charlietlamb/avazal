@@ -7,7 +7,11 @@ import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { CurrentMember } from "@avazal/schema/principal";
 import type { InvalidId, Unsupported } from "@avazal/schema/public/errors";
 import type { Target } from "@avazal/schema/public/ids";
-import type { TaskPerson, TaskWork } from "@avazal/schema/public/tasks";
+import type {
+  AgentSelf,
+  TaskPerson,
+  TaskWork,
+} from "@avazal/schema/public/tasks";
 import type { TaskComments } from "@avazal/schema/tasks/comments";
 import type {
   FieldValue,
@@ -76,6 +80,7 @@ export interface ListHandle {
 }
 
 export interface TaskHandle {
+  readonly claim: (agent: AgentSelf) => Run<void>;
   readonly comment: (content: RichText) => Run<ChatMessage>;
   readonly comments: (
     api: InternalClient,

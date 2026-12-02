@@ -46,11 +46,7 @@ for (const theme of ["light", "dark"]) {
     }, info) => {
       await page.locator(ADD_FIELD).click();
       const agent = page.getByRole("menuitem", { name: "Agent" });
-      await expect(agent).toHaveAttribute("aria-disabled", "true");
-      await hint(page, agent).hover();
-      await expect(
-        tooltip(page, "Agent fields aren't available yet")
-      ).toBeVisible();
+      await expect(agent).not.toHaveAttribute("aria-disabled", "true");
       await capture(page, info, `01.1-type-picker-${theme}`);
       await page.getByRole("menuitem", { name: "Number" }).click();
 

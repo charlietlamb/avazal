@@ -81,7 +81,7 @@ export const FilePath = Schema.Struct({
   ...ConversationPath.fields,
   fileId: SlackFileId,
 });
-const ListItemPath = Schema.Struct({
+export const ListItemPath = Schema.Struct({
   ...FilePath.fields,
   itemId: SlackListItemId,
 });

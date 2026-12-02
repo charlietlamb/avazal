@@ -104,7 +104,7 @@ export const makeRunCreate = (
       triggerCause: origin?.cause ?? null,
       match: origin?.match ?? null,
       threadKey: origin?.thread ?? null,
-      captain: null,
+      captain: run.captain ?? null,
       preapproved: approvals?.preapproved ?? null,
       places: approvals?.places ?? null,
       reads: approvals?.reads ?? null,

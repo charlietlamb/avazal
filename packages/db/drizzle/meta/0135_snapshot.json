@@ -1,5 +1,5 @@
 {
-  "id": "528ccc4b-6d68-4c4e-874c-7e613e167f98",
+  "id": "edcc670b-93a5-4238-b234-27c25a072d37",
   "prevId": "63d7c097-a470-4785-bb7c-82aaa5a5b59f",
   "version": "7",
   "dialect": "postgresql",
@@ -1350,18 +1350,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "model": {
-          "name": "model",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "model_fallback": {
-          "name": "model_fallback",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "title": {
           "name": "title",
           "type": "bytea",
@@ -1895,12 +1883,6 @@
         },
         "target_id": {
           "name": "target_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "model": {
-          "name": "model",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -13723,6 +13705,12 @@
         },
         "target": {
           "name": "target",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "captain": {
+          "name": "captain",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false

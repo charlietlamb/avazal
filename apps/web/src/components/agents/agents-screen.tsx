@@ -25,11 +25,13 @@ import { openInNewTab } from "@/tabs/store/tab-store";
 const WIDE = "(min-width: 1024px)";
 
 export function AgentsScreen({
+  agent = null,
   live = true,
   onSelect,
   selectedId,
   user,
 }: {
+  readonly agent?: string | null;
   readonly live?: boolean;
   readonly onSelect: (id: AgentRunId | null) => void;
   readonly selectedId: AgentRunId | null;
@@ -77,6 +79,7 @@ export function AgentsScreen({
                 plus={null}
               />
               <AgentsSidebar
+                agent={agent}
                 agents={credentials.length}
                 canStart={ready}
                 onNewRun={openNewRun}

@@ -1,10 +1,14 @@
-import { Effect, Layer } from "effect";
+import { Auth } from "@avazal/auth";
+import type { Member } from "@avazal/schema/principal";
+import { Effect, Layer, Option } from "effect";
 import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
 import { makeFetch } from "../src/app";
 import type { DevSandboxShape } from "../src/dev/dev-sandbox";
 import {
   API_ORIGIN,
+  authSession,
   servicesHarness,
+  signUpAndOpen,
   TEST_OUTBOX_CONFIG,
   workerHarness,
 } from "./worker/worker-harness";
@@ -64,3 +68,31 @@ export const apiClient = (session: {
           };
         })
   );
+
+export const teammateOf = (
+  owner: Pick<Member, "organizationId">,
+  email: string
+) =>
+  Effect.gen(function* () {
+    const auth = yield* Auth;
+    const session = yield* authSession;
+    const opened = yield* signUpAndOpen(session, email);
+    if (Option.isNone(opened)) {
+      return yield* Effect.die("no workspace opened");
+    }
+    yield* Effect.promise(() =>
+      auth.api.addMember({
+        body: {
+          userId: opened.value.userId,
+          organizationId: owner.organizationId,
+          role: "member",
+        },
+      })
+    );
+    yield* Effect.promise(() =>
+      session.post("/api/auth/organization/set-active", {
+        organizationId: owner.organizationId,
+      })
+    );
+    return yield* apiClient(session);
+  });

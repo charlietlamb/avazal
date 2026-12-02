@@ -12,7 +12,10 @@ import {
   isFinal,
   type RunEvent,
 } from "@avazal/schema/agents/runs/events";
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
+import type {
+  CaptainSnapshot,
+  HarnessId,
+} from "@avazal/schema/agents/runs/harness";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { resolveModel } from "@avazal/schema/agents/runs/models";
 import { routeOf } from "@avazal/schema/agents/runs/routes";
@@ -27,6 +30,7 @@ import type { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
 import { makeBrandedId, makeId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import { Array as Arr, Context, Effect, Layer, Match, Option } from "effect";
+import type { HarnessClient } from "../harness/harness";
 import { isRetryable, rejected } from "../harness/harness-error";
 import { RepoAccess, usesRepos } from "../ports/repo-access";
 import { Connections } from "../repositories/connections";
@@ -152,6 +156,23 @@ const noRoute = () =>
     message: "This agent can't start runs with that connection.",
   });
 
+const captainOf = (
+  client: HarnessClient,
+  { captainId, targetId }: RunDraft
+): Effect.Effect<CaptainSnapshot | null> =>
+  captainId === undefined || targetId === null || client.captains === undefined
+    ? Effect.succeed(null)
+    : client.captains(targetId).pipe(
+        Effect.map(
+          (captains) =>
+            captains
+              .filter((captain) => captain.id === captainId)
+              .map(({ id, name, avatar, crew }) => ({ id, name, avatar, crew }))
+              .at(0) ?? null
+        ),
+        Effect.orElseSucceed(() => null)
+      );
+
 export const RunControlLive = Layer.effect(
   RunControl,
   Effect.gen(function* () {
@@ -240,6 +261,7 @@ export const RunControlLive = Layer.effect(
             (candidate) => candidate.id === draft.targetId
           ) ?? null;
         const model = resolveModel(connection.harness, draft.model);
+        const captain = yield* captainOf(client, draft);
         const created = yield* insert({
           id,
           organizationId: member.organizationId,
@@ -251,6 +273,7 @@ export const RunControlLive = Layer.effect(
           modelFallback: model?.fallbackFrom ?? null,
           title,
           target,
+          captain,
           state: "queued",
           externalId: null,
           externalUrl: null,

@@ -16,6 +16,9 @@ const trailOf = (field: TaskField): ListLane | null => {
   if (field.type._tag === "Ref") {
     return { field, width: 152 };
   }
+  if (field.type._tag === "Agent") {
+    return { field, width: 64 };
+  }
   if (field.role === "due") {
     return { field, width: 72 };
   }
