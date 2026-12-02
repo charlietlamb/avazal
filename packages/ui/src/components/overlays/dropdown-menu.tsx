@@ -32,20 +32,21 @@ type MenuPopupProps = MenuPrimitive.Popup.Props &
     MenuPrimitive.Positioner.Props,
     "align" | "alignOffset" | "anchor" | "side" | "sideOffset"
   > &
-  Pick<MenuPrimitive.Portal.Props, "container">;
+  Pick<MenuPrimitive.Portal.Props, "container" | "keepMounted">;
 
 function MenuPopup({
   align,
   anchor,
   alignOffset,
   container,
+  keepMounted,
   side,
   sideOffset = 4,
   className,
   ...props
 }: MenuPopupProps) {
   return (
-    <MenuPrimitive.Portal container={container}>
+    <MenuPrimitive.Portal container={container} keepMounted={keepMounted}>
       <MenuPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}
@@ -186,6 +187,8 @@ function assignRef<T>(ref: Ref<T> | undefined, node: T | null) {
     ref.current = node;
   }
 }
+
+export type DropdownMenuActions = MenuPrimitive.Root.Actions;
 
 export const DropdownMenuSub = MenuPrimitive.SubmenuRoot;
 

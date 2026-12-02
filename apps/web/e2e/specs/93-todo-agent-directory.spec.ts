@@ -8,6 +8,8 @@ const CAPY = '[role="menu"] [role="menuitem"]';
 const TITLE = "Re-send the November Northwind invoices";
 const SECOND = "Write the 3.2 release notes";
 const FRAME_BUDGET_MS = 50;
+const WARM_BUDGET_MS = 30;
+const WARM_OPENS = 5;
 const REFRESH_MS = 61_000;
 const CAPY_ITEM = /Capy/;
 const ADA_ITEM = /Ada/;
@@ -23,32 +25,31 @@ const openSheet = async (page: Page) => {
 
 const armPaint = (page: Page) =>
   page.evaluate((selector) => {
-    const timing = { start: 0, menu: 0, painted: 0, loading: false };
+    const timing = { start: 0, painted: 0, loading: false };
     Reflect.set(window, "agentPaint", timing);
+    const shown = (element: Element, text: string) =>
+      element.checkVisibility() && (element.textContent ?? "").includes(text);
+    const afterPaint = new MessageChannel();
+    afterPaint.port1.onmessage = () => {
+      timing.loading ||= [...document.querySelectorAll('[role="menu"]')].some(
+        (menu) => shown(menu, "Loading agents")
+      );
+      if (
+        [...document.querySelectorAll(selector)].some((item) =>
+          shown(item, "Capy")
+        )
+      ) {
+        timing.painted = performance.now();
+        return;
+      }
+      requestAnimationFrame(nextFrame);
+    };
+    const nextFrame = () => afterPaint.port2.postMessage(null);
     document.addEventListener(
       "pointerdown",
       () => {
         timing.start = performance.now();
-        const check = () => {
-          const menu = document.querySelector('[role="menu"]');
-          if (menu !== null && timing.menu === 0) {
-            timing.menu = performance.now();
-          }
-          timing.loading ||= (menu?.textContent ?? "").includes(
-            "Loading agents"
-          );
-          const capy = [...document.querySelectorAll(selector)].some((item) =>
-            (item.textContent ?? "").includes("Capy")
-          );
-          if (capy) {
-            requestAnimationFrame(() => {
-              timing.painted = performance.now();
-            });
-            return;
-          }
-          requestAnimationFrame(check);
-        };
-        check();
+        requestAnimationFrame(nextFrame);
       },
       { capture: true, once: true }
     );
@@ -63,11 +64,12 @@ const paintedIn = async (page: Page) => {
     )
     .toBeGreaterThan(0);
   return page.evaluate(() => {
-    const { loading, menu, painted, start } = Reflect.get(
-      window,
-      "agentPaint"
-    ) as { loading: boolean; menu: number; painted: number; start: number };
-    return { loading, menu: menu - start, ms: painted - start };
+    const { loading, painted, start } = Reflect.get(window, "agentPaint") as {
+      loading: boolean;
+      painted: number;
+      start: number;
+    };
+    return { loading, ms: painted - start };
   });
 };
 
@@ -100,17 +102,25 @@ test("captain rows paint within a frame budget once the directory has loaded", a
 }, info) => {
   await openSheet(page);
   const cold = await timedOpen(page, TITLE);
-  const warm = await timedOpen(page, TITLE);
+  const warm: Awaited<ReturnType<typeof timedOpen>>[] = [];
+  for (let open = 0; open < WARM_OPENS; open += 1) {
+    warm.push(await timedOpen(page, TITLE));
+  }
   const other = await timedOpen(page, SECOND);
-  const opens = { cold, warm, other };
+  const warmMs = warm.map(({ ms }) => ms).toSorted((a, b) => a - b);
+  const warmMedian = warmMs[Math.floor(warmMs.length / 2)] ?? 0;
   info.annotations.push({
     type: "agent-menu",
-    description: JSON.stringify(opens),
+    description: JSON.stringify({ cold, warmMs, other }),
   });
-  for (const { loading, ms } of Object.values(opens)) {
+  for (const { loading, ms } of [cold, ...warm, other]) {
     expect(loading).toBe(false);
     expect(ms).toBeLessThan(FRAME_BUDGET_MS);
   }
+  expect(
+    warmMedian,
+    `warm reopen median ${warmMedian} ms (${warmMs.join(", ")})`
+  ).toBeLessThan(WARM_BUDGET_MS);
 });
 
 test("the directory picks up a captain added or removed in the harness", async ({
