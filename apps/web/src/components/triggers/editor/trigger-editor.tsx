@@ -62,8 +62,7 @@ export function TriggerEditor({
   const conditions = useStore(form.store, (state) => state.values.conditions);
   const schedule = useStore(form.store, (state) => state.values.schedule);
   const matches = kind === "message" ? matchesQueryOf(id, conditions) : null;
-  const shared = credentials.filter((credential) => credential.shared);
-  const options = agentOptions(scope === "personal" ? credentials : shared);
+  const options = agentOptions(credentials);
   return (
     <>
       <form
@@ -114,7 +113,9 @@ export function TriggerEditor({
                   const scoped = withScope(
                     form.state.values,
                     next,
-                    shared.map((credential) => credential.id)
+                    credentials.flatMap(({ id, shared }) =>
+                      shared ? [id] : []
+                    )
                   );
                   field.handleChange(scoped.scope);
                   form.setFieldValue("agent", scoped.agent);
@@ -184,6 +185,7 @@ export function TriggerEditor({
               <AgentPicker
                 onChange={field.handleChange}
                 options={options}
+                scope={scope}
                 value={field.state.value}
               />
             )}

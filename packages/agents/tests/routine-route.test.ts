@@ -15,6 +15,7 @@ const START = {
   prompt: "Fix the invite link copy",
   title: "Fix the invite link copy",
   images: [],
+  model: null,
   targetId: null,
   captainId: null,
   requester: { name: "Maya", email: "maya@northwind.test" },

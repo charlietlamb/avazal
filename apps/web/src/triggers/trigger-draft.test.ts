@@ -150,6 +150,7 @@ describe("withScope", () => {
       harness: "claude" as const,
       id: SHARED,
       name: "Claude Code",
+      shared: true,
       targets: [],
     };
     expect(runnableAgent(AVAZAL, [option])).toEqual({

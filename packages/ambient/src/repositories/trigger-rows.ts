@@ -72,6 +72,7 @@ const agentOf = (row: TriggerRow): TriggerAgent | null => {
         _tag: "Connected",
         connectionId: decodeConnectionId(row.connectionId),
         targetId: row.targetId,
+        ...(row.model === null ? {} : { model: row.model }),
       };
 };
 

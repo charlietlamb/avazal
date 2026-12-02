@@ -12,7 +12,7 @@ import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { hashKey, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { agentOptions } from "@/agents/composer/agent-choices";
+import { agentOptions, fitsScope } from "@/agents/composer/agent-choices";
 import { toAppError } from "@/errors/app-error";
 import { hasStatus } from "@/lib/network/api";
 import { EMPTY_PROMPT, type PromptValue } from "@/prompt/prompt-dom";
@@ -108,11 +108,7 @@ export function useTriggerCompose({
     .filter((credential) => credential.shared)
     .map((credential) => credential.id);
   const current = saved === null ? null : draftOf(saved);
-  const agents = agentOptions(
-    scope === "personal"
-      ? credentials
-      : credentials.filter((credential) => credential.shared)
-  );
+  const agents = agentOptions(credentials);
 
   const unchanged = (value: PromptValue) =>
     saved !== null && scope === saved.scope && samePrompt(value, saved.prompt);
@@ -146,7 +142,10 @@ export function useTriggerCompose({
       scope,
       shared
     );
-    return { ...scoped, agent: runnableAgent(scoped.agent, agents) };
+    return {
+      ...scoped,
+      agent: runnableAgent(scoped.agent, agents.filter(fitsScope(scope))),
+    };
   };
 
   const settle = (value: PromptValue, wait = SETTLE_MS) => {

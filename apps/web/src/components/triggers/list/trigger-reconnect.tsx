@@ -3,6 +3,7 @@ import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { useState } from "react";
+import { AgentMark } from "@/components/agents/agent-mark";
 import { KeyForm } from "@/components/settings/agents/connect/key-form";
 import { TriggerRowButton } from "@/components/triggers/list/trigger-row-button";
 import { useReconnectTrigger } from "@/triggers/triggers-queries";
@@ -22,6 +23,7 @@ export function TriggerReconnect({
   return (
     <>
       <TriggerRowButton onClick={() => setOpen(true)}>
+        <AgentMark harness={harness} size={12} />
         Reconnect
       </TriggerRowButton>
       <DialogPresence value={open || null}>

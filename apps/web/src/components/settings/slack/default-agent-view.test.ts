@@ -9,6 +9,7 @@ const DEVIN: AgentOption = {
   harness: "devin",
   id: AgentConnectionId.make("acred_devin"),
   name: "Devin",
+  shared: false,
   targets: [],
 };
 

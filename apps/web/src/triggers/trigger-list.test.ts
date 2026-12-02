@@ -5,16 +5,21 @@ import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import {
   justFired,
+  titleState,
   triggerGroups,
   triggerState,
 } from "@/triggers/trigger-list";
 import {
+  agentLine,
   fixLine,
   latestRuns,
   runDays,
   runEntries,
   runEntry,
+  sentTo,
   skipEntry,
+  statusLine,
+  whenLabel,
 } from "@/triggers/trigger-runs";
 
 const TRIGGER_ID = "trg_a" as TriggerId;
@@ -188,5 +193,70 @@ describe("trigger runs", () => {
       "All delivered",
       null,
     ]);
+  });
+});
+
+describe("run rows", () => {
+  const entryOf = (overrides: Partial<RunView>) => {
+    const entry = runEntry(run(overrides));
+    if (entry === null) {
+      throw new Error("expected a trigger run");
+    }
+    return entry;
+  };
+
+  test("show the model the run used, and a fallback", () => {
+    expect(
+      agentLine(entryOf({ model: { id: "claude-opus-5-5" } }))
+    ).toMatchObject({ label: "Opus 5.5", fallbackFrom: null });
+    expect(
+      agentLine(
+        entryOf({
+          model: { id: "claude-sonnet-5-5", fallbackFrom: "claude-opus-4" },
+        })
+      )
+    ).toMatchObject({ label: "Sonnet 5.5", fallbackFrom: "claude-opus-4" });
+    expect(agentLine(entryOf({ harness: "devin" }))?.label).toBe("Devin");
+    expect(agentLine(skipEntry(skip({})))).toBeNull();
+  });
+
+  test("say where the result went and how it ended", () => {
+    const failed = entryOf({
+      state: "failed",
+      report: report({
+        failure: { reason: "Timed out.", detail: null },
+      }),
+    });
+    expect(sentTo(failed)).toBe("Not sent");
+    expect(statusLine(failed)).toBe("Failed · timed out");
+    const sent = entryOf({
+      report: report({
+        deliveries: [{ route: "Me", ok: true, reason: null, at: NOW }],
+      }),
+    });
+    expect(sentTo(sent)).toBe("DM to you");
+    expect(statusLine(sent)).toBe("Done");
+  });
+
+  test("time reads relative, then by day", () => {
+    expect(whenLabel(new Date(NOW.getTime() - 20_000), NOW)).toBe("just now");
+    expect(whenLabel(new Date(NOW.getTime() - 12 * 60_000), NOW)).toBe(
+      "12m ago"
+    );
+  });
+
+  test("the title row carries the pause and its reason", () => {
+    const broken: Trigger = {
+      ...trigger("a", "personal", "Digest"),
+      paused: { reason: "key_broken", since: NOW, until: null },
+    };
+    expect(titleState(broken, undefined, "Claude Code", NOW)).toEqual({
+      label: "Paused · Claude Code key stopped working",
+      tone: "paused",
+    });
+    expect(
+      titleState(trigger("a", "personal", "Digest"), undefined, "Codex", NOW)
+        .label
+    ).toBe("On · no runs yet");
   });
 });

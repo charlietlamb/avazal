@@ -91,6 +91,7 @@
     "./ambient/triggers/trigger": "./src/ambient/triggers/trigger.ts",
     "./ambient/triggers/trigger-id": "./src/ambient/triggers/trigger-id.ts",
     "./agents/runs/runs-api": "./src/agents/runs/runs-api.ts",
+    "./agents/runs/models": "./src/agents/runs/models.ts",
     "./agents/runs/run": "./src/agents/runs/run.ts",
     "./agents/runs/message-quote": "./src/agents/runs/message-quote.ts",
     "./agents/runs/image": "./src/agents/runs/image.ts",

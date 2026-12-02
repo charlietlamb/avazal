@@ -3,7 +3,11 @@ import type {
   Trigger,
   TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
-import type { RunEntry, StatusTone } from "@/triggers/trigger-runs";
+import {
+  type RunEntry,
+  type StatusTone,
+  whenLabel,
+} from "@/triggers/trigger-runs";
 
 export const SCOPE_LABEL: Readonly<Record<TriggerScope, string>> = {
   team: "Team",
@@ -54,6 +58,32 @@ export const triggerState = (
   return latest === undefined
     ? { at: null, label: "No runs yet", tone: "idle" }
     : { at: latest.at, label: entryLabel(latest), tone: latest.status };
+};
+
+export const titleState = (
+  trigger: Trigger,
+  latest: RunEntry | undefined,
+  agent: string,
+  now: Date
+): Omit<TriggerState, "at"> => {
+  const paused = pauseOf(trigger);
+  if (paused !== null) {
+    const why =
+      paused.reason === "key_broken"
+        ? `${agent} key stopped working`
+        : PAUSE_LABEL[paused.reason];
+    return { label: `Paused · ${why}`, tone: "paused" };
+  }
+  if (!trigger.enabled) {
+    return { label: "Off", tone: "idle" };
+  }
+  return {
+    label:
+      latest === undefined
+        ? "On · no runs yet"
+        : `On · ran ${whenLabel(latest.at, now)}`,
+    tone: "done",
+  };
 };
 
 const JUST_FIRED_MS = 15 * 60 * 1000;

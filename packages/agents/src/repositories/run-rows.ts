@@ -14,6 +14,7 @@ import type {
   AgentConnectionId,
   AgentRunId,
 } from "@avazal/schema/agents/runs/ids";
+import type { RunModel } from "@avazal/schema/agents/runs/models";
 import {
   RouteDelivery,
   type RunOutcome,
@@ -45,6 +46,8 @@ export const viewColumns = {
   triggerId: agentRun.triggerId,
   triggerCause: agentRun.triggerCause,
   harness: agentRun.harness,
+  model: agentRun.model,
+  modelFallback: agentRun.modelFallback,
   title: agentRun.title,
   target: agentRun.target,
   captain: agentRun.captain,
@@ -100,6 +103,21 @@ const reportOf = ({
         },
       };
 
+const modelOf = ({
+  model,
+  modelFallback,
+}: Pick<RunViewRow, "model" | "modelFallback">): {
+  readonly model?: RunModel;
+} =>
+  model === null
+    ? {}
+    : {
+        model:
+          modelFallback === null
+            ? { id: model }
+            : { id: model, fallbackFrom: modelFallback },
+      };
+
 export const harnessOf = (row: Pick<RunRow, "harness">) =>
   decodeHarness(row.harness);
 
@@ -134,6 +152,7 @@ export const viewOf = (row: RunViewRow): RunView => ({
     onSome: (match) => ({ match }),
   }),
   ...reportOf(row),
+  ...modelOf(row),
   lastSeq: row.lastSeq,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,

@@ -4,6 +4,7 @@ import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { HarnessId, Target } from "@avazal/schema/agents/runs/harness";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { AgentPick } from "@avazal/schema/agents/runs/run";
+import type { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";
 import { accessBadge, isUsable } from "@/agents/agent-labels";
 
 export interface AgentOption {
@@ -12,6 +13,7 @@ export interface AgentOption {
   readonly harness: HarnessId;
   readonly id: AgentConnectionId;
   readonly name: string;
+  readonly shared: boolean;
   readonly targets: readonly Target[];
 }
 
@@ -29,8 +31,14 @@ export const agentOptions = (
     harness: connection.harness,
     id: connection.id,
     name: HARNESS_INFO[connection.harness].name,
+    shared: connection.shared,
     targets: connection.targets,
   }));
+
+export const fitsScope =
+  (scope: TriggerScope) =>
+  ({ shared }: Pick<AgentOption, "shared">) =>
+    scope === "personal" || shared;
 
 export const choiceOf = (
   option: AgentOption,

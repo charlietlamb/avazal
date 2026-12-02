@@ -84,6 +84,7 @@ const run = <A, E>(
 const input: StartInput = {
   captainId: null,
   images: [],
+  model: "gpt-6.1-terra",
   prompt: "Fix the README typo",
   requester: { email: "alice@example.com", name: "Alice" },
   requestId: "arun_1",
@@ -110,6 +111,7 @@ describe("codex Agents API client", () => {
     const call = last("POST", "/v1/agents/sessions");
     expect(call?.headers.get("idempotency-key")).toBe("arun_1");
     expect(call?.body).toMatchObject({
+      agent: { model: "gpt-6.1-terra" },
       environment: {
         type: "openai_hosted",
         network: { access: "enabled" },
