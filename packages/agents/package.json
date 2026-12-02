@@ -9,6 +9,7 @@
     "./harness/harness": "./src/harness/harness.ts",
     "./harness/harness-error": "./src/harness/harness-error.ts",
     "./ports/repo-access": "./src/ports/repo-access.ts",
+    "./ports/native-run": "./src/ports/native-run.ts",
     "./ports/run-replies": "./src/ports/run-replies.ts",
     "./ports/run-settled": "./src/ports/run-settled.ts",
     "./ports/run-todo-context": "./src/ports/run-todo-context.ts",
