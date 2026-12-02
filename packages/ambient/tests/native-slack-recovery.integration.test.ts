@@ -19,7 +19,10 @@ import {
 import { sendAt } from "../src/domain/triggers/schedule";
 import { AmbientQueue } from "../src/ports/ambient-queue";
 import { TriggerStore } from "../src/repositories/trigger-store";
-import { TriggerDispatchRuns } from "../src/services/dispatch/trigger-dispatch";
+import {
+  TriggerDispatch,
+  TriggerDispatchRuns,
+} from "../src/services/dispatch/trigger-dispatch";
 import { AmbientNotices } from "../src/services/notices/notices";
 import { TriggerBacklog } from "../src/services/trigger-backlog";
 import {
@@ -105,6 +108,60 @@ it.live(NativeTestLive)("native Slack durable recovery", (it) => {
           expect(fake.modelCalls).toHaveLength(1);
           expect(fake.sends).toHaveLength(1);
         }).pipe(Effect.provide(isolatedWatcher));
+      }).pipe(Effect.provide(TestContext.TestContext))
+  );
+
+  it.effect(
+    "does not consume a due slot when native admission is switched off after precheck",
+    () =>
+      Effect.gen(function* () {
+        const { save, post, fake } = yield* fixtureFor(
+          "late-feature-off",
+          "schedule"
+        );
+        const rule = yield* save;
+        yield* post;
+        const slot = new Date("2026-12-02T10:00:02Z");
+        yield* TestClock.setTime(sendAt(rule.id, slot));
+        const db = yield* Database;
+        yield* Effect.promise(() =>
+          db
+            .update(trigger)
+            .set({ nextRunAt: slot })
+            .where(eq(trigger.id, rule.id))
+        );
+        const dispatch = yield* TriggerDispatch;
+        const refused = yield* tick.pipe(
+          Effect.provideService(TriggerDispatch, {
+            fire: (...args) =>
+              Effect.sync(() => {
+                fake.enabled = false;
+              }).pipe(
+                Effect.zipRight(dispatch.fire(...args)),
+                Effect.ensuring(
+                  Effect.sync(() => {
+                    fake.enabled = true;
+                  })
+                )
+              ),
+          })
+        );
+        expect(refused).toBe(0);
+        const [due] = yield* Effect.promise(() =>
+          db
+            .select({ slot: trigger.nextRunAt })
+            .from(trigger)
+            .where(eq(trigger.id, rule.id))
+        );
+        expect(due?.slot).toEqual(slot);
+        expect(yield* rawRuns(rule)).toEqual([]);
+        expect(fake.modelCalls).toEqual([]);
+        expect(fake.sends).toEqual([]);
+
+        yield* TestClock.adjust("121 seconds");
+        expect(yield* tick).toBe(1);
+        expect(yield* tick).toBe(0);
+        expect(yield* rawRuns(rule)).toMatchObject([{ state: "queued" }]);
       }).pipe(Effect.provide(TestContext.TestContext))
   );
 

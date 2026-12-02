@@ -89,7 +89,11 @@ export const TriggerDispatchLive = Layer.effect(
           onSome: (reason) => skip(stored, fired, reason),
         });
         yield* refused(decision.left);
-        return true;
+        return !(
+          native &&
+          fired._tag === "Due" &&
+          (decision.left._tag === "FeatureOff" || decision.left._tag === "Off")
+        );
       }
       const admitted = decision.right;
       if (Option.exists(admitted.thread, ({ message }) => isTrivial(message))) {
