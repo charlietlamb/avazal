@@ -5,7 +5,7 @@ import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
 import { CreateTrigger } from "@/components/triggers/compose/create-trigger";
 import { DeleteTriggerDialog } from "@/components/triggers/delete-trigger-dialog";
@@ -49,6 +49,9 @@ export function TriggersSection({
   const names = useSourceNames(meta);
   const navigate = useNavigate();
   const [removing, setRemoving] = useState<Trigger | null>(null);
+  const runsTabRef = useRef<HTMLButtonElement>(null);
+  const selectedRowRef = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef<{ row: HTMLButtonElement | null } | null>(null);
   const filters: Filters = {
     cause: search.cause ?? null,
     status: search.status ?? null,
@@ -66,6 +69,20 @@ export function TriggersSection({
   const runTrigger = list.find(({ id }) => id === selectedRun?.triggerId);
   const open = (change: TriggersSearch) =>
     navigate({ search: change, to: "/settings/triggers" });
+  useLayoutEffect(() => {
+    const target = restoreFocus.current;
+    if (search.run !== undefined || target === null) {
+      return;
+    }
+    restoreFocus.current = null;
+    target.row?.focus();
+    if (
+      target.row === null ||
+      target.row.ownerDocument.activeElement !== target.row
+    ) {
+      runsTabRef.current?.focus();
+    }
+  }, [search.run]);
   if (!runsView && triggers.data?.length === 0) {
     return (
       <TriggersFrame title="Triggers">
@@ -79,7 +96,10 @@ export function TriggersSection({
         editable={runTrigger !== undefined && meta.canEdit(runTrigger)}
         entry={selectedRun}
         key={selectedRun.key}
-        onClose={() => open({ ...search, run: undefined })}
+        onClose={() => {
+          restoreFocus.current = { row: selectedRowRef.current };
+          return open({ ...search, run: undefined });
+        }}
         source={sourceLine(selectedRun, names)}
         trigger={runTrigger}
       />
@@ -136,6 +156,7 @@ export function TriggersSection({
                 <Tabs.Tab
                   active={runsView}
                   onClick={() => open({ view: "runs" })}
+                  render={<button ref={runsTabRef} type="button" />}
                   role="tab"
                 >
                   Runs
@@ -158,6 +179,7 @@ export function TriggersSection({
                       view: "runs",
                     });
                   }}
+                  onClearSource={() => open({ ...search, cause: undefined })}
                   triggers={list}
                 />
                 <SettingsQueryState noun="runs" query={runs.query}>
@@ -168,6 +190,7 @@ export function TriggersSection({
                       names={names}
                       onSelect={(run) => open({ ...search, run })}
                       selected={selectedRun?.key}
+                      selectedRowRef={selectedRowRef}
                       triggers={list}
                     />
                   )}

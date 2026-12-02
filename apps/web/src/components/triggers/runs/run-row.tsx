@@ -1,6 +1,7 @@
 import { clock24 } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretRightIcon } from "@phosphor-icons/react";
+import type { Ref } from "react";
 import { StatusDot } from "@/components/triggers/status-dot";
 import { type RunEntry, STATUS_LABEL } from "@/triggers/trigger-runs";
 
@@ -8,12 +9,14 @@ export function RunRow({
   entry,
   name,
   onSelect,
+  ref,
   selected,
   source,
 }: {
   readonly entry: RunEntry;
   readonly name: string;
   readonly onSelect: () => void;
+  readonly ref?: Ref<HTMLButtonElement> | undefined;
   readonly selected: boolean;
   readonly source: string;
 }) {
@@ -30,6 +33,7 @@ export function RunRow({
           selected && "bg-selected hover:bg-selected"
         )}
         onClick={onSelect}
+        ref={ref}
         type="button"
       >
         <span className="flex w-32 shrink-0 items-center gap-2 text-ink-body text-xs max-sm:w-24">

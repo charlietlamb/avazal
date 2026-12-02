@@ -1,8 +1,10 @@
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { ChipCloseGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import { pillClass } from "@avazal/ui/lib/pill";
 import {
+  CAUSE_LABEL,
   type EntryStatus,
   type RunFilters as Filters,
   STATUS_LABEL,
@@ -17,6 +19,10 @@ const OUTCOMES = [
 ];
 
 const pill = pillClass({ variant: "filter" }, "h-6.5 rounded-pill");
+const sourcePill = pillClass(
+  { on: true, variant: "action" },
+  "h-6.5 rounded-pill"
+);
 const triggerPill = pillClass(
   { variant: "filter" },
   "h-6.5 min-w-0 max-w-56 shrink rounded-pill"
@@ -25,15 +31,21 @@ const triggerPill = pillClass(
 export function RunFilters({
   filters,
   onChange,
+  onClearSource,
   triggers,
 }: {
   readonly filters: Filters;
-  readonly onChange: (change: Partial<Filters>) => void;
+  readonly onChange: (change: Partial<Omit<Filters, "cause">>) => void;
+  readonly onClearSource: () => void;
   readonly triggers: readonly Trigger[];
 }) {
   const selected = triggers.find(({ id }) => id === filters.triggerId);
+  const source = filters.cause === null ? null : CAUSE_LABEL[filters.cause];
   return (
-    <div className="flex shrink-0 items-center gap-2" data-design="run-filters">
+    <div
+      className="flex shrink-0 flex-wrap items-center gap-2"
+      data-design="run-filters"
+    >
       <TableToolbar.Choice<TriggerId | null>
         className={triggerPill}
         label="Trigger"
@@ -53,6 +65,17 @@ export function RunFilters({
         options={OUTCOMES}
         value={filters.status}
       />
+      {source === null ? null : (
+        <button
+          aria-label={`Clear Source filter: ${source}`}
+          className={sourcePill}
+          onClick={onClearSource}
+          type="button"
+        >
+          Source: {source}
+          <ChipCloseGlyph className="size-2.5 text-icon" />
+        </button>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import type { Ref } from "react";
 import { useNow } from "@/agents/use-now";
 import { TableMessage } from "@/components/tasks/messages/table-message";
 import { RunRow } from "@/components/triggers/runs/run-row";
@@ -12,6 +13,7 @@ export function RunsTab({
   names,
   onSelect,
   selected,
+  selectedRowRef,
   triggers,
 }: {
   readonly entries: readonly RunEntry[];
@@ -19,6 +21,7 @@ export function RunsTab({
   readonly names: SourceNames;
   readonly onSelect: (key: string) => void;
   readonly selected: string | undefined;
+  readonly selectedRowRef: Ref<HTMLButtonElement>;
   readonly triggers: readonly Trigger[];
 }) {
   const now = useNow();
@@ -54,6 +57,7 @@ export function RunsTab({
                 key={entry.key}
                 name={byId.get(entry.triggerId) ?? "Deleted trigger"}
                 onSelect={() => onSelect(entry.key)}
+                ref={selected === entry.key ? selectedRowRef : undefined}
                 selected={selected === entry.key}
                 source={sourceLine(entry, names)}
               />

@@ -14,6 +14,8 @@ const OF_URL = /of=trg_/;
 const RUN_URL = /\/agents\?run=arun_/;
 const DRAFTED = /saved as draft$/;
 const SKIPPED_URL = /status=skipped/;
+const SOURCE_URL = /[?&]cause=message/;
+const SOURCE_CLEAR = "Clear Source filter: Message";
 const DETAILS_URL = /[?&]run=arun_/;
 const STANDARD = /^Standard/;
 const RELAXED = /^Relaxed/;
@@ -62,7 +64,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 1440, height: 900 });
     const shot = (name: string) =>
       page.screenshot({ path: info.outputPath(`after-${name}-${theme}.png`) });
-    await seeded(page);
+    const { runs: seededRuns } = await seeded(page);
 
     const escalations = triggerRow(page, ESCALATIONS);
     await expect(escalations).toHaveAttribute("data-design", "trigger-row");
@@ -132,6 +134,18 @@ for (const theme of ["light", "dark"] as const) {
       details(page).getByRole("button", { name: "Retry" })
     ).not.toHaveCSS("box-shadow", INSET_OUTLINE);
     await shot("runs");
+
+    await page.goto(
+      `/settings/triggers?view=runs&cause=message&run=${seededRuns.failed}`
+    );
+    const clearSource = filters.getByRole("button", { name: SOURCE_CLEAR });
+    await expect(filters.locator('[aria-haspopup="menu"]')).toHaveCount(2);
+    await expect(clearSource).toHaveCSS("height", "26px");
+    await expect(clearSource).toContainText("Source: Message");
+    await expect(
+      details(page).getByRole("button", { name: "Retry" })
+    ).toBeVisible();
+    await shot("runs-source");
 
     await clearTriggers(page);
     await page.goto("/settings/triggers");
@@ -306,6 +320,85 @@ test("Runs lists trigger runs and skips, newest first, by day", async ({
   await expect(runs(page)).toHaveCount(1);
   await page.reload();
   await expect(runs(page)).toHaveCount(1);
+});
+
+test("legacy source scope stays visible until explicitly cleared", async ({
+  page,
+}) => {
+  const { runs: seededRuns } = await seeded(page);
+  await page.goto("/settings/triggers?view=runs&cause=message");
+  const filters = page.locator('[data-design="run-filters"]');
+  const trigger = filters.getByRole("button", { name: "Trigger" });
+  const outcome = filters.getByRole("button", { name: "Outcome" });
+  const clearSource = filters.getByRole("button", { name: SOURCE_CLEAR });
+  const schedule = runs(page).filter({ hasText: "Morning catch-up" });
+  const choose = async (control: typeof trigger, option: string) => {
+    await control.click();
+    await page.getByRole("menuitem", { name: option, exact: true }).click();
+  };
+
+  await expect(clearSource).toBeVisible();
+  await expect(runs(page)).toHaveCount(4);
+  await expect(schedule).toHaveCount(0);
+  await choose(trigger, ESCALATIONS);
+  await choose(outcome, "Failed");
+  await expect(runs(page)).toHaveCount(1);
+  await choose(trigger, "All triggers");
+  await choose(outcome, "All outcomes");
+  await expect(trigger).toContainText("All triggers");
+  await expect(outcome).toContainText("All outcomes");
+  await expect(clearSource).toBeVisible();
+  await expect(page).toHaveURL(SOURCE_URL);
+  await expect(runs(page)).toHaveCount(4);
+
+  await runs(page)
+    .and(page.locator('[data-status="failed"]'))
+    .getByRole("button")
+    .click();
+  await expect(details(page)).toBeVisible();
+  await clearSource.press("Enter");
+  await expect(page).not.toHaveURL(SOURCE_URL);
+  await expect(page).toHaveURL(
+    (url) => url.searchParams.get("run") === seededRuns.failed
+  );
+  await expect(clearSource).toHaveCount(0);
+  await expect(filters.getByRole("button")).toHaveCount(2);
+  await expect(runs(page)).toHaveCount(5);
+  await expect(schedule).toBeVisible();
+  await expect(details(page)).toBeVisible();
+  await page.reload();
+  await expect(details(page)).toBeVisible();
+  await expect(runs(page)).toHaveCount(5);
+});
+
+test("keyboard close returns focus to the run row, including after reload", async ({
+  page,
+}) => {
+  await seeded(page);
+  await page.goto("/settings/triggers?view=runs&cause=message");
+  const row = runs(page)
+    .and(page.locator('[data-status="failed"]'))
+    .getByRole("button");
+  const close = details(page).getByRole("button", {
+    name: "Close run details",
+  });
+
+  await row.press("Space");
+  await expect(page).toHaveURL(DETAILS_URL);
+  await close.press("Enter");
+  await expect(details(page)).toHaveCount(0);
+  await expect(row).toBeFocused();
+
+  await page.keyboard.press("Space");
+  await expect(page).toHaveURL(DETAILS_URL);
+  await page.setViewportSize({ width: 900, height: 900 });
+  await page.reload();
+  await expect(close).toBeVisible();
+  await close.press("Enter");
+  await expect(details(page)).toHaveCount(0);
+  await expect(page).not.toHaveURL(DETAILS_URL);
+  await expect(page).toHaveURL(SOURCE_URL);
+  await expect(row).toBeFocused();
 });
 
 test("a failed run opens with its cause, a draft link and Retry", async ({
