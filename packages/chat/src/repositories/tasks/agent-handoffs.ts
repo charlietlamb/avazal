@@ -1,0 +1,96 @@
+import type { Database } from "@avazal/db/client";
+import { workItem, workItemAgentClaim } from "@avazal/db/schema";
+import type {
+  AgentConnectionId,
+  AgentRunId,
+} from "@avazal/schema/agents/runs/ids";
+import type { Member } from "@avazal/schema/principal";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { Clock, Effect } from "effect";
+
+const claim = workItemAgentClaim;
+const queued = and(
+  isNull(claim.endedAt),
+  eq(claim.handoffMode, "inform"),
+  isNull(claim.informedAt)
+);
+
+export const makeAgentHandoffs = (db: typeof Database.Service) => ({
+  queued: Effect.fn("AgentHandoffs.queued")(function* (
+    member: Member,
+    connectionId: AgentConnectionId,
+    targetId: string,
+    captainId: string
+  ) {
+    return yield* Effect.promise(() =>
+      db
+        .select({
+          id: claim.id,
+          conversationId: claim.conversationId,
+          fileId: workItem.sourceListId,
+          itemId: workItem.sourceRowId,
+          workspaceId: workItem.sourceWorkspaceId,
+        })
+        .from(claim)
+        .innerJoin(
+          workItem,
+          and(
+            eq(workItem.id, claim.workItemId),
+            eq(workItem.organizationId, claim.organizationId)
+          )
+        )
+        .where(
+          and(
+            queued,
+            isNull(claim.deliveryRunId),
+            eq(claim.organizationId, member.organizationId),
+            eq(claim.viaUserId, member.userId),
+            isNull(workItem.archivedAt),
+            sql`${claim.agent} @> ${JSON.stringify({ _tag: "Captain", connectionId, captainId })}::jsonb`,
+            sql`${claim.target}->>'id' = ${targetId}`
+          )
+        )
+        .orderBy(asc(claim.createdAt), asc(claim.id))
+    );
+  }),
+  reserve: Effect.fn("AgentHandoffs.reserve")(function* (
+    organizationId: string,
+    ids: string[],
+    runId: AgentRunId
+  ) {
+    if (ids.length === 0) {
+      return [];
+    }
+    return yield* Effect.promise(() =>
+      db
+        .update(claim)
+        .set({ deliveryRunId: runId })
+        .where(
+          and(
+            queued,
+            isNull(claim.deliveryRunId),
+            eq(claim.organizationId, organizationId),
+            inArray(claim.id, ids)
+          )
+        )
+        .returning({ id: claim.id })
+    );
+  }),
+  delivered: Effect.fn("AgentHandoffs.delivered")(function* (
+    organizationId: string,
+    runId: AgentRunId
+  ) {
+    const now = yield* Clock.currentTimeMillis;
+    yield* Effect.promise(() =>
+      db
+        .update(claim)
+        .set({ informedAt: new Date(now) })
+        .where(
+          and(
+            eq(claim.organizationId, organizationId),
+            eq(claim.deliveryRunId, runId)
+          )
+        )
+    );
+  }),
+});

@@ -80,6 +80,7 @@ const captainChoice = (snapshot: typeof ADA, place: string): AgentChoice => ({
     captain: snapshot,
   },
   target: target(place),
+  modes: ["assign", "inform", "start"],
 });
 
 export const CLAUDE: AgentChoice = {
@@ -181,6 +182,7 @@ export const fixtureAgents = ({ read, write }: SourceStore) => {
             ? null
             : {
                 ...pendingClaim(choice, FIXTURE_VIEWER, DateTime.unsafeNow()),
+                mode: pick.mode ?? "assign",
                 history: held === null ? [] : [pastOf(held), ...held.history],
               };
         });

@@ -9,6 +9,7 @@ import type {
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import {
   type AgentClaim,
+  type AgentHandoffMode,
   type AgentProfile,
   type AgentRef,
   type AgentState,
@@ -43,8 +44,10 @@ export interface ClaimRecord {
   readonly createdAt: Date;
   readonly endedAt: Date | null;
   readonly heartbeatAt: Date | null;
+  readonly informedAt?: Date;
   readonly linkedFrom: ClaimSource;
   readonly links: readonly ClaimLink[];
+  readonly mode?: AgentHandoffMode;
   readonly run: ClaimRun | null;
   readonly runId: AgentRunId | null;
   readonly target: Target | null;
@@ -121,6 +124,9 @@ export const claimState = (
 ): AgentState => {
   const own = ownState(claim, progress.done);
   const lapsed =
+    (claim.mode === undefined ||
+      claim.run !== null ||
+      claim.heartbeatAt !== null) &&
     LAPSES.has(own) &&
     now.getTime() - lastSeen(claim) > Duration.toMillis(STALE_AFTER);
   const state = lapsed ? "stale" : own;
@@ -178,6 +184,8 @@ export const claimOf = (
     target: active.target,
     runId: active.runId,
     state: claimState(active, progress, now),
+    mode: active.mode,
+    informedAt: active.informedAt && at(active.informedAt),
     via: active.via,
     linkedFrom: active.linkedFrom,
     links: linksOf(active, profile),
