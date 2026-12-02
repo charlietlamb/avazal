@@ -110,6 +110,22 @@ const jumbo: RichText = paragraph(
   { _tag: "Emoji", name: "tada" }
 );
 
+const markdownTable: RichText = paragraph(
+  t(
+    "Still different from Stripe on v0.3\n| Area | Emulator | Files |\n|---|---|---|\n| "
+  ),
+  t("billing_schedules", { code: true }),
+  t(" | 501 (known) | 1 |\n| "),
+  t("automatic_tax[enabled]", { code: true }),
+  t(
+    " for a registered jurisdiction (AU, GB) | 501 | 2 |\n| Mid-cycle upgrade on a schedule with a future anchor | $50.00 charged instead of a prorated $22.58 | 1 |\n| Yearly installment invoices | Stay "
+  ),
+  t("draft", { code: true }),
+  t(
+    " where Stripe pays them | 2 |\n| Cancel at period end with metered overage | 2 invoices instead of 3 | 1–3 |\n\n7 more files only fail because the Checkout URL isn't reachable."
+  )
+);
+
 const CODE = [
   "// Retry transient failures, log the rest",
   "const charge = yield* Billing.charge(invoice).pipe(",
@@ -532,6 +548,7 @@ export const messageTypesConversation = (
     say(at(111), by("U0SARAH"), jumbo),
     say(at(100), by("U0DANIEL"), code),
     say(at(96), by("U0MAYA"), quoteAndLists),
+    say(at(95.5), by("U0CHARLIE"), markdownTable),
     say(at(95), by("U0PRIYA"), quoteAndParagraphs),
     say(at(90), by("U0CHARLIE"), dateAndColour(clock.daysAgo(-1, -45))),
     say(at(88), by("U0CHARLIE"), crossLinks),
