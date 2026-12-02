@@ -9,6 +9,7 @@ import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
 import { and, eq, gt, gte, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import type { CompletionTransaction } from "../routes/work-completion-store";
+import { lockDevelopmentChange } from "../routes/work-development-fence";
 
 const BATCH_SIZE = 20;
 const linked = isNotNull(workDevelopment.projection);
@@ -19,13 +20,17 @@ const awaitingPoll = and(
   sql`not exists (select 1 from jsonb_array_elements(${workDevelopment.projection}->'pulls') as pull where pull->>'id' = ${workDevelopment.projection}->>'selectedPullId' and pull->>'state' in ('merged', 'closed'))`
 );
 
-export const publishGithubObservation = (
-  db: Pick<CompletionTransaction, "update">,
+export const publishGithubObservation = async (
+  tx: CompletionTransaction,
   row: typeof workDevelopment.$inferSelect,
   projection: WorkDevelopment,
   startedAt: Date
-) =>
-  db
+) => {
+  const locked = await lockDevelopmentChange(tx, row, row, projection);
+  if (!locked) {
+    return { published: [] };
+  }
+  const published = await tx
     .update(workDevelopment)
     .set({ projection, observedAt: startedAt })
     .where(
@@ -38,6 +43,8 @@ export const publishGithubObservation = (
       )
     )
     .returning({ id: workDevelopment.workItemId });
+  return { published, item: locked.item };
+};
 
 export const githubReconciliationStore = (db: typeof Database.Service) => {
   const rows = () =>
@@ -148,7 +155,11 @@ export const githubReconciliationStore = (db: typeof Database.Service) => {
       startedAt: Date
     ) =>
       query("publish")(() =>
-        publishGithubObservation(db, row, projection, startedAt)
+        db.transaction(
+          async (tx) =>
+            (await publishGithubObservation(tx, row, projection, startedAt))
+              .published
+        )
       ),
   };
 };

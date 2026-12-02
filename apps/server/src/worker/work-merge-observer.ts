@@ -17,7 +17,6 @@ import {
   type CompletionTransaction,
   completionItem,
   enqueueWorkCompletion,
-  lockCompletionItem,
 } from "../routes/work-completion-store";
 import { workItemsStore } from "../routes/work-items-store";
 import { CompletionWake } from "./due-wakes";
@@ -169,17 +168,13 @@ export const makeWorkMergeObserver = Effect.gen(function* () {
   ) =>
     query("publish")(() =>
       db.transaction(async (tx) => {
-        const item = await lockCompletionItem(tx, target);
-        if (!item) {
-          return { published: [] };
-        }
-        const published = await publishGithubObservation(
+        const { published, item } = await publishGithubObservation(
           tx,
           target,
           projection,
           now
         );
-        if (published.length === 0 || !verified) {
+        if (published.length === 0 || !item || !verified) {
           return { published };
         }
         const operation = await applyVerifiedPull(
