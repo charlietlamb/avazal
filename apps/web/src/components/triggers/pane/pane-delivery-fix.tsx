@@ -1,8 +1,6 @@
 import type { RouteDelivery } from "@avazal/schema/agents/runs/run";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { cn } from "@avazal/ui/lib/utils";
-import { Link } from "@tanstack/react-router";
+import { PostElsewhere } from "@/components/triggers/post-elsewhere";
 import { StatusDot } from "@/components/triggers/status-dot";
 import type { RunEntry } from "@/triggers/trigger-runs";
 
@@ -65,19 +63,7 @@ export function PaneDeliveryFix({
       {failure.reason === null ? null : (
         <p className="text-ink-body text-label leading-5">{failure.reason}</p>
       )}
-      {editable ? (
-        <Link
-          className={cn(
-            buttonVariants({ size: "mail", variant: "ghost" }),
-            "self-start px-3 text-ink-body text-xs"
-          )}
-          params={{ triggerId: trigger.id }}
-          search={{ detailed: true }}
-          to="/settings/triggers/$triggerId"
-        >
-          Post elsewhere
-        </Link>
-      ) : null}
+      {editable ? <PostElsewhere triggerId={trigger.id} /> : null}
     </section>
   );
 }
