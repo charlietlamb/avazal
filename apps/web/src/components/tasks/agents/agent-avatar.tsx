@@ -11,7 +11,7 @@ export function AgentAvatar({
   size = 16,
 }: {
   readonly profile: AgentProfile;
-  readonly size?: 16 | 24;
+  readonly size?: 16 | 20 | 24;
 }) {
   const avatar = agentAvatar(profile);
   switch (avatar._tag) {

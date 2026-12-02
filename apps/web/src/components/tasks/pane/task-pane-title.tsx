@@ -9,10 +9,11 @@ import { CellInput } from "@/components/tasks/cells/editors/cell-input";
 import { RichLine } from "@/components/tasks/cells/rich-line";
 import { TaskCheck } from "@/components/tasks/cells/task-check";
 import { TaskMenu } from "@/components/tasks/menus/task-menu";
-import { useTasks } from "@/components/tasks/tasks-context";
+import { useTasks, useTasksSelect } from "@/components/tasks/tasks-context";
 import { editableText, isEdited } from "@/tasks/cells/editable-text";
 import { parseValueInput } from "@/tasks/cells/value-input";
 import { isTaskDone } from "@/tasks/task-done";
+import { hasTodoStatus } from "@/tasks/todo-status";
 import { useViewableFramed } from "@/viewables/viewable-framed";
 
 export const PANE_TITLE = "pane-title";
@@ -40,12 +41,14 @@ export function TaskPaneTitle({
     "setEditing"
   );
   const done = isTaskDone(task, doneField);
+  const withCheck = useTasksSelect((state) =>
+    hasTodoStatus(state.source.fields)
+  );
   const framed = useViewableFramed();
   const check = (
     <TaskCheck
       done={completion?.completed ?? done}
       onToggle={task.work ? (completion?.toggle ?? null) : undefined}
-      size="pane"
       task={task}
     />
   );
@@ -58,9 +61,7 @@ export function TaskPaneTitle({
       className="flex shrink-0 gap-2.5 px-5 pt-4.5 pb-2.5"
       data-design="todo-pane-title"
     >
-      {doneField === undefined ? null : (
-        <span className="flex shrink-0 pt-1">{check}</span>
-      )}
+      {withCheck ? <span className="flex shrink-0 pt-1">{check}</span> : null}
       {renaming ? (
         <CellInput
           className={cn(TITLE_TILE, EDITING, "font-medium text-title")}

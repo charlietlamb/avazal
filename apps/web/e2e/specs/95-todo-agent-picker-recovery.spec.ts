@@ -31,6 +31,7 @@ const open = async (page: Page) => {
   await page
     .getByRole("button", { name: "Pick an agent", exact: true })
     .click();
+  await page.getByRole("button", { name: "Choose agent", exact: true }).click();
   return page.getByRole("textbox", { name: "Agent, captain or project…" });
 };
 
@@ -138,9 +139,7 @@ test("an older API uses only the active list's choices and retries without closi
   await search.press("Enter");
   await expect(menu).toBeVisible();
   await page.keyboard.press("Escape");
-  await page
-    .getByRole("button", { name: "Pick an agent", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Choose agent", exact: true }).click();
   await expect(
     menu.getByRole("menuitemcheckbox", { name: CAPTAIN })
   ).toBeVisible();

@@ -3,18 +3,28 @@ import {
   HttpClientRequest,
   type HttpClientResponse,
 } from "@effect/platform";
-import { Clock, Duration, Effect, Redacted, Schema, type Scope } from "effect";
+import {
+  Clock,
+  Duration,
+  Effect,
+  Option,
+  Redacted,
+  Schema,
+  type Scope,
+} from "effect";
 import type { TokenSource } from "./harness";
 import { type HarnessError, harnessError, statusError } from "./harness-error";
 
 const CALL_TIMEOUT = Duration.seconds(30);
 
-const VendorMessage = Schema.Struct({ message: Schema.NonEmptyTrimmedString });
+const VendorMessage = Schema.Struct({
+  message: Schema.NonEmptyTrimmedString,
+  _tag: Schema.optional(Schema.String),
+});
 
-const messageOf = (response: HttpClientResponse.HttpClientResponse) =>
+const detailOf = (response: HttpClientResponse.HttpClientResponse) =>
   response.json.pipe(
     Effect.flatMap(Schema.decodeUnknown(VendorMessage)),
-    Effect.map(({ message }) => message),
     Effect.option
   );
 
@@ -81,13 +91,14 @@ export const vendorHttp = (
         (response) =>
           Effect.gen(function* () {
             const now = yield* Clock.currentTimeMillis;
-            const detail = yield* messageOf(response);
+            const detail = yield* detailOf(response);
             return yield* statusError(
               vendor,
               response.status,
               response.headers,
               now,
-              detail
+              Option.map(detail, ({ message }) => message),
+              Option.isSome(detail) ? detail.value._tag : undefined
             );
           })
       ),
