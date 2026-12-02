@@ -2,7 +2,7 @@
 
 What happens when a person gives a Todo to an agent, or an agent takes one for itself. Extends the Agent field in [`todo-custom-fields-spec.md`](./todo-custom-fields-spec.md) and replaces its decision 19. **Status: proposal for Charlie's review. Nothing here is built.**
 
-Paper: [Avazal board · Todo · Custom fields](https://app.paper.design/file/01M8467GC75AMRA6EBX6K3PDKH/p-6-0), sections 08–11.
+Paper: [Avazal board · Todo · Custom fields](https://app.paper.design/file/01M8467GC75AMRA6EBX6K3PDKH/p-6-0), sections 08–12.
 
 ## The problem
 
@@ -42,6 +42,54 @@ All boards are dark. The strongest variation of each attempt, and the hover card
 | | C1 · The agent decides how it takes work | `1QCL-0` | |
 | | C2 · Assign adds to the agent's queue | `1QNO-0` | |
 | | C3 · Offer and take, both reversible | `1R1A-0` | |
+
+## D: Todo icons and expanded assignment surfaces
+
+A follow-up exploration based on Charlie’s two December 2 references. These boards are alternatives for review, not approval to build or a change to the mode contract below.
+
+| Board | Dark | Light |
+|---|---|---|
+| D1 · Status icons in the table, shared card, search, mention and item pane; status menu open | `1SJL-1` | |
+| D2 · Assignment dialog with agent menu open | `1SP4-1` | `1SP7-1` |
+| D3 · Assignment sheet with agent menu open | `1SP5-1` | |
+| D4 · Expanded assignment popover with agent menu open | `1SP6-1` | |
+
+Use the Todo’s status glyph wherever that Todo is referenced: dashed ring for Backlog, empty ring for Todo, half-filled ring for In progress, checked disc for Done, crossed ring for Canceled. Keep the same 16px geometry across surfaces. Colour reinforces shape; it is never the only status signal. Icons in shared references describe the Todo’s status, not the agent’s run. The agent stays a separate logo and name. Reuse the actual Capy, Codex, Claude Code, Cursor and Devin assets from the app rather than letter substitutes. Lando and Ada remain named captains under the Capy mark, with project context in the picker.
+
+The expanded assignment surface shows one agent dropdown, three explicit choices (**Read next session**, **Start now · 1 run**, **Only track**), an optional note and one confirmation action. Read next session maps to Notify; Only track maps to Label. Changing the selection does nothing until confirmation. Cancel or Escape discards the draft, including an agent pick; closing the agent menu alone returns focus to its trigger. Arrow keys navigate each choice group, Enter selects, Tab reaches the confirmation, and focus returns to the originating cell on dismissal. The primary action should name the effect: Assign to Lando for Notify/Label, Start with Lando for Start. The drawn boards show Notify selected. Capability restrictions remain those in Modes; an unreachable agent cannot select Notify or Start.
+
+**Recommendation for the expanded path: D4.** It keeps the Todo table in view and makes the cost explicit without turning a small assignment into a page-level interruption. D2 has more room for a long note or multi-item assignment; D3 makes sense from an already-open item pane, but is too much surface for a table-cell pick. Keep the earlier B1 fast picker as an alternative, not an additional mandatory step. This recommendation is a design option awaiting Charlie’s choice, not a replacement of the earlier proposal without review.
+
+### Data and gaps
+
+| Surface | Existing reads | Writes | Status |
+|---|---|---|---|
+| D1 references and status menu | Todo status/title, claim and agent directory used by the current Todo surfaces | Existing Todo status update; reference activation opens the existing Todo pane | Design exploration only |
+| D2–D4 assignment | Same Todo and agent directory; proposed resolved assign mode | Proposed Label/Notify/Start contract below; no new endpoint is implemented by this PR | Parked pending decision and assignment API |
+
+The Todo remains Done in the Changelog example when assigned. Assignment never reopens it or starts work implicitly; the already-done reconciliation and exact agent message remain in boards 10.3 and 10.4. Loading, errors, capability failures and downstream states continue to follow section 10, not new meanings invented by these surfaces.
+
+## E: Captain handoff — review proposal
+
+[Paper · Todo · Agent handoff](https://app.paper.design/file/01M8KYQZCW7M72CDXTYBSZT7QS/p-2W-2) is the latest visual exploration, not an approval to build. Board 01 is the only active direction; earlier boards are on the superseded page. Board 01 puts the full desktop table in the Avazal dashboard shell: app rail, workspace sidebar, app tabs and Todo header. The table shows the standard Todo, Assignee, Due date, Priority, Message and Context fields alongside Agent and row actions, with priority groups, completed items, and the existing view toolbar. It keeps the existing Todo table density and uses the app's segmented control styling for the handoff mode, following the supplied share popover reference.
+
+One table-cell popover answers **who will do the work** (captain and project) and **what should happen now** (one of three modes). Charlie's action, Lando's assignment, the human assignee, and the Todo's status are separate facts. The popover never changes the human Assignee field or reopens a Done Todo. Use the current `DataTable`, shared `Popover`, `PickerSearch` and dropdown items, `RadioGroup` styled with the existing segmented control, and `Button`. The Agent trigger stays within the row: an unboxed 24px inline control with a leading assign glyph, a muted single-line label, and a small trailing chevron. Empty cells show a dash at rest; reveal the affordance on row hover, cell focus, or while its popover is open. Keep the keyboard focus ring and the same cell geometry throughout. Reuse `AgentAvatar` / `CaptainAvatar` for the captain's configured identity and initial fallback. Use harness marks only to identify a provider, not as a substitute for a named captain. Keep Todo status glyphs in the Todo title lane and references, and run status in the Todo pane only. Use the optical geometry of [Yoji's status glyphs](https://github.com/firecrawl/yoji/blob/main/src/renderer/src/icons.tsx) as the reference: 14px canvas and icon lane, centered 1.4px ring, a dashed Backlog outline and a half-fill separated from the In progress ring. Keep Avazal's semantic colors.
+
+| Choice | Confirm | What the assigner can trust |
+|---|---|---|
+| Assign | Assign agent | Records Lando on the Todo. No context delivery, run, or progress state. |
+| Inform (suggested default when supported) | Assign & inform | Saves the Todo, accessible context, and who sent it for Lando's next session. Shows Queued in the Todo pane until picked up; neither an immediate message nor a started run is implied. |
+| Start | Assign & start | Starts one linked run for Lando in the chosen project, using the same context. Show Working in the Todo pane only once the run actually starts. |
+
+Choosing the agent or a mode only updates the draft. The top-right confirmation uses the shared shortcut keycap (⌘↵). The shortcut confirms only with the picker closed and a valid draft. The mode changes the confirmation label and one helper line beneath the segments: “No context is sent and no run starts” for Assign, “Lando sees this next session. No run starts” for Inform, and “Starts work now · 1 run” for Start. The picker clears search on reopen; keep its search, groups, and selected row while it is open, with separate loading, empty, no-match and retry states. Tab moves between controls, arrows move within the current group, and Enter selects an option without submitting from the picker. Escape closes the picker before the popover, and dismissal restores focus to the cell. Use collision-aware placement so the picker doesn't cover the confirmation; at narrow widths, show search and results in place of the options until the picker closes. Truncate long names and project labels without changing lane widths, retaining their full accessible names.
+
+An assigned Agent cell shows only the captain's avatar and name, without status suffixes, separators, or replacement badges. The Todo pane shows assignment provenance, an Open run link, intervention while work is blocked, and a result summary and evidence when work is complete. A PR link alone does not complete the Todo; completion follows the Todo's existing status rules. Stop cancels a run without removing the assignment; changing the recipient must not silently cancel or retarget a live run. Queue reads and linked context obey the captain's access to the originating Todo and sources. Withdraw a queued handoff only while unclaimed. A failed launch after a saved assignment leaves the assignment in place and offers Retry; reconcile unknown launch outcomes before retrying to avoid duplicate runs. If the selected agent lacks a mode, show why before confirmation rather than silently substituting another action.
+
+| Surface | Existing pieces | Parked until implemented |
+|---|---|---|
+| Table and popover | Todo row and status, Agent directory and assignment, shared controls | Mode-specific confirmation and capability checks |
+| Queue and run handoff | Todo context and linked sources, run start and run link, captain identity | Next-session delivery and pickup, linking the handoff to the run, safe retries |
+| Tracking and references | Agent card/history, Todo status and item pane | Explicit queued and launch-failure states, handoff provenance and result in the pane, consistent status glyphs in all Todo references |
 
 ## Modes
 
