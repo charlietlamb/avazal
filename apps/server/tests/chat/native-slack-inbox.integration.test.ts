@@ -4,6 +4,8 @@ import { SealedConnections } from "@avazal/agents/repositories/sealed-rows";
 import { TriggerStore } from "@avazal/ambient/repositories/trigger-store";
 import { TriggerDispatch } from "@avazal/ambient/services/dispatch/trigger-dispatch";
 import { Triggers } from "@avazal/ambient/services/triggers";
+import { ingestPayloads } from "@avazal/chat-sync/repositories/ingest-payload";
+import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
@@ -199,6 +201,28 @@ it.live(harness, 90_000)("native Slack inbox", (it) => {
         );
         expect(pinned?.event.conversationId).toBe(conversationId);
 
+        const ingest = yield* ChatIngest;
+        const ref = {
+          workspaceId: linked.workspaceId,
+          deliveryId: posted.envelope.event_id,
+        };
+        const sealed = yield* (yield* ingestPayloads).seal(ref, rawBody);
+        const queuedReplay = ingest.processSealed(
+          ref.workspaceId,
+          "slack",
+          ref.deliveryId,
+          sealed
+        );
+        const directReplay = ingest.receive(
+          "slack",
+          { headers: {}, rawBody },
+          { trusted: true }
+        );
+        expect(yield* directReplay).toMatchObject({ applied: 0, enqueued: 0 });
+        yield* queuedReplay;
+        expect(yield* messages).toEqual([]);
+        expect(yield* markers).toEqual([]);
+
         const runs = Effect.promise(() =>
           db
             .select()
@@ -212,6 +236,7 @@ it.live(harness, 90_000)("native Slack inbox", (it) => {
         );
         yield* blockedScan;
         expect(yield* markers).toHaveLength(1);
+        expect(yield* messages).toHaveLength(1);
         expect(yield* runs).toEqual([]);
         expect((yield* entries)[0]?.payload).not.toBeNull();
 
@@ -292,11 +317,29 @@ it.live(harness, 90_000)("native Slack inbox", (it) => {
           payload: null,
         });
 
-        const duplicates = yield* Effect.all([deliver, deliver], {
-          concurrency: 2,
-        });
-        expect(duplicates.map(({ status }) => status)).toEqual([200, 200]);
-        yield* scan;
+        const imported = yield* messages;
+        yield* Effect.promise(() =>
+          db
+            .delete(chatDelivery)
+            .where(
+              and(
+                eq(chatDelivery.provider, "slack"),
+                eq(
+                  chatDelivery.deliveryId,
+                  `${ref.workspaceId}:${ref.deliveryId}`
+                )
+              )
+            )
+        );
+        allowed.delete(owner.organizationId);
+        const [first, second, direct] = yield* Effect.all(
+          [deliver, deliver, directReplay, queuedReplay, scan],
+          { concurrency: "unbounded" }
+        );
+        expect([first.status, second.status]).toEqual([200, 200]);
+        expect(direct).toMatchObject({ applied: 0, enqueued: 0 });
+        expect(yield* messages).toEqual(imported);
+        expect(yield* markers).toEqual([]);
         expect(yield* runs).toEqual(admitted);
         expect(yield* entries).toHaveLength(1);
       }).pipe(Effect.scoped)

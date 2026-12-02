@@ -31,6 +31,7 @@ import {
   type ProcessDelivery,
   type Received,
 } from "./ingest-receive";
+import { VerifiedIngestInbox } from "./verified-ingest-inbox";
 
 export interface ChatIngestShape {
   readonly accept: (
@@ -86,6 +87,7 @@ export const ChatIngestLive = Layer.effect(
     const decode = yield* ingestDecoder;
     const { fetchUnknown, firstSeeing, followUp } = yield* ingestFollowUps;
     const announcements = yield* Effect.serviceOption(IngestAnnouncements);
+    const inbox = yield* Effect.serviceOption(VerifiedIngestInbox);
     const gaps = yield* GapCheck;
 
     const announce = (
@@ -202,24 +204,32 @@ export const ChatIngestLive = Layer.effect(
       }
     );
 
-    const processSealed = (
-      workspaceId: ChatWorkspaceId,
-      provider: ChatProviderId,
-      deliveryId: string,
-      sealedPayload: string
-    ) =>
-      Effect.all([
-        store.workspace(workspaceId),
-        payloads.open({ workspaceId, deliveryId }, sealedPayload),
-      ]).pipe(
-        Effect.flatMap(([workspace, payload]) =>
-          Option.isSome(workspace) && Option.isSome(payload)
-            ? Effect.asVoid(process(workspace.value, provider, payload.value))
-            : Effect.logInfo("chat delivery for a destroyed scope dropped")
-        ),
-        Effect.withSpan("ChatIngest.process"),
-        Effect.annotateLogs({ workspaceId, deliveryId })
-      );
+    const processSealed = Effect.fn("ChatIngest.processSealed")(
+      function* (
+        workspaceId: ChatWorkspaceId,
+        provider: ChatProviderId,
+        deliveryId: string,
+        sealedPayload: string
+      ) {
+        if (
+          Option.isSome(inbox) &&
+          (yield* inbox.value.owns(provider, workspaceId, deliveryId))
+        ) {
+          return;
+        }
+        const [workspace, payload] = yield* Effect.all([
+          store.workspace(workspaceId),
+          payloads.open({ workspaceId, deliveryId }, sealedPayload),
+        ]);
+        if (Option.isNone(workspace) || Option.isNone(payload)) {
+          yield* Effect.logInfo("chat delivery for a destroyed scope dropped");
+          return;
+        }
+        yield* process(workspace.value, provider, payload.value);
+      },
+      (effect, workspaceId, _provider, deliveryId) =>
+        Effect.annotateLogs(effect, { workspaceId, deliveryId })
+    );
 
     const fetchReplies = (
       workspaceId: ChatWorkspaceId,
