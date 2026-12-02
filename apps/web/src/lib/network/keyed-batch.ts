@@ -10,9 +10,12 @@ interface Entry<Input, Output> {
 
 export const keyedBatcher = <Input, Output>(
   limit: number,
-  run: (inputs: readonly Input[]) => Promise<readonly Output[]>
+  run: (inputs: readonly Input[]) => Promise<readonly Output[]>,
+  concurrency = 1
 ) => {
-  let queue = new Map<string, Entry<Input, Output>>();
+  const queue = new Map<string, Entry<Input, Output>>();
+  let active = 0;
+  let scheduled = false;
 
   const settle = async (chunk: readonly Entry<Input, Output>[]) => {
     try {
@@ -29,17 +32,31 @@ export const keyedBatcher = <Input, Output>(
     }
   };
 
-  const flush = async () => {
-    const entries = [...queue.values()];
-    queue = new Map();
-    for (let start = 0; start < entries.length; start += limit) {
-      await settle(entries.slice(start, start + limit));
+  const flush = () => {
+    scheduled = false;
+    while (active < concurrency && queue.size !== 0) {
+      const chunk: Entry<Input, Output>[] = [];
+      for (const [key, entry] of queue) {
+        queue.delete(key);
+        chunk.push(entry);
+        if (chunk.length === limit) {
+          break;
+        }
+      }
+      active += 1;
+      settle(chunk).finally(() => {
+        active -= 1;
+        if (!scheduled) {
+          flush();
+        }
+      });
     }
   };
 
   return (key: string, input: Input) =>
     new Promise<Output>((resolve, reject) => {
-      if (queue.size === 0) {
+      if (!scheduled) {
+        scheduled = true;
         setTimeout(flush, 0);
       }
       const entry = queue.get(key) ?? { input, waiters: [] };

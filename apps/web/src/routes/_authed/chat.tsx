@@ -30,7 +30,6 @@ import { forgetUnavailableWorkspaceTabs } from "@/tabs/store/tab-store";
 import { agentDirectoryQuery } from "@/tasks/agents/agent-directory";
 
 export const Route = createFileRoute("/_authed/chat")({
-  ssr: false,
   validateSearch: validateChatSearch,
   loaderDeps: ({ search }) => ({
     workspace: search.workspace,
@@ -38,6 +37,7 @@ export const Route = createFileRoute("/_authed/chat")({
     thread: search.thread,
     bare: Object.keys(search).length === 0,
   }),
+  ssr: false,
   loader: async ({ context, deps, preload }) => {
     if (context.session !== "signedIn") {
       return;

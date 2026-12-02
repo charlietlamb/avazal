@@ -1,7 +1,6 @@
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
-import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { toggle } from "@avazal/ui/lib/state/toggle";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNow } from "@/agents/use-now";
 import { TableMessage } from "@/components/tasks/messages/table-message";
 import { RunRow } from "@/components/triggers/runs/run-row";
@@ -29,14 +28,29 @@ export function RunsTab({
 }) {
   const now = useNow();
   const names = useSourceNames(meta);
-  const [open, setOpen] = useState<readonly string[]>(() =>
-    entries
-      .flatMap((entry) => (entry.fix === null ? [] : [entry.key]))
-      .slice(0, 1)
+  const [expanded, setExpanded] = useState<readonly string[]>(() => {
+    const firstProblem = entries.find((entry) => entry.fix !== null);
+    return firstProblem === undefined ? [] : [firstProblem.key];
+  });
+  const expandedKeys = new Set(expanded);
+  const byId = useMemo(
+    () => new Map(triggers.map((trigger) => [trigger.id, trigger])),
+    [triggers]
   );
-  const triggerOf = (id: TriggerId) =>
-    triggers.find((trigger) => trigger.id === id);
-  const days = runDays(filterEntries(entries, filters), now);
+  const { cause, status, triggerId } = filters;
+  const today = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate()
+  ).getTime();
+  const days = useMemo(
+    () =>
+      runDays(
+        filterEntries(entries, { cause, status, triggerId }),
+        new Date(today)
+      ),
+    [cause, entries, status, today, triggerId]
+  );
   if (days.length === 0) {
     return entries.length === 0 ? (
       <TableMessage
@@ -63,7 +77,7 @@ export function RunsTab({
           </h3>
           <ul className={CARD}>
             {day.entries.map((entry) => {
-              const trigger = triggerOf(entry.triggerId);
+              const trigger = byId.get(entry.triggerId);
               return (
                 <RunRow
                   editable={trigger !== undefined && meta.canEdit(trigger)}
@@ -71,9 +85,9 @@ export function RunsTab({
                   key={entry.key}
                   now={now}
                   onToggle={() =>
-                    setOpen((current) => toggle(current, entry.key))
+                    setExpanded((current) => toggle(current, entry.key))
                   }
-                  open={open.includes(entry.key)}
+                  open={expandedKeys.has(entry.key)}
                   source={sourceLine(entry, names)}
                   trigger={trigger}
                 />

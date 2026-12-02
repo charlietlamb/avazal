@@ -31,7 +31,8 @@ export function useCanvasOutline(
       );
       const sections = elements.map((element) => {
         if (!keys.has(element)) {
-          keys.set(element, nextKey++);
+          keys.set(element, nextKey);
+          nextKey += 1;
         }
         return {
           key: keys.get(element) ?? 0,

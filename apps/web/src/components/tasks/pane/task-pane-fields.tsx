@@ -56,7 +56,11 @@ function PaneSection({
 export function TaskPaneFields({ task }: { readonly task: Task }) {
   const { source } = useTasks("source");
   const files = useTaskFiles(task);
-  const drop = useComposerDropzone(true, files.add, false);
+  const { dragging, ref: dropRef } = useComposerDropzone(
+    true,
+    files.add,
+    false
+  );
   const paste = (event: ClipboardEvent) => {
     const pasted = [...event.clipboardData.files];
     if (!event.defaultPrevented && pasted.length > 0) {
@@ -92,7 +96,7 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
         className="relative flex shrink-0 flex-col gap-2 px-5 pb-4"
         data-design="todo-pane-fields"
         onPaste={paste}
-        ref={drop.ref}
+        ref={dropRef}
       >
         {chips.length === 0 && !addable ? null : (
           <dl className="flex flex-wrap gap-1.5" data-design="todo-pane-chips">
@@ -169,7 +173,7 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
             ))}
           </dl>
         )}
-        {drop.dragging ? (
+        {dragging ? (
           <ComposerDropOverlay
             label={
               files.field === undefined

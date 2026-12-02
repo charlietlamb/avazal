@@ -12,7 +12,7 @@ export function useDesktopUpdate() {
     }
     const stop = desktop.on("update", setState);
     desktop.invoke("requestUpdate", null).catch(() => undefined);
-    return stop;
+    return () => stop();
   }, []);
   return {
     state,

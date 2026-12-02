@@ -161,20 +161,23 @@ export const withSavedShape = (
   source: TaskSource,
   viewId: string,
   shape: SlackViewShape
-): TaskSource => ({
-  ...source,
-  views: source.views.map((entry) =>
-    entry.id === viewId
-      ? {
-          ...entry,
-          filters: shape.filters,
-          sorts: shape.sorts,
-          groupBy: shape.groupBy,
-          columns: entry.columns.map((column) => ({
-            ...column,
-            visible: !shape.hidden.includes(column.fieldId),
-          })),
-        }
-      : entry
-  ),
-});
+): TaskSource => {
+  const hidden = new Set(shape.hidden);
+  return {
+    ...source,
+    views: source.views.map((entry) =>
+      entry.id === viewId
+        ? {
+            ...entry,
+            filters: shape.filters,
+            sorts: shape.sorts,
+            groupBy: shape.groupBy,
+            columns: entry.columns.map((column) => ({
+              ...column,
+              visible: !hidden.has(column.fieldId),
+            })),
+          }
+        : entry
+    ),
+  };
+};

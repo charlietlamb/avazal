@@ -80,17 +80,16 @@ export function AgentsPreview({ state }: { readonly state: AgentsState }) {
     if (state !== "streaming") {
       return;
     }
-    const timers = STREAM_LIVE.map((envelope, index) =>
-      setTimeout(
-        () => applyEnvelope(queryClient, envelope.runId, envelope),
-        (index + 1) * STEP_MS
-      )
-    );
-    return () => {
-      for (const timer of timers) {
-        clearTimeout(timer);
+    const envelopes = STREAM_LIVE.values();
+    const timer = setInterval(() => {
+      const next = envelopes.next();
+      if (next.done) {
+        clearInterval(timer);
+      } else {
+        applyEnvelope(queryClient, next.value.runId, next.value);
       }
-    };
+    }, STEP_MS);
+    return () => clearInterval(timer);
   }, [queryClient, state]);
   return (
     <InDesktopApp value={state === "mac-offline"}>

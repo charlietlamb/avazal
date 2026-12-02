@@ -1,5 +1,12 @@
 import { observeResize } from "@avazal/ui/lib/state/observe-resize";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   replaceMissingImages,
   watchMissingImages,
@@ -132,15 +139,24 @@ export function useEmailFrame({
 
   useLayoutEffect(() => {
     latest.current = version;
-    setShown((current) => {
-      if (current !== null) {
-        return current;
+  }, [version]);
+
+  const hostRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      host.current = element;
+      if (element === null) {
+        return;
       }
-      const width = available();
+      const width = element.parentElement?.clientWidth ?? 0;
       const cached = cachedFrameSize(version, width);
-      return cached ? { version, srcDoc, size: cached, width } : null;
-    });
-  }, [version, srcDoc]);
+      if (cached !== null) {
+        setShown(
+          (current) => current ?? { version, srcDoc, size: cached, width }
+        );
+      }
+    },
+    [version, srcDoc]
+  );
 
   const layout = (frame: HTMLIFrameElement, document: Document) => {
     const width = available();
@@ -177,6 +193,7 @@ export function useEmailFrame({
     setShown({ version: measured, srcDoc: measuredDoc, size, width });
   };
 
+  const relayout = useEffectEvent(layout);
   const shownVersion = shown?.version ?? null;
   const shownWidth = shown?.width ?? 0;
   useEffect(() => {
@@ -190,7 +207,7 @@ export function useEmailFrame({
         return;
       }
       if (available() !== shownWidth) {
-        const relaid = layout(frame, document);
+        const relaid = relayout(frame, document);
         rememberFrameSize(shownVersion, relaid.width, relaid.size);
         setShown((current) =>
           current?.version === shownVersion
@@ -233,7 +250,7 @@ export function useEmailFrame({
       : [shown, { srcDoc, version }];
 
   return {
-    host,
+    host: hostRef,
     shown,
     documents,
     measuring: shown === null || shown.version !== version,

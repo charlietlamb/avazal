@@ -3,8 +3,11 @@ import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { routeCopy } from "@avazal/schema/agents/connections/route-copy";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { Button } from "@avazal/ui/components/buttons/button";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import type { ConnectState } from "@/agents/connect-step";
 import { PendingNote } from "@/components/settings/agents/connect/pending-note";
+import { agentDirectoryKey } from "@/tasks/agents/agent-directory";
 
 const LINK =
   "min-w-0 flex-1 rounded-xs font-medium text-ink-muted text-xs leading-4 outline-none transition-colors hover:text-ink focus-visible:text-ink focus-visible:underline";
@@ -22,17 +25,25 @@ export function OAuthPanel({
   readonly onSignIn: () => void;
   readonly state: ConnectState;
 }) {
+  const queryClient = useQueryClient();
   const { harness, waiting } = state;
   const { name } = HARNESS_INFO[harness];
+  const known = new Set(waiting?.known);
   const arrived =
     waiting === null
       ? undefined
       : list.find(
           (connection) =>
-            !waiting.known.includes(connection.id) &&
+            !known.has(connection.id) &&
             connection.harness === harness &&
             accessKindOf(connection.access) === "oauth"
         );
+  const connectedId = arrived?.id;
+  useEffect(() => {
+    if (connectedId !== undefined) {
+      queryClient.invalidateQueries({ queryKey: agentDirectoryKey });
+    }
+  }, [connectedId, queryClient]);
   if (arrived !== undefined) {
     return (
       <>

@@ -13,10 +13,11 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { HistoryDepthItems } from "@/components/chat/stream/lines/history-depth-items";
 import { HistoryEdgeLine } from "@/components/chat/stream/lines/history-edge-line";
 
-const startFormat = new Intl.DateTimeFormat(undefined, {
+const startFormat = new Intl.DateTimeFormat("en", {
   month: "short",
   day: "numeric",
   year: "numeric",
+  timeZone: "UTC",
 });
 
 export function HistoryCutLine({

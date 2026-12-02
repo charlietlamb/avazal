@@ -77,7 +77,7 @@ export function useChatPlacesSource() {
   const open = useOpenTab();
   const navigate = useNavigate();
   const connections =
-    useQuery({ ...workspacesQuery, enabled: wanted }).data ?? [];
+    useQuery({ ...workspacesQuery, enabled: wanted }).data ?? NO_CONNECTIONS;
   const sidebars = useQueries({
     queries: connections.map((connection) => ({
       ...sidebarQuery(connection.workspace.id),
@@ -102,6 +102,7 @@ export function useChatPlacesSource() {
   useCommandSource({ app: "chat", scope: "global", build: () => groups });
 }
 
+const NO_CONNECTIONS: readonly WorkspaceConnection[] = [];
 const NO_GROUPS: readonly CommandMenuGroup[] = [];
 
 const dataOf = <Data>(results: readonly { readonly data: Data }[]) =>

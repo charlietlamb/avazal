@@ -17,6 +17,7 @@ export function NewRunCaptain({
   readonly form: NewRun["form"];
 }) {
   const chip = useRef<HTMLButtonElement>(null);
+  const returnTo = useRef<HTMLElement | null>(null);
   if (!captains.available) {
     return null;
   }
@@ -34,7 +35,16 @@ export function NewRunCaptain({
               aria-haspopup="listbox"
               aria-label={`Captain: ${chosen?.name ?? "none"}`}
               className={AGENT_CHIP_BUTTON}
-              onClick={agent.actions.captains}
+              onClick={(event) => {
+                if (!open) {
+                  const active = document.activeElement;
+                  returnTo.current =
+                    active instanceof HTMLElement
+                      ? active
+                      : event.currentTarget;
+                }
+                agent.actions.captains();
+              }}
               onMouseDown={keepFocus}
               ref={chip}
               type="button"
@@ -54,6 +64,7 @@ export function NewRunCaptain({
                 }}
                 onClose={agent.actions.close}
                 place={captains.place}
+                restoreFocus={() => returnTo.current?.focus()}
               />
             ) : null}
           </>

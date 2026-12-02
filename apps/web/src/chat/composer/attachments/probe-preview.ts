@@ -8,13 +8,22 @@ const POSTER_EDGE = 192;
 const PROBE_TIMEOUT_MS = 8000;
 const POSTER_QUALITY = 0.8;
 
-const withTimeout = <A>(work: Promise<A>) =>
-  Promise.race([
-    work,
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error("preview timed out")), PROBE_TIMEOUT_MS)
-    ),
-  ]);
+const withTimeout = async <A>(work: (signal: AbortSignal) => Promise<A>) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+  const timeout = new Promise<never>((_, reject) => {
+    controller.signal.addEventListener(
+      "abort",
+      () => reject(controller.signal.reason),
+      { once: true }
+    );
+  });
+  try {
+    return await Promise.race([work(controller.signal), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
 
 const imagePreview = async (url: string): Promise<AttachmentPreview> => {
   const image = new Image();
@@ -28,10 +37,33 @@ const imagePreview = async (url: string): Promise<AttachmentPreview> => {
   };
 };
 
-const whenVideo = (video: HTMLVideoElement, event: string) =>
+const whenVideo = (
+  video: HTMLVideoElement,
+  event: string,
+  signal: AbortSignal
+) =>
   new Promise<void>((resolve, reject) => {
-    video.addEventListener(event, () => resolve(), { once: true });
-    video.addEventListener("error", () => reject(video.error), { once: true });
+    signal.throwIfAborted();
+    const cleanup = () => {
+      video.removeEventListener(event, loaded);
+      video.removeEventListener("error", failed);
+      signal.removeEventListener("abort", aborted);
+    };
+    const loaded = () => {
+      cleanup();
+      resolve();
+    };
+    const failed = () => {
+      cleanup();
+      reject(video.error);
+    };
+    const aborted = () => {
+      cleanup();
+      reject(signal.reason);
+    };
+    video.addEventListener(event, loaded);
+    video.addEventListener("error", failed);
+    signal.addEventListener("abort", aborted);
   });
 
 const posterOf = (video: HTMLVideoElement) => {
@@ -52,28 +84,26 @@ const posterOf = (video: HTMLVideoElement) => {
   );
 };
 
-const videoPreview = async (url: string): Promise<AttachmentPreview> => {
+const videoPreview = async (url: string, signal: AbortSignal) => {
   const video = document.createElement("video");
   video.muted = true;
   video.preload = "auto";
   video.src = url;
   try {
-    await whenVideo(video, "loadeddata");
+    await whenVideo(video, "loadeddata", signal);
     const duration = Number.isFinite(video.duration) ? video.duration : null;
     if (duration !== null && duration > 0) {
       video.currentTime = Math.min(0.1, duration / 2);
-      await whenVideo(video, "seeked");
+      await whenVideo(video, "seeked", signal);
     }
     const poster = await posterOf(video);
     return {
-      _tag: "Video",
-      url: URL.createObjectURL(poster),
+      poster,
       durationMs: duration === null ? null : Math.round(duration * 1000),
     };
   } finally {
     video.removeAttribute("src");
     video.load();
-    URL.revokeObjectURL(url);
   }
 };
 
@@ -82,12 +112,22 @@ export const probePreview = async (
   media: MediaKind
 ): Promise<AttachmentPreview> => {
   const url = URL.createObjectURL(source);
+  if (media === "image") {
+    try {
+      return await withTimeout(() => imagePreview(url));
+    } catch {
+      URL.revokeObjectURL(url);
+      return NO_PREVIEW;
+    }
+  }
   try {
-    return await withTimeout(
-      media === "image" ? imagePreview(url) : videoPreview(url)
+    const { durationMs, poster } = await withTimeout((signal) =>
+      videoPreview(url, signal)
     );
+    return { _tag: "Video", durationMs, url: URL.createObjectURL(poster) };
   } catch {
-    URL.revokeObjectURL(url);
     return NO_PREVIEW;
+  } finally {
+    URL.revokeObjectURL(url);
   }
 };

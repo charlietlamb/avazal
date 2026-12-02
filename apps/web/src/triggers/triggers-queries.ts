@@ -281,7 +281,14 @@ export function useRemoveTrigger() {
   const remove = useMutation({
     mutationFn: removeTrigger,
     meta: INLINE_ERRORS,
-    onSuccess: (_, id) => cache.patch(id, () => null),
+    onSuccess: (_, id) => {
+      cache.patch(id, () => null);
+      return Promise.all(
+        [RUNS_KEY, SKIPS_KEY].map((queryKey) =>
+          cache.queryClient.invalidateQueries({ queryKey })
+        )
+      );
+    },
     onError: cache.refresh,
   });
   return (id: TriggerId) => remove.mutateAsync(id);

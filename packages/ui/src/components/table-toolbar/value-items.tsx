@@ -24,10 +24,12 @@ export function ValueItems({
 }) {
   const { filters } = useTableToolbar().state;
   const op = filters.find((filter) => filter.fieldId === field.id)?.op ?? NONE;
-  const selected = op._tag === "Is" || op._tag === "IsNot" ? op.values : [];
+  const selected = new Set(
+    op._tag === "Is" || op._tag === "IsNot" ? op.values : []
+  );
   return options.map((option) => (
     <DropdownMenuCheckboxItem
-      checked={selected.includes(option.id)}
+      checked={selected.has(option.id)}
       closeOnClick={false}
       key={option.id}
       onCheckedChange={() =>

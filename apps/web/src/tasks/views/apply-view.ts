@@ -89,11 +89,14 @@ const bucketsOf = (
 const byKey = (left: Bucket, right: Bucket) => compareKeys(left.key, right.key);
 
 const columnOrder = (source: TaskSource, tab: ViewTab) => {
+  const columns = tab.slack?.columns ?? [];
   const order = new Map(
-    (tab.slack?.columns ?? []).map((column, index) => [column.fieldId, index])
+    source.fields.map((field, index) => [field.id, columns.length + index])
   );
-  const rank = (field: TaskField) =>
-    order.get(field.id) ?? source.fields.indexOf(field) + order.size;
+  for (const [index, column] of columns.entries()) {
+    order.set(column.fieldId, index);
+  }
+  const rank = (field: TaskField) => order.get(field.id) ?? 0;
   return source.fields.toSorted((left, right) => rank(left) - rank(right));
 };
 
@@ -110,8 +113,9 @@ export function applyView(input: ApplyInput): AppliedView {
   const ordered = columnOrder(source, tab).filter(
     (field) => field.role !== "done"
   );
+  const hidden = new Set(view.hidden);
   const fields = ordered.filter(
-    (field) => field.role === "title" || !view.hidden.includes(field.id)
+    (field) => field.role === "title" || !hidden.has(field.id)
   );
   const needle = search.trim().toLowerCase();
   const passes = (filters: readonly Filter[]) => (task: Task) =>
@@ -135,7 +139,8 @@ export function applyView(input: ApplyInput): AppliedView {
     (filter) =>
       !(tab.slack?.filters ?? []).some((own) => sameFilter(own, filter))
   );
-  const matches = (task: Task) => passes(view.filters)(task) && searched(task);
+  const activeFilters = passes(view.filters);
+  const matches = (task: Task) => activeFilters(task) && searched(task);
   const counted = (candidate: ViewTab) => {
     const section = inTabSection(candidate, doneField, NO_HOLDS);
     const own = passes(
@@ -148,7 +153,13 @@ export function applyView(input: ApplyInput): AppliedView {
   const counts = new Map(
     tabs.map((candidate) => {
       const member = counted(candidate);
-      return [candidate.id, source.tasks.filter(member).length] as const;
+      let count = 0;
+      for (const task of source.tasks) {
+        if (member(task)) {
+          count += 1;
+        }
+      }
+      return [candidate.id, count] as const;
     })
   );
   const apiIndex = new Map(source.tasks.map((task, index) => [task.id, index]));
@@ -157,10 +168,11 @@ export function applyView(input: ApplyInput): AppliedView {
     tab.preset === "completed"
       ? newestFirst(holds)
       : bySlackPosition(tab.slack?.id ?? null, apiIndex);
+  const explicit = bySorts(view.sorts, firstKey);
   const shown = total
     .filter((task) => matches(task) || holds.has(task.id))
-    .toSorted(natural)
-    .toSorted(bySorts(view.sorts, firstKey));
+    .sort((left, right) => explicit(left, right) || natural(left, right));
+  const collapsed = new Set(view.collapsed);
   const group = (
     key: string | null,
     label: string,
@@ -171,7 +183,7 @@ export function applyView(input: ApplyInput): AppliedView {
     label,
     detail,
     tasks,
-    collapsed: view.collapsed.includes(key ?? ""),
+    collapsed: collapsed.has(key ?? ""),
   });
   const groupField = groupFieldOf(source.fields, view.groupBy);
   const dueField =
@@ -210,7 +222,7 @@ export function applyView(input: ApplyInput): AppliedView {
     fields,
     grouped: groupField !== undefined || dueField !== undefined,
     groups,
-    hiddenFields: ordered.filter((field) => view.hidden.includes(field.id)),
+    hiddenFields: ordered.filter((field) => hidden.has(field.id)),
     nothingOpen:
       tab.preset === "open" &&
       shown.length === 0 &&

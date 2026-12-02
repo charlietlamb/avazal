@@ -1,10 +1,7 @@
-import {
-  FieldInfo,
-  fieldErrorId,
-  showsFieldError,
-} from "@avazal/ui/components/form/field-info";
+import { FieldInfo } from "@avazal/ui/components/form/field-info";
 import { LabelledSelect } from "@avazal/ui/components/form/labelled-select";
 import { useFieldContext } from "@avazal/ui/hooks/form/form-context";
+import { fieldErrorId, showsFieldError } from "@avazal/ui/lib/form/field-state";
 import type { ReactNode } from "react";
 
 interface SelectOption {

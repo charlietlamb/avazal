@@ -41,16 +41,24 @@ export function useCanvasSync(document: Document, paused: boolean) {
     meta: INLINE_ERRORS,
   });
   const refresh = useMutation({
-    mutationFn: () => refreshDocument(document.node.id),
+    mutationFn: (_published: boolean) => refreshDocument(document.node.id),
     meta: INLINE_ERRORS,
-    onSuccess: (result) =>
-      client.setQueryData(documentQuery(result.node.id).queryKey, result),
+    onSuccess: (result, published) => {
+      const id = result.node.id;
+      client.setQueryData(documentQuery(id).queryKey, result);
+      if (published) {
+        client.invalidateQueries({ queryKey: documentKeys.history(id) });
+        client.invalidateQueries({ queryKey: documentKeys.list() });
+      }
+    },
   });
   const state = operation.data?.state;
-  const readBack = useEffectEvent(() => refresh.mutate());
+  const readBack = useEffectEvent((published: boolean) =>
+    refresh.mutate(published)
+  );
   useEffect(() => {
     if (state === "verified" || state === "conflict") {
-      readBack();
+      readBack(state === "verified");
     }
   }, [state, operation.data?.id]);
   const draft = document.draft;
@@ -75,7 +83,7 @@ export function useCanvasSync(document: Document, paused: boolean) {
     document.source?.canWrite === true &&
     draft !== null &&
     !(stale || paused || pending || failed || conflict);
-  const send = useEffectEvent((fresh: boolean) => {
+  const send = (fresh: boolean) => {
     if (draft === null) {
       return;
     }
@@ -87,12 +95,13 @@ export function useCanvasSync(document: Document, paused: boolean) {
         : `publish:${draft.revisionId}`,
       bodyWrite: "replace-document",
     });
-  });
+  };
+  const publishDraft = useEffectEvent(() => send(false));
   useEffect(() => {
     if (!ready) {
       return;
     }
-    const timer = setTimeout(() => send(false), SYNC_DELAY_MS);
+    const timer = setTimeout(publishDraft, SYNC_DELAY_MS);
     return () => clearTimeout(timer);
   }, [ready, draft?.revisionId]);
   const retry = () => {

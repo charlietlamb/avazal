@@ -16,14 +16,16 @@ const SIDEBAR_TOGGLE = "sidebar.toggle";
 function SidebarShortcut(): null {
   const { toggleSidebar } = useSidebar();
 
-  const toggle = useEffectEvent((): true => {
-    toggleSidebar();
-    return true;
-  });
+  const handleDesktopToggle = useEffectEvent(() => toggleSidebar());
 
   const { inPane } = usePaneScope();
   useCommandKeys(
-    { "sidebar.toggle": toggle },
+    {
+      "sidebar.toggle": () => {
+        toggleSidebar();
+        return true;
+      },
+    },
     {
       anyPane: true,
       capture: true,
@@ -32,17 +34,17 @@ function SidebarShortcut(): null {
     }
   );
 
-  useEffect(
-    () =>
-      inPane
-        ? undefined
-        : desktop?.on("command", (id) => {
-            if (id === SIDEBAR_TOGGLE) {
-              toggle();
-            }
-          }),
-    [inPane]
-  );
+  useEffect(() => {
+    if (inPane || desktop === null) {
+      return;
+    }
+    const unsubscribe = desktop.on("command", (id) => {
+      if (id === SIDEBAR_TOGGLE) {
+        handleDesktopToggle();
+      }
+    });
+    return () => unsubscribe();
+  }, [inPane]);
 
   return null;
 }

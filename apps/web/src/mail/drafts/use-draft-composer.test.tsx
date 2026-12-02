@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ThreadDraft } from "@avazal/schema/mail/ai";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, createRef } from "react";
+import { act, createRef, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   message,
@@ -86,7 +86,9 @@ function Host({
     draft: DRAFT,
     stale,
   });
-  onValue(composer);
+  useLayoutEffect(() => {
+    onValue(composer);
+  }, [composer, onValue]);
   return (
     <section {...composer.focusWithin}>
       <DraftEditor {...composer.surface} stale={stale} />

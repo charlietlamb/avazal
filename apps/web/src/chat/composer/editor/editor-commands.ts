@@ -5,6 +5,10 @@ import { enclosing, type Formats } from "@/chat/composer/editor/editor-dom";
 import { shiftListItems } from "@/chat/composer/editor/editor-list-indent";
 import type { BlockKind } from "@/chat/composer/rich-text/markup";
 
+const INLINE_CODE_TAG = new Set(["CODE"]);
+const CODE_BLOCK_TAG = new Set(["PRE"]);
+const LIST_ITEM_TAG = new Set(["LI"]);
+
 export type FormatCommand =
   | "bold"
   | "italic"
@@ -107,7 +111,7 @@ const insertHtml = (doc: Document, html: string) => {
 
 const toggleInlineCode = (root: Element, selection: Selection) => {
   const doc = root.ownerDocument;
-  const existing = enclosing(root, selection.anchorNode, ["CODE"]);
+  const existing = enclosing(root, selection.anchorNode, INLINE_CODE_TAG);
   if (existing !== null) {
     unwrap(existing);
     return;
@@ -167,7 +171,7 @@ export const runFormat = (
     exec(doc, native);
     return;
   }
-  const pre = enclosing(root, selection.anchorNode, ["PRE"]);
+  const pre = enclosing(root, selection.anchorNode, CODE_BLOCK_TAG);
   if (command === "codeBlock" && pre !== null) {
     unwrapCodeBlock(pre, selection);
     return;
@@ -228,11 +232,11 @@ export const insertNewline = (root: Element) => {
   const doc = root.ownerDocument;
   const selection = doc.getSelection();
   const anchor = selection?.anchorNode ?? null;
-  if (enclosing(root, anchor, ["PRE"]) !== null) {
+  if (enclosing(root, anchor, CODE_BLOCK_TAG) !== null) {
     exec(doc, "insertLineBreak");
   } else if (
     selection !== null &&
-    isBlankItem(enclosing(root, anchor, ["LI"]))
+    isBlankItem(enclosing(root, anchor, LIST_ITEM_TAG))
   ) {
     shiftListItems(root, selection, "outdent");
   } else {

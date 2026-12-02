@@ -30,12 +30,11 @@ export function ConversationTabsBar({
   const { editable, nodes, settled } = useConversationBookmarks(conversation);
   const bookmarksShown = panel.kind !== "canvas" && nodes.length > 0;
   const active = panelKey(panel);
-  const measured = useTabFit(
+  const { fitted, nav, row, ruler, trailing } = useTabFit(
     tabs,
     active,
     tabs.map((tab) => `${tab.key}\u0000${tab.label}`).join("\n")
   );
-  const { row } = measured;
   const warm = useTabWarmup(conversation.id);
   return (
     <div className="@container/tab-bar relative flex shrink-0 items-center gap-2 overflow-hidden border-border border-b pr-3">
@@ -43,10 +42,10 @@ export function ConversationTabsBar({
         aria-label="Conversation tabs"
         className={cn(
           "min-w-0 flex-1 overflow-hidden pr-1 pl-4",
-          !(measured.fitted && settled) && "invisible"
+          !(fitted && settled) && "invisible"
         )}
         data-pane-links=""
-        ref={measured.nav}
+        ref={nav}
         size="md"
         variant="underline"
       >
@@ -66,7 +65,7 @@ export function ConversationTabsBar({
         )}
         <span
           className="flex min-w-0 max-w-1/2 shrink-0 items-center gap-1 empty:hidden"
-          ref={measured.trailing}
+          ref={trailing}
         >
           {bookmarksShown ? (
             <span aria-hidden="true" className={cn(BOOKMARK_DIVIDER, "mr-3")} />
@@ -88,7 +87,7 @@ export function ConversationTabsBar({
         aria-hidden="true"
         className="pointer-events-none invisible absolute top-0 left-0 w-max"
         inert
-        ref={measured.ruler}
+        ref={ruler}
         render={<div />}
         size="md"
         variant="underline"

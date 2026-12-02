@@ -28,16 +28,27 @@ const PLACE_ICONS: Partial<Record<FilePlace, Icon>> = {
   private: LockSimpleIcon,
 };
 
-const placeIcon = (place: FilePlace, open: boolean) => {
-  if (place === "folder") {
-    return open ? FolderOpenIcon : FolderIcon;
-  }
-  return PLACE_ICONS[place] ?? ChatCircleIcon;
-};
-
 const opensByDefault = (item: FileTreeItem, filtering: boolean) =>
   item.children.length > 0 &&
   (filtering || item.place === "folder" || item.place === "provider");
+
+function useExpanded(
+  item: FileTreeItem,
+  active: DocumentId | null,
+  filtering: boolean
+) {
+  const [open, setOpen] = useState(
+    () => opensByDefault(item, filtering) || holdsNode(item, active)
+  );
+  const [revealed, setRevealed] = useState(active);
+  if (revealed !== active) {
+    setRevealed(active);
+    if (holdsNode(item, active)) {
+      setOpen(true);
+    }
+  }
+  return { open, toggle: () => setOpen((value) => !value) };
+}
 
 export function FileTreeRow({
   item,
@@ -60,19 +71,13 @@ export function FileTreeRow({
       queryClient.prefetchQuery(documentQuery(node.id)).catch(() => undefined);
     }
   };
-  const holdsActive = holdsNode(item, active);
-  const [open, setOpen] = useState(
-    opensByDefault(item, filtering) || holdsActive
-  );
-  const [revealed, setRevealed] = useState(active);
-  if (revealed !== active) {
-    setRevealed(active);
-    if (holdsActive) {
-      setOpen(true);
-    }
-  }
+  const { open, toggle } = useExpanded(item, active, filtering);
   const current = node !== null && active === node.id;
-  const PlaceIcon = placeIcon(item.place, open);
+  const Folder = open ? FolderOpenIcon : FolderIcon;
+  const PlaceIcon =
+    item.place === "folder"
+      ? Folder
+      : (PLACE_ICONS[item.place] ?? ChatCircleIcon);
   return (
     <li>
       <button
@@ -85,7 +90,7 @@ export function FileTreeRow({
         )}
         onClick={() => {
           if (folder) {
-            setOpen(!open);
+            toggle();
           }
           if (node !== null) {
             onSelect(node);

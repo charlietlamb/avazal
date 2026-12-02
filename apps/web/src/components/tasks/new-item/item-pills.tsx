@@ -118,12 +118,16 @@ export function ItemPills({
   readonly setDraft: Dispatch<SetStateAction<ItemDraft>>;
 }) {
   const [revealed, setRevealed] = useState<readonly string[]>([]);
-  const shown = fields.rest.filter(
-    (field) =>
-      revealed.includes(field.id) || draft.values[field.id] !== undefined
-  );
-  const pills = [...fields.roles, ...shown];
-  const hidden = fields.rest.filter((field) => !shown.includes(field));
+  const shown = new Set(revealed);
+  const pills = [...fields.roles];
+  const hidden: TaskField[] = [];
+  for (const field of fields.rest) {
+    if (shown.has(field.id) || draft.values[field.id] !== undefined) {
+      pills.push(field);
+    } else {
+      hidden.push(field);
+    }
+  }
   return (
     <div
       className="flex flex-wrap items-center gap-1.5"

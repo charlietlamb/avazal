@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { VirtualItem } from "@tanstack/react-virtual";
 import { Window } from "happy-dom";
-import { act, useRef } from "react";
+import { act, useLayoutEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { useStickToBottom } from "@/components/chat/stream/use-stick-to-bottom";
 import type { StreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
@@ -56,12 +56,14 @@ interface Probe {
 function Stream({
   fromTop,
   loading,
-  probe,
+  onNearTop,
+  onScroll,
   sent,
 }: {
   readonly fromTop?: boolean;
   readonly loading?: boolean;
-  readonly probe: Probe;
+  readonly onNearTop: () => void;
+  readonly onScroll: (scroll: Probe["onScroll"]) => void;
   readonly sent: string | undefined;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -70,14 +72,14 @@ function Stream({
     content,
     fromTop,
     loading,
-    onNearTop: () => probe.onNearTop?.(),
+    onNearTop,
     resetKey: "chcv_stick",
     scroller,
     sent,
     target: undefined,
     virtualizer,
   });
-  probe.onScroll = stick.onScroll;
+  useLayoutEffect(() => onScroll(stick.onScroll), [onScroll, stick.onScroll]);
   return (
     <div data-scroller="" ref={scroller}>
       <div ref={content} />
@@ -98,6 +100,10 @@ const mount = () => {
   const root = createRoot(host as unknown as HTMLElement);
   const probe: Probe = { onScroll: () => undefined };
   const client = new QueryClient();
+  const update = (onScroll: Probe["onScroll"]) => {
+    probe.onScroll = onScroll;
+  };
+  const nearTop = () => probe.onNearTop?.();
   const render = (
     sent: string | undefined,
     opening: { fromTop?: boolean; loading?: boolean } = {}
@@ -105,7 +111,12 @@ const mount = () => {
     act(() =>
       root.render(
         <QueryClientProvider client={client}>
-          <Stream {...opening} probe={probe} sent={sent} />
+          <Stream
+            {...opening}
+            onNearTop={nearTop}
+            onScroll={update}
+            sent={sent}
+          />
         </QueryClientProvider>
       )
     );

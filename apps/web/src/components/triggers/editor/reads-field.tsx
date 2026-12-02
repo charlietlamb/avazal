@@ -8,7 +8,6 @@ import {
 import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { HashIcon } from "@/components/chat/chat-icons";
 import { RemovablePill } from "@/components/triggers/pills/removable-pill";
-import { channelName } from "@/triggers/past-matches";
 
 const ICON = "size-2.5 shrink-0 text-icon";
 
@@ -21,11 +20,20 @@ export function ReadsField({
   readonly onChange: (reads: readonly string[]) => void;
   readonly reads: readonly string[];
 }) {
-  const unpicked = channels.filter(({ id }) => !reads.includes(id));
+  const selected = new Set(reads);
+  const names = new Map<string, string | null>();
+  const unpicked: Conversation[] = [];
+  for (const channel of channels) {
+    if (selected.has(channel.id)) {
+      names.set(channel.id, channel.name);
+    } else {
+      unpicked.push(channel);
+    }
+  }
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-1.5">
       {reads.map((id) => {
-        const name = channelName(id, channels);
+        const name = names.get(id) ?? "Direct message";
         return (
           <RemovablePill
             key={id}

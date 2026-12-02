@@ -6,7 +6,6 @@ import {
   readSpans,
   type Span,
   shownAt,
-  signInSlack,
   stageTable,
 } from "./chat-bench";
 import {
@@ -14,6 +13,7 @@ import {
   clientConditions,
   control,
   log,
+  signInSlack,
   throttle,
 } from "./media-session";
 

@@ -133,6 +133,7 @@ export function PaneDrag() {
     const root = document.documentElement;
     let pending: Pending | null = null;
     let swallowClick = false;
+    let clickTimer: ReturnType<typeof setTimeout> | undefined;
     const stop = () => {
       dragStore.set(null);
       root.removeAttribute("data-pane-dragging");
@@ -190,7 +191,8 @@ export function PaneDrag() {
       if (current !== null || pending.cancelled) {
         /* The click that follows this pointerup must not also follow the link. */
         swallowClick = true;
-        setTimeout(() => {
+        clearTimeout(clickTimer);
+        clickTimer = setTimeout(() => {
           swallowClick = false;
         }, 0);
       }
@@ -271,9 +273,11 @@ export function PaneDrag() {
         window.removeEventListener(type, listener as EventListener, true);
       }
       window.removeEventListener("blur", cancel);
+      clearTimeout(clickTimer);
+      stop();
     };
   }, []);
-  return drag === null
+  return drag === null || typeof document === "undefined"
     ? null
     : createPortal(<DragOverlay drag={drag} />, document.body);
 }

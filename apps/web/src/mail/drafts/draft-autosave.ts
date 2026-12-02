@@ -13,6 +13,7 @@ export const makeAutosave = <T>({
   readonly onError?: (error: unknown) => void;
   readonly save: (value: T) => Promise<void>;
 }) => {
+  let handlers = { save, onError };
   let saved = keyOf(initial);
   let pending: T | null = null;
   let saving = 0;
@@ -32,13 +33,13 @@ export const makeAutosave = <T>({
     saved = key;
     saving += 1;
     inFlight = inFlight
-      .then(() => save(value))
+      .then(() => handlers.save(value))
       .catch((error: unknown) => {
         if (saved === key) {
           saved = previous;
           pending ??= value;
         }
-        onError(error);
+        handlers.onError(error);
       })
       .finally(() => {
         saving -= 1;
@@ -69,5 +70,13 @@ export const makeAutosave = <T>({
   const unsaved = () =>
     saving > 0 || (pending !== null && keyOf(pending) !== saved);
 
-  return { drop, flush, schedule, unsaved };
+  return {
+    drop,
+    flush,
+    schedule,
+    unsaved,
+    setHandlers: (next: typeof handlers) => {
+      handlers = next;
+    },
+  };
 };

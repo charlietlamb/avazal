@@ -60,6 +60,17 @@ export const fieldTypeIcon = (type: ListFieldType): Icon =>
 export const choiceIcon = ({ kind }: { readonly kind: TodoFieldKind }): Icon =>
   kind === "agent" ? RobotIcon : LIST_FIELD_ICONS[kind];
 
+export function ChoiceFieldIcon({
+  className,
+  kind,
+}: {
+  readonly className: string;
+  readonly kind: TodoFieldKind;
+}) {
+  const Icon = kind === "agent" ? RobotIcon : LIST_FIELD_ICONS[kind];
+  return <Icon aria-hidden className={className} />;
+}
+
 export function FieldIcon({ field }: { readonly field: TaskField }) {
   const { type } = field;
   if (type._tag === "Choice" && type.variant === "priority") {

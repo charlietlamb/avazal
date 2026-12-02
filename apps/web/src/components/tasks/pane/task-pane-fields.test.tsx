@@ -1,11 +1,12 @@
 import { expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat/ids";
-import type {
-  ChoiceOption,
-  FieldValue,
-  Task,
-  TaskField,
-  TaskSource,
+import {
+  type ChoiceOption,
+  DEFAULT_TASK_VIEW,
+  type FieldValue,
+  type Task,
+  type TaskField,
+  type TaskSource,
 } from "@avazal/schema/tasks/tasks";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -134,6 +135,7 @@ const render = (fields: readonly TaskField[], task: Task) =>
               fields,
             } as unknown as TaskSource,
             today: "2026-11-22",
+            view: DEFAULT_TASK_VIEW,
           } as unknown as TasksContextValue
         }
       >

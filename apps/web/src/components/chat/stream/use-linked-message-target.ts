@@ -3,7 +3,7 @@ import { ExternalId } from "@avazal/schema/chat/ids";
 import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { repliesQuery } from "@/chat/data/chat-queries";
 import { patchChatSearch } from "@/chat/search/chat-search-patches";
 import {
@@ -38,29 +38,34 @@ export function useLinkedMessageTarget(
   const unavailable =
     missing && (reply === null || located.isError || located.data === reply);
   const conversationId = conversation.id;
-  useEffect(() => {
-    if (reply === null || root == null) {
-      return;
-    }
+  const redirect = useEffectEvent((replyId: ExternalId, rootId: ExternalId) => {
     navigate({
       to: ".",
       replace: true,
       search: patchChatSearch({
         kind: "conversation",
         conversationId,
-        threadId: root,
-        messageId: reply,
+        threadId: rootId,
+        messageId: replyId,
       }),
     }).catch(() => undefined);
+  });
+  const offerLatest = useEffectEvent(() => {
+    showChatOffer(TOAST_ID, "This message is unavailable", "", {
+      label: "Back to latest",
+      act: () => chatNavigate(conversationSearch(conversationId)),
+    });
+  });
+  useEffect(() => {
+    if (reply !== null && root != null) {
+      redirect(reply, root);
+    }
   }, [reply, root, conversationId]);
   useEffect(() => {
     if (!unavailable) {
       return;
     }
-    showChatOffer(TOAST_ID, "This message is unavailable", "", {
-      label: "Back to latest",
-      act: () => chatNavigate(conversationSearch(conversationId)),
-    });
+    offerLatest();
     return () => panelToasts.dismiss(TOAST_ID);
   }, [unavailable, linked, conversationId]);
 }

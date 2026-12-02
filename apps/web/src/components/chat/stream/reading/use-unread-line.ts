@@ -12,14 +12,20 @@ const unreadOf = (items: readonly StreamItem[]) => {
   if (start === -1) {
     return null;
   }
-  const messages = items
-    .slice(start)
-    .flatMap((item) => (item.kind === "message" ? [item.message] : []));
-  const first = messages[0];
-  const last = messages.at(-1);
-  return first === undefined || last === undefined
+  let first: ChatMessage | null = null;
+  let last: ChatMessage | null = null;
+  let count = 0;
+  for (let index = start + 1; index < items.length; index += 1) {
+    const item = items[index];
+    if (item?.kind === "message") {
+      first ??= item.message;
+      last = item.message;
+      count += 1;
+    }
+  }
+  return first === null || last === null
     ? null
-    : { count: messages.length, first, last, line: start, since: first.sentAt };
+    : { count, first, last, line: start, since: first.sentAt };
 };
 
 const headingOf = (items: readonly StreamItem[], line: number | null) =>
@@ -172,14 +178,10 @@ export function useUnreadLine({
     }
     land();
     const next = linePlace(virtualizer, lineIndex);
+    const newest = newestSeen(virtualizer, items);
     setPlace(next);
     setSeen((before) =>
-      seenAfter(
-        before,
-        firstUnreadId,
-        next === "visible",
-        newestSeen(virtualizer, items)
-      )
+      seenAfter(before, firstUnreadId, next === "visible", newest)
     );
   };
   const trackLine = useEffectEvent(track);

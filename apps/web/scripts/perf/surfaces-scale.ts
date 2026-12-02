@@ -1,6 +1,6 @@
 import { chromium, type Page } from "@playwright/test";
-import { median, signInSlack } from "./chat-bench";
-import { BASE, control, STEP_MS } from "./media-session";
+import { median } from "./chat-bench";
+import { BASE, control, STEP_MS, signInSlack } from "./media-session";
 import {
   ALICE,
   BOB,
@@ -94,11 +94,15 @@ interface Timed {
   readonly ms: number;
 }
 
-const untilShown = (page: Page, selector: string, text: string) =>
+const untilShown = (
+  page: Page,
+  selector: string,
+  text: string,
+  started: number
+) =>
   page.evaluate(
-    ({ selector, text, giveUp }) =>
+    ({ selector, text, started, giveUp }) =>
       new Promise<number>((resolve) => {
-        const started = performance.now();
         const check = () => {
           const shown = [...document.querySelectorAll(selector)].some(
             (node) =>
@@ -113,16 +117,19 @@ const untilShown = (page: Page, selector: string, text: string) =>
         };
         check();
       }),
-    { selector, text, giveUp: GIVE_UP_MS }
+    { selector, text, started, giveUp: GIVE_UP_MS }
   );
 
 const timed = async (
   page: Page,
   act: () => Promise<unknown>,
-  shown: () => Promise<number>
+  shown: (started: number) => Promise<number>
 ): Promise<Timed> => {
-  const before = await longTaskMs(page);
-  const [, ms] = await Promise.all([act(), shown()]);
+  const { before, started } = await page.evaluate(() => ({
+    before: (window as unknown as { __long: number }).__long,
+    started: performance.now(),
+  }));
+  const [ms] = await Promise.all([shown(started), act()]);
   await page.waitForTimeout(300);
   const result = { ms, longMs: (await longTaskMs(page)) - before };
   console.log("[surfaces] step", JSON.stringify(result));
@@ -214,18 +221,19 @@ const run = async (
   const canvasOpen = await timed(
     page,
     () => clickTab(page, CANVAS_TITLE),
-    () =>
+    (started) =>
       untilShown(
         page,
         "[data-document-layout=canvas] [contenteditable]",
-        LAST_SECTION
+        LAST_SECTION,
+        started
       )
   );
   const canvasScroll = await scrollThrough(page, "[data-canvas-scroll]");
   const tableOpen = await timed(
     page,
     () => clickTab(page, LIST_TITLE),
-    () => untilShown(page, "[data-design=todo-row]", "Task 1")
+    (started) => untilShown(page, "[data-design=todo-row]", "Task 1", started)
   );
   const tableScroll = await scrollThrough(page, TABLE_SCROLL);
   await page.locator(TABLE_SCROLL).evaluate((node) => {
@@ -246,13 +254,13 @@ const run = async (
   const tableLive = await timed(
     page,
     () => liveUpdate(list.id, list.itemIds[1] ?? "", token, text),
-    () => untilShown(page, "[data-design=todo-row]", text)
+    (started) => untilShown(page, "[data-design=todo-row]", text, started)
   );
   await page.getByRole("button", { name: "Display" }).click();
   const boardOpen = await timed(
     page,
     () => page.getByRole("button", { name: "Board", exact: true }).click(),
-    () => untilShown(page, "[data-design=board-card]", "Task 2")
+    (started) => untilShown(page, "[data-design=board-card]", "Task 2", started)
   );
   await page.keyboard.press("Escape");
   const boardScroll = await scrollThrough(page, "[data-design=todo-scroll]");
@@ -329,20 +337,22 @@ const main = async () => {
   const page = await context.newPage();
   await watchLongTasks(page);
   const workspaceId = await signInSlack(page);
-  const conversations = await page.evaluate(
-    async (id) =>
-      (await (
-        await fetch(`/v1/chat/sidebar?workspaceId=${id}&scope=imported`)
-      ).json()) as {
-        readonly rows: readonly {
-          readonly conversation: {
-            readonly externalId: string;
-            readonly id: string;
-          };
-        }[];
-      },
-    workspaceId
-  );
+  const conversations = await page.evaluate(async (id) => {
+    const response = await fetch(
+      `/v1/chat/sidebar?workspaceId=${id}&scope=imported`
+    );
+    if (!response.ok) {
+      throw new Error(`Chat sidebar lookup failed: ${response.status}`);
+    }
+    return (await response.json()) as {
+      readonly rows: readonly {
+        readonly conversation: {
+          readonly externalId: string;
+          readonly id: string;
+        };
+      }[];
+    };
+  }, workspaceId);
   const general = conversations.rows.find(
     (row) => row.conversation.externalId === GENERAL
   )?.conversation.id;

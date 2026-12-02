@@ -1,12 +1,13 @@
 import { writeFileSync } from "node:fs";
 import { type Browser, chromium, type Page } from "@playwright/test";
-import { GENERAL, median, signInSlack } from "./chat-bench";
+import { GENERAL, median } from "./chat-bench";
 import { startH2Proxy, trustArgs } from "./h2-proxy";
 import {
   BASE,
   clientConditions,
   control,
   log,
+  signInSlack,
   throttle,
 } from "./media-session";
 

@@ -1,7 +1,7 @@
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
-import { useCallback, useRef } from "react";
+import { useCallback, useState } from "react";
 import { pickerKeyDown } from "@/agents/composer/picker-keys";
 import { runPrompt } from "@/agents/run-prompt";
 import { useNewRun } from "@/agents/use-new-run";
@@ -37,17 +37,17 @@ export function NewRunPrompt({
   const { agent, attach, captains, failure, form, quote, submit, submitting } =
     useNewRun({ context, initialPrompt, onStarted });
   const editor = layout === "editor";
-  const drop = useComposerDropzone(true, attach, false);
-  const prompt = useRef<HTMLTextAreaElement | null>(null);
+  const { dragging, ref: dropRef } = useComposerDropzone(true, attach, false);
+  const [prompt, setPrompt] = useState<HTMLTextAreaElement | null>(null);
   const focusOnMount = useCallback((node: HTMLTextAreaElement | null) => {
-    prompt.current = node;
+    setPrompt(node);
     node?.focus();
   }, []);
   const keyDown = pickerKeyDown(agent.binding, submit);
   const picker = useObjectPicker({
-    container: () => prompt.current,
+    container: () => prompt,
     onPick: (picked) => {
-      const textarea = prompt.current;
+      const textarea = prompt;
       if (textarea === null) {
         return;
       }
@@ -73,7 +73,7 @@ export function NewRunPrompt({
         event.preventDefault();
         submit();
       }}
-      ref={drop.ref}
+      ref={dropRef}
     >
       {context === undefined ? null : (
         <NewRunMessage message={context.message} />
@@ -159,9 +159,7 @@ export function NewRunPrompt({
               {context?.source._tag === "ChatThread" ? (
                 <NewRunReply
                   form={form}
-                  onToggle={() =>
-                    requestAnimationFrame(() => prompt.current?.focus())
-                  }
+                  onToggle={() => requestAnimationFrame(() => prompt?.focus())}
                 />
               ) : null}
             </span>
@@ -181,7 +179,7 @@ export function NewRunPrompt({
         />
       </div>
       <RouteNoticeBar agent={agent} />
-      {drop.dragging ? (
+      {dragging ? (
         <ComposerDropOverlay label="Images go to the agent with your prompt" />
       ) : null}
     </form>

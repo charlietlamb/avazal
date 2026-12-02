@@ -44,8 +44,8 @@ const DemoOverlay = import.meta.env.DEV
   : null;
 
 export const Route = createFileRoute("/_authed")({
-  beforeLoad: () => currentSession(),
   validateSearch: validatePaneSearch,
+  beforeLoad: () => currentSession(),
   component: AuthedLayout,
 });
 

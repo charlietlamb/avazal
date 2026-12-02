@@ -129,7 +129,19 @@ beforeEach(() => {
 
 const connect = () => {
   const sources: FakeSource[] = [];
+  let reconnect: (() => void) | undefined;
   const close = connectChatEvents({
+    clock: {
+      now: () => Date.now(),
+      random: () => 0,
+      setTimer: (run) => {
+        reconnect = run;
+        return run;
+      },
+      clearTimer: () => {
+        reconnect = undefined;
+      },
+    },
     create: () => {
       const source = fakeSource();
       sources.push(source);
@@ -149,7 +161,18 @@ const connect = () => {
     queryClient,
     workspaceId,
   });
-  return { close, source: () => sources.at(-1) as FakeSource };
+  return {
+    close,
+    reconnect: () => {
+      const run = reconnect;
+      reconnect = undefined;
+      if (run === undefined) {
+        throw new Error("Expected a scheduled reconnect");
+      }
+      run();
+    },
+    source: () => sources.at(-1) as FakeSource,
+  };
 };
 
 const maya = {
@@ -440,9 +463,10 @@ const replies = chatKeys.replies(
 );
 
 test("a brief drop catches up from the event log without refetching reads, and live frames keep arriving", async () => {
-  const { close, source } = connect();
+  const { close, reconnect, source } = connect();
   await reopen(source());
   source().onerror?.(new Event("error"));
+  reconnect();
   await reopen(source());
   expect(listed).toEqual([Number.MAX_SAFE_INTEGER, 7]);
   expect(invalidated).toEqual([]);
@@ -452,11 +476,12 @@ test("a brief drop catches up from the event log without refetching reads, and l
 });
 
 test("a stream back after a long gap refetches the sidebar and threads once", async () => {
-  const { close, source } = connect();
+  const { close, reconnect, source } = connect();
   await reopen(source());
   source().onerror?.(new Event("error"));
   source().onerror?.(new Event("error"));
   setSystemTime(new Date(Date.now() + READS_GAP_MS));
+  reconnect();
   await reopen(source());
   expect(invalidated).toEqual(reads);
   invalidated = [];

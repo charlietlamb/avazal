@@ -51,6 +51,9 @@ import { useRecordMention } from "@/chat/composer/mentions/use-mention-signals";
 import { writeRichText } from "@/chat/composer/rich-text/rich-text-write";
 import type { ComposerSeed } from "@/chat/composer/sending/chat-write";
 
+const CODE_BLOCK_TAG = new Set(["PRE"]);
+const LIST_ITEM_TAG = new Set(["LI"]);
+
 const KEEPS_CONTENT: Readonly<Record<ComposerMode["kind"], boolean>> = {
   new: false,
   thread: false,
@@ -270,8 +273,8 @@ export function useComposerEngine({
     const root = event.currentTarget;
     const selection = root.ownerDocument.getSelection();
     const anchor = selection?.anchorNode ?? null;
-    const item = enclosing(root, anchor, ["LI"]);
-    const code = enclosing(root, anchor, ["PRE"]);
+    const item = enclosing(root, anchor, LIST_ITEM_TAG);
+    const code = enclosing(root, anchor, CODE_BLOCK_TAG);
     const intent = composerKey(event, {
       agent: agent?.keys ?? "off",
       blank,

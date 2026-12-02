@@ -59,6 +59,20 @@ export const findTrigger = (
   };
 };
 
+export const isCurrentTrigger = (
+  textBeforeCaret: string | null,
+  expected: TriggerMatch
+): boolean => {
+  const current =
+    textBeforeCaret === null ? null : findTrigger(textBeforeCaret);
+  return (
+    current !== null &&
+    current.trigger === expected.trigger &&
+    current.start === expected.start &&
+    current.query === expected.query
+  );
+};
+
 export const lapsedMention = (
   match: { readonly query: string } | null,
   suggestionCount: number

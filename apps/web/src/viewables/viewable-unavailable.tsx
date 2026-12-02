@@ -2,9 +2,11 @@ import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { LockSimpleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
+const LOCK_ICON = <LockSimpleIcon />;
+
 export function ViewableUnavailable({
   children,
-  icon = <LockSimpleIcon />,
+  icon = LOCK_ICON,
   title,
 }: {
   readonly children: ReactNode;

@@ -17,5 +17,9 @@ describe("rich document editor component", () => {
       expect(module.RichDocumentEditor).not.toBe(mounted);
       expect(rendered.current()).toBe(mounted);
       await rendered.unmount();
+
+      const warmed = await renderHook(useRichDocumentEditor);
+      expect(warmed.current()).toBe(module.RichDocumentEditor);
+      await warmed.unmount();
     }));
 });

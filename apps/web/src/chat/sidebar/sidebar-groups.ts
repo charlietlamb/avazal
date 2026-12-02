@@ -206,13 +206,14 @@ const placeRows = (
       }
     }
   }
-  const types = new Set(sections.map((section) => section.type));
+  const homes = new Map(
+    sections.toReversed().map(({ type, id }) => [type, id])
+  );
+  const types = new Set(homes.keys());
   for (const row of unplaced.values()) {
-    const home = sections.find(
-      (section) => section.type === homeOf(row, types, isApp)
-    );
+    const home = homes.get(homeOf(row, types, isApp));
     if (home !== undefined) {
-      placed.get(home.id)?.push(row);
+      placed.get(home)?.push(row);
     }
   }
   return placed;

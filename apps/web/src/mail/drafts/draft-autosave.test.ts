@@ -59,6 +59,23 @@ describe("makeAutosave", () => {
     expect(saves.saved).toEqual(["Hi again"]);
   });
 
+  test("a pending edit uses the updated save and error handlers", async () => {
+    const original = deferredSaves();
+    const errors: unknown[] = [];
+    const failure = new Error("offline");
+    const autosave = makeAutosave({ initial: "Hi", save: original.save });
+    autosave.schedule("Hi there");
+    autosave.setHandlers({
+      save: () => Promise.reject(failure),
+      onError: (error) => errors.push(error),
+    });
+    await autosave.flush();
+
+    expect(original.saved).toEqual([]);
+    expect(errors).toEqual([failure]);
+    expect(autosave.unsaved()).toBe(true);
+  });
+
   test("drop forgets the pending edit", async () => {
     const saves = deferredSaves();
     const autosave = makeAutosave({ initial: "Hi", save: saves.save });

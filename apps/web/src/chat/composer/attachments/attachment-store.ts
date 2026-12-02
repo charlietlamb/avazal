@@ -1,5 +1,7 @@
 import type { DraftKey } from "@avazal/schema/chat/messages/saved";
+import { revokePreview } from "@/chat/composer/attachments/attachment-preview";
 import type { ComposerAttachment } from "@/chat/composer/editor/composer-state";
+import { isSentPreview } from "@/chat/composer/sending/sent-previews";
 
 type Attachments = readonly ComposerAttachment[];
 
@@ -31,6 +33,15 @@ export const attachmentStore = (initial: Attachments = []): AttachmentStore => {
       };
     },
   };
+};
+
+export const clearAttachments = (store: AttachmentStore) => {
+  for (const { preview } of store.get()) {
+    if (!isSentPreview(preview)) {
+      revokePreview(preview);
+    }
+  }
+  store.set(() => []);
 };
 
 const drafts = new Map<string, AttachmentStore>();

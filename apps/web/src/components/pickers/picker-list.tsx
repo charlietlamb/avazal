@@ -22,19 +22,25 @@ export function PickerList<Id extends string>({
   readonly picked: readonly Id[];
   readonly placeholder: string;
 }) {
-  const [needle, setNeedle] = useState("");
-  const shown = options
-    .filter((option) =>
-      option.label.toLowerCase().includes(needle.trim().toLowerCase())
-    )
-    .slice(0, MAX_OPTIONS);
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const selection = new Set(picked);
+  const shown: PickerOption<Id>[] = [];
+  for (const option of options) {
+    if (option.label.toLowerCase().includes(needle)) {
+      shown.push(option);
+      if (shown.length === MAX_OPTIONS) {
+        break;
+      }
+    }
+  }
   return (
     <>
       <input
         aria-label={placeholder}
         autoFocus
         className="h-7.5 shrink-0 bg-transparent px-2 text-ink text-label leading-4 outline-none placeholder:text-ink-subtle"
-        onChange={(event) => setNeedle(event.target.value)}
+        onChange={(event) => setQuery(event.target.value)}
         onKeyDown={(event) => {
           const [first] = shown;
           if (event.key === "Enter" && first !== undefined) {
@@ -42,7 +48,7 @@ export function PickerList<Id extends string>({
           }
         }}
         placeholder={placeholder}
-        value={needle}
+        value={query}
       />
       <div className="-mx-1 my-1 h-px shrink-0 bg-border" />
       <div className="no-scrollbar flex max-h-60 flex-col overflow-y-auto overscroll-contain">
@@ -55,7 +61,7 @@ export function PickerList<Id extends string>({
             <button
               className={cn(
                 "flex h-7.5 w-full shrink-0 items-center gap-2 rounded-item px-2 text-left font-medium text-ink-secondary text-label leading-4 outline-none hover:bg-chip hover:text-ink focus-visible:bg-chip focus-visible:text-ink",
-                picked.includes(option.id) && "bg-chip text-ink"
+                selection.has(option.id) && "bg-chip text-ink"
               )}
               key={option.id}
               onClick={() => onPick(option.id)}
@@ -65,11 +71,10 @@ export function PickerList<Id extends string>({
                 {option.leading}
               </span>
               <span className="min-w-0 flex-1 truncate">{option.label}</span>
-              {picked.includes(option.id) ? (
+              {selection.has(option.id) ? (
                 <CheckIcon className="size-3.5 shrink-0 text-icon" />
               ) : null}
-              {option.note === undefined ||
-              picked.includes(option.id) ? null : (
+              {option.note === undefined || selection.has(option.id) ? null : (
                 <span className="shrink-0 font-normal text-2xs text-ink-subtle leading-3.5">
                   {option.note}
                 </span>

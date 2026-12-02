@@ -26,14 +26,12 @@ export function useDraftPresence({
   const dispatch = useMailUiDispatch();
   const [composing, setComposing] = useState(false);
   const focused = useRef(false);
-  const staleNow = useRef(stale);
-  staleNow.current = stale;
 
   const publish = (nextFocused: boolean) => {
     focused.current = nextFocused;
     dispatch({
       type: "draft",
-      draft: presenceOf(staleNow.current, nextFocused, latest.current),
+      draft: presenceOf(stale, nextFocused, latest.current),
     });
   };
 

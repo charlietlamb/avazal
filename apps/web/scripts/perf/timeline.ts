@@ -115,11 +115,16 @@ const oldestShown = (page: Page) =>
 
 const memory = async (page: Page) => {
   const session = await page.context().newCDPSession(page);
-  await session.send("HeapProfiler.collectGarbage");
-  const { usedSize } = await session.send("Runtime.getHeapUsage");
-  const { nodes } = await session.send("Memory.getDOMCounters");
-  await session.detach();
-  return { heapMb: usedSize / 1024 / 1024, nodes };
+  try {
+    await session.send("HeapProfiler.collectGarbage");
+    const [{ usedSize }, { nodes }] = await Promise.all([
+      session.send("Runtime.getHeapUsage"),
+      session.send("Memory.getDOMCounters"),
+    ]);
+    return { heapMb: usedSize / 1024 / 1024, nodes };
+  } finally {
+    await session.detach();
+  }
 };
 
 const openChannel = async (page: Page) => {

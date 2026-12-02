@@ -100,6 +100,9 @@ const connectCalendar = async (page: Page) => {
           callbackURL: `${location.origin}/`,
         }),
       });
+      if (!response.ok) {
+        throw new Error(`Calendar link failed: ${response.status}`);
+      }
       return ((await response.json()) as { readonly url: string }).url;
     },
     [...scopesFor(["mail", "calendar"])]

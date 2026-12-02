@@ -47,21 +47,26 @@ export function useDotScreen(
         draw(time);
       }
     };
-    const observe = (source: DotSource) => {
-      const observer = new ResizeObserver(() => {
+    let source: DotSource | undefined;
+    let measured = false;
+    const resize = () => {
+      measured = true;
+      if (source !== undefined && !controller.signal.aborted) {
         screen = showDotScreen(element, source, performance.now());
-      });
-      observer.observe(parent);
-      return observer;
+      }
     };
+    const observer = new ResizeObserver(resize);
+    observer.observe(parent);
 
-    let observer: ResizeObserver | null = null;
     loadSource(controller.signal, playing).then(
-      (source) => {
+      (loaded) => {
         if (controller.signal.aborted) {
           return;
         }
-        observer = observe(source);
+        source = loaded;
+        if (measured) {
+          resize();
+        }
         if (!still) {
           frame = requestAnimationFrame(tick);
         }
@@ -70,7 +75,7 @@ export function useDotScreen(
     );
     return () => {
       controller.abort();
-      observer?.disconnect();
+      observer.disconnect();
       cancelAnimationFrame(frame);
     };
   }, [canvas, key, moving, still]);

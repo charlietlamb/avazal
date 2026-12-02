@@ -52,6 +52,7 @@ export function MediaLightbox({
   const { members, now } = useChatDirectory();
   const messageActions = useMessageActions();
   const fileHref = useFileHref();
+  const service = useServiceLabel();
   const file = files[index];
   const stepTo = (delta: -1 | 1) => {
     const next = index + delta;
@@ -74,7 +75,6 @@ export function MediaLightbox({
     return null;
   }
   const href = fileHref(file, "full");
-  const service = useServiceLabel();
   const title = fileTitle(file);
   const speaker = message === null ? null : speakerOf(message.author, members);
   const meta = [

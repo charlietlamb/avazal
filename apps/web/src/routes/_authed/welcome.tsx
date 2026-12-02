@@ -13,8 +13,8 @@ import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-feature
 import { workspaceFeaturesQuery } from "@/workspace-features/workspace-features-queries";
 
 export const Route = createFileRoute("/_authed/welcome")({
-  ssr: false,
   validateSearch: validateWelcomeSearch,
+  ssr: false,
   loader: async ({ context }) => {
     if (context.session !== "signedIn") {
       return;
