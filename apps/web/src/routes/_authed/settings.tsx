@@ -5,6 +5,7 @@ import { queryClient } from "@/query-client";
 import { warmSettings } from "@/settings/warm-settings";
 
 export const Route = createFileRoute("/_authed/settings")({
+  codeSplitGroupings: [],
   ssr: false,
   loader: async ({ cause, context }) => {
     if (context.session === "signedIn" && cause !== "stay") {
