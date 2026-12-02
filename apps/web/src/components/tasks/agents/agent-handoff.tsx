@@ -118,26 +118,7 @@ export function AgentHandoff({
         sideOffset={4}
       >
         <div className="flex flex-col gap-1.5 px-2.5 pt-2.5 pb-1.75">
-          <div className="flex h-7 items-center justify-between">
-            <span className="font-medium text-ink-muted text-xs">Agent</span>
-            <Button
-              aria-keyshortcuts={mod === "⌘" ? "Meta+Enter" : "Control+Enter"}
-              className="gap-1.75 rounded-[6px] border-0 bg-ink pr-1.25 pl-2.5 font-semibold text-panel text-xs leading-[17px] tracking-normal shadow-none hover:bg-ink/90"
-              disabled={!valid || pickerOpen}
-              onClick={confirm}
-              size="toolbar"
-              variant="ghost"
-            >
-              {choice === null && claim !== null
-                ? "Clear agent"
-                : HANDOFF_LABELS[mode]}
-              <KbdChord
-                aria-hidden
-                className="min-w-6.75 rounded-[4px] bg-panel/10 px-1 font-semibold text-[11px] text-panel shadow-none"
-                keys="mod+enter"
-              />
-            </Button>
-          </div>
+          <span className="font-medium text-ink-muted text-xs">Agent</span>
           <AgentPickMenu
             held={choice === null ? null : choiceId(choice)}
             onOpenChange={setPickerOpen}
@@ -181,6 +162,22 @@ export function AgentHandoff({
           >
             {hint}
           </p>
+          <Button
+            aria-keyshortcuts={mod === "⌘" ? "Meta+Enter" : "Control+Enter"}
+            className="w-full border-0 bg-ink font-semibold text-panel text-xs tracking-normal shadow-none hover:bg-ink/90"
+            disabled={!valid || pickerOpen}
+            onClick={confirm}
+            size="toolbar"
+          >
+            {choice === null && claim !== null
+              ? "Clear agent"
+              : HANDOFF_LABELS[mode]}
+            <KbdChord
+              aria-hidden
+              className="min-w-6.75 rounded-[4px] bg-panel/10 px-1 font-semibold text-[11px] text-panel shadow-none"
+              keys="mod+enter"
+            />
+          </Button>
         </div>
       </PopoverContent>
     </Popover>
