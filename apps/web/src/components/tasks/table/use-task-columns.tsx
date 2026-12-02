@@ -11,6 +11,7 @@ import { TitleCell } from "@/components/tasks/cells/title-cell";
 import { ColumnMenu } from "@/components/tasks/menus/column-menu";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { isTaskDone } from "@/tasks/task-done";
+import { hasTodoStatus } from "@/tasks/todo-status";
 import { laneKey } from "@/tasks/views/lane-key";
 import type { SheetLanes } from "@/tasks/views/sheet-lanes";
 
@@ -20,20 +21,21 @@ export function useTaskColumns(
   loading: boolean
 ): DataColumn<Task>[] {
   const { doneField, source } = useTasks("doneField", "source");
+  const withCheck = hasTodoStatus(source.fields);
   const doneOf = (task: Task) => isTaskDone(task, doneField);
   const indexOf = (task: Task) => source.tasks.indexOf(task);
   const titleColumn = (field: TaskField): DataColumn<Task> => ({
     id: field.id,
     header: (
       <ColumnMenu
-        className={cn("pr-2", doneField === undefined ? "pl-6" : "pl-9.5")}
+        className={cn("pr-2", withCheck ? "pl-9.5" : "pl-6")}
         design="todo-head-title"
         field={field}
       />
     ),
     cell: (task) =>
       loading ? (
-        <SkeletonTitle check={doneField !== undefined} index={indexOf(task)} />
+        <SkeletonTitle check={withCheck} index={indexOf(task)} />
       ) : (
         <TitleCell field={field} task={task} />
       ),
