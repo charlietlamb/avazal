@@ -1,8 +1,10 @@
 import {
+  bigint,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   unique,
   uuid,
@@ -10,7 +12,7 @@ import {
 import { organization } from "./auth/organizations";
 import { session } from "./auth/sessions";
 import { user } from "./auth/users";
-import { instant } from "./columns";
+import { instant, sameTenant } from "./columns";
 
 export const githubInstallIntent = pgTable("github_install_intent", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -57,4 +59,32 @@ export const githubDelivery = pgTable(
     fence: integer("fence").notNull().default(0),
   },
   (t) => [index("github_delivery_due_idx").on(t.reconciledAt, t.dueAt)]
+);
+
+export const githubMergeFact = pgTable(
+  "github_merge_fact",
+  {
+    organizationId: text("organization_id").notNull(),
+    installationId: text("installation_id").notNull(),
+    repositoryId: text("repository_id").notNull(),
+    pullRequestId: text("pull_request_id").notNull(),
+    pullRequestNumber: bigint("pull_request_number", {
+      mode: "number",
+    }).notNull(),
+    baseRef: text("base_ref").notNull(),
+    mergeSha: text("merge_sha").notNull(),
+    mergedAt: instant("merged_at").notNull(),
+    receivedAt: instant("received_at").notNull(),
+  },
+  (t) => [
+    primaryKey({
+      name: "github_merge_fact_pk",
+      columns: [t.installationId, t.repositoryId, t.pullRequestId, t.mergeSha],
+    }),
+    sameTenant(
+      "github_merge_fact_installation_tenant_fk",
+      [t.installationId, t.organizationId],
+      [githubInstallation.id, githubInstallation.organizationId]
+    ),
+  ]
 );
