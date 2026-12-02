@@ -5,14 +5,12 @@ import {
 import type { InboxMailbox } from "@avazal/schema/mail/api/inbox";
 import { EmailAddress } from "@avazal/schema/mail/sending/recipient";
 import type { ComposeSenders } from "@avazal/schema/mail/sending/send-as";
-import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import type { FixtureState } from "@/components/dev/dev-states";
+import type { QueryClient } from "@tanstack/react-query";
 import { ACCOUNT_ID } from "@/components/dev/mail/fixtures/mail-fixture-builders";
 import { fixtureMailbox } from "@/components/dev/mail/fixtures/mail-fixture-page";
 import { seedQuery } from "@/components/dev/mail/seed-query";
 import { contactsListQuery } from "@/contacts/contacts-queries";
-import { type ComposeSeed, NO_COMPOSE_SEED } from "@/mail/compose/compose-seed";
+import type { ComposeSeed } from "@/mail/compose/compose-seed";
 import { composeSendersQuery } from "@/mail/data/mail-queries";
 
 const MB = 1024 * 1024;
@@ -62,7 +60,7 @@ const COMPOSE_EDGE_CONTACTS: readonly ContactSummary[] = [
   contact("maya", "Maya Chen", "maya@northbeam.vc"),
 ];
 
-const COMPOSE_EDGE_SEED: ComposeSeed = {
+export const COMPOSE_EDGE_SEED: ComposeSeed = {
   typed: { to: "dana@acme", cc: "", bcc: "" },
   uploads: [
     {
@@ -74,18 +72,11 @@ const COMPOSE_EDGE_SEED: ComposeSeed = {
   ],
 };
 
-export function useComposeEdgeFixture(state: FixtureState): ComposeSeed {
-  const queryClient = useQueryClient();
-  const seeded = state === "compose-edge";
-  useState(() => {
-    if (seeded) {
-      seedQuery(
-        queryClient,
-        composeSendersQuery(undefined).queryKey,
-        COMPOSE_EDGE_SENDERS
-      );
-      seedQuery(queryClient, contactsListQuery.queryKey, COMPOSE_EDGE_CONTACTS);
-    }
-  });
-  return seeded ? COMPOSE_EDGE_SEED : NO_COMPOSE_SEED;
+export function seedComposeEdgeFixture(queryClient: QueryClient) {
+  seedQuery(
+    queryClient,
+    composeSendersQuery(undefined).queryKey,
+    COMPOSE_EDGE_SENDERS
+  );
+  seedQuery(queryClient, contactsListQuery.queryKey, COMPOSE_EDGE_CONTACTS);
 }
