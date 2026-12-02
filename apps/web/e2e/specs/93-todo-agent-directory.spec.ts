@@ -73,17 +73,34 @@ const paintedIn = async (page: Page) => {
   });
 };
 
-const timedOpen = async (page: Page, title: string) => {
+const handoff = (page: Page) =>
+  page.getByRole("dialog", { name: "Agent handoff" });
+
+const chooseAgent = (page: Page) =>
+  handoff(page)
+    .getByRole("button", { name: "Choose agent", exact: true })
+    .click();
+
+const closeAgentMenu = async (page: Page) => {
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+};
+
+const closeHandoff = async (page: Page) => {
+  await page.keyboard.press("Escape");
+  await expect(handoff(page)).toHaveCount(0);
+};
+
+const timedOpen = async (page: Page) => {
   await armPaint(page);
-  await cell(page, title).click();
+  await chooseAgent(page);
   const opened = await paintedIn(page);
   await page.getByRole("menuitem", { name: CAPY_ITEM }).hover();
   await expect(
     page.getByRole("menuitemcheckbox", { name: ADA_ITEM })
   ).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("menu")).toHaveCount(0);
+  await closeAgentMenu(page);
   return opened;
 };
 
@@ -101,12 +118,15 @@ test("captain rows paint within a frame budget once the directory has loaded", a
   page,
 }, info) => {
   await openSheet(page);
-  const cold = await timedOpen(page, TITLE);
+  await cell(page, TITLE).click();
+  const cold = await timedOpen(page);
   const warm: Awaited<ReturnType<typeof timedOpen>>[] = [];
   for (let open = 0; open < WARM_OPENS; open += 1) {
-    warm.push(await timedOpen(page, TITLE));
+    warm.push(await timedOpen(page));
   }
-  const other = await timedOpen(page, SECOND);
+  await closeHandoff(page);
+  await cell(page, SECOND).click();
+  const other = await timedOpen(page);
   const warmMs = warm.map(({ ms }) => ms).toSorted((a, b) => a - b);
   const warmMedian = warmMs[Math.floor(warmMs.length / 2)] ?? 0;
   info.annotations.push({
@@ -131,12 +151,12 @@ test("the directory picks up a captain added or removed in the harness", async (
   const menu = page.getByRole("menu").last();
   const open = async () => {
     await cell(page, TITLE).click();
+    await chooseAgent(page);
     await page.getByRole("menuitem", { name: CAPY_ITEM }).hover();
   };
   const close = async () => {
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("menu")).toHaveCount(0);
+    await closeAgentMenu(page);
+    await closeHandoff(page);
   };
   await open();
   await expect(menu).not.toContainText("Cleo");
@@ -162,6 +182,7 @@ for (const theme of ["light", "dark"]) {
     }, theme);
     await openSheet(page);
     await cell(page, TITLE).click();
+    await chooseAgent(page);
     await page.getByRole("menuitem", { name: CAPY_ITEM }).hover();
     await expect(
       page.getByRole("menuitemcheckbox", { name: ADA_ITEM })

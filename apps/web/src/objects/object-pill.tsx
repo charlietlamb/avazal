@@ -10,6 +10,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@avazal/ui/components/overlays/tooltip";
+import { TodoStatusIcon } from "@avazal/ui/components/todo-status/todo-status-icon";
 import { inlineRefClass } from "@avazal/ui/lib/text/inline-ref";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -24,6 +25,7 @@ import { refQuery } from "@/objects/ref-queries";
 import { RunChip } from "@/objects/runs/run-chip";
 import { chatSearchOf } from "@/objects/use-open-object-link";
 import { useOpenObjectPane } from "@/objects/use-open-object-pane";
+import { referenceStatus } from "@/tasks/todo-status";
 import { useCardedLinks } from "@/viewables/viewable-card";
 import { ViewableLink } from "@/viewables/viewable-link";
 import { viewableOf } from "@/viewables/viewables";
@@ -57,13 +59,18 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
   }
   const kind = objectKind(summary);
   const Icon = kind.icon(summary);
+  const status = referenceStatus(summary);
   const body = (
     <RefBody
       detail={kind.detail(summary, new Date(), browserTimeZone())}
       icon={
-        <InlineRef.Icon>
-          <Icon weight="bold" />
-        </InlineRef.Icon>
+        status === null ? (
+          <InlineRef.Icon>
+            <Icon weight="bold" />
+          </InlineRef.Icon>
+        ) : (
+          <TodoStatusIcon label={status.label} status={status.group} />
+        )
       }
       label={kind.label(summary)}
     />
