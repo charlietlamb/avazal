@@ -53,7 +53,7 @@ export function useTabView() {
       return documentView(tab);
     }
     if (isBlankTab(tab)) {
-      return blankView(tab.id);
+      return blankView(tab);
     }
     if (isSettingsTab(tab)) {
       return settingsView(tab);

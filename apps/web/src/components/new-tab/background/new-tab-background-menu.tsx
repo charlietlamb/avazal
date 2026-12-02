@@ -7,7 +7,7 @@ import {
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { showFailureToast } from "@avazal/ui/components/toast/show-failure-toast";
 import { ImageIcon } from "@phosphor-icons/react";
-import { type RefObject, useRef } from "react";
+import { useRef } from "react";
 import {
   BACKGROUND_ACCEPT,
   removeNewTabBackground,
@@ -28,7 +28,7 @@ export function NewTabBackgroundMenu({
   returnFocus,
 }: {
   readonly hasImage: boolean;
-  readonly returnFocus: RefObject<HTMLInputElement | null>;
+  readonly returnFocus: () => HTMLElement | null;
 }) {
   const input = useRef<HTMLInputElement>(null);
   return (
