@@ -4,7 +4,6 @@ import {
   ArtifactRowsLive,
 } from "@avazal/agents/repositories/artifact-rows";
 import { RunStore } from "@avazal/agents/repositories/run-store";
-import { Auth } from "@avazal/auth";
 import { ArtifactId } from "@avazal/schema/agents/runs/artifacts";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { artifactItemPath } from "@avazal/schema/api/agents/artifacts";
@@ -16,7 +15,7 @@ import {
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Option } from "effect";
-import { type ApiCall, ApiHarness, apiClient } from "../api-client";
+import { type ApiCall, ApiHarness, apiClient, teammateOf } from "../api-client";
 import { authSession, signUpAndOpen } from "../worker/worker-harness";
 
 const TITLE = "Pricing teardown";
@@ -29,31 +28,6 @@ const signedUp = (email: string) =>
       return yield* Effect.die("no workspace opened");
     }
     return { home: opened.value, call: yield* apiClient(session) };
-  });
-
-const teammateOf = (owner: Member, email: string) =>
-  Effect.gen(function* () {
-    const auth = yield* Auth;
-    const session = yield* authSession;
-    const opened = yield* signUpAndOpen(session, email);
-    if (Option.isNone(opened)) {
-      return yield* Effect.die("no workspace opened");
-    }
-    yield* Effect.promise(() =>
-      auth.api.addMember({
-        body: {
-          userId: opened.value.userId,
-          organizationId: owner.organizationId,
-          role: "member",
-        },
-      })
-    );
-    yield* Effect.promise(() =>
-      session.post("/api/auth/organization/set-active", {
-        organizationId: owner.organizationId,
-      })
-    );
-    return yield* apiClient(session);
   });
 
 const ownedArtifact = (owner: Member, slug: string) =>

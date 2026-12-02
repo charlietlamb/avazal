@@ -2,8 +2,8 @@ import { expect } from "bun:test";
 import { Document, FileNode } from "@avazal/schema/documents/documents";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Schema } from "effect";
-import { ApiHarness, apiClient } from "../api-client";
-import { signUpWithSession } from "../worker/worker-harness";
+import { ApiHarness, apiClient, teammateOf } from "../api-client";
+import { signUpAsOwner, signUpWithSession } from "../worker/worker-harness";
 
 it.live(ApiHarness, 60_000)("documents API", (it) => {
   it.effect("resolves a document link for its organization only", () =>
@@ -93,6 +93,46 @@ it.live(ApiHarness, 60_000)("documents API", (it) => {
       const history = yield* request(`/v1/documents/${node.id}/history`);
       expect(history.status).toBe(200);
       expect(history.body.revisions).toHaveLength(2);
+    }).pipe(Effect.scoped)
+  );
+  it.effect("reads a draft back for its author only", () =>
+    Effect.gen(function* () {
+      const { session, owner } = yield* signUpAsOwner("document-drafter");
+      const request = yield* apiClient(session);
+      const created = yield* request("/v1/documents", {
+        method: "POST",
+        body: JSON.stringify({
+          parentId: null,
+          kind: "file",
+          name: "Draft.md",
+          markdown: "# Head\n",
+        }),
+      });
+      const node = yield* Schema.decodeUnknown(FileNode)(created.body);
+      const path = `/v1/documents/${node.id}`;
+      const drafted = yield* request(`${path}/draft`, {
+        method: "PUT",
+        body: JSON.stringify({
+          baseRevisionId: node.revisionId,
+          expectedGeneration: 0,
+          markdown: "# Head\n\nUnsaved café 🦫\n",
+        }),
+      });
+      expect(drafted.status).toBe(200);
+      const own = yield* request(path);
+      expect(own.body).toEqual(drafted.body);
+      expect(own.body.markdown).toBe("# Head\n");
+      expect(own.body.draft.markdown).toBe("# Head\n\nUnsaved café 🦫\n");
+      const mate = yield* (yield* teammateOf(
+        owner,
+        "mate@document-drafter.test"
+      ))(path);
+      expect(mate.status).toBe(200);
+      expect(mate.body).toEqual({ ...own.body, draft: null });
+      const stranger = yield* apiClient(
+        yield* signUpWithSession("document-drafter-stranger")
+      );
+      expect((yield* stranger(path)).status).toBe(404);
     }).pipe(Effect.scoped)
   );
 });
