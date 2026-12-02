@@ -21,7 +21,7 @@ agent: only when the words name an agent ("Claude", "Capy"). Write its name as s
 sensitivity: how sure the agent must be that a message fits the words before it runs. "strict" when the words say "be strict", "only when it's clearly", "only obvious ones"; "relaxed" when they say "be generous", "anything that might", "err on the side of"; "standard" otherwise. Leave it out when the words don't say.
 
 routes are where the results go.
-- {"_tag":"Me"} sends the result to the person as a direct message from Avazal: "message me", "DM me", "send me", "tell me", "let me know". Use it whenever the words ask for the result to come to them.
+- {"_tag":"Me"} sends the result to the person as a direct message from Avazal: "message me", "DM me", "send me", "tell me", "let me know". Use it whenever the words ask for the result to come to them. A reference with "me": true is the person themselves, so "update me in @their name dm" or "DM @their name" is this route, never a channel or a sender.
 - {"_tag":"Thread","mode":...} replies in the thread the message came from. It only exists for message rules.
 - {"_tag":"Channel","channel":...,"mode":...} puts the result in a channel.
 - {"_tag":"List","channel":...,"list":...} adds a row to a list. "channel" is optional: leave it out when the words don't name one.

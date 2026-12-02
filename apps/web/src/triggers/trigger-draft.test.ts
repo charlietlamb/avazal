@@ -242,6 +242,36 @@ describe("the owner's words", () => {
     expect(draft?.refs).toEqual([SHIPPED]);
   });
 
+  test("a rule that updates me in my own DM is ready to save", () => {
+    const text =
+      "whenever something comes into #shipped can u update me in @Charlie Lamb dm";
+    const refs = [
+      { ...SHIPPED, start: 30, end: 38 },
+      {
+        kind: "person",
+        id: "member:UCHARLIE",
+        label: "Charlie Lamb",
+        start: 58,
+        end: 71,
+      },
+    ] as const;
+    const draft = draftOf(
+      valuesOf({
+        ...stored({
+          _tag: "Message",
+          conditions: [
+            { fieldId: "where", op: { _tag: "Is", values: ["chcv_shipped"] } },
+          ],
+        }),
+        prompt: text,
+        refs,
+        routes: [{ _tag: "Me" }],
+      })
+    );
+    expect(draft?.routes).toEqual([{ _tag: "Me" }]);
+    expect(draft?.refs).toEqual(refs);
+  });
+
   test("a plain prompt saves no references", () => {
     expect(draftOf(filled({}))).not.toHaveProperty("refs");
   });

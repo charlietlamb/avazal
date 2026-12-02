@@ -57,6 +57,7 @@ export const TriggerDescriberLive = Layer.effect(
         {
           channels: lookups.channels(member),
           lists: lookups.lists(member),
+          me: lookups.me(member),
           keys: keys.list(member),
           senders: lookups.senders(member, query),
         },
@@ -66,13 +67,14 @@ export const TriggerDescriberLive = Layer.effect(
     const ask = (
       text: string,
       refs: readonly PromptRef[],
-      current: Option.Option<Described>
+      current: Option.Option<Described>,
+      me: readonly string[]
     ) =>
       retryOnce(
         model.object({
           task: "describe",
           name: "trigger_describe",
-          prompt: describePrompt(text, refs, current),
+          prompt: describePrompt(text, refs, current, me),
           schema: DescribeOutput,
         }),
         (error) => error._tag === "DraftMalformed"
@@ -97,14 +99,15 @@ export const TriggerDescriberLive = Layer.effect(
         const { answer } = yield* ask(
           text,
           refs,
-          Option.map(current, (draft) => describeCurrent(draft, known))
+          Option.map(current, (draft) => describeCurrent(draft, known)),
+          known.me
         );
         if (isClarify(answer)) {
           return answer;
         }
         const asked = yield* lookups.senders(member, {
           ids: [],
-          words: sendersAsked(anchored(answer, refs).when),
+          words: sendersAsked(anchored(answer, refs, known.me).when),
         });
         const directory: Directory = {
           ...known,

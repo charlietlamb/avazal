@@ -316,6 +316,32 @@ describe("TriggerDescriber plain prompt and references", () => {
     });
   });
 
+  test("mentioning yourself as the destination drafts a rule that messages you", async () => {
+    const text =
+      "whenever something comes into #shipped can u update me in @Charlie Lamb dm";
+    const { reply, harness } = await describeWith(
+      text,
+      [
+        SHIPPED,
+        { kind: "person", id: "member:UCHARLIE", label: "Charlie Lamb" },
+      ],
+      {
+        when: { kind: "message", where: ["shipped"], every: true },
+        routes: [{ _tag: "Channel", channel: "Charlie Lamb", mode: "draft" }],
+      }
+    );
+    const [request] = harness.scripted.objectRequests();
+    expect(JSON.parse(request?.prompt.user ?? "{}").references).toEqual([
+      { kind: "channel", label: "shipped" },
+      { kind: "person", label: "Charlie Lamb", me: true },
+    ]);
+    expect(reply).toMatchObject({
+      _tag: "Drafted",
+      draft: { routes: [{ _tag: "Me" }] },
+    });
+    expect(conditionsOf(reply)).toEqual([is("where", "chcv_shipped")]);
+  });
+
   test("references that do not point at their own words are refused by the input schema", async () => {
     const { DescribeInput } = await import(
       "@avazal/schema/ambient/triggers/describe"

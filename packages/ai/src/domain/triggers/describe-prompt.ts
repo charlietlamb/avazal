@@ -11,14 +11,21 @@ export const DescribeOutput = Schema.Struct({
 export const describePrompt = (
   text: string,
   refs: readonly PromptRef[],
-  current: Option.Option<Described>
+  current: Option.Option<Described>,
+  me: readonly string[] = []
 ): DraftPrompt => ({
   system: TRIGGER_DESCRIBE_SYSTEM,
   user: JSON.stringify({
     request: text,
     ...(refs.length === 0
       ? {}
-      : { references: refs.map(({ kind, label }) => ({ kind, label })) }),
+      : {
+          references: refs.map(({ id, kind, label }) => ({
+            kind,
+            label,
+            ...(me.includes(id) ? { me: true } : {}),
+          })),
+        }),
     ...Option.match(current, {
       onNone: () => ({}),
       onSome: (rule) => ({ current: rule }),
