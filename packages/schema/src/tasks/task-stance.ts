@@ -6,6 +6,7 @@ import {
   type TaskField,
   type TaskValueUpdate,
 } from "./tasks";
+import { checkboxOnly, progressOf, TODO_PROGRESS_FIELD } from "./todo-progress";
 
 export type Stance = "open" | "doing" | "blocked" | "done" | "canceled";
 
@@ -53,7 +54,20 @@ export const stanceOf = (
   const checkbox = fieldWithRole(fields, "done");
   if (checkbox !== undefined) {
     const value = values[checkbox.id];
-    return value?._tag === "Checkbox" && value.checked ? "done" : "open";
+    if (value?._tag === "Checkbox" && value.checked) {
+      return "done";
+    }
+    const progress = checkboxOnly(fields)
+      ? progressOf(values[TODO_PROGRESS_FIELD])
+      : undefined;
+    switch (progress) {
+      case "in_progress":
+        return "doing";
+      case "blocked":
+        return "blocked";
+      default:
+        return "open";
+    }
   }
   const status = fieldWithRole(fields, "status");
   return status === undefined ? null : choiceStance(status, values[status.id]);

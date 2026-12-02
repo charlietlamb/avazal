@@ -271,6 +271,10 @@ export interface ChatSession {
     itemId: ExternalId
   ) => Write<Pick<TaskThread, "conversationId" | "rootId">>;
   readonly taskFields?: (fileId: ExternalId) => Write<readonly TaskField[]>;
+  readonly taskForProgress?: (
+    fileId: ExternalId,
+    itemId: ExternalId
+  ) => Write<{ readonly fields: readonly TaskField[]; readonly task: Task }>;
   readonly tasks: (fileId: ExternalId) => Write<TaskContent>;
   readonly teamInfo: (teamId: ExternalId) => Read<ChangePage>;
   readonly unpin: (
