@@ -20,6 +20,7 @@
     "./repositories/connections": "./src/repositories/connections.ts",
     "./repositories/devices": "./src/repositories/devices.ts",
     "./services/device-runs": "./src/services/device-runs.ts",
+    "./repositories/native-action-receipt": "./src/repositories/native-action-receipt.ts",
     "./repositories/run-object-kind": "./src/repositories/run-object-kind.ts",
     "./repositories/run-outcomes": "./src/repositories/run-outcomes.ts",
     "./repositories/run-rows": "./src/repositories/run-rows.ts",

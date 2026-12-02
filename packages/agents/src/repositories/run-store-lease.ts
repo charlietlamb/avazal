@@ -9,12 +9,20 @@ import {
   lte,
   notInArray,
   or,
+  type SQL,
   sql,
 } from "drizzle-orm";
 import { Array as Arr, type Duration, Effect, Option } from "effect";
 import type { RunWake } from "../services/run-wake";
+import { githubClaimOf } from "./native-github-claim";
 import type { StoreContext } from "./run-store-context";
 import { SealedRuns } from "./sealed-rows";
+
+const githubRuns = eq(agentRun.nativeKind, "github");
+const standardRuns = (includeNative: boolean) =>
+  includeNative
+    ? isNull(agentRun.nativeKind)
+    : eq(agentRun.executor, "connected");
 
 export const makeRunLease = (
   { db, sealed, now, later, patch, patched }: StoreContext,
@@ -23,11 +31,11 @@ export const makeRunLease = (
   const owned = (runId: string, owner: string) =>
     and(eq(agentRun.id, runId), eq(agentRun.leaseOwner, owner));
 
-  const claim = Effect.fn("RunStore.claim")(function* (
+  const claimRuns = Effect.fn("RunStore.claimRows")(function* (
     owner: string,
     limit: number,
     lease: Duration.Duration,
-    includeNative = true,
+    selector: SQL,
     held: readonly string[] = []
   ) {
     const at = yield* now;
@@ -38,7 +46,7 @@ export const makeRunLease = (
       .where(
         and(
           eq(agentRun.watch, true),
-          includeNative ? undefined : eq(agentRun.executor, "connected"),
+          selector,
           held.length === 0 ? undefined : notInArray(agentRun.id, [...held]),
           or(isNull(agentRun.leaseUntil), lte(agentRun.leaseUntil, at))
         )
@@ -69,7 +77,7 @@ export const makeRunLease = (
           .where(
             and(
               eq(agentRun.watch, true),
-              includeNative ? undefined : eq(agentRun.executor, "connected"),
+              standardRuns(includeNative),
               held.length === 0 ? undefined : notInArray(agentRun.id, [...held])
             )
           )
@@ -84,7 +92,21 @@ export const makeRunLease = (
     );
 
   return {
-    claim,
+    claim: (
+      owner: string,
+      limit: number,
+      lease: Duration.Duration,
+      includeNative = true,
+      held: readonly string[] = []
+    ) =>
+      claimRuns(owner, limit, lease, standardRuns(includeNative), held).pipe(
+        Effect.withSpan("RunStore.claim")
+      ),
+    claimGithub: (owner: string, limit: number, lease: Duration.Duration) =>
+      claimRuns(owner, limit, lease, githubRuns).pipe(
+        Effect.map((rows) => rows.map(githubClaimOf)),
+        Effect.withSpan("RunStore.claimGithub")
+      ),
     nextClaimable,
     stop: (runId: string) =>
       patch(

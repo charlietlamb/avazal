@@ -3,6 +3,7 @@ import { Database } from "@avazal/db/client";
 import { Config, Context, Duration, Effect, Layer } from "effect";
 import { RunSettled } from "../ports/run-settled";
 import { RunWake } from "../services/run-wake";
+import { makeGithubAdmission } from "./native-github-admission";
 import { makeAppend } from "./run-store-append";
 import { makeStoreContext } from "./run-store-context";
 import { makeRunCreate } from "./run-store-create";
@@ -34,6 +35,7 @@ export const RunStoreLive = Layer.effect(
     const settle = makeSettle(context, { one }, events, runSettled);
     return RunStore.of({
       ...makeRunCreate(context, overlapMax),
+      admitVerifiedNative: makeGithubAdmission(context),
       ...makeRunLease(context, runWake),
       ...makeRunWrites(context),
       ...reads,
