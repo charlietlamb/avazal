@@ -64,20 +64,29 @@ export const Route = createFileRoute("/_authed/chat")({
       preloadChat(queryClient, deps, preload).catch(() => undefined);
       return;
     }
-    const [workspaces] = await Promise.allSettled([
-      queryClient.ensureQueryData(workspacesQuery),
-      queryClient.ensureQueryData(chatProvidersQuery),
-    ]);
-    if (workspaces.status !== "fulfilled") {
+    const providers = queryClient
+      .ensureQueryData(chatProvidersQuery)
+      .catch(() => undefined);
+    const preferences = deps.bare
+      ? queryClient
+          .ensureQueryData(preferencesQuery(API_SAVED_BACKEND))
+          .catch(() => undefined)
+      : undefined;
+    const workspaces = await queryClient
+      .ensureQueryData(workspacesQuery)
+      .catch(() => undefined);
+    if (workspaces === undefined) {
+      await providers;
       return;
     }
-    const ids = new Set(workspaces.value.map(({ workspace }) => workspace.id));
+    const ids = new Set(workspaces.map(({ workspace }) => workspace.id));
     forgetUnavailableWorkspaceTabs(ids);
     if (deps.workspace !== undefined && !ids.has(deps.workspace)) {
       throw redirect({ to: "/chat", search: {}, replace: true });
     }
-    const connection = selectConnection(workspaces.value, deps.workspace);
+    const connection = selectConnection(workspaces, deps.workspace);
     if (connection === null) {
+      await providers;
       return;
     }
     const { workspace } = connection;
@@ -88,11 +97,10 @@ export const Route = createFileRoute("/_authed/chat")({
         () => undefined
       );
     }
-    const [sidebar, preferences] = await Promise.allSettled([
+    const [sidebar, homePreferences] = await Promise.allSettled([
       queryClient.ensureQueryData(sidebarQuery(workspace.id)),
-      deps.bare
-        ? queryClient.ensureQueryData(preferencesQuery(API_SAVED_BACKEND))
-        : null,
+      preferences,
+      providers,
       deps.conversation === undefined
         ? null
         : queryClient.ensureQueryData(
@@ -103,8 +111,8 @@ export const Route = createFileRoute("/_authed/chat")({
       return;
     }
     const home = chatHomeSearch(
-      preferences.status === "fulfilled"
-        ? (preferences.value?.homeChannel ?? null)
+      homePreferences.status === "fulfilled"
+        ? (homePreferences.value?.homeChannel ?? null)
         : null,
       sidebar.value.rows
     );

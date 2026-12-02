@@ -4,8 +4,7 @@ import {
 } from "@avazal/fixtures/chat-board-surfaces";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
-import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import type { QueryClient } from "@tanstack/react-query";
 import {
   conversationIdOf,
   FIXTURE_WORKSPACE_ID,
@@ -18,10 +17,7 @@ import {
   FIXTURE_SLACK_LIST_ITEM,
   FIXTURE_SLACK_PROFILE,
 } from "@/components/dev/chat/fixtures/chat-type-fixtures";
-import {
-  FIXTURE_EVENTS,
-  useFixtureSidebarData,
-} from "@/components/dev/hooks/use-fixture-sidebar-data";
+import { FIXTURE_EVENTS } from "@/components/dev/hooks/seed-fixture-sidebar-data";
 import { NO_EDITS } from "@/components/dev/mail/fixtures/mail-fixture-edits";
 import { fixtureDetails } from "@/components/dev/mail/fixtures/mail-fixtures";
 import { seedQuery } from "@/components/dev/mail/seed-query";
@@ -111,22 +107,18 @@ const fixtureSummaries = (): readonly [string, ObjectSummary][] => {
   ];
 };
 
-export function useFixtureCrossLinks() {
-  const queryClient = useQueryClient();
-  useFixtureSidebarData();
-  useState(() => {
-    seedQuery(
-      queryClient,
-      threadQuery(FIXTURE_LINKED_THREAD).queryKey,
-      fixtureDetails(NO_EDITS).find(
-        (candidate) => candidate.thread.id === FIXTURE_LINKED_THREAD
-      )
-    );
-    for (const [url, summary] of fixtureSummaries()) {
-      const ref = refOf(url);
-      if (ref !== null) {
-        seedQuery(queryClient, refQuery(url, ref).queryKey, summary);
-      }
+export function seedFixtureCrossLinks(queryClient: QueryClient) {
+  seedQuery(
+    queryClient,
+    threadQuery(FIXTURE_LINKED_THREAD).queryKey,
+    fixtureDetails(NO_EDITS).find(
+      (candidate) => candidate.thread.id === FIXTURE_LINKED_THREAD
+    )
+  );
+  for (const [url, summary] of fixtureSummaries()) {
+    const ref = refOf(url);
+    if (ref !== null) {
+      seedQuery(queryClient, refQuery(url, ref).queryKey, summary);
     }
-  });
+  }
 }

@@ -144,7 +144,11 @@ export function MessagePayload({
       {attachments.map((attachment, index) => (
         <ChatAttachment
           attachment={attachment}
-          key={`${attachment._tag}:${index}`}
+          key={
+            attachment._tag === "Unfurl"
+              ? `Unfurl:${index}:${attachment.url}`
+              : `${attachment._tag}:${index}`
+          }
           message={message}
           sourceUrl={sharedMessageUrl(message, attachment)}
         />

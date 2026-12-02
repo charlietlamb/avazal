@@ -6,7 +6,6 @@ import {
   PILOT_ID,
   PILOT_MARKDOWN,
 } from "@/components/dev/files-fixtures";
-import { useFixtureSidebarData } from "@/components/dev/hooks/use-fixture-sidebar-data";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
 import type { DocumentMode } from "@/documents/document/document-editors";
 import { DocumentHeader } from "@/documents/document/document-header";
@@ -20,7 +19,6 @@ export const Route = createFileRoute("/dev/files")({
   ssr: false,
 });
 function DevFiles() {
-  useFixtureSidebarData();
   const [mode, setMode] = useState<DocumentMode>("edit");
   const form = useForm({ defaultValues: { markdown: PILOT_MARKDOWN } });
   const markdown = useStore(form.store, (state) => state.values.markdown);

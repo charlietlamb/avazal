@@ -13,7 +13,6 @@ import {
 } from "@/components/dev/design/design-scenes";
 import { useDesignFixtureData } from "@/components/dev/design/use-design-fixture-data";
 import { FIXTURE_STATES, type FixtureState } from "@/components/dev/dev-states";
-import { useFixtureSidebarData } from "@/components/dev/hooks/use-fixture-sidebar-data";
 import { fixtureDraftRequests } from "@/components/dev/mail/fixture-draft-requests";
 import { FIXTURE_NOW } from "@/components/dev/mail/fixtures/mail-fixture-builders";
 import {
@@ -56,7 +55,6 @@ export function MailPreview({
   useFixtureSends(state);
   const composeSeed = useComposeEdgeFixture(state);
   useFixtureAttachmentImages(state);
-  useFixtureSidebarData();
   const design = isDesignState(state);
   const [edits, setEdits] = useState(NO_EDITS);
   useDesignFixtureData(state, edits);

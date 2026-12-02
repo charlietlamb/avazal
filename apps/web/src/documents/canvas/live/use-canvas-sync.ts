@@ -1,4 +1,4 @@
-import type { Document } from "@avazal/schema/documents/documents";
+import type { Document, DocumentId } from "@avazal/schema/documents/documents";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 import { POLL } from "@/data/policy";
@@ -41,24 +41,22 @@ export function useCanvasSync(document: Document, paused: boolean) {
     meta: INLINE_ERRORS,
   });
   const refresh = useMutation({
-    mutationFn: (_published: boolean) => refreshDocument(document.node.id),
+    mutationFn: (id: DocumentId) => refreshDocument(id),
     meta: INLINE_ERRORS,
-    onSuccess: (result, published) => {
-      const id = result.node.id;
+    onSuccess: (result, id) => {
       client.setQueryData(documentQuery(id).queryKey, result);
-      if (published) {
-        client.invalidateQueries({ queryKey: documentKeys.history(id) });
-        client.invalidateQueries({ queryKey: documentKeys.list() });
-      }
     },
+    onSettled: (_result, _error, id) =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: documentKeys.history(id) }),
+        client.invalidateQueries({ queryKey: documentKeys.list() }),
+      ]),
   });
   const state = operation.data?.state;
-  const readBack = useEffectEvent((published: boolean) =>
-    refresh.mutate(published)
-  );
+  const readBack = useEffectEvent(() => refresh.mutate(document.node.id));
   useEffect(() => {
     if (state === "verified" || state === "conflict") {
-      readBack(state === "verified");
+      readBack();
     }
   }, [state, operation.data?.id]);
   const draft = document.draft;

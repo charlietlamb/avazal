@@ -14,6 +14,7 @@ import { isChatMessageScene } from "@/components/dev/chat/scenes/chat-message-sc
 import { isRunScene } from "@/components/dev/chat/scenes/chat-run-scenes";
 import { isSurfaceScene } from "@/components/dev/chat/scenes/chat-surface-scenes";
 import { searchStrings } from "@/components/dev/dev-states";
+import { seedFixtureCrossLinks } from "@/components/dev/hooks/seed-fixture-cross-links";
 
 const SCENE_KEYS = [
   "ambient",
@@ -47,6 +48,7 @@ export const Route = createFileRoute("/dev/chat")({
     ...searchStrings(search, SCENE_KEYS),
   }),
   ssr: false,
+  loader: ({ context }) => seedFixtureCrossLinks(context.fixtureClient),
   component: DevChatRoute,
 });
 

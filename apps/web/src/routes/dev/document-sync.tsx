@@ -14,7 +14,6 @@ import {
   TabActionsSlot,
   useTabActionsStore,
 } from "@/components/chat/tabs/tab-actions-slot";
-import { useFixtureSidebarData } from "@/components/dev/hooks/use-fixture-sidebar-data";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
 import { documentQuery } from "@/documents/api/documents-queries";
 import { DocumentHistory } from "@/documents/document/history/document-history";
@@ -38,7 +37,6 @@ export const Route = createFileRoute("/dev/document-sync")({
   component: DocumentSyncFixture,
 });
 function DocumentSyncFixture() {
-  useFixtureSidebarData();
   const { source, tabBar } = Route.useSearch();
   const slot = useTabActionsStore();
   const attachActions = useCallback(

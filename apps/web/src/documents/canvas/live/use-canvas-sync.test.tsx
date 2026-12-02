@@ -1,4 +1,4 @@
-import { expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import {
   type Document,
   DocumentId,
@@ -6,13 +6,28 @@ import {
   DocumentRevisionId,
 } from "@avazal/schema/documents/documents";
 import type { DocumentOperation } from "@avazal/schema/documents/sync";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  defaultScheduler,
+  notifyManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { act } from "react";
 import { documentKeys } from "@/documents/api/documents-queries";
 import { useCanvasSync } from "@/documents/canvas/live/use-canvas-sync";
 import { renderHook, withDom } from "@/testing/render-hook";
 
-test("verified canvas publish refreshes Files and only its own History", () =>
+beforeEach(() => notifyManager.setScheduler(queueMicrotask));
+afterEach(() => notifyManager.setScheduler(defaultScheduler));
+
+test.each([
+  { state: "verified", readbackFails: false },
+  { state: "conflict", readbackFails: false },
+  { state: "verified", readbackFails: true },
+] as const)("terminal canvas publish refreshes Files and its own History (%j)", ({
+  state,
+  readbackFails,
+}) =>
   withDom(async () => {
     const id = DocumentId.make("doc_canvas");
     const base = DocumentRevisionId.make("drev_base");
@@ -36,10 +51,10 @@ test("verified canvas publish refreshes Files and only its own History", () =>
       },
       source: { provider: "slack", remoteId: "F1", url: null, canWrite: true },
     };
-    const published: Document = {
+    const refreshed: Document = {
       ...current,
-      markdown: "After",
-      draft: null,
+      markdown: state === "verified" ? "After" : "Remote change",
+      draft: state === "verified" ? null : current.draft,
       node: { ...current.node, revisionId: revision, version: 2 },
     };
     const queued: DocumentOperation = {
@@ -54,18 +69,24 @@ test("verified canvas publish refreshes Files and only its own History", () =>
     const otherHistory = documentKeys.history(DocumentId.make("doc_other"));
     const files = documentKeys.list();
     const client = new QueryClient();
+    const detail = documentKeys.detail(id);
+    client.setQueryData(detail, current);
     client.setQueryData(history, []);
     client.setQueryData(otherHistory, []);
     client.setQueryData(files, [current.node]);
 
     let operation = queued;
+    const readback = () =>
+      readbackFails
+        ? Response.json({}, { status: 503 })
+        : Response.json(refreshed);
     const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(
       Object.assign(
         (input: RequestInfo | URL) =>
           Promise.resolve(
-            Response.json(
-              String(input).endsWith("/refresh") ? published : operation
-            )
+            String(input).endsWith("/refresh")
+              ? readback()
+              : Response.json(operation)
           ),
         { preconnect: fetch.preconnect }
       )
@@ -77,27 +98,26 @@ test("verified canvas publish refreshes Files and only its own History", () =>
       )
     );
     try {
-      await act(async () => {
+      await act(() => {
         rendered.current().retry();
-        await Bun.sleep(0);
+        return Promise.resolve();
       });
-      await rendered.rerender();
       expect(rendered.current().operation?.state).toBe("queued");
       expect(client.getQueryState(history)?.isInvalidated).toBe(false);
       expect(client.getQueryState(files)?.isInvalidated).toBe(false);
 
-      operation = { ...queued, state: "verified" };
+      operation = { ...queued, state };
       await act(async () => {
         await client.refetchQueries({
           queryKey: documentKeys.operation(id, queued.id),
         });
-        await Bun.sleep(0);
       });
-      await rendered.rerender();
-      await act(async () => {
-        await Bun.sleep(0);
-      });
-      expect(client.getQueryData(documentKeys.detail(id))).toEqual(published);
+      expect(rendered.current().operation?.state).toBe(state);
+      expect(rendered.current().pending).toBe(false);
+      expect(rendered.current().failed).toBe(readbackFails);
+      expect(client.getQueryData(detail)).toEqual(
+        readbackFails ? current : refreshed
+      );
       expect(client.getQueryState(history)?.isInvalidated).toBe(true);
       expect(client.getQueryState(files)?.isInvalidated).toBe(true);
       expect(client.getQueryState(otherHistory)?.isInvalidated).toBe(false);

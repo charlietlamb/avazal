@@ -229,3 +229,160 @@ describe("makeMailFeed", () => {
     expect(tracked()?.through).toEqual({ [ACCOUNT]: 2 });
   });
 });
+
+describe("reconnect across mailboxes", () => {
+  test("bounds concurrent reads, pages each mailbox serially, and delivers in head order", async () => {
+    const accounts = ["macc_a", "macc_b", "macc_c", "macc_d"];
+    const reads: string[] = [];
+    const updates: string[] = [];
+    const release = Promise.withResolvers<void>();
+    const laterRead = Promise.withResolvers<void>();
+    let active = 0;
+    let peak = 0;
+    restore(Object.fromEntries(accounts.map((id) => [id, 0])));
+    const feed = makeMailFeed({
+      fetchHeads: () =>
+        Promise.resolve({
+          asked: 0,
+          heads: Object.fromEntries(accounts.map((id) => [id, 2])),
+        }),
+      fetchEvents: async (id, after) => {
+        reads.push(`${id}:${after}`);
+        active += 1;
+        peak = Math.max(peak, active);
+        if (id === "macc_d") {
+          laterRead.resolve();
+        }
+        if (after === 0 && id !== "macc_c" && id !== "macc_d") {
+          await release.promise;
+        }
+        active -= 1;
+        const row = sent(after + 1);
+        return {
+          events: [
+            {
+              ...row,
+              payload: { ...row.payload, outboxId: `mout_${id}_${row.seq}` },
+            },
+          ],
+        };
+      },
+      listener: {
+        failed: () => undefined,
+        updated: ({ outboxId }) => updates.push(outboxId),
+      },
+      refresh: () => undefined,
+    });
+
+    const opening = feed.open();
+    await laterRead.promise;
+    expect(reads).toEqual([
+      "macc_a:0",
+      "macc_b:0",
+      "macc_c:0",
+      "macc_c:1",
+      "macc_d:0",
+    ]);
+    expect(updates).toEqual([]);
+    release.resolve();
+    await opening;
+    expect(peak).toBe(3);
+    expect(updates).toEqual(
+      accounts.flatMap((id) => [`mout_${id}_1`, `mout_${id}_2`])
+    );
+    expect(tracked()?.through).toEqual(
+      Object.fromEntries(accounts.map((id) => [id, 2]))
+    );
+  });
+
+  test("retries from the saved cursors after a later page fails", async () => {
+    const before = { [ACCOUNT]: 0, macc_b: 0 };
+    restore(before);
+    const reads: string[] = [];
+    const updates: string[] = [];
+    const refreshes: MailScope[] = [];
+    let fail = true;
+    const feed = makeMailFeed({
+      fetchHeads: () =>
+        Promise.resolve({ asked: 0, heads: { [ACCOUNT]: 2, macc_b: 3 } }),
+      fetchEvents: (id, after) => {
+        reads.push(`${id}:${after}`);
+        if (id === ACCOUNT && after === 1 && fail) {
+          return Promise.reject(new Error("502"));
+        }
+        const seq = id === ACCOUNT ? after + 1 : 3;
+        return Promise.resolve({ events: [sent(seq)] });
+      },
+      listener: {
+        failed: () => undefined,
+        updated: ({ outboxId }) => updates.push(outboxId),
+      },
+      refresh: (_olderThan, scope) => refreshes.push(scope),
+    });
+
+    await expect(feed.open()).rejects.toThrow("502");
+    expect(updates).toEqual(["mout_1"]);
+    expect(refreshes).toEqual([]);
+    fail = false;
+    await feed.open();
+    expect(reads.filter((request) => request.endsWith(":0"))).toEqual([
+      `${ACCOUNT}:0`,
+      "macc_b:0",
+      `${ACCOUNT}:0`,
+      "macc_b:0",
+    ]);
+    expect(updates).toEqual(["mout_1", "mout_1", "mout_2", "mout_3"]);
+    expect(tracked()?.through).toEqual({ [ACCOUNT]: 2, macc_b: 3 });
+  });
+
+  test("closing aborts active reads and drops queued hints even after reopening", async () => {
+    restore({ [ACCOUNT]: 0, macc_b: 0 });
+    const started = Promise.withResolvers<void>();
+    const updates: string[] = [];
+    const signals: AbortSignal[] = [];
+    const refreshes: MailScope[] = [];
+    const feed = makeMailFeed({
+      fetchHeads: () =>
+        Promise.resolve({ asked: 0, heads: { [ACCOUNT]: 1, macc_b: 1 } }),
+      fetchEvents: (_id, _after, signal) => {
+        signals.push(signal);
+        if (signals.length > 2) {
+          return Promise.resolve({ events: [sent(1)] });
+        }
+        if (signals.length === 2) {
+          started.resolve();
+        }
+        return new Promise((resolve) =>
+          signal.addEventListener(
+            "abort",
+            () => resolve({ events: [sent(1)] }),
+            { once: true }
+          )
+        );
+      },
+      listener: {
+        failed: () => undefined,
+        updated: ({ outboxId }) => updates.push(outboxId),
+      },
+      refresh: (_olderThan, scope) => refreshes.push(scope),
+    });
+
+    const opening = feed.open();
+    await started.promise;
+    const queuedHint = feed.hint(hint(2));
+    feed.close();
+    const reopening = feed.open();
+    await Promise.all([opening, queuedHint]);
+    await reopening;
+
+    expect(signals.map(({ aborted }) => aborted)).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
+    expect(updates).toEqual(["mout_1", "mout_1"]);
+    expect(refreshes).toHaveLength(1);
+    expect(tracked()?.through).toEqual({ [ACCOUNT]: 1, macc_b: 1 });
+  });
+});

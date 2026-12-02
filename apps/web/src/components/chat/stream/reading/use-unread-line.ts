@@ -178,7 +178,8 @@ export function useUnreadLine({
     }
     land();
     const next = linePlace(virtualizer, lineIndex);
-    const newest = newestSeen(virtualizer, items);
+    const newest =
+      firstUnreadId === null ? null : newestSeen(virtualizer, items);
     setPlace(next);
     setSeen((before) =>
       seenAfter(before, firstUnreadId, next === "visible", newest)

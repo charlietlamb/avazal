@@ -20,7 +20,6 @@ import {
 } from "@/components/dev/agents/agent-fixtures";
 import { localActions } from "@/components/dev/agents/local-actions";
 import type { AgentsState } from "@/components/dev/dev-states";
-import { useFixtureSidebarData } from "@/components/dev/hooks/use-fixture-sidebar-data";
 import { seedQuery } from "@/components/dev/mail/seed-query";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
 import { InDesktopApp } from "@/lib/desktop/in-desktop-app";
@@ -47,7 +46,6 @@ const SELECTED: Readonly<Record<AgentsState, AgentRunId | null>> = {
 
 export function AgentsPreview({ state }: { readonly state: AgentsState }) {
   const queryClient = useQueryClient();
-  useFixtureSidebarData();
   useState(() => {
     const runs = state === "empty" ? [] : FIXTURE_RUNS;
     if (state === "loading") {
