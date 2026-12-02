@@ -241,6 +241,7 @@ export interface TaskContent {
   readonly defaultView: string | null;
   readonly fields: readonly TaskField[];
   readonly owner?: string;
+  readonly progressEditable?: boolean;
   readonly tasks: readonly Task[];
   readonly title: string;
   readonly views: readonly ListView[];

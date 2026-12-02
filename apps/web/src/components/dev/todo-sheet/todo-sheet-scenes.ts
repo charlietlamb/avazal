@@ -44,6 +44,7 @@ export interface TodoSheetScene {
   readonly fields?: readonly TaskField[];
   readonly layout: TodoLayout;
   readonly loading: boolean;
+  readonly progressEditable?: boolean;
   readonly readOnly: boolean;
   readonly slackWrites: boolean;
   readonly tab: string | null;
@@ -111,6 +112,26 @@ const CUSTOM_VIEWS: readonly ListView[] = [
 
 const emptied = (id: number) => (item: SheetItem) =>
   item.id === id ? { id, title: "" } : item;
+
+const PROGRESS_TASKS = tasksOf(ROWS.slice(0, 6)).map((task): Task => {
+  switch (task.id) {
+    case "Rec001":
+      return { ...task, progress: "in_progress" };
+    case "Rec002":
+    case "Rec004":
+      return { ...task, progress: "blocked" };
+    case "Rec006":
+      return { ...task, progress: "blocked", archived: true };
+    default:
+      return task;
+  }
+});
+
+const PROGRESS_SCENE = {
+  progressEditable: true,
+  tab: "@all",
+  tasks: PROGRESS_TASKS,
+} satisfies Partial<TodoSheetScene>;
 
 const SCENES = {
   "01-views-open": scene({}),
@@ -240,6 +261,13 @@ const SCENES = {
   "board-by-priority": scene({
     layout: "board",
     view: edited({ groupBy: "Priority" }),
+  }),
+  "progress-list": scene({ ...PROGRESS_SCENE, layout: "list" }),
+  "progress-board": scene({ ...PROGRESS_SCENE, layout: "board" }),
+  "progress-read-only": scene({
+    ...PROGRESS_SCENE,
+    layout: "list",
+    readOnly: true,
   }),
   "status-picker": scene({ fields: [STATUS_PICKER_FIELD] }),
   "custom-fields": scene({
