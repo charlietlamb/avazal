@@ -109,7 +109,7 @@ export function NewTabSearch({
   return (
     <Command
       className={cn(
-        "group/new-tab-search relative h-auto overflow-visible rounded-none bg-transparent p-0 transition-[translate] duration-sheet ease-sheet motion-reduce:transition-none",
+        "group/new-tab-search peer relative h-auto overflow-visible rounded-none bg-transparent p-0 transition-[translate] duration-sheet ease-sheet motion-reduce:transition-none",
         open && "-translate-y-[min(13.5rem,25vh)]"
       )}
       data-design="new-tab-search"

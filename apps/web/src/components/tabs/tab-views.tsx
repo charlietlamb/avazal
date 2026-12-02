@@ -33,6 +33,7 @@ import {
   settingsLocation,
 } from "@/tabs/store/tab-location";
 import type {
+  BlankTab,
   ChatTab,
   DocumentTab,
   Section,
@@ -150,12 +151,12 @@ export const homeView = (
   ),
 });
 
-export const blankView = (id: string): TabView => ({
+export const blankView = ({ id, mode }: BlankTab): TabView => ({
   design: "blank-tab",
   indicator: null,
   markRead: null,
-  title: "New tab",
-  mark: <MagnifyingGlassIcon />,
+  title: mode === "run" ? "New run" : "New tab",
+  mark: mode === "run" ? <AgentsIcon /> : <MagnifyingGlassIcon />,
   link: ({ children, className, ...props }) => (
     <button
       {...props}
