@@ -80,6 +80,13 @@ export const makeTriggerWrites = (
           .update(trigger)
           .set({
             ...set,
+            ...(set.agentKind === "connected" && set.kind === "message"
+              ? {
+                  enabledAt: sql`case when ${trigger.enabled} and ${trigger.nativeSlack} is not null
+                    then ${new Date(at.getTime() + 1).toISOString()}::timestamptz
+                    else ${trigger.enabledAt} end`,
+                }
+              : {}),
             updatedAt: at,
             revision: sql`${trigger.revision} + 1`,
           })

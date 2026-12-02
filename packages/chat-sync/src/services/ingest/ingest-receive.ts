@@ -1,4 +1,7 @@
-import type { IngestRequest } from "@avazal/chat/ports/chat-provider-types";
+import type {
+  DecodedDelivery,
+  IngestRequest,
+} from "@avazal/chat/ports/chat-provider-types";
 import type { ChatProviderId, ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { Transient } from "@avazal/schema/providers/errors";
 import { Cause, Duration, Effect, Option } from "effect";
@@ -6,6 +9,7 @@ import { ingestPayloads } from "../../repositories/ingest-payload";
 import { ChatJobs } from "../chat-jobs";
 import { ProviderAccess, type SyncError } from "../connections/provider-access";
 import { SyncStore, type SyncWorkspace } from "../sync-store";
+import { VerifiedIngestInbox } from "./verified-ingest-inbox";
 
 export interface Received {
   readonly applied: number;
@@ -52,6 +56,7 @@ export const ingestReceiver = (process: ProcessDelivery) =>
     const jobs = yield* ChatJobs;
     const payloads = yield* ingestPayloads;
     const decode = yield* ingestDecoder;
+    const inbox = yield* Effect.serviceOption(VerifiedIngestInbox);
 
     const enqueue = (
       provider: ChatProviderId,
@@ -134,6 +139,29 @@ export const ingestReceiver = (process: ProcessDelivery) =>
         )
       );
 
+    const deliverWorkspace = (
+      via: Deliver,
+      provider: ChatProviderId,
+      workspace: SyncWorkspace,
+      decoded: DecodedDelivery,
+      rawBody: string
+    ): Effect.Effect<Delivered, Transient | SyncError> =>
+      Effect.gen(function* () {
+        if (Option.isSome(inbox)) {
+          const persisted = yield* inbox.value.persist({
+            workspace,
+            decoded,
+            rawBody,
+            lookup: (externalId) =>
+              store.conversationIdOf(workspace.id, externalId),
+          });
+          if (Option.isSome(persisted)) {
+            return persisted.value ? "enqueued" : "dropped";
+          }
+        }
+        return yield* via(provider, workspace, decoded.deliveryId, rawBody);
+      });
+
     const deliver = (
       via: Deliver,
       provider: ChatProviderId,
@@ -157,7 +185,13 @@ export const ingestReceiver = (process: ProcessDelivery) =>
           workspaceExternalId
         );
         const outcomes = yield* Effect.forEach(workspaces, (workspace) =>
-          via(provider, workspace, deliveryId, request.rawBody)
+          deliverWorkspace(
+            via,
+            provider,
+            workspace,
+            decoded.value,
+            request.rawBody
+          )
         ).pipe(Effect.annotateLogs({ deliveryId }));
         return {
           challenge: Option.none(),

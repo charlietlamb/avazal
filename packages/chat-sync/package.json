@@ -34,6 +34,7 @@
     "./services/imports/import-settings": "./src/services/imports/import-settings.ts",
     "./services/imports/import-settings-store": "./src/services/imports/import-settings-store.ts",
     "./services/ingest/ingest": "./src/services/ingest/ingest.ts",
+    "./services/ingest/verified-ingest-inbox": "./src/services/ingest/verified-ingest-inbox.ts",
     "./services/reconcile/read-refresh": "./src/services/reconcile/read-refresh.ts",
     "./services/surfaces/app-replies": "./src/services/surfaces/app-replies.ts",
     "./services/surfaces/identity-wakes": "./src/services/surfaces/identity-wakes.ts",

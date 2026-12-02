@@ -14,6 +14,7 @@ export * from "./memberships";
 export * from "./mentions";
 export * from "./message-files";
 export * from "./messages";
+export * from "./native-slack-inbox";
 export * from "./operations";
 export * from "./orgs";
 export * from "./presence";

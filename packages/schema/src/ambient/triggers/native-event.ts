@@ -6,12 +6,14 @@ import {
 } from "../../chat/ids";
 import { TriggerId } from "./trigger-id";
 
-const SlackMessage = Schema.TaggedStruct("SlackMessage", {
+export const SlackMessage = Schema.TaggedStruct("SlackMessage", {
   occurredAt: Schema.Date,
   conversationId: ConversationId,
   messageId: SlackMessageId,
   threadRootId: SlackThreadRootId,
 });
+
+export type SlackMessage = typeof SlackMessage.Type;
 
 const ScheduleWindow = Schema.TaggedStruct("ScheduleWindow", {
   ruleId: TriggerId,

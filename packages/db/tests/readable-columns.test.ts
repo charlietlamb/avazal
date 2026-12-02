@@ -395,6 +395,8 @@ const READABLE: Readonly<Record<string, string>> = {
   "chat_conversation_members.workspace_id": ID,
   "chat_deliveries.provider": ENUM,
   "chat_deliveries.delivery_id": "provider delivery id for dedupe",
+  "native_slack_inbox.workspace_id": ID,
+  "native_slack_inbox.delivery_id": "provider delivery id for replay dedupe",
   "chat_drafts.account_id": ID,
   "chat_drafts.conversation_id": ID,
   "chat_drafts.thread_root_id": ID,

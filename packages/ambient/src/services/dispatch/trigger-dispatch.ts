@@ -4,6 +4,7 @@ import type {
   AdmitRefusal,
   Fired,
 } from "@avazal/schema/ambient/triggers/fired";
+import type { SlackMessage } from "@avazal/schema/ambient/triggers/native-event";
 import {
   type SkipReason,
   skipReasonOf,
@@ -36,7 +37,8 @@ export interface TriggerDispatchShape {
   readonly fire: (
     triggerId: TriggerId,
     fired: Fired,
-    nativeRevision?: number
+    nativeRevision?: number,
+    nativeEvent?: SlackMessage
   ) => Effect.Effect<boolean>;
 }
 
@@ -62,15 +64,32 @@ export const TriggerDispatchLive = Layer.effect(
       reason: SkipReason
     ) => skips.record(organizationId, trigger.id, reason, fired);
 
+    const matchesPinnedMessage = ({ thread }: Admitted, event: SlackMessage) =>
+      Option.exists(
+        thread,
+        ({ message }) =>
+          message.conversationId === event.conversationId &&
+          message.id === event.messageId &&
+          (message.thread?.rootId ?? message.id) === event.threadRootId &&
+          message.sentAt.getTime() === event.occurredAt.getTime() &&
+          message.author._tag === "Member" &&
+          message.kind === "message" &&
+          message.editedAt === null &&
+          message.restricted === null &&
+          message.system === null &&
+          message.deletedAt === null
+      );
+
     const fire = Effect.fn("TriggerDispatch.fire")(function* (
       triggerId: TriggerId,
       fired: Fired,
-      nativeRevision: number | undefined
+      nativeRevision: number | undefined,
+      nativeEvent: SlackMessage | undefined
     ) {
       const found = yield* store.load(triggerId);
       if (Option.isNone(found)) {
         yield* refused({ _tag: "Gone" });
-        return false;
+        return nativeEvent !== undefined;
       }
       const stored = found.value;
       const agent = stored.trigger.agent;
@@ -80,7 +99,7 @@ export const TriggerDispatchLive = Layer.effect(
         (native && stored.revision !== nativeRevision)
       ) {
         yield* refused({ _tag: "Off" });
-        return false;
+        return nativeEvent !== undefined;
       }
       const decision = yield* runs.admit(stored, fired);
       if (Either.isLeft(decision)) {
@@ -96,6 +115,13 @@ export const TriggerDispatchLive = Layer.effect(
         );
       }
       const admitted = decision.right;
+      if (
+        nativeEvent !== undefined &&
+        !matchesPinnedMessage(admitted, nativeEvent)
+      ) {
+        yield* refused({ _tag: "Unreadable" });
+        return true;
+      }
       if (Option.exists(admitted.thread, ({ message }) => isTrivial(message))) {
         yield* skip(stored, fired, "trivial");
         return true;
@@ -106,7 +132,13 @@ export const TriggerDispatchLive = Layer.effect(
         return false;
       }
       if (admitted.executor === "native") {
-        return yield* launchNative(stored, fired, admitted, run.value);
+        return yield* launchNative(
+          stored,
+          fired,
+          admitted,
+          run.value,
+          nativeEvent !== undefined
+        );
       }
       yield* launch(stored, fired, admitted, run.value, true);
       return true;
@@ -116,14 +148,15 @@ export const TriggerDispatchLive = Layer.effect(
       stored: StoredTrigger,
       fired: Fired,
       admitted: Admitted,
-      start: TriggerStart
+      start: TriggerStart,
+      pinnedMessage: boolean
     ) =>
       runs
         .launch(stored.trigger, admitted.member, stored.ownerTimeZone, start)
         .pipe(
           Effect.as(true),
           Effect.catchTags({
-            NativeRuleChanged: () => Effect.succeed(false),
+            NativeRuleChanged: () => Effect.succeed(pinnedMessage),
             RunOverlap: () => Effect.succeed(false),
             AgentRejected: () => Effect.succeed(false),
             ConnectionNotFound: () => Effect.succeed(false),
@@ -205,8 +238,8 @@ export const TriggerDispatchLive = Layer.effect(
         );
 
     return TriggerDispatch.of({
-      fire: (triggerId, fired, nativeRevision) =>
-        fire(triggerId, fired, nativeRevision).pipe(
+      fire: (triggerId, fired, nativeRevision, nativeEvent) =>
+        fire(triggerId, fired, nativeRevision, nativeEvent).pipe(
           Effect.annotateLogs({
             triggerId,
             ...(fired._tag === "Matched"

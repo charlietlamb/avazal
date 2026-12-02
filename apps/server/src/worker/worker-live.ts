@@ -23,6 +23,8 @@ import { AmbientJobs, AmbientJobsLive } from "@/assistant/ambient-jobs";
 import { KeyJob, keyGroupOf } from "@/keys/jobs";
 import { KeyLifecycle } from "@/keys/key-lifecycle";
 import { CanvasChangesLive } from "../adapters/canvas-changes";
+import { makeNativeSlackInboxRecovery } from "../chat/native-slack-inbox-recovery";
+import { NativeSlackInboxStoreLive } from "../repositories/native-slack-inbox-store";
 import {
   CanvasSnapshotJob,
   canvasSnapshotGroupOf,
@@ -237,6 +239,12 @@ export const MailWorkerLive = Layer.scopedDiscard(
         )
       );
 
+    const recoverSlack = yield* makeNativeSlackInboxRecovery;
+    yield* Effect.forkScoped(
+      Effect.forever(
+        recoverSlack.pipe(Effect.zipRight(Effect.sleep("5 seconds")))
+      )
+    );
     yield* Effect.forkScoped(
       recoverWhenDue(
         githubWake,
@@ -262,7 +270,12 @@ export const MailWorkerLive = Layer.scopedDiscard(
   })
 ).pipe(
   Layer.provide(
-    Layer.mergeAll(CanvasChangesLive, CanvasSnapshotsLive, AmbientJobsLive)
+    Layer.mergeAll(
+      CanvasChangesLive,
+      CanvasSnapshotsLive,
+      AmbientJobsLive,
+      NativeSlackInboxStoreLive
+    )
   )
 );
 

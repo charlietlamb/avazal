@@ -46,6 +46,12 @@ export interface ChatIngestShape {
     workspaceId: ChatWorkspaceId,
     followUps: readonly ChatFollowUp[]
   ) => Effect.Effect<void, SyncError>;
+  readonly processPersisted: (
+    workspaceId: ChatWorkspaceId,
+    provider: ChatProviderId,
+    deliveryId: string,
+    payload: string
+  ) => Effect.Effect<void, SyncError>;
   readonly processSealed: (
     workspaceId: ChatWorkspaceId,
     provider: ChatProviderId,
@@ -182,6 +188,20 @@ export const ChatIngestLive = Layer.effect(
         Effect.annotateLogs({ workspaceId })
       );
 
+    const processPersisted = Effect.fn("ChatIngest.processPersisted")(
+      function* (
+        workspaceId: ChatWorkspaceId,
+        provider: ChatProviderId,
+        deliveryId: string,
+        payload: string
+      ) {
+        const workspace = yield* store.workspace(workspaceId);
+        if (Option.isSome(workspace)) {
+          yield* process(workspace.value, provider, payload, deliveryId);
+        }
+      }
+    );
+
     const processSealed = (
       workspaceId: ChatWorkspaceId,
       provider: ChatProviderId,
@@ -228,6 +248,7 @@ export const ChatIngestLive = Layer.effect(
       fetchReplies,
       followUps: runFollowUps,
       processSealed,
+      processPersisted,
       receive,
       verify,
     });

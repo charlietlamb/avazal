@@ -87,6 +87,7 @@ const fakeIngest = Layer.succeed(
     accept: () => Effect.dieMessage("accept is not used by interactions"),
     fetchReplies: () => Effect.void,
     followUps: () => Effect.void,
+    processPersisted: () => Effect.void,
     processSealed: () => Effect.void,
     receive: () => Effect.dieMessage("receive is not used by interactions"),
     verify: (_, request) =>

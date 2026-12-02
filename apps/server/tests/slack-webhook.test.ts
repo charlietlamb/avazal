@@ -17,6 +17,7 @@ const failingIngest = Layer.succeed(
     accept: () => Effect.fail(new Transient({ reason: "store down" })),
     fetchReplies: () => Effect.void,
     followUps: () => Effect.void,
+    processPersisted: () => Effect.void,
     processSealed: () => Effect.void,
     receive: () => Effect.fail(new Transient({ reason: "store down" })),
     verify: () => Effect.fail(new Transient({ reason: "store down" })),

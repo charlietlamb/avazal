@@ -17,10 +17,13 @@ import {
   MailSealedTables,
 } from "@avazal/mail/repositories/sealing/sealed-registry";
 
+import { SealedNativeSlackInbox } from "../../repositories/native-slack-inbox-store";
+
 export const SealedTablesRegistry = sealedRegistry(
   [
     ...DocumentSealedTables,
     ...ChatSealedTables,
+    SealedNativeSlackInbox,
     ...MailSealedTables,
     ...AiSealedTables,
     ...ContactsSealedTables,
