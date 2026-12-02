@@ -48,8 +48,14 @@ import {
   type TaskFilesAttach,
   type TaskSource,
   type TaskValueUpdate,
+  taskDone,
   taskMemberIds,
 } from "@avazal/schema/tasks/tasks";
+import {
+  checkboxOnly,
+  progressOf,
+  TODO_PROGRESS_FIELD,
+} from "@avazal/schema/tasks/todo-progress";
 import { Context, Duration, Effect, Layer, Option } from "effect";
 import { newlyPinned, unpinned } from "../../domain/pin-changes";
 import {
@@ -64,6 +70,7 @@ import { FetchKey } from "./fetch-key";
 import { makeFreshReads } from "./fresh-reads";
 import { listFields } from "./list-fields";
 import { ListReads } from "./list-reads";
+import { makeTodoProgressStore } from "./todo-progress-store";
 
 type Surface<A> = Effect.Effect<A, WriteError>;
 type Stored<A> = Effect.Effect<A, WriteNotFound>;
@@ -227,6 +234,13 @@ const pinsSkipped = (reason: string) =>
     Effect.as(Option.none<ChangePage>())
   );
 
+const progressScope = (writer: ConversationWriter, fileId: ExternalId) => ({
+  organizationId: writer.scope.organizationId,
+  sourceWorkspaceId: writer.viewer.workspace.externalId,
+  sourceListId: fileId,
+  sourceProvider: "slack" as const,
+});
+
 const BOOKMARK_READ_TTL = Duration.seconds(60);
 
 export const ChatSurfacesLive = Layer.effect(
@@ -236,6 +250,7 @@ export const ChatSurfacesLive = Layer.effect(
     const reads = yield* ChatSurfaceReads;
     const store = yield* ChatStore;
     const lists = yield* ListReads;
+    const progress = yield* makeTodoProgressStore;
     const bookmarkReads = yield* makeFreshReads<
       readonly Bookmark[],
       WriteError
@@ -453,9 +468,15 @@ export const ChatSurfacesLive = Layer.effect(
           fileId,
           options?.recent === true
         );
+        const tasks = yield* progress.project(
+          progressScope(writer, fileId),
+          content.fields,
+          content.tasks
+        );
         return {
           ref: { _tag: "SlackList" as const, conversationId, fileId },
           ...content,
+          tasks,
           sourceWorkspaceId: writer.viewer.workspace.externalId,
           listOwner: content.owner === writer.viewer.memberId,
           members: yield* reads.members(
@@ -499,6 +520,7 @@ export const ChatSurfacesLive = Layer.effect(
       Effect.gen(function* () {
         const writer = yield* gated(session, conversationId, "lists");
         yield* writer.run((chat) => chat.deleteTask(fileId, itemId));
+        yield* progress.clear(progressScope(writer, fileId), itemId);
         yield* patchTasks(writer, fileId, (tasks) =>
           tasks.filter((task) => task.id !== itemId)
         );
@@ -506,6 +528,66 @@ export const ChatSurfacesLive = Layer.effect(
         Effect.withSpan("ChatSurfaces.deleteTask"),
         Effect.annotateLogs({ conversationId, fileId })
       );
+
+    const updateProgress = (
+      writer: ConversationWriter,
+      fileId: ExternalId,
+      itemId: ExternalId,
+      update: TaskValueUpdate
+    ) =>
+      Effect.gen(function* () {
+        const next = progressOf(update.value);
+        if (update.value._tag !== "Empty" && next === undefined) {
+          return yield* new Rejected({
+            reason: "Choose In progress, Blocked, or Open",
+          });
+        }
+        const list = yield* readList(writer, fileId, false);
+        const listed = list.tasks.find((task) => task.id === itemId);
+        if (
+          listed === undefined ||
+          listed.archived ||
+          !checkboxOnly(list.fields)
+        ) {
+          return yield* new Rejected({
+            reason:
+              "Avazal progress is only available on active checkbox-only Todos",
+          });
+        }
+        const { fields, task } = yield* writer.run(
+          (chat) =>
+            chat.taskForProgress?.(fileId, itemId) ??
+            Effect.fail(
+              new Rejected({
+                reason: "Slack did not confirm edit access to this item",
+              })
+            )
+        );
+        if (
+          !checkboxOnly(fields) ||
+          taskDone(fields, task) !== false ||
+          task.updatedAt === null
+        ) {
+          return yield* new Rejected({
+            reason:
+              "Avazal progress requires an open checkbox-only Todo with a current Slack revision",
+          });
+        }
+        yield* progress.write(
+          progressScope(writer, fileId),
+          itemId,
+          task.updatedAt,
+          next
+        );
+        const written = yield* replaceTask(writer, fileId, {
+          ...task,
+          comments: listed.comments,
+        });
+        return {
+          ...written,
+          ...(next === undefined ? {} : { progress: next }),
+        };
+      });
 
     const updateTask: ChatSurfacesShape["updateTask"] = (
       session,
@@ -516,9 +598,15 @@ export const ChatSurfacesLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const writer = yield* gated(session, conversationId, "lists");
+        if (update.fieldId === TODO_PROGRESS_FIELD) {
+          return yield* updateProgress(writer, fileId, itemId, update);
+        }
         const task = yield* writer.run((chat) =>
           chat.updateTask(fileId, itemId, update)
         );
+        if (update.value._tag === "Checkbox" || update.value._tag === "Empty") {
+          yield* progress.clear(progressScope(writer, fileId), itemId);
+        }
         return yield* replaceTask(writer, fileId, task);
       }).pipe(
         Effect.withSpan("ChatSurfaces.updateTask"),
