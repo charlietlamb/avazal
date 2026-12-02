@@ -83,7 +83,7 @@ for (const theme of ["light", "dark"] as const) {
     await form.getByLabel("Name").fill("Weekly bugs");
     await form.getByLabel("Prompt").fill("Summarise this week's bugs.");
     await form.getByRole("button", { name: "Agent" }).click();
-    await page.getByRole("menuitem", { name: "Scripted" }).click();
+    await page.getByRole("menuitem", { name: "Scripted" }).first().click();
     const channel = await firstChannel(page);
     await (await openRoutes(page))
       .getByRole("menuitem", { name: `Post in #${channel}` })
