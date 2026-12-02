@@ -1,3 +1,4 @@
+import { ChatRejected } from "@avazal/schema/chat/api/chat";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type {
   FieldValue,
@@ -22,6 +23,7 @@ import { sameValue } from "@/tasks/cells/value-input";
 import { createdTodo } from "@/tasks/todo-places";
 
 const claimHeld = apiErrorBody(ClaimHeld);
+const handoffRejected = apiErrorBody(ChatRejected);
 
 interface ValueVars {
   readonly fieldId: string;
@@ -220,13 +222,17 @@ export function useTaskMutations(key: TaskSourceKey) {
         ),
       (id, title, error, vars) => {
         const held = claimHeld(error);
+        const rejected = handoffRejected(error);
         showTodoToast({
-          ...(held === null
+          ...(held === null && rejected === null
             ? { action: { label: "Retry", run: () => pick.mutate(vars) } }
             : {}),
           duration: Number.POSITIVE_INFINITY,
           id,
-          title: held === null ? title : `${held.holder} has this item`,
+          title:
+            held === null
+              ? (rejected?.reason ?? title)
+              : `${held.holder} has this item`,
         });
       }
     )

@@ -1,9 +1,10 @@
 import { AgentIdentityId } from "@avazal/schema/agents/identity";
-import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
+import { AgentConnectionId, AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { UserId } from "@avazal/schema/principal";
 import {
   type AgentChoice,
   type AgentClaim,
+  type AgentHandoffMode,
   type ClaimPerson,
   type PastClaim,
   sameAgent,
@@ -15,7 +16,7 @@ import type { SourceStore } from "@/components/dev/chat/backends/fixture-fields"
 import { later } from "@/components/dev/settle";
 import { ApiError } from "@/lib/network/api";
 import { replaceById } from "@/lib/replace-by-id";
-import { claimOf, pendingClaim } from "@/tasks/agents/agent-claim";
+import { choiceId, claimOf, pendingClaim } from "@/tasks/agents/agent-claim";
 
 type AgentMethods = Pick<SurfacesBackend, "fetchAgentChoices" | "pickAgent">;
 
@@ -80,6 +81,7 @@ const captainChoice = (snapshot: typeof ADA, place: string): AgentChoice => ({
     captain: snapshot,
   },
   target: target(place),
+  modes: ["assign", "inform", "start"],
 });
 
 export const CLAUDE: AgentChoice = {
@@ -120,6 +122,29 @@ const pastOf = (claim: AgentClaim): PastClaim => ({
   since: claim.since,
   endedAt: DateTime.unsafeNow(),
 });
+
+const pickedClaim = (
+  choice: AgentChoice,
+  held: AgentClaim | null,
+  mode: AgentHandoffMode
+): AgentClaim => {
+  if (
+    held !== null &&
+    choiceId(held) === choiceId(choice) &&
+    held.mode === mode
+  ) {
+    return held;
+  }
+  const start = mode === "start";
+  return {
+    ...pendingClaim(choice, FIXTURE_VIEWER, DateTime.unsafeNow()),
+    mode,
+    informDelivery: mode === "inform" ? "queued" : undefined,
+    runId: start ? AgentRunId.make(`arun_${crypto.randomUUID()}`) : null,
+    state: start ? "working" : "pending",
+    history: held === null ? [] : [pastOf(held), ...held.history],
+  };
+};
 
 const withClaim = (task: Task, fieldId: string, claim: AgentClaim | null) => {
   const { [fieldId]: _ended, ...rest } = task.values;
@@ -179,10 +204,7 @@ export const fixtureAgents = ({ read, write }: SourceStore) => {
                 );
           return choice === undefined
             ? null
-            : {
-                ...pendingClaim(choice, FIXTURE_VIEWER, DateTime.unsafeNow()),
-                history: held === null ? [] : [pastOf(held), ...held.history],
-              };
+            : pickedClaim(choice, held, pick.mode ?? "assign");
         });
       }),
   };
