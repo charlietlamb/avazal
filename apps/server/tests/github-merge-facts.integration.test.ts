@@ -129,10 +129,22 @@ it.live(apiWithoutWorker(), 60_000)("GitHub merge facts", (it) => {
           expect(
             (yield* f.read).map(({ pullRequestId }) => pullRequestId)
           ).toEqual(["770"]);
-          mode.pull = (id) => pull(id, { id: 9090 });
-          const mismatch = yield* f.send(78);
-          yield* f.worker.process(mismatch);
-          expect((yield* f.inbox(mismatch))?.reconciledAt).toBeInstanceOf(Date);
+          for (const overrides of [
+            { id: 9090 },
+            { number: 8 },
+            { base: { ...pull(78).base, repo: pull(77).base.repo } },
+            { base: { ...pull(78).base, ref: "main" } },
+          ]) {
+            mode.pull = (id) => pull(id, overrides);
+            const mismatch = yield* f.send(78);
+            yield* f.worker.process(mismatch);
+            expect((yield* f.inbox(mismatch))?.reconciledAt).toBeInstanceOf(
+              Date
+            );
+            expect(
+              (yield* f.read).map(({ pullRequestId }) => pullRequestId)
+            ).toEqual(["770"]);
+          }
           mode.status = 403;
           const revoked = yield* f.send(78);
           yield* f.worker.process(revoked);
