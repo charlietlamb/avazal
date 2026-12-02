@@ -1,5 +1,6 @@
 import {
   API_KEY_HEADER,
+  CLIENT_HEADER,
   RUN_HEADER,
 } from "@avazal/schema/public/agent-authentication";
 import { Me } from "@avazal/schema/public/me";
@@ -22,7 +23,10 @@ const jsonRpcError = (status: number, code: number, message: string) =>
   );
 
 const credentialHeaders = (request: Request) => {
-  const headers = new Headers({ "content-type": "application/json" });
+  const headers = new Headers({
+    "content-type": "application/json",
+    [CLIENT_HEADER]: "mcp",
+  });
   for (const name of FORWARDED_HEADERS) {
     const value = request.headers.get(name);
     if (value !== null) {

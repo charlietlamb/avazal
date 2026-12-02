@@ -8,6 +8,7 @@ import { API_KEY_EXAMPLE } from "./endpoints";
 
 export const API_KEY_HEADER = "x-api-key";
 export const RUN_HEADER = "x-avazal-run";
+export const CLIENT_HEADER = "x-avazal-client";
 
 export class KeyRequired extends Schema.TaggedError<KeyRequired>()(
   "KeyRequired",

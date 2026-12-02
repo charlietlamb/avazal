@@ -12,6 +12,7 @@ import {
 } from "@avazal/schema/tasks/tasks";
 import { isTodoFieldId } from "@avazal/schema/tasks/todo-fields";
 import { Schema } from "effect";
+import { parseGroupBy } from "@/tasks/agents/agent-group";
 import { DUE_WINDOWS } from "@/tasks/views/due-windows";
 
 export type TabPreset = ListViewPreset | "archived";
@@ -127,7 +128,11 @@ export type SlackViewShape = Pick<
 export const slackShapeOf = (view: TaskView): SlackViewShape => ({
   filters: view.filters.filter(isComplete),
   sorts: view.sorts,
-  groupBy: view.groupBy === DUE_WINDOWS ? null : view.groupBy,
+  groupBy:
+    view.groupBy === DUE_WINDOWS ||
+    isTodoFieldId(parseGroupBy(view.groupBy).fieldId ?? "")
+      ? null
+      : view.groupBy,
   hidden: view.hidden.filter((id) => !isTodoFieldId(id)).toSorted(),
 });
 

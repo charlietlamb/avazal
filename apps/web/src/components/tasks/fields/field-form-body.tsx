@@ -12,11 +12,11 @@ import {
   RowText,
 } from "@/components/tasks/fields/field-form-row";
 import { ShowInMenu } from "@/components/tasks/fields/show-in-menu";
+import { useChoiceUnavailable } from "@/components/tasks/fields/use-choice-unavailable";
 import { useFieldForm } from "@/components/tasks/fields/use-field-form";
 import { FieldTypeMenu } from "@/components/tasks/menus/field-type-menu";
 import { desktop } from "@/lib/desktop/desktop";
 import {
-  choiceUnavailable,
   type FieldFormTarget,
   slackSyncUnavailable,
   TODO_FIELD_CHOICES,
@@ -35,6 +35,7 @@ export function FieldFormBody({
   readonly target: FieldFormTarget;
 }) {
   const { close, editing, form, retype, status } = useFieldForm(target);
+  const unavailable = useChoiceUnavailable();
   const { choice, name, showIn } = useStore(
     form.store,
     (state) => state.values
@@ -93,7 +94,7 @@ export function FieldFormBody({
                 </button>
               }
               types={TODO_FIELD_CHOICES}
-              unavailable={choiceUnavailable}
+              unavailable={unavailable}
             />
           ) : (
             <DisabledHint className="w-full" reason={retype}>

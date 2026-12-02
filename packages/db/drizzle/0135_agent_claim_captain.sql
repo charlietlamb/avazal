@@ -1,0 +1,1 @@
+ALTER TABLE "work_item_agent_claim" ADD COLUMN "captain" jsonb;

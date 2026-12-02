@@ -45,10 +45,15 @@ export const CaptainAvatar = Schema.Struct({
 export type CaptainAvatar = typeof CaptainAvatar.Type;
 
 export const Captain = Schema.Struct({
-  id: Schema.String,
+  id: Schema.String.annotations({
+    description: "The captain's id in its connection's captains.",
+  }),
   name: Schema.String,
   avatar: CaptainAvatar,
   crew: Schema.Int,
   status: CaptainStatus,
 });
 export type Captain = typeof Captain.Type;
+
+export const CaptainSnapshot = Captain.pick("id", "name", "avatar", "crew");
+export type CaptainSnapshot = typeof CaptainSnapshot.Type;

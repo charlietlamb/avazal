@@ -4,6 +4,9 @@ import type { ReactNode } from "react";
 export interface FilterValue {
   readonly aliases?: readonly string[];
   readonly count?: number;
+  readonly depth?: number;
+  readonly detail?: string;
+  readonly icon?: ReactNode;
   readonly id: string;
   readonly label: string;
 }

@@ -3,15 +3,18 @@ import { SearchField } from "@avazal/ui/components/search-field/search-field";
 import { cn } from "@avazal/ui/lib/utils";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useForm, useStore } from "@tanstack/react-form";
-import type { UseQueryResult } from "@tanstack/react-query";
+import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import { runsByAgent } from "@/agents/run-agent";
 import { groupRuns } from "@/agents/run-sections";
 import { AgentsNav } from "@/components/agents/sidebar/agents-nav";
 import { AgentsSidebarHead } from "@/components/agents/sidebar/agents-sidebar-head";
 import { RunList, RunListSkeleton } from "@/components/agents/sidebar/run-list";
 import { InlineError } from "@/components/errors/inline-error";
 import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
+import { agentIdentitiesQuery } from "@/settings/api/settings-queries";
 
 export function AgentsSidebar({
+  agent,
   agents,
   canStart,
   onNewRun,
@@ -20,6 +23,7 @@ export function AgentsSidebar({
   selectedId,
   toFix,
 }: {
+  readonly agent: string | null;
   readonly agents: number;
   readonly canStart: boolean;
   readonly onNewRun: () => void;
@@ -35,6 +39,10 @@ export function AgentsSidebar({
       ? state.values.search.trim().toLowerCase()
       : "",
   }));
+  const identities = useQuery({
+    ...agentIdentitiesQuery,
+    enabled: agent !== null,
+  });
   const list = () => {
     if (runs.data !== undefined) {
       return (
@@ -42,7 +50,9 @@ export function AgentsSidebar({
           filtering={query !== ""}
           onSelect={onSelect}
           sections={groupRuns(
-            runs.data.filter((run) => run.title.toLowerCase().includes(query))
+            runsByAgent(runs.data, agent, identities.data ?? []).filter((run) =>
+              run.title.toLowerCase().includes(query)
+            )
           )}
           selectedId={selectedId}
         />

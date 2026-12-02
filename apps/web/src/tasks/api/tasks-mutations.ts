@@ -6,17 +6,22 @@ import type {
   TaskFilesAttach,
   TaskSource,
 } from "@avazal/schema/tasks/tasks";
+import { ClaimHeld } from "@avazal/schema/tasks/todo-fields";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { showTodoToast } from "@/components/tasks/todo-toast";
 import { snapshotOf } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { apiErrorBody } from "@/lib/network/api";
 import { replaceById } from "@/lib/replace-by-id";
+import { pickOf } from "@/tasks/agents/agent-claim";
 import { taskDeleteMutation } from "@/tasks/api/task-delete-mutation";
 import { type TaskSourceKey, tasksKey } from "@/tasks/api/tasks-queries";
 import { useQuietMutation } from "@/tasks/api/use-quiet-mutation";
 import { sameValue } from "@/tasks/cells/value-input";
 import { createdTodo } from "@/tasks/todo-places";
+
+const claimHeld = apiErrorBody(ClaimHeld);
 
 interface ValueVars {
   readonly fieldId: string;
@@ -202,6 +207,30 @@ export function useTaskMutations(key: TaskSourceKey) {
         })
     )
   );
+  const pick = useQuietMutation(
+    taskValueMutation(
+      queryClient,
+      key,
+      (vars) =>
+        backend.pickAgent(
+          key.conversationId,
+          key.fileId,
+          vars.itemId,
+          pickOf(vars.value)
+        ),
+      (id, title, error, vars) => {
+        const held = claimHeld(error);
+        showTodoToast({
+          ...(held === null
+            ? { action: { label: "Retry", run: () => pick.mutate(vars) } }
+            : {}),
+          duration: Number.POSITIVE_INFINITY,
+          id,
+          title: held === null ? title : `${held.holder} has this item`,
+        });
+      }
+    )
+  );
   const create = useQuietMutation(
     taskCreateMutation(queryClient, key, (vars) =>
       backend.createTask(key.conversationId, key.fileId, {
@@ -225,6 +254,7 @@ export function useTaskMutations(key: TaskSourceKey) {
     remove: remove.mutateAsync,
     attachFiles: (vars: AttachVars) => attach.mutateAsync(vars),
     setValue: (vars: ValueVars) => setValue.mutate(vars),
+    pickAgent: (vars: ValueVars) => pick.mutate(vars),
     create: (values: Values) => {
       const draftId = ExternalId.make(`draft-${crypto.randomUUID()}`);
       createdTodo.set({ fileId: key.fileId, itemId: draftId });

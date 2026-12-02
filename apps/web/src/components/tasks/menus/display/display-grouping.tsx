@@ -3,6 +3,12 @@ import { DropdownMenuCheckboxItem } from "@avazal/ui/components/overlays/dropdow
 import { DisplayRow } from "@/components/tasks/menus/display/display-row";
 import { DisplaySelect } from "@/components/tasks/menus/display/display-select";
 import { useTasks } from "@/components/tasks/tasks-context";
+import {
+  GROUP_LEVELS,
+  groupByLevel,
+  groupFieldOf,
+  groupingLabel,
+} from "@/tasks/agents/agent-group";
 import { DUE_WINDOWS } from "@/tasks/views/due-windows";
 import { groupBy, isGroupable } from "@/tasks/views/view-edits";
 
@@ -11,15 +17,22 @@ const DUE_LABEL = "Due window";
 
 export function DisplayGrouping() {
   const { edit, source, view } = useTasks("edit", "source", "view");
-  const grouped = source.fields.find((field) => field.id === view.groupBy);
+  const grouped = groupFieldOf(source.fields, view.groupBy);
   const due = fieldWithRole(source.fields, "due");
   const byDue = view.groupBy === DUE_WINDOWS;
+  const current =
+    grouped === undefined ? NONE : groupingLabel(grouped, view.groupBy);
+  const options = source.fields.filter(isGroupable).flatMap((field) =>
+    field.type._tag === "Agent"
+      ? GROUP_LEVELS.map((level) => {
+          const id = groupByLevel(field.id, level);
+          return { id, label: groupingLabel(field, id) };
+        })
+      : [{ id: field.id, label: field.name }]
+  );
   return (
     <DisplayRow label="Grouping">
-      <DisplaySelect
-        label="Grouping"
-        value={byDue ? DUE_LABEL : (grouped?.name ?? NONE)}
-      >
+      <DisplaySelect label="Grouping" value={byDue ? DUE_LABEL : current}>
         <DropdownMenuCheckboxItem
           checked={grouped === undefined && !byDue}
           onCheckedChange={() => edit(groupBy(null))}
@@ -34,13 +47,13 @@ export function DisplayGrouping() {
             {DUE_LABEL}
           </DropdownMenuCheckboxItem>
         )}
-        {source.fields.filter(isGroupable).map((field) => (
+        {options.map((option) => (
           <DropdownMenuCheckboxItem
-            checked={field.id === view.groupBy}
-            key={field.id}
-            onCheckedChange={() => edit(groupBy(field.id))}
+            checked={option.id === view.groupBy}
+            key={option.id}
+            onCheckedChange={() => edit(groupBy(option.id))}
           >
-            {field.name}
+            {option.label}
           </DropdownMenuCheckboxItem>
         ))}
       </DisplaySelect>

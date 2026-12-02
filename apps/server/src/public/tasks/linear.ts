@@ -194,6 +194,10 @@ const rowOfIssue = (
 const taskHandle = (key: string): TaskHandle => {
   const path = { key } as { readonly key: never };
   return {
+    claim: () =>
+      Effect.fail(
+        new Unsupported({ message: "Linear issues have no Agent field." })
+      ),
     read: Effect.map(
       Effect.all([
         call((api) => api.linear.issue({ path })),

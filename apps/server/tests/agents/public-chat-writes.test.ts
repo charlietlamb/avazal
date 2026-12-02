@@ -179,7 +179,10 @@ const dashboard =
         createdAt: null,
       });
     }
-    if (method === "PATCH" && url.endsWith(ITEM_PATH)) {
+    if (
+      (method === "PATCH" && url.endsWith(ITEM_PATH)) ||
+      (method === "PUT" && url.endsWith(`${ITEM_PATH}/agent`))
+    ) {
       return json(Task, task);
     }
     if (method === "POST" && url.endsWith("/comments")) {
@@ -475,6 +478,88 @@ describe("comments_list", () => {
       [1, 2, 3, 4].map((second) => commentAt(second).id).toSorted()
     );
     expect(ids).toHaveLength(4);
+  });
+});
+
+describe("tasks_update on the Agent field", () => {
+  const agentField = field("avz:agent", null, { _tag: "Agent" });
+  const asAgent = agent("tasks:write");
+  const claims = (seen: readonly Seen[]) =>
+    writes(seen).filter(({ url }) => url.includes("/agent"));
+
+  test('"me" claims the task through the item\'s agent route', async () => {
+    const { result, seen } = await call(
+      "tasks_update",
+      { id: TASK_ID, fields: { "avz:agent": "me" } },
+      [agentField],
+      asAgent
+    );
+
+    expect(result.status).toBe(200);
+    expect(writes(seen)).toEqual([
+      {
+        method: "PUT",
+        url: expect.stringContaining(`${ITEM_PATH}/agent`),
+        body: { agent: "me", target: null },
+      },
+    ]);
+  });
+
+  test("null ends the caller's own claim", async () => {
+    const { seen } = await call(
+      "tasks_update",
+      { id: TASK_ID, fields: { "avz:agent": null } },
+      [agentField],
+      asAgent
+    );
+
+    expect(claims(seen)).toEqual([
+      {
+        method: "PUT",
+        url: expect.stringContaining(`${ITEM_PATH}/agent`),
+        body: { agent: null, target: null },
+      },
+    ]);
+  });
+
+  test('"me" on any other field is rejected without writing', async () => {
+    const { result, seen } = await call(
+      "tasks_update",
+      { id: TASK_ID, fields: { Col0Done: "me" } },
+      [agentField, done],
+      asAgent
+    );
+
+    expect(result.status).toBe(422);
+    expect(JSON.parse(result.body)).toMatchObject({ _tag: "Unsupported" });
+    expect(writes(seen)).toEqual([]);
+  });
+
+  test("an agent's other writes on the task renew its claim, a person's don't", async () => {
+    const byAgent = await call(
+      "tasks_update",
+      { id: TASK_ID, done: true },
+      [agentField, done],
+      asAgent
+    );
+    const byPerson = await call("tasks_update", { id: TASK_ID, done: true }, [
+      agentField,
+      done,
+    ]);
+    const commented = await call(
+      "comments_create",
+      { target: TASK_ID, text: "Halfway" },
+      [agentField],
+      asAgent
+    );
+
+    expect(methodsAndUrls(claims(byAgent.seen))).toEqual([
+      ["POST", expect.stringContaining(`${ITEM_PATH}/agent/heartbeat`)],
+    ]);
+    expect(claims(byPerson.seen)).toEqual([]);
+    expect(methodsAndUrls(claims(commented.seen))).toEqual([
+      ["POST", expect.stringContaining(`${ITEM_PATH}/agent/heartbeat`)],
+    ]);
   });
 });
 

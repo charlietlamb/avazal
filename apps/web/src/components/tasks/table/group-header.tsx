@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 export function GroupHeader({
   className,
   count,
+  detail = null,
   label,
   lead,
   onAdd,
@@ -19,6 +20,7 @@ export function GroupHeader({
 }: {
   readonly className?: string;
   readonly count: number;
+  readonly detail?: string | null;
   readonly label: string;
   readonly lead?: ReactNode;
   readonly onAdd?: (() => void) | null;
@@ -49,6 +51,11 @@ export function GroupHeader({
         >
           {label}
         </span>
+        {detail === null ? null : (
+          <span className="truncate text-ink-muted text-label leading-4">
+            {detail}
+          </span>
+        )}
         <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-alpha-8 px-1.25 font-medium text-2xs text-ink-muted tabular-nums">
           {count}
         </span>

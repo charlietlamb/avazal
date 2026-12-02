@@ -11,6 +11,7 @@ import {
 } from "@avazal/ui/lib/table-toolbar/filter-field";
 import { createElement } from "react";
 import { FieldIcon } from "@/components/tasks/cells/field-icon";
+import { agentFilterFields } from "@/tasks/agents/agent-filter";
 import { addDays, formatTaskDate } from "@/tasks/cells/task-date";
 import type { NameOf } from "@/tasks/filters/field-keys";
 import { valueOptions } from "@/tasks/filters/filter-choices";
@@ -86,12 +87,16 @@ export const taskFilterFields = (
   source: TaskSource,
   nameOf: NameOf,
   me: string | null = null,
-  filters: readonly Filter[] = []
+  filters: readonly Filter[] = [],
+  viewerId: string | null = null
 ) =>
-  source.fields.map((field) => {
+  source.fields.flatMap((field) => {
     const op = filters.find((filter) => filter.fieldId === field.id)?.op;
     const selected = op?._tag === "Is" || op?._tag === "IsNot" ? op.values : [];
-    return taskFilterField(field, source, nameOf, me, selected);
+    const base = taskFilterField(field, source, nameOf, me, selected);
+    return field.type._tag === "Agent"
+      ? agentFilterFields(base, field, source, viewerId)
+      : [base];
   });
 
 export const taskDates = (today: string): FilterDates => ({

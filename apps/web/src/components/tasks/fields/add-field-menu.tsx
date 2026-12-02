@@ -1,11 +1,9 @@
 import type { ReactElement } from "react";
 import { choiceIcon } from "@/components/tasks/cells/field-icon";
+import { useChoiceUnavailable } from "@/components/tasks/fields/use-choice-unavailable";
 import { FieldTypeMenu } from "@/components/tasks/menus/field-type-menu";
 import { useTasks } from "@/components/tasks/tasks-context";
-import {
-  choiceUnavailable,
-  TODO_FIELD_CHOICES,
-} from "@/tasks/fields/todo-fields";
+import { TODO_FIELD_CHOICES } from "@/tasks/fields/todo-fields";
 
 export function AddFieldMenu({
   anchor,
@@ -17,6 +15,7 @@ export function AddFieldMenu({
   readonly trigger: ReactElement;
 }) {
   const { setFieldEdit } = useTasks("setFieldEdit");
+  const unavailable = useChoiceUnavailable();
   return (
     <FieldTypeMenu
       iconOf={choiceIcon}
@@ -29,7 +28,7 @@ export function AddFieldMenu({
       }}
       trigger={trigger}
       types={TODO_FIELD_CHOICES}
-      unavailable={choiceUnavailable}
+      unavailable={unavailable}
     />
   );
 }

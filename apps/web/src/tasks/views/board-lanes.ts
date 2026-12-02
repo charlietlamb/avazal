@@ -4,6 +4,7 @@ import {
   type TaskField,
   type TaskView,
 } from "@avazal/schema/tasks/tasks";
+import { groupFieldOf, parseGroupBy } from "@/tasks/agents/agent-group";
 
 export interface BoardLane {
   readonly key: string | null;
@@ -15,7 +16,8 @@ const canLane = (field: TaskField | undefined): field is TaskField =>
   field !== undefined &&
   ((field.type._tag === "Choice" && !field.type.multi) ||
     field.type._tag === "Person" ||
-    field.type._tag === "Checkbox");
+    field.type._tag === "Checkbox" ||
+    field.type._tag === "Agent");
 
 const singleChoices = (fields: readonly TaskField[]) =>
   fields.filter(
@@ -28,7 +30,7 @@ export const boardFieldOf = (
   groupBy: string | null
 ): TaskField | undefined =>
   [
-    fields.find((field) => field.id === groupBy),
+    groupFieldOf(fields, groupBy),
     fieldWithRole(fields, "status"),
     ...singleChoices(fields),
     fieldWithRole(fields, "done"),
@@ -38,7 +40,7 @@ export const boardView = (
   view: TaskView,
   field: TaskField | undefined
 ): TaskView =>
-  field === undefined || view.groupBy === field.id
+  field === undefined || parseGroupBy(view.groupBy).fieldId === field.id
     ? view
     : { ...view, groupBy: field.id, collapsed: [] };
 

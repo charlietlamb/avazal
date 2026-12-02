@@ -6,6 +6,7 @@ import type { Task, TaskSource, TaskView } from "@avazal/schema/tasks/tasks";
 import { WorkItemId } from "@avazal/schema/tasks/work";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { fixtureSurfacesBackend } from "@/components/dev/chat/backends/chat-surfaces-backend";
+import { fixtureAgents } from "@/components/dev/chat/backends/fixture-agents";
 import { fixtureFields } from "@/components/dev/chat/backends/fixture-fields";
 import { taskComment } from "@/components/dev/chat/fixtures/chat-task-comments-fixture";
 import { later, pending } from "@/components/dev/settle";
@@ -119,7 +120,7 @@ const loadOutcome = (scene: TodoSheetScene, source: TaskSource) => {
 export const todoSheetBackend = (
   scene: TodoSheetScene,
   mergeRule = false
-): SurfacesBackend => {
+): SurfacesBackend & Pick<ReturnType<typeof fixtureAgents>, "selfClaim"> => {
   let source = sourceOf(scene);
   if (mergeRule) {
     source = {
@@ -150,14 +151,16 @@ export const todoSheetBackend = (
     source.tasks.some((task) => task.id === itemId && (task.comments ?? 0) > 0)
       ? (comments.get(itemId) ?? [])
       : [];
+  const store = {
+    read: () => source,
+    write: (next: TaskSource) => {
+      source = next;
+    },
+  };
   return {
     ...fixtureSurfacesBackend(),
-    ...fixtureFields({
-      read: () => source,
-      write: (next) => {
-        source = next;
-      },
-    }),
+    ...fixtureFields(store),
+    ...fixtureAgents(store),
     setMergeRule: (id, { enabled }) =>
       reply(() => {
         const task = source.tasks.find((entry) => entry.work?.id === id);

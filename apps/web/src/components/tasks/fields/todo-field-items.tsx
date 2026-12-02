@@ -95,7 +95,7 @@ export function TodoFieldTail({ field }: { readonly field: TodoTaskField }) {
           {TODO_FIELD_CHOICES.filter((choice) => choice !== current).map(
             (choice) => {
               const Icon = choiceIcon(choice);
-              const reason = choiceUnavailable(choice);
+              const reason = choiceUnavailable(choice, source.fields);
               return (
                 <DisabledHint key={choice.id} reason={reason}>
                   <DropdownMenuItem

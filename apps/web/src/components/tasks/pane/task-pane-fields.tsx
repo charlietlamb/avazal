@@ -12,6 +12,7 @@ import {
   type TaskFiles as Files,
   useTaskFiles,
 } from "@/components/tasks/files/use-task-files";
+import { TaskPaneAgent } from "@/components/tasks/pane/task-pane-agent";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { isBlankValue } from "@/tasks/cells/shown-value";
 import { listEditable } from "@/tasks/fields/todo-fields";
@@ -25,6 +26,7 @@ const CHIP_ROLES: ReadonlySet<string> = new Set([
 ]);
 
 const isSection = (field: TaskField) => SECTION_KINDS.has(field.type._tag);
+const isAgent = (field: TaskField) => field.type._tag === "Agent";
 const isChip = (field: TaskField) =>
   !isSection(field) && field.role !== null && CHIP_ROLES.has(field.role);
 
@@ -72,8 +74,9 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
   );
   const chips = fields.filter(isChip);
   const addable = listEditable(source);
+  const agents = fields.filter(isAgent);
   const properties = fields.filter(
-    (field) => !(isChip(field) || isSection(field))
+    (field) => !(isChip(field) || isSection(field) || isAgent(field))
   );
   const sections = fields
     .filter(isSection)
@@ -121,6 +124,9 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
             ) : null}
           </dl>
         )}
+        {agents.map((field) => (
+          <TaskPaneAgent field={field} key={field.id} task={task} />
+        ))}
         {properties.length === 0 ? null : (
           <dl
             className="flex flex-col gap-0.5 pt-2"

@@ -235,6 +235,8 @@ const READABLE: Readonly<Record<string, string>> = {
   "work_item_agent_claim.organization_id": ID,
   "work_item_agent_claim.agent": "agent reference ids, never names",
   "work_item_agent_claim.target": "repository or project the agent works in",
+  "work_item_agent_claim.captain":
+    "vendor captain id, name and avatar snapshot",
   "work_item_agent_claim.run_id": ID,
   "work_item_agent_claim.linked_from": ENUM,
   "work_item_agent_claim.via_user_id": ID,

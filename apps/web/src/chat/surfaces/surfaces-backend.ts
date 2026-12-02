@@ -16,6 +16,7 @@ import {
 } from "@/chat/api/surfaces-api";
 import { connectSlackCanvas } from "@/documents/api/document-sync-api";
 import { readCanvasComments } from "@/documents/canvas/comments/desktop-canvas-comments";
+import { fetchAgentChoices, pickAgent } from "@/tasks/api/agent-api";
 import { setSlackArchived } from "@/tasks/api/desktop-item-archive";
 import {
   createField,
@@ -59,6 +60,7 @@ export const API_SURFACES_BACKEND = {
   deleteField,
   deleteTask,
   editBookmark,
+  fetchAgentChoices,
   fetchBookmarks,
   fetchCanvas,
   fetchCanvasComments,
@@ -70,6 +72,7 @@ export const API_SURFACES_BACKEND = {
   fetchTasks,
   fetchTaskView,
   fileHref,
+  pickAgent,
   postTaskCommentThread,
   readCanvasComments,
   readTaskCommentThread,

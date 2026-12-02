@@ -5,8 +5,10 @@ import {
   type FieldValue,
   type TaskField,
 } from "@avazal/schema/tasks/tasks";
+import { agentKeys } from "@/tasks/agents/agent-keys";
 
 export interface FieldKey {
+  readonly detail?: string;
   readonly id: string;
   readonly label: string;
   readonly rank: number | string;
@@ -86,7 +88,7 @@ const KEYS: Readonly<Record<FieldKind, KeysOf>> = {
   Contact: (value) => (value._tag === "Contact" ? urlKeys([value.value]) : []),
   Ref: (value) =>
     value._tag === "Refs" ? urlKeys(value.refs.map((ref) => ref.url)) : [],
-  Agent: () => [],
+  Agent: (value) => (value._tag === "Agent" ? agentKeys(value.claim) : []),
 };
 
 export const compareKeys = (

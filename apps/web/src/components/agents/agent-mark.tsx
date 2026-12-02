@@ -19,6 +19,7 @@ const BOX = {
   16: "size-4 rounded-xs text-4xs font-medium leading-3",
   18: "size-4.5 rounded-xs text-4xs font-semibold leading-3",
   20: "size-5 rounded-sm text-3xs font-medium leading-3",
+  24: "size-6 rounded-sm text-2xs font-medium leading-3.5",
   32: "size-8 rounded-md text-sm font-medium leading-5",
 } as const;
 
