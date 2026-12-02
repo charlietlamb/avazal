@@ -6,26 +6,22 @@ import {
 } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
-import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
 import { and, eq, sql } from "drizzle-orm";
 import { Effect } from "effect";
+import type { CompletionTransaction } from "./work-completion-store";
 import {
   developmentItem,
   lockDevelopmentChange,
   readDevelopment,
 } from "./work-development-fence";
 import { lockDevelopmentGrant } from "./work-development-grant";
+import {
+  type DevelopmentProjection,
+  type NewLink,
+  saveDevelopmentLink,
+} from "./work-development-write";
 
 const query = tracedQuery("WorkDevelopmentStore");
-type NewLink = Omit<
-  typeof workDevelopment.$inferInsert,
-  "projection" | "revision"
->;
-const linkedAt = (target: NewLink) => target.linkedAt ?? target.observedAt;
-type Projection = Omit<WorkDevelopment, "version">;
-type Transaction = Parameters<
-  Parameters<typeof Database.Service.transaction>[0]
->[0];
 interface ExpectedLink {
   readonly observedAt?: Date;
   readonly revision?: number;
@@ -43,7 +39,7 @@ const matchesLink = (
     (row?.revision ?? 0) === expected.revision);
 
 const lockSuggestion = async (
-  tx: Transaction,
+  tx: CompletionTransaction,
   target: NewLink,
   generation: number,
   suggestionId: string | undefined
@@ -69,36 +65,6 @@ const lockSuggestion = async (
   return suggestion !== undefined;
 };
 
-const saveLink = async (
-  tx: Transaction,
-  target: NewLink,
-  projection: Projection,
-  previous?: typeof workDevelopment.$inferSelect
-) => {
-  const version = (previous?.revision ?? 0) + 1;
-  const values = {
-    ...target,
-    linkedAt: linkedAt(target),
-    pollAttemptedAt: null,
-    revision: version,
-    projection: { ...projection, version },
-  };
-  if (previous) {
-    const [updated] = await tx
-      .update(workDevelopment)
-      .set(values)
-      .where(developmentItem(target))
-      .returning();
-    return updated?.projection ?? null;
-  }
-  const [inserted] = await tx
-    .insert(workDevelopment)
-    .values(values)
-    .onConflictDoNothing()
-    .returning();
-  return inserted?.projection ?? null;
-};
-
 export const workDevelopmentStore = (db: typeof Database.Service) => ({
   listGrants: (organizationId: string) =>
     query("listGrants")(() =>
@@ -115,7 +81,7 @@ export const workDevelopmentStore = (db: typeof Database.Service) => ({
     query("read")(() => readDevelopment(db, { organizationId, workItemId })),
   link: (
     target: NewLink,
-    projection: Projection,
+    projection: DevelopmentProjection,
     expectedVersion: number | null,
     expected?: ExpectedLink
   ) =>
@@ -145,7 +111,7 @@ export const workDevelopmentStore = (db: typeof Database.Service) => ({
         ) {
           return null;
         }
-        return saveLink(tx, target, projection, previous);
+        return saveDevelopmentLink(tx, target, projection, previous);
       })
     ),
   unlink: (

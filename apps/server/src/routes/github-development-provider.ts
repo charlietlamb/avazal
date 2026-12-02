@@ -97,21 +97,23 @@ const fetchPull = ({ path, repo, get }: RepositoryRead, number: number) =>
     return pull;
   });
 
+const githubPullDevelopment = (pull: GithubPull, canonical: string) => {
+  const verified = workPull(pull, canonical);
+  return {
+    kind: "pull" as const,
+    repository: canonical,
+    url: verified.url,
+    branch: pull.head.ref,
+    branchesDeleted: false,
+    pulls: [verified],
+    selectedPullId: verified.state === "open" ? verified.id : null,
+  };
+};
+
 const observePull = (read: RepositoryRead, number: number) =>
-  Effect.gen(function* () {
-    const { canonical } = read;
-    const pull = yield* fetchPull(read, number);
-    const verified = workPull(pull, canonical);
-    return {
-      kind: "pull" as const,
-      repository: canonical,
-      url: verified.url,
-      branch: pull.head.ref,
-      branchesDeleted: false,
-      pulls: [verified],
-      selectedPullId: verified.state === "open" ? verified.id : null,
-    };
-  });
+  fetchPull(read, number).pipe(
+    Effect.map((pull) => githubPullDevelopment(pull, read.canonical))
+  );
 
 const exactOpenHeads = (
   { canonical, path, repo, get }: RepositoryRead,
@@ -351,7 +353,7 @@ export const readGithubPullText = (
     })
   ).pipe(Effect.withSpan("GitHubDevelopment.readPullText"));
 
-export const readGithubPullByRepositoryId = (
+export const readGithubDevelopmentPullByRepositoryId = (
   app: App,
   origin: string,
   grant: Grant,
@@ -362,5 +364,16 @@ export const readGithubPullByRepositoryId = (
     const { repository } = yield* openRepository(app, origin, grant, {
       repositoryId,
     });
-    return yield* fetchPull(repository, number);
+    const pull = yield* fetchPull(repository, number);
+    return {
+      pull,
+      projection: githubPullDevelopment(pull, repository.canonical),
+    };
   }).pipe(Effect.withSpan("GitHubDevelopment.readPullByRepositoryId"));
+
+export const readGithubPullByRepositoryId = (
+  ...args: Parameters<typeof readGithubDevelopmentPullByRepositoryId>
+) =>
+  readGithubDevelopmentPullByRepositoryId(...args).pipe(
+    Effect.map(({ pull }) => pull)
+  );

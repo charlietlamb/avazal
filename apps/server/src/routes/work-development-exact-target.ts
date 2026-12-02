@@ -2,10 +2,16 @@ import { member } from "@avazal/db/schema";
 import { and, eq } from "drizzle-orm";
 import type { CompletionTransaction } from "./work-completion-store";
 import {
+  developmentPullId,
   hasCanonicalDevelopment,
   lockCanonicalDevelopment,
 } from "./work-development-fence";
 import { lockDevelopmentGrant } from "./work-development-grant";
+import {
+  type DevelopmentProjection,
+  type NewLink,
+  saveDevelopmentLink,
+} from "./work-development-write";
 
 type ExactDevelopmentTarget = Parameters<typeof lockCanonicalDevelopment>[1] & {
   readonly installationId: string;
@@ -36,7 +42,7 @@ const lockVerifiedMembership = async (
   return membership !== undefined;
 };
 
-export const lockExactDevelopmentTarget = async (
+const checkExactDevelopmentTarget = async (
   tx: CompletionTransaction,
   target: ExactDevelopmentTarget
 ) => {
@@ -46,7 +52,7 @@ export const lockExactDevelopmentTarget = async (
     locked.item.archivedAt ||
     !(await lockVerifiedMembership(tx, target))
   ) {
-    return "stale";
+    return "stale" as const;
   }
   const grant = await lockDevelopmentGrant(tx, target);
   if (
@@ -54,16 +60,60 @@ export const lockExactDevelopmentTarget = async (
     grant.githubOwnerId !== target.grantOwnerId ||
     grant.boundAt.getTime() !== target.grantBoundAtMs
   ) {
-    return "stale";
+    return "stale" as const;
   }
   if (await hasCanonicalDevelopment(tx, target)) {
-    return "already-linked";
+    return "already-linked" as const;
   }
   const { previous } = locked;
   if (previous?.projection) {
-    return "blocked";
+    return "blocked" as const;
   }
   return (previous?.revision ?? 0) === target.expectedRevision
-    ? "available"
-    : "stale";
+    ? { previous }
+    : ("stale" as const);
+};
+
+export const lockExactDevelopmentTarget = async (
+  tx: CompletionTransaction,
+  target: ExactDevelopmentTarget
+) => {
+  const result = await checkExactDevelopmentTarget(tx, target);
+  return typeof result === "string" ? result : "available";
+};
+
+export const writeExactDevelopmentLink = async (
+  tx: CompletionTransaction,
+  target: ExactDevelopmentTarget,
+  link: Pick<NewLink, "conversationId" | "observedAt">,
+  projection: DevelopmentProjection
+) => {
+  if (
+    projection.kind !== "pull" ||
+    developmentPullId(projection) !== target.pullRequestId ||
+    projection.selectedPullId !== null ||
+    !projection.pulls.some(
+      ({ id, state }) => id === target.pullRequestId && state === "merged"
+    )
+  ) {
+    return "stale";
+  }
+  const result = await checkExactDevelopmentTarget(tx, target);
+  if (typeof result === "string") {
+    return result;
+  }
+  const saved = await saveDevelopmentLink(
+    tx,
+    {
+      ...link,
+      organizationId: target.organizationId,
+      workItemId: target.workItemId,
+      linkedByUserId: target.actorUserId,
+      installationId: target.installationId,
+      repositoryId: target.repositoryId,
+    },
+    projection,
+    result.previous
+  );
+  return saved ? "linked" : "stale";
 };

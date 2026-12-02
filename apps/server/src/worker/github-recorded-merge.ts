@@ -1,6 +1,6 @@
 import type { Database } from "@avazal/db/client";
 import { Data, Effect, Equal, Option, Redacted } from "effect";
-import { readGithubPullByRepositoryId } from "../routes/github-development-provider";
+import { readGithubDevelopmentPullByRepositoryId } from "../routes/github-development-provider";
 import { decodeMergedPull } from "./github-merge-candidate";
 import {
   type RecordedMergeIdentity,
@@ -56,7 +56,7 @@ const observedVersion = ({ fact }: ScopedMerge) =>
 
 export const makeGithubRecordedMergeResolver = <R>(
   db: typeof Database.Service,
-  app: Parameters<typeof readGithubPullByRepositoryId>[0],
+  app: Parameters<typeof readGithubDevelopmentPullByRepositoryId>[0],
   origin: string,
   authorizeProject: (
     access: ProjectAccess
@@ -94,16 +94,17 @@ export const makeGithubRecordedMergeResolver = <R>(
     }
     const { fact } = record;
     const authority = authoritySnapshot(record, project, projectRevision);
-    const pull = yield* readGithubPullByRepositoryId(
+    const observed = yield* readGithubDevelopmentPullByRepositoryId(
       app,
       origin,
       { id: record.grant.id, repositoryIds: [fact.repositoryId] },
       fact.repositoryId,
       fact.pullRequestNumber
     ).pipe(Effect.orElseSucceed(() => null));
+    const pull = observed?.pull;
     const merged = decodeMergedPull(pull);
     if (
-      !pull ||
+      !(observed && pull) ||
       Option.isNone(merged) ||
       (pull.title?.length ?? 0) > MAX_TITLE_LENGTH ||
       (pull.body?.length ?? 0) > MAX_BODY_LENGTH ||
@@ -138,6 +139,7 @@ export const makeGithubRecordedMergeResolver = <R>(
       evidence: Redacted.make({
         fact,
         authority,
+        projection: observed.projection,
         text: { title: pull.title, body: pull.body ?? undefined },
       }),
     } as const;

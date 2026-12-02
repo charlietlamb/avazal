@@ -128,6 +128,8 @@ export const fixture = (
       Effect.withConfigProvider(config)
     );
     return {
+      owner,
+      config,
       worker,
       db,
       organizationId,

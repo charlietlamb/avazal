@@ -11,7 +11,7 @@ import { completionItem } from "./work-completion-store";
 type Projection = Omit<WorkDevelopment, "version">;
 type DevelopmentRow = typeof workDevelopment.$inferSelect;
 
-const pullIdOf = (projection?: Projection | null) => {
+export const developmentPullId = (projection?: Projection | null) => {
   if (projection?.kind === "pull") {
     const identity = githubDevelopmentIdentity(projection.url);
     return identity?.kind === "pull"
@@ -22,7 +22,7 @@ const pullIdOf = (projection?: Projection | null) => {
 };
 
 const binding = (repositoryId: string, projection?: Projection | null) => {
-  const pullId = pullIdOf(projection);
+  const pullId = developmentPullId(projection);
   return pullId ? { repositoryId, pullId } : undefined;
 };
 
@@ -141,5 +141,7 @@ export const hasCanonicalDevelopment = async (
             and ${workDevelopment.projection}->'pulls' @> ${JSON.stringify([{ id: pullRequestId }])}::jsonb))`
       )
     );
-  return rows.some(({ projection }) => pullIdOf(projection) === pullRequestId);
+  return rows.some(
+    ({ projection }) => developmentPullId(projection) === pullRequestId
+  );
 };
