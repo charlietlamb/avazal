@@ -59,7 +59,7 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
     Arr.isNonEmptyReadonlyArray(moves)
       ? Effect.promise(() =>
           db.execute(
-            sql`update ${trigger} set next_run_at = v.next, lease_until = null from (values ${slotValues(moves)}) as v(id, slot, next, native_revision) where (v.native_revision is null or ${trigger.revision} = v.native_revision) and ${trigger.id} = v.id and ${trigger.nextRunAt} = v.slot and ${guard}`
+            sql`update ${trigger} set next_run_at = v.next, lease_until = null from (values ${slotValues(moves)}) as v(id, slot, next, revision) where ${trigger.revision} = v.revision and ${trigger.id} = v.id and ${trigger.nextRunAt} = v.slot and ${guard}`
           )
         ).pipe(Effect.map((result) => result.rowCount ?? 0))
       : Effect.succeed(0);
@@ -143,11 +143,10 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
         Option.map(
           ({ schedule, slot }): DueSlot => ({
             id: decodeId(row.id),
-            ...(row.agentKind === "avazal" && row.nativeSlack !== null
-              ? { nativeRevision: row.revision }
-              : {}),
+            native: row.agentKind === "avazal" && row.nativeSlack !== null,
             organizationId: row.organizationId,
             ownerId: row.ownerId,
+            revision: row.revision,
             schedule,
             slot,
             timeZone: row.timeZone,
@@ -169,6 +168,7 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
       db
         .select({
           id: trigger.id,
+          revision: trigger.revision,
           schedule: trigger.schedule,
           slot: trigger.nextRunAt,
         })
@@ -182,7 +182,7 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
           )
         )
     );
-    const moves = Arr.filterMap(rows, ({ id, schedule, slot }) =>
+    const moves = Arr.filterMap(rows, ({ id, revision, schedule, slot }) =>
       Option.all({
         from: Option.fromNullable(slot),
         to: Option.flatMap(scheduleOf(schedule), (when) =>
@@ -190,7 +190,7 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
         ),
       }).pipe(
         Option.filter(({ from, to }) => from.getTime() !== to.getTime()),
-        Option.map(({ from, to }): SlotMove => ({ id, from, to }))
+        Option.map(({ from, to }): SlotMove => ({ id, revision, from, to }))
       )
     );
     return { at, moves };
@@ -208,11 +208,11 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
 
   const advance = (slots: readonly SlotAdvance[]) =>
     moveSlots(
-      slots.map(({ id, slot, next, nativeRevision }) => ({
+      slots.map(({ id, slot, next, revision }) => ({
         id,
         from: slot,
         to: next,
-        nativeRevision,
+        revision,
       })),
       sql`true`
     ).pipe(Effect.withSpan("TriggerStore.advance"));

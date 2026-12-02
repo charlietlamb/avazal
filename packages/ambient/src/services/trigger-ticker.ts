@@ -102,7 +102,7 @@ const plan = (now: Date) => (due: DueSlot) =>
         id: due.id,
         slot: due.slot,
         next: Either.getOrNull(nextSlot(due.schedule, zone, now)),
-        nativeRevision: due.nativeRevision,
+        revision: due.revision,
       },
     })
   );
@@ -197,7 +197,7 @@ export const TriggerTickerLive = Layer.effect(
           yield* dispatch.fire(
             due.id,
             { _tag: "Due", slot: due.slot },
-            due.nativeRevision
+            due.revision
           );
           yield* store.advance([advance]);
         }
@@ -226,7 +226,7 @@ export const TriggerTickerLive = Layer.effect(
       const [off, enabled] = Arr.partition(
         planned,
         ({ due }) =>
-          due.nativeRevision === undefined ||
+          !due.native ||
           Option.exists(
             native,
             (slack) => slack.enabledFor?.(due.organizationId) !== false
@@ -242,7 +242,7 @@ export const TriggerTickerLive = Layer.effect(
       yield* skip(late);
       const [connected, nativeFires] = Arr.partition(
         fires,
-        ({ due }) => due.nativeRevision !== undefined
+        ({ due }) => due.native
       );
       const queued = Stream.fromIterable(batchesOf(connected)).pipe(
         Stream.mapEffect(send),

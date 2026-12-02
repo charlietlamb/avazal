@@ -425,22 +425,31 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
           const target = yield* create(member, "Digest");
           yield* clockAt(MONDAY_NINE);
           const store = yield* TriggerStore;
-          const [claimed] = yield* store.claimDue(CLAIM_CHUNK);
+          const [claim] = yield* store.claimDue(CLAIM_CHUNK);
+          const claimed = Option.getOrThrow(Option.fromNullable(claim));
           yield* store.update(member.organizationId, target.id, {
             ...draftOf("Digest", "17:30"),
           });
-          const edited = (yield* slotOf(target)).next;
-          expect(edited?.toISOString()).toBe("2026-11-30T17:30:00.000Z");
-          expect(
-            yield* store.advance([
-              {
-                id: target.id,
-                slot: claimed?.slot ?? new Date(0),
-                next: new Date("2026-12-01T09:00:00Z"),
-              },
-            ])
-          ).toBe(0);
-          expect((yield* slotOf(target)).next).toEqual(edited);
+          expect((yield* slotOf(target)).next?.toISOString()).toBe(
+            "2026-11-30T17:30:00.000Z"
+          );
+          const advance = store.advance([
+            {
+              id: target.id,
+              revision: claimed.revision,
+              slot: claimed.slot,
+              next: new Date("2026-12-01T09:00:00Z"),
+            },
+          ]);
+          expect(yield* advance).toBe(0);
+          yield* exec((db) =>
+            db
+              .update(trigger)
+              .set({ nextRunAt: claimed.slot })
+              .where(eq(trigger.id, target.id))
+          );
+          expect(yield* advance).toBe(0);
+          expect((yield* slotOf(target)).next).toEqual(claimed.slot);
         })
       )
   );
@@ -510,14 +519,20 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
           const plan = yield* store.planReschedule(member.userId);
           expect(plan.moves.length).toBe(1);
           yield* clockAt(MONDAY_NINE);
-          const [claimed] = yield* store.claimDue(CLAIM_CHUNK);
-          expect(claimed?.id).toBe(target.id);
+          const [claim] = yield* store.claimDue(CLAIM_CHUNK);
+          const claimed = Option.getOrThrow(Option.fromNullable(claim));
+          expect(claimed.id).toBe(target.id);
           expect(yield* store.applyReschedule(plan)).toBe(0);
           expect((yield* slotOf(target)).next?.getTime()).toBe(MONDAY_NINE);
           const next = new Date("2026-12-01T03:15:00Z");
           expect(
             yield* store.advance([
-              { id: target.id, slot: claimed?.slot ?? new Date(0), next },
+              {
+                id: target.id,
+                revision: claimed.revision,
+                slot: claimed.slot,
+                next,
+              },
             ])
           ).toBe(1);
           expect(yield* slotOf(target)).toEqual({ next, lease: null });

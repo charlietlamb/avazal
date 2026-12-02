@@ -7,9 +7,10 @@ import { Clock, Effect, Option, Schema } from "effect";
 
 export interface DueSlot {
   readonly id: TriggerId;
-  readonly nativeRevision?: number;
+  readonly native: boolean;
   readonly organizationId: string;
   readonly ownerId: string;
+  readonly revision: number;
   readonly schedule: ScheduleWhen;
   readonly slot: Date;
   readonly timeZone: string | null;
@@ -17,15 +18,15 @@ export interface DueSlot {
 
 export interface SlotAdvance {
   readonly id: TriggerId;
-  readonly nativeRevision?: number;
   readonly next: Date | null;
+  readonly revision: number;
   readonly slot: Date;
 }
 
 export interface SlotMove {
   readonly from: Date;
   readonly id: string;
-  readonly nativeRevision?: number;
+  readonly revision: number;
   readonly to: Date | null;
 }
 
@@ -53,8 +54,8 @@ export const unleasedFuture = (at: Date) => {
 export const slotValues = (moves: readonly SlotMove[]) =>
   sql.join(
     moves.map(
-      ({ id, from, to, nativeRevision }) =>
-        sql`(${id}, ${from.toISOString()}::timestamptz, ${to?.toISOString() ?? null}::timestamptz, ${nativeRevision ?? null}::integer)`
+      ({ id, from, to, revision }) =>
+        sql`(${id}, ${from.toISOString()}::timestamptz, ${to?.toISOString() ?? null}::timestamptz, ${revision}::integer)`
     ),
     sql`, `
   );
