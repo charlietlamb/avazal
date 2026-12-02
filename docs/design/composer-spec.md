@@ -27,7 +27,7 @@ The composer is the `Composer` compound (`apps/web/src/components/chat/composer/
 | `EditComposerProvider` | `edit-composer-provider.tsx` | `initial`, `messageId`, `onSave` (a promise), `onDone`. Local state; `saving` while the PATCH runs, done on success. | 86 |
 | `ForwardComposerProvider` | `forward-composer-provider.tsx` | `message`, `onForward`, `onClose`. The note is a `note` mode composer; the target is TanStack Form; `ForwardContext` exposes `target`, `submitting`, `pick`, `submit`, `close` to parts outside the frame. | forward dialog |
 | Variants | `channel-composer.tsx`, `thread-composer.tsx`, `edit-composer.tsx`, `chat/forward/forward-body.tsx` | `ChannelComposer`, `ThreadComposer` (adds `Composer.AlsoSend` in the card), `EditComposer` (edit card and footer), the forward dialog's note. | stream, thread pane, message edit, forward |
-| Frame and card | `Composer.Frame`, `Composer.Card`, `Composer.Body`, `Composer.EditCard` | Frame: the `section`, the drop target (`ComposerDropOverlay`) and hidden file input when `capabilities.attach`. Card: `COMPOSER_CARD` (`composer-card-class.ts`), the C6 outlined card below, shared with Agents New run and the run reply. Body: 12 / 8 / 8 padding, 6px gap. EditCard: `alpha-4`, edge ring. | 77, 84, 86 |
+| Frame and card | `Composer.Frame`, `Composer.Card`, `Composer.Body`, `Composer.EditCard` | Frame: the `section`, the drop target (`ComposerDropOverlay`) and hidden file input when `capabilities.attach`. Card: `COMPOSER_CARD` (`composer-card-class.ts`), the C6 outlined card below, shared with the Agents run editor (see agents spec) and the run reply. Body: 12 / 8 / 8 padding, 6px gap. EditCard: `alpha-4`, edge ring. | 77, 84, 86 |
 | `Composer.Header`, `Composer.HeaderAction`, `Composer.Scheduled` | `composer-header*.tsx`, `composer-scheduled.tsx` | 36px strip inside the top of the card, `border-subtle` rule; Scheduled renders it only when something is scheduled. | 83 |
 | `Composer.Input` | `composer-input.tsx` | 14 / 20 native-system `ink-body` editor, `ink` caret, placeholder (or "Add a message, if you like" with files), 40vh max; forwarding uses the same typography. | all |
 | `Composer.Attachments` | `composer-attachments.tsx`, `composer-file.tsx` | Wrapping row of `ComposerFile` on the shared `FileChip` (`packages/ui`): remove ×, percent and bar while uploading, "Upload failed · Retry". | 81 |
@@ -171,13 +171,13 @@ Approved in Charlie 2, avazal chat: “03 · File drag-over · full chat overlay
 Paper "avazal premium" → "Agent composer · premium · round 1" (A1–A5). Agent mode lives inside the toolbar, not around it:
 
 - Tab toggles agent mode; there is no toolbar button for it. Turning it on hides Emoji and More and puts the picks after Plus: agent chip (16px mark, 13 / 20 medium `ink`, caret), a `ink-ghost` slash, then the project chip (13 / 20 `ink-secondary`). The agent menu opens above the picks, left-aligned.
-- Send becomes "Start ↵" on the same `SendButton` used by Send (brand when ready, `disabled` otherwise); New run uses the same picks and button.
+- Send becomes "Start ↵" on the same `SendButton` used by Send (brand when ready, `disabled` otherwise); New run uses the same picks and button, labelled “Start run” in the full-page editor.
 - The hint line under the composer (⇥ agent mode, ⇧⇥ agent) is gone; the composer height does not change between modes.
 - Replying to a running agent keeps the "Reply to Capy" header strip, with no key hint.
 
 ## C6 · Outlined (shipped, 22 November 2026)
 
-Paper "avazal premium" → "Composer · premium · round 1": C6 dark (`RVC-3`), light (`S5A-3`), caption (`S56-3`), docked in #design (`1E72-3`, `1EGW-3`) and states (`1EZ8-3`). This is the one composer card: channels, DMs, the thread reply pane, Agents New run and the run reply all use `COMPOSER_CARD` (`components/chat/composer/frame/composer-card-class.ts`).
+Paper "avazal premium" → "Composer · premium · round 1": C6 dark (`RVC-3`), light (`S5A-3`), caption (`S56-3`), docked in #design (`1E72-3`, `1EGW-3`) and states (`1EZ8-3`). This is the one composer card: channels, DMs, the thread reply pane, the Agents run editor and the run reply all use `COMPOSER_CARD` (`components/chat/composer/frame/composer-card-class.ts`).
 
 | Element | Value |
 |---|---|
