@@ -1,10 +1,12 @@
 import type { Attachment } from "@avazal/schema/chat/messages/message";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { ObjectRef } from "@avazal/schema/refs/object-ref";
+import { TodoStatusIcon } from "@avazal/ui/components/todo-status/todo-status-icon";
 import { useQuery } from "@tanstack/react-query";
 import { createContext, type ReactNode, use, useState } from "react";
 import { PaneGlyph } from "@/components/tabs/tab-icons";
 import { refQuery } from "@/objects/ref-queries";
+import { referenceStatus } from "@/tasks/todo-status";
 import { ViewableLink } from "@/viewables/viewable-link";
 import { viewableLinksOf } from "@/viewables/viewable-links";
 import { ViewableTile } from "@/viewables/viewable-tile";
@@ -31,6 +33,7 @@ function ViewableCard({
   if (viewable === null) {
     return null;
   }
+  const status = referenceStatus(viewable.summary);
   return (
     <ViewableLink
       className="group/viewable flex h-13 w-90 max-w-full items-center gap-2.5 rounded-md pr-3 pl-2.5 outline-none ring-1 ring-border ring-inset hover:bg-alpha-4 focus-visible:ring-ring"
@@ -38,7 +41,13 @@ function ViewableCard({
       href={viewable.href}
       title="Open in side panel"
     >
-      <ViewableTile kind={viewable.kind} size="md" />
+      {status === null ? (
+        <ViewableTile kind={viewable.kind} size="md" />
+      ) : (
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-alpha-4 shadow-line">
+          <TodoStatusIcon status={status.group} />
+        </span>
+      )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-medium text-ink text-label leading-5">
           {viewable.title}
