@@ -23,6 +23,7 @@ export interface Requester {
 export interface StartInput {
   readonly captainId: string | null;
   readonly images: readonly RunImage[];
+  readonly model: string | null;
   readonly prompt: string;
   readonly requester: Requester;
   readonly requestId: string;

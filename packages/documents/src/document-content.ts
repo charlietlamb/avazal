@@ -54,9 +54,13 @@ export const documentContent = Effect.gen(function* () {
           : Effect.succeed(null)
       )
     );
+  const storedMarkdown = (org: string, id: string, revisionId: string) =>
+    content.get(
+      revisionObjectKey({ id: revisionId, documentId: id, organizationId: org })
+    );
   const revisionMarkdown = (org: string, id: string, revisionId: string) =>
     databaseCall(() => repo.revision(org, id, revisionId)).pipe(
-      Effect.flatMap((row) => content.get(revisionObjectKey(row)))
+      Effect.zipRight(storedMarkdown(org, id, revisionId))
     );
   const prepare = (
     member: Member,
@@ -99,7 +103,7 @@ export const documentContent = Effect.gen(function* () {
     ).pipe(
       Effect.flatMap((draft) =>
         draft
-          ? revisionMarkdown(member.organizationId, id, draft.revisionId).pipe(
+          ? storedMarkdown(member.organizationId, id, draft.revisionId).pipe(
               Effect.map((markdown) => ({
                 revisionId: Schema.decodeUnknownSync(DocumentRevisionId)(
                   draft.revisionId
@@ -128,7 +132,7 @@ export const documentContent = Effect.gen(function* () {
       const [node, markdown] = yield* Effect.all(
         [
           codec.node(row),
-          revisionMarkdown(member.organizationId, id, revisionId),
+          storedMarkdown(member.organizationId, id, revisionId),
         ],
         { concurrency: "unbounded" }
       );

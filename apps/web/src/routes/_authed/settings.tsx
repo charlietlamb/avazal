@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_authed/settings")({
   loader: async ({ cause, context }) => {
     if (context.session === "signedIn" && cause !== "stay") {
       await deviceCacheReady();
-      warmSettings(queryClient).catch(() => undefined);
+      warmSettings(queryClient, cause === "preload").catch(() => undefined);
     }
   },
   component: SettingsShell,

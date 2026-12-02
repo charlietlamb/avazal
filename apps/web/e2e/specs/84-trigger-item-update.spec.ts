@@ -228,7 +228,7 @@ test("a related message updates only its todo, and history undoes it", async ({
   await form.getByLabel("Name").fill(NAME);
   await form.getByLabel("Prompt").fill(PROMPT);
   await form.getByRole("button", { name: "Agent" }).click();
-  await page.getByRole("menuitem", { name: "Scripted" }).click();
+  await page.getByRole("menuitem", { name: "Scripted" }).first().click();
   await form.getByText("+ route").click();
   await page
     .locator(OPEN_MENU)

@@ -1,5 +1,5 @@
 import { Option, Schema } from "effect";
-import { AgentPick } from "../../agents/runs/run";
+import { ModelPick } from "../../agents/runs/run";
 import { Weekday } from "../../calendar/scheduling";
 import { ConversationId, SlackFileId } from "../../chat/ids";
 import { ClockTime } from "../../chat/messages/saved";
@@ -102,17 +102,20 @@ export const itemListsOf = (when: TriggerWhen): readonly string[] =>
 
 export const TriggerAgent = Schema.Union(
   Schema.TaggedStruct("Avazal", {}),
-  Schema.TaggedStruct("Connected", AgentPick.fields)
+  Schema.TaggedStruct("Connected", ModelPick.fields)
 );
 export type TriggerAgent = typeof TriggerAgent.Type;
 
 export const canRunTriggers = (agent: TriggerAgent) =>
   agent._tag === "Connected";
 
-export const pickOf = (agent: TriggerAgent | null): AgentPick | null =>
-  agent?._tag === "Connected"
-    ? { connectionId: agent.connectionId, targetId: agent.targetId }
-    : null;
+export const pickOf = (agent: TriggerAgent | null): ModelPick | null => {
+  if (agent?._tag !== "Connected") {
+    return null;
+  }
+  const { _tag, ...pick } = agent;
+  return pick;
+};
 
 const mode = Schema.optionalWith(Schema.Literal("draft", "post"), {
   default: () => "draft",

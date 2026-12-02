@@ -287,14 +287,16 @@ it.live(ChatApiHarness, 180_000)("DM describe", (it) => {
         );
         expect(triggers).toMatchObject([
           {
-            name: "Customer bug acks",
+            name: "When a customer reports a bug in #general, draft a reply",
             ownerId: job.actor.userId,
             enabled: true,
           },
         ]);
         const saved = yield* lastReply(ada);
         expect(saved.ts).toBe(proposed.ts);
-        expect(saved.text).toBe("Saved Customer bug acks");
+        expect(saved.text).toBe(
+          "Saved When a customer reports a bug in #general, draft a reply"
+        );
       }).pipe(Effect.scoped)
   );
 

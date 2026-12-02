@@ -158,6 +158,10 @@ const READABLE: Readonly<Record<string, string>> = {
   "triggers.connection_id": ID,
   "triggers.target_id": "repository or project the trigger's agent works in",
   "triggers.paused_reason": ENUM,
+  "triggers.model": "agent model id from the static model list",
+  "agent_runs.model": "agent model id the run used",
+  "agent_runs.model_fallback":
+    "agent model id the trigger picked before falling back",
   "triggers.sensitivity": ENUM,
   "ambient_labels.message_source": ENUM,
   "ambient_labels.conversation_id": ID,

@@ -1,5 +1,10 @@
-import type { QueryClient } from "@tanstack/react-query";
+import type {
+  FetchQueryOptions,
+  QueryClient,
+  QueryKey,
+} from "@tanstack/react-query";
 import { workspacesQuery } from "@/chat/data/chat-queries";
+import { warmQuery } from "@/data/warm-query";
 import {
   aiSettingsQuery,
   fullOrganizationQuery,
@@ -10,18 +15,16 @@ import {
 
 const WARM_MS = 60_000;
 
-export const warmSettings = (queryClient: QueryClient) =>
-  Promise.all([
-    queryClient.prefetchQuery({
-      ...organizationSettingsQuery,
-      staleTime: WARM_MS,
-    }),
-    queryClient.prefetchQuery({ ...fullOrganizationQuery, staleTime: WARM_MS }),
-    queryClient.prefetchQuery({ ...mailboxesQuery, staleTime: WARM_MS }),
-    queryClient.prefetchQuery({
-      ...schedulingPreferencesQuery,
-      staleTime: WARM_MS,
-    }),
-    queryClient.prefetchQuery({ ...aiSettingsQuery, staleTime: WARM_MS }),
-    queryClient.prefetchQuery(workspacesQuery),
+export const warmSettings = (queryClient: QueryClient, preload: boolean) => {
+  const warm = <T, K extends QueryKey>(
+    options: FetchQueryOptions<T, Error, T, K>
+  ) => warmQuery(queryClient, { staleTime: WARM_MS, ...options }, preload);
+  return Promise.all([
+    warm(organizationSettingsQuery),
+    warm(fullOrganizationQuery),
+    warm(mailboxesQuery),
+    warm(schedulingPreferencesQuery),
+    warm(aiSettingsQuery),
+    warm(workspacesQuery),
   ]);
+};

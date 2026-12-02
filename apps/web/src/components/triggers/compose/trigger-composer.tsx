@@ -5,7 +5,7 @@ import {
   TooltipTrigger,
 } from "@avazal/ui/components/overlays/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
-import { RobotIcon } from "@phosphor-icons/react";
+import { PlugIcon } from "@phosphor-icons/react";
 import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
 import { SendButton } from "@/components/chat/composer/toolbar/send-button";
 import { PromptInput } from "@/components/prompt/prompt-input";
@@ -18,6 +18,7 @@ import { SensitivityChip } from "@/components/triggers/compose/sensitivity-chip"
 import { TimePicker } from "@/components/triggers/compose/time-picker";
 import { AgentPicker } from "@/components/triggers/editor/agent-picker";
 import { AgentIcon, agentName } from "@/components/triggers/pills/agent-icon";
+import { shownModel } from "@/triggers/agent-menu";
 import type { TriggerCompose } from "@/triggers/use-trigger-compose";
 import { useTriggerMeta } from "@/triggers/use-trigger-meta";
 
@@ -29,8 +30,10 @@ export function TriggerComposer({
   readonly compose: TriggerCompose;
 }) {
   const { actions, meta, prompt, state } = compose;
-  const { shownOf } = useTriggerMeta();
+  const { harnessOf, shownOf } = useTriggerMeta();
   const runnable = canRunTriggers(state.values.agent);
+  const harness = shownOf(state.values.agent);
+  const model = shownModel(harnessOf(state.values.agent), state.values.agent);
   const hint = state.clarify;
   return (
     <div className={cn("flex w-full flex-col", className)}>
@@ -55,23 +58,24 @@ export function TriggerComposer({
             }
             onChange={actions.pinAgent}
             options={meta.agents}
+            scope={state.scope}
             trigger={
               <ComposeChip
                 aria-label="Agent"
                 empty={!runnable}
                 icon={
                   runnable ? (
-                    <AgentIcon
-                      harness={shownOf(state.values.agent)}
-                      size={12}
-                    />
+                    <AgentIcon harness={harness} size={12} />
                   ) : (
-                    <RobotIcon />
+                    <PlugIcon />
                   )
                 }
                 pinned={state.pinnedAgent}
               >
-                {runnable ? agentName(shownOf(state.values.agent)) : "Agent?"}
+                {runnable ? agentName(harness) : "Connect an agent"}
+                {model === null ? null : (
+                  <span className="text-ink-faint"> · {model}</span>
+                )}
               </ComposeChip>
             }
             value={state.values.agent}

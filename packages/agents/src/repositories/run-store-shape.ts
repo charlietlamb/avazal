@@ -41,7 +41,12 @@ export type NewRun = Omit<
   | "match"
   | "captain"
   | "threadKey"
-> & { readonly captain?: CaptainSnapshot | null };
+  | "model"
+  | "modelFallback"
+> &
+  Partial<Pick<RunRow, "model" | "modelFallback">> & {
+    readonly captain?: CaptainSnapshot | null;
+  };
 
 export interface StartSnapshot extends RunApprovals {
   readonly routes?: readonly ReportRoute[];

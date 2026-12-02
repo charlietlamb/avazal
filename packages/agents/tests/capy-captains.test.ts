@@ -154,6 +154,7 @@ test("a Capy run started under a captain joins its crew", async () => {
     client.start({
       captainId: "ada",
       images: [],
+      model: null,
       prompt: "Fix invite links",
       requester: { email: "ada@acme.test", name: "Ada" },
       requestId: "arun_1",
@@ -174,6 +175,7 @@ test("a Capy crew refusal explains itself in Capy's words", async () => {
       .start({
         captainId: "locked",
         images: [],
+        model: null,
         prompt: "Fix invite links",
         requester: { email: "ada@acme.test", name: "Ada" },
         requestId: "arun_2",

@@ -15,6 +15,7 @@ import {
   routeTable,
   serveControl,
 } from "./control-server";
+import { claudeFake } from "./stack-claude-fake";
 import {
   DESCRIBE_TOOL,
   type DescribeRequest,
@@ -136,6 +137,10 @@ const READS: ControlRoutes<GmailFake, { readonly fake: GmailFakeShape }> = {
 const controls =
   (fake: GmailFakeShape): ControlHandler<GmailFake> =>
   async (request, run) => {
+    const claude = await claudeFake(request);
+    if (claude !== null) {
+      return claude;
+    }
     const control = CONTROLS[new URL(request.url).pathname];
     if (control === undefined || request.method !== "POST") {
       return new Response("not found", { status: 404 });

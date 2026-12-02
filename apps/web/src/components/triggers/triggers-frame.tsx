@@ -1,19 +1,28 @@
 import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
+import { cn } from "@avazal/ui/lib/utils";
 import { LightningIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
 export function TriggersFrame({
   actions,
   children,
+  tabs,
   title,
 }: {
   readonly actions?: ReactNode;
   readonly children: ReactNode;
+  readonly tabs?: ReactNode;
   readonly title: ReactNode;
 }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <HeaderBar className="gap-2 border-border-subtle" size="lg">
+      <HeaderBar
+        className={cn(
+          "gap-2 border-border-subtle",
+          tabs !== undefined && "border-transparent"
+        )}
+        size="lg"
+      >
         <LightningIcon
           aria-hidden="true"
           className="size-4 shrink-0 text-icon"
@@ -26,6 +35,11 @@ export function TriggersFrame({
           <HeaderBar.Actions className="ml-auto">{actions}</HeaderBar.Actions>
         )}
       </HeaderBar>
+      {tabs === undefined ? null : (
+        <div className="-mt-px shrink-0 border-border-subtle border-b px-5">
+          {tabs}
+        </div>
+      )}
       {children}
     </div>
   );

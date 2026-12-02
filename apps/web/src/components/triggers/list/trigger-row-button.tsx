@@ -16,7 +16,7 @@ export function TriggerRowButton({
       aria-label={label}
       className={cn(
         buttonVariants({ variant: "hairline", size: "compact-sm" }),
-        "relative z-1 shrink-0"
+        "relative z-1 shrink-0 gap-1.5"
       )}
       onClick={onClick}
       type="button"
