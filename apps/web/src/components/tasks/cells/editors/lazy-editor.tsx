@@ -11,6 +11,7 @@ export function LazyEditor({
   }
   return (
     <button
+      aria-label={props.label}
       className={props.lane}
       data-cell={props.cell}
       data-design={props.design}
