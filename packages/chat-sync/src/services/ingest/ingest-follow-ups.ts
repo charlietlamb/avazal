@@ -53,7 +53,7 @@ export const ingestFollowUps = Effect.gen(function* () {
       })
     );
 
-  const firstSeeing = (
+  const firstVisiblePage = (
     workspace: SyncWorkspace,
     accounts: readonly SyncAccount[],
     fetch: (
@@ -79,19 +79,34 @@ export const ingestFollowUps = Effect.gen(function* () {
           })
         );
         if (Option.isSome(page)) {
-          yield* chatStore.apply(workspace.id, page.value.changes, {
-            accounts,
-            organizationId: workspace.organizationId,
-          });
-          yield* members.afterApply(workspace.id, page.value.changes);
-          yield* tasks.seen(workspace.id, page.value.changes);
-          return true;
+          return page;
         }
       }
       if (Option.isSome(unreachable)) {
         return yield* unreachable.value;
       }
-      return false;
+      return Option.none<ChangePage>();
+    });
+
+  const firstSeeing = (
+    workspace: SyncWorkspace,
+    accounts: readonly SyncAccount[],
+    fetch: (
+      session: ChatSession
+    ) => Effect.Effect<ChangePage, ChatProviderError | ProviderNotVisible>
+  ) =>
+    Effect.gen(function* () {
+      const page = yield* firstVisiblePage(workspace, accounts, fetch);
+      if (Option.isNone(page)) {
+        return false;
+      }
+      yield* chatStore.apply(workspace.id, page.value.changes, {
+        accounts,
+        organizationId: workspace.organizationId,
+      });
+      yield* members.afterApply(workspace.id, page.value.changes);
+      yield* tasks.seen(workspace.id, page.value.changes);
+      return true;
     });
 
   const fetchConversation = (
@@ -114,7 +129,8 @@ export const ingestFollowUps = Effect.gen(function* () {
   const fetchUnknown = (
     workspace: SyncWorkspace,
     changes: readonly ChatChange[],
-    accounts: readonly SyncAccount[]
+    accounts: readonly SyncAccount[],
+    stage: boolean
   ) =>
     Effect.gen(function* () {
       const referenced = [
@@ -125,13 +141,26 @@ export const ingestFollowUps = Effect.gen(function* () {
         ),
       ];
       const known = yield* store.knownConversations(workspace.id, referenced);
+      const missing = referenced.filter((id) => !known.has(id));
+      if (stage) {
+        const pages = yield* Effect.forEach(missing, (id) =>
+          firstVisiblePage(workspace, accounts, (session) =>
+            session.conversationInfo(ExternalId.make(id))
+          )
+        );
+        return {
+          known,
+          discovered: pages.flatMap((page) =>
+            Option.isSome(page) ? page.value.changes : []
+          ),
+        };
+      }
       yield* Effect.forEach(
-        referenced.filter((id) => !known.has(id)),
-        (conversationId) =>
-          fetchConversation(workspace, accounts, conversationId),
+        missing,
+        (id) => fetchConversation(workspace, accounts, id),
         { discard: true }
       );
-      return known;
+      return { known, discovered: [] };
     });
 
   const reconcileAll = (workspace: SyncWorkspace) =>
