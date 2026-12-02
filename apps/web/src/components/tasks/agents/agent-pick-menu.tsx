@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { PickerSearch } from "@avazal/ui/components/table-toolbar/picker-search";
+import { MENU_HINT } from "@avazal/ui/lib/popup";
 import { DateTime } from "effect";
 import { type ReactNode, useRef, useState } from "react";
 import { AgentPickGroup } from "@/components/tasks/agents/agent-pick-group";
@@ -32,15 +33,17 @@ export function AgentPickMenu({
   "cell" | "design" | "lane" | "opened" | "save" | "value"
 > & { readonly children: ReactNode }) {
   const directory = useAgentDirectory();
-  const choices = directory.data ?? [];
+  const choices = directory.isError ? [] : (directory.data ?? []);
   const viewer = useViewer();
   const [query, setQuery] = useState("");
   const actions = useRef<DropdownMenuActions>(null);
+  const search = useRef<HTMLInputElement>(null);
   const claim = claimOf(value);
   const held = claim === null ? null : choiceId(claim);
   const searching = query.trim() !== "";
   const found = choices.filter((choice) => pickMatches(choice, query));
   const [first] = found;
+  const empty = choices.length === 0 ? "No agents available" : "No matches";
   const pick = (choice: AgentChoice | undefined) => {
     const same = choice !== undefined && choiceId(choice) === held;
     if (!same && (choice !== undefined || claim !== null)) {
@@ -73,9 +76,14 @@ export function AgentPickMenu({
         sideOffset={4}
       >
         <PickerSearch
+          inputRef={search}
           label="Agent, captain or project…"
           onChange={setQuery}
-          onSubmit={() => pick(first)}
+          onSubmit={() => {
+            if (first !== undefined) {
+              pick(first);
+            }
+          }}
           value={query}
         />
         {searching ? null : (
@@ -90,9 +98,6 @@ export function AgentPickMenu({
               </span>
             </DropdownMenuCheckboxItem>
             <DropdownMenuSeparator />
-            {directory.isPending ? (
-              <DropdownMenuItem disabled>Loading agents…</DropdownMenuItem>
-            ) : null}
             {pickGroups(choices).map((group) => (
               <AgentPickGroup
                 group={group}
@@ -103,8 +108,27 @@ export function AgentPickMenu({
             ))}
           </>
         )}
-        {searching && found.length === 0 ? (
-          <DropdownMenuItem disabled>No matches</DropdownMenuItem>
+        {directory.isError && !directory.isFetching ? (
+          <DropdownMenuItem
+            closeOnClick={false}
+            onClick={() => {
+              directory.refetch().catch(() => undefined);
+              requestAnimationFrame(() => search.current?.focus());
+            }}
+          >
+            Couldn’t load agents
+            <span className={MENU_HINT}>Retry</span>
+          </DropdownMenuItem>
+        ) : null}
+        {directory.isPending || (directory.isError && directory.isFetching) ? (
+          <DropdownMenuItem disabled>
+            <span role="status">Loading agents…</span>
+          </DropdownMenuItem>
+        ) : null}
+        {directory.isSuccess && found.length === 0 ? (
+          <DropdownMenuItem disabled>
+            <span role="status">{empty}</span>
+          </DropdownMenuItem>
         ) : null}
         {searching
           ? found.map((choice) => (
