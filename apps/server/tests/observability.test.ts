@@ -1,6 +1,11 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { ConfigProvider, Effect } from "effect";
 import { ObservabilityLive } from "../src/observability/observability";
+import {
+  RouteTally,
+  RouteTallyLive,
+  summarizeRoutes,
+} from "../src/observability/route-tally";
 
 interface Received {
   readonly authorization: string | null;
@@ -146,4 +151,33 @@ describe("ObservabilityLive with AXIOM_TOKEN", () => {
     expect(logs?.body).toContain("send failed");
     expect(logs?.body).toContain("m_1");
   });
+});
+
+test("exports route stats as compact JSON without request data", async () => {
+  const sent = await exportedBody(
+    Effect.gen(function* () {
+      const tally = yield* RouteTally;
+      yield* Effect.promise(() =>
+        tally.measure(
+          async () => new Response(null, { status: 401 }),
+          () => new Response(null, { status: 500 })
+        )(
+          new Request(
+            "http://localhost/v1/documents/synthetic-path?synthetic-query"
+          )
+        )
+      );
+      const { routeStats } = summarizeRoutes(yield* tally.drain);
+      yield* Effect.logInfo("runtime stats").pipe(
+        Effect.annotateLogs({ routeStatsJson: JSON.stringify(routeStats) })
+      );
+    }).pipe(Effect.provide(RouteTallyLive))
+  );
+
+  const body = sent.map((entry) => entry.body).join("");
+  expect(body).toContain("routeStatsJson");
+  expect(body).toContain(
+    '"route":"GET /v1/documents/:id","requests":1,"responses":1,"statuses":[[401,1]]'
+  );
+  expect(body).not.toContain("synthetic-");
 });
