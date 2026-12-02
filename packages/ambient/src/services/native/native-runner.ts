@@ -195,6 +195,9 @@ export const NativeSlackRunnerLive = Layer.effect(
       if (isFinal(stateOf(row))) {
         return "done";
       }
+      if (input !== null && "_tag" in input) {
+        return "wait";
+      }
       if (input === null || Option.isNone(progress)) {
         return yield* finish(row, true);
       }

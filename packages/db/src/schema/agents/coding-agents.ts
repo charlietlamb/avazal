@@ -204,6 +204,7 @@ export const agentRun = pgTable(
     executor: text("executor", { enum: ["connected", "native"] })
       .notNull()
       .default("connected"),
+    nativeKind: text("native_kind", { enum: ["github"] }),
     nativeInput: sealed("native_input"),
     nativeResult: sealed("native_result"),
     nativeProgress: jsonb("native_progress").$type<unknown>(),

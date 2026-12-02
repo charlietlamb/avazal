@@ -23,6 +23,7 @@ import {
   type RunView,
   type TriggerCause,
 } from "@avazal/schema/agents/runs/run";
+import type { GitHubNativeInput } from "@avazal/schema/ambient/triggers/native-github";
 import { RunMatch } from "@avazal/schema/ambient/triggers/fired";
 import {
   NativeProgress,
@@ -45,7 +46,7 @@ export type RunRow = Omit<
   readonly title: string;
   readonly source: RunSource;
   readonly outcome: RunOutcome | null;
-  readonly nativeInput: SlackNativeInput | null;
+  readonly nativeInput: SlackNativeInput | GitHubNativeInput | null;
   readonly nativeResult: SlackResult | null;
 };
 
