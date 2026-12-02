@@ -32,13 +32,20 @@ export const pull = (repositoryId: number, overrides = {}) => ({
   title: "private title",
   body: "private prose",
   head: { ref: "dev", sha: "a".repeat(40), repo: repo(99) },
-  base: { ref: "main", repo: repo(repositoryId) },
+  base: {
+    ref: repositoryId === 78 ? "release/v2" : "main",
+    repo: repo(repositoryId),
+  },
   ...overrides,
 });
 
 export const fixture = (
   installation: number,
-  mode: { status?: number; mismatched?: boolean } = {}
+  mode: {
+    beforePull?: () => Promise<void>;
+    status?: number;
+    mismatched?: boolean;
+  } = {}
 ) =>
   Effect.gen(function* () {
     const { owner } = yield* signUpAsOwner(`github-facts-${installation}`);
@@ -55,15 +62,17 @@ export const fixture = (
     );
 
     const reads: string[] = [];
-    const routes = new Map<string, () => Response>(
+    const routes = new Map<string, () => Response | Promise<Response>>(
       [77, 78].flatMap((id) => [
         [`/repositories/${id}`, () => Response.json(repo(id))] as const,
         [
           `/repos/fixture/repo-${id}/pulls/7`,
-          () =>
-            mode.status
+          async () => {
+            await mode.beforePull?.();
+            return mode.status
               ? new Response(null, { status: mode.status })
-              : Response.json(pull(id, mode.mismatched ? { id: 9090 } : {})),
+              : Response.json(pull(id, mode.mismatched ? { id: 9090 } : {}));
+          },
         ] as const,
       ])
     );
@@ -119,12 +128,20 @@ export const fixture = (
       reads,
       send: Effect.fnUntraced(function* (
         repositoryId: number,
-        pr = pull(repositoryId),
-        installationId = installation
+        {
+          action = "closed",
+          id = crypto.randomUUID(),
+          installationId = installation,
+          pr = pull(repositoryId),
+        }: {
+          action?: string;
+          id?: string;
+          installationId?: number;
+          pr?: ReturnType<typeof pull>;
+        } = {}
       ) {
-        const id = crypto.randomUUID();
         const body = JSON.stringify({
-          action: "closed",
+          action,
           installation: { id: installationId },
           repository: repo(repositoryId),
           pull_request: pr,
@@ -141,6 +158,13 @@ export const fixture = (
         expect(response.status).toBe(202);
         return id;
       }),
+      updateGrant: (changes: Partial<typeof githubInstallation.$inferInsert>) =>
+        Effect.promise(async () => {
+          await db
+            .update(githubInstallation)
+            .set(changes)
+            .where(eq(githubInstallation.id, String(installation)));
+        }),
       read: Effect.promise(() =>
         db
           .select()

@@ -8,17 +8,15 @@ import { fixture, MERGED_AT, pull, SHA } from "./github-merge-facts-fixture";
 
 it.live(apiWithoutWorker(), 60_000)("GitHub merge facts", (it) => {
   it.effect(
-    "records a signed fork merge once without linking a task or confusing PR numbers across base repositories",
+    "recovers a signed fork merge once despite replay and reordered events, and distinguishes base repositories",
     () =>
       Effect.scoped(
         Effect.gen(function* () {
           const f = yield* fixture(701_001);
-          const first = yield* f.send(77);
-          const duplicate = yield* f.send(77);
-          const otherRepository = yield* f.send(78);
-          const concurrentDuplicate = yield* f.send(78);
+          const first = yield* f.send(77, { id: "merge-fork-77" });
+          yield* f.send(77, { id: first });
           expect(yield* f.read).toEqual([]);
-          yield* f.worker.process(first);
+          yield* f.worker.recover();
           const delivery = yield* f.inbox(first);
           expect(delivery?.reconciledAt).toBeInstanceOf(Date);
           expect(yield* f.read).toEqual([
@@ -34,6 +32,18 @@ it.live(apiWithoutWorker(), 60_000)("GitHub merge facts", (it) => {
               receivedAt: delivery?.receivedAt,
             },
           ]);
+          const opened = yield* f.send(77, {
+            action: "opened",
+            pr: pull(77, { merged: false, state: "open" }),
+          });
+          const unmerged = yield* f.send(77, {
+            pr: pull(77, { merged: false }),
+          });
+          yield* f.worker.process(opened);
+          yield* f.worker.process(unmerged);
+          const duplicate = yield* f.send(77);
+          const otherRepository = yield* f.send(78);
+          const concurrentDuplicate = yield* f.send(78);
           yield* Effect.all(
             [
               f.worker.process(duplicate),
@@ -43,8 +53,18 @@ it.live(apiWithoutWorker(), 60_000)("GitHub merge facts", (it) => {
             { concurrency: 3 }
           );
           expect(
-            (yield* f.read).map(({ pullRequestId }) => pullRequestId)
-          ).toEqual(["770", "780"]);
+            (yield* f.read).map(
+              ({ repositoryId, pullRequestId, pullRequestNumber, baseRef }) => [
+                repositoryId,
+                pullRequestId,
+                pullRequestNumber,
+                baseRef,
+              ]
+            )
+          ).toEqual([
+            ["77", "770", 7, "main"],
+            ["78", "780", 7, "release/v2"],
+          ]);
           expect(
             f.reads.filter((path) => path.endsWith("/repo-77/pulls/7"))
           ).toHaveLength(1);
@@ -60,10 +80,10 @@ it.live(apiWithoutWorker(), 60_000)("GitHub merge facts", (it) => {
         Effect.gen(function* () {
           const f = yield* fixture(701_002);
           const ids = yield* Effect.all([
-            f.send(77, pull(77, { merged: false })),
-            f.send(77, pull(77), 999),
+            f.send(77, { pr: pull(77, { merged: false }) }),
+            f.send(77, { installationId: 999 }),
             f.send(99),
-            f.send(77, pull(78)),
+            f.send(77, { pr: pull(78) }),
           ]);
           yield* Effect.forEach(ids, f.worker.process);
           expect(yield* f.read).toEqual([]);
