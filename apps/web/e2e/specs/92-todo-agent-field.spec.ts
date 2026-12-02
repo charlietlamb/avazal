@@ -35,8 +35,20 @@ const row = (page: Page, title: string) =>
 const cell = (page: Page, title: string) =>
   row(page, title).locator(CELL).first();
 
-const stateOf = (page: Page, title: string) =>
-  row(page, title).locator('[data-design="agent-state"]');
+const agentOf = (page: Page, title: string) =>
+  cell(page, title).locator('[data-design="agent-cell"]');
+
+const agentName = (page: Page, title: string, name: string) =>
+  agentOf(page, title).getByText(name, { exact: true });
+
+const chooseAgent = (page: Page) =>
+  page.getByRole("button", { name: "Choose agent", exact: true }).click();
+
+const confirm = (page: Page, name: string) =>
+  page
+    .getByRole("dialog", { name: "Agent handoff" })
+    .getByRole("button", { name, exact: true })
+    .click();
 
 const open = async (page: Page, board: string, item?: string) => {
   await page.goto(
@@ -72,35 +84,20 @@ for (const theme of ["light", "dark"]) {
       }, theme);
     });
 
-    test("the column shows every state and the hover card names the agent", async ({
+    test("the column shows identities without run state", async ({
       page,
     }, info) => {
       await open(page, "agent-field");
       await expect(
         page.getByRole("button", { name: "Agent field", exact: true })
       ).toBeVisible();
-      await expect(stateOf(page, FIELDS.devin)).toHaveAttribute(
-        "data-state",
-        "working"
-      );
-      await expect(stateOf(page, FIELDS.devin)).toHaveText("");
-      await expect(row(page, FIELDS.mcp)).toContainText("#1486");
-      await expect(row(page, FIELDS.ada)).toContainText("Needs you");
-      await expect(row(page, FIELDS.codex)).toContainText("Merged");
-      await expect(row(page, FIELDS.cursor)).toContainText("Failed");
-      await expect(row(page, FIELDS.pending)).toContainText("Pending");
-      await expect(row(page, FIELDS.hoplite)).toContainText("Stale");
-      await expect(stateOf(page, FIELDS.none)).toHaveCount(0);
+      await expect(agentName(page, FIELDS.ada, "Ada")).toBeVisible();
+      await expect(agentName(page, FIELDS.codex, "Codex")).toBeVisible();
+      await expect(agentName(page, FIELDS.cursor, "Cursor")).toBeVisible();
+      await expect(agentName(page, FIELDS.devin, "Devin")).toBeVisible();
+      await expect(agentName(page, FIELDS.hoplite, "Hoplite")).toBeVisible();
+      await expect(agentOf(page, FIELDS.none)).toHaveCount(0);
       await capture(page, info, `06.1-agent-column-${theme}`);
-
-      await cell(page, FIELDS.ada).hover();
-      const card = page.locator('[data-design="agent-summary"]');
-      await expect(card).toContainText("Ada · Captain");
-      await expect(card).toContainText("via Priya Raman · linked from run");
-      await expect(card).toContainText("Capy");
-      await expect(card).toContainText("Ada · 3 crew");
-      await expect(card).toContainText("acme/web");
-      await capture(page, info, `06.7-agent-hover-${theme}`);
     });
 
     test("pick from a cell, then clear with Automatic", async ({
@@ -108,20 +105,76 @@ for (const theme of ["light", "dark"]) {
     }, info) => {
       await open(page, "agent-field");
       await cell(page, FIELDS.none).click();
+      await chooseAgent(page);
       await expect(page.getByRole("menu")).toContainText("Automatic");
       await expect(page.getByRole("menu")).toContainText("Capy");
       await expect(page.getByRole("menu")).toContainText("Claude Code");
       await capture(page, info, `06.6-pick-agent-${theme}`);
       await menuItem(page, "Codex").click();
-      await expect(row(page, FIELDS.none)).toContainText("Codex");
-      await expect(stateOf(page, FIELDS.none)).toHaveAttribute(
-        "data-state",
-        "pending"
-      );
+      await expect(agentOf(page, FIELDS.none)).toHaveCount(0);
+      await expect(page.getByRole("radio", { name: "Inform" })).toBeDisabled();
+      await expect(page.getByRole("radio", { name: "Start" })).toBeDisabled();
+      await confirm(page, "Assign agent");
+      await expect(agentName(page, FIELDS.none, "Codex")).toBeVisible();
 
       await cell(page, FIELDS.none).click();
+      await chooseAgent(page);
       await menuItem(page, "Automatic").click();
-      await expect(stateOf(page, FIELDS.none)).toHaveCount(0);
+      await confirm(page, "Clear agent");
+      await expect(agentOf(page, FIELDS.none)).toHaveCount(0);
+    });
+
+    test("captain handoff modes stay a draft until explicit confirmation", async ({
+      page,
+    }, info) => {
+      await open(page, "agent-field");
+      const trigger = cell(page, FIELDS.none);
+      await trigger.click();
+      await chooseAgent(page);
+      const search = page.getByRole("textbox", {
+        name: "Agent, captain or project…",
+      });
+      await search.fill("Ada");
+      await search.press("Enter");
+      const handoff = page.getByRole("dialog", { name: "Agent handoff" });
+      await expect(
+        handoff.getByRole("radio", { name: "Inform" })
+      ).toBeChecked();
+      await expect(handoff).toContainText(
+        "Ada sees this next session. No run starts."
+      );
+      const bounds = await handoff.boundingBox();
+      expect(bounds?.width).toBe(332);
+      expect(bounds?.height).toBe(153);
+      await capture(page, info, `captain-inform-${theme}`);
+      await handoff.getByRole("radio", { name: "Start" }).click();
+      await expect(handoff).toContainText("Starts work now · 1 run");
+      await expect(
+        handoff.getByRole("button", { name: "Assign & start" })
+      ).toBeEnabled();
+      await capture(page, info, `captain-start-${theme}`);
+      await handoff.getByRole("radio", { name: "Assign" }).click();
+      await expect(handoff).toContainText(
+        "No context is sent and no run starts."
+      );
+      await capture(page, info, `captain-assign-${theme}`);
+      await expect(agentOf(page, FIELDS.none)).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+      await expect(agentOf(page, FIELDS.none)).toHaveCount(0);
+      await trigger.press("Enter");
+      await chooseAgent(page);
+      await search.fill("Ada");
+      await search.press("Enter");
+      await handoff.getByRole("radio", { name: "Inform" }).focus();
+      const key = await handoff
+        .getByRole("button", { name: "Assign & inform" })
+        .getAttribute("aria-keyshortcuts");
+      await page.keyboard.press(
+        key?.startsWith("Meta") ? "Meta+Enter" : "Control+Enter"
+      );
+      await expect(handoff).toBeHidden();
+      await expect(agentName(page, FIELDS.none, "Ada")).toBeVisible();
     });
 
     test("the item pane shows the claim, its history, and changes agent", async ({
@@ -139,7 +192,9 @@ for (const theme of ["light", "dark"]) {
       await page.keyboard.press("Escape");
 
       await pane.locator(PICK).click();
+      await chooseAgent(page);
       await menuItem(page, "Cursor").click();
+      await confirm(page, "Assign agent");
       await expect(pane).toContainText("Cursor");
       await expect(pane).toContainText("Picked by Charlie Lamb");
       await expect(pane).toContainText("History · 3 agents");
@@ -149,7 +204,9 @@ for (const theme of ["light", "dark"]) {
       await open(page, "agent-field", ITEM.none);
       const pane = page.locator(PANE);
       await pane.getByRole("button", { name: "Pick an agent" }).click();
+      await chooseAgent(page);
       await menuItem(page, "Devin").click();
+      await confirm(page, "Assign agent");
       await expect(pane).toContainText("Devin");
       await expect(pane).toContainText("Picked by Charlie Lamb");
     });
@@ -167,13 +224,9 @@ for (const theme of ["light", "dark"]) {
     test("an agent claims an item and ends its claim", async ({ page }) => {
       await open(page, "agent-field");
       await selfClaim(page, ITEM.none, "me");
-      await expect(row(page, FIELDS.none)).toContainText("Claude");
-      await expect(stateOf(page, FIELDS.none)).toHaveAttribute(
-        "data-state",
-        "working"
-      );
+      await expect(agentName(page, FIELDS.none, "Claude")).toBeVisible();
       await selfClaim(page, ITEM.none, null);
-      await expect(stateOf(page, FIELDS.none)).toHaveCount(0);
+      await expect(agentOf(page, FIELDS.none)).toHaveCount(0);
     });
 
     test("filter by harness, state and delegated by me", async ({

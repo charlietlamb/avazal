@@ -7,6 +7,8 @@ import { Data, Duration, Effect, Option, Schedule } from "effect";
 export class HarnessError extends Data.TaggedError("HarnessError")<{
   readonly reason: AgentFailure;
   readonly message: string;
+  readonly status?: number;
+  readonly startNotAccepted?: true;
   readonly retryAfter: Option.Option<Duration.Duration>;
 }> {}
 
@@ -47,13 +49,21 @@ export const statusError = (
   now: number,
   detail: Option.Option<string> = Option.none()
 ) =>
-  harnessError(
-    reasonOf(status),
-    reasonOf(status) === "rejected"
-      ? Option.getOrElse(detail, () => `${vendor} answered ${status}`)
-      : `${vendor} answered ${status}`,
-    status === 429 ? retryAfterOf(headers["retry-after"], now) : Option.none()
-  );
+  new HarnessError({
+    status,
+    reason: reasonOf(status),
+    message:
+      reasonOf(status) === "rejected"
+        ? Option.getOrElse(detail, () => `${vendor} answered ${status}`)
+        : `${vendor} answered ${status}`,
+    retryAfter:
+      status === 429
+        ? retryAfterOf(headers["retry-after"], now)
+        : Option.none(),
+  });
+
+export const startNotAccepted = (error: HarnessError) =>
+  new HarnessError({ ...error, startNotAccepted: true });
 
 export const rejected = (error: HarnessError) =>
   new AgentRejected({ reason: error.reason, message: error.message });
