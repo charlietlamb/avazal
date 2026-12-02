@@ -53,6 +53,7 @@ export const makeTriggerReads = (db: TriggerDb, sealed: TriggerSealing) => {
             trigger: viewOf(row, at),
             owner: ownerOf(row),
             enabledAt: row.enabledAt,
+            revision: row.revision,
             organizationId: row.organizationId,
             ownerTimeZone: row.ownerTimeZone,
           })

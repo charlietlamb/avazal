@@ -225,11 +225,11 @@ describe("admit", () => {
       expected: "KeyBroken",
     },
     {
-      name: "Avazal's own agent has no key until A6",
+      name: "Avazal is off without the native executor",
       trigger: { ...trigger, agent: { _tag: "Avazal" as const } },
       fired: matched,
       context,
-      expected: "KeyBroken",
+      expected: "FeatureOff",
     },
     {
       name: "a schedule slot needs no message",

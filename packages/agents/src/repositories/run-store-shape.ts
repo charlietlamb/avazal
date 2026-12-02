@@ -43,8 +43,17 @@ export type NewRun = Omit<
   | "threadKey"
   | "model"
   | "modelFallback"
+  | "executor"
+  | "nativeInput"
+  | "nativeResult"
+  | "nativeProgress"
 > &
-  Partial<Pick<RunRow, "model" | "modelFallback">> & {
+  Partial<
+    Pick<
+      RunRow,
+      "model" | "modelFallback" | "executor" | "nativeInput" | "nativeProgress"
+    >
+  > & {
     readonly captain?: CaptainSnapshot | null;
   };
 
@@ -87,7 +96,9 @@ export interface RunStoreShape {
   readonly claim: (
     owner: string,
     limit: number,
-    lease: Duration.Duration
+    lease: Duration.Duration,
+    includeNative?: boolean,
+    held?: readonly string[]
   ) => Effect.Effect<readonly RunRow[]>;
   readonly create: (run: NewRun) => Effect.Effect<Option.Option<RunRow>>;
   readonly createWithin: (
@@ -125,7 +136,8 @@ export interface RunStoreShape {
     triggerIds: readonly TriggerId[]
   ) => Effect.Effect<readonly RunView[]>;
   readonly nextClaimable: (
-    held: readonly string[]
+    held: readonly string[],
+    includeNative?: boolean
   ) => Effect.Effect<Option.Option<Date>>;
   readonly recentPullRequests: (
     member: Member,
