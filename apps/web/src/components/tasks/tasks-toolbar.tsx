@@ -34,6 +34,7 @@ export function TasksToolbar({
         <DisplayMenu fields={properties} />
         {loading || source.capabilities.create ? (
           <TableToolbar.Action
+            className="pr-1.5 font-semibold text-xs [&>kbd]:size-4 [&>svg]:size-3.5"
             data-design="todo-new-item"
             onClick={() => setAdding({})}
             variant="brand"

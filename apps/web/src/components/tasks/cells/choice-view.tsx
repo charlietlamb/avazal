@@ -1,3 +1,4 @@
+import { TodoStatusIcon } from "@avazal/ui/components/todo-status/todo-status-icon";
 import { cn } from "@avazal/ui/lib/utils";
 import { ChoiceChip } from "@/components/tasks/cells/choice-chip";
 import { PriorityBars } from "@/components/tasks/cells/priority-bars";
@@ -41,7 +42,15 @@ export function ChoiceView({
   return (
     <span className="flex min-w-0 items-center gap-1">
       {options.slice(0, VISIBLE_CHIPS).map((option) => (
-        <ChoiceChip key={option.id} option={option} />
+        <ChoiceChip
+          icon={
+            type.variant === "status" ? (
+              <TodoStatusIcon status={option.group ?? "todo"} />
+            ) : undefined
+          }
+          key={option.id}
+          option={option}
+        />
       ))}
       {overflow > 0 ? (
         <span className="text-ink-subtle text-xs">+{overflow}</span>
