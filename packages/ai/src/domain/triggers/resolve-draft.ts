@@ -70,7 +70,7 @@ export const resolveDescribed = (
 ): Resolution<Resolved> =>
   Either.gen(function* () {
     yield* checkRefs(refs, directory);
-    const described = anchored(structure, refs);
+    const described = anchored(structure, refs, directory.me);
     const agent = yield* resolveAgent(
       described.agent,
       scope === "team"

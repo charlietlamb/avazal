@@ -14,10 +14,10 @@ import { EXTERNAL_SENDER } from "@avazal/schema/ambient/triggers/trigger";
 import { Either } from "effect";
 import type { Directory } from "./directory";
 import { clarify, normalise, type Resolution } from "./pick-named";
-import { placeLabelOf } from "./place-words";
+import { placeIdOf, placeLabelOf } from "./place-words";
 
 const isVisible =
-  ({ channels, keys, lists, senders }: Directory) =>
+  ({ channels, keys, lists, me, senders }: Directory) =>
   ({ id, kind }: PromptRef) => {
     switch (kind) {
       case "channel":
@@ -27,7 +27,9 @@ const isVisible =
         );
       case "person":
         return (
-          id === EXTERNAL_SENDER || senders.some((entry) => entry.id === id)
+          id === EXTERNAL_SENDER ||
+          me.includes(id) ||
+          senders.some((entry) => entry.id === id)
         );
       case "agent":
         return keys.some((key) => key.id === id && key.status === "ok");
@@ -84,8 +86,16 @@ const channelsOf = (route: DescribedRoute): readonly string[] => {
   }
 };
 
+const ME: DescribedRoute = { _tag: "Me" };
+
+const DMS = "@dms";
+
+const namesMe =
+  (refs: readonly PromptRef[], me: readonly string[]) => (word: string) =>
+    placeIdOf(word) === DMS || me.includes(idOf(refs, "person")(word));
+
 const routeWith =
-  (refs: readonly PromptRef[]) =>
+  (refs: readonly PromptRef[], me: readonly string[]) =>
   (route: DescribedRoute): DescribedRoute => {
     const channel = idOf(refs, "channel");
     switch (route._tag) {
@@ -93,7 +103,9 @@ const routeWith =
       case "Thread":
         return route;
       case "Channel":
-        return { ...route, channel: channel(route.channel) };
+        return namesMe(refs, me)(channel(route.channel))
+          ? ME
+          : { ...route, channel: channel(route.channel) };
       case "List":
         return {
           ...route,
@@ -110,7 +122,8 @@ const routeWith =
 const whenWith = (
   when: DescribedWhen,
   refs: readonly PromptRef[],
-  routed: readonly string[]
+  routed: readonly string[],
+  me: readonly string[]
 ): DescribedWhen => {
   const channels = idOf(refs, "channel");
   if (when.kind === "schedule") {
@@ -135,22 +148,46 @@ const whenWith = (
       ...notIn,
     ]),
     notIn,
-    from: withUnplaced((when.from ?? []).map(people), refs, "person", notFrom),
+    from: withUnplaced((when.from ?? []).map(people), refs, "person", [
+      ...notFrom,
+      ...me,
+    ]),
     notFrom,
     ...(item === undefined ? {} : { item: idOf(refs, "list")(item) }),
   };
 };
 
+const sendersOf = (when: DescribedWhen): readonly string[] =>
+  when.kind === "message"
+    ? [...(when.from ?? []), ...(when.notFrom ?? [])]
+    : [];
+
+const messagesMe = (
+  routes: readonly DescribedRoute[],
+  mentioned: boolean
+): readonly DescribedRoute[] => {
+  const others = routes.filter(({ _tag }) => _tag !== "Me");
+  return mentioned || others.length < routes.length ? [...others, ME] : others;
+};
+
 export const anchored = (
   described: Described,
-  refs: readonly PromptRef[]
+  refs: readonly PromptRef[],
+  me: readonly string[] = []
 ): Described => {
-  const routes = described.routes.map(routeWith(refs));
+  const routes = described.routes.map(routeWith(refs, me));
+  const when = whenWith(described.when, refs, routes.flatMap(channelsOf), me);
   const [agent] = refsOf(refs, "agent");
+  const placed = sendersOf(when);
   return {
     ...described,
     ...(agent === undefined ? {} : { agent }),
-    when: whenWith(described.when, refs, routes.flatMap(channelsOf)),
-    routes,
+    when,
+    routes: messagesMe(
+      routes,
+      refsOf(refs, "person").some(
+        (id) => me.includes(id) && !placed.includes(id)
+      )
+    ),
   };
 };

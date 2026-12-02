@@ -68,7 +68,9 @@ export const EVAL_DIRECTORY: Directory = {
     list("F0TODOS", "Todos", "general"),
     list("F0LAUNCH", "Launch checklist", "general"),
   ],
+  me: ["member:UCHARLIE"],
   senders: [
+    sender("member:UCHARLIE", "Charlie Lamb"),
     sender("org:acme", "Acme"),
     sender("org:globex", "Globex"),
     sender("member:UDANA", "Dana Reyes"),
@@ -90,6 +92,7 @@ export const EvalLookupsLive = Layer.succeed(
   TriggerLookups.of({
     channels: () => Effect.succeed(EVAL_DIRECTORY.channels),
     lists: () => Effect.succeed(EVAL_DIRECTORY.lists),
+    me: () => Effect.succeed(EVAL_DIRECTORY.me),
     senders: () => Effect.succeed(EVAL_DIRECTORY.senders),
   })
 );

@@ -18,6 +18,7 @@ export class TriggerLookups extends Context.Tag("@avazal/ai/TriggerLookups")<
       member: Member
     ) => Effect.Effect<readonly NamedChannel[]>;
     readonly lists: (member: Member) => Effect.Effect<readonly NamedList[]>;
+    readonly me: (member: Member) => Effect.Effect<readonly string[]>;
     readonly senders: (
       member: Member,
       query: SenderQuery
