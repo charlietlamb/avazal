@@ -70,7 +70,7 @@ Rules every board carries:
 16. **Agent mirror writes show in Slack as the Avazal app** (decided).
 17. **One Agent field per list** (decided).
 18. **Stale after 30 minutes without activity** (decided).
-19. **A manual pick records the claim only** (decided); Start run stays its own action. **Hoplite links at project level** until it exposes swarms (decided).
+19. **A manual pick records the claim only** (decided); Start run stays its own action. Proposed replacement, pending Charlie's review: [`todo-agent-assignment-spec.md`](./todo-agent-assignment-spec.md) (Paper sections 08–11), where a pick records the claim and acts on the resolved mode: Label, Notify (default) or Start. **Hoplite links at project level** until it exposes swarms (decided).
 
 ## How agents are modelled today
 
@@ -162,7 +162,7 @@ export const AgentClaim = Schema.Struct({
 | `stale` | no event for 30 min while pending or working | no write for 30 min | heartbeat lapsed |
 
 - **Heartbeat.** Every run event, bot reply or write by the claiming identity on the item moves `heartbeatAt`. The claim is the lease; a lapsed heartbeat makes it `stale`, never cleared.
-- **Manual pick** writes a claim with `linkedFrom: "manual"`, `runId: null`, `state: pending`, `via` = the picker. It records the claim only, never starts a run, and wins over derived signals until cleared. Starting a run from the item is explicit, so it replaces any claim.
+- **Manual pick** (being revised in [`todo-agent-assignment-spec.md`](./todo-agent-assignment-spec.md)) writes a claim with `linkedFrom: "manual"`, `runId: null`, `state: pending`, `via` = the picker. It records the claim only, never starts a run, and wins over derived signals until cleared. Starting a run from the item is explicit, so it replaces any claim.
 - **Slack choice label**: captain → "Ada · Capy"; identity → its name; harness → the harness name. Clashes get a numeric suffix ("Claude 2"), like Linear. The choice `value` is the reference key, so renames don't break the mapping; Avazal updates the label when the name changes.
 - Clicking the chip opens the run when there is one, otherwise the agent on the Agents screen, or the vendor via `externalUrl`.
 
