@@ -156,7 +156,7 @@ for (const theme of ["light", "dark"]) {
       await expect(modes).toHaveCSS("width", "310px");
       await expect(modes).toHaveCSS("height", "30px");
       await expect(handoff).toHaveCSS("width", "332px");
-      await expect(handoff).toHaveCSS("height", "153px");
+      await expect(handoff).toHaveCSS("height", "176px");
       await expect(
         handoff.getByRole("button", { name: "Assign & inform" })
       ).toHaveCSS("height", "28px");
@@ -166,9 +166,26 @@ for (const theme of ["light", "dark"]) {
       await inform.press("ArrowRight");
       await expect(modes.getByRole("radio", { name: "Start" })).toBeChecked();
       await expect(handoff).toContainText("Starts work now · 1 run");
-      await expect(
-        handoff.getByRole("button", { name: "Assign & start" })
-      ).toBeEnabled();
+      const start = handoff.getByRole("button", { name: "Assign & start" });
+      await expect(start).toBeEnabled();
+      await expect(start).toHaveCSS("width", "310px");
+      expect(
+        await start.evaluate((button) => {
+          const dialog = button.closest('[role="dialog"]');
+          return (
+            (dialog?.getBoundingClientRect().bottom ?? 0) -
+            button.getBoundingClientRect().bottom
+          );
+        })
+      ).toBeCloseTo(10, 0);
+      await page.mouse.move(0, 0);
+      const { backgroundColor, color } = await start.evaluate((button) => {
+        const style = getComputedStyle(button);
+        return { backgroundColor: style.backgroundColor, color: style.color };
+      });
+      await start.hover();
+      await expect(start).not.toHaveCSS("background-color", backgroundColor);
+      await expect(start).toHaveCSS("color", color);
       await capture(page, info, `captain-start-${theme}`);
       await handoff.getByRole("radio", { name: "Assign" }).click();
       await expect(handoff).toContainText(

@@ -6,7 +6,7 @@
 
 Keep the standard Todo, Assignee, Due date, Priority, Message and Context columns, grouping, completed items, toolbar and New item shortcut. The Agent column is separate from the human Assignee and never changes Todo status. Show only avatar and name for an assigned agent, and a dash for an empty cell. On hover, focus or open, reveal the inline Assign agent trigger without changing row geometry. Reserve run state and history for the item pane. Todo status glyphs remain distinct from agent state in the table, pane and shared references. Paper shows a compact 1084px table with all lanes in view at 1440px. The app keeps its existing 1312px minimum and frozen Todo title; with the sidebar expanded at 1440px, scroll horizontally to reach Agent. This is an intentional shell difference, not full dashboard parity.
 
-The Agent cell and item pane open the same 332 × 153 popover with a 310 × 32 selector, 310 × 30 segmented control and 28px confirm button. Select an agent and, for Capy, its project. Reuse the configured captain avatar; use a provider mark for an unnamed harness. Show capability restrictions rather than silently falling back. Use the same shared controls in both themes.
+The Agent cell and item pane open the same 332 × 176 popover with a 310 × 32 selector, 310 × 30 segmented control and a 310 × 28 confirm button below the mode hint. The button and its shortcut keep their inverse text color on hover; only the fill changes. Select an agent and, for Capy, its project. Reuse the configured captain avatar; use a provider mark for an unnamed harness. Show capability restrictions rather than silently falling back. Use the same shared controls in both themes.
 
 | Mode | Confirm | Effect |
 |---|---|---|
