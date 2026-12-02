@@ -9,6 +9,7 @@ import { PaneSensitivity } from "@/components/triggers/pane/pane-sensitivity";
 import { TriggerMenu } from "@/components/triggers/pane/trigger-menu";
 import { AgentIcon } from "@/components/triggers/pills/agent-icon";
 import { RuleSentence } from "@/components/triggers/rule-sentence";
+import { TRIGGER_PLANE } from "@/components/triggers/trigger-plane-style";
 import { TriggerSwitch } from "@/components/triggers/trigger-switch";
 import type { RunEntry } from "@/triggers/trigger-runs";
 import { useRunNow } from "@/triggers/triggers-queries";
@@ -32,10 +33,17 @@ export function TriggerPane({
   const agent = meta.shownOf(trigger.agent);
   const { when } = trigger;
   return (
-    <SidePane aria-label={trigger.name} data-design="trigger-pane">
-      <SidePane.Header className="gap-1.5" size="pane">
-        <AgentIcon harness={agent} size={20} />
-        <HeaderBar.Title className="min-w-0 flex-1 truncate">
+    <SidePane
+      aria-label={trigger.name}
+      className={TRIGGER_PLANE}
+      data-design="trigger-pane"
+    >
+      <SidePane.Header
+        className="gap-1.5 border-border-subtle pr-2.5 pl-2"
+        size="lg"
+      >
+        <AgentIcon harness={agent} size={16} />
+        <HeaderBar.Title className="min-w-0 flex-1 truncate font-medium text-[15px] tracking-[-0.01em]">
           {trigger.name}
         </HeaderBar.Title>
         <span className="mr-1 flex">

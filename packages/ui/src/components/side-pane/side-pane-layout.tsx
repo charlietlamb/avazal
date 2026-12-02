@@ -9,9 +9,11 @@ import type { ReactNode } from "react";
 export function SidePaneLayout({
   children,
   pane,
+  raised = false,
 }: {
   readonly children: ReactNode;
   readonly pane: ReactNode;
+  readonly raised?: boolean;
 }) {
   return (
     <ResizablePanelGroup
@@ -29,11 +31,14 @@ export function SidePaneLayout({
         <>
           <ResizableHandle
             aria-label="Resize side pane"
-            className="shrink-0 transition-colors hover:bg-line-strong focus-visible:bg-line-strong data-[separator=active]:bg-line-strong max-lg:hidden"
+            className={cn(
+              "shrink-0 transition-colors hover:bg-line-strong focus-visible:bg-line-strong data-[separator=active]:bg-line-strong max-lg:hidden",
+              raised && "w-2 bg-transparent"
+            )}
           />
           <ResizablePanel
             className="min-h-0 min-w-0"
-            defaultSize={380}
+            defaultSize={raised ? 400 : 380}
             maxSize={640}
             minSize={300}
           >

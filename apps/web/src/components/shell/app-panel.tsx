@@ -24,9 +24,11 @@ const VISIBLE = { overflow: "visible" } as const;
 export function AppPanel({
   bar,
   children,
+  surfaceClassName,
 }: {
   readonly bar: ReactNode;
   readonly children: ReactNode;
+  readonly surfaceClassName?: string;
 }) {
   const { inPane } = usePaneScope();
   const blank = useShownBlankTab();
@@ -60,7 +62,7 @@ export function AppPanel({
         className={open && !isMobile ? undefined : "pl-[7px]"}
         main={
           <main
-            className={cn(PANEL_SURFACE, "min-w-0 flex-col")}
+            className={cn(PANEL_SURFACE, "min-w-0 flex-col", surfaceClassName)}
             data-card-surface=""
             ref={claimToasts}
           >
