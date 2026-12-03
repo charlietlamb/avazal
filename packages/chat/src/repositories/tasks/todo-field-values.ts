@@ -1,14 +1,38 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
+import { advisoryXactLock } from "@avazal/db/advisory-lock";
 import { Database } from "@avazal/db/client";
-import { todoFieldValue } from "@avazal/db/schema";
-import { type FieldValue, valueFits } from "@avazal/schema/tasks/tasks";
+import { todoActivity, todoFieldValue } from "@avazal/db/schema";
+import {
+  type FieldValue,
+  FieldValueInput,
+  valueFits,
+} from "@avazal/schema/tasks/tasks";
 import { FieldReadOnly, todoFieldKey } from "@avazal/schema/tasks/todo-fields";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import { and, eq, inArray } from "drizzle-orm";
-import { Clock, Context, Effect, Layer } from "effect";
+import { Clock, Context, Effect, Layer, Runtime, Schema } from "effect";
 import { Rejected } from "../../domain/errors";
 import type { TodoField, TodoValues } from "../../domain/tasks/todo-field";
-import { TodoFieldValueRows } from "../sealing/sealed-tables";
+import type { Tx } from "../db/tx";
+import { TodoActivityRows, TodoFieldValueRows } from "../sealing/sealed-tables";
+
+type InputValue = typeof FieldValueInput.Type;
+
+const EMPTY_INPUT: InputValue = { _tag: "Empty" };
+const sameValue = Schema.equivalence(FieldValueInput);
+
+const upsert = (tx: Tx, rows: (typeof todoFieldValue.$inferInsert)[]) =>
+  Promise.all(
+    rows.map((row) =>
+      tx
+        .insert(todoFieldValue)
+        .values(row)
+        .onConflictDoUpdate({
+          target: [todoFieldValue.fieldId, todoFieldValue.workItemId],
+          set: row,
+        })
+    )
+  );
 
 export interface TodoFieldValuesShape {
   readonly clear: (
@@ -90,37 +114,59 @@ export const TodoFieldValuesLive = Layer.effect(
       value
     ) =>
       Effect.gen(function* () {
-        const input = yield* writable(field, value);
+        const after = yield* writable(field, value);
+        const at = new Date(yield* Clock.currentTimeMillis);
+        const run = Runtime.runPromise(yield* Effect.runtime<never>());
         const key = and(
           eq(todoFieldValue.fieldId, field.id),
           eq(todoFieldValue.workItemId, workItemId),
           eq(todoFieldValue.organizationId, organizationId)
         );
-        if (input._tag === "Empty") {
-          yield* Effect.promise(() => db.delete(todoFieldValue).where(key));
-          return;
-        }
-        const [row] = yield* sealed.seal(TodoFieldValueRows, [
+        const entry = (before: InputValue) =>
+          sealed.seal(TodoActivityRows, [
+            {
+              id: crypto.randomUUID(),
+              organizationId,
+              workItemId,
+              fieldId: field.id,
+              actorUserId: actorId,
+              change: { before, after },
+              at,
+            },
+          ]);
+        const row = sealed.seal(TodoFieldValueRows, [
           {
             fieldId: field.id,
             workItemId,
             organizationId,
-            value: input,
+            value: after,
             updatedByUserId: actorId,
-            updatedAt: new Date(yield* Clock.currentTimeMillis),
+            updatedAt: at,
           },
         ]);
-        if (row !== undefined) {
-          yield* Effect.promise(() =>
-            db
-              .insert(todoFieldValue)
-              .values(row)
-              .onConflictDoUpdate({
-                target: [todoFieldValue.fieldId, todoFieldValue.workItemId],
-                set: row,
-              })
-          );
-        }
+        yield* Effect.promise(() =>
+          db.transaction(async (tx) => {
+            await advisoryXactLock(
+              tx,
+              `todo-field-value:${field.id}:${workItemId}`,
+              "hashtextextended"
+            );
+            const [stored] = await run(
+              sealed.open(
+                TodoFieldValueRows,
+                await tx.select().from(todoFieldValue).where(key)
+              )
+            );
+            const before = stored?.value ?? EMPTY_INPUT;
+            if (sameValue(before, after)) {
+              return;
+            }
+            await tx.insert(todoActivity).values(await run(entry(before)));
+            await (after._tag === "Empty"
+              ? tx.delete(todoFieldValue).where(key)
+              : upsert(tx, await run(row)));
+          })
+        );
       }).pipe(
         Effect.withSpan("TodoFieldValues.write"),
         Effect.annotateLogs({ fieldId: field.id, workItemId })

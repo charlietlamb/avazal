@@ -94,6 +94,32 @@ export const todoFieldValue = pgTable(
   ]
 );
 
+export const todoActivity = pgTable(
+  "todo_activity",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: organizationId(),
+    workItemId: uuid("work_item_id").$type<WorkItemId>().notNull(),
+    fieldId: uuid("field_id").notNull(),
+    actorUserId: text("actor_user_id").notNull(),
+    change: sealed("change").notNull(),
+    at: instant("at").notNull(),
+  },
+  (table) => [
+    index("todo_activity_item_idx").on(table.workItemId, table.at, table.id),
+    sameTenant(
+      "todo_activity_field_fk",
+      [table.fieldId, table.organizationId],
+      [todoField.id, todoField.organizationId]
+    ),
+    sameTenant(
+      "todo_activity_item_fk",
+      [table.workItemId, table.organizationId],
+      [workItem.id, workItem.organizationId]
+    ),
+  ]
+);
+
 export const todoViewField = pgTable(
   "todo_view_field",
   {
