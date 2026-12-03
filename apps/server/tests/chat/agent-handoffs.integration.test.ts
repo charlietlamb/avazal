@@ -337,6 +337,7 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
         expect(linked.status).toBe(200);
         expect(linked.body.run).toMatchObject({
           id: messages.at(-1)?.requestId,
+          title: "Rate card",
           source: { _tag: "Object", id: `tsk_${list.id}.${item}` },
         });
         expect((yield* teammate.call(runPath)).status).toBe(404);
