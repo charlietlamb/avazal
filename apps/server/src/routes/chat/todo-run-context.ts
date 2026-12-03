@@ -4,7 +4,7 @@ import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces"
 import { MAX_PROMPT } from "@avazal/schema/agents/runs/run";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { Effect, Layer, Option, Schema } from "effect";
-import { todoHandoffReference, todoInformPreface } from "./todo-handoff-prompt";
+import { todoInformLine, todoInformPreface } from "./todo-handoff-prompt";
 
 const decodeConversationId = Schema.decodeUnknownOption(ConversationId);
 
@@ -57,7 +57,14 @@ export const TodoRunContextLive = Layer.effect(
             ) {
               continue;
             }
-            const text = `- ${todoHandoffReference({ conversationId: conversation.value, fileId, itemId: ExternalId.make(row.itemId) })}`;
+            const text = todoInformLine(
+              {
+                conversationId: conversation.value,
+                fileId,
+                itemId: ExternalId.make(row.itemId),
+              },
+              row.instructions
+            );
             if (length + text.length + 1 > MAX_PROMPT) {
               break;
             }

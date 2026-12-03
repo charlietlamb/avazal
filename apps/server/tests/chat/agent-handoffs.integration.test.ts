@@ -11,7 +11,7 @@ import {
 import { RUNS_PATH } from "@avazal/schema/agents/runs/runs-api";
 import { toAccountId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
-import { eq } from "drizzle-orm";
+import { eq, isNull } from "drizzle-orm";
 import { Effect } from "effect";
 import { ChatApiHarness, signedIn } from "./chat-read-harness";
 import {
@@ -173,10 +173,15 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
           (entry: { target?: { id: string } }) => entry.target?.id === "project"
         );
         expect(choice.modes).toEqual(["assign", "inform", "start"]);
-        const pick = (mode: string, submit = call) =>
+        const pick = (mode: string, submit = call, instructions?: string) =>
           submit(
             agentPath,
-            json("PUT", { mode, agent: choice.agent, target: choice.target })
+            json("PUT", {
+              mode,
+              instructions,
+              agent: choice.agent,
+              target: choice.target,
+            })
           );
         const claim = (result: {
           body: { values: Record<string, { claim: unknown }> };
@@ -272,7 +277,21 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
         expect((yield* start("project", teammate.call)).status).toBe(201);
         expect(messages.at(-1)?.message).toContain(todoLink);
         expect(yield* read()).toMatchObject({ informDelivery: "delivered" });
-        expect((yield* pick("inform")).status).toBe(200);
+        const informNote = "Only the November batch.\nNo refunds.";
+        expect(
+          (yield* pick("assign", call, informNote)).status
+        ).toBeGreaterThanOrEqual(400);
+        expect((yield* pick("inform", call, informNote)).status).toBe(200);
+        expect(yield* read()).toMatchObject({ instructions: informNote });
+        const [stored] = yield* Effect.promise(() =>
+          db
+            .select({ instructions: workItemAgentClaim.instructions })
+            .from(workItemAgentClaim)
+            .where(isNull(workItemAgentClaim.endedAt))
+        );
+        expect(
+          Buffer.from(stored?.instructions ?? []).toString()
+        ).not.toContain("November");
 
         behavior.createStatus = 422;
         expect((yield* start("project")).status).toBeGreaterThanOrEqual(400);
@@ -287,6 +306,9 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
         expect(messages.at(-1)?.message).toContain(todoId);
         expect(messages.at(-1)?.message).toContain(
           "Do not begin work on the Todos listed below."
+        );
+        expect(messages.at(-1)?.message).toContain(
+          "  Only the November batch.\n  No refunds."
         );
         expect(yield* read()).toMatchObject({
           informDelivery: "delivered",
@@ -326,7 +348,8 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
         expect((yield* start("project")).status).toBe(201);
         expect(messages.at(-1)?.message).not.toContain(todoLink);
         expect((yield* pick("inform")).status).toBe(200);
-        const started = yield* pick("start");
+        const startNote = "Open a draft PR first.";
+        const started = yield* pick("start", call, startNote);
         expect(started.status).toBe(200);
         expect(claim(started)).toMatchObject({
           mode: "start",
@@ -350,8 +373,9 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
         expect(startMessage).toContain(todoId);
         expect(startMessage).toContain("Check whether it is already complete");
         expect(startMessage).not.toContain("Do not begin work");
+        expect(startMessage).toContain(startNote);
         const beforeRepeat = messages.length;
-        const repeated = yield* pick("start");
+        const repeated = yield* pick("start", call, startNote);
         expect(repeated.status).toBe(200);
         expect(claim(repeated)).toEqual(claim(started));
         expect(messages).toHaveLength(beforeRepeat);
