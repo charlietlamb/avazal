@@ -6,8 +6,8 @@ import type {
 import { itemListKey } from "@avazal/schema/ambient/triggers/item-list";
 import {
   conditionsOf,
+  scheduleOf,
   EXTERNAL_SENDER,
-  fitsPrompt,
   type ReportRoute,
   type TriggerCondition,
   type TriggerDraft,
@@ -42,15 +42,17 @@ const whenWords = (
   { when }: TriggerDraft,
   directory: Directory
 ): DescribedWhen => {
-  if (when._tag === "Schedule") {
+  const schedule = scheduleOf(when);
+  if (Option.isSome(schedule)) {
+    const { days, at, reads } = schedule.value;
     return {
       kind: "schedule",
-      days: when.days,
-      at: when.at,
-      reads: when.reads.map((id) => channelName(directory, id)),
+      days,
+      at,
+      reads: reads.map((id) => channelName(directory, id)),
     };
   }
-  const { conditions } = when;
+  const conditions = conditionsOf(when);
   const senderName = (id: string) =>
     id === EXTERNAL_SENDER
       ? CUSTOMERS
@@ -65,7 +67,7 @@ const whenWords = (
     where: valuesOf(conditions, "where").map(placeName),
     ...(notFrom.length === 0 ? {} : { notFrom }),
     ...(notIn.length === 0 ? {} : { notIn }),
-    every: !fitsPrompt(conditions),
+    every: !when.fitsPrompt,
     ...Option.match(Arr.head(valuesOf(conditions, "item")), {
       onNone: () => ({}),
       onSome: (key) => ({ item: listName(directory, key) }),

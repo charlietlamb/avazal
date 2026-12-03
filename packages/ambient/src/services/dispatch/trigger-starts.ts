@@ -6,7 +6,10 @@ import {
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { Fired } from "@avazal/schema/ambient/triggers/fired";
 import { previousSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import {
+  scheduleOf,
+  type Trigger,
+} from "@avazal/schema/ambient/triggers/trigger";
 import { Effect, Either, Option, Struct } from "effect";
 import type { Admitted } from "../../domain/triggers/admit";
 import { scheduleZone } from "../../domain/triggers/schedule";
@@ -48,14 +51,17 @@ const dueStart = (
   slot: Date,
   { agent, member }: Admitted
 ): Effect.Effect<Option.Option<TriggerStart>> => {
-  const { when } = trigger;
-  return when._tag === "Message"
+  const schedule = scheduleOf(trigger.when);
+  return Option.isNone(schedule)
     ? Effect.succeedNone
     : Effect.map(scheduleZone(ownerTimeZone), (zone) =>
         Option.some<TriggerStart>({
           cause: "schedule",
           draft: scheduleDraft(trigger, agent, {
-            since: Either.getOrElse(previousSlot(when, zone, slot), () => slot),
+            since: Either.getOrElse(
+              previousSlot(schedule.value, zone, slot),
+              () => slot
+            ),
             until: slot,
           }),
           fire: { source: null },
