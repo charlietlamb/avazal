@@ -26,9 +26,16 @@ export const makeSend = Effect.gen(function* () {
       return { _tag: "Failed", reason: "retry_exhausted" };
     }
     const key = row.id as AgentRunId;
-    const tried = yield* slack
-      .send(owner, destination, key, text)
-      .pipe(Effect.timeoutOption("15 seconds"));
+    const tried = yield* slack.send(owner, destination, key, text).pipe(
+      Effect.timeoutOption("15 seconds"),
+      Effect.tap((outcome) =>
+        Effect.annotateCurrentSpan(
+          "slack.send_outcome",
+          Option.isSome(outcome) ? outcome.value._tag : "Timeout"
+        )
+      ),
+      Effect.withSpan("NativeSlack.sendProvider", { captureStackTrace: false })
+    );
     if (Option.isNone(tried) || tried.value._tag === "Uncertain") {
       return { _tag: "Uncertain", reason: "send_unconfirmed" };
     }

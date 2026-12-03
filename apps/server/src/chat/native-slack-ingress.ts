@@ -43,56 +43,64 @@ export const NativeSlackIngressLive = Layer.effect(
       if (!enabled) {
         return Option.none();
       }
-      const now = yield* Clock.currentTimeMillis;
-      const events = yield* Effect.forEach(decoded.changes, (change) =>
-        Effect.gen(function* () {
-          if (change._tag !== "MessageUpserted") {
-            return Option.none();
-          }
-          const { message } = change;
-          const sentAt = message.sentAt.getTime();
-          if (
-            message.author._tag !== "Member" ||
-            message.kind !== "message" ||
-            message.editedAt !== null ||
-            message.restricted !== null ||
-            message.system !== null ||
-            sentAt > now ||
-            now - sentAt > LIVE_WINDOW
-          ) {
-            return Option.none();
-          }
-          const conversation = yield* lookup(change.conversationId);
-          return Option.map(
-            conversation,
-            (conversationId): SlackMessage => ({
-              _tag: "SlackMessage",
-              conversationId,
-              occurredAt: message.sentAt,
-              messageId: message.id,
-              threadRootId: message.thread?.rootId ?? message.id,
-            })
-          );
+      const selections = yield* Effect.gen(function* () {
+        const now = yield* Clock.currentTimeMillis;
+        const events = yield* Effect.forEach(decoded.changes, (change) =>
+          Effect.gen(function* () {
+            if (change._tag !== "MessageUpserted") {
+              return Option.none();
+            }
+            const { message } = change;
+            const sentAt = message.sentAt.getTime();
+            if (
+              message.author._tag !== "Member" ||
+              message.kind !== "message" ||
+              message.editedAt !== null ||
+              message.restricted !== null ||
+              message.system !== null ||
+              sentAt > now ||
+              now - sentAt > LIVE_WINDOW
+            ) {
+              return Option.none();
+            }
+            const conversation = yield* lookup(change.conversationId);
+            return Option.map(
+              conversation,
+              (conversationId): SlackMessage => ({
+                _tag: "SlackMessage",
+                conversationId,
+                occurredAt: message.sentAt,
+                messageId: message.id,
+                threadRootId: message.thread?.rootId ?? message.id,
+              })
+            );
+          })
+        );
+        const eligible = events.flatMap(Option.toArray);
+        const candidates =
+          eligible.length === 0
+            ? []
+            : yield* rules.nativeMessageRules(workspace.organizationId);
+        const selected = eligible.flatMap((event) =>
+          candidates.flatMap(
+            ({ trigger, revision, enabledAt, owner }): SlackInboxSelection[] =>
+              revision !== undefined &&
+              enabledAt !== null &&
+              event.occurredAt >= enabledAt &&
+              Option.isSome(owner) &&
+              trigger.paused === null &&
+              settingsOf(trigger)?.destination.workspaceId === workspace.id &&
+              matchesNativeSource(trigger, event.conversationId)
+                ? [{ event, revision, triggerId: trigger.id }]
+                : []
+          )
+        );
+        yield* Effect.annotateCurrentSpan("slack.selections", selected.length);
+        return selected;
+      }).pipe(
+        Effect.withSpan("NativeSlackIngress.select", {
+          captureStackTrace: false,
         })
-      );
-      const eligible = events.flatMap(Option.toArray);
-      const candidates =
-        eligible.length === 0
-          ? []
-          : yield* rules.nativeMessageRules(workspace.organizationId);
-      const selections = eligible.flatMap((event) =>
-        candidates.flatMap(
-          ({ trigger, revision, enabledAt, owner }): SlackInboxSelection[] =>
-            revision !== undefined &&
-            enabledAt !== null &&
-            event.occurredAt >= enabledAt &&
-            Option.isSome(owner) &&
-            trigger.paused === null &&
-            settingsOf(trigger)?.destination.workspaceId === workspace.id &&
-            matchesNativeSource(trigger, event.conversationId)
-              ? [{ event, revision, triggerId: trigger.id }]
-              : []
-        )
       );
       return Option.some(yield* inbox.insert(key, { rawBody, selections }));
     });
