@@ -95,7 +95,11 @@ export function IdentityDialog({
             title="Couldn't save the identity"
           />
         )}
-        <button className="hidden" type="submit" />
+        <button
+          aria-label={identity === undefined ? "Create identity" : "Save"}
+          className="hidden"
+          type="submit"
+        />
         <DialogFooter
           label={identity === undefined ? "Create identity" : "Save"}
           onCancel={onClose}

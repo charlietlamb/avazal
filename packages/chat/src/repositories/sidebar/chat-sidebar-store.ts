@@ -2,12 +2,21 @@ import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatSidebarImport, chatSidebarSection } from "@avazal/db/schema";
 import type { ChatAccountId } from "@avazal/schema/chat/ids";
-import type {
-  SidebarSection,
+import {
+  type SidebarSection,
   SlackSidebarSnapshot,
 } from "@avazal/schema/chat/sidebar/sections";
 import { eq } from "drizzle-orm";
-import { Clock, Context, Effect, Either, Layer, Option, Runtime } from "effect";
+import {
+  Clock,
+  Context,
+  Effect,
+  Either,
+  Layer,
+  Option,
+  Runtime,
+  Schema,
+} from "effect";
 import type { AccountScope } from "../chat-events";
 import type { Db, Tx } from "../db/tx";
 import { ChatSidebarImports } from "../sealing/sealed-tables";
@@ -27,21 +36,28 @@ export interface ChatSidebarStoreShape {
   readonly snapshot: (
     accountId: ChatAccountId
   ) => Effect.Effect<Option.Option<SlackSidebarSnapshot>>;
-  readonly storeSnapshot: (
-    owner: AccountScope,
-    snapshot: SlackSidebarSnapshot
-  ) => Effect.Effect<void>;
   readonly updateSections: <E>(
     owner: AccountScope,
     update: (
       current: readonly SidebarSection[]
     ) => Either.Either<readonly SectionDraft[], E>
   ) => Effect.Effect<readonly SidebarSection[], E>;
+  readonly updateSnapshot: (
+    owner: AccountScope,
+    update: (
+      previous: Option.Option<SlackSidebarSnapshot>
+    ) => SlackSidebarSnapshot
+  ) => Effect.Effect<{
+    readonly previous: Option.Option<SlackSidebarSnapshot>;
+    readonly changed: boolean;
+  }>;
 }
 
 export class ChatSidebarStore extends Context.Tag(
   "@avazal/chat/ChatSidebarStore"
 )<ChatSidebarStore, ChatSidebarStoreShape>() {}
+
+const sameSnapshot = Schema.equivalence(SlackSidebarSnapshot);
 
 const storedIds = (db: Db | Tx, accountId: ChatAccountId) =>
   db
@@ -120,11 +136,12 @@ export const ChatSidebarStoreLive = Layer.effect(
         return true;
       }).pipe(Effect.withSpan("ChatSidebarStore.seedSections"));
 
-    const snapshot = Effect.fn("ChatSidebarStore.snapshot")(function* (
+    const snapshotOf = Effect.fnUntraced(function* (
+      source: Db | Tx,
       accountId: ChatAccountId
     ) {
       const rows = yield* Effect.promise(() =>
-        db
+        source
           .select()
           .from(chatSidebarImport)
           .where(eq(chatSidebarImport.accountId, accountId))
@@ -133,33 +150,41 @@ export const ChatSidebarStoreLive = Layer.effect(
       return Option.map(Option.fromNullable(row), (found) => found.snapshot);
     });
 
-    const storeSnapshot = Effect.fn("ChatSidebarStore.storeSnapshot")(
-      function* (owner: AccountScope, latest: SlackSidebarSnapshot) {
-        const receivedAt = new Date(yield* Clock.currentTimeMillis);
-        const [row] = yield* sealed.seal(ChatSidebarImports, [
-          {
-            ...owner,
-            snapshot: latest,
-            receivedAt,
-          },
-        ]);
-        if (row === undefined) {
-          return;
+    const snapshot = (accountId: ChatAccountId) =>
+      snapshotOf(db, accountId).pipe(
+        Effect.withSpan("ChatSidebarStore.snapshot")
+      );
+
+    const updateSnapshot: ChatSidebarStoreShape["updateSnapshot"] = (
+      owner,
+      update
+    ) =>
+      locked(owner.accountId, async (tx, receivedAt) => {
+        const previous = await run(snapshotOf(tx, owner.accountId));
+        const latest = update(previous);
+        if (Option.exists(previous, (stored) => sameSnapshot(stored, latest))) {
+          return { previous, changed: false };
         }
-        yield* Effect.promise(() =>
-          db.insert(chatSidebarImport).values(row).onConflictDoUpdate({
-            target: chatSidebarImport.accountId,
-            set: row,
-          })
+        const [row] = await run(
+          sealed.seal(ChatSidebarImports, [
+            { ...owner, snapshot: latest, receivedAt },
+          ])
         );
-      }
-    );
+        if (row === undefined) {
+          return { previous, changed: false };
+        }
+        await tx.insert(chatSidebarImport).values(row).onConflictDoUpdate({
+          target: chatSidebarImport.accountId,
+          set: row,
+        });
+        return { previous, changed: true };
+      }).pipe(Effect.withSpan("ChatSidebarStore.updateSnapshot"));
 
     return ChatSidebarStore.of({
       saveSections,
       seedSections,
       snapshot,
-      storeSnapshot,
+      updateSnapshot,
       updateSections,
     });
   })

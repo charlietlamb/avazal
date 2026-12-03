@@ -285,24 +285,10 @@ export const whenLabel = (at: Date, now: Date) => {
   return age < DAY_MS ? `${shortAge(at, now)} ago` : nearDayLabel(at, now);
 };
 
-const isProblem = ({ status }: RunEntry) =>
-  status === "failed" || status === "undelivered";
-
-const dayNote = (entries: readonly RunEntry[]) => {
-  const problems = entries.filter(isProblem).length;
-  if (problems > 0) {
-    return `${problems} not delivered`;
-  }
-  return entries.some(({ status }) => status === "done")
-    ? "All delivered"
-    : null;
-};
-
 export interface RunDay {
   readonly entries: readonly RunEntry[];
   readonly key: number;
   readonly label: string;
-  readonly note: string | null;
 }
 
 export const runDays = (
@@ -318,7 +304,6 @@ export const runDays = (
     entries: list,
     key,
     label: dayLabel(key, now),
-    note: dayNote(list),
   }));
 };
 

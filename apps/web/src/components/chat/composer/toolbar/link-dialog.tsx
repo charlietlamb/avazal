@@ -61,7 +61,7 @@ export function LinkDialog({
             />
           )}
         </form.AppField>
-        <button className="hidden" type="submit" />
+        <button aria-label="Save link" className="hidden" type="submit" />
         <DialogFooter
           label="Save"
           onCancel={onClose}

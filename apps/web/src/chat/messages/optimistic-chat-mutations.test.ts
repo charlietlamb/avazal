@@ -5,6 +5,7 @@ import {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat/ids";
+import { textSection } from "@avazal/schema/chat/messages/rich-text";
 import {
   type ChatPreferences,
   DEFAULT_CHAT_PREFERENCES,
@@ -17,6 +18,8 @@ import type { Bookmark, BookmarkList } from "@avazal/schema/chat/surfaces";
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/data/chat-keys";
 import { sidebarQuery } from "@/chat/data/chat-queries";
+import { blankMessage } from "@/chat/messages/blank-message";
+import { forwardMessageMutation } from "@/chat/messages/message-mutations";
 import { markConversationReadMutation } from "@/chat/messages/use-mark-conversation-read";
 import { sidebarEditMutation } from "@/chat/sidebar/use-sidebar-sections";
 import { bookmarkMutation } from "@/chat/surfaces/surfaces-mutations";
@@ -35,6 +38,29 @@ const deferred = <T>() => {
   });
   return { promise, resolve };
 };
+
+test("forwarding makes a warm Sent list stale before realtime arrives", async () => {
+  const client = new QueryClient();
+  const key = chatKeys.sent(workspaceId);
+  const target = ConversationId.make("chcv_target");
+  const message = blankMessage({
+    conversationId,
+    id: ExternalId.make("1762336800.000300"),
+    sentAt: new Date("2026-11-05T10:00:00Z"),
+    author: { _tag: "Member", memberId: ExternalId.make("U1") },
+    content: textSection("A message to forward"),
+  });
+  client.setQueryData(key, { messages: [] });
+
+  await new MutationObserver(
+    client,
+    forwardMessageMutation(client, workspaceId, () =>
+      Promise.resolve({ ...message, conversationId: target })
+    )
+  ).mutate({ message, target, note: null });
+
+  expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+});
 
 describe("preferences", () => {
   test("patch at once, keep the server value, roll back a failure", async () => {

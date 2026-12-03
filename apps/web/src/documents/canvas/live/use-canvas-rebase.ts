@@ -1,7 +1,7 @@
 import type { Document } from "@avazal/schema/documents/documents";
 import { canvasMerge } from "@avazal/slack/canvas/canvas-merge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useMemo } from "react";
 import { resolveDocumentDraft } from "@/documents/api/document-sync-api";
 import { fetchDocumentRevision } from "@/documents/api/documents-api";
 import { documentKeys, documentQuery } from "@/documents/api/documents-queries";
@@ -39,14 +39,19 @@ export function useCanvasRebase({
     staleTime: Number.POSITIVE_INFINITY,
     meta: INLINE_ERRORS,
   });
-  const merge =
-    baseId !== null && base.data !== undefined
-      ? canvasMerge({
-          base: base.data.markdown,
-          local: markdown,
-          remote: document.markdown,
-        })
-      : undefined;
+  const baseMarkdown = baseId === null ? undefined : base.data?.markdown;
+  const remoteMarkdown = document.markdown;
+  const merge = useMemo(
+    () =>
+      baseMarkdown === undefined
+        ? undefined
+        : canvasMerge({
+            base: baseMarkdown,
+            local: markdown,
+            remote: remoteMarkdown,
+          }),
+    [baseMarkdown, markdown, remoteMarkdown]
+  );
   const paused =
     baseId !== null &&
     base.isSuccess &&

@@ -26,6 +26,29 @@ test("uses the selected Todo status when a completion checkbox also exists", () 
   }
 });
 
+test("uses field order when more than one status is selected", () => {
+  const type = STATUS_PICKER_FIELD.type;
+  if (type._tag !== "Choice" || task === undefined) {
+    throw new Error("Expected the status picker fixture");
+  }
+  const [first, second] = type.options;
+  if (!(first && second)) {
+    throw new Error("Expected two status options");
+  }
+  expect(
+    taskStatus(
+      {
+        ...task,
+        values: {
+          ...task.values,
+          Status: { _tag: "Choices", ids: [second.id, first.id] },
+        },
+      },
+      [STATUS_PICKER_FIELD]
+    )
+  ).toEqual({ group: first.group ?? "todo", label: first.label });
+});
+
 test("uses checkbox completion if no explicit status is selected and leaves unknown status blank", () => {
   if (task === undefined) {
     throw new Error("Expected the Todo fixture");

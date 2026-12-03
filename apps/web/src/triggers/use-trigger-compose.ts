@@ -11,7 +11,7 @@ import {
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { hashKey, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { agentOptions, fitsScope } from "@/agents/composer/agent-choices";
 import { toAppError } from "@/errors/app-error";
 import { hasStatus } from "@/lib/network/api";
@@ -53,7 +53,7 @@ const samePrompt = (a: PromptValue, b: PromptValue) =>
 function useStructure(
   asked: DescribeInput | null,
   typed: DescribeInput | null,
-  dismissed: readonly string[]
+  dismissed: ReadonlySet<string>
 ) {
   const structure = useQuery(describeQuery(asked));
   const reply = asked === null ? null : (structure.data ?? null);
@@ -71,7 +71,7 @@ function useStructure(
     reply,
     unsupported:
       reply?._tag === "Drafted"
-        ? reply.unsupported.filter((phrase) => !dismissed.includes(phrase))
+        ? reply.unsupported.filter((phrase) => !dismissed.has(phrase))
         : [],
   };
 }
@@ -95,7 +95,9 @@ export function useTriggerCompose({
   const [agentPin, setAgentPin] = useState<TriggerAgent | null>(null);
   const [sensitivityPin, setSensitivityPin] =
     useState<TriggerSensitivity | null>(null);
-  const [dismissed, setDismissed] = useState<readonly string[]>([]);
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
   const sources = usePromptSources(scope);
   const fields = useTriggerFields(scope);
   const save = useSavePrompt(id);
@@ -104,6 +106,7 @@ export function useTriggerCompose({
     (linked === undefined ? undefined : { refs: [], text: linked });
   const [settled, setSettled] = useState<PromptValue | null>(start ?? null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const shared = credentials
     .filter((credential) => credential.shared)
     .map((credential) => credential.id);
@@ -174,7 +177,7 @@ export function useTriggerCompose({
             prompt.actions.clear();
             setAgentPin(null);
             setSensitivityPin(null);
-            setDismissed([]);
+            setDismissed(new Set());
           }
           navigate({
             replace: id === null,
@@ -224,12 +227,12 @@ export function useTriggerCompose({
     },
     actions: {
       dismiss: (phrase: string) =>
-        setDismissed((current) => [...current, phrase]),
+        setDismissed((current) => new Set(current).add(phrase)),
       discard: () => {
         prompt.actions.load(saved?.prompt ?? EMPTY_PROMPT);
         setAgentPin(null);
         setSensitivityPin(null);
-        setDismissed([]);
+        setDismissed(new Set());
         setScope(saved?.scope ?? "personal");
       },
       pick: (value: PromptValue) => {

@@ -25,14 +25,14 @@ export function GroupMembersDialog({
   readonly onClose: () => void;
   readonly workspaceId: ChatWorkspaceId;
 }) {
-  const [picked, setPicked] = useState<readonly Member[]>(() =>
-    members.filter((member) => group.memberIds.includes(member.externalId))
-  );
+  const [selection, setPicked] = useState<readonly Member[] | null>(null);
+  const memberIds = new Set(group.memberIds);
+  const picked =
+    selection ?? members.filter((member) => memberIds.has(member.externalId));
   const { save, allowed, unresolved, errorTitle, onRejected } =
     useGroupWrite(onClose);
-  const loaded = group.memberIds.every((id) =>
-    members.some((member) => member.externalId === id)
-  );
+  const available = new Set(members.map((member) => member.externalId));
+  const loaded = group.memberIds.every((id) => available.has(id));
   const command = {
     _tag: "SetMembers",
     id: group.externalId,

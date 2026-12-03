@@ -1,4 +1,5 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
+import { isCurrentTrigger } from "@/chat/composer/mentions/autocomplete";
 import type { PickedObject } from "@/objects/object-picker";
 
 export const textBeforeCaret = (view: EditorView): string | null => {
@@ -8,20 +9,17 @@ export const textBeforeCaret = (view: EditorView): string | null => {
     : null;
 };
 
-export const caretAnchor = (view: () => EditorView | null) => ({
+export const caretAnchor = (view: EditorView) => ({
   getBoundingClientRect: () => {
-    const current = view();
-    if (current === null) {
-      return new DOMRect();
-    }
-    const { left, top, bottom } = current.coordsAtPos(
-      current.state.selection.from
-    );
+    const { left, top, bottom } = view.coordsAtPos(view.state.selection.from);
     return new DOMRect(left, top, 0, bottom - top);
   },
 });
 
 export const insertObjectLink = (view: EditorView, picked: PickedObject) => {
+  if (!isCurrentTrigger(textBeforeCaret(view), picked.match)) {
+    return;
+  }
   const { from } = view.state.selection;
   const { schema } = view.state;
   const link = schema.marks.link?.create({ href: picked.summary.url });

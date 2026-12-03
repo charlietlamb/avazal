@@ -19,6 +19,7 @@ import {
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import {
   keepPreviousData,
+  type QueryClient,
   queryOptions,
   skipToken,
   type UseMutationResult,
@@ -152,6 +153,11 @@ export function useNotAMatch(triggerId: TriggerId, query: PastMatchesQuery) {
 
 type Triggers = readonly Trigger[];
 
+export const putSavedTrigger = (queryClient: QueryClient, saved: Trigger) =>
+  queryClient.setQueryData<Triggers>(TRIGGERS_KEY, (list) =>
+    list === undefined ? undefined : upsertById(list, saved)
+  );
+
 function useTriggerCache() {
   const queryClient = useQueryClient();
   return {
@@ -166,10 +172,7 @@ function useTriggerCache() {
           return next === null ? [] : [next];
         })
       ),
-    put: (saved: Trigger) =>
-      queryClient.setQueryData<Triggers>(TRIGGERS_KEY, (list = []) =>
-        upsertById(list, saved)
-      ),
+    put: (saved: Trigger) => putSavedTrigger(queryClient, saved),
     refresh: () => queryClient.invalidateQueries({ queryKey: TRIGGERS_KEY }),
   };
 }
@@ -281,7 +284,14 @@ export function useRemoveTrigger() {
   const remove = useMutation({
     mutationFn: removeTrigger,
     meta: INLINE_ERRORS,
-    onSuccess: (_, id) => cache.patch(id, () => null),
+    onSuccess: (_, id) => {
+      cache.patch(id, () => null);
+      return Promise.all(
+        [RUNS_KEY, SKIPS_KEY].map((queryKey) =>
+          cache.queryClient.invalidateQueries({ queryKey })
+        )
+      );
+    },
     onError: cache.refresh,
   });
   return (id: TriggerId) => remove.mutateAsync(id);

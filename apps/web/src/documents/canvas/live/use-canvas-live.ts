@@ -14,15 +14,19 @@ type Session = ReturnType<typeof useDocumentForm>;
 
 function useLasting(active: boolean, ms: number) {
   const [lasting, setLasting] = useState(false);
+  const [previous, setPrevious] = useState(active);
+  if (previous !== active) {
+    setPrevious(active);
+    setLasting(false);
+  }
   useEffect(() => {
     if (!active) {
-      setLasting(false);
       return;
     }
     const timer = setTimeout(() => setLasting(true), ms);
     return () => clearTimeout(timer);
   }, [active, ms]);
-  return lasting;
+  return active && lasting;
 }
 
 function useLiveDrafts(session: Session) {

@@ -18,7 +18,7 @@ import { TrashIcon } from "@phosphor-icons/react";
 import {
   type ComponentProps,
   type ReactNode,
-  type Ref,
+  type RefCallback,
   useCallback,
   useRef,
 } from "react";
@@ -51,7 +51,7 @@ export function TaskMenu({
   >["finalFocus"];
   readonly open?: boolean;
   readonly onOpenChange?: (open: boolean) => void;
-  readonly triggerRef?: Ref<HTMLButtonElement>;
+  readonly triggerRef?: RefCallback<HTMLButtonElement>;
   readonly className?: string;
   readonly onRename: () => void;
   readonly task: Task;
@@ -66,12 +66,18 @@ export function TaskMenu({
   const attachTrigger = useCallback(
     (button: HTMLButtonElement | null) => {
       trigger.current = button;
-      if (typeof triggerRef === "function") {
-        return triggerRef(button);
+      const detach = triggerRef?.(button);
+      if (button === null) {
+        return;
       }
-      if (triggerRef) {
-        triggerRef.current = button;
-      }
+      return () => {
+        trigger.current = null;
+        if (typeof detach === "function") {
+          detach();
+        } else {
+          triggerRef?.(null);
+        }
+      };
     },
     [triggerRef]
   );

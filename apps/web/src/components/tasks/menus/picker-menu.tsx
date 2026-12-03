@@ -57,6 +57,7 @@ export function PickerMenu({
     option.text.toLowerCase().includes(needle)
   );
   const [first] = shown;
+  const selection = new Set(selected);
   const pickFirst = () => {
     if (first === undefined) {
       return;
@@ -105,7 +106,7 @@ export function PickerMenu({
         ) : null}
         {shown.map((option) => (
           <DropdownMenuCheckboxItem
-            checked={selected.includes(option.id)}
+            checked={selection.has(option.id)}
             closeOnClick={!multi}
             key={option.id}
             onCheckedChange={() =>
@@ -116,7 +117,7 @@ export function PickerMenu({
             {option.label}
           </DropdownMenuCheckboxItem>
         ))}
-        {options.some((option) => selected.includes(option.id)) ? (
+        {options.some((option) => selection.has(option.id)) ? (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem

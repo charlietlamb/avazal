@@ -12,10 +12,12 @@ const ROW =
 
 export function OptionRow({
   active,
+  id,
   onPick,
   option,
 }: {
   readonly active: boolean;
+  readonly id: string;
   readonly onPick: (members: readonly Member[]) => void;
   readonly option: PickerOption;
 }) {
@@ -27,6 +29,7 @@ export function OptionRow({
         aria-selected={active}
         className={cn(ROW, active && "bg-menu-selected")}
         disabled={!pickable}
+        id={id}
         onClick={() => onPick(option.members)}
         role="option"
         type="button"
@@ -50,6 +53,7 @@ export function OptionRow({
       aria-selected={active}
       className={cn(ROW, active && "bg-menu-selected")}
       disabled={!pickable}
+      id={id}
       onClick={() => onPick([member])}
       role="option"
       type="button"

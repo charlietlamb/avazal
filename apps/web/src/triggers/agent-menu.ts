@@ -125,9 +125,10 @@ export const agentMenu = (
     })
   );
   const connected = new Set(options.map(({ harness }) => harness));
+  const withModels = new Set(modelled);
   const singles: readonly MenuRow[] = [
     ...usable
-      .filter((option) => !modelled.includes(option))
+      .filter((option) => !withModels.has(option))
       .map((option) => pickRow(option, value, scope, null)),
     ...options
       .filter((option) => !fits(option))

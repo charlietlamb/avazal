@@ -88,6 +88,7 @@ export function SelectControl({
     setSelected(next);
     scope.run(id, withValue(select.action, value), select.confirm);
   };
+  const checked = new Set(selected);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -99,7 +100,7 @@ export function SelectControl({
       <DropdownMenuContent className="max-h-72 min-w-50">
         {options.map((entry) => (
           <DropdownMenuCheckboxItem
-            checked={selected.includes(entry.value)}
+            checked={checked.has(entry.value)}
             closeOnClick={!select.multi}
             key={entry.value}
             onCheckedChange={(on) => choose(entry.value, on)}

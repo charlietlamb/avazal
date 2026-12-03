@@ -7,6 +7,7 @@ import {
   type Dispatch,
   type FormEvent,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -153,8 +154,7 @@ export function useComposerEditor({
   };
 
   const [bulkDelete] = useState(bulkDeleter);
-  const latestChanged = useRef(changed);
-  latestChanged.current = changed;
+  const changedByInput = useEffectEvent(changed);
 
   useEffect(() => {
     const root = ref.current;
@@ -163,7 +163,7 @@ export function useComposerEditor({
     }
     const onBeforeInput = (event: InputEvent) => {
       if (bulkDelete(root, event)) {
-        latestChanged.current(root);
+        changedByInput(root);
       }
     };
     root.addEventListener("beforeinput", onBeforeInput);

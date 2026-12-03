@@ -1,15 +1,21 @@
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { Link } from "@tanstack/react-router";
 import { CloseIcon } from "@/components/icons/app-icons";
+import { PaneDeliveryFix } from "@/components/triggers/pane/pane-delivery-fix";
+import {
+  PaneNavigation,
+  type TriggerNeighbors,
+} from "@/components/triggers/pane/pane-navigation";
 import { PaneRuns } from "@/components/triggers/pane/pane-runs";
 import { PaneSensitivity } from "@/components/triggers/pane/pane-sensitivity";
 import { TriggerMenu } from "@/components/triggers/pane/trigger-menu";
 import { AgentIcon } from "@/components/triggers/pills/agent-icon";
 import { RuleSentence } from "@/components/triggers/rule-sentence";
-import { TRIGGER_PLANE } from "@/components/triggers/trigger-plane-style";
+import { TRIGGER_DETAIL_PLANE } from "@/components/triggers/trigger-plane-style";
 import { TriggerSwitch } from "@/components/triggers/trigger-switch";
 import type { RunEntry } from "@/triggers/trigger-runs";
 import { useRunNow } from "@/triggers/triggers-queries";
@@ -19,12 +25,16 @@ import type { TriggerMeta } from "@/triggers/use-trigger-meta";
 export function TriggerPane({
   entries,
   meta,
+  neighbors,
   onRemove,
+  onSelect,
   trigger,
 }: {
   readonly entries: readonly RunEntry[];
   readonly meta: TriggerMeta;
+  readonly neighbors: TriggerNeighbors;
   readonly onRemove: () => void;
+  readonly onSelect: (id: TriggerId) => void;
   readonly trigger: Trigger;
 }) {
   const names = useSourceNames(meta);
@@ -35,13 +45,14 @@ export function TriggerPane({
   return (
     <SidePane
       aria-label={trigger.name}
-      className={TRIGGER_PLANE}
+      className={TRIGGER_DETAIL_PLANE}
       data-design="trigger-pane"
     >
       <SidePane.Header
         className="gap-1.5 border-border-subtle pr-2.5 pl-2"
         size="lg"
       >
+        <PaneNavigation neighbors={neighbors} onSelect={onSelect} />
         <AgentIcon harness={agent} size={16} />
         <HeaderBar.Title className="min-w-0 flex-1 truncate font-medium text-[15px] tracking-[-0.01em]">
           {trigger.name}
@@ -73,7 +84,7 @@ export function TriggerPane({
           <CloseIcon />
         </IconButton>
       </SidePane.Header>
-      <SidePane.Body className="pt-4">
+      <SidePane.Body className="pt-4" key={trigger.id}>
         <RuleSentence
           agent={agent}
           className="px-5 text-message leading-5.5"
@@ -81,11 +92,16 @@ export function TriggerPane({
           scope={trigger.scope}
           when={when}
         />
-        {runNow.isError ? (
+        {runNow.isError && runNow.variables === trigger.id ? (
           <p className="px-5 pt-3 text-destructive text-label leading-5">
             Couldn’t start a run. Check the agent is connected.
           </p>
         ) : null}
+        <PaneDeliveryFix
+          editable={editable}
+          entries={entries}
+          trigger={trigger}
+        />
         {when._tag === "Message" ? (
           <PaneSensitivity
             conditions={when.conditions}

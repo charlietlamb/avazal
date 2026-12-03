@@ -4,6 +4,7 @@ import {
   channelSuggestions,
   emojiSuggestions,
   findTrigger,
+  isCurrentTrigger,
   lapsedMention,
   suggestionToken,
   type TokenSuggestion,
@@ -73,6 +74,16 @@ describe("findTrigger", () => {
   ])("%p does not", (text) => {
     expect(findTrigger(text)).toBeNull();
   });
+});
+
+test("a picker result only applies to the same trigger at the current caret", () => {
+  const match: TriggerMatch = { trigger: "@", query: "plan", start: 4 };
+
+  expect(isCurrentTrigger("see @plan", match)).toBe(true);
+  expect(isCurrentTrigger("see @plans", match)).toBe(false);
+  expect(isCurrentTrigger("please see @plan", match)).toBe(false);
+  expect(isCurrentTrigger("see #plan", match)).toBe(false);
+  expect(isCurrentTrigger(null, match)).toBe(false);
 });
 
 describe("lapsedMention", () => {

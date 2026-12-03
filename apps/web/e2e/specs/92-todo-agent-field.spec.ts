@@ -2,6 +2,7 @@ import { expect, type Page, type TestInfo, test } from "@playwright/test";
 import { expectHydrated } from "../hydration";
 
 const RUN_LINK = /run=arun_/;
+const CHECKOUT_RUN = "/agents?run=arun_checkout";
 const SHEET = "/dev/todo-sheet";
 const ROW = '[data-design="todo-row"]';
 const CELL = '[data-cell*=":avz:"]';
@@ -154,7 +155,7 @@ for (const theme of ["light", "dark"]) {
       await expect(modes).toHaveCSS("width", "310px");
       await expect(modes).toHaveCSS("height", "30px");
       await expect(handoff).toHaveCSS("width", "332px");
-      await expect(handoff).toHaveCSS("height", "153px");
+      await expect(handoff).toHaveCSS("height", "176px");
       await expect(
         handoff.getByRole("button", { name: "Assign & inform" })
       ).toHaveCSS("height", "28px");
@@ -164,9 +165,26 @@ for (const theme of ["light", "dark"]) {
       await inform.press("ArrowRight");
       await expect(modes.getByRole("radio", { name: "Start" })).toBeChecked();
       await expect(handoff).toContainText("Starts work now · 1 run");
-      await expect(
-        handoff.getByRole("button", { name: "Assign & start" })
-      ).toBeEnabled();
+      const start = handoff.getByRole("button", { name: "Assign & start" });
+      await expect(start).toBeEnabled();
+      await expect(start).toHaveCSS("width", "310px");
+      expect(
+        await start.evaluate((button) => {
+          const dialog = button.closest('[role="dialog"]');
+          return (
+            (dialog?.getBoundingClientRect().bottom ?? 0) -
+            button.getBoundingClientRect().bottom
+          );
+        })
+      ).toBeCloseTo(10, 0);
+      await page.mouse.move(0, 0);
+      const { backgroundColor, color } = await start.evaluate((button) => {
+        const style = getComputedStyle(button);
+        return { backgroundColor: style.backgroundColor, color: style.color };
+      });
+      await start.hover();
+      await expect(start).not.toHaveCSS("background-color", backgroundColor);
+      await expect(start).toHaveCSS("color", color);
       await capture(page, info, `captain-start-${theme}`);
       await handoff.getByRole("radio", { name: "Assign" }).click();
       await expect(handoff).toContainText(
@@ -222,9 +240,16 @@ for (const theme of ["light", "dark"]) {
         page.locator('[data-design="todo-pane-title"] [data-todo-status]')
       ).toHaveAttribute("data-todo-status", "todo");
       await capture(page, info, `captain-linked-run-${theme}`);
+      await pane.locator(PICK).click();
+      await expect(handoff).toContainText("Run in progress");
+      await expect(handoff.getByRole("button")).toHaveCount(0);
+      await expect(
+        handoff.getByRole("link", { name: "Open run" })
+      ).toHaveAttribute("href", RUN_LINK);
+      await capture(page, info, `active-run-after-start-${theme}`);
     });
 
-    test("the item pane shows the claim, its history, and changes agent", async ({
+    test("the item pane shows the active claim and its history", async ({
       page,
     }, info) => {
       await open(page, "agent-field", ITEM.ada);
@@ -239,12 +264,51 @@ for (const theme of ["light", "dark"]) {
       await page.keyboard.press("Escape");
 
       await pane.locator(PICK).click();
+      const handoff = page.getByRole("dialog", { name: "Agent handoff" });
+      await expect(handoff).toContainText("Ada");
+      await expect(handoff).toContainText("acme/web");
+      await expect(handoff).toContainText("Run in progress");
+      await expect(handoff.getByRole("button")).toHaveCount(0);
+      await expect(handoff.getByRole("radiogroup")).toHaveCount(0);
+      const link = handoff.getByRole("link", { name: "Open run" });
+      await expect(link).toHaveAttribute("href", CHECKOUT_RUN);
+      await capture(page, info, `active-run-pane-${theme}`);
+      await link.press("Escape");
+      await expect(pane.locator(PICK)).toBeFocused();
+      await pane.locator(PICK).press("Enter");
+      await expect(link).toBeFocused();
+      await link.press("Enter");
+      await expect(page).toHaveURL(CHECKOUT_RUN);
+    });
+
+    test("the table opens the linked run without a second Start", async ({
+      page,
+    }, info) => {
+      await open(page, "agent-field");
+      const trigger = cell(page, FIELDS.ada);
+      await trigger.click();
+      const handoff = page.getByRole("dialog", { name: "Agent handoff" });
+      const link = handoff.getByRole("link", { name: "Open run" });
+      await expect(handoff).toContainText("Run in progress");
+      await expect(handoff.getByRole("button")).toHaveCount(0);
+      await expect(handoff.getByRole("radiogroup")).toHaveCount(0);
+      await capture(page, info, `active-run-table-${theme}`);
+      await link.click();
+      await expect(page).toHaveURL(CHECKOUT_RUN);
+    });
+
+    test("the item pane can reassign after a run finishes", async ({
+      page,
+    }) => {
+      await open(page, "agent-field", "Rec004");
+      const pane = page.locator(PANE);
+      await pane.locator(PICK).click();
       await chooseAgent(page);
       await menuItem(page, "Cursor").click();
       await confirm(page, "Assign agent");
       await expect(pane).toContainText("Cursor");
       await expect(pane).toContainText("Picked by Charlie Lamb");
-      await expect(pane).toContainText("History · 3 agents");
+      await expect(pane).toContainText("History · 1 agent");
     });
 
     test("an empty pane offers Pick an agent", async ({ page }) => {

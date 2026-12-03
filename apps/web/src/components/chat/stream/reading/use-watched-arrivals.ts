@@ -1,5 +1,5 @@
 import type { ConversationId } from "@avazal/schema/chat/ids";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   dropNewLine,
   newLineKey,
@@ -16,10 +16,18 @@ interface Arrivals {
 
 const advance = (
   seen: Arrivals,
-  now: Omit<Arrivals, "watched"> & { readonly watching: boolean }
+  now: Omit<Arrivals, "watched"> & {
+    readonly heldUnread: boolean;
+    readonly watching: boolean;
+  }
 ): Arrivals => {
   const same = seen.conversationId === now.conversationId;
-  if (same && seen.unread === now.unread && seen.loaded === now.loaded) {
+  if (
+    same &&
+    seen.unread === now.unread &&
+    seen.loaded === now.loaded &&
+    (!now.heldUnread || seen.watched === null)
+  ) {
     return seen;
   }
   const arrivedWhileWatching =
@@ -27,8 +35,9 @@ const advance = (
     seen.loaded &&
     seen.unread === null &&
     now.unread !== null &&
+    !now.heldUnread &&
     now.watching;
-  const kept = same ? seen.watched : null;
+  const kept = same && !now.heldUnread ? seen.watched : null;
   return {
     conversationId: now.conversationId,
     loaded: now.loaded,
@@ -41,16 +50,21 @@ const advance = (
 export function useWatchedArrivals({
   atBottom,
   conversationId,
+  heldUnread,
   items,
   loading,
 }: {
   readonly atBottom: boolean;
   readonly conversationId: ConversationId;
+  readonly heldUnread: boolean;
   readonly items: readonly StreamItem[];
   readonly loading: boolean;
 }): readonly StreamItem[] {
   const attended = useWindowAttention();
-  const unread = loading ? null : newLineKey(items);
+  const unread = useMemo(
+    () => (loading ? null : newLineKey(items)),
+    [items, loading]
+  );
   const [seen, setSeen] = useState<Arrivals>({
     conversationId,
     loaded: !loading,
@@ -61,12 +75,15 @@ export function useWatchedArrivals({
     conversationId,
     loaded: !loading,
     unread,
+    heldUnread,
     watching: atBottom && attended,
   });
   if (next !== seen) {
     setSeen(next);
   }
-  return unread !== null && unread === next.watched
-    ? dropNewLine(items)
-    : items;
+  const hideLine = unread !== null && unread === next.watched;
+  return useMemo(
+    () => (hideLine ? dropNewLine(items) : items),
+    [hideLine, items]
+  );
 }

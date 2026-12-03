@@ -26,7 +26,7 @@ export function GroupInline({
   const count = group.memberIds.length;
   const mine = me !== null && group.memberIds.includes(me);
   return (
-    <Popover>
+    <Popover key={groupId}>
       <PopoverTrigger
         className={cn(
           inlineRefClass(mine ? "attention" : "mention"),

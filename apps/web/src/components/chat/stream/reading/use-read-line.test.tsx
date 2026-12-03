@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { Window } from "happy-dom";
-import { act } from "react";
+import { act, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { type StreamItem, streamItems } from "@/chat/messages/stream-items";
 import { useReadLine } from "@/components/chat/stream/reading/use-read-line";
@@ -65,9 +65,10 @@ function Stream({
 }: {
   readonly conversationId: ConversationId;
   readonly items: readonly StreamItem[];
-  readonly probe: Probe;
+  readonly probe: (items: Probe["items"]) => void;
 }) {
-  probe.items = useReadLine({ conversationId, items });
+  const recorded = useReadLine({ conversationId, items });
+  useLayoutEffect(() => probe(recorded), [probe, recorded]);
   return null;
 }
 
@@ -81,13 +82,16 @@ const mount = () => {
   const host = window.document.createElement("div");
   const root = createRoot(host as unknown as HTMLElement);
   const probe: Probe = { items: [] };
+  const update = (items: Probe["items"]) => {
+    probe.items = items;
+  };
   const render = (
     conversationId: ConversationId,
     items: readonly StreamItem[]
   ) =>
     act(() =>
       root.render(
-        <Stream conversationId={conversationId} items={items} probe={probe} />
+        <Stream conversationId={conversationId} items={items} probe={update} />
       )
     );
   return { probe, render, root };

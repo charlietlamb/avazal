@@ -1,5 +1,5 @@
-import { fieldDescriptionId } from "@avazal/ui/components/form/field-info";
 import { Label } from "@avazal/ui/components/ui/label";
+import { fieldDescriptionId } from "@avazal/ui/lib/form/field-state";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 

@@ -3,8 +3,7 @@ import type {
   CalendarView,
 } from "@avazal/schema/calendar/api";
 import { addDays } from "@avazal/schema/time/zoned-time";
-import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import type { QueryClient } from "@tanstack/react-query";
 import {
   calendarEventsQuery,
   calendarsQuery,
@@ -127,34 +126,31 @@ const overlapping = (from: Date, to: Date) =>
       event.time.end > from
   );
 
-export function useFixtureSidebarData() {
-  const queryClient = useQueryClient();
-  useState(() => {
-    const inbox = fixtureInbox("default", NEEDS_REPLY, NO_EDITS);
-    seedQuery(
-      queryClient,
-      inboxQuery(NEEDS_REPLY).queryKey,
-      inbox.status === "ready" ? inbox.page : undefined
-    );
-    for (const key of [
-      CALENDAR_KEY,
-      scheduledQuery().queryKey,
-      schedulingPreferencesQuery.queryKey,
-    ]) {
-      seedQuery(queryClient, key, undefined);
+export function seedFixtureSidebarData(queryClient: QueryClient) {
+  const inbox = fixtureInbox("default", NEEDS_REPLY, NO_EDITS);
+  seedQuery(
+    queryClient,
+    inboxQuery(NEEDS_REPLY).queryKey,
+    inbox.status === "ready" ? inbox.page : undefined
+  );
+  for (const key of [
+    CALENDAR_KEY,
+    scheduledQuery().queryKey,
+    schedulingPreferencesQuery.queryKey,
+  ]) {
+    seedQuery(queryClient, key, undefined);
+  }
+  queryClient.setQueryData(calendarsQuery().queryKey, FIXTURE_CALENDARS);
+  const timeZone = browserTimeZone();
+  const today = localToday(FIXTURE_NOW, timeZone);
+  for (let offset = 0; offset < SEEDED_DAYS; offset++) {
+    const day = addDays(today, FIRST_SEEDED_OFFSET + offset);
+    for (const view of CALENDAR_VIEWS) {
+      const window = daysWindow(rangeDays(view, day), timeZone);
+      queryClient.setQueryData(
+        calendarEventsQuery(window).queryKey,
+        overlapping(window.from, window.to)
+      );
     }
-    queryClient.setQueryData(calendarsQuery().queryKey, FIXTURE_CALENDARS);
-    const timeZone = browserTimeZone();
-    const today = localToday(FIXTURE_NOW, timeZone);
-    for (let offset = 0; offset < SEEDED_DAYS; offset++) {
-      const day = addDays(today, FIRST_SEEDED_OFFSET + offset);
-      for (const view of CALENDAR_VIEWS) {
-        const window = daysWindow(rangeDays(view, day), timeZone);
-        queryClient.setQueryData(
-          calendarEventsQuery(window).queryKey,
-          overlapping(window.from, window.to)
-        );
-      }
-    }
-  });
+  }
 }

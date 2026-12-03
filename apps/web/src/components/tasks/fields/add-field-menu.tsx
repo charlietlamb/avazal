@@ -26,8 +26,9 @@ export function AddFieldMenu({
   );
   const unavailable = useChoiceUnavailable();
   const toggle = useFieldToggle();
+  const hidden = new Set(view.hidden);
   const hiddenAgent = source.fields.find(
-    (field) => field.type._tag === "Agent" && view.hidden.includes(field.id)
+    (field) => field.type._tag === "Agent" && hidden.has(field.id)
   );
   const showsAgent = (choice: TodoFieldChoice) =>
     hiddenAgent !== undefined && choice.kind === "agent";

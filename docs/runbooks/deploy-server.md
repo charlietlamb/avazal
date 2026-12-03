@@ -32,7 +32,7 @@ A migration file that both adds and drops is `mixed` and blocks too, as does a c
 
 When a short burst of errors is acceptable (nothing uses the feature yet), list the tag in `packages/db/drizzle/breaking.json` with the reason instead; the whole batch then runs before the update. `bun run test` runs `bash infra/migrations.sh check`, which fails for any breaking or mixed migration missing from that file, so this shows up in the PR rather than at deploy time. `bash infra/migrations.sh plan <applied count>` prints what a deploy would do from a given point.
 
-Every deploy also reconciles, without failing the deploy if a call is denied:
+The deploy script attempts to reconcile the following. These are repository targets, not a live configuration check:
 
 - The App Runner health check: `HTTP /healthz` every 5s, 5s timeout, healthy after 1 pass, unhealthy after 6 misses. A stall has to last about 30 seconds before App Runner replaces the instance; with 3 misses a 5 second event-loop stall killed the only instance.
 - 30 day retention on every log group under `/aws/apprunner/avazal-server/`. App Runner creates these without retention.
@@ -40,13 +40,17 @@ Every deploy also reconciles, without failing the deploy if a call is denied:
 
 Knobs: `SKIP_BUILD=1 REVISION=<sha>` deploys an image already in ECR, `SKIP_MIGRATE=1` skips migrations, `ROLLBACK_ON_FAILURE=0` leaves a failed deploy in place for debugging, `KEEP_IMAGES` and `LOG_RETENTION_DAYS` change the two limits above.
 
-The `Deploy server` workflow runs the same script. It runs on `workflow_dispatch`, and on every push to `main` once the repository variable `SERVER_DEPLOY_ENABLED` is `true`. It uses the IAM user `avazal-ci`, whose inline policy `deploy-avazal-server` is not managed in this repository. That policy can read `avazal/server/core/DATABASE_URL`, so anyone who can dispatch the workflow can migrate production.
+If the Mac watcher is unavailable or the API is behind, an authorized operator can use **Actions → Deploy server → Run workflow** on `main` after confirming the revision to ship. This runs the same production deploy and migration script. On Dec 2, 2026, manual dispatches [34640ab](https://github.com/charlietlamb/avazal/actions/runs/46906592371), [f6ea0cc](https://github.com/charlietlamb/avazal/actions/runs/46941117241), and [8dc545f](https://github.com/charlietlamb/avazal/actions/runs/46941370915) completed the build/migrate/roll/health step; the [push run that day](https://github.com/charlietlamb/avazal/actions/runs/46958829952) skipped the deploy job. Push-triggered deploys require both a matching changed path and `SERVER_DEPLOY_ENABLED=true`; manual success does not verify that setting or the Mac watcher. Inspect the actual workflow deploy step and confirm `/healthz/deep` reports the intended revision.
+
+The workflow uses the IAM user `avazal-ci`, whose inline policy `deploy-avazal-server` is not managed in this repository. That policy can read `avazal/server/core/DATABASE_URL`, so anyone who can dispatch the workflow can migrate production.
 
 Before a deploy whose migrations drop or truncate data (see `packages/db/drizzle/data-loss.json`), take a backup with `pg_dump` 18 (`/opt/homebrew/opt/postgresql@18/bin/pg_dump -Fc`) of the direct URL and check it restores into a scratch database.
 
 ## Web after the API
 
-Vercel builds every push to `main`. Production stays on whatever deployment was promoted last after an instant rollback, so after the API is healthy run `vercel promote <deployment-url> --scope charlietlambs-projects` for the matching `main` deployment.
+The repository configures a version gate for eligible production and preview branches: `scripts/vercel/ignore-build.sh` skips builds when `apps/web/package.json` has the same version as the previous deployment commit (or the parent commit if the previous SHA is unavailable). It builds when the version changes or the previous version cannot be read. The deployment config excludes `charlie/`, `claude/`, `devin/` and `hoplite/` branches.
+
+To ship web, bump its version with `bun web:release` and merge the bump with the changes. Verify the matching deployment and its production alias independently: a completed build does not prove it is serving traffic. After an instant rollback, if the alias is still pinned, an authorized operator can promote the intended deployment with `vercel promote <deployment-url> --scope charlietlambs-projects` after the API is healthy. For an intentional rebuild without a version bump, see [Vercel build volume](infra-owner-actions.md#7-vercel-build-volume).
 
 ## Health
 
@@ -55,7 +59,7 @@ Vercel builds every push to `main`. Production stays on whatever deployment was 
 
 ## Alarms
 
-`bash infra/alarms.sh` (preview with `DRY_RUN=1`) creates or updates the SNS topic `avazal-server-alarms` in `us-east-2` and `us-east-1`, subscribes `ALARM_EMAIL` (default `charlie@avazal.com`; confirm each of the two emails AWS sends), and these CloudWatch alarms, which notify on alarm and on recovery. Re-running it changes nothing that already matches.
+`bash infra/alarms.sh` (preview with `DRY_RUN=1`) creates or updates the SNS topic `avazal-server-alarms` in `us-east-2` and `us-east-1`, subscribes `ALARM_EMAIL` (default `charlie@avazal.com`; confirm each of the two emails AWS sends), and these CloudWatch alarms, which notify on alarm and on recovery. These are provisioning instructions, not evidence that the alarms or subscriptions are active. Verify the alarm definitions and subscription confirmations separately; neither a successful server rollout nor an in-repo definition proves alarm or watcher alert delivery.
 
 | Alarm | Fires when |
 | --- | --- |
@@ -71,9 +75,9 @@ Re-run it after the service is recreated, since the App Runner alarms use the se
 
 ## Schedules and database cost
 
-Neon suspends the compute after 5 minutes without a query, so anything that queries on a timer every 5 minutes or less keeps it billed around the clock.
+With Neon scale-to-zero set to five minutes, a query every five minutes or less can keep the compute active around the clock.
 
-- `infra/server.sh` keeps these EventBridge schedules: `sweep-stale` and `chat-sweep` every 5 minutes, `renew-watches`, `extend-calendar-window` and `sweep-keys` daily. Re-running it updates the rate of an existing schedule.
+- `infra/server.sh` defines these EventBridge schedules (verify their live targets separately): `sweep-stale` and `chat-sweep` every 5 minutes, `renew-watches`, `extend-calendar-window` and `sweep-keys` daily. Re-running it updates the rate of an existing schedule.
 - The two 5 minute sweeps are safety nets for stuck work, so the worker skips them without touching the database unless some other query ran since the last sweep settled, or an hour passed. A skipped sweep still deletes its queue message.
 - Scheduled sends and undo windows do not depend on the sweeps: each one is a delayed queue message.
 

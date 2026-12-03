@@ -92,14 +92,13 @@ const HttpServerLive = Layer.scoped(
     const tally = yield* RouteTally;
     const { fetch, drain } = yield* makeServedFetch;
     const runtime = yield* Effect.runtime<never>();
+    const onError = (error: unknown) =>
+      Runtime.runSync(runtime)(unhandledResponse(error));
     const server = yield* Effect.acquireRelease(
       Effect.sync(() =>
         Bun.serve({
-          fetch: (request) => {
-            tally.record(request);
-            return fetch(request);
-          },
-          error: (error) => Runtime.runSync(runtime)(unhandledResponse(error)),
+          fetch: tally.measure(fetch, onError),
+          error: onError,
           hostname: config.host,
           port: config.port,
           idleTimeout: IDLE_TIMEOUT_SECONDS,

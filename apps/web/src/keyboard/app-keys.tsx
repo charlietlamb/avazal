@@ -131,7 +131,10 @@ export function AppKeys(): null {
       run(id);
     }
   });
-  useEffect(() => desktop?.on("command", onMenuCommand), []);
+  useEffect(() => {
+    const unsubscribe = desktop?.on("command", onMenuCommand);
+    return () => unsubscribe?.();
+  }, []);
 
   return null;
 }

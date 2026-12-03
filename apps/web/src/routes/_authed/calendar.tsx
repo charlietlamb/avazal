@@ -12,10 +12,10 @@ import { queryClient } from "@/query-client";
 import { requireFeature } from "@/workspace-features/require-feature";
 
 export const Route = createFileRoute("/_authed/calendar")({
-  beforeLoad: ({ context }) => requireFeature(context.session, "calendar"),
-  ssr: false,
   validateSearch: validateCalendarSearch,
   loaderDeps: ({ search }) => ({ date: search.date, view: search.view }),
+  ssr: false,
+  beforeLoad: ({ context }) => requireFeature(context.session, "calendar"),
   loader: ({ context, deps }) => {
     if (context.session !== "signedIn") {
       return;

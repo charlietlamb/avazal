@@ -1,10 +1,11 @@
 import { chromium, type Page } from "@playwright/test";
-import { median, signInSlack } from "./chat-bench";
+import { median } from "./chat-bench";
 import {
   BASE,
   clientConditions,
   control,
   STEP_MS,
+  signInSlack,
   throttle,
 } from "./media-session";
 
@@ -242,9 +243,13 @@ const main = async () => {
   const url = `/chat?workspace=${workspaceId}&conversation=${ids.get(GENERAL)}`;
   await control("/latency", { apiMs: SLACK_MS, fileMs: 0 });
   const rows: string[] = [];
-  for (const test of CASES.filter(
-    ({ name }) => process.env.PERF_CASES?.split(",").includes(name) ?? true
-  )) {
+  const caseFilter = process.env.PERF_CASES;
+  const selected =
+    caseFilter === undefined ? null : new Set(caseFilter.split(","));
+  for (const test of CASES) {
+    if (selected !== null && !selected.has(test.name)) {
+      continue;
+    }
     const samples: Sample[] = [];
     for (let run = 0; run < RUNS; run += 1) {
       const context = await browser.newContext({

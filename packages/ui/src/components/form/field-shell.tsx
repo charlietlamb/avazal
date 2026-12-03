@@ -1,10 +1,10 @@
+import { FieldInfo } from "@avazal/ui/components/form/field-info";
+import { LabelledField } from "@avazal/ui/components/form/labelled-field";
 import {
-  FieldInfo,
   fieldDescriptionId,
   fieldErrorId,
   showsFieldError,
-} from "@avazal/ui/components/form/field-info";
-import { LabelledField } from "@avazal/ui/components/form/labelled-field";
+} from "@avazal/ui/lib/form/field-state";
 import type { AnyFieldApi } from "@tanstack/react-form";
 import type { ReactNode } from "react";
 

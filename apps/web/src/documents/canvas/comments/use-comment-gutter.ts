@@ -90,7 +90,6 @@ export function useCommentGutter(
   useLayoutEffect(() => {
     const element = container.current;
     if (element === null || threads.length === 0) {
-      setMarkers(NO_MARKERS);
       return;
     }
     const measure = () => setMarkers(markersOf(element, threads));
@@ -108,7 +107,7 @@ export function useCommentGutter(
     setHovered(block === undefined ? null : rowOf(event.currentTarget, block));
   };
   return {
-    markers,
+    markers: threads.length === 0 ? NO_MARKERS : markers,
     hovered,
     onPointerMove,
     onPointerLeave: () => setHovered(null),

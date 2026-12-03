@@ -1,72 +1,78 @@
-import type { Document } from "@avazal/schema/documents/documents";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type {
+  Document,
+  DocumentOperationId,
+} from "@avazal/schema/documents/documents";
+import { useMutation, useMutationState, useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
-import { POLL } from "@/data/policy";
 import {
-  fetchDocumentOperation,
   publishDocument,
   refreshDocument,
 } from "@/documents/api/document-sync-api";
-import { documentKeys, documentQuery } from "@/documents/api/documents-queries";
+import { documentKeys } from "@/documents/api/documents-queries";
+import {
+  canvasOperationPollInterval,
+  canvasOperationQuery,
+  trackCanvasOperation,
+} from "@/documents/canvas/live/canvas-operation-query";
 import { transientRetry } from "@/documents/transient-retry";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const SYNC_DELAY_MS = 900;
 const RETRY_FAILED_MS = 30_000;
 
+const canvasRefreshKey = (operationId: DocumentOperationId | undefined) =>
+  ["canvas-refresh", operationId] as const;
+
 export function useCanvasSync(document: Document, paused: boolean) {
-  const client = useQueryClient();
   const publish = useMutation({
     mutationFn: publishDocument,
     ...transientRetry,
     meta: INLINE_ERRORS,
+    onSuccess: (result, _variables, _onMutateResult, { client }) =>
+      trackCanvasOperation(
+        client,
+        result,
+        ({ documentId: id, id: operationId }) => {
+          const refresh = client.getMutationCache().build(client, {
+            mutationKey: canvasRefreshKey(operationId),
+            mutationFn: () => refreshDocument(id),
+            meta: INLINE_ERRORS,
+            onSuccess: (refreshed) => {
+              client.setQueryData(documentKeys.detail(id), refreshed);
+            },
+            onSettled: () =>
+              Promise.all([
+                client.invalidateQueries({
+                  queryKey: documentKeys.history(id),
+                }),
+                client.invalidateQueries({ queryKey: documentKeys.list() }),
+              ]),
+          });
+          refresh.execute(undefined).catch(() => undefined);
+        }
+      ),
   });
   const operation = useQuery({
-    queryKey: documentKeys.operation(document.node.id, publish.data?.id),
-    enabled: publish.data !== undefined,
-    queryFn: ({ signal }) => {
-      if (!publish.data) {
-        throw new Error("No sync operation");
-      }
-      return fetchDocumentOperation(document.node.id, publish.data.id, signal);
-    },
-    initialData: publish.data,
-    refetchInterval: (query) => {
-      const state = query.state.data?.state;
-      if (state === "queued" || state === "applying") {
-        return POLL.live;
-      }
-      return state === "unknown" ? POLL.steady : false;
-    },
-    meta: INLINE_ERRORS,
+    ...canvasOperationQuery(document.node.id, publish.data),
+    enabled: false,
   });
-  const refresh = useMutation({
-    mutationFn: () => refreshDocument(document.node.id),
-    meta: INLINE_ERRORS,
-    onSuccess: (result) =>
-      client.setQueryData(documentQuery(result.node.id).queryKey, result),
-  });
+  const refresh = useMutationState({
+    filters: { mutationKey: canvasRefreshKey(publish.data?.id), exact: true },
+    select: (mutation) => mutation.state.status,
+  }).at(-1);
   const state = operation.data?.state;
-  const readBack = useEffectEvent(() => refresh.mutate());
-  useEffect(() => {
-    if (state === "verified" || state === "conflict") {
-      readBack();
-    }
-  }, [state, operation.data?.id]);
   const draft = document.draft;
   const stale =
     draft !== null && draft.baseRevisionId !== document.node.revisionId;
   const pending =
     publish.isPending ||
-    state === "queued" ||
-    state === "applying" ||
-    state === "unknown" ||
-    refresh.isPending;
+    canvasOperationPollInterval(operation.data) !== false ||
+    refresh === "pending";
   const failed =
     publish.isError ||
     state === "failed" ||
     operation.isError ||
-    refresh.isError;
+    refresh === "error";
   const conflict =
     state === "conflict" &&
     draft !== null &&
@@ -75,7 +81,7 @@ export function useCanvasSync(document: Document, paused: boolean) {
     document.source?.canWrite === true &&
     draft !== null &&
     !(stale || paused || pending || failed || conflict);
-  const send = useEffectEvent((fresh: boolean) => {
+  const send = (fresh: boolean) => {
     if (draft === null) {
       return;
     }
@@ -87,18 +93,16 @@ export function useCanvasSync(document: Document, paused: boolean) {
         : `publish:${draft.revisionId}`,
       bodyWrite: "replace-document",
     });
-  });
+  };
+  const publishDraft = useEffectEvent(() => send(false));
   useEffect(() => {
     if (!ready) {
       return;
     }
-    const timer = setTimeout(() => send(false), SYNC_DELAY_MS);
+    const timer = setTimeout(publishDraft, SYNC_DELAY_MS);
     return () => clearTimeout(timer);
   }, [ready, draft?.revisionId]);
-  const retry = () => {
-    refresh.reset();
-    send(true);
-  };
+  const retry = () => send(true);
   const retryLater = useEffectEvent(retry);
   useEffect(() => {
     if (!failed) {

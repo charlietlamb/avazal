@@ -14,14 +14,16 @@ const DESKTOP_SIGN_IN_FAILED = "desktop_sign_in_failed";
 export function DesktopSignIn() {
   useSignInResult();
   const [waiting, setWaiting] = useState(false);
-  useEffect(
-    () =>
-      desktop?.on("signInFailed", () => {
-        setWaiting(false);
-        presentToast(signInToast(DESKTOP_SIGN_IN_FAILED), startGoogleSignIn);
-      }),
-    []
-  );
+  useEffect(() => {
+    if (desktop === null) {
+      return;
+    }
+    const unsubscribe = desktop.on("signInFailed", () => {
+      setWaiting(false);
+      presentToast(signInToast(DESKTOP_SIGN_IN_FAILED), startGoogleSignIn);
+    });
+    return () => unsubscribe();
+  }, []);
   return (
     <LandingFrame
       body="Use the Google account your team works in."

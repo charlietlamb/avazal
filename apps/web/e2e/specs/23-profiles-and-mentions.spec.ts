@@ -7,6 +7,12 @@ import {
   prepareChat,
   sidebarLink,
 } from "../chat";
+import {
+  disconnectSlackOf,
+  linkSlack,
+  SLACK_CONTROL,
+  slackWorkspaceId,
+} from "../slack";
 
 const HYDRATED_MS = 1000;
 const VENUE = "can you book the venue in";
@@ -203,5 +209,26 @@ test("no conversation in the seeded data shows Unknown", async ({ page }) => {
     await expect(page.locator("main, body").first()).not.toContainText(
       "Unknown"
     );
+  }
+});
+
+test("the mention handle exposes its format instructions", async ({ page }) => {
+  test.skip(SLACK_CONTROL === undefined, "needs the Slack fake");
+  await linkSlack(page);
+  try {
+    const workspace = await slackWorkspaceId(page);
+    await page.goto(`/chat?workspace=${workspace}&view=directory&dir=groups`);
+    await page.getByRole("button", { name: "Create user group" }).click();
+    const dialog = page.getByRole("dialog", { name: "Create user group" });
+    const handle = dialog.getByRole("textbox", { name: "Mention handle" });
+    await expect(handle).toHaveAccessibleDescription(
+      "Use lowercase letters, numbers, hyphens or underscores."
+    );
+    await dialog.screenshot({
+      animations: "disabled",
+      path: test.info().outputPath("mention-handle.png"),
+    });
+  } finally {
+    await disconnectSlackOf(page);
   }
 });

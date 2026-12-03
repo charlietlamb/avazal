@@ -35,6 +35,7 @@ export const Route = createFileRoute("/_authed/settings/triggers/")({
         ? search.describe
         : undefined,
     of: triggerIdOf(search.of),
+    run: typeof search.run === "string" ? search.run : undefined,
     trigger: triggerIdOf(search.trigger),
     view: search.view === "runs" ? "runs" : undefined,
   }),

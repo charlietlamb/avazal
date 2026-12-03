@@ -103,9 +103,11 @@ console.log(
   `first render threads=${EXPECTED_THREADS} navigation-to-rows ms=${renders.map((ms) => ms.toFixed(0)).join(",")} cold=${coldRender.toFixed(0)} best-warm=${warmRender.toFixed(0)} domContentLoaded=${paint.domContentLoaded.toFixed(0)} budget<=${RENDER_BUDGET_MS} ${verdict(coldRender <= RENDER_BUDGET_MS, "first render")}`
 );
 
-const delivered = (await fetch(
-  `${FAKE_CONTROL}/deliver?subject=Arrived-live`
-).then((response) => response.json())) as {
+const delivery = await fetch(`${FAKE_CONTROL}/deliver?subject=Arrived-live`);
+if (!delivery.ok) {
+  throw new Error(`Fake mail delivery failed: ${delivery.status}`);
+}
+const delivered = (await delivery.json()) as {
   historyId: number;
   internalDate: number;
 };

@@ -99,9 +99,12 @@ export const NoticesLive = Layer.effect(
         const now = yield* Clock.currentTimeMillis;
         const opened = yield* reads.viewers(session);
         const viewers = yield* Ref.make(opened);
+        const initial = startCursor(resume, opened, now);
+        const feedId =
+          initial.feedId ?? (yield* Effect.sync(() => crypto.randomUUID()));
         const deps: NoticeStepDeps = {
-          claim: (notice) => claimNotice(db, session, notice.id),
-          cursor: yield* Ref.make(startCursor(resume, opened, now)),
+          claim: (notice) => claimNotice(db, session, notice.id, feedId),
+          cursor: yield* Ref.make<NoticeCursor>({ ...initial, feedId }),
           delivered: makeNoticeLog(),
           events,
           log: makeNoticeLog(),

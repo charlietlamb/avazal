@@ -7,8 +7,8 @@ import { deviceCacheReady } from "@/lib/auth/get-session";
 import { queryClient } from "@/query-client";
 
 export const Route = createFileRoute("/_authed/agents")({
-  ssr: false,
   validateSearch: validateAgentsSearch,
+  ssr: false,
   loader: async ({ cause, context }) => {
     if (context.session === "signedIn" && cause !== "stay") {
       await deviceCacheReady();

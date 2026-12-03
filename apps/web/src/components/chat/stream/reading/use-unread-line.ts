@@ -1,6 +1,13 @@
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { compareMessages } from "@/chat/messages/message-order";
 import type { StreamItem } from "@/chat/messages/stream-items";
 import { useMessageActions } from "@/components/chat/message/message-actions-context";
 import { useEscapeToMarkRead } from "@/components/chat/stream/reading/use-escape-to-mark-read";
@@ -12,14 +19,20 @@ const unreadOf = (items: readonly StreamItem[]) => {
   if (start === -1) {
     return null;
   }
-  const messages = items
-    .slice(start)
-    .flatMap((item) => (item.kind === "message" ? [item.message] : []));
-  const first = messages[0];
-  const last = messages.at(-1);
-  return first === undefined || last === undefined
+  let first: ChatMessage | null = null;
+  let last: ChatMessage | null = null;
+  let count = 0;
+  for (let index = start + 1; index < items.length; index += 1) {
+    const item = items[index];
+    if (item?.kind === "message") {
+      first ??= item.message;
+      last = item.message;
+      count += 1;
+    }
+  }
+  return first === null || last === null
     ? null
-    : { count: messages.length, first, last, line: start, since: first.sentAt };
+    : { count, first, last, line: start, since: first.sentAt };
 };
 
 const headingOf = (items: readonly StreamItem[], line: number | null) =>
@@ -79,20 +92,21 @@ const newestSeen = (
     return null;
   }
   const view = scroller.getBoundingClientRect();
-  const seen = [...scroller.querySelectorAll("[data-index]")].flatMap((row) => {
-    const box = row.getBoundingClientRect();
+  let newest: ChatMessage | null = null;
+  for (const row of scroller.querySelectorAll("[data-index]")) {
     const item = items[Number(row.getAttribute("data-index"))];
-    return box.bottom > view.top &&
-      box.bottom <= view.bottom + 1 &&
-      item?.kind === "message"
-      ? [item.message]
-      : [];
-  });
-  return seen.reduce<ChatMessage | null>(
-    (newest, message) =>
-      newest === null || message.sentAt > newest.sentAt ? message : newest,
-    null
-  );
+    if (
+      item?.kind !== "message" ||
+      (newest !== null && compareMessages(item.message, newest) <= 0)
+    ) {
+      continue;
+    }
+    const { bottom } = row.getBoundingClientRect();
+    if (bottom > view.top && bottom <= view.bottom + 1) {
+      newest = item.message;
+    }
+  }
+  return newest;
 };
 
 interface Seen {
@@ -112,7 +126,7 @@ const seenAfter = (
   }
   const kept = same ? seen.through : null;
   const through =
-    newest !== null && (kept === null || newest.sentAt > kept.sentAt)
+    newest !== null && (kept === null || compareMessages(newest, kept) > 0)
       ? newest
       : kept;
   return same && through === kept ? seen : { line, through };
@@ -143,7 +157,7 @@ export function useUnreadLine({
   const [seen, setSeen] = useState<Seen>({ line: null, through: null });
   const landed = useRef<ConversationId | null>(null);
   const value = useMessageActions();
-  const unread = unreadOf(items);
+  const unread = useMemo(() => unreadOf(items), [items]);
   const firstUnreadId = unread?.first.id ?? null;
   const unreadSeen = firstUnreadId === null || seen.line === firstUnreadId;
   const lineIndex = unread === null ? null : unread.line;
@@ -172,14 +186,11 @@ export function useUnreadLine({
     }
     land();
     const next = linePlace(virtualizer, lineIndex);
+    const newest =
+      firstUnreadId === null ? null : newestSeen(virtualizer, items);
     setPlace(next);
     setSeen((before) =>
-      seenAfter(
-        before,
-        firstUnreadId,
-        next === "visible",
-        newestSeen(virtualizer, items)
-      )
+      seenAfter(before, firstUnreadId, next === "visible", newest)
     );
   };
   const trackLine = useEffectEvent(track);

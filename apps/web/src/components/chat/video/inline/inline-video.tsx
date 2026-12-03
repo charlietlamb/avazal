@@ -2,14 +2,11 @@ import type {
   ChatFile,
   ChatMessage,
 } from "@avazal/schema/chat/messages/message";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Box } from "@/chat/media/file-kinds";
 import { VideoFrame } from "@/components/chat/video/controls/video-frame";
-import {
-  useVideoHost,
-  VideoHostOutlet,
-} from "@/components/chat/video/controls/video-host";
+import { VideoHostOutlet } from "@/components/chat/video/controls/video-host";
 import {
   InlineVideoPlayer,
   warmVideoPlayer,
@@ -34,14 +31,22 @@ export function InlineVideo({
   readonly thumb: string | null;
 }) {
   const video = useVideoPhase();
-  const host = useVideoHost();
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const play = () => {
+    if (host === null) {
+      const node = document.createElement("div");
+      node.className = "size-full";
+      setHost(node);
+    }
+    video.play();
+  };
   const { phase } = video;
   const poster = (
     <VideoPoster
       file={file}
       href={href}
       message={message}
-      onPlay={video.play}
+      onPlay={play}
       onWarm={warmVideoPlayer}
       thumb={thumb}
     />

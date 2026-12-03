@@ -4,7 +4,10 @@ import {
   pendingPreview,
   revokePreview,
 } from "@/chat/composer/attachments/attachment-preview";
-import type { AttachmentStore } from "@/chat/composer/attachments/attachment-store";
+import {
+  type AttachmentStore,
+  clearAttachments,
+} from "@/chat/composer/attachments/attachment-store";
 import { probePreview } from "@/chat/composer/attachments/probe-preview";
 import {
   type ComposerAttachment,
@@ -15,7 +18,6 @@ import {
 import { useChatWrite } from "@/chat/composer/sending/chat-write";
 import {
   dropSentPreview,
-  isSentPreview,
   keepSentPreview,
 } from "@/chat/composer/sending/sent-previews";
 import { rejectionOf } from "@/chat/surfaces/surface-errors";
@@ -109,13 +111,6 @@ export function useComposerUploads(
         revokePreview(gone.preview);
       }
     },
-    clear: () => {
-      for (const attachment of store.get()) {
-        if (!isSentPreview(attachment.preview)) {
-          revokePreview(attachment.preview);
-        }
-      }
-      store.set(() => []);
-    },
+    clear: () => clearAttachments(store),
   };
 }

@@ -12,20 +12,13 @@ import {
 
 const MAIN = '[data-pane-card="main"]';
 const SCROLLER = `${MAIN} [data-design="todo-scroll"] table`;
+const PRIORITY_CHOICE = /^(High|Medium|Low)$/;
 const STANDARD_FIELDS = [
   { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
   { id: "Col1", name: "Done", type: "todo_completed" },
   { id: "Col2", name: "Assignee", type: "todo_assignee" },
   { id: "Col3", name: "Due date", type: "todo_due_date" },
-  {
-    id: "Col5",
-    name: "Priority",
-    type: "select",
-    options: {
-      format: "single_select",
-      choices: [{ value: "high", label: "High", color: "blue" }],
-    },
-  },
+  { id: "Col5", name: "Priority", type: "number" },
   { id: "Col4", name: "Message", type: "message" },
   { id: "Col7", name: "Context", type: "rich_text" },
 ];
@@ -107,7 +100,7 @@ for (const theme of ["light", "dark"] as const) {
             Col1: { checkbox: false },
             Col2: { user: [SLACK.alice] },
             Col3: { date: ["2026-12-04"] },
-            Col5: { select: ["high"] },
+            Col5: { number: [1] },
             Col7: { text: "All standard columns stay available" },
           },
         },
@@ -208,5 +201,14 @@ for (const theme of ["light", "dark"] as const) {
     }
     await expect(chatSidebar(page)).toBeInViewport({ ratio: 1 });
     await capture(page, info, `shell-wide-all-fields-${theme}`);
+    const priority = page.locator(`[data-cell="${list.itemIds[0]}:Col5"]`);
+    await expect(priority).toHaveText("High");
+    await priority.click();
+    const choices = page.getByRole("menu").getByRole("menuitemcheckbox", {
+      name: PRIORITY_CHOICE,
+    });
+    await expect(choices).toHaveText(["High", "Medium", "Low"]);
+    await expect(choices.first()).toHaveAttribute("aria-checked", "true");
+    await capture(page, info, `shell-priority-order-${theme}`);
   });
 }

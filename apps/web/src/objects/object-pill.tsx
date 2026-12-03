@@ -11,11 +11,12 @@ import {
   TooltipTrigger,
 } from "@avazal/ui/components/overlays/tooltip";
 import { TodoStatusIcon } from "@avazal/ui/components/todo-status/todo-status-icon";
+import { NEVER_CHANGES } from "@avazal/ui/lib/state/external-store";
 import { inlineRefClass } from "@avazal/ui/lib/text/inline-ref";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { createElement, type ReactNode, useSyncExternalStore } from "react";
 import { ProviderMark } from "@/components/chat/sources/provider-mark";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { isPlainClick } from "@/lib/input/plain-click";
@@ -52,27 +53,40 @@ function RefBody({
   );
 }
 
+const usePillDetail = (summary: ObjectSummary) => {
+  const kind = objectKind(summary);
+  return useSyncExternalStore(
+    NEVER_CHANGES,
+    () => kind.detail(summary, new Date(), browserTimeZone()),
+    () =>
+      summary._tag === "MailThread" || summary._tag === "CalendarEvent"
+        ? null
+        : kind.detail(summary, new Date(0), "UTC")
+  );
+};
+
 function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
   const openPane = useOpenObjectPane();
+  const detail = usePillDetail(summary);
   if (summary._tag === "Run") {
     return <RunChip summary={summary} />;
   }
   const kind = objectKind(summary);
-  const Icon = kind.icon(summary);
+  const label = kind.label(summary);
   const status = referenceStatus(summary);
   const body = (
     <RefBody
-      detail={kind.detail(summary, new Date(), browserTimeZone())}
+      detail={detail}
       icon={
         status === null ? (
           <InlineRef.Icon>
-            <Icon weight="bold" />
+            {createElement(kind.icon(summary), { weight: "bold" })}
           </InlineRef.Icon>
         ) : (
           <TodoStatusIcon label={status.label} status={status.group} />
         )
       }
-      label={kind.label(summary)}
+      label={label}
     />
   );
   const viewable = viewableOf(summary);
@@ -82,7 +96,7 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
         className={inlineRefClass()}
         data-object={summary._tag}
         href={viewable.href}
-        title={kind.label(summary)}
+        title={label}
       >
         {body}
       </ViewableLink>
@@ -95,7 +109,7 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
         className={inlineRefClass()}
         data-object={summary._tag}
         search={search}
-        title={kind.label(summary)}
+        title={label}
         to="/chat"
       >
         {body}
@@ -110,7 +124,7 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
         href={summary.url}
         rel="noreferrer"
         target="_blank"
-        title={kind.label(summary)}
+        title={label}
       >
         {body}
       </a>

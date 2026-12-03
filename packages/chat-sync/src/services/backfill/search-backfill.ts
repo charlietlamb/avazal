@@ -97,6 +97,7 @@ export const SearchBackfillLive = Layer.effect(
           session
             .recentMessages({
               within: [],
+              changeScope: plan.members,
               excluding: plan.excluded,
               before: null,
               count: SEED_PAGE_SIZE,

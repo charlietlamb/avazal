@@ -2,7 +2,7 @@ import type { DraftRecipients } from "@avazal/schema/mail/ai";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { cachedSuggestions } from "@/contacts/contacts-queries";
 import { commitTyped, type RecipientPlan } from "@/mail/compose/compose-send";
 import { recipientNames } from "@/mail/compose/recipients/addresses";
@@ -38,7 +38,9 @@ export function useReplyRecipients({
   const [full] = useState(() => listsOf(initial));
   const inputs = useRef<Partial<Record<ReplyRow, HTMLInputElement>>>({});
   const changed = useRef(onChange);
-  changed.current = onChange;
+  useLayoutEffect(() => {
+    changed.current = onChange;
+  }, [onChange]);
   const defaultValues: ReplyRecipientValues = {
     ...listsOf(initial),
     typed: NO_TYPED,

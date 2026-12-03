@@ -1,4 +1,5 @@
 import type { ReportRoute } from "@avazal/schema/ambient/triggers/trigger";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
@@ -14,11 +15,13 @@ export function RunFix({
   className,
   editable,
   entry,
+  retryVariant = "default",
   routes,
 }: {
   readonly className?: string;
   readonly editable: boolean;
   readonly entry: RunEntry;
+  readonly retryVariant?: "default" | "line";
   readonly routes: readonly ReportRoute[];
 }) {
   const retry = useRetryRun();
@@ -37,17 +40,19 @@ export function RunFix({
     >
       <span>{fixLine(fix)}</span>
       {editable ? (
-        <button
+        <Button
           className={cn(
-            buttonVariants({ size: "mail-sm", variant: "default" }),
-            "ml-1 font-medium"
+            "ml-1 font-medium",
+            retryVariant === "line" &&
+              "bg-panel text-ink dark:bg-transparent dark:hover:bg-selected"
           )}
           disabled={retry.isPending}
           onClick={() => retry.mutate(run.id)}
-          type="button"
+          size="mail-sm"
+          variant={retryVariant}
         >
           {retry.isPending ? "Retrying…" : "Retry"}
-        </button>
+        </Button>
       ) : null}
       {draft === null ? null : (
         <Link

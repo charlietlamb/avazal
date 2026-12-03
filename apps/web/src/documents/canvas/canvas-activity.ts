@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 const EDITING_QUIET_MS = 15_000;
 const PEOPLE_WINDOW_MS = 120_000;
@@ -8,9 +8,14 @@ export interface CanvasEditor {
   readonly memberId: string;
 }
 
-type Activity = ReadonlyMap<string, readonly CanvasEditor[]>;
+interface Activity {
+  readonly editing: readonly CanvasEditor[];
+  readonly people: readonly CanvasEditor[];
+}
 
-let activity: Activity = new Map();
+const EMPTY: Activity = { editing: [], people: [] };
+const activity = new Map<string, Activity>();
+const timers = new Map<string, ReturnType<typeof setTimeout>>();
 const listeners = new Set<() => void>();
 
 const subscribe = (listener: () => void) => {
@@ -20,54 +25,45 @@ const subscribe = (listener: () => void) => {
   };
 };
 
+const publish = (fileId: string, editors: readonly CanvasEditor[]) => {
+  clearTimeout(timers.get(fileId));
+  timers.delete(fileId);
+  const now = Date.now();
+  const editing = editors.filter(({ at }) => now - at < EDITING_QUIET_MS);
+  const people = editors.filter(({ at }) => now - at < PEOPLE_WINDOW_MS);
+  if (people.length === 0) {
+    activity.delete(fileId);
+  } else {
+    activity.set(fileId, { editing, people });
+    const next = Math.min(
+      ...editing.map(({ at }) => at + EDITING_QUIET_MS),
+      ...people.map(({ at }) => at + PEOPLE_WINDOW_MS)
+    );
+    timers.set(
+      fileId,
+      setTimeout(() => publish(fileId, people), next - now)
+    );
+  }
+  for (const listener of listeners) {
+    listener();
+  }
+};
+
 export const canvasActivity = {
   seen: (fileId: string, memberId: string | null, at = Date.now()) => {
-    if (memberId === null) {
-      return;
-    }
-    const others = (activity.get(fileId) ?? []).filter(
-      (editor) =>
-        editor.memberId !== memberId && at - editor.at < PEOPLE_WINDOW_MS
-    );
-    activity = new Map(activity).set(fileId, [{ memberId, at }, ...others]);
-    for (const listener of listeners) {
-      listener();
+    if (memberId !== null) {
+      const others = (activity.get(fileId)?.people ?? []).filter(
+        (editor) => editor.memberId !== memberId
+      );
+      publish(fileId, [{ memberId, at }, ...others]);
     }
   },
 };
 
-const NONE: readonly CanvasEditor[] = [];
-
-const recentEditors = (
-  editors: readonly CanvasEditor[],
-  now: number,
-  windowMs: number
-) => editors.filter((editor) => now - editor.at < windowMs);
-
 export function useCanvasEditors(fileId: string | undefined) {
-  const editors = useSyncExternalStore(
+  return useSyncExternalStore(
     subscribe,
-    () => (fileId === undefined ? NONE : (activity.get(fileId) ?? NONE)),
-    () => NONE
+    () => (fileId === undefined ? EMPTY : (activity.get(fileId) ?? EMPTY)),
+    () => EMPTY
   );
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const next = editors
-      .flatMap((editor) => [
-        editor.at + EDITING_QUIET_MS,
-        editor.at + PEOPLE_WINDOW_MS,
-      ])
-      .filter((at) => at > Date.now())
-      .sort((left, right) => left - right)[0];
-    setNow(Date.now());
-    if (next === undefined) {
-      return;
-    }
-    const timer = setTimeout(() => setNow(Date.now()), next - Date.now());
-    return () => clearTimeout(timer);
-  }, [editors, now]);
-  return {
-    editing: recentEditors(editors, now, EDITING_QUIET_MS),
-    people: recentEditors(editors, now, PEOPLE_WINDOW_MS),
-  };
 }

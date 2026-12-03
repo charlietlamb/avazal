@@ -63,16 +63,25 @@ export const ChatFollowedThreadsLive = Layer.effect(
         );
         const wanted = new Set(threads.map(keyOf));
         const previous = yield* lookups.providerFollowed(accountId);
-        const readAt = new Map(
-          previous.map((thread) => [keyOf(thread), thread.lastReadAt])
+        const previousByThread = new Map(
+          previous.map((thread) => [keyOf(thread), thread])
         );
         const dropped = previous.filter((thread) => !wanted.has(keyOf(thread)));
         const changed = threads.filter((thread) => {
-          const stored = readAt.get(keyOf(thread));
+          const stored = previousByThread.get(keyOf(thread));
+          if (stored === undefined) {
+            return true;
+          }
+          if (thread.lastRead === null) {
+            return false;
+          }
+          const nextAt = thread.lastRead.at.getTime();
+          const storedAt = stored.lastReadAt?.getTime();
           return (
-            stored === undefined ||
-            (thread.lastRead !== null &&
-              (stored === null || thread.lastRead.at > stored))
+            storedAt === undefined ||
+            nextAt > storedAt ||
+            (nextAt === storedAt &&
+              thread.lastRead.messageId > (stored.lastReadMessageId ?? ""))
           );
         });
         const changes: ChatChange[] = [

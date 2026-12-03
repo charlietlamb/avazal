@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { RUNS_PATH } from "@avazal/schema/agents/runs/runs-api";
+import { expect, type Page, test } from "@playwright/test";
 import { chooseRoute, connectFakeAgent, removeAllKeys } from "../agents";
 
 const KEY_REDIRECT = /It connects Claude/;
@@ -15,6 +16,27 @@ const SPEC_DOC = {
 };
 
 const SPEC_MARKDOWN = "# Launch plan\n\nShip invite links on Friday.";
+const IMAGE_NAME = "mock.png";
+const IMAGE_TYPE = "image/png";
+
+const imageTransfer = (page: Page, colors: readonly string[]) =>
+  page.evaluateHandle(
+    async ({ colors, name, mimeType }) => {
+      const transfer = new DataTransfer();
+      for (const color of colors) {
+        const canvas = new OffscreenCanvas(64, 40);
+        const context = canvas.getContext("2d");
+        if (context !== null) {
+          context.fillStyle = color;
+          context.fillRect(0, 0, 64, 40);
+        }
+        const blob = await canvas.convertToBlob({ type: mimeType });
+        transfer.items.add(new File([blob], name, { type: mimeType }));
+      }
+      return transfer;
+    },
+    { colors, name: IMAGE_NAME, mimeType: IMAGE_TYPE }
+  );
 
 for (const theme of ["light", "dark"] as const) {
   test(`with no agent connected, New run points to Coding agents settings · ${theme}`, async ({
@@ -80,7 +102,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.locator("[data-credential]")).toHaveCount(0);
   });
 
-  test(`images dropped on New run reach the agent · ${theme}`, async ({
+  test(`same-named New run images keep their identity through removal and submission · ${theme}`, async ({
     page,
   }, info) => {
     await page.emulateMedia({ colorScheme: theme });
@@ -91,34 +113,60 @@ for (const theme of ["light", "dark"] as const) {
       .click();
     const prompt = page.locator("#prompt");
     await expect(prompt).toBeFocused();
-    const drop = await page.evaluateHandle(async () => {
-      const canvas = new OffscreenCanvas(64, 40);
-      const context = canvas.getContext("2d");
-      if (context !== null) {
-        context.fillStyle = "#7c5cff";
-        context.fillRect(0, 0, 64, 40);
-      }
-      const blob = await canvas.convertToBlob({ type: "image/png" });
-      const transfer = new DataTransfer();
-      transfer.items.add(new File([blob], "mock.png", { type: "image/png" }));
-      return transfer;
-    });
+    const drop = await imageTransfer(page, ["red"]);
     const form = page.locator("form").filter({ has: prompt });
     await form.dispatchEvent("dragover", { dataTransfer: drop });
     await expect(page.getByText("Drop files to attach")).toBeVisible();
     await page.screenshot({ path: info.outputPath(`drop-over-${theme}.png`) });
     await form.dispatchEvent("drop", { dataTransfer: drop });
-    await expect(
-      page.getByRole("button", { name: "Remove mock.png" })
-    ).toBeAttached();
+    const remove = form.getByRole("button", { name: `Remove ${IMAGE_NAME}` });
+    await expect(remove).toHaveCount(1);
+
+    const paste = await imageTransfer(page, ["green", "blue"]);
+    await prompt.evaluate((element, clipboardData) => {
+      element.dispatchEvent(
+        new ClipboardEvent("paste", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData,
+        })
+      );
+    }, paste);
+    await expect(remove).toHaveCount(3);
+    const thumbnailSources = () =>
+      form
+        .locator("[data-attachments] img")
+        .evaluateAll((images) =>
+          images.map((image) => image.getAttribute("src") ?? "")
+        );
+    const sources = await thumbnailSources();
+    expect(new Set(sources).size).toBe(3);
+    await remove.last().focus();
+    await remove.first().click();
+    await expect(remove).toHaveCount(2);
+    await expect(remove.last()).toBeFocused();
+    const remaining = sources.slice(1);
+    expect(await thumbnailSources()).toEqual(remaining);
     await prompt.fill("fix the layout in this mock");
     await page.screenshot({
       path: info.outputPath(`new-run-image-${theme}.png`),
     });
 
+    const started = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" &&
+        new URL(request.url()).pathname === RUNS_PATH
+    );
     await prompt.press("Enter");
+    expect((await started).postDataJSON().images).toEqual(
+      remaining.map((source) => ({
+        name: IMAGE_NAME,
+        mimeType: IMAGE_TYPE,
+        data: source.split(",")[1],
+      }))
+    );
     await expect(
-      page.getByText("fix the layout in this mock with 1 image").first()
+      page.getByText("fix the layout in this mock with 2 image").first()
     ).toBeVisible();
     await page.screenshot({ path: info.outputPath(`run-image-${theme}.png`) });
     await removeAllKeys(page);
@@ -130,7 +178,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await connectFakeAgent(page);
     await expect(
-      page.getByRole("heading", { name: "Start an agent run" })
+      page.getByRole("heading", { name: "What should we work on?" })
     ).toBeVisible();
     const prompt = page.locator("#prompt");
     await expect(prompt).toBeFocused();

@@ -30,9 +30,10 @@ export const tabRow = <Entry extends Keyed>(
     active === undefined || leading.includes(active)
       ? leading
       : [...leading.slice(0, limit - 1), active];
+  const inlineEntries = new Set(inline);
   return {
     inline,
-    overflow: entries.filter((entry) => !inline.includes(entry)),
+    overflow: entries.filter((entry) => !inlineEntries.has(entry)),
   };
 };
 

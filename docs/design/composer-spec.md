@@ -171,7 +171,7 @@ Approved in Charlie 2, avazal chat: “03 · File drag-over · full chat overlay
 Paper "avazal premium" → "Agent composer · premium · round 1" (A1–A5). Agent mode lives inside the toolbar, not around it:
 
 - Tab toggles agent mode; there is no toolbar button for it. Turning it on hides Emoji and More and puts the picks after Plus: agent chip (16px mark, 13 / 20 medium `ink`, caret), a `ink-ghost` slash, then the project chip (13 / 20 `ink-secondary`). The agent menu opens above the picks, left-aligned.
-- Send becomes "Start ↵" on the same `SendButton` used by Send (brand when ready, `disabled` otherwise); New run uses the same picks and button, labelled “Start run” in the full-page editor.
+- Send becomes "Start ↵" on the same `SendButton` used by Send (brand when ready, `disabled` otherwise); the New run canvas uses the same footer picks and button, labelled “Start run”.
 - The hint line under the composer (⇥ agent mode, ⇧⇥ agent) is gone; the composer height does not change between modes.
 - Replying to a running agent keeps the "Reply to Capy" header strip, with no key hint.
 

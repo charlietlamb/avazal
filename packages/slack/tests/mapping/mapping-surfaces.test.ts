@@ -157,6 +157,32 @@ describe("tasks", () => {
     });
   });
 
+  test("maps numeric priority in rank order without changing Slack values", () => {
+    const column = { id: "Priority", name: "Priority", type: "number" };
+    const options = optionsOf(toTaskField(column));
+    expect(options.map(({ id, label }) => [id, label])).toEqual([
+      ["1", "High"],
+      ["2", "Medium"],
+      ["3", "Low"],
+    ]);
+
+    for (const number of [1, 2, 3]) {
+      const task = toTask([column], {
+        id: "Rec1",
+        fields: [{ column_id: column.id, number: [number] }],
+      });
+      const value = task.values[column.id];
+      if (value === undefined) {
+        throw new Error("Missing priority value");
+      }
+      expect(value).toEqual({ _tag: "Choices", ids: [String(number)] });
+      expect(slackCell(column, value)).toEqual({
+        _tag: "Cell",
+        cell: { column_id: column.id, number: [number] },
+      });
+    }
+  });
+
   test("a single select named Status groups its options by label; other selects stay ungrouped", () => {
     const select = (name: string, labels: readonly string[]) =>
       toTaskField({

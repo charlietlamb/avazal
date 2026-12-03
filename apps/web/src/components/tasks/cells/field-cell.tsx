@@ -12,6 +12,7 @@ import { AgentEmptyTrigger } from "@/components/tasks/agents/agent-empty-trigger
 import { type CellLook, EDITING } from "@/components/tasks/cells/cell-look";
 import { CellInput } from "@/components/tasks/cells/editors/cell-input";
 import { ChannelEditor } from "@/components/tasks/cells/editors/channel-editor";
+import { CheckboxEditor } from "@/components/tasks/cells/editors/checkbox-editor";
 import { FIELD_EDITORS } from "@/components/tasks/cells/editors/field-editors";
 import { LazyEditor } from "@/components/tasks/cells/editors/lazy-editor";
 import {
@@ -164,7 +165,7 @@ export const FieldCell = memo(function FieldCell({
       view,
     };
     return kind === "Checkbox" ? (
-      <Editor {...props} />
+      <CheckboxEditor {...props} />
     ) : (
       <LazyEditor editor={Editor} {...props} />
     );

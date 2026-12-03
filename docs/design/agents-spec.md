@@ -23,14 +23,16 @@ Owner: `apps/web/src/components/agents/sidebar/`, grouping in `apps/web/src/agen
 
 ## New run (A1)
 
-Source: Paper “Charlie 2”, “Avazal run”, A1 · New run · Run editor (B5MV-1). Compared with the writing canvas and split brief on the layout studies board (B5MU-1), the editor keeps all fields visible in one lane and follows the Trigger editor's layout.
+Source: Paper “Charlie 2”, “Avazal run”, A1 · New run · Composer canvas (B5PB-0). The run editor and its layout studies are superseded.
 
-- Keep the pane header and anchor a centered, 640px maximum-width editor near the top, with a heading and one line of orientation. The lane shrinks to fit narrow panes.
-- The raised, outlined card uses aligned rows for the agent and its target, and for Captain when the selected agent and target support it. Task is a full-width, labelled writing area and keeps autofocus.
-- Show the mention hint with the Start run action. An empty task cannot start; Enter submits and Shift+Enter adds a line. Image paste/drop, draft prefill, route notices and errors keep their existing behavior. The no-agent screen and the compact, contextual run dialog are unchanged.
+- New run is a blank writing surface, not an overview and not an automatic reopen of the latest thread. Existing threads stay in the sidebar’s triage and history groups. The canvas is the same with or without recent activity.
+- Keep the pane header and reuse the default New tab dither, without the personal photo or its settings. Center a writing lane up to 720px wide, above the vertical midpoint, with “What should we work on?” and the shared outlined composer. The lane shrinks to fit and its top stays put as the draft grows.
+- Put the prompt first and keep autofocus. Agent, target and Captain (when available) share the composer footer with Start run. Pickers can wrap in narrow panes without pushing Start run offscreen.
+- Empty prompts cannot start; Enter submits and Shift+Enter adds a line. Draft prefill, mention picking, image paste/drop, route notices and errors retain their existing behavior. The no-agent screen and contextual run dialog are unchanged.
 
 | Board element | Source |
 |---|---|
+| Backdrop | Shared default New tab dither; no new data |
 | Agent and target | `GET /v1/agents/connections` and the existing target picker |
 | Captain | Captains for the selected connection and target |
 | Task, images and Start run | Local draft; `POST /v1/agents/runs` |

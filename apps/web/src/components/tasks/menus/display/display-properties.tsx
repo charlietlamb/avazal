@@ -19,6 +19,7 @@ export function DisplayProperties({
 }) {
   const { source, view } = useTasks("source", "view");
   const toggle = useFieldToggle();
+  const hidden = new Set(view.hidden);
   return (
     <div className="px-2 pb-2" data-design="todo-properties">
       <p className="flex h-7 items-center font-medium text-ink-faint text-xs">
@@ -26,7 +27,7 @@ export function DisplayProperties({
       </p>
       <div className="flex flex-wrap gap-1.5">
         {fields.map((field) => {
-          const shown = !view.hidden.includes(field.id);
+          const shown = !hidden.has(field.id);
           return (
             <Pill
               className={cn("h-6 gap-1.25 px-2", !shown && "text-ink-faint")}

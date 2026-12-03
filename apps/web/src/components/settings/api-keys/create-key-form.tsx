@@ -90,7 +90,7 @@ export function CreateKeyForm({
             title="Couldn't create the key"
           />
         )}
-        <button className="hidden" type="submit" />
+        <button aria-label="Create key" className="hidden" type="submit" />
         <DialogFooter
           label="Create key"
           onCancel={onClose}

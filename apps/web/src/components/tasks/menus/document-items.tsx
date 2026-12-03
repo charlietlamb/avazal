@@ -3,11 +3,13 @@ import { DropdownMenuItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_HINT, MENU_NOTE } from "@avazal/ui/lib/popup";
 import { FileTextIcon, LinkIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
+import {
+  documentCatalog,
+  matchingDocuments,
+} from "@/components/tasks/menus/document-catalog";
 import { documentsQuery } from "@/documents/api/documents-queries";
-import { fileTrail } from "@/documents/files/file-tree";
 
 const DOCUMENT_LINK = /^(?:https?:\/\/|\/files\?)/i;
-const SHOWN = 8;
 
 const statusOf = (pending: boolean, failed: boolean) => {
   if (pending) {
@@ -31,23 +33,9 @@ export function DocumentItems({
   readonly onUrl: (url: string) => void;
   readonly term: string;
 }) {
-  const library = useQuery(documentsQuery());
-  const nodes = library.data ?? [];
+  const library = useQuery({ ...documentsQuery(), select: documentCatalog });
   const isUrl = DOCUMENT_LINK.test(term);
-  const candidates = nodes
-    .filter(({ kind }) => kind === "file")
-    .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .map((node) => ({
-      node,
-      location: fileTrail(nodes, node.id)
-        .slice(0, -1)
-        .map(({ name }) => name)
-        .join(" / "),
-    }))
-    .filter(({ node, location }) =>
-      `${node.name} ${location}`.toLowerCase().includes(term.toLowerCase())
-    )
-    .slice(0, SHOWN);
+  const candidates = matchingDocuments(library.data ?? [], term);
   return (
     <>
       {isUrl && (

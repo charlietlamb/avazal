@@ -22,19 +22,19 @@ export function useChatDesktopCommands(
   const { ownsMenu } = gate;
 
   useEffect(() => {
-    const bridge = desktop;
-    if (bridge === null) {
-      return;
-    }
     if (ownsMenu) {
-      bridge.invoke("setMenu", chatMenuCommands()).catch(() => undefined);
+      desktop?.invoke("setMenu", chatMenuCommands()).catch(() => undefined);
     }
-    return bridge.on("command", (id) => {
+  }, [ownsMenu, keyboard]);
+
+  useEffect(() => {
+    const unsubscribe = desktop?.on("command", (id) => {
       if (isChatCommandId(id)) {
         run(id);
       }
     });
-  }, [ownsMenu, keyboard]);
+    return () => unsubscribe?.();
+  }, []);
 
   useCommandKeys(
     {

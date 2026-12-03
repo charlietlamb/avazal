@@ -6,7 +6,6 @@ import {
   placeSearch,
   validateCalendarSearch,
 } from "@/calendar/layout/calendar-search";
-import { useFixtureSidebarData } from "@/components/dev/hooks/use-fixture-sidebar-data";
 import { FIXTURE_NOW } from "@/components/dev/mail/fixtures/mail-fixture-builders";
 import { NO_EDITS } from "@/components/dev/mail/fixtures/mail-fixture-edits";
 import { fixtureInbox } from "@/components/dev/mail/fixtures/mail-fixtures";
@@ -21,7 +20,6 @@ export const Route = createFileRoute("/dev/calendar")({
 });
 
 function DevCalendarRoute() {
-  useFixtureSidebarData();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const today = localToday(FIXTURE_NOW, browserTimeZone());

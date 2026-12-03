@@ -10,7 +10,7 @@ import {
   fetchRun,
   fetchRuns,
 } from "@/agents/agents-api";
-import { detailOf } from "@/agents/run-detail";
+import { detailOf, shareRunDetail } from "@/agents/run-detail";
 import { POLL } from "@/data/policy";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
@@ -46,6 +46,7 @@ export const runQuery = (id: AgentRunId) =>
   queryOptions({
     queryKey: runKeys.detail(id),
     queryFn: async ({ signal }) => detailOf(await fetchRun(id, signal)),
+    structuralSharing: shareRunDetail,
     meta: INLINE_ERRORS,
   });
 

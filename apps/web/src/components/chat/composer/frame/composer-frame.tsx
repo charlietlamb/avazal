@@ -11,31 +11,41 @@ export function ComposerFrame({
   className,
   ...props
 }: ComponentProps<"section"> & { readonly expandDropzone?: boolean }) {
-  const { actions, meta } = useComposer();
-  const attach = meta.capabilities.attach;
-  const drop = useComposerDropzone(attach, actions.attach, expandDropzone);
+  const {
+    actions: { attach: attachFiles, focus },
+    meta: {
+      capabilities: { attach },
+      label,
+      fileInput,
+    },
+  } = useComposer();
+  const { dragging, ref, target } = useComposerDropzone(
+    attach,
+    attachFiles,
+    expandDropzone
+  );
   return (
     <section
-      aria-label={meta.label}
+      aria-label={label}
       className={cn("relative", className)}
       data-composer=""
-      ref={drop.ref}
+      ref={ref}
       {...props}
     >
       {children}
-      {drop.dragging && drop.target
-        ? createPortal(<ComposerDropOverlay label={meta.label} />, drop.target)
+      {dragging && target
+        ? createPortal(<ComposerDropOverlay label={label} />, target)
         : null}
       {attach ? (
         <input
           className="hidden"
           multiple
           onChange={(event) => {
-            actions.attach([...(event.target.files ?? [])]);
+            attachFiles([...(event.target.files ?? [])]);
             event.target.value = "";
-            meta.editor.ref.current?.focus();
+            focus();
           }}
-          ref={meta.fileInput}
+          ref={fileInput}
           tabIndex={-1}
           type="file"
         />

@@ -4,6 +4,7 @@ import { DialogFailure } from "@avazal/ui/components/dialog-frame/dialog-failure
 import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import { KbdChord } from "@avazal/ui/components/kbd";
 import { GitPullRequestIcon } from "@phosphor-icons/react";
+import type { Ref } from "react";
 import { changeRequestErrorReason } from "@/change-requests/change-request-error";
 import {
   type ChangeRequestFormApi,
@@ -19,9 +20,11 @@ const noteOf = (prompt: string) =>
 
 export function ChangeRequestForm({
   form,
+  ref,
   start,
 }: {
   readonly form: ChangeRequestFormApi;
+  readonly ref: Ref<HTMLFormElement>;
   readonly start: ReturnType<typeof useStartChangeRequest>;
 }) {
   return (
@@ -32,6 +35,7 @@ export function ChangeRequestForm({
         event.preventDefault();
         form.handleSubmit();
       }}
+      ref={ref}
     >
       <div className="flex flex-col gap-2">
         <h2 className="flex h-5 items-center gap-1.5 font-medium text-ink-secondary text-label">

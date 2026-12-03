@@ -72,11 +72,11 @@ const fullView = async (
 };
 
 export const Route = createFileRoute("/o/$id")({
-  ssr: false,
   validateSearch: (search: Record<string, unknown>): ObjectSearch => ({
     message: textOf(search.message),
     item: textOf(search.item),
   }),
+  ssr: false,
   beforeLoad: async ({ params, search }) => {
     const destination = destinationOf(params.id);
     if (destination._tag === "Shared") {

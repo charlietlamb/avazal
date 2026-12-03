@@ -17,10 +17,18 @@ for (const name of standardEmojiNames()) {
   aliases.set(glyph, `${aliases.get(glyph) ?? ""} ${searchText(name)}`);
 }
 
+const searchableEmoji = STANDARD_EMOJI.map((name) => ({
+  name,
+  terms: aliases.get(standardGlyph(name) ?? "") ?? "",
+}));
+
 export const searchEmojiNames = (query: string): readonly string[] => {
   const words = searchText(query).split(" ");
-  return STANDARD_EMOJI.filter((name) => {
-    const terms = aliases.get(standardGlyph(name) ?? "") ?? "";
-    return words.every((word) => terms.includes(word));
-  });
+  const matches: string[] = [];
+  for (const { name, terms } of searchableEmoji) {
+    if (words.every((word) => terms.includes(word))) {
+      matches.push(name);
+    }
+  }
+  return matches;
 };

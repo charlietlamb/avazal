@@ -30,7 +30,9 @@ export const unreadOf = (
   select count(*)::int from (
     select 1 from ${chatMessage}
     where ${visibleInStream}
-      and ${chatMessage.sentAt} > ${readUntil}
+      and (${chatMessage.sentAt}, ${chatMessage.externalId}) >
+        (${readUntil}, coalesce(${chatMembership.lastReadMessageId}, ''))
+      and (${chatMembership.lastReadAt} is not null or ${chatMessage.sentAt} > ${readUntil})
       and ${chatMessage.authorExternalId} is distinct from ${viewer.memberId}
       and ${said}
       and ${extra}
@@ -53,7 +55,7 @@ export const activeOf = (db: Db, viewer: { readonly memberId: string }) =>
     .as("active");
 
 export const sinceRead = (activeAt: SQLWrapper, count: SQL) =>
-  sql<number>`case when ${activeAt} > ${readUntil} then ${count} else 0 end`;
+  sql<number>`case when ${activeAt} >= ${readUntil} then ${count} else 0 end`;
 
 export const mentionedIn = (targets: readonly string[]) =>
   sql`exists (

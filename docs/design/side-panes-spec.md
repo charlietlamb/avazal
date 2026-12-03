@@ -197,3 +197,11 @@ Thread, profile and file preview use the shared frame. The basic linked mail/eve
 Paper Charlie 2 / avazal chat, board `2G4G-0` (08 · Side panes · resize behavior). The shared shadcn Resizable layout owns the divider for threads, profiles, files and linked content. It starts at 380px, bounds the pane to 300–640px and keeps at least 320px for the main content. A quiet hairline gains contrast on hover, drag and keyboard focus; the hit target is wider than the visible line. Arrow keys resize. Below 1024px the pane fills the content area and the divider is hidden. Opening, closing and dragging retain the main component and its draft.
 
 Profile metadata uses content-sized rows with a 4px gap. Missing status, presence, or time-zone fields reserve no empty rows.
+
+## Triggers detail pane (F6)
+
+Source: [Avazal 2 → Triggers](https://app.paper.design/file/01M8KYQZCW7M72CDXTYBSZT7QS/p-2S-3), F6 light (`BV0X-3`) and dark (`BTED-3`). The 400px pane has 10px light and 12px dark corners, and pane-local previous and next controls in its 44px header. Navigation follows the displayed trigger groups and stops at either end.
+
+The delivery card sits before Sensitivity when the most recent set of recorded channel deliveries contains a failure and the trigger still has a channel destination. It shows the date and reason of the past failure; the visible, unfilled “Post elsewhere” action opens Reports in the existing detailed editor for users allowed to edit the trigger. The pane’s agent Retry is outlined. The per-run Retry (filled) and Open draft controls remain unchanged in Runs.
+
+Gap: the delivery result has a route kind and reason, but not a destination ID, bot membership, or a count of matches missed for that channel. Direct posts do not produce these delivery results. There is no trigger action that adds Avazal to a channel. The pane does not infer the current channel’s health or offer an invitation action.

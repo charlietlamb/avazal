@@ -16,7 +16,7 @@ export function Reactors({
     part.kind === "text" ? (
       <Fragment key={`part:${index}`}>{part.text}</Fragment>
     ) : (
-      <MemberLink key={`part:${index}`} memberId={part.memberId}>
+      <MemberLink key={part.memberId} memberId={part.memberId}>
         <MemberName memberId={part.memberId} />
       </MemberLink>
     )
