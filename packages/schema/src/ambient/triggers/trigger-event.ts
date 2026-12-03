@@ -14,7 +14,7 @@ const MESSAGE =
   /^(?:(?:someone|anyone|somebody|i|we|you|they)\s+(?:posts?|messages?|writes?|repl(?:y|ies)|sends?)\b|(?:(?:a|an|any|each|every|new|slack|channel|direct)\s+)+(?:messages?|posts?|dms?|emails?)\b|everything\s+(?:new|posted)\b)/i;
 
 const MESSAGE_DESTINATION =
-  /^(?:#[\w-]+|(?:my |our )?(?:dms?|(?:slack )?channels?))\s+(?:gets?|receives?)\s+(?:(?:a|an|any|new|slack|direct)\s+)*(?:messages?|posts?|dms?)\b/i;
+  /^(?:(?:(?:the|my|our|your)\s+)?(?:#[\w-]+(?:\s+channel)?|dms?|(?:slack\s+)?channels?)|i|we|you|they|someone|anyone|somebody)\s+(?:gets?|receives?)\s+(?:(?:a|an|any|new|slack|direct)\s+)*(?:messages?|posts?|dms?)\b/i;
 
 const isGithub = (text: string) => PR_SUBJECT.test(text) || PR_ACTOR.test(text);
 

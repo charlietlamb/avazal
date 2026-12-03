@@ -235,8 +235,12 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
   const slack =
     "Whenever someone posts in my DMs, summarize any PRs that merged.";
   const merge = "When any new PR is merged, link it to its matching Todo item.";
-  const mixed =
-    "When a PR is merged or #engineering gets a new Slack message, summarize.";
+  const mixed = [
+    "Whenever someone posts in my DMs or when any PRs are merged, summarize.",
+    "When a PR is merged or #engineering gets a new Slack message, summarize.",
+    "When a PR is merged or the #engineering channel receives a new Slack message, summarize.",
+    "When a PR is merged or I get a new Slack DM, summarize.",
+  ];
   const question =
     "Which event should start this trigger? Describe one event at a time.";
   await ensureFakeKey(page);
@@ -303,10 +307,12 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
   ).toBeVisible();
   await expect(create).toHaveCount(0);
 
-  await prompt(page).fill(mixed);
-  await expect(page.getByText(question, { exact: true })).toBeVisible();
-  await expect(create).toBeDisabled();
-  await prompt(page).press("Enter");
+  for (const text of mixed) {
+    await prompt(page).fill(text);
+    await expect(page.getByText(question, { exact: true })).toBeVisible();
+    await expect(create).toBeDisabled();
+    await prompt(page).press("Enter");
+  }
   expect(sent).toEqual([
     { text: slack, refs: [], scope: "personal" },
     { text: merge, refs: [], scope: "personal", currentGithub: {} },
@@ -322,15 +328,17 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
     _tag: "GithubDraft",
     options: null,
   });
-  const conflict = await page.request.post("/v1/triggers/describe", {
-    data: { ...apiInput, text: mixed, currentGithub: {} },
-  });
-  expect(conflict.status()).toBe(200);
-  expect(await conflict.json()).toEqual({
-    _tag: "Clarify",
-    question,
-    choices: [],
-  });
+  for (const text of mixed) {
+    const conflict = await page.request.post("/v1/triggers/describe", {
+      data: { ...apiInput, text, currentGithub: {} },
+    });
+    expect(conflict.status()).toBe(200);
+    expect(await conflict.json()).toEqual({
+      _tag: "Clarify",
+      question,
+      choices: [],
+    });
+  }
 
   const ordinary = await page.request.post("/v1/triggers/describe", {
     data: { ...apiInput, text: slack, currentGithub: {} },
