@@ -190,8 +190,12 @@ const SAVED_DRAFT = Schema.decodeUnknownSync(TriggerDraft)({
   name: "Bug acks",
   scope: "personal",
   when: {
-    _tag: "Message",
-    conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+    sources: [
+      {
+        _tag: "Message",
+        conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+      },
+    ],
   },
   agent: { _tag: "Avazal" },
   prompt: "Say we're on it.",

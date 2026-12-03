@@ -7,13 +7,18 @@ import type {
   SharedState,
 } from "@avazal/chat/domain/rosters";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
+  hasSource,
   isPlaced,
   placesOf,
   type ReportRoute,
+  readsOf,
   type TriggerAgent,
   type TriggerWhen,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
+
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import { assertProperty, propertyTimeout } from "@avazal/testing/property/runs";
 import { hostileText } from "@avazal/testing/property/strings";
@@ -127,17 +132,19 @@ const route: FastCheck.Arbitrary<ReportRoute> = FastCheck.oneof(
   FastCheck.constant<ReportRoute>({ _tag: "Me" })
 );
 
-const messageWhen: TriggerWhen = {
+const messageWhen: TriggerWhen = whenOf({
   _tag: "Message",
+  events: ANY,
   conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-};
-
-const scheduleWhen = (reads: readonly string[]): TriggerWhen => ({
-  _tag: "Schedule",
-  at: "09:00",
-  days: ["monday"],
-  reads: reads.map((name) => toConversationId(cid(name))),
 });
+
+const scheduleWhen = (reads: readonly string[]): TriggerWhen =>
+  whenOf({
+    _tag: "Schedule",
+    at: "09:00",
+    days: ["monday"],
+    reads: reads.map((name) => toConversationId(cid(name))),
+  });
 
 const firing = FastCheck.oneof(
   FastCheck.record({
@@ -314,8 +321,8 @@ describe("fuzz: adding a member to a destination can only downgrade", () => {
             const target = worldPlaces(input.specs)[at];
             const reads = [
               sourceId(input.firing),
-              ...(input.firing.when._tag === "Schedule"
-                ? input.firing.when.reads.map(String)
+              ...(hasSource(input.firing.when, "Schedule")
+                ? readsOf(input.firing.when).map(String)
                 : []),
             ];
             if (target === undefined || reads.includes(target.conversationId)) {
@@ -440,12 +447,11 @@ describe("fuzz: places and approvals stay consistent", () => {
     assertProperty(
       FastCheck.property(world, (input) => {
         const result = approve(input);
-        const declared =
-          input.firing.when._tag === "Schedule"
-            ? input.firing.when.reads.map(String)
-            : [];
+        const declared = hasSource(input.firing.when, "Schedule")
+          ? readsOf(input.firing.when).map(String)
+          : [];
         const allowed = [
-          ...(input.firing.when._tag === "Message" &&
+          ...(hasSource(input.firing.when, "Message") &&
           sourceId(input.firing) !== null
             ? [sourceId(input.firing)]
             : []),
@@ -500,7 +506,7 @@ describe("fuzz: runApprovalsOf", () => {
             expect(run.places).toEqual([]);
           }
           const confined =
-            trigger.when._tag === "Schedule" ||
+            hasSource(trigger.when, "Schedule") ||
             approvals.preapproved.length > 0 ||
             approvals.routes.some(({ effect }) => effect === "list");
           expect(run.reads === null).toBe(!confined);

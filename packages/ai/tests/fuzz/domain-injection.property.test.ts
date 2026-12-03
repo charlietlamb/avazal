@@ -5,7 +5,11 @@ import {
   type DescribedRoute,
   DescribeInput,
 } from "@avazal/schema/ambient/triggers/describe";
-import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
+import {
+  type TriggerDraft,
+  whenOf,
+} from "@avazal/schema/ambient/triggers/trigger";
 import {
   assertAsyncProperty,
   assertProperty,
@@ -345,10 +349,11 @@ describe("fuzz: a forged post route never survives words that did not ask for on
     const current = Option.some<TriggerDraft>({
       name: "Rule",
       scope: "personal",
-      when: {
+      when: whenOf({
         _tag: "Message",
+        events: ANY,
         conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-      },
+      }),
       agent: { _tag: "Avazal" },
       prompt: "Look",
       routes,

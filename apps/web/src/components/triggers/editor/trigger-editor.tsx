@@ -23,10 +23,9 @@ import { PastMatches } from "@/components/triggers/editor/past-matches";
 import { PromptField } from "@/components/triggers/editor/prompt-field";
 import { ReadsField } from "@/components/triggers/editor/reads-field";
 import { RoutesField } from "@/components/triggers/editor/routes-field";
-import { ScheduleWhen } from "@/components/triggers/editor/schedule-when";
 import { ScopeField } from "@/components/triggers/editor/scope-field";
 import { TriggerWhen } from "@/components/triggers/editor/trigger-when";
-import { WhenKindSwitch } from "@/components/triggers/editor/when-kind-switch";
+import { WhenMenu } from "@/components/triggers/when/when-menu";
 import { matchesQueryOf } from "@/triggers/past-matches";
 import {
   draftOf,
@@ -35,6 +34,11 @@ import {
 } from "@/triggers/trigger-draft";
 import { useTriggerForm } from "@/triggers/use-trigger-form";
 import { useTriggerFields, useTriggerMeta } from "@/triggers/use-trigger-meta";
+import {
+  findSource,
+  type WhenValues,
+  withSource,
+} from "@/triggers/when-values";
 
 const ALL_SCOPES: readonly TriggerScope[] = ["personal", "team"];
 
@@ -53,16 +57,17 @@ export function TriggerEditor({
   const zone = zoneOf(ownerId);
   const { failure, form } = useTriggerForm({ id, values });
   const scope = useStore(form.store, (state) => state.values.scope);
-  const kind = useStore(form.store, (state) => state.values.kind);
+  const when = useStore(form.store, (state) => state.values.when);
   const { byId, channels, fields, lists, names, people } =
     useTriggerFields(scope);
   const dirty = useStore(form.store, (state) => state.isDirty);
   const saving = useStore(form.store, (state) => state.isSubmitting);
   const ready = useStore(form.store, (state) => draftOf(state.values) !== null);
-  const conditions = useStore(form.store, (state) => state.values.conditions);
-  const schedule = useStore(form.store, (state) => state.values.schedule);
-  const matches = kind === "message" ? matchesQueryOf(id, conditions) : null;
+  const message = findSource(when, "Message");
+  const schedule = findSource(when, "Schedule");
+  const matches = matchesQueryOf(id, when);
   const options = agentOptions(credentials);
+  const setWhen = (next: WhenValues) => form.setFieldValue("when", next);
   return (
     <>
       <form
@@ -119,7 +124,7 @@ export function TriggerEditor({
                   );
                   field.handleChange(scoped.scope);
                   form.setFieldValue("agent", scoped.agent);
-                  form.setFieldValue("conditions", scoped.conditions);
+                  setWhen(scoped.when);
                 }}
                 scope={field.state.value}
                 scopes={admin ? ALL_SCOPES : PERSONAL_ONLY}
@@ -127,57 +132,35 @@ export function TriggerEditor({
             )}
           </form.Field>
         </ComposeField>
-        <ComposeField className="items-start pt-2.5 pb-3">
-          <span className={cn(FIELD_LABEL, "pt-1.5")}>When</span>
-          <span className="flex min-w-0 flex-1 flex-col gap-2.5">
-            <form.Field name="kind">
-              {(field) => (
-                <WhenKindSwitch
-                  kind={field.state.value}
-                  onChange={field.handleChange}
-                />
-              )}
-            </form.Field>
-            {kind === "message" ? (
-              <form.Field name="conditions">
-                {(field) => (
-                  <TriggerWhen
-                    byId={byId}
-                    fields={fields}
-                    onChange={field.handleChange}
-                    when={field.state.value}
-                  />
-                )}
-              </form.Field>
-            ) : (
-              <form.Field name="schedule">
-                {(field) => (
-                  <ScheduleWhen
-                    onChange={field.handleChange}
-                    schedule={field.state.value}
-                    zone={zone}
-                  />
-                )}
-              </form.Field>
-            )}
-          </span>
+        <ComposeField>
+          <span className={FIELD_LABEL}>When</span>
+          <WhenMenu onChange={setWhen} scope={scope} when={when} />
         </ComposeField>
-        {kind === "schedule" ? (
+        {message === undefined ? null : (
+          <ComposeField className="items-start pt-2.5 pb-3">
+            <span className={cn(FIELD_LABEL, "pt-1.5")}>Filters</span>
+            <TriggerWhen
+              byId={byId}
+              fields={fields}
+              onChange={(conditions) =>
+                setWhen(withSource(when, { ...message, conditions }))
+              }
+              when={message.conditions}
+            />
+          </ComposeField>
+        )}
+        {schedule === undefined ? null : (
           <ComposeField>
             <span className={FIELD_LABEL}>Reads</span>
-            <form.Field name="schedule">
-              {(field) => (
-                <ReadsField
-                  channels={channels}
-                  onChange={(reads) =>
-                    field.handleChange({ ...field.state.value, reads })
-                  }
-                  reads={field.state.value.reads}
-                />
-              )}
-            </form.Field>
+            <ReadsField
+              channels={channels}
+              onChange={(reads) =>
+                setWhen(withSource(when, { ...schedule, reads }))
+              }
+              reads={schedule.reads}
+            />
           </ComposeField>
-        ) : null}
+        )}
         <ComposeField>
           <span className={FIELD_LABEL}>Agent</span>
           <form.Field name="agent">
@@ -197,16 +180,21 @@ export function TriggerEditor({
             {(field) => (
               <RoutesField
                 channels={channels}
-                kind={kind}
                 lists={lists}
                 names={names}
                 onChange={(routes) => {
                   field.handleChange(routes);
-                  form.setFieldValue("conditions", (current) =>
-                    watchingUpdates(current, routes)
-                  );
+                  if (message !== undefined) {
+                    setWhen(
+                      withSource(when, {
+                        ...message,
+                        conditions: watchingUpdates(message.conditions, routes),
+                      })
+                    );
+                  }
                 }}
                 routes={field.state.value}
+                when={when}
               />
             )}
           </form.Field>
@@ -249,7 +237,7 @@ export function TriggerEditor({
       {matches === null ? null : (
         <PastMatches channels={channels} people={people} query={matches} />
       )}
-      {kind === "schedule" && zone !== null ? (
+      {schedule !== undefined && zone !== null ? (
         <NextSlots schedule={schedule} zone={zone} />
       ) : null}
     </>

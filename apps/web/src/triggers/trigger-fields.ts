@@ -21,7 +21,6 @@ import {
   HashIcon,
   type Icon,
   ListChecksIcon,
-  QuotesIcon,
   TagIcon,
   UserIcon,
   WarningCircleIcon,
@@ -87,13 +86,14 @@ const placeOptions = ({ channels, scope }: TriggerSources) => [
   ...placesFor(scope),
 ];
 
-const personOptions = ({ people }: TriggerSources) => [
-  { id: EXTERNAL_SENDER, label: "Customers" },
+export const personOptions = ({ people }: Pick<TriggerSources, "people">) => [
+  { id: EXTERNAL_SENDER, label: "Customers", image: null },
   ...people
     .filter((person) => person.kind === "person" && !person.deleted)
     .map((person) => ({
       id: `${MEMBER_PREFIX}${person.externalId}`,
       label: person.displayName || person.name,
+      image: person.avatarUrl,
     })),
 ];
 
@@ -120,14 +120,6 @@ export const triggerFields = (sources: TriggerSources): FilterField[] => [
     label: "About",
     ops: ["Contains"],
     valueLabel: (value) => value,
-    values: () => [],
-  },
-  {
-    icon: createElement(QuotesIcon),
-    id: "prompt",
-    label: "Fits your words",
-    ops: ["NotEmpty"],
-    valueLabel: () => "your words",
     values: () => [],
   },
 ];

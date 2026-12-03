@@ -1,15 +1,20 @@
-import { Schema } from "effect";
+import { ParseResult, Schema, Struct } from "effect";
 import { Weekday } from "../../calendar/scheduling";
 import { ClockTime } from "../../chat/messages/saved";
 import { MessageType, Priority } from "../classification";
+import { GithubFields } from "./github-when";
+import { Selection } from "./selection";
 import {
   MAX_TRIGGER_CONDITIONS,
   MessageWhen,
   ReportRoute,
   ScheduleWhen,
+  SlackEvent,
+  SourceKind,
+  SourcesWhen,
+  type SourceTag,
   TriggerCondition,
   TriggerField,
-  TriggerWhen,
   WHEN_ROUTES,
 } from "./trigger";
 
@@ -41,68 +46,112 @@ export const WHEN_SOURCES = {
   },
 };
 
-const StoredRoutes = (defaultRoutes: readonly ReportRoute[]) =>
-  Schema.optionalWith(Schema.Array(ReportRoute), {
-    default: () => defaultRoutes,
-  });
-
-const StoredCondition = Schema.transform(
-  Schema.Struct({
-    ...TriggerCondition.fields,
-    fieldId: Schema.Union(TriggerField, Schema.Literal("label")),
-  }),
-  Schema.typeSchema(TriggerCondition),
-  {
-    strict: true,
-    decode: ({ fieldId, ...condition }) => ({
-      ...condition,
-      fieldId: fieldId === "label" ? ("about" as const) : fieldId,
-    }),
-    encode: (condition) => condition,
-  }
-);
-
-const StoredMessage = Schema.Struct({
-  kind: Schema.optionalWith(Schema.Literal("message"), {
-    default: () => "message",
-  }),
-  when: Schema.Array(StoredCondition).pipe(
-    Schema.maxItems(MAX_TRIGGER_CONDITIONS)
-  ),
-  routes: StoredRoutes(WHEN_ROUTES.message.defaultRoutes),
+const StoredCondition = Schema.Struct({
+  ...TriggerCondition.fields,
+  fieldId: Schema.Union(TriggerField, Schema.Literal("label", "prompt")),
 });
+type StoredCondition = typeof StoredCondition.Type;
 
-const StoredSchedule = Schema.Struct({
-  kind: Schema.Literal("schedule"),
-  schedule: Schema.Struct({
-    days: ScheduleWhen.fields.days,
-    at: ScheduleWhen.fields.at,
-    reads: ScheduleWhen.fields.reads,
-  }),
-  routes: StoredRoutes(WHEN_ROUTES.schedule.defaultRoutes),
-});
+const ScheduleFields = Schema.Struct(Struct.omit(ScheduleWhen.fields, "_tag"));
 
-const StoredRows = Schema.Union(StoredMessage, StoredSchedule);
-
-export const StoredRule = Schema.transform(
-  StoredRows,
-  Schema.typeSchema(
-    Schema.Struct({ when: TriggerWhen, routes: Schema.Array(ReportRoute) })
+const StoredRow = Schema.Struct({
+  sources: Schema.NonEmptyArray(SourceKind),
+  when: Schema.NullOr(
+    Schema.Array(StoredCondition).pipe(Schema.maxItems(MAX_TRIGGER_CONDITIONS))
   ),
-  {
-    strict: true,
-    decode: ({ routes, ...row }) =>
-      row.kind === "message"
-        ? { when: MessageWhen.make({ conditions: row.when }), routes }
-        : { when: ScheduleWhen.make(row.schedule), routes },
-    encode: ({ when, routes }): typeof StoredRows.Type =>
-      when._tag === "Message"
-        ? { kind: "message", when: when.conditions, routes }
-        : {
-            kind: "schedule",
-            schedule: { days: when.days, at: when.at, reads: when.reads },
-            routes,
+  events: Schema.NullOr(Schema.encodedSchema(Selection(SlackEvent))),
+  schedule: Schema.NullOr(Schema.encodedSchema(ScheduleFields)),
+  github: Schema.NullOr(Schema.encodedSchema(GithubFields)),
+  fitsPrompt: Schema.Boolean,
+  routes: Schema.Array(ReportRoute),
+});
+type StoredRow = typeof StoredRow.Type;
+
+const RuleShape = Schema.Struct({
+  when: SourcesWhen,
+  routes: Schema.Array(ReportRoute),
+});
+type RuleEncoded = typeof RuleShape.Encoded;
+type SourceEncoded = RuleEncoded["when"]["sources"][number];
+
+const currentOf = ({ fieldId, ...rest }: StoredCondition) =>
+  fieldId === "prompt"
+    ? []
+    : [
+        {
+          ...rest,
+          fieldId: fieldId === "label" ? ("about" as const) : fieldId,
+        },
+      ];
+
+const ORDER: readonly SourceTag[] = ["Message", "Github", "Schedule"];
+
+const sourcesOf = (row: StoredRow): readonly SourceEncoded[] =>
+  [
+    ...(row.sources.includes("message")
+      ? [
+          {
+            _tag: "Message" as const,
+            conditions: (row.when ?? []).flatMap(currentOf),
+            ...(row.events === null ? {} : { events: row.events }),
           },
-  }
-);
+        ]
+      : []),
+    ...(row.sources.includes("schedule") && row.schedule !== null
+      ? [{ _tag: "Schedule" as const, ...row.schedule }]
+      : []),
+    ...(row.sources.includes("github") && row.github !== null
+      ? [{ _tag: "Github" as const, ...row.github }]
+      : []),
+  ].toSorted((a, b) => ORDER.indexOf(a._tag) - ORDER.indexOf(b._tag));
+
+const KIND: Readonly<Record<SourceTag, SourceKind>> = {
+  Message: "message",
+  Schedule: "schedule",
+  Github: "github",
+};
+
+const find = <T extends SourceTag>(
+  sources: readonly SourceEncoded[],
+  tag: T
+): Extract<SourceEncoded, { readonly _tag: T }> | undefined =>
+  sources.find(
+    (source): source is Extract<SourceEncoded, { readonly _tag: T }> =>
+      source._tag === tag
+  );
+
+const rowOf = ({ when, routes }: RuleEncoded): StoredRow => {
+  const message = find(when.sources, "Message");
+  const schedule = find(when.sources, "Schedule");
+  const github = find(when.sources, "Github");
+  const [first, ...rest] = when.sources.map(({ _tag }) => KIND[_tag]);
+  return {
+    sources: [first ?? "message", ...rest],
+    when: message === undefined ? null : message.conditions,
+    events: message?.events ?? null,
+    schedule: schedule === undefined ? null : Struct.omit(schedule, "_tag"),
+    github: github === undefined ? null : Struct.omit(github, "_tag"),
+    fitsPrompt: when.fitsPrompt ?? false,
+    routes: routes as StoredRow["routes"],
+  };
+};
+
+export const StoredRule = Schema.transformOrFail(StoredRow, RuleShape, {
+  strict: true,
+  decode: (row, _, ast) => {
+    const [first, ...rest] = sourcesOf(row);
+    return first === undefined
+      ? ParseResult.fail(new ParseResult.Type(ast, row, "No readable source."))
+      : ParseResult.succeed({
+          when: {
+            sources: [first, ...rest],
+            fitsPrompt:
+              row.fitsPrompt ||
+              (row.when ?? []).some(({ fieldId }) => fieldId === "prompt"),
+          },
+          routes: row.routes,
+        });
+  },
+  encode: (rule) => ParseResult.succeed(rowOf(rule)),
+});
 export type StoredRule = typeof StoredRule.Type;

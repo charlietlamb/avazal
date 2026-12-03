@@ -2,6 +2,7 @@ import { AiStoreLive } from "@avazal/ai/repositories/ai-store";
 import { ComposeStoreLive } from "@avazal/ai/repositories/compose/compose-store";
 import { DraftStoreLive } from "@avazal/ai/repositories/drafts/draft-store";
 import { AmbientAiLive } from "@avazal/ai/services/ambient/ambient-live";
+import { EventFitLive } from "@avazal/ai/services/ambient/github-fit";
 import { ClassifierLive } from "@avazal/ai/services/classification/classify";
 import { ComposeLive } from "@avazal/ai/services/compose/compose";
 import { ForwardComposeLive } from "@avazal/ai/services/compose/forward-compose";
@@ -41,6 +42,7 @@ import { SchedulingLive } from "./scheduling";
 
 export const AiServicesLive = Layer.mergeAll(
   InboxLive,
+  EventFitLive,
   DraftReplyLive,
   ProposalChecksLive,
   DraftsLive,
