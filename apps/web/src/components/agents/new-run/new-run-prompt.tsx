@@ -82,7 +82,8 @@ export function NewRunPrompt({
             aria-label="Prompt"
             className={cn(
               PROMPT_INPUT,
-              "max-h-80 min-h-20 px-4 pt-3.5 placeholder:text-ink-muted"
+              "max-h-80 min-h-20 px-4 text-title leading-5.5 placeholder:text-ink-muted",
+              context === undefined ? "pt-3.5" : "pt-2"
             )}
             id="prompt"
             onBlur={field.handleBlur}

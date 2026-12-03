@@ -47,9 +47,13 @@ test("preserves HTML 404s and real 406s", async () => {
 });
 
 test.each([
+  ["/about", "# About Avazal"],
+  ["/contact", "mailto:hello@avazal.com"],
+  ["/developers", "https://docs.avazal.com/api-reference/overview"],
   ["/pricing", "## Request access"],
   ["/download", "About This Mac"],
   ["/privacy", "full privacy policy"],
+  ["/terms", "full Terms of Service"],
 ])("serves explicit and negotiated Markdown for %s", async (path, content) => {
   const unexpectedRender = () => {
     throw new Error("Expected a public Markdown page");

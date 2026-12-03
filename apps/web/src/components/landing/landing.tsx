@@ -57,6 +57,9 @@ export function Landing() {
         <a className={FADE_LINK} href={MCP_GUIDE_URL}>
           Avazal MCP server
         </a>
+        <Link className={FADE_LINK} to="/developers">
+          Developer docs
+        </Link>
         <Link className={FADE_LINK} to="/pricing">
           Pricing
         </Link>

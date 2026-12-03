@@ -1,4 +1,4 @@
-import { PRIVACY_EMAIL } from "@/components/legal/legal-meta";
+import { homeEntities } from "./home-entities";
 import {
   DOCS_ORIGIN,
   OPENAPI_URL,
@@ -8,7 +8,6 @@ import {
 
 const homepage = `${SITE_ORIGIN}/`;
 const image = `${SITE_ORIGIN}/og.png`;
-const organization = `${homepage}#organization`;
 
 export const discoveryLinks = [
   { rel: "alternate", type: "text/markdown", href: "/index.md" },
@@ -33,32 +32,7 @@ export const homeHead = () => ({
     {
       "script:ld+json": {
         "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "Organization",
-            "@id": organization,
-            name: "Avazal",
-            url: homepage,
-            description: PRODUCT_DESCRIPTION,
-            logo: `${SITE_ORIGIN}/favicon.svg`,
-            contactPoint: {
-              "@type": "ContactPoint",
-              contactType: "support",
-              email: PRIVACY_EMAIL,
-            },
-          },
-          {
-            "@type": "SoftwareApplication",
-            operatingSystem: "Web, macOS",
-            "@id": `${homepage}#app`,
-            name: "Avazal",
-            url: homepage,
-            description: PRODUCT_DESCRIPTION,
-            applicationCategory: "BusinessApplication",
-            publisher: { "@id": organization },
-            softwareHelp: DOCS_ORIGIN,
-          },
-        ],
+        "@graph": homeEntities,
       },
     },
   ],

@@ -4,6 +4,7 @@ import {
   API_REFERENCE_PATH,
   MCP_PATH,
   OPENAPI_PATH,
+  RUN_STATUS_PATH,
 } from "@avazal/schema/public/endpoints";
 import {
   HttpApiBuilder,
@@ -13,11 +14,12 @@ import {
 } from "@effect/platform";
 import { Effect, Layer, Runtime, Scope } from "effect";
 import { SlackLinksLive } from "../agents/slack-links";
-import { errorEnvelope } from "../http/error-envelope";
+import { errorEnvelope, unhandledResponse } from "../http/error-envelope";
 import { makeHeavyGate } from "../http/heavy-gate";
 import { SseSessionsLive } from "../http/hint-stream";
 import { serverTiming } from "../http/server-timing";
 import { makeStreamThrottle } from "../http/stream-throttle";
+import { addPublicErrorCode } from "../public/error-code";
 import type { makePublicApp } from "../public/public-api";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
 import { AccessApiLive } from "./access/access";
@@ -226,6 +228,20 @@ export const makeApiHandler = Effect.gen(function* () {
     const { pathname } = new URL(request.url);
     if (pathname === MCP_PATH) {
       return mcp(request);
+    }
+    const poll = request.method === "GET" && pathname === RUN_STATUS_PATH;
+    if (poll || (request.method === "POST" && OPERATION_PATH.test(pathname))) {
+      return publicApi(request)
+        .catch((error: unknown) =>
+          Runtime.runSync(runtime)(unhandledResponse(error))
+        )
+        .then(addPublicErrorCode)
+        .then((response) => {
+          if (poll) {
+            response.headers.set("cache-control", "no-store");
+          }
+          return response;
+        });
     }
     return isPublicPath(pathname)
       ? publicApi(request)

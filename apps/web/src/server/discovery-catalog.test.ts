@@ -2,6 +2,9 @@ import { expect, test } from "bun:test";
 import { ok } from "node:assert/strict";
 import { discoveryCatalogResponse } from "./discovery-catalog";
 
+const SCHEMA_MAP = /^schemamap: (\S+)$/im;
+const FEED_URL = /<loc>([^<]+)<\/loc>/;
+
 const request = (path: string, method = "GET") =>
   new Request(`https://www.avazal.com${path}`, { method });
 
@@ -84,4 +87,49 @@ test("does not claim unrelated requests or accept writes", () => {
   expect(discoveryCatalogResponse(request("/"))).toBeUndefined();
   expect(post?.status).toBe(405);
   expect(post?.headers.get("allow")).toBe("GET, HEAD");
+});
+
+test("robots discovers a schema feed of public product and developer resources", async () => {
+  const robots = await Bun.file(
+    new URL("../../public/robots.txt", import.meta.url)
+  ).text();
+  const schemaMapUrl = robots.match(SCHEMA_MAP)?.[1];
+  ok(schemaMapUrl);
+  const map = discoveryCatalogResponse(new Request(schemaMapUrl));
+  ok(map);
+  expect(map.headers.get("content-type")).toStartWith("application/xml");
+  const xml = await map.text();
+  expect(xml).toContain(
+    "<sf:contentType>structuredData/schema.org</sf:contentType>"
+  );
+  const feedUrl = xml.match(FEED_URL)?.[1];
+  ok(feedUrl);
+  const feed = discoveryCatalogResponse(new Request(feedUrl));
+  ok(feed);
+  expect(feed.headers.get("content-type")).toStartWith("application/jsonl");
+  const items = (await feed.text())
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  expect(items).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        url: "https://www.avazal.com/",
+      }),
+      expect.objectContaining({
+        "@context": "https://schema.org",
+        "@type": "TechArticle",
+        url: "https://docs.avazal.com/api-reference/overview",
+      }),
+    ])
+  );
+  const head = discoveryCatalogResponse(
+    new Request(feedUrl, { method: "HEAD" })
+  );
+  expect(head?.headers.get("content-type")).toBe(
+    feed.headers.get("content-type")
+  );
+  expect(await head?.text()).toBe("");
 });

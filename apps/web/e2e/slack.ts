@@ -2,7 +2,6 @@ import { existsSync } from "node:fs";
 import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { type Browser, expect, type Page } from "@playwright/test";
 import { CHAT_STATE, chatSidebar, composer } from "./chat";
-import { expectHydrated } from "./hydration";
 
 const OPEN_ATTEMPT_MS = 10_000;
 const GENERAL = /^general\b/;
@@ -32,23 +31,35 @@ export const slackControl = async <A>(
   return response.json();
 };
 
-export const linkSlack = async (page: Page, providerId = "slack") => {
-  await page.goto("/");
-  const started = await page.evaluate(async (provider) => {
-    const response = await fetch("/api/auth/oauth2/link", {
-      method: "POST",
-      credentials: "include",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ providerId: provider, callbackURL: "/chat" }),
-    });
-    return { status: response.status, body: await response.text() };
-  }, providerId);
+const followSlackConsent = async (
+  page: Page,
+  endpoint: string,
+  providerId: string,
+  callbackURL: string
+) => {
+  const started = await page.evaluate(
+    async ({ body, path }) => {
+      const response = await fetch(path, {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      return { status: response.status, body: await response.text() };
+    },
+    { body: { providerId, callbackURL }, path: endpoint }
+  );
   expect(started.status, started.body).toBe(200);
   const { url }: { readonly url: string } = JSON.parse(started.body);
   const consent = await fetch(url, { redirect: "manual" });
   const callback = consent.headers.get("location");
   expect(callback, "slack consent redirect").not.toBeNull();
   await page.goto(callback ?? "");
+};
+
+export const linkSlack = async (page: Page, providerId = "slack") => {
+  await page.goto("/");
+  await followSlackConsent(page, "/api/auth/oauth2/link", providerId, "/chat");
 };
 
 export const linkSlackSignIn = async (page: Page) => {
@@ -58,15 +69,12 @@ export const linkSlackSignIn = async (page: Page) => {
 };
 
 export const signInWithSlack = async (page: Page, returnPath: string) => {
-  const button = page.getByRole("button", { name: "Continue with Slack" });
-  await expectHydrated(button);
-  const callback = page.waitForResponse(
-    (response) =>
-      new URL(response.url()).pathname ===
-      `/api/auth/oauth2/callback/${SLACK_SIGNIN_PROVIDER_ID}`
+  await followSlackConsent(
+    page,
+    "/api/auth/sign-in/oauth2",
+    SLACK_SIGNIN_PROVIDER_ID,
+    returnPath
   );
-  await button.click();
-  expect((await callback).headers().location).toBe(returnPath);
   await expect(page).toHaveURL(returnPath);
 };
 

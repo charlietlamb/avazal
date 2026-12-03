@@ -9,7 +9,7 @@ import { cardCopy, messageLabel } from "@/components/shared/shared-copy";
 import { SharedMarkTile } from "@/components/shared/shared-mark-tile";
 import { SharedPullLine } from "@/components/shared/shared-pull-line";
 import { switchSharedAccount } from "@/components/shared/shared-session";
-import { SlackSignInCard } from "@/components/shared/slack-sign-in-card";
+import { SignInCard } from "@/components/shared/sign-in-card";
 import { useSessionUser } from "@/lib/auth/auth-session-actions";
 
 export function SharedCardView({
@@ -27,7 +27,7 @@ export function SharedCardView({
     ) : undefined;
   switch (card.state) {
     case "sign_in":
-      return <SlackSignInCard body={body} footer={pullLine} title={title} />;
+      return <SignInCard body={body} footer={pullLine} title={title} />;
     case "denied":
       return (
         <SharedCardFrame
