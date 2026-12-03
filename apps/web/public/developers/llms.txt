@@ -3,6 +3,7 @@
 > The Avazal API and MCP server let authorized clients work with connected workspace data.
 
 - [Quickstart](https://docs.avazal.com/quickstart): Create a scoped key and make a first API call.
+- [Avazal CLI](https://docs.avazal.com/cli): Install and use the command-line tool that ships with the macOS app.
 - [Authentication](https://docs.avazal.com/authentication): API keys, OAuth and operation scopes.
 - [API reference](https://docs.avazal.com/api-reference/overview): Available operations and request and response schemas.
 - [OpenAPI](https://api.avazal.com/v1/openapi.json): Machine-readable API description.
