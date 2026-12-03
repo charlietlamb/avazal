@@ -27,6 +27,7 @@ import {
   pickOf,
   pickValue,
 } from "@/tasks/agents/agent-claim";
+import { activeRunOf } from "@/tasks/agents/agent-handoff";
 import { taskValueMutation } from "@/tasks/api/tasks-mutations";
 import { type TaskSourceKey, tasksKey } from "@/tasks/api/tasks-queries";
 
@@ -102,6 +103,40 @@ describe("manual pick", () => {
     expect(choiceId(pendingClaim(AGENTS.hoplite, null, NOW))).toBe(
       choiceId(AGENTS.hoplite)
     );
+  });
+});
+
+describe("active handoff run", () => {
+  const assignment = pendingClaim(AGENTS.ada, FIXTURE_VIEWER, NOW);
+  const runId = AgentRunId.make("arun_linked");
+
+  test.each([
+    ["pending", "queued"],
+    ["working", "working"],
+    ["needs_you", "needs_input"],
+  ] as const)("maps linked %s to %s", (state, runState) => {
+    const claim = { ...assignment, mode: "start", runId, state } as const;
+    expect(activeRunOf(claim)).toEqual({ claim, id: runId, state: runState });
+  });
+
+  test("does not guess from an assignment, queued Inform, or optimistic Start", () => {
+    expect(activeRunOf(null)).toBeNull();
+    expect(activeRunOf(assignment)).toBeNull();
+    expect(
+      activeRunOf({ ...assignment, mode: "inform", informDelivery: "queued" })
+    ).toBeNull();
+    expect(activeRunOf({ ...assignment, mode: "start" })).toBeNull();
+    expect(activeRunOf({ ...assignment, state: "working" })).toBeNull();
+  });
+
+  test.each([
+    "stale",
+    "done",
+    "failed",
+    "pr_open",
+    "merged",
+  ] as const)("leaves the handoff editable for a linked %s claim", (state) => {
+    expect(activeRunOf({ ...assignment, runId, state })).toBeNull();
   });
 });
 

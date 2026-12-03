@@ -1,6 +1,10 @@
+import type { RunState } from "@avazal/schema/agents/runs/events";
+import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type {
   AgentChoice,
+  AgentClaim,
   AgentHandoffMode,
+  AgentState,
 } from "@avazal/schema/tasks/agent-claim";
 
 export const HANDOFF_LABELS = {
@@ -17,12 +21,16 @@ export const preferredMode = (choice: AgentChoice | null) =>
 
 export const handoffHint = (
   choice: AgentChoice | null,
-  mode: AgentHandoffMode
+  mode: AgentHandoffMode,
+  informDelivery?: AgentClaim["informDelivery"]
 ) => {
   switch (mode) {
     case "assign":
       if (choice === null) {
         return "Choose an agent, or clear the current assignment.";
+      }
+      if (informDelivery === "queued") {
+        return "Withdraws the queued handoff. No run starts.";
       }
       return availableModes(choice).length === 1
         ? "This agent only supports assignment."
@@ -33,5 +41,33 @@ export const handoffHint = (
       return "Starts work now · 1 run";
     default:
       return mode satisfies never;
+  }
+};
+
+const ACTIVE_RUN_STATES = {
+  pending: "queued",
+  working: "working",
+  needs_you: "needs_input",
+} as const satisfies Partial<Record<AgentState, RunState>>;
+
+export interface ActiveHandoffRun {
+  readonly claim: AgentClaim;
+  readonly id: AgentRunId;
+  readonly state: (typeof ACTIVE_RUN_STATES)[keyof typeof ACTIVE_RUN_STATES];
+}
+
+export const activeRunOf = (
+  claim: AgentClaim | null
+): ActiveHandoffRun | null => {
+  if (claim?.runId == null) {
+    return null;
+  }
+  switch (claim.state) {
+    case "pending":
+    case "working":
+    case "needs_you":
+      return { claim, id: claim.runId, state: ACTIVE_RUN_STATES[claim.state] };
+    default:
+      return null;
   }
 };
