@@ -119,7 +119,7 @@ export const ThreadStateSet = Schema.TaggedStruct("ThreadStateSet", {
   conversationId: ExternalId,
   rootId: ExternalId,
   memberId: ExternalId,
-  following: Schema.Boolean,
+  following: Schema.optional(Schema.Boolean),
   lastRead: Schema.NullOr(ThreadRead),
   rewind: Schema.Boolean,
   source: ThreadStateSource,

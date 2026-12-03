@@ -311,6 +311,38 @@ describe("sidebarGroups show filter", () => {
     ]);
   });
 
+  test("keeps muted badges even in collapsed or hide-muted sections", () => {
+    const badgeRows = [
+      ...rows,
+      row("dm", { kind: "dm" }, { muted: true, unread: 3 }),
+      row("group", { kind: "group" }, { closed: true, muted: true, unread: 2 }),
+      row("read-group", { kind: "group" }, { closed: true, muted: true }),
+    ];
+    expect(
+      layout(
+        sidebarGroups(
+          [
+            section("channels", [], { collapsed: true }),
+            section("direct_messages", [], { collapsed: true }),
+          ],
+          badgeRows,
+          null,
+          {
+            hideMuted: true,
+            now,
+            show: "unreads",
+            slack: null,
+            sort: "alphabetical",
+            title: (conversation) => conversation.name ?? "",
+          }
+        )
+      )
+    ).toEqual([
+      ["Channels", ["noisy", "pinged"]],
+      ["Direct messages", ["dm", "group"]],
+    ]);
+  });
+
   test("active adds channels with a message in the last 30 days", () => {
     expect(byLabel(shown("active"), "Channels")).toEqual([
       "fresh",

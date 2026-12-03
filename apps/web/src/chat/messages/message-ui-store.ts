@@ -1,4 +1,4 @@
-import type { ConversationId } from "@avazal/schema/chat/ids";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { createListeners } from "@/lib/storage/external-store";
 
@@ -26,7 +26,7 @@ interface ActiveMessage extends MessageTarget {
 export interface MessageUi {
   readonly active: ActiveMessage | null;
   readonly editing: MessageTarget | null;
-  readonly held: ConversationId | null;
+  readonly held: string | null;
   readonly hovered: MessageTarget | null;
 }
 
@@ -42,6 +42,12 @@ export const EMPTY_MESSAGE_UI: MessageUi = {
   held: null,
   hovered: null,
 };
+
+export const readScope = (
+  conversationId: ConversationId,
+  threadRootId: ExternalId | null
+) =>
+  threadRootId === null ? conversationId : `${conversationId}:${threadRootId}`;
 
 export const targetKey = ({ message, place }: MessageTarget) =>
   `${place}:${message.conversationId}:${message.id}`;

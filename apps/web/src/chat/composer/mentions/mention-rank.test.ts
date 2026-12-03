@@ -436,6 +436,14 @@ describe("sections", () => {
     ]);
   });
 
+  test("@everyone is offered only in Slack's confirmed general channel", () => {
+    expect(
+      labels(ranked("everyone", {}, { where: channel("general") }))
+    ).toEqual([]);
+    const where = channel("announcements", { isGeneral: true });
+    expect(labels(ranked("everyone", {}, { where }))).toEqual(["@everyone"]);
+  });
+
   test("people lead even when a channel matches better", () => {
     expect(
       labels(

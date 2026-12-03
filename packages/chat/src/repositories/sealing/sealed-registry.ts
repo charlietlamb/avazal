@@ -11,6 +11,7 @@ import {
   ChatUsergroups,
   ChatWorkspaces,
   Drafts,
+  NoticeDeliveries,
   Operations,
   Preferences,
   ScheduledMetadata,
@@ -23,6 +24,7 @@ import {
 
 export const ChatSealedTables: readonly AnySealedTable[] = [
   ChatMessages,
+  NoticeDeliveries,
   ChatConversations,
   ChatMembers,
   ChatUsergroups,

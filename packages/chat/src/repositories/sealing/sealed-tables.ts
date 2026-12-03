@@ -2,6 +2,7 @@ import { chatScope, orgScope } from "@avazal/crypto/scopes/scope";
 import { sealedTable } from "@avazal/crypto/sealing/sealed-table";
 import {
   chatConversation,
+  chatDelivery,
   chatDraft,
   chatFile,
   chatMember,
@@ -35,6 +36,7 @@ import {
 } from "@avazal/schema/chat/messages/message";
 import { plainText, RichText } from "@avazal/schema/chat/messages/rich-text";
 import { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
+import { Notice } from "@avazal/schema/chat/notices/notice";
 import { OperationOutcome } from "@avazal/schema/chat/operations/operation-result";
 import { SlackSidebarSnapshot } from "@avazal/schema/chat/sidebar/sections";
 import { FieldType, FieldValueInput } from "@avazal/schema/tasks/tasks";
@@ -58,6 +60,12 @@ export const ChatMessages = sealedTable(chatMessage, {
     text: (cells) => [plainText(cells.content)],
     tags: (cells) => linkTags(cells.content),
   },
+});
+
+export const NoticeDeliveries = sealedTable(chatDelivery, {
+  scope: ["noticeOrganizationId", orgScope],
+  rowId: ["provider", "deliveryId"],
+  cells: { noticePayload: Notice },
 });
 
 export const ChatConversations = sealedTable(chatConversation, {

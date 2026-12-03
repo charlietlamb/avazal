@@ -1,16 +1,10 @@
 import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import type { Database } from "@avazal/db/client";
-import {
-  chatAccount,
-  chatConversation,
-  chatMembership,
-  chatMessage,
-  chatThreadState,
-} from "@avazal/db/schema";
+import { chatConversation, chatMessage } from "@avazal/db/schema";
 import { THREADS_PAGE, type ThreadsPage } from "@avazal/schema/chat/api/read";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
-import { and, desc, eq, gt, isNotNull } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { messageKey } from "../../domain/messages/message-key";
 import { forViewer, openConversations } from "../db/read-viewer";
@@ -22,13 +16,8 @@ import {
   referencedMembers,
 } from "../hydrate/hydrate";
 import { titleGroups } from "../members/group-titles";
-import { heldBy, joinedMembership } from "../members/membership";
-import {
-  repliedSinceRead,
-  threadAccount,
-  unreadCount,
-  unreadReplies,
-} from "../sidebar/sidebar-threads";
+import { slackSidebarOf } from "../sidebar/sidebar-slack";
+import { unreadThreads } from "../sidebar/sidebar-threads";
 import { latestRepliesOf } from "./message-stream";
 
 const THREAD_PREVIEW = 3;
@@ -48,9 +37,12 @@ export const threadsRead = (
       () => viewerIn(db, session, workspaceId),
       (viewer) =>
         Effect.gen(function* () {
-          const unread = unreadReplies(db, viewer, {
-            count: unreadCount.as("count"),
-          });
+          const { followAll } = yield* slackSidebarOf(
+            db,
+            sealed,
+            viewer.accountId
+          );
+          const unread = unreadThreads(db, viewer, followAll);
           const candidates = yield* Effect.promise(() =>
             db
               .select({
@@ -58,43 +50,17 @@ export const threadsRead = (
                 conversation: chatConversation,
                 newReplies: unread.count,
               })
-              .from(chatThreadState)
-              .innerJoin(chatAccount, threadAccount)
-              .innerJoin(
-                chatMembership,
-                and(
-                  eq(
-                    chatMembership.conversationId,
-                    chatThreadState.conversationId
-                  ),
-                  heldBy(chatThreadState.accountId),
-                  joinedMembership
-                )
-              )
-              .crossJoinLateral(unread)
+              .from(unread)
               .innerJoin(
                 chatMessage,
                 and(
-                  eq(
-                    chatMessage.conversationId,
-                    chatThreadState.conversationId
-                  ),
-                  eq(chatMessage.externalId, chatThreadState.rootMessageId)
+                  eq(chatMessage.conversationId, unread.conversationId),
+                  eq(chatMessage.externalId, unread.rootId)
                 )
               )
               .innerJoin(
                 chatConversation,
-                eq(chatConversation.id, chatThreadState.conversationId)
-              )
-              .where(
-                and(
-                  eq(chatThreadState.accountId, viewer.accountId),
-                  eq(chatThreadState.following, true),
-                  repliedSinceRead,
-                  gt(unread.count, 0),
-                  gt(chatMessage.replyCount, 0),
-                  isNotNull(chatMessage.latestReplyAt)
-                )
+                eq(chatConversation.id, unread.conversationId)
               )
               .orderBy(
                 desc(chatMessage.latestReplyAt),
@@ -123,7 +89,8 @@ export const threadsRead = (
               db,
               sealed,
               viewer.accountId,
-              previews.flatMap(({ root, shown }) => [root.message, ...shown])
+              previews.flatMap(({ root, shown }) => [root.message, ...shown]),
+              followAll
             )).map((message) => [
               messageKey(message.conversationId, message.id),
               message,

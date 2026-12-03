@@ -3,6 +3,7 @@ import { PresencePoll } from "@avazal/chat-sync/services/directory/poll-presence
 import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
 import { ChatWrites } from "@avazal/chat-sync/services/writes/chat-writes";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
+import { ReadAllWorkspaceNotFound } from "@avazal/schema/api/chat/realtime";
 import { CurrentMember } from "@avazal/schema/principal";
 import { rtmRequest } from "@avazal/slack/transport/rtm-relay";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
@@ -79,6 +80,18 @@ export const RealtimeApiLive = HttpApiBuilder.group(
             ),
             Effect.asVoid,
             Effect.withSpan("RealtimeApi.slackReadMarked"),
+            Effect.annotateLogs({ workspaceId: payload.workspaceId })
+          )
+        )
+        .handle("readAll", ({ payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            writes.readAll(member, payload.workspaceId)
+          ).pipe(
+            Effect.catchTag(
+              "WriteNotFound",
+              () => new ReadAllWorkspaceNotFound()
+            ),
+            Effect.withSpan("RealtimeApi.readAll"),
             Effect.annotateLogs({ workspaceId: payload.workspaceId })
           )
         )

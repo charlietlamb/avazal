@@ -260,14 +260,14 @@ const start = async () => {
   const notices = startNotices({
     apiUrl: config.apiUrl,
     jar,
-    native: !config.hidden,
+    native: !config.hidden && Notification.isSupported(),
     shownFile: join(app.getPath("userData"), "notices-shown.json"),
     window: () => window,
     deliverInApp: (notice) => send("notice", notice),
-    showNative: ({ title, body, path }) => {
+    retractInApp: (id) => send("noticeRetracted", id),
+    createNative: ({ title, body, path }) => {
       const notification = new Notification({ title, body });
       notification.on("click", () => navigate(path));
-      notification.show();
       return notification;
     },
   });

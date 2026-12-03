@@ -3,19 +3,16 @@ import type {
   SidebarRow,
   SidebarThreads,
 } from "@avazal/schema/chat/api/read";
-import { isDirect } from "@/chat/directory/chat-directory";
+import {
+  type ChatUnread,
+  chatAttention,
+  sidebarAttention,
+} from "@/chat/sidebar/sidebar-unread";
 import type { RailAttention } from "@/components/shell/rail/rail-spaces";
 
 export type TabIndicator =
   | { readonly kind: "count"; readonly count: number }
   | { readonly kind: "dot" };
-
-export interface ChatUnread {
-  readonly direct: boolean;
-  readonly mentions: number;
-  readonly muted: boolean;
-  readonly unread: number;
-}
 
 const DOT: TabIndicator = { kind: "dot" };
 
@@ -25,36 +22,30 @@ export const countIndicator = (count: number): TabIndicator | null =>
 export const unreadIndicator = (unread: boolean): TabIndicator | null =>
   unread ? DOT : null;
 
-export const chatUnreadOf = (row: SidebarRow): ChatUnread => ({
-  direct: isDirect(row.conversation),
-  mentions: row.mentions,
-  muted: row.muted,
-  unread: row.unread,
-});
-
-export const chatAttention = (row: ChatUnread) => {
-  if (!row.direct) {
-    return row.mentions;
-  }
-  return row.muted ? 0 : Math.max(row.unread, row.mentions);
-};
-
 export const rowsAttention = (rows: readonly SidebarRow[]) =>
-  rows.reduce((total, row) => total + chatAttention(chatUnreadOf(row)), 0);
+  rows.reduce(
+    (total, row) =>
+      row.conversation.archived ? total : total + sidebarAttention(row),
+    0
+  );
 
 const activityAttention = (
   rows: readonly SidebarRow[],
   threads: SidebarThreads
 ) => rowsAttention(rows) + threads.mentions + threads.unread;
 
-const pageAttention = (page: SidebarPage) =>
+type BadgePage = Pick<SidebarPage, "rows" | "threads">;
+
+const pageAttention = (page: BadgePage) =>
   activityAttention(page.rows, page.threads);
 
-const pageChatter = (page: SidebarPage) =>
-  page.rows.some((row) => !row.muted && row.unread > 0);
+const pageChatter = (page: BadgePage) =>
+  page.rows.some(
+    (row) => !(row.conversation.archived || row.muted) && row.unread > 0
+  );
 
 export const chatRailAttention = (
-  pages: readonly SidebarPage[]
+  pages: readonly BadgePage[]
 ): RailAttention => {
   const count = pages.reduce((total, page) => total + pageAttention(page), 0);
   return { count, unread: count > 0 || pages.some(pageChatter) };

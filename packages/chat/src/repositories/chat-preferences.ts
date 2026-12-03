@@ -6,12 +6,25 @@ import type {
   ChatPreferences,
   ChatPreferencesPatch,
 } from "@avazal/schema/chat/messages/saved";
+import { NoticeSettings } from "@avazal/schema/chat/notices/notice-settings";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Runtime } from "effect";
+import { Clock, Context, Effect, Layer, Runtime, Schema } from "effect";
 import { resolvePreferences } from "../domain/preference-merge";
 import type { Db, Tx } from "./db/tx";
+import { discardPendingNoticeOffers } from "./notices/notice-offers";
 import { Preferences } from "./sealing/sealed-tables";
+
+const sameNotificationPreferences = Schema.equivalence(
+  Schema.Struct({
+    desktopNotifications: Schema.Boolean,
+    notifyAbout: Schema.String,
+    threadReplies: Schema.Boolean,
+    keywords: Schema.Array(Schema.String),
+    showPreview: Schema.Boolean,
+    notices: NoticeSettings,
+  })
+);
 
 const lockPreferences = (tx: Tx, session: Session) =>
   advisoryXactLock(
@@ -26,6 +39,11 @@ export interface ChatPreferencesStoreShape {
     session: Session,
     patch: ChatPreferencesPatch
   ) => Effect.Effect<ChatPreferences>;
+  readonly withCurrentNotificationPreferences: (
+    session: Session,
+    expected: ChatPreferences,
+    write: (tx: Tx) => Effect.Effect<boolean>
+  ) => Effect.Effect<boolean>;
 }
 
 export class ChatPreferencesStore extends Context.Tag(
@@ -73,10 +91,10 @@ export const ChatPreferencesStoreLive = Layer.effect(
         return yield* Effect.promise(() =>
           db.transaction(async (tx) => {
             await lockPreferences(tx, session);
-            const preferences = resolvePreferences(
-              await run(storedFor(tx, session)),
-              patch
+            const current = resolvePreferences(
+              await run(storedFor(tx, session))
             );
+            const preferences = resolvePreferences(current, patch);
             const [row] = await run(
               sealed.seal(Preferences, [
                 {
@@ -101,6 +119,9 @@ export const ChatPreferencesStoreLive = Layer.effect(
                   ],
                   set: values,
                 });
+              if (!sameNotificationPreferences(current, preferences)) {
+                await discardPendingNoticeOffers(tx, session);
+              }
             }
             return preferences;
           })
@@ -110,6 +131,29 @@ export const ChatPreferencesStoreLive = Layer.effect(
         Effect.annotateLogs({ userId: session.userId })
       );
 
-    return ChatPreferencesStore.of({ get, set });
+    const withCurrentNotificationPreferences: ChatPreferencesStoreShape["withCurrentNotificationPreferences"] =
+      (session, expected, write) =>
+        Effect.promise(() =>
+          db.transaction(async (tx) => {
+            await lockPreferences(tx, session);
+            const current = resolvePreferences(
+              await run(storedFor(tx, session))
+            );
+            return (
+              sameNotificationPreferences(current, expected) &&
+              (await run(write(tx)))
+            );
+          })
+        ).pipe(
+          Effect.withSpan(
+            "ChatPreferencesStore.withCurrentNotificationPreferences"
+          )
+        );
+
+    return ChatPreferencesStore.of({
+      get,
+      set,
+      withCurrentNotificationPreferences,
+    });
   })
 );
