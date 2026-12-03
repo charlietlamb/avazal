@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { CHAT_STATE, prepareChat } from "../chat";
+import { CHAT_STATE, chatSidebar, prepareChat } from "../chat";
 import {
   layoutScore,
   recordShifts,
@@ -480,14 +480,46 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
-test("a to-do row's menu opens the to-do as a page inside the shell", async ({
-  page,
-}, info) => {
+const openRow = async (page: Page) => {
   await page.goto(
     `/chat?workspace=${workspaceId}&conversation=${channelId}&panel=list:${listId}`
   );
   const target = page.locator(`[data-row="${itemId}"]`);
   await expect(target).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  return target;
+};
+
+const expectNewTab = async (page: Page, before: number) => {
+  await expect(page.locator("[data-tab-id]")).toHaveCount(before + 1);
+  await expect(page).toHaveURL((url) => url.pathname === todoPath());
+  await expect(
+    frame(page, "todo").locator("[data-design=todo-page-title]")
+  ).toHaveText(TODO, { timeout: SYNC_TIMEOUT_MS });
+};
+
+test("a to-do row's Open in new tab opens its link in a new tab", async ({
+  page,
+}) => {
+  const target = await openRow(page);
+  const tabs = await page.locator("[data-tab-id]").count();
+  await target.hover();
+  await target.getByRole("button", { name: "Item actions" }).click();
+  await page.getByRole("menuitem", { name: "Open in new tab" }).click();
+  await expectNewTab(page, tabs);
+});
+
+test("O on a to-do row opens its link in a new tab", async ({ page }) => {
+  const target = await openRow(page);
+  const tabs = await page.locator("[data-tab-id]").count();
+  await target.locator('[data-design="todo-title"] button[data-cell]').focus();
+  await page.keyboard.press("o");
+  await expectNewTab(page, tabs);
+});
+
+test("a to-do row's Open page opens the page inside the shell", async ({
+  page,
+}, info) => {
+  const target = await openRow(page);
   await target.hover();
   await target.getByRole("button", { name: "Item actions" }).click();
   const started = Date.now();
@@ -501,10 +533,8 @@ test("a to-do row's menu opens the to-do as a page inside the shell", async ({
   await expect(page).toHaveURL(
     (url) => url.pathname === "/chat" && url.searchParams.get("full") === "true"
   );
-  await expect(
-    page.getByRole("navigation", { name: "Open tabs" })
-  ).toBeVisible();
   await expect(page.locator("[data-design=todo-page-title]")).toHaveText(TODO);
+  await expect(chatSidebar(page)).toBeVisible();
   await expect(activity.getByRole("tab")).toHaveText(["Activity", "Changes"]);
   await page.screenshot({ path: info.outputPath("todo-page.png") });
   await activity.getByRole("tab", { name: "Changes" }).click();
@@ -515,6 +545,9 @@ test("a to-do row's menu opens the to-do as a page inside the shell", async ({
   await expect(
     page.getByRole("menuitem", { name: "Copy Avazal link" })
   ).toBeVisible();
+  await expect(
+    page.getByRole("menuitem", { name: "Open in new tab" })
+  ).toHaveCount(0);
   await expect(page.getByRole("menuitem", { name: "Open page" })).toHaveCount(
     0
   );

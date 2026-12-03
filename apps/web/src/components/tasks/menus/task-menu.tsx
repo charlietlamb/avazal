@@ -113,13 +113,21 @@ export function TaskMenu({
       >
         {children}
         {onPage ? null : (
-          <TaskMenuItem
-            icon={<ArrowOutIcon />}
-            keys="O"
-            onClick={() => links.openPage(task)}
-          >
-            Open page
-          </TaskMenuItem>
+          <>
+            <TaskMenuItem
+              icon={<ArrowOutIcon />}
+              keys="O"
+              onClick={() => links.openInNewTab(task)}
+            >
+              Open in new tab
+            </TaskMenuItem>
+            <TaskMenuItem
+              icon={<ArrowOutIcon />}
+              onClick={() => links.openPage(task)}
+            >
+              Open page
+            </TaskMenuItem>
+          </>
         )}
         {message === null ? null : (
           <TaskMenuItem
