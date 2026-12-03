@@ -169,6 +169,7 @@ export const makeRunWatcher = Effect.gen(function* () {
   const claimPass = Effect.suspend(() =>
     store.claim(owner, CLAIM_LIMIT, LEASE, Option.isSome(native), [...watching])
   ).pipe(
+    Effect.withSpan("RunWatcher.claim", { captureStackTrace: false }),
     Effect.flatMap((rows) =>
       Effect.forEach(
         rows,
