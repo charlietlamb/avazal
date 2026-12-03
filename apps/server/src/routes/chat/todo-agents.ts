@@ -200,7 +200,7 @@ export const makeTodoAgents = Effect.gen(function* () {
           captainId: choice.agent.captainId,
           targetId: choice.target.id,
           source: { _tag: "Object", id, label: "Todo" },
-          title: "Todo handoff",
+          title: at.title || "Todo handoff",
           prompt: todoStartPrompt(path),
           bound: false,
         },

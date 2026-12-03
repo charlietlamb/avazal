@@ -10,6 +10,7 @@ import {
 import {
   BroadcastRange,
   mentionTargets,
+  plainText,
   RichText,
 } from "../chat/messages/rich-text";
 import { Filter } from "../filters/filter";
@@ -356,6 +357,15 @@ export const fieldWithRole = (
   fields: readonly TaskField[],
   role: FieldRole
 ): TaskField | undefined => fields.find((field) => field.role === role);
+
+export const taskTitle = (
+  fields: readonly TaskField[],
+  task: Pick<Task, "values">
+) => {
+  const title = fieldWithRole(fields, "title");
+  const value = title === undefined ? undefined : task.values[title.id];
+  return value?._tag === "Text" ? plainText(value.rich) : "";
+};
 
 export const optionsOf = (field: TaskField): readonly ChoiceOption[] =>
   field.type._tag === "Choice" ? field.type.options : [];

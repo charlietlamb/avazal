@@ -7,7 +7,7 @@ icon: compass
 
 import { openapiUrl, operationUrl, referenceUrl } from "/snippets/facts.mdx";
 
-Every operation is <code>POST {operationUrl}</code> with a JSON body and a JSON response. There are no path parameters or query strings: ids and filters go in the body.
+Most operations use <code>POST {operationUrl}</code> with a JSON body and a JSON response. Put IDs and filters in the body. To [poll an asynchronous run](/guides/automations#runs), send a GET to the URL in the create response’s `Location` header.
 
 ```bash
 curl -X POST https://api.avazal.com/v1/<resource>.<action> \

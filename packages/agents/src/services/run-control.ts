@@ -324,7 +324,7 @@ export const RunControlLive = Layer.effect(
           noRoute
         );
         const requester = yield* requesterOf(db, member);
-        const title = draft.title?.trim() || titleFrom(draft.prompt);
+        const title = titleFrom(draft.title?.trim() || draft.prompt);
         const target =
           connection.targets.find(
             (candidate) => candidate.id === draft.targetId
