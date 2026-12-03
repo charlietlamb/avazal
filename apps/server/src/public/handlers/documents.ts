@@ -1,10 +1,14 @@
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
-import type { FileNode } from "@avazal/schema/documents/documents";
+import {
+  DocumentInvalid,
+  type FileNode,
+} from "@avazal/schema/documents/documents";
+import { PublishDocument } from "@avazal/schema/documents/sync";
 import type { PublicDocument } from "@avazal/schema/public/documents";
 import { PublicApi } from "@avazal/schema/public/public-api";
-import { HttpApiBuilder } from "@effect/platform";
-import { Effect } from "effect";
+import { HttpApiBuilder, HttpApiError } from "@effect/platform";
+import { Effect, Schema } from "effect";
 import { delegate, delegateWith } from "../delegate";
 import { documentItem } from "../documents/item";
 import {
@@ -60,6 +64,10 @@ const documentsIn = (api: InternalClient, filters: ListFilters) =>
 const listsOutputs = ({ source, parentId, conversation, run }: ListFilters) =>
   run !== undefined ||
   (source !== "slack" && parentId === undefined && conversation === undefined);
+
+const requirePublishKey = Schema.decodeUnknown(
+  PublishDocument.pick("idempotencyKey")
+);
 
 export const PublicDocumentsLive = HttpApiBuilder.group(
   PublicApi,
@@ -152,15 +160,37 @@ export const PublicDocumentsLive = HttpApiBuilder.group(
           )
         )
       )
-      .handle("publish", ({ payload: { id: target, ...publish } }) =>
-        Effect.flatMap(documentRef(target), (ref) =>
-          delegateWith(
-            (api) =>
-              Effect.flatMap(documentIdOf(api, ref), (id) =>
-                publishDocument(api, id, publish)
-              ),
-            ({ document, operation }) => documentItem(document, { operation })
-          )
-        )
+      .handle(
+        "publish",
+        ({
+          headers,
+          payload: { id: target, idempotencyKey: bodyKey, ...publish },
+        }) =>
+          Effect.gen(function* () {
+            const headerKey = headers["idempotency-key"];
+            if (
+              headerKey !== undefined &&
+              bodyKey !== undefined &&
+              headerKey !== bodyKey
+            ) {
+              return yield* new DocumentInvalid({
+                reason:
+                  "Idempotency-Key header and idempotencyKey body field must match",
+              });
+            }
+            const key = yield* requirePublishKey({
+              idempotencyKey: headerKey ?? bodyKey,
+            }).pipe(
+              Effect.catchAll(HttpApiError.HttpApiDecodeError.refailParseError)
+            );
+            const ref = yield* documentRef(target);
+            return yield* delegateWith(
+              (api) =>
+                Effect.flatMap(documentIdOf(api, ref), (id) =>
+                  publishDocument(api, id, { ...publish, ...key })
+                ),
+              ({ document, operation }) => documentItem(document, { operation })
+            );
+          })
       )
 );

@@ -17,6 +17,7 @@ import { PublicListsApi } from "./lists";
 import { PublicMeApi } from "./me";
 import { PublicMessagesApi } from "./messages";
 import { PublicNotificationsApi } from "./notifications";
+import { withPublicErrorCodes } from "./openapi-errors";
 import { PublicPeopleApi } from "./people";
 import { PublicReactionsApi } from "./reactions";
 import { PublicRunsApi } from "./runs";
@@ -31,6 +32,8 @@ export const PUBLIC_API_DESCRIPTION = `Every operation is \`POST ${API_PATH}/<co
 Authenticate with an API key from Settings → API keys, sent as \`${API_KEY_HEADER}: ${API_KEY_EXAMPLE}\` or \`Authorization: Bearer ${API_KEY_EXAMPLE}\`. A key acts as the member who created it, in one organization, and only with the scopes it was given.
 
 The MCP server at \`${MCP_PATH}\` exposes the same operations as tools.
+
+Tagged JSON errors that include a \`message\` also include a machine-readable \`code\` matching \`_tag\`. Branch on \`code\`, not the human-readable message.
 
 Guides, scopes and MCP setup are at ${DOCS_URL}.`;
 
@@ -61,5 +64,9 @@ export class PublicApi extends HttpApi.make("avazal")
   .annotate(OpenApi.Version, "1")
   .annotate(OpenApi.Description, PUBLIC_API_DESCRIPTION)
   .annotate(OpenApi.Transform, (spec) =>
-    withAgentSecurity(withoutEffectDefaults(spec))
+    withAgentSecurity(
+      withoutEffectDefaults({
+        ...withPublicErrorCodes(spec as unknown as OpenApi.OpenAPISpec),
+      })
+    )
   ) {}

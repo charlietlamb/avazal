@@ -483,6 +483,40 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
+test("a to-do row's menu opens the to-do as its own centred page", async ({
+  page,
+}, info) => {
+  await page.goto(
+    `/chat?workspace=${workspaceId}&conversation=${channelId}&panel=list:${listId}`
+  );
+  const target = page.locator(`[data-row="${itemId}"]`);
+  await expect(target).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await target.hover();
+  await target.getByRole("button", { name: "Item actions" }).click();
+  await page.getByRole("menuitem", { name: "Open in new tab" }).click();
+  await expect(page).toHaveURL((url) => url.pathname === todoPath());
+  const todo = frame(page, "todo");
+  await expect(
+    todo.locator("[data-design=todo-pane]").getByText(TODO).first()
+  ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  const column = await todo
+    .locator("[data-design=todo-pane-body] > div")
+    .boundingBox();
+  expect(column?.width).toBeLessThanOrEqual(720);
+  await expect(todo.getByRole("region", { name: "Activity" })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("todo-page.png") });
+  await todo
+    .locator("[data-design=todo-pane]")
+    .getByRole("button", { name: "Item actions" })
+    .click();
+  await expect(
+    page.getByRole("menuitem", { name: "Copy Avazal link" })
+  ).toBeVisible();
+  await expect(
+    page.getByRole("menuitem", { name: "Open in new tab" })
+  ).toHaveCount(0);
+});
+
 const expectStill = async (page: Page) => {
   await settle(page);
   const shifts = await takeShifts(page);

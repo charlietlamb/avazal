@@ -15,23 +15,26 @@ export function NewRunMessage({ message }: { readonly message: ChatMessage }) {
   const { conversations, members } = useChatDirectory();
   const speaker = speakerOf(message.author, members);
   return (
-    <figure className="mx-4 mt-3.5 flex h-6 max-w-[calc(100%-2rem)] items-center gap-1.5 self-start rounded-sm bg-alpha-4 pr-2 pl-1 text-xs leading-4 ring-1 ring-hairline ring-inset">
-      <ChatAvatar size="xs" speaker={speaker} />
-      <span className="shrink-0 font-medium text-ink-menu">
-        {firstWord(speaker.name)}
-      </span>
-      {isBlankRichText(message.content) ? null : (
-        <span className="min-w-0 truncate text-ink-muted">
-          <PreviewText content={message.content} />
+    <figure className="flex min-w-0 items-center gap-1 pt-2.5 pr-4 pl-3 text-label leading-4.5">
+      <span className="shrink-0 pr-0.5 text-ink-faint">From</span>
+      <span className="flex h-6 min-w-0 items-center gap-1.5 pr-1.5 pl-1">
+        <ChatAvatar size="xs" speaker={speaker} />
+        <span className="shrink-0 text-ink-secondary">
+          {firstWord(speaker.name)}
         </span>
-      )}
-      <NewRunMedia files={message.files} />
-      <span aria-hidden="true" className="h-3 w-px shrink-0 bg-hairline" />
-      <span className="shrink-0 text-ink-subtle">
-        {conversationPlace(
-          conversationWithId(conversations, message.conversationId),
-          members
+        {isBlankRichText(message.content) ? null : (
+          <span className="min-w-0 truncate text-ink-muted">
+            <PreviewText content={message.content} />
+          </span>
         )}
+        <NewRunMedia files={message.files} />
+        <span className="shrink-0 text-ink-subtle">
+          in{" "}
+          {conversationPlace(
+            conversationWithId(conversations, message.conversationId),
+            members
+          )}
+        </span>
       </span>
     </figure>
   );
