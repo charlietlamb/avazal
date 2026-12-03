@@ -37,6 +37,7 @@ export function ConversationComposerProvider({
                 onCancel={release}
                 onConfirm={() => sendHeld(submission)}
                 submission={submission}
+                thread={options.threadRootId !== null}
               />
             )}
           </DialogPresence>

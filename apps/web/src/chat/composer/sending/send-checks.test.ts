@@ -77,11 +77,17 @@ describe("broadcast confirm", () => {
   });
 
   test("counts people when the channel size is known", () => {
-    expect(broadcastConfirmTitle("channel", 24, "#design")).toBe(
-      "Send @channel to 24 people?"
+    expect(broadcastConfirmTitle("channel", 24, "#design", false)).toBe(
+      "Send @channel to up to 24 people?"
     );
-    expect(broadcastConfirmTitle("here", null, "#design")).toBe(
-      "Send @here to everyone in #design?"
+  });
+
+  test("does not promise a channel-wide notification for @here or a reply", () => {
+    expect(broadcastConfirmTitle("here", 24, "#design", false)).toBe(
+      "Send @here to active members in #design?"
+    );
+    expect(broadcastConfirmTitle("channel", 24, "#design", true)).toBe(
+      "Send reply with @channel?"
     );
   });
 });

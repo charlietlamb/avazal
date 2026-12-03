@@ -1,12 +1,11 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { sidebarQuery, workspacesQuery } from "@/chat/data/chat-queries";
+import { type ChatUnread, chatUnreadOf } from "@/chat/sidebar/sidebar-unread";
 import type { RailAttention } from "@/components/shell/rail/rail-spaces";
 import type { TabIndicator } from "@/tabs/bar/tab-indicator";
 import {
-  type ChatUnread,
   chatRailAttention,
-  chatUnreadOf,
   countIndicator,
   rowsAttention,
 } from "@/tabs/bar/tab-indicator";

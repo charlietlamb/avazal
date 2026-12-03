@@ -90,6 +90,10 @@ export const RunImportsLive = Layer.effect(
               harness,
               title: titleFrom(session.title),
               source: { _tag: "Direct" },
+              target:
+                key.connection.targets.find(
+                  ({ id }) => id === session.targetId
+                ) ?? null,
             },
             {
               id,

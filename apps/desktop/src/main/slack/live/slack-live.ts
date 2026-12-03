@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { SlackReadMark } from "@avazal/schema/chat/api/realtime";
 import type { SlackConnectionRef } from "@avazal/schema/chat/connections/connection-ref";
 import type { SlackTypingRequest } from "@avazal/schema/desktop/desktop";
@@ -166,6 +167,16 @@ export const SlackLiveLayer = Layer.scoped(
 
     const resync = () => Effect.forkScoped(snapshots.syncNow);
     const resyncDrafts = () => Effect.forkScoped(snapshots.sync("drafts"));
+    const reportSubscription =
+      (connection: SlackConnectionRef) => (event: SlackReadMark) =>
+        Effect.zipRight(
+          reportRead(connection)(
+            typeof event.event_ts === "string" && event.event_ts !== ""
+              ? event
+              : { ...event, relay_id: randomUUID() }
+          ),
+          resync()
+        );
 
     const report = (connection: SlackConnectionRef) =>
       Match.type<Exclude<LiveFrame, { type: "goodbye" }>>().pipe(
@@ -178,8 +189,8 @@ export const SlackLiveLayer = Layer.scoped(
           user_typing: (event) => reportTyping(connection, event),
           ai_assistant_status: (event) => reportAgentStatus(connection, event),
           pref_change: resync,
-          thread_subscribed: resync,
-          thread_unsubscribed: resync,
+          thread_subscribed: reportSubscription(connection),
+          thread_unsubscribed: reportSubscription(connection),
           saved_added: resync,
           saved_updated: resync,
           saved_deleted: resync,

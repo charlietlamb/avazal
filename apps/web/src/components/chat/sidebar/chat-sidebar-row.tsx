@@ -14,6 +14,7 @@ import {
   isChannel,
   isDirect,
 } from "@/chat/directory/chat-directory";
+import { sidebarAttention } from "@/chat/sidebar/sidebar-unread";
 import { useChatDisplay } from "@/chat/view/chat-display";
 import type { RowSync } from "@/chat/workspace/workspace-state";
 import { ChannelRowCount } from "@/components/chat/channels/channel-row-count";
@@ -26,7 +27,6 @@ import { SidebarRowCompany } from "@/components/chat/sidebar/sidebar-row-company
 import { SidebarRowLeading } from "@/components/chat/sidebar/sidebar-row-leading";
 import { focusPrimaryInput } from "@/lib/input/primary-input";
 import { focusedPaneCard } from "@/panes/pane-store";
-import { chatAttention, chatUnreadOf } from "@/tabs/bar/tab-indicator";
 
 const WIDEST_STAMP = "12:00 AM";
 
@@ -45,7 +45,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
   const { dmAvatars } = useChatDisplay();
   const { conversation } = row;
   const unread = row.unread > 0 && !row.muted;
-  const attention = chatAttention(chatUnreadOf(row));
+  const attention = sidebarAttention(row);
   const direct = isDirect(conversation);
   const latestLabel =
     conversation.latestMessageAt === null

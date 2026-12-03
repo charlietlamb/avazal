@@ -20,28 +20,46 @@ export const NoticesApiLive = HttpApiBuilder.group(
     Effect.gen(function* () {
       const notices = yield* Notices;
 
-      return handlers.handle("stream", () =>
-        Effect.gen(function* () {
-          const member = yield* CurrentMember;
-          const request = yield* HttpServerRequest.HttpServerRequest;
-          const sessionState = yield* sessionCheck(member);
-          const resume = decodeNoticeCursor(request.headers[RESUME_HEADER]);
-          const body = Stream.unwrapScoped(
-            Effect.map(notices.stream(member, resume), (envelopes) =>
-              liveStream(
-                envelopes.pipe(
-                  Stream.map((frame) =>
-                    "notice" in frame
-                      ? `id: ${frame.cursor}\nevent: ${NOTICE_EVENT}\ndata: ${encodeNoticeFrame(frame.notice)}`
-                      : `id: ${frame.cursor}\nevent: ${CURSOR_EVENT}\ndata: {}`
+      return handlers
+        .handle("claim", ({ payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            notices.claim(member, payload.id, payload.clientId)
+          )
+        )
+        .handle("acknowledge", ({ payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            notices.acknowledge(member, payload.id, payload.clientId)
+          )
+        )
+        .handle("release", ({ payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            notices.release(member, payload.id, payload.clientId)
+          )
+        )
+        .handle("stream", ({ urlParams }) =>
+          Effect.gen(function* () {
+            const member = yield* CurrentMember;
+            const request = yield* HttpServerRequest.HttpServerRequest;
+            const sessionState = yield* sessionCheck(member);
+            const resume = decodeNoticeCursor(request.headers[RESUME_HEADER]);
+            const body = Stream.unwrapScoped(
+              Effect.map(
+                notices.stream(member, resume, urlParams.claim),
+                (envelopes) =>
+                  liveStream(
+                    envelopes.pipe(
+                      Stream.map((frame) =>
+                        "notice" in frame
+                          ? `id: ${frame.cursor}\nevent: ${NOTICE_EVENT}\ndata: ${encodeNoticeFrame(frame.notice)}`
+                          : `id: ${frame.cursor}\nevent: ${CURSOR_EVENT}\ndata: {}`
+                      )
+                    ),
+                    sessionState
                   )
-                ),
-                sessionState
               )
-            )
-          );
-          return yield* sseResponse(body, sessionState);
-        }).pipe(Effect.withSpan("NoticesApi.stream"))
-      );
+            );
+            return yield* sseResponse(body, sessionState);
+          }).pipe(Effect.withSpan("NoticesApi.stream"))
+        );
     })
 );

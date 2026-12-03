@@ -16,7 +16,7 @@ export function ComposeChip({
   return (
     <button
       className={cn(
-        "flex h-6 min-w-0 shrink items-center gap-1.5 rounded-pill px-1.5 text-ink-secondary text-label leading-4.5 outline-none transition-colors hover:bg-alpha-4 aria-expanded:bg-selected data-popup-open:bg-selected [&_svg]:shrink-0",
+        "flex h-6 min-w-0 shrink items-center gap-1.5 rounded-item px-1.5 text-ink-secondary text-label leading-4.5 outline-none transition-colors hover:bg-alpha-4 aria-expanded:bg-selected data-popup-open:bg-selected [&_svg]:shrink-0",
         FOCUS_RING,
         className
       )}

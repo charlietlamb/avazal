@@ -6,7 +6,10 @@ import { cursorAt } from "@/chat/messages/message-cache";
 import type { MessageActions } from "@/chat/messages/message-mutations";
 import { messagesThrough } from "@/chat/messages/message-order";
 import { EMPTY_MESSAGE_UI } from "@/chat/messages/message-ui-store";
-import { MessageActionsProvider } from "@/components/chat/message/message-actions-context";
+import {
+  MessageActionsProvider,
+  useMessageActions,
+} from "@/components/chat/message/message-actions-context";
 import { useAutoRead } from "@/components/chat/stream/reading/use-auto-read";
 import { renderHook, withDom } from "@/testing/render-hook";
 
@@ -49,8 +52,12 @@ const actionsWith = (markRead: MessageActions["markRead"]): MessageActions => ({
   runAction: unused,
 });
 
-const open = (hook: () => void, markRead: MessageActions["markRead"]) => {
-  const actions = actionsWith(markRead);
+const open = <A,>(
+  hook: () => A,
+  markRead: MessageActions["markRead"],
+  markUnread: MessageActions["markUnread"] = unused
+) => {
+  const actions = { ...actionsWith(markRead), markUnread };
   return renderHook(hook, (children) => (
     <MessageActionsProvider actions={actions} initial={EMPTY_MESSAGE_UI}>
       {children}
@@ -145,6 +152,68 @@ test("channel auto-read stops at the visible Slack ID even when an offscreen mes
     try {
       await settle();
       expect(sent).toEqual([reply.id]);
+    } finally {
+      await probe.unmount();
+    }
+  }));
+
+test("Mark unread pauses the open thread and lets reopening read the same reply", () =>
+  withDom(async (window) => {
+    window.document.hasFocus = () => true;
+    const rootId = ExternalId.make("1800000050.000100");
+    const first = {
+      ...reply,
+      id: ExternalId.make("1800000051.000100"),
+      thread: {
+        rootId,
+        replyCount: 0,
+        replyMemberIds: [],
+        latestReplyAt: null,
+        broadcast: false,
+        locked: false,
+        following: true,
+        rootPreview: null,
+        replyApps: [],
+      },
+    };
+    const second = { ...first, id: ExternalId.make("1800000051.000200") };
+    const messages = [first];
+    const sent: string[] = [];
+    let shown = rootId;
+    const probe = await open(
+      () => {
+        useAutoRead({
+          conversationId,
+          cursor: null,
+          enabled: shown === rootId,
+          messages,
+          threadRootId: shown,
+        });
+        return useMessageActions()?.actions.markUnread;
+      },
+      ({ messageId }) => {
+        sent.push(messageId);
+        return Promise.resolve(true);
+      },
+      ({ id }) => {
+        sent.push(`unread:${id}`);
+      }
+    );
+    try {
+      await settle();
+      expect(sent).toEqual([first.id]);
+      await act(() => probe.current()?.(first));
+      messages.push(second);
+      await probe.rerender();
+      await settle();
+      expect(sent).toEqual([first.id, `unread:${first.id}`]);
+      messages.pop();
+      shown = ExternalId.make("1800000052.000100");
+      await probe.rerender();
+      shown = rootId;
+      await probe.rerender();
+      await settle();
+      expect(sent).toEqual([first.id, `unread:${first.id}`, first.id]);
     } finally {
       await probe.unmount();
     }

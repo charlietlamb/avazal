@@ -89,13 +89,30 @@ export const peopleMethods: MethodFamily = {
     presenceOf(state.workspace, caller.userId).snoozeUntil = until;
     return { snooze_enabled: true, snooze_endtime: until };
   }),
-  "dnd.endSnooze": userMethod(({ state }, caller) => {
+  "dnd.endSnooze": userMethod(({ state, now }, caller) => {
     const presence = presenceOf(state.workspace, caller.userId);
-    if (presence.snoozeUntil === undefined) {
-      throw new SlackError({ code: "snooze_not_active" });
+    if (
+      presence.snoozeUntil === undefined ||
+      presence.snoozeUntil * 1000 <= now
+    ) {
+      throw new SlackError({ code: "snooze_end_failed" });
     }
     presence.snoozeUntil = undefined;
     return { dnd_enabled: true, snooze_enabled: false };
+  }),
+  "dnd.endDnd": userMethod(({ state, now }, caller) => {
+    const presence = presenceOf(state.workspace, caller.userId);
+    const seconds = Math.floor(now / 1000);
+    const schedule = presence.schedule;
+    if (
+      schedule === undefined ||
+      seconds < schedule.start ||
+      seconds >= schedule.end
+    ) {
+      throw new SlackError({ code: "not_in_dnd" });
+    }
+    presence.schedule = undefined;
+    return {};
   }),
   "usergroups.list": userMethod(({ state, params }) => ({
     usergroups: [...state.workspace.usergroups.values()].map((group) => ({

@@ -1,6 +1,6 @@
 import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
 import { PlusGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
-import { PANE_LOOK } from "@/components/tasks/cells/cell-look";
+import { PAGE_PROPERTY_LOOK } from "@/components/tasks/cells/cell-look";
 import { FieldCell } from "@/components/tasks/cells/field-cell";
 import { AddFieldMenu } from "@/components/tasks/fields/add-field-menu";
 import { fieldGroups } from "@/components/tasks/pane/task-pane-fields";
@@ -46,8 +46,8 @@ export function TaskPageProperties({ task }: { readonly task: Task }) {
             >
               {field.name}
             </dt>
-            <dd className="flex min-w-0 flex-1 [&_[data-design=choice-chip]]:bg-transparent [&_[data-design=choice-chip]]:px-0 [&_[data-design=choice-chip]]:font-normal [&_[data-design=choice-chip]]:text-label [&_[data-design=choice-chip]]:leading-4.5 [&_[data-design=choice-chip]]:shadow-none">
-              <FieldCell field={field} look={PANE_LOOK} task={task} />
+            <dd className="flex min-w-0 flex-1">
+              <FieldCell field={field} look={PAGE_PROPERTY_LOOK} task={task} />
             </dd>
           </div>
         ))}

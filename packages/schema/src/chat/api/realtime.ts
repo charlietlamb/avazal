@@ -47,7 +47,9 @@ export const SlackReadMark = Schema.Struct(
       "group_marked",
       "im_marked",
       "mpim_marked",
-      "thread_marked"
+      "thread_marked",
+      "thread_subscribed",
+      "thread_unsubscribed"
     ),
   },
   Schema.Record({ key: Schema.String, value: Schema.Unknown })
@@ -96,3 +98,16 @@ export const ReadRequest = Schema.Struct({
   unread: Schema.optionalWith(Schema.Boolean, { default: () => false }),
 });
 export type ReadRequest = typeof ReadRequest.Type;
+
+export const ReadAllRequest = Schema.Struct({ workspaceId: ChatWorkspaceId });
+export const ReadAllResponse = Schema.Struct({
+  conversationsFailed: Schema.optional(Schema.Literal(true)),
+  threads: Schema.Array(
+    Schema.Struct({
+      conversationId: ExternalId,
+      rootId: ExternalId,
+      messageId: ExternalId,
+    })
+  ),
+});
+export type ReadAllResponse = typeof ReadAllResponse.Type;

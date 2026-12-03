@@ -87,27 +87,36 @@ export const sidebarRead = (
           const targets = yield* Effect.promise(() =>
             mentionTargetsFor(db, viewer)
           );
-          const { rows, threads, slack, workspaceOrgs } = yield* Effect.all(
+          const {
+            rows,
+            threadSidebar: { threads, slack },
+            workspaceOrgs,
+          } = yield* Effect.all(
             {
               rows: Effect.promise(() =>
                 membershipRows(viewer, scope, targets)
               ),
-              threads: Effect.promise(() =>
-                sidebarThreads(db, viewer, targets)
-              ),
-              slack: slackSidebarOf(db, sealed, viewer.accountId).pipe(
-                Effect.flatMap((view) =>
-                  Effect.map(
-                    sidebarSectionsOf(
+              threadSidebar: Effect.gen(function* () {
+                const view = yield* slackSidebarOf(
+                  db,
+                  sealed,
+                  viewer.accountId
+                );
+                return yield* Effect.all(
+                  {
+                    threads: Effect.promise(() =>
+                      sidebarThreads(db, viewer, targets, view.followAll)
+                    ),
+                    slack: sidebarSectionsOf(
                       db,
                       sealed,
                       viewer.accountId,
                       view.settingsOf
-                    ),
-                    (sections) => ({ ...view, sections })
-                  )
-                )
-              ),
+                    ).pipe(Effect.map((sections) => ({ ...view, sections }))),
+                  },
+                  { concurrency: "unbounded" }
+                );
+              }),
               workspaceOrgs: orgs.of(workspaceId),
             },
             { concurrency: "unbounded" }

@@ -104,6 +104,22 @@ describe("manual pick", () => {
       choiceId(AGENTS.hoplite)
     );
   });
+
+  test("linking a thread claims its run and sends the run id", () => {
+    const thread = AGENTS.adaThread.thread;
+    const value = pickValue(AGENTS.adaThread, FIXTURE_VIEWER, NOW, "assign");
+    const claim = claimOf(value);
+    expect(claim).toMatchObject({ runId: thread?.id, state: "working" });
+    expect(claim).not.toHaveProperty("mode");
+    expect(claim).not.toHaveProperty("thread");
+    expect(activeRunOf(claim)?.id).toBe(thread?.id);
+    expect(pickOf(value)).toEqual({
+      runId: thread?.id,
+      agent: AGENTS.ada.agent,
+      target: AGENTS.ada.target,
+    });
+    expect(choiceId(AGENTS.adaThread)).not.toBe(choiceId(AGENTS.ada));
+  });
 });
 
 describe("active handoff run", () => {

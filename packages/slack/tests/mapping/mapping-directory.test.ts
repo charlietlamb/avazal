@@ -44,6 +44,27 @@ describe("tsToDate", () => {
 });
 
 describe("conversationChanges", () => {
+  test("preserves the provider's general channel flag, not the name", () => {
+    expect(
+      conversationChanges(
+        conversation({
+          id: "C0RENAMED",
+          name: "announcements",
+          is_general: true,
+        }),
+        SELF,
+        AT
+      )[0]
+    ).toMatchObject({ conversation: { isGeneral: true } });
+    expect(
+      conversationChanges(
+        conversation({ id: "C0OTHER", name: "general", is_general: false }),
+        SELF,
+        AT
+      )[0]
+    ).toMatchObject({ conversation: { isGeneral: false } });
+  });
+
   test("a member channel with a read cursor, topic, restrictions and tabs", () => {
     expect(
       conversationChanges(

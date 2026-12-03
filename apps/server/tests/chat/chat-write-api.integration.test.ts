@@ -730,21 +730,26 @@ it.live(ChatApiHarness, 180_000)("chat write api", (it) => {
         expect(
           (yield* read({ messageId: reply, threadRootId: root })).status
         ).toBe(204);
+        expect(
+          (yield* read({ messageId: reply, threadRootId: first })).status
+        ).toBe(404);
+        expect(
+          (yield* read({ messageId: first, threadRootId: root, unread: true }))
+            .status
+        ).toBe(404);
         const thread = yield* Effect.promise(() =>
           db
-            .select({ lastRead: chatThreadState.lastReadMessageId })
+            .select({
+              root: chatThreadState.rootMessageId,
+              lastRead: chatThreadState.lastReadMessageId,
+            })
             .from(chatThreadState)
-            .where(
-              and(
-                eq(chatThreadState.conversationId, general),
-                eq(chatThreadState.rootMessageId, root)
-              )
-            )
+            .where(eq(chatThreadState.conversationId, general))
         );
         expect([afterRead, afterUnread, thread, yield* slackCursor()]).toEqual([
           [root, root],
           [first, first],
-          [{ lastRead: reply }],
+          [{ root, lastRead: reply }],
           first,
         ]);
       }).pipe(Effect.scoped)

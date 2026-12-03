@@ -1,6 +1,7 @@
 import type { SidebarRow } from "@avazal/schema/chat/api/read";
 import { isDirect, type Members } from "@/chat/directory/chat-directory";
 import type { ThreadRowModel } from "@/chat/messages/thread-rows";
+import { sidebarAttention } from "@/chat/sidebar/sidebar-unread";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
 
 export type ConversationGroupKind =
@@ -72,10 +73,11 @@ const kindOf = (row: SidebarRow, members: Members): ConversationGroupKind => {
 };
 
 const isUnreadRow = (row: SidebarRow) =>
-  row.mentions > 0 || (row.unread > 0 && !(row.muted || row.closed));
+  sidebarAttention(row) > 0 || (row.unread > 0 && !(row.muted || row.closed));
 
 const isListed = (row: SidebarRow) =>
-  !(row.conversation.archived || (isDirect(row.conversation) && row.closed));
+  !(isDirect(row.conversation) && row.closed) ||
+  (row.muted && sidebarAttention(row) > 0);
 
 const FILTERS: Record<
   ShownActivityTab,
@@ -101,7 +103,7 @@ export const conversationGroups = (
   members: Members
 ): readonly ConversationGroup[] => {
   const listed = rows
-    .filter((row) => FILTERS[tab](row, members))
+    .filter((row) => !row.conversation.archived && FILTERS[tab](row, members))
     .toSorted(newestFirst);
   return ORDER.flatMap((kind) => {
     const grouped = listed.filter((row) => kindOf(row, members) === kind);
@@ -132,12 +134,6 @@ export const groupItems = (group: ActivityGroup): readonly ActivityItem[] =>
   group.kind === "threads"
     ? group.threads.map((row) => ({ kind: "thread", row }))
     : group.rows.map((row) => ({ kind: "conversation", row }));
-
-export const itemKey = (item: ActivityItem): string =>
-  item.kind === "thread" ? item.row.thread.threadId : item.row.conversation.id;
-
-export const isUnreadItem = (item: ActivityItem) =>
-  item.kind === "thread" ? item.row.newReplies > 0 : isUnreadRow(item.row);
 
 // Muted starts folded, so it only opens when picked explicitly.
 export const FOLDED_BY_DEFAULT: ReadonlySet<ActivityGroupKind> = new Set([

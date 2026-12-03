@@ -23,7 +23,7 @@ import { choiceId, claimOf, pickValue } from "@/tasks/agents/agent-claim";
 import {
   activeRunOf,
   availableModes,
-  HANDOFF_LABELS,
+  confirmLabel,
   handoffHint,
   preferredMode,
 } from "@/tasks/agents/agent-handoff";
@@ -52,7 +52,7 @@ export function AgentHandoff({
   const mod = useMetaKeyLabel();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(opened ?? false);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(open && claim === null);
   const [draft, setDraft] = useState<{
     readonly choice: AgentChoice | null;
     readonly mode: AgentHandoffMode;
@@ -103,6 +103,7 @@ export function AgentHandoff({
     <Popover
       onOpenChange={(next) => {
         setOpen(next);
+        setPickerOpen(next && claim === null);
         if (!next) {
           reset();
         }
@@ -150,6 +151,7 @@ export function AgentHandoff({
                 onPick={(next) =>
                   setDraft({ choice: next, mode: preferredMode(next) })
                 }
+                open={pickerOpen}
               >
                 {choice === null ? (
                   <span className="min-w-0 truncate text-ink-muted text-label">
@@ -183,9 +185,7 @@ export function AgentHandoff({
                 onClick={confirm}
                 size="toolbar"
               >
-                {choice === null && claim !== null
-                  ? "Clear agent"
-                  : HANDOFF_LABELS[mode]}
+                {confirmLabel(choice, claim, mode)}
                 <KbdChord
                   aria-hidden
                   className="min-w-6.75 rounded-[4px] bg-panel/10 px-1 font-semibold text-[11px] text-panel shadow-none"

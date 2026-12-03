@@ -94,14 +94,16 @@ export type Suggestion =
 
 export type TokenSuggestion = Exclude<Suggestion, { readonly kind: "command" }>;
 
-const BROADCASTS: readonly BroadcastRange[] = ["here", "channel", "everyone"];
-
 export const broadcastRanges = (
   conversation: Conversation
-): readonly BroadcastRange[] =>
-  conversation.kind === "channel" || conversation.kind === "private"
-    ? BROADCASTS
-    : [];
+): readonly BroadcastRange[] => {
+  if (conversation.kind !== "channel" && conversation.kind !== "private") {
+    return [];
+  }
+  return conversation.isGeneral === true
+    ? ["here", "channel", "everyone"]
+    : ["here", "channel"];
+};
 
 export type MemberPriority = (member: Member) => number;
 

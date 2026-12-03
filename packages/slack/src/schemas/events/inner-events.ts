@@ -100,13 +100,20 @@ export const ConversationMarkedEvent = Schema.Struct({
   ts: MessageTs,
 });
 
+const ThreadSubscriptionKey = Schema.Struct({
+  channel: ExternalId,
+  thread_ts: ExternalId,
+});
+
 export const ThreadMarkedEvent = Schema.Struct({
   subscription: Schema.Struct({
-    channel: ExternalId,
-    thread_ts: ExternalId,
+    ...ThreadSubscriptionKey.fields,
     last_read: MessageTs,
-    active: Schema.Boolean,
   }),
+});
+
+export const ThreadSubscriptionEvent = Schema.Struct({
+  subscription: ThreadSubscriptionKey,
 });
 
 export const ChannelIdChangedEvent = Schema.Struct({
@@ -143,7 +150,7 @@ export type DndStatus = typeof DndStatus.Type;
 export const DndEvent = Schema.Struct({
   user: ExternalId,
   dnd_status: DndStatus,
-  ...eventTs,
+  event_ts: Schema.optional(SlackTs),
 });
 
 export const EmojiChangedEvent = Schema.Union(

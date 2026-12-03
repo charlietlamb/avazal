@@ -11,6 +11,9 @@ import type {
 import type { TimelineEntry } from "@/components/tasks/page/page-timeline";
 import { PANE_NOTE, PaneAction } from "@/components/tasks/pane/pane-section";
 
+export const ITEM_COMMENTS_UNAVAILABLE =
+  "Comments aren’t available for this item.";
+
 function CommentsLoading() {
   return (
     <div className="flex gap-2.5" role="status">

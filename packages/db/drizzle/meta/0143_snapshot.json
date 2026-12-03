@@ -1,5 +1,5 @@
 {
-  "id": "18459ef2-b855-491d-89a7-8be83e8aaf92",
+  "id": "f97aea2e-7937-4cfc-a33b-0f9dd24f80e9",
   "prevId": "a38d6d93-b240-4f49-b1e0-3beff6772144",
   "version": "7",
   "dialect": "postgresql",
@@ -1344,31 +1344,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "executor": {
-          "name": "executor",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'connected'"
-        },
-        "native_input": {
-          "name": "native_input",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "native_result": {
-          "name": "native_result",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "native_progress": {
-          "name": "native_progress",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "harness": {
           "name": "harness",
           "type": "text",
@@ -1911,19 +1886,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "native_slack": {
-          "name": "native_slack",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revision": {
-          "name": "revision",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
         },
         "routes": {
           "name": "routes",
@@ -8325,6 +8287,18 @@
         },
         "dnd_schedule_end": {
           "name": "dnd_schedule_end",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dnd_schedule_observed_at": {
+          "name": "dnd_schedule_observed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dnd_snooze_observed_at": {
+          "name": "dnd_snooze_observed_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

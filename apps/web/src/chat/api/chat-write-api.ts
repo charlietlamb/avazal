@@ -1,4 +1,7 @@
-import type { ReadRequest } from "@avazal/schema/chat/api/realtime";
+import {
+  ReadAllResponse,
+  type ReadRequest,
+} from "@avazal/schema/chat/api/realtime";
 import {
   type MessageActionRequest,
   type RecordSentRequest,
@@ -163,6 +166,13 @@ export const runMessageAction = async (
 export const markRead = async (body: ReadRequest) => {
   await request("/v1/realtime/read", jsonBody("POST", body));
 };
+
+export const markWorkspaceRead = (workspaceId: ChatWorkspaceId) =>
+  requestJson(
+    ReadAllResponse,
+    "/v1/realtime/read-all",
+    jsonBody("POST", { workspaceId })
+  );
 
 export interface UploadOptions {
   readonly onProgress?: (fraction: number) => void;
