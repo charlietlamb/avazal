@@ -27,11 +27,14 @@ describe("TriggerDescriber rules", () => {
       _tag: "Drafted",
       draft: {
         when: {
-          _tag: "Message",
-          conditions: [
+          sources: [
             {
-              fieldId: "item",
-              op: { _tag: "Is", values: ["chcv_general/F0TODOS"] },
+              conditions: [
+                {
+                  fieldId: "item",
+                  op: { _tag: "Is", values: ["chcv_general/F0TODOS"] },
+                },
+              ],
             },
           ],
         },
@@ -60,10 +63,14 @@ describe("TriggerDescriber rules", () => {
     expect(await harness.describe("keep todos current")).toMatchObject({
       draft: {
         when: {
-          conditions: [
+          sources: [
             {
-              fieldId: "item",
-              op: { _tag: "Is", values: ["chcv_general/F0TODOS"] },
+              conditions: [
+                {
+                  fieldId: "item",
+                  op: { _tag: "Is", values: ["chcv_general/F0TODOS"] },
+                },
+              ],
             },
           ],
         },

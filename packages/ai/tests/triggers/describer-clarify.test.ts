@@ -117,7 +117,7 @@ describe("TriggerDescriber questions", () => {
     );
     expect(await harness.describe("Mondays at 9, reply")).toMatchObject({
       _tag: "Clarify",
-      question: "A schedule has no thread to reply in.",
+      question: "Only a message trigger has a thread to reply in.",
     });
   });
 });

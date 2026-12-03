@@ -1,29 +1,34 @@
 import {
+  githubRunId,
+  githubSubjectKey,
   scheduleRunId,
   threadKey,
   triggerRunId,
 } from "@avazal/agents/services/run-ids";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { Fired } from "@avazal/schema/ambient/triggers/fired";
+import type { GithubEvent } from "@avazal/schema/ambient/triggers/github-event";
 import { previousSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
-import { Effect, Either, Option } from "effect";
+import {
+  scheduleOf,
+  type Trigger,
+} from "@avazal/schema/ambient/triggers/trigger";
+import { Effect, Either, Match, Option, Struct } from "effect";
 import type { Admitted } from "../../domain/triggers/admit";
 import { scheduleZone } from "../../domain/triggers/schedule";
 import type { StoredTrigger } from "../../repositories/trigger-store";
 import { nativeStart } from "../native/native-start";
 import type { Matched } from "../trigger-matches";
-import { scheduleDraft, triggerDraft } from "./trigger-packet";
+import { githubDraft, githubFollowUp } from "./github-packet";
+import { followUpText, scheduleDraft, triggerDraft } from "./trigger-packet";
 import type { ConnectedTriggerStart, TriggerStart } from "./trigger-runs";
+
+type ConnectedAdmission = Extract<Admitted, { readonly executor: "connected" }>;
 
 const matchedStart = (
   trigger: Trigger,
   fired: Matched,
-  {
-    agent,
-    member,
-    thread,
-  }: Extract<Admitted, { readonly executor: "connected" }>
+  { agent, member, thread }: ConnectedAdmission
 ): Option.Option<ConnectedTriggerStart> =>
   Option.map(thread, ({ page, message }) => {
     const threadRootId = message.thread?.rootId ?? message.id;
@@ -44,6 +49,10 @@ const matchedStart = (
         fired.conversationId,
         threadRootId
       ),
+      followUp: {
+        key: `${fired.conversationId}:${message.id}`,
+        text: followUpText(page, message),
+      },
       overlap: false,
     };
   });
@@ -51,16 +60,19 @@ const matchedStart = (
 const dueStart = (
   { trigger, ownerTimeZone }: StoredTrigger,
   slot: Date,
-  { agent, member }: Extract<Admitted, { readonly executor: "connected" }>
+  { agent, member }: ConnectedAdmission
 ): Effect.Effect<Option.Option<ConnectedTriggerStart>> => {
-  const { when } = trigger;
-  return when._tag === "Message"
+  const schedule = scheduleOf(trigger.when);
+  return Option.isNone(schedule)
     ? Effect.succeedNone
     : Effect.map(scheduleZone(ownerTimeZone), (zone) =>
         Option.some<ConnectedTriggerStart>({
           cause: "schedule",
           draft: scheduleDraft(trigger, agent, {
-            since: Either.getOrElse(previousSlot(when, zone, slot), () => slot),
+            since: Either.getOrElse(
+              previousSlot(schedule.value, zone, slot),
+              () => slot
+            ),
             until: slot,
           }),
           fire: { source: null },
@@ -70,6 +82,38 @@ const dueStart = (
       );
 };
 
+const githubStart = (
+  trigger: Trigger,
+  event: GithubEvent,
+  { agent, member }: ConnectedAdmission
+): Option.Option<ConnectedTriggerStart> =>
+  Option.some({
+    cause: "message",
+    draft: githubDraft(trigger, agent, event),
+    fire: { source: null },
+    followUp: { key: event.deliveryId, text: githubFollowUp(event) },
+    runId: githubRunId(member.organizationId, trigger.id, event.deliveryId),
+    overlap: false,
+    thread: githubSubjectKey(
+      member.organizationId,
+      event.repositoryId,
+      event.number
+    ),
+  });
+
+const startFor = (
+  stored: StoredTrigger,
+  fired: Fired,
+  admitted: ConnectedAdmission
+): Effect.Effect<Option.Option<ConnectedTriggerStart>> =>
+  Match.valueTags(fired, {
+    Due: ({ slot }) => dueStart(stored, slot, admitted),
+    Matched: (matched) =>
+      Effect.succeed(matchedStart(stored.trigger, matched, admitted)),
+    Github: ({ event }) =>
+      Effect.succeed(githubStart(stored.trigger, event, admitted)),
+  });
+
 export const startOf = (
   stored: StoredTrigger,
   fired: Fired,
@@ -78,18 +122,14 @@ export const startOf = (
 ): Effect.Effect<Option.Option<TriggerStart>> =>
   admitted.executor === "native"
     ? nativeStart(stored, fired, admitted)
-    : (fired._tag === "Due"
-        ? dueStart(stored, fired.slot, admitted)
-        : Effect.succeed(matchedStart(stored.trigger, fired, admitted))
-      ).pipe(
+    : startFor(stored, fired, admitted).pipe(
         Effect.map(
           Option.map(
             (start): TriggerStart =>
               retryAs === undefined
                 ? start
                 : {
-                    ...start,
-                    thread: undefined,
+                    ...Struct.omit(start, "thread"),
                     cause: "retry",
                     runId: retryAs,
                     overlap: false,

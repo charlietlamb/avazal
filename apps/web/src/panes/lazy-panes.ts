@@ -14,6 +14,12 @@ export const TaskItemPane = lazyComponent(() =>
   )
 );
 
+export const TaskItemPage = lazyComponent(() =>
+  import("@/components/tasks/pane/task-item-pane").then(
+    (module) => module.TaskItemPage
+  )
+);
+
 export const TasksTab = lazyComponent(() =>
   import("@/components/tasks/tasks-tab").then((module) => module.TasksTab)
 );
@@ -32,6 +38,7 @@ const PANES = [
   ConversationPanelView,
   CanvasCommentsSplit,
   TaskItemPane,
+  TaskItemPage,
   ObjectPane,
 ];
 

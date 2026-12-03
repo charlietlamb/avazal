@@ -2,65 +2,52 @@ import {
   DEFAULT_SENSITIVITY,
   type TriggerSensitivity,
 } from "@avazal/schema/ambient/policy";
-import { WHEN_SOURCES } from "@avazal/schema/ambient/triggers/sources";
+import { picked, toggle } from "@avazal/schema/ambient/triggers/selection";
 import {
   canRunTriggers,
+  type MessageWhen,
   PRIVATE_PLACES,
   type ReportRoute,
   type Trigger,
   type TriggerAgent,
+  type TriggerCondition,
   TriggerDraft,
   type TriggerScope,
-  type TriggerWhen,
-  type WhenKind,
+  type TriggerSource,
+  WHEN_ROUTES,
 } from "@avazal/schema/ambient/triggers/trigger";
-import type { Weekday } from "@avazal/schema/calendar/scheduling";
-import type { Filter } from "@avazal/schema/filters/filter";
 import { Option, Schema } from "effect";
 import { type AgentOption, choiceOf } from "@/agents/composer/agent-choices";
 import { EMPTY_PROMPT, type PromptValue } from "@/prompt/prompt-dom";
 import { routesAllowed } from "@/triggers/trigger-routes";
 import { isComplete } from "@/triggers/trigger-sentence";
-
-export interface ScheduleValues {
-  readonly at: string;
-  readonly days: readonly Weekday[];
-  readonly reads: readonly string[];
-}
+import { NO_WHEN, type WhenValues } from "@/triggers/when-values";
 
 export const AVAZAL: TriggerAgent = { _tag: "Avazal" };
 
 export interface TriggerValues {
   readonly agent: TriggerAgent;
-  readonly conditions: readonly Filter[];
-  readonly kind: WhenKind;
   readonly name: string;
   readonly prompt: PromptValue;
   readonly routes: readonly ReportRoute[];
-  readonly schedule: ScheduleValues;
   readonly scope: TriggerScope;
   readonly sensitivity: TriggerSensitivity;
+  readonly when: WhenValues;
 }
-
-const NEW_SCHEDULE: ScheduleValues = {
-  at: "09:00",
-  days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
-  reads: [],
-};
 
 export const newValues = (scope: TriggerScope): TriggerValues => ({
   agent: AVAZAL,
-  conditions: [],
-  kind: "message",
   name: "",
   prompt: EMPTY_PROMPT,
-  routes: WHEN_SOURCES.message.defaultRoutes,
-  schedule: NEW_SCHEDULE,
+  routes: WHEN_ROUTES.message.defaultRoutes,
   scope,
   sensitivity: DEFAULT_SENSITIVITY,
+  when: NO_WHEN,
 });
 
-const withoutPrivatePlaces = (condition: Filter): readonly Filter[] => {
+const withoutPrivatePlaces = (
+  condition: TriggerCondition
+): readonly TriggerCondition[] => {
   if (condition.fieldId !== "where" || condition.op._tag !== "Is") {
     return [condition];
   }
@@ -71,6 +58,19 @@ const withoutPrivatePlaces = (condition: Filter): readonly Filter[] => {
     ? []
     : [{ ...condition, op: { _tag: "Is", values } }];
 };
+
+const teamMessage = (message: MessageWhen): MessageWhen => ({
+  ...message,
+  events:
+    picked(message.events).includes("direct") &&
+    picked(message.events).length > 1
+      ? toggle(message.events, "direct")
+      : message.events,
+  conditions: message.conditions.flatMap(withoutPrivatePlaces),
+});
+
+const teamSource = (source: TriggerSource): TriggerSource =>
+  source._tag === "Message" ? teamMessage(source) : source;
 
 const sharedAgent = (
   agent: TriggerAgent,
@@ -90,19 +90,8 @@ export const withScope = (
     : {
         ...values,
         agent: sharedAgent(values.agent, sharedConnectionIds),
-        conditions: values.conditions.flatMap(withoutPrivatePlaces),
         scope,
-      };
-
-const whenValues = (
-  when: TriggerWhen
-): Pick<TriggerValues, "conditions" | "kind" | "schedule"> =>
-  when._tag === "Message"
-    ? { kind: "message", conditions: when.conditions, schedule: NEW_SCHEDULE }
-    : {
-        kind: "schedule",
-        conditions: [],
-        schedule: { at: when.at, days: when.days, reads: when.reads },
+        when: { ...values.when, sources: values.when.sources.map(teamSource) },
       };
 
 export const valuesOf = ({
@@ -122,7 +111,7 @@ export const valuesOf = ({
   routes,
   scope,
   sensitivity,
-  ...whenValues(when),
+  when,
 });
 
 export const draftFrom = ({
@@ -148,10 +137,10 @@ export const draftFrom = ({
         when,
       };
 
-const whenOf = ({ conditions, kind, schedule }: TriggerValues) =>
-  kind === "message"
-    ? { _tag: "Message", conditions: conditions.filter(isComplete) }
-    : { _tag: "Schedule", ...schedule };
+const completeSource = (source: TriggerSource): TriggerSource =>
+  source._tag === "Message"
+    ? { ...source, conditions: source.conditions.filter(isComplete) }
+    : source;
 
 const decodeDraft = Schema.decodeUnknownOption(TriggerDraft);
 
@@ -175,10 +164,13 @@ export const draftOf = (values: TriggerValues) =>
           ...(values.prompt.refs.length === 0
             ? {}
             : { refs: values.prompt.refs }),
-          routes: routesAllowed(values.kind, values.routes),
+          routes: routesAllowed(values.when, values.routes),
           scope: values.scope,
           sensitivity: values.sensitivity,
-          when: whenOf(values),
+          when: {
+            sources: values.when.sources.map(completeSource),
+            fitsPrompt: values.when.fitsPrompt,
+          },
         })
       )
     : null;

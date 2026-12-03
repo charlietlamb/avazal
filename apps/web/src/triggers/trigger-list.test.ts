@@ -38,8 +38,14 @@ const trigger = (
   scope,
   ownerId,
   when: {
-    _tag: "Message",
-    conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+    sources: [
+      {
+        _tag: "Message",
+        events: { _tag: "Any" },
+        conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+      },
+    ],
+    fitsPrompt: false,
   },
   routes: [],
   agent: null,

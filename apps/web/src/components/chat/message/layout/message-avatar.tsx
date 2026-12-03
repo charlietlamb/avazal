@@ -12,7 +12,7 @@ const AVATAR = "mt-px rounded-item";
 export function MessageAvatar({
   size = "message",
 }: {
-  readonly size?: "comment" | "message";
+  readonly size?: "sm" | "comment" | "message";
 }) {
   const { meta, state } = useMessage();
   const { members, orgs } = useChatDirectory();

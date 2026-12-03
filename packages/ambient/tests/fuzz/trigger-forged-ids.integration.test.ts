@@ -10,10 +10,12 @@ import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { trigger } from "@avazal/db/schema";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   pickOf,
   type Trigger,
   type TriggerDraft,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Member } from "@avazal/schema/principal";
@@ -62,10 +64,11 @@ const decodeId = Schema.decodeUnknownEither(TriggerId);
 const draftFor = (connectionId: AgentConnectionId): TriggerDraft => ({
   name: "Support bugs",
   scope: "team",
-  when: {
+  when: whenOf({
     _tag: "Message",
+    events: ANY,
     conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-  },
+  }),
   agent: { _tag: "Connected", connectionId, targetId: "demo" },
   prompt: "Find the cause and open a draft PR.",
 });

@@ -2,6 +2,7 @@ import {
   GithubCandidate,
   GithubConnectStart,
   GithubConnectStatus,
+  GithubRepositoryChoice,
 } from "@avazal/schema/tasks/work";
 import { queryOptions } from "@tanstack/react-query";
 import { Schema } from "effect";
@@ -25,6 +26,17 @@ export const githubCandidatesQuery = queryOptions({
       signal,
     }),
   staleTime: 30_000,
+  retry: false,
+  meta: INLINE_ERRORS,
+});
+
+export const githubRepositoriesQuery = queryOptions({
+  queryKey: ["settings", "github-installations", "repositories"],
+  queryFn: ({ signal }) =>
+    requestJson(Schema.Array(GithubRepositoryChoice), `${path}/repositories`, {
+      signal,
+    }),
+  staleTime: 60_000,
   retry: false,
   meta: INLINE_ERRORS,
 });

@@ -1,5 +1,5 @@
 {
-  "id": "f9913a0e-a81e-4061-a413-9dd4983f72fe",
+  "id": "a38d6d93-b240-4f49-b1e0-3beff6772144",
   "prevId": "f39934fc-8d02-4af2-811a-506352eb9ae6",
   "version": "7",
   "dialect": "postgresql",
@@ -1344,31 +1344,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "executor": {
-          "name": "executor",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'connected'"
-        },
-        "native_input": {
-          "name": "native_input",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "native_result": {
-          "name": "native_result",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "native_progress": {
-          "name": "native_progress",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "harness": {
           "name": "harness",
           "type": "text",
@@ -1853,12 +1828,25 @@
           "name": "kind",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "default": "'message'"
+        },
+        "sources": {
+          "name": "sources",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "array['message']::text[]"
         },
         "when": {
           "name": "when",
           "type": "bytea",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "events": {
+          "name": "events",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
@@ -1867,6 +1855,19 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
+        },
+        "github": {
+          "name": "github",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fits_prompt": {
+          "name": "fits_prompt",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "next_run_at": {
           "name": "next_run_at",
@@ -1885,19 +1886,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "native_slack": {
-          "name": "native_slack",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revision": {
-          "name": "revision",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
         },
         "routes": {
           "name": "routes",
@@ -2019,9 +2007,24 @@
             }
           ],
           "isUnique": false,
-          "where": "\"triggers\".\"enabled\" and \"triggers\".\"kind\" = 'schedule'",
+          "where": "\"triggers\".\"enabled\" and 'schedule' = any(\"triggers\".\"sources\")",
           "concurrently": false,
           "method": "btree",
+          "with": {}
+        },
+        "triggers_sources_idx": {
+          "name": "triggers_sources_idx",
+          "columns": [
+            {
+              "expression": "sources",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
           "with": {}
         }
       },
@@ -2063,9 +2066,9 @@
           "name": "triggers_scope_check",
           "value": "\"triggers\".\"scope\" in ('team', 'personal')"
         },
-        "triggers_kind_check": {
-          "name": "triggers_kind_check",
-          "value": "\"triggers\".\"kind\" in ('message', 'schedule')"
+        "triggers_sources_check": {
+          "name": "triggers_sources_check",
+          "value": "cardinality(\"triggers\".\"sources\") > 0 and \"triggers\".\"sources\" <@ array['message', 'schedule', 'github']::text[]"
         },
         "triggers_sensitivity_check": {
           "name": "triggers_sensitivity_check",

@@ -33,6 +33,7 @@ const run = (result: ChatClassifyResult, announced: Ref.Ref<LabelArrival[]>) =>
         Layer.mock(DraftReply, {}),
         Layer.succeed(AmbientClassifier, {
           classifyAttempt: () => Effect.succeed(result),
+          reactAttempt: () => Effect.succeed(result),
         }),
         Layer.succeed(LabelArrivals, {
           labelled: (arrival) =>
@@ -77,6 +78,7 @@ it.effect("a chat message is classified when nothing listens for labels", () =>
           Layer.mock(DraftReply, {}),
           Layer.succeed(AmbientClassifier, {
             classifyAttempt: () => Effect.succeed("labelled" as const),
+            reactAttempt: () => Effect.succeed("labelled" as const),
           })
         )
       )

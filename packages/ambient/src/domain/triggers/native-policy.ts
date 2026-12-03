@@ -1,7 +1,8 @@
 import type { SlackNativeSettings } from "@avazal/schema/ambient/triggers/native-slack";
-import type {
-  Trigger,
-  TriggerDraft,
+import {
+  hasSource,
+  type Trigger,
+  type TriggerDraft,
 } from "@avazal/schema/ambient/triggers/trigger";
 
 export const settingsOf = (
@@ -18,7 +19,8 @@ export const settingsOf = (
     routes?.length !== 1 ||
     routes[0]?._tag !== "Me" ||
     (refs?.length ?? 0) !== 0 ||
-    (when._tag === "Schedule" && agent.slack.recipe === "forward")
+    hasSource(when, "Github") ||
+    (hasSource(when, "Schedule") && agent.slack.recipe === "forward")
   ) {
     return;
   }
