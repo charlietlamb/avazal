@@ -1,0 +1,38 @@
+import { expect, test } from "bun:test";
+import { classifyTriggerEvent } from "../../src/ambient/triggers/trigger-event";
+
+test.each([
+  "Whenever someone posts in my DMs, summarize any PRs that merged.",
+  "When a message lands in #engineering, tell me which PRs got merged.",
+  "Every weekday at 9, summarize any PRs that merged.",
+  "Summarize any PRs that merged when someone posts in my DMs.",
+  "Summarize what changed in any PRs that merged.",
+  "When someone posts about a PR that merged, tell me.",
+])("keeps the ordinary route for %s", (text) => {
+  expect(classifyTriggerEvent(text)).toBe("ordinary");
+});
+
+test.each([
+  "Whenever any PRs are merged, summarize the changes.",
+  "When a PR merges into main, link it to its matching Todo item.",
+  "Tell me when a pull request in avazal/web.app is merged.",
+  "After someone merges a PR, send me a Slack DM.",
+  "When a PR merges, send a message or a DM.",
+  "On GitHub PR merge, tell me.",
+])("recognizes a GitHub merge event for %s", (text) => {
+  expect(classifyTriggerEvent(text)).toBe("github");
+  expect(classifyTriggerEvent(text, text)).toBe("ordinary");
+});
+
+test.each([
+  "Whenever someone posts in my DMs or when any PRs are merged, summarize.",
+  "When a PR merges or a pull request merges, summarize.",
+  "When a PR merges and someone posts in #releases, summarize.",
+  "When a PR merges, or a message arrives in Slack, summarize.",
+  "When a PR merges or an email arrives, summarize.",
+  "Every weekday at 9 and when a PR merges, summarize.",
+  "When a PR merges and when a build finishes, summarize.",
+  "When someone posts in my DMs or when someone posts in #support, summarize.",
+])("asks for one event for %s", (text) => {
+  expect(classifyTriggerEvent(text)).toBe("conflict");
+});

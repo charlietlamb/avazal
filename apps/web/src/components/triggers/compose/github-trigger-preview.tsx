@@ -5,7 +5,7 @@ import {
   type TriggerPreviewReply,
 } from "@avazal/schema/ambient/triggers/github-draft";
 import { Button } from "@avazal/ui/components/buttons/button";
-import { hashKey, useMutation } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { useState } from "react";
 import { GithubDraftPicker } from "@/components/triggers/compose/github-draft-picker";
@@ -63,26 +63,17 @@ const previewMessage = ({
 export function GithubTriggerPreview({
   reply,
   pending,
-  prompt,
 }: {
   readonly reply: GithubDraftReply | null;
   readonly pending: boolean;
-  readonly prompt: string;
 }) {
-  const [selected, setSelected] = useState<{
-    key: string;
-    selector: string;
-  } | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const preview = useMutation({
-    mutationFn: ({ input }: { input: TriggerPreviewInput; key: string }) =>
-      previewGithubTrigger(input),
+    mutationFn: previewGithubTrigger,
     meta: INLINE_ERRORS,
   });
-  const key = hashKey([prompt, reply?.draft]);
   const choices = reply?.recordedMerges ?? [];
-  const merge = choices.find(
-    (choice) => selected?.key === key && choice.selector === selected.selector
-  );
+  const merge = choices.find((choice) => choice.selector === selected);
   const scope = decodeScope(reply?.draft);
   const { branch, project, repo } = githubDraftChoices(reply);
   const hasExactScope =
@@ -98,10 +89,7 @@ export function GithubTriggerPreview({
       : null;
   const current =
     !pending && hasExactScope && merge !== undefined && scopeLabel !== null;
-  const shown =
-    current &&
-    preview.variables?.key === key &&
-    preview.variables?.input.selector === merge.selector;
+  const shown = current && preview.variables?.selector === merge.selector;
   const outcome =
     shown && preview.data !== undefined ? OUTCOME[preview.data.outcome] : null;
   const message = previewMessage({
@@ -137,7 +125,7 @@ export function GithubTriggerPreview({
           label="Recent GitHub event"
           onChange={(selector) => {
             preview.reset();
-            setSelected({ key, selector });
+            setSelected(selector);
           }}
           value={merge?.label}
         />
@@ -145,10 +133,11 @@ export function GithubTriggerPreview({
           disabled={!current || preview.isPending}
           onClick={() => {
             if (current) {
-              preview.mutate({
-                input: { draft: scope.value, selector: merge.selector },
-                key,
-              });
+              const input: TriggerPreviewInput = {
+                draft: scope.value,
+                selector: merge.selector,
+              };
+              preview.mutate(input);
             }
           }}
           size="compact-sm"

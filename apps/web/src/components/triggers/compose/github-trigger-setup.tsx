@@ -17,8 +17,8 @@ export function GithubTriggerSetup({
       data-design="github-trigger-setup"
     >
       <GithubTriggerPreview
+        key={github.previewKey}
         pending={!fresh}
-        prompt={compose.prompt.state.value.text}
         reply={github.reply}
       />
       <div className="flex items-center justify-between gap-2">

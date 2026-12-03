@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { ensureFakeKey } from "../agents";
 import { clearTriggers } from "../trigger-seed";
 
 const PATH = "/settings/triggers";
@@ -27,6 +28,53 @@ const pick = async (page: Page, button: string, item: string) => {
   await page.getByRole("menuitem", { name: item, exact: true }).click();
 };
 
+const mockGithubDraft = async (page: Page) => {
+  await page.route(DESCRIBE, async (route) => {
+    const { currentGithub: draft } = route.request().postDataJSON();
+    await route.fulfill({
+      json: {
+        _tag: "GithubDraft",
+        draft,
+        missing: Object.keys(DRAFT).filter((key) => !(key in draft)),
+        options: {
+          repositories: [
+            {
+              id: "77",
+              installationId: "42",
+              label: "avazal/web",
+              baseRefs: ["main", "release"],
+            },
+          ],
+          projects: [{ id: "product", label: "Product" }],
+        },
+        recordedMerges:
+          Object.keys(draft).length === 4 && draft.baseRefs
+            ? [
+                {
+                  selector: SELECTOR,
+                  label: EVENT.replace("main", draft.baseRefs[0]),
+                },
+              ]
+            : [],
+      },
+    });
+  });
+};
+
+const watchWrites = (page: Page) => {
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (
+      request.method() !== "GET" &&
+      (TRIGGER_WRITE.test(path) || TODO_WRITE.test(path))
+    ) {
+      writes.push(path);
+    }
+  });
+  return writes;
+};
+
 test.beforeEach(async ({ page }) => {
   await page.goto(PATH);
   await clearTriggers(page);
@@ -38,51 +86,13 @@ for (const colorScheme of ["light", "dark"] as const) {
   }, testInfo) => {
     await page.emulateMedia({ colorScheme });
     const requests: unknown[] = [];
-    const writes: string[] = [];
-    await page.route(DESCRIBE, async (route) => {
-      const { currentGithub: draft } = route.request().postDataJSON();
-      await route.fulfill({
-        json: {
-          _tag: "GithubDraft",
-          draft,
-          missing: Object.keys(DRAFT).filter((key) => !(key in draft)),
-          options: {
-            repositories: [
-              {
-                id: "77",
-                installationId: "42",
-                label: "avazal/web",
-                baseRefs: ["main", "release"],
-              },
-            ],
-            projects: [{ id: "product", label: "Product" }],
-          },
-          recordedMerges:
-            Object.keys(draft).length === 4 && draft.baseRefs
-              ? [
-                  {
-                    selector: SELECTOR,
-                    label: EVENT,
-                  },
-                ]
-              : [],
-        },
-      });
-    });
+    const writes = watchWrites(page);
+    await mockGithubDraft(page);
     await page.route(PREVIEW, async (route) => {
       requests.push(route.request().postDataJSON());
       await route.fulfill({
         json: { outcome: "would-link", usesCredits: false },
       });
-    });
-    page.on("request", (request) => {
-      const path = new URL(request.url()).pathname;
-      if (
-        request.method() !== "GET" &&
-        (TRIGGER_WRITE.test(path) || TODO_WRITE.test(path))
-      ) {
-        writes.push(path);
-      }
     });
 
     await page.goto(PATH);
@@ -217,4 +227,182 @@ test("real authenticated HTTP stays unavailable without a reader", async ({
   const denied = await anonymous.post("/v1/triggers/preview", { data: input });
   expect(denied.status()).toBe(401);
   await anonymous.dispose();
+});
+
+test("routes the event, not PRs mentioned in the action, and blocks mixed events", async ({
+  page,
+}) => {
+  const slack =
+    "Whenever someone posts in my DMs, summarize any PRs that merged.";
+  const merge = "Whenever any PRs are merged, summarize the changes.";
+  const mixed =
+    "Whenever someone posts in my DMs or when any PRs are merged, summarize.";
+  const question =
+    "Which event should start this trigger? Describe one event at a time.";
+  await ensureFakeKey(page);
+  const keys = await page.request.get("/v1/agents/connections");
+  const connections: { id: string; harness: string; mine: boolean }[] =
+    await keys.json();
+  const connection = connections.find(
+    ({ harness, mine }) => harness === "fake" && mine
+  );
+  expect(connection).toBeDefined();
+  const sent: unknown[] = [];
+  const writes = watchWrites(page);
+  const describeStarted = Promise.withResolvers<void>();
+  const describeReady = Promise.withResolvers<void>();
+  await page.route(DESCRIBE, async (route) => {
+    const input = route.request().postDataJSON();
+    sent.push(input);
+    if (input.text !== slack) {
+      await route.fallback();
+      return;
+    }
+    describeStarted.resolve();
+    await describeReady.promise;
+    await route.fulfill({
+      json: {
+        _tag: "Drafted",
+        draft: {
+          name: "DM summaries",
+          scope: "personal",
+          when: {
+            _tag: "Message",
+            conditions: [
+              { fieldId: "where", op: { _tag: "Is", values: ["@dms"] } },
+            ],
+          },
+          agent: {
+            _tag: "Connected",
+            connectionId: connection?.id,
+            targetId: null,
+          },
+          prompt: "Rewritten prompt",
+          routes: [{ _tag: "Me" }],
+        },
+        notes: [],
+        unsupported: [],
+      },
+    });
+  });
+
+  await page.goto(PATH);
+  const create = page.getByRole("button", { name: CREATE });
+  await prompt(page).fill(slack);
+  await describeStarted.promise;
+  await expect(create).toBeDisabled();
+  await prompt(page).press("Enter");
+  expect(writes).toEqual([]);
+  describeReady.resolve();
+  await expect(create).toBeEnabled();
+  await expect(prompt(page)).toHaveText(slack);
+
+  await prompt(page).fill(merge);
+  await expect(
+    page.getByText("GitHub preview unavailable", { exact: true })
+  ).toBeVisible();
+  await expect(create).toHaveCount(0);
+
+  await prompt(page).fill(mixed);
+  await expect(page.getByText(question, { exact: true })).toBeVisible();
+  await expect(create).toBeDisabled();
+  await prompt(page).press("Enter");
+  expect(sent).toEqual([
+    { text: slack, refs: [], scope: "personal" },
+    { text: merge, refs: [], scope: "personal", currentGithub: {} },
+  ]);
+  expect(writes).toEqual([]);
+
+  const apiInput = { refs: [], scope: "personal" };
+  const bareMerge = await page.request.post("/v1/triggers/describe", {
+    data: { ...apiInput, text: merge },
+  });
+  expect(bareMerge.status()).toBe(200);
+  expect(await bareMerge.json()).toMatchObject({
+    _tag: "GithubDraft",
+    options: null,
+  });
+  const conflict = await page.request.post("/v1/triggers/describe", {
+    data: { ...apiInput, text: mixed, currentGithub: {} },
+  });
+  expect(conflict.status()).toBe(200);
+  expect(await conflict.json()).toEqual({
+    _tag: "Clarify",
+    question,
+    choices: [],
+  });
+
+  const ordinary = await page.request.post("/v1/triggers/describe", {
+    data: { ...apiInput, text: slack, currentGithub: {} },
+  });
+  expect(ordinary.status()).toBe(200);
+  expect(await ordinary.json()).not.toMatchObject({ _tag: "GithubDraft" });
+});
+
+test("discarded preview results do not reappear when returning to scope", async ({
+  page,
+}) => {
+  await mockGithubDraft(page);
+  const writes = watchWrites(page);
+  const started = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const requests: unknown[] = [];
+  await page.route(PREVIEW, async (route) => {
+    requests.push(route.request().postDataJSON());
+    const first = requests.length === 1;
+    if (first) {
+      started.resolve();
+      await release.promise;
+    }
+    await route.fulfill({
+      json: { outcome: first ? "would-link" : "no-match", usesCredits: false },
+    });
+  });
+
+  await page.goto(PATH);
+  await github(page).click();
+  await pick(page, "Repository", "avazal/web");
+  await pick(page, "Base branch", "main");
+  await pick(page, "Task project", "Product");
+  await expect(page.getByText(SCOPE, { exact: true })).toBeVisible();
+  await pick(page, "Recent GitHub event", EVENT);
+  const run = page.getByRole("button", { name: "Run preview" });
+  const oldOutcome = page.getByText("Would link a PR", { exact: true });
+  await run.click();
+  await started.promise;
+  await expect(run).toBeDisabled();
+  try {
+    await pick(page, "Base branch", "release");
+    await expect(
+      page.getByText(SCOPE.replace("main", "release"), { exact: true })
+    ).toBeVisible();
+    const finished = page.waitForResponse(PREVIEW);
+    release.resolve();
+    expect((await finished).status()).toBe(200);
+    await expect(oldOutcome).toHaveCount(0);
+    await pick(page, "Base branch", "main");
+    await expect(page.getByText(SCOPE, { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Recent GitHub event" })
+    ).toHaveText("Recent GitHub event");
+    await expect(
+      page.getByText("Choose a recorded merge to preview.")
+    ).toBeVisible();
+    await expect(run).toBeDisabled();
+    await expect(oldOutcome).toHaveCount(0);
+    expect(requests).toEqual([{ draft: DRAFT, selector: SELECTOR }]);
+    await pick(page, "Recent GitHub event", EVENT);
+    await run.click();
+    await expect(
+      page.getByText("No matching Todo item", { exact: true })
+    ).toBeVisible();
+    expect(requests).toEqual(
+      Array.from({ length: 2 }, () => ({ draft: DRAFT, selector: SELECTOR }))
+    );
+    await expect(page.getByRole("button", { name: CREATE })).toHaveCount(0);
+    await prompt(page).press("Enter");
+    expect(writes).toEqual([]);
+  } finally {
+    release.resolve();
+  }
 });

@@ -71,9 +71,3 @@ export const TriggerPreviewReply = Schema.Struct({
   usesCredits: Schema.Literal(false),
 });
 export type TriggerPreviewReply = typeof TriggerPreviewReply.Type;
-
-const PR_MERGE = /\b(?:prs?|pull requests?)\b[^.!?\n]*\bmerg(?:e|es|ed)\b/i;
-const MERGE_PR = /\bmerg(?:e|es|ed)\b[^.!?\n]*\b(?:prs?|pull requests?)\b/i;
-
-export const wantsGithubMerge = (text: string) =>
-  PR_MERGE.test(text) || MERGE_PR.test(text);

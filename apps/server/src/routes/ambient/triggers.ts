@@ -1,7 +1,10 @@
 import { TriggerTry } from "@avazal/ambient/services/dispatch/trigger-try";
 import { PastMatches } from "@avazal/ambient/services/past-matches";
 import { Triggers } from "@avazal/ambient/services/triggers";
-
+import {
+  classifyTriggerEvent,
+  TRIGGER_EVENT_CONFLICT,
+} from "@avazal/schema/ambient/triggers/trigger-event";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
@@ -29,11 +32,20 @@ export const TriggersApiLive = HttpApiBuilder.group(
           ).pipe(Effect.withSpan("TriggersApi.create"))
         )
         .handle("describe", ({ payload }) =>
-          payload.currentGithub === undefined
-            ? Effect.flatMap(CurrentMember, (member) =>
-                triggers.describe(member, payload)
-              ).pipe(Effect.withSpan("TriggersApi.describe"))
-            : describeGithubDraft(payload.currentGithub)
+          Effect.gen(function* () {
+            const event = classifyTriggerEvent(
+              payload.text,
+              payload.current?.prompt
+            );
+            if (event === "conflict") {
+              return TRIGGER_EVENT_CONFLICT;
+            }
+            if (event === "github") {
+              return yield* describeGithubDraft(payload.currentGithub);
+            }
+            const member = yield* CurrentMember;
+            return yield* triggers.describe(member, payload);
+          }).pipe(Effect.withSpan("TriggersApi.describe"))
         )
         .handle("preview", ({ payload }) => previewTrigger(payload))
         .handle("update", ({ path, payload }) =>

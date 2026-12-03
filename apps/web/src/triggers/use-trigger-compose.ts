@@ -4,15 +4,16 @@ import type {
   ComposeDescribeInput,
   ComposeDescribeReply,
 } from "@avazal/schema/ambient/triggers/describe";
-import {
-  type GithubDraftReply,
-  wantsGithubMerge,
-} from "@avazal/schema/ambient/triggers/github-draft";
+import type { GithubDraftReply } from "@avazal/schema/ambient/triggers/github-draft";
 import {
   nameFrom,
   type TriggerAgent,
   type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
+import {
+  classifyTriggerEvent,
+  TRIGGER_EVENT_CONFLICT,
+} from "@avazal/schema/ambient/triggers/trigger-event";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { hashKey, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -106,8 +107,8 @@ export function useTriggerCompose({
   const [sensitivityPin, setSensitivityPin] =
     useState<TriggerSensitivity | null>(null);
   const github = useGithubTriggerDraft();
-  const isGithub = (text: string) =>
-    text !== saved?.prompt.text && wantsGithubMerge(text);
+  const eventOf = (text: string) =>
+    classifyTriggerEvent(text, saved?.prompt.text);
   const sources = usePromptSources(scope);
   const fields = useTriggerFields(scope);
   const save = useSaveTrigger(id);
@@ -126,16 +127,22 @@ export function useTriggerCompose({
   const unchanged = (value: PromptValue) =>
     saved !== null && scope === saved.scope && samePrompt(value, saved.prompt);
 
-  const inputOf = (value: PromptValue | null): ComposeDescribeInput | null =>
-    value === null || value.text.trim() === "" || unchanged(value)
-      ? null
-      : {
-          refs: value.refs,
-          scope,
-          text: value.text,
-          ...(current === null ? {} : { current }),
-          ...(isGithub(value.text) ? { currentGithub: github.draft } : {}),
-        };
+  const inputOf = (value: PromptValue | null): ComposeDescribeInput | null => {
+    if (value === null || value.text.trim() === "" || unchanged(value)) {
+      return null;
+    }
+    const event = eventOf(value.text);
+    if (event === "conflict") {
+      return null;
+    }
+    return {
+      refs: value.refs,
+      scope,
+      text: value.text,
+      ...(current === null ? {} : { current }),
+      ...(event === "github" ? { currentGithub: github.draft } : {}),
+    };
+  };
 
   const composed = (reply: ComposeDescribeReply | null, value: PromptValue) => {
     const base =
@@ -204,20 +211,22 @@ export function useTriggerCompose({
     useStructure(inputOf(settled), input);
   const values = composed(fresh ? reply : null, live);
   const draft = draftOf(values);
-  const githubMode = isGithub(live.text);
+  const event = eventOf(live.text);
+  const githubMode = event === "github";
   const githubReply: GithubDraftReply | null =
     reply !== null && reply._tag === "GithubDraft" ? reply : null;
 
   const ready =
     fresh &&
-    !(blank || save.isPending || githubMode) &&
+    !(blank || save.isPending || event !== "ordinary") &&
     draft !== null &&
     (input === null || reply?._tag === "Drafted") &&
     unsupported.length === 0;
 
   return {
     state: {
-      clarification,
+      clarification:
+        event === "conflict" ? TRIGGER_EVENT_CONFLICT : clarification,
       dirty:
         saved !== null &&
         !(unchanged(live) && agentPin === null && sensitivityPin === null),
@@ -226,6 +235,12 @@ export function useTriggerCompose({
       github: githubMode
         ? {
             reply: githubReply,
+            previewKey: hashKey([
+              scope,
+              live,
+              github.draft,
+              githubReply?.draft,
+            ]),
             actions: github.actions,
           }
         : null,
