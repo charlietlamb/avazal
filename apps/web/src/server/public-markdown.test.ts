@@ -45,3 +45,30 @@ test("preserves HTML 404s and real 406s", async () => {
   expect((await fetchPage("GET", "text/markdown", 200)).status).toBe(406);
   expect((await fetchPage("GET", "application/json")).status).toBe(406);
 });
+
+test.each([
+  ["/pricing", "## Request access"],
+  ["/download", "About This Mac"],
+  ["/privacy", "full privacy policy"],
+])("serves explicit and negotiated Markdown for %s", async (path, content) => {
+  const unexpectedRender = () => {
+    throw new Error("Expected a public Markdown page");
+  };
+  for (const [url, accept] of [
+    [path, "text/markdown"],
+    [`${path}.md`, "text/html"],
+  ]) {
+    const response = await negotiatePublicMarkdown(
+      new Request(`https://www.avazal.com${url}`, {
+        headers: { Accept: accept },
+      }),
+      url,
+      unexpectedRender
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe(
+      "text/markdown; charset=utf-8"
+    );
+    expect(await response.text()).toContain(content);
+  }
+});

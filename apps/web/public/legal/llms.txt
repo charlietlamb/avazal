@@ -1,0 +1,7 @@
+# Avazal legal and privacy
+
+> Privacy and terms for the Avazal website and workspace.
+
+- [Privacy policy](https://www.avazal.com/privacy): The full policy, including what we collect and how to exercise your rights.
+- [Privacy policy overview](https://www.avazal.com/privacy.md): A plain-text guide to the policy.
+- [Terms of service](https://www.avazal.com/terms): Terms for using Avazal.

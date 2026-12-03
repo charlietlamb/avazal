@@ -1,19 +1,25 @@
 import { installerUrl } from "../lib/desktop/desktop-download";
-import { PRICING_DESCRIPTION } from "../lib/site/public-site";
+import {
+  DOWNLOAD_DESCRIPTION,
+  PRICING_ACCESS_DETAILS,
+  PRICING_DESCRIPTION,
+} from "../lib/site/public-site";
 import auth from "./markdown/auth.md?raw";
 import home from "./markdown/index.md?raw";
+import privacy from "./markdown/privacy.md?raw";
 
 const MARKDOWN = "text/markdown";
-const pricing = `# Avazal pricing and access\n\n${PRICING_DESCRIPTION}\n\n[Request access](/).\n`;
+const pricing = `# Avazal pricing and access\n\n${PRICING_DESCRIPTION}\n\n## Request access\n\n${PRICING_ACCESS_DETAILS}\n\n[Request access](/) · [Developer quickstart](https://docs.avazal.com/quickstart)\n`;
 const notFound =
   "# Page not found\n\nThis Avazal page does not exist. See the [site index](/llms.txt) or [browse developer documentation](https://docs.avazal.com).\n";
-const download = `# Download Avazal for macOS\n\n- [Apple silicon](${installerUrl("arm64")})\n- [Intel](${installerUrl("x64")})\n`;
+const download = `# Download Avazal for macOS\n\n${DOWNLOAD_DESCRIPTION}\n\n- [Apple silicon](${installerUrl("arm64")})\n- [Intel](${installerUrl("x64")})\n`;
 
 const pages = new Map([
   ["/", home],
   ["/auth", auth],
   ["/download", download],
   ["/pricing", pricing],
+  ["/privacy", privacy],
 ]);
 
 export const isReadRequest = (request: Request) =>
