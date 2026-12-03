@@ -112,16 +112,14 @@ const pauseOf = ({ effect }: Sent) =>
     ? Option.some({ triggerId: effect.triggerId, reason: effect.pauseReason })
     : Option.none();
 
-const hasReport = (transcript: Transcript | null) =>
-  transcript?.parts.some(
-    (part) => part._tag === "Report" && part.summary.trim() !== ""
-  ) ?? false;
-
 export const silentTriggerRun = (
   row: RunRow,
   outcome: RunNoticeOutcome,
   transcript: Transcript | null
-) => row.triggerId !== null && outcome === "finished" && !hasReport(transcript);
+) =>
+  row.triggerId !== null &&
+  outcome === "finished" &&
+  reportText(transcript) === null;
 
 interface Loaded {
   readonly runs: ReadonlyMap<string, RunWithEvents>;

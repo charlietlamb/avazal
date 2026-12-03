@@ -37,6 +37,7 @@ import {
   Option,
   Schema,
 } from "effect";
+import { reportText } from "../../domain/assistant/run-notice";
 import type { RouteRun } from "../../domain/jobs";
 import {
   type Downgrade,
@@ -146,10 +147,7 @@ export const TriggerRoutesLive = Layer.effect(
     const reportOf = (run: RunRow) =>
       Effect.map(
         runs.events(run.organizationId, run.id, 0),
-        (events) =>
-          foldAll(emptyTranscript, events).parts.findLast(
-            (part) => part._tag === "Report"
-          )?.summary ?? ""
+        (events) => reportText(foldAll(emptyTranscript, events)) ?? ""
       );
 
     const offered = (
