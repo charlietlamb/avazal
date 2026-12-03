@@ -5,13 +5,16 @@ const EVENT_START = /^(?:when(?:ever)?|once|after|upon)\s+/i;
 const EVENT_ON = /^on\s+/i;
 const EVENT_SUFFIX = /\b(?:when(?:ever)?|once|after|upon)\s+/i;
 const PR_SUBJECT =
-  /^(?:(?:a|any|the|my|our|your)\s+)?(?:github\s+)?(?:prs?|pull requests?)\b(?:\s+(?:in|for|on|from)\s+[^\s,]+)?\s+(?:(?:is|are|was|were|gets?|has been|have been)\s+)?merg(?:e|es|ed)\b/i;
+  /^(?:(?:a|any|the|my|our|your)\s+)?(?:new\s+)?(?:github\s+)?(?:prs?|pull requests?)\b(?:\s+(?:in|for|on|from)\s+[^\s,]+)?\s+(?:(?:is|are|was|were|gets?|has been|have been)\s+)?merg(?:e|es|ed)\b/i;
 const PR_ACTOR =
   /^(?:(?:someone|anyone|somebody|i|we|you|they|github)\s+merges?|merging|merges?\s+of)\s+(?:(?:a|any|the|my|our|your)\s+)?(?:github\s+)?(?:prs?|pull requests?)\b/i;
 const SCHEDULE =
   /^(?:every|each|on)\s+(?:day|week|month|morning|evening|weekday|weekend|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?|\d)\b|^(?:daily|weekly|monthly|at\s+\d)\b/i;
 const MESSAGE =
   /^(?:(?:someone|anyone|somebody|i|we|you|they)\s+(?:posts?|messages?|writes?|repl(?:y|ies)|sends?)\b|(?:(?:a|an|any|each|every|new|slack|channel|direct)\s+)+(?:messages?|posts?|dms?|emails?)\b|everything\s+(?:new|posted)\b)/i;
+
+const MESSAGE_DESTINATION =
+  /^(?:#[\w-]+|(?:my |our )?(?:dms?|(?:slack )?channels?))\s+(?:gets?|receives?)\s+(?:(?:a|an|any|new|slack|direct)\s+)*(?:messages?|posts?|dms?)\b/i;
 
 const isGithub = (text: string) => PR_SUBJECT.test(text) || PR_ACTOR.test(text);
 
@@ -25,7 +28,11 @@ function eventOf(
   if ((explicit || allowBare || event !== clause) && isGithub(event)) {
     return "github";
   }
-  if (explicit || SCHEDULE.test(clause) || (allowBare && MESSAGE.test(event))) {
+  if (
+    explicit ||
+    SCHEDULE.test(clause) ||
+    (allowBare && (MESSAGE.test(event) || MESSAGE_DESTINATION.test(event)))
+  ) {
     return "ordinary";
   }
 

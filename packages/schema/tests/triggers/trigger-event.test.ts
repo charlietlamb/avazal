@@ -16,6 +16,7 @@ test.each([
   "Whenever any PRs are merged, summarize the changes.",
   "When a PR merges into main, link it to its matching Todo item.",
   "Tell me when a pull request in avazal/web.app is merged.",
+  "When any new PR is merged, link it to its matching Todo item.",
   "After someone merges a PR, send me a Slack DM.",
   "When a PR merges, send a message or a DM.",
   "On GitHub PR merge, tell me.",
@@ -27,6 +28,7 @@ test.each([
 test.each([
   "Whenever someone posts in my DMs or when any PRs are merged, summarize.",
   "When a PR merges or a pull request merges, summarize.",
+  "When a PR is merged or #engineering gets a new Slack message, summarize.",
   "When a PR merges and someone posts in #releases, summarize.",
   "When a PR merges, or a message arrives in Slack, summarize.",
   "When a PR merges or an email arrives, summarize.",

@@ -234,9 +234,9 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
 }) => {
   const slack =
     "Whenever someone posts in my DMs, summarize any PRs that merged.";
-  const merge = "Whenever any PRs are merged, summarize the changes.";
+  const merge = "When any new PR is merged, link it to its matching Todo item.";
   const mixed =
-    "Whenever someone posts in my DMs or when any PRs are merged, summarize.";
+    "When a PR is merged or #engineering gets a new Slack message, summarize.";
   const question =
     "Which event should start this trigger? Describe one event at a time.";
   await ensureFakeKey(page);
