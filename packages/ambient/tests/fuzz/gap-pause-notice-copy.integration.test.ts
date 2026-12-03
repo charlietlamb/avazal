@@ -1,7 +1,8 @@
 import { expect } from "bun:test";
 import { SentNotices } from "@avazal/chat/ports/sent-notices";
 import { PAUSE_LABEL } from "@avazal/schema/ambient/triggers/pause-notice";
-import { PauseReason } from "@avazal/schema/ambient/triggers/trigger";
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
+import { PauseReason, whenOf } from "@avazal/schema/ambient/triggers/trigger";
 import type { Member } from "@avazal/schema/principal";
 import { Effect } from "effect";
 import { TriggerStore } from "../../src/repositories/trigger-store";
@@ -16,12 +17,13 @@ const pausedTrigger = (owner: Member) =>
       {
         name: "Support bugs",
         scope: "team",
-        when: {
+        when: whenOf({
           _tag: "Message",
+          events: ANY,
           conditions: [
             { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
           ],
-        },
+        }),
         agent: { _tag: "Avazal" },
         prompt: "Find the cause.",
       },
