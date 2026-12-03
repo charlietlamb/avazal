@@ -68,7 +68,7 @@ export function useNotices(userId: string | null) {
     const fiber = Effect.runFork(
       asLeader(
         navigator.locks,
-        NOTICE_TABS,
+        channel,
         noticeFeed({ connect, wake: browserWake }).pipe(
           Stream.runForEach((frame) =>
             Effect.sync(() => delivery.deliver(frame))

@@ -28,8 +28,8 @@ import { ChatPreferencesStore } from "../repositories/chat-preferences";
 import type { Viewer } from "../repositories/db/viewer";
 import {
   acknowledgeNotice,
-  claimNotice,
   claimOfferedNotice,
+  LEGACY_OFFER_GRACE_MS,
   recoverOfferedNotice,
   releaseOfferedNotice,
 } from "../repositories/notices/notice-claims";
@@ -137,9 +137,12 @@ export const NoticesLive = Layer.effect(
               session,
               prefs,
               (tx) =>
-                mode === "client"
-                  ? offers.offer(tx, session, notice)
-                  : claimNotice(tx, session, notice, feedId)
+                offers.offer(
+                  tx,
+                  session,
+                  notice,
+                  mode === "server" ? feedId : undefined
+                )
             ),
           retract: (id) => retractOfferedNotice(db, session, id),
           retracted: makeNoticeLog(),
@@ -246,19 +249,48 @@ export const NoticesLive = Layer.effect(
           ),
           Stream.repeatEffect(nextReminder)
         );
+        const legacyGrace = Duration.millis(LEGACY_OFFER_GRACE_MS);
+        const legacyFrames = (frames: readonly NoticeFrame[]) =>
+          mode === "client" ||
+          !frames.some(
+            (frame) => "notice" in frame && !isRetraction(frame.notice)
+          )
+            ? Effect.succeed(frames)
+            : Effect.filter(frames, (frame) =>
+                "notice" in frame && !isRetraction(frame.notice)
+                  ? recoverOfferedNotice(
+                      db,
+                      offers,
+                      session,
+                      frame.notice.id,
+                      feedId,
+                      frame.notice
+                    )
+                  : Effect.succeed(true)
+              ).pipe(Effect.delay(legacyGrace));
         const marked = (found: Effect.Effect<readonly NoticeFrame[]>) =>
           Effect.zipWith(found, Ref.get(deps.cursor), (frames, cursor) => [
             ...frames,
             { cursor: encodeNoticeCursor(cursor) },
           ]);
         const initialFrames = Option.isSome(resume)
-          ? step(ALL)
+          ? step(ALL).pipe(Effect.flatMap(legacyFrames))
           : Effect.succeed([]);
         return Stream.concat(
           Stream.fromEffect(marked(initialFrames)),
           Stream.concat(
             Stream.fromEffect(step(RETRY)),
-            triggers.pipe(Stream.mapEffect((trigger) => marked(step(trigger))))
+            triggers.pipe(
+              Stream.mapEffect((trigger) => {
+                const frames = step(trigger);
+                if (trigger._tag !== "Retry") {
+                  return marked(frames.pipe(Effect.flatMap(legacyFrames)));
+                }
+                return mode === "server" && trigger.id !== undefined
+                  ? marked(frames.pipe(Effect.delay(legacyGrace)))
+                  : marked(frames);
+              })
+            )
           )
         ).pipe(
           Stream.flattenIterables,

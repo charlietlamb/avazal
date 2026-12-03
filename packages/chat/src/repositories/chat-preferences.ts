@@ -120,7 +120,11 @@ export const ChatPreferencesStoreLive = Layer.effect(
                   set: values,
                 });
               if (!sameNotificationPreferences(current, preferences)) {
-                await discardPendingNoticeOffers(tx, session);
+                await discardPendingNoticeOffers(
+                  tx,
+                  session,
+                  updatedAt.getTime()
+                );
               }
             }
             return preferences;

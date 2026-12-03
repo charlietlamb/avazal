@@ -36,6 +36,7 @@ import {
   Option,
   Queue,
   Ref,
+  Schedule,
   type Scope,
   Stream,
 } from "effect";
@@ -490,6 +491,14 @@ it.live(Harness, 60_000)("Notices", (it) => {
           Option.none()
         );
         const seen = yield* Ref.make<readonly (Notice | NoticeRetracted)[]>([]);
+        const waitForDelivery = (count: number) =>
+          Ref.get(seen).pipe(
+            Effect.repeat({
+              schedule: Schedule.spaced("10 millis"),
+              until: (received) => received.length >= count,
+            }),
+            Effect.timeout("4 seconds")
+          );
         yield* Effect.forkScoped(
           Stream.runForEach(Stream.filter(stream, isEnvelope), ({ notice }) =>
             Ref.update(seen, (all) => [...all, notice])
@@ -498,7 +507,7 @@ it.live(Harness, 60_000)("Notices", (it) => {
         yield* Effect.sleep("200 millis");
         const sent = yield* fresh("oops, wrong chat");
         yield* setup.apply([upsert(sent, DM)]);
-        yield* Effect.sleep("200 millis");
+        yield* waitForDelivery(1);
         const deleted = (at: number): ChatChange => ({
           _tag: "MessageDeleted",
           conversationId: DM,
@@ -523,7 +532,7 @@ it.live(Harness, 60_000)("Notices", (it) => {
         yield* setup.apply([
           upsert({ ...pinged, content: mentioning("can you look?") }, GENERAL),
         ]);
-        yield* Effect.sleep("200 millis");
+        yield* waitForDelivery(3);
         yield* edit(mentioning("can you look now?"), 1000);
         yield* Effect.sleep("200 millis");
         yield* edit(plain("never mind"), 2000);

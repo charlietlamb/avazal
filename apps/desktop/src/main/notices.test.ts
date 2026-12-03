@@ -80,25 +80,47 @@ describe("startNotices", () => {
     expect(dismissed).toEqual(["a"]);
     notices.stop();
   });
-  test("native dispatch failure falls back to an in-app mention once", () => {
+  test.each([
+    "throw",
+    "failed event",
+  ])("legacy native dispatch falls back once after a %s", async (failure) => {
     const shown: string[] = [];
+    const displayed = Promise.withResolvers<void>();
     const log = spyOn(console, "error").mockImplementation(() => undefined);
     const window = {
       isVisible: () => false,
       webContents: { getURL: () => "/mail" },
     } as BrowserWindow;
-    const createNative = () => {
-      throw new Error("notification unavailable");
-    };
+    const notification = nativeNotice(() => {
+      if (failure === "throw") {
+        throw new Error("notification unavailable");
+      }
+    });
+    const shownFile = join(
+      mkdtempSync(join(tmpdir(), "notices-")),
+      "shown.json"
+    );
     const { notices } = surface({
       window: () => window,
-      createNative,
-      deliverInApp: ({ id }) => shown.push(id),
+      shownFile,
+      createNative: () => notification,
+      deliverInApp: ({ id }) => {
+        shown.push(id);
+        displayed.resolve();
+      },
     });
     try {
-      notices.deliver(notice("fallback"));
-      notices.deliver(notice("fallback"));
+      const frame = notice("fallback");
+      notices.deliver(frame);
+      notices.deliver(frame);
+      expect(existsSync(shownFile)).toBe(false);
+      if (failure === "failed event") {
+        notification.emit("failed", {}, "notification unavailable");
+      }
+      await displayed.promise;
+      notices.deliver(frame);
       expect(shown).toEqual(["fallback"]);
+      expect(JSON.parse(readFileSync(shownFile, "utf8"))).toEqual(["fallback"]);
       expect(log).toHaveBeenCalledTimes(1);
     } finally {
       notices.stop();
@@ -354,9 +376,14 @@ describe("startNotices", () => {
           isVisible: () => false,
           webContents: { getURL: () => "/mail" },
         }) as BrowserWindow,
-      deliverInApp: ({ id }) => inApp.push(id),
-      createNative: ({ id }) =>
-        id === offer.id ? notification : nativeNotice(() => settled.resolve()),
+      deliverInApp: ({ id }) => {
+        if (id === "control") {
+          settled.resolve();
+        } else {
+          inApp.push(id);
+        }
+      },
+      createNative: () => notification,
     });
     try {
       const displayed = scenario === "show" || scenario === "fallback";
@@ -376,7 +403,7 @@ describe("startNotices", () => {
       if (!displayed) {
         await send(offer);
       }
-      await send(notice("control"));
+      await send({ ...notice("control"), delivery: "inApp", inApp: true });
       await settled.promise;
       if (scenario === "timeout") {
         notification.emit("show");

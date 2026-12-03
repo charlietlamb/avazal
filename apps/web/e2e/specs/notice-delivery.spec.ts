@@ -73,7 +73,7 @@ const recordNotices = (permission: string) => {
   });
 };
 
-test("a new tab waits for the legacy notice leader to close", async ({
+test("a new tab connects to offers while a legacy tab holds its notice lock", async ({
   context,
   page,
 }) => {
@@ -93,18 +93,14 @@ test("a new tab waits for the legacy notice leader to close", async ({
           .catch(() => undefined);
       })
   );
-  await page.goto("/");
-  await expect
-    .poll(() =>
-      page.evaluate(async () =>
-        (await navigator.locks.query()).pending?.map(({ name }) => name)
-      )
-    )
-    .toContain("avazal:notices");
-
   const connected = page.waitForRequest("**/v1/notices/events?claim=client");
-  await legacy.close();
+  await page.goto("/");
   await connected;
+  expect(
+    await page.evaluate(async () =>
+      (await navigator.locks.query()).held?.map(({ name }) => name)
+    )
+  ).toContain("avazal:notices");
 });
 
 test("an ineligible stream leader lets a second tab deliver a native-only notice", async ({

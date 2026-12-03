@@ -6553,34 +6553,6 @@
         }
       },
       "indexes": {
-        "chat_deliveries_notice_recipient_idx": {
-          "name": "chat_deliveries_notice_recipient_idx",
-          "columns": [
-            {
-              "expression": "notice_organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "notice_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "received_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"chat_deliveries\".\"notice_payload\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "chat_deliveries_received_idx": {
           "name": "chat_deliveries_received_idx",
           "columns": [

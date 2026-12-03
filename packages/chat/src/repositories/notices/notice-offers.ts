@@ -45,11 +45,16 @@ export const forDelivery = (session: Session, noticeId: string) => {
 
 export const recentOffer = (now: number) =>
   and(
+    eq(chatDelivery.provider, "notice"),
     gt(chatDelivery.receivedAt, new Date(now - OFFER_AGE)),
     isNotNull(chatDelivery.noticePayload)
   );
 
-export const discardPendingNoticeOffers = (tx: Tx, session: Session) =>
+export const discardPendingNoticeOffers = (
+  tx: Tx,
+  session: Session,
+  now: number
+) =>
   tx
     .update(chatDelivery)
     .set({ noticePayload: null, noticeLeaseUntil: null })
@@ -57,15 +62,24 @@ export const discardPendingNoticeOffers = (tx: Tx, session: Session) =>
       and(
         eq(chatDelivery.noticeOrganizationId, session.organizationId),
         eq(chatDelivery.noticeUserId, session.userId),
-        isNotNull(chatDelivery.noticePayload)
+        recentOffer(now)
       )
     );
+
+export const legacyReplay = (feedId?: string) =>
+  feedId === undefined
+    ? undefined
+    : and(
+        eq(chatDelivery.noticeFeedId, feedId),
+        isNull(chatDelivery.noticeLeaseUntil)
+      );
 
 const offerNotice = (
   tx: Tx,
   sealed: typeof SealedTables.Service,
   session: Session,
-  notice: Notice
+  notice: Notice,
+  legacyFeedId?: string
 ) =>
   Effect.gen(function* () {
     const now = yield* Clock.currentTimeMillis;
@@ -84,7 +98,12 @@ const offerNotice = (
       const [available] = await tx
         .select({ id: chatDelivery.deliveryId })
         .from(chatDelivery)
-        .where(and(forDelivery(session, notice.id), recentOffer(now)))
+        .where(
+          and(
+            forDelivery(session, notice.id),
+            or(recentOffer(now), legacyReplay(legacyFeedId))
+          )
+        )
         .limit(1);
       return available !== undefined;
     });
@@ -173,7 +192,8 @@ interface NoticeOffersShape {
   readonly offer: (
     tx: Tx,
     session: Session,
-    notice: Notice
+    notice: Notice,
+    legacyFeedId?: string
   ) => Effect.Effect<boolean>;
   readonly retryable: (
     session: Session,
@@ -196,7 +216,8 @@ export const NoticeOffersLive = Layer.effect(
     const reads = yield* NoticeReads;
     const presence = yield* Effect.serviceOption(SlackClientPresence);
     return NoticeOffers.of({
-      offer: (tx, session, notice) => offerNotice(tx, sealed, session, notice),
+      offer: (tx, session, notice, legacyFeedId) =>
+        offerNotice(tx, sealed, session, notice, legacyFeedId),
       retryable: (session, id, clientId) =>
         retryableNotices(db, sealed, session, id, clientId).pipe(
           Effect.flatMap((notices) =>

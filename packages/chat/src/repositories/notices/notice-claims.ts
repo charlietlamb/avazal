@@ -3,16 +3,17 @@ import { NOTICE_LEASE_MS } from "@avazal/schema/api/chat/notices";
 import type { Notice } from "@avazal/schema/chat/notices/notice";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
-import { Clock, Effect, Schema } from "effect";
-import type { Db, Tx } from "../db/tx";
+import { Clock, Duration, Effect, Schema } from "effect";
+import type { Db } from "../db/tx";
 import { availableNoticeOffer } from "./notice-offer-availability";
 import {
-  deliveryKey,
   forDelivery,
+  legacyReplay,
   type NoticeOffers,
   recentOffer,
 } from "./notice-offers";
 
+export const LEGACY_OFFER_GRACE_MS = Duration.toMillis("1 second");
 export const NOTICE_RELEASE_CHANNEL = "notice_released";
 
 export const NoticeRelease = Schema.parseJson(
@@ -117,85 +118,52 @@ export const releaseOfferedNotice = (
     })
   ).pipe(Effect.withSpan("Notices.releaseOffered"));
 
-const recoverableOffer = (
-  db: Db | Tx,
-  session: Session,
-  notice: Pick<Notice, "id" | "reason">,
-  now: number
-) =>
-  and(
-    recentOffer(now),
-    availableNoticeOffer(db, session, notice, new Date(now)),
-    or(
-      isNull(chatDelivery.noticeFeedId),
-      lte(chatDelivery.noticeLeaseUntil, new Date(now))
-    )
-  );
-
-const legacyDelivery = (feedId: string) => ({
-  noticeFeedId: feedId,
-  noticeLeaseUntil: null,
-  noticePayload: null,
-});
-
 export const recoverOfferedNotice = (
   db: Db,
   offers: typeof NoticeOffers.Service,
   session: Session,
   id: string,
-  feedId: string
+  feedId: string,
+  replay?: Notice
 ) =>
   Effect.gen(function* () {
     const [pending] = yield* offers.retryable(session, id);
-    if (pending === undefined) {
+    const notice = pending ?? replay;
+    if (notice === undefined) {
       return false;
     }
     const now = yield* Clock.currentTimeMillis;
     const [claimed] = yield* Effect.promise(() =>
       db
         .update(chatDelivery)
-        .set(legacyDelivery(feedId))
+        .set({
+          noticeFeedId: feedId,
+          noticeLeaseUntil: null,
+          noticePayload: null,
+        })
         .where(
           and(
             forDelivery(session, id),
-            recoverableOffer(db, session, pending, now)
+            availableNoticeOffer(db, session, notice, new Date(now)),
+            or(
+              replay === undefined ? undefined : legacyReplay(feedId),
+              pending === undefined
+                ? undefined
+                : and(
+                    recentOffer(now),
+                    lte(
+                      chatDelivery.receivedAt,
+                      new Date(now - LEGACY_OFFER_GRACE_MS)
+                    ),
+                    or(
+                      isNull(chatDelivery.noticeFeedId),
+                      lte(chatDelivery.noticeLeaseUntil, new Date(now))
+                    )
+                  )
+            )
           )
         )
         .returning({ deliveryId: chatDelivery.deliveryId })
     );
     return claimed !== undefined;
   }).pipe(Effect.withSpan("Notices.recoverOffered"));
-
-export const claimNotice = (
-  db: Db | Tx,
-  session: Session,
-  notice: Pick<Notice, "id" | "reason">,
-  feedId: string
-) =>
-  Effect.flatMap(Clock.currentTimeMillis, (now) =>
-    Effect.promise(() =>
-      db
-        .insert(chatDelivery)
-        .values({
-          ...deliveryKey(session, notice.id),
-          noticeFeedId: feedId,
-          noticeMention: notice.reason === "mention" ? true : null,
-          receivedAt: new Date(now),
-        })
-        .onConflictDoUpdate({
-          target: [chatDelivery.provider, chatDelivery.deliveryId],
-          set: legacyDelivery(feedId),
-          setWhere: or(
-            and(
-              eq(chatDelivery.noticeFeedId, feedId),
-              isNull(chatDelivery.noticeLeaseUntil)
-            ),
-            recoverableOffer(db, session, notice, now)
-          ),
-        })
-        .returning({ deliveryId: chatDelivery.deliveryId })
-    )
-  ).pipe(
-    Effect.map((claimed) => claimed.length > 0),
-    Effect.withSpan("Notices.claim")
-  );

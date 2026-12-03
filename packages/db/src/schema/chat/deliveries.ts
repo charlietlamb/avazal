@@ -1,4 +1,3 @@
-import { isNotNull } from "drizzle-orm";
 import {
   boolean,
   index,
@@ -25,9 +24,6 @@ export const chatDelivery = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.provider, table.deliveryId] }),
-    index("chat_deliveries_notice_recipient_idx")
-      .on(table.noticeOrganizationId, table.noticeUserId, table.receivedAt)
-      .where(isNotNull(table.noticePayload)),
     index("chat_deliveries_received_idx").on(table.receivedAt),
   ]
 );

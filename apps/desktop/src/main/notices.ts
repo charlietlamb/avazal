@@ -118,24 +118,14 @@ export const startNotices = (surface: NoticeSurface) => {
     }
   };
 
-  const showLegacy = (notice: Notice, action: NoticeAction) => {
-    if (action === "inApp") {
-      showInApp(notice);
-    } else if (action === "native") {
-      try {
-        trackNative(notice).show();
-        recordShown(notice.id);
-      } catch (error) {
-        fallbackInApp(notice, error);
-      }
-    }
-  };
-
-  const showOfferedNative = async (notice: Notice) => {
+  const showNative = async (notice: Notice) => {
     try {
       const result = await dispatchNativeNotice(trackNative(notice));
-      if (result === "shown" && !wasRetracted(notice.id)) {
+      if (result === "shown" && !(stopped || wasRetracted(notice.id))) {
         recordShown(notice.id);
+      }
+      if (result === "uncertain") {
+        abandoned = rememberShown(abandoned, notice.id);
       }
       return result;
     } catch (error) {
@@ -144,6 +134,14 @@ export const startNotices = (surface: NoticeSurface) => {
         abandoned = rememberShown(abandoned, notice.id);
       }
       return "failed";
+    }
+  };
+
+  const showLegacy = (notice: Notice, action: NoticeAction) => {
+    if (action === "inApp") {
+      showInApp(notice);
+    } else if (action === "native" && !native.has(notice.id)) {
+      showNative(notice);
     }
   };
 
@@ -207,12 +205,11 @@ export const startNotices = (surface: NoticeSurface) => {
       if (action === "inApp") {
         showInApp(notice);
       } else if (action === "native") {
-        const result = yield* Effect.promise(() => showOfferedNative(notice));
+        const result = yield* Effect.promise(() => showNative(notice));
         if (result === "uncertain") {
           console.error(
             "native notice dispatch unconfirmed; leaving lease to expire"
           );
-          abandoned = rememberShown(abandoned, notice.id);
           return;
         }
       }

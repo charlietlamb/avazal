@@ -15,8 +15,8 @@ import {
   isRetraction,
 } from "@avazal/schema/chat/notices/notice";
 import { it } from "@avazal/testing/effect-test";
-import { and, eq } from "drizzle-orm";
-import { Clock, type Duration, Effect, Option } from "effect";
+import { and, eq, isNotNull } from "drizzle-orm";
+import { Clock, type Duration, Effect, Fiber, Option, Schedule } from "effect";
 import { ChatApiHarness, signedIn } from "../chat-read-harness";
 import { connectSlack, json, SLACK } from "../chat-write-harness";
 import { openStream } from "./chat-stream";
@@ -486,9 +486,8 @@ it.live(ChatApiHarness, 60_000)("notice delivery", (it) => {
         const fake = yield* SlackFake;
         const sync = yield* ChatSync;
         const payloads = yield* ingestPayloads;
-        const { call, session, workspaceId, dm } = yield* connectSlack(
-          "notice-mixed-client"
-        );
+        const { call, session, workspaceId, dm, organizationId } =
+          yield* connectSlack("notice-mixed-client");
         const cookie = session.jar.header();
         yield* fake.setAutoEvents(false);
         const post = (deliveryId: string) =>
@@ -514,21 +513,69 @@ it.live(ChatApiHarness, 60_000)("notice delivery", (it) => {
         const claim = (id: string) =>
           call(NOTICE_CLAIM_PATH, json("POST", { id, clientId }));
 
-        const delivered = yield* Effect.scoped(
+        const legacyOnly = yield* Effect.scoped(
           Effect.gen(function* () {
             const firstLegacy = yield* openStream(LEGACY_PATH, cookie);
             yield* open(firstLegacy);
-            yield* post("Ev0NOTICELEGACYFIRST");
+            yield* post("Ev0NOTICELEGACYONLY");
             const notice = yield* offer(firstLegacy);
-            expect(notice.body).toBe("Ev0NOTICELEGACYFIRST");
+            expect(notice.body).toBe("Ev0NOTICELEGACYONLY");
             return notice;
           })
         );
-        expect(delivered).not.toHaveProperty("offered");
-        expect(yield* claim(delivered.id)).toEqual({
+        expect(legacyOnly).not.toHaveProperty("offered");
+        expect(yield* claim(legacyOnly.id)).toEqual({
           status: 200,
           body: false,
         });
+
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const earlyLegacy = yield* openStream(LEGACY_PATH, cookie);
+            yield* open(earlyLegacy);
+            const legacyRead = yield* Effect.fork(
+              Effect.option(offer(earlyLegacy, "1500 millis"))
+            );
+            yield* post("Ev0NOTICELEGACYFIRST");
+            yield* Effect.promise(() =>
+              db
+                .select({ id: chatDelivery.deliveryId })
+                .from(chatDelivery)
+                .where(
+                  and(
+                    eq(chatDelivery.provider, "notice"),
+                    eq(chatDelivery.noticeOrganizationId, organizationId),
+                    isNotNull(chatDelivery.noticePayload)
+                  )
+                )
+                .limit(1)
+            ).pipe(
+              Effect.repeat({
+                schedule: Schedule.spaced("10 millis"),
+                until: (rows) => rows.length > 0,
+              }),
+              Effect.timeout("2 seconds")
+            );
+            const capable = yield* openStream(NOTICE_OFFERS_PATH, cookie);
+            yield* open(capable);
+            const preferred = yield* offer(capable);
+            expect(preferred).toMatchObject({
+              body: "Ev0NOTICELEGACYFIRST",
+              offered: true,
+            });
+            expect(yield* claim(preferred.id)).toEqual({
+              status: 200,
+              body: true,
+            });
+            expect(
+              yield* call(
+                NOTICE_ACK_PATH,
+                json("POST", { id: preferred.id, clientId })
+              )
+            ).toEqual({ status: 200, body: true });
+            expect(yield* Fiber.join(legacyRead)).toEqual(Option.none());
+          })
+        );
 
         const modern = yield* openStream(NOTICE_OFFERS_PATH, cookie);
         const cursor = yield* open(modern);

@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { chatConversation } from "@avazal/db/schema";
+import { chatConversation, chatDelivery } from "@avazal/db/schema";
 import { SlackMemberId, toConversationId } from "@avazal/schema/chat/ids";
 import type { Notice } from "@avazal/schema/chat/notices/notice";
 import type { SlackNotificationSettings } from "@avazal/schema/chat/sidebar/slack-sidebar";
@@ -12,9 +12,11 @@ import { SlackClientPresence } from "../src/ports/slack-client-presence";
 import { ChatPreferencesStore } from "../src/repositories/chat-preferences";
 import {
   claimOfferedNotice,
+  LEGACY_OFFER_GRACE_MS,
   recoverOfferedNotice,
 } from "../src/repositories/notices/notice-claims";
 import {
+  forDelivery,
   NoticeOffers,
   NoticeOffersLive,
 } from "../src/repositories/notices/notice-offers";
@@ -139,8 +141,23 @@ const setup = (name: string) =>
       retryable: () => offers.retryable(owner),
       claim: (notice: Notice, clientId = CLIENT) =>
         claimOfferedNotice(db, offers, owner, notice.id, clientId),
-      recover: (notice: Notice) =>
-        recoverOfferedNotice(db, offers, owner, notice.id, CLIENT),
+      recoverAfterGrace: (notice: Notice) =>
+        Effect.gen(function* () {
+          const now = yield* Clock.currentTimeMillis;
+          yield* Effect.promise(() =>
+            db
+              .update(chatDelivery)
+              .set({ receivedAt: new Date(now - LEGACY_OFFER_GRACE_MS) })
+              .where(forDelivery(owner, notice.id))
+          );
+          return yield* recoverOfferedNotice(
+            db,
+            offers,
+            owner,
+            notice.id,
+            CLIENT
+          );
+        }),
     };
   });
 
@@ -189,7 +206,7 @@ it.live(Harness, 30_000)("current Slack policy for queued notices", (it) => {
     "blocks stale thread replies without suppressing direct mentions",
     () =>
       Effect.gen(function* () {
-        const { apply, claim, queue, recover, retryable, setSlack } =
+        const { apply, claim, queue, recoverAfterGrace, retryable, setSlack } =
           yield* setup("offer-thread");
         const thread = {
           rootId: ROOT,
@@ -241,8 +258,8 @@ it.live(Harness, 30_000)("current Slack policy for queued notices", (it) => {
         ]);
         expect(yield* retryable()).toEqual([direct]);
         expect(yield* claim(reply)).toBe(false);
-        expect(yield* recover(reply)).toBe(false);
-        expect(yield* recover(direct)).toBe(true);
+        expect(yield* recoverAfterGrace(reply)).toBe(false);
+        expect(yield* recoverAfterGrace(direct)).toBe(true);
         expect(yield* retryable()).toEqual([]);
       })
   );
@@ -251,8 +268,15 @@ it.live(Harness, 30_000)("current Slack policy for queued notices", (it) => {
     "leaves queued message alerts to Slack while its client is open",
     () =>
       Effect.gen(function* () {
-        const { apply, claim, queue, recover, retryable, setOpen, setSlack } =
-          yield* setup("offer-open");
+        const {
+          apply,
+          claim,
+          queue,
+          recoverAfterGrace,
+          retryable,
+          setOpen,
+          setSlack,
+        } = yield* setup("offer-open");
         yield* apply([upsert(message(ROOT, "plain message"), CHANNEL)]);
         yield* setSlack({ notifyAbout: "all" });
         const notice = yield* queue(ROOT, "message");
@@ -261,7 +285,7 @@ it.live(Harness, 30_000)("current Slack policy for queued notices", (it) => {
         yield* setOpen(true);
         expect(yield* retryable()).toEqual([]);
         expect(yield* claim(notice)).toBe(false);
-        expect(yield* recover(notice)).toBe(false);
+        expect(yield* recoverAfterGrace(notice)).toBe(false);
 
         yield* setOpen(false);
         expect(yield* claim(notice)).toBe(true);
@@ -272,7 +296,7 @@ it.live(Harness, 30_000)("current Slack policy for queued notices", (it) => {
     "requires current Slack activity for queued @here, not @channel",
     () =>
       Effect.gen(function* () {
-        const { apply, claim, queue, recover, retryable, setActive } =
+        const { apply, claim, queue, recoverAfterGrace, retryable, setActive } =
           yield* setup("offer-here");
         const broadcast = (id: string, range: "here" | "channel") =>
           upsert(
@@ -295,11 +319,11 @@ it.live(Harness, 30_000)("current Slack policy for queued notices", (it) => {
         yield* setActive(false);
         expect(yield* retryable()).toEqual([channel]);
         expect(yield* claim(here)).toBe(false);
-        expect(yield* recover(here)).toBe(false);
-        expect(yield* recover(channel)).toBe(true);
+        expect(yield* recoverAfterGrace(here)).toBe(false);
+        expect(yield* recoverAfterGrace(channel)).toBe(true);
 
         yield* setActive(true);
-        expect(yield* recover(here)).toBe(true);
+        expect(yield* recoverAfterGrace(here)).toBe(true);
       })
   );
 
@@ -307,8 +331,14 @@ it.live(Harness, 30_000)("current Slack policy for queued notices", (it) => {
     "rechecks Slack DND for queued list alerts without blocking reminders",
     () =>
       Effect.gen(function* () {
-        const { apply, claim, queueReminder, queueTodo, recover, retryable } =
-          yield* setup("offer-todo-dnd");
+        const {
+          apply,
+          claim,
+          queueReminder,
+          queueTodo,
+          recoverAfterGrace,
+          retryable,
+        } = yield* setup("offer-todo-dnd");
         const todo = yield* queueTodo();
         const reminder = yield* queueReminder();
         expect(yield* retryable()).toHaveLength(2);
@@ -324,8 +354,8 @@ it.live(Harness, 30_000)("current Slack policy for queued notices", (it) => {
         ]);
         expect(yield* retryable()).toEqual([reminder]);
         expect(yield* claim(todo)).toBe(false);
-        expect(yield* recover(todo)).toBe(false);
-        expect(yield* recover(reminder)).toBe(true);
+        expect(yield* recoverAfterGrace(todo)).toBe(false);
+        expect(yield* recoverAfterGrace(reminder)).toBe(true);
 
         yield* apply([
           {
@@ -346,7 +376,7 @@ it.live(Harness, 30_000)("current Slack policy for queued notices", (it) => {
         ]);
         expect(yield* retryable()).toEqual([]);
         expect(yield* claim(todo)).toBe(false);
-        expect(yield* recover(todo)).toBe(false);
+        expect(yield* recoverAfterGrace(todo)).toBe(false);
 
         yield* apply([
           {
@@ -356,7 +386,7 @@ it.live(Harness, 30_000)("current Slack policy for queued notices", (it) => {
             at: new Date(now + 3),
           },
         ]);
-        expect(yield* recover(todo)).toBe(true);
+        expect(yield* recoverAfterGrace(todo)).toBe(true);
       })
   );
 });
