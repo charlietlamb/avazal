@@ -1,11 +1,6 @@
-import {
-  type GithubRepositoryId,
-  type GithubWhen,
-  NEW_GITHUB,
-} from "@avazal/schema/ambient/triggers/github-when";
+import { NEW_GITHUB } from "@avazal/schema/ambient/triggers/github-when";
 import {
   ANY,
-  picked,
   type Selection,
   toggle,
 } from "@avazal/schema/ambient/triggers/selection";
@@ -19,7 +14,6 @@ import type {
   TriggerSource,
   WhenSources,
 } from "@avazal/schema/ambient/triggers/trigger";
-import { Array as Arr } from "effect";
 
 export interface WhenValues extends WhenSources {
   readonly fitsPrompt: boolean;
@@ -121,16 +115,3 @@ export const toggleFamily = <A>(
 export const anyFamily = <A>(
   selection: Selection<A> | undefined
 ): Selection<A> | undefined => (selection?._tag === "Any" ? undefined : ANY);
-
-export const toggleRepository = (
-  github: GithubWhen,
-  id: GithubRepositoryId
-): GithubWhen => ({ ...github, repositories: toggle(github.repositories, id) });
-
-export const pickedNames = <A>(
-  selection: Selection<A>,
-  name: (value: A) => string
-) => picked(selection).map(name);
-
-export const isPicked = <A>(selection: Selection<A>, value: A) =>
-  Arr.contains(picked(selection), value);

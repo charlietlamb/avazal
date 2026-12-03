@@ -77,7 +77,12 @@ type SourceEncoded = RuleEncoded["when"]["sources"][number];
 const currentOf = ({ fieldId, ...rest }: StoredCondition) =>
   fieldId === "prompt"
     ? []
-    : [{ ...rest, fieldId: fieldId === "label" ? ("about" as const) : fieldId }];
+    : [
+        {
+          ...rest,
+          fieldId: fieldId === "label" ? ("about" as const) : fieldId,
+        },
+      ];
 
 const ORDER: readonly SourceTag[] = ["Message", "Github", "Schedule"];
 

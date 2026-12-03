@@ -22,7 +22,7 @@ export const message = (...conditions: object[]) => ({
   fitsPrompt: false,
 });
 
-export const fitting = (...conditions: object[]) => ({
+const fitting = (...conditions: object[]) => ({
   ...message(...conditions),
   fitsPrompt: true,
 });

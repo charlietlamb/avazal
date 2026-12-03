@@ -1,9 +1,9 @@
 import { TriggerCondition } from "@avazal/schema/ambient/triggers/trigger";
 import type { Filter } from "@avazal/schema/filters/filter";
-import { Schema } from "effect";
 import { FilterMenu } from "@avazal/ui/components/table-toolbar/filter-menu";
 import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
+import { Schema } from "effect";
 import { Fragment } from "react";
 import { AboutPill } from "@/components/triggers/editor/about-pill";
 import { ConditionPill } from "@/components/triggers/editor/condition-pill";

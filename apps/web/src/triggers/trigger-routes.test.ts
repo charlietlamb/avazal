@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import type { ReportRoute } from "@avazal/schema/ambient/triggers/trigger";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import type { CanvasEntry } from "@avazal/schema/chat/surfaces";
-import { NEW_SOURCE } from "@/triggers/when-values";
 import {
   channelMode,
   routeLabel,
@@ -11,6 +10,7 @@ import {
   withoutRoute,
   withRoute,
 } from "@/triggers/trigger-routes";
+import { NEW_SOURCE } from "@/triggers/when-values";
 
 const ENG = toConversationId("chcv_eng");
 const BUGS = toExternalId("F_bugs");

@@ -33,11 +33,9 @@ export const githubCandidatesQuery = queryOptions({
 export const githubRepositoriesQuery = queryOptions({
   queryKey: ["settings", "github-installations", "repositories"],
   queryFn: ({ signal }) =>
-    requestJson(
-      Schema.Array(GithubRepositoryChoice),
-      `${path}/repositories`,
-      { signal }
-    ),
+    requestJson(Schema.Array(GithubRepositoryChoice), `${path}/repositories`, {
+      signal,
+    }),
   staleTime: 60_000,
   retry: false,
   meta: INLINE_ERRORS,

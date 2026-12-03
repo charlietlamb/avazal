@@ -2,14 +2,11 @@ import type { JobQueueShape } from "@avazal/jobs";
 import { makeEnqueuer } from "@avazal/jobs/enqueuer";
 import { Schema } from "effect";
 
-export const GithubDeliveryJob = Schema.TaggedStruct(
-  "ReconcileGithubDelivery",
-  {
-    deliveryId: Schema.UUID,
-  }
-);
+const GithubDeliveryJob = Schema.TaggedStruct("ReconcileGithubDelivery", {
+  deliveryId: Schema.UUID,
+});
 
-export const GithubMatchJob = Schema.TaggedStruct("MatchGithubDelivery", {
+const GithubMatchJob = Schema.TaggedStruct("MatchGithubDelivery", {
   deliveryId: Schema.UUID,
   installationId: Schema.String,
 });

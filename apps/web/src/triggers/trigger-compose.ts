@@ -33,7 +33,9 @@ export const resolvedLabel = (
   agent?: string
 ) =>
   [
-    values.when.sources.length === 0 ? null : whenLabel(values.when, names.when),
+    values.when.sources.length === 0
+      ? null
+      : whenLabel(values.when, names.when),
     routesLabel(values.routes, names.routes),
     sensitivityLabel(values),
     agent,
