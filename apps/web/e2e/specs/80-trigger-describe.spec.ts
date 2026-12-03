@@ -131,10 +131,17 @@ for (const theme of ["light", "dark"] as const) {
     page,
   }) => {
     await page.emulateMedia({ colorScheme: theme });
-    await describeWith(page, [
-      { json: drafted(AVAZAL, ["forward email to channels"]) },
-    ]);
     await page.goto("/settings/triggers");
+    await ensureFakeKey(page);
+    const agent = {
+      _tag: "Connected",
+      connectionId: await fakeConnectionId(page),
+      targetId: null,
+    };
+    await describeWith(page, [
+      { json: drafted(agent, ["forward email to channels"]) },
+    ]);
+    await page.reload();
     await type(page, `${WORDS}, and forward email to #eng`);
 
     const callout = composer(page)
@@ -142,6 +149,7 @@ for (const theme of ["light", "dark"] as const) {
       .filter({ hasText: "Can’t forward email to channels yet." });
     await expect(callout).toBeVisible();
     await expect(callout).toContainText("Edit the rule to continue.");
+    await expect(agentChip(page)).toContainText("Scripted");
     await expect(createButton(page)).toBeDisabled();
     const writes: Request[] = [];
     page.on("request", (request) => {
@@ -239,9 +247,11 @@ test("Enter creates too", async ({ page }) => {
   expect(writes).toHaveLength(0);
   const created = page.waitForResponse(isCreate);
   await input(page).press("Enter");
-  expect((await created).request().postDataJSON().prompt).toBe(
-    `${WORDS} for me`
-  );
+  const response = await created;
+  expect(response.status()).toBe(201);
+  expect(response.request().postDataJSON().prompt).toBe(`${WORDS} for me`);
+  const { id } = await response.json();
+  await page.request.delete(`${response.url()}/${id}`);
 });
 
 test("a prompt edit preserves references and rejects an unsupported source", async ({
@@ -375,9 +385,27 @@ test("Create shows the server's refusal inline and keeps the words", async ({
 test("the DM Edit link prefills, describes once and clears the param", async ({
   page,
 }) => {
+  await page.goto("/settings/triggers");
+  await ensureFakeKey(page);
+  const loaded = Promise.withResolvers<void>();
+  await page.route(TRIGGERS_URL, async (route) => {
+    if (route.request().method() !== "GET") {
+      return route.fallback();
+    }
+    await loaded.promise;
+    await route.fulfill({ json: [] });
+  });
   const sent = await describeWith(page, [{ json: drafted() }]);
   await page.goto(`/settings/triggers?describe=${encodeURIComponent(WORDS)}`);
 
+  try {
+    await expect(
+      page.getByText("Loading triggers", { exact: true })
+    ).toBeVisible();
+    expect(sent).toHaveLength(0);
+  } finally {
+    loaded.resolve();
+  }
   await expect(input(page)).toHaveText(WORDS);
   await expect(createButton(page)).toBeEnabled();
   await expect(page).toHaveURL(LIST_URL);

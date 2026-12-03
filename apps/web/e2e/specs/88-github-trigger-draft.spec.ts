@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { clearTriggers } from "../trigger-seed";
 
 const PATH = "/settings/triggers";
 const DESCRIBE = "**/v1/triggers/describe";
@@ -25,6 +26,11 @@ const pick = async (page: Page, button: string, item: string) => {
   await page.getByRole("button", { name: button, exact: true }).click();
   await page.getByRole("menuitem", { name: item, exact: true }).click();
 };
+
+test.beforeEach(async ({ page }) => {
+  await page.goto(PATH);
+  await clearTriggers(page);
+});
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`GitHub draft previews an authorized merge without saving · ${colorScheme}`, async ({

@@ -46,6 +46,21 @@ export function TriggersSection({
   readonly search: TriggersSearch;
 }) {
   const triggers = useQuery(triggersQuery());
+  if (
+    search.view !== "runs" &&
+    search.describe !== undefined &&
+    triggers.data === undefined
+  ) {
+    return (
+      <TriggersFrame title="Triggers">
+        <div className="flex min-h-0 flex-1 flex-col px-6 pt-4 pb-6">
+          <SettingsQueryState noun="triggers" query={triggers}>
+            {() => null}
+          </SettingsQueryState>
+        </div>
+      </TriggersFrame>
+    );
+  }
   if (search.view !== "runs" && triggers.data?.length === 0) {
     return <TriggersEmpty describe={search.describe} />;
   }

@@ -123,6 +123,7 @@ const compose = async (
   page: Page,
   parts: readonly (string | { readonly channel: Channel })[]
 ) => {
+  await input(page).click();
   let afterRef = false;
   for (const part of parts) {
     if (typeof part === "string") {
