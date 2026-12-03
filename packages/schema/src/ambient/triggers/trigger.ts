@@ -104,7 +104,7 @@ const KIND_OF: Readonly<Record<SourceTag, SourceKind>> = {
 export const kindOf = (source: TriggerSource): SourceKind =>
   KIND_OF[source._tag];
 
-export const TriggerWhen = Schema.Struct({
+export const SourcesWhen = Schema.Struct({
   sources: Schema.NonEmptyArray(TriggerSource).pipe(
     Schema.maxItems(SourceKind.literals.length),
     Schema.filter(
@@ -114,10 +114,28 @@ export const TriggerWhen = Schema.Struct({
     )
   ),
   fitsPrompt: Schema.optionalWith(Schema.Boolean, { default: () => false }),
-}).annotations({
+});
+
+const SingleSourceWhen = Schema.transform(
+  TriggerSource,
+  Schema.typeSchema(SourcesWhen),
+  {
+    strict: true,
+    decode: (source): typeof SourcesWhen.Type => ({
+      sources: [source],
+      fitsPrompt: false,
+    }),
+    encode: ({ sources }) => sources[0],
+  }
+);
+
+export const TriggerWhen = Schema.Union(
+  SourcesWhen,
+  SingleSourceWhen
+).annotations({
   identifier: "TriggerWhen",
   description:
-    "What starts a trigger, and whether a match must also fit its prompt.",
+    "What starts a trigger, and whether a match must also fit its prompt. A single source on its own is read as the only source.",
 });
 export type TriggerWhen = typeof TriggerWhen.Type;
 

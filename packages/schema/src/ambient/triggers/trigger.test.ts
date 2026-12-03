@@ -6,6 +6,7 @@ import { StoredRule, WHEN_SOURCES } from "./sources";
 import {
   PauseReason,
   ReportRoute,
+  SourcesWhen,
   Trigger,
   type TriggerConditions,
   TriggerDraft,
@@ -85,6 +86,17 @@ describe("TriggerDraft", () => {
         })
       )
     ).toBe(true);
+  });
+
+  test("reads a single source body as its only source and writes the sources shape", () => {
+    const decoded = Either.getOrThrow(
+      decode({ ...draft("team", "C_support"), when: scheduleSource })
+    );
+    const only = Schema.decodeUnknownSync(SourcesWhen)(schedule);
+    expect(decoded.when).toEqual(only);
+    expect(Schema.encodeSync(TriggerDraft)(decoded).when).toEqual(
+      Schema.encodeSync(SourcesWhen)(only)
+    );
   });
 
   test("decodes a Message and a Github source together", () => {

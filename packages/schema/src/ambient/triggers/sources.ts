@@ -11,10 +11,10 @@ import {
   ScheduleWhen,
   SlackEvent,
   SourceKind,
+  SourcesWhen,
   type SourceTag,
   TriggerCondition,
   TriggerField,
-  TriggerWhen,
   WHEN_ROUTES,
 } from "./trigger";
 
@@ -68,7 +68,7 @@ const StoredRow = Schema.Struct({
 type StoredRow = typeof StoredRow.Type;
 
 const RuleShape = Schema.Struct({
-  when: TriggerWhen,
+  when: SourcesWhen,
   routes: Schema.Array(ReportRoute),
 });
 type RuleEncoded = typeof RuleShape.Encoded;

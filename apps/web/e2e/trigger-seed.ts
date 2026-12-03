@@ -123,8 +123,7 @@ export const seedTriggers = async (page: Page) => {
           ...body,
         });
       const message = (conditions: unknown[]) => ({
-        _tag: "Message",
-        conditions,
+        sources: [{ _tag: "Message", conditions }],
       });
       const bug = await create({
         name: names.bug,
