@@ -49,6 +49,21 @@ test.each([
 test.each([
   todoInformPreface,
   todoStartPrompt(todo),
+])("links the Todo's pull request without replacing an existing link", (prompt) => {
+  expect(prompt).toContain(
+    "If development is null, call task (action: update, development: the PR URL) once"
+  );
+  expect(prompt).toContain(
+    "If development already points at that PR or its branch, leave it"
+  );
+  expect(prompt).toContain(
+    "Never replace or unlink a different development link"
+  );
+});
+
+test.each([
+  todoInformPreface,
+  todoStartPrompt(todo),
 ])("distinguishes local progress from authoritative completion", (prompt) => {
   expect(prompt).toContain(
     "For nonterminal progress, prefer a matching writable native status"
@@ -100,9 +115,7 @@ test.each([
   expect(prompt).toContain(
     "direct merged PR URL, outcome, and material acceptance or verification details you actually confirmed"
   );
-  expect(prompt).toContain(
-    "Do not change the linked development URL, description, human assignee"
-  );
+  expect(prompt).toContain("Do not change the description, human assignee");
   expect(prompt).toContain("write to linked Linear work");
   expect(prompt).toContain("returned comment ID and markdown or by reading");
   expect(prompt).toContain("do not retry the write blindly");
