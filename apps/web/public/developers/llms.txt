@@ -1,0 +1,10 @@
+# Avazal developer resources
+
+> The Avazal API and MCP server let authorized clients work with connected workspace data.
+
+- [Quickstart](https://docs.avazal.com/quickstart): Create a scoped key and make a first API call.
+- [Authentication](https://docs.avazal.com/authentication): API keys, OAuth and operation scopes.
+- [API reference](https://docs.avazal.com/api-reference/overview): Available operations and request and response schemas.
+- [OpenAPI](https://api.avazal.com/v1/openapi.json): Machine-readable API description.
+- [MCP connection guide](https://docs.avazal.com/connect): Configure a client and approve access to the workspace.
+- [MCP endpoint](https://api.avazal.com/mcp): Streamable HTTP; requires workspace authorization.

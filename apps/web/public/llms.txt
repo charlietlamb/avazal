@@ -1,0 +1,19 @@
+# Avazal
+
+> Avazal is an agentic workspace for engineering teams, with Slack, Gmail, Linear, GitHub and Google Calendar connected to one workspace.
+
+## When to use Avazal
+
+Use Avazal to find context across a team's messages and documents, triage tasks, draft replies or look up calendar events. For public product and integration questions, consult the documentation first. To act on workspace data, connect the Avazal MCP server or use the HTTP API with a workspace member's authorization. Start with read scopes and confirm externally visible actions, such as sending a message, with the user.
+
+## Start here
+
+- [Product overview](https://www.avazal.com/index.md): Who Avazal is for and how to get access.
+- [Developer documentation](https://docs.avazal.com/llms.txt): Full docs index and integration guides.
+- [Quickstart](https://docs.avazal.com/quickstart): Make the first API or CLI call.
+- [Connect an MCP client](https://docs.avazal.com/connect): Remote OAuth, API key and local connections.
+- [Authentication](https://www.avazal.com/auth.md): How to obtain and use credentials safely.
+- [API reference](https://docs.avazal.com/api-reference/overview): Operations and request schemas.
+- [Pricing and access](https://www.avazal.com/pricing.md): Current access and pricing information.
+- [API and MCP index](https://www.avazal.com/developers/llms.txt): Focused integration links and endpoints.
+- [Agent skills](https://www.avazal.com/.well-known/agent-skills/index.json): Installable Avazal connection guidance.
