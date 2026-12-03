@@ -36,7 +36,9 @@ export class ServerError extends Schema.TaggedError<ServerError>()(
   "ServerError",
   {
     message: messageOr("Something went wrong on our side"),
-    traceId: Schema.String,
+    traceId: Schema.String.annotations({
+      description: "The request trace ID, also sent in the x-trace-id header.",
+    }),
   },
   HttpApiSchema.annotations({ status: 500 })
 ) {}

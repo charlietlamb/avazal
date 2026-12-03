@@ -18,7 +18,11 @@ import {
   FileNodeKind,
   Markdown,
 } from "../documents/documents";
-import { DocumentBodyWrite, DocumentOperation } from "../documents/sync";
+import {
+  DocumentBodyWrite,
+  DocumentOperation,
+  PublishDocument,
+} from "../documents/sync";
 import { DocumentWorkItem } from "../tasks/work-documents";
 import { AgentAuthentication, OutsideRun } from "./agent-authentication";
 import { publicId } from "./ids";
@@ -273,12 +277,22 @@ export class PublicDocumentsApi extends HttpApiGroup.make("documents")
       description:
         "Writes your draft to the Slack canvas, where everyone with access sees it. expectedGeneration is draft.generation from documents_get. Reuse idempotencyKey to retry safely. The result's publish.operation says how it went; follow it with documents_get and operationId until state is verified, conflict or failed.",
     })
+      .setHeaders(
+        Schema.Struct({
+          "idempotency-key": Schema.optional(
+            PublishDocument.fields.idempotencyKey
+          ).annotations({
+            description:
+              "A retry key for this publish. Required if the JSON body does not supply idempotencyKey. If you send both, they must match.",
+          }),
+        })
+      )
       .setPayload(
         Schema.Struct({
           ...Ref,
           expectedGeneration: Schema.Int.pipe(Schema.positive()),
-          idempotencyKey: Schema.NonEmptyTrimmedString.pipe(
-            Schema.maxLength(200)
+          idempotencyKey: Schema.optional(
+            PublishDocument.fields.idempotencyKey
           ),
           bodyWrite: Schema.optional(DocumentBodyWrite).annotations({
             description: "replace-document (default) or append-only.",
