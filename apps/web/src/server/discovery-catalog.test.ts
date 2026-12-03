@@ -1,0 +1,71 @@
+import { expect, test } from "bun:test";
+import { ok } from "node:assert/strict";
+import { discoveryCatalogResponse } from "./discovery-catalog";
+
+const request = (path: string, method = "GET") =>
+  new Request(`https://www.avazal.com${path}`, { method });
+
+test.each([
+  ["/.well-known/ard.json", "application/json"],
+  ["/.well-known/ai-catalog.json", "application/ai-catalog+json"],
+  [
+    "/.well-known/api-catalog",
+    'application/linkset+json;profile="https://www.rfc-editor.org/info/rfc9727"',
+  ],
+  ["/.well-known/mcp/server-card.json", "application/mcp-server-card+json"],
+])("serves %s with %s on GET and HEAD", async (path, contentType) => {
+  const get = discoveryCatalogResponse(request(path));
+  const head = discoveryCatalogResponse(request(path, "HEAD"));
+
+  expect(get?.status).toBe(200);
+  expect(get?.headers.get("content-type")).toBe(contentType);
+  expect(await get?.json()).toBeObject();
+  expect(head?.status).toBe(200);
+  expect(head?.headers.get("content-type")).toBe(contentType);
+  expect(await head?.text()).toBe("");
+});
+
+test("serves one catalog for both discovery standards", async () => {
+  const ard = discoveryCatalogResponse(request("/.well-known/ard.json"));
+  const aiCatalog = discoveryCatalogResponse(
+    request("/.well-known/ai-catalog.json")
+  );
+
+  expect(await ard?.text()).toBe(await aiCatalog?.text());
+});
+
+test("advertises Avazal's published workspace and documentation endpoints", async () => {
+  const ard = discoveryCatalogResponse(request("/.well-known/ard.json"));
+  const catalog = discoveryCatalogResponse(request("/.well-known/api-catalog"));
+  const card = discoveryCatalogResponse(
+    request("/.well-known/mcp/server-card.json")
+  );
+
+  ok(ard && catalog && card);
+  const { entries } = await ard.json();
+  const { linkset } = await catalog.json();
+  const { remotes } = await card.json();
+
+  expect(entries.map(({ url }: { url: string }) => url)).toEqual([
+    "https://www.avazal.com/.well-known/mcp/server-card.json",
+    "https://docs.avazal.com/.well-known/mcp/server-card.json",
+    "https://api.avazal.com/v1/openapi.json",
+  ]);
+  expect(linkset[0].item[0].href).toBe(entries[2].url);
+  expect(linkset[1]["service-doc"][0].href).toBe(
+    "https://api.avazal.com/v1/docs"
+  );
+  expect(remotes).toEqual([
+    { type: "streamable-http", url: "https://api.avazal.com/mcp" },
+  ]);
+});
+
+test("does not claim unrelated requests or accept writes", () => {
+  const post = discoveryCatalogResponse(
+    request("/.well-known/api-catalog", "POST")
+  );
+
+  expect(discoveryCatalogResponse(request("/"))).toBeUndefined();
+  expect(post?.status).toBe(405);
+  expect(post?.headers.get("allow")).toBe("GET, HEAD");
+});
