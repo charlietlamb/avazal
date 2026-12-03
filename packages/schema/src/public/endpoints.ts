@@ -1,4 +1,6 @@
 export const API_ORIGIN = "https://api.avazal.com";
+export const SITE_ORIGIN = "https://www.avazal.com";
+export const ICON_URL = `${SITE_ORIGIN}/icon.png`;
 export const API_PATH = "/v1";
 export const MCP_PATH = "/mcp";
 export const OPENAPI_PATH = `${API_PATH}/openapi.json`;
