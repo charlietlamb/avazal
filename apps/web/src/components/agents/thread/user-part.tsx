@@ -41,7 +41,7 @@ export function UserPart({
   return (
     <div className="flex flex-col items-end gap-1">
       {part.images.length === 0 ? null : <UserImages images={part.images} />}
-      <p className="max-w-120 whitespace-pre-wrap break-words rounded-[10px] bg-chip px-3.5 py-2.5 text-ink-body text-message leading-5">
+      <p className="max-w-120 whitespace-pre-wrap break-words rounded-lg bg-chip px-3.5 py-2.5 text-ink-body text-message leading-5">
         {part.text}
       </p>
       {caption === null ? null : (

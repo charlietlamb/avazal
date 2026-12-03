@@ -13,7 +13,7 @@ const BADGE_VARIANT = {
   tally: `${COUNT} rounded-tile bg-selected text-ink leading-3.5`,
   "rail-count":
     "flex h-3.5 min-w-3.5 shrink-0 items-center justify-center rounded-full bg-ink px-1 font-semibold text-3xs text-background tabular-nums leading-3.5",
-  app: "flex h-4 items-center rounded-tile bg-chip px-1 font-semibold text-3xs text-ink-muted leading-3 tracking-[0.04em]",
+  app: "flex h-4 items-center rounded-tile bg-chip px-1 font-semibold text-3xs text-ink-muted leading-3 tracking-wider",
   status:
     "skeleton:skeleton-block inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border border-border bg-selected px-2 font-medium text-ink-secondary text-xs leading-4",
   dot: `${DOT} size-1.5`,

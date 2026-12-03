@@ -1411,7 +1411,7 @@ test("F filters through three-part chips and ⇧D shows or hides properties", as
   const search = page.getByRole("textbox", { name: "Filter…" });
   await expect(search).toBeFocused();
   await page.keyboard.type("zzz");
-  await expect(page.getByText("No matching fields or values")).toBeVisible();
+  await expect(page.getByText("No results")).toBeVisible();
   await search.fill("due");
   await expect(
     page.locator('[data-design="todo-filter-menu"] [role^="menuitem"]')

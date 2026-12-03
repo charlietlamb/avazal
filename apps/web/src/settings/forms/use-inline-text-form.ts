@@ -23,7 +23,7 @@ export const inlineNote = ({
     return { problem: true, text: invalid };
   }
   if (saveState === "failed") {
-    return { problem: true, text: "Couldn't save. Try again." };
+    return { problem: true, text: "Couldn't save" };
   }
   return {
     problem: false,

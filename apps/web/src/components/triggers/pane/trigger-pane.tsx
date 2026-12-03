@@ -56,7 +56,7 @@ export function TriggerPane({
       >
         <PaneNavigation neighbors={neighbors} onSelect={onSelect} />
         <AgentIcon harness={agent} size={16} />
-        <HeaderBar.Title className="min-w-0 flex-1 truncate font-medium text-[15px] tracking-[-0.01em]">
+        <HeaderBar.Title className="min-w-0 flex-1 truncate font-medium text-title tracking-title">
           {trigger.name}
         </HeaderBar.Title>
         <span className="mr-1 flex">

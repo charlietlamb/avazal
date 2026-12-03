@@ -1,181 +1,137 @@
 # Avazal app audit against the design system
 
-Status: findings for review, 2026-12-03. Nothing here is fixed yet. The yardstick is the Paper file "Avazal · Design system" (https://app.paper.design/file/01M8Y6WE0N3MNN2YDVSE67X1FN), `DESIGN.md` and `.agents/skills/design-system/SKILL.md`.
+Status: fix pass and re-audit, 2026-12-03. The first pass (PR #1189) found 14 issues. A deeper sweep found more of each kind, and this pass fixes 40 groups of them. The yardstick is the Paper file "Avazal · Design system" (https://app.paper.design/file/01M8Y6WE0N3MNN2YDVSE67X1FN), `DESIGN.md` and `.agents/skills/design-system/SKILL.md`.
 
 ## Method
 
-The web app ran at `localhost:3000` against the seeded dev stack, signed in as the test owner, in headless Chromium at 1440×900 and 2×. Every app, settings and `/dev` route was loaded. Menus, selects, dialogs, chat, mail, calendar, files and notifications were then exercised. Fuzzing covered long and unbreakable words, Arabic, CJK, emoji and combining marks, no-results searches, empty forms, light mode, and 1024px and 390px widths.
+The first pass rendered every route in headless Chromium against the seeded dev stack and fuzzed it (see "Original findings"). The deeper sweep then scanned `apps/web/src` and `packages/ui/src` for every pattern the first pass had found once: arbitrary sizes, radii, tracking, leading and spacing; raw colours; hand-written focus rings; Mac-only key glyphs; helper, footnote and description copy; no-results wording; time formats; and fixed widths. Each hit was read in context. Real violations were fixed, and the deliberate exceptions are listed below.
 
-Every finding below was checked twice: against the rendered page, and against the source that produces it. Candidates that failed either check were dropped (see the end).
+The re-audit reran the same browser script on the fixed code, in dark and light, at 1440, 1024 and 390px. The figures under `app-audit/after/` are from that run.
 
-In the figures, red marks what ships now, green is the same screen with the rule applied live in the browser, and grey is the reference that already matches the system.
+## Fixed
 
-## Overview
+| # | Fix | Scope |
+|---|---|---|
+| 1 | `--ring` and `--sidebar-ring` are the foreground in every theme, so focus is neutral | `theme.css` and every theme file |
+| 2 | Hand-written focus rings at `/20`, `/40` and full strength now use `FOCUS_RING` | 24 files |
+| 3 | Shortcut hints use the platform: `Ctrl W`, `Alt Click` and `Ctrl ↵` off Mac | Tab menus, open elsewhere, task menu, ⌘K footer, new tab, browse channels, New Tab tooltip, connect card |
+| 4 | `DropdownMenuShortcut` takes `keys`, so menus can't hardcode glyphs | `packages/ui` |
+| 5 | One 12-hour clock: mail rows, reminders, working hours, hour gutter, triggers and pickers (`wallClock`, `hourLabel`) | `time-label.ts` and callers |
+| 6 | One date order, `d MMM`, in mail and chat | `mail-time.ts` |
+| 7 | Working-hours input shows 9:30 AM and accepts am/pm when typed | `scheduling-form.ts` |
+| 8 | Unbreakable words wrap in message bodies | Rich text |
+| 9 | Inbox times stay inside the row at 390px: the sender column shrinks | `row-face-name.tsx`, `row-time.tsx` |
+| 10 | Panel toasts sit above the composer instead of over its toolbar | `sonner.tsx`, `app-panel.tsx` |
+| 11 | Notification table keeps a 560px minimum and scrolls sideways at 390px instead of overlapping | `notices-table.tsx` |
+| 12 | Every search says "No results", with the same look | About 25 surfaces |
+| 13 | Channel members search shows "No results" instead of a blank list | Members tab |
+| 14 | Select check marks are on the right everywhere | Shared select item |
+| 15 | One account menu in chat, mail, calendar and files | `account-menu-items.tsx` |
+| 16 | The channel details title uses the 15px dialog title | Dialog frame |
+| 17 | New identity stacks every label | Identity dialog |
+| 18 | Validation copy: one voice, no full stop | 4 messages |
+| 19 | One initial at every avatar size | `initials.ts`, `avatar-styles.ts` |
+| 20 | "Add 0 people" reads "Add people" | Add people dialog |
+| 21 | No `text-[…px]` left; `text-5xs` is registered and documented | 28 sites |
+| 22 | No arbitrary `leading-[…px]` | 7 sites |
+| 23 | Tracking uses `tracking-title`, `-heading` and Tailwind steps | 17 sites |
+| 24 | Radii use `rounded-item`, `-tile`, `-control`, `-lg`, `-xs` and `-2xs` | 33 sites |
+| 25 | Pixel spacing moved onto the spacing scale | 15 sites |
+| 26 | Raw hex and rgba removed from the slider, drop overlay and glass button | 4 files |
+| 27 | `text-white` on a brand tile is `text-primary-foreground` | Share card |
+| 28 | Settings row descriptions and page subtitles removed | Appearance, scheduling, notifications, API keys, agents and more |
+| 29 | Dialog descriptions that restate the title removed | New list, section name, trigger reconnect, API key and channel dialogs |
+| 30 | Empty states show a title and an action, without explaining the feature | About 30 screens |
+| 31 | `MENU_FOOTNOTE` deleted, along with the pause menu and attach footnotes | `popup.ts` |
+| 32 | List footnote explainers removed and `List.FootnoteText` deleted | Drafts, Scheduled, Later, Huddles |
+| 33 | The disconnected card's notes list removed | Chat connect |
+| 34 | "Only in Avazal" sits in the tab bar on both Drafts and Later (`HomeTabNote`) | Chat home |
+| 35 | The Agents empty-state button paired a compact variant with a full size and had no radius | `agents-empty.tsx` |
+| 36 | The connect card's unavailable state was left with only "Chat"; it now says "Slack isn't switched on yet" | `connect-card.tsx` |
+| 37 | Mail Scheduled and the other folders use the inbox `PaneState` | Mail list |
+| 38 | The notification-permission toast is title only | `notice-permission-toast.tsx` |
+| 39 | `...` became `…` in the command dialog placeholder | `command-dialog.tsx` |
+| 40 | Zero-count channel button and mailbox-tile letter use tokens | Sidebar |
 
-| # | Finding | Rule | Severity | Scope |
-|---|---|---|---|---|
-| 1 | Muted helper and explainer text across settings, dialogs and empty states | No helper text | High | Most settings pages, most dialogs |
-| 2 | Keyboard focus uses the brand ring (purple-blue) | Focus is neutral foreground | High | `FOCUS_RING` (86 files), 36 files with `ring-ring` |
-| 3 | Shortcut hints hardcode Mac glyphs on Windows and Linux | One platform-aware notation | Medium | 9 call sites |
-| 4 | Four clock formats and two date orders | One time format | Medium | Messages, mail, reminders, scheduling, calendar |
-| 5 | Unbreakable text overflows the message column | Content never breaks layout | High | Chat message body |
-| 6 | Narrow widths break the notifications table, inbox times and the composer notice | Layout holds at every width | Medium | 1024px and 390px |
-| 7 | No-results states: six wordings, four looks, one missing | One empty-state pattern | Medium | Search surfaces |
-| 8 | Two select patterns (check on the left or on the right) | Paper menus board | Medium | Reminder time and others |
-| 9 | Two account menus with different contents | One account menu | Medium | Chat rail and mail sidebar |
-| 10 | Dialog title sizes and form layouts differ | Paper dialogs board | Low | Channel details, New identity |
-| 11 | Validation copy mixes punctuation and voice | One copy voice | Low | Forms |
-| 12 | Initials: one letter at 16px, two at 28px | One initials rule | Low | Avatars |
-| 13 | "Add 0 people" on a disabled button | Copy | Low | Create channel, step 2 |
-| 14 | Arbitrary text sizes outside the type scale | No `text-[…px]` | Low | 18 instances in 11 files |
+`DESIGN.md` now records the foreground focus ring, the one-initial rule, `text-5xs`, the footnote line as status only, and the removal of `MENU_FOOTNOTE`.
 
-## Findings
+## Re-audit
 
-### 1. Helper and explainer text everywhere — High
+Focus is neutral:
 
-Hard rule 1 says there is no muted helper text: no row descriptions, no page subtitles, and no dialog descriptions that restate the title. Settings › Appearance has a page subtitle and an explainer under most rows. Scheduling has six such lines. The API key and channel dialogs open with a description paragraph and add field hints. The Agents and Calendar empty states explain the feature rather than state the state. Removing the lines live loses no meaning.
+![](app-audit/after/focus-button-a.png)
 
-Source: the `description` props in the settings rows and sections (`components/settings/**`), and `DialogFrame` descriptions.
+One account menu in chat and mail:
 
-![](app-audit/01-helper-appearance.png)
-![](app-audit/02-helper-scheduling.png)
-![](app-audit/03-helper-dialogs.png)
-![](app-audit/04-helper-empty.png)
+![](app-audit/after/account-chat.png)
+![](app-audit/after/account-mail.png)
 
-### 2. Focus ring is brand-coloured — High
+Shortcuts on Linux, and the select check on the right:
 
-The rule is that focus is neutral, using the foreground colour. Fields were fixed in PR #1179, but the shared `FOCUS_RING` (`packages/ui/src/lib/keyboard/focus.ts`) is still `ring-ring/30`, and `--ring` resolves to `--brand-text` (`#8f89ff` in dark). That affects buttons, switches, checkboxes, rows and 86 importing files, plus 36 files that use `ring-ring` directly. Fix it in one place: point `FOCUS_RING` at the foreground and set `--ring` to match.
+![](app-audit/after/kbd-tab-menu.png)
+![](app-audit/after/select-reminder.png)
 
-![](app-audit/05-focus-brand.png)
+No-results states:
 
-### 3. Shortcut notation — Medium
+![](app-audit/after/empty-command.png)
+![](app-audit/after/empty-keyboard.png)
+![](app-audit/after/empty-files.png)
 
-`useMetaKeyLabel` and `keyGlyphs` already render `Ctrl` off Mac, and the account menu shows `Ctrl ,`. These hints bypass them and always show Mac glyphs:
+Empty states without explainers, in dark and light:
 
-- `components/tabs/menu/tab-context-menu.tsx`: `⌘W`, `⌥⌘W`, `⌥Click`
-- `components/tabs/strip/tab-overflow-menu.tsx`: `⌥⌘W`
-- `panes/open-elsewhere.tsx`: `⌥Click`
-- `components/tasks/menus/task-menu.tsx`: `⌘C`
-- `components/shell/command-menu/command-menu-footer.tsx`, `components/new-tab/new-tab-search.tsx` and `components/chat/channels/browse/browse-channels-dialog.tsx`: `⌘↵`
+![](app-audit/after/agents-full.png)
+![](app-audit/after/drafts-dark.png)
+![](app-audit/after/later-light.png)
+![](app-audit/after/scheduled-dark.png)
+![](app-audit/after/calendar-full.png)
 
-![](app-audit/07-shortcut-notation.png)
+Settings and dialogs without helper text:
 
-### 4. Time and date formats — Medium
+![](app-audit/after/helper-appearance-a.png)
+![](app-audit/after/helper-scheduling-a.png)
+![](app-audit/after/helper-dialog-a.png)
+![](app-audit/after/form-identity.png)
+![](app-audit/after/add-zero.png)
 
-- Message stamps use `h:mm a` (5:06 PM): `packages/ui/src/lib/time/time-label.ts`.
-- The mail list uses `h:mm` with no AM/PM: `mail/mail-time.ts`.
-- Reminder times are stored as `09:00` but shown as 9:00 AM: `chat/later/reminder-times.ts`.
-- Working hours, the calendar hour gutter, triggers and picker controls use 24-hour `HH:mm`: `calendar/grid/hour-gutter.tsx`, `triggers/schedule-*.ts`, `components/chat/controls/picker-control.tsx`.
-- Dates are `d MMM` (19 Nov) in chat and `MMM d` in mail.
+Narrow widths and overflow:
 
-Pick one clock (or a user preference) and one date order, and route all of them through `time-label.ts`.
+![](app-audit/after/mobile-inbox.png)
+![](app-audit/after/mobile-notifications.png)
+![](app-audit/after/strip-1024.png)
+![](app-audit/after/overflow-a.png)
 
-![](app-audit/20-time-formats.png)
+## Deliberate exceptions
 
-### 5. Unbreakable text overflows the message column — High
+- `bg-black` behind video, `bg-white` behind email bodies and artifacts, and the `bg-black/64` image scrim. Media needs a true black or white.
+- Em-relative sizes in inline references (`h-[1.3em]`, `text-[0.92em]`). They scale with the surrounding text.
+- Ring widths such as `ring-[0.5px]` and `inset-ring-[1.25px]`. The system has no ring-width token.
+- Container-query breakpoints, `rounded-[inherit]` and `leading-[inherit]`.
+- `⇧` in hints. It is the Shift glyph on every platform, as in `keyGlyphs`.
+- Copy that states a consequence or live data: "They'll see the full history, in Slack too.", server rejection reasons, and destructive-action lines.
 
-A message sent from the composer with a single 300-character word measured a scroll width of 1778px in a 1119px column. The tail is clipped under the side edge, and the column scrolls sideways. Adding `overflow-wrap: anywhere` (`wrap-anywhere`) to the message body in `components/chat/message/layout/message-body.tsx` wraps it cleanly. The Arabic, CJK, emoji and combining-mark lines all rendered correctly.
+## Still open
 
-![](app-audit/15-long-word.png)
+- The emoji picker's category hovers use the `label-*` palette, including `label-violet`. It is a label colour in the system, but it is the one purple in daily view. Decide in Paper.
+- The glass button and slider still use `rgb(…)` inside their shadows. Shadow tokens would cover them.
+- Not covered: a control-by-control sweep of hover, pressed and disabled states, native Electron, and real Slack, Gmail and Calendar data.
 
-### 6. Narrow widths — Medium
+## Original findings (first pass)
 
-- At 390px, the notification preferences table (`components/settings/notifications/notices-table.tsx`) keeps its fixed columns. Checkboxes sit on top of the row labels, and the label column wraps one word per line.
-- At 390px, inbox row times are clipped at the right edge.
-- At 390px and at 1024px, the "Turn on notifications" notice (`notices/notice-permission-toast.tsx`) is placed over the composer toolbar instead of above it. At 1024px it covers the send control.
+| # | Finding | Status |
+|---|---|---|
+| 1 | Helper and explainer text | Fixed (28–33, 38) |
+| 2 | Brand-coloured focus ring | Fixed (1, 2) |
+| 3 | Mac-only shortcut glyphs | Fixed (3, 4) |
+| 4 | Four clocks and two date orders | Fixed (5–7) |
+| 5 | Unbreakable text overflows messages | Fixed (8) |
+| 6 | Narrow widths | Fixed (9–11) |
+| 7 | Six no-results states | Fixed (12, 13) |
+| 8 | Two select patterns | Fixed (14) |
+| 9 | Two account menus | Fixed (15) |
+| 10 | Dialog titles and form layout | Fixed (16, 17) |
+| 11 | Validation copy | Fixed (18) |
+| 12 | Initials | Fixed (19) |
+| 13 | "Add 0 people" | Fixed (20) |
+| 14 | Arbitrary text sizes | Fixed (21) |
 
-![](app-audit/17-narrow.png)
-![](app-audit/18-strip-1024.png)
-
-### 7. No-results states — Medium
-
-Searching `zzqxj` produced six different results:
-
-- Keyboard settings: "No shortcuts match.", small and with a period.
-- Files: "No matching files.", body size.
-- Emoji picker: a bold "No results".
-- ⌘K: "No conversation or command called that."
-- Mail Scheduled: "Nothing scheduled", in tiny type.
-- Channel members: nothing at all, just a blank list.
-
-Use one pattern: "No results" at the same size and ink in every search surface.
-
-![](app-audit/13-empty-results.png)
-
-### 8. Two select patterns — Medium
-
-The Theme select puts the check on the right, as the Paper menus board specifies. The reminder-time list puts the check on the left and indents every row 32px to make room for it. Pick the board's pattern and apply it in the shared select item.
-
-![](app-audit/08-select-check.png)
-
-### 9. Two account menus — Medium
-
-Both menus use the same item component, so the rows are identical. They differ in content and trigger shape:
-
-- The chat menu (`components/chat/status/account-menu.tsx`) has status, presence, pause, Edit profile and Notifications. Its trigger is `rounded-md`.
-- The mail menu (`components/mail/sidebar/mail-account-menu.tsx`) has Keyboard shortcuts and none of the above. Its trigger is `rounded-item`.
-- The subtitle under the name is "Brindle" in one and "Avazal Test" in the other.
-
-The same person should get the same menu wherever they open it.
-
-![](app-audit/09-account-menus.png)
-
-### 10. Dialog titles and form layout — Low
-
-The channel details title is 17px; every `DialogFrame` title is 15px. New identity mixes stacked labels (Name, Handle) with side labels (Scope, Fronts, Can) in one form, and adds a helper line ("Only you can prompt it"). Other dialogs stack every label.
-
-![](app-audit/11-dialog-titles.png)
-![](app-audit/12-form-layout.png)
-
-### 11. Validation copy — Low
-
-| Message | Source |
-|---|---|
-| "That doesn't look like an email" (no period) | `settings/members/invite-form.ts` |
-| "That doesn't look like an email address" (different wording) | `mail/compose/recipients/address-problem.ts` |
-| "Enter a name" (imperative, no period) | `documents/files/file-properties-dialog.tsx` |
-| "Give the identity a name." (period) | `settings/agents/identity-errors.ts` |
-
-Pick one voice: short, no period.
-
-![](app-audit/14-validation-copy.png)
-
-### 12. Initials — Low
-
-`initials()` (`packages/ui/src/lib/text/initials.ts`) takes a count. 16px avatars pass 1 and 28px avatars pass 2, so the same person is "C" in the sidebar and "CL" in members. Decide whether this is intentional, and if it is, document it in `DESIGN.md`.
-
-![](app-audit/10-avatar-initials.png)
-
-### 13. "Add 0 people" — Low
-
-Step 2 of creating a channel labels its disabled primary button `Add ${plural(count)}` (`components/chat/channels/members/add-people-dialog.tsx:131`), so it reads "Add 0 people". When the count is 0 it should read "Add people".
-
-![](app-audit/16-add-zero.png)
-
-### 14. Arbitrary text sizes — Low
-
-`DESIGN.md` forbids `text-[13px]` and similar. There are 18 instances:
-
-- the emoji picker (`emoji-picker-panel.tsx`, `-footer.tsx`, `emoji-skin-tone.tsx`, `emoji-tooltip-content.tsx`): 13, 14 and 15px, plus `leading-[18px]` and `leading-[26px]`
-- API key settings (`scope-picker.tsx`, `created-key-view.tsx`, `agent-docs-card.tsx`): 13px
-- `trigger-pane.tsx`: 15px
-- `composer-suggestions.tsx`: 15px
-- `agent-handoff.tsx`: 11px
-- `mailbox-tile.tsx`: 8px, below the smallest token
-
-![](app-audit/19-offscale-mailbox.png)
-
-## Checked and dropped
-
-- **Mail sidebar rows have no focus ring.** They do. The ring is brand-tinted, which is finding 2.
-- **The blue "Connect Google Calendar" button and theme swatches are off-system.** They use `--brand` (`#1200ff`), and the view has only one brand action.
-- **Account menu rows are 34px in chat and 30px in mail.** The 34px element was the status field; both menus' items are 30px `MENU_ITEM`.
-- **The bookmark folder crash.** It did not reproduce on retry.
-
-## Not covered
-
-- Hover, pressed and disabled states were not swept control by control. The menu row states come from the shared `MENU_ITEM` and were consistent where they were seen.
-- The crawler measured one calendar badge at 5.4px. That is unverified: it may be a scaled element rather than real text.
-- Native Electron (per `AGENTS.md`, no visible Electron QA here).
-- Real Slack, Gmail and Google Calendar data; only the seeded fixtures were used.
-- The channel files filter: the expected search field never rendered, so its no-results state is unverified.
+The first-pass figures stay in `app-audit/` for comparison.

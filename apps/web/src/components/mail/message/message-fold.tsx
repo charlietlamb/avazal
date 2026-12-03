@@ -1,4 +1,5 @@
 import type { ThreadMessage } from "@avazal/schema/mail/ai";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { plural } from "@avazal/ui/lib/text/plural";
 import { monthDay } from "@avazal/ui/lib/time/time-label";
 import { MessageAvatar } from "@/components/mail/message/message-avatar";
@@ -27,7 +28,7 @@ export function MessageFold({
 }) {
   return (
     <button
-      className="my-2 mr-4 ml-14 flex h-9 cursor-pointer items-center gap-2.5 self-start rounded-lg pr-2.5 pl-2 outline-none ring-[0.5px] ring-tab-edge ring-inset transition-colors duration-control ease-out hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/40"
+      className={`my-2 mr-4 ml-14 flex h-9 cursor-pointer items-center gap-2.5 self-start rounded-lg pr-2.5 pl-2 outline-none ring-[0.5px] ring-tab-edge ring-inset transition-colors duration-control ease-out hover:bg-alpha-4 ${FOCUS_RING}`}
       data-fold=""
       onClick={onExpand}
       type="button"

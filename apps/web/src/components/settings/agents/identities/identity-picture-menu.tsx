@@ -5,6 +5,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   PencilSimpleIcon,
@@ -34,7 +35,7 @@ export function IdentityPictureMenu({
           <button
             aria-label="Change picture"
             className={cn(
-              "group relative size-14 shrink-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              `group relative size-14 shrink-0 rounded-xl outline-none ${FOCUS_RING}`,
               busy && "opacity-50"
             )}
             disabled={busy}

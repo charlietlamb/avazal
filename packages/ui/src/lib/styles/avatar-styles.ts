@@ -2,17 +2,17 @@ export const AVATAR_ROOT =
   "skeleton:skeleton-block relative flex shrink-0 select-none rounded-full font-medium after:absolute after:inset-0 after:rounded-[inherit] after:avatar-edge after:mix-blend-normal dark:after:mix-blend-lighten";
 
 export const AVATAR_SIZE = {
-  16: { box: "size-4 text-4xs leading-3", letters: 1 },
-  18: { box: "size-4.5 text-3xs leading-3", letters: 1 },
-  20: { box: "size-5 text-3xs leading-3", letters: 1 },
-  24: { box: "size-6 text-2xs leading-3.5", letters: 1 },
-  28: { box: "size-7 text-2xs leading-3.5", letters: 2 },
-  32: { box: "size-8 text-sm leading-5", letters: 1 },
-  36: { box: "size-9 text-sm leading-5", letters: 1 },
-  40: { box: "size-10 text-sm leading-5", letters: 2 },
-  56: { box: "size-14 text-page leading-7", letters: 1 },
-  72: { box: "size-18 text-jumbo leading-9", letters: 1 },
-} as const satisfies Record<number, { box: string; letters: 1 | 2 }>;
+  16: { box: "size-4 text-4xs leading-3" },
+  18: { box: "size-4.5 text-3xs leading-3" },
+  20: { box: "size-5 text-3xs leading-3" },
+  24: { box: "size-6 text-2xs leading-3.5" },
+  28: { box: "size-7 text-2xs leading-3.5" },
+  32: { box: "size-8 text-sm leading-5" },
+  36: { box: "size-9 text-sm leading-5" },
+  40: { box: "size-10 text-sm leading-5" },
+  56: { box: "size-14 text-page leading-7" },
+  72: { box: "size-18 text-jumbo leading-9" },
+} as const satisfies Record<number, { box: string }>;
 
 export type AvatarSize = keyof typeof AVATAR_SIZE;
 

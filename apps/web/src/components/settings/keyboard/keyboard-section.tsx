@@ -1,4 +1,5 @@
 import { Button } from "@avazal/ui/components/buttons/button";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { useState } from "react";
 import { KeyboardEditorContext } from "@/components/settings/keyboard/keyboard-editor-context";
 import { KeyboardToolbar } from "@/components/settings/keyboard/keyboard-toolbar";
@@ -30,7 +31,6 @@ export function KeyboardSection() {
             Reset all
           </Button>
         }
-        description="Press ? anywhere to see the shortcuts that work where you are. Changes save as you make them."
         section="keyboard"
       >
         <KeyboardToolbar edited={edited} filter={filter} onFilter={setFilter} />
@@ -38,9 +38,9 @@ export function KeyboardSection() {
           <ShortcutCard ids={ids} key={section} section={section} />
         ))}
         {sections.length === 0 ? (
-          <p className="px-1 text-ink-faint text-xs leading-4">
-            No shortcuts match.
-          </p>
+          <EmptyState className="py-10" variant="pane">
+            <EmptyState.Title>No results</EmptyState.Title>
+          </EmptyState>
         ) : null}
       </SettingsSection>
     </KeyboardEditorContext>

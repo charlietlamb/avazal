@@ -1,7 +1,3 @@
-import type {
-  SourceTag,
-  Trigger,
-} from "@avazal/schema/ambient/triggers/trigger";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
@@ -24,19 +20,6 @@ import type { TriggerMeta } from "@/triggers/use-trigger-meta";
 const HEAD = "h-9 px-3 text-left font-normal text-ink-muted text-xs";
 const CELL = "h-10 truncate px-3 text-label leading-4";
 const NONE = <span className="text-ink-ghost">—</span>;
-
-const EMPTY_NOTE: Readonly<Record<SourceTag, string>> = {
-  Message: "It runs the next time a message matches.",
-  Github: "It runs the next time GitHub activity matches.",
-  Schedule: "It runs at its next scheduled time.",
-};
-
-const emptyNote = ({ sources }: Trigger["when"]) => {
-  const [only] = sources;
-  return sources.length === 1 && only !== undefined
-    ? EMPTY_NOTE[only._tag]
-    : "It runs the next time one of its triggers fires.";
-};
 
 function AgentCell({ entry }: { readonly entry: RunEntry }) {
   const agent = agentLine(entry);
@@ -66,19 +49,15 @@ function AgentCell({ entry }: { readonly entry: RunEntry }) {
 export function TriggerRunTable({
   entries,
   meta,
-  trigger,
 }: {
   readonly entries: readonly RunEntry[];
   readonly meta: TriggerMeta;
-  readonly trigger: Trigger;
 }) {
   const now = useNow();
   const names = useSourceNames(meta);
   const retry = useRetryRun();
   if (entries.length === 0) {
-    return (
-      <TableMessage description={emptyNote(trigger.when)} title="No runs yet" />
-    );
+    return <TableMessage title="No runs yet" />;
   }
   return (
     <table

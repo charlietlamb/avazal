@@ -24,19 +24,16 @@ const emptyCopy = (query: string, hidden: boolean) => {
     return {
       tone: "missing" as const,
       title: "No active user groups",
-      description: "Turn off Exclude deactivated to view and enable a group.",
     };
   }
   return query === ""
     ? {
         tone: "empty" as const,
         title: "No user groups yet",
-        description: "User groups made in your workspace show up here.",
       }
     : {
         tone: "missing" as const,
-        title: "No groups match",
-        description: "Try another name.",
+        title: "No results",
       };
 };
 
@@ -85,7 +82,6 @@ export function GroupsTab() {
         className="px-3 pt-0 pb-6"
         empty={
           <ListEmpty
-            description={empty.description}
             glyph={UsersThreeIcon}
             title={empty.title}
             tone={empty.tone}

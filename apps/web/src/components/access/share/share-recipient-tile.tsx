@@ -1,9 +1,6 @@
 import type { Grantee } from "@avazal/schema/access/object-ref";
 import { Avatar } from "@avazal/ui/components/avatar/avatar";
-import {
-  AVATAR_SIZE,
-  avatarToneFor,
-} from "@avazal/ui/lib/styles/avatar-styles";
+import { avatarToneFor } from "@avazal/ui/lib/styles/avatar-styles";
 import { initials } from "@avazal/ui/lib/text/initials";
 import { cn } from "@avazal/ui/lib/utils";
 
@@ -54,7 +51,7 @@ export function ShareRecipientTile({
             className
           )}
         >
-          {initials(name, "", 1)}
+          {initials(name, "")}
         </span>
       );
     default:
@@ -62,7 +59,7 @@ export function ShareRecipientTile({
         <Avatar className={cn(TILE[size], className)} size={size}>
           {image === null ? null : <Avatar.Image alt="" src={image} />}
           <Avatar.Fallback tone={avatarToneFor(to.userId)}>
-            {initials(name, "", AVATAR_SIZE[size].letters)}
+            {initials(name, "")}
           </Avatar.Fallback>
         </Avatar>
       );

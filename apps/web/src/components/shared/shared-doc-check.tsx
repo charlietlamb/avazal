@@ -8,7 +8,7 @@ export function SharedDocCheck({ check }: { readonly check: DocCheck }) {
       <span
         aria-label={check.checked ? "Done" : "Not done"}
         className={cn(
-          "flex size-3.75 shrink-0 items-center justify-center rounded-[4px]",
+          "flex size-3.75 shrink-0 items-center justify-center rounded-tile",
           check.checked
             ? "bg-ink-subtle text-panel"
             : "inset-ring-[1.25px] inset-ring-ink-subtle"

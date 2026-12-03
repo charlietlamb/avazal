@@ -1,4 +1,5 @@
 import { useCopy } from "@avazal/ui/hooks/use-copy";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { CheckIcon } from "@phosphor-icons/react";
 import { fileKindOf } from "@/components/chat/files/file-kind";
@@ -12,7 +13,7 @@ export function FilePath({ path }: { readonly path: string }) {
   return (
     <button
       aria-label={copied ? `Copied ${path}` : `Copy ${path}`}
-      className="inline-flex items-baseline gap-1 rounded-xs px-0.5 text-ink underline decoration-line-strong underline-offset-2 outline-none hover:decoration-ink focus-visible:ring-2 focus-visible:ring-ring/40"
+      className={`inline-flex items-baseline gap-1 rounded-xs px-0.5 text-ink underline decoration-line-strong underline-offset-2 outline-none hover:decoration-ink ${FOCUS_RING}`}
       data-file-path={path}
       onClick={() => copy(path)}
       title={path}

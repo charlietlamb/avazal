@@ -26,8 +26,8 @@ describe("contactFacts", () => {
       )
     ).toEqual([
       "Usually replies within a day",
-      "Last met Oct 14",
-      "Next meeting Today 4:30",
+      "Last met 14 Oct",
+      "Next meeting Today 4:30 PM",
     ]);
   });
 

@@ -1,4 +1,5 @@
 import { Input } from "@avazal/ui/components/inputs/input";
+import { wallClock } from "@avazal/ui/lib/time/time-label";
 import { useState } from "react";
 import {
   minutesToClock,
@@ -33,7 +34,7 @@ export function TimeInput({
       aria-invalid={invalid}
       aria-label={label}
       autoComplete="off"
-      className="h-7.5 w-16 shrink-0 rounded-control px-2 text-center text-ink text-label tabular-nums"
+      className="h-7.5 w-22 shrink-0 rounded-control px-2 text-center text-ink text-label tabular-nums"
       inputMode="numeric"
       onBlur={(event) => {
         commit(event.target.value);
@@ -51,7 +52,7 @@ export function TimeInput({
         event.target.select();
       }}
       spellCheck={false}
-      value={draft ?? minutesToClock(minutes)}
+      value={draft ?? wallClock(minutesToClock(minutes))}
     />
   );
 }

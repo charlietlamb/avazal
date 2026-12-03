@@ -39,7 +39,6 @@ const CONNECT_BUTTON = /<button[^>]*>.*Connect (<!-- -->)?Slack/;
 
 test("the connect card offers Slack only when the server can link it", () => {
   const available = render(["slack"], <ConnectCard />);
-  expect(available).toContain("Connect Slack to read, reply and triage");
   expect(available).toMatch(CONNECT_BUTTON);
 
   const unavailable = render([], <ConnectCard />);

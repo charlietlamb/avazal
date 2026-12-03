@@ -1,6 +1,8 @@
 import { List } from "@avazal/ui/components/list/list";
 import { cn } from "@avazal/ui/lib/utils";
+import { TrayIcon } from "@phosphor-icons/react";
 import { useEffect, useEffectEvent, useMemo } from "react";
+import { PaneState } from "@/components/mail/list/pane-state";
 import { ComposeDraftRow } from "@/components/mail/list/rows/compose-draft-row";
 import { ScheduledSendRow } from "@/components/mail/list/rows/scheduled-send-row";
 import { threadRowFor } from "@/components/mail/list/rows/thread-row";
@@ -64,7 +66,7 @@ export function ThreadList({
           <ThreadListHeading first={index === 0} heading={item} key={item.id} />
         );
       case "draft":
-        return <ComposeDraftRow draft={item.draft} key={item.id} now={now} />;
+        return <ComposeDraftRow draft={item.draft} key={item.id} />;
       case "scheduled":
         return (
           <ScheduledSendRow
@@ -77,7 +79,6 @@ export function ThreadList({
         return (
           <ThreadRow
             key={item.id}
-            now={now}
             photo={photos.get(item.thread.fromEmail.toLowerCase()) ?? null}
             thread={item.thread}
             view={view}
@@ -89,11 +90,7 @@ export function ThreadList({
     <MailListProvider
       resting={items.find((item) => item.kind !== "heading")?.id ?? null}
     >
-      {items.length === 0 ? (
-        <p className="px-3 py-2.5 text-ink-faint text-label leading-4.5">
-          {empty}
-        </p>
-      ) : null}
+      {items.length === 0 ? <PaneState icon={TrayIcon} title={empty} /> : null}
       <List
         aria-label="Threads"
         className={cn("px-2 transition-opacity", pending && "opacity-60")}

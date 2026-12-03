@@ -61,7 +61,7 @@ export function PickList<Id extends string>({
       <PickItem checked={any.checked} label={any.label} onToggle={onAny} />
       <DropdownMenuSeparator />
       {shown.length === 0 && search !== undefined ? (
-        <p className={MENU_NOTE}>No matches</p>
+        <p className={MENU_NOTE}>No results</p>
       ) : null}
       <div
         className="no-scrollbar max-h-75 overflow-y-auto"

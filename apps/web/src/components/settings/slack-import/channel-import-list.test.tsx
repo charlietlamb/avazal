@@ -30,8 +30,8 @@ test("a workspace still syncing shows loading rows instead of an empty list", ()
   const html = render(true, []);
   expect(html).toContain("Loading channels from Slack");
   expect(html).toContain("Loading from Slack…");
-  expect(html).not.toContain("No channels match.");
-  expect(html).not.toContain("No channels in this workspace yet.");
+  expect(html).not.toContain("No channels match");
+  expect(html).not.toContain("No channels in this workspace yet");
 });
 
 test("channels that arrive mid-sync are listed while the count says it is still loading", () => {
@@ -48,5 +48,5 @@ test("a synced workspace counts the channels switched on", () => {
 });
 
 test("a synced workspace without channels says so", () => {
-  expect(render(false, [])).toContain("No channels in this workspace yet.");
+  expect(render(false, [])).toContain("No channels in this workspace yet");
 });

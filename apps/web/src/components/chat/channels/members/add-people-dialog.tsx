@@ -128,7 +128,11 @@ export function AddPeopleDialog({
         <DialogFooter
           cancelLabel={cancelLabel}
           disabled={count === 0 || !ready}
-          label={`Add ${plural(count, copy.one, copy.many)}`}
+          label={
+            count === 0
+              ? `Add ${copy.many}`
+              : `Add ${plural(count, copy.one, copy.many)}`
+          }
           onCancel={onClose}
           onConfirm={submit}
           pending={save.isPending}

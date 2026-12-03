@@ -15,19 +15,16 @@ const DURATIONS = [
   {
     name: "meetingMinutes",
     title: "Length",
-    description: "How long a suggested meeting runs.",
     options: MEETING_OPTIONS,
   },
   {
     name: "bufferMinutes",
     title: "Buffer",
-    description: "Free time kept before and after each meeting.",
     options: BUFFER_OPTIONS,
   },
   {
     name: "minimumNoticeMinutes",
     title: "Minimum notice",
-    description: "The soonest a meeting can start.",
     options: NOTICE_OPTIONS,
   },
 ] as const;
@@ -41,7 +38,6 @@ export function MeetingsCard({ form }: { readonly form: SchedulingForm }) {
             <List.Row>
               <List.Content>
                 <List.Title>{duration.title}</List.Title>
-                <List.Description>{duration.description}</List.Description>
               </List.Content>
               <SettingsLane kind="control">
                 <OptionSelect

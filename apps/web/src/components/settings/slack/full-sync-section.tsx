@@ -44,7 +44,6 @@ function FullSyncRow({
     <List.Row>
       <List.Content>
         <List.Title>Full sync</List.Title>
-        <List.Description>{view.description}</List.Description>
       </List.Content>
       <SettingsLane kind="status">
         <Badge variant="status">
@@ -74,12 +73,7 @@ export function FullSyncSection() {
   const workspaces = useQuery(workspacesQuery);
   const body = () => {
     if (desktop === null) {
-      return (
-        <SettingsNotice
-          description="Full sync runs in the Avazal desktop app, where you sign in to Slack once."
-          title="Open the desktop app"
-        />
-      );
+      return <SettingsNotice title="Open the desktop app" />;
     }
     return (
       <SettingsQueryState
@@ -94,10 +88,7 @@ export function FullSyncSection() {
       >
         {(slack) =>
           slack.length === 0 ? (
-            <SettingsNotice
-              description="Connect Slack from the chat rail, then turn on Full sync here."
-              title="No Slack workspace"
-            />
+            <SettingsNotice title="No Slack workspace" />
           ) : (
             slack.map((connection) => (
               <SettingsCard
@@ -114,10 +105,7 @@ export function FullSyncSection() {
     );
   };
   return (
-    <SettingsSection
-      description="Choose where Slack opens and what your reactions do. Full sync signs in to Slack on this computer to bring in your history; turning it off stops reading and keeps Slack connected."
-      section="slack"
-    >
+    <SettingsSection section="slack">
       <SlackReactions />
       <SettingsCard>
         <HomeChannelRow />

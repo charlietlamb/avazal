@@ -18,11 +18,6 @@ const toggleLabel = (open: boolean, empty: boolean) => {
   return empty ? "Add" : "Edit";
 };
 
-const description = (ranges: readonly WeeklyRange[]) =>
-  ranges.length === 0
-    ? "Blocks Avazal keeps free of meetings."
-    : `${blocksSummary(ranges)} kept free of meetings.`;
-
 export function FocusTime({
   onChange,
   ranges,
@@ -37,7 +32,9 @@ export function FocusTime({
     <List.Row>
       <List.Content>
         <List.Title>Focus time</List.Title>
-        <List.Description>{description(ranges)}</List.Description>
+        {ranges.length === 0 ? null : (
+          <List.Description>{blocksSummary(ranges)}</List.Description>
+        )}
       </List.Content>
       <SettingsLane kind="action">
         <Button
