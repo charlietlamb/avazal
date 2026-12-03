@@ -38,6 +38,7 @@ const PANES = [
   ConversationPanelView,
   CanvasCommentsSplit,
   TaskItemPane,
+  TaskItemPage,
   ObjectPane,
 ];
 

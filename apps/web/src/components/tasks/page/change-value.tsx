@@ -3,6 +3,7 @@ import type { FieldValue, TaskField } from "@avazal/schema/tasks/tasks";
 import { plural } from "@avazal/ui/lib/text/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { ChatAvatar } from "@/components/chat/members/chat-avatar";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { FieldView } from "@/components/tasks/cells/field-view";
 import type { TaskActivityChange } from "@/components/tasks/comments/use-task-activity";
 import { useTasks } from "@/components/tasks/tasks-context";
@@ -22,14 +23,18 @@ export function ActorAvatar({
   readonly actor: TaskActivityChange["actor"];
   readonly size: "sm" | "xs";
 }) {
+  const { members } = useChatDirectory();
   const name = actor?.name ?? SOMEONE;
+  const member = members
+    .values()
+    .find((entry) => entry.kind === "person" && entry.name === name);
   return (
     <ChatAvatar
       size={size}
       speaker={{
         emoji: null,
-        id: name,
-        imageUrl: actor?.image ?? null,
+        id: member?.externalId ?? name,
+        imageUrl: actor?.image ?? member?.avatarUrl ?? null,
         isApp: false,
         name,
       }}

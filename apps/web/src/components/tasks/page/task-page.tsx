@@ -1,7 +1,10 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
 import { fieldWithRole } from "@avazal/schema/tasks/tasks";
-import { useDeferredValue } from "react";
-import { TaskPageActivity } from "@/components/tasks/page/task-page-activity";
+import { useDeferredValue, useState } from "react";
+import {
+  type PageTab,
+  TaskPageActivity,
+} from "@/components/tasks/page/task-page-activity";
 import { TaskPageProperties } from "@/components/tasks/page/task-page-properties";
 import { TaskPageSections } from "@/components/tasks/page/task-page-sections";
 import { TaskDevelopment } from "@/components/tasks/pane/task-development";
@@ -12,6 +15,33 @@ import { TaskPaneTitle } from "@/components/tasks/pane/task-pane-title";
 import { TaskWorkHeading } from "@/components/tasks/pane/task-work-heading";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { usePaneArrows } from "@/components/tasks/use-todo-arrows";
+
+function TaskPageBody({
+  painted,
+  task,
+}: {
+  readonly painted: boolean;
+  readonly task: Task;
+}) {
+  const [tab, setTab] = useState<PageTab>("activity");
+  return (
+    <div className="flex flex-col gap-5 pl-6.5">
+      {tab === "activity" ? (
+        <>
+          <TaskPageSections task={task} />
+          {task.work && <TaskDevelopment work={task.work} />}
+          {task.work && <TaskDocuments id={task.work.id} />}
+        </>
+      ) : null}
+      <TaskPageActivity
+        onTab={setTab}
+        painted={painted}
+        tab={tab}
+        task={task}
+      />
+    </div>
+  );
+}
 
 export function TaskPage({
   onClose,
@@ -54,12 +84,7 @@ export function TaskPage({
             ) : (
               title && <TaskPaneTitle field={title} look="page" task={task} />
             )}
-            <div className="flex flex-col gap-5 pl-6.5">
-              <TaskPageSections task={task} />
-              {task.work && <TaskDevelopment work={task.work} />}
-              {task.work && <TaskDocuments id={task.work.id} />}
-              <TaskPageActivity key={task.id} painted={painted} task={task} />
-            </div>
+            <TaskPageBody key={task.id} painted={painted} task={task} />
           </div>
         </div>
         <TaskPageProperties task={task} />

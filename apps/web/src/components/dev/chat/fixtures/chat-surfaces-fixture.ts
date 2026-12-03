@@ -25,6 +25,11 @@ import {
 } from "@/components/dev/chat/fixtures/chat-fixture-board";
 import { FIXTURE_MEMBERS } from "@/components/dev/chat/fixtures/chat-fixture-store";
 import { CHAT_FIXTURE_NOW } from "@/components/dev/chat/fixtures/chat-fixtures";
+import {
+  CONTEXT_FIELD,
+  CONTEXT_VALUES,
+  withAvazalStatus,
+} from "@/components/dev/chat/fixtures/chat-todo-history-fixture";
 
 const ago = clockOf(CHAT_FIXTURE_NOW).minutesAgo;
 const daysAgo = (days: number, hour: number, minute = 0) =>
@@ -283,8 +288,13 @@ export const FIXTURE_TASKS: TaskSource = {
     fileId: LAUNCH_TRACKER_FILE.id,
   },
   title: launchTracker.title,
-  fields: launchTracker.fields,
-  tasks: [...launchTracker.tasks, ...EDGE_TASKS],
+  fields: [...launchTracker.fields.map(withAvazalStatus), CONTEXT_FIELD],
+  tasks: [...launchTracker.tasks, ...EDGE_TASKS].map((task) => {
+    const context = CONTEXT_VALUES[task.id];
+    return context
+      ? { ...task, values: { ...task.values, [CONTEXT_FIELD.id]: context } }
+      : task;
+  }),
   members: FIXTURE_MEMBERS,
   link: fixtureLink(`lists/T0AUTUMN/${LAUNCH_TRACKER_FILE.id}`),
   capabilities: { create: true, comments: "native" },

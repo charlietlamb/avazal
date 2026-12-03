@@ -46,7 +46,7 @@ export function TaskPageProperties({ task }: { readonly task: Task }) {
             >
               {field.name}
             </dt>
-            <dd className="flex min-w-0 flex-1 [&_[data-design=choice-chip]]:bg-transparent [&_[data-design=choice-chip]]:px-0 [&_[data-design=choice-chip]]:shadow-none">
+            <dd className="flex min-w-0 flex-1 [&_[data-design=choice-chip]]:bg-transparent [&_[data-design=choice-chip]]:px-0 [&_[data-design=choice-chip]]:font-normal [&_[data-design=choice-chip]]:text-label [&_[data-design=choice-chip]]:leading-4.5 [&_[data-design=choice-chip]]:shadow-none">
               <FieldCell field={field} look={PANE_LOOK} task={task} />
             </dd>
           </div>

@@ -35,7 +35,7 @@ const paneRows = (timeline: readonly TimelineEntry[]) =>
 const atOf = (entry: ChatMessage | TaskActivityChange) =>
   "sentAt" in entry ? entry.sentAt.getTime() : entry.at.getTime();
 
-export const itemTimeline = (
+const itemTimeline = (
   thread: ItemComments,
   messages: readonly ChatMessage[],
   activity: TaskActivity | undefined
@@ -97,7 +97,7 @@ export function CommentList({
       {unavailable && <p className={PANE_NOTE}>{unavailableNote}</p>}
       {refreshFailed && (
         <div
-          className="-mr-2 flex items-center justify-between gap-2"
+          className="-mr-2 flex min-h-8 items-center justify-between gap-2"
           role="status"
         >
           {!unavailable && (
