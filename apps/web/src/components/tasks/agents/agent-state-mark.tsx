@@ -45,7 +45,7 @@ const labelOf = (claim: AgentClaim) => {
       return "Assigned";
     }
   }
-  return claim.state === "pr_open" ? prLabel(claim) : STATE_LABELS[claim.state];
+  return STATE_LABELS[claim.state];
 };
 
 export function AgentStateMark({
@@ -55,7 +55,8 @@ export function AgentStateMark({
   readonly claim: AgentClaim;
   readonly compact?: boolean;
 }) {
-  const label = labelOf(claim);
+  const label =
+    compact && claim.state === "pr_open" ? prLabel(claim) : labelOf(claim);
   return (
     <span
       aria-label={label}

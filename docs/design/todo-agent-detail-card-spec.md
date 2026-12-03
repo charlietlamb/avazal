@@ -1,14 +1,14 @@
 # Todo detail · Agent card
 
-[Paper · Charlie 2 → Avazal run → Todo detail · Agent card](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-2D-0) specifies the card only. The separate handoff board and the [handoff spec](./todo-agent-assignment-spec.md) still govern the picker and handoff.
+[Paper · Avazal 2 → Todo · Detail · round 2](https://app.paper.design/file/01M8KYQZCW7M72CDXTYBSZT7QS/p-30-4), sheets A / A.1 and state grid D, governs the card. The [handoff spec](./todo-agent-assignment-spec.md) still governs the picker and handoff.
 
-Use the Todo pane's existing Agent label and Change control, one `fill-card` surface with a `shadow-frame` hairline, a 24px avatar with the existing fallback, and a 13/20 semibold name. Avatar and name share one profile link. Keep Captain or Identity visible beside the name, even when the name truncates. Blank names fall back to the captain snapshot, then the provider name, then “Agent.”
+Use the Todo pane's existing Agent label and Change control, one `fill-card` surface with a `shadow-frame` hairline, a 24px avatar with the existing fallback, and a 13/20 semibold name. Avatar and name share one profile link. The full name remains accessible when truncated. Role, provider and project can disambiguate the link on hover and for assistive technology; they aren't shown inline. Blank names fall back to the captain snapshot, then the provider name, then “Agent.” Don't show crew size or assignment provenance.
 
-The quiet state chip keeps the current state and delivery vocabulary, including the visible “Working” label alongside the spinner. Color marks attention and failure without replacing the label. Show provider, crew count and project only when available; skip the provider when it repeats the name, and don't repeat the captain's name or avatar. Keep assignment provenance below that context. A long project or attribution can truncate with its full value available on hover. Status takes its own line if it cannot fit beside a legible identity.
+The run row shows the actual state with a glyph and readable label. For delivery, show the delivery state only, with no timestamp. Keep “Working” visible alongside the spinner. Show “PR open” as a state, not a PR number or an implied review action. When a run is linked, “Open run” opens that run, including when it failed. Otherwise show only the state; the card has no Review, Retry or Reply action without a matching route or handler. The row can wrap at narrow widths. Don't show run metadata, history or Activity here.
 
-A separate, hairline-divided action row shows Open run with an arrow when a run is linked and History when present. If neither is available, omit the footer. A linked failed run is still openable. Unassigned Todos keep the existing Pick an agent control; read-only Todos don't get an editing action. There is no new loading state, request, or mutation. Card actions use visible keyboard focus without changing tab order or picker behavior.
+Unassigned Todos keep “Pick an agent”; read-only Todos don't get editing controls. Links retain visible keyboard focus. No new loading state, request or mutation.
 
 | Surface | Reads | Writes |
 | --- | --- | --- |
-| Detail Agent card | Existing Todo claim: identity, profile, state, target, provenance, linked run and history | None |
+| Detail Agent card | Existing Todo claim: identity, profile, project, state, delivery state and linked run | None |
 | Change / Pick an agent | Existing handoff controls and directory | Unchanged; see handoff spec |

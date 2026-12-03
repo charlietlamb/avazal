@@ -252,19 +252,15 @@ for (const theme of ["light", "dark"]) {
       await capture(page, info, `active-run-after-start-${theme}`);
     });
 
-    test("the item pane shows the active claim and its history", async ({
+    test("the item pane keeps the active claim and picker link", async ({
       page,
     }, info) => {
       await open(page, "agent-field", ITEM.ada);
       const pane = page.locator(PANE);
-      await expect(pane).toContainText("Ada · Captain");
+      await expect(pane.getByRole("link", { name: "Open Ada" })).toBeVisible();
       await expect(pane).toContainText("Needs you");
-      await expect(pane).toContainText("via Priya Raman · linked from run");
       await expect(pane.getByRole("link", { name: "Open run" })).toBeVisible();
       await capture(page, info, `06.2-item-pane-${theme}`);
-      await pane.getByRole("button", { name: "History · 2 agents" }).click();
-      await expect(page.getByText("Devin").last()).toBeVisible();
-      await page.keyboard.press("Escape");
 
       await pane.locator(PICK).click();
       const handoff = page.getByRole("dialog", { name: "Agent handoff" });
@@ -310,8 +306,6 @@ for (const theme of ["light", "dark"]) {
       await menuItem(page, "Cursor").click();
       await confirm(page, "Assign agent");
       await expect(pane).toContainText("Cursor");
-      await expect(pane).toContainText("Picked by Charlie Lamb");
-      await expect(pane).toContainText("History · 1 agent");
     });
 
     test("an empty pane offers Pick an agent", async ({ page }) => {
@@ -322,17 +316,18 @@ for (const theme of ["light", "dark"]) {
       await menuItem(page, "Devin").click();
       await confirm(page, "Assign agent");
       await expect(pane).toContainText("Devin");
-      await expect(pane).toContainText("Picked by Charlie Lamb");
     });
 
-    test("an agent's own claim names who it was set for", async ({
+    test("an agent's own claim shows its identity and state", async ({
       page,
     }, info) => {
       await open(page, "agent-field", ITEM.mcp);
-      await expect(page.locator(PANE)).toContainText(
-        "Set by Claude via MCP · for Priya Raman"
-      );
-      await capture(page, info, `06.9-set-by-mcp-${theme}`);
+      const pane = page.locator(PANE);
+      await expect(
+        pane.getByRole("link", { name: "Open Claude" })
+      ).toBeVisible();
+      await expect(pane.getByRole("img", { name: "PR open" })).toBeVisible();
+      await capture(page, info, `06.9-mcp-claim-${theme}`);
     });
 
     test("an agent claims an item and ends its claim", async ({ page }) => {

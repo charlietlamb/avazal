@@ -104,6 +104,8 @@ const cardEdgeClaims: Readonly<Record<number, AgentClaim>> = {
   }),
   10: fixtureClaim(CLAUDE, {
     profile: { name: " ", harness: null, picture: null, captain: null },
+    informDelivery: "delivered",
+    informedAt: ago(0.5),
     target: null,
     since: ago(1),
     via: null,

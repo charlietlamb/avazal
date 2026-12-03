@@ -4,9 +4,10 @@ import { expectHydrated } from "../hydration";
 const PROFILE_LINK = /agent=captain/;
 const CHECKOUT_RUN = /run=arun_checkout/;
 const FAILED_RUN = /run=arun_keys/;
-const HISTORY = /History/;
+const CARD_METADATA =
+  /Captain|Capy|acme\/web|crew|Priya|linked from run|History/;
+const DELIVERY_METADATA = /ago|Picked by hand/;
 const CARD = '[data-design="agent-card"]';
-const CONTEXT = '[data-design="agent-breadcrumb"]';
 const TITLE = '[data-design="todo-title"] button[data-cell]';
 
 const openTodo = async (page: Page, id: string) => {
@@ -29,17 +30,16 @@ for (const theme of ["light", "dark"]) {
     const card = section.locator(CARD);
     const profile = card.getByRole("link", { name: "Open Ada" });
     const run = card.getByRole("link", { name: "Open run" });
-    const history = card.getByRole("button", { name: "History · 2 agents" });
-    const context = card.locator(CONTEXT);
-
-    await expect(profile).toContainText("Ada · Captain");
+    await expect(profile.getByText("Ada", { exact: true })).toBeVisible();
+    await expect(profile).toHaveAccessibleDescription(
+      "Captain · Capy · acme/web"
+    );
     await expect(profile).toHaveAttribute("href", PROFILE_LINK);
-    await expect(context).toContainText("Capy");
-    await expect(context).toContainText("3 crew");
-    await expect(context).toContainText("acme/web");
-    await expect(context).not.toContainText("Ada");
     await expect(card.getByRole("img", { name: "Needs you" })).toBeVisible();
     await expect(run).toHaveAttribute("href", CHECKOUT_RUN);
+    await expect(card).not.toContainText(CARD_METADATA);
+    await expect(card.getByRole("link")).toHaveCount(2);
+    await expect(card.getByRole("button")).toHaveCount(0);
     await expect(card).toHaveCSS("border-radius", "8px");
 
     await section.screenshot({
@@ -50,13 +50,6 @@ for (const theme of ["light", "dark"]) {
     await page.keyboard.press("Tab");
     await expect(run).toBeFocused();
     await expect(run).not.toHaveCSS("box-shadow", "none");
-    await page.keyboard.press("Tab");
-    await expect(history).toBeFocused();
-    await page.keyboard.press("Enter");
-    await expect(page.getByRole("dialog").getByText("Devin")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(history).toBeFocused();
-
     const failed = await openTodo(page, "Rec005");
     await expect(failed.getByRole("img", { name: "Failed" })).toBeVisible();
     await expect(
@@ -73,7 +66,9 @@ for (const theme of ["light", "dark"]) {
     await expect(pending.getByRole("link", { name: "Open run" })).toHaveCount(
       0
     );
-    await expect(pending.getByRole("button", { name: HISTORY })).toHaveCount(0);
+    const pr = (await openTodo(page, "Rec002")).locator(CARD);
+    await expect(pr.getByRole("img", { name: "PR open" })).toBeVisible();
+    await expect(pr.getByRole("link")).toHaveCount(1);
 
     const long = await openTodo(page, "Rec009");
     const narrowCard = long.locator(CARD);
@@ -92,16 +87,13 @@ for (const theme of ["light", "dark"]) {
     await expect
       .poll(() => narrowCard.evaluate((node) => node.scrollWidth))
       .toBe(264);
-    const provider = narrowCard
-      .locator(CONTEXT)
-      .getByText("Capy", { exact: true })
-      .locator("..");
-    await expect
-      .poll(() =>
-        provider.evaluate((node) => node.scrollWidth <= node.clientWidth)
-      )
-      .toBe(true);
-    await expect(narrowCard.getByText("· Captain")).toBeVisible();
+    await expect(
+      narrowCard.getByRole("link", {
+        name: "Open MarinaPapadopoulosInfrastructureCaptain",
+      })
+    ).toHaveAccessibleDescription(
+      "Captain · Capy · infrastructure/release-validation-and-automation"
+    );
     await expect(
       narrowCard.getByRole("img", { name: "Delivery unconfirmed" })
     ).toBeVisible();
@@ -117,13 +109,20 @@ for (const theme of ["light", "dark"]) {
     await expect(
       sparse.getByRole("link", { name: "Open Agent" })
     ).toBeVisible();
-    await expect(sparse.locator(CONTEXT)).toHaveCount(0);
-    await expect(sparse.getByText("Picked by hand")).toBeVisible();
+    await expect(sparse.getByRole("img", { name: "Informed" })).toHaveText(
+      "Informed"
+    );
+    await expect(sparse.locator(CARD)).not.toContainText(DELIVERY_METADATA);
+    await expect(sparse.getByRole("link")).toHaveCount(1);
 
     const empty = await openTodo(page, "Rec008");
     await expect(empty.locator(CARD)).toHaveCount(0);
     await expect(
       empty.getByRole("button", { name: "Pick an agent" })
     ).toBeVisible();
+
+    const linked = await openTodo(page, "Rec003");
+    await linked.getByRole("link", { name: "Open run" }).click();
+    await expect(page).toHaveURL(CHECKOUT_RUN);
   });
 }
