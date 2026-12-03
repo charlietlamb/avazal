@@ -284,7 +284,7 @@ export function DropdownMenuCheckboxItem({
     >
       {children}
       <MenuPrimitive.CheckboxItemIndicator
-        className="ml-auto text-icon data-unchecked:invisible [&_svg]:size-3"
+        className="ml-auto text-ink data-unchecked:invisible [&_svg]:size-3"
         keepMounted
       >
         <CheckIcon aria-hidden="true" weight="bold" />

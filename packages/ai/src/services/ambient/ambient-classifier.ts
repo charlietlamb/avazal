@@ -1,5 +1,13 @@
-import { chatFacts } from "@avazal/ambient/domain/triggers/facts";
+import {
+  type ChatActivity,
+  chatFacts,
+  POSTED,
+} from "@avazal/ambient/domain/triggers/facts";
 import type { Shortlisted } from "@avazal/ambient/domain/triggers/item-match";
+import {
+  judgesAbout,
+  watchesItems,
+} from "@avazal/ambient/domain/triggers/match";
 import type { LabelSeen } from "@avazal/ambient/repositories/label-store";
 import { type Arrival, BrainLinks } from "@avazal/ambient/services/brain-links";
 import {
@@ -8,6 +16,10 @@ import {
 } from "@avazal/ambient/services/labels";
 import { Billing } from "@avazal/billing/ports/billing";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
+import {
+  conditionsOf,
+  type Trigger,
+} from "@avazal/schema/ambient/triggers/trigger";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { jevState, reachesJev } from "../../domain/ambient/chat-input";
 import {
@@ -17,7 +29,11 @@ import {
   fallbackLabel,
 } from "../../domain/ambient/label";
 import { ambientQuestions } from "../../domain/ambient/questions";
-import type { ClassifyChatJob } from "../../domain/jobs";
+import type {
+  ChatMessageJob,
+  ClassifyChatJob,
+  ClassifyReactionJob,
+} from "../../domain/jobs";
 import {
   type ChatArrival,
   ChatArrivals,
@@ -30,6 +46,10 @@ export type ChatClassifyResult = "labelled" | "unchanged" | "skipped";
 export interface AmbientClassifierShape {
   readonly classifyAttempt: (
     job: ClassifyChatJob,
+    attempt: number
+  ) => Effect.Effect<ChatClassifyResult, JevError>;
+  readonly reactAttempt: (
+    job: ClassifyReactionJob,
     attempt: number
   ) => Effect.Effect<ChatClassifyResult, JevError>;
 }
@@ -57,6 +77,23 @@ const connect = (arrival: Arrival) =>
 const isLive = (arrival: ChatArrival, now: number) =>
   now - arrival.sentAt.getTime() <= Duration.toMillis(LIVE_WINDOW);
 
+const REACTED: ChatActivity = { ...POSTED, reaction: true };
+
+const placeOf = (arrival: ChatArrival, messageId: string) => ({
+  ...arrival.place,
+  reply: arrival.threadId !== messageId,
+});
+
+const refOf = (job: ChatMessageJob): MessageRef => ({
+  source: "chat",
+  conversationId: job.conversationId,
+  id: job.messageId,
+});
+
+const needsJev = (trigger: Trigger) =>
+  judgesAbout(conditionsOf(trigger.when), trigger.when.fitsPrompt) ||
+  watchesItems(trigger);
+
 const needsLabel = (seen: LabelSeen, arrival: ChatArrival) =>
   seen === "new" || (seen === "changed" && arrival.edited);
 
@@ -69,7 +106,7 @@ export const AmbientClassifierLive = Layer.effect(
     const billing = yield* Billing;
 
     const decide = (
-      job: ClassifyChatJob,
+      job: ChatMessageJob,
       arrival: ChatArrival,
       { candidates, items }: Asked,
       attempt: number
@@ -95,7 +132,7 @@ export const AmbientClassifierLive = Layer.effect(
         );
 
     const labelled = (
-      job: ClassifyChatJob,
+      job: ChatMessageJob,
       ref: MessageRef,
       arrival: ChatArrival,
       asked: Asked,
@@ -120,18 +157,15 @@ export const AmbientClassifierLive = Layer.effect(
           return "skipped" as const;
         }
         const arrival = found.value;
-        const ref: MessageRef = {
-          source: "chat",
-          conversationId: job.conversationId,
-          id: job.messageId,
-        };
+        const ref = refOf(job);
         const seen = yield* labels.seen(job.organizationId, ref, arrival.text);
         if (!needsLabel(seen, arrival)) {
           return "unchanged" as const;
         }
         const facts = chatFacts(
-          { ...arrival.place, reply: arrival.threadId !== job.messageId },
-          arrival.author
+          placeOf(arrival, job.messageId),
+          arrival.author,
+          { file: arrival.files, mentioned: arrival.mentioned, reaction: false }
         );
         const candidates = yield* labels.candidates(job.organizationId, facts);
         const items = yield* labels.items(
@@ -172,6 +206,63 @@ export const AmbientClassifierLive = Layer.effect(
         })
       );
 
-    return AmbientClassifier.of({ classifyAttempt });
+    const reactAttempt = (job: ClassifyReactionJob, attempt: number) =>
+      Effect.gen(function* () {
+        const found = yield* arrivals.load(job);
+        const reactor = yield* arrivals.reactor(job);
+        if (Option.isNone(found) || Option.isNone(reactor)) {
+          return "skipped" as const;
+        }
+        const arrival = found.value;
+        const ref = refOf(job);
+        const facts = chatFacts(
+          placeOf(arrival, job.messageId),
+          reactor.value,
+          REACTED
+        );
+        const candidates = yield* labels.candidates(job.organizationId, facts);
+        if (candidates.triggers.length === 0) {
+          return "unchanged" as const;
+        }
+        const result = candidates.triggers.some(needsJev)
+          ? yield* labelled(
+              job,
+              ref,
+              arrival,
+              {
+                candidates,
+                items: yield* labels.items(
+                  job.organizationId,
+                  candidates.triggers,
+                  { message: ref, text: arrival.text, urls: arrival.urls }
+                ),
+              },
+              attempt
+            )
+          : {
+              label: Option.getOrElse(
+                yield* labels.stored(job.organizationId, ref),
+                () => fallbackLabel(ref)
+              ),
+            };
+        yield* labels.react({
+          ...result,
+          organizationId: job.organizationId,
+          threadId: arrival.threadId,
+          facts,
+          candidates,
+        });
+        return "unchanged" as const;
+      }).pipe(
+        Effect.withSpan("AmbientClassifier.reactAttempt"),
+        Effect.annotateLogs({
+          conversationId: job.conversationId,
+          messageId: job.messageId,
+          memberId: job.memberId,
+          attempt,
+        })
+      );
+
+    return AmbientClassifier.of({ classifyAttempt, reactAttempt });
   })
 );

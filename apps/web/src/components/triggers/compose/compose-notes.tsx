@@ -1,15 +1,14 @@
 import {
+  conditionsOf,
   EXTERNAL_SENDER,
-  type WhenKind,
+  type WhenSources,
 } from "@avazal/schema/ambient/triggers/trigger";
-import type { Filter } from "@avazal/schema/filters/filter";
 import { cn } from "@avazal/ui/lib/utils";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import type { TriggerCompose } from "@/triggers/use-trigger-compose";
 
-const readsCustomers = (kind: WhenKind, conditions: readonly Filter[]) =>
-  kind === "message" &&
-  conditions.some(
+const readsCustomers = (when: WhenSources) =>
+  conditionsOf(when).some(
     ({ fieldId, op }) =>
       fieldId === "from" &&
       (op._tag === "Is" || op._tag === "IsNot") &&
@@ -27,7 +26,7 @@ export function ComposeNotes({
   const { actions, state } = compose;
   const instead = state.values.routes.some(({ _tag }) => _tag === "Me");
   const { failure } = state;
-  const guessed = readsCustomers(state.values.kind, state.values.conditions);
+  const guessed = readsCustomers(state.values.when);
   if (failure === null && state.unsupported.length === 0 && !guessed) {
     return null;
   }

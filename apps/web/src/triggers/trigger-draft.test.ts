@@ -1,9 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import type {
-  Trigger,
-  TriggerCondition,
-  TriggerWhen,
+import {
+  type MessageWhen,
+  type ScheduleWhen,
+  type Trigger,
+  type TriggerCondition,
+  type TriggerWhen,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { toConversationId } from "@avazal/schema/chat/ids";
@@ -17,6 +20,7 @@ import {
   valuesOf,
   withScope,
 } from "@/triggers/trigger-draft";
+import { findSource, NEW_SOURCE } from "@/triggers/when-values";
 
 const BUG: TriggerCondition = {
   fieldId: "type",
@@ -41,6 +45,18 @@ const IN_DMS: TriggerCondition = {
   op: { _tag: "Is", values: ["@dms"] },
 };
 
+const messages = (conditions: readonly TriggerCondition[]): MessageWhen => ({
+  ...NEW_SOURCE.Message,
+  conditions,
+});
+
+const FRIDAYS: ScheduleWhen = {
+  _tag: "Schedule",
+  at: "16:00",
+  days: ["friday"],
+  reads: [],
+};
+
 const stored = (when: TriggerWhen): Trigger => ({
   agent: PICK,
   enabled: true,
@@ -59,86 +75,86 @@ const stored = (when: TriggerWhen): Trigger => ({
 
 const ENG = toConversationId("chcv_eng");
 
-const filled = (values: Partial<TriggerValues>): TriggerValues => ({
+const filled = (
+  values: Partial<TriggerValues>,
+  sources: TriggerWhen["sources"] | readonly [] = [messages([BUG])]
+): TriggerValues => ({
   ...newValues("personal"),
   agent: PICK,
   name: "Weekly bugs",
   prompt: { text: "Summarise the bugs.", refs: [] },
+  when: { sources, fitsPrompt: false },
   ...values,
 });
 
 describe("draftOf", () => {
   test("a message rule saves its complete conditions", () => {
-    const draft = draftOf(filled({ conditions: [BUG] }));
-    expect(draft?.when).toEqual({ _tag: "Message", conditions: [BUG] });
+    expect(draftOf(filled({}))?.when).toEqual(whenOf(messages([BUG])));
   });
 
-  test("a schedule saves days, time and reads, and drops the message conditions", () => {
-    const draft = draftOf(
-      filled({
-        conditions: [BUG],
-        kind: "schedule",
-        schedule: { at: "16:00", days: ["friday"], reads: [] },
-      })
-    );
-    expect(draft?.when).toEqual({
-      _tag: "Schedule",
-      at: "16:00",
-      days: ["friday"],
-      reads: [],
+  test("a schedule saves days, time and reads", () => {
+    expect(draftOf(filled({}, [FRIDAYS]))?.when).toEqual(whenOf(FRIDAYS));
+  });
+
+  test("Slack and a schedule save together", () => {
+    expect(draftOf(filled({}, [messages([BUG]), FRIDAYS]))?.when).toEqual({
+      sources: [messages([BUG]), FRIDAYS],
+      fitsPrompt: false,
     });
   });
 
-  test("a schedule with no days isn't ready to save", () => {
+  test("the fit check saves with the sources", () => {
+    const values = filled({});
     expect(
-      draftOf(
-        filled({
-          kind: "schedule",
-          schedule: { at: "09:00", days: [], reads: [] },
-        })
-      )
-    ).toBeNull();
+      draftOf({ ...values, when: { ...values.when, fitsPrompt: true } })?.when
+        .fitsPrompt
+    ).toBe(true);
+  });
+
+  test("no source isn't ready to save", () => {
+    expect(draftOf(filled({}, []))).toBeNull();
   });
 
   test("a team trigger watching DMs or email isn't ready to save", () => {
     expect(
-      draftOf(filled({ conditions: [IN_DMS_OR_SUPPORT], scope: "team" }))
+      draftOf(filled({ scope: "team" }, [messages([IN_DMS_OR_SUPPORT])]))
     ).toBeNull();
   });
 
   test("a new message trigger reports as a draft in the thread", () => {
-    expect(draftOf(filled({ conditions: [BUG] }))?.routes).toEqual([
+    expect(draftOf(filled({}))?.routes).toEqual([
       { _tag: "Thread", mode: "draft" },
     ]);
   });
 
-  test("SC-27 switching a message rule with Drafts in the thread to a schedule saves no Thread route", () => {
+  test("SC-27 a schedule alone saves no Thread route", () => {
     const draft = draftOf(
-      filled({
-        kind: "schedule",
-        routes: [
-          { _tag: "Thread", mode: "draft" },
-          { _tag: "Channel", conversationId: ENG, mode: "post" },
-        ],
-      })
+      filled(
+        {
+          routes: [
+            { _tag: "Thread", mode: "draft" },
+            { _tag: "Channel", conversationId: ENG, mode: "post" },
+          ],
+        },
+        [FRIDAYS]
+      )
     );
     expect(draft?.routes).toEqual([
       { _tag: "Channel", conversationId: ENG, mode: "post" },
     ]);
   });
 
-  test("a new trigger starts on weekdays at 9:00", () => {
-    expect(newValues("personal").schedule).toEqual({
-      at: "09:00",
-      days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
-      reads: [],
+  test("a new trigger starts with nothing picked", () => {
+    expect(newValues("personal").when).toEqual({
+      sources: [],
+      fitsPrompt: false,
     });
   });
 });
 
 describe("withScope", () => {
   test("switching to Team drops a personal key, and it can't save until a team agent is picked", () => {
-    const team = withScope(filled({ conditions: [BUG] }), "team", [SHARED]);
+    const team = withScope(filled({}), "team", [SHARED]);
     expect(team.agent).toEqual(AVAZAL);
     expect(draftOf(team)).toBeNull();
   });
@@ -167,20 +183,18 @@ describe("withScope", () => {
       connectionId: SHARED,
       targetId: null,
     };
-    const team = withScope(filled({ agent: pick, conditions: [BUG] }), "team", [
-      SHARED,
-    ]);
+    const team = withScope(filled({ agent: pick }), "team", [SHARED]);
     expect(team.agent).toEqual(pick);
     expect(draftOf(team)?.scope).toBe("team");
   });
 
   test("switching to Team drops DMs and email but keeps channels and other conditions", () => {
     const team = withScope(
-      filled({ conditions: [BUG, IN_DMS_OR_SUPPORT, IN_DMS] }),
+      filled({}, [messages([BUG, IN_DMS_OR_SUPPORT, IN_DMS])]),
       "team",
       [PICK.connectionId]
     );
-    expect(team.conditions).toEqual([
+    expect(findSource(team.when, "Message")?.conditions).toEqual([
       BUG,
       { fieldId: "where", op: { _tag: "Is", values: ["chcv_support"] } },
     ]);
@@ -188,7 +202,7 @@ describe("withScope", () => {
   });
 
   test("switching to Just you keeps the agent and every condition", () => {
-    const values = filled({ conditions: [BUG, IN_DMS], scope: "team" });
+    const values = filled({ scope: "team" }, [messages([BUG, IN_DMS])]);
     expect(withScope(values, "personal", [])).toEqual({
       ...values,
       scope: "personal",
@@ -197,26 +211,17 @@ describe("withScope", () => {
 });
 
 describe("valuesOf", () => {
-  test("a stored message rule opens with its conditions and round-trips", () => {
-    const values = valuesOf(stored({ _tag: "Message", conditions: [BUG] }));
-    expect(values.kind).toBe("message");
-    expect(draftOf(values)?.when).toEqual({
-      _tag: "Message",
-      conditions: [BUG],
-    });
+  test("a stored message rule round-trips", () => {
+    const when = whenOf(messages([BUG]));
+    expect(draftOf(valuesOf(stored(when)))?.when).toEqual(when);
   });
 
-  test("a stored schedule opens with its days, time and reads and round-trips", () => {
-    const when: TriggerWhen = {
-      _tag: "Schedule",
-      at: "16:00",
-      days: ["friday"],
+  test("a stored schedule with reads round-trips", () => {
+    const when = whenOf({
+      ...FRIDAYS,
       reads: [toConversationId("chcv_triage")],
-    };
-    const values = valuesOf(stored(when));
-    expect(values.kind).toBe("schedule");
-    expect(values.conditions).toEqual([]);
-    expect(draftOf(values)?.when).toEqual(when);
+    });
+    expect(draftOf(valuesOf(stored(when)))?.when).toEqual(when);
   });
 });
 
@@ -232,7 +237,7 @@ describe("the owner's words", () => {
 
   test("a prompt with references round-trips verbatim", () => {
     const values = valuesOf({
-      ...stored({ _tag: "Message", conditions: [BUG] }),
+      ...stored(whenOf(messages([BUG]))),
       prompt: TEXT,
       refs: [SHIPPED],
     });
@@ -257,12 +262,16 @@ describe("the owner's words", () => {
     ] as const;
     const draft = draftOf(
       valuesOf({
-        ...stored({
-          _tag: "Message",
-          conditions: [
-            { fieldId: "where", op: { _tag: "Is", values: ["chcv_shipped"] } },
-          ],
-        }),
+        ...stored(
+          whenOf(
+            messages([
+              {
+                fieldId: "where",
+                op: { _tag: "Is", values: ["chcv_shipped"] },
+              },
+            ])
+          )
+        ),
         prompt: text,
         refs,
         routes: [{ _tag: "Me" }],
@@ -280,7 +289,6 @@ describe("the owner's words", () => {
     expect(
       draftOf(
         filled({
-          conditions: [BUG],
           prompt: { text: "Message me about #ship", refs: [SHIPPED] },
         })
       )

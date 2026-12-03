@@ -1,5 +1,5 @@
 import type { DescribedWhen } from "@avazal/schema/ambient/triggers/describe";
-import type { TriggerWhen } from "@avazal/schema/ambient/triggers/trigger";
+import type { ScheduleWhen } from "@avazal/schema/ambient/triggers/trigger";
 import { Either } from "effect";
 import type { Directory } from "./directory";
 import { clarify, pickChannel, type Resolution } from "./pick-named";
@@ -11,7 +11,7 @@ const DAY_CHOICES = ["Every day", "Every weekday", "Mondays", "Fridays"];
 export const scheduleWhen = (
   { days = [], at, reads = [] }: ScheduleWords,
   { channels }: Directory
-): Resolution<TriggerWhen> => {
+): Resolution<ScheduleWhen> => {
   const [first, ...rest] = days;
   if (first === undefined) {
     return Either.left(clarify("Which days should it run?", DAY_CHOICES));
@@ -25,7 +25,7 @@ export const scheduleWhen = (
         Either.map(pickChannel(channels, word), ({ id }) => id)
       )
     ),
-    (conversations): TriggerWhen => ({
+    (conversations): ScheduleWhen => ({
       _tag: "Schedule",
       days: [first, ...rest],
       at,

@@ -1,6 +1,8 @@
 import { SearchGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
-import { MENU_FIELD } from "@avazal/ui/lib/popup";
+import { MENU_FIELD, MENU_SEARCH } from "@avazal/ui/lib/popup";
 import type { ReactNode, Ref } from "react";
+
+const LOOK = { field: MENU_FIELD, row: MENU_SEARCH } as const;
 
 const PASS_THROUGH: ReadonlySet<string> = new Set(["ArrowUp", "Escape", "Tab"]);
 
@@ -15,6 +17,7 @@ export function PickerSearch({
   inputRef,
   glyph = <SearchGlyph height={13} width={13} />,
   label,
+  look = "field",
   onChange,
   onSubmit,
   value,
@@ -23,12 +26,13 @@ export function PickerSearch({
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly glyph?: ReactNode;
   readonly label: string;
+  readonly look?: keyof typeof LOOK;
   readonly onChange: (value: string) => void;
   readonly onSubmit?: () => void;
   readonly value: string;
 }) {
   return (
-    <label className={MENU_FIELD}>
+    <label className={LOOK[look]}>
       {glyph}
       <input
         aria-label={label}

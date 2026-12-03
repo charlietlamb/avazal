@@ -30,6 +30,7 @@ test("repeat same-thing checks reuse loaded excerpts and earlier answers", async
             ? Option.none()
             : Option.some({ text: `text of ${job.messageId}` } as ChatArrival);
         }),
+      reactor: () => Effect.succeed(Option.none()),
     })
   );
   const message = ref("new");

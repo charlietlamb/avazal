@@ -17,10 +17,10 @@ export function ReadsField({
   reads,
 }: {
   readonly channels: readonly Conversation[];
-  readonly onChange: (reads: readonly string[]) => void;
-  readonly reads: readonly string[];
+  readonly onChange: (reads: readonly Conversation["id"][]) => void;
+  readonly reads: readonly Conversation["id"][];
 }) {
-  const selected = new Set(reads);
+  const selected = new Set<string>(reads);
   const names = new Map<string, string | null>();
   const unpicked: Conversation[] = [];
   for (const channel of channels) {
