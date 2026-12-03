@@ -1,3 +1,4 @@
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { TabsPrimitive } from "@avazal/ui/components/tabs/tabs-primitive";
 import { cn } from "@avazal/ui/lib/utils";
 import {
@@ -47,8 +48,7 @@ const TINTS = [
   "hover:bg-label-violet/35 data-selected:bg-label-violet/35",
 ] as const;
 
-const HEADING =
-  "mx-1.5 h-[26px] truncate px-3.5 font-bold text-[13px] leading-[26px]";
+const HEADING = "mx-1.5 h-6.5 truncate px-3.5 font-bold text-label leading-6.5";
 
 export function EmojiPickerPanel({
   onPick,
@@ -84,13 +84,13 @@ export function EmojiPickerPanel({
   const empty = searching && names.length === 0;
   return (
     <TabsPrimitive.Root
-      className="flex w-[361px] max-w-full flex-col text-[15px]"
+      className="flex w-90.25 max-w-full flex-col text-title"
       onValueChange={(value) => jump(String(value))}
       value={tab}
     >
       <TabsPrimitive.List
         aria-label="Emoji categories"
-        className="flex h-[42px] shrink-0 border-border-subtle border-b px-2.5 pt-1"
+        className="flex h-10.5 shrink-0 border-border-subtle border-b px-2.5 pt-1"
         onKeyDown={(event) => {
           if (event.key === "ArrowDown" && !empty) {
             event.preventDefault();
@@ -101,7 +101,7 @@ export function EmojiPickerPanel({
         {TABS.map(({ name, label, Icon }) => (
           <TabsPrimitive.Tab
             aria-label={label}
-            className="relative flex min-w-0 flex-1 items-start justify-center rounded-t-[10px] pt-1 text-ink-subtle outline-none after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-ink after:opacity-0 hover:text-ink focus-visible:bg-alpha-8 data-active:text-ink data-active:after:opacity-100"
+            className="relative flex min-w-0 flex-1 items-start justify-center rounded-t-lg pt-1 text-ink-subtle outline-none after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-ink after:opacity-0 hover:text-ink focus-visible:bg-alpha-8 data-active:text-ink data-active:after:opacity-100"
             key={name}
             title={label}
             value={name}
@@ -111,7 +111,7 @@ export function EmojiPickerPanel({
         ))}
       </TabsPrimitive.List>
       {category === "search" ? (
-        <div className="h-[57px] shrink-0 px-[17.5px] pt-3.5 pb-[7px]">
+        <div className="h-14.25 shrink-0 px-4.5 pt-3.5 pb-1.75">
           <input
             aria-label="Search emoji"
             autoFocus
@@ -147,16 +147,18 @@ export function EmojiPickerPanel({
           aria-label="Emoji results"
           className={cn(
             "overflow-y-auto overscroll-contain",
-            category === "search" ? "h-[309px]" : "h-[366px]"
+            category === "search" ? "h-77.25" : "h-91.5"
           )}
           ref={grid}
         >
           {empty ? (
             <div className="pt-px">
-              <h3 className={HEADING}>No results</h3>
+              <EmptyState variant="inline">
+                <EmptyState.Title>No results</EmptyState.Title>
+              </EmptyState>
               {addEmoji ? (
                 <button
-                  className="mx-1.5 px-3.5 text-[15px] text-brand-text hover:underline"
+                  className="mx-1.5 px-3.5 text-brand-text text-title hover:underline"
                   onClick={addEmoji}
                   type="button"
                 >
@@ -191,14 +193,14 @@ export function EmojiPickerPanel({
                         {row.label}
                       </h3>
                     ) : (
-                      <div className="flex px-[15px]">
+                      <div className="flex px-3.75">
                         {row.names.map((name, offset) => {
                           const index = row.start + offset;
                           return (
                             <button
                               aria-label={`:${name}:`}
                               className={cn(
-                                "flex h-8 w-9 shrink-0 items-center justify-center rounded-sm text-[22px] leading-none outline-none [&_img]:size-[22px]",
+                                "flex h-8 w-9 shrink-0 items-center justify-center rounded-sm text-subject leading-none outline-none [&_img]:size-5.5",
                                 TINTS[index % TINTS.length]
                               )}
                               data-index={index}

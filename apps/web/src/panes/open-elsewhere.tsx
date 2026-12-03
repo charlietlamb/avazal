@@ -31,9 +31,7 @@ function Item({
         {icon}
       </span>
       {children}
-      {shortcut === undefined ? null : (
-        <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>
-      )}
+      {shortcut === undefined ? null : <DropdownMenuShortcut keys={shortcut} />}
     </DropdownMenuItem>
   );
 }
@@ -56,7 +54,7 @@ export function OpenElsewhereItems({
         disabled={room !== "open"}
         icon={<PaneGlyph />}
         onClick={() => animateLayout(() => openPane(href, origin))}
-        shortcut="⌥Click"
+        shortcut="alt+click"
       >
         Open in new pane
       </Item>

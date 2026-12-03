@@ -136,7 +136,7 @@ export function FrontsField({
                 {option(
                   KEYS,
                   "Any key",
-                  "Scripts, bots, the desktop app",
+                  undefined,
                   <KeyIcon aria-hidden="true" />
                 )}
                 <DropdownMenuSeparator />

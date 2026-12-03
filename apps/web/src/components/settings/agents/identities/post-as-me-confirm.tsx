@@ -25,7 +25,7 @@ export function PostAsMeConfirm({
           <DialogFrame.Title>Let {name} post as you?</DialogFrame.Title>
           <DialogFrame.Description>
             Messages go out under your Slack name and picture, marked as sent
-            via {name}. You can switch back any time.
+            via {name}.
           </DialogFrame.Description>
         </DialogFrame.Heading>
       </DialogFrame.Header>

@@ -37,7 +37,7 @@ export function RequestAccessStatus({
   const { body, title } = COPY[stage];
   return (
     <AccessCard>
-      <h1 className="font-semibold text-heading text-ink tracking-[-0.01em]">
+      <h1 className="font-semibold text-heading text-ink tracking-heading">
         {title}
       </h1>
       <p className="pt-2 text-ink-muted text-message">{body(email)}</p>

@@ -59,12 +59,12 @@ export function AppPanel({
     >
       {bar}
       <PaneGrid
-        className={open && !isMobile ? undefined : "pl-[7px]"}
+        className={open && !isMobile ? undefined : "pl-1.75"}
         main={
           <main
             className={cn(
               PANEL_SURFACE,
-              "min-w-0 flex-col",
+              "min-w-0 flex-col has-[.shadow-composer]:[--toast-lift:6rem]",
               blank === null && !split && surfaceClassName
             )}
             data-card-surface=""

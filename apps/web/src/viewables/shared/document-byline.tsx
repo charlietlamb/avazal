@@ -23,7 +23,7 @@ export function DocumentByline({
         <>
           <Avatar size={18}>
             <Avatar.Fallback tone={avatarToneFor(author)}>
-              {initials(author, "", 1)}
+              {initials(author, "")}
             </Avatar.Fallback>
           </Avatar>
           <span className="truncate text-ink-secondary">{author}</span>

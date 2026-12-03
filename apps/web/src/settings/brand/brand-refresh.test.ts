@@ -22,19 +22,19 @@ describe("brandDomain", () => {
 describe("brandRefreshError", () => {
   test("names the domain when it has no logo", () => {
     expect(brandRefreshError(failure("BrandNotFound"), "acme.com")).toBe(
-      "No logo found on acme.com."
+      "No logo found on acme.com"
     );
   });
 
   test("explains personal email domains", () => {
     expect(brandRefreshError(failure("DomainIneligible"), null)).toBe(
-      "Your email is with a personal provider, so there's no company logo to find."
+      "No company logo for a personal email address"
     );
   });
 
   test("anything else asks to retry", () => {
     expect(brandRefreshError(new Error("offline"), "acme.com")).toBe(
-      "Couldn't refetch the logo. Try again."
+      "Couldn't refetch the logo"
     );
   });
 });

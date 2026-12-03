@@ -18,10 +18,7 @@ export const showNoticePermission = (turnOn: () => void) =>
       render: () => (
         <Toast.Body>
           <Toast.Icon render={<ToastBellIcon />} tone="ink" />
-          <Toast.Lines
-            detail="For DMs and mentions"
-            title="Turn on notifications"
-          />
+          <Toast.Lines title="Turn on notifications" />
           <Toast.Action onClick={dismissThen(NOTICE_PERMISSION_TOAST, turnOn)}>
             Turn on
           </Toast.Action>

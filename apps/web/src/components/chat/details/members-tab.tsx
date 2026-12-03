@@ -1,4 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { List } from "@avazal/ui/components/list/list";
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
@@ -49,6 +50,13 @@ export function MembersTab({
               Invite external people
             </LinkOutNote>
           </DetailsAddRow>
+        ) : null}
+        {members.isSuccess && query !== "" && shown.length === 0 ? (
+          <List.Empty>
+            <EmptyState.Content>
+              <EmptyState.Title>No results</EmptyState.Title>
+            </EmptyState.Content>
+          </List.Empty>
         ) : null}
         {memberGroups(shown, orgMap).map((group) => (
           <Fragment key={group.label ?? "all"}>

@@ -10,7 +10,7 @@ export function ListEmpty({
   tone,
 }: {
   readonly action?: ReactNode;
-  readonly description: ReactNode;
+  readonly description?: ReactNode;
   readonly glyph: Icon;
   readonly title: ReactNode;
   readonly tone?: ComponentProps<typeof EmptyState.Art>["tone"];
@@ -22,7 +22,9 @@ export function ListEmpty({
       </EmptyState.Art>
       <EmptyState.Content>
         <EmptyState.Title>{title}</EmptyState.Title>
-        <EmptyState.Description>{description}</EmptyState.Description>
+        {description === undefined ? null : (
+          <EmptyState.Description>{description}</EmptyState.Description>
+        )}
       </EmptyState.Content>
       {action === undefined ? null : (
         <EmptyState.Actions>{action}</EmptyState.Actions>

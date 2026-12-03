@@ -1,4 +1,5 @@
 import type { ThreadMessage } from "@avazal/schema/mail/ai";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { clock12, weekdayClock } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { ClockIcon, WarningCircleIcon } from "@phosphor-icons/react";
@@ -27,7 +28,7 @@ export function OutgoingStatus({
         <>
           <span className={STAMP}>Sending</span>
           <button
-            className="ml-0.5 shrink-0 cursor-pointer rounded-sm font-semibold text-ink text-xs leading-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            className={`ml-0.5 shrink-0 cursor-pointer rounded-sm font-semibold text-ink text-xs leading-4 outline-none ${FOCUS_RING}`}
             disabled={actions.busy}
             onClick={actions.undo}
             type="button"

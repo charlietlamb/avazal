@@ -17,7 +17,6 @@ describe("domainJoinView", () => {
       checked: false,
       disabled: false,
       title: "Anyone with an @acme.com email can join",
-      description: "Verified addresses join as members.",
     });
   });
 
@@ -32,7 +31,6 @@ describe("domainJoinView", () => {
       checked: true,
       disabled: true,
       title: "Anyone with an @acme.com email can join",
-      description: "Only owners and admins can change this.",
     });
   });
 
@@ -56,9 +54,9 @@ describe("domainJoinError", () => {
         }),
         "acme.com"
       )
-    ).toBe("Another workspace already lets @acme.com join.");
+    ).toBe("Another workspace already lets @acme.com join");
     expect(domainJoinError(new Error("boom"), "acme.com")).toBe(
-      "Couldn't save. Try again."
+      "Couldn't save"
     );
   });
 });

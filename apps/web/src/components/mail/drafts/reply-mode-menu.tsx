@@ -6,6 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { ArrowBendUpLeftIcon, CaretDownIcon } from "@phosphor-icons/react";
 import type { ReplyMode } from "@/mail/compose/recipients/reply-mode";
@@ -41,7 +42,7 @@ export function ReplyModeMenu({
             aria-label="Reply options"
             className={cn(
               REPLY_CHIP,
-              "outline-none hover:bg-alpha-8 focus-visible:ring-2 focus-visible:ring-ring/40 aria-expanded:bg-alpha-8"
+              `outline-none hover:bg-alpha-8 ${FOCUS_RING} aria-expanded:bg-alpha-8`
             )}
             type="button"
           />

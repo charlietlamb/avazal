@@ -6,7 +6,6 @@ import { useQuery } from "@tanstack/react-query";
 import { rejectionReason } from "@/chat/surfaces/surface-errors";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { huddlesQuery } from "@/chat/surfaces/surfaces-queries";
-import { InfoIcon } from "@/components/chat/chat-icons";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HuddleList } from "@/components/chat/huddles/huddle-list";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
@@ -29,10 +28,11 @@ export function HuddlesBody() {
           <HeadphonesIcon weight="bold" />
         </EmptyState.Art>
         <EmptyState.Title>Huddles aren't available here</EmptyState.Title>
-        <EmptyState.Description>
-          {rejectionReason(huddles.error) ??
-            "This workspace doesn't share huddles with Avazal."}
-        </EmptyState.Description>
+        {rejectionReason(huddles.error) === null ? null : (
+          <EmptyState.Description>
+            {rejectionReason(huddles.error)}
+          </EmptyState.Description>
+        )}
         <EmptyState.Actions>
           <SurfaceLinkOut to={"workspace"} />
         </EmptyState.Actions>
@@ -44,11 +44,6 @@ export function HuddlesBody() {
       <HomeBody
         footer={
           <List.Footnote>
-            <InfoIcon />
-            <List.FootnoteText>
-              Huddle notes open read-only. Starting a huddle happens in the
-              desktop app.
-            </List.FootnoteText>
             <LinkOutLabel
               className="font-medium text-ink-muted text-xs"
               to="workspace"

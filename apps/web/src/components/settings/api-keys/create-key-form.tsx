@@ -7,10 +7,10 @@ import { ScopePicker } from "@/components/settings/api-keys/scope-picker";
 import type { useCreateAgentKey } from "@/settings/api-keys/use-agent-keys";
 
 const nameValidator = ({ value }: { value: string }) =>
-  value.trim() === "" ? "Give the key a name." : undefined;
+  value.trim() === "" ? "Give the key a name" : undefined;
 
 const scopesValidator = ({ value }: { value: readonly string[] }) =>
-  value.length === 0 ? "Give the key access to at least one area." : undefined;
+  value.length === 0 ? "Give the key access to at least one area" : undefined;
 
 export function CreateKeyForm({
   failure,
@@ -38,11 +38,6 @@ export function CreateKeyForm({
               ? "Create an API key"
               : `Create a key for ${identity.name}`}
           </DialogFrame.Title>
-          <DialogFrame.Description>
-            {identity === undefined
-              ? "Agents use it to act as you in this workspace, limited to the permissions you pick."
-              : `Agents using it post as ${identity.name}, limited to its permissions and the ones you pick.`}
-          </DialogFrame.Description>
         </DialogFrame.Heading>
         <DialogFrame.Close disabled={submitting} />
       </DialogFrame.Header>
@@ -82,7 +77,7 @@ export function CreateKeyForm({
           )}
         </form.Field>
         {typeof scopeError === "string" ? (
-          <p className="text-[12px] text-ink-muted">{scopeError}</p>
+          <p className="text-destructive text-xs">{scopeError}</p>
         ) : null}
         {failure === null ? null : (
           <DialogFrame.Failure

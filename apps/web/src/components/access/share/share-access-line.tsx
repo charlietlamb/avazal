@@ -1,4 +1,5 @@
 import type { ShareableRef } from "@avazal/schema/access/object-ref";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   LockSimpleIcon,
@@ -18,8 +19,7 @@ import { ShareRecipientTile } from "@/components/access/share/share-recipient-ti
 
 const ROW = "flex h-10 shrink-0 items-center gap-2.5";
 const TEXT = "min-w-0 flex-1 truncate text-ink-body text-label leading-4.5";
-const ACTION =
-  "shrink-0 rounded-tile font-medium text-ink text-label leading-4.5 outline-none hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-ring/40 disabled:text-ink-faint";
+const ACTION = `shrink-0 rounded-tile font-medium text-ink text-label leading-4.5 outline-none hover:text-ink-secondary ${FOCUS_RING} disabled:text-ink-faint`;
 const STACK_LIMIT = 2;
 
 export function ShareAccessLine({

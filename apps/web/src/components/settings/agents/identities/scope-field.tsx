@@ -11,24 +11,11 @@ const SCOPES: Record<IdentityScope, string> = {
   org: "Org",
 };
 
-export function ScopeField({
-  form,
-  workspace,
-}: {
-  readonly form: IdentityForm;
-  readonly workspace: string;
-}) {
+export function ScopeField({ form }: { readonly form: IdentityForm }) {
   return (
     <form.Field name="scope">
       {(field) => (
-        <LabelledRow
-          hint={
-            field.state.value === "org"
-              ? `Anyone in ${workspace} can prompt it`
-              : "Only you can prompt it"
-          }
-          label="Scope"
-        >
+        <LabelledRow label="Scope">
           <Tabs
             aria-label="Scope"
             className="self-start"

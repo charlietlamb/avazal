@@ -10,11 +10,6 @@ export function CalendarRow() {
     <List.Row>
       <List.Content>
         <List.Title>Google Calendar</List.Title>
-        <List.Description>
-          {connected
-            ? "Time zone and busy times follow your calendar."
-            : "Follow its time zone and busy times."}
-        </List.Description>
       </List.Content>
       <SettingsLane kind="action">
         {connected ? (

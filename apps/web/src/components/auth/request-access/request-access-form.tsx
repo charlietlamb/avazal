@@ -28,7 +28,7 @@ export function RequestAccessForm({
   return (
     <AccessCard>
       <LandingMark className="size-7" />
-      <h1 className="pt-5 font-semibold text-ink text-subject tracking-[-0.01em]">
+      <h1 className="pt-5 font-semibold text-ink text-subject tracking-title">
         Request access
       </h1>
       <p className="pt-1.5 text-ink-muted text-message">{description}</p>

@@ -68,7 +68,7 @@ export function ShareCardSection({
       {card ? (
         <>
           <div className="flex gap-2.5 rounded-control bg-alpha-4 p-3 ring-1 ring-border-subtle ring-inset">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-item bg-brand font-bold text-label text-white">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-item bg-brand font-bold text-label text-primary-foreground">
               A
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-label leading-4.5">

@@ -35,7 +35,6 @@ export function InlineTextFormElement({
 }
 
 export function InlineTextRow({
-  description,
   disabled = false,
   form,
   id,
@@ -43,7 +42,6 @@ export function InlineTextRow({
   maxLength,
   saveState,
 }: {
-  readonly description: string;
   readonly disabled?: boolean;
   readonly form: InlineTextForm;
   readonly id: string;
@@ -68,15 +66,12 @@ export function InlineTextRow({
               <List.Title>
                 <label htmlFor={id}>{label}</label>
               </List.Title>
-              <List.Description>
-                {description}
-                <span
-                  aria-live="polite"
-                  className="block text-destructive empty:hidden"
-                  id={`${id}-note`}
-                >
-                  {note.problem ? note.text : null}
-                </span>
+              <List.Description
+                aria-live="polite"
+                className="text-destructive empty:hidden"
+                id={`${id}-note`}
+              >
+                {note.problem ? note.text : null}
               </List.Description>
             </List.Content>
             <SettingsLane kind="control">

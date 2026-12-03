@@ -5,10 +5,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { InlineError } from "@/components/errors/inline-error";
 import { SettingsSection } from "@/components/settings/layout/settings-section";
-import {
-  SCHEDULING_DESCRIPTION,
-  SchedulingForm,
-} from "@/components/settings/scheduling/scheduling-form";
+import { SchedulingForm } from "@/components/settings/scheduling/scheduling-form";
 import { schedulingPreferencesQuery } from "@/settings/api/settings-queries";
 
 const PLACEHOLDER = defaultPreferences(UTC);
@@ -17,10 +14,7 @@ export function SchedulingSection() {
   const query = useQuery(schedulingPreferencesQuery);
   if (query.data === undefined && query.error) {
     return (
-      <SettingsSection
-        description={SCHEDULING_DESCRIPTION}
-        section="scheduling"
-      >
+      <SettingsSection section="scheduling">
         <InlineError
           error={query.error}
           onRetry={() => query.refetch()}

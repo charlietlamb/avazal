@@ -43,7 +43,7 @@ export function SlackPreview({
           <Avatar className="rounded-tile" size={36}>
             {owner.image ? <Avatar.Image alt="" src={owner.image} /> : null}
             <Avatar.Fallback tone="teal">
-              {initials(owner.name, owner.name, 1)}
+              {initials(owner.name, owner.name)}
             </Avatar.Fallback>
           </Avatar>
         ) : (

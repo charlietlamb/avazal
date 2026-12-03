@@ -6,28 +6,22 @@ export type MailboxCapability = (typeof MAILBOX_CAPABILITIES)[number];
 
 export interface CapabilityRowView {
   readonly action: "Connect" | "Give access" | null;
-  readonly description: string;
+  readonly description: string | null;
   readonly status: { readonly label: string; readonly tone: StatusTone } | null;
   readonly title: string;
 }
 
-const COPY: Record<MailboxCapability, { title: string; description: string }> =
-  {
-    calendar: {
-      title: "Calendar",
-      description: "Suggest meeting times and send the invite.",
-    },
-  };
+const TITLES: Record<MailboxCapability, string> = { calendar: "Calendar" };
 
 export const capabilityRowView = (
   capability: MailboxCapability,
   grant: GrantState
 ): CapabilityRowView => {
-  const { title, description } = COPY[capability];
+  const title = TITLES[capability];
   if (grant === "granted") {
     return {
       title,
-      description,
+      description: null,
       status: { label: "Connected", tone: "ok" },
       action: null,
     };
@@ -35,10 +29,10 @@ export const capabilityRowView = (
   if (grant === "partial") {
     return {
       title,
-      description: "Google gave only part of the access. Give access again.",
+      description: "Partly connected",
       status: null,
       action: "Give access",
     };
   }
-  return { title, description, status: null, action: "Connect" };
+  return { title, description: null, status: null, action: "Connect" };
 };

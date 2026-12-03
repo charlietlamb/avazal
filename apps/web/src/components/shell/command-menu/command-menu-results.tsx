@@ -1,3 +1,4 @@
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import {
   CommandGroup,
   CommandList,
@@ -41,11 +42,13 @@ export function CommandMenuResults({
       ref={listRef}
     >
       {sections.length === 0 ? (
-        <p className="px-2.5 pt-2.5 pb-2 text-ink-muted text-label">
-          {query.trim() === ""
-            ? `Nothing in ${commandMenuAppLabel(app)} yet.`
-            : "No conversation or command called that."}
-        </p>
+        <EmptyState variant="sidebar">
+          <EmptyState.Title>
+            {query.trim() === ""
+              ? `Nothing in ${commandMenuAppLabel(app)} yet`
+              : "No results"}
+          </EmptyState.Title>
+        </EmptyState>
       ) : null}
       {sections.map((section) => (
         <CommandGroup

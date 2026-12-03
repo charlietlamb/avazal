@@ -34,9 +34,6 @@ export function TriggerReconnect({
                 <DialogFrame.Title>
                   Reconnect {HARNESS_INFO[harness].name}
                 </DialogFrame.Title>
-                <DialogFrame.Description>
-                  Avazal checks the key, then stores it encrypted.
-                </DialogFrame.Description>
               </DialogFrame.Heading>
               <DialogFrame.Close />
             </DialogFrame.Header>

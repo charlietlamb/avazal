@@ -30,10 +30,7 @@ function NotificationsBody() {
 
 export function NotificationsSection() {
   return (
-    <SettingsSection
-      description="Choose what Avazal notifies you about. Changes save as you make them."
-      section="notifications"
-    >
+    <SettingsSection section="notifications">
       <NotificationPrefsProvider>
         <NotificationsBody />
       </NotificationPrefsProvider>

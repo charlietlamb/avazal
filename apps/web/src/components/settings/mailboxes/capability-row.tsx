@@ -30,7 +30,9 @@ export function CapabilityRow({
       </span>
       <List.Content>
         <List.Title>{view.title}</List.Title>
-        <List.Description>{view.description}</List.Description>
+        {view.description === null ? null : (
+          <List.Description>{view.description}</List.Description>
+        )}
       </List.Content>
       <SettingsLane kind="status">
         {view.status ? (

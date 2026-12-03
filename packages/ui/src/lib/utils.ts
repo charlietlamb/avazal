@@ -37,6 +37,7 @@ const merge = extendTailwindMerge({
       spacing: ["hairline"],
       text: [
         "badge",
+        "5xs",
         "4xs",
         "3xs",
         "2xs",
