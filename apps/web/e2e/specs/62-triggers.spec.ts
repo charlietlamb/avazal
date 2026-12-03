@@ -184,8 +184,14 @@ test("a trigger toggles, opens in its pane, edits and deletes", async ({
   const row = triggerRow(page, "Questions");
   const toggle = row.getByRole("switch", { name: "Questions on" });
   await expect(toggle).toBeChecked();
+  const switchedOff = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PUT" &&
+      response.url().endsWith("/enabled")
+  );
   await toggle.click();
   await expect(toggle).not.toBeChecked();
+  await switchedOff;
   await page.reload();
   await expect(toggle).not.toBeChecked();
   await expect(row).toHaveAttribute("data-off", "");

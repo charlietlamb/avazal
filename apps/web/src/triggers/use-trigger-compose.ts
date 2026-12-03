@@ -29,7 +29,11 @@ import {
 } from "@/triggers/triggers-queries";
 import { usePromptSources } from "@/triggers/use-prompt-sources";
 import { useTriggerFields, useTriggerMeta } from "@/triggers/use-trigger-meta";
-import { NO_WHEN, type WhenValues } from "@/triggers/when-values";
+import {
+  NO_WHEN,
+  type WhenValues,
+  withPromptReads,
+} from "@/triggers/when-values";
 
 const SETTLE_MS = 600;
 
@@ -141,7 +145,7 @@ export function useTriggerCompose({
         ...(agentPin === null ? {} : { agent: agentPin }),
         name: unchanged(value) ? base.name : nameFrom(value.text),
         prompt: value,
-        when,
+        when: withPromptReads(when, value.refs),
       },
       scope,
       shared

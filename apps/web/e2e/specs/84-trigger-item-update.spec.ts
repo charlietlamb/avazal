@@ -12,7 +12,7 @@ import {
   slackWorkspaceId,
 } from "../slack";
 import { stackQuery } from "../support";
-import { clearTriggers } from "../trigger-seed";
+import { clearTriggers, pickWhen } from "../trigger-seed";
 
 interface SeededList {
   readonly id: string;
@@ -194,6 +194,7 @@ for (const theme of ["light", "dark"] as const) {
     const form = editor(page);
     await form.getByLabel("Name").fill(`${NAME} ${theme}`);
     await form.getByLabel("Prompt").fill(PROMPT);
+    await pickWhen(page, ["Slack", "Messages", "Any message"], form);
     await form.getByText("+ route").click();
     await page
       .locator(OPEN_MENU)
@@ -229,6 +230,7 @@ test("a related message updates only its todo, and history undoes it", async ({
   await form.getByLabel("Prompt").fill(PROMPT);
   await form.getByRole("button", { name: "Agent" }).click();
   await page.getByRole("menuitem", { name: "Scripted" }).first().click();
+  await pickWhen(page, ["Slack", "Messages", "Any message"], form);
   await form.getByText("+ route").click();
   await page
     .locator(OPEN_MENU)
@@ -309,7 +311,7 @@ test("a related message updates only its todo, and history undoes it", async ({
 
   for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto("/settings/triggers?view=runs");
+    await page.goto(`/settings/triggers?view=runs&run=${run?.id}`);
     const changes = page.locator('[data-design="run-changes"]');
     await expect(changes).toContainText(CHANGE);
     await page.screenshot({ path: info.outputPath(`history-${theme}.png`) });

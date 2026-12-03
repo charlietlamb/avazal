@@ -1,5 +1,9 @@
 import { NEW_GITHUB } from "@avazal/schema/ambient/triggers/github-when";
 import {
+  type PromptRefTarget,
+  refsOf,
+} from "@avazal/schema/ambient/triggers/prompt";
+import {
   ANY,
   type Selection,
   toggle,
@@ -14,6 +18,8 @@ import type {
   TriggerSource,
   WhenSources,
 } from "@avazal/schema/ambient/triggers/trigger";
+import { ConversationId } from "@avazal/schema/chat/ids";
+import { Schema } from "effect";
 
 export interface WhenValues extends WhenSources {
   readonly fitsPrompt: boolean;
@@ -50,6 +56,20 @@ export const withSource = (
     source,
   ].toSorted((a, b) => ORDER.indexOf(a._tag) - ORDER.indexOf(b._tag)),
 });
+
+export const withPromptReads = (
+  when: WhenValues,
+  refs: readonly PromptRefTarget[]
+): WhenValues => {
+  const schedule = findSource(when, "Schedule");
+  const channels = refsOf(refs, "channel").filter(Schema.is(ConversationId));
+  return schedule === undefined || channels.length === 0
+    ? when
+    : withSource(when, {
+        ...schedule,
+        reads: [...new Set([...schedule.reads, ...channels])],
+      });
+};
 
 export const withoutSource = (
   when: WhenValues,

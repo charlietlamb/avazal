@@ -52,7 +52,7 @@ export const POPOVER_SURFACE = `${SURFACE} rounded-lg bg-menu text-ink-menu shad
 export const MENU_SURFACE = `${POPOVER_SURFACE} p-1`;
 
 export const MENU_ITEM =
-  "relative flex h-7.5 w-full min-w-0 cursor-default select-none items-center gap-2.25 rounded-control px-2 text-left text-ink-menu text-label outline-hidden data-highlighted:bg-menu-selected data-popup-open:bg-menu-selected data-selected:bg-menu-selected data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-3.5 [&_svg:not([class*='text-'])]:text-icon [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "relative flex h-7.5 w-full min-w-0 cursor-default select-none items-center gap-2.25 rounded-control px-2 text-left text-ink-menu text-label leading-4.5 outline-hidden data-highlighted:bg-menu-selected data-popup-open:bg-menu-selected data-selected:bg-menu-selected data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-3.5 [&_svg:not([class*='text-'])]:text-icon [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 export const MENU_LABEL =
   "flex h-6 items-center px-2 font-medium text-ink-subtle text-xs leading-4";
