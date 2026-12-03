@@ -8,11 +8,12 @@ import { traceHeader } from "/snippets/facts.mdx";
 
 ## Error bodies
 
-Errors are JSON with a `_tag` naming the error and a `message` written to be read by a person or a model. Some carry more fields, such as the missing `scope`.
+Tagged JSON errors with a `message` include a stable `code` that matches `_tag`. Use `code` for program logic and `message` for display. Some errors include more fields, such as the missing `scope`.
 
 ```json
 {
   "_tag": "ScopeRequired",
+  "code": "ScopeRequired",
   "scope": "messages:send",
   "message": "This key is missing the messages:send scope. Create a key with it in Settings → API keys."
 }
