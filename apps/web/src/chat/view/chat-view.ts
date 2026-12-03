@@ -95,6 +95,7 @@ export interface ChatSearch {
   readonly dir?: DirectoryTab;
   readonly error?: string;
   readonly from?: ExternalId;
+  readonly full?: true;
   readonly in?: ConversationId;
   readonly item?: string;
   readonly later?: LaterState;

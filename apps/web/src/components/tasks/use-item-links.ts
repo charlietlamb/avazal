@@ -1,12 +1,12 @@
-import { todoViewableId, viewablePath } from "@avazal/schema/refs/viewable";
 import type { Task } from "@avazal/schema/tasks/tasks";
 import { useQuery } from "@tanstack/react-query";
-import { useSearch } from "@tanstack/react-router";
+import { useRouter, useSearch } from "@tanstack/react-router";
 import { workspacesQuery } from "@/chat/data/chat-queries";
+import { taskItemParam } from "@/chat/surfaces/task-item";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useTasksLatest } from "@/components/tasks/tasks-context";
 import { showTodoToast } from "@/components/tasks/todo-toast";
-import { openInNewTab } from "@/panes/open-in-new-tab";
+import { mainRouter } from "@/panes/pane-routers";
 import { avazalItemLink, slackItemLink } from "@/tasks/links/item-links";
 
 const URL_TEAM = /\/(?:client|docs|lists)\/(T[A-Z0-9]+)/;
@@ -24,6 +24,7 @@ const copied = (text: string, title: string) =>
 
 export function useItemLinks() {
   const latest = useTasksLatest();
+  const router = useRouter();
   const { me, workspaceId } = useChatDirectory();
   const search: { readonly workspace?: string } = useSearch({ strict: false });
   const workspace = useQuery({
@@ -46,14 +47,20 @@ export function useItemLinks() {
       );
     },
     openPage: (task: Task) => {
-      if (workspaceId !== null) {
-        openInNewTab(
-          viewablePath(
-            workspaceId,
-            todoViewableId(latest().source.ref.fileId, task.id)
-          )
-        );
-      }
+      const { conversation, source } = latest();
+      const { fileId } = source.ref;
+      (mainRouter() ?? router)
+        .navigate({
+          to: "/chat",
+          search: {
+            workspace: workspaceId ?? undefined,
+            conversation: conversation.id,
+            panel: `list:${fileId}`,
+            item: taskItemParam({ fileId, itemId: task.id }),
+            full: true,
+          },
+        })
+        .catch(() => undefined);
     },
     copySlack: (task: Task) => {
       const { source } = latest();

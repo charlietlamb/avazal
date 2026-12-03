@@ -1,4 +1,5 @@
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import type { ReactNode } from "react";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { TaskActivityRow } from "@/components/tasks/comments/task-activity-row";
 import { TaskCommentMessage } from "@/components/tasks/comments/task-comment-message";
@@ -7,6 +8,7 @@ import type {
   TaskActivity,
   TaskActivityChange,
 } from "@/components/tasks/comments/use-task-activity";
+import type { TimelineEntry } from "@/components/tasks/page/page-timeline";
 import { PANE_NOTE, PaneAction } from "@/components/tasks/pane/pane-section";
 
 function CommentsLoading() {
@@ -21,10 +23,19 @@ function CommentsLoading() {
   );
 }
 
+const paneRows = (timeline: readonly TimelineEntry[]) =>
+  timeline.map((entry) =>
+    "sentAt" in entry ? (
+      <TaskCommentMessage key={entry.id} message={entry} />
+    ) : (
+      <TaskActivityRow change={entry} key={entry.id} />
+    )
+  );
+
 const atOf = (entry: ChatMessage | TaskActivityChange) =>
   "sentAt" in entry ? entry.sentAt.getTime() : entry.at.getTime();
 
-const interleave = (
+export const itemTimeline = (
   thread: ItemComments,
   messages: readonly ChatMessage[],
   activity: TaskActivity | undefined
@@ -52,12 +63,14 @@ export function CommentList({
   comments: thread,
   empty,
   painted,
+  rows = paneRows,
   unavailableNote,
 }: {
   readonly activity?: TaskActivity;
   readonly comments: ItemComments;
   readonly empty: string;
   readonly painted: boolean;
+  readonly rows?: (timeline: readonly TimelineEntry[]) => ReactNode;
   readonly unavailableNote: string;
 }) {
   const {
@@ -72,7 +85,7 @@ export function CommentList({
     unavailable,
   } = thread;
   const timeline = comments
-    ? interleave(thread, comments.messages, activity)
+    ? itemTimeline(thread, comments.messages, activity)
     : [];
   return (
     <div className="flex flex-col gap-3" data-design="todo-comments">
@@ -111,13 +124,7 @@ export function CommentList({
             ? !(refreshFailed || loading) && (
                 <p className={PANE_NOTE}>{empty}</p>
               )
-            : timeline.map((entry) =>
-                "sentAt" in entry ? (
-                  <TaskCommentMessage key={entry.id} message={entry} />
-                ) : (
-                  <TaskActivityRow change={entry} key={entry.id} />
-                )
-              )}
+            : rows(timeline)}
         </WithMembers>
       )}
     </div>
