@@ -58,3 +58,40 @@ test.each([
 ])("asks for one event for %s", (text) => {
   expect(classifyTriggerEvent(text)).toBe("conflict");
 });
+
+test.each([
+  ["every Friday send a summary", "conflict"],
+  ["daily send a summary", "conflict"],
+  ["a pull request merges notify me", "conflict"],
+  ["someone posts in #releases notify me", "conflict"],
+  ["I get a new Slack DM notify me", "conflict"],
+  [
+    "the #engineering channel receives a new Slack message notify me",
+    "conflict",
+  ],
+  ["when production deploys notify #releases", "conflict"],
+  ["post a summary in #engineering", "github"],
+  ["send me another DM", "github"],
+  ["a Slack DM", "github"],
+] as const)("keeps the same routing after a delimited or inline action: %s", (tail, route) => {
+  for (const delimiter of [" ", ", "]) {
+    expect(
+      classifyTriggerEvent(
+        `When a PR merges${delimiter}notify #engineering or ${tail}.`
+      )
+    ).toBe(route);
+  }
+});
+
+test.each([
+  "main",
+  "the main branch",
+])("keeps the same action routing with branch qualifier %s", (branch) => {
+  for (const delimiter of [" ", ", "]) {
+    expect(
+      classifyTriggerEvent(
+        `When a PR merges into ${branch}${delimiter}send me a Slack DM or post a summary in #engineering.`
+      )
+    ).toBe("github");
+  }
+});
