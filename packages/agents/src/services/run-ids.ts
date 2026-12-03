@@ -34,6 +34,18 @@ export const scheduleRunId = (
   slot: Date
 ) => hashedRunId(organizationId, "schedule", triggerId, `${slot.getTime()}`);
 
+export const githubSubjectKey = (
+  organizationId: string,
+  repositoryId: string,
+  number: number
+) => digest(organizationId, "github-subject", repositoryId, `${number}`);
+
+export const githubRunId = (
+  organizationId: string,
+  triggerId: string,
+  deliveryId: string
+) => hashedRunId(organizationId, "github", triggerId, deliveryId);
+
 export const messageRunId = (
   organizationId: string,
   conversationId: string,

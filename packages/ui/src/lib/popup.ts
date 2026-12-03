@@ -65,6 +65,9 @@ export const MENU_FOOTNOTE =
 export const MENU_FIELD =
   "mx-0.5 mb-1 flex h-8.5 shrink-0 items-center gap-2 rounded-md bg-fill-fold pr-2 pl-2.5 text-ink text-label ring-1 ring-border ring-inset [&_svg]:shrink-0 [&_svg]:text-ink-faint";
 
+export const MENU_SEARCH =
+  "flex h-7.5 shrink-0 items-center gap-2 px-2 text-ink text-label leading-4 [&_svg]:shrink-0 [&_svg]:text-icon";
+
 export const MENU_HINT =
   "ml-auto shrink-0 truncate text-ink-subtle text-xs leading-4";
 
