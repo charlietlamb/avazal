@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import type {
-  ScheduleWhen,
-  Trigger,
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
+import {
+  type ScheduleWhen,
+  type Trigger,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
@@ -22,10 +24,11 @@ const trigger: Trigger = {
   id: TriggerId.make("trg_a"),
   name: "Support bugs",
   scope: "team",
-  when: {
+  when: whenOf({
     _tag: "Message",
+    events: ANY,
     conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-  },
+  }),
   routes: [],
   agent: { _tag: "Connected", ...agent },
   prompt: "Find the cause and open a draft PR.",
@@ -116,7 +119,7 @@ describe("SC-24: scheduleDraft", () => {
     since: new Date("2026-11-27T09:00:00Z"),
     until: new Date("2026-11-30T09:00:00Z"),
   };
-  const when = (count: number): ScheduleWhen => ({
+  const schedule = (count: number): ScheduleWhen => ({
     _tag: "Schedule",
     days: ["monday"],
     at: "09:00",
@@ -124,6 +127,7 @@ describe("SC-24: scheduleDraft", () => {
       ConversationId.make(`chcv_${index}`)
     ),
   });
+  const when = (count: number) => whenOf(schedule(count));
 
   test("with no reads it names no channels and covers the slot window", () => {
     const draft = scheduleDraft({ ...trigger, when: when(0) }, agent, window);
@@ -156,8 +160,12 @@ describe("SC-24: scheduleDraft", () => {
   });
 
   test("with 50 reads it lists exactly those channels", () => {
-    const reads = when(50);
-    const draft = scheduleDraft({ ...trigger, when: reads }, agent, window);
+    const reads = schedule(50);
+    const draft = scheduleDraft(
+      { ...trigger, when: whenOf(reads) },
+      agent,
+      window
+    );
     expect(draft.prompt).toContain(
       `Read only these channels: ${reads.reads.join(", ")}.`
     );
