@@ -157,8 +157,14 @@ for (const theme of ["light", "dark"]) {
       ).toBeDisabled();
       await expect(handoff).toHaveCSS("height", "176px");
       await capture(page, info, `capy-link-${theme}`);
+      const status = row(page, FIELDS.none).locator(
+        '[data-design="todo-title"] [data-todo-status]'
+      );
+      await expect(status).toHaveAttribute("data-todo-status", "todo");
       await confirm(page, "Link thread");
       await expect(agentName(page, FIELDS.none, "Ada")).toBeVisible();
+      await expect(status).toHaveAttribute("data-todo-status", "doing");
+      await capture(page, info, `capy-linked-in-progress-${theme}`);
       await cell(page, FIELDS.none).click();
       await expect(handoff).toContainText("Run in progress");
       await expect(
@@ -312,10 +318,10 @@ for (const theme of ["light", "dark"]) {
         pane.getByRole("link", { name: "Open run" })
       ).toHaveAttribute("href", RUN_LINK);
       await expect(assignedRow).toContainText("Charlie Lamb");
-      await expect(titleStatus).toHaveAttribute("data-todo-status", "todo");
+      await expect(titleStatus).toHaveAttribute("data-todo-status", "doing");
       await expect(
         page.locator('[data-design="todo-pane-title"] [data-todo-status]')
-      ).toHaveAttribute("data-todo-status", "todo");
+      ).toHaveAttribute("data-todo-status", "doing");
       await capture(page, info, `captain-linked-run-${theme}`);
       await pane.locator(PICK).click();
       await expect(handoff).toContainText("Run in progress");

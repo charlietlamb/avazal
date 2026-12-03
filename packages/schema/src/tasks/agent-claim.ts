@@ -45,6 +45,16 @@ export const AgentState = Schema.Literal(
 );
 export type AgentState = typeof AgentState.Type;
 
+const RUNNING_STATES: ReadonlySet<AgentState> = new Set([
+  "pending",
+  "working",
+  "needs_you",
+]);
+
+export const agentRunning = (
+  claim: Pick<AgentClaim, "runId" | "state"> | null
+) => claim?.runId != null && RUNNING_STATES.has(claim.state);
+
 export const RUN_AGENT_STATES: Readonly<Record<RunState, AgentState>> = {
   queued: "pending",
   working: "working",

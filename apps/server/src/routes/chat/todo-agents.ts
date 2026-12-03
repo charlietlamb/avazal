@@ -16,6 +16,7 @@ import {
   type AgentPick,
   type AgentRef,
   agentKey,
+  agentRunning,
 } from "@avazal/schema/tasks/agent-claim";
 import type { Task } from "@avazal/schema/tasks/tasks";
 import {
@@ -121,17 +122,20 @@ export const makeTodoAgents = Effect.gen(function* () {
     if (decision._tag === "Held") {
       return yield* held(decision.holder);
     }
-    yield* decision._tag === "Renew"
-      ? claims.renew(member.organizationId, at.workItemId)
-      : claims.record(member.organizationId, at.workItemId, {
-          agent: self.ref,
-          captain: self.captain,
-          target: self.target,
-          runId: self.runId,
-          linkedFrom: member.agent?.client === "mcp" ? "mcp" : "api",
-          viaUserId: member.userId,
-          live: true,
-        });
+    if (decision._tag === "Renew") {
+      yield* claims.renew(member.organizationId, at.workItemId);
+      return false;
+    }
+    yield* claims.record(member.organizationId, at.workItemId, {
+      agent: self.ref,
+      captain: self.captain,
+      target: self.target,
+      runId: self.runId,
+      linkedFrom: member.agent?.client === "mcp" ? "mcp" : "api",
+      viaUserId: member.userId,
+      live: true,
+    });
+    return true;
   });
 
   const clear = Effect.fn("TodoAgents.clear")(function* (
@@ -165,7 +169,7 @@ export const makeTodoAgents = Effect.gen(function* () {
       (at.active.mode ?? "assign") === "assign" &&
       sameClaim(at.active, agent, target)
     ) {
-      return;
+      return false;
     }
     if (mode !== "assign" && (agent._tag === "Identity" || target === null)) {
       return yield* new Rejected({
@@ -196,7 +200,7 @@ export const makeTodoAgents = Effect.gen(function* () {
       choice.target === null
     ) {
       yield* assign;
-      return;
+      return false;
     }
     const id = `tsk_${path.fileId}.${path.itemId}` as const;
     const run = yield* runs
@@ -231,6 +235,7 @@ export const makeTodoAgents = Effect.gen(function* () {
           "This handoff's launch failed. Check the linked run before starting another.",
       });
     }
+    return true;
   });
 
   const link = Effect.fn("TodoAgents.link")(function* (
@@ -242,12 +247,12 @@ export const makeTodoAgents = Effect.gen(function* () {
       return yield* new FieldReadOnly();
     }
     if (at.active?.runId === runId) {
-      return;
+      return false;
     }
     const choice = (yield* choices(member)).find(
       ({ thread }) => thread?.id === runId
     );
-    if (choice === undefined) {
+    if (choice?.thread === undefined) {
       return yield* new Rejected({ reason: "Pick one of your threads." });
     }
     yield* claims.record(member.organizationId, at.workItemId, {
@@ -259,13 +264,41 @@ export const makeTodoAgents = Effect.gen(function* () {
       viaUserId: member.userId,
       live: false,
     });
+    return agentRunning({ runId, state: choice.thread.state });
   });
+
+  const begin = (
+    member: Member,
+    path: ItemPath,
+    at: Claimed,
+    { agent, target, mode, runId, instructions }: AgentPick
+  ) => {
+    if (runId !== undefined) {
+      return link(member, at, runId);
+    }
+    if (agent === "me") {
+      return claimSelf(member, at);
+    }
+    if (agent === null) {
+      return Effect.as(clear(member, at), false);
+    }
+    return choose(
+      member,
+      at,
+      agent,
+      target,
+      mode ?? "assign",
+      instructions,
+      path
+    );
+  };
 
   const pick = Effect.fn("TodoAgents.pick")(function* (
     member: Member,
     path: ItemPath,
-    { agent, target, mode, runId, instructions }: AgentPick
+    request: AgentPick
   ) {
+    const { agent, mode, runId, instructions } = request;
     if ((agent === "me" || agent === null) && mode !== undefined) {
       return yield* new Rejected({
         reason: "A handoff mode requires an agent choice.",
@@ -282,24 +315,8 @@ export const makeTodoAgents = Effect.gen(function* () {
       });
     }
     const at = yield* claimAt(member, path);
-    if (runId !== undefined) {
-      yield* link(member, at, runId);
-    } else if (agent === "me") {
-      yield* claimSelf(member, at);
-    } else if (agent === null) {
-      yield* clear(member, at);
-    } else {
-      yield* choose(
-        member,
-        at,
-        agent,
-        target,
-        mode ?? "assign",
-        instructions,
-        path
-      );
-    }
-    return yield* at.reread;
+    const begun = yield* begin(member, path, at, request);
+    return yield* begun ? at.started : at.reread;
   });
 
   const touch = Effect.fn("TodoAgents.touch")(function* (

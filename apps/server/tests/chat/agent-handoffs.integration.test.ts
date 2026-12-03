@@ -133,6 +133,19 @@ const capy = Effect.acquireRelease(
     })
 );
 
+const statusOf = (result: { body: { values: Record<string, unknown> } }) =>
+  result.body.values.Col1;
+
+interface Listed {
+  readonly id: string;
+  readonly values: Record<string, { claim: unknown }>;
+}
+
+const taskIn = (result: { body: { tasks: readonly Listed[] } }, id: string) =>
+  result.body.tasks.find((task) => task.id === id) ?? { values: {} };
+
+const choicesOf = (id: string) => ({ _tag: "Choices", ids: [id] });
+
 interface Choice {
   readonly agent: { readonly _tag: string };
   readonly modes: readonly string[];
@@ -150,10 +163,24 @@ const handoffList = (name: string) =>
       user: SLACK.bob,
       schema: [
         { id: "Col0", name: "Item", type: "text", is_primary_column: true },
+        {
+          id: "Col1",
+          name: "Status",
+          type: "select",
+          options: {
+            choices: [
+              { value: "OptTodo", label: "Not started" },
+              { value: "OptDoing", label: "In progress" },
+              { value: "OptDone", label: "Done" },
+            ],
+          },
+        },
       ],
-      items: [{ fields: { Col0: { text: "Rate card" } } }],
+      items: ["Rate card", "Pricing page", "Changelog"].map((text) => ({
+        fields: { Col0: { text }, Col1: { select: ["OptTodo"] } },
+      })),
     });
-    const [item] = list.itemIds;
+    const [item, second, third] = list.itemIds;
     const path = `/v1/chat/conversations/${conversationId}/lists/${list.id}`;
     const created = yield* call(
       `${path}/fields`,
@@ -177,6 +204,8 @@ const handoffList = (name: string) =>
       item,
       path,
       agentPath: `${path}/items/${item}/agent`,
+      secondPath: `${path}/items/${second}/agent`,
+      thirdPath: `${path}/items/${third}/agent`,
       fieldId: created.body.id as string,
       connectionId: connected.body.id as string,
       choices,
@@ -239,15 +268,17 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
           );
         const read = () =>
           Effect.map(call(path, json("GET")), (result) =>
-            claim({ body: result.body.tasks[0] })
+            claim({ body: taskIn(result, item) })
           );
         const todoLink = `/o/tsk_${list.id}.${item}`;
         const todoId = `Todo ID: ${conversationId}/${list.id}/${item}`;
         const assigned = yield* pick("assign");
         expect(assigned.status).toBe(200);
         expect(claim(assigned)).toMatchObject({ mode: "assign", runId: null });
+        expect(statusOf(assigned)).toEqual(choicesOf("OptTodo"));
         const informed = yield* pick("inform");
         expect(informed.status).toBe(200);
+        expect(statusOf(informed)).toEqual(choicesOf("OptTodo"));
         expect(informed.body.id).toBe(item);
         expect(claim(informed)).toMatchObject({ mode: "inform", runId: null });
         expect(claim(informed)).not.toHaveProperty("informedAt");
@@ -394,6 +425,10 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
           mode: "start",
           runId: expect.stringMatching(RUN_ID),
         });
+        expect(statusOf(started)).toEqual(choicesOf("OptDoing"));
+        expect(
+          statusOf({ body: taskIn(yield* call(path, json("GET")), item) })
+        ).toEqual(choicesOf("OptDoing"));
         const runPath = `${RUNS_PATH}/${String(messages.at(-1)?.requestId)}`;
         const linked = yield* call(runPath);
         expect(linked.status).toBe(200);
@@ -454,8 +489,16 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
     () =>
       Effect.gen(function* () {
         const { messages } = yield* capy;
-        const { call, path, agentPath, fieldId, connectionId, choices } =
-          yield* handoffList("handoff-solo");
+        const {
+          call,
+          path,
+          agentPath,
+          secondPath,
+          thirdPath,
+          fieldId,
+          connectionId,
+          choices,
+        } = yield* handoffList("handoff-solo");
         const solo = (yield* choices()).find(
           (entry) =>
             entry.agent._tag === "Harness" &&
@@ -466,8 +509,8 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
         const claim = (result: {
           body: { values: Record<string, { claim: unknown }> };
         }) => result.body.values[fieldId]?.claim;
-        const put = (body: Record<string, unknown>) =>
-          call(agentPath, json("PUT", body));
+        const put = (body: Record<string, unknown>, at = agentPath) =>
+          call(at, json("PUT", body));
 
         expect(
           (yield* put({
@@ -487,6 +530,7 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
           agent: { _tag: "Harness" },
           runId: expect.stringMatching(RUN_ID),
         });
+        expect(statusOf(started)).toEqual(choicesOf("OptDoing"));
         expect(messages.at(-1)).toMatchObject({
           projectId: "project",
           visibility: "private",
@@ -536,11 +580,14 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
             target: thread?.target,
           })).status
         ).toBeGreaterThanOrEqual(400);
-        const linked = yield* put({
-          runId: existing.body.id,
-          agent: thread?.agent,
-          target: thread?.target,
-        });
+        const linked = yield* put(
+          {
+            runId: existing.body.id,
+            agent: thread?.agent,
+            target: thread?.target,
+          },
+          secondPath
+        );
         expect(linked.status).toBe(200);
         expect(claim(linked)).toMatchObject({
           runId: existing.body.id,
@@ -549,11 +596,27 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
           linkedFrom: "manual",
         });
         expect(claim(linked)).not.toHaveProperty("mode");
+        expect(statusOf(linked)).toEqual(choicesOf("OptDoing"));
         expect(messages).toHaveLength(sent);
         const reread = yield* call(path, json("GET"));
-        expect(claim({ body: reread.body.tasks[0] })).toMatchObject({
+        expect(claim({ body: taskIn(reread, linked.body.id) })).toMatchObject({
           runId: existing.body.id,
         });
+
+        const done = (yield* choices()).find(
+          (entry) => entry.thread?.state === "done"
+        );
+        expect(done?.thread).toBeDefined();
+        const linkedDone = yield* put(
+          {
+            runId: done?.thread?.id,
+            agent: done?.agent,
+            target: done?.target,
+          },
+          thirdPath
+        );
+        expect(linkedDone.status).toBe(200);
+        expect(statusOf(linkedDone)).toEqual(choicesOf("OptTodo"));
       }).pipe(Effect.scoped)
   );
 });
