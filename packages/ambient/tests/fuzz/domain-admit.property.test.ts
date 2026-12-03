@@ -7,7 +7,8 @@ import {
 import { Connection } from "@avazal/schema/agents/connections/connection";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { Fired } from "@avazal/schema/ambient/triggers/fired";
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
+import { type Trigger, whenOf } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { ThreadPage } from "@avazal/schema/chat/api/read";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
@@ -85,10 +86,11 @@ const triggerOf = (
   id: TriggerId.make("trg_fuzz"),
   name: "Fuzz",
   scope,
-  when: {
+  when: whenOf({
     _tag: "Message",
+    events: ANY,
     conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-  },
+  }),
   agent: { _tag: "Connected", connectionId: KEY, targetId: "demo" },
   routes: [{ _tag: "Thread", mode: "draft" }],
   prompt: "Find the cause.",

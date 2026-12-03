@@ -12,6 +12,10 @@ import {
   MessageArrivals,
 } from "@avazal/chat/ports/message-arrivals";
 import {
+  type ReactionArrival,
+  ReactionArrivals,
+} from "@avazal/chat/ports/reaction-arrivals";
+import {
   AppReplies,
   type HeardMessage,
 } from "@avazal/chat-sync/services/surfaces/app-replies";
@@ -51,6 +55,18 @@ const heardOf = ({
   workspaceId,
 });
 
+const reactionOf = ({
+  conversationId,
+  memberExternalId,
+  messageId,
+  organizationId,
+}: Reacted): ReactionArrival => ({
+  conversationId,
+  memberId: memberExternalId,
+  messageId,
+  organizationId,
+});
+
 const isArrived = (announcement: Announcement): announcement is Arrived =>
   announcement._tag === "Arrived";
 
@@ -68,6 +84,7 @@ export const IngestAnnouncementsLive = Layer.effect(
     const gate = yield* ReactionGate;
     const appEvents = yield* AppEventsGate;
     const queue = yield* AmbientQueue;
+    const reactions = yield* Effect.serviceOption(ReactionArrivals);
 
     const enqueue = (jobs: readonly AmbientJob[]) =>
       Arr.isNonEmptyReadonlyArray(jobs)
@@ -76,9 +93,14 @@ export const IngestAnnouncementsLive = Layer.effect(
 
     const announce = (announcements: readonly Announcement[]) => {
       const arrived = announcements.filter(isArrived);
+      const reacted = announcements.filter(isReacted);
+      const added = reacted.filter(({ added }) => added).map(reactionOf);
       return Effect.all(
         [
-          Effect.flatMap(gate.jobsOf(announcements.filter(isReacted)), enqueue),
+          Effect.flatMap(gate.jobsOf(reacted), enqueue),
+          Option.isSome(reactions) && Arr.isNonEmptyReadonlyArray(added)
+            ? reactions.value.reacted(added)
+            : Effect.void,
           Effect.flatMap(
             appEvents.jobsOf(announcements.filter(isAnnounced)),
             enqueue

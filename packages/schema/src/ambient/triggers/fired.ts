@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { Probability } from "../../ai/probability";
 import { ConversationId, ExternalId, SlackMessageId } from "../../chat/ids";
 import { TriggerSensitivity } from "../policy";
+import { GithubEvent } from "./github-event";
 import { MatchedItem } from "./item-list";
 
 export const FiredAt = Schema.Struct({
@@ -25,7 +26,8 @@ export const Fired = Schema.Union(
     threadId: Schema.optional(ExternalId),
     score: Schema.optional(FiredAt),
   }),
-  Schema.TaggedStruct("Due", { slot: Schema.Date })
+  Schema.TaggedStruct("Due", { slot: Schema.Date }),
+  Schema.TaggedStruct("Github", { event: GithubEvent })
 );
 export type Fired = typeof Fired.Type;
 

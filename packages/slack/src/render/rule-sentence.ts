@@ -1,9 +1,18 @@
 import {
-  fitsPrompt,
+  githubClause,
+  listed,
+  pickedPhrases,
+  SLACK_EVENT_WORDS,
+} from "@avazal/schema/ambient/triggers/event-words";
+import {
+  type MessageWhen,
   type ReportRoute,
+  readsOf,
   type TriggerCondition,
   type TriggerDraft,
   type TriggerField,
+  type TriggerSource,
+  type TriggerWhen,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Weekday } from "@avazal/schema/calendar/scheduling";
 import { escaped } from "./text";
@@ -13,6 +22,7 @@ export type RuleShape = Pick<TriggerDraft, "prompt" | "routes" | "when">;
 export interface RuleNames {
   readonly agent: string;
   readonly channels: ReadonlyMap<string, string>;
+  readonly repositories?: ReadonlyMap<string, string>;
 }
 
 const WEEK: readonly Weekday[] = [
@@ -60,11 +70,6 @@ const PRIORITY_WORD: Readonly<Record<string, string>> = {
 const CHANNEL_ID = /^[CGD][A-Z0-9]+$/;
 const MEMBER_ID = /^member:([UW][A-Z0-9]+)$/;
 const VOWEL = /^[aeiou]/i;
-
-const listed = (words: readonly string[], joiner = "and") =>
-  words.length <= 1
-    ? (words[0] ?? "")
-    : `${words.slice(0, -1).join(", ")} ${joiner} ${words.at(-1)}`;
 
 const sameDays = (days: readonly Weekday[], set: readonly Weekday[]) =>
   days.length === set.length && set.every((day) => days.includes(day));
@@ -121,7 +126,8 @@ const valuesOf = (
   });
 
 const whenOfMessage = (
-  conditions: readonly TriggerCondition[],
+  { conditions, events }: MessageWhen,
+  fitsPrompt: boolean,
   names: RuleNames
 ) => {
   const of = (field: TriggerField) => valuesOf(conditions, field);
@@ -135,15 +141,18 @@ const whenOfMessage = (
   ]
     .filter((word) => word !== "")
     .join(" ");
+  const picks = pickedPhrases(events, SLACK_EVENT_WORDS);
   const from = of("from").map(senderOf);
   const where = of("where").map((id) => placeOf(id, names));
   const about = of("about").map((text) => `“${escaped(text)}”`);
   return [
-    `When ${VOWEL.test(subject) ? "an" : "a"} ${subject}`,
+    picks.length === 0 || subject !== "message"
+      ? `When ${VOWEL.test(subject) ? "an" : "a"} ${subject}`
+      : `When ${listed(picks, "or")}`,
     from.length === 0 ? "" : ` from ${listed(from, "or")}`,
     where.length === 0 ? " comes in" : ` comes in ${listed(where, "or")}`,
     about.length === 0 ? "" : ` about ${listed(about, "or")}`,
-    fitsPrompt(conditions) ? " that fits your words" : "",
+    fitsPrompt ? " that fits your words" : "",
   ].join("");
 };
 
@@ -166,15 +175,28 @@ const routeOf = (route: ReportRoute, names: RuleNames) => {
   }
 };
 
+const clauseOf =
+  (when: TriggerWhen, names: RuleNames) => (source: TriggerSource) => {
+    switch (source._tag) {
+      case "Message":
+        return whenOfMessage(source, when.fitsPrompt, names);
+      case "Github":
+        return `When ${githubClause(source, (id) => names.repositories?.get(id) ?? "a repository")}${when.fitsPrompt ? " that fits your words" : ""}`;
+      case "Schedule":
+        return `${everyOf(source.days)} at ${clockOf(source.at)}`;
+      default:
+        return source satisfies never;
+    }
+  };
+
 export const ruleSentence = (draft: RuleShape, names: RuleNames) => {
   const routes = (draft.routes ?? []).map((route) => routeOf(route, names));
   const actions = listed(routes.length === 0 ? ["DMs you"] : routes);
   const agent = escaped(names.agent);
-  if (draft.when._tag === "Message") {
-    return `${whenOfMessage(draft.when.conditions, names)}, ${agent} ${actions}.`;
-  }
-  const reads = draft.when.reads.map((id) => channelOf(id, names));
-  const when = `${everyOf(draft.when.days)} at ${clockOf(draft.when.at)}`;
+  const when = draft.when.sources
+    .map(clauseOf(draft.when, names))
+    .join(", or ");
+  const reads = readsOf(draft.when).map((id) => channelOf(id, names));
   return reads.length === 0
     ? `${when}, ${agent} ${actions}.`
     : `${when}, ${agent} reads ${listed(reads)} and ${actions}.`;

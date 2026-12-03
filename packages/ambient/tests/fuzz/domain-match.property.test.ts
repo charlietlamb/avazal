@@ -12,15 +12,14 @@ import {
   TRIGGER_SENSITIVITY,
   TriggerSensitivity,
 } from "@avazal/schema/ambient/policy";
-import type {
-  Trigger,
-  TriggerCondition,
-  TriggerField,
-} from "@avazal/schema/ambient/triggers/trigger";
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   TriggerCondition as ConditionSchema,
-  FITS_PROMPT,
+  type Trigger,
+  type TriggerCondition,
   TriggerDraft,
+  type TriggerField,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { ConversationKind } from "@avazal/schema/chat/chat";
@@ -120,6 +119,8 @@ const keys = FastCheck.array(
 );
 
 const facts: FastCheck.Arbitrary<TriggerFacts> = FastCheck.record({
+  events: FastCheck.constant<TriggerFacts["events"]>(["message"]),
+  mentioned: FastCheck.constant<TriggerFacts["mentioned"]>([]),
   where: keys,
   from: keys,
 });
@@ -161,13 +162,16 @@ const answers = FastCheck.option(
 const triggerOf = (
   scope: Trigger["scope"],
   when: readonly [TriggerCondition, ...TriggerCondition[]],
-  overrides: Partial<Trigger> = {}
+  {
+    fitsPrompt = false,
+    ...overrides
+  }: Partial<Trigger> & { fitsPrompt?: boolean } = {}
 ): Trigger => ({
   id: "trg_fuzz" as TriggerId,
   name: "Fuzz",
   scope,
   ownerId: "user_a",
-  when: { _tag: "Message", conditions: when },
+  when: whenOf({ _tag: "Message", events: ANY, conditions: when }, fitsPrompt),
   routes: [{ _tag: "Thread", mode: "draft" }],
   agent: {
     _tag: "Connected",
@@ -186,7 +190,7 @@ const triggerOf = (
 const subjectFor = (
   found: Classification,
   place: TriggerFacts
-): TriggerSubject => ({
+): TriggerSubject & TriggerFacts => ({
   ...place,
   type: [keyOf(found.type)],
   priority: [],
@@ -195,6 +199,8 @@ const subjectFor = (
 });
 
 const scope = FastCheck.constantFrom<Trigger["scope"]>("team", "personal");
+
+const POSTED = { events: ["message"], mentioned: [] } as const;
 
 const hasPrivatePlace = ({ where }: TriggerFacts) =>
   where.some(({ id }) => PRIVATE_IDS.some((place) => place === id));
@@ -360,7 +366,11 @@ describe("fuzz: a team rule never reaches a private place", () => {
           const personal = triggerOf("personal", [
             { fieldId: "where", op: { _tag: "Is", values: [privateId] } },
           ]);
-          const place: TriggerFacts = { where: [keyOf(privateId)], from: [] };
+          const place: TriggerFacts = {
+            ...POSTED,
+            where: [keyOf(privateId)],
+            from: [],
+          };
           expect(prefilter([personal], place)).toEqual([personal]);
         }
       )
@@ -373,7 +383,11 @@ describe("fuzz: a team rule never reaches a private place", () => {
       const when: [TriggerCondition, ...TriggerCondition[]] = [
         { fieldId: "where", op: { _tag: "Is", values: ["@dms"] } },
       ];
-      const place: TriggerFacts = { where: [keyOf("@dms")], from: [] };
+      const place: TriggerFacts = {
+        ...POSTED,
+        where: [keyOf("@dms")],
+        from: [],
+      };
       expect(prefilter([triggerOf("personal", when)], place)).toHaveLength(1);
       expect(prefilter([triggerOf("team", when)], place)).toHaveLength(0);
     }
@@ -519,7 +533,7 @@ describe("fuzz: empty and degenerate conditions", () => {
             const found = classification(type, "fallback");
             expect(
               matchLabel(
-                [triggerOf("personal", [...when, FITS_PROMPT])],
+                [triggerOf("personal", when, { fitsPrompt: true })],
                 found,
                 scored,
                 place
@@ -548,12 +562,12 @@ describe("fuzz: empty and degenerate conditions", () => {
               },
             },
             {
-              when: {
+              when: whenOf({
                 _tag: "Schedule",
                 days: ["monday"],
                 at: "09:00",
                 reads: [],
-              },
+              }),
             }
           ),
           label,
@@ -581,6 +595,7 @@ describe("fuzz: empty and degenerate conditions", () => {
           answers,
           (fieldId, hasKey, found, scored) => {
             const place: TriggerFacts = {
+              ...POSTED,
               where: hasKey && fieldId === "where" ? [keyOf("chcv_a")] : [],
               from: hasKey && fieldId === "from" ? [keyOf("member:U1")] : [],
             };
@@ -617,6 +632,7 @@ describe("fuzz: hostile and oversized values", () => {
               { fieldId, op: { _tag: "Is", values: [wanted] } },
             ]);
             const place = (id: string): TriggerFacts => ({
+              ...POSTED,
               where: fieldId === "where" ? [keyOf(id)] : [],
               from: fieldId === "from" ? [keyOf(id)] : [],
             });
@@ -648,7 +664,7 @@ describe("fuzz: hostile and oversized values", () => {
               { sensitivity }
             );
             const found = classification("bug", "jev");
-            const place: TriggerFacts = { where: [], from: [] };
+            const place: TriggerFacts = { ...POSTED, where: [], from: [] };
             expect(
               matchLabel(
                 [rule],

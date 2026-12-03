@@ -2,6 +2,11 @@ import { AccessLog } from "@avazal/access/access-log";
 import { AccessJob } from "@avazal/access/domain/jobs";
 import { ProposalChecks } from "@avazal/ai/services/scheduling/proposal-checks";
 import { AmbientJob, isAmbientJob } from "@avazal/ambient/domain/jobs";
+import { GithubEventsLive } from "@avazal/ambient/repositories/github-events";
+import {
+  GithubTriggerIntake,
+  GithubTriggerIntakeLive,
+} from "@avazal/ambient/services/github-trigger-intake";
 import {
   CalendarJob,
   groupOf as calendarGroupOf,
@@ -36,7 +41,7 @@ import { AiWorkerLive } from "./ai-worker-live";
 import { attemptEach } from "./attempt-each";
 import { finishWhenScopeDestroyed } from "./destroyed-scope";
 import { CompletionWake, GithubWake, recoverWhenDue } from "./due-wakes";
-import { GithubDeliveryJob } from "./github-jobs";
+import { GithubDeliveryJob, GithubMatchJob } from "./github-jobs";
 import { makeGithubReconciliation } from "./github-reconciliation";
 import { GmailPullConfigLive, GmailPullLive } from "./gmail-pull";
 import { LocalSchedulesLive } from "./local-schedules";
@@ -52,6 +57,7 @@ const WorkerJob = Schema.Union(
   ChatJob,
   KeyJob,
   GithubDeliveryJob,
+  GithubMatchJob,
   RefreshWorkMergeJob,
   WorkCompletionJob,
   AmbientJob,
@@ -72,6 +78,7 @@ const groupOfJob = (
     typeof WorkerJob.Type,
     | KeyJob
     | typeof GithubDeliveryJob.Type
+    | typeof GithubMatchJob.Type
     | typeof WorkCompletionJob.Type
     | typeof RefreshWorkMergeJob.Type
     | AmbientJob
@@ -106,6 +113,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const chatSync = yield* ChatSync;
     const keys = yield* KeyLifecycle;
     const github = yield* makeGithubReconciliation;
+    const githubTriggers = yield* GithubTriggerIntake;
     const completion = yield* makeWorkCompletionWorker;
     const staleGate = yield* makeActivityGate();
     const chatGate = yield* makeActivityGate();
@@ -118,6 +126,10 @@ export const MailWorkerLive = Layer.scopedDiscard(
       Effect.gen(function* () {
         if (job._tag === "ReconcileGithubDelivery") {
           yield* github.process(job.deliveryId).pipe(Effect.ignoreLogged);
+          return Outcome.Done();
+        }
+        if (job._tag === "MatchGithubDelivery") {
+          yield* githubTriggers.process(job.deliveryId);
           return Outcome.Done();
         }
         if (job._tag === "CompleteWorkItem") {
@@ -262,7 +274,12 @@ export const MailWorkerLive = Layer.scopedDiscard(
   })
 ).pipe(
   Layer.provide(
-    Layer.mergeAll(CanvasChangesLive, CanvasSnapshotsLive, AmbientJobsLive)
+    Layer.mergeAll(
+      CanvasChangesLive,
+      CanvasSnapshotsLive,
+      AmbientJobsLive,
+      GithubTriggerIntakeLive.pipe(Layer.provide(GithubEventsLive))
+    )
   )
 );
 

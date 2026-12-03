@@ -1,4 +1,7 @@
-import { MessageArrivalsLive } from "@avazal/ai/services/ambient/message-arrivals";
+import {
+  MessageArrivalsLive,
+  ReactionArrivalsLive,
+} from "@avazal/ai/services/ambient/message-arrivals";
 import { ReceiptStoreLive } from "@avazal/ambient/repositories/receipt-store";
 import { DraftEditsLive } from "@avazal/ambient/services/assistant/draft-edit";
 import { MembershipLive } from "@avazal/auth/membership/membership";
@@ -107,6 +110,7 @@ export const ChatEngineLive = SocketModeLive.pipe(
       Layer.provide(
         Layer.mergeAll(
           MessageArrivalsLive,
+          ReactionArrivalsLive,
           SlackLinksLive,
           ReactionGateLive.pipe(Layer.provide(ChatPreferencesStoreLive)),
           AppEventsRouteLive

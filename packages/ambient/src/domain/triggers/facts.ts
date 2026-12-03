@@ -2,6 +2,7 @@ import type { ChatAuthorKind } from "@avazal/chat/domain/rosters";
 import {
   APP_SENDER,
   REPLY_PLACE,
+  type SlackEvent,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { FilterKey } from "@avazal/schema/filters/matches-filter";
 import type { TriggerFacts } from "./match";
@@ -32,10 +33,37 @@ const OUTSIDE_KINDS: readonly ChatAuthorKind[] = ["external", "guest"];
 
 const keyOf = (id: string): FilterKey => ({ id, label: id });
 
+export interface ChatActivity {
+  readonly file: boolean;
+  readonly mentioned: readonly string[];
+  readonly reaction: boolean;
+}
+
+export const POSTED: ChatActivity = {
+  file: false,
+  mentioned: [],
+  reaction: false,
+};
+
+const eventsOf = (
+  place: ChatPlace,
+  activity: ChatActivity
+): readonly SlackEvent[] =>
+  activity.reaction
+    ? ["reaction"]
+    : [
+        place.reply === true ? "reply" : "message",
+        ...(place.direct ? (["direct"] as const) : []),
+        ...(activity.file ? (["file"] as const) : []),
+      ];
+
 export const chatFacts = (
   place: ChatPlace,
-  author: ChatAuthor
+  author: ChatAuthor,
+  activity: ChatActivity = POSTED
 ): TriggerFacts => ({
+  events: eventsOf(place, activity),
+  mentioned: activity.mentioned,
   where: [
     place.conversationId,
     ...(place.direct ? ["@dms"] : []),
@@ -52,4 +80,9 @@ export const chatFacts = (
   ].map(keyOf),
 });
 
-export const MAIL_FACTS: TriggerFacts = { where: [keyOf("@email")], from: [] };
+export const MAIL_FACTS: TriggerFacts = {
+  events: ["message"],
+  mentioned: [],
+  where: [keyOf("@email")],
+  from: [],
+};

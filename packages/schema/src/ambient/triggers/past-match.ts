@@ -11,6 +11,7 @@ export const MAX_PAST_MATCHES = 50;
 export const PastMatchesQuery = Schema.Struct({
   triggerId: Schema.optional(TriggerId),
   when: TriggerConditions,
+  fitsPrompt: Schema.optionalWith(Schema.Boolean, { default: () => false }),
   sensitivity: Schema.optional(TriggerSensitivity),
 });
 export type PastMatchesQuery = typeof PastMatchesQuery.Type;
