@@ -4,8 +4,11 @@ import { isTodoFieldId } from "@avazal/schema/tasks/todo-fields";
 
 const FIXTURE_ACTOR = { name: "Charlie Lamb", image: null };
 
-export const fixtureActivity = () => {
-  const entries = new Map<string, readonly TodoActivityEntry[]>();
+export const fixtureActivity = (
+  seed: ReadonlyMap<string, readonly TodoActivityEntry[]> = new Map(),
+  now: () => Date = () => new Date()
+) => {
+  const entries = new Map(seed);
   return {
     read: (itemId: string) => ({
       entries: entries.get(itemId) ?? [],
@@ -19,7 +22,7 @@ export const fixtureActivity = () => {
       entries.set(current.id, [
         {
           id: crypto.randomUUID(),
-          at: new Date(),
+          at: now(),
           actor: FIXTURE_ACTOR,
           fieldId: update.fieldId,
           before:

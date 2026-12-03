@@ -8,7 +8,11 @@ import { useConversationMembers } from "@/chat/directory/conversation-members";
 import { authorsOf } from "@/chat/messages/conversation-content";
 import type { OlderMessages } from "@/chat/messages/history/use-older-messages";
 import { conversationPanel } from "@/chat/search/chat-search-patches";
-import { sidePaneItem, taskItemOf } from "@/chat/surfaces/task-item";
+import {
+  sidePaneItem,
+  type TaskItem,
+  taskItemOf,
+} from "@/chat/surfaces/task-item";
 import { BackToTodo } from "@/components/chat/back-to-todo";
 import { CONVERSATION_HEADER } from "@/components/chat/conversation/conversation-header";
 import { ConversationStream } from "@/components/chat/conversation/conversation-stream";
@@ -28,6 +32,7 @@ import { commentsPaneOf } from "@/documents/canvas/comments/comments-pane-search
 import {
   CanvasCommentsSplit,
   ConversationPanelView,
+  TaskItemPage,
   TaskItemPane,
   usePreloadPanes,
 } from "@/panes/lazy-panes";
@@ -63,6 +68,17 @@ const canMarkRead = (
   loading: boolean,
   panel: string
 ) => !(messageId || loading) && panel === "messages";
+
+const soloItemOf = (
+  search: Parameters<typeof taskItemOf>[0] & { readonly full?: true },
+  inPane: boolean,
+  itemPane: TaskItem | null
+) => {
+  if (inPane) {
+    return itemPane;
+  }
+  return search.full === true ? taskItemOf(search) : null;
+};
 
 export function ConversationScreen({
   content,
@@ -107,13 +123,15 @@ export function ConversationScreen({
       <CanvasCommentsSplit conversation={conversation} fileId={panel.fileId} />
     );
   }
-  /* Paper 05: likewise a split pane opened on a list item. */
-  if (inPane && itemPane !== null) {
+  /* Paper 05: likewise a split pane opened on a list item; R3 B1: a full page. */
+  const soloItem = soloItemOf(search, inPane, itemPane);
+  if (soloItem !== null) {
+    const Surface = inPane ? TaskItemPane : TaskItemPage;
     return (
-      <TaskItemPane
+      <Surface
         conversation={conversation}
-        item={itemPane}
-        key={itemPane.fileId}
+        item={soloItem}
+        key={soloItem.fileId}
       />
     );
   }

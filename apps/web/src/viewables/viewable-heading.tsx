@@ -16,7 +16,9 @@ export function ViewableHeading({
   return (
     <>
       {inPane ? null : <DocumentCrumb workspaceName={workspaceName} />}
-      <ViewableTile kind={kind} size={inPane ? "sm" : "xs"} />
+      {kind === "todo" ? null : (
+        <ViewableTile kind={kind} size={inPane ? "sm" : "xs"} />
+      )}
       <h1
         className="min-w-0 shrink truncate font-medium text-ink text-label"
         data-pane-title={inPane ? "" : undefined}
