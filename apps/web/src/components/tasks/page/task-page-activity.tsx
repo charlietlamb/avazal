@@ -1,7 +1,10 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { useState } from "react";
-import { CommentList } from "@/components/tasks/comments/comment-list";
+import {
+  CommentList,
+  ITEM_COMMENTS_UNAVAILABLE,
+} from "@/components/tasks/comments/comment-list";
 import { TaskCommentComposer } from "@/components/tasks/comments/task-comment-composer";
 import { TimelineMore } from "@/components/tasks/comments/task-comments-more";
 import type { ItemComments } from "@/components/tasks/comments/use-item-comments";
@@ -15,7 +18,6 @@ import { TaskPageTimeline } from "@/components/tasks/page/task-page-timeline";
 import { PANE_NOTE } from "@/components/tasks/pane/pane-section";
 import { useTasks } from "@/components/tasks/tasks-context";
 
-const UNAVAILABLE = "Comments aren’t available for this item.";
 const TABS = { activity: "Activity", changes: "Changes" } as const;
 
 export type PageTab = keyof typeof TABS;
@@ -35,7 +37,7 @@ function ActivityTab({
 }) {
   const { conversation, source } = useTasks("conversation", "source");
   if (source.capabilities.comments !== "native") {
-    return <p className={`${PANE_NOTE} py-3`}>{UNAVAILABLE}</p>;
+    return <p className={`${PANE_NOTE} py-3`}>{ITEM_COMMENTS_UNAVAILABLE}</p>;
   }
   return (
     <>
@@ -52,7 +54,7 @@ function ActivityTab({
         rows={(timeline) => (
           <TaskPageTimeline onDiff={onDiff} timeline={timeline} />
         )}
-        unavailableNote={UNAVAILABLE}
+        unavailableNote={ITEM_COMMENTS_UNAVAILABLE}
       />
       {painted ? (
         <div className="shrink-0 pt-3 pb-8" hidden={thread.unavailable}>
