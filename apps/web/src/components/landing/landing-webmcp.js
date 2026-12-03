@@ -54,50 +54,21 @@ function landingTools(integrationDocs, product) {
   ];
 }
 
-function registerTool(context, tool, signal) {
-  try {
-    const options = { signal };
-    const registration =
-      document.modelContext === context
-        ? document.modelContext.registerTool(tool, options)
-        : navigator.modelContext?.registerTool(tool, options);
-    if (registration) {
-      registration.catch(() => undefined);
-    } else if (typeof context.unregisterTool === "function") {
-      signal.addEventListener(
-        "abort",
-        () => {
-          try {
-            context.unregisterTool?.(tool.name);
-          } catch {
-            return;
-          }
-        },
-        { once: true }
-      );
-    }
-  } catch {
-    return;
-  }
-}
-
 export function registerLandingWebMcp({ integrationDocs, product }) {
-  if (typeof document === "undefined") {
-    return;
-  }
-
-  const context =
-    typeof document.modelContext?.registerTool === "function"
-      ? document.modelContext
-      : globalThis.navigator?.modelContext;
-  if (typeof context?.registerTool !== "function") {
+  if (
+    typeof document === "undefined" ||
+    typeof document.modelContext?.registerTool !== "function"
+  ) {
     return;
   }
 
   const controller = new AbortController();
-  for (const tool of landingTools(integrationDocs, product)) {
-    registerTool(context, tool, controller.signal);
-  }
+  const options = { signal: controller.signal };
+  const registrations = landingTools(integrationDocs, product).map(
+    async (tool) => document.modelContext.registerTool(tool, options)
+  );
+  const ready = Promise.allSettled(registrations);
+  document.modelContext.waitForToolsUntil?.(ready);
 
   return () => controller.abort();
 }
