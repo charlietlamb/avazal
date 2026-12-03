@@ -37,7 +37,7 @@ const unseenMessage = (
   fired: Fired,
   context: AdmitContext
 ): Option.Option<AdmitRefusal> => {
-  if (fired._tag === "Due") {
+  if (fired._tag !== "Matched") {
     return Option.none();
   }
   if (Option.isNone(context.thread)) {

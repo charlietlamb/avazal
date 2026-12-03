@@ -6,10 +6,11 @@ import { DatabaseConfig } from "@avazal/db/config";
 import { trigger, user } from "@avazal/db/schema";
 import { type Envelope, JobQueueError } from "@avazal/jobs";
 import { dedupHash } from "@avazal/jobs/dedup-hash";
-import type {
-  ScheduleWhen,
-  Trigger,
-  TriggerDraft,
+import {
+  type Trigger,
+  type TriggerDraft,
+  type TriggerWhen,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Weekday } from "@avazal/schema/calendar/scheduling";
 import type { Member } from "@avazal/schema/principal";
@@ -175,18 +176,21 @@ const reset = Effect.sync(() => {
   entitlementChecks.length = 0;
 }).pipe(
   Effect.zipRight(
-    exec((db) => db.delete(trigger).where(eq(trigger.kind, "schedule")))
+    exec((db) =>
+      db.delete(trigger).where(sql`${trigger.sources} @> array['schedule']`)
+    )
   )
 );
 
 const clockAt = (millis: number) => TestClock.setTime(millis);
 
-const schedule = (at = "09:00"): ScheduleWhen => ({
-  _tag: "Schedule",
-  days: WEEKDAYS,
-  at,
-  reads: [],
-});
+const schedule = (at = "09:00"): TriggerWhen =>
+  whenOf({
+    _tag: "Schedule",
+    days: WEEKDAYS,
+    at,
+    reads: [],
+  });
 
 const draftOf = (name: string, at = "09:00"): TriggerDraft => ({
   name,
@@ -836,7 +840,7 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
               .select({ due: sql<number>`count(*)::int` })
               .from(trigger)
               .where(
-                sql`${trigger.kind} = 'schedule' and ${trigger.nextRunAt} <= ${new Date(MONDAY_NINE + minutes(16)).toISOString()}::timestamptz`
+                sql`'schedule' = any(${trigger.sources}) and ${trigger.nextRunAt} <= ${new Date(MONDAY_NINE + minutes(16)).toISOString()}::timestamptz`
               )
           );
           expect(left?.due).toBe(0);

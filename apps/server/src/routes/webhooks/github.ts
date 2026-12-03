@@ -6,6 +6,7 @@ import { optionalRedacted } from "@avazal/config";
 import { Database } from "@avazal/db/client";
 import { githubDelivery, githubInstallation } from "@avazal/db/schema";
 import { JobQueue } from "@avazal/jobs";
+import type { GithubEvent } from "@avazal/schema/ambient/triggers/github-event";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import {
   HttpApiBuilder,
@@ -15,8 +16,12 @@ import {
 import { eq } from "drizzle-orm";
 import { Clock, Effect, Option, Redacted } from "effect";
 import { GithubWake } from "../../worker/due-wakes";
-import { githubDeliveryEnqueuer } from "../../worker/github-jobs";
+import {
+  githubDeliveryEnqueuer,
+  githubMatchEnqueuer,
+} from "../../worker/github-jobs";
 import { githubDeliveryFacts, githubSignatureMatches } from "./github-delivery";
+import { githubTriggerEvent } from "./github-trigger-event";
 import { readBody } from "./signed-body";
 
 const GITHUB_MAX_DELIVERY_BYTES = 25 * 1024 * 1024;
@@ -39,6 +44,20 @@ export const GithubWebhooksApiLive = HttpApiBuilder.group(
               deliveryId: delivery.id,
             }).pipe(Effect.ignoreLogged)
           : Effect.void;
+      const enqueueMatchJob = githubMatchEnqueuer(yield* JobQueue);
+      const enqueueMatch = (
+        deliveryId: string,
+        trigger: Option.Option<typeof GithubEvent.Encoded>
+      ) =>
+        Option.match(trigger, {
+          onNone: () => Effect.void,
+          onSome: ({ installationId }) =>
+            enqueueMatchJob({
+              _tag: "MatchGithubDelivery",
+              deliveryId,
+              installationId,
+            }).pipe(Effect.ignoreLogged),
+        });
       const sessionLinks = yield* SessionLinks;
       const reportLinked = (
         installationId: string | null,
@@ -87,12 +106,25 @@ export const GithubWebhooksApiLive = HttpApiBuilder.group(
             return yield* new HttpApiError.BadRequest();
           }
           const { linked, ...delivery } = parsed;
+          const trigger = githubTriggerEvent(
+            request.headers,
+            body,
+            delivery.id
+          );
           const receivedAt = new Date(yield* Clock.currentTimeMillis);
           const inserted = yield* Effect.tryPromise({
             try: () =>
               db
                 .insert(githubDelivery)
-                .values({ ...delivery, receivedAt, dueAt: receivedAt })
+                .values({
+                  ...delivery,
+                  facts: {
+                    ...delivery.facts,
+                    trigger: Option.getOrUndefined(trigger),
+                  },
+                  receivedAt,
+                  dueAt: receivedAt,
+                })
                 .onConflictDoNothing({ target: githubDelivery.id })
                 .returning({ id: githubDelivery.id }),
             catch: () => new HttpApiError.ServiceUnavailable(),
@@ -100,6 +132,7 @@ export const GithubWebhooksApiLive = HttpApiBuilder.group(
           if (inserted.length > 0) {
             yield* wake.nudge;
             yield* enqueueReconcile(delivery);
+            yield* enqueueMatch(delivery.id, trigger);
             yield* reportLinked(delivery.installationId, linked);
           }
         }).pipe(Effect.withSpan("Webhooks.githubEvents"))

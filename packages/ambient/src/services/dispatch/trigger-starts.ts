@@ -1,17 +1,23 @@
 import {
+  githubRunId,
   scheduleRunId,
   threadKey,
   triggerRunId,
 } from "@avazal/agents/services/run-ids";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { Fired } from "@avazal/schema/ambient/triggers/fired";
+import type { GithubEvent } from "@avazal/schema/ambient/triggers/github-event";
 import { previousSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
-import { Effect, Either, Option, Struct } from "effect";
+import {
+  scheduleOf,
+  type Trigger,
+} from "@avazal/schema/ambient/triggers/trigger";
+import { Effect, Either, Match, Option, Struct } from "effect";
 import type { Admitted } from "../../domain/triggers/admit";
 import { scheduleZone } from "../../domain/triggers/schedule";
 import type { StoredTrigger } from "../../repositories/trigger-store";
 import type { Matched } from "../trigger-matches";
+import { githubDraft } from "./github-packet";
 import { scheduleDraft, triggerDraft } from "./trigger-packet";
 import type { TriggerStart } from "./trigger-runs";
 
@@ -48,14 +54,17 @@ const dueStart = (
   slot: Date,
   { agent, member }: Admitted
 ): Effect.Effect<Option.Option<TriggerStart>> => {
-  const { when } = trigger;
-  return when._tag === "Message"
+  const schedule = scheduleOf(trigger.when);
+  return Option.isNone(schedule)
     ? Effect.succeedNone
     : Effect.map(scheduleZone(ownerTimeZone), (zone) =>
         Option.some<TriggerStart>({
           cause: "schedule",
           draft: scheduleDraft(trigger, agent, {
-            since: Either.getOrElse(previousSlot(when, zone, slot), () => slot),
+            since: Either.getOrElse(
+              previousSlot(schedule.value, zone, slot),
+              () => slot
+            ),
             until: slot,
           }),
           fire: { source: null },
@@ -65,16 +74,39 @@ const dueStart = (
       );
 };
 
+const githubStart = (
+  trigger: Trigger,
+  event: GithubEvent,
+  { agent, member }: Admitted
+): Option.Option<TriggerStart> =>
+  Option.some({
+    cause: "message",
+    draft: githubDraft(trigger, agent, event),
+    fire: { source: null },
+    runId: githubRunId(member.organizationId, trigger.id, event.deliveryId),
+    overlap: false,
+  });
+
+const startFor = (
+  stored: StoredTrigger,
+  fired: Fired,
+  admitted: Admitted
+): Effect.Effect<Option.Option<TriggerStart>> =>
+  Match.valueTags(fired, {
+    Due: ({ slot }) => dueStart(stored, slot, admitted),
+    Matched: (matched) =>
+      Effect.succeed(matchedStart(stored.trigger, matched, admitted)),
+    Github: ({ event }) =>
+      Effect.succeed(githubStart(stored.trigger, event, admitted)),
+  });
+
 export const startOf = (
   stored: StoredTrigger,
   fired: Fired,
   admitted: Admitted,
   retryAs?: AgentRunId
 ): Effect.Effect<Option.Option<TriggerStart>> =>
-  (fired._tag === "Due"
-    ? dueStart(stored, fired.slot, admitted)
-    : Effect.succeed(matchedStart(stored.trigger, fired, admitted))
-  ).pipe(
+  startFor(stored, fired, admitted).pipe(
     Effect.map(
       Option.map(
         (start): TriggerStart =>
