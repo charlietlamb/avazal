@@ -161,6 +161,7 @@ for (const theme of ["light", "dark"] as const) {
     await describeWith(page, [{ json: CLARIFY }]);
     await page.goto("/settings/triggers");
     await type(page, "at 9, send me what happened in #autumn-mintlify");
+    await pickWhen(page, ["Slack", "Messages", "Any message"]);
 
     await expect(createButton(page)).toBeDisabled();
     await composer(page).locator('[data-design="create-hint"]').hover();
@@ -199,7 +200,7 @@ test("Create saves the words verbatim with the picked trigger and clears the box
     name: words,
     prompt: words,
     scope: "personal",
-    agent,
+    agent: { _tag: "Connected", connectionId: agent.connectionId },
     when: {
       sources: [{ _tag: "Message", events: { _tag: "Any" }, conditions: [] }],
       fitsPrompt: false,

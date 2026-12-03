@@ -24,9 +24,11 @@ export function PickSub({
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
         {icon}
-        <span className="min-w-0 flex-1 truncate">{label}</span>
+        <span className="flex-1 whitespace-nowrap">{label}</span>
         {hint === "" ? null : (
-          <span className={cn(MENU_HINT, "max-w-30")}>{hint}</span>
+          <span className={cn(MENU_HINT, "min-w-0 max-w-30 shrink")}>
+            {hint}
+          </span>
         )}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className={className}>

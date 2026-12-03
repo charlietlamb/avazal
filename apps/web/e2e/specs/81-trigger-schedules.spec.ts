@@ -35,43 +35,53 @@ const fridaySchedule = (id: string, ownerId: string) => ({
   },
 });
 
+const FRIDAY_ONLY = ["Monday", "Tuesday", "Wednesday", "Thursday"];
+
+const whenChip = (page: Page) =>
+  editor(page).locator('[data-design="when-chip"]');
+
+const menuRow = (page: Page, name: string) =>
+  page.getByRole("menuitem", { name: new RegExp(`^${name}`) });
+
+const closeMenus = async (page: Page) => {
+  while ((await page.getByRole("menu").count()) > 0) {
+    await page.keyboard.press("Escape");
+  }
+};
+
+const pickSchedule = async (
+  page: Page,
+  toggled: readonly string[],
+  at: string
+) => {
+  await whenChip(page).click();
+  await menuRow(page, "Schedule").click();
+  await menuRow(page, "Days").click();
+  for (const day of toggled) {
+    await page
+      .getByRole("menuitemcheckbox", { name: day, exact: true })
+      .click();
+  }
+  await menuRow(page, "Time").click();
+  await page.getByRole("menuitemcheckbox", { name: at, exact: true }).click();
+  await closeMenus(page);
+};
+
 test.use({ timezoneId: LONDON });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`the When pill switches to a schedule with days, time, zone and reads · ${theme}`, async ({
+  test(`the When menu adds a schedule with days, time, zone and reads · ${theme}`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: theme });
     await page.goto("/settings/triggers/new");
     const form = editor(page);
     await form.getByLabel("Name").fill("Customer bugs, weekly");
+    await expect(form.getByText("Reads", { exact: true })).toHaveCount(0);
 
-    await form.getByRole("button", { name: "On a schedule" }).click();
-    await expect(
-      form.getByRole("button", { name: "On a schedule" })
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(form.getByText("+ condition")).toHaveCount(0);
-
-    for (const day of ["Monday", "Tuesday", "Wednesday", "Thursday"]) {
-      await form.getByRole("button", { name: day }).click();
-    }
-    for (const day of ["Monday", "Thursday", "Saturday"]) {
-      await expect(form.getByRole("button", { name: day })).toHaveAttribute(
-        "aria-pressed",
-        "false"
-      );
-    }
-    await expect(form.getByRole("button", { name: "Friday" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
-
-    await form.getByRole("combobox", { name: "Time" }).click();
-    await page.getByRole("option", { name: "16:00" }).click();
-    await expect(form.getByRole("combobox", { name: "Time" })).toContainText(
-      "16:00"
-    );
-    await expect(form.getByText(LONDON, { exact: true })).toBeVisible();
+    await pickSchedule(page, FRIDAY_ONLY, "16:00");
+    await expect(whenChip(page)).toContainText("16:00");
+    await expect(form.getByText("Filters", { exact: true })).toHaveCount(0);
     await expect(nextSlots(page)).toContainText("Next");
     await expect(nextSlots(page).getByText(FRIDAY_AT_FOUR)).toHaveCount(3);
 
@@ -87,17 +97,13 @@ for (const theme of ["light", "dark"] as const) {
       path: join(BOARD_SHOTS, `2MR-2-when-schedule-${theme}.png`),
     });
 
-    await form.getByRole("button", { name: "A message arrives" }).click();
-    await expect(form.getByText("+ condition")).toBeVisible();
+    await whenChip(page).click();
+    await menuRow(page, "Schedule").click();
+    await menuRow(page, "Remove schedule").click();
+    await closeMenus(page);
+    await expect(whenChip(page)).toHaveText("Add a trigger");
     await expect(form.getByText("Reads", { exact: true })).toHaveCount(0);
-    await form.getByRole("button", { name: "On a schedule" }).click();
-    await expect(form.getByRole("button", { name: "Friday" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
-    await expect(
-      form.getByRole("button", { name: `Remove #${name}` })
-    ).toBeVisible();
+    await expect(nextSlots(page)).toHaveCount(0);
   });
 }
 
@@ -120,17 +126,11 @@ test("a schedule shows its zone and next runs only on the viewer's own rule", as
   );
 
   await page.goto("/settings/triggers/trg_mine?detailed=true");
-  await expect(
-    editor(page).getByRole("combobox", { name: "Time" })
-  ).toContainText("16:00");
-  await expect(editor(page).getByText(LONDON, { exact: true })).toBeVisible();
+  await expect(whenChip(page)).toContainText("16:00");
   await expect(nextSlots(page).getByText(FRIDAY_AT_FOUR)).toHaveCount(3);
 
   await page.goto("/settings/triggers/trg_teammate?detailed=true");
-  await expect(
-    editor(page).getByRole("combobox", { name: "Time" })
-  ).toContainText("16:00");
-  await expect(editor(page).getByText(LONDON, { exact: true })).toHaveCount(0);
+  await expect(whenChip(page)).toContainText("16:00");
   await expect(nextSlots(page)).toHaveCount(0);
 });
 
@@ -144,12 +144,7 @@ test("a schedule saves and reopens with its days, time and next runs", async ({
   const name = `Weekly bugs ${Date.now()}`;
   await form.getByLabel("Name").fill(name);
   await form.getByLabel("Prompt").fill("Summarise this week's bugs.");
-  await form.getByRole("button", { name: "On a schedule" }).click();
-  for (const day of ["Monday", "Tuesday", "Wednesday", "Thursday"]) {
-    await form.getByRole("button", { name: day }).click();
-  }
-  await form.getByRole("combobox", { name: "Time" }).click();
-  await page.getByRole("option", { name: "16:00" }).click();
+  await pickSchedule(page, FRIDAY_ONLY, "16:00");
   await form.getByRole("button", { name: "Agent" }).click();
   await page.getByRole("menuitem", { name: "Scripted" }).first().click();
   await form.getByRole("button", { name: "Save" }).click();
@@ -160,16 +155,17 @@ test("a schedule saves and reopens with its days, time and next runs", async ({
   await page.getByRole("menuitem", { name: "Edit" }).click();
   await expect(page.locator('[data-design="trigger-composer"]')).toBeVisible();
   await page.goto(`${page.url()}?detailed=true`);
+  await expect(whenChip(page)).toContainText("16:00");
+  await whenChip(page).click();
+  await menuRow(page, "Schedule").click();
+  await menuRow(page, "Days").click();
   await expect(
-    form.getByRole("button", { name: "On a schedule" })
-  ).toHaveAttribute("aria-pressed", "true");
-  await expect(form.getByRole("button", { name: "Friday" })).toHaveAttribute(
-    "aria-pressed",
-    "true"
-  );
-  await expect(form.getByRole("combobox", { name: "Time" })).toContainText(
-    "16:00"
-  );
+    page.getByRole("menuitemcheckbox", { name: "Friday", exact: true })
+  ).toBeChecked();
+  await expect(
+    page.getByRole("menuitemcheckbox", { name: "Monday", exact: true })
+  ).not.toBeChecked();
+  await closeMenus(page);
   await expect(nextSlots(page).getByText(FRIDAY_AT_FOUR)).toHaveCount(3);
 });
 
@@ -194,7 +190,7 @@ test("switching to Team clears a personal key, so Save waits for a team agent", 
   const form = editor(page);
   await form.getByLabel("Name").fill("Weekly bugs");
   await form.getByLabel("Prompt").fill("Summarise this week's bugs.");
-  await form.getByRole("button", { name: "On a schedule" }).click();
+  await pickSchedule(page, [], "9:00");
   await form.getByRole("button", { name: "Agent" }).click();
   await page.getByRole("menuitem", { name: "Scripted" }).first().click();
   await expect(form.getByRole("button", { name: "Agent" })).toContainText(

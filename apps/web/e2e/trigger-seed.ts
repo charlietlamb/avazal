@@ -47,20 +47,14 @@ export const pickWhen = async (
 export const triggerPane = (page: Page) =>
   page.locator('[data-design="trigger-pane"]');
 
-export const clearTriggers = (page: Page) =>
-  page.evaluate(async () => {
-    const list = (await (
-      await fetch("/v1/triggers", { credentials: "include" })
-    ).json()) as { id: string }[];
-    await Promise.all(
-      list.map(({ id }) =>
-        fetch(`/v1/triggers/${id}`, {
-          method: "DELETE",
-          credentials: "include",
-        })
-      )
-    );
-  });
+export const clearTriggers = async (page: Page) => {
+  const list: { id: string }[] = await (
+    await page.request.get("/v1/triggers")
+  ).json();
+  await Promise.all(
+    list.map(({ id }) => page.request.delete(`/v1/triggers/${id}`))
+  );
+};
 
 const channelMessages = async () => {
   const rows = await stackQuery<Channel>(

@@ -175,7 +175,7 @@ Verified against `@octokit/webhooks-schemas` (GitHub's published payload schemas
 - Inline review comments (`pull_request_review_comment`) are ignored: a review with ten inline comments sends ten of them plus one `submitted`, and only the review should fire.
 - Checks use `check_suite`, not `check_run`, so one push with twenty jobs fires once.
 - **Branches** match the PR base ref for pull requests and `check_suite.head_branch` for checks. Issues and releases have no branch, so a `branches: Only` selection doesn't filter them.
-- Checks and Releases have no Paper submenu yet. Their events above are proposals; per `AGENTS.md`, board H (Checks) and board I (Releases) go on `p-B-2` before P5 builds them.
+- Checks and Releases are deferred (decided 2026-12-03): the menus ship Pull requests and Issues only, and boards B, F and G on `p-B-2` no longer draw those rows. Their events above stay as proposals for when boards H and I exist.
 
 ## Pipeline
 
@@ -273,21 +273,26 @@ The composer picks a model, not an agent.
 
 ## Composer (P5): pixel-for-pixel with Paper
 
-Follow `charlie`, `frontend`, `design-system` and `no-layout-shift`. Measure Paper with `get_computed_styles`/`get_jsx`, never from screenshots. Every board on `p-B-2` gets a Playwright screenshot at 1× and 2×, light and dark, overlaid on the Paper export at the same size; the e2e spec fails on a diff over 0.5% of pixels.
+Follow `charlie`, `frontend`, `design-system` and `no-layout-shift`. Measure Paper with `get_computed_styles`/`get_jsx`, never from screenshots. `88-trigger-when-menu.spec.ts` renders the boards on `p-B-2` in Paper's font (Inter) in light and dark, asserts the measured values below (menu widths, 30px one-line rows, row padding and gap, radii, type sizes, submenus aligned with their row), and saves screenshots for a side-by-side review against the Paper exports. A raw pixel diff isn't used: Paper and headless Chromium anti-alias text differently, so it would measure the rasteriser, not the layout.
 
 ### Structure (one component per file)
 
 ```
-apps/web/src/components/triggers/compose/
-  trigger-chip.tsx           the "When" chip, stacked source icons + label
-  trigger-menu.tsx           root menu: Slack, GitHub, Schedule, divider, fit toggle
-  slack-menu.tsx             Messages · Channels · People · Remove Slack trigger
-  github-menu.tsx            Pull requests · Issues · Checks · Releases · Repositories · Branches · Remove GitHub trigger
-  event-menu.tsx             one multi-select list with an "Any…" head row (B, C, G)
-  search-menu.tsx            SearchField + "All…" row + list (D, E, F)
+apps/web/src/components/triggers/when/
+  when-chip.tsx              the "When" chip, stacked source icons + label
+  when-menu.tsx              root menu: Slack, GitHub, Schedule, divider, fit toggle
+  when-context.tsx           state/actions/meta provider the menus read
+  slack-menu.tsx             Messages (incl. Reaction added) · Channels · People · Remove Slack trigger
+  github-menu.tsx            Pull requests · Issues · Repositories · Branches · Remove GitHub trigger
+  schedule-menu.tsx          Days · Time · Remove schedule
+  family-menu.tsx            one multi-select event list with an "Any…" head row (B, C, G)
+  pick-list.tsx              PickerSearch + "All…" row + list (D, E, F)
+  pick-sub.tsx / pick-item.tsx / remove-source.tsx   shared rows
 apps/web/src/triggers/
-  selection.ts               toggle(selection, value) / any() / summary(selection, label) — pure, tested
-  use-trigger-sources.ts     sources, actions; reads TanStack Form field `when`
+  when-values.ts             sources in display order, withSource / withoutSource
+  when-labels.ts             chip and row summaries
+  use-when-options.ts        channels, people, repositories for the menus
+packages/schema/src/ambient/triggers/selection.ts   Any/Only toggle rules — pure, tested
 ```
 
 - State: the composer's existing TanStack Form (`use-trigger-form.ts`) owns `when`; menus get `state`/`actions` through a context provider (composition-patterns), no `useState` per menu, no `useEffect`. Repository and channel lists come from TanStack Query (`triggersQueries.githubRepositories`, existing chat places), with `placeholderData` so a menu never resizes when data arrives.
@@ -304,18 +309,18 @@ apps/web/src/triggers/
 | Prompt | `pt-2 pb-1.5 px-4`, 15/22 `ink` | `PromptInput` is `px-4 pt-3.5 pb-2` today — change to match |
 | Bar | `pt-1.5 pb-2 px-2 gap-1` | `px-2 pb-2` today — add `pt-1.5` |
 | Model chip | h 24, `px-1.5`, radius 6, gap 6 | `ComposeChip` as is |
-| Create | h 26, `pl-2.25 pr-1.75`, radius 7, gap 6, `brand`, "↵" | `SendButton` — check radius 7 vs `rounded-control` |
+| Create | h 26, `pl-2.25 pr-1.75`, radius 7, gap 6, `brand`, "↵" | `SendButton size="sm"`: 24px, radius 6, as the approved composer board `G6H-1` (p-5-1) draws it; the 26px button on this page is drawing drift |
 | Menu | 240 root / 256 provider / 232–248 list, `p-1`, radius 10, shadow `inset 0 0 0 .5px #00000024, 0 2px 4px #0000000A, 0 12px 32px -8px #00000029`, white | `MENU_SURFACE`; set widths with `w-60`, `w-64`, `w-58`/`w-62` on the content |
 | Row | h 30, `px-2`, radius 8, gap 9; label 13/18 `ink-body` grows; value 12/16 `ink-subtle`; 12px caret or check | `MENU_ITEM` already matches; values use `DropdownMenuShortcut`-like `ml-auto text-xs text-ink-subtle` without the chip background |
-| Divider | 1px, `m-1`, `divider` | `MENU_SEPARATOR` is `bg-border-subtle` (`--divider-subtle`), not Paper's `--color-divider`: compare the two values in light and dark and fix whichever is wrong in one place |
-| Selected check | 12px, `ink` | `DropdownMenuCheckboxItem` indicator is `text-icon` today — Paper is `ink`; change the indicator class in `dropdown-menu.tsx` only if every board in the app uses `ink`, otherwise pass a class |
+| Divider | 1px, `m-1`, `divider` | `MENU_SEPARATOR` (`border-subtle`), the app-wide menu rule from Charlie 2 "Premium polish"; the triggers file's `divider` is a local copy, so menus keep the shared token |
+| Selected check | 12px, `ink` | `DropdownMenuCheckboxItem` indicator, already `text-ink` at `size-3` |
 | Search row | h 30, 13px glass icon, 12/16 placeholder | `SearchField` inside the menu, as `apps/web/src/components/agents/new-run/new-run-captain-menu.tsx` does |
 
-Run the `break-ui` pass on the chip and menus: 40 channels, a 60-character repository name, three sources with long summaries (the chip label is "N triggers", and row values truncate with `min-w-0 truncate`), nothing installed.
+Run the `break-ui` pass on the chip and menus: 40 channels, a 60-character repository name, three sources with long summaries (the chip label is "N triggers"; row labels never truncate and the trailing value ellipsizes first), nothing installed.
 
 ### Chip and row labels
 
-- Chip: no source → "Trigger" with a dashed ring (board A "No trigger"); one source → its icon and the source summary; two or three → stacked icons and "2 triggers" / "3 triggers".
+- Chip: no source → a 12px plus and "Add a trigger" in `ink-faint` (board A "No trigger"); one source → its icon and the source summary; two or three → stacked icons and "2 triggers" / "3 triggers".
 - Row values: "Any" for `Any`, the picks joined with ", " for `Only` and truncated by width. No counts or extra muted lines.
 
 ## Edge cases
@@ -348,7 +353,7 @@ Each step ships dark behind the `triggers` feature and leaves `main` green: `bun
 | **P2 Slack events** | `slackEvents`, `selects` over channels and people, reaction arrivals into `MessageArrivals`, `fitsPrompt` read by `AmbientLabels` | P1 |
 | **P3 GitHub intake and matching** | Full delivery parser, sealed `subject`, `MatchGithubDelivery`, `GithubTriggerIntake`, `toTriggerEvent`, `matchEvent`, `EventFit`; App permission and webhook event changes (owner action in GitHub) | P1; #1148 parser fields |
 | **P4 GitHub dispatch** | `admit` event clause, `eventRunId`, `subjectKey` overlap and forwarding, `eventDraft`, self-loop guard, Merged from #1148's verified fact | P3, #1148 |
-| **P5 Composer** | Boards H and I (Checks, Releases) and the "Needs access" row in Paper first; then the chip, menus, `selection.ts`, bar cleanup, screenshot diffs | P1 (P2–P4 for live data) |
+| **P5 Composer** | The "Needs access" row in Paper first; then the chip, menus, `selection.ts`, bar cleanup, screenshot diffs | P1 (P2–P4 for live data) |
 | **P6 Avazal harness** | `Avazal { model }`, hosted loop start, metering, read-only GitHub tools | ambient-backend PR 4 |
 
 ### Tests, one per guarantee
@@ -374,8 +379,8 @@ From the `effect`, `effect-best-practises`, `effect-composition` and `code-stand
 - Logs carry ids only (`organizationId`, `triggerId`, `deliveryId`, `repositoryId`, `eventKey`, `runId`), never titles, bodies, tokens or the webhook secret.
 - Files stay under 150 lines and are named for their one job; no barrels, no `utils.ts`, `/* */` comments only where the code can't say it.
 
-## Open decisions
+## Decisions (2026-12-03)
 
-1. **Checks and Releases events.** Proposed: Checks = Failed, Passed; Releases = Published. Recommended: ship P5 with Pull requests and Issues only and add the other two after boards H and I.
-2. **Reaction added.** This plan reverses `triggers-v2.md`'s "no reactions" with three limits (members only, never our bot, one run per message). Recommended: keep it.
-3. **#1154.** Recommended: close it and move its preview authorization tests into P3.
+1. **Checks and Releases events.** Deferred: P5 ships Pull requests and Issues only.
+2. **Reaction added.** Kept, with three limits (members only, never our bot, one run per message). Slack "Any" never includes it; it fires only when picked.
+3. **#1154.** Closed; selection stays strict and comes only from the picker.
