@@ -91,6 +91,21 @@ const capy = Effect.acquireRelease(
             ],
           });
         }
+        if (path === "/threads" && request.method === "GET") {
+          const listed = (id: string, title: string) => ({
+            id,
+            authorId: "solo",
+            title,
+            archived: false,
+            updatedAt: new Date().toISOString(),
+          });
+          return Response.json({
+            items:
+              new URL(request.url).searchParams.get("projectId") === "project"
+                ? [listed("lander", "Lander"), listed("jam_docs", "Docs pass")]
+                : [],
+          });
+        }
         if (path === "/threads" && request.method === "POST") {
           const body = (await request.json()) as Record<string, unknown>;
           messages.push(body);
@@ -149,8 +164,12 @@ const choicesOf = (id: string) => ({ _tag: "Choices", ids: [id] });
 interface Choice {
   readonly agent: { readonly _tag: string };
   readonly modes: readonly string[];
-  readonly target: { readonly id: string } | null;
-  readonly thread?: { readonly id: string; readonly state: string };
+  readonly target: { readonly id: string; readonly label: string } | null;
+  readonly thread?: {
+    readonly id: string;
+    readonly state: string;
+    readonly title: string;
+  };
 }
 
 const handoffList = (name: string) =>
@@ -506,6 +525,15 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
             entry.target?.id === "project"
         );
         expect(solo?.modes).toEqual(["assign", "start"]);
+        const listedThreads = (yield* choices()).flatMap(
+          ({ thread, target }) =>
+            thread === undefined ? [] : [{ title: thread.title, target }]
+        );
+        expect(listedThreads).toContainEqual({
+          title: "Docs pass",
+          target: { id: "project", label: "Project" },
+        });
+        expect(listedThreads.map(({ title }) => title)).not.toContain("Lander");
         const claim = (result: {
           body: { values: Record<string, { claim: unknown }> };
         }) => result.body.values[fieldId]?.claim;

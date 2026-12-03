@@ -49,6 +49,14 @@ describe("pick groups", () => {
     expect(pickMatches(AGENTS.adaThread, "redirect loop")).toBe(true);
   });
 
+  test("a thread matches its own title and project, not its agent", () => {
+    expect(pickMatches(AGENTS.adaThread, "loop login")).toBe(true);
+    expect(pickMatches(AGENTS.adaThread, "web redirect")).toBe(true);
+    expect(pickMatches(AGENTS.adaThread, "login billing")).toBe(false);
+    expect(pickMatches(AGENTS.adaThread, "ada")).toBe(false);
+    expect(pickMatches(AGENTS.capyThread, "capy")).toBe(false);
+  });
+
   test("Capy offers each project without a captain before its captains", () => {
     expect(
       group("Capy")?.choices.map((choice) => pickName(choice, true))

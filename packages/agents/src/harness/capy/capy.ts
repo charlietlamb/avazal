@@ -35,7 +35,7 @@ import {
 
 const SILENCE = "45 seconds";
 const PAGE = 50;
-const RECENT = 10;
+const RECENT = 50;
 const PROJECTS_AT_ONCE = 4;
 
 const CREATE_REFUSALS: ReadonlySet<number> = new Set([
@@ -259,49 +259,68 @@ const capyClient = (
         )
       );
 
+  const allCaptains = Stream.runCollect(
+    Stream.paginateChunkEffect(null as string | null, captainPage)
+  ).pipe(Effect.map(Chunk.toReadonlyArray));
+
   const captains = Effect.fn("Capy.captains")(function* (targetId: string) {
-    const items = yield* Stream.runCollect(
-      Stream.paginateChunkEffect(null as string | null, captainPage)
-    );
-    return Chunk.toReadonlyArray(items).flatMap(
-      (captain): readonly Captain[] =>
-        captain.projectId === targetId &&
-        !captain.archived &&
-        isCaptainStatus(captain.status)
-          ? [
-              {
-                id: captain.id,
-                name: captain.name,
-                avatar: captainAvatar(captain.avatar),
-                crew: captain.crewCount,
-                status: captain.status,
-              },
-            ]
-          : []
+    return (yield* allCaptains).flatMap((captain): readonly Captain[] =>
+      captain.projectId === targetId &&
+      !captain.archived &&
+      isCaptainStatus(captain.status)
+        ? [
+            {
+              id: captain.id,
+              name: captain.name,
+              avatar: captainAvatar(captain.avatar),
+              crew: captain.crewCount,
+              status: captain.status,
+            },
+          ]
+        : []
     );
   });
 
   const recent = Effect.fn("Capy.recent")(function* (requester: Requester) {
-    const authorId = yield* memberOf(api, requester);
-    const pages = yield* Effect.forEach(
-      (yield* projects).items,
-      ({ id }) =>
-        api.json(
-          HttpClientRequest.get("/threads").pipe(
-            HttpClientRequest.setUrlParams({ projectId: id, limit: PAGE })
-          ),
-          CapyThreadPage
+    const [authorId, captainIds, { items: owned }] = yield* Effect.all(
+      [
+        memberOf(api, requester),
+        allCaptains.pipe(
+          Effect.map((found) => new Set(found.map(({ id }) => id))),
+          Effect.orElseSucceed(() => new Set<string>())
         ),
+        projects,
+      ],
+      { concurrency: "unbounded" }
+    );
+    const pages = yield* Effect.forEach(
+      owned,
+      ({ id }) =>
+        api
+          .json(
+            HttpClientRequest.get("/threads").pipe(
+              HttpClientRequest.setUrlParams({ projectId: id, limit: PAGE })
+            ),
+            CapyThreadPage
+          )
+          .pipe(
+            Effect.map(({ items }) =>
+              items.map((thread) => ({ ...thread, projectId: id }))
+            )
+          ),
       { concurrency: PROJECTS_AT_ONCE }
     );
     const mine = pages
-      .flatMap(({ items }) => items)
-      .filter((thread) => thread.authorId === authorId)
+      .flat()
+      .filter(
+        (thread) => thread.authorId === authorId && !captainIds.has(thread.id)
+      )
       .toSorted((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
       .map((thread) => ({
         id: thread.id,
         url: null,
         title: thread.title ?? "Capy thread",
+        targetId: thread.projectId,
         activeAt: thread.updatedAt,
         archived: thread.archived,
       }));

@@ -57,6 +57,25 @@ const THREAD = {
   visibility: "private",
 };
 
+const listed = (id: string, extra = {}) => ({
+  id,
+  authorId: "user_1",
+  title: id,
+  archived: false,
+  updatedAt: "2026-12-03T10:00:00.000Z",
+  ...extra,
+});
+
+const THREADS = {
+  items: [
+    listed("ada"),
+    listed("retired"),
+    listed("jam_login", { updatedAt: "2026-12-03T11:00:00.000Z" }),
+    listed("jam_old"),
+    listed("jam_theirs", { authorId: "user_2" }),
+  ],
+};
+
 const bodies: unknown[] = [];
 
 const respond = (request: HttpClientRequest.HttpClientRequest) => {
@@ -64,6 +83,12 @@ const respond = (request: HttpClientRequest.HttpClientRequest) => {
   if (url.pathname.endsWith("/captains")) {
     const cursor = UrlParams.getFirst(request.urlParams, "cursor");
     return Response.json(PAGES[Option.getOrElse(cursor, () => "first")]);
+  }
+  if (url.pathname.endsWith("/projects")) {
+    return Response.json({ items: [{ id: "project_1", name: "acme/web" }] });
+  }
+  if (request.method === "GET" && url.pathname.endsWith("/threads")) {
+    return Response.json(THREADS);
   }
   if (url.pathname.endsWith("/users")) {
     return Response.json({
@@ -190,4 +215,16 @@ test("a Capy crew refusal explains itself in Capy's words", async () => {
     startNotAccepted: true,
     message: "Only the Captain's people can join its crew.",
   });
+});
+
+test("Capy imports the requester's threads with their project, never a captain's own thread", async () => {
+  const sessions = await withCapy((client) =>
+    client.recent === undefined
+      ? Effect.die("Capy lists recent threads")
+      : client.recent({ email: "ada@acme.test", name: "Ada" })
+  );
+  expect(sessions.map(({ id, targetId }) => [id, targetId])).toEqual([
+    ["jam_login", "project_1"],
+    ["jam_old", "project_1"],
+  ]);
 });
