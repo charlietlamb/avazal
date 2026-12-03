@@ -101,6 +101,7 @@
         "better-auth": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
+        "find-my-way-ts": "0.1.6",
         "jose": "catalog:",
       },
       "devDependencies": {

@@ -85,7 +85,7 @@ export const admit = (
   if (Option.isSome(unseen)) {
     return Either.left(unseen.value);
   }
-  if (trigger.agent?._tag === "Avazal") {
+  if (trigger.agent?._tag === "Avazal" && trigger.agent.slack !== undefined) {
     const settings = settingsOf(trigger);
     if (!(context.nativeEnabled && settings !== undefined)) {
       return Either.left(refusal("FeatureOff"));

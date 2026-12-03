@@ -1,87 +1,56 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
-import { clock } from "@avazal/ui/lib/time/time-label";
+import { clock24 } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
-import { RunFix } from "@/components/triggers/run-fix";
-import { RunChanges } from "@/components/triggers/runs/run-changes";
-import { RunDm } from "@/components/triggers/runs/run-dm";
-import { RunRowAction } from "@/components/triggers/runs/run-row-action";
+import { CaretRightIcon } from "@phosphor-icons/react";
+import type { Ref } from "react";
 import { StatusDot } from "@/components/triggers/status-dot";
-import { CARD_ROW } from "@/components/triggers/trigger-card";
-import {
-  durationOf,
-  type RunEntry,
-  STATUS_LABEL,
-} from "@/triggers/trigger-runs";
-
-const META = "w-14 shrink-0 text-right text-ink-secondary text-xs tabular-nums";
+import { type RunEntry, STATUS_LABEL } from "@/triggers/trigger-runs";
 
 export function RunRow({
-  editable,
   entry,
-  now,
-  onToggle,
-  open,
+  name,
+  onSelect,
+  ref,
+  selected,
   source,
-  trigger,
 }: {
-  readonly editable: boolean;
   readonly entry: RunEntry;
-  readonly now: Date;
-  readonly onToggle: () => void;
-  readonly open: boolean;
+  readonly name: string;
+  readonly onSelect: () => void;
+  readonly ref?: Ref<HTMLButtonElement> | undefined;
+  readonly selected: boolean;
   readonly source: string;
-  readonly trigger: Trigger | undefined;
 }) {
-  const name = trigger?.name ?? "Deleted trigger";
   return (
     <li
-      className={cn(CARD_ROW, open && "bg-alpha-4")}
+      className="last:[&>button]:border-b-0"
       data-design="trigger-run"
       data-status={entry.status}
     >
-      <div className="flex h-13 items-center gap-3.5 px-4">
-        <RunRowAction
-          entry={entry}
-          name={name}
-          onToggle={onToggle}
-          open={open}
-        />
-        <span className="flex w-30 shrink-0 items-center gap-2 text-ink text-label leading-4">
+      <button
+        aria-pressed={selected}
+        className={cn(
+          "flex h-8.75 w-full items-center gap-3 border-divider border-b px-3.5 text-left outline-none hover:bg-alpha-4 focus-visible:inset-ring focus-visible:inset-ring-ink-muted",
+          selected && "bg-selected hover:bg-selected"
+        )}
+        onClick={onSelect}
+        ref={ref}
+        type="button"
+      >
+        <span className="flex w-32 shrink-0 items-center gap-2 text-ink-body text-xs max-sm:w-24">
           <StatusDot tone={entry.status} />
           {STATUS_LABEL[entry.status]}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="truncate font-medium text-ink text-label leading-4.5">
-            {name}
-          </span>
-          <span className="truncate text-ink-body text-xs leading-4">
-            {source}
-          </span>
+        <span className="min-w-0 flex-1 truncate text-ink-body text-label">
+          {name} · {source}
         </span>
-        <span className="w-70 shrink-0 truncate text-ink-body text-label leading-4 max-xl:w-48">
-          {open ? null : entry.result}
-        </span>
-        <span className={META}>{durationOf(entry, now)}</span>
-        <span className={META}>{clock(entry.at)}</span>
-      </div>
-      {entry.changes.length > 0 ? (
-        <RunChanges
-          changes={entry.changes}
-          className="-mt-1.5 pr-4 pb-2.5 pl-37.5"
-          editable={editable}
-        />
-      ) : null}
-      {entry.dm === null ? null : (
-        <RunDm className="-mt-1.5 pr-4 pb-2.5 pl-37.5" dm={entry.dm} />
-      )}
-      {open ? (
-        <RunFix
-          className="relative pr-4 pb-3.5 pl-37.5"
-          editable={editable}
-          entry={entry}
-          routes={trigger?.routes ?? []}
-        />
-      ) : null}
+        <time
+          className="w-10 shrink-0 text-right text-ink-muted text-xs tabular-nums"
+          dateTime={entry.at.toISOString()}
+        >
+          {clock24(entry.at)}
+        </time>
+        <CaretRightIcon aria-hidden className="size-2.5 shrink-0 text-icon" />
+      </button>
     </li>
   );
 }
