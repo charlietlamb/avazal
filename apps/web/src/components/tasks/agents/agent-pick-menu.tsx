@@ -22,11 +22,13 @@ export function AgentPickMenu({
   held,
   onOpenChange,
   onPick,
+  open,
 }: {
   readonly children: ReactNode;
   readonly held: string | null;
   readonly onOpenChange: (open: boolean) => void;
   readonly onPick: (choice: AgentChoice | null) => void;
+  readonly open: boolean;
 }) {
   const directory = useAgentDirectory();
   const choices = directory.isError ? [] : (directory.data ?? []);
@@ -51,6 +53,7 @@ export function AgentPickMenu({
           setQuery("");
         }
       }}
+      open={open}
     >
       <DropdownMenuTrigger
         aria-label="Choose agent"

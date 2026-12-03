@@ -165,9 +165,6 @@ for (const theme of ["light", "dark"] as const) {
     await expect(agent).toBeInViewport({ ratio: 1 });
     await capture(page, info, `shell-agent-reached-${theme}`);
     await agent.click();
-    await page
-      .getByRole("button", { name: "Choose agent", exact: true })
-      .click();
     await expect(
       page.getByRole("menu").getByRole("menuitemcheckbox", {
         name: "Automatic No agent",

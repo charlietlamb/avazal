@@ -377,6 +377,31 @@ export const taskDone = (
       );
 };
 
+const NOT_STARTED: ReadonlySet<ChoiceGroup | null> = new Set([
+  "backlog",
+  "todo",
+]);
+
+export const startedUpdate = (
+  fields: readonly TaskField[],
+  task: Pick<Task, "values">
+): TaskValueUpdate | undefined => {
+  const status = fieldWithRole(fields, "status");
+  if (status === undefined || !status.editable) {
+    return;
+  }
+  const options = optionsOf(status);
+  const doing = options.find(({ group }) => group === "doing");
+  const value = task.values[status.id];
+  const chosen = value?._tag === "Choices" ? value.ids : [];
+  const notStarted = chosen.every((id) =>
+    NOT_STARTED.has(options.find((option) => option.id === id)?.group ?? null)
+  );
+  return doing === undefined || !notStarted
+    ? undefined
+    : { fieldId: status.id, value: { _tag: "Choices", ids: [doing.id] } };
+};
+
 const VALUE_FOR: Readonly<Record<FieldKind, FieldValue["_tag"]>> = {
   Text: "Text",
   Choice: "Choices",
