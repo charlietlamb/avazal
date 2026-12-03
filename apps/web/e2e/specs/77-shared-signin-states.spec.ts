@@ -70,10 +70,10 @@ test("SP-01 SP-19: a signed-out visitor gets the sign-in card with who and where
   ).toBeVisible();
   await expect(page.getByText(FROM_TEAM)).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Continue with Slack" })
+    page.getByRole("button", { name: "Continue with Google" })
   ).toBeVisible();
   await expect(
-    page.getByText("Avazal only asks Slack who you are.")
+    page.getByText("Use the Google account your team works in.")
   ).toBeVisible();
   await expectNoContent(page, `lst_${seed.list.id}`, [LIST_TITLE, ...ITEMS]);
 
@@ -145,7 +145,7 @@ for (const theme of THEMES) {
     await themed(signedOut, theme);
     await signedOut.goto(listLink(seed.list.id));
     await expect(
-      signedOut.getByRole("button", { name: "Continue with Slack" })
+      signedOut.getByRole("button", { name: "Continue with Google" })
     ).toBeVisible();
     await settle(signedOut);
     await shot(signedOut, `shared-sign-in-${theme}`);

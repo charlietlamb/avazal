@@ -39,13 +39,23 @@ afterEach(() => {
 
 test("registers public read-only tools on the document and removes them on cleanup", async () => {
   const registerTool = mock((_tool, _options) => Promise.resolve(undefined));
+  const waitForToolsUntil = mock((_ready) => undefined);
   const legacy = mock();
-  withModelContext({ registerTool }, { registerTool: legacy });
+  withModelContext(
+    { registerTool, waitForToolsUntil },
+    { registerTool: legacy }
+  );
 
   const cleanup = register();
 
   expect(legacy).not.toHaveBeenCalled();
   expect(registerTool).toHaveBeenCalledTimes(2);
+  expect(waitForToolsUntil).toHaveBeenCalledTimes(1);
+  const [[ready]] = waitForToolsUntil.mock.calls;
+  expect(await ready).toEqual([
+    { status: "fulfilled", value: undefined },
+    { status: "fulfilled", value: undefined },
+  ]);
   const [[product, options], [docs, docsOptions]] = registerTool.mock.calls;
   expect(product.name).toBe("get_avazal_product_info");
   expect(docs.name).toBe("find_avazal_integration_docs");
@@ -78,21 +88,12 @@ test("registers public read-only tools on the document and removes them on clean
   expect(options.signal.aborted).toBe(true);
 });
 
-test("removes only successfully registered tools from the legacy navigator context", () => {
-  const registerTool = mock((tool) => {
-    if (tool.name === "get_avazal_product_info") {
-      throw new DOMException("Already registered", "InvalidStateError");
-    }
-  });
-  const unregisterTool = mock();
-  withModelContext(undefined, { registerTool, unregisterTool });
+test("does not use the deprecated navigator context", () => {
+  const registerTool = mock();
+  withModelContext(undefined, { registerTool });
 
-  const cleanup = register();
-
-  expect(registerTool).toHaveBeenCalledTimes(2);
-  expect(unregisterTool).not.toHaveBeenCalled();
-  cleanup?.();
-  expect(unregisterTool.mock.calls).toEqual([["find_avazal_integration_docs"]]);
+  expect(register()).toBeUndefined();
+  expect(registerTool).not.toHaveBeenCalled();
 });
 
 test("a rejected registration does not prevent the next tool from registering", async () => {

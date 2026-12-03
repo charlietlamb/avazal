@@ -148,6 +148,7 @@ export const makeTodoAgents = Effect.gen(function* () {
     agent: AgentRef,
     target: Target | null,
     mode: AgentHandoffMode,
+    instructions: string | undefined,
     path: ItemPath
   ) {
     if (member.agent !== undefined) {
@@ -174,6 +175,7 @@ export const makeTodoAgents = Effect.gen(function* () {
     }
     const assign = claims.assign(member.organizationId, at.workItemId, {
       mode,
+      instructions,
       conversationId: path.conversationId,
       agent: choice.agent,
       captain: choice.profile.captain,
@@ -200,8 +202,8 @@ export const makeTodoAgents = Effect.gen(function* () {
           captainId: choice.agent.captainId,
           targetId: choice.target.id,
           source: { _tag: "Object", id, label: "Todo" },
-          title: "Todo handoff",
-          prompt: todoStartPrompt(path),
+          title: at.title || "Todo handoff",
+          prompt: todoStartPrompt(path, instructions),
           bound: false,
         },
         assign.pipe(
@@ -229,11 +231,16 @@ export const makeTodoAgents = Effect.gen(function* () {
   const pick = Effect.fn("TodoAgents.pick")(function* (
     member: Member,
     path: ItemPath,
-    { agent, target, mode }: AgentPick
+    { agent, target, mode, instructions }: AgentPick
   ) {
     if ((agent === "me" || agent === null) && mode !== undefined) {
       return yield* new Rejected({
         reason: "A handoff mode requires an agent choice.",
+      });
+    }
+    if (instructions !== undefined && mode !== "inform" && mode !== "start") {
+      return yield* new Rejected({
+        reason: "Instructions need Inform or Start.",
       });
     }
     const at = yield* claimAt(member, path);
@@ -242,7 +249,15 @@ export const makeTodoAgents = Effect.gen(function* () {
     } else if (agent === null) {
       yield* clear(member, at);
     } else {
-      yield* choose(member, at, agent, target, mode ?? "assign", path);
+      yield* choose(
+        member,
+        at,
+        agent,
+        target,
+        mode ?? "assign",
+        instructions,
+        path
+      );
     }
     return yield* at.reread;
   });

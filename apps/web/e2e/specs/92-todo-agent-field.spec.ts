@@ -206,7 +206,11 @@ for (const theme of ["light", "dark"]) {
       await chooseAgent(page);
       await search.fill("Ada");
       await search.press("Enter");
-      await handoff.getByRole("radio", { name: "Inform" }).focus();
+      await handoff.getByRole("button", { name: "Instructions" }).click();
+      const note = handoff.getByRole("textbox", { name: "Instructions" });
+      await expect(note).toBeFocused();
+      await note.fill("Keep it to the invoices in the November batch.");
+      await capture(page, info, `captain-inform-instructions-${theme}`);
       const key = await handoff
         .getByRole("button", { name: "Assign & inform" })
         .getAttribute("aria-keyshortcuts");
@@ -223,7 +227,11 @@ for (const theme of ["light", "dark"]) {
       await expect(pane.getByRole("link", { name: "Open run" })).toHaveCount(0);
       await capture(page, info, `captain-queued-${theme}`);
       await pane.locator(PICK).click();
+      await expect(note).toHaveValue(
+        "Keep it to the invoices in the November batch."
+      );
       await handoff.getByRole("radio", { name: "Assign" }).click();
+      await expect(note).toBeHidden();
       await expect(handoff).toContainText("Withdraws the queued handoff.");
       await confirm(page, "Assign agent");
       await expect(pane.locator('[data-design="agent-state"]')).toHaveText(
@@ -232,6 +240,10 @@ for (const theme of ["light", "dark"]) {
       await expect(pane.getByRole("link", { name: "Open run" })).toHaveCount(0);
       await pane.locator(PICK).click();
       await handoff.getByRole("radio", { name: "Start" }).click();
+      await handoff.getByRole("button", { name: "Instructions" }).click();
+      await expect(note).toBeFocused();
+      await note.fill("Open a draft PR and ask before touching billing.");
+      await capture(page, info, `captain-start-instructions-${theme}`);
       await confirm(page, "Assign & start");
       await expect(pane.getByRole("img", { name: "Working" })).toBeVisible();
       await expect(

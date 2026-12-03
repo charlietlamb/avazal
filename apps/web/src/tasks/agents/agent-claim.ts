@@ -38,7 +38,8 @@ export const pickValue = (
   choice: AgentChoice | undefined,
   via: ClaimPerson | null,
   now: DateTime.Utc,
-  mode?: AgentHandoffMode
+  mode?: AgentHandoffMode,
+  instructions?: string
 ): FieldValue =>
   choice === undefined
     ? EMPTY_VALUE
@@ -47,6 +48,7 @@ export const pickValue = (
         claim: {
           ...pendingClaim(choice, via, now),
           ...(mode === undefined ? {} : { mode }),
+          ...(instructions === undefined ? {} : { instructions }),
         },
       };
 
@@ -54,6 +56,9 @@ export const pickOf = (value: FieldValue): AgentPick => {
   const claim = claimOf(value);
   return {
     ...(claim?.mode === undefined ? {} : { mode: claim.mode }),
+    ...(claim?.instructions === undefined
+      ? {}
+      : { instructions: claim.instructions }),
     agent: claim?.agent ?? null,
     target: claim?.target ?? null,
   };
