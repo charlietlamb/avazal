@@ -32,6 +32,7 @@ import {
   isPrivatePlace,
   itemListsOf,
   pickOf,
+  readsOf,
   type Trigger,
   type TriggerDraft,
   type TriggerScope,
@@ -182,7 +183,7 @@ const draftPlaces = ({ refs = [], routes = [], when }: TriggerDraft) => {
     ({ conversationId }) => conversationId
   );
   const reads = [
-    ...(when._tag === "Schedule" ? when.reads : []),
+    ...readsOf(when),
     ...watched,
     ...mentionedConversations(refs),
   ];

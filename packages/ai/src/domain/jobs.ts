@@ -29,14 +29,32 @@ const ClassifyChatJob = Schema.TaggedStruct("ClassifyChat", {
 });
 export type ClassifyChatJob = typeof ClassifyChatJob.Type;
 
-export const AiJob = Schema.Union(ClassifyJob, DraftJob, ClassifyChatJob);
+const ClassifyReactionJob = Schema.TaggedStruct("ClassifyReaction", {
+  organizationId: Schema.String,
+  conversationId: ConversationId,
+  messageId: ExternalId,
+  memberId: ExternalId,
+});
+export type ClassifyReactionJob = typeof ClassifyReactionJob.Type;
+
+export type ChatMessageJob = ClassifyChatJob | ClassifyReactionJob;
+
+export const AiJob = Schema.Union(
+  ClassifyJob,
+  DraftJob,
+  ClassifyChatJob,
+  ClassifyReactionJob
+);
 export type AiJob = typeof AiJob.Type;
 
+const isChatJob = (job: AiJob): job is ChatMessageJob =>
+  job._tag === "ClassifyChat" || job._tag === "ClassifyReaction";
+
 export const laneOf = (job: AiJob): AiLane =>
-  job._tag === "ClassifyChat" ? "realtime" : (job.lane ?? "realtime");
+  isChatJob(job) ? "realtime" : (job.lane ?? "realtime");
 
 export const groupOf = (job: AiJob) =>
-  job._tag === "ClassifyChat" ? job.conversationId : job.accountId;
+  isChatJob(job) ? job.conversationId : job.accountId;
 
 export const encodeAiJob = Schema.encodeSync(Schema.parseJson(AiJob));
 export const decodeAiJob = Schema.decodeUnknown(Schema.parseJson(AiJob));

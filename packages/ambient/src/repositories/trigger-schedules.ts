@@ -1,6 +1,9 @@
 import { trigger, user } from "@avazal/db/schema";
 import { nextSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
-import type { TriggerWhen } from "@avazal/schema/ambient/triggers/trigger";
+import {
+  scheduleOf,
+  type TriggerWhen,
+} from "@avazal/schema/ambient/triggers/trigger";
 import {
   and,
   asc,
@@ -22,8 +25,9 @@ import {
   now,
   type Reschedule,
   type SlotAdvance,
+  onSchedule,
   type SlotMove,
-  scheduleOf,
+  storedSchedule,
   slotValues,
   unleasedFuture,
 } from "./trigger-slots";
@@ -40,11 +44,12 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
     ).pipe(Effect.flatMap((rows) => scheduleZone(rows[0]?.timeZone ?? null)));
 
   const firstSlot = (ownerUserId: string, when: TriggerWhen) =>
-    when._tag === "Message"
-      ? Effect.succeed(null)
-      : Effect.all([ownerZone(ownerUserId), now]).pipe(
+    Option.match(scheduleOf(when), {
+      onNone: () => Effect.succeed(null),
+      onSome: (schedule) =>
+        Effect.all([ownerZone(ownerUserId), now]).pipe(
           Effect.flatMap(([zone, at]) =>
-            Either.match(nextSlot(when, zone, at), {
+            Either.match(nextSlot(schedule, zone, at), {
               onLeft: (error) =>
                 Effect.logWarning("schedule has no next slot").pipe(
                   Effect.annotateLogs({ reason: error.message }),
@@ -53,7 +58,8 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
               onRight: (slot) => Effect.succeed(slot),
             })
           )
-        );
+        ),
+    });
 
   const moveSlots = (moves: readonly SlotMove[], guard: SQL) =>
     Arr.isNonEmptyReadonlyArray(moves)
@@ -102,7 +108,7 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
         .from(trigger)
         .where(
           and(
-            eq(trigger.kind, "schedule"),
+            onSchedule,
             eq(trigger.enabled, true),
             lte(trigger.nextRunAt, at),
             or(isNull(trigger.leaseUntil), lt(trigger.leaseUntil, at)),
@@ -134,7 +140,7 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
     );
     const [broken, claimed] = Arr.partitionMap(rows, (row) =>
       Option.all({
-        schedule: scheduleOf(row.schedule),
+        schedule: storedSchedule(row.schedule),
         slot: Option.fromNullable(row.slot),
       }).pipe(
         Option.map(
@@ -170,7 +176,7 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
         .where(
           and(
             eq(trigger.ownerUserId, userId),
-            eq(trigger.kind, "schedule"),
+            onSchedule,
             eq(trigger.enabled, true),
             unleasedFuture(at)
           )
@@ -179,7 +185,7 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
     const moves = Arr.filterMap(rows, ({ id, schedule, slot }) =>
       Option.all({
         from: Option.fromNullable(slot),
-        to: Option.flatMap(scheduleOf(schedule), (when) =>
+        to: Option.flatMap(storedSchedule(schedule), (when) =>
           Either.getRight(nextSlot(when, zone, at))
         ),
       }).pipe(
