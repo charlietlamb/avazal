@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { ensureFakeKey } from "../agents";
+import { stackQuery } from "../support";
 import { clearTriggers } from "../trigger-seed";
 
 const PATH = "/settings/triggers";
@@ -258,6 +259,12 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
     "Notify #engineering when a PR merges, or production deploys.",
     "When a PR merges notify #engineering or when production deploys notify #releases.",
     "When a PR merges notify #engineering or every Friday send a summary.",
+    "When a PR merges notify #engineering or production deploys notify #releases.",
+    "When a PR merges, notify #engineering or production deploys notify #releases.",
+    "When a PR merges, notify #engineering,\nor production deploys notify #releases.",
+    "When production deploys notify #releases or when a PR merges notify #engineering.",
+    "When a PR merges notify #engineering or on Fridays at 9 send a summary.",
+    "On Fridays at 9 send a summary or when a PR merges notify #engineering.",
     "When a PR merges, notify #engineering or every Friday send a summary.",
     "When a PR merges notify #engineering or I get a new Slack DM notify #support.",
     "When a PR merges, notify #engineering or I get a new Slack DM notify #support.",
@@ -360,6 +367,12 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
   ]);
   expect(writes).toEqual([]);
 
+  const persistedCounts = () =>
+    stackQuery(`SELECT
+      (SELECT count(*) FROM triggers) AS triggers,
+      (SELECT count(*) FROM chat_task_rows) AS task_rows,
+      (SELECT count(*) FROM work_item) AS work_items`);
+  const beforeDescribe = await persistedCounts();
   const apiInput = { refs: [], scope: "personal" };
   const bareMerge = await page.request.post("/v1/triggers/describe", {
     data: { ...apiInput, text: merges[0] },
@@ -370,16 +383,19 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
     options: null,
   });
   for (const text of mixed) {
-    const conflict = await page.request.post("/v1/triggers/describe", {
-      data: { ...apiInput, text, currentGithub: {} },
-    });
-    expect(conflict.status()).toBe(200);
-    expect(await conflict.json()).toEqual({
-      _tag: "Clarify",
-      question,
-      choices: [],
-    });
+    for (const currentGithub of [undefined, {}]) {
+      const conflict = await page.request.post("/v1/triggers/describe", {
+        data: { ...apiInput, text, currentGithub },
+      });
+      expect(conflict.status()).toBe(200);
+      expect(await conflict.json()).toEqual({
+        _tag: "Clarify",
+        question,
+        choices: [],
+      });
+    }
   }
+  expect(await persistedCounts()).toEqual(beforeDescribe);
 
   const ordinary = await page.request.post("/v1/triggers/describe", {
     data: { ...apiInput, text: slack, currentGithub: {} },

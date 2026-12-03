@@ -11,7 +11,7 @@ const PR_SUBJECT =
 const PR_ACTOR =
   /^(?:(?:someone|anyone|somebody|i|we|you|they|github)\s+merges?|merging|merges?\s+of)\s+(?:(?:a|any|the|my|our|your)\s+)?(?:github\s+)?(?:prs?|pull requests?)\b/i;
 const SCHEDULE =
-  /^(?:every|each|on)\s+(?:day|week|month|morning|evening|weekday|weekend|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?|\d)\b|^(?:daily|weekly|monthly|at\s+\d)\b/i;
+  /^(?:every|each|on)\s+(?:(?:day|week|month|morning|evening|weekday|weekend|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)s?|\d)\b|^(?:daily|weekly|monthly|at\s+\d)\b/i;
 const MESSAGE_ACTOR =
   /^(?:someone|anyone|somebody|i|we|you|they)\s+(?:posts?|messages?|writes?|repl(?:y|ies)|sends?)\b/i;
 const MESSAGE =
@@ -20,8 +20,9 @@ const MESSAGE =
 const MESSAGE_DESTINATION =
   /^(?:(?:(?:the|my|our|your)\s+)?(?:#[\w-]+(?:\s+channel)?|dms?|(?:slack\s+)?channels?)|i|we|you|they|someone|anyone|somebody)\s+(?:gets?|receives?)\s+(?:(?:a|an|any|new|slack|direct)\s+)*(?:messages?|posts?|dms?)\b/i;
 
-const INLINE_ACTION =
-  /^(?:(?:into|to|on)\s+(?:the\s+)?\S+\s+(?:branch\s+)?)?(?:please\s+)?(?:archive|create|draft|email|link|log|message|notify|open|post|reply|send|summarize|tell|update)\b/i;
+const BRANCH_QUALIFIER = /^(?:into|to|on)\s+(?:the\s+)?\S+\s+(?:branch\s+)?/i;
+const ACTION_START =
+  /^(?:please\s+)?(?:archive|create|draft|email|get|link|log|message|notify|open|post|reply|send|summarize|tell|update)\b/i;
 
 const githubPrefix = (text: string) =>
   text.match(PR_SUBJECT)?.[0] ?? text.match(PR_ACTOR)?.[0];
@@ -32,7 +33,10 @@ function hasInlineGithubAction(clause: string, allowSuffix: boolean) {
   const text = githubPrefix(event) ? event : (suffix ?? "");
   const prefix = githubPrefix(text);
   return (
-    prefix !== undefined && INLINE_ACTION.test(text.slice(prefix.length).trim())
+    prefix !== undefined &&
+    ACTION_START.test(
+      text.slice(prefix.length).trim().replace(BRANCH_QUALIFIER, "")
+    )
   );
 }
 
@@ -87,47 +91,48 @@ function eventsIn(
   const event = eventOf(first, allowBare, allowSuffix);
   const inAction =
     event === "github" && hasInlineGithubAction(first, allowSuffix);
-  const candidates = [event];
+  const afterAction = inAction || (event === null && followsEvent);
+  const events = event === null ? [] : [event];
   let ambiguous = false;
   for (let i = 0; i < rest.length; i += 2) {
     const clause = rest[i + 1] ?? "";
-    const candidate =
-      inAction || (event === null && followsEvent)
-        ? eventAfterAction(clause)
-        : eventOf(clause, event !== null, false);
+    const candidate = afterAction
+      ? eventAfterAction(clause)
+      : eventOf(clause, event !== null, false);
     if (candidate !== null) {
-      candidates.push(candidate);
-    } else if (
-      event !== null &&
-      !inAction &&
-      !(
-        rest[i]?.toLowerCase() === "and" &&
-        SHARED_SUBJECT_CONDITION.test(clause)
-      )
-    ) {
-      ambiguous = true;
+      events.push(candidate);
+      continue;
     }
+    const actionAlternative =
+      ACTION_START.test(clause) || clause.match(MESSAGE)?.[0] === clause;
+    const sharedSubject =
+      rest[i]?.toLowerCase() === "and" && SHARED_SUBJECT_CONDITION.test(clause);
+    ambiguous ||= afterAction
+      ? !actionAlternative
+      : event !== null && !sharedSubject;
   }
-  if (ambiguous && candidates.includes("github")) {
-    candidates.push("ordinary");
-  }
-  return candidates.filter((candidate) => candidate !== null);
+  return { events, ambiguous };
 }
 
 export function classifyTriggerEvent(text: string, savedText?: string) {
   let found: ReturnType<typeof eventOf> = null;
+  let ambiguous = false;
   for (const [index, part] of text.trim().split(CLAUSE_BREAK).entries()) {
     const coordinated = LEADING_COORDINATE.test(part);
-    const events = eventsIn(
+    const { events, ambiguous: ambiguousPart } = eventsIn(
       part.replace(LEADING_COORDINATE, ""),
       index === 0 || (coordinated && found !== null),
       index === 0,
       found !== null
     );
+    ambiguous ||= ambiguousPart;
     if (events.length > 1 || (events.length === 1 && found !== null)) {
       return "conflict";
     }
     found = events[0] ?? found;
+  }
+  if (ambiguous && found === "github") {
+    return "conflict";
   }
   return text !== savedText && found === "github" ? "github" : "ordinary";
 }

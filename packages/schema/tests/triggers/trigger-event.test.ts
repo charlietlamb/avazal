@@ -5,6 +5,7 @@ test.each([
   "Whenever someone posts in my DMs, summarize any PRs that merged.",
   "When a message lands in #engineering, tell me which PRs got merged.",
   "Every weekday at 9, summarize any PRs that merged.",
+  "On Fridays at 9 send a summary of merged PRs.",
   "Summarize any PRs that merged when someone posts in my DMs.",
   "Summarize what changed in any PRs that merged.",
   "When someone posts about a PR that merged, tell me.",
@@ -49,6 +50,9 @@ test.each([
   "When a PR merges\nor production deploys, notify #engineering.",
   "When a PR merges,\nor production deploys, notify #engineering.",
   "When production deploys, or a PR merges, notify #engineering.",
+  "When production deploys notify #releases or when a PR merges notify #engineering.",
+  "On Fridays at 9 send a summary or when a PR merges notify #engineering.",
+  "On Fridays at 9, send a summary, or when a PR merges, notify #engineering.",
   "When a PR merges and someone posts in #releases, summarize.",
   "When a PR merges, or a message arrives in Slack, summarize.",
   "When a PR merges or an email arrives, summarize.",
@@ -61,6 +65,9 @@ test.each([
 
 test.each([
   ["every Friday send a summary", "conflict"],
+  ["on Fridays at 9 send a summary", "conflict"],
+  ["production deploys notify #releases", "conflict"],
+  ["a Slack DM arrives", "conflict"],
   ["daily send a summary", "conflict"],
   ["a pull request merges notify me", "conflict"],
   ["someone posts in #releases notify me", "conflict"],
@@ -75,11 +82,13 @@ test.each([
   ["a Slack DM", "github"],
 ] as const)("keeps the same routing after a delimited or inline action: %s", (tail, route) => {
   for (const delimiter of [" ", ", "]) {
-    expect(
-      classifyTriggerEvent(
-        `When a PR merges${delimiter}notify #engineering or ${tail}.`
-      )
-    ).toBe(route);
+    for (const continuation of [" or ", ",\nor "]) {
+      expect(
+        classifyTriggerEvent(
+          `When a PR merges${delimiter}notify #engineering${continuation}${tail}.`
+        )
+      ).toBe(route);
+    }
   }
 });
 
