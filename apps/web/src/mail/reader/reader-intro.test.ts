@@ -33,12 +33,10 @@ describe("viewIntro", () => {
     ]).toEqual([
       {
         title: "4 drafts",
-        subtitle: "Replies Avazal wrote and messages you started",
         hints: ["Open first", "Move down / up", "Compose", "Command menu"],
       },
       {
         title: "No drafts",
-        subtitle: "Replies Avazal wrote and messages you started",
         hints: ["Go to inbox", "Compose", "Command menu"],
       },
     ]);

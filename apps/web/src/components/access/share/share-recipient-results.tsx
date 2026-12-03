@@ -33,7 +33,7 @@ export function ShareRecipientResults() {
       role="listbox"
     >
       {state.options.length === 0 ? (
-        <p className={MENU_NOTE}>No people or channels match</p>
+        <p className={MENU_NOTE}>No results</p>
       ) : null}
       {state.options.map((option, index) => {
         const { recipient } = option;

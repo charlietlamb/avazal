@@ -30,7 +30,6 @@ export function KeyboardSection() {
             Reset all
           </Button>
         }
-        description="Press ? anywhere to see the shortcuts that work where you are. Changes save as you make them."
         section="keyboard"
       >
         <KeyboardToolbar edited={edited} filter={filter} onFilter={setFilter} />

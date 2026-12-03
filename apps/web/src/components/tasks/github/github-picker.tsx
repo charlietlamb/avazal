@@ -49,7 +49,7 @@ const statusOf = (pending: boolean, failed: boolean) => {
   }
   return failed
     ? "Couldn’t load GitHub. Paste a link."
-    : "No matches. Paste a link.";
+    : "No results";
 };
 
 function ConnectGithub() {

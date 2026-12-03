@@ -28,16 +28,13 @@ export function GithubCard() {
   }
   const connected = status.data.installations > 0;
   const failed = connect.isError || new URLSearchParams(search).has("error");
-  const description = connected
-    ? "Installed for this workspace."
-    : "Connect GitHub repositories to this workspace.";
   return (
     <SettingsCard title="GitHub">
       <List.Row>
         <List.Content>
           <List.Title>GitHub App</List.Title>
           <List.Description aria-live="polite">
-            {failed ? "Couldn’t connect GitHub. Try again." : description}
+            {failed ? "Couldn’t connect GitHub" : null}
           </List.Description>
         </List.Content>
         <SettingsLane kind="action">

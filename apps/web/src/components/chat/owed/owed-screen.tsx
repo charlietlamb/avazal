@@ -33,7 +33,6 @@ export function OwedScreen() {
       <HomeBody
         empty={
           <ListEmpty
-            description="New asks show up here as they arrive."
             glyph={ArrowBendUpLeftIcon}
             title="Nothing owed"
           />

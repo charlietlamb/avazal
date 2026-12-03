@@ -117,7 +117,6 @@ function NewListDialog({ draft }: { readonly draft: ListDraft }) {
   };
   return (
     <ChatDialog
-      description="Its fields are set now, so pick everything it needs. It opens as a tab in this channel."
       onClose={draft.cancel}
       open
       pending={draft.pending}

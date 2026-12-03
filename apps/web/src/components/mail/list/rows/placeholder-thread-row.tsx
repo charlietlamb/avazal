@@ -5,7 +5,7 @@ import { RowChipLane } from "@/components/mail/list/rows/row-chip-lane";
 import { RowTime } from "@/components/mail/list/rows/row-time";
 import { ThreadRowFace } from "@/components/mail/list/rows/thread-row-face";
 import { MAIL_ROW } from "@/components/mail/shell/mail-row-style";
-import { rowTime } from "@/mail/mail-time";
+import { clock12 } from "@avazal/ui/lib/time/time-label";
 import { threadSender } from "@/mail/threads/thread-row-text";
 
 const PLACEHOLDER_NOW = new Date(0);
@@ -26,7 +26,7 @@ export function PlaceholderThreadRow({
         thread={thread}
       />
       <RowChipLane />
-      <RowTime>{rowTime(thread.lastMessageAt, PLACEHOLDER_NOW)}</RowTime>
+      <RowTime>{clock12(thread.lastMessageAt)}</RowTime>
     </List.Row>
   );
 }

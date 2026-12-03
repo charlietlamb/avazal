@@ -29,10 +29,9 @@ export function RunsTab({
   const days = runDays(entries, now);
   if (days.length === 0) {
     return hasRuns ? (
-      <TableMessage title="No runs match" />
+      <TableMessage title="No results" />
     ) : (
       <TableMessage
-        description="Each time a trigger fires, the run shows up here."
         title="No runs yet"
       />
     );

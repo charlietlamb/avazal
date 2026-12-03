@@ -55,7 +55,7 @@ export function PaneMenu({
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => toggleZoom(id)}>
           {zoomed ? "Restore layout" : "Zoom pane"}
-          <DropdownMenuShortcut>⌘⇧↵</DropdownMenuShortcut>
+          <DropdownMenuShortcut keys="shift+mod+enter" />
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => animateLayout(evenOutPanes)}>
           Even out sizes

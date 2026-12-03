@@ -36,7 +36,7 @@ export function RunHeader({
       {bar.lead}
       <AgentMark harness={run.harness} />
       <h2
-        className="min-w-0 truncate font-semibold text-ink text-title tracking-[-0.014em]"
+        className="min-w-0 truncate font-semibold text-ink text-title tracking-title"
         data-pane-title={bar.id === null ? undefined : ""}
         title={run.title}
       >

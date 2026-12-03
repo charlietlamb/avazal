@@ -10,12 +10,10 @@ import { SettingsLane } from "@/components/settings/layout/settings-lane";
 const ENDPOINTS = [
   {
     title: "MCP server",
-    description: "Streamable HTTP. Tools follow the key's scopes.",
     path: MCP_PATH,
   },
   {
     title: "RPC API",
-    description: `POST ${API_PATH}/<resource>.<action> with a JSON body.`,
     path: API_PATH,
   },
 ] as const;
@@ -24,13 +22,12 @@ export function AgentDocsCard() {
   const { origin } = useRouter();
   return (
     <SettingsCard title="Connect an agent">
-      {ENDPOINTS.map(({ description, path, title }) => (
+      {ENDPOINTS.map(({ path, title }) => (
         <List.Row key={path}>
           <List.Content>
             <List.Title>{title}</List.Title>
             <List.Description>
-              <code className="font-mono">{`${origin}${path}`}</code> ·{" "}
-              {description}
+              <code className="font-mono">{`${origin}${path}`}</code>
             </List.Description>
           </List.Content>
           <SettingsLane kind="action">
@@ -44,13 +41,10 @@ export function AgentDocsCard() {
       <List.Row>
         <List.Content>
           <List.Title>Docs</List.Title>
-          <List.Description>
-            Guides, scopes, MCP setup and every operation.
-          </List.Description>
         </List.Content>
         <SettingsLane kind="action">
           <a
-            className="inline-flex items-center gap-1 font-medium text-[13px] text-ink-secondary hover:text-ink"
+            className="inline-flex items-center gap-1 font-medium text-label text-ink-secondary hover:text-ink"
             href={DOCS_URL}
             rel="noopener"
             target="_blank"

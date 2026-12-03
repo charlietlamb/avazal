@@ -35,7 +35,6 @@ export function SearchStart({
     <HomeBody
       empty={
         <ListEmpty
-          description="Find messages, files, people and channels."
           glyph={MagnifyingGlassIcon}
           title="Search your workspace"
         />

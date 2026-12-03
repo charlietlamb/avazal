@@ -56,7 +56,7 @@ export function OAuthConsent({
     <SharedCardShell backdrop={null}>
       <AccessCard className="p-5 sm:p-10">
         <OAuthMarks app={app} />
-        <h1 className="wrap-anywhere pt-5 font-semibold text-ink text-subject tracking-[-0.01em]">
+        <h1 className="wrap-anywhere pt-5 font-semibold text-ink text-subject tracking-title">
           {name} wants to access Avazal
         </h1>
         <p className="pt-1.5 text-ink-muted text-message">
@@ -94,7 +94,7 @@ export function OAuthConsent({
             )}
           </form.Field>
           {failed ? (
-            <p className="text-[12px] text-destructive" role="alert">
+            <p className="text-xs text-destructive" role="alert">
               Couldn't connect {name}. Go back to it and try again.
             </p>
           ) : null}

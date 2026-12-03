@@ -54,7 +54,7 @@ export function PickerList<Id extends string>({
       <div className="no-scrollbar flex max-h-60 flex-col overflow-y-auto overscroll-contain">
         {shown.length === 0 ? (
           <p className="flex h-7.5 items-center px-2 text-ink-subtle text-xs">
-            No matches
+            No results
           </p>
         ) : (
           shown.map((option) => (

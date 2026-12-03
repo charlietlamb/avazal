@@ -47,9 +47,6 @@ function UnavailableItem({ onClose }: { readonly onClose: () => void }) {
           <EmptyState.Title>
             You don’t have access to this todo
           </EmptyState.Title>
-          <EmptyState.Description>
-            It’s in a private channel you’re not in, or it no longer exists.
-          </EmptyState.Description>
           <EmptyState.Actions>
             <Button onClick={onClose} size="sm" variant="line">
               Close

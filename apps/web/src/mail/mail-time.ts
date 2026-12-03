@@ -5,32 +5,22 @@ import {
   sameDayIn,
 } from "@avazal/ui/lib/time/format-date";
 import {
-  clock,
   clock12,
+  dayMonth,
   longDate,
-  type StampStyle,
   weekStamp,
 } from "@avazal/ui/lib/time/time-label";
 
-const MAIL_STAMP: StampStyle = { clock: "h:mm", day: "MMM d" };
-
 export const listTime = (at: Date, now: Date, timeZone?: string) =>
-  formatIn(
-    at,
-    sameDayIn(at, now, timeZone) ? MAIL_STAMP.clock : MAIL_STAMP.day,
-    timeZone
-  );
+  sameDayIn(at, now, timeZone) ? clock12(at, timeZone) : dayMonth(at, timeZone);
 
 export const messageTime = (at: Date, now: Date, timeZone?: string) =>
   sameDayIn(at, now, timeZone)
-    ? `Today ${clock(at, timeZone)}`
-    : formatIn(at, MAIL_STAMP.day, timeZone);
+    ? `Today ${clock12(at, timeZone)}`
+    : dayMonth(at, timeZone);
 
 export const personTime = (at: Date, now: Date, timeZone?: string) =>
-  weekStamp(at, now, timeZone, MAIL_STAMP);
-
-export const rowTime = (at: Date, now: Date, timeZone?: string) =>
-  sameDayIn(at, now, timeZone) ? clock(at, timeZone) : clock12(at, timeZone);
+  weekStamp(at, now, timeZone);
 
 export const expandedTime = (at: Date, now: Date, timeZone?: string) => {
   if (sameDayIn(at, now, timeZone)) {

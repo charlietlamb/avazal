@@ -143,14 +143,14 @@ export function TaskMenu({
         )}
         <TaskMenuItem
           icon={<LinkGlyph />}
-          keys="⌘C"
+          keys="mod+c"
           onClick={() => links.copyAvazal(task)}
         >
           Copy Avazal link
         </TaskMenuItem>
         <TaskMenuItem
           icon={<LinkGlyph />}
-          keys="⇧⌘C"
+          keys="shift+mod+c"
           onClick={() => links.copySlack(task)}
         >
           Copy Slack link

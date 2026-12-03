@@ -70,7 +70,6 @@ export function MailboxesSection() {
           Connect Gmail
         </Button>
       }
-      description="The mailboxes Avazal reads, sorts and drafts replies for. Your messages are encrypted with a key only Avazal's servers can use. Disconnecting deletes the key."
       section="mailboxes"
     >
       <SettingsQueryState

@@ -65,9 +65,6 @@ export function ActivityScreen({
           <BellArt />
         </EmptyState.Icon>
         <EmptyState.Title>You're all caught up</EmptyState.Title>
-        <EmptyState.Description>
-          {ACTIVITY_EMPTY[tab].description}
-        </EmptyState.Description>
       </EmptyState>
     );
   }

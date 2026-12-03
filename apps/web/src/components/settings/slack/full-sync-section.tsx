@@ -76,7 +76,6 @@ export function FullSyncSection() {
     if (desktop === null) {
       return (
         <SettingsNotice
-          description="Full sync runs in the Avazal desktop app, where you sign in to Slack once."
           title="Open the desktop app"
         />
       );
@@ -95,7 +94,6 @@ export function FullSyncSection() {
         {(slack) =>
           slack.length === 0 ? (
             <SettingsNotice
-              description="Connect Slack from the chat rail, then turn on Full sync here."
               title="No Slack workspace"
             />
           ) : (
@@ -114,10 +112,7 @@ export function FullSyncSection() {
     );
   };
   return (
-    <SettingsSection
-      description="Choose where Slack opens and what your reactions do. Full sync signs in to Slack on this computer to bring in your history; turning it off stops reading and keeps Slack connected."
-      section="slack"
-    >
+    <SettingsSection section="slack">
       <SlackReactions />
       <SettingsCard>
         <HomeChannelRow />
