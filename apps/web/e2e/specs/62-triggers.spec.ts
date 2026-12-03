@@ -2,7 +2,12 @@ import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { ensureFakeKey } from "../agents";
 import { expectLoaded } from "../loaded";
-import { clearTriggers, triggerPane, triggerRow } from "../trigger-seed";
+import {
+  clearTriggers,
+  pickWhen,
+  triggerPane,
+  triggerRow,
+} from "../trigger-seed";
 
 const BOARD_SHOTS = join(import.meta.dirname, "../test-results/brain");
 const LIST_URL = /\/settings\/triggers$/;
@@ -29,8 +34,12 @@ const bugRule = (name: string, agent: unknown) => ({
   name,
   scope: "personal",
   when: {
-    _tag: "Message",
-    conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+    sources: [
+      {
+        _tag: "Message",
+        conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+      },
+    ],
   },
   agent,
   prompt: "Find the cause and open a draft PR.",
@@ -105,6 +114,8 @@ for (const theme of ["light", "dark"] as const) {
     await page.screenshot({ path: info.outputPath(`empty-${theme}.png`) });
 
     await empty.getByLabel("Describe a trigger").fill(name);
+    await expect(empty.getByRole("button", { name: CREATE })).toBeDisabled();
+    await pickWhen(page, ["Slack", "Messages", "Any message"], empty);
     await empty.getByRole("button", { name: CREATE }).click();
 
     await expect(triggerRow(page, name)).toBeVisible();
@@ -173,8 +184,14 @@ test("a trigger toggles, opens in its pane, edits and deletes", async ({
   const row = triggerRow(page, "Questions");
   const toggle = row.getByRole("switch", { name: "Questions on" });
   await expect(toggle).toBeChecked();
+  const switchedOff = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PUT" &&
+      response.url().endsWith("/enabled")
+  );
   await toggle.click();
   await expect(toggle).not.toBeChecked();
+  await switchedOff;
   await page.reload();
   await expect(toggle).not.toBeChecked();
   await expect(row).toHaveAttribute("data-off", "");

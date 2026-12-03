@@ -7,7 +7,7 @@ import {
   test,
 } from "@playwright/test";
 import { ensureFakeKey } from "../agents";
-import { triggerRow } from "../trigger-seed";
+import { pickWhen, triggerRow } from "../trigger-seed";
 
 const BOARD_SHOTS = join(import.meta.dirname, "../test-results/brain");
 
@@ -25,10 +25,14 @@ const draft = (agent: unknown = AVAZAL) => ({
   name: "Morning catch-up",
   scope: "personal",
   when: {
-    _tag: "Schedule",
-    days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
-    at: "09:00",
-    reads: [],
+    sources: [
+      {
+        _tag: "Schedule",
+        days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
+        at: "09:00",
+        reads: [],
+      },
+    ],
   },
   agent,
   prompt: WORDS,
@@ -82,7 +86,7 @@ const composer = (page: Page) =>
 const input = (page: Page) => composer(page).getByLabel("Describe a trigger");
 
 const agentChip = (page: Page) =>
-  composer(page).getByRole("button", { name: "Agent", exact: true });
+  composer(page).getByRole("button", { name: "Model", exact: true });
 
 const createButton = (page: Page) =>
   composer(page).getByRole("button", { name: CREATE });
@@ -111,6 +115,8 @@ for (const theme of ["light", "dark"] as const) {
 
     await expect(agentChip(page)).not.toContainText("Avazal");
     await expect(input(page)).toHaveText(WORDS);
+    await expect(createButton(page)).toBeDisabled();
+    await pickWhen(page, ["Slack", "Messages", "Any message"]);
     await expect(createButton(page)).toBeEnabled();
     await expect.poll(() => sent.length).toBeGreaterThan(0);
     expect(sent.at(-1)?.postDataJSON()).toEqual({
@@ -155,6 +161,7 @@ for (const theme of ["light", "dark"] as const) {
     await describeWith(page, [{ json: CLARIFY }]);
     await page.goto("/settings/triggers");
     await type(page, "at 9, send me what happened in #autumn-mintlify");
+    await pickWhen(page, ["Slack", "Messages", "Any message"]);
 
     await expect(createButton(page)).toBeDisabled();
     await composer(page).locator('[data-design="create-hint"]').hover();
@@ -167,7 +174,7 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-test("Create saves the words verbatim with the derived structure and clears the box", async ({
+test("Create saves the words verbatim with the picked trigger and clears the box", async ({
   page,
 }) => {
   await page.goto("/settings/triggers");
@@ -181,6 +188,7 @@ test("Create saves the words verbatim with the derived structure and clears the 
   const words = `${WORDS} ${Date.now()}`;
   await page.reload();
   await type(page, words);
+  await pickWhen(page, ["Slack", "Messages", "Any message"]);
   await expect(createButton(page)).toBeEnabled();
 
   const created = page.waitForResponse(isCreate);
@@ -192,8 +200,11 @@ test("Create saves the words verbatim with the derived structure and clears the 
     name: words,
     prompt: words,
     scope: "personal",
-    agent,
-    when: draft().when,
+    agent: { _tag: "Connected", connectionId: agent.connectionId },
+    when: {
+      sources: [{ _tag: "Message", events: { _tag: "Any" }, conditions: [] }],
+      fitsPrompt: false,
+    },
     routes: [{ _tag: "Me" }],
   });
 
@@ -208,6 +219,7 @@ test("Enter creates too", async ({ page }) => {
   await describeWith(page, [{ json: drafted() }]);
   await page.goto("/settings/triggers");
   await type(page, WORDS);
+  await pickWhen(page, ["Slack", "Messages", "Any message"]);
   const created = page.waitForResponse(isCreate);
   await input(page).press("Enter");
   expect((await created).request().postDataJSON().prompt).toBe(WORDS);
@@ -228,6 +240,7 @@ test("Create shows the server's refusal inline and keeps the words", async ({
   await page.goto("/settings/triggers");
   await type(page, WORDS);
   await expect(agentChip(page)).not.toContainText("Avazal");
+  await pickWhen(page, ["Slack", "Messages", "Any message"]);
 
   const refused = page.waitForResponse(isCreate);
   await createButton(page).click();
@@ -244,7 +257,7 @@ test("the DM Edit link prefills, describes once and clears the param", async ({
   await page.goto(`/settings/triggers?describe=${encodeURIComponent(WORDS)}`);
 
   await expect(input(page)).toHaveText(WORDS);
-  await expect(createButton(page)).toBeEnabled();
+  await expect(createButton(page)).toBeDisabled();
   await expect(page).toHaveURL(LIST_URL);
   expect(sent).toHaveLength(1);
 

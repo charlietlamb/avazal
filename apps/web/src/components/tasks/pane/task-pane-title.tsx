@@ -18,12 +18,29 @@ import { useViewableFramed } from "@/viewables/viewable-framed";
 
 export const PANE_TITLE = "pane-title";
 
-const TITLE_TILE =
-  "-my-0.5 -ml-1.5 min-w-0 flex-1 rounded-sm px-1.5 py-0.5 leading-5.5";
+const TITLE_TILE = "-my-0.5 -ml-1.5 min-w-0 flex-1 rounded-sm px-1.5 py-0.5";
+
+const TITLE_LOOK = {
+  pane: {
+    row: "gap-2.5 px-5 pt-4.5 pb-2.5",
+    check: "pt-1",
+    leading: "leading-5.5",
+    text: "font-medium text-title",
+  },
+  page: {
+    row: "gap-3",
+    check: "pt-1.75",
+    leading: "leading-7",
+    text: "font-semibold text-subject tracking-[-0.01em]",
+  },
+} as const;
+
+export type TitleLook = keyof typeof TITLE_LOOK;
 
 export function TaskPaneTitle({
   completion,
   field,
+  look = "pane",
   task,
 }: {
   readonly completion?: {
@@ -31,8 +48,10 @@ export function TaskPaneTitle({
     readonly toggle: (() => void) | undefined;
   };
   readonly field: TaskField;
+  readonly look?: TitleLook;
   readonly task: Task;
 }) {
+  const shape = TITLE_LOOK[look];
   const { doneField, editing, nameOf, save, setEditing } = useTasks(
     "doneField",
     "editing",
@@ -58,13 +77,15 @@ export function TaskPaneTitle({
     editing?.itemId === task.id && editing.fieldId === PANE_TITLE;
   return (
     <div
-      className="flex shrink-0 gap-2.5 px-5 pt-4.5 pb-2.5"
-      data-design="todo-pane-title"
+      className={cn("flex shrink-0", shape.row)}
+      data-design={`todo-${look}-title`}
     >
-      {withCheck ? <span className="flex shrink-0 pt-1">{check}</span> : null}
+      {withCheck ? (
+        <span className={cn("flex shrink-0", shape.check)}>{check}</span>
+      ) : null}
       {renaming ? (
         <CellInput
-          className={cn(TITLE_TILE, EDITING, "font-medium text-title")}
+          className={cn(TITLE_TILE, EDITING, shape.text, shape.leading)}
           initial={initial}
           label="Rename item"
           onExit={(exit, raw) => {
@@ -86,7 +107,9 @@ export function TaskPaneTitle({
           className={cn(
             TITLE_TILE,
             PANE_TILE,
-            "text-left font-medium text-title [&_.truncate]:whitespace-normal [&_.truncate]:[overflow-wrap:anywhere]",
+            "text-left [&_.truncate]:whitespace-normal [&_.truncate]:[overflow-wrap:anywhere]",
+            shape.text,
+            shape.leading,
             done ? "text-ink-faint" : "text-ink"
           )}
           disabled={!field.editable}
@@ -94,13 +117,13 @@ export function TaskPaneTitle({
           type="button"
         >
           {value._tag === "Text" ? (
-            <RichLine className="leading-5.5" rich={value.rich} />
+            <RichLine className={shape.leading} rich={value.rich} />
           ) : (
             "Untitled"
           )}
         </button>
       )}
-      {framed && (
+      {framed && look === "pane" && (
         <TaskMenu
           allowSlackFallback={false}
           className="size-7 shrink-0 rounded-sm hover:bg-alpha-4"

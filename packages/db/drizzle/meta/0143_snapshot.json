@@ -1,6 +1,6 @@
 {
-  "id": "0c5b894f-0ba6-43a7-a602-68ead528c633",
-  "prevId": "f9913a0e-a81e-4061-a413-9dd4983f72fe",
+  "id": "18459ef2-b855-491d-89a7-8be83e8aaf92",
+  "prevId": "a38d6d93-b240-4f49-b1e0-3beff6772144",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1853,12 +1853,25 @@
           "name": "kind",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "default": "'message'"
+        },
+        "sources": {
+          "name": "sources",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "array['message']::text[]"
         },
         "when": {
           "name": "when",
           "type": "bytea",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "events": {
+          "name": "events",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
@@ -1867,6 +1880,19 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
+        },
+        "github": {
+          "name": "github",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fits_prompt": {
+          "name": "fits_prompt",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "next_run_at": {
           "name": "next_run_at",
@@ -2019,9 +2045,24 @@
             }
           ],
           "isUnique": false,
-          "where": "\"triggers\".\"enabled\" and \"triggers\".\"kind\" = 'schedule'",
+          "where": "\"triggers\".\"enabled\" and 'schedule' = any(\"triggers\".\"sources\")",
           "concurrently": false,
           "method": "btree",
+          "with": {}
+        },
+        "triggers_sources_idx": {
+          "name": "triggers_sources_idx",
+          "columns": [
+            {
+              "expression": "sources",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
           "with": {}
         }
       },
@@ -2063,9 +2104,9 @@
           "name": "triggers_scope_check",
           "value": "\"triggers\".\"scope\" in ('team', 'personal')"
         },
-        "triggers_kind_check": {
-          "name": "triggers_kind_check",
-          "value": "\"triggers\".\"kind\" in ('message', 'schedule')"
+        "triggers_sources_check": {
+          "name": "triggers_sources_check",
+          "value": "cardinality(\"triggers\".\"sources\") > 0 and \"triggers\".\"sources\" <@ array['message', 'schedule', 'github']::text[]"
         },
         "triggers_sensitivity_check": {
           "name": "triggers_sensitivity_check",
@@ -11725,99 +11766,6 @@
           ]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.github_merge_fact": {
-      "name": "github_merge_fact",
-      "schema": "",
-      "columns": {
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "installation_id": {
-          "name": "installation_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "repository_id": {
-          "name": "repository_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pull_request_id": {
-          "name": "pull_request_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pull_request_number": {
-          "name": "pull_request_number",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "base_ref": {
-          "name": "base_ref",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "merge_sha": {
-          "name": "merge_sha",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "merged_at": {
-          "name": "merged_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "received_at": {
-          "name": "received_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "github_merge_fact_installation_tenant_fk": {
-          "name": "github_merge_fact_installation_tenant_fk",
-          "tableFrom": "github_merge_fact",
-          "tableTo": "github_installation",
-          "columnsFrom": [
-            "installation_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "github_merge_fact_pk": {
-          "name": "github_merge_fact_pk",
-          "columns": [
-            "installation_id",
-            "repository_id",
-            "pull_request_id",
-            "merge_sha"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

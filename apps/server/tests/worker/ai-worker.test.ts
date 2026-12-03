@@ -87,7 +87,10 @@ it.effect("ai worker finishes jobs whose key scope was destroyed", () =>
                 ),
                 Layer.succeed(
                   AmbientClassifier,
-                  AmbientClassifier.of({ classifyAttempt: () => destroyed })
+                  AmbientClassifier.of({
+                    classifyAttempt: () => destroyed,
+                    reactAttempt: () => destroyed,
+                  })
                 ),
                 Layer.succeed(
                   DraftReply,

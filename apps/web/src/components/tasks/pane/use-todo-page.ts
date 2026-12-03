@@ -1,10 +1,11 @@
-import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
+import { useSearch } from "@tanstack/react-router";
 import { useViewableFramed } from "@/viewables/viewable-framed";
 
-export const TODO_PAGE_COLUMN = "mx-auto w-full max-w-180";
-
-export const useTodoPage = () => {
+export const useOnTodoPage = () => {
   const framed = useViewableFramed();
-  const { inPane } = usePaneScope();
-  return { framed, page: framed && !inPane };
+  const full = useSearch({
+    strict: false,
+    select: (search: { readonly full?: true }) => search.full === true,
+  });
+  return framed || full;
 };

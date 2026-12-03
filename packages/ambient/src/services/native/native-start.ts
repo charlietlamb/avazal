@@ -4,6 +4,7 @@ import type { Fired } from "@avazal/schema/ambient/triggers/fired";
 import { nativeEventKey } from "@avazal/schema/ambient/triggers/native-event";
 import type { SlackNativeInput } from "@avazal/schema/ambient/triggers/native-slack";
 import { previousSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
+import { readsOf, scheduleOf } from "@avazal/schema/ambient/triggers/trigger";
 import { Effect, Either, Option } from "effect";
 import type { Admitted } from "../../domain/triggers/admit";
 import { scheduleZone } from "../../domain/triggers/schedule";
@@ -11,16 +12,6 @@ import type { StoredTrigger } from "../../repositories/trigger-store";
 import type { TriggerStart } from "../dispatch/trigger-runs";
 
 type NativeAdmission = Extract<Admitted, { readonly executor: "native" }>;
-
-const windowStart = ({ trigger, ownerTimeZone }: StoredTrigger, until: Date) =>
-  trigger.when._tag === "Schedule"
-    ? Effect.map(scheduleZone(ownerTimeZone), (zone) => {
-        const { when } = trigger;
-        return when._tag === "Schedule"
-          ? Either.getOrElse(previousSlot(when, zone, until), () => until)
-          : until;
-      })
-    : Effect.succeed(until);
 
 export const nativeStart = Effect.fn("NativeSlack.prepare")(function* (
   stored: StoredTrigger,
@@ -61,13 +52,23 @@ export const nativeStart = Effect.fn("NativeSlack.prepare")(function* (
       overlap: false,
     });
   }
+  const schedule = scheduleOf(trigger.when);
   if (
     fired._tag !== "Due" ||
-    (previewId === undefined && trigger.when._tag !== "Schedule")
+    (previewId === undefined && Option.isNone(schedule))
   ) {
     return Option.none();
   }
-  const since = yield* windowStart(stored, fired.slot);
+  const since = yield* Option.match(schedule, {
+    onNone: () => Effect.succeed(fired.slot),
+    onSome: (source) =>
+      Effect.map(scheduleZone(stored.ownerTimeZone), (zone) =>
+        Either.getOrElse(
+          previousSlot(source, zone, fired.slot),
+          () => fired.slot
+        )
+      ),
+  });
   const event: SlackNativeInput["event"] =
     previewId === undefined
       ? {
@@ -82,7 +83,7 @@ export const nativeStart = Effect.fn("NativeSlack.prepare")(function* (
     nativeInput: {
       ...common,
       event,
-      readScope: trigger.when._tag === "Schedule" ? trigger.when.reads : [],
+      readScope: readsOf(trigger.when),
     },
     fire: { source: null },
     runId:

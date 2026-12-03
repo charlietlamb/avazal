@@ -1,13 +1,13 @@
 import { Fragment } from "react";
 import { useNow } from "@/agents/use-now";
+import type { ScheduleValues } from "@/triggers/schedule-days";
 import { nextSlotLabels } from "@/triggers/schedule-zone";
-import type { ScheduleValues } from "@/triggers/trigger-draft";
 
 export function NextSlots({
   schedule,
   zone,
 }: {
-  readonly schedule: ScheduleValues;
+  readonly schedule: Pick<ScheduleValues, "at" | "days">;
   readonly zone: string;
 }) {
   const slots = nextSlotLabels(schedule, zone, useNow());

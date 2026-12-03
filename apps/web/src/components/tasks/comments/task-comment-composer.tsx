@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { TaskCommentAttempt } from "@avazal/schema/tasks/comments";
+import { cn } from "@avazal/ui/lib/utils";
 import { useRef, useState } from "react";
 import { useComposerEngine } from "@/chat/composer/editor/use-composer-engine";
 import { Composer } from "@/components/chat/composer/frame/composer";
@@ -10,10 +11,12 @@ import type { TaskCommentOutcome } from "@/tasks/api/task-comment-mutations";
 const PLACEHOLDER = "Add a comment…";
 
 export function TaskCommentComposer({
+  className = "bg-panel px-3 pb-4",
   conversation,
   disabled = false,
   onPost,
 }: {
+  readonly className?: string;
   readonly conversation: Conversation;
   readonly disabled?: boolean;
   readonly onPost: (
@@ -80,7 +83,7 @@ export function TaskCommentComposer({
       }
     >
       <Composer.Frame
-        className="shrink-0 bg-panel px-3 pb-4"
+        className={cn("shrink-0", className)}
         data-design="todo-composer"
       >
         <Composer.Suggestions />

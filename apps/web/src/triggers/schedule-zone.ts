@@ -1,7 +1,7 @@
 import { nextSlots } from "@avazal/schema/ambient/triggers/schedule-slots";
 import { ScheduleWhen } from "@avazal/schema/ambient/triggers/trigger";
 import { DateTime, Either, Option, Schema } from "effect";
-import type { ScheduleValues } from "@/triggers/trigger-draft";
+import type { ScheduleValues } from "@/triggers/schedule-days";
 
 const PREVIEW_SLOTS = 3;
 
@@ -37,7 +37,7 @@ const slotLabel = (zone: string) => {
 };
 
 export const nextSlotLabels = (
-  { at, days }: ScheduleValues,
+  { at, days }: Pick<ScheduleValues, "at" | "days">,
   zone: string,
   after: Date
 ): readonly string[] =>

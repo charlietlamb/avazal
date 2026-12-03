@@ -31,6 +31,7 @@ import {
   isPrivatePlace,
   itemListsOf,
   pickOf,
+  readsOf,
   type Trigger,
   type TriggerDraft,
   type TriggerScope,
@@ -173,11 +174,7 @@ const draftPlaces = ({ refs = [], routes = [], when }: TriggerDraft) => {
   const watched = Arr.getSomes(itemListsOf(when).map(itemListOf)).map(
     ({ conversationId }) => conversationId
   );
-  const reads = [
-    ...(when._tag === "Schedule" ? when.reads : []),
-    ...watched,
-    ...mentionedConversations(refs),
-  ];
+  const reads = [...readsOf(when), ...watched, ...mentionedConversations(refs)];
   return {
     all: [...placed.map(({ conversationId }) => conversationId), ...reads],
     reads,

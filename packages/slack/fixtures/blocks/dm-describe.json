@@ -21,7 +21,7 @@
             "text": "Save",
             "emoji": true
           },
-          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"triggers_create\",\"input\":{\"name\":\"Customer bug acks\",\"scope\":\"personal\",\"when\":{\"_tag\":\"Message\",\"conditions\":[{\"fieldId\":\"type\",\"op\":{\"_tag\":\"Is\",\"values\":[\"bug\"]}},{\"fieldId\":\"from\",\"op\":{\"_tag\":\"Is\",\"values\":[\"external\"]}},{\"fieldId\":\"where\",\"op\":{\"_tag\":\"Is\",\"values\":[\"chcv_support\"]}}]},\"agent\":{\"_tag\":\"Avazal\"},\"prompt\":\"Reply in the thread that we're on it.\",\"routes\":[{\"_tag\":\"Thread\",\"mode\":\"draft\"}]}}}",
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"triggers_create\",\"input\":{\"name\":\"Customer bug acks\",\"scope\":\"personal\",\"when\":{\"sources\":[{\"_tag\":\"Message\",\"events\":{\"_tag\":\"Any\"},\"conditions\":[{\"fieldId\":\"type\",\"op\":{\"_tag\":\"Is\",\"values\":[\"bug\"]}},{\"fieldId\":\"from\",\"op\":{\"_tag\":\"Is\",\"values\":[\"external\"]}},{\"fieldId\":\"where\",\"op\":{\"_tag\":\"Is\",\"values\":[\"chcv_support\"]}}]}],\"fitsPrompt\":false},\"agent\":{\"_tag\":\"Avazal\"},\"prompt\":\"Reply in the thread that we're on it.\",\"routes\":[{\"_tag\":\"Thread\",\"mode\":\"draft\"}]}}}",
           "style": "primary"
         },
         {

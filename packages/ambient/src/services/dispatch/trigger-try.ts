@@ -12,6 +12,7 @@ import type {
 } from "@avazal/schema/ambient/triggers/fired";
 import { FiredAt } from "@avazal/schema/ambient/triggers/fired";
 import { previousSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
+import { scheduleOf } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
@@ -152,18 +153,12 @@ export const TriggerTryLive = Layer.effect(
       }
       const { agent, member: owner } = decision.right;
       const trigger = { ...stored.trigger, routes: [] };
-      const { when } = trigger;
-      const since =
-        when._tag === "Schedule"
-          ? Either.getOrElse(
-              previousSlot(
-                when,
-                yield* scheduleZone(stored.ownerTimeZone),
-                now
-              ),
-              () => now
-            )
-          : now;
+      const zone = yield* scheduleZone(stored.ownerTimeZone);
+      const since = Option.match(scheduleOf(trigger.when), {
+        onNone: () => now,
+        onSome: (schedule) =>
+          Either.getOrElse(previousSlot(schedule, zone, now), () => now),
+      });
       const run = yield* runs
         .launch(trigger, owner, stored.ownerTimeZone, {
           cause,

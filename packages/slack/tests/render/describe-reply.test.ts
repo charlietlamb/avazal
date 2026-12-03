@@ -27,11 +27,15 @@ const DRAFT = Schema.decodeUnknownSync(TriggerDraft)({
   name: "Customer bug acks",
   scope: "personal",
   when: {
-    _tag: "Message",
-    conditions: [
-      { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
-      { fieldId: "from", op: { _tag: "Is", values: ["external"] } },
-      { fieldId: "where", op: { _tag: "Is", values: ["chcv_support"] } },
+    sources: [
+      {
+        _tag: "Message",
+        conditions: [
+          { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+          { fieldId: "from", op: { _tag: "Is", values: ["external"] } },
+          { fieldId: "where", op: { _tag: "Is", values: ["chcv_support"] } },
+        ],
+      },
     ],
   },
   agent: { _tag: "Avazal" },

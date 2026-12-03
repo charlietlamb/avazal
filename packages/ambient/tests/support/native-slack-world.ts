@@ -16,9 +16,11 @@ import {
   NativeProgress,
   type SlackDestination,
 } from "@avazal/schema/ambient/triggers/native-slack";
-import type {
-  Trigger,
-  TriggerDraft,
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
+import {
+  type Trigger,
+  type TriggerDraft,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import {
   ChatAccountId,
@@ -103,18 +105,19 @@ export const fixtureFor = Effect.fn("NativeSlackTest.fixtureFor")(function* (
     scope: "personal",
     when:
       variant === "schedule"
-        ? {
+        ? whenOf({
             _tag: "Schedule",
             days: ["wednesday"],
             at: "09:00",
             reads: [conversationId],
-          }
-        : {
+          })
+        : whenOf({
             _tag: "Message",
+            events: ANY,
             conditions: [
               { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
             ],
-          },
+          }),
     agent: {
       _tag: "Avazal",
       slack: { destination, recipe: "summarize", requestedModel: PINNED_MODEL },

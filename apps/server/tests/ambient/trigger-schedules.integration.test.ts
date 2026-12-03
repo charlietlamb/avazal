@@ -4,6 +4,7 @@ import { TriggerStore } from "@avazal/ambient/repositories/trigger-store";
 import { Database } from "@avazal/db/client";
 import { agentRun, trigger } from "@avazal/db/schema";
 import { TRIGGERS_PATH } from "@avazal/schema/ambient/triggers/api";
+import { whenOf } from "@avazal/schema/ambient/triggers/trigger";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Duration, Effect, Option, Schedule } from "effect";
@@ -74,12 +75,12 @@ it.live(ApiHarness, 60_000)("trigger schedules", (it) => {
           store.insert(member, {
             name: "Morning digest",
             scope: "personal",
-            when: {
+            when: whenOf({
               _tag: "Schedule",
               days: ["monday"],
               at: "09:00",
               reads: [],
-            },
+            }),
             agent: { _tag: "Avazal" },
             prompt: "Summarise what I missed.",
             routes: [],
@@ -147,12 +148,12 @@ it.live(ApiHarness, 60_000)("trigger schedules", (it) => {
           store.insert(member, {
             name: "Morning digest",
             scope: "personal",
-            when: {
+            when: whenOf({
               _tag: "Schedule",
               days: ["monday"],
               at: "09:00",
               reads: [],
-            },
+            }),
             agent: { _tag: "Avazal" },
             prompt: "Summarise what I missed.",
             routes: [],

@@ -5,9 +5,11 @@ import { ConversationId, SlackFileId } from "../../chat/ids";
 import { ClockTime } from "../../chat/messages/saved";
 import { Filter, isBlankText } from "../../filters/filter";
 import { TriggerSensitivity } from "../policy";
+import { GithubWhen } from "./github-when";
 import { itemListKey, itemListOf } from "./item-list";
 import { SlackNativeSettings } from "./native-slack";
 import { PromptRefs, REFS_MISPLACED, refsPointAt } from "./prompt";
+import { ANY, Selection, selectsOnly } from "./selection";
 import { TriggerId } from "./trigger-id";
 
 export const TriggerScope = Schema.Literal("team", "personal");
@@ -19,8 +21,7 @@ export const TriggerField = Schema.Literal(
   "about",
   "where",
   "from",
-  "item",
-  "prompt"
+  "item"
 );
 export type TriggerField = typeof TriggerField.Type;
 
@@ -33,14 +34,6 @@ export const TriggerCondition = Schema.Struct({
 export type TriggerCondition = typeof TriggerCondition.Type;
 
 export const MAX_TRIGGER_CONDITIONS = 6;
-
-export const FITS_PROMPT: TriggerCondition = {
-  fieldId: "prompt",
-  op: { _tag: "NotEmpty" },
-};
-
-export const fitsPrompt = (conditions: readonly Pick<Filter, "fieldId">[]) =>
-  conditions.some(({ fieldId }) => fieldId === "prompt");
 
 export const TriggerConditions = Schema.Array(TriggerCondition).pipe(
   Schema.maxItems(MAX_TRIGGER_CONDITIONS)
@@ -60,10 +53,18 @@ export const isPrivatePlace = (id: string) => PRIVATE_PLACES.includes(id);
 const readsPrivatePlace = ({ fieldId, op }: TriggerCondition) =>
   fieldId === "where" && op._tag === "Is" && op.values.some(isPrivatePlace);
 
-export const WhenKind = Schema.Literal("message", "schedule");
-export type WhenKind = typeof WhenKind.Type;
+export const SlackEvent = Schema.Literal(
+  "message",
+  "reply",
+  "mention",
+  "direct",
+  "reaction",
+  "file"
+);
+export type SlackEvent = typeof SlackEvent.Type;
 
 export const MessageWhen = Schema.TaggedStruct("Message", {
+  events: Schema.optionalWith(Selection(SlackEvent), { default: () => ANY }),
   conditions: TriggerConditions,
 });
 export type MessageWhen = typeof MessageWhen.Type;
@@ -77,21 +78,104 @@ export const ScheduleWhen = Schema.TaggedStruct("Schedule", {
 });
 export type ScheduleWhen = typeof ScheduleWhen.Type;
 
-export const TriggerWhen = Schema.Union(MessageWhen, ScheduleWhen).annotations({
+export const TriggerSource = Schema.Union(
+  MessageWhen,
+  ScheduleWhen,
+  GithubWhen
+).annotations({
+  identifier: "TriggerSource",
+  description: "What starts a trigger: messages, a schedule or GitHub.",
+});
+export type TriggerSource = typeof TriggerSource.Type;
+export type SourceTag = TriggerSource["_tag"];
+export type SourceOf<T extends SourceTag> = Extract<
+  TriggerSource,
+  { readonly _tag: T }
+>;
+
+export const SourceKind = Schema.Literal("message", "schedule", "github");
+export type SourceKind = typeof SourceKind.Type;
+
+const KIND_OF: Readonly<Record<SourceTag, SourceKind>> = {
+  Message: "message",
+  Schedule: "schedule",
+  Github: "github",
+};
+
+export const kindOf = (source: TriggerSource): SourceKind =>
+  KIND_OF[source._tag];
+
+export const SourcesWhen = Schema.Struct({
+  sources: Schema.NonEmptyArray(TriggerSource).pipe(
+    Schema.maxItems(SourceKind.literals.length),
+    Schema.filter(
+      (sources) =>
+        new Set(sources.map(({ _tag }) => _tag)).size === sources.length ||
+        "Each source appears once."
+    )
+  ),
+  fitsPrompt: Schema.optionalWith(Schema.Boolean, { default: () => false }),
+});
+
+const SingleSourceWhen = Schema.transform(
+  TriggerSource,
+  Schema.typeSchema(SourcesWhen),
+  {
+    strict: true,
+    decode: (source): typeof SourcesWhen.Type => ({
+      sources: [source],
+      fitsPrompt: false,
+    }),
+    encode: ({ sources }) => sources[0],
+  }
+);
+
+export const TriggerWhen = Schema.Union(
+  SourcesWhen,
+  SingleSourceWhen
+).annotations({
   identifier: "TriggerWhen",
-  description: "When a trigger fires: on matching messages or on a schedule.",
+  description:
+    "What starts a trigger, and whether a match must also fit its prompt. A single source on its own is read as the only source.",
 });
 export type TriggerWhen = typeof TriggerWhen.Type;
 
-const KIND_OF: Readonly<Record<TriggerWhen["_tag"], WhenKind>> = {
-  Message: "message",
-  Schedule: "schedule",
-};
+export interface WhenSources {
+  readonly sources: readonly TriggerSource[];
+}
 
-export const kindOf = (when: TriggerWhen): WhenKind => KIND_OF[when._tag];
+export const kindsOf = (when: WhenSources): readonly SourceKind[] =>
+  when.sources.map(kindOf);
 
-export const conditionsOf = (when: TriggerWhen): readonly TriggerCondition[] =>
-  when._tag === "Message" ? when.conditions : [];
+export const sourceOf = <T extends SourceTag>(
+  when: WhenSources,
+  tag: T
+): Option.Option<SourceOf<T>> =>
+  Option.fromNullable(
+    when.sources.find((source): source is SourceOf<T> => source._tag === tag)
+  );
+
+export const hasSource = (when: WhenSources, tag: SourceTag) =>
+  when.sources.some((source) => source._tag === tag);
+
+export const whenOf = (
+  source: TriggerSource,
+  fitsPrompt = false
+): TriggerWhen => ({ sources: [source], fitsPrompt });
+
+export const conditionsOf = (when: WhenSources): readonly TriggerCondition[] =>
+  Option.match(sourceOf(when, "Message"), {
+    onNone: () => [],
+    onSome: ({ conditions }) => conditions,
+  });
+
+export const scheduleOf = (when: TriggerWhen) => sourceOf(when, "Schedule");
+
+export const readsOf = (when: TriggerWhen): readonly ConversationId[] =>
+  Option.match(scheduleOf(when), {
+    onNone: () => [],
+    onSome: ({ reads }) => reads,
+  });
 
 const watchedIn = (conditions: readonly Filter[]) =>
   conditions.flatMap(({ fieldId, op }) =>
@@ -207,13 +291,34 @@ interface WhenRoutes {
   readonly defaultRoutes: readonly ReportRoute[];
 }
 
-export const WHEN_ROUTES: Readonly<Record<WhenKind, WhenRoutes>> = {
+const UNTHREADED: WhenRoutes = {
+  allowedRoutes: ["Channel", "List", "Me"],
+  defaultRoutes: [],
+};
+
+export const WHEN_ROUTES: Readonly<Record<SourceKind, WhenRoutes>> = {
   message: {
     allowedRoutes: ["Thread", "Channel", "List", "Me"],
     defaultRoutes: [{ _tag: "Thread", mode: "draft" }],
   },
-  schedule: { allowedRoutes: ["Channel", "List", "Me"], defaultRoutes: [] },
+  schedule: UNTHREADED,
+  github: UNTHREADED,
 };
+
+export const defaultRoutesOf = (when: WhenSources): readonly ReportRoute[] =>
+  kindsOf(when).flatMap((kind) => WHEN_ROUTES[kind].defaultRoutes);
+
+const watchesPrivate = (when: TriggerWhen) =>
+  Option.exists(
+    sourceOf(when, "Message"),
+    ({ conditions, events }) =>
+      selectsOnly(events, "direct") || conditions.some(readsPrivatePlace)
+  );
+
+export const routeAllowed = (when: WhenSources, route: ReportRoute) =>
+  kindsOf(when).some((kind) =>
+    WHEN_ROUTES[kind].allowedRoutes.includes(route._tag)
+  );
 
 export const PauseReason = Schema.Literal(
   "daily_limit",
@@ -266,15 +371,13 @@ export const TriggerDraft = TriggerFields.pipe(
   Schema.filter(
     ({ scope, when }) =>
       scope === "personal" ||
-      when._tag === "Schedule" ||
-      !when.conditions.some(readsPrivatePlace) ||
+      !watchesPrivate(when) ||
       "A team trigger can't watch DMs or email."
   ),
   Schema.filter(
     ({ when, routes = [] }) =>
-      routes.every(({ _tag }) =>
-        WHEN_ROUTES[kindOf(when)].allowedRoutes.includes(_tag)
-      ) || "A schedule has no thread to reply in."
+      routes.every((route) => routeAllowed(when, route)) ||
+      "Only a message trigger has a thread to reply in."
   ),
   Schema.filter(
     ({ when }) =>

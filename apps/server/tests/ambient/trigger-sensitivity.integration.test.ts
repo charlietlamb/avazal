@@ -5,7 +5,6 @@ import {
   PAST_MATCH_LEVELS_PATH,
   TRIGGERS_PATH,
 } from "@avazal/schema/ambient/triggers/api";
-import { FITS_PROMPT } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { it } from "@avazal/testing/effect-test";
 import { eq, sql } from "drizzle-orm";
@@ -31,7 +30,7 @@ const BUGS = [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }];
 const draft = (connectionId: string, sensitivity?: string) => ({
   name: "Support bugs",
   scope: "personal",
-  when: { _tag: "Message", conditions: BUGS },
+  when: { sources: [{ _tag: "Message", conditions: BUGS }] },
   agent: { _tag: "Connected", connectionId, targetId: "demo" },
   prompt: "Find the cause.",
   ...(sensitivity === undefined ? {} : { sensitivity }),
@@ -135,7 +134,10 @@ it.live(ScriptedApi, 120_000)("trigger sensitivity over the api", (it) => {
 
         const created = yield* send(TRIGGERS_PATH, "POST", {
           ...draft(key.id),
-          when: { _tag: "Message", conditions: [FITS_PROMPT] },
+          when: {
+            sources: [{ _tag: "Message", conditions: [] }],
+            fitsPrompt: true,
+          },
           prompt,
           refs,
         });
