@@ -81,8 +81,5 @@
     "mail_classifications.labels": "Dropped with custom labels; the per-message label probabilities are never read.",
     "mail_classifications": "Rows with source override are deleted before the source check drops it; those messages are classified again.",
     "member_settings.ai_labels_seeded_at": "Dropped with custom labels; there are no starter labels to seed."
-  },
-  "0141_trigger_sources": {
-    "triggers.kind": "Copied into the sources array before the drop."
   }
 }

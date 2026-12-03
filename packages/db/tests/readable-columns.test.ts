@@ -255,6 +255,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "work_item_agent_claim.linked_from": ENUM,
   "work_item_agent_claim.via_user_id": ID,
   "work_item_agent_claim.links": "vendor session and pull request links",
+  "triggers.kind": ENUM,
   "triggers.sources": ENUM,
   "triggers.events": "Slack event names, never message text",
   "triggers.github": "repository ids, branch names and GitHub event names",

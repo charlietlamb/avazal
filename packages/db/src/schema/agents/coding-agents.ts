@@ -131,6 +131,7 @@ export const trigger = pgTable(
     ownerUserId: text("owner_user_id").notNull(),
     scope: text("scope").notNull(),
     name: sealed("name").notNull(),
+    kind: text("kind").default("message"),
     sources: text("sources")
       .array()
       .notNull()

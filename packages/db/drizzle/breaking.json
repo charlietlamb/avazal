@@ -11,6 +11,5 @@
   "0066_cleanup": "Applied before deploys checked migration order.",
   "0076_drop_holds_and_maintenance_runs": "Applied before deploys checked migration order.",
   "0107_agent_connections": "Applied before deploys checked migration order.",
-  "0120_link_chat_grants": "Only redefines access_grants, which 0119 creates and no deployed revision reads.",
-  "0141_trigger_sources": "Replaces triggers.kind with triggers.sources in one step; no one uses triggers yet, so the deploy's short window where the old revision cannot read triggers is acceptable."
+  "0120_link_chat_grants": "Only redefines access_grants, which 0119 creates and no deployed revision reads."
 }
