@@ -69,9 +69,9 @@ function eventOf(
 }
 
 function eventAfterAction(clause: string): ReturnType<typeof eventOf> {
-  const explicit = eventOf(clause, false, false);
-  if (explicit !== null) {
-    return explicit;
+  const anchored = eventOf(clause, false, true);
+  if (anchored !== null) {
+    return anchored;
   }
   if (githubPrefix(clause)) {
     return "github";

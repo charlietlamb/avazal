@@ -238,6 +238,7 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
   const merges = [
     "When any new PR is merged, link it to its matching Todo item.",
     "When a PR merges and has passing checks, notify #engineering.",
+    "When a PR merges, send a Slack DM or post a summary.",
     "When a PR merges, send me a Slack DM or post a summary in #engineering.",
     "When a PR merges send me a Slack DM or post a summary in #engineering.",
     "When a PR merges into main send me a Slack DM or post a summary in #engineering.",
@@ -257,6 +258,8 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
     "When production deploys or a PR merges, notify #engineering.",
     "When a PR merges, or production deploys, notify #engineering.",
     "Notify #engineering when a PR merges, or production deploys.",
+    "When a PR merges, send a Slack DM or post a summary when production deploys.",
+    "Notify #engineering when a PR merges, or post a summary when production deploys.",
     "When a PR merges notify #engineering or when production deploys notify #releases.",
     "When a PR merges notify #engineering or every Friday send a summary.",
     "When a PR merges notify #engineering or production deploys notify #releases.",
@@ -334,6 +337,13 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
   await expect(create).toBeEnabled();
   await expect(prompt(page)).toHaveText(slack);
 
+  const persistedCounts = () =>
+    stackQuery(`SELECT
+      (SELECT count(*) FROM triggers) AS triggers,
+      (SELECT count(*) FROM chat_task_rows) AS task_rows,
+      (SELECT count(*) FROM work_item) AS work_items`);
+  const beforePrompts = await persistedCounts();
+
   for (const text of merges) {
     const described = page.waitForResponse(
       (response) =>
@@ -367,12 +377,6 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
   ]);
   expect(writes).toEqual([]);
 
-  const persistedCounts = () =>
-    stackQuery(`SELECT
-      (SELECT count(*) FROM triggers) AS triggers,
-      (SELECT count(*) FROM chat_task_rows) AS task_rows,
-      (SELECT count(*) FROM work_item) AS work_items`);
-  const beforeDescribe = await persistedCounts();
   const apiInput = { refs: [], scope: "personal" };
   const bareMerge = await page.request.post("/v1/triggers/describe", {
     data: { ...apiInput, text: merges[0] },
@@ -395,13 +399,13 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
       });
     }
   }
-  expect(await persistedCounts()).toEqual(beforeDescribe);
 
   const ordinary = await page.request.post("/v1/triggers/describe", {
     data: { ...apiInput, text: slack, currentGithub: {} },
   });
   expect(ordinary.status()).toBe(200);
   expect(await ordinary.json()).not.toMatchObject({ _tag: "GithubDraft" });
+  expect(await persistedCounts()).toEqual(beforePrompts);
 });
 
 test("discarded preview results do not reappear when returning to scope", async ({
