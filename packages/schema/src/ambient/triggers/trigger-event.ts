@@ -1,5 +1,5 @@
-const CLAUSE_BREAK = /,(?![^\S\n]*(?:and|or)\s)\s*|[;\n]+\s*|[.!?](?=\s|$)\s*/i;
-const COORDINATE = /(?:,\s*|\s+)\b(and|or|then)\s+/i;
+const CLAUSE_BREAK = /[,;\n](?!\s*(?:and|or)\s)\s*|[.!?](?=\s|$)\s*/i;
+const COORDINATE = /(?:[,;]\s*|\s+)\b(and|or|then)\s+/i;
 const SHARED_SUBJECT_CONDITION =
   /^(?:has|have|is|are|was|were|passes|contains)\s+/i;
 const LEADING_COORDINATE = /^(?:and|or|then)\s+/i;
@@ -62,14 +62,16 @@ function eventOf(
 function eventsIn(part: string, allowBare: boolean, allowSuffix: boolean) {
   const [first = "", ...rest] = part.split(COORDINATE);
   const event = eventOf(first, allowBare, allowSuffix);
-  if (event === "github" && hasInlineGithubAction(first, allowSuffix)) {
-    return [event];
-  }
+  const inAction =
+    event === "github" && hasInlineGithubAction(first, allowSuffix);
   const candidates = [event];
   let ambiguous = false;
   for (let i = 0; i < rest.length; i += 2) {
     const clause = rest[i + 1] ?? "";
-    const candidate = eventOf(clause, event !== null, false);
+    if (inAction && !EVENT_START.test(clause)) {
+      continue;
+    }
+    const candidate = eventOf(clause, event !== null && !inAction, false);
     if (candidate !== null) {
       candidates.push(candidate);
     } else if (

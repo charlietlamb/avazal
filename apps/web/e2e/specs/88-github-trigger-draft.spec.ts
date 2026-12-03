@@ -254,6 +254,11 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
     "When production deploys or a PR merges, notify #engineering.",
     "When a PR merges, or production deploys, notify #engineering.",
     "Notify #engineering when a PR merges, or production deploys.",
+    "When a PR merges notify #engineering or when production deploys notify #releases.",
+    "When a PR merges notify #engineering and when I get a Slack DM notify #support.",
+    "When a PR merges, notify #engineering, or when production deploys, notify #releases.",
+    "When a PR merges\nor production deploys, notify #engineering.",
+    "When a PR merges,\nor production deploys, notify #engineering.",
     "When production deploys, or a PR merges, notify #engineering.",
   ];
   const question =
