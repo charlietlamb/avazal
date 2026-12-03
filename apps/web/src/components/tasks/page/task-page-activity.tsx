@@ -26,7 +26,7 @@ type PageTab = keyof typeof TABS;
 
 const countsOf = (thread: ItemComments, activity: TaskActivity) => {
   const changes = activity.hasMore ? null : activity.changes.length;
-  if (thread.comments === undefined || thread.hasMore || changes === null) {
+  if (!thread.comments || thread.hasMore || changes === null) {
     return { activity: null, changes };
   }
   const timeline = itemTimeline(thread, thread.comments.messages, activity);

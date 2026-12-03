@@ -1,9 +1,8 @@
-import { nearDay } from "@avazal/ui/lib/time/format-date";
-import { clock12, weekStamp } from "@avazal/ui/lib/time/time-label";
+import { formatIn } from "@avazal/ui/lib/time/format-date";
+import { clock12 } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { RichTextView } from "@/components/chat/rich-text";
-import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { FieldIcon } from "@/components/tasks/cells/field-icon";
 import type {
   TaskActivity,
@@ -15,34 +14,33 @@ import {
   isTextChange,
   SOMEONE,
 } from "@/components/tasks/page/change-value";
+import { DayGroups, TIME } from "@/components/tasks/page/task-page-timeline";
 import { PANE_NOTE, PaneAction } from "@/components/tasks/pane/pane-section";
 
-const CELL = "px-2.5";
-const INNER = "flex min-w-0 items-center gap-1.5";
-const HEAD =
-  "h-8 px-2.5 text-left font-medium text-ink-faint text-xs leading-4";
-const VALUE = "truncate whitespace-pre text-label leading-4.5";
-const COLUMNS = ["Field", "Before", "After", "By"] as const;
-const WIDTHS = ["w-27", "w-30", "w-34", "w-39", ""] as const;
+const NOTE =
+  "mt-0.5 flex min-h-7 items-center pt-2 text-ink-faint text-xs leading-4";
 
-const whenOf = (at: Date, now: Date) =>
-  `${nearDay(at, now) ?? weekStamp(at, now)} ${clock12(at)}`;
+const changeAt = (change: TaskActivityChange) => change.at;
 
-function TextDiff({ change }: { readonly change: TaskActivityChange }) {
-  const side = (
-    label: string,
-    value: TaskActivityChange["before"],
-    faint: boolean
-  ) => (
-    <div className="flex flex-1 flex-col gap-1.5">
-      <span className="font-medium text-ink-faint text-xs leading-4">
+function DiffSide({
+  label,
+  muted,
+  value,
+}: {
+  readonly label: string;
+  readonly muted: boolean;
+  readonly value: TaskActivityChange["before"];
+}) {
+  return (
+    <div className="flex gap-2">
+      <span className="w-12 shrink-0 text-ink-faint text-xs leading-5">
         {label}
       </span>
       {value._tag === "Text" ? (
         <RichTextView
           className={cn(
-            "text-label leading-5",
-            faint ? "text-ink-muted" : "text-ink-body"
+            "min-w-0 flex-1 text-label leading-5",
+            muted ? "text-ink-muted" : "text-ink-body"
           )}
           content={value.rich}
         />
@@ -50,16 +48,6 @@ function TextDiff({ change }: { readonly change: TaskActivityChange }) {
         <span className="text-ink-subtle text-label leading-5">Empty</span>
       )}
     </div>
-  );
-  return (
-    <tr className="border-border-subtle border-b bg-alpha-4">
-      <td colSpan={COLUMNS.length + 1}>
-        <div className="flex gap-6 pt-3 pr-2.5 pb-4 pl-8.5">
-          {side("Before", change.before, true)}
-          {side("After", change.after, false)}
-        </div>
-      </td>
-    </tr>
   );
 }
 
@@ -72,61 +60,46 @@ function ChangeRow({
   readonly onToggle: () => void;
   readonly open: boolean;
 }) {
-  const { now } = useChatDirectory();
   const text = isTextChange(change);
-  const expanded = text && open;
   return (
     <>
-      <tr
-        className={cn(
-          "h-9 border-border-subtle border-b",
-          expanded && "bg-alpha-4"
-        )}
+      <div
+        className="flex min-h-7 items-center gap-2"
+        data-design="todo-page-change-row"
       >
-        <td className={CELL}>
-          <span className={INNER}>
-            <span className="flex size-3.5 shrink-0 items-center justify-center text-icon [&_svg]:size-3.5">
-              <FieldIcon field={change.field} />
-            </span>
-            <span className={cn(VALUE, "text-ink-body")}>
-              {change.field.name}
-            </span>
+        <span className="flex size-5 shrink-0 items-center justify-center text-icon [&_svg]:size-3.5">
+          <FieldIcon field={change.field} />
+        </span>
+        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden whitespace-pre text-label leading-5">
+          <span className="w-21 shrink-0 truncate font-medium text-ink-body">
+            {change.field.name}
           </span>
-        </td>
-        <td className={CELL}>
-          <span className={INNER}>
-            <ChangeValue
-              className={VALUE}
-              faint
-              field={change.field}
-              value={change.before}
+          <ChangeValue
+            className="shrink-0"
+            field={change.field}
+            tone="muted"
+            value={change.before}
+          />
+          <span className="inline-flex px-0.5">
+            <CaretRightIcon
+              className="size-2.5 shrink-0 text-ink-subtle"
+              weight="bold"
             />
           </span>
-        </td>
-        <td className={CELL}>
-          <span className={INNER}>
-            <ChangeValue
-              className={VALUE}
-              field={change.field}
-              value={change.after}
-            />
-          </span>
-        </td>
-        <td className={CELL}>
-          <span className={INNER}>
-            <ActorAvatar actor={change.actor} size="row" />
-            <span className={cn(VALUE, "text-ink-body")}>
+          <ChangeValue field={change.field} value={change.after} />
+          <span className="flex-1" />
+          <span className="inline-flex min-w-0 items-center gap-1">
+            <ActorAvatar actor={change.actor} size="xs" />
+            <span className="truncate text-ink-muted">
               {change.actor?.name ?? SOMEONE}
             </span>
           </span>
-        </td>
-        <td className={CELL}>
-          <span className={cn(INNER, "justify-end")}>
+          <span className="ml-1 flex h-5 w-3 shrink-0 items-center justify-center">
             {text ? (
               <button
                 aria-expanded={open}
                 aria-label={open ? "Hide diff" : "Show diff"}
-                className="mr-auto flex size-4 items-center justify-center rounded-xs text-ink-faint outline-none hover:text-ink focus-visible:text-ink"
+                className="flex size-4 items-center justify-center rounded-xs text-ink-faint outline-none hover:text-ink focus-visible:text-ink"
                 onClick={onToggle}
                 type="button"
               >
@@ -137,16 +110,21 @@ function ChangeRow({
                 )}
               </button>
             ) : null}
-            <time
-              className="whitespace-pre text-ink-faint text-xs leading-4"
-              dateTime={change.at.toISOString()}
-            >
-              {whenOf(change.at, now)}
-            </time>
           </span>
-        </td>
-      </tr>
-      {expanded ? <TextDiff change={change} /> : null}
+        </div>
+        <time className={TIME} dateTime={change.at.toISOString()}>
+          {clock12(change.at)}
+        </time>
+      </div>
+      {text && open ? (
+        <div
+          className="flex flex-col gap-2 pt-1 pb-2.5 pl-7"
+          data-design="todo-page-diff"
+        >
+          <DiffSide label="Before" muted value={change.before} />
+          <DiffSide label="After" muted={false} value={change.after} />
+        </div>
+      ) : null}
     </>
   );
 }
@@ -161,44 +139,16 @@ export function TaskPageChanges({
   readonly open: ReadonlySet<string>;
 }) {
   const changes = activity.changes.toSorted(
-    (left, right) => right.at.getTime() - left.at.getTime()
+    (left, right) => left.at.getTime() - right.at.getTime()
   );
-  if (changes.length === 0) {
+  const [first] = changes;
+  if (first === undefined) {
     return <p className={cn(PANE_NOTE, "py-3")}>No changes yet.</p>;
   }
   return (
-    <div className="flex flex-col" data-design="todo-page-changes">
-      <table className="w-full table-fixed border-collapse">
-        <colgroup>
-          {WIDTHS.map((width, index) => (
-            <col className={width} key={COLUMNS[index] ?? "when"} />
-          ))}
-        </colgroup>
-        <thead>
-          <tr className="border-border border-b">
-            {COLUMNS.map((label) => (
-              <th className={HEAD} key={label} scope="col">
-                {label}
-              </th>
-            ))}
-            <th className={cn(HEAD, "text-right")} scope="col">
-              When
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {changes.map((change) => (
-            <ChangeRow
-              change={change}
-              key={change.id}
-              onToggle={() => onToggle(change.id)}
-              open={open.has(change.id)}
-            />
-          ))}
-        </tbody>
-      </table>
+    <div className="flex flex-col pb-10" data-design="todo-page-changes">
       {activity.hasMore ? (
-        <div className="flex h-10 items-center">
+        <div className="flex h-8 items-center">
           <PaneAction
             disabled={activity.loadingMore}
             onClick={() => activity.loadMore()}
@@ -207,6 +157,23 @@ export function TaskPageChanges({
           </PaneAction>
         </div>
       ) : null}
+      <DayGroups at={changeAt} design="todo-page-change-days" items={changes}>
+        {(day) =>
+          day.map((change) => (
+            <ChangeRow
+              change={change}
+              key={change.id}
+              onToggle={() => onToggle(change.id)}
+              open={open.has(change.id)}
+            />
+          ))
+        }
+      </DayGroups>
+      {activity.hasMore ? null : (
+        <p className={NOTE}>
+          History starts {formatIn(first.at, "EEE d MMMM")}.
+        </p>
+      )}
     </div>
   );
 }

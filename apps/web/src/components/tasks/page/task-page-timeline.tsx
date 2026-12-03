@@ -1,7 +1,7 @@
 import { formatIn, nearDay } from "@avazal/ui/lib/time/format-date";
 import { clock12 } from "@avazal/ui/lib/time/time-label";
 import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { groupByDay } from "@/chat/chat-time";
 import { Message } from "@/components/chat/message/message";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -21,7 +21,7 @@ import {
 
 const NAME = "shrink-0 whitespace-pre font-medium text-ink-body";
 const VERB = "shrink-0 whitespace-pre text-ink-muted";
-const TIME = "w-16 shrink-0 text-right text-ink-faint text-xs leading-4";
+export const TIME = "w-16 shrink-0 text-right text-ink-faint text-xs leading-4";
 
 const headingOf = (at: Date, now: Date) =>
   nearDay(at, now) ?? formatIn(at, "EEEE d MMMM");
@@ -62,7 +62,7 @@ function ChangeDetail({
         {change.field.name}
       </span>
       <span className="flex min-w-0 items-center gap-1.5 whitespace-pre">
-        <ChangeValue faint field={change.field} value={change.before} />
+        <ChangeValue field={change.field} tone="subtle" value={change.before} />
         <CaretRightIcon
           className="size-2.5 shrink-0 text-ink-subtle"
           weight="bold"
@@ -166,6 +166,32 @@ function CommentEvent({
   );
 }
 
+export function DayGroups<Item>({
+  at,
+  children,
+  design,
+  items,
+}: {
+  readonly at: (item: Item) => Date;
+  readonly children: (items: readonly Item[]) => ReactNode;
+  readonly design: string;
+  readonly items: readonly Item[];
+}) {
+  const { now } = useChatDirectory();
+  return (
+    <div className="flex flex-col gap-0.5" data-design={design}>
+      {groupByDay(items, at, now).map((day) => (
+        <section className="flex flex-col gap-0.5" key={day.key}>
+          <h3 className="flex h-8 shrink-0 items-end pb-1.5 font-medium text-ink-faint text-xs leading-4">
+            {headingOf(at(day.items[0] as Item), now)}
+          </h3>
+          {children(day.items)}
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export function TaskPageTimeline({
   onDiff,
   timeline,
@@ -173,27 +199,21 @@ export function TaskPageTimeline({
   readonly onDiff: (id: string) => void;
   readonly timeline: readonly TimelineEntry[];
 }) {
-  const { now } = useChatDirectory();
   return (
-    <div className="flex flex-col gap-0.5" data-design="todo-page-timeline">
-      {groupByDay(timeline, entryAt, now).map((day) => (
-        <section className="flex flex-col gap-0.5" key={day.key}>
-          <h3 className="flex h-8 shrink-0 items-end pb-1.5 font-medium text-ink-faint text-xs leading-4">
-            {headingOf(entryAt(day.items[0] as TimelineEntry), now)}
-          </h3>
-          {pageEvents(day.items).map((event) =>
-            event.kind === "comment" ? (
-              <CommentEvent key={event.message.id} message={event.message} />
-            ) : (
-              <ChangeEvent
-                changes={event.changes}
-                key={event.changes[0].id}
-                onDiff={onDiff}
-              />
-            )
-          )}
-        </section>
-      ))}
-    </div>
+    <DayGroups at={entryAt} design="todo-page-timeline" items={timeline}>
+      {(entries) =>
+        pageEvents(entries).map((event) =>
+          event.kind === "comment" ? (
+            <CommentEvent key={event.message.id} message={event.message} />
+          ) : (
+            <ChangeEvent
+              changes={event.changes}
+              key={event.changes[0].id}
+              onDiff={onDiff}
+            />
+          )
+        )
+      }
+    </DayGroups>
   );
 }

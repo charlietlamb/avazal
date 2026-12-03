@@ -1,14 +1,21 @@
-import type { Task } from "@avazal/schema/tasks/tasks";
+import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
 import { PANE_LOOK } from "@/components/tasks/cells/cell-look";
 import { FieldCell } from "@/components/tasks/cells/field-cell";
 import { TaskFilesContext } from "@/components/tasks/files/task-files-context";
 import { useTaskFiles } from "@/components/tasks/files/use-task-files";
+import { TaskPageMessage } from "@/components/tasks/page/task-page-message";
 import {
   fieldGroups,
   SectionField,
 } from "@/components/tasks/pane/task-pane-fields";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { isBlankValue } from "@/tasks/cells/shown-value";
+
+const messageRefOf = (field: TaskField, task: Task) => {
+  const value = task.values[field.id];
+  const first = value?._tag === "Refs" ? value.refs[0] : undefined;
+  return field.type._tag === "Ref" && first?.kind === "message" ? first : null;
+};
 
 export function TaskPageSections({ task }: { readonly task: Task }) {
   const { source } = useTasks("source");
@@ -32,21 +39,30 @@ export function TaskPageSections({ task }: { readonly task: Task }) {
       ) : null}
       {sections
         .filter((field) => field !== description)
-        .map((field) => (
-          <section
-            aria-label={field.name}
-            className="flex flex-col gap-1"
-            data-design="todo-page-section"
-            key={field.id}
-          >
-            <h3 className="flex h-8 items-center font-medium text-ink-muted text-xs leading-4">
-              {field.name}
-            </h3>
-            <div className="flex min-w-0">
-              <SectionField field={field} files={files} task={task} />
-            </div>
-          </section>
-        ))}
+        .map((field) => {
+          const message = messageRefOf(field, task);
+          return message ? (
+            <TaskPageMessage
+              key={field.id}
+              name={field.name}
+              refValue={message}
+            />
+          ) : (
+            <section
+              aria-label={field.name}
+              className="flex flex-col gap-1"
+              data-design="todo-page-section"
+              key={field.id}
+            >
+              <h3 className="flex h-8 items-center font-medium text-ink-muted text-xs leading-4">
+                {field.name}
+              </h3>
+              <div className="flex min-w-0">
+                <SectionField field={field} files={files} task={task} />
+              </div>
+            </section>
+          );
+        })}
     </TaskFilesContext>
   );
 }

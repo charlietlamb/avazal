@@ -20,7 +20,7 @@ export function ActorAvatar({
   size,
 }: {
   readonly actor: TaskActivityChange["actor"];
-  readonly size: "row" | "sm";
+  readonly size: "sm" | "xs";
 }) {
   const name = actor?.name ?? SOMEONE;
   return (
@@ -37,25 +37,30 @@ export function ActorAvatar({
   );
 }
 
+const TONE = {
+  body: "text-ink-body",
+  muted: "text-ink-muted",
+  subtle: "text-ink-subtle",
+} as const;
+
 export function ChangeValue({
   className,
-  faint = false,
   field,
+  tone = "body",
   value,
 }: {
   readonly className?: string;
-  readonly faint?: boolean;
   readonly field: TaskField;
+  readonly tone?: keyof typeof TONE;
   readonly value: FieldValue;
 }) {
   const { today } = useTasks("today");
-  const tone = faint ? "text-ink-subtle" : "text-ink-body";
   if (value._tag === "Empty") {
-    return <span className={cn("text-ink-subtle", className)}>Empty</span>;
+    return <span className={cn(TONE.subtle, className)}>Empty</span>;
   }
   if (value._tag === "Text") {
     return (
-      <span className={cn(tone, className)}>
+      <span className={cn(TONE[tone], className)}>
         {plural(linesOf(value), "line")}
       </span>
     );
@@ -63,13 +68,13 @@ export function ChangeValue({
   return (
     <span
       className={cn(
-        "inline-flex min-w-0 items-center gap-1 [&_.truncate]:text-[length:inherit] [&_.truncate]:leading-[inherit]",
-        tone,
+        "inline-flex min-w-0 items-center gap-1 [&_.truncate]:text-[length:inherit] [&_.truncate]:text-inherit [&_.truncate]:leading-[inherit]",
+        TONE[tone],
         className
       )}
     >
       <FieldView
-        context={{ done: false, faint, place: "list", today }}
+        context={{ done: false, faint: false, place: "list", today }}
         field={field}
         value={value}
       />
