@@ -3,6 +3,9 @@
   "ignore": ["context/**", "apps/docs/**"],
   "ignoreBinaries": ["infisical"],
   "workspaces": {
+    "apps/server": {
+      "entry": ["tests/chat/native-slack-benchmark/main.ts"]
+    },
     "apps/web": {
       "entry": [
         "src/router.tsx",
