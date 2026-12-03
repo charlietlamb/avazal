@@ -22,6 +22,8 @@ test.each([
   "On GitHub PR merge, tell me.",
   "When a PR merges and has passing checks, notify #engineering.",
   "When a PR merges, send me a Slack DM or post a summary in #engineering.",
+  "When a PR merges, then notify #engineering.",
+  "When a PR merges, notify #engineering, or send me a DM.",
 ])("recognizes a GitHub merge event for %s", (text) => {
   expect(classifyTriggerEvent(text)).toBe("github");
   expect(classifyTriggerEvent(text, text)).toBe("ordinary");
@@ -37,6 +39,9 @@ test.each([
   "When I get a new Slack DM or a PR is merged, summarize.",
   "When a PR merges or production deploys, notify #engineering.",
   "When production deploys or a PR merges, notify #engineering.",
+  "When a PR merges, or production deploys, notify #engineering.",
+  "Notify #engineering when a PR merges, or production deploys.",
+  "When production deploys, or a PR merges, notify #engineering.",
   "When a PR merges and someone posts in #releases, summarize.",
   "When a PR merges, or a message arrives in Slack, summarize.",
   "When a PR merges or an email arrives, summarize.",

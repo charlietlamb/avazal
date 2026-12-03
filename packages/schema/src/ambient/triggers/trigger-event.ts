@@ -1,5 +1,5 @@
-const CLAUSE_BREAK = /[,;\n]+\s*|[.!?](?=\s|$)\s*/;
-const COORDINATE = /\s+\b(and|or|then)\s+/i;
+const CLAUSE_BREAK = /,(?![^\S\n]*(?:and|or)\s)\s*|[;\n]+\s*|[.!?](?=\s|$)\s*/i;
+const COORDINATE = /(?:,\s*|\s+)\b(and|or|then)\s+/i;
 const SHARED_SUBJECT_CONDITION =
   /^(?:has|have|is|are|was|were|passes|contains)\s+/i;
 const LEADING_COORDINATE = /^(?:and|or|then)\s+/i;

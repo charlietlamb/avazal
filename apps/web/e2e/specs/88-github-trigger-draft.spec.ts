@@ -238,6 +238,8 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
     "When any new PR is merged, link it to its matching Todo item.",
     "When a PR merges and has passing checks, notify #engineering.",
     "When a PR merges, send me a Slack DM or post a summary in #engineering.",
+    "When a PR merges, then notify #engineering.",
+    "When a PR merges, notify #engineering, or send me a DM.",
   ];
   const mixed = [
     "Whenever someone posts in my DMs or when any PRs are merged, summarize.",
@@ -248,6 +250,9 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
     "When I get a new Slack DM or a PR is merged, summarize.",
     "When a PR merges or production deploys, notify #engineering.",
     "When production deploys or a PR merges, notify #engineering.",
+    "When a PR merges, or production deploys, notify #engineering.",
+    "Notify #engineering when a PR merges, or production deploys.",
+    "When production deploys, or a PR merges, notify #engineering.",
   ];
   const question =
     "Which event should start this trigger? Describe one event at a time.";
