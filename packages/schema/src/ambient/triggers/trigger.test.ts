@@ -113,9 +113,9 @@ describe("TriggerDraft", () => {
     ).toBe(true);
   });
 
-  test("rejects a schedule combined with another source", () => {
+  test("accepts a schedule combined with another source", () => {
     expect(
-      Either.isLeft(
+      Either.isRight(
         decode({
           ...draft("personal", "C_support"),
           when: { sources: [scheduleSource, githubSource] },

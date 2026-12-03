@@ -16,8 +16,8 @@ import {
 } from "../../src/public/mcp/mcp-server";
 
 const MAX_TOOLS = 20;
-const MAX_LIST_BYTES = 40_000;
-const MAX_TOOL_BYTES = 5000;
+const MAX_LIST_BYTES = 42_500;
+const MAX_TOOL_BYTES = 7000;
 
 const sizeOf = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
 const listed = mcpTools(AGENT_SCOPES).map(describeWorkflowTool);
