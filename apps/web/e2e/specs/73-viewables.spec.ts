@@ -611,7 +611,7 @@ for (const { kind, path, theme, title, content } of [
   { kind: "todo", path: todoPath, theme: "light", title: TODO, content: TODO },
   { kind: "list", path: listPath, theme: "light", title: LIST, content: TODO },
 ] as const) {
-  test(`a signed-out member link returns to the ${kind} after Slack sign-in · ${theme}`, async ({
+  test(`a signed-out member link returns to the ${kind} after sign-in · ${theme}`, async ({
     browser,
   }, info) => {
     const context = await browser.newContext({
@@ -641,7 +641,7 @@ for (const { kind, path, theme, title, content } of [
       page.getByRole("heading", { name: "Sign in to view this" })
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Continue with Slack" })
+      page.getByRole("button", { name: "Continue with Google" })
     ).toBeVisible();
     expect(await page.content()).not.toContain(title);
     await expect(page).toHaveURL(returnPath);
@@ -783,7 +783,7 @@ for (const theme of ["dark", "light"] as const) {
     await visitor.goto(links.get("canvas") ?? "");
     const canvas = visitor.locator("[data-shared-viewable=canvas]");
     await expect(
-      visitor.getByRole("button", { name: "Continue with Slack" })
+      visitor.getByRole("button", { name: "Continue with Google" })
     ).toHaveCount(0);
     await expect(canvas.getByText(CANVAS_TEXT)).toBeVisible({
       timeout: SYNC_TIMEOUT_MS,
