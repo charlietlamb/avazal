@@ -46,7 +46,9 @@ export const makeNativeSlackInboxRecovery = Effect.gen(function* () {
         yield* Effect.logWarning("Slack inbox admission will retry");
       }
       return settled;
-    });
+    }).pipe(
+      Effect.withSpan("NativeSlackInbox.admit", { captureStackTrace: false })
+    );
 
   return Effect.gen(function* () {
     const pending = yield* inbox.claim();
@@ -75,6 +77,9 @@ export const makeNativeSlackInboxRecovery = Effect.gen(function* () {
             yield* inbox.complete(row, leaseUntil);
           }
         }).pipe(
+          Effect.withSpan("NativeSlackInbox.processDelivery", {
+            captureStackTrace: false,
+          }),
           Effect.catchSomeDefect((defect) =>
             isKeyDestroyed(defect)
               ? Option.some(inbox.complete(row, row.leaseUntil))

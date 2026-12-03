@@ -103,7 +103,10 @@ export const makeDecide = Effect.gen(function* () {
     }
     const judged = yield* slack
       .decide(owner, input, evidence)
-      .pipe(Effect.timeoutOption("20 seconds"));
+      .pipe(
+        Effect.timeoutOption("20 seconds"),
+        Effect.withSpan("NativeSlack.decideModel", { captureStackTrace: false })
+      );
     return Option.isNone(judged)
       ? ({ _tag: "ExecutionBlocked", reason: "model_unavailable" } as const)
       : validate(judged.value, evidence, input.requestedModel);
