@@ -11,15 +11,22 @@ const ARD_PATH = "/.well-known/ard.json";
 const AI_CATALOG_PATH = "/.well-known/ai-catalog.json";
 const API_CATALOG_PATH = "/.well-known/api-catalog";
 const SERVER_CARD_PATH = "/.well-known/mcp/server-card.json";
+const MCP_PROXY_CARD_PATH = `${MCP_PATH}/server-card`;
 const SERVER_CARD_TYPE = "application/mcp-server-card+json";
 const OPENAPI_TYPE = "application/vnd.oai.openapi+json;version=3.1";
 const openapiUrl = new URL(OPENAPI_PATH, API_ORIGIN).href;
+
+const trustManifest = {
+  identity: "https://avazal.com/",
+  identityType: "https",
+};
 
 const catalog = {
   specVersion: "1.0",
   entries: [
     {
       identifier: "urn:air:avazal.com:workspace:mcp",
+      trustManifest,
       displayName: "Avazal Workspace MCP",
       type: SERVER_CARD_TYPE,
       url: new URL(SERVER_CARD_PATH, SITE_ORIGIN).href,
@@ -33,6 +40,7 @@ const catalog = {
     },
     {
       identifier: "urn:air:avazal.com:docs:mcp",
+      trustManifest,
       displayName: "Avazal Docs MCP",
       type: SERVER_CARD_TYPE,
       url: new URL(SERVER_CARD_PATH, DOCS_ORIGIN).href,
@@ -46,6 +54,7 @@ const catalog = {
     },
     {
       identifier: "urn:air:avazal.com:workspace:openapi",
+      trustManifest,
       displayName: "Avazal Public API",
       type: OPENAPI_TYPE,
       url: openapiUrl,
@@ -100,6 +109,13 @@ const serverCard = {
   ],
 };
 
+const proxyServerCard = {
+  ...serverCard,
+  remotes: [
+    { type: "streamable-http", url: new URL(MCP_PATH, SITE_ORIGIN).href },
+  ],
+};
+
 const catalogBody = JSON.stringify(catalog);
 const documents = new Map([
   ...agentSkillsDocuments,
@@ -115,6 +131,10 @@ const documents = new Map([
   [
     SERVER_CARD_PATH,
     { body: JSON.stringify(serverCard), type: SERVER_CARD_TYPE },
+  ],
+  [
+    MCP_PROXY_CARD_PATH,
+    { body: JSON.stringify(proxyServerCard), type: SERVER_CARD_TYPE },
   ],
 ]);
 

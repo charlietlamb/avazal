@@ -11,6 +11,7 @@ Use Avazal to find context across a team's messages and documents, triage tasks,
 - [Product overview](https://www.avazal.com/index.md): Who Avazal is for and how to get access.
 - [Developer documentation](https://docs.avazal.com/llms.txt): Full docs index and integration guides.
 - [Quickstart](https://docs.avazal.com/quickstart): Make the first API or CLI call.
+- [Avazal CLI](https://docs.avazal.com/cli): Install and use the command-line tool that ships with the macOS app.
 - [Connect an MCP client](https://docs.avazal.com/connect): Remote OAuth, API key and local connections.
 - [Authentication](https://www.avazal.com/auth.md): How to obtain and use credentials safely.
 - [API reference](https://docs.avazal.com/api-reference/overview): Operations and request schemas.

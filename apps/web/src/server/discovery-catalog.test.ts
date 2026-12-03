@@ -13,6 +13,7 @@ test.each([
     'application/linkset+json;profile="https://www.rfc-editor.org/info/rfc9727"',
   ],
   ["/.well-known/mcp/server-card.json", "application/mcp-server-card+json"],
+  ["/mcp/server-card", "application/mcp-server-card+json"],
 ])("serves %s with %s on GET and HEAD", async (path, contentType) => {
   const get = discoveryCatalogResponse(request(path));
   const head = discoveryCatalogResponse(request(path, "HEAD"));
@@ -51,6 +52,12 @@ test("advertises Avazal's published workspace and documentation endpoints", asyn
     "https://docs.avazal.com/.well-known/mcp/server-card.json",
     "https://api.avazal.com/v1/openapi.json",
   ]);
+  for (const { identifier, trustManifest } of entries) {
+    expect(trustManifest.identityType).toBe("https");
+    expect(new URL(trustManifest.identity).hostname).toBe(
+      identifier.split(":")[2]
+    );
+  }
   expect(linkset[0].item[0].href).toBe(entries[2].url);
   expect(linkset[1]["service-doc"][0].href).toBe(
     "https://api.avazal.com/v1/docs"
@@ -58,6 +65,15 @@ test("advertises Avazal's published workspace and documentation endpoints", asyn
   expect(remotes).toEqual([
     { type: "streamable-http", url: "https://api.avazal.com/mcp" },
   ]);
+});
+
+test("provides a matching card for the existing web MCP transport", async () => {
+  const card = discoveryCatalogResponse(request("/mcp/server-card"));
+  ok(card);
+  expect((await card.json()).remotes).toEqual([
+    { type: "streamable-http", url: "https://www.avazal.com/mcp" },
+  ]);
+  expect(discoveryCatalogResponse(request("/mcp", "POST"))).toBeUndefined();
 });
 
 test("does not claim unrelated requests or accept writes", () => {

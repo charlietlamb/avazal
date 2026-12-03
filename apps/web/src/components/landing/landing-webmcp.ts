@@ -24,7 +24,7 @@ const integrationDocs = {
       url: docsPage("/authentication"),
     },
   ],
-  cli: [{ title: "CLI quickstart", url: docsPage("/quickstart#use-the-cli") }],
+  cli: [{ title: "CLI quickstart", url: docsPage("/cli") }],
   mcp: [
     { title: "Connect an agent", url: MCP_GUIDE_URL },
     { title: "MCP tool catalogue", url: docsPage("/mcp-tools") },
@@ -98,13 +98,27 @@ interface ModelContext {
   unregisterTool?(name: string): void;
 }
 
+declare global {
+  interface Document {
+    readonly modelContext?: ModelContext;
+  }
+
+  interface Navigator {
+    readonly modelContext?: ModelContext;
+  }
+}
+
 function registerTool(
   context: ModelContext,
   tool: (typeof landingTools)[number],
   signal: AbortSignal
 ) {
   try {
-    const registration = context.registerTool(tool, { signal });
+    const options = { signal };
+    const registration =
+      document.modelContext === context
+        ? document.modelContext.registerTool(tool, options)
+        : navigator.modelContext?.registerTool(tool, options);
     if (registration) {
       registration.catch(() => undefined);
     } else if (typeof context.unregisterTool === "function") {
@@ -130,16 +144,10 @@ export function registerLandingWebMcp() {
     return;
   }
 
-  const current = (document as Document & { modelContext?: ModelContext })
-    .modelContext;
   const context =
-    typeof current?.registerTool === "function"
-      ? current
-      : (
-          globalThis.navigator as
-            | (Navigator & { modelContext?: ModelContext })
-            | undefined
-        )?.modelContext;
+    typeof document.modelContext?.registerTool === "function"
+      ? document.modelContext
+      : globalThis.navigator?.modelContext;
   if (typeof context?.registerTool !== "function") {
     return;
   }
