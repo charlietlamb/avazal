@@ -8,6 +8,7 @@ import {
 } from "@avazal/chat/domain/tasks/agent-claim";
 import { AgentClaims } from "@avazal/chat/repositories/tasks/agent-claims";
 import type { Target } from "@avazal/schema/agents/runs/harness";
+import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { Member } from "@avazal/schema/principal";
 import {
   type AgentClaim,
@@ -33,6 +34,9 @@ const claimIn = (task: Task, fieldKey: string): AgentClaim | null => {
   const value = task.values[fieldKey];
   return value?._tag === "Agent" ? value.claim : null;
 };
+
+const captainIdOf = (agent: AgentRef) =>
+  agent._tag === "Captain" ? agent.captainId : undefined;
 
 const held = (holder: string) => Effect.fail(new ClaimHeld({ holder }));
 
@@ -83,6 +87,7 @@ export const makeTodoAgents = Effect.gen(function* () {
       const choice =
         all.find(
           (candidate) =>
+            candidate.thread === undefined &&
             agentKey(candidate.agent) === key &&
             ((mode === "assign" && target === null) ||
               candidate.target?.id === target?.id)
@@ -161,9 +166,9 @@ export const makeTodoAgents = Effect.gen(function* () {
     ) {
       return;
     }
-    if (mode !== "assign" && (agent._tag !== "Captain" || target === null)) {
+    if (mode !== "assign" && (agent._tag === "Identity" || target === null)) {
       return yield* new Rejected({
-        reason: "Pick a captain and project for this handoff.",
+        reason: "Pick a project for this handoff.",
       });
     }
     const choice = yield* choiceFor(member, agent, target, mode);
@@ -185,7 +190,7 @@ export const makeTodoAgents = Effect.gen(function* () {
     });
     if (
       mode !== "start" ||
-      choice.agent._tag !== "Captain" ||
+      choice.agent._tag === "Identity" ||
       choice.target === null
     ) {
       yield* assign;
@@ -197,7 +202,7 @@ export const makeTodoAgents = Effect.gen(function* () {
         member,
         {
           connectionId: choice.agent.connectionId,
-          captainId: choice.agent.captainId,
+          captainId: captainIdOf(choice.agent),
           targetId: choice.target.id,
           source: { _tag: "Object", id, label: "Todo" },
           title: at.title || "Todo handoff",
@@ -226,18 +231,53 @@ export const makeTodoAgents = Effect.gen(function* () {
     }
   });
 
+  const link = Effect.fn("TodoAgents.link")(function* (
+    member: Member,
+    at: Claimed,
+    runId: AgentRunId
+  ) {
+    if (member.agent !== undefined) {
+      return yield* new FieldReadOnly();
+    }
+    if (at.active?.runId === runId) {
+      return;
+    }
+    const choice = (yield* choices(member)).find(
+      ({ thread }) => thread?.id === runId
+    );
+    if (choice === undefined) {
+      return yield* new Rejected({ reason: "Pick one of your threads." });
+    }
+    yield* claims.record(member.organizationId, at.workItemId, {
+      agent: choice.agent,
+      captain: choice.profile.captain,
+      target: choice.target,
+      runId,
+      linkedFrom: "manual",
+      viaUserId: member.userId,
+      live: false,
+    });
+  });
+
   const pick = Effect.fn("TodoAgents.pick")(function* (
     member: Member,
     path: ItemPath,
-    { agent, target, mode }: AgentPick
+    { agent, target, mode, runId }: AgentPick
   ) {
     if ((agent === "me" || agent === null) && mode !== undefined) {
       return yield* new Rejected({
         reason: "A handoff mode requires an agent choice.",
       });
     }
+    if (runId !== undefined && (mode ?? "assign") !== "assign") {
+      return yield* new Rejected({
+        reason: "Linking a thread records ownership only.",
+      });
+    }
     const at = yield* claimAt(member, path);
-    if (agent === "me") {
+    if (runId !== undefined) {
+      yield* link(member, at, runId);
+    } else if (agent === "me") {
       yield* claimSelf(member, at);
     } else if (agent === null) {
       yield* clear(member, at);

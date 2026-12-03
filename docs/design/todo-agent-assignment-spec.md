@@ -6,7 +6,9 @@
 
 Keep the standard Todo, Assignee, Due date, Priority, Message and Context columns, grouping, completed items, toolbar and New item shortcut. The Agent column is separate from the human Assignee and never changes Todo status. Show only avatar and name for an assigned agent, and a dash for an empty cell. On hover, focus or open, reveal the inline Assign agent trigger without changing row geometry. Reserve run state and history for the item pane. Todo status glyphs remain distinct from agent state in the table, pane and shared references. Paper shows a compact 1084px table with all lanes in view at 1440px. The app keeps its existing 1312px minimum and frozen Todo title; with the sidebar expanded at 1440px, scroll horizontally to reach Agent. This is an intentional shell difference, not full dashboard parity.
 
-Without an active linked run, the Agent cell and item pane open the same 332 × 176 popover with a 310 × 32 selector, 310 × 30 segmented control and a 310 × 28 confirm button below the mode hint. The button and its shortcut keep their inverse text color on hover; only the fill changes. Select an agent and, for Capy, its project. Reuse the configured captain avatar; use a provider mark for an unnamed harness. Show capability restrictions rather than silently falling back. Use the same shared controls in both themes.
+Without an active linked run, the Agent cell and item pane open the same 332 × 176 popover with a 310 × 32 selector, 310 × 30 segmented control and a 310 × 28 confirm button below the mode hint. The button and its shortcut keep their inverse text color on hover; only the fill changes. Select an agent and, for Capy, its project. Reuse the configured captain avatar; use a provider mark for an unnamed harness. Show capability restrictions rather than silently falling back. Use the same shared controls in both themes. Without an agent, opening the popover opens the agent menu at once; with one, the menu stays closed until the selector is clicked.
+
+[Board 04, Capy new or linked thread](https://app.paper.design/file/01M8KYQZCW7M72CDXTYBSZT7QS/p-2W-2) shows this flow. The Capy submenu lists each project first as "No captain", then that project's captains. A project without a captain supports Assign and Start; Start opens one private Capy thread in that project under no captain. Inform needs a captain. Below the agents, "Link existing thread" lists the requester's 20 most recent threads on their own connections, with title and state; search also matches thread titles. Picking a thread keeps Assign as the only mode, says "Links this thread. Nothing is sent to it." and confirms with Link thread. The claim takes the thread's agent, project and run, so an active thread shows the active-run view.
 
 | Mode | Confirm | Effect |
 |---|---|---|
@@ -26,12 +28,12 @@ Start validates the captain and project before saving the assignment and reservi
 
 | Surface | Reads | Writes |
 |---|---|---|
-| Agent picker | Agent directory with supported modes; list-local directory fallback on older APIs | None until confirmation |
+| Agent picker | Agent directory with supported modes and recent threads; list-local directory fallback on older APIs | None until confirmation |
 | Agent cell and item pane | Todo values, active claim, history and linked run | Agent claim or explicit clear |
 | Captain session | Matching queued Todo links after access checks | Delivery reservation and outcome |
 | Explicit Start | Selected captain and project; current Todo link | One linked run |
 
-`PUT /v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/agent` accepts an `AgentPick` and returns `200 OK` with the full updated `Task`, not a standalone claim or run. The Agent field in `Task.values` contains the claim, including delivery status or the run ID when available.
+`PUT /v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/agent` accepts an `AgentPick` (with `runId` to link one of the requester's threads instead of handing off) and returns `200 OK` with the full updated `Task`, not a standalone claim or run. The Agent field in `Task.values` contains the claim, including delivery status or the run ID when available.
 
 ## External MCP progress
 

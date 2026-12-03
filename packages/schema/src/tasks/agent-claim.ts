@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { AgentIdentityId } from "../agents/identity";
+import type { RunState } from "../agents/runs/events";
 import { CaptainSnapshot, HarnessId, Target } from "../agents/runs/harness";
 import { AgentConnectionId, AgentRunId } from "../agents/runs/ids";
 import { UserId } from "../principal";
@@ -43,6 +44,17 @@ export const AgentState = Schema.Literal(
   "stale"
 );
 export type AgentState = typeof AgentState.Type;
+
+export const RUN_AGENT_STATES: Readonly<Record<RunState, AgentState>> = {
+  queued: "pending",
+  working: "working",
+  needs_input: "needs_you",
+  review: "done",
+  done: "done",
+  failed: "failed",
+  cancelled: "failed",
+  undone: "failed",
+};
 
 export const ClaimSource = Schema.Literal(
   "run",
@@ -120,8 +132,19 @@ export const AgentClaim = Schema.Struct({
 });
 export type AgentClaim = typeof AgentClaim.Type;
 
+export const ChoiceThread = Schema.Struct({
+  id: AgentRunId,
+  title: Schema.String,
+  state: AgentState,
+}).annotations({
+  identifier: "ChoiceThread",
+  description: "An existing thread of the agent that the item can link to.",
+});
+export type ChoiceThread = typeof ChoiceThread.Type;
+
 export const AgentChoice = Schema.Struct({
   modes: Schema.optional(Schema.Array(AgentHandoffMode)),
+  thread: Schema.optional(ChoiceThread),
   agent: AgentRef,
   profile: AgentProfile,
   target: Schema.NullOr(Target),
@@ -130,6 +153,10 @@ export type AgentChoice = typeof AgentChoice.Type;
 
 export const AgentPick = Schema.Struct({
   mode: Schema.optional(AgentHandoffMode),
+  runId: Schema.optional(AgentRunId).annotations({
+    description:
+      "An existing thread of the agent to link instead of starting one.",
+  }),
   agent: Schema.Union(AgentRef, Schema.Literal("me"), Schema.Null),
   target: Schema.optionalWith(Schema.NullOr(Target), {
     default: () => null,
