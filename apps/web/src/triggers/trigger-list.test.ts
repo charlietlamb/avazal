@@ -204,10 +204,9 @@ describe("trigger runs", () => {
     const entries = runEntries([run({})], [skip({})]);
     expect(entries.map(({ status }) => status)).toEqual(["done", "skipped"]);
     expect(latestRuns(entries).get(TRIGGER_ID)?.status).toBe("done");
-    expect(runDays(entries, NOW).map(({ note }) => note)).toEqual([
-      "All delivered",
-      null,
-    ]);
+    expect(runDays(entries, NOW).map(({ entries: day }) => day.length)).toEqual(
+      [1, 1]
+    );
   });
 });
 
