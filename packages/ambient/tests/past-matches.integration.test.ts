@@ -28,11 +28,13 @@ import {
   TRIGGER_SENSITIVITY,
   type TriggerSensitivity,
 } from "@avazal/schema/ambient/policy";
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   pickOf,
   type Trigger,
   type TriggerConditions,
   type TriggerScope,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
@@ -257,7 +259,7 @@ const addTrigger = (owner: Member, scope: TriggerScope, when = BUGS) =>
     return yield* (yield* Triggers).create(owner, {
       name: "Bugs",
       scope,
-      when: { _tag: "Message", conditions: when },
+      when: whenOf({ _tag: "Message", events: ANY, conditions: when }),
       agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
       prompt: "Find the cause.",
     });
@@ -272,6 +274,7 @@ const matchesFor = (
   Effect.flatMap(PastMatches, (matches) =>
     matches.list(viewer, {
       when,
+      fitsPrompt: false,
       ...(triggerId === undefined ? {} : { triggerId }),
       ...(sensitivity === undefined ? {} : { sensitivity }),
     })
@@ -302,7 +305,7 @@ it.live(PastMatchesTestLive, 60_000)("past matches", (it) => {
         ).toEqual(["1.1"]);
 
         const [first] = yield* Effect.flatMap(PastMatches, (matches) =>
-          matches.list(member, { when: BUGS })
+          matches.list(member, { when: BUGS, fitsPrompt: false })
         );
         expect(first).toMatchObject({
           excerpt: "Checkout fails for EU cards",
@@ -397,7 +400,9 @@ it.live(PastMatchesTestLive, 60_000)("past matches", (it) => {
         yield* scored("4.4", 0.5);
         const matches = yield* PastMatches;
 
-        expect(yield* matches.levels(admin, { when: BUGS })).toEqual({
+        expect(
+          yield* matches.levels(admin, { when: BUGS, fitsPrompt: false })
+        ).toEqual({
           strict: 1,
           standard: 3,
           relaxed: 3,
@@ -431,6 +436,7 @@ it.live(PastMatchesTestLive, 60_000)("past matches", (it) => {
         const levels = (when: TriggerConditions, triggerId?: Trigger["id"]) =>
           matches.levels(admin, {
             when,
+            fitsPrompt: false,
             ...(triggerId === undefined ? {} : { triggerId }),
           });
 

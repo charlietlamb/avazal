@@ -1,9 +1,8 @@
 import { trigger } from "@avazal/db/schema";
-import { StoredRule } from "@avazal/schema/ambient/triggers/sources";
-import type { ScheduleWhen } from "@avazal/schema/ambient/triggers/trigger";
+import { ScheduleWhen } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { sql } from "drizzle-orm";
-import { Clock, Effect, Option, Schema } from "effect";
+import { Clock, Effect, Option, Predicate, Schema } from "effect";
 
 export interface DueSlot {
   readonly id: TriggerId;
@@ -31,16 +30,16 @@ export interface Reschedule {
   readonly moves: readonly SlotMove[];
 }
 
-const decodeStoredRule = Schema.decodeUnknownOption(StoredRule);
+const decodeSchedule = Schema.decodeUnknownOption(ScheduleWhen);
 
 export const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
 
-export const scheduleOf = (schedule: unknown) =>
-  decodeStoredRule({ kind: "schedule", schedule }).pipe(
-    Option.flatMap(({ when }) =>
-      when._tag === "Schedule" ? Option.some(when) : Option.none()
-    )
-  );
+export const storedSchedule = (schedule: unknown) =>
+  Predicate.isRecord(schedule)
+    ? decodeSchedule({ ...schedule, _tag: "Schedule" })
+    : Option.none();
+
+export const onSchedule = sql`'schedule' = any(${trigger.sources})`;
 
 export const unleasedFuture = (at: Date) => {
   const instant = sql`${at.toISOString()}::timestamptz`;

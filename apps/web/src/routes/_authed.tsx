@@ -14,7 +14,7 @@ import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
 import { Waitlist } from "@/components/auth/waitlist";
 import { Landing } from "@/components/landing/landing";
 import { SlackStep } from "@/components/onboarding/slack-step";
-import { SlackSignInCard } from "@/components/shared/slack-sign-in-card";
+import { SignInCard } from "@/components/shared/sign-in-card";
 import { AppCommandMenu } from "@/components/shell/command-menu/app-command-menu";
 import { AppKeys } from "@/keyboard/app-keys";
 import { authClient } from "@/lib/auth/auth-client";
@@ -87,12 +87,12 @@ function WindowLayout() {
       return <Landing />;
     }
     return viewableId === undefined ? (
-      <SlackSignInCard
+      <SignInCard
         body="You’ll land back here after signing in."
         title="Sign in to Avazal"
       />
     ) : (
-      <SlackSignInCard
+      <SignInCard
         body="Only people it’s shared with can open it. You’ll land back here after signing in."
         title="Sign in to view this"
       />

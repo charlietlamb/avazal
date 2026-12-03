@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { Either, Schema } from "effect";
+import { NEW_GITHUB } from "./github-when";
 import { PAUSE_LABEL } from "./pause-notice";
 import { StoredRule, WHEN_SOURCES } from "./sources";
 import {
   PauseReason,
   ReportRoute,
+  SourcesWhen,
   Trigger,
   type TriggerConditions,
   TriggerDraft,
@@ -13,14 +15,27 @@ import {
 } from "./trigger";
 
 const message = (where: string) => ({
-  _tag: "Message",
-  conditions: [{ fieldId: "where", op: { _tag: "Is", values: [where] } }],
+  sources: [
+    {
+      _tag: "Message",
+      conditions: [{ fieldId: "where", op: { _tag: "Is", values: [where] } }],
+    },
+  ],
 });
 
-const schedule = {
+const scheduleSource = {
   _tag: "Schedule",
   days: ["monday", "friday"],
   at: "09:00",
+};
+
+const schedule = { sources: [scheduleSource] };
+
+const githubSource = {
+  _tag: "Github" as const,
+  pullRequests: { _tag: "Any" },
+  repositories: { _tag: "Any" },
+  branches: { _tag: "Any" },
 };
 
 const draft = (scope: string, where: string) => ({
@@ -52,7 +67,7 @@ describe("TriggerDraft", () => {
       Either.isRight(
         decode({
           ...draft("team", "C_support"),
-          when: { _tag: "Message", conditions: [] },
+          when: { sources: [{ _tag: "Message", conditions: [] }] },
         })
       )
     ).toBe(true);
@@ -61,12 +76,82 @@ describe("TriggerDraft", () => {
         decode({
           ...draft("team", "C_support"),
           when: {
-            _tag: "Message",
-            conditions: [{ fieldId: "status", op: { _tag: "Empty" } }],
+            sources: [
+              {
+                _tag: "Message",
+                conditions: [{ fieldId: "status", op: { _tag: "Empty" } }],
+              },
+            ],
           },
         })
       )
     ).toBe(true);
+  });
+
+  test("reads a single source body as its only source and writes the sources shape", () => {
+    const decoded = Either.getOrThrow(
+      decode({ ...draft("team", "C_support"), when: scheduleSource })
+    );
+    const only = Schema.decodeUnknownSync(SourcesWhen)(schedule);
+    expect(decoded.when).toEqual(only);
+    expect(Schema.encodeSync(TriggerDraft)(decoded).when).toEqual(
+      Schema.encodeSync(SourcesWhen)(only)
+    );
+  });
+
+  test("decodes a Message and a Github source together", () => {
+    const decoded = Either.getOrThrow(
+      decode({
+        ...draft("personal", "C_support"),
+        when: { sources: [...message("C_support").sources, githubSource] },
+      })
+    );
+    expect(decoded.when.sources.map(({ _tag }) => _tag)).toEqual([
+      "Message",
+      "Github",
+    ]);
+    expect(decoded.when.fitsPrompt).toBe(false);
+  });
+
+  test("rejects the same source twice", () => {
+    const [source] = message("C_support").sources;
+    expect(
+      Either.isLeft(
+        decode({
+          ...draft("personal", "C_support"),
+          when: { sources: [source, source] },
+        })
+      )
+    ).toBe(true);
+  });
+
+  test("accepts a schedule combined with another source", () => {
+    expect(
+      Either.isRight(
+        decode({
+          ...draft("personal", "C_support"),
+          when: { sources: [scheduleSource, githubSource] },
+        })
+      )
+    ).toBe(true);
+  });
+
+  test("keeps a team trigger off direct messages by event", () => {
+    const direct = (scope: string) =>
+      decode({
+        ...draft(scope, "C_support"),
+        when: {
+          sources: [
+            {
+              _tag: "Message",
+              events: { _tag: "Only", values: ["direct"] },
+              conditions: [],
+            },
+          ],
+        },
+      });
+    expect(Either.isLeft(direct("team"))).toBe(true);
+    expect(Either.isRight(direct("personal"))).toBe(true);
   });
 
   test("has no mode: triggers always run while on", () => {
@@ -77,7 +162,7 @@ describe("TriggerDraft", () => {
     const decoded = Either.getOrThrow(
       decode({ ...draft("personal", "@dms"), when: schedule })
     );
-    expect(decoded.when._tag).toBe("Schedule");
+    expect(decoded.when.sources.map(({ _tag }) => _tag)).toEqual(["Schedule"]);
     expect(decoded.routes).toBeUndefined();
   });
 });
@@ -146,56 +231,112 @@ describe("pause reasons", () => {
 
 describe("StoredRule", () => {
   const decodeRule = Schema.decodeUnknownSync(StoredRule);
+  const encodeRule = Schema.encodeSync(StoredRule);
   const conditions: TriggerConditions = [
     { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
   ];
+  const messageRow = {
+    sources: ["message"],
+    when: conditions,
+    events: { _tag: "Any" },
+    schedule: null,
+    github: null,
+    fitsPrompt: false,
+    routes: [{ _tag: "Thread", mode: "draft" }],
+  };
 
-  test("reads a 0106 row as a Message rule with the default route (LG-02)", () => {
-    expect(decodeRule({ when: conditions })).toEqual({
-      when: { _tag: "Message", conditions },
+  test("reads a message row with its default route and every event", () => {
+    expect(decodeRule(messageRow)).toEqual({
+      when: {
+        sources: [{ _tag: "Message", events: { _tag: "Any" }, conditions }],
+        fitsPrompt: false,
+      },
       routes: [{ _tag: "Thread", mode: "draft" }],
     });
   });
 
-  test("reads a retired label condition as a topic", () => {
+  test("reads a retired label condition as a topic and a prompt condition as fitsPrompt", () => {
     const label = { _tag: "Is", values: ["billing"] } as const;
-    expect(
-      decodeRule({ when: [{ fieldId: "label", op: label }] }).when
-    ).toEqual({
-      _tag: "Message",
-      conditions: [{ fieldId: "about", op: label }],
+    const rule = decodeRule({
+      ...messageRow,
+      when: [
+        { fieldId: "label", op: label },
+        { fieldId: "prompt", op: { _tag: "Empty" } },
+      ],
     });
+    expect(rule.when.fitsPrompt).toBe(true);
+    expect(rule.when.sources).toEqual([
+      {
+        _tag: "Message",
+        events: { _tag: "Any" },
+        conditions: [{ fieldId: "about", op: label }],
+      },
+    ]);
   });
 
   test("keeps the stored routes of a message row", () => {
-    expect(
-      decodeRule({ kind: "message", when: conditions, routes: [] })
-    ).toEqual({
-      when: { _tag: "Message", conditions },
-      routes: [],
-    });
+    expect(decodeRule({ ...messageRow, routes: [] }).routes).toEqual([]);
   });
 
   test("reads a schedule row with no routes and no reads", () => {
     expect(
       decodeRule({
-        kind: "schedule",
+        ...messageRow,
+        sources: ["schedule"],
         when: null,
         schedule: { days: ["monday"], at: "08:00" },
+        routes: [],
       })
     ).toEqual({
-      when: { _tag: "Schedule", days: ["monday"], at: "08:00", reads: [] },
+      when: {
+        sources: [
+          { _tag: "Schedule", days: ["monday"], at: "08:00", reads: [] },
+        ],
+        fitsPrompt: false,
+      },
       routes: [],
     });
   });
 
-  test("encodes a rule back to its row", () => {
-    const rule = decodeRule({ when: conditions });
-    expect(Schema.encodeSync(StoredRule)(rule)).toEqual({
-      kind: "message",
-      when: conditions,
-      routes: [{ _tag: "Thread", mode: "draft" }],
-    });
+  test("reads a github row", () => {
+    expect(
+      decodeRule({
+        ...messageRow,
+        sources: ["github"],
+        when: null,
+        github: {
+          pullRequests: { _tag: "Any" },
+          repositories: { _tag: "Any" },
+          branches: { _tag: "Any" },
+        },
+        routes: [],
+      }).when.sources
+    ).toEqual([NEW_GITHUB]);
+  });
+
+  test("round-trips message, schedule and github rows", () => {
+    const github = {
+      pullRequests: { _tag: "Only", values: ["opened", "merged"] },
+      repositories: { _tag: "Any" },
+      branches: { _tag: "Only", values: ["main"] },
+    };
+    const rows = [
+      { ...messageRow, fitsPrompt: true },
+      { ...messageRow, events: { _tag: "Only", values: ["mention", "reply"] } },
+      {
+        ...messageRow,
+        sources: ["schedule"],
+        when: null,
+        events: null,
+        schedule: { days: ["monday"], at: "08:00", reads: [] },
+        routes: [],
+      },
+      { ...messageRow, sources: ["message", "github"], github },
+    ];
+    for (const row of rows) {
+      const encoded: unknown = encodeRule(decodeRule(row));
+      expect(encoded).toEqual(row);
+    }
   });
 });
 
@@ -218,8 +359,14 @@ describe("label condition", () => {
       Schema.decodeUnknownEither(TriggerDraft)({
         ...draft("team", "C_support"),
         when: {
-          _tag: "Message",
-          conditions: [{ fieldId: "label", op: { _tag: "Is", values: ["x"] } }],
+          sources: [
+            {
+              _tag: "Message",
+              conditions: [
+                { fieldId: "label", op: { _tag: "Is", values: ["x"] } },
+              ],
+            },
+          ],
         },
       })._tag
     ).toBe("Left");

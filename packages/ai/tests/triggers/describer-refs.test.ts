@@ -3,7 +3,7 @@ import type { PromptRefTarget } from "@avazal/schema/ambient/triggers/prompt";
 import { nameFrom } from "@avazal/schema/ambient/triggers/trigger";
 import { promptOf } from "../../evals/trigger-describe/case";
 import { answer, makeHarness } from "./describer-harness";
-import { FITS, is } from "./tv-rules";
+import { is } from "./tv-rules";
 
 const channel = (slug: string, label = slug): PromptRefTarget => ({
   kind: "channel",
@@ -29,8 +29,21 @@ const describeWith = async (
   return { reply, harness };
 };
 
-const conditionsOf = (reply: unknown) =>
-  (reply as { draft: { when: { conditions: unknown } } }).draft.when.conditions;
+const whenOf = (reply: unknown) =>
+  (
+    reply as {
+      draft: {
+        when: {
+          fitsPrompt: boolean;
+          sources: readonly { conditions: unknown }[];
+        };
+      };
+    }
+  ).draft.when;
+
+const conditionsOf = (reply: unknown) => whenOf(reply).sources[0]?.conditions;
+
+const fitsPromptOf = (reply: unknown) => whenOf(reply).fitsPrompt;
 
 describe("TriggerDescriber plain prompt and references", () => {
   test("the owner's words are the prompt untouched and the name is cut to 60", async () => {
@@ -85,7 +98,8 @@ describe("TriggerDescriber plain prompt and references", () => {
       [{ kind: "channel", id: "@dms", label: "DMs" }],
       { when: { kind: "message", every: false }, routes: [] }
     );
-    expect(conditionsOf(reply)).toEqual([is("where", "@dms"), FITS]);
+    expect(conditionsOf(reply)).toEqual([is("where", "@dms")]);
+    expect(fitsPromptOf(reply)).toBe(true);
   });
 
   test("a channel reference the model placed in a route is not added to where", async () => {
@@ -97,7 +111,8 @@ describe("TriggerDescriber plain prompt and references", () => {
         routes: [{ _tag: "Channel", channel: "eng", mode: "draft" }],
       }
     );
-    expect(conditionsOf(reply)).toEqual([FITS]);
+    expect(conditionsOf(reply)).toEqual([]);
+    expect(fitsPromptOf(reply)).toBe(true);
   });
 
   test("a channel reference the model did not place on a schedule is added to reads", async () => {
@@ -110,7 +125,9 @@ describe("TriggerDescriber plain prompt and references", () => {
       }
     );
     expect(reply).toMatchObject({
-      draft: { when: { _tag: "Schedule", reads: ["chcv_triage"] } },
+      draft: {
+        when: { sources: [{ _tag: "Schedule", reads: ["chcv_triage"] }] },
+      },
     });
   });
 
@@ -125,7 +142,8 @@ describe("TriggerDescriber plain prompt and references", () => {
       [maya],
       { when: { kind: "message", every: false }, routes: [] }
     );
-    expect(conditionsOf(reply)).toEqual([is("from", "member:UMAYA"), FITS]);
+    expect(conditionsOf(reply)).toEqual([is("from", "member:UMAYA")]);
+    expect(fitsPromptOf(reply)).toBe(true);
   });
 
   test("a person reference the model placed under the same word is not added twice", async () => {
@@ -185,7 +203,7 @@ describe("TriggerDescriber plain prompt and references", () => {
     });
   });
 
-  test("every=false adds the fits-the-words condition after what was stated", async () => {
+  test("every=false asks that a message also fit the words", async () => {
     const { reply } = await describeWith(
       "Reply when #support gets a bug",
       [SUPPORT],
@@ -194,7 +212,8 @@ describe("TriggerDescriber plain prompt and references", () => {
         routes: [],
       }
     );
-    expect(conditionsOf(reply)).toEqual([is("where", "chcv_support"), FITS]);
+    expect(conditionsOf(reply)).toEqual([is("where", "chcv_support")]);
+    expect(fitsPromptOf(reply)).toBe(true);
   });
 
   test("a missing every flag is read as only the messages that fit", async () => {
@@ -202,15 +221,17 @@ describe("TriggerDescriber plain prompt and references", () => {
       when: { kind: "message" },
       routes: [],
     });
-    expect(conditionsOf(reply)).toEqual([FITS]);
+    expect(conditionsOf(reply)).toEqual([]);
+    expect(fitsPromptOf(reply)).toBe(true);
   });
 
-  test("every=true adds no fits-the-words condition", async () => {
+  test("every=true does not ask that a message fit the words", async () => {
     const { reply } = await describeWith("everything in #support", [SUPPORT], {
       when: { kind: "message", where: ["support"], every: true },
       routes: [],
     });
     expect(conditionsOf(reply)).toEqual([is("where", "chcv_support")]);
+    expect(fitsPromptOf(reply)).toBe(false);
   });
 
   test("every=true naming nothing watches every message it can see", async () => {
@@ -228,7 +249,8 @@ describe("TriggerDescriber plain prompt and references", () => {
       [],
       { when: { kind: "message", every: false }, routes: [] }
     );
-    expect(conditionsOf(reply)).toEqual([FITS]);
+    expect(conditionsOf(reply)).toEqual([]);
+    expect(fitsPromptOf(reply)).toBe(true);
   });
 
   test("what the words ask for that no route can do comes back as unsupported", async () => {

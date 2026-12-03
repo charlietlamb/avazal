@@ -35,21 +35,26 @@ export const pendingClaim = (
   history: [],
 });
 
-const linkOrMode = (
+const handoffOf = (
   thread: AgentChoice["thread"],
-  mode: AgentHandoffMode | undefined
+  mode: AgentHandoffMode | undefined,
+  instructions: string | undefined
 ) => {
   if (thread !== undefined) {
     return { runId: thread.id, state: thread.state };
   }
-  return mode === undefined ? {} : { mode };
+  return {
+    ...(mode === undefined ? {} : { mode }),
+    ...(instructions === undefined ? {} : { instructions }),
+  };
 };
 
 export const pickValue = (
   choice: AgentChoice | undefined,
   via: ClaimPerson | null,
   now: DateTime.Utc,
-  mode?: AgentHandoffMode
+  mode?: AgentHandoffMode,
+  instructions?: string
 ): FieldValue => {
   if (choice === undefined) {
     return EMPTY_VALUE;
@@ -57,7 +62,10 @@ export const pickValue = (
   const { thread, ...agent } = choice;
   return {
     _tag: "Agent",
-    claim: { ...pendingClaim(agent, via, now), ...linkOrMode(thread, mode) },
+    claim: {
+      ...pendingClaim(agent, via, now),
+      ...handoffOf(thread, mode, instructions),
+    },
   };
 };
 
@@ -66,6 +74,9 @@ export const pickOf = (value: FieldValue): AgentPick => {
   return {
     ...(claim?.mode === undefined ? {} : { mode: claim.mode }),
     ...(claim?.runId == null ? {} : { runId: claim.runId }),
+    ...(claim?.instructions === undefined
+      ? {}
+      : { instructions: claim.instructions }),
     agent: claim?.agent ?? null,
     target: claim?.target ?? null,
   };

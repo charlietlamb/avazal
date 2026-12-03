@@ -1,24 +1,34 @@
 import type { PastMatchesQuery } from "@avazal/schema/ambient/triggers/past-match";
-import { TriggerConditions } from "@avazal/schema/ambient/triggers/trigger";
+import {
+  TriggerConditions,
+  type WhenSources,
+} from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Conversation } from "@avazal/schema/chat/chat";
-import type { Filter } from "@avazal/schema/filters/filter";
 import { Option, Schema } from "effect";
 import { isComplete } from "@/triggers/trigger-sentence";
+import { findSource } from "@/triggers/when-values";
 
 const decodeWhen = Schema.decodeUnknownOption(TriggerConditions);
 
 export const matchesQueryOf = (
   triggerId: TriggerId | null,
-  when: readonly Filter[]
-): PastMatchesQuery | null =>
-  Option.getOrNull(
-    Option.map(decodeWhen(when.filter(isComplete)), (conditions) =>
-      triggerId === null
-        ? { when: conditions }
-        : { triggerId, when: conditions }
-    )
-  );
+  when: WhenSources & { readonly fitsPrompt: boolean }
+): PastMatchesQuery | null => {
+  const message = findSource(when, "Message");
+  return message === undefined
+    ? null
+    : Option.getOrNull(
+        Option.map(
+          decodeWhen(message.conditions.filter(isComplete)),
+          (conditions) => ({
+            ...(triggerId === null ? {} : { triggerId }),
+            when: conditions,
+            fitsPrompt: when.fitsPrompt,
+          })
+        )
+      );
+};
 
 export const channelName = (
   conversationId: string,

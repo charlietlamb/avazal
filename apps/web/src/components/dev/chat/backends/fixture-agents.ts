@@ -155,13 +155,15 @@ const pastOf = (claim: AgentClaim): PastClaim => ({
 const pickedClaim = (
   { thread, ...choice }: AgentChoice,
   held: AgentClaim | null,
-  mode: AgentHandoffMode
+  mode: AgentHandoffMode,
+  instructions: string | undefined
 ): AgentClaim => {
   if (
     held !== null &&
     thread === undefined &&
     choiceId(held) === choiceId(choice) &&
-    held.mode === mode
+    held.mode === mode &&
+    held.instructions === instructions
   ) {
     return held;
   }
@@ -171,7 +173,7 @@ const pickedClaim = (
     : null;
   return {
     ...pendingClaim(choice, FIXTURE_VIEWER, DateTime.unsafeNow()),
-    ...(thread === undefined ? { mode } : {}),
+    ...(thread === undefined ? { mode, instructions } : {}),
     informDelivery: mode === "inform" ? "queued" : undefined,
     runId: thread?.id ?? startedId,
     state: thread?.state ?? (start ? "working" : "pending"),
@@ -238,7 +240,12 @@ export const fixtureAgents = ({ read, write }: SourceStore) => {
                 );
           return choice === undefined
             ? null
-            : pickedClaim(choice, held, pick.mode ?? "assign");
+            : pickedClaim(
+                choice,
+                held,
+                pick.mode ?? "assign",
+                pick.instructions
+              );
         });
       }),
   };

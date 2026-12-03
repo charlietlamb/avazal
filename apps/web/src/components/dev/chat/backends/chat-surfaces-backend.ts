@@ -23,6 +23,7 @@ import { fixtureFields } from "@/components/dev/chat/backends/fixture-fields";
 import { FIXTURE_TAB_TITLES } from "@/components/dev/chat/chat-surface-tabs";
 import { audioFixtureHref } from "@/components/dev/chat/fixtures/chat-audio-fixtures";
 import { FIXTURE_MEMBERS } from "@/components/dev/chat/fixtures/chat-fixture-store";
+import { CHAT_FIXTURE_NOW } from "@/components/dev/chat/fixtures/chat-fixtures";
 import {
   FIXTURE_BOOKMARKS,
   FIXTURE_CANVAS,
@@ -37,6 +38,7 @@ import {
   fixtureTaskComments,
   taskComment,
 } from "@/components/dev/chat/fixtures/chat-task-comments-fixture";
+import { FIXTURE_TODO_HISTORY } from "@/components/dev/chat/fixtures/chat-todo-history-fixture";
 import {
   SNIPPET_FILE,
   SNIPPET_HREF,
@@ -98,7 +100,11 @@ export const fixtureSurfacesBackend = (
     [FIXTURE_CANVAS.fileId, FIXTURE_CANVAS_COMMENTS.threads],
   ]);
   let comments = new Map<string, readonly ChatMessage[]>();
-  const activity = fixtureActivity();
+  const started = Date.now();
+  const activity = fixtureActivity(
+    FIXTURE_TODO_HISTORY,
+    () => new Date(CHAT_FIXTURE_NOW.getTime() + Date.now() - started)
+  );
   const commentsOn = (conversationId: ConversationId, itemId: string) =>
     comments.get(itemId) ??
     fixtureTaskComments(conversationId).get(itemId) ??

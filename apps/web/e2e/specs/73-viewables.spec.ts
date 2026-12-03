@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { CHAT_STATE, prepareChat } from "../chat";
+import { CHAT_STATE, chatSidebar, prepareChat } from "../chat";
 import {
   layoutScore,
   recordShifts,
@@ -474,47 +474,83 @@ for (const theme of ["dark", "light"] as const) {
       frame(page, "todo").getByRole("heading", { name: TODO, exact: true })
     ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
     await expect(
-      frame(page, "todo")
-        .locator("[data-design=todo-pane]")
-        .getByText(TODO)
-        .first()
-    ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+      frame(page, "todo").locator("[data-design=todo-page-title]")
+    ).toHaveText(TODO, { timeout: SYNC_TIMEOUT_MS });
     await page.screenshot({ path: info.outputPath(`web-todo-${theme}.png`) });
   });
 }
 
-test("a to-do row's menu opens the to-do as its own centred page", async ({
-  page,
-}, info) => {
+const openRow = async (page: Page) => {
   await page.goto(
     `/chat?workspace=${workspaceId}&conversation=${channelId}&panel=list:${listId}`
   );
   const target = page.locator(`[data-row="${itemId}"]`);
   await expect(target).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  return target;
+};
+
+const expectNewTab = async (page: Page, before: number) => {
+  await expect(page.locator("[data-tab-id]")).toHaveCount(before + 1);
+  await expect(page).toHaveURL((url) => url.pathname === todoPath());
+  await expect(
+    frame(page, "todo").locator("[data-design=todo-page-title]")
+  ).toHaveText(TODO, { timeout: SYNC_TIMEOUT_MS });
+};
+
+test("a to-do row's Open in new tab opens its link in a new tab", async ({
+  page,
+}) => {
+  const target = await openRow(page);
+  const tabs = await page.locator("[data-tab-id]").count();
   await target.hover();
   await target.getByRole("button", { name: "Item actions" }).click();
   await page.getByRole("menuitem", { name: "Open in new tab" }).click();
-  await expect(page).toHaveURL((url) => url.pathname === todoPath());
-  const todo = frame(page, "todo");
-  await expect(
-    todo.locator("[data-design=todo-pane]").getByText(TODO).first()
-  ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
-  const column = await todo
-    .locator("[data-design=todo-pane-body] > div")
-    .boundingBox();
-  expect(column?.width).toBeLessThanOrEqual(720);
-  await expect(todo.getByRole("region", { name: "Activity" })).toBeVisible();
+  await expectNewTab(page, tabs);
+});
+
+test("O on a to-do row opens its link in a new tab", async ({ page }) => {
+  const target = await openRow(page);
+  const tabs = await page.locator("[data-tab-id]").count();
+  await target.locator('[data-design="todo-title"] button[data-cell]').focus();
+  await page.keyboard.press("o");
+  await expectNewTab(page, tabs);
+});
+
+test("a to-do row's Open page opens the page inside the shell", async ({
+  page,
+}, info) => {
+  const target = await openRow(page);
+  await target.hover();
+  await target.getByRole("button", { name: "Item actions" }).click();
+  const started = Date.now();
+  await page.getByRole("menuitem", { name: "Open page" }).click();
+  const activity = page.locator("[data-design=todo-page-activity]");
+  await expect(activity).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  info.annotations.push({
+    type: "warm-open-ms",
+    description: String(Date.now() - started),
+  });
+  await expect(page).toHaveURL(
+    (url) => url.pathname === "/chat" && url.searchParams.get("full") === "true"
+  );
+  await expect(page.locator("[data-design=todo-page-title]")).toHaveText(TODO);
+  await expect(chatSidebar(page)).toBeVisible();
+  await expect(activity.getByRole("tab")).toHaveText(["Activity", "Changes"]);
   await page.screenshot({ path: info.outputPath("todo-page.png") });
-  await todo
-    .locator("[data-design=todo-pane]")
-    .getByRole("button", { name: "Item actions" })
-    .click();
+  await activity.getByRole("tab", { name: "Changes" }).click();
+  await expect(activity.getByText("No changes yet.")).toBeVisible();
+  await expect(page.getByText("Message", { exact: true })).toHaveCount(0);
+  await activity.getByRole("tab", { name: "Activity" }).click();
+  await page.getByRole("button", { name: "Item actions" }).first().click();
   await expect(
     page.getByRole("menuitem", { name: "Copy Avazal link" })
   ).toBeVisible();
   await expect(
     page.getByRole("menuitem", { name: "Open in new tab" })
   ).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: "Open page" })).toHaveCount(
+    0
+  );
 });
 
 const expectStill = async (page: Page) => {
@@ -534,11 +570,8 @@ test("the canvas and to-do pages hold still from first paint", async ({
   await expectStill(page);
   await page.goto(todoPath());
   await expect(
-    frame(page, "todo")
-      .locator("[data-design=todo-pane]")
-      .getByText(TODO)
-      .first()
-  ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+    frame(page, "todo").locator("[data-design=todo-page-title]")
+  ).toHaveText(TODO, { timeout: SYNC_TIMEOUT_MS });
   await expectStill(page);
 });
 
@@ -611,7 +644,7 @@ for (const { kind, path, theme, title, content } of [
   { kind: "todo", path: todoPath, theme: "light", title: TODO, content: TODO },
   { kind: "list", path: listPath, theme: "light", title: LIST, content: TODO },
 ] as const) {
-  test(`a signed-out member link returns to the ${kind} after Slack sign-in · ${theme}`, async ({
+  test(`a signed-out member link returns to the ${kind} after sign-in · ${theme}`, async ({
     browser,
   }, info) => {
     const context = await browser.newContext({
@@ -641,7 +674,7 @@ for (const { kind, path, theme, title, content } of [
       page.getByRole("heading", { name: "Sign in to view this" })
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Continue with Slack" })
+      page.getByRole("button", { name: "Continue with Google" })
     ).toBeVisible();
     expect(await page.content()).not.toContain(title);
     await expect(page).toHaveURL(returnPath);
@@ -783,7 +816,7 @@ for (const theme of ["dark", "light"] as const) {
     await visitor.goto(links.get("canvas") ?? "");
     const canvas = visitor.locator("[data-shared-viewable=canvas]");
     await expect(
-      visitor.getByRole("button", { name: "Continue with Slack" })
+      visitor.getByRole("button", { name: "Continue with Google" })
     ).toHaveCount(0);
     await expect(canvas.getByText(CANVAS_TEXT)).toBeVisible({
       timeout: SYNC_TIMEOUT_MS,
@@ -1013,14 +1046,12 @@ test("deleting a standalone to-do returns to its list", async ({
   page,
 }, info) => {
   await page.goto(todoPath(standaloneItemId));
-  const details = frame(page, "todo").getByRole("complementary", {
-    name: "Item details",
-  });
-  await expect(details.locator("[data-design=todo-pane-title]")).toHaveText(
+  const todo = frame(page, "todo");
+  await expect(todo.locator("[data-design=todo-page-title]")).toHaveText(
     STANDALONE_TODO,
     { timeout: SYNC_TIMEOUT_MS }
   );
-  await details.getByRole("button", { name: "Item actions" }).click();
+  await todo.getByRole("button", { name: "Item actions" }).first().click();
   await page.getByRole("menuitem", { name: "Delete issue…" }).click();
   const dialog = page.getByRole("dialog", {
     name: "Delete issue?",

@@ -48,6 +48,7 @@ export interface ClaimRecord {
   readonly heartbeatAt: Date | null;
   readonly informDelivery?: InformDelivery;
   readonly informedAt?: Date;
+  readonly instructions?: string;
   readonly linkedFrom: ClaimSource;
   readonly links: readonly ClaimLink[];
   readonly mode?: AgentHandoffMode;
@@ -177,6 +178,7 @@ export const claimOf = (
     runId: active.runId,
     state: claimState(active, progress, now),
     mode: active.mode,
+    instructions: active.instructions,
     informDelivery: active.informDelivery,
     informedAt: active.informedAt && at(active.informedAt),
     via: active.via,

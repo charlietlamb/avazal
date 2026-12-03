@@ -4,7 +4,8 @@ import type {
   ItemVerdict,
   MatchedItem,
 } from "@avazal/schema/ambient/triggers/item-list";
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
+import { type Trigger, whenOf } from "@avazal/schema/ambient/triggers/trigger";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ItemMove } from "@avazal/schema/tasks/item-move";
 import {
@@ -166,10 +167,11 @@ const verdict = (
 
 const trigger = (updates: boolean) =>
   ({
-    when: {
+    when: whenOf({
       _tag: "Message",
+      events: ANY,
       conditions: [{ fieldId: "item", op: { _tag: "Is", values: [LIST_KEY] } }],
-    },
+    }),
     routes: updates
       ? [
           {

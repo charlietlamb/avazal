@@ -13,6 +13,7 @@ import {
   shiftReport,
   takeShifts,
 } from "../layout-shift";
+import { pickWhen } from "../trigger-seed";
 
 const NAME_MAX = 60;
 const SHIFT_TOLERANCE = 0.0002;
@@ -53,8 +54,12 @@ const draftOf = (name: string, connectionId: string) => ({
   name,
   scope: "personal",
   when: {
-    _tag: "Message",
-    conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+    sources: [
+      {
+        _tag: "Message",
+        conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+      },
+    ],
   },
   agent: { _tag: "Connected", connectionId, targetId: "demo" },
   prompt: "Summarise the thread.",
@@ -177,6 +182,7 @@ const fillNewTrigger = async (page: Page, name: string) => {
   await page.goto("/settings/triggers/new");
   const editor = page.locator('[data-design="trigger-editor"]');
   await editor.getByLabel("Name").fill(name);
+  await pickWhen(page, ["Slack", "Messages", "Any message"], editor);
   await editor.getByText("+ condition").click();
   await page.getByRole("menuitem", { name: "Type" }).hover();
   await page.getByRole("menuitemcheckbox", { name: "Bug" }).click();

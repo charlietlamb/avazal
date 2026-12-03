@@ -10,6 +10,7 @@ import {
   withoutRoute,
   withRoute,
 } from "@/triggers/trigger-routes";
+import { NEW_SOURCE } from "@/triggers/when-values";
 
 const ENG = toConversationId("chcv_eng");
 const BUGS = toExternalId("F_bugs");
@@ -23,6 +24,10 @@ const DRAFT_ENG: ReportRoute = {
 const POST_ENG: ReportRoute = { ...DRAFT_ENG, mode: "post" };
 const LIST: ReportRoute = { _tag: "List", conversationId: ENG, listId: BUGS };
 const ME: ReportRoute = { _tag: "Me" };
+
+const SCHEDULED = { sources: [NEW_SOURCE.Schedule] };
+
+const MESSAGES = { sources: [NEW_SOURCE.Message] };
 
 const list: CanvasEntry = {
   conversationId: ENG,
@@ -50,8 +55,8 @@ describe("routeLabel", () => {
   });
 
   test("Message me is allowed on message and schedule triggers, once", () => {
-    expect(routesAllowed("schedule", [THREAD, ME])).toEqual([ME]);
-    expect(routesAllowed("message", withRoute([ME], ME))).toEqual([ME]);
+    expect(routesAllowed(SCHEDULED, [THREAD, ME])).toEqual([ME]);
+    expect(routesAllowed(MESSAGES, withRoute([ME], ME))).toEqual([ME]);
   });
 
   test("a list it can't find still reads as a sentence", () => {
@@ -79,11 +84,11 @@ describe("route edits", () => {
 
 describe("routesAllowed", () => {
   test("SC-27 a schedule has no thread, so its routes drop Drafts in the thread", () => {
-    expect(routesAllowed("schedule", [THREAD, POST_ENG, LIST])).toEqual([
+    expect(routesAllowed(SCHEDULED, [THREAD, POST_ENG, LIST])).toEqual([
       POST_ENG,
       LIST,
     ]);
-    expect(routesAllowed("message", [THREAD, POST_ENG, LIST])).toEqual([
+    expect(routesAllowed(MESSAGES, [THREAD, POST_ENG, LIST])).toEqual([
       THREAD,
       POST_ENG,
       LIST,

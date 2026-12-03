@@ -106,8 +106,14 @@ const startTriggerRun = async (page: Page, spot: Spot, messageId: string) => {
     name: "Export bugs",
     scope: "personal",
     when: {
-      _tag: "Message",
-      conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+      sources: [
+        {
+          _tag: "Message",
+          conditions: [
+            { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+          ],
+        },
+      ],
     },
     agent: { _tag: "Connected", ...agent },
     prompt: "Find the cause.",

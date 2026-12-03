@@ -110,7 +110,18 @@ export const InformDelivery = Schema.Literal(
 );
 export type InformDelivery = typeof InformDelivery.Type;
 
+export const MAX_INSTRUCTIONS = 4000;
+
+export const HandoffInstructions = Schema.Trim.pipe(
+  Schema.minLength(1),
+  Schema.maxLength(MAX_INSTRUCTIONS)
+).annotations({
+  description:
+    "The requester's own instructions for the agent, sent with an Inform or Start handoff.",
+});
+
 export const AgentClaim = Schema.Struct({
+  instructions: Schema.optional(HandoffInstructions),
   informDelivery: Schema.optional(InformDelivery),
   mode: Schema.optional(AgentHandoffMode),
   informedAt: Schema.optional(Schema.DateTimeUtc),
@@ -157,6 +168,7 @@ export const AgentPick = Schema.Struct({
     description:
       "An existing thread of the agent to link instead of starting one.",
   }),
+  instructions: Schema.optional(HandoffInstructions),
   agent: Schema.Union(AgentRef, Schema.Literal("me"), Schema.Null),
   target: Schema.optionalWith(Schema.NullOr(Target), {
     default: () => null,
