@@ -6,11 +6,11 @@ import type {
   PauseReason,
   Trigger,
   TriggerDraft,
-  WhenKind,
+  SourceKind,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Member } from "@avazal/schema/principal";
-import { and, count, eq } from "drizzle-orm";
+import { and, arrayContains, count, eq } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, type Option } from "effect";
 import { makeTriggerReads, visibleTo } from "./trigger-reads";
 import type { StoredTrigger } from "./trigger-rows";
@@ -28,7 +28,7 @@ export interface TriggerStoreShape {
   readonly count: (organizationId: string) => Effect.Effect<number>;
   readonly enabledFor: (
     organizationId: string,
-    kind: WhenKind
+    kind: SourceKind
   ) => Effect.Effect<readonly Trigger[]>;
   readonly get: (
     organizationId: string,
@@ -105,7 +105,7 @@ export const TriggerStoreLive = Layer.effect(
       enabledFor: (organizationId, kind) =>
         select(
           organizationId,
-          and(eq(trigger.enabled, true), eq(trigger.kind, kind))
+          and(eq(trigger.enabled, true), arrayContains(trigger.sources, [kind]))
         ).pipe(Effect.withSpan("TriggerStore.enabledFor")),
       get: (organizationId, id) =>
         one(organizationId, id).pipe(Effect.withSpan("TriggerStore.get")),

@@ -3,26 +3,38 @@ import {
   type ChatPlace,
   isDirectKind,
 } from "@avazal/ambient/domain/triggers/facts";
-import { authorKindOf, MACHINE_KINDS } from "@avazal/chat/domain/rosters";
+import {
+  type AuthorRow,
+  authorKindOf,
+  MACHINE_KINDS,
+} from "@avazal/chat/domain/rosters";
 import { ChatMessages } from "@avazal/chat/repositories/sealing/sealed-tables";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
+  chatAccount,
   chatBotGrant,
   chatConversation,
   chatMember,
   chatMessage,
+  chatMessageFile,
   chatUsergroup,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { linkUrls, plainText } from "@avazal/schema/chat/messages/rich-text";
-import { and, arrayContains, eq } from "drizzle-orm";
+import {
+  linkUrls,
+  mentionTargets,
+  plainText,
+} from "@avazal/schema/chat/messages/rich-text";
+import { and, arrayContains, eq, inArray } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
-import type { ClassifyChatJob } from "../../domain/jobs";
+import type { ChatMessageJob, ClassifyReactionJob } from "../../domain/jobs";
 
 export interface ChatArrival {
   readonly author: ChatAuthor;
   readonly edited: boolean;
+  readonly files: boolean;
+  readonly mentioned: readonly string[];
   readonly ownApp: boolean;
   readonly place: ChatPlace & { readonly kind: string };
   readonly sentAt: Date;
@@ -50,10 +62,22 @@ export const isOwnApp = (row: {
   );
 };
 
+export const isTeammateReactor = (
+  row: Omit<AuthorRow, "authorExternalId"> & {
+    readonly botUserId: string | null;
+  },
+  memberId: string
+) =>
+  row.botUserId !== memberId &&
+  authorKindOf({ ...row, authorExternalId: memberId }) === "teammate";
+
 export interface ChatArrivalsShape {
   readonly load: (
-    job: ClassifyChatJob
+    job: ChatMessageJob
   ) => Effect.Effect<Option.Option<ChatArrival>>;
+  readonly reactor: (
+    job: ClassifyReactionJob
+  ) => Effect.Effect<Option.Option<ChatAuthor>>;
 }
 
 export class ChatArrivals extends Context.Tag("@avazal/ai/ChatArrivals")<
@@ -83,7 +107,40 @@ export const ChatArrivalsLive = Layer.effect(
               )
           ).pipe(Effect.map((rows) => rows.map(({ id }) => id)));
 
-    const load = (job: ClassifyChatJob) =>
+    const hasFiles = (found: {
+      readonly conversationId: string;
+      readonly externalId: string;
+    }) =>
+      Effect.promise(() =>
+        db
+          .select({ id: chatMessageFile.fileExternalId })
+          .from(chatMessageFile)
+          .where(
+            and(
+              eq(chatMessageFile.conversationId, found.conversationId),
+              eq(chatMessageFile.messageId, found.externalId)
+            )
+          )
+          .limit(1)
+      ).pipe(Effect.map((rows) => rows.length > 0));
+
+    const usersOf = (workspaceId: string, memberIds: readonly string[]) =>
+      memberIds.length === 0
+        ? Effect.succeed([])
+        : Effect.promise(() =>
+            db
+              .select({ userId: chatAccount.userId })
+              .from(chatAccount)
+              .where(
+                and(
+                  eq(chatAccount.workspaceId, workspaceId),
+                  eq(chatAccount.status, "active"),
+                  inArray(chatAccount.memberExternalId, [...memberIds])
+                )
+              )
+          ).pipe(Effect.map((rows) => rows.map(({ userId }) => userId)));
+
+    const load = (job: ChatMessageJob) =>
       Effect.gen(function* () {
         const rows = yield* Effect.promise(() =>
           db
@@ -148,6 +205,11 @@ export const ChatArrivalsLive = Layer.effect(
           urls: linkUrls(found.content),
           sentAt: found.sentAt,
           edited: found.editedAt !== null,
+          files: yield* hasFiles(found),
+          mentioned: yield* usersOf(
+            found.workspaceId,
+            mentionTargets(found.content)
+          ),
           threadId: found.threadRootId ?? found.externalId,
           ownApp: isOwnApp(found),
           place: {
@@ -171,6 +233,61 @@ export const ChatArrivalsLive = Layer.effect(
         })
       );
 
-    return ChatArrivals.of({ load });
+    const reactor = (job: ClassifyReactionJob) =>
+      Effect.gen(function* () {
+        const [row] = yield* Effect.promise(() =>
+          db
+            .select({
+              workspaceId: chatMessage.workspaceId,
+              homeOrg: chatWorkspace.externalId,
+              botUserId: chatBotGrant.botUserId,
+              memberKind: chatMember.kind,
+              appExternalId: chatMember.appExternalId,
+              orgExternalId: chatMember.orgExternalId,
+              isGuest: chatMember.isGuest,
+            })
+            .from(chatMessage)
+            .innerJoin(
+              chatWorkspace,
+              eq(chatWorkspace.id, chatMessage.workspaceId)
+            )
+            .innerJoin(
+              chatMember,
+              and(
+                eq(chatMember.workspaceId, chatMessage.workspaceId),
+                eq(chatMember.externalId, job.memberId)
+              )
+            )
+            .leftJoin(
+              chatBotGrant,
+              eq(chatBotGrant.workspaceId, chatMessage.workspaceId)
+            )
+            .where(
+              and(
+                eq(chatMessage.organizationId, job.organizationId),
+                eq(chatMessage.conversationId, job.conversationId),
+                eq(chatMessage.externalId, job.messageId)
+              )
+            )
+            .limit(1)
+        );
+        if (row === undefined || !isTeammateReactor(row, job.memberId)) {
+          return Option.none<ChatAuthor>();
+        }
+        return Option.some<ChatAuthor>({
+          memberId: job.memberId,
+          kind: "teammate",
+          orgId: row.orgExternalId,
+          groupIds: yield* groupsOf(row.workspaceId, job.memberId),
+        });
+      }).pipe(
+        Effect.withSpan("ChatArrivals.reactor"),
+        Effect.annotateLogs({
+          conversationId: job.conversationId,
+          messageId: job.messageId,
+        })
+      );
+
+    return ChatArrivals.of({ load, reactor });
   })
 );

@@ -2,9 +2,11 @@ import type { StartSnapshot } from "@avazal/agents/repositories/run-store-shape"
 import { canSee, isShared, type Rosters } from "@avazal/chat/domain/rosters";
 import { itemListKey } from "@avazal/schema/ambient/triggers/item-list";
 import {
+  hasSource,
   isPlaced,
   placesOf,
   posts,
+  readsOf,
   ReportRoute,
   type Trigger,
 } from "@avazal/schema/ambient/triggers/trigger";
@@ -120,11 +122,10 @@ const effective = (
   reason: Downgrade | null = null
 ): EffectiveRoute => ({ effect, reason, route });
 
-const declaredReads = (when: Trigger["when"]) =>
-  when._tag === "Schedule" ? when.reads.map(String) : [];
+const declaredReads = (when: Trigger["when"]) => readsOf(when).map(String);
 
 const routedReads = ({ routes, when }: RoutedTrigger) =>
-  when._tag === "Schedule" && when.reads.length === 0
+  hasSource(when, "Schedule") && readsOf(when).length === 0
     ? placesOf(routes).map(String)
     : [];
 
@@ -286,7 +287,7 @@ export const approvalsFor = (
     agent: trigger.agent,
     declared: declaredReads(trigger.when),
     hasItem: (fire.items ?? []).length > 0,
-    matched: trigger.when._tag === "Message",
+    matched: hasSource(trigger.when, "Message"),
     rosters,
     source: fire.source,
   };
@@ -341,7 +342,7 @@ export const runApprovalsOf = (
 ): StartSnapshot => {
   const approvals = approvalsFor(trigger, fire, rosters);
   const confined =
-    trigger.when._tag === "Schedule" ||
+    hasSource(trigger.when, "Schedule") ||
     approvals.preapproved.length > 0 ||
     approvals.routes.some(({ effect }) => effect === "list");
   return {

@@ -5,6 +5,7 @@ import {
   AMBIENT_POLICY_VERSION,
   type Classification,
 } from "@avazal/schema/ambient/classification";
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import type {
   Trigger,
   TriggerCondition,
@@ -35,7 +36,7 @@ const trigger = (
   name: "Bugs",
   scope,
   ownerId: "user_admin",
-  when: { _tag: "Message", conditions },
+  when: whenOf({ _tag: "Message", events: ANY, conditions }),
   routes: [{ _tag: "Thread", mode: "draft" }],
   agent: {
     _tag: "Connected",

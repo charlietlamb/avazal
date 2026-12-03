@@ -7,6 +7,7 @@ import type {
   SharedState,
 } from "@avazal/chat/domain/rosters";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import type {
   ReportRoute,
   Trigger,
@@ -51,10 +52,11 @@ const CONNECTED: TriggerAgent = {
 
 const AVAZAL: TriggerAgent = { _tag: "Avazal" };
 
-const onMessage: TriggerWhen = {
+const onMessage: TriggerWhen = whenOf({
   _tag: "Message",
+  events: ANY,
   conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-};
+});
 
 const thread = (mode: "draft" | "post"): ReportRoute => ({
   _tag: "Thread",

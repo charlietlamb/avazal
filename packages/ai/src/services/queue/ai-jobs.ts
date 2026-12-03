@@ -32,6 +32,8 @@ export const runAiJob = (delivery: Delivery) =>
     yield* Match.valueTags(job, {
       Classify: (classify) =>
         classifier.classifyAttempt(classify, delivery.receiveCount),
+      ClassifyReaction: (reaction) =>
+        ambient.reactAttempt(reaction, delivery.receiveCount),
       ClassifyChat: (chat) =>
         ambient
           .classifyAttempt(chat, delivery.receiveCount)

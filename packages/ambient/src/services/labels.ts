@@ -87,8 +87,13 @@ export interface AmbientLabelsShape {
     triggers: readonly Trigger[],
     message: ItemMessage
   ) => Effect.Effect<readonly Shortlisted[]>;
+  readonly react: (input: LabelInput) => Effect.Effect<readonly Trigger[]>;
   readonly record: (input: LabelInput) => Effect.Effect<readonly Trigger[]>;
   readonly seen: LabelStoreShape["seen"];
+  readonly stored: (
+    organizationId: string,
+    ref: MessageRef
+  ) => Effect.Effect<Option.Option<Classification>>;
   readonly shadow: (
     member: Member
   ) => Effect.Effect<readonly ShadowRow[], HttpApiError.Forbidden>;
@@ -122,6 +127,17 @@ const firedOf = ({ label, threadId }: LabelInput) =>
         ...(threadId === null ? {} : { threadId: toExternalId(threadId) }),
       })
     : Option.none();
+
+const annotated = <A, E, R>(
+  effect: Effect.Effect<A, E, R>,
+  input: LabelInput
+) =>
+  effect.pipe(
+    Effect.annotateLogs({
+      organizationId: input.organizationId,
+      messageId: input.label.message.id,
+    })
+  );
 
 const announce = (
   input: LabelInput,
@@ -275,14 +291,11 @@ export const AmbientLabelsLive = Layer.effect(
           ),
       });
 
-    const record = Effect.fn("AmbientLabels.record")(function* (
-      input: LabelInput
+    const settle = Effect.fn("AmbientLabels.settle")(function* (
+      input: LabelInput,
+      at: Date
     ) {
-      const at = yield* now;
       const { label, organizationId, threadId } = input;
-      if (!(yield* labels.insert(organizationId, label, threadId, at, input))) {
-        return [];
-      }
       const priority = yield* priorities(
         organizationId,
         label.message,
@@ -327,7 +340,7 @@ export const AmbientLabelsLive = Layer.effect(
           itemOf
         )
       );
-      yield* Effect.logInfo("message labelled").pipe(
+      yield* Effect.logInfo("message matched").pipe(
         Effect.annotateLogs({
           type: label.type,
           source: label.source,
@@ -336,6 +349,25 @@ export const AmbientLabelsLive = Layer.effect(
       );
       return matched.map(({ trigger }) => trigger);
     });
+
+    const record = Effect.fn("AmbientLabels.record")(function* (
+      input: LabelInput
+    ) {
+      const at = yield* now;
+      const { label, organizationId, threadId } = input;
+      return (yield* labels.insert(organizationId, label, threadId, at, input))
+        ? yield* settle(input, at)
+        : [];
+    });
+
+    const react = Effect.fn("AmbientLabels.react")(function* (
+      input: LabelInput
+    ) {
+      return yield* settle(input, yield* now);
+    });
+
+    const stored = (organizationId: string, ref: MessageRef) =>
+      Effect.map(labels.of(organizationId, [ref]), Arr.head);
 
     const shadow = Effect.fn("AmbientLabels.shadow")(function* (
       member: Member
@@ -365,13 +397,9 @@ export const AmbientLabelsLive = Layer.effect(
       candidates,
       items,
       seen: labels.seen,
-      record: (input) =>
-        record(input).pipe(
-          Effect.annotateLogs({
-            organizationId: input.organizationId,
-            messageId: input.label.message.id,
-          })
-        ),
+      stored,
+      record: (input) => annotated(record(input), input),
+      react: (input) => annotated(react(input), input),
       shadow,
     });
   })
