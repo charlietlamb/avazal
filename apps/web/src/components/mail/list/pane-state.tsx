@@ -20,7 +20,7 @@ export function PaneState({
       <span className="flex size-10 items-center justify-center rounded-lg bg-alpha-4 ring-[0.5px] ring-tab-edge ring-inset">
         <Glyph aria-hidden className="size-4 text-ink" weight="bold" />
       </span>
-      <h2 className="mt-4 font-semibold text-ink text-title leading-5 tracking-[-0.011em]">
+      <h2 className="mt-4 font-semibold text-ink text-title tracking-title">
         {title}
       </h2>
       {line === undefined ? null : (

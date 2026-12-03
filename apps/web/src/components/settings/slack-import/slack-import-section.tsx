@@ -30,7 +30,6 @@ export function SlackImportSection() {
     if (slackImport.organization.data !== undefined && !slackImport.manager) {
       return (
         <SettingsNotice
-          description="Only workspace owners and admins can change which channels are imported."
           title="Admins only"
         />
       );
@@ -38,7 +37,6 @@ export function SlackImportSection() {
     if (workspaceId === null) {
       return (
         <SettingsNotice
-          description="Connect Slack from the chat rail to choose which channels Avazal imports."
           title="No Slack workspace"
         />
       );
@@ -104,7 +102,6 @@ export function SlackImportSection() {
           />
         ) : null
       }
-      description="Choose which Slack channels Avazal imports history from."
       section="slack-import"
     >
       {body()}

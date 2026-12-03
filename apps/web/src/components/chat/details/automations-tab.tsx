@@ -28,9 +28,6 @@ export function AutomationsTab({
           </EmptyState.Art>
           <EmptyState.Content>
             <EmptyState.Title>No automations yet</EmptyState.Title>
-            <EmptyState.Description>
-              Workflows that run from this channel show up here.
-            </EmptyState.Description>
           </EmptyState.Content>
         </List.Empty>
       }

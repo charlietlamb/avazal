@@ -85,9 +85,6 @@ export function AppsTab({
             </EmptyState.Art>
             <EmptyState.Content>
               <EmptyState.Title>No agents or apps yet</EmptyState.Title>
-              <EmptyState.Description>
-                Add one to let it read and reply in this channel.
-              </EmptyState.Description>
             </EmptyState.Content>
           </List.Empty>
         ) : null}

@@ -62,11 +62,6 @@ export function SearchResults({
               </Button>
             )
           }
-          description={
-            query === ""
-              ? "Nothing matched these filters."
-              : `Nothing matched “${query}”.`
-          }
           glyph={MagnifyingGlassIcon}
           title="No results"
           tone="missing"

@@ -51,7 +51,7 @@ export function FieldTypeMenu<T extends FieldTypeOption>({
           <div className={MENU_LABEL}>All field types</div>
         ) : null}
         {shown.length === 0 ? (
-          <p className={MENU_NOTE}>No field type matches “{query.trim()}”</p>
+          <p className={MENU_NOTE}>No results</p>
         ) : (
           <div className="grid grid-cols-2 gap-x-1">
             {shown.map((type) => {

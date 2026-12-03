@@ -47,9 +47,6 @@ export function SharedItemPage({
             <LinkBreakIcon />
           </EmptyState.Icon>
           <EmptyState.Title>This item no longer exists</EmptyState.Title>
-          <EmptyState.Description>
-            It was deleted from the list in Slack.
-          </EmptyState.Description>
         </EmptyState>
       </div>
     );

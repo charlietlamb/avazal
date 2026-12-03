@@ -69,7 +69,6 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
         <HomeBody
           empty={
             <ListEmpty
-              description="Start typing in any conversation and Avazal keeps the draft here."
               glyph={PencilSimpleIcon}
               title="No drafts"
             />
@@ -100,7 +99,6 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
         <HomeBody
           empty={
             <ListEmpty
-              description="Messages you schedule in Avazal wait here until they send."
               glyph={ClockIcon}
               title="Nothing scheduled"
             />
@@ -135,7 +133,6 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
         <HomeBody
           empty={
             <ListEmpty
-              description="Messages you send show up here, newest first."
               glyph={PaperPlaneTiltIcon}
               title="Nothing sent yet"
             />

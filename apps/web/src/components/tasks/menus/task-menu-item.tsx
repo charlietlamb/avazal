@@ -19,9 +19,7 @@ export function TaskMenuItem({
     <DropdownMenuItem onClick={onClick}>
       <span className="flex w-3.5 justify-center text-icon">{icon}</span>
       {children}
-      {keys === undefined ? null : (
-        <DropdownMenuShortcut>{keys}</DropdownMenuShortcut>
-      )}
+      {keys === undefined ? null : <DropdownMenuShortcut keys={keys} />}
     </DropdownMenuItem>
   );
 }

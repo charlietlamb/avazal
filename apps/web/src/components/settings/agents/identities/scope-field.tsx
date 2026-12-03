@@ -21,14 +21,7 @@ export function ScopeField({
   return (
     <form.Field name="scope">
       {(field) => (
-        <LabelledRow
-          hint={
-            field.state.value === "org"
-              ? `Anyone in ${workspace} can prompt it`
-              : "Only you can prompt it"
-          }
-          label="Scope"
-        >
+        <LabelledRow label="Scope">
           <Tabs
             aria-label="Scope"
             className="self-start"

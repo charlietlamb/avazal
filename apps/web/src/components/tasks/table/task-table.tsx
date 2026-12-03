@@ -130,7 +130,6 @@ export function TaskTable({
       full(
         "empty",
         <TableMessage
-          description="Add the first item to get started."
           glyph={PlusIcon}
           title="No items yet"
         />,
@@ -145,9 +144,8 @@ export function TaskTable({
           action={
             <TableAction label="Clear filters" onClick={onClearFilters} />
           }
-          description="Try another filter or clear them."
           glyph={FunnelIcon}
-          title="No items match"
+          title="No results"
           tone="missing"
         />,
         true

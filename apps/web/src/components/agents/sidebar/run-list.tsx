@@ -57,10 +57,6 @@ export function RunList({
   return (
     <EmptyState data-runs-empty="" variant="sidebar">
       <EmptyState.Title>No runs yet</EmptyState.Title>
-      <EmptyState.Description>
-        Runs you start here, or from a thread with an agent, show up in this
-        list.
-      </EmptyState.Description>
     </EmptyState>
   );
 }

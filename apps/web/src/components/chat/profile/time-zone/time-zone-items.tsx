@@ -51,7 +51,7 @@ export function TimeZoneItems({
         </>
       ) : null}
       {shown.length === 0 ? (
-        <p className={MENU_NOTE}>No time zones match</p>
+        <p className={MENU_NOTE}>No results</p>
       ) : (
         shown.map((option) => (
           <DropdownMenuCheckboxItem

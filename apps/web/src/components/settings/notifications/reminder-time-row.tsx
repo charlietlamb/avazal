@@ -10,7 +10,6 @@ export function ReminderTimeRow() {
     <List.Row>
       <List.Content>
         <List.Title>Default reminder time</List.Title>
-        <List.Description>When a Later reminder has no time.</List.Description>
       </List.Content>
       <SettingsLane kind="control">
         <OptionSelect

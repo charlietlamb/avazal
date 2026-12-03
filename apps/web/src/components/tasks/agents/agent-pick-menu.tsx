@@ -38,7 +38,7 @@ export function AgentPickMenu({
   const searching = query.trim() !== "";
   const found = choices.filter((choice) => pickMatches(choice, query));
   const [first] = found;
-  const empty = choices.length === 0 ? "No agents available" : "No matches";
+  const empty = choices.length === 0 ? "No agents available" : "No results";
   const pick = (choice: AgentChoice | null) => {
     onPick(choice);
     actions.current?.close();
@@ -57,7 +57,7 @@ export function AgentPickMenu({
     >
       <DropdownMenuTrigger
         aria-label="Choose agent"
-        className="flex h-8 w-full min-w-0 items-center gap-2 rounded-[6px] bg-alpha-8 px-2.25 text-left outline-none ring-1 ring-border ring-inset hover:bg-selected focus-visible:ring-line-strong data-popup-open:bg-selected"
+        className="flex h-8 w-full min-w-0 items-center gap-2 rounded-item bg-alpha-8 px-2.25 text-left outline-none ring-1 ring-border ring-inset hover:bg-selected focus-visible:ring-line-strong data-popup-open:bg-selected"
       >
         {children}
       </DropdownMenuTrigger>

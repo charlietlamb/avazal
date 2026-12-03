@@ -74,7 +74,7 @@ Hairlines follow the screen: `--line-width` is 1px, and 0.5px at `min-resolution
 | `hairline` | Outline chips and tags, which have no fill and need a touch more line. |
 | `ring-line` | `line` buttons and input outlines. |
 | `line-strong` | `line` button outlines (`shadow-line`) and the off switch track. 14% white in dark (Paper Charlie 2 E12, S1, P4). |
-| `ring` | Focus rings. |
+| `ring` | Focus rings: the neutral `foreground`, never brand. |
 
 ### Accent and status
 
@@ -377,7 +377,7 @@ Compact chat controls share one base (`flex`, medium, `FOCUS_RING`) and pair a v
 
 ### Focus ring
 
-`packages/ui/src/lib/keyboard/focus.ts`: `FOCUS_RING` (2px `ring` at 30%) and `FOCUS_RING_INSET` for controls clipped by their container. `bun scripts/codemods/focus-ring.ts <path>` swaps the literal strings for the constants and is safe to rerun.
+`packages/ui/src/lib/keyboard/focus.ts`: `FOCUS_RING` (2px `ring`, the foreground, at 30%) and `FOCUS_RING_INSET` for controls clipped by their container. `bun scripts/codemods/focus-ring.ts <path>` swaps the literal strings for the constants and is safe to rerun.
 
 ### Switch
 

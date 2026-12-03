@@ -34,9 +34,9 @@ import {
 import { MenuSearchGlyph } from "@/components/shell/command-menu/command-menu-glyphs";
 
 const HINTS: readonly CommandMenuHint[] = [
-  { keys: "↑↓", label: "Move" },
-  { keys: "↵", label: "Open" },
-  { keys: "⌘↵", label: "Join" },
+  { keys: "up down", label: "Move" },
+  { keys: "enter", label: "Open" },
+  { keys: "mod+enter", label: "Join" },
 ];
 
 interface ChannelGroup {

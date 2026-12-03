@@ -28,7 +28,6 @@ export function ApiKeysSection() {
           Create key
         </Button>
       }
-      description="Let agents, scripts and MCP clients work in Avazal as you."
       section="api-keys"
     >
       <SettingsQueryState noun="API keys" query={query}>

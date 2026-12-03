@@ -11,9 +11,6 @@ export function AgentsEmpty() {
         <TerminalIcon weight="bold" />
       </EmptyState.Art>
       <EmptyState.Title>Connect a coding agent</EmptyState.Title>
-      <EmptyState.Description>
-        Add a {KEY_AGENT_NAMES} key to hand tasks off from Avazal.
-      </EmptyState.Description>
       <EmptyState.Actions>
         <Link
           className={buttonVariants({ size: "sm", variant: "soft" })}

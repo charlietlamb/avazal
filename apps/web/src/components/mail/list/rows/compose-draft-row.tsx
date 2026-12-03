@@ -7,7 +7,7 @@ import { MailRow } from "@/components/mail/shell/mail-row";
 import { composeInput } from "@/mail/compose/compose-saver";
 import { summarizeCompose } from "@/mail/compose/compose-summary";
 import { parseAddress } from "@/mail/compose/recipients/addresses";
-import { rowTime } from "@/mail/mail-time";
+import { clock12 } from "@avazal/ui/lib/time/time-label";
 
 export function ComposeDraftRow({
   draft,
@@ -36,7 +36,7 @@ export function ComposeDraftRow({
         <RowFace.Preview>{summary.preview}</RowFace.Preview>
       </RowFace.Summary>
       <RowChipLane />
-      <RowTime>{rowTime(draft.updatedAt, now)}</RowTime>
+      <RowTime>{clock12(draft.updatedAt)}</RowTime>
     </MailRow>
   );
 }

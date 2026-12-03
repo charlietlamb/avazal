@@ -47,11 +47,6 @@ export function SyncCard({
       </EmptyState.Icon>
       <EmptyState.Content>
         <EmptyState.Title>{`Syncing ${workspace.name}`}</EmptyState.Title>
-        <EmptyState.Description>
-          {desktop === null
-            ? `${label} limits how fast apps can read history, so recent messages load first. Older history fills in over the next few hours.`
-            : "Recent messages from every channel load first. Older history keeps importing in the background — scroll up in any channel to load it sooner."}
-        </EmptyState.Description>
       </EmptyState.Content>
       <div className="flex w-full flex-col gap-2.5">
         <div className="flex items-center gap-2">
