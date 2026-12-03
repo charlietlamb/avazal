@@ -1,13 +1,11 @@
 import type { TaskRef } from "@avazal/schema/tasks/tasks";
 import { Button } from "@avazal/ui/components/buttons/button";
-import { useQuery } from "@tanstack/react-query";
-import { membersById, speakerOf } from "@/chat/directory/chat-directory";
 import { sharedMessageTime } from "@/chat/messages/shared-message-content";
 import { ChatAvatar } from "@/components/chat/members/chat-avatar";
 import { MessageRef } from "@/components/chat/message-ref/message-ref";
 import { RichTextView } from "@/components/chat/rich-text";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { messageSearchRefQuery } from "@/components/tasks/messages/message-search-ref-query";
+import { useRefMessage } from "@/components/tasks/messages/use-ref-message";
 import { openOutside } from "@/lib/links/open-outside";
 
 export function MessageSearchRefCard({
@@ -17,36 +15,28 @@ export function MessageSearchRefCard({
   readonly refValue: TaskRef;
   readonly onOpen?: (newTab: boolean) => void;
 }) {
-  const { workspaceId, me, members, now } = useChatDirectory();
-  const query = useQuery(messageSearchRefQuery(workspaceId, refValue.url, me));
-  if (query.fetchStatus !== "idle" || query.isPending) {
+  const { now } = useChatDirectory();
+  const { error, loading, message, retry, speaker } = useRefMessage(refValue);
+  if (loading) {
     return <MessageRef.Skeleton size="compact" />;
   }
-  if (query.isError) {
+  if (error) {
     return (
       <MessageRef size="compact">
         <p className="text-ink-muted text-label" role="alert">
           Couldn’t load this message.
         </p>
-        <Button onClick={() => query.refetch()} size="mail" variant="quiet">
+        <Button onClick={retry} size="mail" variant="quiet">
           Retry message
         </Button>
       </MessageRef>
     );
   }
-  const { message, members: authors } = query.data;
-  if (message === null) {
+  if (message === null || speaker === null) {
     return (
       <MessageRef.Notice href={refValue.url} reason="deleted" size="compact" />
     );
   }
-  const speaker = speakerOf(
-    message.author ??
-      (message.authorId === null
-        ? { _tag: "Unknown" }
-        : { _tag: "Member", memberId: message.authorId }),
-    new Map([...members, ...membersById(authors ?? [])])
-  );
   return (
     <MessageRef data-design="todo-message-card" size="compact">
       <MessageRef.Open

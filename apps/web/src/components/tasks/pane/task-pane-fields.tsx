@@ -32,7 +32,31 @@ const isAgent = (field: TaskField) => field.type._tag === "Agent";
 const isChip = (field: TaskField) =>
   !isSection(field) && field.role !== null && CHIP_ROLES.has(field.role);
 
-function PaneSection({
+export const fieldGroups = (fields: readonly TaskField[], task: Task) => {
+  const shown = fields.filter(
+    (field) =>
+      field.role !== "title" &&
+      field.role !== "done" &&
+      (field.editable ||
+        (task.values[field.id] !== undefined &&
+          !isBlankValue(field, task.values[field.id])))
+  );
+  return {
+    agents: shown.filter(isAgent),
+    chips: shown.filter(isChip),
+    properties: shown.filter(
+      (field) => !(isChip(field) || isSection(field) || isAgent(field))
+    ),
+    sections: shown
+      .filter(isSection)
+      .toSorted(
+        (left, right) =>
+          Number(left.type._tag === "Ref") - Number(right.type._tag === "Ref")
+      ),
+  };
+};
+
+export function SectionField({
   field,
   files,
   task,
@@ -70,28 +94,13 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
       files.add(pasted);
     }
   };
-  const fields = source.fields.filter(
-    (field) =>
-      field.role !== "title" &&
-      field.role !== "done" &&
-      (field.editable ||
-        (task.values[field.id] !== undefined &&
-          !isBlankValue(field, task.values[field.id])))
+  const { agents, chips, properties, sections } = fieldGroups(
+    source.fields,
+    task
   );
-  const chips = fields.filter(isChip);
   const addable = listEditable(source);
   const progressEditable =
     source.progressEditable === true && canShowProgress(task, source.fields);
-  const agents = fields.filter(isAgent);
-  const properties = fields.filter(
-    (field) => !(isChip(field) || isSection(field) || isAgent(field))
-  );
-  const sections = fields
-    .filter(isSection)
-    .toSorted(
-      (left, right) =>
-        Number(left.type._tag === "Ref") - Number(right.type._tag === "Ref")
-    );
   return (
     <TaskFilesContext
       value={{ add: files.add, intoText: files.field?.type._tag === "Text" }}
@@ -182,7 +191,7 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
                   {field.name}
                 </dt>
                 <dd className="flex min-w-0 [&>*]:min-h-7 [&>*]:py-1">
-                  <PaneSection field={field} files={files} task={task} />
+                  <SectionField field={field} files={files} task={task} />
                 </dd>
               </div>
             ))}

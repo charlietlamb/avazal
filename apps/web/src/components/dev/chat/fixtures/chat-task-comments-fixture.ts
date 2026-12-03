@@ -93,7 +93,7 @@ export const fixtureTaskComments = (
           conversationId,
           "1793600000.000100",
           "U0DANIEL",
-          new Date("2026-11-01T09:12:00Z"),
+          new Date(2026, 9, 18, 9, 12),
           plain(
             "Reset interval comes from the Stripe price, not the plan. Fix is to read it from the plan when it's prepaid."
           )
@@ -102,7 +102,7 @@ export const fixtureTaskComments = (
           conversationId,
           "1793600000.000200",
           "U0MAYA",
-          new Date("2026-11-01T10:40:00Z"),
+          new Date(2026, 9, 19, 8, 40),
           plain("Can you backfill Lumen and Craz once it ships?")
         ),
       ],

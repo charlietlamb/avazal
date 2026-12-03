@@ -122,6 +122,7 @@ const conversationParams = (
   return {
     conversation,
     ...(item ? { item: taskItemParam(item) } : {}),
+    ...(item && search.full === true ? { full: true as const } : {}),
     ...(comments ? { comments } : {}),
     ...(thread ? { thread } : {}),
     ...(message ? { message } : {}),

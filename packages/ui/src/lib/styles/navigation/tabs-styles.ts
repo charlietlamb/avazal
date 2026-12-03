@@ -42,6 +42,17 @@ export const TABS_LOOK = {
       count: UNDERLINE_COUNT,
       label: TRUNCATE,
     },
+    section: {
+      list: "flex gap-5 shadow-[inset_0_-1px_0_var(--color-border)]",
+      tab: "flex h-8 shrink-0 items-center gap-1.5 font-medium text-label leading-5 outline-none focus-visible:text-ink",
+      active: "text-ink shadow-underline",
+      idle: "text-ink-muted hover:text-ink-secondary",
+      count: {
+        active: "text-2xs text-ink-muted tabular-nums",
+        idle: "text-2xs text-ink-faint tabular-nums",
+      },
+      label: TRUNCATE,
+    },
   },
   pill: {
     sm: {
