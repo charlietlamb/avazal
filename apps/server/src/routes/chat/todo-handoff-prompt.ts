@@ -34,9 +34,20 @@ export const todoInformPreface =
   "\n\n" +
   reconciliation;
 
-export const todoStartPrompt = (path: ItemPath) =>
+const requesterInstructions = (instructions: string) =>
+  `Your requester's instructions for this Todo:\n${instructions}`;
+
+export const todoInformLine = (path: ItemPath, instructions: string | null) =>
+  instructions === null
+    ? `- ${todoHandoffReference(path)}`
+    : `- ${todoHandoffReference(path)}\n  ${requesterInstructions(instructions).replaceAll("\n", "\n  ")}`;
+
+export const todoStartPrompt = (path: ItemPath, instructions?: string) =>
   "Your requester started this run to work on the following Todo. Check whether it is already complete before doing any work; do not redo verified work.\n\n" +
   todoHandoffReference(path) +
+  (instructions === undefined
+    ? ""
+    : `\n\n${requesterInstructions(instructions)}`) +
   "\n\n" +
   guidance +
   "\n\n" +

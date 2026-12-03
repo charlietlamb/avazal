@@ -14,6 +14,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import { DateTime } from "effect";
 import { type ReactNode, useRef, useState } from "react";
 import { AgentHandoffIdentity } from "@/components/tasks/agents/agent-handoff-identity";
+import { AgentHandoffInstructions } from "@/components/tasks/agents/agent-handoff-instructions";
 import { AgentHandoffModes } from "@/components/tasks/agents/agent-handoff-modes";
 import { AgentHandoffRun } from "@/components/tasks/agents/agent-handoff-run";
 import { AgentPickMenu } from "@/components/tasks/agents/agent-pick-menu";
@@ -27,6 +28,7 @@ import {
   preferredMode,
 } from "@/tasks/agents/agent-handoff";
 import { useAgentDirectory } from "@/tasks/agents/use-agent-directory";
+import { useHandoffInstructions } from "@/tasks/agents/use-handoff-instructions";
 import { useViewer } from "@/tasks/agents/use-viewer";
 
 export function AgentHandoff({
@@ -64,6 +66,16 @@ export function AgentHandoff({
   const available = availableModes(choice);
   const valid = choice === null ? claim !== null : available.includes(mode);
   const hint = handoffHint(choice, mode, claim?.informDelivery);
+  const instructions = useHandoffInstructions(
+    claim?.instructions,
+    choice,
+    mode
+  );
+  const reset = () => {
+    setDraft(null);
+    instructions.reset();
+    setPickerOpen(false);
+  };
   const confirm = () => {
     if (activeRun !== null || !valid || pickerOpen) {
       return;
@@ -73,10 +85,18 @@ export function AgentHandoff({
       mode !== "assign" ||
       (claim?.mode ?? "assign") !== "assign"
     ) {
-      save(pickValue(choice ?? undefined, viewer, DateTime.unsafeNow(), mode));
+      save(
+        pickValue(
+          choice ?? undefined,
+          viewer,
+          DateTime.unsafeNow(),
+          mode,
+          instructions.sent
+        )
+      );
     }
     setOpen(false);
-    setDraft(null);
+    reset();
     trigger.current?.focus();
   };
   return (
@@ -84,8 +104,7 @@ export function AgentHandoff({
       onOpenChange={(next) => {
         setOpen(next);
         if (!next) {
-          setDraft(null);
-          setPickerOpen(false);
+          reset();
         }
       }}
       open={open}
@@ -151,13 +170,12 @@ export function AgentHandoff({
                 onChange={(next) => setDraft({ choice, mode: next })}
                 value={mode}
               />
-              <p
-                aria-live="polite"
-                className="min-h-4.5 truncate px-0.5 text-ink-muted text-xs leading-4.5"
-                title={hint}
-              >
-                {hint}
-              </p>
+              <AgentHandoffInstructions
+                agent={instructions.agent}
+                hint={hint}
+                onChange={instructions.change}
+                value={instructions.value}
+              />
               <Button
                 aria-keyshortcuts={mod === "⌘" ? "Meta+Enter" : "Control+Enter"}
                 className="w-full border-0 bg-ink font-semibold text-panel text-xs tracking-normal shadow-none hover:bg-ink/90"

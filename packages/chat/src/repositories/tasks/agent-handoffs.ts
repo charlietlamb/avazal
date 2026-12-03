@@ -1,3 +1,4 @@
+import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { workItem, workItemAgentClaim } from "@avazal/db/schema";
 import type {
@@ -7,6 +8,7 @@ import type {
 import type { Member } from "@avazal/schema/principal";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Clock, Effect } from "effect";
+import { AgentClaimRows } from "../sealing/sealed-tables";
 
 const claim = workItemAgentClaim;
 const queued = and(
@@ -15,17 +17,22 @@ const queued = and(
   isNull(claim.informedAt)
 );
 
-export const makeAgentHandoffs = (db: typeof Database.Service) => ({
+export const makeAgentHandoffs = (
+  db: typeof Database.Service,
+  sealed: typeof SealedTables.Service
+) => ({
   queued: Effect.fn("AgentHandoffs.queued")(function* (
     member: Member,
     connectionId: AgentConnectionId,
     targetId: string,
     captainId: string
   ) {
-    return yield* Effect.promise(() =>
+    const rows = yield* Effect.promise(() =>
       db
         .select({
           id: claim.id,
+          organizationId: claim.organizationId,
+          instructions: claim.instructions,
           conversationId: claim.conversationId,
           fileId: workItem.sourceListId,
           itemId: workItem.sourceRowId,
@@ -52,6 +59,7 @@ export const makeAgentHandoffs = (db: typeof Database.Service) => ({
         )
         .orderBy(asc(claim.createdAt), asc(claim.id))
     );
+    return yield* sealed.open(AgentClaimRows, rows);
   }),
   reserve: Effect.fn("AgentHandoffs.reserve")(function* (
     organizationId: string,
