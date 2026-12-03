@@ -24,11 +24,19 @@ export function ComposeNotes({
 }: {
   readonly compose: TriggerCompose;
 }) {
-  const { actions, state } = compose;
-  const instead = state.values.routes.some(({ _tag }) => _tag === "Me");
-  const { failure } = state;
-  const guessed = readsCustomers(state.values.kind, state.values.conditions);
-  if (failure === null && state.unsupported.length === 0 && !guessed) {
+  const { state } = compose;
+  const { clarification, failure, notes, unsupported } = state;
+  const guessed =
+    state.fresh &&
+    state.github === null &&
+    readsCustomers(state.values.kind, state.values.conditions);
+  if (
+    clarification === null &&
+    failure === null &&
+    notes.length === 0 &&
+    unsupported.length === 0 &&
+    !guessed
+  ) {
     return null;
   }
   return (
@@ -38,25 +46,26 @@ export function ComposeNotes({
           “Customers” means anyone outside your team. Name people to narrow it.
         </p>
       ) : null}
-      {state.unsupported.map((phrase) => (
+      {clarification === null ? null : (
+        <p className={cn(ROW, "text-ink")} role="status">
+          {clarification.question}
+          {clarification.choices.length === 0
+            ? null
+            : ` Options: ${clarification.choices.join(", ")}.`}
+        </p>
+      )}
+      {notes.map((note) => (
+        <p className={cn(ROW, "text-ink-muted")} key={note} role="status">
+          {note}
+        </p>
+      ))}
+      {unsupported.map((phrase) => (
         <p className={cn(ROW, "text-ink-muted")} key={phrase} role="status">
           <WarningCircleIcon className="size-3.5 shrink-0 text-attention" />
-          <span className="min-w-0 flex-1">
+          <span className="min-w-0">
             <span className="font-medium text-ink">Can’t {phrase} yet.</span>
-            {instead ? (
-              <span className="text-ink-secondary">
-                {" "}
-                You’ll get it as an Avazal message instead.
-              </span>
-            ) : null}
+            {" Edit the rule to continue."}
           </span>
-          <button
-            className="shrink-0 rounded-xs text-ink-muted text-xs outline-none hover:text-ink focus-visible:text-ink"
-            onClick={() => actions.dismiss(phrase)}
-            type="button"
-          >
-            Got it
-          </button>
         </p>
       ))}
       {failure === null ? null : (

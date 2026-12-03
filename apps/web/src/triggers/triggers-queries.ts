@@ -3,10 +3,7 @@ import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { markUndone, type RunView } from "@avazal/schema/agents/runs/run";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import type { TriggerSensitivity } from "@avazal/schema/ambient/policy";
-import type {
-  ComposeDescribeInput,
-  ComposeDescribeReply,
-} from "@avazal/schema/ambient/triggers/describe";
+import type { ComposeDescribeInput } from "@avazal/schema/ambient/triggers/describe";
 import type {
   PastMatch,
   PastMatchesQuery,
@@ -205,36 +202,6 @@ export const describeQuery = (input: ComposeDescribeInput | null) =>
     retry: false,
     meta: INLINE_ERRORS,
   });
-
-export interface PromptSave {
-  readonly draftFor: (
-    reply: ComposeDescribeReply | null
-  ) => TriggerDraft | null;
-  readonly input: ComposeDescribeInput | null;
-}
-
-export function useSavePrompt(id: TriggerId | null) {
-  const cache = useTriggerCache();
-  return useMutation({
-    mutationFn: async ({ draftFor, input }: PromptSave) => {
-      const reply =
-        input === null
-          ? null
-          : await cache.queryClient.fetchQuery(describeQuery(input));
-      const draft = draftFor(reply);
-      if (draft === null) {
-        return null;
-      }
-      return id === null ? createTrigger(draft) : updateTrigger(id, draft);
-    },
-    meta: INLINE_ERRORS,
-    onSuccess: (saved) => {
-      if (saved !== null) {
-        cache.put(saved);
-      }
-    },
-  });
-}
 
 export function useToggleTrigger() {
   const cache = useTriggerCache();

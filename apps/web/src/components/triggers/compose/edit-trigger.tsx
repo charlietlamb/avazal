@@ -19,8 +19,9 @@ export function EditTrigger({ trigger }: { readonly trigger: Trigger }) {
   const { actions, meta, state } = compose;
   const { channels, people } = meta.fields;
   const { values } = state;
+  const showDetails = !state.dirty;
   const matches =
-    values.kind === "message"
+    showDetails && values.kind === "message"
       ? matchesQueryOf(trigger.id, values.conditions)
       : null;
   return (
@@ -48,7 +49,7 @@ export function EditTrigger({ trigger }: { readonly trigger: Trigger }) {
       {matches === null ? null : (
         <PastMatches channels={channels} people={people} query={matches} />
       )}
-      {values.kind === "schedule" && meta.zone !== null ? (
+      {showDetails && values.kind === "schedule" && meta.zone !== null ? (
         <NextSlots schedule={values.schedule} zone={meta.zone} />
       ) : null}
     </div>

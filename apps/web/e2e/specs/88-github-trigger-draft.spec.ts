@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 const PATH = "/settings/triggers";
 const DESCRIBE = "**/v1/triggers/describe";
 const PREVIEW = "**/v1/triggers/preview";
+const CREATE = /^Create/;
 const DRAFT = {
   installationId: "42",
   repositoryIds: ["77"],
@@ -118,9 +119,13 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(result).toHaveText("Would link a PR");
     expect(requests).toEqual([{ draft: DRAFT, selector: SELECTOR }]);
     await expect(prompt(page)).toHaveText(PROMPT);
+    await expect(page.getByRole("button", { name: CREATE })).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "Create trigger", exact: true })
-    ).toBeDisabled();
+      page.getByText("GitHub triggers can’t be saved yet.", { exact: false })
+    ).toBeVisible();
+    await expect(
+      page.getByText("Choose a recorded merge to preview.")
+    ).toHaveCount(0);
     const edited = PROMPT.replace("into main", "into release");
     await prompt(page).fill(edited);
     await expect(
@@ -155,6 +160,11 @@ for (const colorScheme of ["light", "dark"] as const) {
     ).toBeVisible();
     await expect(prompt(page)).toHaveText("");
     await expect(prompt(page)).toBeFocused();
+    await github(page).click();
+    await expect(prompt(page)).toHaveText(PROMPT);
+    await page.reload();
+    await expect(prompt(page)).toHaveText("");
+    await expect(page.getByText("Would link a PR")).toHaveCount(0);
     await github(page).press("Tab");
     const dismiss = page.getByRole("button", {
       name: "Dismiss GitHub example",

@@ -398,8 +398,10 @@ test("an ask no route can do shows as a can't-do-yet callout", async ({
     .getByRole("status")
     .filter({ hasText: "Can’t email the CEO yet." });
   await expect(gap).toBeVisible();
-  await gap.getByRole("button", { name: "Got it" }).click();
-  await expect(gap).toHaveCount(0);
+  await expect(gap).toContainText("Edit the rule to continue.");
+  await expect(
+    composer(page).getByRole("button", { name: CREATE })
+  ).toBeDisabled();
 });
 
 test("a plain prompt naming no channel or time creates", async ({ page }) => {

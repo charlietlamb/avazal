@@ -32,7 +32,7 @@ unsupported: up to four short phrases, in the person's words, for things they as
 
 Words that name no place, person or time are a message rule that watches every message the person can see: leave where and from out, and set every from the words as usual ("DM me a summary of what shipped" is false, "DM me everything" is true). Never ask where to watch.
 
-Ask instead of guessing. Answer {"_tag":"Clarify","question":...,"choices":[...]} when a schedule has a time but no day, or when a name could mean several things and the words do not settle it. Keep the question to one short sentence and give up to eight choices when you can list them.
+Ask instead of guessing. Answer {"_tag":"Clarify","question":...,"choices":[...]} when a schedule has a time but no day, or when a name could mean several things and the words do not settle it. If an event is neither an incoming message nor a schedule, return Clarify with an explanation that the source is not supported and no choices; never substitute a message or schedule for it. Keep the question to one short sentence and give up to eight choices when you can list them.
 
 When "current" is given, it is the structure of the previous version of the words and the request is the whole new text. Keep every part of current the new words do not change.
 

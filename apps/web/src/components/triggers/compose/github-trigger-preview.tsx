@@ -27,6 +27,39 @@ const OUTCOME: Readonly<
 
 const decodeScope = Schema.decodeUnknownOption(GithubDraftScope);
 
+const previewMessage = ({
+  failed,
+  hasMerges,
+  pending,
+  scopeLabel,
+  selected,
+  unavailable,
+}: {
+  failed: boolean;
+  hasMerges: boolean;
+  pending: boolean;
+  scopeLabel: string | null;
+  selected: boolean;
+  unavailable: boolean;
+}) => {
+  if (failed) {
+    return "Couldn’t run preview. Try again.";
+  }
+  if (pending) {
+    return "";
+  }
+  if (unavailable) {
+    return "GitHub preview unavailable";
+  }
+  if (scopeLabel === null) {
+    return "Select a repository, base branch, and task project.";
+  }
+  if (!hasMerges) {
+    return "No recorded merges in this scope.";
+  }
+  return selected ? "" : "Choose a recorded merge to preview.";
+};
+
 export function GithubTriggerPreview({
   reply,
   pending,
@@ -71,19 +104,21 @@ export function GithubTriggerPreview({
     preview.variables?.input.selector === merge.selector;
   const outcome =
     shown && preview.data !== undefined ? OUTCOME[preview.data.outcome] : null;
-  let message = "";
-  if (!pending && reply?.options === null) {
-    message = "GitHub preview unavailable";
-  }
-  if (shown && preview.isError) {
-    message = "Couldn’t run preview. Try again.";
-  }
+  const message = previewMessage({
+    failed: shown && preview.isError,
+    hasMerges: choices.length > 0,
+    pending: pending || reply === null,
+    scopeLabel,
+    selected: merge !== undefined,
+    unavailable: reply?.options === null,
+  });
   return (
     <>
       <div className="flex flex-col gap-0.5">
         <h3 className="font-medium text-ink text-label">Try it</h3>
         <p className="text-ink-muted text-xs">
-          Preview only. No Todo items are changed.
+          This read-only preview checks PR linking only. It won’t link a PR or
+          change a Todo item’s status.
         </p>
         <p className="min-h-4 text-ink-muted text-xs">
           {!pending && scopeLabel !== null

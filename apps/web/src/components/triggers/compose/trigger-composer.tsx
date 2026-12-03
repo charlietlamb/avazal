@@ -1,9 +1,4 @@
 import { canRunTriggers } from "@avazal/schema/ambient/triggers/trigger";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@avazal/ui/components/overlays/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
 import { PlugIcon } from "@phosphor-icons/react";
 import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
@@ -35,7 +30,6 @@ export function TriggerComposer({
   const runnable = canRunTriggers(state.values.agent);
   const harness = shownOf(state.values.agent);
   const model = shownModel(harnessOf(state.values.agent), state.values.agent);
-  const hint = state.clarify;
   return (
     <div className={cn("flex w-full flex-col", className)}>
       <section
@@ -91,27 +85,12 @@ export function TriggerComposer({
               onChange={actions.scope}
               scope={state.scope}
             />
-            <Tooltip disabled={hint === null}>
-              <TooltipTrigger
-                render={
-                  <span
-                    className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40 [&_button:disabled]:pointer-events-none"
-                    data-design="create-hint"
-                    tabIndex={hint === null ? undefined : 0}
-                  />
-                }
-              >
-                <SendButton
-                  keys="enter"
-                  label={meta.editing ? "Save" : "Create"}
-                  onSubmit={actions.submit}
-                  ready={state.ready}
-                />
-              </TooltipTrigger>
-              <TooltipContent data-design="create-tooltip">
-                {hint}
-              </TooltipContent>
-            </Tooltip>
+            <SendButton
+              keys="enter"
+              label={meta.editing ? "Save" : "Create"}
+              onSubmit={actions.submit}
+              ready={state.ready}
+            />
           </div>
         ) : (
           <GithubDraftFields
