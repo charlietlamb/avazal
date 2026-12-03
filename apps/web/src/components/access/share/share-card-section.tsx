@@ -1,6 +1,7 @@
 import { Switch } from "@avazal/ui/components/inputs/switch";
 import { LockSimpleIcon } from "@phosphor-icons/react";
 import { useStore } from "@tanstack/react-form";
+import { useSyncExternalStore } from "react";
 import { useShare } from "@/access/share-context";
 import { sharedAs } from "@/access/share-levels";
 import { granteeLabel } from "@/access/share-recipients";
@@ -11,6 +12,14 @@ const TIME = new Intl.DateTimeFormat(undefined, {
   hour: "numeric",
   minute: "2-digit",
 });
+
+const subscribeClock = (notify: () => void) => {
+  const timer = setInterval(notify, 1000);
+  return () => clearInterval(timer);
+};
+
+const clockSnapshot = () => TIME.format(Date.now());
+const serverClockSnapshot = () => "";
 
 const DISCLOSURE = {
   MailThread:
@@ -28,6 +37,11 @@ export function ShareCardSection({
 }) {
   const { meta, state } = useShare();
   const card = useStore(meta.form.store, (form) => form.values.card);
+  const time = useSyncExternalStore(
+    subscribeClock,
+    clockSnapshot,
+    serverClockSnapshot
+  );
   const { recipient } = state;
   if (recipient === null || !postsCard(recipient)) {
     return null;
@@ -63,9 +77,7 @@ export function ShareCardSection({
                 <span className="font-semibold text-2xs text-ink-faint">
                   APP
                 </span>{" "}
-                <span className="text-ink-faint text-xs">
-                  {TIME.format(new Date())}
-                </span>
+                <span className="text-ink-faint text-xs">{time}</span>
               </p>
               <p className="text-ink-body">{`${me} shared ${sharedAs(meta.shareRef)}`}</p>
               <div className="mt-1 flex flex-col gap-0.5 border-line-strong border-l-3 pl-2.5">

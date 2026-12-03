@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { NewTabBackdrop } from "@/components/new-tab/background/new-tab-backdrop";
 
+const DEFAULT_BACKDROP = <NewTabBackdrop background={null} />;
+
 export function LandingShell({
-  backdrop = <NewTabBackdrop background={null} />,
+  backdrop = DEFAULT_BACKDROP,
   children,
 }: {
   readonly backdrop?: ReactNode;

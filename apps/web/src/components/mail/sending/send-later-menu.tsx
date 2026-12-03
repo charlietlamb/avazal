@@ -32,29 +32,36 @@ export function SendLaterMenu({
   readonly onPick: (at: Date) => void;
   readonly trigger: ReactElement;
 }) {
-  const later = useSendLater(onPick, control, initialPicking);
+  const {
+    close,
+    menuOpen,
+    pick,
+    pickItem,
+    picking,
+    pickTime,
+    presets,
+    setMenuOpen,
+    timeZone,
+  } = useSendLater(onPick, control, initialPicking);
   const now = new Date();
   return (
     <>
-      <DropdownMenu onOpenChange={later.setMenuOpen} open={later.menuOpen}>
+      <DropdownMenu onOpenChange={setMenuOpen} open={menuOpen}>
         <DropdownMenuTrigger disabled={disabled} render={trigger} />
         <DropdownMenuContent align="end" className="w-64" side="top">
           <DropdownMenuGroup>
             <p className={MENU_NOTE}>{heading}</p>
-            {later.presets.map((preset) => (
-              <DropdownMenuItem
-                key={preset.id}
-                onClick={() => later.pick(preset.at)}
-              >
+            {presets.map((preset) => (
+              <DropdownMenuItem key={preset.id} onClick={() => pick(preset.at)}>
                 <span className="flex-1">{preset.label}</span>
                 <span className="text-ink-muted text-xs tabular-nums">
-                  {presetTime(preset.at, now, later.timeZone)}
+                  {presetTime(preset.at, now, timeZone)}
                 </span>
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={later.pickTime} ref={later.pickItem}>
+          <DropdownMenuItem onClick={pickTime} ref={pickItem}>
             <CalendarBlankIcon className="size-4 text-icon" />
             <span className="flex-1">Pick a time…</span>
             <Kbd>T</Kbd>
@@ -62,10 +69,10 @@ export function SendLaterMenu({
         </DropdownMenuContent>
       </DropdownMenu>
       <SendTimeDialog
-        onClose={later.close}
-        onPick={later.pick}
-        open={later.picking}
-        timeZone={later.timeZone}
+        onClose={close}
+        onPick={pick}
+        open={picking}
+        timeZone={timeZone}
       />
     </>
   );

@@ -60,8 +60,17 @@ export function useStickToBottom({
     nearTop.current = onNearTop;
   });
   useLayoutEffect(() => {
-    virtualizer.shouldAdjustScrollPositionOnItemSizeChange =
-      adjustsWhileReading(() => stuck.current || dragging.current);
+    const previous = virtualizer.shouldAdjustScrollPositionOnItemSizeChange;
+    Object.assign(virtualizer, {
+      shouldAdjustScrollPositionOnItemSizeChange: adjustsWhileReading(
+        () => stuck.current || dragging.current
+      ),
+    });
+    return () => {
+      Object.assign(virtualizer, {
+        shouldAdjustScrollPositionOnItemSizeChange: previous,
+      });
+    };
   }, [virtualizer]);
 
   const open = useEffectEvent((element: HTMLElement) => {
@@ -146,7 +155,7 @@ export function useStickToBottom({
         reachTop(element, nearTop.current);
       }
     });
-  }, [content, loading, scroller]);
+  }, [content, loading, scroller, virtualizer]);
 
   useLayoutEffect(() => {
     const element = scroller.current;
@@ -157,13 +166,13 @@ export function useStickToBottom({
       dragging.current = held;
       element.toggleAttribute("data-thumb-held", held);
       if (!held) {
-        virtualizer.scrollOffset = element.scrollTop;
+        Object.assign(virtualizer, { scrollOffset: element.scrollTop });
         reachTop(element, nearTop.current);
       }
     });
   }, [loading, scroller, virtualizer]);
 
-  const onScroll = useCallback(() => {
+  const onScroll = () => {
     const element = scroller.current;
     if (loading || element === null) {
       return;
@@ -188,10 +197,10 @@ export function useStickToBottom({
       }
     );
     if (!dragging.current) {
-      virtualizer.scrollOffset = element.scrollTop;
+      Object.assign(virtualizer, { scrollOffset: element.scrollTop });
       reachTop(element, nearTop.current);
     }
-  }, [loading, onBottomChange, queryClient, resetKey, scroller, virtualizer]);
+  };
 
   const pinned = useCallback(() => stuck.current, []);
 

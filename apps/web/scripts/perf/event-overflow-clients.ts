@@ -61,8 +61,15 @@ const get = async (label: string, path: string) => {
   }
 };
 
-const control = async (action: string) =>
-  (await fetch(`${ORIGIN}/__bench/${action}`, { method: "POST" })).json();
+const control = async (action: string) => {
+  const response = await fetch(`${ORIGIN}/__bench/${action}`, {
+    method: "POST",
+  });
+  if (!response.ok) {
+    throw new Error(`${action} failed: ${response.status}`);
+  }
+  return response.json();
+};
 
 const eventsAfter = (after: number) =>
   `/v1/chat/events/list?${new URLSearchParams({ workspaceId, after: `${after}` })}`;

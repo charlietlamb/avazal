@@ -5,13 +5,19 @@ import {
   type ReactNode,
   useEffect,
   useEffectEvent,
+  useMemo,
   useRef,
   useState,
 } from "react";
 import type { PendingEntries } from "@/chat/composer/outbox/use-pending-messages";
 import type { OlderMessages } from "@/chat/messages/history/use-older-messages";
+import { messagesThrough } from "@/chat/messages/message-order";
 import type { StreamItem } from "@/chat/messages/stream-items";
 import { useReadingColumn } from "@/chat/view/chat-display";
+import {
+  useMessageActions,
+  useMessageUi,
+} from "@/components/chat/message/message-actions-context";
 import { MessageLoading } from "@/components/chat/message/message-loading";
 import { MessageSignalsProvider } from "@/components/chat/message/message-signals";
 import { EphemeralMessages } from "@/components/chat/stream/ephemeral/ephemeral-messages";
@@ -40,24 +46,19 @@ const targetIndex = (
   items: readonly StreamItem[],
   targetMessage: string | undefined
 ) => {
+  if (targetMessage === undefined) {
+    return;
+  }
   const index = items.findIndex(
     (item) => item.kind === "message" && item.message.id === targetMessage
   );
-  return targetMessage === undefined || index === -1 ? undefined : index;
+  return index === -1 ? undefined : index;
 };
 
 const channelName = (conversation: Conversation) =>
   conversation.kind === "channel" || conversation.kind === "private"
     ? conversation.name
     : null;
-
-const sentBy = (
-  messages: readonly ChatMessage[],
-  through: ChatMessage | null
-) =>
-  through === null
-    ? []
-    : messages.filter((message) => message.sentAt <= through.sentAt);
 
 const BACKFILL_RECHECK_MS = 10_000;
 
@@ -107,19 +108,27 @@ export function MessageStream({
   const [atBottom, setAtBottom] = useState(true);
   const reading = useReadingSession(conversation.id);
   const readingReady = useReadingReady(conversation, targetMessage);
+  const messageActions = useMessageActions();
+  const heldUnread = useMessageUi(
+    messageActions?.store,
+    (ui) => ui.held === conversation.id,
+    false
+  );
   const items = useReadLine({
-    preserve: reading.started,
+    preserve: reading.started && !heldUnread,
     conversationId: conversation.id,
     items: useWatchedArrivals({
       atBottom,
       conversationId: conversation.id,
+      heldUnread,
       items: arrived,
       loading,
     }),
   });
+  const keys = useMemo(() => items.map((item) => item.key), [items]);
   const stream = useStreamVirtualizer({
     anchorTo: "end",
-    keys: items.map((item) => item.key),
+    keys,
     scroller,
   });
   useMessageKeys({
@@ -163,7 +172,7 @@ export function MessageStream({
       (line.caughtUp || line.seenThrough !== null),
     messages: line.caughtUp
       ? autoRead.messages
-      : sentBy(autoRead.messages, line.seenThrough),
+      : messagesThrough(autoRead.messages, line.seenThrough),
     threadRootId: null,
   });
   const edge = loading ? (

@@ -13,7 +13,7 @@ export function CopyButton({
   readonly size?: "default" | "inline";
   readonly value: string;
 }) {
-  const { copied, copy } = useCopy();
+  const { copied, copy } = useCopy(value);
   const Glyph = copied ? CheckIcon : CopyIcon;
 
   return (

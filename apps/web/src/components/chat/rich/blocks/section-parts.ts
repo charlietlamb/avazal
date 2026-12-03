@@ -14,7 +14,11 @@ import { columnAlign } from "@/chat/app-content/data-table-view";
 
 export type SectionPart =
   | { readonly kind: "text"; readonly inlines: readonly Inline[] }
-  | { readonly kind: "table"; readonly table: AppDataTable };
+  | {
+      readonly kind: "table";
+      readonly key: string;
+      readonly table: AppDataTable;
+    };
 
 const PAGE_SIZE = 20;
 const LINE_BREAK = /\n/;
@@ -198,6 +202,7 @@ export const sectionParts = (
   const lines = splitInlines(inlines, LINE_BREAK, () => true);
   const texts = lines.map(textOf);
   const parts: SectionPart[] = [];
+  let tableOccurrences: Map<string, number> | undefined;
   let prose: Inline[][] = [];
   let at = 0;
   while (at < lines.length) {
@@ -212,8 +217,13 @@ export const sectionParts = (
       parts.push(text);
     }
     prose = [];
+    const source = JSON.stringify(lines.slice(at, end));
+    tableOccurrences ??= new Map();
+    const occurrence = tableOccurrences.get(source) ?? 0;
+    tableOccurrences.set(source, occurrence + 1);
     parts.push({
       kind: "table",
+      key: `table:${source}:${occurrence}`,
       table: tableOf(
         lines[at] ?? [],
         texts[at + 1] ?? "",

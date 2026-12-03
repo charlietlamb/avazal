@@ -3,6 +3,7 @@ import { API_PATH, MCP_PATH } from "@avazal/schema/public/endpoints";
 import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
 import { List } from "@avazal/ui/components/list/list";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
+import { useRouter } from "@tanstack/react-router";
 import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 
@@ -20,7 +21,7 @@ const ENDPOINTS = [
 ] as const;
 
 export function AgentDocsCard() {
-  const origin = window.location.origin;
+  const { origin } = useRouter();
   return (
     <SettingsCard title="Connect an agent">
       {ENDPOINTS.map(({ description, path, title }) => (

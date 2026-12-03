@@ -5,11 +5,12 @@ import {
   type VideoFailure,
 } from "@/chat/media/video/video-failure";
 
-const probe = async (src: string) => {
+const probe = async (src: string, signal: AbortSignal) => {
   try {
     const response = await fetch(src, {
       credentials: "include",
       headers: { Range: "bytes=0-0" },
+      signal,
     });
     await response.body?.cancel();
     return response.status;
@@ -23,10 +24,16 @@ export function useFailureReport(
   onFailure: (failure: VideoFailure, at: number) => void
 ) {
   const { store } = useVideoPlayer().meta;
-  const report = useEffectEvent((failure: VideoFailure, at: number) =>
-    onFailure(failure, at)
+  const checkFailure = useEffectEvent(
+    async (errorCode: number, at: number, signal: AbortSignal) => {
+      const status = await probe(src, signal);
+      if (!signal.aborted) {
+        onFailure(playbackFailure(errorCode, status), at);
+      }
+    }
   );
   useEffect(() => {
+    const controller = new AbortController();
     let reported = false;
     const check = () => {
       const video = store.element();
@@ -36,11 +43,13 @@ export function useFailureReport(
       }
       reported = true;
       const at = store.get().currentTime;
-      probe(src).then((status) =>
-        report(playbackFailure(errorCode, status), at)
-      );
+      checkFailure(errorCode, at, controller.signal);
     };
     check();
-    return store.subscribe(check);
+    const unsubscribe = store.subscribe(check);
+    return () => {
+      unsubscribe();
+      controller.abort();
+    };
   }, [src, store]);
 }

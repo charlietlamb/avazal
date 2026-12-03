@@ -167,12 +167,15 @@ export const matchKeys = <Id extends string>(
   ids: readonly Id[],
   keysFor: (id: Id) => readonly string[]
 ): KeyMatch<Id> => {
-  const id = ids.find((candidate) => keysFor(candidate).includes(sequence));
-  if (id !== undefined) {
-    return { kind: "command", id };
+  const prefix = `${sequence} `;
+  let continues = false;
+  for (const id of ids) {
+    for (const keys of keysFor(id)) {
+      if (keys === sequence) {
+        return { kind: "command", id };
+      }
+      continues ||= keys.startsWith(prefix);
+    }
   }
-  const continues = ids.some((candidate) =>
-    keysFor(candidate).some((keys) => keys.startsWith(`${sequence} `))
-  );
   return continues ? { kind: "pending", prefix: sequence } : { kind: "none" };
 };

@@ -1,6 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import type { FixtureState } from "@/components/dev/dev-states";
+import type { QueryClient } from "@tanstack/react-query";
 import { ATTACHMENT_MESSAGE_ID } from "@/components/dev/mail/fixtures/mail-fixtures-thread-states";
 import { seedQuery } from "@/components/dev/mail/seed-query";
 import { attachmentImageQuery } from "@/mail/reader/attachment-image-query";
@@ -12,19 +10,13 @@ const photo = (hue: number) => {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 };
 
-export function useFixtureAttachmentImages(state: FixtureState) {
-  const queryClient = useQueryClient();
-  useState(() => {
-    if (state !== "thread-attachments") {
-      return;
-    }
-    HUES.forEach((hue, index) => {
-      seedQuery(
-        queryClient,
-        attachmentImageQuery(ATTACHMENT_MESSAGE_ID, index).queryKey,
-        photo(hue),
-        { staleTime: Number.POSITIVE_INFINITY }
-      );
-    });
+export function seedFixtureAttachmentImages(queryClient: QueryClient) {
+  HUES.forEach((hue, index) => {
+    seedQuery(
+      queryClient,
+      attachmentImageQuery(ATTACHMENT_MESSAGE_ID, index).queryKey,
+      photo(hue),
+      { staleTime: Number.POSITIVE_INFINITY }
+    );
   });
 }

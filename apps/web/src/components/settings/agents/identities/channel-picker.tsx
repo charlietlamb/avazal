@@ -48,7 +48,8 @@ export function ChannelPicker({
       })
     )
     .toSorted((a, b) => a.label.localeCompare(b.label));
-  const chosen = options.filter((option) => value.includes(option.id));
+  const selected = new Set(value);
+  const chosen = options.filter((option) => selected.has(option.id));
   return (
     <div
       aria-invalid={invalid}

@@ -51,12 +51,12 @@ export function RichCellInput({
       placeCaretAt(opened.current);
     }
   }, []);
-  const leave = (exit: CellExit, content = edited.current) => {
+  const leave = (exit: CellExit, content?: RichText | null) => {
     if (settled.current) {
       return;
     }
     settled.current = true;
-    onExit(exit, content);
+    onExit(exit, content === undefined ? edited.current : content);
   };
   const keyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "Tab" && !event.defaultPrevented) {

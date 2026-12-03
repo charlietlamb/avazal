@@ -25,7 +25,8 @@ export function useSlackLinks() {
     }
     let latest = 0;
     const stop = bridge.on("slackLink", (url) => {
-      const request = ++latest;
+      latest += 1;
+      const request = latest;
       conversationSearch(client, url)
         .catch(() => null)
         .then(async (search) => {
@@ -41,7 +42,7 @@ export function useSlackLinks() {
         .catch(() => undefined);
     });
     return () => {
-      latest++;
+      latest += 1;
       stop();
     };
   }, [client, navigate]);

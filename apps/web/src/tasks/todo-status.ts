@@ -34,9 +34,11 @@ export const taskStatus = (
   const statusField = fieldWithRole(fields, "status");
   if (statusField !== undefined) {
     const value = task.values[statusField.id];
-    if (value?._tag === "Choices") {
+    if (value?._tag === "Choices" && value.ids.length > 0) {
+      const [first] = value.ids;
+      const selected = value.ids.length > 1 ? new Set(value.ids) : null;
       const option = optionsOf(statusField).find(({ id }) =>
-        value.ids.includes(id)
+        selected === null ? id === first : selected.has(id)
       );
       if (option !== undefined) {
         return { group: option.group ?? "todo", label: option.label };

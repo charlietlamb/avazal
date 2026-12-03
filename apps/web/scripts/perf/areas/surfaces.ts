@@ -45,16 +45,16 @@ const DOCUMENTS = [
 const seedDocuments = async (page: Page) => {
   await page.goto("/files", { timeout: STEP_MS });
   return page.evaluate(async (documents) => {
-    const list = async () =>
-      (
-        (await (await fetch("/v1/documents")).json()) as {
-          readonly nodes: readonly {
-            readonly id: string;
-            readonly name: string;
-          }[];
-        }
-      ).nodes;
-    const existing = await list();
+    const listed = await fetch("/v1/documents");
+    if (!listed.ok) {
+      return `listing documents failed: ${listed.status}`;
+    }
+    const { nodes: existing } = (await listed.json()) as {
+      readonly nodes: readonly {
+        readonly id: string;
+        readonly name: string;
+      }[];
+    };
     const ids = new Map(existing.map((node) => [node.name, node.id]));
     for (const document of documents) {
       if (ids.has(document.name)) {

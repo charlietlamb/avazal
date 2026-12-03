@@ -67,46 +67,6 @@ export const stageTable = (samples: readonly (readonly Span[])[]) => {
   ].join("\n");
 };
 
-export const signInSlack = async (page: Page) => {
-  await page.goto("/", { timeout: STEP_MS });
-  await page.evaluate(() => fetch("/api/dev/sign-in", { method: "POST" }));
-  await page.goto("/", { timeout: STEP_MS });
-  const { url } = await page.evaluate(async () => {
-    const response = await fetch("/api/auth/oauth2/link", {
-      method: "POST",
-      credentials: "include",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ providerId: "slack", callbackURL: "/chat" }),
-    });
-    return (await response.json()) as { readonly url: string };
-  });
-  const consent = await fetch(url, { redirect: "manual" });
-  await page.goto(consent.headers.get("location") ?? "");
-  let workspaceId = "";
-  const deadline = Date.now() + STEP_MS;
-  while (workspaceId === "" && Date.now() < deadline) {
-    await page.waitForTimeout(500);
-    workspaceId =
-      (await page.evaluate(async () => {
-        const rows = (await (
-          await fetch("/v1/chat/workspaces")
-        ).json()) as readonly { workspace: { id: string; provider: string } }[];
-        return rows.find((row) => row.workspace.provider === "slack")?.workspace
-          .id;
-      })) ?? "";
-  }
-  await page.evaluate(
-    (path) =>
-      fetch(path, {
-        method: "PUT",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ mode: "all" }),
-      }),
-    `/v1/chat/workspaces/${workspaceId}/import`
-  );
-  return workspaceId;
-};
-
 export const shownAt = (page: Page, text: string, settled = false) =>
   page.evaluate(
     ({ wanted, needsSettled }) =>

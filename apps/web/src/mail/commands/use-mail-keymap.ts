@@ -36,8 +36,9 @@ export function useMailKeymap({
   readonly canSend: () => boolean;
   readonly run: (id: CommandId, via?: CommandVia) => void;
 }) {
-  const pending = useRef<string | undefined>(undefined);
-  const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const pending = useRef<
+    { readonly prefix: string; readonly until: number } | undefined
+  >(undefined);
 
   const contextAt = (target: EventTarget | null): KeyContext => ({
     ...context,
@@ -62,22 +63,25 @@ export function useMailKeymap({
 
   useKeymap(
     (event) => {
+      const now = performance.now();
+      const sequence = pending.current;
       const resolution = resolveKey(
         event,
         contextAt(event.target),
-        pending.current,
+        sequence !== undefined && sequence.until > now
+          ? sequence.prefix
+          : undefined,
         desktop !== null
       );
-      clearTimeout(timeout.current);
       pending.current = undefined;
       if (resolution.kind === "none") {
         return false;
       }
       if (resolution.kind === "pending") {
-        pending.current = resolution.prefix;
-        timeout.current = setTimeout(() => {
-          pending.current = undefined;
-        }, SEQUENCE_TIMEOUT_MS);
+        pending.current = {
+          prefix: resolution.prefix,
+          until: now + SEQUENCE_TIMEOUT_MS,
+        };
         return true;
       }
       run(resolution.id);
@@ -87,14 +91,13 @@ export function useMailKeymap({
   );
 
   useEffect(() => {
-    if (!desktop) {
-      return;
-    }
     if (ownsMenu) {
-      desktop.invoke("setMenu", menuCommands());
+      desktop?.invoke("setMenu", menuCommands()).catch(() => undefined);
     }
-    return desktop.on("command", (id) => onMenuCommand(id));
   }, [ownsMenu, keyboard]);
 
-  useEffect(() => () => clearTimeout(timeout.current), []);
+  useEffect(() => {
+    const unsubscribe = desktop?.on("command", (id) => onMenuCommand(id));
+    return () => unsubscribe?.();
+  }, []);
 }

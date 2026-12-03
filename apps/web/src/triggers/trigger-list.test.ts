@@ -3,6 +3,7 @@ import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { TriggerSkip } from "@avazal/schema/ambient/triggers/skip";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { QueryClient } from "@tanstack/react-query";
 import {
   justFired,
   titleState,
@@ -21,6 +22,7 @@ import {
   statusLine,
   whenLabel,
 } from "@/triggers/trigger-runs";
+import { putSavedTrigger, triggersQuery } from "@/triggers/triggers-queries";
 
 const TRIGGER_ID = "trg_a" as TriggerId;
 const NOW = new Date("2026-11-29T12:00:00Z");
@@ -96,6 +98,19 @@ const TRIGGERS = [
 ];
 
 describe("trigger list", () => {
+  test("saving before fetching does not seed an incomplete trigger list", () => {
+    const client = new QueryClient();
+    const { queryKey } = triggersQuery();
+    const saved = trigger("d", "personal", "Follow up");
+
+    putSavedTrigger(client, saved);
+    expect(client.getQueryData(queryKey)).toBeUndefined();
+
+    client.setQueryData(queryKey, TRIGGERS);
+    putSavedTrigger(client, saved);
+    expect(client.getQueryData(queryKey)).toEqual([...TRIGGERS, saved]);
+  });
+
   test("groups team before just you", () => {
     expect(
       triggerGroups(TRIGGERS).map(({ rows, scope }) => [scope, rows.length])
@@ -189,10 +204,9 @@ describe("trigger runs", () => {
     const entries = runEntries([run({})], [skip({})]);
     expect(entries.map(({ status }) => status)).toEqual(["done", "skipped"]);
     expect(latestRuns(entries).get(TRIGGER_ID)?.status).toBe("done");
-    expect(runDays(entries, NOW).map(({ note }) => note)).toEqual([
-      "All delivered",
-      null,
-    ]);
+    expect(runDays(entries, NOW).map(({ entries: day }) => day.length)).toEqual(
+      [1, 1]
+    );
   });
 });
 

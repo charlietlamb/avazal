@@ -45,6 +45,7 @@ import { canvasActivity } from "@/documents/canvas/canvas-activity";
 import {
   connectEventStream,
   type EventStreamSource,
+  type StreamClock,
   type StreamPresence,
 } from "@/lib/network/event-stream";
 
@@ -56,6 +57,7 @@ const CATCH_UP_PAGES = 10;
 const lostAt = new Map<string, number>();
 
 interface ChatEventsOptions {
+  readonly clock?: StreamClock;
   readonly create: () => EventStreamSource;
   readonly fetchProfile: (memberId: ExternalId) => Promise<MemberProfile>;
   readonly listEvents: (after: number) => Promise<ChatEventPage>;
@@ -65,6 +67,7 @@ interface ChatEventsOptions {
 }
 
 export const connectChatEvents = ({
+  clock,
   create,
   fetchProfile,
   listEvents,
@@ -183,7 +186,7 @@ export const connectChatEvents = ({
   const start = () => {
     const resumed = takeResume<number>(scope);
     if (resumed === undefined) {
-      return baseline();
+      return baseline().then(() => refreshReads(queryClient, workspaceId));
     }
     cursor = resumed.through;
     since = resumed.since;
@@ -283,6 +286,7 @@ export const connectChatEvents = ({
   };
 
   const close = connectEventStream({
+    clock,
     create,
     listeners: {
       presence: (data) =>

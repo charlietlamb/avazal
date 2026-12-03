@@ -12,6 +12,7 @@ export function LinkScreenshot({ url }: { readonly url: string }) {
   }
   return (
     <a
+      aria-label={`Open link preview: ${url}`}
       className={cn(
         MEDIA_FRAME,
         "mt-1 block max-w-full shrink-0 rounded-md bg-raised outline-none focus-visible:ring-2 focus-visible:ring-ring/30"

@@ -3,7 +3,7 @@ import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
 import { ICON_BUTTON_LOOKS } from "@avazal/ui/lib/styles/buttons/icon-button-looks";
 import { ArrowSquareInIcon, ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useCallback } from "react";
 import {
   TabActionsSlot,
   useTabActionsStore,
@@ -76,6 +76,12 @@ export function ViewableFrame({
 }) {
   const { inPane } = usePaneScope();
   const slot = useTabActionsStore();
+  const attachActions = useCallback(
+    (element: HTMLElement | null) => {
+      slot.set(element);
+    },
+    [slot]
+  );
   const opener = inPane ? (
     <OpenInNewTab viewable={viewable} />
   ) : (
@@ -91,7 +97,11 @@ export function ViewableFrame({
         <ViewableBar
           actions={
             <span className="contents has-[[data-body-actions]:not(:empty)]:[&>[data-frame-actions]]:hidden">
-              <span className="contents" data-body-actions="" ref={slot.set} />
+              <span
+                className="contents"
+                data-body-actions=""
+                ref={attachActions}
+              />
               <span className="contents" data-frame-actions="">
                 <ViewableActions
                   viewable={viewable}

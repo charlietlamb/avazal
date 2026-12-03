@@ -2,11 +2,10 @@ import {
   MailEventHeads,
   MailEventPage,
   MailHint,
-  type StoredMailEvent,
 } from "@avazal/schema/mail/api/events";
 import { MailEvent, ThreadActionFailed } from "@avazal/schema/mail/events";
 import { OutboxUpdate } from "@avazal/schema/mail/sending/outbox";
-import { Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { takeResume, trackResume } from "@/data/device-cache/resume-points";
 import { request } from "@/lib/network/api";
 import {
@@ -19,16 +18,17 @@ const ActionFailed = ThreadActionFailed.pipe(Schema.omit("accountId"));
 export type ActionFailed = typeof ActionFailed.Type;
 
 const decodeHint = Schema.decodeUnknownOption(Schema.parseJson(MailHint));
-const decodeNotice = Schema.decodeUnknownOption(
-  Schema.Union(
-    Schema.TaggedStruct("outbox.updated", OutboxUpdate.fields),
-    ActionFailed
-  )
+const Notice = Schema.Union(
+  Schema.TaggedStruct("outbox.updated", OutboxUpdate.fields),
+  ActionFailed
 );
+type Notice = typeof Notice.Type;
+const decodeNotice = Schema.decodeUnknownOption(Notice);
 const decodeEvent = Schema.decodeUnknownOption(MailEvent);
 const decodePage = Schema.decodeUnknownSync(MailEventPage);
 const decodeHeads = Schema.decodeUnknownSync(MailEventHeads);
 const FIRST_HINT_LOOKBACK = 100;
+const MAILBOX_CONCURRENCY = 3;
 const RESUME_SCOPE = "mail";
 const UNCHANGED: MailScope = new Set();
 
@@ -40,15 +40,19 @@ interface HeadsAt {
   readonly heads: Heads;
 }
 
-const fetchMailEvents = async (accountId: string, after: number) => {
+const fetchMailEvents = async (
+  accountId: string,
+  after: number,
+  signal: AbortSignal
+) => {
   const params = new URLSearchParams({ accountId, after: String(after) });
-  const response = await request(`/v1/mail/events/list?${params}`);
+  const response = await request(`/v1/mail/events/list?${params}`, { signal });
   return decodePage(await response.json());
 };
 
-const fetchMailHeads = async (): Promise<HeadsAt> => {
+const fetchMailHeads = async (signal?: AbortSignal): Promise<HeadsAt> => {
   const asked = Date.now();
-  const response = await request("/v1/mail/events/heads");
+  const response = await request("/v1/mail/events/heads", { signal });
   return { asked, heads: decodeHeads(await response.json()) };
 };
 
@@ -68,10 +72,10 @@ export const primeMailFeed = () => {
   });
 };
 
-const nextHeads = () => {
+const nextHeads = (signal: AbortSignal) => {
   const early = primed;
   primed = null;
-  return early ?? fetchMailHeads();
+  return early ?? fetchMailHeads(signal);
 };
 
 const touched = (event: MailEvent): MailScope => {
@@ -96,9 +100,10 @@ export interface FeedListener {
 export interface MailFeedOptions {
   readonly fetchEvents: (
     accountId: string,
-    after: number
+    after: number,
+    signal: AbortSignal
   ) => Promise<EventPage>;
-  readonly fetchHeads: () => Promise<HeadsAt>;
+  readonly fetchHeads: (signal: AbortSignal) => Promise<HeadsAt>;
   readonly listener: FeedListener;
   readonly refresh: (olderThan: number, scope: MailScope) => void;
 }
@@ -112,7 +117,7 @@ export const makeMailFeed = ({
   const cursors = new Map<string, number>();
   let since = 0;
   let resumed = false;
-  let closed = false;
+  let connection = new AbortController();
   let queue: Promise<unknown> = Promise.resolve();
 
   const track = () =>
@@ -130,9 +135,6 @@ export const makeMailFeed = ({
     every = false,
     olderThan = Date.now()
   ) => {
-    if (closed) {
-      return;
-    }
     const moved =
       (every && through.size !== cursors.size) ||
       [...through].some(([accountId, seq]) => cursors.get(accountId) !== seq);
@@ -148,23 +150,24 @@ export const makeMailFeed = ({
     track();
   };
 
-  const deliver = ({ payload }: StoredMailEvent): MailScope => {
-    Option.map(decodeNotice(payload), (notice) =>
-      notice._tag === "outbox.updated"
-        ? listener.updated(notice)
-        : listener.failed(notice)
-    );
-    return Option.match(decodeEvent(payload), {
-      onNone: () => "all",
-      onSome: touched,
-    });
-  };
+  const deliver = (notice: Notice) =>
+    notice._tag === "outbox.updated"
+      ? listener.updated(notice)
+      : listener.failed(notice);
 
-  const readUntil = async (accountId: string, from: number, target: number) => {
+  const readUntil = async (
+    accountId: string,
+    from: number,
+    target: number,
+    signal: AbortSignal,
+    onNotice: (notice: Notice) => void
+  ) => {
     let after = from;
     let scope: MailScope = UNCHANGED;
     while (after < target) {
-      const { events } = await fetchEvents(accountId, after);
+      signal.throwIfAborted();
+      const { events } = await fetchEvents(accountId, after, signal);
+      signal.throwIfAborted();
       const first = events[0]?.seq;
       if (first === undefined || first > after + 1) {
         scope = "all";
@@ -172,39 +175,85 @@ export const makeMailFeed = ({
       if (first === undefined) {
         return { scope, through: target };
       }
-      for (const event of events) {
-        scope = widenScope(scope, deliver(event));
+      for (const { payload } of events) {
+        signal.throwIfAborted();
+        Option.map(decodeNotice(payload), onNotice);
+        scope = widenScope(
+          scope,
+          Option.match(decodeEvent(payload), {
+            onNone: () => "all",
+            onSome: touched,
+          })
+        );
       }
       after = events.at(-1)?.seq ?? after;
     }
     return { scope, through: after };
   };
 
-  const catchUp = async () => {
-    const { heads } = await fetchHeads();
+  const catchUp = async (signal: AbortSignal) => {
+    const { heads } = await fetchHeads(signal);
+    signal.throwIfAborted();
+    let failedAt = Number.POSITIVE_INFINITY;
+    const reads = await Effect.runPromise(
+      Effect.forEach(
+        Object.entries(heads),
+        ([accountId, head], index) =>
+          Effect.promise(async () => {
+            if (signal.aborted || index > failedAt) {
+              return null;
+            }
+            const notices: Notice[] = [];
+            const cursor = cursors.get(accountId);
+            try {
+              const read =
+                cursor === undefined || cursor > head
+                  ? { scope: "all" as const, through: head }
+                  : await readUntil(accountId, cursor, head, signal, (notice) =>
+                      notices.push(notice)
+                    );
+              return { accountId, notices, read };
+            } catch (error) {
+              failedAt = Math.min(failedAt, index);
+              return { error, notices };
+            }
+          }),
+        { concurrency: MAILBOX_CONCURRENCY }
+      )
+    );
+    signal.throwIfAborted();
     let scope: MailScope = UNCHANGED;
     const through = new Map<string, number>();
-    for (const [accountId, head] of Object.entries(heads)) {
-      const cursor = cursors.get(accountId);
-      if (cursor === undefined || cursor > head) {
-        scope = "all";
-        through.set(accountId, head);
-      } else {
-        const read = await readUntil(accountId, cursor, head);
-        scope = widenScope(scope, read.scope);
-        through.set(accountId, read.through);
+    for (const result of reads) {
+      if (result === null) {
+        continue;
       }
+      for (const notice of result.notices) {
+        signal.throwIfAborted();
+        deliver(notice);
+      }
+      if ("error" in result) {
+        throw result.error;
+      }
+      scope = widenScope(scope, result.read.scope);
+      through.set(result.accountId, result.read.through);
     }
+    signal.throwIfAborted();
     apply(scope, through, true);
   };
 
-  const baseline = async () => {
-    const { asked, heads } = await fetchHeads();
+  const baseline = async (signal: AbortSignal) => {
+    const { asked, heads } = await fetchHeads(signal);
+    signal.throwIfAborted();
     since = asked;
     apply("all", new Map(Object.entries(heads)), true, asked);
   };
 
-  const hinted = async (accountId: string, seq: number) => {
+  const hinted = async (
+    accountId: string,
+    seq: number,
+    signal: AbortSignal
+  ) => {
     const cursor = cursors.get(accountId);
     if (cursor !== undefined && seq <= cursor) {
       return;
@@ -212,24 +261,43 @@ export const makeMailFeed = ({
     const read = await readUntil(
       accountId,
       cursor ?? Math.max(0, seq - FIRST_HINT_LOOKBACK),
-      seq
+      seq,
+      signal,
+      deliver
     );
+    signal.throwIfAborted();
     apply(
       cursor === undefined ? "all" : read.scope,
       new Map([[accountId, read.through]])
     );
   };
 
-  const enqueue = (task: () => Promise<void>) => {
-    const run = queue.catch(() => undefined).then(task);
+  const enqueue = (task: (signal: AbortSignal) => Promise<void>) => {
+    const { signal } = connection;
+    const run = queue
+      .catch(() => undefined)
+      .then(async () => {
+        if (signal.aborted) {
+          return;
+        }
+        try {
+          await task(signal);
+        } catch (error) {
+          if (!signal.aborted) {
+            throw error;
+          }
+        }
+      });
     queue = run;
     return run;
   };
 
   return {
     open: () => {
-      closed = false;
-      return enqueue(() => {
+      if (connection.signal.aborted) {
+        connection = new AbortController();
+      }
+      return enqueue((signal) => {
         if (!resumed) {
           resumed = true;
           const saved =
@@ -241,16 +309,17 @@ export const makeMailFeed = ({
             }
           }
         }
-        return cursors.size === 0 ? baseline() : catchUp();
+        return cursors.size === 0 ? baseline(signal) : catchUp(signal);
       });
     },
     hint: (data: unknown) =>
       Option.match(decodeHint(data), {
         onNone: () => Promise.resolve(),
-        onSome: ({ accountId, seq }) => enqueue(() => hinted(accountId, seq)),
+        onSome: ({ accountId, seq }) =>
+          enqueue((signal) => hinted(accountId, seq, signal)),
       }),
     close: () => {
-      closed = true;
+      connection.abort();
     },
   };
 };

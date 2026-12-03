@@ -17,7 +17,8 @@ export function ChoiceView({
   readonly ids: readonly string[];
   readonly type: ChoiceType;
 }) {
-  const options = type.options.filter((option) => ids.includes(option.id));
+  const selected = new Set(ids);
+  const options = type.options.filter((option) => selected.has(option.id));
   const [first] = options;
   if (type.variant === "priority" && first !== undefined) {
     return bare ? (

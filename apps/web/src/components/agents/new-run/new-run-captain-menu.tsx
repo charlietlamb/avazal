@@ -2,7 +2,7 @@ import type { Captain } from "@avazal/schema/agents/runs/harness";
 import { SearchField } from "@avazal/ui/components/search-field/search-field";
 import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu/suggestion-menu";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { type ComponentProps, type KeyboardEvent, useState } from "react";
+import type { ComponentProps, KeyboardEvent } from "react";
 import { useListCursor } from "@/chat/commands/use-list-cursor";
 import { CaptainAvatar } from "@/components/agents/new-run/captain-avatar";
 import { CheckIcon } from "@/components/chat/chat-icons";
@@ -21,6 +21,7 @@ export function NewRunCaptainMenu({
   onChoose,
   onClose,
   place,
+  restoreFocus,
 }: {
   readonly anchor: ComponentProps<typeof SuggestionMenu.Positioner>["anchor"];
   readonly captains: readonly Captain[];
@@ -28,17 +29,15 @@ export function NewRunCaptainMenu({
   readonly onChoose: (captainId: string | null) => void;
   readonly onClose: () => void;
   readonly place: string;
+  readonly restoreFocus: () => void;
 }) {
-  const [returnTo] = useState(() => document.activeElement);
   const { active, onKey, query, setActive, setQuery } = useListCursor();
   const options = matching(captains, query);
   const label = `Captains in ${place}`;
 
   const leave = (finish: () => void) => {
     finish();
-    if (returnTo instanceof HTMLElement) {
-      returnTo.focus();
-    }
+    restoreFocus();
   };
   const choose = (option: Captain | null) =>
     leave(() => onChoose(option?.id ?? null));

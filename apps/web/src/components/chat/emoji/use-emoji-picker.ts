@@ -1,6 +1,11 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { type KeyboardEvent, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import {
+  type KeyboardEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useOpenLink } from "@/chat/connect/provider-links";
 import { emojiGlyph, skinToneName } from "@/chat/emoji/emoji";
 import { EMOJI_CATEGORIES, searchEmojiNames } from "@/chat/emoji/emoji-search";
@@ -8,6 +13,7 @@ import { recordEmoji, useFrequentEmoji } from "@/chat/emoji/frequent-emoji";
 import { nextEmojiIndex } from "@/components/chat/emoji/emoji-grid-nav";
 import {
   EMOJI_HEADING_PX,
+  type EmojiRow,
   emojiRowSize,
   emojiRows,
   headingAt,
@@ -26,15 +32,46 @@ export const EMOJI_TONES = [
   { tone: 6, label: "Dark" },
 ] as const;
 
+const CATEGORY_SECTIONS = EMOJI_CATEGORIES.map(({ name, label, names }) => ({
+  tab: name,
+  label,
+  names,
+}));
+
+const emojiHeading = (
+  rows: readonly EmojiRow[],
+  {
+    offset,
+    height,
+    size,
+  }: { readonly offset: number; readonly height: number; readonly size: number }
+) => {
+  const heading = headingAt(rows, offset);
+  const current = heading?.kind === "heading" ? heading : undefined;
+  const next = rows.find(
+    (row) => row.kind === "heading" && row.offset > offset
+  );
+  const headingShift = next
+    ? Math.min(0, next.offset - offset - EMOJI_HEADING_PX)
+    : 0;
+  const atEnd = offset > 0 && offset + height >= size - 1;
+  const last = rows.findLast((row) => row.kind === "heading");
+  const shown = atEnd && last?.kind === "heading" ? last : current;
+  return {
+    heading: current?.label ?? null,
+    headingOffset: current?.offset ?? null,
+    headingShift,
+    shown,
+  };
+};
+
 /* Rows and offsets are read here, outside the compiled components, so the React Compiler cannot cache a stale window. */
 export function useEmojiPicker(onPick: (name: string) => void) {
   const { capabilities, emoji, workspaceName } = useChatDirectory();
   const open = useOpenLink();
   const frequent = useFrequentEmoji();
-  const [{ category, query }, setView] = useState({
-    category: "search",
-    query: "",
-  });
+  const [view, setView] = useState({ category: "search", query: "" });
+  const { category, query } = view;
   const [selected, setSelected] = useState<number | null>(null);
   const { value: storedTone, store } = useStoredValue(
     "avazal:emoji-skin-tone",
@@ -44,40 +81,50 @@ export function useEmojiPicker(onPick: (name: string) => void) {
     (candidate) => String(candidate.tone) === storedTone
   )?.tone;
   const grid = useRef<HTMLFieldSetElement>(null);
-  const custom = capabilities?.customEmoji ? [...emoji.keys()] : [];
-  const needle = query
-    .trim()
-    .toLowerCase()
-    .replaceAll(":", "")
-    .replaceAll(" ", "_");
-  const searching = needle !== "";
-  const browse = emojiRows(
-    [
-      {
-        tab: "search",
-        label: "Frequently used",
-        names: frequent.filter(
-          (name) => !emojiGlyph(name, emoji).text?.startsWith(":")
-        ),
-      },
-      ...EMOJI_CATEGORIES.map((item) => ({
-        tab: item.name,
-        label: item.label,
-        names: item.names,
-      })),
-      { tab: "custom", label: workspaceName ?? "Custom", names: custom },
-    ].filter((section) => section.names.length > 0)
+  const hasCustom = capabilities?.customEmoji === true;
+  const custom = useMemo(
+    () => (hasCustom ? [...emoji.keys()] : []),
+    [emoji, hasCustom]
   );
-  const results = [
-    ...new Set([
-      ...custom.filter((name) => name.toLowerCase().includes(needle)),
-      ...searchEmojiNames(query),
-    ]),
-  ];
-  const rows = searching
-    ? emojiRows([{ tab: "search", label: "Search results", names: results }])
-    : browse;
-  const names = rows.flatMap((row) => (row.kind === "emoji" ? row.names : []));
+  const browse = useMemo(
+    () =>
+      emojiRows(
+        [
+          {
+            tab: "search",
+            label: "Frequently used",
+            names: frequent.filter(
+              (name) => !emojiGlyph(name, emoji).text?.startsWith(":")
+            ),
+          },
+          ...CATEGORY_SECTIONS,
+          { tab: "custom", label: workspaceName ?? "Custom", names: custom },
+        ].filter((section) => section.names.length > 0)
+      ),
+    [custom, emoji, frequent, workspaceName]
+  );
+  const rows = useMemo(() => {
+    const needle = query
+      .trim()
+      .toLowerCase()
+      .replaceAll(":", "")
+      .replaceAll(" ", "_");
+    if (needle === "") {
+      return browse;
+    }
+    const names = [
+      ...new Set([
+        ...custom.filter((name) => name.toLowerCase().includes(needle)),
+        ...searchEmojiNames(query),
+      ]),
+    ];
+    return emojiRows([{ tab: "search", label: "Search results", names }]);
+  }, [browse, custom, query]);
+  const searching = rows !== browse;
+  const names = useMemo(
+    () => rows.flatMap((row) => (row.kind === "emoji" ? row.names : [])),
+    [rows]
+  );
   const virtualizer = useVirtualizer({
     count: rows.length,
     estimateSize: (index) => emojiRowSize(rows[index]),
@@ -90,21 +137,19 @@ export function useEmojiPicker(onPick: (name: string) => void) {
     overscan: 4,
     scrollPaddingStart: EMOJI_HEADING_PX,
   });
-  const offset = virtualizer.scrollOffset ?? 0;
-  const heading = headingAt(rows, offset);
-  const current = heading?.kind === "heading" ? heading : undefined;
-  const next = rows.find(
-    (row) => row.kind === "heading" && row.offset > offset
-  );
-  const headingShift = next
-    ? Math.min(0, next.offset - offset - EMOJI_HEADING_PX)
-    : 0;
-  const atEnd =
-    offset > 0 &&
-    offset + (virtualizer.scrollRect?.height ?? 0) >=
-      virtualizer.getTotalSize() - 1;
-  const last = rows.findLast((row) => row.kind === "heading");
-  const shown = atEnd && last?.kind === "heading" ? last : current;
+  const { heading, headingOffset, headingShift, shown } = emojiHeading(rows, {
+    offset: virtualizer.scrollOffset ?? 0,
+    height: virtualizer.scrollRect?.height ?? 0,
+    size: virtualizer.getTotalSize(),
+  });
+  const scroll = useRef<{ readonly offset: number | null } | null>(null);
+  useLayoutEffect(() => {
+    const next = scroll.current;
+    if (next !== null) {
+      scroll.current = null;
+      virtualizer.scrollToOffset(next.offset ?? virtualizer.getTotalSize());
+    }
+  }, [view, virtualizer]);
   const active = selected ?? (searching ? 0 : null);
   const focusing = useRef<number | null>(null);
   const claimFocus = (cell: HTMLButtonElement | null) => {
@@ -126,21 +171,19 @@ export function useEmojiPicker(onPick: (name: string) => void) {
     }
   };
   const jump = (tab: string) => {
-    flushSync(() => {
-      setView({ category: tab, query: "" });
-      setSelected(null);
-    });
     const target =
       tab === "search"
         ? 0
         : browse.find((row) => row.kind === "heading" && row.tab === tab)
             ?.offset;
-    virtualizer.scrollToOffset(target ?? virtualizer.getTotalSize());
+    scroll.current = { offset: target ?? null };
+    setView({ category: tab, query: "" });
+    setSelected(null);
   };
   const search = (value: string) => {
+    scroll.current = { offset: 0 };
     setView({ category: "search", query: value });
     setSelected(null);
-    virtualizer.scrollToOffset(0);
   };
   const pick = (name: string) => {
     const value = skinToneName(name, emoji, tone);
@@ -169,8 +212,8 @@ export function useEmojiPicker(onPick: (name: string) => void) {
     addEmoji: capabilities?.linkOut ? () => open("workspace") : null,
     category,
     tab: searching ? "search" : (shown?.tab ?? category),
-    heading: current?.label ?? null,
-    headingOffset: current?.offset ?? null,
+    heading,
+    headingOffset,
     headingShift,
     query,
     searching,

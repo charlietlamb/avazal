@@ -3,9 +3,12 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type RefObject,
+  useCallback,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import { isCurrentTrigger } from "@/chat/composer/mentions/autocomplete";
 import { isPlainEnter } from "@/lib/input/modifier-keys";
 import { type DraftSegment, nextEmptyGap } from "@/mail/drafts/draft-body";
 import {
@@ -39,6 +42,7 @@ export function useDraftEditorSurface({
   const pointerFocus = useRef(false);
   const latest = useRef<readonly DraftSegment[]>(initial);
   const [segments, setSegments] = useState(initial);
+  const [menuAnchor, setMenuAnchor] = useState<HTMLDivElement | null>(null);
 
   const focusOn = (gapId: number | null) => {
     if (gapId !== null && editorRef.current) {
@@ -49,12 +53,17 @@ export function useDraftEditorSurface({
   const currentGap = () =>
     editorRef.current ? focusedGap(editorRef.current) : null;
 
+  const editorElement = useCallback(() => editorRef.current, []);
   const picker = useObjectPicker({
-    container: () => editorRef.current,
+    container: editorElement,
     onPick: (picked) => {
-      if (editorRef.current) {
+      const editor = editorElement();
+      if (
+        editor !== null &&
+        isCurrentTrigger(textBeforeCaret(editor), picked.match)
+      ) {
         replaceBeforeCaret(
-          editorRef.current,
+          editor,
           picked.match.query.length + 1,
           `${plainObjectText(picked)} `
         );
@@ -62,22 +71,14 @@ export function useDraftEditorSurface({
     },
   });
 
-  const keyDown = useRef<(event: KeyboardEvent<HTMLElement>) => void>(
-    () => undefined
+  const handlers = useRef<Pick<DraftSurface, "onChange" | "onKeyDown"> | null>(
+    null
   );
 
   const [surface] = useState<DraftSurface>(() => ({
     editorRef,
     initial,
-    onChange: () => {
-      if (!editorRef.current) {
-        return;
-      }
-      latest.current = readSegments(editorRef.current, gaps);
-      picker.track(textBeforeCaret(editorRef.current));
-      setSegments(latest.current);
-      onEdit();
-    },
+    onChange: () => handlers.current?.onChange(),
     onFocus: (event) => {
       const fromPointer = pointerFocus.current;
       pointerFocus.current = false;
@@ -90,30 +91,44 @@ export function useDraftEditorSurface({
         }
       }
     },
-    onKeyDown: (event) => keyDown.current(event),
+    onKeyDown: (event) => handlers.current?.onKeyDown(event),
     onPointerDown: () => {
       pointerFocus.current = true;
     },
   }));
 
-  const moveBetweenGaps = (event: KeyboardEvent<HTMLElement>) => {
-    if (isPlainEnter(event) && event.target instanceof HTMLInputElement) {
-      event.preventDefault();
-      focusOn(nextEmptyGap(segments, currentGap()));
-    }
-  };
-
-  keyDown.current = (event) => {
-    if (!picker.onKeyDown(event)) {
-      moveBetweenGaps(event);
-    }
-  };
+  useLayoutEffect(() => {
+    handlers.current = {
+      onChange: () => {
+        const editor = editorRef.current;
+        if (editor === null) {
+          return;
+        }
+        latest.current = readSegments(editor, gaps);
+        const before = textBeforeCaret(editor);
+        setMenuAnchor(before === null ? null : editor);
+        picker.track(before);
+        setSegments(latest.current);
+        onEdit();
+      },
+      onKeyDown: (event) => {
+        if (
+          !picker.onKeyDown(event) &&
+          isPlainEnter(event) &&
+          event.target instanceof HTMLInputElement
+        ) {
+          event.preventDefault();
+          focusOn(nextEmptyGap(latest.current, currentGap()));
+        }
+      },
+    };
+  });
 
   return {
     currentGap,
     focusOn,
     latest,
-    objectMenu: picker.menu(editorRef),
+    objectMenu: menuAnchor === null ? null : picker.menu(menuAnchor),
     segments,
     surface,
   };

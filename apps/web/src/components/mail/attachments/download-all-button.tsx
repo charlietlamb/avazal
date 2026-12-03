@@ -1,8 +1,11 @@
 import { Button } from "@avazal/ui/components/buttons/button";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
+import { Effect, Either } from "effect";
 import { downloadReceived } from "@/mail/api/attachments-api";
 import type { PlacedAttachment } from "@/mail/reader/attachment-groups";
+
+const DOWNLOAD_CONCURRENCY = 3;
 
 export function DownloadAllButton({
   all,
@@ -13,12 +16,25 @@ export function DownloadAllButton({
 }) {
   const download = useMutation({
     mutationFn: async () => {
-      for (const { attachment, index } of all) {
-        await downloadReceived({
-          filename: attachment.filename,
-          index,
-          messageId,
-        });
+      const results = await Effect.runPromise(
+        Effect.forEach(
+          all,
+          ({ attachment, index }) =>
+            Effect.tryPromise({
+              try: () =>
+                downloadReceived({
+                  filename: attachment.filename,
+                  index,
+                  messageId,
+                }),
+              catch: (error) => error,
+            }).pipe(Effect.either),
+          { concurrency: DOWNLOAD_CONCURRENCY }
+        )
+      );
+      const firstFailure = results.find(Either.isLeft);
+      if (firstFailure !== undefined) {
+        throw firstFailure.left;
       }
     },
   });

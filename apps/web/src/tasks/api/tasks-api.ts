@@ -15,6 +15,7 @@ import {
   TaskValueUpdate,
   TaskView,
 } from "@avazal/schema/tasks/tasks";
+import { TodoActivityPage } from "@avazal/schema/tasks/todo-activity";
 import {
   MergeRule,
   type MergeRuleUpdate,
@@ -53,6 +54,21 @@ export const setArchived = (id: WorkItemId, update: WorkArchiveUpdate) =>
     WorkArchive,
     `/v1/work/items/${id}/archive`,
     jsonBody("PUT", update)
+  );
+
+export const fetchTodoActivity = (
+  conversationId: ConversationId,
+  fileId: ExternalId,
+  itemId: ExternalId,
+  cursor: string | undefined,
+  signal?: AbortSignal
+) =>
+  requestJson(
+    TodoActivityPage,
+    `${itemPath(conversationId, fileId, itemId)}/activity${
+      cursor === undefined ? "" : `?cursor=${encodeURIComponent(cursor)}`
+    }`,
+    { signal }
   );
 
 export const fetchTasks = (

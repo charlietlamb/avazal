@@ -8,13 +8,12 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { PLACEHOLDER_CONVERSATION } from "@/chat/view/placeholders";
 import {
   TabActionsSlot,
   useTabActionsStore,
 } from "@/components/chat/tabs/tab-actions-slot";
-import { useFixtureSidebarData } from "@/components/dev/hooks/use-fixture-sidebar-data";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
 import { documentQuery } from "@/documents/api/documents-queries";
 import { DocumentHistory } from "@/documents/document/history/document-history";
@@ -30,17 +29,22 @@ const QA_CONVERSATION = {
 };
 
 export const Route = createFileRoute("/dev/document-sync")({
-  ssr: false,
   validateSearch: (search) => ({
     source: search.source === true || search.source === "true",
     tabBar: search.tabBar === true || search.tabBar === "true",
   }),
+  ssr: false,
   component: DocumentSyncFixture,
 });
 function DocumentSyncFixture() {
-  useFixtureSidebarData();
   const { source, tabBar } = Route.useSearch();
   const slot = useTabActionsStore();
+  const attachActions = useCallback(
+    (element: HTMLElement | null) => {
+      slot.set(element);
+    },
+    [slot]
+  );
   const id = DocumentId.make(source ? "doc_source" : "doc_native");
   const document = useQuery(documentQuery(id));
   const [dialog, setDialog] = useState<
@@ -67,7 +71,7 @@ function DocumentSyncFixture() {
           <div
             aria-label="Tab actions fixture"
             className="flex items-center justify-end gap-1"
-            ref={slot.set}
+            ref={attachActions}
             role="toolbar"
           />
         ) : null}

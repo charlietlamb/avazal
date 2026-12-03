@@ -181,13 +181,16 @@ export const toggleShowIn = (
   return Arr.isNonEmptyReadonlyArray(shown) ? shown : showIn;
 };
 
-export const showInLabel = (showIn: ShowIn, tabs: readonly ViewTab[]) =>
-  showIn === "all"
-    ? "All views"
-    : tabs
-        .filter((tab) => showIn.includes(tab.id))
-        .map((tab) => tab.label)
-        .join(", ");
+export const showInLabel = (showIn: ShowIn, tabs: readonly ViewTab[]) => {
+  if (showIn === "all") {
+    return "All views";
+  }
+  const shown = new Set(showIn);
+  return tabs
+    .filter((tab) => shown.has(tab.id))
+    .map((tab) => tab.label)
+    .join(", ");
+};
 
 const sameShowIn = (left: ShowIn, right: ShowIn, tabs: readonly ViewTab[]) =>
   (left === "all") === (right === "all") &&

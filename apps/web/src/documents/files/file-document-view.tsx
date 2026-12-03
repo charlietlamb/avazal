@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import {
   type DocumentMode,
-  useRichDocumentEditor,
+  RichDocumentEditor,
 } from "@/documents/document/document-editors";
 import { DocumentReader } from "@/documents/document/document-reader";
 import { SourceDocumentView } from "@/documents/document/source-document-view";
@@ -43,7 +43,6 @@ function FileRichEditor({
   readonly markdown: string;
   readonly onChange: (markdown: string) => void;
 }) {
-  const RichDocumentEditor = useRichDocumentEditor();
   return (
     <Suspense fallback={<DocumentReader markdown={markdown} />}>
       <RichDocumentEditor onChange={onChange} value={markdown} />

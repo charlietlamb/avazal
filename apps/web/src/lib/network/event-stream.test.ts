@@ -209,6 +209,23 @@ describe("connectEventStream", () => {
     expect(lost.count).toBe(2);
   });
 
+  test("ignores messages and open events from a replaced stream", () => {
+    const { fail, fire, log, latest, open } = harness();
+    const old = latest();
+    fail(CLOSED);
+    fire();
+
+    old.onopen?.(new Event("open"));
+    old.onmessage?.(new MessageEvent("message", { data: "stale" }));
+    old.listeners.get("calendar.changed")?.(
+      new MessageEvent("calendar.changed")
+    );
+    open();
+    latest().onmessage?.(new MessageEvent("message", { data: "current" }));
+
+    expect(log).toEqual(["open", "message current"]);
+  });
+
   test("a closed stream never reconnects, even if an error arrives late", () => {
     const { close, fail, sources, timers } = harness();
     close();

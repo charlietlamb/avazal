@@ -2,13 +2,14 @@ import type { Member } from "@avazal/schema/chat/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { RecipientField } from "@avazal/ui/components/inputs/recipient-field";
 import { cn } from "@avazal/ui/lib/utils";
-import type { KeyboardEvent } from "react";
+import { type KeyboardEvent, useId } from "react";
 import { orgsById } from "@/chat/channels/channel-admin";
 import { AUDIENCE, type InviteAudience } from "@/chat/channels/invite-audience";
 import { useListCursor } from "@/chat/commands/use-list-cursor";
 import {
   isPickable,
   membersOf,
+  type PickerOption,
   pickerOptions,
 } from "@/chat/directory/member-picker";
 import { usePeople, useUsergroups } from "@/chat/directory/use-directory-data";
@@ -16,6 +17,9 @@ import { OptionRow } from "@/components/chat/channels/members/member-option-row"
 import { FIELD_INPUT } from "@/components/chat/field-styles";
 import { RecipientChip } from "@/components/chat/new-message/recipient-chip";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+
+const optionKey = (option: PickerOption) =>
+  option.kind === "group" ? option.group.externalId : option.member.externalId;
 
 export function MemberPicker({
   audience = "people",
@@ -34,6 +38,8 @@ export function MemberPicker({
   readonly picked: readonly Member[];
   readonly workspaceId: ChatWorkspaceId;
 }) {
+  const listId = useId();
+  const optionId = (option: PickerOption) => `${listId}-${optionKey(option)}`;
   const { orgs } = useChatDirectory();
   const { active, onKey, query, setQuery } = useListCursor();
   const people = usePeople(query, workspaceId);
@@ -93,8 +99,11 @@ export function MemberPicker({
           />
         ))}
         <input
+          aria-activedescendant={
+            firstPickable === undefined ? undefined : optionId(firstPickable)
+          }
           aria-autocomplete="list"
-          aria-controls="member-results"
+          aria-controls={listId}
           aria-expanded={options.length > 0}
           aria-label={copy.search}
           autoFocus
@@ -108,17 +117,14 @@ export function MemberPicker({
       </RecipientField>
       <div
         className="flex h-54 flex-col overflow-y-auto"
-        id="member-results"
+        id={listId}
         role="listbox"
       >
         {options.map((option) => (
           <OptionRow
             active={option === firstPickable}
-            key={
-              option.kind === "group"
-                ? option.group.externalId
-                : option.member.externalId
-            }
+            id={optionId(option)}
+            key={optionKey(option)}
             onPick={add}
             option={option}
           />

@@ -49,9 +49,9 @@ const STATUS_GROUPS: readonly (readonly [RegExp, ChoiceGroup])[] = [
 ];
 
 const PRIORITY_OPTIONS: readonly ChoiceOption[] = [
-  { id: "3", label: "High", color: null, group: null },
+  { id: "1", label: "High", color: null, group: null },
   { id: "2", label: "Medium", color: null, group: null },
-  { id: "1", label: "Low", color: null, group: null },
+  { id: "3", label: "Low", color: null, group: null },
 ];
 
 const MULTI_FORMATS: ReadonlySet<string> = new Set([

@@ -3,6 +3,7 @@ import type { ChatJob } from "@avazal/chat/domain/jobs";
 import { RateBudgetsUnlimited } from "@avazal/chat/repositories/rate-budgets";
 import { Database } from "@avazal/db/client";
 import {
+  chatAccount,
   chatConversation,
   chatMembership,
   chatMessage,
@@ -226,6 +227,60 @@ it.live(harness(true), 60_000)("chat sync reliability", (it) => {
 
         expect(yield* liveIn(secret)).toHaveLength(0);
         expect(yield* liveIn(general)).toHaveLength(1);
+      })
+  );
+
+  it.effect(
+    "revoking Slack access after the first membership page preserves unlisted channels",
+    () =>
+      Effect.gen(function* () {
+        const linked = yield* syncOnly("revoked_inventory");
+        const { workspaceId } = linked;
+        const accountId = toAccountId(linked.accountId);
+        const db = yield* Database;
+        const memberships = () =>
+          Effect.promise(() =>
+            db
+              .select({ id: chatMembership.conversationId })
+              .from(chatMembership)
+              .where(
+                and(
+                  eq(chatMembership.accountId, accountId),
+                  isNull(chatMembership.leftAt)
+                )
+              )
+              .orderBy(chatMembership.conversationId)
+          );
+        const before = yield* memberships();
+        expect(before.length).toBeGreaterThan(1);
+
+        const fake = yield* SlackFake;
+        yield* fake.setAutoEvents(false);
+        yield* fake.setChaos({
+          methods: ["users.conversations"],
+          pageLimit: 1,
+          revokeAfterCalls: 2,
+        });
+        yield* (yield* ChatSync)
+          .handle({
+            _tag: "ChatSyncMemberships",
+            workspaceId,
+            accountId,
+          })
+          .pipe(
+            Effect.ensuring(
+              fake.setChaos({}).pipe(Effect.zipRight(fake.setAutoEvents(true)))
+            )
+          );
+
+        const [account] = yield* Effect.promise(() =>
+          db
+            .select({ status: chatAccount.status })
+            .from(chatAccount)
+            .where(eq(chatAccount.id, accountId))
+        );
+        expect(account?.status).toBe("reauth");
+        expect(yield* memberships()).toEqual(before);
       })
   );
 

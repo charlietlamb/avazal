@@ -1,5 +1,5 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import {
   designInbox,
   isDesignState,
@@ -12,7 +12,10 @@ import {
   DESIGN_TABS,
 } from "@/components/dev/design/design-side-data";
 import type { FixtureState } from "@/components/dev/dev-states";
-import type { FixtureEdits } from "@/components/dev/mail/fixtures/mail-fixture-edits";
+import {
+  type FixtureEdits,
+  NO_EDITS,
+} from "@/components/dev/mail/fixtures/mail-fixture-edits";
 import { seedQuery } from "@/components/dev/mail/seed-query";
 import { contactsListQuery } from "@/contacts/contacts-queries";
 import { DEVICE_SESSIONS_KEY } from "@/lib/auth/use-device-accounts";
@@ -51,28 +54,33 @@ const seedInbox = (
   }
 };
 
+export function seedDesignFixtureData(
+  queryClient: QueryClient,
+  state: FixtureState
+) {
+  seedInbox(queryClient, state, NO_EDITS);
+  for (const enabled of [true, false]) {
+    const key = composeListQuery(enabled).queryKey;
+    seedQuery(queryClient, key, DESIGN_COMPOSE, {
+      staleTime: Number.POSITIVE_INFINITY,
+    });
+  }
+  seedQuery(queryClient, scheduledQuery().queryKey, DESIGN_SCHEDULED);
+  seedQuery(queryClient, contactsListQuery.queryKey, DESIGN_CONTACTS);
+  seedQuery(queryClient, DEVICE_SESSIONS_KEY, DESIGN_DEVICE_SESSIONS);
+}
+
 export function useDesignFixtureData(state: FixtureState, edits: FixtureEdits) {
   const queryClient = useQueryClient();
   const design = isDesignState(state);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (design) {
+      previewTabs(DESIGN_TABS);
+    }
+  }, [design]);
+  useEffect(() => {
+    if (design && edits !== NO_EDITS) {
       seedInbox(queryClient, state, edits);
     }
   }, [design, edits, queryClient, state]);
-  useState(() => {
-    if (!design) {
-      return;
-    }
-    seedInbox(queryClient, state, edits);
-    for (const enabled of [true, false]) {
-      const key = composeListQuery(enabled).queryKey;
-      seedQuery(queryClient, key, DESIGN_COMPOSE, {
-        staleTime: Number.POSITIVE_INFINITY,
-      });
-    }
-    seedQuery(queryClient, scheduledQuery().queryKey, DESIGN_SCHEDULED);
-    seedQuery(queryClient, contactsListQuery.queryKey, DESIGN_CONTACTS);
-    previewTabs(DESIGN_TABS);
-    seedQuery(queryClient, DEVICE_SESSIONS_KEY, DESIGN_DEVICE_SESSIONS);
-  });
 }

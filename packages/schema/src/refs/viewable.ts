@@ -44,6 +44,9 @@ export const viewableRef = (id: string): ObjectRef | null => {
     : null;
 };
 
+export const todoViewableId = (fileId: string, item: string): ViewableId =>
+  `todo${SEPARATOR}${fileId}${SEPARATOR}${item}`;
+
 export const viewableIdOf = (summary: ObjectSummary): ViewableId | null => {
   if (summary._tag === "Artifact") {
     return summary.id;
@@ -56,7 +59,7 @@ export const viewableIdOf = (summary: ObjectSummary): ViewableId | null => {
   }
   return summary.item === null
     ? `list${SEPARATOR}${summary.fileId}`
-    : `todo${SEPARATOR}${summary.fileId}${SEPARATOR}${summary.item}`;
+    : todoViewableId(summary.fileId, summary.item);
 };
 
 export const viewablePath = (workspace: string, id: string) =>

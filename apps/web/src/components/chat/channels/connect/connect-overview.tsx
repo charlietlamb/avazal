@@ -6,6 +6,25 @@ import { ConnectInvitationList } from "@/components/chat/channels/connect/connec
 import { ConnectInviteForm } from "@/components/chat/channels/connect/connect-invite-form";
 import { ConnectQueryFailure } from "@/components/chat/channels/connect/connect-query-failure";
 
+const invitationAccess = ({
+  query,
+  canInvite,
+  channels,
+  onReview,
+}: ReturnType<typeof useSlackConnectDialog>) => {
+  if (!query.isSuccess) {
+    return null;
+  }
+  return canInvite ? (
+    <ConnectInviteForm channels={channels} onReview={onReview} />
+  ) : (
+    <p className="text-ink-subtle text-xs">
+      Reconnect Slack Connect with invitation permission to send or accept
+      invitations.
+    </p>
+  );
+};
+
 export function ConnectOverview({
   dialog,
 }: {
@@ -14,6 +33,7 @@ export function ConnectOverview({
   const { query, session, install } = dialog;
   const sessionFailed = session.isError && !query.isSuccess;
   const loading = !(dialog.listed || query.isError || sessionFailed);
+  const invite = invitationAccess(dialog);
   return (
     <fieldset
       className="flex flex-col gap-4"
@@ -60,18 +80,7 @@ export function ConnectOverview({
           }
         />
       ) : null}
-      {query.isSuccess && dialog.canInvite ? (
-        <ConnectInviteForm
-          channels={dialog.channels}
-          onReview={dialog.onReview}
-        />
-      ) : null}
-      {query.isSuccess && !dialog.canInvite ? (
-        <p className="text-ink-subtle text-xs">
-          Reconnect Slack Connect with invitation permission to send or accept
-          invitations.
-        </p>
-      ) : null}
+      {invite}
       {query.isError ? null : (
         <Button
           disabled={dialog.refreshing}

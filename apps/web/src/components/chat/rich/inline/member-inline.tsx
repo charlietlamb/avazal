@@ -17,6 +17,7 @@ export function MemberInline({
     <HoverPreview
       card={<MentionCard memberId={memberId} />}
       className="w-75"
+      key={memberId}
       trigger={
         <Link
           className={cn(

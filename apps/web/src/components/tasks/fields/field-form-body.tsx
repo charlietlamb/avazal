@@ -4,7 +4,10 @@ import { Kbd } from "@avazal/ui/components/kbd";
 import { PopoverContent } from "@avazal/ui/components/overlays/popover";
 import { useStore } from "@tanstack/react-form";
 import { useRef } from "react";
-import { choiceIcon } from "@/components/tasks/cells/field-icon";
+import {
+  ChoiceFieldIcon,
+  choiceIcon,
+} from "@/components/tasks/cells/field-icon";
 import { DisabledHint } from "@/components/tasks/fields/disabled-hint";
 import {
   PICK_ROW,
@@ -42,7 +45,6 @@ export function FieldFormBody({
     sync: syncing,
   } = useStore(form.store, (state) => state.values);
   const input = useRef<HTMLInputElement>(null);
-  const Icon = choiceIcon(choice);
   return (
     <PopoverContent
       align="start"
@@ -60,7 +62,10 @@ export function FieldFormBody({
       >
         <div className="px-2.5 pt-2.5 pb-1.5">
           <label className="inset-ring inset-ring-border flex h-8 items-center gap-2 rounded-md bg-alpha-4 px-2.5 focus-within:inset-ring-line-strong">
-            <Icon aria-hidden className="size-3.5 shrink-0 text-ink-faint" />
+            <ChoiceFieldIcon
+              className="size-3.5 shrink-0 text-ink-faint"
+              kind={choice.kind}
+            />
             <input
               aria-label="Field name"
               className="min-w-0 flex-1 bg-transparent text-ink text-label outline-none placeholder:text-ink-subtle"

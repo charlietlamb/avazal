@@ -9,17 +9,31 @@ const CHOICE_LABEL = "text-ink-body text-sm leading-5";
 
 export function ChoicesControl({ control, id }: ControlProps<"choices">) {
   const scope = useActionScope();
-  const [selected, setSelected] = useState(control.selected);
+  const [override, setOverride] = useState<{
+    readonly base: readonly string[];
+    readonly selected: readonly string[];
+  } | null>(null);
+  const selected =
+    override?.base === control.selected ? override.selected : control.selected;
   const inline = scope.mode === "inline";
   const choose = (value: string, on: boolean) => {
     if (!inline) {
       scope.run(id, control.action, null);
       return;
     }
-    setSelected((current) => [
-      ...current.filter((entry) => entry !== value),
-      ...(on ? [value] : []),
-    ]);
+    setOverride((current) => ({
+      base: control.selected,
+      selected:
+        control.style === "radios"
+          ? [value]
+          : [
+              ...(current?.base === control.selected
+                ? current.selected
+                : control.selected
+              ).filter((entry) => entry !== value),
+              ...(on ? [value] : []),
+            ],
+    }));
     scope.run(id, withValue(control.action, value), null);
   };
   if (control.style === "radios") {
@@ -41,12 +55,13 @@ export function ChoicesControl({ control, id }: ControlProps<"choices">) {
       </RadioGroup>
     );
   }
+  const checked = new Set(selected);
   return (
     <div className="flex flex-col gap-1.5 pt-0.5">
       {control.options.map((option) => (
         <span className="flex items-center gap-2" key={option.value}>
           <Checkbox
-            checked={selected.includes(option.value)}
+            checked={checked.has(option.value)}
             className="size-4 bg-transparent shadow-none ring-[1.5px] ring-line-strong ring-inset data-checked:bg-brand data-checked:ring-0 [&_svg]:text-primary-foreground"
             disabled={scope.mode === "none" || scope.pending !== null}
             id={`${id}:${option.value}`}

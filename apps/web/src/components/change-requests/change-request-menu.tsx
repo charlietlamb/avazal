@@ -6,7 +6,7 @@ import {
 } from "@avazal/ui/components/overlays/popover";
 import { GitPullRequestIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { changeRequestAccessQuery } from "@/change-requests/change-requests-queries";
 import { useChangeRequestForm } from "@/change-requests/use-change-request-form";
 import { useStartChangeRequest } from "@/change-requests/use-start-change-request";
@@ -19,7 +19,23 @@ export function ChangeRequestMenu() {
   const available = useQuery(changeRequestAccessQuery).data?.available === true;
   const [open, setOpen] = useState(false);
   const start = useStartChangeRequest();
-  const form = useChangeRequestForm(start);
+  const formElement = useRef<HTMLFormElement>(null);
+  const shouldFocusProgress = useRef(false);
+  const form = useChangeRequestForm(start, () => {
+    const element = formElement.current;
+    shouldFocusProgress.current =
+      element?.contains(element.ownerDocument.activeElement) ?? false;
+  });
+  const focusProgress = useCallback((link: HTMLAnchorElement | null) => {
+    if (link === null || !shouldFocusProgress.current) {
+      return;
+    }
+    shouldFocusProgress.current = false;
+    const { activeElement, body } = link.ownerDocument;
+    if (activeElement === body) {
+      link.focus({ preventScroll: true });
+    }
+  }, []);
   const changeOpen = (next: boolean) => {
     if (next && start.isSuccess) {
       start.reset();
@@ -52,10 +68,11 @@ export function ChangeRequestMenu() {
           <ChangeRequestSent
             onNew={start.reset}
             prompt={start.variables}
+            ref={open ? focusProgress : null}
             sessionUrl={start.data.sessionUrl}
           />
         ) : (
-          <ChangeRequestForm form={form} start={start} />
+          <ChangeRequestForm form={form} ref={formElement} start={start} />
         )}
         <ChangeRequestRecent />
       </PopoverContent>

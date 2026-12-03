@@ -96,11 +96,12 @@ export function CanvasRemoteMarks({
 }) {
   const [boxes, setBoxes] = useState<Box[]>([]);
   const [narrow, setNarrow] = useState(false);
-  const [settled, setSettled] = useState(false);
+  const [settledAt, setSettledAt] = useState<number>();
+  const at = landing?.at;
+  const settled = settledAt === at;
   useLayoutEffect(() => {
     const element = container.current;
     if (element === null || landing === null) {
-      setBoxes([]);
       return;
     }
     const measure = () => {
@@ -113,10 +114,15 @@ export function CanvasRemoteMarks({
     return () => observer.disconnect();
   }, [container, landing, markdown]);
   useLayoutEffect(() => {
-    setSettled(false);
-    const frame = requestAnimationFrame(() => setSettled(true));
+    if (at === undefined) {
+      return;
+    }
+    const frame = requestAnimationFrame(() => setSettledAt(at));
     return () => cancelAnimationFrame(frame);
-  }, [landing?.at]);
+  }, [at]);
+  if (landing === null) {
+    return null;
+  }
   const first = boxes[0];
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0">

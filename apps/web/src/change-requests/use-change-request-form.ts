@@ -6,13 +6,19 @@ export const promptReady = (prompt: string) =>
   prompt.trim().length >= CHANGE_REQUEST_MIN_LENGTH;
 
 export const useChangeRequestForm = (
-  start: ReturnType<typeof useStartChangeRequest>
+  start: ReturnType<typeof useStartChangeRequest>,
+  onSent: () => void
 ) =>
   useAppForm({
     defaultValues: { prompt: "" },
     onSubmit: ({ value, formApi }) => {
       if (promptReady(value.prompt) && !start.isPending) {
-        start.mutate(value.prompt.trim(), { onSuccess: () => formApi.reset() });
+        start.mutate(value.prompt.trim(), {
+          onSuccess: () => {
+            onSent();
+            formApi.reset();
+          },
+        });
       }
     },
   });

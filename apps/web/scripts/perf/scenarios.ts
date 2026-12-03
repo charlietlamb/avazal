@@ -100,7 +100,11 @@ export const closeMenu = async (page: Page) => {
 
 export const count = (page: Page, path: string) =>
   page.evaluate(async (path) => {
-    const body: unknown = await (await fetch(path)).json();
+    const response = await fetch(path);
+    if (!response.ok) {
+      throw new Error(`${path} failed: ${response.status}`);
+    }
+    const body: unknown = await response.json();
     if (Array.isArray(body)) {
       return body.length;
     }

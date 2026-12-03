@@ -805,6 +805,48 @@ it.live(Harness, 60_000)("Notices", (it) => {
   );
 
   it.effect(
+    "replays a claimed notice when its feed disconnects before acknowledging it",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_unacknowledged");
+        const service = yield* Notices;
+        const competing = yield* service.stream(setup.owner, Option.none());
+        const [competingOpen] = yield* Stream.runCollect(
+          competing.pipe(Stream.take(1))
+        ).pipe(Effect.map(Chunk.toReadonlyArray));
+        const [started, delivered] = yield* Effect.scoped(
+          Effect.gen(function* () {
+            const stream = yield* service.stream(setup.owner, Option.none());
+            const frames = yield* collectFrames(stream, 2);
+            yield* setup.apply([upsert(yield* fresh("interrupted DM"), DM)]);
+            return yield* Fiber.join(frames);
+          })
+        );
+        expect(delivered).toMatchObject({ notice: { body: "interrupted DM" } });
+
+        const framesAfter = (cursor: string | undefined) =>
+          Effect.scoped(
+            Effect.flatMap(
+              service.stream(setup.owner, decodeNoticeCursor(cursor)),
+              (stream) =>
+                stream.pipe(
+                  Stream.take(1),
+                  Stream.runCollect,
+                  Effect.map(Chunk.toReadonlyArray)
+                )
+            )
+          );
+        expect(
+          (yield* framesAfter(competingOpen?.cursor)).some(isEnvelope)
+        ).toBe(false);
+        expect(yield* framesAfter(started?.cursor)).toEqual([delivered]);
+        expect((yield* framesAfter(delivered?.cursor)).some(isEnvelope)).toBe(
+          false
+        );
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
     "every step sends the current cursor, even when nothing notifies",
     () =>
       Effect.gen(function* () {

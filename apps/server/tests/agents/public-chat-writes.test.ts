@@ -310,6 +310,32 @@ describe("tasks_update status on a list with a Status column", () => {
     ],
   });
 
+  test("done writes only the authoritative checkbox on a mixed list", async () => {
+    const { result, seen } = await call(
+      "tasks_update",
+      { id: TASK_ID, done: true },
+      [status, done, assignee]
+    );
+
+    expect(result.status).toBe(200);
+    expect(appliedUpdates(seen)).toEqual([
+      { fieldId: done.id, value: { _tag: "Checkbox", checked: true } },
+    ]);
+  });
+
+  test("a read-only completion checkbox blocks done without writing native status", async () => {
+    const { result, seen } = await call(
+      "tasks_update",
+      { id: TASK_ID, done: true },
+      [status, { ...done, editable: false }, assignee]
+    );
+
+    expect(result.status).toBe(422);
+    expect(JSON.parse(result.body)).toMatchObject({ _tag: "Unsupported" });
+    expect(result.body).toContain("no writable completion checkbox");
+    expect(writes(seen)).toEqual([]);
+  });
+
   test("sets any of the list's own options by name and touches nothing else", async () => {
     const { result, seen } = await call(
       "tasks_update",

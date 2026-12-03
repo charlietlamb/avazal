@@ -9,7 +9,12 @@ import {
   plainText,
   type RichText,
 } from "@avazal/schema/chat/messages/rich-text";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  mutationOptions,
+  type QueryClient,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useMemo } from "react";
 import {
   deleteMessage,
@@ -66,6 +71,29 @@ export interface MessageActions {
   ) => Promise<unknown>;
 }
 
+export const forwardMessageMutation = (
+  queryClient: QueryClient,
+  workspaceId: ChatWorkspaceId | null,
+  run: typeof forwardMessage = forwardMessage
+) =>
+  mutationOptions({
+    mutationFn: ({
+      message,
+      note,
+      target,
+    }: {
+      readonly message: ChatMessage;
+      readonly note: RichText | null;
+      readonly target: ConversationId;
+    }) => run(message.conversationId, message.id, target, note),
+    onSettled: (_data, _error, { target }) =>
+      Promise.all([
+        invalidateChat(queryClient, chatKeys.messages(workspaceId, target)),
+        invalidateChat(queryClient, chatKeys.sidebar(workspaceId)),
+        invalidateChat(queryClient, chatKeys.sent(workspaceId)),
+      ]),
+  });
+
 export function useMessageMutations(
   workspaceId: ChatWorkspaceId | null,
   me: ExternalId | null
@@ -73,9 +101,6 @@ export function useMessageMutations(
   const queryClient = useQueryClient();
   const service = useServiceName();
   const { markRead, markUnread } = useReadMutation(workspaceId, me);
-  const messagesKey = (conversationId: ConversationId) =>
-    chatKeys.messages(workspaceId, conversationId);
-  const sidebarKey = chatKeys.sidebar(workspaceId);
   const scopeOf = (message: ChatMessage) =>
     messageScope(workspaceId, message.conversationId);
   const patchMessage = (message: ChatMessage, update: MessageUpdate) =>
@@ -138,22 +163,9 @@ export function useMessageMutations(
       ({ pinned }) => pinnedAs(pinned)
     )
   );
-  const { mutateAsync: forward } = useMutation({
-    mutationFn: ({
-      message,
-      note,
-      target,
-    }: {
-      readonly message: ChatMessage;
-      readonly note: RichText | null;
-      readonly target: ConversationId;
-    }) => forwardMessage(message.conversationId, message.id, target, note),
-    onSettled: (_data, _error, { target }) =>
-      Promise.all([
-        invalidateChat(queryClient, messagesKey(target)),
-        invalidateChat(queryClient, sidebarKey),
-      ]),
-  });
+  const { mutateAsync: forward } = useMutation(
+    forwardMessageMutation(queryClient, workspaceId)
+  );
   const { mutateAsync: runAction } = useMutation({
     mutationFn: ({
       action: request,

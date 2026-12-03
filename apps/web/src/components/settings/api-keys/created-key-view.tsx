@@ -5,6 +5,7 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
 import { CodeBlock } from "@avazal/ui/components/code/code-block";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { useRouter } from "@tanstack/react-router";
 
 export function CreatedKeyView({
   created,
@@ -13,7 +14,7 @@ export function CreatedKeyView({
   readonly created: CreatedAgentKey;
   readonly onDone: () => void;
 }) {
-  const origin = window.location.origin;
+  const { origin } = useRouter();
   return (
     <>
       <DialogFrame.Header>

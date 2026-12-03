@@ -43,24 +43,25 @@ export function usePhotoSave({
   );
   const { unresolved, onRejected } = useOperationOutcome(save.error);
   const allowed = operations?.profilePhoto._tag === "Available";
+  const prepareAndSave = async (source: HTMLCanvasElement | null) => {
+    onError(null);
+    const request = await photoRequest(source).catch(() => null);
+    if (request === null) {
+      onError(PREPARE_FAILED);
+      return;
+    }
+    await save.mutateAsync(request).then(onDone, () => undefined);
+  };
   const submit = async (source: HTMLCanvasElement | null) => {
     if (!allowed || unresolved || submitting.current) {
       return;
     }
     submitting.current = true;
     setPreparing(true);
-    onError(null);
-    try {
-      const request = await photoRequest(source).catch(() => null);
-      if (request === null) {
-        onError(PREPARE_FAILED);
-        return;
-      }
-      await save.mutateAsync(request).then(onDone, () => undefined);
-    } finally {
+    await prepareAndSave(source).finally(() => {
       submitting.current = false;
       setPreparing(false);
-    }
+    });
   };
   return {
     allowed,

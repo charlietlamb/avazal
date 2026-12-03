@@ -1,7 +1,6 @@
 import { VIEWABLE_PATH } from "@avazal/schema/refs/viewable";
 import { Schema } from "effect";
 import { useMemo } from "react";
-import { flushSync } from "react-dom";
 import { parseChatSearch } from "@/chat/search/parse-chat-search";
 import {
   createStore,
@@ -594,12 +593,10 @@ export const openItemPane = async (href: string, origin: Element | null) => {
     origin?.isConnected !== false;
   let opened: string | null = null;
   if (current) {
-    flushSync(() => {
-      opened =
-        pane !== null && needsItemPane()
-          ? openPane(pane.href, origin, { focus: false }, pane)
-          : openPaneOfKind(href, origin, isTaskItem, { focus: false });
-    });
+    opened =
+      pane !== null && needsItemPane()
+        ? openPane(pane.href, origin, { focus: false }, pane)
+        : openPaneOfKind(href, origin, isTaskItem, { focus: false });
   }
   if (pane !== null && opened !== pane.id) {
     forgetPaneRouter(pane.id);

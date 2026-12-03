@@ -48,13 +48,17 @@ export const toggleValue = (
   op: FilterOp,
   value: string,
   aliases: readonly string[] = []
-): FilterOp => ({
-  _tag: op._tag === "IsNot" ? "IsNot" : "Is",
-  values: toggle(
-    valuesOf(op).filter((id) => !aliases.includes(id)),
-    value
-  ),
-});
+): FilterOp => {
+  const values = valuesOf(op);
+  const excluded = new Set(aliases);
+  return {
+    _tag: op._tag === "IsNot" ? "IsNot" : "Is",
+    values: toggle(
+      values.filter((id) => !excluded.has(id)),
+      value
+    ),
+  };
+};
 
 const boundChoice = (tag: FilterOpTag, today: string): FilterChoice | null => {
   switch (tag) {

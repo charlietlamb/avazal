@@ -2,7 +2,7 @@ import type { Conversation, Presence } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
   type ConversationId,
-  ExternalId,
+  type ExternalId,
 } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
@@ -34,7 +34,6 @@ const idsOf =
 const workspaceIdsOf = idsOf(
   Schema.decodeUnknownSync(Schema.Array(ChatWorkspaceId))
 );
-const memberIdsOf = idsOf(Schema.decodeUnknownSync(Schema.Array(ExternalId)));
 const IGNORE = () => undefined;
 
 const useSnapshot = () =>
@@ -51,13 +50,20 @@ export function useRealtimeHeartbeat(workspaceIds: readonly ChatWorkspaceId[]) {
     if (ids.length === 0) {
       return;
     }
+    const controller = new AbortController();
     let settle: ReturnType<typeof setTimeout> | undefined;
     const beat = () => {
       if (!userPresent()) {
         return;
       }
-      sendHeartbeat({ workspaceIds: ids, watching: realtimeStore.watched() })
+      sendHeartbeat(
+        { workspaceIds: ids, watching: realtimeStore.watched() },
+        controller.signal
+      )
         .then(({ workspaces }) => {
+          if (controller.signal.aborted) {
+            return;
+          }
           for (const workspace of workspaces) {
             realtimeStore.presences(workspace.workspaceId, workspace.presences);
           }
@@ -75,6 +81,7 @@ export function useRealtimeHeartbeat(workspaceIds: readonly ChatWorkspaceId[]) {
     const unwatch = realtimeStore.onWatchChange(soon);
     const unsubscribe = subscribeUserPresence(beat);
     return () => {
+      controller.abort();
       clearInterval(interval);
       if (settle !== undefined) {
         clearTimeout(settle);
@@ -85,22 +92,30 @@ export function useRealtimeHeartbeat(workspaceIds: readonly ChatWorkspaceId[]) {
   }, [key]);
 }
 
-function useWatchPresence(memberIds: readonly ExternalId[]) {
-  const key = memberIds.join(",");
-  useEffect(() => realtimeStore.watch(memberIdsOf(key)), [key]);
-}
-
 export function useLivePresence(
   memberId: ExternalId | null,
   fallback: Presence | null = null
 ): Presence | null {
   const { workspaceId } = useChatDirectory();
-  const { state } = useSnapshot();
-  useWatchPresence(memberId === null ? [] : [memberId]);
-  if (workspaceId === null || memberId === null) {
-    return fallback;
-  }
-  return state.presences.get(presenceKey(workspaceId, memberId)) ?? fallback;
+  useEffect(() => {
+    if (memberId === null) {
+      return;
+    }
+    const unwatch = realtimeStore.watch([memberId]);
+    return () => unwatch();
+  }, [memberId]);
+  const key =
+    workspaceId === null || memberId === null
+      ? null
+      : presenceKey(workspaceId, memberId);
+  return useSyncExternalStore(
+    realtimeStore.subscribe,
+    () =>
+      key === null
+        ? fallback
+        : (realtimeStore.snapshot().state.presences.get(key) ?? fallback),
+    () => fallback
+  );
 }
 
 export function useTypingMembers(

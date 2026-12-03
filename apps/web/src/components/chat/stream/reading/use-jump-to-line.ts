@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { StreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
 
 const READER_SCROLLS = ["keydown", "pointerdown", "touchstart", "wheel"];
@@ -9,16 +9,13 @@ export function useJumpToLine(
   line: number | null
 ) {
   const aiming = useRef(false);
-  const aimAt = useEffectEvent((index: number) => {
-    virtualizer.scrollToIndex(index, { align: "start" });
-  });
   useLayoutEffect(() => {
     if (line === null) {
       aiming.current = false;
     } else if (aiming.current) {
-      aimAt(line);
+      virtualizer.scrollToIndex(line, { align: "start" });
     }
-  }, [line]);
+  }, [line, virtualizer]);
   useEffect(() => {
     const stop = () => {
       aiming.current = false;
@@ -35,7 +32,7 @@ export function useJumpToLine(
   return () => {
     if (line !== null) {
       aiming.current = true;
-      aimAt(line);
+      virtualizer.scrollToIndex(line, { align: "start" });
     }
   };
 }

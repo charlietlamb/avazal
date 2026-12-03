@@ -179,7 +179,7 @@ const readList = (list: Element, level: number, blocks: RichTextBlock[]) => {
     );
     const out: Inline[] = [];
     for (const node of child.childNodes) {
-      if (!(isElement(node) && nested.includes(node))) {
+      if (!(isElement(node) && LIST_TAGS.has(node.tagName.toUpperCase()))) {
         readNode(node, {}, out, node === child.lastChild);
       }
     }

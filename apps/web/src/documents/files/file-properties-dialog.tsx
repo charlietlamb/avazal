@@ -96,7 +96,7 @@ export function FilePropertiesDialog({
             title="Couldn't save this change"
           />
         ) : null}
-        <button className="hidden" type="submit" />
+        <button aria-label="Save" className="hidden" type="submit" />
         <form.Subscribe selector={(state) => state.canSubmit}>
           {(canSubmit) => (
             <DialogFooter

@@ -1,7 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { useComposerEngine } from "@/chat/composer/editor/use-composer-engine";
 import type { ComposerSeed } from "@/chat/composer/sending/chat-write";
 import { ComposerProvider } from "@/components/chat/composer/frame/composer-provider";
@@ -63,7 +63,10 @@ export function EditComposerProvider({
     placeholder,
     seed: FOCUSED,
   });
-  dialog.current = composer.state.dialog !== "none";
+  const dialogOpen = composer.state.dialog !== "none";
+  useLayoutEffect(() => {
+    dialog.current = dialogOpen;
+  }, [dialogOpen]);
   return (
     <ComposerProvider
       actions={composer.actions}

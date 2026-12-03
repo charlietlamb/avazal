@@ -4,17 +4,17 @@ import { useEffect } from "react";
 import { DemoPanel } from "@/components/dev/demo/demo-panel";
 
 export const Route = createFileRoute("/dev_/demo")({
+  validateSearch: (search: {
+    readonly embedded?: unknown;
+  }): { readonly embedded?: true } =>
+    search.embedded === undefined ? {} : { embedded: true },
+  ssr: false,
   beforeLoad: () => {
     if (!import.meta.env.DEV) {
       throw notFound();
     }
   },
-  validateSearch: (search: {
-    readonly embedded?: unknown;
-  }): { readonly embedded?: true } =>
-    search.embedded === undefined ? {} : { embedded: true },
   component: DevDemo,
-  ssr: false,
 });
 
 function DevDemo() {

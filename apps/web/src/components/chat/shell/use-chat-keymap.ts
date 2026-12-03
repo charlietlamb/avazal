@@ -45,8 +45,8 @@ export function useChatKeymap({
   const paneId = usePaneId();
 
   const go = (
-    threadId: ChatMessage["id"] | null,
-    conversationId = conversation.id
+    conversationId: Conversation["id"],
+    threadId: ChatMessage["id"] | null
   ) =>
     navigate({
       to: ".",
@@ -98,7 +98,7 @@ export function useChatKeymap({
       } as const;
       focusThreadComposer(threadId);
       if (!openThread(view)) {
-        go(threadId, message.conversationId);
+        go(message.conversationId, threadId);
       }
       return true;
     },
@@ -113,7 +113,7 @@ export function useChatKeymap({
     if (threadOpen && paneId !== null) {
       closePane(paneId);
     } else if (threadOpen) {
-      go(null);
+      go(conversation.id, null);
     }
     return threadOpen;
   };

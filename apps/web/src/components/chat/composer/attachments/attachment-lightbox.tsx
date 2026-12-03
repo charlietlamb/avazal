@@ -1,16 +1,29 @@
 import { formatSize } from "@avazal/schema/mail/content/attachment";
 import { Lightbox } from "@avazal/ui/components/lightbox/lightbox";
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import type { ComposerAttachment } from "@/chat/composer/editor/composer-state";
 
 const STAGE_MEDIA =
   "h-auto max-h-full w-auto max-w-full rounded-md object-contain";
 
 function LocalVideo({ source }: { readonly source: Blob }) {
-  const [url] = useState(() => URL.createObjectURL(source));
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  const show = useCallback(
+    (video: HTMLVideoElement | null) => {
+      if (video === null) {
+        return;
+      }
+      const url = URL.createObjectURL(source);
+      video.src = url;
+      return () => {
+        video.removeAttribute("src");
+        video.load();
+        URL.revokeObjectURL(url);
+      };
+    },
+    [source]
+  );
   return (
-    <video autoPlay className={STAGE_MEDIA} controls src={url}>
+    <video className={STAGE_MEDIA} controls ref={show}>
       <track kind="captions" />
     </video>
   );

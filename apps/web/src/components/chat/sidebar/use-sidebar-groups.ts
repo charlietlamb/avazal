@@ -60,6 +60,7 @@ export function useSidebarGroups({
   const onScreenId = useShownBlankTab() === null ? activeId : null;
   const state = connection === null ? null : workspaceState(connection);
   const held = useHeldRow(rows, openId);
+  const agents = new Set(slackSidebar?.agents);
   const groups = placeHeld(rows, held, (placed) =>
     sidebarGroups(sections, placed, activeId, {
       hideMuted: preferences.hideMuted,
@@ -69,8 +70,7 @@ export function useSidebarGroups({
         return (
           kind !== undefined &&
           APP_KINDS.has(kind) &&
-          (slackSidebar?.agentsInApps === true ||
-            !(slackSidebar?.agents ?? []).includes(memberId))
+          (slackSidebar?.agentsInApps === true || !agents.has(memberId))
         );
       },
       now: now.getTime(),

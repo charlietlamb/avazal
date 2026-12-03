@@ -1,6 +1,7 @@
 import { Option, Schema } from "effect";
 
 export const NoticeCursor = Schema.Struct({
+  feedId: Schema.optional(Schema.UUID),
   since: Schema.Number,
   remindersAt: Schema.Number,
   seqs: Schema.Record({ key: Schema.String, value: Schema.Number }),

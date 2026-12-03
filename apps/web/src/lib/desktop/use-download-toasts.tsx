@@ -43,5 +43,8 @@ const showDownload = (download: SavedDownload) =>
       );
 
 export function useDownloadToasts() {
-  useEffect(() => desktop?.on("download", showDownload), []);
+  useEffect(() => {
+    const unsubscribe = desktop?.on("download", showDownload);
+    return () => unsubscribe?.();
+  }, []);
 }

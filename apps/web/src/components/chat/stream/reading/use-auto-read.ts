@@ -38,31 +38,38 @@ export function useAutoRead({
   const newestId = newest?.id ?? null;
   const key = `${conversationId}:${threadRootId ?? ""}:${newestId ?? ""}`;
   const unread =
-    newest !== null &&
-    attempted.current !== key &&
-    (threadRootId === null
-      ? !readsThrough(cursor, newest)
-      : !sentThreadReads.has(key));
-  const send = useEffectEvent(async (messageId: ExternalId) => {
-    attempted.current = key;
-    onReadStart?.();
-    const read = await value?.actions.markRead({
-      conversationId,
-      messageId,
-      threadRootId,
-    });
-    if (read === true && threadRootId !== null) {
-      sentThreadReads.add(key);
+    newest !== null && (threadRootId !== null || !readsThrough(cursor, newest));
+  const send = useEffectEvent(
+    async (messageId: ExternalId, pendingKey: string) => {
+      if (
+        !unread ||
+        newestId !== messageId ||
+        key !== pendingKey ||
+        attempted.current === key ||
+        (threadRootId !== null && sentThreadReads.has(key))
+      ) {
+        return;
+      }
+      attempted.current = key;
+      onReadStart?.();
+      const read = await value?.actions.markRead({
+        conversationId,
+        messageId,
+        threadRootId,
+      });
+      if (read === true && threadRootId !== null) {
+        sentThreadReads.add(key);
+      }
     }
-  });
+  );
 
   useEffect(() => {
     if (!(enabled && attended) || held || !unread || newestId === null) {
       return;
     }
-    const timer = setTimeout(() => send(newestId), READ_DELAY_MS);
+    const timer = setTimeout(() => send(newestId, key), READ_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [enabled, attended, held, unread, newestId]);
+  }, [enabled, attended, held, unread, newestId, key]);
 
   useEffect(
     () => () => {

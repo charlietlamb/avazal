@@ -171,7 +171,7 @@ Approved in Charlie 2, avazal chat: “03 · File drag-over · full chat overlay
 Paper "avazal premium" → "Agent composer · premium · round 1" (A1–A5). Agent mode lives inside the toolbar, not around it:
 
 - Tab toggles agent mode; there is no toolbar button for it. Turning it on hides Emoji and More and puts the picks after Plus: agent chip (16px mark, 13 / 20 medium `ink`, caret), a `ink-ghost` slash, then the project chip (13 / 20 `ink-secondary`). The agent menu opens above the picks, left-aligned.
-- Send becomes "Start ↵" on the same `SendButton` used by Send (brand when ready, `disabled` otherwise); New run uses the same picks and button, labelled “Start run” in the full-page editor.
+- Send becomes "Start ↵" on the same `SendButton` used by Send (brand when ready, `disabled` otherwise); the New run canvas uses the same footer picks and button, labelled “Start run”.
 - The hint line under the composer (⇥ agent mode, ⇧⇥ agent) is gone; the composer height does not change between modes.
 - Replying to a running agent keeps the "Reply to Capy" header strip, with no key hint.
 
@@ -203,6 +203,6 @@ Paper "avazal premium" → "Typing · round 1", direction A · Quiet line: dark 
 | Enter / exit | Fades in on `enter` after `--typing-delay` (300ms). Leaves in the same frame when typing stops or the typer's message lands. |
 | Contrast | Measured in `/dev/chat`: dark `#8A8A8F` on `#141415` 5.36:1, light `#74747C` on `#FFFFFF` 4.63:1 (both AA for 12px text). |
 
-Departures from the boards. The boards draw 16px face tiles before the names, a second grey (`ink-secondary` names) and 4px dots with a 3px gap. The build drops the faces and keeps one grey, so the line has the weight of a timestamp. The dots are 5px with a 4px gap, per the round 1 brief. The narrow copy ("Maya and 3 others") is not built: the 3+ copy fits a 360px pane and truncates below that. Agents don't send typing signals. Their activity stays on the existing shimmer status lines (`thread-summary-agents.tsx`, `run-card-body.tsx`), so the line has no agent variant.
+Departures from the boards. The boards draw 16px face tiles before the names, a second grey (`ink-secondary` names) and 4px dots with a 3px gap. The build drops the faces and keeps one grey, so the line has the weight of a timestamp. The dots are 5px with a 4px gap, per the round 1 brief. The narrow copy ("Maya and 3 others") is not built: the 3+ copy fits a 360px pane and truncates below that. Agents don't send typing signals. Their activity stays on the existing shimmer status lines (`thread-summary-agents.tsx`, `run-card-line.tsx`), so the line has no agent variant.
 
 Verification: `apps/web/e2e/specs/71-typing-line.spec.ts` drives `/dev/chat?scene=typing-cycle` (1 → 2 → 4 → nobody) at 1280px and 360px. It asserts identical bounding boxes for the card, the last message, the line and Send at every step, that the line sits directly above the card and its text lines up with the editor text, and that with reduced motion the dots hold at 1 / 0.6 / 0.3. `39-slack-typing.spec.ts` covers the real realtime path through the Slack fake. Dev scenes: `typing`, `typing-many`, `typing-cycle`.

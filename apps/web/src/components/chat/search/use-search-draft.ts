@@ -1,6 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 const COMMIT_DELAY_MS = 200;
+
+interface Draft {
+  readonly pending: string | null;
+  readonly query: string;
+  readonly sent: string;
+  readonly text: string;
+}
 
 export function useSearchDraft({
   onQuery,
@@ -11,46 +18,46 @@ export function useSearchDraft({
   readonly onSubmit: (query: string) => string;
   readonly query: string;
 }) {
-  const [draft, setDraft] = useState(query);
-  const [seen, setSeen] = useState(query);
-  const committed = useRef(query);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  if (seen !== query) {
-    setSeen(query);
-    if (query !== committed.current) {
-      committed.current = query;
-      setDraft(query);
-    }
+  const [state, setState] = useState<Draft>({
+    query,
+    text: query,
+    sent: query,
+    pending: null,
+  });
+  if (state.query !== query) {
+    setState(
+      query === state.sent
+        ? { ...state, query }
+        : { query, text: query, sent: query, pending: null }
+    );
   }
 
-  const cancel = () => {
-    if (timer.current !== null) {
-      clearTimeout(timer.current);
-      timer.current = null;
+  const publish = useEffectEvent((next: string) => {
+    if (state.pending === next) {
+      setState((current) => ({ ...current, sent: next, pending: null }));
+      onQuery(next);
     }
-  };
-
-  useEffect(() => cancel, []);
-
-  const commit = (next: string, send: (query: string) => void) => {
-    cancel();
-    committed.current = next;
-    send(next);
-  };
+  });
+  const { pending } = state;
+  useEffect(() => {
+    if (pending !== null) {
+      const timer = setTimeout(() => publish(pending), COMMIT_DELAY_MS);
+      return () => clearTimeout(timer);
+    }
+  }, [pending]);
 
   return {
-    draft,
+    draft: state.text,
     submit: () => {
-      cancel();
-      const kept = onSubmit(draft);
-      committed.current = kept;
-      setDraft(kept);
+      const kept = onSubmit(state.text);
+      setState((current) => ({
+        ...current,
+        text: kept,
+        sent: kept,
+        pending: null,
+      }));
     },
-    type: (next: string) => {
-      setDraft(next);
-      cancel();
-      timer.current = setTimeout(() => commit(next, onQuery), COMMIT_DELAY_MS);
-    },
+    type: (next: string) =>
+      setState((current) => ({ ...current, text: next, pending: next })),
   };
 }

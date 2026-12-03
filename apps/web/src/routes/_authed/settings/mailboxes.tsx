@@ -4,7 +4,7 @@ import { validateConnectResult } from "@/settings/mailboxes/connect-result";
 import { requireFeature } from "@/workspace-features/require-feature";
 
 export const Route = createFileRoute("/_authed/settings/mailboxes")({
-  beforeLoad: ({ context }) => requireFeature(context.session, "google"),
   validateSearch: validateConnectResult,
+  beforeLoad: ({ context }) => requireFeature(context.session, "google"),
   component: MailboxesSection,
 });

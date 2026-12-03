@@ -2,8 +2,14 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { textSection } from "@avazal/schema/chat/messages/rich-text";
 import { chromium, type Page, type Request } from "@playwright/test";
-import { median, percentile, signInSlack } from "./chat-bench";
-import { BASE, control, requireControl, STEP_MS } from "./media-session";
+import { median, percentile } from "./chat-bench";
+import {
+  BASE,
+  control,
+  requireControl,
+  STEP_MS,
+  signInSlack,
+} from "./media-session";
 
 const RUNS = Number(process.env.PERF_RUNS ?? 3);
 const SLACK_MS = Number(process.env.PERF_SLACK_API_MS ?? 250);
@@ -89,6 +95,9 @@ const record = (page: Page) => {
 
 const slackSince = async (from: number, to: number) => {
   const response = await fetch(`${requireControl()}/requests`);
+  if (!response.ok) {
+    throw new Error(`Slack request log failed: ${response.status}`);
+  }
   const calls = (await response.json()) as readonly {
     at: number;
     method: string;
@@ -481,6 +490,9 @@ const SEEDED = `${tmpdir()}/perf-actions-list.json`;
 
 const seeded = async (): Promise<{ id: string }> => {
   const members = await fetch(`${requireControl()}/members?channel=C0BULK1`);
+  if (!members.ok) {
+    throw new Error(`Slack member check failed: ${members.status}`);
+  }
   if ((await members.json()) !== null && existsSync(SEEDED)) {
     return JSON.parse(readFileSync(SEEDED, "utf8")) as { id: string };
   }

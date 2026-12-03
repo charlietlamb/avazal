@@ -2,7 +2,12 @@ import type {
   AgentConnectionId,
   AgentRunId,
 } from "@avazal/schema/agents/runs/ids";
-import { queryOptions, skipToken } from "@tanstack/react-query";
+import type { RunView } from "@avazal/schema/agents/runs/run";
+import {
+  type QueryClient,
+  queryOptions,
+  skipToken,
+} from "@tanstack/react-query";
 import {
   fetchCaptains,
   fetchCredentials,
@@ -10,7 +15,7 @@ import {
   fetchRun,
   fetchRuns,
 } from "@/agents/agents-api";
-import { detailOf } from "@/agents/run-detail";
+import { detailOf, shareRunDetail } from "@/agents/run-detail";
 import { POLL } from "@/data/policy";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
@@ -33,6 +38,12 @@ export const runKeys = {
   images: (fileIds: readonly string[]) => ["run-images", ...fileIds] as const,
 };
 
+export const seedRun = (client: QueryClient, run: RunView) =>
+  client.setQueryData<readonly RunView[]>(runKeys.list(), (runs = []) => [
+    run,
+    ...runs.filter(({ id }) => id !== run.id),
+  ]);
+
 export const runsQuery = () =>
   queryOptions({
     queryKey: runKeys.list(),
@@ -46,6 +57,7 @@ export const runQuery = (id: AgentRunId) =>
   queryOptions({
     queryKey: runKeys.detail(id),
     queryFn: async ({ signal }) => detailOf(await fetchRun(id, signal)),
+    structuralSharing: shareRunDetail,
     meta: INLINE_ERRORS,
   });
 

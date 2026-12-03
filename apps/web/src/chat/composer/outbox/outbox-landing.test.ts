@@ -13,6 +13,7 @@ import {
   rowKey,
 } from "@/chat/composer/outbox/outbox";
 import { landEntry } from "@/chat/composer/outbox/outbox-landing";
+import { chatKeys } from "@/chat/data/chat-keys";
 import { messagesQuery } from "@/chat/data/chat-queries";
 import { blankMessage } from "@/chat/messages/blank-message";
 
@@ -48,4 +49,24 @@ test("landing an entry adds its copy to the stream and keeps the row key", () =>
     client.getQueryData<MessagePage>(queryKey)?.messages.map((m) => m.id)
   ).toEqual([copy.id]);
   expect(rowKey(copy.id)).toBe(entry.id);
+});
+
+test("landing a message makes a warm Sent list stale", () => {
+  const client = new QueryClient();
+  const sentKey = chatKeys.sent(workspaceId);
+  const otherSentKey = chatKeys.sent(ChatWorkspaceId.make("chws_other"));
+  client.setQueryData(sentKey, { messages: [] });
+  client.setQueryData(otherSentKey, { messages: [] });
+  const copy = blankMessage({
+    conversationId,
+    id: ExternalId.make("1762336800.000200"),
+    sentAt: entry.createdAt,
+    author: { _tag: "Member", memberId: ExternalId.make("U1") },
+    content: entry.content,
+  });
+
+  landEntry(client, { ...entry, id: pendingId("sent-landing") }, copy);
+
+  expect(client.getQueryState(sentKey)?.isInvalidated).toBe(true);
+  expect(client.getQueryState(otherSentKey)?.isInvalidated).toBe(false);
 });

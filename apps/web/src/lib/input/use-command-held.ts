@@ -9,12 +9,10 @@ export function useCommandHeld() {
     if (desktop === null) {
       return;
     }
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const release = () => {
-      if (timer !== null) {
-        clearTimeout(timer);
-        timer = null;
-      }
+      clearTimeout(timer);
+      timer = undefined;
       setHeld(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
@@ -22,7 +20,7 @@ export function useCommandHeld() {
         release();
         return;
       }
-      if (timer === null && !event.repeat) {
+      if (timer === undefined && !event.repeat) {
         timer = setTimeout(() => setHeld(true), HOLD_MS);
       }
     };
@@ -36,7 +34,7 @@ export function useCommandHeld() {
     window.addEventListener("blur", release);
     document.addEventListener("visibilitychange", release);
     return () => {
-      release();
+      clearTimeout(timer);
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("keyup", onKeyUp, true);
       window.removeEventListener("blur", release);

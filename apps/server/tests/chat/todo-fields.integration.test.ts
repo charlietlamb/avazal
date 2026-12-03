@@ -3,6 +3,7 @@ import { Database } from "@avazal/db/client";
 import { pgErrorCode } from "@avazal/db/pg-error";
 import {
   agentRun,
+  todoActivity,
   todoField,
   todoFieldValue,
   todoViewField,
@@ -220,6 +221,96 @@ it.live(ChatApiHarness, 180_000)("todo fields", (it) => {
           )
         ).toEqual([[], []]);
         expect((yield* call(field, json("DELETE"))).status).toBe(404);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "activity records each Avazal field change once, newest first, and goes with its field",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const db = yield* Database;
+        const { call, conversationId } =
+          yield* connectWithChannel("todo-activity");
+        const list = yield* fake.surfaces.addList({
+          title: "Launch",
+          user: SLACK.bob,
+          schema: [
+            { id: "Col0", name: "Item", type: "text", is_primary_column: true },
+          ],
+          items: [{ fields: { Col0: { text: "Rate card" } } }],
+        });
+        const [itemId] = list.itemIds;
+        const path = `/v1/chat/conversations/${conversationId}/lists/${list.id}`;
+        const item = `${path}/items/${itemId}`;
+        const created = yield* call(
+          `${path}/fields`,
+          json("POST", { name: "Estimate", kind: "number" })
+        );
+        const fieldId: string = created.body.id;
+        const set = (value: unknown) =>
+          call(item, json("PATCH", { fieldId, value }));
+
+        expect((yield* call(`${item}/activity`, json("GET"))).body).toEqual({
+          entries: [],
+          nextCursor: null,
+        });
+        yield* set({ _tag: "Number", value: 3 });
+        yield* set({ _tag: "Number", value: 3 });
+        yield* set({ _tag: "Number", value: 5 });
+        yield* set({ _tag: "Checkbox", checked: true });
+        yield* set({ _tag: "Empty" });
+
+        const activity = yield* call(`${item}/activity`, json("GET"));
+        expect(activity.status).toBe(200);
+        expect(
+          activity.body.entries.map(
+            (entry: { fieldId: string; before: unknown; after: unknown }) => [
+              entry.fieldId,
+              entry.before,
+              entry.after,
+            ]
+          )
+        ).toEqual([
+          [fieldId, { _tag: "Number", value: 5 }, { _tag: "Empty" }],
+          [fieldId, { _tag: "Number", value: 3 }, { _tag: "Number", value: 5 }],
+          [fieldId, { _tag: "Empty" }, { _tag: "Number", value: 3 }],
+        ]);
+        expect(activity.body.entries[0].actor).toMatchObject({
+          name: expect.any(String),
+        });
+        expect(activity.body.nextCursor).toBeNull();
+
+        const [newest] = activity.body.entries;
+        const older = yield* call(
+          `${item}/activity?cursor=${newest.id}`,
+          json("GET")
+        );
+        expect(
+          older.body.entries.map((entry: { id: string }) => entry.id)
+        ).toEqual(
+          activity.body.entries
+            .slice(1)
+            .map((entry: { id: string }) => entry.id)
+        );
+        expect(
+          (yield* call(`${item}/activity?cursor=nope`, json("GET"))).status
+        ).toBe(400);
+        expect(
+          (yield* call(`${path}/items/Rec404/activity`, json("GET"))).status
+        ).toBe(404);
+
+        expect(
+          (yield* call(`${path}/fields/${fieldId}`, json("DELETE"))).status
+        ).toBe(204);
+        expect(
+          yield* Effect.promise(() =>
+            db
+              .select()
+              .from(todoActivity)
+              .where(eq(todoActivity.fieldId, fieldId.slice("avz:".length)))
+          )
+        ).toEqual([]);
       }).pipe(Effect.scoped)
   );
 

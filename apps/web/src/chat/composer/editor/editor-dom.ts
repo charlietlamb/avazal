@@ -86,11 +86,11 @@ export const startsMessage = (root: Element, node: Node) =>
 export const enclosing = (
   root: Element,
   node: Node | null,
-  tags: readonly string[]
+  tags: ReadonlySet<string>
 ) => {
   let current: Node | null = node;
   while (current !== null && current !== root) {
-    if (isElement(current) && tags.includes(current.tagName.toUpperCase())) {
+    if (isElement(current) && tags.has(current.tagName.toUpperCase())) {
       return current;
     }
     current = current.parentNode;

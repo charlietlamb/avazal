@@ -1,10 +1,25 @@
 import type { VirtualItem } from "@tanstack/react-virtual";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useCallback, useRef } from "react";
 import { MediaLoading } from "@/components/chat/media/media-loading";
 import {
   type StreamWindow,
   useMeasureMountedRows,
 } from "@/components/chat/stream/use-stream-virtualizer";
+
+const settleLanding = (
+  node: HTMLDivElement,
+  previous: { at: number; key: VirtualItem["key"] } | null,
+  key: VirtualItem["key"]
+) => {
+  const now = performance.now();
+  if (previous?.key !== key) {
+    return { at: now, key };
+  }
+  for (const animation of node.getAnimations()) {
+    animation.currentTime = now - previous.at;
+  }
+  return previous;
+};
 
 export function VirtualRows({
   linked,
@@ -18,20 +33,16 @@ export function VirtualRows({
   const list = useRef<HTMLDivElement>(null);
   const landing = useRef<{ at: number; key: VirtualItem["key"] } | null>(null);
   useMeasureMountedRows(virtualizer, list);
-  const settle = (node: HTMLDivElement | null, key: VirtualItem["key"]) => {
-    virtualizer.measureElement(node);
-    if (node === null) {
-      return;
-    }
-    if (landing.current?.key !== key) {
-      landing.current = { at: performance.now(), key };
-      return;
-    }
-    const elapsed = performance.now() - landing.current.at;
-    for (const animation of node.getAnimations()) {
-      animation.currentTime = elapsed;
-    }
-  };
+  const linkedKey = rows.find((row) => row.index === linked)?.key;
+  const settle = useCallback(
+    (node: HTMLDivElement | null) => {
+      virtualizer.measureElement(node);
+      if (node !== null && linkedKey !== undefined) {
+        landing.current = settleLanding(node, landing.current, linkedKey);
+      }
+    },
+    [linkedKey, virtualizer]
+  );
   const before = rows[0]?.start ?? 0;
   const after = size - (rows.at(-1)?.end ?? 0);
   return (
@@ -53,11 +64,7 @@ export function VirtualRows({
               data-index={row.index}
               data-linked-message={row.index === linked ? "" : undefined}
               key={row.key}
-              ref={
-                row.index === linked
-                  ? (node) => settle(node, row.key)
-                  : virtualizer.measureElement
-              }
+              ref={row.index === linked ? settle : virtualizer.measureElement}
             >
               {renderRow(row.index)}
             </div>

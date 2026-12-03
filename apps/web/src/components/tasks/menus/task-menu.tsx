@@ -18,13 +18,15 @@ import { TrashIcon } from "@phosphor-icons/react";
 import {
   type ComponentProps,
   type ReactNode,
-  type Ref,
+  type RefCallback,
   useCallback,
   useRef,
 } from "react";
+import { ArrowOutIcon } from "@/components/chat/chat-icons";
 import { TaskCheckbox } from "@/components/tasks/cells/task-checkbox";
 import { TaskMenuItem } from "@/components/tasks/menus/task-menu-item";
 import { useMessageJump } from "@/components/tasks/messages/use-message-jump";
+import { useTodoPage } from "@/components/tasks/pane/use-todo-page";
 import { useTasks, useTasksSelect } from "@/components/tasks/tasks-context";
 import { useItemLinks } from "@/components/tasks/use-item-links";
 import { messageOf } from "@/tasks/links/task-message";
@@ -51,7 +53,7 @@ export function TaskMenu({
   >["finalFocus"];
   readonly open?: boolean;
   readonly onOpenChange?: (open: boolean) => void;
-  readonly triggerRef?: Ref<HTMLButtonElement>;
+  readonly triggerRef?: RefCallback<HTMLButtonElement>;
   readonly className?: string;
   readonly onRename: () => void;
   readonly task: Task;
@@ -66,17 +68,24 @@ export function TaskMenu({
   const attachTrigger = useCallback(
     (button: HTMLButtonElement | null) => {
       trigger.current = button;
-      if (typeof triggerRef === "function") {
-        return triggerRef(button);
+      const detach = triggerRef?.(button);
+      if (button === null) {
+        return;
       }
-      if (triggerRef) {
-        triggerRef.current = button;
-      }
+      return () => {
+        trigger.current = null;
+        if (typeof detach === "function") {
+          detach();
+        } else {
+          triggerRef?.(null);
+        }
+      };
     },
     [triggerRef]
   );
   const fields = useTasksSelect(({ source }) => source.fields);
   const links = useItemLinks();
+  const { framed } = useTodoPage();
   const jump = useMessageJump(allowSlackFallback);
   const message = messageOf(task, fields);
   const done = isTaskDone(task, doneField);
@@ -103,6 +112,15 @@ export function TaskMenu({
         sideOffset={anchor === undefined ? 4 : 0}
       >
         {children}
+        {framed ? null : (
+          <TaskMenuItem
+            icon={<ArrowOutIcon />}
+            keys="O"
+            onClick={() => links.openPage(task)}
+          >
+            Open in new tab
+          </TaskMenuItem>
+        )}
         {message === null ? null : (
           <TaskMenuItem
             icon={<ArrowGlyph />}
@@ -112,7 +130,7 @@ export function TaskMenu({
             Go to message
           </TaskMenuItem>
         )}
-        {children === undefined && message === null ? null : (
+        {children === undefined && message === null && framed ? null : (
           <DropdownMenuSeparator />
         )}
         <TaskMenuItem

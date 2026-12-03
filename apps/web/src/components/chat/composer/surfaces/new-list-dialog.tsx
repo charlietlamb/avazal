@@ -4,7 +4,7 @@ import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretDownIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { createElement, useState } from "react";
 import { failureReason } from "@/chat/composer/sending/send-failure";
 import type { ListDraft } from "@/chat/surfaces/use-surface-command";
 import { ChatDialog } from "@/components/chat/chat-dialog";
@@ -40,7 +40,6 @@ function FieldRow({
   readonly onChange: (next: FieldDraft) => void;
   readonly onRemove: () => void;
 }) {
-  const Icon = fieldTypeIcon(draft.type);
   return (
     <li className="flex flex-col gap-1.5" data-design="new-list-field">
       <div className="flex items-center gap-1.5">
@@ -55,7 +54,10 @@ function FieldRow({
               type="button"
               variant="soft"
             >
-              <Icon aria-hidden className="size-3.5 text-icon" />
+              {createElement(fieldTypeIcon(draft.type), {
+                "aria-hidden": true,
+                className: "size-3.5 text-icon",
+              })}
               <span className="min-w-0 flex-1 truncate text-left">
                 {draft.type.label}
               </span>
@@ -105,7 +107,8 @@ function FieldRow({
 
 function NewListDialog({ draft }: { readonly draft: ListDraft }) {
   const service = useServiceName();
-  const [title, setTitle] = useState(draft.title);
+  const [editedTitle, setTitle] = useState<string | null>(null);
+  const title = editedTitle ?? draft.title;
   const [fields, setFields] = useState(starterFields);
   const submit = () => {
     if (title.trim() !== "" && !draft.pending) {

@@ -23,9 +23,11 @@ const Prefs = Schema.Struct({
     boost_mentions: Schema.optional(Schema.Boolean),
     hide_agents_in_dm_list: Schema.optional(Schema.Boolean),
     channel_sections: Schema.optional(Schema.String),
-    all_notifications_prefs: Schema.optional(NotificationPrefs),
+    all_notifications_prefs: Schema.optional(Schema.Unknown),
   }),
 });
+
+const decodeNotifications = Schema.decodeUnknownOption(NotificationPrefs);
 
 const MAX_USER_PAGES = 10;
 
@@ -145,6 +147,7 @@ const prefsOf = (teamId: string) =>
     const web = yield* SlackWeb;
     const { prefs } = yield* web.call(teamId, "users.prefs.get", {}, Prefs);
     const agents = yield* agentsOf(teamId);
+    const notifications = decodeNotifications(prefs.all_notifications_prefs);
     return {
       prefs: Option.map(
         Option.fromNullable(FILTERS[prefs.sidebar_behavior ?? ""]),
@@ -162,14 +165,10 @@ const prefsOf = (teamId: string) =>
         prefs.channel_sections,
         prefs.sidebar_behavior === PER_SECTION
       ),
-      muted: Option.map(
-        Option.fromNullable(prefs.all_notifications_prefs),
-        mutedIn
+      muted: Option.flatMap(notifications, mutedIn).pipe(
+        Option.filter((ids) => ids.length <= SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS)
       ),
-      notifications: Option.flatMap(
-        Option.fromNullable(prefs.all_notifications_prefs),
-        notificationSettings
-      ),
+      notifications: Option.flatMap(notifications, notificationSettings),
     };
   });
 
@@ -221,21 +220,11 @@ export const sidebarFilter = (teamId: string) =>
       }),
       ...Option.match(muted, {
         onNone: () => ({}),
-        onSome: (found) => ({
-          muted: found.slice(0, SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS),
-        }),
+        onSome: (found) => ({ muted: found }),
       }),
       ...Option.match(notifications, {
         onNone: () => ({}),
-        onSome: (found) => ({
-          notifications: {
-            ...found,
-            channels: found.channels.slice(
-              0,
-              SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS
-            ),
-          },
-        }),
+        onSome: (found) => ({ notifications: found }),
       }),
       ...Option.match(activity, {
         onNone: () => ({}),

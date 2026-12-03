@@ -135,7 +135,8 @@ export const tabTarget = (
     return nextEmptyGap(segments, current);
   }
   const empty = emptyGapIds(segments);
-  return empty.find((id) => following.includes(id)) ?? empty[0] ?? null;
+  const followingIds = new Set(following);
+  return empty.find((id) => followingIds.has(id)) ?? empty[0] ?? null;
 };
 
 const PARAGRAPH_BREAK = "\n\n";

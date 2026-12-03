@@ -20,7 +20,7 @@ export interface StreamPresence {
   readonly subscribe: (listener: () => void) => () => void;
 }
 
-interface StreamClock {
+export interface StreamClock {
   readonly clearTimer: (timer: unknown) => void;
   readonly now: () => number;
   readonly random: () => number;
@@ -69,9 +69,9 @@ export const connectEventStream = ({
   };
 
   const drop = (dropped: EventStreamSource) => {
+    source = undefined;
     onLost?.();
     dropped.close();
-    source = undefined;
     if (openedAt !== undefined && clock.now() - openedAt >= STABLE_MS) {
       attempt = 0;
     }
@@ -92,17 +92,27 @@ export const connectEventStream = ({
     }
     const opened = create();
     source = opened;
+    const active = () => source === opened && !disposed;
     opened.onopen = () => {
+      if (!active()) {
+        return;
+      }
       openedAt = clock.now();
       connectivity.reached();
       onOpen();
     };
-    opened.onmessage = (message) => onMessage(message.data);
+    const read =
+      (listener: (data: unknown) => void) => (event: MessageEvent) => {
+        if (active()) {
+          listener(event.data);
+        }
+      };
+    opened.onmessage = read(onMessage);
     for (const [type, listener] of Object.entries(listeners)) {
-      opened.addEventListener(type, (event) => listener(event.data));
+      opened.addEventListener(type, read(listener));
     }
     opened.onerror = () => {
-      if (disposed || source !== opened) {
+      if (!active()) {
         return;
       }
       drop(opened);

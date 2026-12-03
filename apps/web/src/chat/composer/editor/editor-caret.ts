@@ -25,7 +25,7 @@ import { closingSpan } from "@/chat/composer/rich-text/markup-inline";
 import { readRichText } from "@/chat/composer/rich-text/rich-text-read";
 
 const INLINE_MARKERS = new Set(["*", "_", "~", "`"]);
-const PLAIN_TAGS = ["A", "CODE", "PRE"];
+const PLAIN_TAGS = new Set(["A", "CODE", "PRE"]);
 const BLOCK_KEYS = new Set([" ", "`"]);
 const ANY_EMOJI_QUERY = 0;
 

@@ -18,23 +18,25 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export const channelRefreshKeys = (
   workspaceId: ChatWorkspaceId | null,
-  action?: ConversationAction
+  action?: ConversationAction,
+  conversationId?: ConversationId
 ): readonly QueryKey[] =>
   action === "join"
     ? [chatKeys.workspace(workspaceId)]
     : [
-        chatKeys.conversation(workspaceId),
-        chatKeys.conversationMembers(workspaceId),
+        chatKeys.conversation(workspaceId, conversationId),
+        chatKeys.conversationMembers(workspaceId, conversationId),
         chatKeys.directory(workspaceId),
-        chatKeys.messages(workspaceId),
+        chatKeys.messages(workspaceId, conversationId),
         chatKeys.sidebar(workspaceId),
+        ...(action === "leave" ? [chatKeys.sent(workspaceId)] : []),
       ];
 
 export const useChannelRefresh = (workspaceId: ChatWorkspaceId | null) => {
   const queryClient = useQueryClient();
-  return (action?: ConversationAction) =>
+  return (action?: ConversationAction, conversationId?: ConversationId) =>
     Promise.all(
-      channelRefreshKeys(workspaceId, action).map((queryKey) =>
+      channelRefreshKeys(workspaceId, action, conversationId).map((queryKey) =>
         queryClient.invalidateQueries({ queryKey })
       )
     );
@@ -59,7 +61,8 @@ export function useChannelActions(workspaceId: ChatWorkspaceId) {
       readonly body: UpdateConversationRequest;
       readonly conversationId: ConversationId;
     }) => backend.updateConversation(conversationId, body),
-    onSuccess: refresh,
+    onSuccess: (_result, { conversationId }) =>
+      channelRefresh(undefined, conversationId),
   });
   const act = useMutation({
     meta: INLINE_ERRORS,
@@ -70,7 +73,8 @@ export function useChannelActions(workspaceId: ChatWorkspaceId) {
       readonly action: ConversationAction;
       readonly conversationId: ConversationId;
     }) => backend.actOnConversation(conversationId, action),
-    onSuccess: (_result, { action }) => channelRefresh(action),
+    onSuccess: (_result, { action, conversationId }) =>
+      channelRefresh(action, conversationId),
   });
   const invite = useMutation({
     meta: INLINE_ERRORS,
@@ -81,7 +85,8 @@ export function useChannelActions(workspaceId: ChatWorkspaceId) {
       readonly conversationId: ConversationId;
       readonly memberIds: readonly ExternalId[];
     }) => backend.inviteMembers(conversationId, memberIds),
-    onSuccess: refresh,
+    onSuccess: (_result, { conversationId }) =>
+      channelRefresh(undefined, conversationId),
   });
   const kick = useMutation({
     meta: INLINE_ERRORS,
@@ -92,7 +97,8 @@ export function useChannelActions(workspaceId: ChatWorkspaceId) {
       readonly conversationId: ConversationId;
       readonly memberId: ExternalId;
     }) => backend.removeMember(conversationId, memberId),
-    onSuccess: refresh,
+    onSuccess: (_result, { conversationId }) =>
+      channelRefresh(undefined, conversationId),
   });
   return {
     act: act.mutateAsync,

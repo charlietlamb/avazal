@@ -5,7 +5,7 @@ import { useStore } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { failureMessage } from "@/agents/agent-failure";
 import { startRun } from "@/agents/agents-api";
-import { runKeys } from "@/agents/agents-queries";
+import { runKeys, seedRun } from "@/agents/agents-queries";
 import { useAgentPicker } from "@/agents/composer/use-composer-agent";
 import { mentionContext } from "@/agents/mention-context";
 import { runImageOf } from "@/agents/run-image";
@@ -15,8 +15,13 @@ import { type RunContext, useRunContext } from "@/agents/use-run-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import type { PickedObject } from "@/objects/object-picker";
 
+interface RunImageAttachment {
+  readonly id: string;
+  readonly image: RunImage;
+}
+
 const IGNORE = () => undefined;
-const NO_IMAGES: readonly RunImage[] = [];
+const NO_IMAGES: readonly RunImageAttachment[] = [];
 const NO_MENTIONS: readonly PickedObject[] = [];
 
 export function useNewRun({
@@ -36,6 +41,7 @@ export function useNewRun({
     mutationFn: startRun,
     meta: INLINE_ERRORS,
     onSuccess: (run) => {
+      seedRun(queryClient, run);
       queryClient.invalidateQueries({ queryKey: runKeys.list() }).catch(IGNORE);
       onStarted(run);
     },
@@ -72,7 +78,10 @@ export function useNewRun({
           ...pick,
           captainId: captains.list.find(({ id }) => id === value.captainId)?.id,
           prompt,
-          images: [...value.images, ...thread.images].slice(0, MAX_RUN_IMAGES),
+          images: [
+            ...value.images.map(({ image }) => image),
+            ...thread.images,
+          ].slice(0, MAX_RUN_IMAGES),
           source: context?.source ?? { _tag: "Direct" },
           bound: value.bound && context?.source._tag === "ChatThread",
         })
@@ -82,13 +91,14 @@ export function useNewRun({
   const submitting = useStore(form.store, (state) => state.isSubmitting);
   const attach = (files: readonly File[]) => {
     Promise.all(files.map((file) => runImageOf(file, file.name))).then(
-      (added) =>
+      (added) => {
+        const attachments = added.flatMap((image) =>
+          image === null ? [] : [{ id: crypto.randomUUID(), image }]
+        );
         form.setFieldValue("images", (images) =>
-          [...images, ...added.filter((image) => image !== null)].slice(
-            0,
-            MAX_RUN_IMAGES
-          )
-        )
+          [...images, ...attachments].slice(0, MAX_RUN_IMAGES)
+        );
+      }
     );
   };
   return {

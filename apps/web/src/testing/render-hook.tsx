@@ -1,5 +1,5 @@
 import { Window } from "happy-dom";
-import { act, type ReactNode } from "react";
+import { act, type ReactNode, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 
 const DOM_CLASSES = [
@@ -58,7 +58,10 @@ interface ProbeProps<A> {
 }
 
 function Probe<A>({ hook, onValue }: ProbeProps<A>) {
-  onValue(hook());
+  const value = hook();
+  useLayoutEffect(() => {
+    onValue(value);
+  }, [onValue, value]);
   return null;
 }
 

@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import assert from "node:assert/strict";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "../design-test";
 import { expectHydrated } from "../hydration";
 
@@ -15,6 +16,12 @@ const open = async (page: Page, state: string, theme: "light" | "dark") => {
   await page.goto(`/dev/agents?state=${state}`);
   await expect(page.getByRole("navigation", { name: "Apps" })).toBeVisible();
   await expectHydrated(page.getByRole("navigation", { name: "Apps" }));
+};
+
+const visibleBox = async (locator: Locator) => {
+  const box = await locator.boundingBox();
+  assert(box !== null);
+  return box;
 };
 
 const rowBoxes = (page: Page, scope: string) =>
@@ -84,28 +91,77 @@ for (const theme of ["light", "dark"] as const) {
     ).toBeVisible();
   });
 
-  test(`new run: the editor keeps the task and agent picker in one card · ${theme}`, async ({
+  test(`new run: the canvas starts with the prompt, with history in the sidebar · ${theme}`, async ({
     page,
   }, info) => {
     await open(page, "new-run", theme);
-    await expect(
-      page.getByRole("heading", { name: "Start an agent run" })
-    ).toBeVisible();
-    const prompt = page.getByRole("textbox", { name: "Task" });
-    await expect(prompt).toHaveAccessibleDescription(
-      "Use @ or # to add context"
-    );
+    const canvas = page.getByRole("region", { name: "New run composer" });
+    const sidebar = page.getByRole("complementary", {
+      name: "Agents navigation",
+    });
+    const composer = canvas.locator("[data-composer-card]");
+    const heading = canvas.getByRole("heading", {
+      name: "What should we work on?",
+    });
+    const backdrop = canvas.locator("[data-design=new-tab-backdrop]");
+    const prompt = composer.getByRole("textbox", { name: "Prompt" });
+    const agent = composer.getByRole("button", { name: AGENT_PICKER });
+    const start = composer.getByRole("button", { name: "Start run" });
+    await expect(backdrop.locator("canvas")).toBeVisible();
+    await expect(heading).toBeVisible();
     await expect(prompt).toBeFocused();
-    await expect(
-      page.getByRole("button", { name: AGENT_PICKER })
-    ).toBeVisible();
-    await prompt.fill("Bump effect and fix types");
+    await expect(start).toBeDisabled();
+    await expect(agent).toBeVisible();
+    const frame = await visibleBox(canvas);
+    const card = await visibleBox(composer);
+    expect(card.width).toBe(720);
+    expect(card.x + card.width / 2).toBeCloseTo(frame.x + frame.width / 2);
+    expect(card.y).toBeGreaterThan(frame.y + frame.height / 4);
+    expect((await visibleBox(agent)).y).toBeGreaterThan(
+      (await visibleBox(prompt)).y
+    );
     await page.screenshot({ path: info.outputPath(`new-run-${theme}.png`) });
-    await page.getByRole("button", { name: AGENT_PICKER }).click();
+
+    await prompt.fill("Bump effect and fix types");
+    await prompt.press("Shift+Enter");
+    await expect(prompt).toHaveValue("Bump effect and fix types\n");
+    await expect(start).toBeEnabled();
+    await prompt.fill("Bump effect and fix types\n".repeat(6));
+    expect((await visibleBox(composer)).y).toBe(card.y);
+    await agent.click();
     await expect(
       page.getByRole("listbox", { name: "Agents" }).getByRole("option")
     ).not.toHaveCount(0);
     await page.screenshot({ path: info.outputPath(`picker-${theme}.png`) });
+    await page.keyboard.press("Escape");
+
+    const recent = sidebar.getByRole("list", { name: "Recent" });
+    const latestRun = recent.getByRole("button").first();
+    await latestRun.click();
+    await expect(canvas).toHaveCount(0);
+    await expect(latestRun).toHaveAttribute("aria-current", "true");
+    await sidebar.getByRole("button", { name: "New run" }).click();
+    await expect(prompt).toBeFocused();
+    await expect(prompt).toBeEmpty();
+  });
+
+  test(`new run: the composer fits a narrow pane · ${theme}`, async ({
+    page,
+  }, info) => {
+    await open(page, "new-run", theme);
+    await page.setViewportSize({ width: 390, height: 640 });
+    const canvas = page.getByRole("region", { name: "New run composer" });
+    const composer = canvas.locator("[data-composer-card]");
+    const start = composer.getByRole("button", { name: "Start run" });
+    await expect(start).toBeInViewport();
+    const card = await visibleBox(composer);
+    const action = await visibleBox(start);
+    expect(card.x).toBeGreaterThanOrEqual(0);
+    expect(card.x + card.width).toBeLessThanOrEqual(390);
+    expect(action.x + action.width).toBeLessThan(card.x + card.width);
+    await page.screenshot({
+      path: info.outputPath(`new-run-narrow-${theme}.png`),
+    });
   });
 
   test(`new run: an offline Mac queues in the app · ${theme}`, async ({

@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type RefObject,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
 } from "react";
@@ -82,13 +83,14 @@ export function NewTabSearch({
     },
     query,
   });
+  const closeFromOutside = useEffectEvent(close);
   useEffect(() => {
     if (!open) {
       return;
     }
     const outside = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) {
-        close();
+        closeFromOutside();
       }
     };
     document.addEventListener("pointerdown", outside);

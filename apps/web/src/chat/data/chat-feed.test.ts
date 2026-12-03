@@ -51,6 +51,7 @@ describe("chat feed", () => {
       ["chat", "chws_a", "sidebar"],
       ["chat", "chws_a", "activity"],
       ["chat", "assistant"],
+      ["chat", "chws_a", "sent"],
       ["chat", "chws_a", "threads"],
     ]);
   });
@@ -94,6 +95,7 @@ describe("chat feed", () => {
       ["chat", "chws_a", "sidebar"],
       ["chat", "chws_a", "activity"],
       ["chat", "assistant"],
+      ["chat", "chws_a", "sent"],
     ]);
     expect(
       staleKeys(workspaceId, [upserted("1.0"), upserted("2.0")], delivered)
@@ -101,8 +103,25 @@ describe("chat feed", () => {
       ["chat", "chws_a", "sidebar"],
       ["chat", "chws_a", "activity"],
       ["chat", "assistant"],
+      ["chat", "chws_a", "sent"],
       ["chat", "chws_a", "messages", "chcv_design"],
     ]);
+  });
+
+  test("message deletion and membership loss refresh Sent", () => {
+    const messageId = ExternalId.make("1.0");
+    const accountId = ChatAccountId.make("chac_a");
+    for (const event of [
+      { _tag: "message.deleted" as const, conversationId, messageId },
+      { _tag: "membership.changed" as const, conversationId, accountId },
+      { _tag: "conversation.removed" as const, conversationId },
+    ]) {
+      expect(
+        staleKeys(workspaceId, [
+          { seq: 1, conversationId, createdAt: at, event },
+        ])
+      ).toContainEqual(chatKeys.sent(workspaceId));
+    }
   });
 
   test("a member change refreshes only its profile, a conversation change its roster", () => {

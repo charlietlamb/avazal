@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useLocation } from "@tanstack/react-router";
 import { OAuthPage } from "@/components/oauth/oauth-page";
 import { readOAuthRequest } from "@/oauth/oauth-request";
 
@@ -15,5 +15,6 @@ export const Route = createFileRoute("/oauth")({
 });
 
 function OAuthRoute() {
-  return <OAuthPage request={readOAuthRequest(window.location.search)} />;
+  const search = useLocation({ select: (location) => location.searchStr });
+  return <OAuthPage request={readOAuthRequest(search)} />;
 }

@@ -36,17 +36,22 @@ export const SLACK_KEYWORDS_MAX = 100;
 
 export const SlackChannelNotify = Schema.Struct({
   conversationId: ExternalId,
-  notifyAbout: NotifyAbout,
+  notifyAbout: Schema.optional(NotifyAbout),
+  desktopPush: Schema.optional(Schema.Boolean),
+  followAllThreads: Schema.optional(Schema.Boolean),
+  suppressBroadcasts: Schema.optional(Schema.Boolean),
 });
 export type SlackChannelNotify = typeof SlackChannelNotify.Type;
 
 export const SlackNotificationSettings = Schema.Struct({
-  notifyAbout: NotifyAbout,
-  threadReplies: Schema.Boolean,
-  keywords: Schema.Array(Schema.String).pipe(
-    Schema.maxItems(SLACK_KEYWORDS_MAX)
+  notifyAbout: Schema.optional(NotifyAbout),
+  desktopPush: Schema.optional(Schema.Boolean),
+  groupDmNotifyAbout: Schema.optional(NotifyAbout),
+  threadReplies: Schema.optional(Schema.Boolean),
+  keywords: Schema.optional(
+    Schema.Array(Schema.String).pipe(Schema.maxItems(SLACK_KEYWORDS_MAX))
   ),
-  channels: Schema.Array(SlackChannelNotify),
+  channels: Schema.optional(Schema.Array(SlackChannelNotify)),
 });
 export type SlackNotificationSettings = typeof SlackNotificationSettings.Type;
 

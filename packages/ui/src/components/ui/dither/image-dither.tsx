@@ -2,7 +2,7 @@ import { useDotScreen } from "@avazal/ui/hooks/graphics/use-dot-screen";
 import {
   coverAnimation,
   coverImage,
-} from "@avazal/ui/lib/graphics/dot-screen";
+} from "@avazal/ui/lib/graphics/dot-source";
 import { cn } from "@avazal/ui/lib/utils";
 import { useRef } from "react";
 

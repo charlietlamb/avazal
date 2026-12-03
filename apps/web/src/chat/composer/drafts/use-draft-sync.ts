@@ -7,10 +7,17 @@ import type {
   DraftsPage,
 } from "@avazal/schema/chat/messages/saved";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import {
   type AttachmentStore,
+  clearAttachments,
   draftAttachments,
 } from "@/chat/composer/attachments/attachment-store";
 import {
@@ -55,6 +62,25 @@ const restoreFiles = (store: AttachmentStore, draft: DraftBody) =>
       : current
   );
 
+const restoreRemoteDraft = (
+  attachments: AttachmentStore,
+  restoring: RefObject<boolean>,
+  restore: RefObject<(content: RichText) => void>,
+  body: DraftBody | null
+) => {
+  restoring.current = true;
+  try {
+    restore.current(body?.content ?? BLANK);
+    if (body === null) {
+      clearAttachments(attachments);
+    } else {
+      restoreFiles(attachments, body);
+    }
+  } finally {
+    restoring.current = false;
+  }
+};
+
 const whenSettled = (store: AttachmentStore, settled: () => void) => {
   if (uploadsInFlight(store.get()) === 0) {
     return;
@@ -79,18 +105,21 @@ export function useDraftSync(
   const drafts = useQuery(options);
   const key: DraftKey = { conversationId: conversation.id, threadRootId };
   const attachments = draftAttachments(key);
-  const [initial] = useState(() => {
-    const draft = draftFor(queryClient.getQueryData(options.queryKey), key);
-    if (draft !== undefined) {
-      restoreFiles(attachments, draft);
-    }
-    return draft;
-  });
-  const saved = useRef<DraftBody | null>(
+  const [initial] = useState(() =>
+    draftFor(queryClient.getQueryData(options.queryKey), key)
+  );
+  const [initialBody] = useState(() =>
     initial === undefined ? null : bodyOf(initial)
   );
+  const saved = useRef<DraftBody | null>(initialBody);
+  useLayoutEffect(() => {
+    if (initialBody !== null) {
+      restoreFiles(attachments, initialBody);
+    }
+  }, [attachments, initialBody]);
   const latest = useRef<RichText | null>(null);
   const edited = useRef(false);
+  const restoring = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flushRef = useRef<(keepalive: boolean) => void>(IGNORE);
 
@@ -100,6 +129,9 @@ export function useDraftSync(
   });
 
   const later = () => {
+    if (restoring.current) {
+      return;
+    }
     edited.current = true;
     if (timer.current !== null) {
       clearTimeout(timer.current);
@@ -150,9 +182,11 @@ export function useDraftSync(
     saved.current = decision.body;
     writeDraft(key, decision.body, store);
   };
-  flushRef.current = flush;
   const laterRef = useRef(later);
-  laterRef.current = later;
+  useLayoutEffect(() => {
+    flushRef.current = flush;
+    laterRef.current = later;
+  });
 
   const remote = draftFor(drafts.data, key);
   const fetched = drafts.isFetchedAfterMount;
@@ -169,12 +203,7 @@ export function useDraftSync(
       return;
     }
     saved.current = change.body;
-    restore.current(change.body?.content ?? BLANK);
-    if (change.body === null) {
-      attachments.set(() => []);
-    } else {
-      restoreFiles(attachments, change.body);
-    }
+    restoreRemoteDraft(attachments, restoring, restore, change.body);
   }, [attachments, fetched, remote, restore]);
 
   useEffect(() => {
@@ -199,6 +228,9 @@ export function useDraftSync(
     attachments,
     initial: initial?.content ?? null,
     changed: (content: RichText) => {
+      if (restoring.current) {
+        return;
+      }
       latest.current = content;
       later();
     },

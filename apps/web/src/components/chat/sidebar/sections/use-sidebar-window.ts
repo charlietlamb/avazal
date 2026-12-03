@@ -1,6 +1,12 @@
 import { observeResize } from "@avazal/ui/lib/state/observe-resize";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { SidebarGroup } from "@/chat/sidebar/sidebar-groups";
 import {
   entrySize,
@@ -33,7 +39,7 @@ export function useSidebarWindow(
 ) {
   const list = useRef<HTMLDivElement>(null);
   const margin = useOffsetIn(list);
-  const entries = sidebarEntries(groups);
+  const entries = useMemo(() => sidebarEntries(groups), [groups]);
   const virtualizer = useVirtualizer({
     count: entries.length,
     estimateSize: (index) => entrySize(entries[index]),

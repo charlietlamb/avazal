@@ -14,7 +14,7 @@ import type { Node } from "@milkdown/kit/prose/model";
 import { Plugin } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { Milkdown, useEditor } from "@milkdown/react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { codeBlockView } from "@/documents/editor/code/code-block-view";
 import {
   repaintSlackTokens,
@@ -64,48 +64,56 @@ interface Props {
 }
 
 export function RichEditor({ value, onChange, onReady }: Props) {
-  const change = useEffectEvent(onChange);
-  const ready = useEffectEvent(() => onReady?.());
   const [selection, setSelection] = useState<EditorSelection | null>(null);
-  const viewRef = useRef<EditorView | null>(null);
+  const [view, setView] = useState<EditorView | null>(null);
   const serializeRef = useRef<((doc: Node) => string) | null>(null);
   const labels = useSlackTokenLabels();
   const labelsRef = useRef(labels);
   useEffect(() => {
     labelsRef.current = labels;
-    const view = viewRef.current;
     if (view !== null) {
       repaintSlackTokens(view.dom, labels);
     }
-  }, [labels]);
+  }, [labels, view]);
   const fileHref = useDocumentFileHref();
   const fileHrefRef = useRef(fileHref);
   useEffect(() => {
     fileHrefRef.current = fileHref;
   }, [fileHref]);
-  const [anchor] = useState(() => caretAnchor(() => viewRef.current));
+  const anchor = useMemo(
+    () => (view === null ? null : caretAnchor(view)),
+    [view]
+  );
   const picker = useObjectPicker({
-    container: () => viewRef.current?.dom ?? null,
+    container: () => view?.dom ?? null,
     onPick: (picked) => {
-      if (viewRef.current !== null) {
-        insertObjectLink(viewRef.current, picked);
+      if (view !== null) {
+        insertObjectLink(view, picked);
       }
     },
   });
-  const pickerKey = useEffectEvent((event: KeyboardEvent) =>
-    picker.onKeyDown(event)
-  );
   const openObjectLink = openObjectOnClick(useOpenObjectLink());
   const openSlackToken = openSlackTokenOnClick(useOpenSlackToken());
   const openSlackImage = (event: MouseEvent) =>
     openHref(slackImageHrefAt(event, fileHrefRef.current));
-  const clickLink = useEffectEvent(
-    (event: MouseEvent) =>
-      openSlackToken(event) ||
-      openSlackImage(event) ||
-      openObjectLink(event) ||
-      openLinkAt(event)
-  );
+  const handlers = useRef<{
+    change: Props["onChange"];
+    ready: Props["onReady"];
+    keyDown: (event: KeyboardEvent) => boolean;
+    click: (event: MouseEvent) => boolean;
+  } | null>(null);
+  useLayoutEffect(() => {
+    handlers.current = {
+      change: onChange,
+      ready: onReady,
+      keyDown: picker.onKeyDown,
+      click: (event) =>
+        openSlackToken(event) ||
+        openSlackImage(event) ||
+        openObjectLink(event) ||
+        openLinkAt(event),
+    };
+  });
   const { get } = useEditor(
     (root) =>
       Editor.make()
@@ -115,14 +123,17 @@ export function RichEditor({ value, onChange, onReady }: Props) {
           configureMarkdown(ctx, value);
           ctx.get(listenerCtx).mounted((mountedCtx) => {
             serializeRef.current = preservingSerializer(mountedCtx, value);
-            const view = mountedCtx.get(editorViewCtx);
-            view.dispatch(view.state.tr.setMeta("addToHistory", false));
-            ready();
+            const mountedView = mountedCtx.get(editorViewCtx);
+            setView(mountedView);
+            mountedView.dispatch(
+              mountedView.state.tr.setMeta("addToHistory", false)
+            );
+            handlers.current?.ready?.();
           });
           ctx.update(editorViewOptionsCtx, (options) => ({
             ...options,
             handleKeyDown: (view, event) =>
-              pickerKey(event) || editorKeyDown(view, event),
+              handlers.current?.keyDown(event) || editorKeyDown(view, event),
             attributes: {
               role: "textbox",
               "aria-label": "Document editor",
@@ -140,15 +151,15 @@ export function RichEditor({ value, onChange, onReady }: Props) {
                   slack_token: slackTokenView(() => labelsRef.current),
                   image: slackImageView(() => fileHrefRef.current),
                 },
-                handleClick: (_view, _pos, event) => clickLink(event),
+                handleClick: (_view, _pos, event) =>
+                  handlers.current?.click(event) ?? false,
               },
               view: () => ({
                 update: (view, previous) => {
-                  viewRef.current = view;
                   setSelection(readEditorSelection(view));
                   picker.track(textBeforeCaret(view));
                   if (view.hasFocus() && !view.state.doc.eq(previous.doc)) {
-                    change(
+                    handlers.current?.change(
                       serializeRef.current?.(view.state.doc) ??
                         withSourceEnding(
                           value,
@@ -175,7 +186,7 @@ export function RichEditor({ value, onChange, onReady }: Props) {
       {selection === null ? null : (
         <EditorSelectionToolbar getEditor={get} selection={selection} />
       )}
-      {picker.menu(anchor)}
+      {anchor === null ? null : picker.menu(anchor)}
     </div>
   );
 }

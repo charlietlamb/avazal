@@ -139,9 +139,7 @@ test.describe("with Slack configured", () => {
       hasText: "Slack access wasn't granted",
     });
     await expect(toast).toBeVisible({ timeout: ROUTED_LOAD_MS });
-    await expect(
-      toast.getByRole("button", { name: "Try again" })
-    ).toBeVisible();
+    await expect(toast.getByRole("button", { name: "Retry" })).toBeVisible();
     await expect(toasts(page).filter({ hasText: "Gmail" })).toHaveCount(0);
     await expect(page).toHaveURL(
       (url) => url.pathname === "/chat" && url.search === ""

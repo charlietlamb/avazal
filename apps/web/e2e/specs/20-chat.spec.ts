@@ -395,6 +395,39 @@ test("Drafts & sent lists drafts, scheduled and sent messages", async ({
   await expect(main).not.toContainText(scheduled);
 });
 
+test("forwarding refreshes a warm Sent list without realtime", async ({
+  page,
+}) => {
+  await page.route("**/v1/chat/events", (route) =>
+    route.fulfill({ status: 204 })
+  );
+  await openChat(page, "/chat?view=drafts&box=sent");
+  const main = page.getByRole("main");
+  await expect(main).toContainText("Call notes attached");
+
+  await sidebarLink(page, "design").click();
+  const source = message(page, "Northwind signed page is live");
+  await source.hover();
+  await source.getByRole("button", { name: "Forward message" }).click();
+  const dialog = page.getByRole("dialog", { name: "Forward message" });
+  await dialog.getByRole("combobox", { name: "Forward to" }).fill("general");
+  await dialog
+    .getByRole("option")
+    .getByText("general", { exact: true })
+    .click();
+  const note = `Forwarded to general ${STAMP}`;
+  await dialog.getByRole("textbox", { name: "Add a message" }).fill(note);
+  await dialog.getByRole("button", { name: "Forward message" }).click();
+  await expect(dialog).toBeHidden();
+
+  await chatSidebar(page).getByRole("link", { name: "Drafts & sent" }).click();
+  await main
+    .getByRole("navigation", { name: "Drafts and sent" })
+    .getByRole("link", { name: "Sent", exact: true })
+    .click();
+  await expect(main.getByText(note, { exact: false })).toBeVisible();
+});
+
 test("Later keeps saved messages across its tabs", async ({ page }) => {
   await openChat(page);
   await sidebarLink(page, "customers").click();

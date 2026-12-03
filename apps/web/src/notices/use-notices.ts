@@ -56,9 +56,10 @@ export function useNotices(userId: string | null) {
       return;
     }
     if (desktop !== null) {
-      return desktop.on("notice", (notice) =>
+      const unsubscribe = desktop.on("notice", (notice) =>
         showInApp(notice, opener(router, notice))
       );
+      return () => unsubscribe();
     }
     const tabs = new BroadcastChannel(NOTICE_TABS);
     const share = (frame: Parameters<typeof encodeNoticeFrame>[0]) =>

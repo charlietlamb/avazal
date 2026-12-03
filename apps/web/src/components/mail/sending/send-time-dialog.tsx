@@ -78,7 +78,7 @@ export function SendTimeDialog({
             ) : null
           }
         </form.Subscribe>
-        <button className="hidden" type="submit" />
+        <button aria-label="Schedule send" className="hidden" type="submit" />
         <DialogFooter
           label="Schedule send"
           onCancel={onClose}

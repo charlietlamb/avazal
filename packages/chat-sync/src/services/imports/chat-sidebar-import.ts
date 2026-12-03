@@ -9,13 +9,13 @@ import { ChatLookups } from "@avazal/chat/repositories/chat-lookups";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { ChatSidebarStore } from "@avazal/chat/repositories/sidebar/chat-sidebar-store";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
-import {
-  type SidebarImported,
-  type SlackSidebarSection,
+import type {
+  SidebarImported,
+  SlackSidebarSection,
   SlackSidebarSnapshot,
 } from "@avazal/schema/chat/sidebar/sections";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Either, Layer, Option, Schema } from "effect";
+import { Context, Effect, Either, Layer, Option } from "effect";
 import { knownIn, snapshotScopeIn } from "../ingest/snapshot-scope";
 import { WriteContext, type WriteError } from "../writes/write-context";
 
@@ -35,8 +35,6 @@ export class ChatSidebarImport extends Context.Tag(
     ) => Effect.Effect<SidebarImported, WriteError>;
   }
 >() {}
-
-const sameSnapshot = Schema.equivalence(SlackSidebarSnapshot);
 
 const idsOf = (sections: readonly SlackSidebarSection[]) =>
   sections.flatMap((section) => section.conversationIds);
@@ -98,14 +96,27 @@ export const ChatSidebarImportLive = Layer.effect(
         idsOf(snapshot.sections)
       );
       const owner = writer.scope;
-      const stored = yield* store.snapshot(owner.accountId);
-      const changed = Option.match(stored, {
-        onNone: () => true,
-        onSome: (previous) => !sameSnapshot(previous, snapshot),
-      });
-      if (changed) {
-        yield* store.storeSnapshot(owner, snapshot);
-      }
+      const { previous, changed } = yield* store.updateSnapshot(
+        owner,
+        (stored) => {
+          const previous = Option.getOrUndefined(stored);
+          if (previous === undefined) {
+            return snapshot;
+          }
+          return {
+            ...previous,
+            ...snapshot,
+            ...(previous.notifications === undefined
+              ? {}
+              : {
+                  notifications: {
+                    ...previous.notifications,
+                    ...snapshot.notifications,
+                  },
+                }),
+          };
+        }
+      );
       if (snapshot.muted !== undefined) {
         yield* chat.apply(writer.workspaceId, [
           {
@@ -117,8 +128,8 @@ export const ChatSidebarImportLive = Layer.effect(
       }
       const plan = seedPlan(snapshot.sections, known);
       const followed =
-        changed && Option.isSome(stored)
-          ? yield* follow(owner, stored.value, snapshot)
+        changed && Option.isSome(previous)
+          ? yield* follow(owner, previous.value, snapshot)
           : false;
       return result(
         plan,

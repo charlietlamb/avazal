@@ -41,7 +41,7 @@ const webLinkQuery = (path: string) =>
 
 function ShareLink({ path }: { readonly path: string }) {
   const { data: link = "" } = useQuery(webLinkQuery(path));
-  const { copied, copy } = useCopy();
+  const { copied, copy } = useCopy(link);
   return (
     <div className={cn(MENU_FIELD, "mx-0 my-0.5 pr-1")}>
       <LinkIcon aria-hidden="true" className="size-3.5" />

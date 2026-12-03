@@ -122,7 +122,8 @@ export const SlackSidebarSnapshot = Schema.Struct({
     SlackNotificationSettings.pipe(
       Schema.filter(
         (settings) =>
-          settings.channels.length <= SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS ||
+          (settings.channels?.length ?? 0) <=
+            SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS ||
           `Expected at most ${SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS} channel levels`
       )
     )

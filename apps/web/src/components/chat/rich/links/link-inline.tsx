@@ -8,7 +8,7 @@ import { RichTextContext } from "@/components/chat/rich/rich-text-context";
 export function LinkInline({ inline }: InlineProps<"Link">) {
   const { state } = use(RichTextContext);
   return (
-    <LinkContextMenu url={inline.url}>
+    <LinkContextMenu key={inline.url} url={inline.url}>
       {state.links === "text" && inline.text ? (
         <TextLink inline={inline} />
       ) : (

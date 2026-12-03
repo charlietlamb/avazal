@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { Window } from "happy-dom";
-import { act } from "react";
+import { act, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { type StreamItem, streamItems } from "@/chat/messages/stream-items";
 import { useWatchedArrivals } from "@/components/chat/stream/reading/use-watched-arrivals";
@@ -49,19 +49,23 @@ interface Probe {
 
 function Stream({
   atBottom,
+  heldUnread,
   items,
   probe,
 }: {
   readonly atBottom: boolean;
+  readonly heldUnread: boolean;
   readonly items: readonly StreamItem[];
-  readonly probe: Probe;
+  readonly probe: (items: Probe["items"]) => void;
 }) {
-  probe.items = useWatchedArrivals({
+  const recorded = useWatchedArrivals({
     atBottom,
     conversationId,
+    heldUnread,
     items,
     loading: false,
   });
+  useLayoutEffect(() => probe(recorded), [probe, recorded]);
   return null;
 }
 
@@ -76,9 +80,23 @@ const mount = () => {
   const host = window.document.createElement("div");
   const root = createRoot(host as unknown as HTMLElement);
   const probe: Probe = { items: [] };
-  const render = (items: readonly StreamItem[], atBottom: boolean) =>
+  const update = (items: Probe["items"]) => {
+    probe.items = items;
+  };
+  const render = (
+    items: readonly StreamItem[],
+    atBottom: boolean,
+    heldUnread = false
+  ) =>
     act(() =>
-      root.render(<Stream atBottom={atBottom} items={items} probe={probe} />)
+      root.render(
+        <Stream
+          atBottom={atBottom}
+          heldUnread={heldUnread}
+          items={items}
+          probe={update}
+        />
+      )
     );
   return { probe, render, root };
 };
@@ -102,6 +120,17 @@ test("a message arriving while you read history keeps its New line", async () =>
 test("unread messages already there when you open keep their New line", async () => {
   const stream = mount();
   await stream.render(itemsReadThrough([read, arrival]), true);
+  expect(keys(stream.probe.items)).toContain("new");
+  act(() => stream.root.unmount());
+});
+
+test("marking a watched message unread restores its New line", async () => {
+  const stream = mount();
+  const unread = itemsReadThrough([read, arrival]);
+  await stream.render(itemsReadThrough([read]), true);
+  await stream.render(unread, true);
+  expect(keys(stream.probe.items)).not.toContain("new");
+  await stream.render(unread, true, true);
   expect(keys(stream.probe.items)).toContain("new");
   act(() => stream.root.unmount());
 });

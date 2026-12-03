@@ -73,7 +73,7 @@ export function InviteDialog({
             title="Couldn't send the invite"
           />
         )}
-        <button className="hidden" type="submit" />
+        <button aria-label="Send invite" className="hidden" type="submit" />
         <DialogFooter
           label="Send invite"
           onCancel={onClose}

@@ -2,12 +2,11 @@ import type { DocumentId, FileNode } from "@avazal/schema/documents/documents";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import type { ReactNode } from "react";
 import { MailUiProvider } from "@/components/mail/shell/mail-ui-provider";
-import { MailAccountMenu } from "@/components/mail/sidebar/mail-account-menu";
 import { SettingsCommands } from "@/components/settings/layout/settings-commands";
 import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
 import { AppPanel } from "@/components/shell/app-panel";
 import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
-import { AppRail } from "@/components/shell/rail/app-rail";
+import { WorkspaceRail } from "@/components/shell/rail/workspace-rail";
 import { FilesSidebar } from "@/documents/files/files-sidebar";
 import { FilesTabBar } from "@/documents/files/files-tab-bar";
 
@@ -36,12 +35,7 @@ export function FilesScreen({
         <AppSidebarProvider>
           <Sidebar>
             <div className="flex h-full">
-              <AppRail
-                account={<MailAccountMenu user={user} />}
-                active="files"
-                now={new Date()}
-                plus={null}
-              />
+              <WorkspaceRail active="files" user={user} />
               <FilesSidebar
                 active={active}
                 loading={loading}

@@ -5,12 +5,11 @@ import { LandingFrame } from "@/components/landing/landing-frame";
 import { WebsiteAnalytics } from "@/lib/analytics/website-analytics";
 import { installerUrl } from "@/lib/desktop/desktop-download";
 
+import { DOWNLOAD_DESCRIPTION } from "@/lib/site/public-site";
+
 export function DesktopDownload() {
   return (
-    <LandingFrame
-      body="The agentic workspace for engineering teams, native on macOS."
-      title="Avazal for Mac."
-    >
+    <LandingFrame body={DOWNLOAD_DESCRIPTION} title="Avazal for Mac.">
       <div className="flex flex-wrap items-center gap-3">
         <a
           className={buttonVariants({ size: "xl" })}

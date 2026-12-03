@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Window } from "happy-dom";
-import { act } from "react";
+import { act, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { useJumpToLine } from "@/components/chat/stream/reading/use-jump-to-line";
 import type { StreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
@@ -15,10 +15,11 @@ function Stream({
   virtualizer,
 }: {
   readonly line: number | null;
-  readonly probe: Probe;
+  readonly probe: (jump: Probe["jump"]) => void;
   readonly virtualizer: StreamVirtualizer;
 }) {
-  probe.jump = useJumpToLine(virtualizer, line);
+  const jump = useJumpToLine(virtualizer, line);
+  useLayoutEffect(() => probe(jump), [jump, probe]);
   return null;
 }
 
@@ -41,10 +42,13 @@ const mount = () => {
     window.document.createElement("div") as unknown as HTMLElement
   );
   const probe: Probe = { jump: () => undefined };
+  const update = (jump: Probe["jump"]) => {
+    probe.jump = jump;
+  };
   const render = (line: number | null) =>
     act(() =>
       root.render(
-        <Stream line={line} probe={probe} virtualizer={virtualizer} />
+        <Stream line={line} probe={update} virtualizer={virtualizer} />
       )
     );
   return { aligns, probe, render, root, scrolls, window };

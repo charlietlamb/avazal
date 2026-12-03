@@ -14,6 +14,7 @@ import { isChatMessageScene } from "@/components/dev/chat/scenes/chat-message-sc
 import { isRunScene } from "@/components/dev/chat/scenes/chat-run-scenes";
 import { isSurfaceScene } from "@/components/dev/chat/scenes/chat-surface-scenes";
 import { searchStrings } from "@/components/dev/dev-states";
+import { seedFixtureCrossLinks } from "@/components/dev/hooks/seed-fixture-cross-links";
 
 const SCENE_KEYS = [
   "ambient",
@@ -40,13 +41,14 @@ const dialogState = (value: string | undefined): DialogState =>
   value === "pending" || value === "failed" ? value : "idle";
 
 export const Route = createFileRoute("/dev/chat")({
-  ssr: false,
   validateSearch: (
     search: ChatSearchInput & Partial<Record<SceneKey, unknown>>
   ) => ({
     ...validateChatSearch(search),
     ...searchStrings(search, SCENE_KEYS),
   }),
+  ssr: false,
+  loader: ({ context }) => seedFixtureCrossLinks(context.fixtureClient),
   component: DevChatRoute,
 });
 
