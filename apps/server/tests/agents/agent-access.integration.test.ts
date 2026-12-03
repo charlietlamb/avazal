@@ -7,6 +7,7 @@ import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { makeFetch } from "../../src/app";
+import { withRetryAfter } from "../../src/http/retry-after";
 import { ApiHarness, apiClient } from "../api-client";
 import { withhold } from "../test-billing";
 import { API_ORIGIN, authSession } from "../worker/worker-harness";
@@ -14,7 +15,7 @@ import { API_ORIGIN, authSession } from "../worker/worker-harness";
 const READ = ["messages:read", "search:read", "documents:read"];
 
 const machine = Effect.map(
-  makeFetch,
+  Effect.map(makeFetch, withRetryAfter),
   (fetch) => (path: string, headers: Record<string, string>, body?: unknown) =>
     Effect.promise(async () => {
       const response = await fetch(
@@ -107,6 +108,61 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       ).toBe(401);
       expect((yield* call("/v1/me.get", { method: "POST" })).status).toBe(401);
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a throttled key gets a retry hint instead of an auth challenge",
+    () =>
+      Effect.gen(function* () {
+        const call = yield* owner("agent-throttle@agents.test");
+        const key = yield* createKey(call);
+        const rpc = yield* machine;
+        const auth = { "x-api-key": key.secret };
+        const listTools = { jsonrpc: "2.0", id: 1, method: "tools/list" };
+        yield* withDb((db) =>
+          db
+            .update(apikey)
+            .set({ rateLimitMax: 1 })
+            .where(eq(apikey.id, key.id))
+        );
+
+        expect((yield* rpc("/v1/me.get", auth)).status).toBe(200);
+
+        const rest = yield* rpc("/v1/me.get", auth);
+        expect(rest.status).toBe(429);
+        expect(rest.body).toMatchObject({
+          _tag: "RateLimited",
+          code: "RateLimited",
+        });
+        expect(rest.body.retryAfterSeconds).toBeGreaterThan(0);
+        expect(rest.body.retryAfterSeconds).toBeLessThanOrEqual(60);
+        expect(rest.headers.get("retry-after")).toBe(
+          String(rest.body.retryAfterSeconds)
+        );
+
+        const mcp = yield* rpc(MCP_PATH, auth, listTools);
+        expect(mcp.status).toBe(429);
+        expect(mcp.headers.get("www-authenticate")).toBeNull();
+        expect(mcp.headers.get("retry-after")).toBe(
+          String(mcp.body.retryAfterSeconds)
+        );
+
+        const invalid = yield* rpc(
+          MCP_PATH,
+          { "x-api-key": "avz_invalid" },
+          listTools
+        );
+        expect(invalid.status).toBe(401);
+        expect(invalid.headers.get("www-authenticate")).toContain("Bearer");
+
+        yield* withDb((db) =>
+          db
+            .update(apikey)
+            .set({ lastRequest: new Date(0) })
+            .where(eq(apikey.id, key.id))
+        );
+        expect((yield* rpc("/v1/me.get", auth)).status).toBe(200);
+      }).pipe(Effect.scoped)
   );
 
   it.effect("an operation outside the key's scopes is forbidden", () =>

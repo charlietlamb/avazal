@@ -63,16 +63,21 @@ export const withPublicErrorCodes = (spec: OpenApi.OpenAPISpec) => {
   );
   const serverBusy = makeWithDefs(ErrorResponseSchema, { defs: definitions });
 
-  for (const item of Object.values(spec.paths)) {
-    const post = item.post;
-    if (!post) {
+  for (const operation of Object.values(spec.paths).flatMap((item) => [
+    item.post,
+    item.get,
+  ])) {
+    if (!operation) {
       continue;
     }
-    post.responses[500] ??= jsonError("Unexpected server error", serverError);
-    post.responses[503] ??= jsonError("Service unavailable", {
+    operation.responses[500] ??= jsonError(
+      "Unexpected server error",
+      serverError
+    );
+    operation.responses[503] ??= jsonError("Service unavailable", {
       anyOf: [serverError, serverBusy],
     });
-    for (const [status, response] of Object.entries(post.responses)) {
+    for (const [status, response] of Object.entries(operation.responses)) {
       const json = response.content?.["application/json"];
       if (Number(status) >= 400 && json) {
         json.schema = addCode(json.schema, definitions, visited);

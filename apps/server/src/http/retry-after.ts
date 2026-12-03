@@ -47,9 +47,12 @@ export const withRetryAfter =
     }
     const headers = new Headers(response.headers);
     headers.set("retry-after", String(hintedSeconds(body)));
-    return new Response(response.body, {
-      status: shed ? response.status : TOO_MANY_REQUESTS,
-      statusText: shed ? response.statusText : "Too Many Requests",
-      headers,
-    });
+    return new Response(
+      response.body === null ? null : await response.bytes(),
+      {
+        status: shed ? response.status : TOO_MANY_REQUESTS,
+        statusText: shed ? response.statusText : "Too Many Requests",
+        headers,
+      }
+    );
   };
