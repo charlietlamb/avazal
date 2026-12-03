@@ -12,6 +12,7 @@ import {
 } from "./apply-conversations";
 import { deleteMessage, pinMessage } from "./apply-message-lifecycle";
 import { glimpseMessages, upsertMessages } from "./apply-messages";
+import { seePresence } from "./apply-presence";
 import {
   addReaction,
   removeReaction,
@@ -21,7 +22,6 @@ import {
   changeEmoji,
   deleteFile,
   revokeWorkspace,
-  seePresence,
   setUsergroups,
   upsertFile,
   upsertMember,

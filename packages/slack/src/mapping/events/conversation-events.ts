@@ -10,6 +10,7 @@ import {
   ImCreatedEvent,
   MemberConversationEvent,
   ThreadMarkedEvent,
+  ThreadSubscriptionEvent,
 } from "../../schemas/events/inner-events";
 import {
   conversationChanges,
@@ -162,7 +163,6 @@ const threadMarked = decoded(ThreadMarkedEvent, ({ subscription }, context) =>
           conversationId: subscription.channel,
           rootId: subscription.thread_ts,
           memberId,
-          following: subscription.active,
           lastRead: {
             messageId: subscription.last_read,
             at: tsToDate(subscription.last_read),
@@ -172,6 +172,22 @@ const threadMarked = decoded(ThreadMarkedEvent, ({ subscription }, context) =>
         }))
   )
 );
+
+const threadSubscription = (following: boolean) =>
+  decoded(ThreadSubscriptionEvent, ({ subscription }, context) =>
+    changesOnly(
+      context.authorizedMemberIds.map((memberId) => ({
+        _tag: "ThreadStateSet",
+        conversationId: subscription.channel,
+        rootId: subscription.thread_ts,
+        memberId,
+        following,
+        lastRead: null,
+        rewind: false,
+        source: "provider",
+      }))
+    )
+  );
 
 export const CONVERSATION_EVENTS: Readonly<Record<string, EventHandler>> = {
   channel_created: created,
@@ -203,6 +219,8 @@ export const CONVERSATION_EVENTS: Readonly<Record<string, EventHandler>> = {
   im_marked: marked,
   mpim_marked: marked,
   thread_marked: threadMarked,
+  thread_subscribed: threadSubscription(true),
+  thread_unsubscribed: threadSubscription(false),
   channel_id_changed: idChanged,
   member_joined_channel: memberJoined,
   member_left_channel: memberLeft,

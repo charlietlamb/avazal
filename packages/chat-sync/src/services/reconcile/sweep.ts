@@ -91,6 +91,7 @@ export const SweepLive = Layer.effect(
           providers,
           throttled
         );
+        const dueDnd = yield* store.dueDnd(now, providers);
         const uninspected = yield* grants.uninspected();
         yield* enqueueAll([
           ...uninspected.map(
@@ -111,6 +112,12 @@ export const SweepLive = Layer.effect(
               workspaceId: toWorkspaceId(row.id),
             })
           ),
+          ...dueDnd.map(
+            ({ id }): ChatJob => ({
+              _tag: "ChatPollPresence",
+              workspaceId: toWorkspaceId(id),
+            })
+          ),
           ...conversations.map(
             (row): ChatJob => ({
               _tag: "ChatReconcile",
@@ -126,6 +133,7 @@ export const SweepLive = Layer.effect(
             reconciles: conversations.length,
             resumed: connecting.length,
             backfills: stalled.length,
+            dndRefreshes: dueDnd.length,
           })
         );
       }).pipe(Effect.withSpan("Sweep.sweep"));

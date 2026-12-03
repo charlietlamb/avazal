@@ -4,9 +4,12 @@ import {
   HttpApiGroup,
   HttpApiSchema,
 } from "@effect/platform";
+import { Schema } from "effect";
 import {
   HeartbeatRequest,
   HeartbeatResponse,
+  ReadAllRequest,
+  ReadAllResponse,
   ReadRequest,
   SlackAgentStatusSeen,
   SlackReadMarked,
@@ -14,6 +17,12 @@ import {
   TypingRequest,
 } from "../../chat/api/realtime";
 import { Authentication } from "../authentication";
+
+export class ReadAllWorkspaceNotFound extends Schema.TaggedError<ReadAllWorkspaceNotFound>()(
+  "ReadAllWorkspaceNotFound",
+  {},
+  HttpApiSchema.annotations({ status: 404 })
+) {}
 
 export class RealtimeApi extends HttpApiGroup.make("realtime")
   .add(
@@ -50,5 +59,11 @@ export class RealtimeApi extends HttpApiGroup.make("realtime")
       .setPayload(ReadRequest)
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post("readAll", "/v1/realtime/read-all")
+      .setPayload(ReadAllRequest)
+      .addSuccess(ReadAllResponse)
+      .addError(ReadAllWorkspaceNotFound)
   )
   .middleware(Authentication) {}

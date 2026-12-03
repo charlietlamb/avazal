@@ -68,6 +68,8 @@ const seeded = () => {
       withCounts(channel, { mentions: 2, unread: 9, muted: false }),
       withCounts(channel, { mentions: 5, unread: 5, muted: true }),
       withCounts(direct, { mentions: 0, unread: 3, muted: false }),
+      withCounts(direct, { mentions: 2, unread: 2, muted: true }),
+      withCounts(channel, { mentions: 0, unread: 9, muted: true }),
     ],
   });
   return client;
@@ -75,8 +77,8 @@ const seeded = () => {
 
 test("the badge sums unread mail with Slack's highlights: mentions, unread DMs and threads", () => {
   const parts = readBadgeParts(seeded(), NO_BADGE_PARTS);
-  expect(parts).toEqual({ mail: 4, chat: 17 });
-  expect(badgeTotal(parts)).toBe(21);
+  expect(parts).toEqual({ mail: 4, chat: 19 });
+  expect(badgeTotal(parts)).toBe(23);
 });
 
 test("a surface whose queries left the cache keeps its last count", () => {
@@ -87,7 +89,7 @@ test("a surface whose queries left the cache keeps its last count", () => {
     inboxQuery({ tab: "needs_reply" }).queryKey,
     inboxWithUnread(1)
   );
-  expect(readBadgeParts(client, known)).toEqual({ mail: 1, chat: 17 });
+  expect(readBadgeParts(client, known)).toEqual({ mail: 1, chat: 19 });
 });
 
 test("nothing loaded yet shows no badge", () => {

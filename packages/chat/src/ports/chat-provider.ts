@@ -187,8 +187,11 @@ export interface ChatSession {
     command: UsergroupCommand
   ) => Write<UsergroupWriteResult>;
   readonly openDm: (memberIds: readonly ExternalId[]) => Write<ChangePage>;
-  readonly ownConnections?: () => Read<number>;
   readonly ownDnd?: (memberId: ExternalId) => Read<readonly ChatChange[]>;
+  readonly ownPresence?: () => Read<{
+    readonly active: boolean;
+    readonly connections: number;
+  }>;
   readonly permalink: (
     conversationId: ExternalId,
     messageId: ExternalId

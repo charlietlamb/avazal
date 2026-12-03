@@ -3,23 +3,21 @@ import { useMarkConversationRead } from "@/chat/messages/use-mark-conversation-r
 import { useMessageActions } from "@/components/chat/message/message-actions-context";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
-export function useReadStops() {
+export function useReadStop() {
   const { workspaceId } = useChatDirectory();
   const markConversationRead = useMarkConversationRead();
   const messageActions = useMessageActions();
-  return (stops: readonly ActivityStop[]) => {
+  return (stop: ActivityStop) => {
     if (workspaceId === null) {
       return;
     }
-    for (const stop of stops) {
-      if (stop.read === null) {
-        markConversationRead({
-          conversationId: stop.conversationId,
-          workspaceId,
-        });
-      } else {
-        messageActions?.actions.markRead(stop.read).catch(() => undefined);
-      }
+    if (stop.read === null) {
+      markConversationRead({
+        conversationId: stop.conversationId,
+        workspaceId,
+      });
+    } else {
+      messageActions?.actions.markRead(stop.read).catch(() => undefined);
     }
   };
 }

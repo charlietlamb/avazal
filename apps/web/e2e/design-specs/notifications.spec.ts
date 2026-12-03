@@ -15,6 +15,11 @@ const GROUP_ORDER = [
   "Muted",
 ];
 const SIDEBAR_WIDTH = 252;
+const BADGED_CONVERSATIONS = [
+  ["chcv_c0design", "1"],
+  ["chcv_d0maya", "3"],
+  ["chcv_g0mayadanielpriya", "2"],
+] as const;
 const PANE_EMPTY = "[data-activity-pane-empty]";
 
 const open = async (page: Page, search: string, theme: "light" | "dark") => {
@@ -49,6 +54,37 @@ const groupLabels = (page: Page) =>
     );
 
 for (const theme of ["light", "dark"] as const) {
+  test(`muted messages retain only Slack's numbered badges · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/dev/chat?state=muted-badges&conversation=chcv_c0general");
+    const sidebar = page.locator(SIDEBAR);
+    const general = sidebar.locator('a[href*="conversation=chcv_c0general"]');
+    await expect(general).toBeVisible({ timeout: 20_000 });
+    for (const [id, count] of BADGED_CONVERSATIONS) {
+      const row = sidebar.locator(`a[href*="conversation=${id}"]`);
+      await expect(row.locator("[data-unread-badge]")).toHaveText(count);
+      await expect(row).toHaveCSS("height", "28px");
+    }
+    await expect(general.locator("[data-unread-badge]")).toHaveCount(0);
+    await page.screenshot({
+      path: info.outputPath(`muted-badges-${theme}.png`),
+    });
+
+    await open(page, "state=muted-badges&tab=unread", theme);
+    for (const [id, count] of BADGED_CONVERSATIONS) {
+      const row = sidebar.locator(`a[href*="open=${id}"]`);
+      await expect(row.locator("[data-unread-badge]")).toHaveText(count);
+    }
+    await expect(sidebar.locator('a[href*="open=chcv_c0general"]')).toHaveCount(
+      0
+    );
+    await page.screenshot({
+      path: info.outputPath(`muted-activity-badges-${theme}.png`),
+    });
+  });
+
   test(`one list: no tabs, groups in priority order · ${theme}`, async ({
     page,
   }, info) => {

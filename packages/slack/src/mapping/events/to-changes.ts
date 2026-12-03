@@ -12,6 +12,7 @@ import { WORKSPACE_EVENTS } from "./workspace-events";
 
 export interface EventContext {
   readonly authorizedMemberIds: readonly ExternalId[];
+  readonly eventTime?: number | undefined;
   readonly teamId: ExternalId;
 }
 

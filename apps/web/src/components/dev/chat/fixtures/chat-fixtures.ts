@@ -60,6 +60,7 @@ export const CHAT_FIXTURE_STATES = [
   "types",
   "unread",
   "muted",
+  "muted-badges",
   "paging",
   "backfilling",
   "importing",
@@ -82,6 +83,7 @@ export const BARE_STATES: ReadonlySet<ChatFixtureState> = new Set([
   "types",
   "unread",
   "muted",
+  "muted-badges",
   "image-error",
 ]);
 
@@ -225,6 +227,7 @@ const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
     types: "live",
     unread: "live",
     muted: "live",
+    "muted-badges": "live",
     paging: "live",
     backfilling: "live",
     importing: "live",
@@ -295,6 +298,19 @@ const quietRow = (row: SidebarRow): SidebarRow =>
     ? { ...row, mentions: 0, unread: 0 }
     : { ...row, mentions: 0, muted: true };
 
+const MUTED_BADGES = new Map([
+  ["C0GENERAL", { unread: 4, mentions: 0 }],
+  ["C0DESIGN", { unread: 9, mentions: 1 }],
+  ["D0MAYA", { unread: 3, mentions: 3 }],
+  ["G0MAYADANIELPRIYA", { unread: 2, mentions: 2, closed: true }],
+]);
+
+const mutedBadgeRows = (rows: readonly SidebarRow[]) =>
+  rows.flatMap((row) => {
+    const counts = MUTED_BADGES.get(row.conversation.externalId);
+    return counts === undefined ? [] : [{ ...row, ...counts, muted: true }];
+  });
+
 const sectionsFor = (state: ChatFixtureState) =>
   state === "sections" ? IMPORTED_SECTIONS : DEFAULT_SECTIONS;
 
@@ -306,7 +322,7 @@ export const chatFixtureData = (
   const connection = UNCONNECTED.has(state)
     ? null
     : withHistory(state, fixtureConnection(board, STATUS[state]));
-  const rows = (
+  const fixtureRows = (
     state === "types" || state === "unread" || state === "image-error"
       ? board
       : designBoard
@@ -327,6 +343,8 @@ export const chatFixtureData = (
         : row
     )
     .map((row) => (state === "muted" ? quietRow(row) : row));
+  const rows =
+    state === "muted-badges" ? mutedBadgeRows(fixtureRows) : fixtureRows;
   const followed =
     state === "busy"
       ? designThreadsPage(board, CHAT_FIXTURE_NOW, busyThreadSeeds(BUSY))

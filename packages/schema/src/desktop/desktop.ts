@@ -178,6 +178,7 @@ export const DesktopEvent = {
   update: UpdateState,
   slackImport: SlackImportStatuses,
   notice: Notice,
+  noticeRetracted: Schema.String,
   slackEphemeral: SlackEphemeralEvent,
   uploadProgress: UploadProgress,
   download: SavedDownload,

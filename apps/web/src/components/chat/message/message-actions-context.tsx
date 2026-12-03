@@ -14,8 +14,11 @@ import {
   type MessageTarget,
   type MessageUi,
   type MessageUiStore,
+  readScope,
   targetKey,
 } from "@/chat/messages/message-ui-store";
+
+import { forgetThreadReads } from "@/chat/messages/thread-auto-reads";
 
 interface MessageActionsValue {
   readonly actions: MessageActions;
@@ -35,7 +38,13 @@ export function MessageActionsProvider({
 }) {
   const [store] = useState(() => createMessageUiStore(initial));
   const markUnread = (message: ChatMessage) => {
-    store.set({ held: message.conversationId, active: null });
+    const root = message.thread?.rootId ?? null;
+    const threadRootId = root === message.id ? null : root;
+    const scope = readScope(message.conversationId, threadRootId);
+    if (threadRootId !== null) {
+      forgetThreadReads(scope);
+    }
+    store.set({ held: scope, active: null });
     actions.markUnread(message);
   };
   return (

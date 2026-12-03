@@ -100,7 +100,7 @@ describe("chatMenuGroups", () => {
     ]);
   });
 
-  test("marks unread conversations that aren't muted", () => {
+  test("marks muted DMs and personal mentions as unread, but not muted chatter", () => {
     const unread = conversationGroup({
       me: null,
       members: new Map(),
@@ -109,11 +109,15 @@ describe("chatMenuGroups", () => {
       rows: [
         { ...row("design"), unread: 2 },
         { ...row("general"), unread: 4, muted: true },
+        { ...row("mention"), unread: 4, mentions: 1, muted: true },
+        { ...row("Ana, Ben", { kind: "group" }), unread: 2, muted: true },
       ],
     }).items.map((item) => [item.label, item.unread]);
     expect(unread).toEqual([
       ["design", true],
       ["general", false],
+      ["mention", true],
+      ["Ana, Ben", true],
     ]);
   });
 
