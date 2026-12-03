@@ -8,7 +8,7 @@ A member can set up any rule of this shape, in the editor or in plain words, and
 
 > **When** a Jev-classified message matches, or **at** a time on chosen days → **agent** does **prompt** → result goes to these **routes**, and the owner is told through the one run notice (SA)
 
-There are two event sources: Jev labels and the clock. Out of scope for v2: GitHub and Linear events, "still unanswered after N hours", webhooks, multi-step flows, and conditions on schedules. Each would be one new `TriggerWhen` tag and one `WHEN_SOURCES` entry. There is deliberately no `Reaction` tag: a reaction is a person-started verb (`RunControl.start` with `PERSON_TOOLS`, SA), and a rule would let anyone's emoji start a run under the owner's key.
+There are two event sources: Jev labels and the clock. GitHub events and multi-source triggers are planned in [`triggers-slack-github.md`](triggers-slack-github.md). Out of scope for v2: Linear events, "still unanswered after N hours", webhooks, multi-step flows, and conditions on schedules. Each would be one new `TriggerWhen` tag and one `WHEN_SOURCES` entry. There is deliberately no `Reaction` tag: a reaction is a person-started verb (`RunControl.start` with `PERSON_TOOLS`, SA), and a rule would let anyone's emoji start a run under the owner's key.
 
 **Owner decisions (2026-11-28):**
 - Avazal's own agent runs on Avazal credits through Autumn by default; a member's own key or subscription is an option.
