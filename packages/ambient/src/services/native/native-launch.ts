@@ -49,42 +49,48 @@ export const makeNativeLaunch = Effect.gen(function* () {
     }
     const runs = store.value;
     const { event } = input;
-    const inserted = yield* runs.createSlackWithin(
-      {
-        id: runId,
-        organizationId: member.organizationId,
-        requesterUserId: member.userId,
-        executor: "native",
-        connectionId: null,
-        access: "key",
-        harness: "claude",
-        title: trigger.name,
-        target: null,
-        state: "queued",
-        externalId: null,
-        externalUrl: null,
-        source:
-          event._tag === "SlackMessage"
-            ? {
-                _tag: "ChatThread",
-                conversationId: event.conversationId,
-                threadRootId: event.threadRootId,
-                messageId: event.messageId,
-                label: trigger.name,
-              }
-            : { _tag: "Direct" },
-        bound: false,
-        cursor: null,
-        nativeInput: input,
-        nativeProgress: Schema.encodeSync(NativeProgress)({
-          execution: { _tag: "Queued" },
-          delivery: { _tag: "Pending" },
-          attempts: 0,
-        }),
-      },
-      quota
+    const inserted = yield* runs
+      .createSlackWithin(
+        {
+          id: runId,
+          organizationId: member.organizationId,
+          requesterUserId: member.userId,
+          executor: "native",
+          connectionId: null,
+          access: "key",
+          harness: "claude",
+          title: trigger.name,
+          target: null,
+          state: "queued",
+          externalId: null,
+          externalUrl: null,
+          source:
+            event._tag === "SlackMessage"
+              ? {
+                  _tag: "ChatThread",
+                  conversationId: event.conversationId,
+                  threadRootId: event.threadRootId,
+                  messageId: event.messageId,
+                  label: trigger.name,
+                }
+              : { _tag: "Direct" },
+          bound: false,
+          cursor: null,
+          nativeInput: input,
+          nativeProgress: Schema.encodeSync(NativeProgress)({
+            execution: { _tag: "Queued" },
+            delivery: { _tag: "Pending" },
+            attempts: 0,
+          }),
+        },
+        quota
+      )
+      .pipe(
+        Effect.withSpan("TriggerRuns.queueNative", { captureStackTrace: false })
+      );
+    yield* wake.value.nudge.pipe(
+      Effect.withSpan("TriggerRuns.wakeNative", { captureStackTrace: false })
     );
-    yield* wake.value.nudge;
     const row = Option.isSome(inserted)
       ? inserted
       : yield* runs.find(member, runId);
