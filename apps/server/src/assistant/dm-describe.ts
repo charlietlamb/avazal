@@ -10,6 +10,7 @@ import {
   conditionsOf,
   pickOf,
   placesOf,
+  readsOf,
   type TriggerDraft,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Member } from "@avazal/schema/principal";
@@ -38,7 +39,7 @@ const conversationIdsOf = (rule: RuleShape) => [
   ...conditionsOf(rule.when).flatMap(({ fieldId, op }) =>
     fieldId === "where" && op._tag === "Is" ? op.values.filter(isPlace) : []
   ),
-  ...(rule.when._tag === "Schedule" ? rule.when.reads : []),
+  ...readsOf(rule.when),
   ...placesOf(rule.routes ?? []),
 ];
 

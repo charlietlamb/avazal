@@ -140,6 +140,17 @@ const homeDedupOf = (job: RefreshHome, nowMillis: number): AmbientDedup => {
     : { id: `home:${job.userId}:opened:${bucket}` };
 };
 
+const fireDedupId = (
+  { triggerId, fired }: FireTrigger,
+  digest: (key: string) => string
+) =>
+  Match.valueTags(fired, {
+    Due: ({ slot }) => `${triggerId}:${slot.getTime()}`,
+    Matched: ({ conversationId, messageId }) =>
+      digest(`${triggerId}:${conversationId}:${messageId}`),
+    Github: ({ event }) => digest(`${triggerId}:${event.deliveryId}`),
+  });
+
 export const ambientDedupOf = (
   job: AmbientJob,
   nowMillis: number,
@@ -151,14 +162,7 @@ export const ambientDedupOf = (
     case "RefreshHome":
       return homeDedupOf(job, nowMillis);
     case "FireTrigger":
-      return {
-        id:
-          job.fired._tag === "Due"
-            ? `${job.triggerId}:${job.fired.slot.getTime()}`
-            : digest(
-                `${job.triggerId}:${job.fired.conversationId}:${job.fired.messageId}`
-              ),
-      };
+      return { id: fireDedupId(job, digest) };
     case "TriggerTick":
       return { id: `tick:${bucketOf(nowMillis, TICK_MS)}` };
     case "RunAssistantCall":

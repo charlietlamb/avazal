@@ -4,7 +4,11 @@ import type { ChatChange } from "@avazal/chat/domain/changes";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { Database } from "@avazal/db/client";
 import { chatConversation } from "@avazal/db/schema";
-import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
+import {
+  readsOf,
+  type TriggerDraft,
+  whenOf,
+} from "@avazal/schema/ambient/triggers/trigger";
 import type {
   ChatWorkspaceId,
   ConversationId,
@@ -126,7 +130,7 @@ const world = (slug: string) =>
     const readingOn = (...reads: ConversationId[]): TriggerDraft => ({
       name: "Morning digest",
       scope: "team",
-      when: { _tag: "Schedule", days: ["monday"], at: "09:00", reads },
+      when: whenOf({ _tag: "Schedule", days: ["monday"], at: "09:00", reads }),
       agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
       prompt: "Summarise the day.",
     });
@@ -145,10 +149,10 @@ liveScope(ScheduleReadsLive, 90_000)(
           const saved = yield* Effect.flatMap(Triggers, (triggers) =>
             triggers.create(owner, readingOn(conversationNamed("tasks")))
           );
-          expect(saved.when).toMatchObject({
-            _tag: "Schedule",
-            reads: [conversationNamed("tasks")],
-          });
+          expect(saved.when.sources.map(({ _tag }) => _tag)).toEqual([
+            "Schedule",
+          ]);
+          expect(readsOf(saved.when)).toEqual([conversationNamed("tasks")]);
         })
     );
 
@@ -172,9 +176,9 @@ liveScope(ScheduleReadsLive, 90_000)(
             triggers.update(owner, saved.id, hidden)
           );
           expect(updated._tag).toBe("Left");
-          expect((yield* triggers.get(owner, saved.id)).when).toMatchObject({
-            reads: [conversationNamed("tasks")],
-          });
+          expect(readsOf((yield* triggers.get(owner, saved.id)).when)).toEqual([
+            conversationNamed("tasks"),
+          ]);
         })
     );
   }

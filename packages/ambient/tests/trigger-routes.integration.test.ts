@@ -17,9 +17,12 @@ import {
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { AmbientEffect, ReceiptId } from "@avazal/schema/ambient/effects";
 import { stepKeys } from "@avazal/schema/ambient/step-keys";
-import type {
-  ReportRoute,
-  TriggerDraft,
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
+import {
+  hasSource,
+  type ReportRoute,
+  type TriggerDraft,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
@@ -247,10 +250,11 @@ const deliverQueued = Effect.flatMap(NoticeDelivery, (delivery) =>
 const onMessage = (...routes: ReportRoute[]): TriggerDraft => ({
   name: "Support bugs",
   scope: "team",
-  when: {
+  when: whenOf({
     _tag: "Message",
+    events: ANY,
     conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-  },
+  }),
   agent: { _tag: "Avazal" },
   prompt: "Find the cause.",
   routes,
@@ -262,7 +266,7 @@ const onSchedule = (
 ): TriggerDraft => ({
   name: "Morning digest",
   scope: "team",
-  when: { _tag: "Schedule", days: ["monday"], at: "09:00", reads },
+  when: whenOf({ _tag: "Schedule", days: ["monday"], at: "09:00", reads }),
   agent: { _tag: "Avazal" },
   prompt: "Summarise the day.",
   routes,
@@ -279,10 +283,9 @@ const start = (
     const trigger = yield* Effect.flatMap(TriggerStore, (store) =>
       store.insert(owner, draft, true)
     );
-    const fire: ThreadFire =
-      trigger.when._tag === "Message"
-        ? { source, threadRootId: ROOT }
-        : { source: null };
+    const fire: ThreadFire = hasSource(trigger.when, "Message")
+      ? { source, threadRootId: ROOT }
+      : { source: null };
     const known = yield* Effect.flatMap(TriggerRosters, (rosters) =>
       rosters.load(owner.organizationId, placesNamed(trigger, fire))
     );

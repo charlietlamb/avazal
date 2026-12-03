@@ -11,6 +11,7 @@ import {
   GithubConnectStart,
   GithubConnectStatus,
   GithubInstallState,
+  GithubRepositoryChoice,
   GithubSetupParams,
   MergeRule,
   MergeRuleUpdate,
@@ -37,6 +38,14 @@ export class GithubWorkApi extends HttpApiGroup.make("githubWork")
   .add(
     HttpApiEndpoint.get("candidates", "/v1/work/connections/github/candidates")
       .addSuccess(Schema.Array(GithubCandidate))
+      .middleware(Authentication)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "repositories",
+      "/v1/work/connections/github/repositories"
+    )
+      .addSuccess(Schema.Array(GithubRepositoryChoice))
       .middleware(Authentication)
   )
   .add(
