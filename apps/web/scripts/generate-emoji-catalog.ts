@@ -1,4 +1,5 @@
 import source from "emoji-datasource/emoji.json";
+import cldr from "emojibase-data/en/data.json";
 
 const glyph = (unified: string) =>
   String.fromCodePoint(
@@ -55,6 +56,26 @@ const categories = groups.map(([name, label, categories]) => ({
     )
     .map((entry) => entry.short_name),
 }));
+const VARIATION_SELECTOR = /-?FE0F/g;
+const NON_WORD = /[^\p{L}\p{N}]+/u;
+const bareHex = (hexcode: string) => hexcode.replaceAll(VARIATION_SELECTOR, "");
+const cldrWords = new Map(
+  cldr.map((entry) => [
+    bareHex(entry.hexcode),
+    `${entry.label} ${entry.tags?.join(" ") ?? ""}`,
+  ])
+);
+const keywords = Object.fromEntries(
+  entries.flatMap((entry) => {
+    const words = cldrWords.get(bareHex(entry.unified));
+    if (words === undefined) {
+      return [];
+    }
+    const unique = new Set(words.toLowerCase().split(NON_WORD));
+    unique.delete("");
+    return [[entry.short_name, [...unique].join(" ")]];
+  })
+);
 const writeJson = (path: string, value: unknown) =>
   Bun.write(
     new URL(path, import.meta.url),
@@ -68,3 +89,4 @@ await writeJson(
   }
 );
 await writeJson("../src/chat/emoji/emoji-categories.json", { categories });
+await writeJson("../src/chat/emoji/emoji-keywords.json", keywords);
