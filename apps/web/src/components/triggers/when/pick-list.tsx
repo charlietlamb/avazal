@@ -63,15 +63,20 @@ export function PickList<Id extends string>({
       {shown.length === 0 && search !== undefined ? (
         <p className={MENU_NOTE}>No matches</p>
       ) : null}
-      {shown.map((option) => (
-        <PickItem
-          checked={picked.includes(option.id)}
-          icon={iconOf?.(option)}
-          key={option.id}
-          label={option.label}
-          onToggle={() => onToggle(option.id)}
-        />
-      ))}
+      <div
+        className="no-scrollbar max-h-75 overflow-y-auto"
+        data-design="pick-options"
+      >
+        {shown.map((option) => (
+          <PickItem
+            checked={picked.includes(option.id)}
+            icon={iconOf?.(option)}
+            key={option.id}
+            label={option.label}
+            onToggle={() => onToggle(option.id)}
+          />
+        ))}
+      </div>
     </>
   );
 }
