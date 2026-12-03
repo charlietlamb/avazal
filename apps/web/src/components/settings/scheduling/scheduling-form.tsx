@@ -7,9 +7,6 @@ import { TimeZoneCard } from "@/components/settings/scheduling/time-zone-card";
 import { WorkingHoursCard } from "@/components/settings/scheduling/working-hours-card";
 import { useSchedulingForm } from "@/settings/scheduling/use-scheduling-form";
 
-export const SCHEDULING_DESCRIPTION =
-  "When you're free. Avazal suggests times inside these hours.";
-
 const FORM_ID = "scheduling-form";
 
 export function SchedulingForm({
@@ -23,7 +20,6 @@ export function SchedulingForm({
   return (
     <SettingsSection
       actions={<FormSaveActions disabled={loading} form={form} id={FORM_ID} />}
-      description={SCHEDULING_DESCRIPTION}
       section="scheduling"
     >
       {loading ? (

@@ -28,7 +28,6 @@ export function ConnectCard() {
         </EmptyState.Icon>
         <EmptyState.Content>
           <EmptyState.Title>Chat</EmptyState.Title>
-          <EmptyState.Description>{`Connecting a ${label} workspace isn't switched on yet. Email and Calendar work as usual.`}</EmptyState.Description>
         </EmptyState.Content>
       </EmptyState>
     );
@@ -40,7 +39,6 @@ export function ConnectCard() {
       </EmptyState.Icon>
       <EmptyState.Content>
         <EmptyState.Title>Chat</EmptyState.Title>
-        <EmptyState.Description>{`Connect ${label} to read, reply and triage every channel and DM here. Avazal acts as you; ${label} stays the source of truth.`}</EmptyState.Description>
       </EmptyState.Content>
       <EmptyState.Actions>
         <Button

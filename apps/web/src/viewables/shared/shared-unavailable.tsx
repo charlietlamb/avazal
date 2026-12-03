@@ -8,10 +8,7 @@ export function SharedUnavailable() {
       <ViewableUnavailable
         icon={<LinkBreakIcon />}
         title="This link isn’t available"
-      >
-        It was reset or turned off, or it never existed. Ask whoever sent it for
-        a new one.
-      </ViewableUnavailable>
+      />
       <MadeWithAvazal className="self-center pb-8" />
     </div>
   );

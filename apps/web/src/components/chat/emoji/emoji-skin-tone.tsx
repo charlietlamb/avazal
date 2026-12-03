@@ -15,25 +15,25 @@ export function EmojiSkinTone({
       <button
         aria-expanded={choosing}
         aria-label="Choose skin tone"
-        className="ml-auto flex h-7 shrink-0 items-center rounded-lg px-[3px] font-bold text-[14px] text-ink-secondary leading-4 hover:bg-alpha-4 [&_img]:size-[22px]"
+        className="ml-auto flex h-7 shrink-0 items-center rounded-lg px-0.75 font-bold text-ink-secondary text-sm leading-4 hover:bg-alpha-4 [&_img]:size-5.5"
         onClick={() => setChoosing(!choosing)}
         type="button"
       >
-        <span className="text-[19px]">
+        <span className="text-xl">
           <EmojiGlyph name="raised_hand" skinTone={tone} />
         </span>
-        <span className="mx-[3px]">Skin tone</span>
+        <span className="mx-0.75">Skin tone</span>
       </button>
       {choosing ? (
         <fieldset
           aria-label="Skin tone"
-          className="absolute right-[19px] bottom-11 flex rounded-lg border border-border-subtle bg-menu p-1"
+          className="absolute right-4.75 bottom-11 flex rounded-lg border border-border-subtle bg-menu p-1"
         >
           {EMOJI_TONES.map((candidate) => (
             <button
               aria-label={candidate.label}
               aria-pressed={tone === candidate.tone}
-              className="flex h-8 w-[37px] items-center justify-center rounded-sm text-[22px] leading-none outline-none hover:bg-alpha-8 focus-visible:bg-alpha-8 aria-pressed:bg-alpha-8 [&_img]:size-[22px]"
+              className="flex h-8 w-9.25 items-center justify-center rounded-sm text-subject leading-none outline-none hover:bg-alpha-8 focus-visible:bg-alpha-8 aria-pressed:bg-alpha-8 [&_img]:size-5.5"
               key={candidate.label}
               onClick={() => {
                 onTone(candidate.tone);

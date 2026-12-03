@@ -47,7 +47,6 @@ export function CodingAgentsSection() {
   return (
     <SettingsSection
       actions={empty ? null : <ConnectButton onClick={open} />}
-      description="Hand tasks off from Avazal and Slack to the agents you use."
       section="coding-agents"
     >
       <SettingsQueryState noun="coding agents" query={credentials}>

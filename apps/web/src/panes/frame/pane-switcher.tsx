@@ -1,4 +1,5 @@
 import { ChevronIcon } from "@avazal/ui/components/icons/menu-icons";
+import { KbdChord } from "@avazal/ui/components/kbd";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -13,7 +14,7 @@ import { restoreLayout, showPane, usePaneTabs } from "@/panes/pane-store";
 import type { SoloPane } from "@/panes/use-solo-pane";
 
 const CHIP =
-  "flex h-6 shrink-0 items-center rounded-[5px] font-medium text-ink-muted text-xs leading-4 outline-none transition-surface hover:bg-alpha-4 hover:text-ink focus-visible:ring-1 focus-visible:ring-ink-muted";
+  "flex h-6 shrink-0 items-center rounded-item font-medium text-ink-muted text-xs leading-4 outline-none transition-surface hover:bg-alpha-4 hover:text-ink focus-visible:ring-1 focus-visible:ring-ink-muted";
 
 export function PaneSwitcher({ solo }: { readonly solo: SoloPane }) {
   const tabs = usePaneTabs();
@@ -65,7 +66,10 @@ export function PaneSwitcher({ solo }: { readonly solo: SoloPane }) {
           type="button"
         >
           Restore
-          <kbd className="font-normal font-sans text-ink-subtle">⌘⇧↵</kbd>
+          <KbdChord
+            className="h-auto min-w-0 bg-transparent px-0 font-normal text-ink-subtle text-xs shadow-none"
+            keys="shift+mod+enter"
+          />
         </button>
       ) : null}
     </span>

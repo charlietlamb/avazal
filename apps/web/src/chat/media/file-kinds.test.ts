@@ -56,9 +56,8 @@ describe("labels", () => {
   test("empty copy depends on whether a search is active", () => {
     expect(emptyFilesCopy("")).toEqual({
       title: "No files yet",
-      description: "Files shared in this conversation will show up here.",
     });
-    expect(emptyFilesCopy("deck").title).toBe("No files match");
+    expect(emptyFilesCopy("deck").title).toBe("No results");
   });
 
   const entry = (

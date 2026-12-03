@@ -107,14 +107,7 @@ export function PeopleTab({ external }: { readonly external: boolean }) {
       </Toolbar>
       <HomeBody
         className="px-0 pt-0"
-        empty={
-          <ListEmpty
-            description="Try another name or clear a filter."
-            glyph={UserIcon}
-            title="No one matches"
-            tone="missing"
-          />
-        }
+        empty={<ListEmpty glyph={UserIcon} title="No results" tone="missing" />}
         failure={queryFailure(people)}
         isEmpty={shown.length === 0}
         loading={loaded === null}

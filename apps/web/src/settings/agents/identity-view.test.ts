@@ -95,7 +95,6 @@ describe("frontsSummary", () => {
   test("names the kind and the target", () => {
     expect(frontsSummary({ _tag: "Keys" }, [])).toEqual({
       label: "Any key",
-      hint: "Scripts, bots, the desktop app",
     });
     expect(frontsSummary({ _tag: "Harness", harness: "claude" }, [])).toEqual({
       label: "Claude Code",

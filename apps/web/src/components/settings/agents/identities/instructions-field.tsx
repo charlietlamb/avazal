@@ -8,7 +8,7 @@ export function InstructionsField({ form }: { readonly form: IdentityForm }) {
     <form.Field name="instructions">
       {(field) => (
         <FieldShell
-          description={`How it should behave. Agents read this from me.get. ${field.state.value.length}/${MAX_INSTRUCTIONS}`}
+          description={`${field.state.value.length}/${MAX_INSTRUCTIONS}`}
           field={field}
           label="Instructions"
         >

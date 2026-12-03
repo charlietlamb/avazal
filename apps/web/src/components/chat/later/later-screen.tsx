@@ -49,20 +49,15 @@ const TABS: readonly {
   { state: "completed", label: "Completed", counted: true },
 ];
 
-const EMPTY: Readonly<
-  Record<LaterState, { readonly description: string; readonly title: string }>
-> = {
+const EMPTY: Readonly<Record<LaterState, { readonly title: string }>> = {
   in_progress: {
     title: "Nothing saved for later",
-    description: "Save a message from its menu and it waits here.",
   },
   archived: {
     title: "Nothing archived",
-    description: "Archive an item to keep it without the reminder.",
   },
   completed: {
     title: "Nothing completed yet",
-    description: "Tick an item when you're done with it.",
   },
 };
 
@@ -116,11 +111,7 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
       />
       <HomeBody
         empty={
-          <ListEmpty
-            description={EMPTY[state].description}
-            glyph={TAB_ICONS[state]}
-            title={EMPTY[state].title}
-          />
+          <ListEmpty glyph={TAB_ICONS[state]} title={EMPTY[state].title} />
         }
         failure={queryFailure(query)}
         footer={

@@ -12,7 +12,7 @@ export function SettingsSection({
 }: {
   readonly actions?: ReactNode;
   readonly children: ReactNode;
-  readonly description: string;
+  readonly description?: string;
   readonly section: SettingsSectionId;
 }) {
   const { label } = settingsSection(section);
@@ -23,7 +23,9 @@ export function SettingsSection({
           <h1 className="font-semibold text-ink text-page tracking-heading">
             {label}
           </h1>
-          <p className="text-ink-muted text-label leading-5">{description}</p>
+          {description ? (
+            <p className="text-ink-muted text-label leading-5">{description}</p>
+          ) : null}
         </div>
         {actions ? (
           <div className="flex shrink-0 items-center gap-2.5">{actions}</div>

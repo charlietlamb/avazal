@@ -39,9 +39,6 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("link", { name: "Triggers" }).click();
 
     await expect(offState(page).getByRole("heading")).toHaveText(OFF_TITLE);
-    await expect(
-      offState(page).getByText("We’ll let you know when they are.")
-    ).toBeVisible();
     await expect(page.getByRole("button", { name: "New trigger" })).toHaveCount(
       0
     );

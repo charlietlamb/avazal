@@ -23,7 +23,7 @@ export function SharedCardFrame({
     <SharedCardShell backdrop={backdrop} footer={footer}>
       <AccessCard>
         {mark}
-        <h1 className="pt-5 font-semibold text-ink text-subject tracking-[-0.01em]">
+        <h1 className="pt-5 font-semibold text-ink text-subject tracking-title">
           {title}
         </h1>
         <p className="pt-1.5 text-ink-muted text-message">{body}</p>

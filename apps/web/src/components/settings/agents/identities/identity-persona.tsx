@@ -20,13 +20,11 @@ export function IdentityPersona({
   clearTaken,
   form,
   identityId,
-  owner,
   taken,
 }: {
   readonly clearTaken: () => void;
   readonly form: IdentityForm;
   readonly identityId: string | undefined;
-  readonly owner: string;
   readonly taken: "handle" | "name" | null;
 }) {
   const workspace = useWorkspaces().active?.name ?? "your workspace";
@@ -38,7 +36,7 @@ export function IdentityPersona({
   const handle = useStore(form.store, (state) => state.values.handle);
   const people = members.map(({ user }) => user.name);
   const problemOf = (value: string) =>
-    nameProblem({ name: value, others, owner, people, workspace });
+    nameProblem({ name: value, others, people, workspace });
   const syncHandle = (value: string) => {
     if (form.getFieldMeta("handle")?.isTouched !== true) {
       form.setFieldValue("handle", handleFrom(value));

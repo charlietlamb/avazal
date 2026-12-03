@@ -29,11 +29,11 @@ export function ResetSidebarRow({
     <List.Row>
       <List.Content>
         <List.Title>Sidebar sections</List.Title>
-        <List.Description>
-          {reset.isError
-            ? "Turn on Full sync and try again once your Slack sidebar has synced."
-            : "Your sections and stars came from Slack. Reset to match Slack again."}
-        </List.Description>
+        {reset.isError ? (
+          <List.Description role="alert">
+            Turn on Full sync and try again once your Slack sidebar has synced
+          </List.Description>
+        ) : null}
       </List.Content>
       <SettingsLane kind="action">
         <Button onClick={() => setOpen(true)} size="mail" variant="line">
