@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
-import { Clock, Data, Effect, Option } from "effect";
+import { Clock, Config, Data, Effect, Option } from "effect";
 import { githubApiOrigin, githubAppConfig } from "../routes/github-app";
 import {
   type DevelopmentIdentity,
@@ -9,6 +9,7 @@ import {
 import { resolveGithubDevelopment } from "../routes/github-development-provider";
 import { delayUntilDue } from "./due-wakes";
 import { githubInbox } from "./github-inbox";
+import { makeGithubMergeFacts } from "./github-merge-facts";
 import { reconcileGithubProjection } from "./github-projection";
 import { githubReconciliationStore } from "./github-reconciliation-store";
 import { makeWorkMergeObserver } from "./work-merge-observer";
@@ -115,6 +116,13 @@ export const makeGithubReconciliation = Effect.gen(function* () {
   const store = githubReconciliationStore(database);
   const app = yield* githubAppConfig;
   const origin = yield* githubApiOrigin;
+  const mergeFactsEnabled = yield* Config.boolean(
+    "GITHUB_MERGE_FACTS_ENABLED"
+  ).pipe(Config.withDefault(false));
+  const recordMerge =
+    mergeFactsEnabled && Option.isSome(app)
+      ? yield* makeGithubMergeFacts(app.value, origin)
+      : undefined;
   const publishObservation = yield* makeWorkMergeObserver;
   const knownDeletion = (row: Target["row"], deletion: Deletion) =>
     Effect.gen(function* () {
@@ -236,10 +244,22 @@ export const makeGithubReconciliation = Effect.gen(function* () {
       if (Option.isNone(app)) {
         return;
       }
-      const delivery = yield* inbox.claim(id, yield* observeTime);
+      const claimedAt = yield* observeTime;
+      const delivery = yield* inbox.claim(id, claimedAt);
       if (!delivery) {
         return;
       }
+      yield* Effect.annotateCurrentSpan({
+        queueAgeMs: Math.max(
+          0,
+          claimedAt.getTime() - delivery.receivedAt.getTime()
+        ),
+        attempt: delivery.fence,
+        mergeFactsEnabled,
+      });
+      const merged = recordMerge
+        ? yield* Effect.either(recordMerge(delivery))
+        : undefined;
       const { installationId, repositoryId, event } = delivery;
       if (
         installationId &&
@@ -250,7 +270,10 @@ export const makeGithubReconciliation = Effect.gen(function* () {
           installationId,
           repositoryId,
           recordedDeletion(delivery)
-        );
+        ).pipe(Effect.withSpan("GithubReconciliation.refreshScope"));
+      }
+      if (merged) {
+        yield* merged;
       }
       yield* inbox.settle(id, delivery.fence, yield* observeTime);
     }).pipe(
