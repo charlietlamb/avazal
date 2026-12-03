@@ -402,9 +402,16 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
                 name: "Checkout bugs",
                 scope: "personal",
                 when: {
-                  _tag: "Message",
-                  conditions: [
-                    { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+                  sources: [
+                    {
+                      _tag: "Message",
+                      conditions: [
+                        {
+                          fieldId: "type",
+                          op: { _tag: "Is", values: ["bug"] },
+                        },
+                      ],
+                    },
                   ],
                 },
                 agent: {

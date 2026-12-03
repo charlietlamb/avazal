@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { stackQuery } from "./support";
 
 const BUG_TRIAGE = "Bug triage";
@@ -21,6 +21,28 @@ interface Seeded {
 
 export const triggerRow = (page: Page, name: string | RegExp) =>
   page.locator('[data-design="trigger-row"]').filter({ hasText: name });
+
+const startsWith = (label: string) =>
+  new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+
+export const pickWhen = async (
+  page: Page,
+  path: readonly [string, ...string[]],
+  root: Page | Locator = page
+) => {
+  const last = path.at(-1) ?? path[0];
+  await root.locator('[data-design="when-chip"]').click();
+  for (const label of path.slice(0, -1)) {
+    await page.getByRole("menuitem", { name: startsWith(label) }).click();
+  }
+  await page
+    .getByRole("menuitemcheckbox", { name: startsWith(last) })
+    .last()
+    .click();
+  while ((await page.getByRole("menu").count()) > 0) {
+    await page.keyboard.press("Escape");
+  }
+};
 
 export const triggerPane = (page: Page) =>
   page.locator('[data-design="trigger-pane"]');
