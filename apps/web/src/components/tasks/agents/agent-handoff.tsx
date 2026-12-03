@@ -122,7 +122,7 @@ export function AgentHandoff({
       <PopoverContent
         align="end"
         aria-label="Agent handoff"
-        className="w-83 rounded-[10px] border border-line-strong text-xs leading-4 [scrollbar-gutter:auto]"
+        className="w-83 rounded-lg border border-line-strong text-xs leading-4 [scrollbar-gutter:auto]"
         finalFocus={trigger}
         initialFocus={activeRun === null && pickerOpen ? false : undefined}
         onKeyDown={
@@ -189,7 +189,7 @@ export function AgentHandoff({
                 {confirmLabel(choice, claim, mode)}
                 <KbdChord
                   aria-hidden
-                  className="min-w-6.75 rounded-[4px] bg-panel/10 px-1 font-semibold text-[11px] text-panel shadow-none"
+                  className="min-w-6.75 rounded-tile bg-panel/10 px-1 font-semibold text-2xs text-panel shadow-none"
                   keys="mod+enter"
                 />
               </Button>

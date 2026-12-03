@@ -1,23 +1,15 @@
+import { NOTICE_OFFERS_PATH } from "@avazal/schema/api/chat/notices";
 import { noticeFeed } from "@avazal/schema/chat/notices/feed";
-import {
-  decodeNoticeFrame,
-  encodeNoticeFrame,
-  type Notice,
-} from "@avazal/schema/chat/notices/notice";
+import type { Notice } from "@avazal/schema/chat/notices/notice";
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
-import { Effect, Fiber, Option, Stream } from "effect";
+import { Effect, Fiber, Stream } from "effect";
 import { useEffect } from "react";
 import { desktop } from "@/lib/desktop/desktop";
-import {
-  deliverFrame,
-  type NoticeOpener,
-  receiveFrame,
-  showInApp,
-} from "@/notices/deliver-notice";
+import { browserNoticeDelivery } from "@/notices/browser-notice-delivery";
+import { retractNotice, showInApp } from "@/notices/deliver-notice";
 import { asLeader } from "@/notices/notice-leader";
 import { useNoticePermissionPrompt } from "@/notices/use-notice-permission-prompt";
 
-const NOTICES_URL = "/v1/notices/events";
 const NOTICE_TABS = "avazal:notices";
 const WAKE_EVENTS = ["online", "focus", "pageshow"] as const;
 
@@ -34,7 +26,7 @@ const browserWake = Stream.async<Event>((emit) => {
 });
 
 const connect = (lastEventId: string | null, signal: AbortSignal) =>
-  fetch(NOTICES_URL, {
+  fetch(NOTICE_OFFERS_PATH, {
     credentials: "include",
     headers:
       lastEventId === null
@@ -59,32 +51,33 @@ export function useNotices(userId: string | null) {
       const unsubscribe = desktop.on("notice", (notice) =>
         showInApp(notice, opener(router, notice))
       );
-      return () => unsubscribe();
-    }
-    const tabs = new BroadcastChannel(NOTICE_TABS);
-    const share = (frame: Parameters<typeof encodeNoticeFrame>[0]) =>
-      tabs.postMessage(encodeNoticeFrame(frame));
-    const open: NoticeOpener = (notice) => () => {
-      share({ _tag: "NoticeRetracted", id: notice.id });
-      opener(router, notice)();
-    };
-    tabs.onmessage = (event: MessageEvent<unknown>) =>
-      Option.map(decodeNoticeFrame(event.data), (frame) =>
-        receiveFrame(frame, open)
+      const unsubscribeRetraction = desktop.on(
+        "noticeRetracted",
+        retractNotice
       );
+      return () => {
+        unsubscribe();
+        unsubscribeRetraction();
+      };
+    }
+    const channel = `${NOTICE_TABS}:${userId}`;
+    const delivery = browserNoticeDelivery(
+      new BroadcastChannel(channel),
+      (notice) => opener(router, notice)
+    );
     const fiber = Effect.runFork(
       asLeader(
         navigator.locks,
-        NOTICE_TABS,
+        channel,
         noticeFeed({ connect, wake: browserWake }).pipe(
           Stream.runForEach((frame) =>
-            Effect.sync(() => deliverFrame(frame, open, share))
+            Effect.sync(() => delivery.deliver(frame))
           )
         )
       )
     );
     return () => {
-      tabs.close();
+      delivery.close();
       Effect.runFork(Fiber.interrupt(fiber));
     };
   }, [router, userId]);

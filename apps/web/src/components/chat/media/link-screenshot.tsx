@@ -1,3 +1,4 @@
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { linkImageUrl } from "@/chat/media/links/link-media";
 import { MEDIA_FRAME } from "@/components/chat/media/media-frame";
@@ -15,7 +16,7 @@ export function LinkScreenshot({ url }: { readonly url: string }) {
       aria-label={`Open link preview: ${url}`}
       className={cn(
         MEDIA_FRAME,
-        "mt-1 block max-w-full shrink-0 rounded-md bg-raised outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+        `mt-1 block max-w-full shrink-0 rounded-md bg-raised outline-none ${FOCUS_RING}`
       )}
       href={url}
       rel="noreferrer"

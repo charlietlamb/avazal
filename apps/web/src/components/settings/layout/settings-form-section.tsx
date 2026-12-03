@@ -12,7 +12,7 @@ export function SettingsFormSection({
   section,
 }: {
   readonly children: ReactNode;
-  readonly description: string;
+  readonly description?: string;
   readonly dirty: boolean;
   readonly form: string;
   readonly saving: boolean;

@@ -73,7 +73,7 @@ for (const theme of ["light", "dark"] as const) {
     await sidebar.getByRole("button", { name: "Filter runs" }).click();
     const filter = sidebar.getByPlaceholder("Filter runs");
     await filter.fill("does not match");
-    await expect(sidebar.getByText("No matching runs.")).toBeVisible();
+    await expect(sidebar.getByText("No results")).toBeVisible();
     await filter.press("Escape");
     await expect(historyToggle).toHaveAttribute("aria-expanded", "true");
     await historyToggle.click();

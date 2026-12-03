@@ -34,11 +34,7 @@ export function SearchStart({
   return (
     <HomeBody
       empty={
-        <ListEmpty
-          description="Find messages, files, people and channels."
-          glyph={MagnifyingGlassIcon}
-          title="Search your workspace"
-        />
+        <ListEmpty glyph={MagnifyingGlassIcon} title="Search your workspace" />
       }
       isEmpty={recent.length === 0}
     >

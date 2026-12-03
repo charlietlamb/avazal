@@ -133,7 +133,7 @@ const SLACK_TYPES: Readonly<Record<string, SlackKind>> = {
   thread_v2: "thread",
 };
 
-test("@real-slack notifications and Activity match Slack for the same messages", async ({
+test("@real-slack compares notification delivery and Activity data for the same messages", async ({
   browser,
 }) => {
   test.setTimeout(900_000);
@@ -261,33 +261,34 @@ test("@real-slack notifications and Activity match Slack for the same messages",
     const shapeOf = (notice: Expected["notice"]) =>
       notice === "mention" || notice === "message" ? "channel" : notice;
     const shown = async () =>
-      Object.fromEntries(
-        (await noticeTimes(desktop.app)).flatMap((notice) => {
+      (await noticeTimes(desktop.app))
+        .flatMap((notice) => {
           const id = idOf(notice.body);
-          return id === undefined ? [] : [[id, reasonOf(notice.title)]];
+          return id === undefined ? [] : [`${id}:${reasonOf(notice.title)}`];
         })
-      );
-    const wantedNotices = Object.fromEntries(
-      Object.entries(EXPECTED).flatMap(([id, want]) =>
-        want.notice === null ? [] : [[id, shapeOf(want.notice)]]
+        .sort();
+    const wantedNotices = Object.entries(EXPECTED)
+      .flatMap(([id, want]) =>
+        want.notice === null ? [] : [`${id}:${shapeOf(want.notice)}`]
       )
-    );
-    const wantedFrames = Object.fromEntries(
-      Object.entries(EXPECTED).flatMap(([id, want]) =>
-        want.notice === null || want.notice === "message"
-          ? []
-          : [[id, want.notice]]
+      .sort();
+    const wantedFrames = Object.entries(EXPECTED)
+      .flatMap(([id, want]) =>
+        want.notice === null || want.notice === "message" ? [] : [id]
       )
-    );
+      .sort();
 
     const slackNotified = () =>
-      Object.fromEntries(
-        (relay?.notified() ?? []).flatMap((notification) => {
-          const step = sent.find((each) => each.ts === notification.ts);
-          const want = step && wantedFrames[step.id];
-          return step === undefined ? [] : [[step.id, want ?? "unexpected"]];
+      (relay?.notified() ?? [])
+        .flatMap((notification) => {
+          const step = sent.find(
+            (each) =>
+              each.ts === notification.ts &&
+              each.channel === notification.channel
+          );
+          return step === undefined ? [] : [step.id];
         })
-      );
+        .sort();
 
     await test.step("Slack itself notifies for these messages", async () => {
       await relay?.settled();
@@ -295,7 +296,7 @@ test("@real-slack notifications and Activity match Slack for the same messages",
       expect.soft(slackNotified()).toEqual(wantedFrames);
     });
 
-    await test.step("Avazal shows the same notifications", async () => {
+    await test.step("Avazal calls Notification.show for the expected messages once each", async () => {
       try {
         await expect
           .poll(
@@ -351,7 +352,7 @@ test("@real-slack notifications and Activity match Slack for the same messages",
       expect(await shown()).toEqual(wantedNotices);
     });
 
-    await test.step("Avazal Activity lists the same items", async () => {
+    await test.step("Avazal Activity API returns the expected items without duplicates", async () => {
       const page = (await desktop.window.evaluate(
         async (id) =>
           (await fetch(`/v1/chat/activity?workspaceId=${id}&tab=all`)).json(),
@@ -359,29 +360,23 @@ test("@real-slack notifications and Activity match Slack for the same messages",
       )) as {
         items: { kind: AvazalKind; message: { id: string } }[];
       };
-      const listed = Object.fromEntries(
-        sent.flatMap((step) => {
-          const kinds = page.items
-            .filter((entry) => entry.message.id === step.ts)
-            .map((entry) => entry.kind);
-          const wanted = EXPECTED[step.id]?.activity;
-          if (kinds.length === 0 || !(step.id in EXPECTED)) {
-            return [];
-          }
-          return [
-            [
-              step.id,
-              wanted && kinds.includes(wanted) ? wanted : kinds.join(","),
-            ],
-          ];
+      const listed = page.items
+        .flatMap((entry) => {
+          const step = sent.find(
+            (sentItem) =>
+              sentItem.ts === entry.message.id &&
+              (sentItem.id === "reaction-on-mine") ===
+                (entry.kind === "reaction")
+          );
+          return step ? [`${step.id}:${entry.kind}`] : [];
         })
-      );
+        .sort();
       expect(listed).toEqual(
-        Object.fromEntries(
-          Object.entries(EXPECTED).flatMap(([id, want]) =>
-            want.activity === null ? [] : [[id, want.activity]]
+        Object.entries(EXPECTED)
+          .flatMap(([id, want]) =>
+            want.activity === null ? [] : [`${id}:${want.activity}`]
           )
-        )
+          .sort()
       );
     });
 
@@ -423,7 +418,7 @@ test("@real-slack notifications and Activity match Slack for the same messages",
       );
     });
 
-    await test.step("the dock badge counts what Slack's does", async () => {
+    await test.step("Avazal sidebar totals agree with Slack's reported counts", async () => {
       const slackBadge = async () => {
         const badges = (
           (await slackCall("client.counts", {}, tester)) as unknown as {

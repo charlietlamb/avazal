@@ -1,4 +1,5 @@
 import type { ArtifactItem } from "@avazal/schema/agents/runs/artifacts";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import { DownloadIcon } from "@/components/chat/chat-icons";
@@ -71,7 +72,7 @@ export function ArtifactImages({
               aria-label={thumb.name}
               aria-pressed={at === index}
               className={cn(
-                "h-10 w-16 shrink-0 overflow-hidden rounded-sm bg-chip outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                `h-10 w-16 shrink-0 overflow-hidden rounded-sm bg-chip outline-none ${FOCUS_RING}`,
                 at === index
                   ? "ring-[1.5px] ring-ink ring-inset"
                   : "opacity-80 hover:opacity-100"

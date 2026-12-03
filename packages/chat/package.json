@@ -31,6 +31,7 @@
     "./repositories/agents/identity-directory": "./src/repositories/agents/identity-directory.ts",
     "./repositories/accounts/chat-deletion": "./src/repositories/accounts/chat-deletion.ts",
     "./repositories/accounts/slack-actors": "./src/repositories/accounts/slack-actors.ts",
+    "./repositories/activity/activity-read-targets": "./src/repositories/activity/activity-read-targets.ts",
     "./repositories/activity/chat-activity-done": "./src/repositories/activity/chat-activity-done.ts",
     "./repositories/chat-deliveries": "./src/repositories/chat-deliveries.ts",
     "./repositories/chat-events": "./src/repositories/chat-events.ts",

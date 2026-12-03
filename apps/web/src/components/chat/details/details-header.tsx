@@ -20,7 +20,7 @@ export function DetailsHeader({
         className="size-3.75 text-ink-secondary"
         conversation={conversation}
       />
-      <DialogTitle className="min-w-0 flex-1 truncate font-semibold text-ink text-lead leading-6">
+      <DialogTitle className="min-w-0 flex-1 truncate font-semibold text-ink text-title">
         {conversation.name}
       </DialogTitle>
       {capabilities?.huddles && capabilities.linkOut ? (

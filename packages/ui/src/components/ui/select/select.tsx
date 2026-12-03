@@ -69,16 +69,15 @@ function SelectTrigger({
 
 function SelectItem({
   className,
-  indicatorSide = "end",
   children,
   ...props
-}: SelectPrimitive.Item.Props & { indicatorSide?: "start" | "end" }) {
+}: SelectPrimitive.Item.Props) {
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
         MENU_ITEM,
-        indicatorSide === "start" ? "pl-8" : "pr-8",
+        "pr-8",
         "*:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         className
       )}
@@ -89,7 +88,7 @@ function SelectItem({
       </SelectPrimitive.ItemText>
       <SelectPrimitive.ItemIndicator
         render={
-          <span className={cn("pointer-events-none absolute flex items-center justify-center", indicatorSide === "start" ? "left-2" : "right-2")} />
+          <span className="pointer-events-none absolute right-2 flex items-center justify-center" />
         }
       >
         <CheckIcon className="pointer-events-none" />

@@ -15,7 +15,7 @@ export const SOFT_FILL =
 export const BUTTON_VARIANTS = {
   default: `${BUTTON} skeleton:skeleton-block bg-foreground text-background shadow-(--shadow-control) hover:bg-foreground/90`,
   outline: `${BUTTON} skeleton:skeleton-block ${SURFACE_CONTROL} ${SURFACE_CONTROL_HOVER} text-foreground`,
-  glass: `${BUTTON} bg-white/80 text-foreground shadow-[inset_0_0_0_1px_rgb(23_23_26/10%),0_1px_2px_rgb(0_0_0/5%)] backdrop-blur-md hover:bg-white/90 dark:bg-white/6 dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/12%)] dark:hover:bg-white/10`,
+  glass: `${BUTTON} bg-panel/80 text-foreground shadow-[inset_0_0_0_1px_rgb(23_23_26/10%),0_1px_2px_rgb(0_0_0/5%)] backdrop-blur-md hover:bg-panel/90 dark:bg-alpha-4 dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/12%)] dark:hover:bg-alpha-8`,
   ghost: `${BUTTON} hover:bg-alpha-4 hover:text-foreground active:bg-alpha-8 aria-expanded:bg-alpha-4`,
   tint: `${BUTTON} bg-alpha-8 text-foreground hover:bg-foreground/12 active:bg-foreground/15`,
   bare: `${BUTTON} text-muted-foreground hover:text-foreground aria-expanded:text-foreground`,

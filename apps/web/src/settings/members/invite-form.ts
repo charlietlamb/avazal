@@ -10,7 +10,9 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export const inviteEmailValidator = Schema.standardSchemaV1(
   Schema.Trim.pipe(
     Schema.nonEmptyString({ message: () => "Enter an email address" }),
-    Schema.pattern(EMAIL, { message: () => "That doesn't look like an email" })
+    Schema.pattern(EMAIL, {
+      message: () => "That doesn't look like an email address",
+    })
   )
 );
 

@@ -155,12 +155,22 @@ export const ChatMeLive = Layer.effect(
           memberRefresh
         ).pipe(Effect.withSpan("ChatMe.setProfile")),
       setDnd: (session, workspaceId, until) =>
-        writeThen(
-          session,
-          workspaceId,
-          (chat) => chat.setDnd(until),
-          presenceRefresh(until)
-        ).pipe(Effect.withSpan("ChatMe.setDnd")),
+        Effect.gen(function* () {
+          const writer = yield* context.inWorkspace(session, workspaceId);
+          yield* writer.run((chat) => chat.setDnd(until));
+          return yield* writer
+            .run(
+              (chat) =>
+                chat.ownDnd?.(writer.viewer.memberId) ??
+                presenceRefresh(until)(chat, writer)
+            )
+            .pipe(
+              Effect.flatMap((changes) => refreshedProfile(writer, changes)),
+              deliveredButStale(
+                "Your notification pause was updated, but Avazal couldn’t read it back yet."
+              )
+            );
+        }).pipe(Effect.withSpan("ChatMe.setDnd")),
       setPresence: (session, workspaceId, state) =>
         writeThen(
           session,

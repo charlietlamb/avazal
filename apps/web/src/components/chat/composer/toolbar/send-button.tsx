@@ -1,4 +1,5 @@
 import { KbdChord } from "@avazal/ui/components/kbd";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 
@@ -49,7 +50,7 @@ export function SendButton({
       <button
         aria-keyshortcuts="Enter"
         className={cn(
-          "group/button flex items-center font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default",
+          `group/button flex items-center font-medium outline-none ${FOCUS_RING} disabled:cursor-default`,
           sizes.button
         )}
         data-design="send"

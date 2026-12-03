@@ -79,25 +79,13 @@ export const dayKey = (at: Date, timeZone?: string) =>
     ? `${at.getMonth() + 1}/${at.getDate()}/${at.getFullYear()}`
     : dayKeyFormat(timeZone).format(at);
 
-export interface StampStyle {
-  readonly clock: string;
-  readonly day: string;
-}
-
-const STAMP: StampStyle = { clock: "h:mm a", day: "d MMM" };
-
-export const weekStamp = (
-  at: Date,
-  now: Date,
-  timeZone?: string,
-  style: StampStyle = STAMP
-) => {
+export const weekStamp = (at: Date, now: Date, timeZone?: string) => {
   if (sameDayIn(at, now, timeZone)) {
-    return formatIn(at, style.clock, timeZone);
+    return clock12(at, timeZone);
   }
   return now.getTime() - at.getTime() < WEEK_DAYS * DAY_MS
     ? weekday(at, timeZone)
-    : formatIn(at, style.day, timeZone);
+    : dayMonth(at, timeZone);
 };
 
 const minutesApart = (from: Date, to: Date) =>
@@ -151,3 +139,13 @@ export const dayRange = (from: Date, to: Date, timeZone?: string) => {
   );
   return `${start} – ${end}`;
 };
+
+const wallTime = (hour: number, minute = 0) =>
+  new Date(2000, 0, 1, hour, minute);
+
+export const wallClock = (value: string) => {
+  const [hour = 0, minute = 0] = value.split(":").map(Number);
+  return clock12(wallTime(hour, minute));
+};
+
+export const hourLabel = (hour: number) => formatIn(wallTime(hour), "h a");

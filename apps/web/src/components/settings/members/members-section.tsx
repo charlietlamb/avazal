@@ -39,11 +39,6 @@ export function MembersSection() {
           </Button>
         ) : null
       }
-      description={
-        manager
-          ? "Invite teammates and decide what they can change."
-          : "Everyone in this workspace. Owners and admins manage access."
-      }
       section="members"
     >
       <SettingsQueryState

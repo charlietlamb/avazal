@@ -5,9 +5,11 @@ import {
   DropdownMenuShortcut,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
-import { MENU_HINT } from "@avazal/ui/lib/popup";
-import type { ReactNode } from "react";
+import { MENU_HINT, MENU_ICON } from "@avazal/ui/lib/popup";
+import { KeyboardIcon } from "@phosphor-icons/react";
+import { useNavigate } from "@tanstack/react-router";
 import {
+  AccountBellIcon,
   AccountSignOutIcon,
   AccountSlidersIcon,
 } from "@/components/shell/account/account-menu-icons";
@@ -29,15 +31,14 @@ export interface SidebarUserInfo {
 }
 
 export function AccountMenuItems({
-  shortcuts = null,
   switcher,
   user,
 }: {
-  readonly shortcuts?: ReactNode;
   readonly switcher?: SwitcherOpenState;
   readonly user: SidebarUserInfo | null;
 }) {
   const openTab = useOpenTab();
+  const navigate = useNavigate();
   const mod = useMetaKeyLabel();
   const accounts = useDeviceAccounts();
   return (
@@ -54,7 +55,25 @@ export function AccountMenuItems({
             {hintOf("settings.open", mod)}
           </DropdownMenuShortcut>
         </DropdownMenuItem>
-        {shortcuts}
+        <DropdownMenuItem
+          onClick={() => {
+            navigate({ to: "/settings/notifications" }).catch(() => undefined);
+          }}
+        >
+          <AccountBellIcon />
+          <span className="flex-1">Notifications</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => {
+            navigate({ to: "/settings/keyboard" }).catch(() => undefined);
+          }}
+        >
+          <KeyboardIcon className={MENU_ICON} />
+          <span className="flex-1">Keyboard shortcuts</span>
+          <DropdownMenuShortcut>
+            {hintOf("help.toggle", mod)}
+          </DropdownMenuShortcut>
+        </DropdownMenuItem>
         <AccountSwitcher
           accounts={accounts}
           currentEmail={user?.email ?? null}

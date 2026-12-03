@@ -6,7 +6,7 @@ import {
   type TranscriptPart,
 } from "@avazal/schema/agents/runs/transcript";
 import type { RunNoticeOutcome } from "@avazal/schema/ambient/effects";
-import { runNoticePath, runNoticeText } from "./run-notice";
+import { reportText, runNoticePath, runNoticeText } from "./run-notice";
 
 const run = { harness: "devin", title: "Fix invite links" } as const;
 
@@ -91,5 +91,28 @@ describe("runNoticeText", () => {
     expect(bodyOf("failed", transcript([], "Tests failed on main"))).toBe(
       "Tests failed on main"
     );
+  });
+});
+
+describe("reportText", () => {
+  test("a report wins, otherwise the agent's last reply is the report", () => {
+    const report: TranscriptPart = {
+      _tag: "Report",
+      id: "report",
+      outcomes: [],
+      source: "agent",
+      status: "done",
+      summary: "Shipped",
+    };
+    expect(reportText(transcript([text("first"), report, text("last")]))).toBe(
+      "Shipped"
+    );
+    expect(
+      reportText(
+        transcript([text("first"), text("PR #6801 is queued.\n\nCI is green.")])
+      )
+    ).toBe("PR #6801 is queued.\n\nCI is green.");
+    expect(reportText(transcript([text("  ")]))).toBeNull();
+    expect(reportText(null)).toBeNull();
   });
 });

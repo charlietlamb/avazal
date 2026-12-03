@@ -41,13 +41,8 @@ export function ReactionSignalsTable() {
       id: "when",
       header: <span className="px-4">When</span>,
       cell: (row) => (
-        <span className="flex flex-col px-4 py-2">
-          <span className="font-medium text-ink text-label leading-4.5">
-            {row.label}
-          </span>
-          <span className="text-ink-faint text-xs leading-4">
-            {row.description}
-          </span>
+        <span className="px-4 py-2 font-medium text-ink text-label leading-4.5">
+          {row.label}
         </span>
       ),
     },
@@ -119,13 +114,11 @@ export function ReactionSignalsTable() {
         <h2 className="font-medium text-ink text-label leading-5" id={titleId}>
           Reactions
         </h2>
-        <span className="text-ink-faint text-xs leading-4">
-          Nothing shows on a message until you turn it on
-        </span>
       </div>
       <DataTable<SignalRow>
         columns={columns}
         label="Reactions"
+        minWidth={560}
         rowKey={(row) => row.key}
         rows={SIGNAL_ROWS}
         variant="contained"

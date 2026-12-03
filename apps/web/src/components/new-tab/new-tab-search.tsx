@@ -26,10 +26,10 @@ import { useCommandMenu } from "@/components/shell/command-menu/use-command-menu
 import { useFirstKeysOf } from "@/keyboard/keyboard-store";
 
 const HINTS: readonly CommandMenuHint[] = [
-  { keys: "↑↓", label: "Move" },
-  { keys: "⇥", label: "Switch app" },
-  { keys: "↵", label: "Open" },
-  { keys: "⌘↵", label: "New tab" },
+  { keys: "up down", label: "Move" },
+  { keys: "tab", label: "Switch app" },
+  { keys: "enter", label: "Open" },
+  { keys: "mod+enter", label: "New tab" },
 ];
 
 export function NewTabSearch({

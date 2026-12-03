@@ -17,10 +17,6 @@ export function ConnectedAppsCard() {
           {apps.length === 0 ? (
             <List.Empty variant="inline">
               <EmptyState.Title>No connected apps</EmptyState.Title>
-              <EmptyState.Description>
-                Add Avazal's MCP URL to Claude, ChatGPT or Cursor and sign in to
-                connect without a key.
-              </EmptyState.Description>
             </List.Empty>
           ) : (
             apps.map((app) => (

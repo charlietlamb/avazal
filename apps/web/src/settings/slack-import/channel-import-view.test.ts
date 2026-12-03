@@ -58,10 +58,10 @@ describe("channelMatches", () => {
 describe("emptyChannelsMessage", () => {
   test("says the workspace is empty only when nothing is filtered", () => {
     expect(emptyChannelsMessage(0, " ", "all")).toBe(
-      "No channels in this workspace yet."
+      "No channels in this workspace yet"
     );
-    expect(emptyChannelsMessage(0, "x", "all")).toBe("No channels match.");
-    expect(emptyChannelsMessage(0, "", "on")).toBe("No channels match.");
-    expect(emptyChannelsMessage(4, "", "all")).toBe("No channels match.");
+    expect(emptyChannelsMessage(0, "x", "all")).toBe("No channels match");
+    expect(emptyChannelsMessage(0, "", "on")).toBe("No channels match");
+    expect(emptyChannelsMessage(4, "", "all")).toBe("No channels match");
   });
 });

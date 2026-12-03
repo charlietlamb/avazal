@@ -80,7 +80,7 @@ describe("triggerDraft", () => {
 
   test("leads with the plain prompt, then the read-only note and the thread", () => {
     expect(draft.prompt.startsWith(trigger.prompt)).toBe(true);
-    expect(draft.prompt).toContain("Read only");
+    expect(draft.prompt).toContain("nobody is watching it live");
     expect(draft.prompt).toContain("Sentry:\nCheckout fails for EU cards");
     expect(draft.prompt).toContain("Bot:\nStarted after the deploy");
     expect(draft.prompt).not.toContain("gone");
@@ -150,7 +150,7 @@ describe("SC-24: scheduleDraft", () => {
   test("with no reads it names no channels and covers the slot window", () => {
     const draft = scheduleDraft({ ...trigger, when: when(0) }, agent, window);
     expect(draft.prompt.startsWith(trigger.prompt)).toBe(true);
-    expect(draft.prompt).toContain("Read only");
+    expect(draft.prompt).toContain("nobody is watching it live");
     expect(draft.prompt).toContain(
       "2026-11-27T09:00:00.000Z to 2026-11-30T09:00:00.000Z"
     );

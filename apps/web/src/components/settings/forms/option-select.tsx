@@ -61,11 +61,7 @@ export function OptionSelect<Value extends string | number>({
       <SelectContent align="end" className={LOOK[look].popup}>
         <SelectGroup>
           {options.map((option) => (
-            <SelectItem
-              indicatorSide={look === "pill" ? "start" : "end"}
-              key={option}
-              value={option}
-            >
+            <SelectItem key={option} value={option}>
               {label(option)}
             </SelectItem>
           ))}

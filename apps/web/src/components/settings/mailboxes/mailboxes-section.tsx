@@ -70,7 +70,6 @@ export function MailboxesSection() {
           Connect Gmail
         </Button>
       }
-      description="The mailboxes Avazal reads, sorts and drafts replies for. Your messages are encrypted with a key only Avazal's servers can use. Disconnecting deletes the key."
       section="mailboxes"
     >
       <SettingsQueryState
@@ -95,9 +94,6 @@ export function MailboxesSection() {
             <EmptyState variant="boxed">
               <EmptyState.Content>
                 <EmptyState.Title>No mailboxes yet</EmptyState.Title>
-                <EmptyState.Description>
-                  Connect Gmail and Avazal starts sorting the last 30 days.
-                </EmptyState.Description>
               </EmptyState.Content>
               <EmptyState.Actions>
                 <Button onClick={connect} size="mail" variant="brand">

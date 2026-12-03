@@ -24,7 +24,7 @@ import { Array as Arr, Option } from "effect";
 import { scheduleReads } from "../../domain/triggers/routes";
 
 const READ_ONLY_NOTE =
-  "This run was started by a trigger. Read only: open pull requests as drafts, and don't message people or post anywhere yourself.";
+  "This run was started by a trigger, so nobody is watching it live. Do what the instructions above ask without asking first. Any other write, such as merging, pushing to a shared branch, changing a ticket or messaging someone the instructions don't name, needs you to be certain it is what they ask for; if you aren't, leave it and say why in your reply. Open pull requests as drafts.";
 
 const deliveryOf = (route: ReportRoute) => {
   switch (route._tag) {

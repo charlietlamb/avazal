@@ -17,6 +17,10 @@ import {
   type SlackSidebarPrefs,
 } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import { isDirect } from "@/chat/directory/chat-directory";
+import {
+  hasSidebarUnread,
+  sidebarAttention,
+} from "@/chat/sidebar/sidebar-unread";
 
 export interface SidebarOptions {
   readonly hideMuted: boolean;
@@ -72,12 +76,10 @@ const visible = (
   hideMuted: boolean
 ) =>
   isDirect(row.conversation)
-    ? !row.closed
+    ? !row.closed || (row.muted && sidebarAttention(row) > 0)
     : row.conversation.id === activeId ||
-      !(row.conversation.archived || (hideMuted && row.muted));
-
-const hasUnread = (row: SidebarRow) =>
-  row.mentions > 0 || (row.unread > 0 && !row.muted);
+      (!row.conversation.archived &&
+        (!(hideMuted && row.muted) || sidebarAttention(row) > 0));
 
 const activityOf = (row: SidebarRow) =>
   row.activeAt === undefined ? latestOf(row) : (row.activeAt?.getTime() ?? 0);
@@ -97,7 +99,7 @@ const byRecent: Compare = (left, right) => activityOf(right) - activityOf(left);
 
 const byPriority: Compare = (left, right) =>
   right.mentions - left.mentions ||
-  Number(hasUnread(right)) - Number(hasUnread(left)) ||
+  Number(hasSidebarUnread(right)) - Number(hasSidebarUnread(left)) ||
   byRecent(left, right);
 
 const SLACK_SORTS: Record<
@@ -156,9 +158,9 @@ const KEEPS: Record<
   (row: SidebarRow, now: number) => boolean
 > = {
   all: () => true,
-  active: (row, now) => hasUnread(row) || recentlyActive(row, now),
-  unreads: hasUnread,
-  mentions: hasUnread,
+  active: (row, now) => hasSidebarUnread(row) || recentlyActive(row, now),
+  unreads: hasSidebarUnread,
+  mentions: hasSidebarUnread,
 };
 
 const starredIn = (sections: readonly SidebarSection[]) =>
@@ -220,7 +222,7 @@ const placeRows = (
 };
 
 const shownWhenCollapsed = (row: SidebarRow, activeId: string | null) =>
-  row.conversation.id === activeId || (row.unread > 0 && !row.muted);
+  row.conversation.id === activeId || hasSidebarUnread(row);
 
 const hidden = (section: SidebarSection, rows: readonly SidebarRow[]) =>
   rows.length === 0 &&

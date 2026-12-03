@@ -31,7 +31,6 @@ import { ChatConversations } from "../sealing/sealed-tables";
 import { commentKind, commentThreads } from "./notice-comments";
 import {
   authorIdOf,
-  followedRoots,
   type MessageRef,
   mentionKinds,
   speakerName,
@@ -96,21 +95,28 @@ export const loadNoticeMessages = (
       ],
       { concurrency: "unbounded" }
     );
-    const messages = yield* hydrateMessages(
-      db,
-      sealed,
-      viewer.accountId,
-      rows.map((row) => row.message)
-    );
-    const [mentioned, followed, comments, opened] = yield* Effect.all(
+    const [messages, opened] = yield* Effect.all(
       [
-        Effect.promise(() => mentionKinds(db, refs, targets)),
-        Effect.promise(() => followedRoots(db, viewer, messages)),
-        commentThreads(db, sealed, messages),
+        hydrateMessages(
+          db,
+          sealed,
+          viewer.accountId,
+          rows.map((row) => row.message)
+        ),
         sealed.open(
           ChatConversations,
           rows.map((row) => row.conversation)
         ),
+      ],
+      { concurrency: "unbounded" }
+    );
+    const general = new Set(
+      opened.flatMap((row) => (row.properties.isGeneral ? [row.id] : []))
+    );
+    const [mentioned, comments] = yield* Effect.all(
+      [
+        Effect.promise(() => mentionKinds(db, refs, targets, general)),
+        commentThreads(db, sealed, messages),
       ],
       { concurrency: "unbounded" }
     );
@@ -175,14 +181,7 @@ export const loadNoticeMessages = (
             groupDm: conversation.kind === "group",
             edited: message.editedAt !== null,
             mention: mentioned.get(key) ?? null,
-            followedReply:
-              reply &&
-              followed.has(
-                messageKey(
-                  message.conversationId,
-                  message.thread?.rootId ?? message.id
-                )
-              ),
+            threadFollowing: reply ? message.thread.following : null,
             muted: mutedIn.get(message.conversationId) ?? false,
             reply,
             text: plainText(message.content),

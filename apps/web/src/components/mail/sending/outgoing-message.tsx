@@ -40,7 +40,7 @@ export function OutgoingMessage({
       />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <header className="flex h-5 shrink-0 items-baseline gap-1.5">
-          <span className="max-w-3/5 shrink-0 truncate font-semibold text-ink text-message tracking-[-0.011em]">
+          <span className="max-w-3/5 shrink-0 truncate font-semibold text-ink text-message tracking-title">
             {senderLabel(message)}
           </span>
           <OutgoingStatus actions={actions} message={message} send={send} />

@@ -7,12 +7,6 @@ import { useWorkspaceActions } from "@/chat/workspace/use-workspace-actions";
 import { ChatArt } from "@/components/shell/empty-art";
 import { startChatConnect } from "@/errors/show-error-toast";
 
-const NOTES = [
-  "You can still read what's already here.",
-  "Sending, reacting and approvals are paused.",
-  "Drafts you wrote stay saved and send after you reconnect.",
-] as const;
-
 export function DisconnectedCard({
   connection,
 }: {
@@ -30,20 +24,7 @@ export function DisconnectedCard({
       </EmptyState.Icon>
       <EmptyState.Content>
         <EmptyState.Title>{`${label} is disconnected`}</EmptyState.Title>
-        <EmptyState.Description>
-          {`Access to ${workspace.name} was revoked. Channels and DMs stop updating until you reconnect.`}
-        </EmptyState.Description>
       </EmptyState.Content>
-      <ul className="flex flex-col gap-1 text-label leading-5">
-        {NOTES.map((note) => (
-          <li className="flex gap-2" key={note}>
-            <span aria-hidden className="text-ink-faint">
-              ·
-            </span>
-            <span className="text-ink-muted">{note}</span>
-          </li>
-        ))}
-      </ul>
       <EmptyState.Actions>
         <Button
           className="h-8 rounded-md px-3 font-medium"

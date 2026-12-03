@@ -34,7 +34,7 @@ function AccessState({
     >
       <AccessCard className="items-center text-center shadow-none">
         <SharedMarkTile>{mark}</SharedMarkTile>
-        <h1 className="pt-5 font-semibold text-ink text-subject tracking-[-0.01em]">
+        <h1 className="pt-5 font-semibold text-ink text-subject tracking-title">
           {title}
         </h1>
         <p className="max-w-80 pt-1.5 text-ink-muted text-message">{body}</p>

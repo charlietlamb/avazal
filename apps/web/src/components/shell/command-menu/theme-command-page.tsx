@@ -27,9 +27,9 @@ import { CommandMenuName } from "@/components/shell/command-menu/command-menu-na
 import { isMenuToggle } from "@/components/shell/command-menu/use-command-menu";
 
 const THEME_HINTS: readonly CommandMenuHint[] = [
-  { keys: "↑↓", label: "Preview" },
-  { keys: "↵", label: "Apply" },
-  { keys: "esc", label: "Back" },
+  { keys: "up down", label: "Preview" },
+  { keys: "enter", label: "Apply" },
+  { keys: "escape", label: "Back" },
 ];
 
 export function ThemeCommandPage({

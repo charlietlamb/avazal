@@ -548,7 +548,14 @@ test("events a reconnected stream replays are not applied twice", async () => {
       )
     )
   );
-  expect(invalidated).toHaveLength(5);
+  expect(invalidated).toEqual([
+    chatKeys.replies(workspaceId, conversationId, ExternalId.make("1.0")),
+    chatKeys.messages(workspaceId, conversationId),
+    chatKeys.threads(workspaceId),
+    chatKeys.sidebar(workspaceId),
+    chatKeys.activity(workspaceId),
+    chatKeys.assistant,
+  ]);
   invalidated = [];
   source().onmessage?.(
     message(

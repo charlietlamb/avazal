@@ -116,7 +116,7 @@ export function SlackMenu() {
           }}
           iconOf={({ id, image, label }) => (
             <ContactAvatar
-              className="rounded-[4px]"
+              className="rounded-tile"
               email={id}
               image={image ?? null}
               name={label}

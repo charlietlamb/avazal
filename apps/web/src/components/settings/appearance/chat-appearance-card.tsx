@@ -14,14 +14,12 @@ const SIDEBAR = [
   {
     key: "dmsTab",
     title: "Show DMs as a separate tab",
-    description: "Moves direct messages out of the sidebar list.",
   },
   {
     key: "dmAvatars",
     title: "Show profile photos next to DMs",
-    description: "",
   },
-  { key: "hideMuted", title: "Hide muted channels", description: "" },
+  { key: "hideMuted", title: "Hide muted channels" },
 ] as const;
 
 const SORT_LABELS: Record<SidebarSort, string> = {
@@ -63,9 +61,6 @@ export function ChatAppearanceCard({
       <List.Row>
         <List.Content>
           <List.Title>Conversation width</List.Title>
-          <List.Description>
-            Centred keeps messages in a narrower column on wide windows.
-          </List.Description>
         </List.Content>
         <SettingsLane kind="control">
           <OptionSelect
@@ -110,9 +105,6 @@ export function ChatAppearanceCard({
       <List.Row>
         <List.Content>
           <List.Title>Show in sidebar</List.Title>
-          <List.Description>
-            Starred, open and unread conversations always show.
-          </List.Description>
         </List.Content>
         <SettingsLane kind="control">
           <OptionSelect
@@ -128,9 +120,6 @@ export function ChatAppearanceCard({
         <List.Row key={row.key}>
           <List.Content>
             <List.Title>{row.title}</List.Title>
-            {row.description === "" ? null : (
-              <List.Description>{row.description}</List.Description>
-            )}
           </List.Content>
           <SettingsLane kind="control">
             <Switch

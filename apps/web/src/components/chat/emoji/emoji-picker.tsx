@@ -27,7 +27,7 @@ export function EmojiPicker(props: ComponentProps<typeof EmojiPickerPanel>) {
     return <LoadedPanel {...props} />;
   }
   return (
-    <Suspense fallback={<div className="h-[468px] w-[361px] max-w-full" />}>
+    <Suspense fallback={<div className="h-117 w-90.25 max-w-full" />}>
       <Panel {...props} />
     </Suspense>
   );

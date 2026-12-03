@@ -65,7 +65,8 @@ export const linkedRunId = (
 
 export const externalRun = (
   holder: Session,
-  spec: Pick<NewRun, "harness" | "title" | "source">,
+  spec: Pick<NewRun, "harness" | "title" | "source"> &
+    Partial<Pick<NewRun, "target">>,
   fields: Pick<
     NewRun,
     "id" | "connectionId" | "access" | "externalId" | "externalUrl"
@@ -75,7 +76,7 @@ export const externalRun = (
   ...fields,
   organizationId: holder.organizationId,
   requesterUserId: holder.userId,
-  target: null,
+  target: spec.target ?? null,
   state: "queued",
   bound: false,
   cursor: null,

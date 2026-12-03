@@ -33,6 +33,10 @@ describe("scheduling form", () => {
     expect(parseClock("0930")).toBe(570);
     expect(parseClock(" 17:00 ")).toBe(1020);
     expect(parseClock("24:00")).toBe(1440);
+    expect(parseClock("12:30 PM")).toBe(750);
+    expect(parseClock("12am")).toBe(0);
+    expect(parseClock("9:30p")).toBe(1290);
+    expect(parseClock("13:00 PM")).toBeNull();
     expect(parseClock("24:30")).toBeNull();
     expect(parseClock("9:75")).toBeNull();
     expect(parseClock("noon")).toBeNull();

@@ -45,23 +45,34 @@ export const stats = (values: readonly number[]) =>
 export const noticeTimes = (app: ElectronApplication) =>
   app.evaluate(() => (globalThis as NoticeStore).__notices ?? []);
 
-export const watchNotices = (app: ElectronApplication) =>
-  app.evaluate(({ Notification }) => {
+export const watchNotices = (
+  app: ElectronApplication,
+  signal: "dispatch" | "show" = "dispatch"
+) =>
+  app.evaluate(({ Notification }, when) => {
     const store = globalThis as NoticeStore;
     if (store.__notices !== undefined) {
       return;
     }
     store.__notices = [];
     const show = Notification.prototype.show;
-    Notification.prototype.show = function shown(this: Notification) {
-      store.__notices?.push({
-        at: Date.now(),
-        title: this.title,
-        body: this.body,
-      });
+    Notification.prototype.show = function shown(
+      this: InstanceType<typeof Notification>
+    ) {
+      const record = () =>
+        store.__notices?.push({
+          at: Date.now(),
+          title: this.title,
+          body: this.body,
+        });
+      if (when === "show") {
+        this.once("show", record);
+      } else {
+        record();
+      }
       return show.call(this);
     };
-  });
+  }, signal);
 
 const firstBetween = (
   times: readonly number[],
@@ -78,7 +89,7 @@ const ingestedAt = async (messageTs: string) => {
 };
 
 export const recordHops = async (desktop: Desktop) => {
-  await watchNotices(desktop.app);
+  await watchNotices(desktop.app, "show");
   const cdp = await desktop.window.context().newCDPSession(desktop.window);
   await cdp.send("Network.enable");
   let offset: number | undefined;

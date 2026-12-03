@@ -11,7 +11,6 @@ import {
 } from "@/chat/saved/saved-placeholders";
 import { useSavedLists } from "@/chat/saved/use-saved-lists";
 import type { DraftsTab } from "@/chat/view/chat-view";
-import { InfoIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { DraftsList } from "@/components/chat/drafts/drafts-list";
 import { ScheduledList } from "@/components/chat/drafts/scheduled-list";
@@ -21,6 +20,7 @@ import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
+import { HomeTabNote } from "@/components/chat/home/home-tab-note";
 import { ListEmpty } from "@/components/chat/home/list-empty";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -35,7 +35,14 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
       <HomeHeader
         icon={PaperPlaneTiltIcon}
         tabs={
-          <HomeTabBar label="Drafts and sent">
+          <HomeTabBar
+            aside={
+              shown === "drafts" ? (
+                <HomeTabNote>Only in Avazal</HomeTabNote>
+              ) : null
+            }
+            label="Drafts and sent"
+          >
             <HomeTab
               active={tab === "drafts"}
               count={lists.drafts?.length ?? null}
@@ -67,26 +74,8 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
       />
       {shown === "drafts" ? (
         <HomeBody
-          empty={
-            <ListEmpty
-              description="Start typing in any conversation and Avazal keeps the draft here."
-              glyph={PencilSimpleIcon}
-              title="No drafts"
-            />
-          }
+          empty={<ListEmpty glyph={PencilSimpleIcon} title="No drafts" />}
           failure={lists.failures[shown]}
-          footer={
-            <List.Footnote>
-              <InfoIcon />
-              <List.FootnoteText>
-                Drafts are saved to your Avazal account. Drafts started outside
-                Avazal don't appear here.
-              </List.FootnoteText>
-              <span className="text-2xs text-ink-subtle leading-3.5">
-                Only in Avazal
-              </span>
-            </List.Footnote>
-          }
           isEmpty={lists.drafts?.length === 0}
           loading={lists.drafts === null}
         >
@@ -98,21 +87,10 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
       ) : null}
       {shown === "scheduled" ? (
         <HomeBody
-          empty={
-            <ListEmpty
-              description="Messages you schedule in Avazal wait here until they send."
-              glyph={ClockIcon}
-              title="Nothing scheduled"
-            />
-          }
+          empty={<ListEmpty glyph={ClockIcon} title="Nothing scheduled" />}
           failure={lists.failures[shown]}
           footer={
             <List.Footnote>
-              <InfoIcon />
-              <List.FootnoteText>
-                Messages scheduled outside Avazal keep their schedule but don't
-                show up here.
-              </List.FootnoteText>
               <LinkOutLabel
                 className="font-medium text-ink-muted text-xs"
                 to="workspace"
@@ -134,11 +112,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
       {shown === "sent" ? (
         <HomeBody
           empty={
-            <ListEmpty
-              description="Messages you send show up here, newest first."
-              glyph={PaperPlaneTiltIcon}
-              title="Nothing sent yet"
-            />
+            <ListEmpty glyph={PaperPlaneTiltIcon} title="Nothing sent yet" />
           }
           failure={lists.failures[shown]}
           isEmpty={lists.sent?.messages.length === 0}

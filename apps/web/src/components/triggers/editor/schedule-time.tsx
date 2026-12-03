@@ -1,6 +1,7 @@
+import { wallClock } from "@avazal/ui/lib/time/time-label";
 import { OptionSelect } from "@/components/settings/forms/option-select";
 import { timeZoneLabel } from "@/lib/time-zone-label";
-import { clockLabel, clockTimes } from "@/triggers/schedule-days";
+import { clockTimes } from "@/triggers/schedule-days";
 
 export function ScheduleTime({
   at,
@@ -15,7 +16,7 @@ export function ScheduleTime({
     <span className="flex items-center gap-1.5">
       <span className="px-1 text-ink-faint text-label leading-4.5">at</span>
       <OptionSelect
-        label={clockLabel}
+        label={wallClock}
         look="pill"
         name="Time"
         onChange={onChange}

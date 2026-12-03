@@ -64,7 +64,10 @@ export const reportText = (transcript: Transcript | null) => {
   const summary =
     transcript === null
       ? undefined
-      : latest(transcript.parts, "Report")?.summary.trim();
+      : (
+          latest(transcript.parts, "Report")?.summary ??
+          latest(transcript.parts, "Text")?.text
+        )?.trim();
   return summary === undefined || summary === "" ? null : summary;
 };
 
