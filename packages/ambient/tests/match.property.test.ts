@@ -5,9 +5,11 @@ import {
   AMBIENT_POLICY_VERSION,
   type Classification,
 } from "@avazal/schema/ambient/classification";
-import type {
-  Trigger,
-  TriggerCondition,
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
+import {
+  type Trigger,
+  type TriggerCondition,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { matchesFilter } from "@avazal/schema/filters/matches-filter";
@@ -63,7 +65,7 @@ const triggerOf = (
   name: "Property",
   scope,
   ownerId: "user_a",
-  when: { _tag: "Message", conditions: when },
+  when: whenOf({ _tag: "Message", events: ANY, conditions: when }),
   routes: [{ _tag: "Thread", mode: "draft" }],
   agent: {
     _tag: "Connected",

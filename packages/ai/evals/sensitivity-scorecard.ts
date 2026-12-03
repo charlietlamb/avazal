@@ -28,7 +28,7 @@ interface Judgement {
   readonly question: Question;
 }
 
-const NO_FACTS = { where: [], from: [] };
+const NO_FACTS = { events: [], mentioned: [], where: [], from: [] };
 
 const GRID = Arr.makeBy(49, (index) => (51 + index) / 100);
 

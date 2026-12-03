@@ -5,14 +5,13 @@ import { TriggerSensitivity } from "@avazal/schema/ambient/policy";
 import type { PromptRef } from "@avazal/schema/ambient/triggers/prompt";
 import { StoredRule } from "@avazal/schema/ambient/triggers/sources";
 import {
-  kindOf,
+  defaultRoutesOf,
   PauseReason,
   type Trigger,
   type TriggerAgent,
   type TriggerConditions,
   type TriggerDraft,
   TriggerScope,
-  WHEN_ROUTES,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Member } from "@avazal/schema/principal";
@@ -79,7 +78,7 @@ const agentOf = (row: TriggerRow): TriggerAgent | null => {
 export const ruleOf = ({ when, routes }: TriggerDraft) =>
   encodeRule({
     when,
-    routes: routes ?? WHEN_ROUTES[kindOf(when)].defaultRoutes,
+    routes: routes ?? defaultRoutesOf(when),
   });
 
 const pauseOf = (row: TriggerRow, now: Date): Trigger["paused"] =>
@@ -98,7 +97,10 @@ export const viewOf = (row: TriggerRow, now: Date): Trigger => ({
   scope: decodeScope(row.scope),
   ownerId: row.ownerUserId,
   ...decodeRule({
-    kind: row.kind,
+    sources: row.sources,
+    events: row.events,
+    github: row.github,
+    fitsPrompt: row.fitsPrompt,
     when: row.when,
     schedule: row.schedule,
     routes: row.routes,

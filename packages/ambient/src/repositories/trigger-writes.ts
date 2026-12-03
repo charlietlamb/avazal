@@ -1,7 +1,6 @@
 import { trigger } from "@avazal/db/schema";
 import type { AgentPick } from "@avazal/schema/agents/runs/run";
 import {
-  kindOf,
   type PauseReason,
   pickOf,
   type TriggerDraft,
@@ -42,7 +41,7 @@ export const makeTriggerWrites = (
           id,
           organizationId,
           name: draft.name,
-          when: rule.kind === "schedule" ? null : rule.when,
+            when: rule.when,
           prompt: draft.prompt,
           refs: draft.refs?.length ? draft.refs : null,
         },
@@ -56,9 +55,12 @@ export const makeTriggerWrites = (
           ...(draft.sensitivity === undefined
             ? {}
             : { sensitivity: draft.sensitivity }),
-          kind: kindOf(draft.when),
-          schedule: rule.kind === "schedule" ? rule.schedule : null,
-          routes: rule.routes,
+            sources: [...rule.sources],
+            events: rule.events,
+            schedule: rule.schedule,
+            github: rule.github,
+            fitsPrompt: rule.fitsPrompt,
+            routes: rule.routes,
           agentKind: draft.agent._tag === "Avazal" ? "avazal" : "connected",
           connectionId: pick?.connectionId ?? null,
           targetId: pick?.targetId ?? null,
