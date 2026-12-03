@@ -36,6 +36,7 @@
     "./repositories/chat-events": "./src/repositories/chat-events.ts",
     "./repositories/tasks/task-rows": "./src/repositories/tasks/task-rows.ts",
     "./repositories/tasks/agent-claims": "./src/repositories/tasks/agent-claims.ts",
+    "./repositories/tasks/todo-activity": "./src/repositories/tasks/todo-activity.ts",
     "./repositories/tasks/todo-field-values": "./src/repositories/tasks/todo-field-values.ts",
     "./repositories/tasks/todo-fields": "./src/repositories/tasks/todo-fields.ts",
     "./repositories/chat-lookups": "./src/repositories/chat-lookups.ts",

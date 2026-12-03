@@ -21,7 +21,11 @@ import { apiErrorBody } from "@/lib/network/api";
 import { replaceById } from "@/lib/replace-by-id";
 import { pickOf } from "@/tasks/agents/agent-claim";
 import { taskDeleteMutation } from "@/tasks/api/task-delete-mutation";
-import { type TaskSourceKey, tasksKey } from "@/tasks/api/tasks-queries";
+import {
+  type TaskSourceKey,
+  taskActivityKey,
+  tasksKey,
+} from "@/tasks/api/tasks-queries";
 import { useQuietMutation } from "@/tasks/api/use-quiet-mutation";
 import { sameValue } from "@/tasks/cells/value-input";
 import { withProgressValue } from "@/tasks/task-progress";
@@ -161,7 +165,12 @@ export const taskValueMutation = (
             : source?.fields.find((field) => field.id === vars.fieldId)?.name,
       };
     },
-    onSuccess: (saved: Task) => cache.patch(replaceTask(saved.id, saved)),
+    onSuccess: (saved: Task) => {
+      cache.patch(replaceTask(saved.id, saved));
+      queryClient
+        .invalidateQueries({ queryKey: taskActivityKey(key, saved.id) })
+        .catch(() => undefined);
+    },
     onError: (
       error: unknown,
       vars: ValueVars,

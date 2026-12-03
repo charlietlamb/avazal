@@ -41,7 +41,12 @@ export function PaneProblemRun({
         <span className="text-ink-body text-label leading-5">
           {sourceLine(entry, names)}
         </span>
-        <RunFix editable={editable} entry={entry} routes={trigger.routes} />
+        <RunFix
+          editable={editable}
+          entry={entry}
+          retryVariant="line"
+          routes={trigger.routes}
+        />
       </span>
     </li>
   );

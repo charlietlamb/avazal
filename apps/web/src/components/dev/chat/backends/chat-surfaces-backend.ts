@@ -17,6 +17,7 @@ import {
 import { draftBookmark } from "@/chat/saved/bookmark-cache";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";
+import { fixtureActivity } from "@/components/dev/chat/backends/fixture-activity";
 import { fixtureAgents } from "@/components/dev/chat/backends/fixture-agents";
 import { fixtureFields } from "@/components/dev/chat/backends/fixture-fields";
 import { FIXTURE_TAB_TITLES } from "@/components/dev/chat/chat-surface-tabs";
@@ -97,6 +98,7 @@ export const fixtureSurfacesBackend = (
     [FIXTURE_CANVAS.fileId, FIXTURE_CANVAS_COMMENTS.threads],
   ]);
   let comments = new Map<string, readonly ChatMessage[]>();
+  const activity = fixtureActivity();
   const commentsOn = (conversationId: ConversationId, itemId: string) =>
     comments.get(itemId) ??
     fixtureTaskComments(conversationId).get(itemId) ??
@@ -275,6 +277,8 @@ export const fixtureSurfacesBackend = (
         hasMore: false,
         nextCursor: null,
       })),
+    fetchTodoActivity: (_conversationId, _fileId, itemId) =>
+      reply(() => activity.read(itemId)),
     fetchTaskComments: (conversationId, _fileId, itemId) =>
       reply(() => ({
         messages: commentsOn(conversationId, itemId),
@@ -367,6 +371,7 @@ export const fixtureSurfacesBackend = (
         if (current === undefined) {
           throw rejected("lists", "That item is gone.");
         }
+        activity.record(current, update);
         return replaceTask({
           ...current,
           values: { ...current.values, [update.fieldId]: update.value },

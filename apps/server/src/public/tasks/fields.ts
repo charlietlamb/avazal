@@ -121,9 +121,12 @@ const choose = (field: TaskField, wanted: readonly string[]): Step => {
 };
 
 const done = (fields: readonly TaskField[], checked: boolean): Step => {
-  const checkbox = editable(fields, "done", "Checkbox");
-  if (Option.isSome(checkbox)) {
-    return update(checkbox.value, { _tag: "Checkbox", checked });
+  if (fieldWithRole(fields, "done") !== undefined) {
+    return withField(
+      editable(fields, "done", "Checkbox"),
+      "writable completion checkbox",
+      (field) => update(field, { _tag: "Checkbox", checked })
+    );
   }
   const status = editable(fields, "status", "Choice");
   const groups = checked ? ["done"] : ["todo", "backlog"];
@@ -163,9 +166,9 @@ const supported = (fields: readonly TaskField[]) =>
     ["title", editable(fields, "title", "Text")],
     [
       "done",
-      Option.orElse(editable(fields, "done", "Checkbox"), () =>
-        editable(fields, "status", "Choice")
-      ),
+      fieldWithRole(fields, "done") === undefined
+        ? editable(fields, "status", "Choice")
+        : editable(fields, "done", "Checkbox"),
     ],
     ["status", editable(fields, "status", "Choice")],
     ["assignees", editable(fields, "assignee", "Person")],

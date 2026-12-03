@@ -6,7 +6,7 @@
 
 Keep the standard Todo, Assignee, Due date, Priority, Message and Context columns, grouping, completed items, toolbar and New item shortcut. The Agent column is separate from the human Assignee and never changes Todo status. Show only avatar and name for an assigned agent, and a dash for an empty cell. On hover, focus or open, reveal the inline Assign agent trigger without changing row geometry. Reserve run state and history for the item pane. Todo status glyphs remain distinct from agent state in the table, pane and shared references. Paper shows a compact 1084px table with all lanes in view at 1440px. The app keeps its existing 1312px minimum and frozen Todo title; with the sidebar expanded at 1440px, scroll horizontally to reach Agent. This is an intentional shell difference, not full dashboard parity.
 
-The Agent cell and item pane open the same 332 × 153 popover with a 310 × 32 selector, 310 × 30 segmented control and 28px confirm button. Select an agent and, for Capy, its project. Reuse the configured captain avatar; use a provider mark for an unnamed harness. Show capability restrictions rather than silently falling back. Use the same shared controls in both themes.
+Without an active linked run, the Agent cell and item pane open the same 332 × 176 popover with a 310 × 32 selector, 310 × 30 segmented control and a 310 × 28 confirm button below the mode hint. The button and its shortcut keep their inverse text color on hover; only the fill changes. Select an agent and, for Capy, its project. Reuse the configured captain avatar; use a provider mark for an unnamed harness. Show capability restrictions rather than silently falling back. Use the same shared controls in both themes.
 
 | Mode | Confirm | Effect |
 |---|---|---|
@@ -15,6 +15,8 @@ The Agent cell and item pane open the same 332 × 153 popover with a 310 × 32 s
 | Start | Assign & start | Explicitly starts one linked run in the selected project. |
 
 Choosing an agent or mode edits a draft. The picker has search, loading, no-match and retry states. Enter selects a picker result without committing the draft. Tab reaches confirmation, arrow keys select a mode and Cmd/Ctrl+Enter confirms only when the nested picker is closed. Escape closes the nested picker first, then discards the draft and restores focus to the trigger. Clear with Automatic and confirm; clearing does not start work.
+
+The [active-run board](https://app.paper.design/file/01M8KYQZCW7M72CDXTYBSZT7QS/p-2W-2) replaces the editable picker in both surfaces with the Agent header, Open run, the linked agent’s avatar, name and project, and a restrained indicator with “Run in progress.” Open run is a keyboard-accessible link to the linked run. Do not show the selector, handoff modes, or confirmation shortcut while active. Require a confirmed linked run ID and a queued, working, or waiting-for-input state. An assignment, queued Inform, unconfirmed run reservation, stale claim, or finished run does not trigger this view.
 
 ## Delivery and run tracking
 
@@ -30,3 +32,13 @@ Start validates the captain and project before saving the assignment and reservi
 | Explicit Start | Selected captain and project; current Todo link | One linked run |
 
 `PUT /v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/agent` accepts an `AgentPick` and returns `200 OK` with the full updated `Task`, not a standalone claim or run. The Agent field in `Task.values` contains the claim, including delivery status or the run ID when available.
+
+## External MCP progress
+
+Inform and Start include the canonical Todo ID and a readable link. Agents use their own [Avazal MCP connection](https://docs.avazal.com/connect): `read` with `type: task` for the exact Todo and `type: list` for its list. Handoff grants no access. Inform never starts work and only permits authorized reconciliation; Start checks for completed work first, then reports actual start, blocker with next action, resume, and verified completion.
+
+For nonterminal progress, prefer a writable native status. Use an Avazal-only option only if the list advertises it in `progressStatuses`; send status without a checkbox write. For verified completion, use `task` with `action: update` and `done: true` without a status when the list has a writable completion checkbox, even if it also has a native Status. A read-only checkbox blocks reconciliation; do not fall back to Status. Without a checkbox, use a writable native status in the done group. Re-read before changing the Todo and stop if it changed; confirm the exact Todo reads back as done before claiming completion.
+
+For reconciled work, verify the exact PR is merged and its changes meet this Todo’s acceptance criteria; do not redo verified work. If the Todo already reads as done, leave its state alone. Once completion is confirmed, check existing comments using `read` with `type: comments` and the exact Todo ID, following pagination as needed. If a comment already records the qualifying PR and outcome, leave it alone. If a cursor repeats or pagination otherwise stops advancing, stop the check, skip posting, and report evidence as unconfirmed. Otherwise, if the check succeeded and the connection is authorized, append one comment using `comment` with `action: create`, the exact Todo ID as `target`, and plain `text` containing the direct merged PR URL, the outcome, and material acceptance or verification details you confirmed.
+
+The comment is a separate outward write: task read and write permissions apply, and the connection or run may require approval. Do not replace the linked development URL, edit the description or other fields, change human assignees, or write to linked Linear work. Check the returned comment or re-read comments to confirm it. Do not blindly retry an uncertain write. Report the qualifying PR URL and the completion and comment outcomes separately, including anything denied, skipped, or unconfirmed.

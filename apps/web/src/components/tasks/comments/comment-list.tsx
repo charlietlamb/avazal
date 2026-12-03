@@ -1,6 +1,12 @@
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
+import { TaskActivityRow } from "@/components/tasks/comments/task-activity-row";
 import { TaskCommentMessage } from "@/components/tasks/comments/task-comment-message";
 import type { ItemComments } from "@/components/tasks/comments/use-item-comments";
+import type {
+  TaskActivity,
+  TaskActivityChange,
+} from "@/components/tasks/comments/use-task-activity";
 import { PANE_NOTE, PaneAction } from "@/components/tasks/pane/pane-section";
 
 function CommentsLoading() {
@@ -15,12 +21,40 @@ function CommentsLoading() {
   );
 }
 
+const atOf = (entry: ChatMessage | TaskActivityChange) =>
+  "sentAt" in entry ? entry.sentAt.getTime() : entry.at.getTime();
+
+const interleave = (
+  thread: ItemComments,
+  messages: readonly ChatMessage[],
+  activity: TaskActivity | undefined
+) => {
+  const changes = activity?.changes ?? [];
+  const forward = thread.continuation !== undefined;
+  const ceiling = thread.hasMore && forward ? messages.at(-1) : undefined;
+  const floor = Math.max(
+    Number.NEGATIVE_INFINITY,
+    ...[
+      thread.hasMore && !forward ? messages.at(0) : undefined,
+      activity?.hasMore ? changes.at(-1) : undefined,
+    ].flatMap((entry) => (entry ? [atOf(entry)] : []))
+  );
+  return [
+    ...messages,
+    ...changes.filter((change) => !ceiling || change.at <= ceiling.sentAt),
+  ]
+    .filter((entry) => atOf(entry) >= floor)
+    .sort((a, b) => atOf(a) - atOf(b));
+};
+
 export function CommentList({
+  activity,
   comments: thread,
   empty,
   painted,
   unavailableNote,
 }: {
+  readonly activity?: TaskActivity;
   readonly comments: ItemComments;
   readonly empty: string;
   readonly painted: boolean;
@@ -37,6 +71,9 @@ export function CommentList({
     retryLabel,
     unavailable,
   } = thread;
+  const timeline = comments
+    ? interleave(thread, comments.messages, activity)
+    : [];
   return (
     <div className="flex flex-col gap-3" data-design="todo-comments">
       {!(unavailable || refreshFailed) && continuation && (
@@ -70,13 +107,17 @@ export function CommentList({
       )}
       {painted && !unavailable && comments && (
         <WithMembers members={comments.members}>
-          {comments.messages.length === 0
+          {timeline.length === 0
             ? !(refreshFailed || loading) && (
                 <p className={PANE_NOTE}>{empty}</p>
               )
-            : comments.messages.map((message) => (
-                <TaskCommentMessage key={message.id} message={message} />
-              ))}
+            : timeline.map((entry) =>
+                "sentAt" in entry ? (
+                  <TaskCommentMessage key={entry.id} message={entry} />
+                ) : (
+                  <TaskActivityRow change={entry} key={entry.id} />
+                )
+              )}
         </WithMembers>
       )}
     </div>

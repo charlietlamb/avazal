@@ -1238,7 +1238,7 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
   );
   await expect(pane.getByText(SLACK_COMMENT_LINK_OUT)).toHaveCount(0);
   const more = pane
-    .getByRole("region", { name: "Comments" })
+    .getByRole("region", { name: "Activity" })
     .getByRole("button", { name: "Load older" });
   await expect(more).toBeVisible();
   const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
