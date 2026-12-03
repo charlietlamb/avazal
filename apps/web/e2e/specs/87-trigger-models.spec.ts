@@ -64,8 +64,14 @@ const createTrigger = (
     prompt: "Summarise what shipped today.",
     scope,
     when: {
-      _tag: "Message",
-      conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+      sources: [
+        {
+          _tag: "Message",
+          conditions: [
+            { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+          ],
+        },
+      ],
     },
   });
 

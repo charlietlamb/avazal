@@ -1,72 +1,64 @@
 import { describe, expect, test } from "bun:test";
-import type { TriggerCondition } from "@avazal/schema/ambient/triggers/trigger";
-import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
-import { resolvedLabel, whenLabel } from "@/triggers/trigger-compose";
+import { resolvedLabel } from "@/triggers/trigger-compose";
 import { newValues } from "@/triggers/trigger-draft";
 import type { RouteNames } from "@/triggers/trigger-routes";
+import type { WhenNames } from "@/triggers/when-labels";
+import { NEW_SOURCE, withPicks } from "@/triggers/when-values";
 
-const IN_SHIPPED: TriggerCondition = {
-  fieldId: "where",
-  op: { _tag: "Is", values: ["chcv_shipped"] },
-};
-
-const NOT_IN_SECRET: TriggerCondition = {
-  fieldId: "where",
-  op: { _tag: "IsNot", values: ["chcv_secret"] },
-};
-
-const FITS: TriggerCondition = { fieldId: "prompt", op: { _tag: "NotEmpty" } };
-
-const byId = new Map([
-  [
-    "where",
-    { valueLabel: (id: string) => id.replace("chcv_", "") } as FilterField,
-  ],
-]);
-
-const names: RouteNames = {
+const routes: RouteNames = {
   channel: (id) => id.replace("chcv_", ""),
   list: () => "Roadmap",
   owner: { pick: "Message me", pill: "DM you" },
 };
 
-const base = {
-  ...newValues("personal"),
-  conditions: [IN_SHIPPED],
-  routes: [{ _tag: "Me" as const }],
+const when: WhenNames = {
+  channel: (id) => id.replace("chcv_", ""),
+  person: (value) => value,
+  repository: (id) => id.replace("repo_", ""),
 };
 
-describe("what the words resolved to", () => {
-  test("every message in a channel skips sensitivity", () => {
-    expect(resolvedLabel(base, { byId, names })).toBe(
-      "New messages in #shipped · DM you"
+const names = { routes, when };
+
+const inShipped = withPicks(NEW_SOURCE.Message, "where", ["chcv_shipped"]);
+
+const base = {
+  ...newValues("personal"),
+  routes: [{ _tag: "Me" as const }],
+  when: { sources: [inShipped], fitsPrompt: false },
+};
+
+describe("what a trigger row says", () => {
+  test("messages in a channel skip sensitivity", () => {
+    expect(resolvedLabel(base, names)).toBe("Messages in #shipped · DM you");
+  });
+
+  test("fitting the prompt shows its sensitivity", () => {
+    expect(
+      resolvedLabel({ ...base, when: { ...base.when, fitsPrompt: true } }, names)
+    ).toBe("Messages in #shipped · DM you · Standard");
+  });
+
+  test("a stricter sensitivity shows without the fit check", () => {
+    expect(resolvedLabel({ ...base, sensitivity: "strict" }, names)).toBe(
+      "Messages in #shipped · DM you · Strict"
     );
   });
 
-  test("a judged rule shows its sensitivity", () => {
+  test("combined sources read as a count", () => {
     expect(
       resolvedLabel(
-        { ...base, conditions: [IN_SHIPPED, FITS] },
-        { byId, names }
+        {
+          ...base,
+          when: { ...base.when, sources: [inShipped, NEW_SOURCE.Github] },
+        },
+        names
       )
-    ).toBe("Matching messages in #shipped · DM you · Standard");
-  });
-
-  test("strictness set in the words shows without a condition", () => {
-    expect(
-      resolvedLabel({ ...base, sensitivity: "strict" }, { byId, names })
-    ).toBe("New messages in #shipped · DM you · Strict");
-  });
-
-  test("an exclusion stays on the line", () => {
-    expect(
-      whenLabel({ ...base, conditions: [IN_SHIPPED, NOT_IN_SECRET] }, byId)
-    ).toBe("New messages in #shipped not in #secret");
+    ).toBe("2 triggers · DM you");
   });
 
   test("a list row adds the agent", () => {
-    expect(resolvedLabel(base, { byId, names }, "Claude Code")).toBe(
-      "New messages in #shipped · DM you · Claude Code"
+    expect(resolvedLabel(base, names, "Claude Code")).toBe(
+      "Messages in #shipped · DM you · Claude Code"
     );
   });
 });

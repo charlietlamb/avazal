@@ -30,7 +30,9 @@ const fridaySchedule = (id: string, ownerId: string) => ({
   scope: "team",
   sensitivity: "standard",
   suggested: false,
-  when: { _tag: "Schedule", at: "16:00", days: ["friday"], reads: [] },
+  when: {
+    sources: [{ _tag: "Schedule", at: "16:00", days: ["friday"], reads: [] }],
+  },
 });
 
 test.use({ timezoneId: LONDON });

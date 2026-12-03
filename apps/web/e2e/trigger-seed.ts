@@ -131,10 +131,14 @@ export const seedTriggers = async (page: Page) => {
         name: names.catchUp,
         scope: "personal",
         when: {
-          _tag: "Schedule",
-          at: "09:00",
-          days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
-          reads: [channel.conversation_id],
+          sources: [
+            {
+              _tag: "Schedule",
+              at: "09:00",
+              days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
+              reads: [channel.conversation_id],
+            },
+          ],
         },
         routes: [],
         prompt: "Tell me what I missed.",

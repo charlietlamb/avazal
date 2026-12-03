@@ -299,9 +299,13 @@ test("every message in #shipped, bot posts and replies included, lands as one Av
   perMessageId = await createTrigger(page, {
     name: "Everything in #shipped",
     when: {
-      _tag: "Message",
-      conditions: [
-        { fieldId: "where", op: { _tag: "Is", values: [shippedId] } },
+      sources: [
+        {
+          _tag: "Message",
+          conditions: [
+            { fieldId: "where", op: { _tag: "Is", values: [shippedId] } },
+          ],
+        },
       ],
     },
   });
@@ -410,7 +414,11 @@ test("Every weekday at 5 PM, a #shipped digest arrives as one DM", async ({
   const before = (await reportDms()).length;
   const digestId = await createTrigger(page, {
     name: "Daily #shipped digest",
-    when: { _tag: "Schedule", days: WEEKDAYS, at: "17:00", reads: [shippedId] },
+    when: {
+      sources: [
+        { _tag: "Schedule", days: WEEKDAYS, at: "17:00", reads: [shippedId] },
+      ],
+    },
   });
   await page.goto(`/settings/triggers/${digestId}?detailed=true`);
   await expect(

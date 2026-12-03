@@ -89,7 +89,7 @@ const createTriggers = async (page: Page) => {
       data: {
         name,
         scope: "personal",
-        when: { _tag: "Message", conditions },
+        when: { sources: [{ _tag: "Message", conditions }] },
         agent: { _tag: "Connected", connectionId, targetId: "demo" },
         prompt,
         ...(routes === undefined ? {} : { routes }),
