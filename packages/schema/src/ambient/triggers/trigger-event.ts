@@ -18,7 +18,21 @@ const MESSAGE =
 const MESSAGE_DESTINATION =
   /^(?:(?:(?:the|my|our|your)\s+)?(?:#[\w-]+(?:\s+channel)?|dms?|(?:slack\s+)?channels?)|i|we|you|they|someone|anyone|somebody)\s+(?:gets?|receives?)\s+(?:(?:a|an|any|new|slack|direct)\s+)*(?:messages?|posts?|dms?)\b/i;
 
-const isGithub = (text: string) => PR_SUBJECT.test(text) || PR_ACTOR.test(text);
+const INLINE_ACTION =
+  /^(?:(?:into|to|on)\s+\S+\s+)?(?:please\s+)?(?:archive|create|draft|email|link|log|message|notify|open|post|reply|send|summarize|tell|update)\b/i;
+
+const githubPrefix = (text: string) =>
+  text.match(PR_SUBJECT)?.[0] ?? text.match(PR_ACTOR)?.[0];
+
+function hasInlineGithubAction(clause: string, allowSuffix: boolean) {
+  const event = clause.replace(EVENT_START, "").replace(EVENT_ON, "");
+  const suffix = allowSuffix ? clause.split(EVENT_SUFFIX)[1] : undefined;
+  const text = githubPrefix(event) ? event : (suffix ?? "");
+  const prefix = githubPrefix(text);
+  return (
+    prefix !== undefined && INLINE_ACTION.test(text.slice(prefix.length).trim())
+  );
+}
 
 function eventOf(
   clause: string,
@@ -27,7 +41,7 @@ function eventOf(
 ): "github" | "ordinary" | null {
   const explicit = EVENT_START.test(clause);
   const event = clause.replace(EVENT_START, "").replace(EVENT_ON, "");
-  if ((explicit || allowBare || event !== clause) && isGithub(event)) {
+  if ((explicit || allowBare || event !== clause) && githubPrefix(event)) {
     return "github";
   }
   if (
@@ -40,7 +54,7 @@ function eventOf(
 
   const suffix = allowSuffix ? clause.split(EVENT_SUFFIX)[1] : undefined;
   if (suffix !== undefined) {
-    return isGithub(suffix) ? "github" : "ordinary";
+    return githubPrefix(suffix) ? "github" : "ordinary";
   }
   return null;
 }
@@ -48,6 +62,9 @@ function eventOf(
 function eventsIn(part: string, allowBare: boolean, allowSuffix: boolean) {
   const [first = "", ...rest] = part.split(COORDINATE);
   const event = eventOf(first, allowBare, allowSuffix);
+  if (event === "github" && hasInlineGithubAction(first, allowSuffix)) {
+    return [event];
+  }
   const candidates = [event];
   let ambiguous = false;
   for (let i = 0; i < rest.length; i += 2) {

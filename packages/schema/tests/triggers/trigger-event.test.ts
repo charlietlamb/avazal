@@ -22,6 +22,8 @@ test.each([
   "On GitHub PR merge, tell me.",
   "When a PR merges and has passing checks, notify #engineering.",
   "When a PR merges, send me a Slack DM or post a summary in #engineering.",
+  "When a PR merges send me a Slack DM or post a summary in #engineering.",
+  "When a PR merges into main send me a Slack DM or post a summary in #engineering.",
   "When a PR merges, then notify #engineering.",
   "When a PR merges, notify #engineering, or send me a DM.",
 ])("recognizes a GitHub merge event for %s", (text) => {
