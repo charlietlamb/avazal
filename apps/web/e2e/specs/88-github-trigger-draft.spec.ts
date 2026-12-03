@@ -234,12 +234,20 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
 }) => {
   const slack =
     "Whenever someone posts in my DMs, summarize any PRs that merged.";
-  const merge = "When any new PR is merged, link it to its matching Todo item.";
+  const merges = [
+    "When any new PR is merged, link it to its matching Todo item.",
+    "When a PR merges and has passing checks, notify #engineering.",
+    "When a PR merges, send me a Slack DM or post a summary in #engineering.",
+  ];
   const mixed = [
     "Whenever someone posts in my DMs or when any PRs are merged, summarize.",
     "When a PR is merged or #engineering gets a new Slack message, summarize.",
     "When a PR is merged or the #engineering channel receives a new Slack message, summarize.",
     "When a PR is merged or I get a new Slack DM, summarize.",
+    "When the #engineering channel receives a new Slack message or a PR is merged, summarize.",
+    "When I get a new Slack DM or a PR is merged, summarize.",
+    "When a PR merges or production deploys, notify #engineering.",
+    "When production deploys or a PR merges, notify #engineering.",
   ];
   const question =
     "Which event should start this trigger? Describe one event at a time.";
@@ -301,11 +309,21 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
   await expect(create).toBeEnabled();
   await expect(prompt(page)).toHaveText(slack);
 
-  await prompt(page).fill(merge);
-  await expect(
-    page.getByText("GitHub preview unavailable", { exact: true })
-  ).toBeVisible();
-  await expect(create).toHaveCount(0);
+  for (const text of merges) {
+    const described = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/v1/triggers/describe") &&
+        response.request().postDataJSON().text === text
+    );
+    await prompt(page).fill(text);
+    expect(await (await described).json()).toMatchObject({
+      _tag: "GithubDraft",
+    });
+    await expect(
+      page.getByText("GitHub preview unavailable", { exact: true })
+    ).toBeVisible();
+    await expect(create).toHaveCount(0);
+  }
 
   for (const text of mixed) {
     await prompt(page).fill(text);
@@ -315,13 +333,18 @@ test("routes the event, not PRs mentioned in the action, and blocks mixed events
   }
   expect(sent).toEqual([
     { text: slack, refs: [], scope: "personal" },
-    { text: merge, refs: [], scope: "personal", currentGithub: {} },
+    ...merges.map((text) => ({
+      text,
+      refs: [],
+      scope: "personal",
+      currentGithub: {},
+    })),
   ]);
   expect(writes).toEqual([]);
 
   const apiInput = { refs: [], scope: "personal" };
   const bareMerge = await page.request.post("/v1/triggers/describe", {
-    data: { ...apiInput, text: merge },
+    data: { ...apiInput, text: merges[0] },
   });
   expect(bareMerge.status()).toBe(200);
   expect(await bareMerge.json()).toMatchObject({

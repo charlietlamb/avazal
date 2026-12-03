@@ -1,5 +1,7 @@
 const CLAUSE_BREAK = /[,;\n]+\s*|[.!?](?=\s|$)\s*/;
-const COORDINATE = /\s+\b(?:and|or|then)\s+/i;
+const COORDINATE = /\s+\b(and|or|then)\s+/i;
+const SHARED_SUBJECT_CONDITION =
+  /^(?:has|have|is|are|was|were|passes|contains)\s+/i;
 const LEADING_COORDINATE = /^(?:and|or|then)\s+/i;
 const EVENT_START = /^(?:when(?:ever)?|once|after|upon)\s+/i;
 const EVENT_ON = /^on\s+/i;
@@ -43,29 +45,45 @@ function eventOf(
   return null;
 }
 
+function eventsIn(part: string, allowBare: boolean, allowSuffix: boolean) {
+  const [first = "", ...rest] = part.split(COORDINATE);
+  const event = eventOf(first, allowBare, allowSuffix);
+  const candidates = [event];
+  let ambiguous = false;
+  for (let i = 0; i < rest.length; i += 2) {
+    const clause = rest[i + 1] ?? "";
+    const candidate = eventOf(clause, event !== null, false);
+    if (candidate !== null) {
+      candidates.push(candidate);
+    } else if (
+      event !== null &&
+      !(
+        rest[i]?.toLowerCase() === "and" &&
+        SHARED_SUBJECT_CONDITION.test(clause)
+      )
+    ) {
+      ambiguous = true;
+    }
+  }
+  if (ambiguous && candidates.includes("github")) {
+    candidates.push("ordinary");
+  }
+  return candidates.filter((candidate) => candidate !== null);
+}
+
 export function classifyTriggerEvent(text: string, savedText?: string) {
   let found: ReturnType<typeof eventOf> = null;
   for (const [index, part] of text.trim().split(CLAUSE_BREAK).entries()) {
     const coordinated = LEADING_COORDINATE.test(part);
-    const [first = "", ...rest] = part
-      .replace(LEADING_COORDINATE, "")
-      .split(COORDINATE);
-    const event = eventOf(
-      first,
+    const events = eventsIn(
+      part.replace(LEADING_COORDINATE, ""),
       index === 0 || (coordinated && found !== null),
       index === 0
     );
-    for (const candidate of [
-      event,
-      ...rest.map((clause) => eventOf(clause, event !== null, false)),
-    ]) {
-      if (candidate !== null) {
-        if (found !== null) {
-          return "conflict";
-        }
-        found = candidate;
-      }
+    if (events.length > 1 || (events.length === 1 && found !== null)) {
+      return "conflict";
     }
+    found = events[0] ?? found;
   }
   return text !== savedText && found === "github" ? "github" : "ordinary";
 }
