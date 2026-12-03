@@ -1,5 +1,5 @@
 {
-  "id": "f99564ea-bba5-431d-a73b-8f1c76df1431",
+  "id": "95b61cbb-ad55-487f-ac7e-a0be8ada60f2",
   "prevId": "8b07ee9b-ff34-46c9-a385-362e12bb74a0",
   "version": "7",
   "dialect": "postgresql",
@@ -1823,6 +1823,13 @@
           "type": "bytea",
           "primaryKey": false,
           "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'message'"
         },
         "sources": {
           "name": "sources",
