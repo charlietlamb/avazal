@@ -12,7 +12,7 @@ import {
   githubAppConfig,
   verifyGithubInstallation,
 } from "./github-app";
-import { githubCandidates } from "./github-candidates";
+import { githubCandidates, githubRepositories } from "./github-candidates";
 import { githubInstallStore } from "./github-install-store";
 import { workDevelopmentStore } from "./work-development-store";
 
@@ -66,6 +66,19 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
               yield* developments.listGrants(organizationId)
             );
           }).pipe(Effect.withSpan("GitHubWork.candidates"))
+        )
+        .handle("repositories", () =>
+          Effect.gen(function* () {
+            const { organizationId } = yield* CurrentMember;
+            if (Option.isNone(app)) {
+              return [];
+            }
+            return yield* githubRepositories(
+              app.value,
+              githubOrigin,
+              yield* developments.listGrants(organizationId)
+            );
+          }).pipe(Effect.withSpan("GitHubWork.repositories"))
         )
         .handle("begin", () =>
           Effect.gen(function* () {

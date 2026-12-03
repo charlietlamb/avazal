@@ -23,6 +23,7 @@ import {
 } from "../../repositories/trigger-store";
 import { TriggerMatches } from "../trigger-matches";
 import { TriggerNoticesLive } from "../trigger-notices";
+import { firedAnnotations } from "./fired-annotations";
 import { TriggerPausesLive } from "./trigger-pauses";
 import {
   TriggerRuns,
@@ -158,15 +159,7 @@ export const TriggerDispatchLive = Layer.effect(
     return TriggerDispatch.of({
       fire: (triggerId, fired) =>
         fire(triggerId, fired).pipe(
-          Effect.annotateLogs({
-            triggerId,
-            ...(fired._tag === "Matched"
-              ? {
-                  conversationId: fired.conversationId,
-                  messageId: fired.messageId,
-                }
-              : { slot: fired.slot.toISOString() }),
-          })
+          Effect.annotateLogs({ triggerId, ...firedAnnotations(fired) })
         ),
     });
   })

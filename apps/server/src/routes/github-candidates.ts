@@ -1,4 +1,8 @@
-import type { GithubCandidate } from "@avazal/schema/tasks/work";
+import { GithubRepositoryId } from "@avazal/schema/ambient/triggers/github-when";
+import type {
+  GithubCandidate,
+  GithubRepositoryChoice,
+} from "@avazal/schema/tasks/work";
 import { Effect, Redacted, Schema } from "effect";
 import { githubInstallationToken, githubRequest } from "./github-app";
 import {
@@ -61,21 +65,28 @@ const repositoryCandidates = (read: Read, repository: string) =>
     ])
   );
 
-const grantCandidates = (app: App, origin: string, grant: Grant) =>
-  Effect.gen(function* () {
-    const token = Redacted.value(
-      yield* githubInstallationToken(app, grant.id, origin)
-    );
-    const read: Read = (path, schema) =>
-      githubRequest(path, token, schema, origin);
-    const { repositories } = yield* read(
-      "/installation/repositories?per_page=100",
-      InstallationRepositories
-    );
-    const found = yield* Effect.forEach(
+const readerOf = (app: App, origin: string, grant: Grant) =>
+  Effect.map(
+    githubInstallationToken(app, grant.id, origin),
+    (token): Read =>
+      (path, schema) =>
+        githubRequest(path, Redacted.value(token), schema, origin)
+  );
+
+const grantedRepositories = (read: Read, grant: Grant) =>
+  Effect.map(
+    read("/installation/repositories?per_page=100", InstallationRepositories),
+    ({ repositories }) =>
       repositories.filter((repo) =>
         grant.repositoryIds.includes(String(repo.id))
-      ),
+      )
+  );
+
+const grantCandidates = (app: App, origin: string, grant: Grant) =>
+  Effect.gen(function* () {
+    const read = yield* readerOf(app, origin, grant);
+    const found = yield* Effect.forEach(
+      yield* grantedRepositories(read, grant),
       (repo) => repositoryCandidates(read, `${repo.owner.login}/${repo.name}`),
       { concurrency: 4 }
     );
@@ -100,4 +111,37 @@ export const githubCandidates = (
       found.flat().toSorted((a, b) => RANK[a.kind] - RANK[b.kind])
     ),
     Effect.withSpan("GitHubCandidates.list")
+  );
+
+const grantRepositories = (app: App, origin: string, grant: Grant) =>
+  Effect.flatMap(readerOf(app, origin, grant), (read) =>
+    grantedRepositories(read, grant)
+  ).pipe(
+    Effect.tapError(() =>
+      Effect.logWarning("GitHub repositories unavailable for an installation")
+    ),
+    Effect.annotateLogs({ installationId: grant.id }),
+    Effect.orElseSucceed(() => [])
+  );
+
+export const githubRepositories = (
+  app: App,
+  origin: string,
+  grants: readonly Grant[]
+) =>
+  Effect.forEach(grants, (grant) => grantRepositories(app, origin, grant), {
+    concurrency: 2,
+  }).pipe(
+    Effect.map((found) =>
+      found
+        .flat()
+        .map(
+          (repo): GithubRepositoryChoice => ({
+            id: GithubRepositoryId.make(String(repo.id)),
+            name: `${repo.owner.login}/${repo.name}`,
+          })
+        )
+        .toSorted((a, b) => a.name.localeCompare(b.name))
+    ),
+    Effect.withSpan("GitHubCandidates.repositories")
   );

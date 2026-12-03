@@ -4,7 +4,10 @@ import type { ChatChange } from "@avazal/chat/domain/changes";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { Database } from "@avazal/db/client";
 import { chatConversation } from "@avazal/db/schema";
-import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
+import {
+  type TriggerDraft,
+  whenOf,
+} from "@avazal/schema/ambient/triggers/trigger";
 import type {
   ChatWorkspaceId,
   ConversationId,
@@ -126,7 +129,7 @@ const world = (slug: string) =>
     const readingOn = (...reads: ConversationId[]): TriggerDraft => ({
       name: "Morning digest",
       scope: "team",
-      when: { _tag: "Schedule", days: ["monday"], at: "09:00", reads },
+      when: whenOf({ _tag: "Schedule", days: ["monday"], at: "09:00", reads }),
       agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
       prompt: "Summarise the day.",
     });

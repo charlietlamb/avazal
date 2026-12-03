@@ -5,7 +5,11 @@ import { Database } from "@avazal/db/client";
 import { agentRun, triggerMatch } from "@avazal/db/schema";
 import { retryingEnqueue } from "@avazal/jobs/retry-enqueue";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
-import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
+import {
+  type TriggerDraft,
+  whenOf,
+} from "@avazal/schema/ambient/triggers/trigger";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import { seedOrganization } from "@avazal/testing/fixtures";
@@ -80,10 +84,11 @@ const BacklogTestLive = Layer.mergeAll(
 const draft: TriggerDraft = {
   name: "Bugs",
   scope: "personal",
-  when: {
+  when: whenOf({
     _tag: "Message",
+    events: ANY,
     conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-  },
+  }),
   agent: { _tag: "Avazal" },
   prompt: "Find the cause.",
   routes: [],
