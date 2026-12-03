@@ -19,14 +19,14 @@ const OUTCOMES = [
   })),
 ];
 
-const pill = pillClass({ variant: "filter" }, "h-6.5 rounded-pill");
+const pill = pillClass({ variant: "filter" }, "h-6.5 rounded-full");
 const sourcePill = pillClass(
   { on: true, variant: "action" },
-  "h-6.5 rounded-pill"
+  "h-6.5 rounded-full"
 );
 const triggerPill = pillClass(
   { variant: "filter" },
-  "h-6.5 min-w-0 max-w-56 shrink rounded-pill"
+  "h-6.5 min-w-0 max-w-56 shrink rounded-full"
 );
 
 export function RunFilters({
