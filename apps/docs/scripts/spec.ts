@@ -33,6 +33,7 @@ const TITLES: Readonly<Record<string, string>> = {
   "inbox.next": "Next Prompt",
   "documents.revisions": "List Revisions",
   "events.find_time": "Find Time",
+  "runs.status": "Get Run Status",
   "runs.ask": "Ask Person",
   "runs.answer": "Answer Ask",
   "asks.reply": "Reply to Ask",
@@ -94,22 +95,24 @@ const withReferencePages = (spec: OpenApi.OpenAPISpec) => ({
     "x-group": titleCase(label(tag.name)),
   })),
   paths: Object.fromEntries(
-    Object.entries(spec.paths).map(([path, item]) => {
-      const post = item.post as unknown as Operation;
-      return [
-        path,
-        {
-          ...item,
-          post: {
-            ...post,
-            "x-mint": {
-              metadata: pageMetadata(post),
-              content: mdxText(post.description),
+    Object.entries(spec.paths).map(([path, item]) => [
+      path,
+      Object.fromEntries(
+        Object.entries(item).map(([method, value]) => {
+          const operation = value as Operation;
+          return [
+            method,
+            {
+              ...operation,
+              "x-mint": {
+                metadata: pageMetadata(operation),
+                content: mdxText(operation.description),
+              },
             },
-          },
-        },
-      ];
-    })
+          ];
+        })
+      ),
+    ])
   ),
 });
 

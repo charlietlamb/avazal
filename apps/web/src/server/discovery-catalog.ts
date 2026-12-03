@@ -6,6 +6,7 @@ import {
 } from "@avazal/schema/public/endpoints";
 import { API_ORIGIN, DOCS_ORIGIN, SITE_ORIGIN } from "../lib/site/public-site";
 import { agentSkillsDocuments } from "./agent-skills";
+import { schemaFeedDocuments } from "./schema-feed";
 
 const ARD_PATH = "/.well-known/ard.json";
 const AI_CATALOG_PATH = "/.well-known/ai-catalog.json";
@@ -119,6 +120,7 @@ const proxyServerCard = {
 const catalogBody = JSON.stringify(catalog);
 const documents = new Map([
   ...agentSkillsDocuments,
+  ...schemaFeedDocuments,
   [ARD_PATH, { body: catalogBody, type: "application/json" }],
   [AI_CATALOG_PATH, { body: catalogBody, type: "application/ai-catalog+json" }],
   [
