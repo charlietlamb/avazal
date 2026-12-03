@@ -3,14 +3,12 @@ import {
   chatFile,
   chatMember,
   chatOrg,
-  chatPresence,
   chatUsergroup,
   chatWorkspace,
 } from "@avazal/db/schema";
 import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import type { ChatChangeOf } from "../../domain/changes";
 import { workspaceSourcesOf } from "../../domain/status-moves";
-import { notifyPresence } from "../members/presence";
 import {
   ChatFiles,
   ChatMembers,
@@ -197,38 +195,6 @@ export const deleteFile = async (
       )
     );
   context.emit({ _tag: "file.changed", fileId: change.fileId });
-};
-
-export const seePresence = async (
-  context: ApplyContext,
-  change: ChatChangeOf<"PresenceSeen">
-) => {
-  const columns = {
-    ...(change.state === undefined
-      ? {}
-      : { providerState: change.state, providerCheckedAt: change.at }),
-    ...(change.inCall === undefined ? {} : { inCall: change.inCall }),
-    ...(change.dndUntil === undefined ? {} : { dndUntil: change.dndUntil }),
-    ...(change.dndSchedule === undefined
-      ? {}
-      : {
-          dndScheduleStart: change.dndSchedule?.start ?? null,
-          dndScheduleEnd: change.dndSchedule?.end ?? null,
-        }),
-  };
-  const insert = context.tx.insert(chatPresence).values({
-    workspaceId: context.workspaceId,
-    memberExternalId: change.memberId,
-    organizationId: context.organizationId,
-    ...columns,
-  });
-  await (Object.keys(columns).length === 0
-    ? insert.onConflictDoNothing()
-    : insert.onConflictDoUpdate({
-        target: [chatPresence.workspaceId, chatPresence.memberExternalId],
-        set: columns,
-      }));
-  await notifyPresence(context.tx, context, [change.memberId], context.now);
 };
 
 export const revokeWorkspace = async (

@@ -7,6 +7,7 @@ import {
 } from "@avazal/schema/chat/ids";
 import { and, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { Option, Schema } from "effect";
+import { dndActiveUntil } from "../../domain/members/dnd-window";
 import {
   AVAZAL_FRESH_MS,
   mergePresence,
@@ -41,7 +42,7 @@ export const presenceFromRow = (row: PresenceRow, now: Date): Presence =>
       providerState: Option.getOrNull(toPresenceState(row.providerState)),
       providerCheckedAt: row.providerCheckedAt,
       inCall: row.inCall,
-      dndUntil: row.dndUntil,
+      dndUntil: dndActiveUntil(row, now),
     },
     now
   );

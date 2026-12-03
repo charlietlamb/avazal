@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { SlackSavedChange } from "@avazal/schema/desktop/slack/slack-personal-requests";
 import { Effect, Layer } from "effect";
+import { ImportApi } from "../import/import-api";
+import { ImportApiFailed } from "../import/import-api-errors";
 import { SlackSnapshotSync } from "../import/sync/snapshot-sync";
 import {
   type FakeSaved,
@@ -21,6 +23,7 @@ const QUIET = ts(2);
 const setup = (
   options: {
     readonly memberId?: string;
+    readonly rejectFollowRelay?: boolean;
     readonly saved?: readonly FakeSaved[];
     readonly signedOut?: boolean;
   } = {}
@@ -38,6 +41,25 @@ const setup = (
     ...(options.memberId === undefined ? {} : { memberId: options.memberId }),
   });
   const server = makeFakeServer({ channels: [] });
+  const serverLayer = options.rejectFollowRelay
+    ? Layer.effect(
+        ImportApi,
+        Effect.map(ImportApi, (api) => ({
+          ...api,
+          readMarked: (marked) =>
+            api.readMarked(marked).pipe(
+              Effect.andThen(
+                Effect.fail(
+                  new ImportApiFailed({
+                    path: "/v1/realtime/slack-read-marked",
+                    status: 400,
+                  })
+                )
+              )
+            ),
+        }))
+      ).pipe(Layer.provide(server.layer))
+    : server.layer;
   let syncs = 0;
   const taskSyncs: string[] = [];
   const snapshots = Layer.succeed(
@@ -56,7 +78,7 @@ const setup = (
   );
   const layer = bridgeLayer({
     transport: slack.transport,
-    server: server.layer,
+    server: serverLayer,
     snapshots,
   });
   const run = (request: SlackRequestInput) =>
@@ -68,7 +90,7 @@ const setup = (
         (call.method.startsWith("saved.") && call.method !== "saved.list") ||
         call.method.startsWith("subscriptions.thread.")
     );
-  return { slack, run, writes, syncs: () => syncs, taskSyncs };
+  return { slack, server, run, writes, syncs: () => syncs, taskSyncs };
 };
 
 const mute = (muted: boolean): SlackRequestInput => ({
@@ -118,12 +140,34 @@ describe("SlackBridge personal requests", () => {
     expect(syncs()).toBe(2);
   });
 
-  test("follows and unfollows a thread with replies, read back from the root", async () => {
-    const { slack, run } = setup();
-    expect(await run(follow(ROOT, true))).toEqual({ _tag: "Done" });
-    expect(slack.subscribed.has(`C1:${ROOT}`)).toBe(true);
-    expect(await run(follow(ROOT, false))).toEqual({ _tag: "Done" });
-    expect(slack.subscribed.size).toBe(0);
+  test("persists the confirmed opt-out even without a prior explicit subscription", async () => {
+    const { slack, server, run } = setup();
+    for (const following of [false, true, false]) {
+      expect(await run(follow(ROOT, following))).toEqual({ _tag: "Done" });
+      expect(slack.subscribed.has(`C1:${ROOT}`)).toBe(following);
+    }
+    expect(server.readMarked.map(({ event }) => event)).toMatchObject(
+      ["thread_unsubscribed", "thread_subscribed", "thread_unsubscribed"].map(
+        (type) => ({ type, subscription: { channel: "C1", thread_ts: ROOT } })
+      )
+    );
+    expect(
+      new Set(server.readMarked.map(({ event }) => event.relay_id)).size
+    ).toBe(3);
+  });
+
+  test("keeps confirmed follows and unfollows successful and refreshes snapshots when an older API rejects the relay", async () => {
+    const { slack, server, run, syncs } = setup({ rejectFollowRelay: true });
+    for (const following of [true, false]) {
+      const outcome = await run(follow(ROOT, following));
+      expect(slack.subscribed.has(`C1:${ROOT}`)).toBe(following);
+      expect(syncs()).toBe(following ? 1 : 2);
+      expect(outcome).toEqual({ _tag: "Done" });
+    }
+    expect(server.readMarked.map(({ event }) => event.type)).toEqual([
+      "thread_subscribed",
+      "thread_unsubscribed",
+    ]);
   });
 
   test("a follow Slack silently drops on a reply-less message is not reported as done", async () => {

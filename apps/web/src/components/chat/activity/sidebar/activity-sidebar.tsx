@@ -8,7 +8,7 @@ import type { ActivityOpen } from "@/chat/activity/activity-open";
 import { PLACEHOLDER_ACTIVITY_LIST } from "@/chat/activity/activity-placeholders";
 import { activityStops } from "@/chat/activity/activity-stops";
 import { useActivityList } from "@/chat/activity/use-activity-list";
-import { useReadStops } from "@/chat/activity/use-read-stops";
+import { useMarkWorkspaceRead } from "@/chat/activity/use-mark-workspace-read";
 import { sidebarQuery } from "@/chat/data/chat-queries";
 import { useSettledFailure } from "@/chat/data/query-failure";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
@@ -35,7 +35,7 @@ export function ActivitySidebar({
   readonly threads: ThreadsPage | null;
 }) {
   const list = useActivityList({ requested, rows: rows ?? [], tab, threads });
-  const read = useReadStops();
+  const markAllRead = useMarkWorkspaceRead(activityStops({ list, tab }).unread);
   const { workspaceId } = useChatDirectory();
   const sidebar = useQuery({ ...sidebarQuery(workspaceId), enabled: false });
   const failure = useSettledFailure(sidebar, `${workspaceId}`);
@@ -83,7 +83,7 @@ export function ActivitySidebar({
         <MarkReadButton
           icon={ChecksIcon}
           label="Mark all read"
-          onClick={() => read(activityStops({ list, tab }).unread)}
+          onClick={markAllRead}
           shortcut="⇧E"
         />
         <ActivityFilterMenu active={tab} />

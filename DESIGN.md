@@ -12,6 +12,7 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 - **States, not scores.** Status is a word with a dot: Good, Watch, Needs action, Not enough data. No 0 to 100 scores, no gauges.
 - **Status sits next to what it describes.** A pill belongs on the row it is about. Avoid banners for the state of one item.
 - **One primary action per view.** `brand` is used once per view. Everything else is `line` or `quiet`.
+- **No helper text.** No muted lines that reassure, hint or explain ("You can change this later", menu and field footnotes, descriptions that restate the title). Fix the label instead. Secondary text carries live state or data only: a time, a count, an address, the consequence of a destructive action. Enforced by the [design-system skill](.agents/skills/design-system/SKILL.md); canonical boards in Paper "Avazal · Design system" (https://app.paper.design/file/01M8Y6WE0N3MNN2YDVSE67X1FN). Existing footnotes (`MENU_FOOTNOTE`) go when their surface is next touched.
 - **Nothing moves unless the user moved it.** Skeletons render the real component tree. See [no-layout-shift](.agents/skills/no-layout-shift/SKILL.md). That skill is the rule, so it is linked here, not copied.
 - **Motion is one system.** Durations and curves are tokens, planes move by fixed rules and keyboard actions never animate: [motion spec](docs/design/motion-spec.md), enforced by `packages/ui/src/styles/motion-tokens.test.ts`. Agents start from the [motion skill](.agents/skills/motion/SKILL.md).
 

@@ -80,7 +80,7 @@ describe("triggerDraft", () => {
 
   test("leads with the plain prompt, then the read-only note and the thread", () => {
     expect(draft.prompt.startsWith(trigger.prompt)).toBe(true);
-    expect(draft.prompt).toContain("Read only");
+    expect(draft.prompt).toContain("nobody is watching it live");
     expect(draft.prompt).toContain("Sentry:\nCheckout fails for EU cards");
     expect(draft.prompt).toContain("Bot:\nStarted after the deploy");
     expect(draft.prompt).not.toContain("gone");
@@ -99,6 +99,24 @@ describe("triggerDraft", () => {
         author: reply.author,
       },
     });
+  });
+
+  test("a Message me trigger tells the agent its reply is sent, not drafted", () => {
+    const prompt = triggerDraft(
+      { ...trigger, routes: [{ _tag: "Me" }] },
+      agent,
+      { root, replies: [reply], members: [] },
+      reply
+    ).prompt;
+    expect(prompt).toContain(
+      "Avazal delivers your final reply for you: it is sent to the trigger's owner as a direct message."
+    );
+    expect(prompt).toContain("not a draft, and don't ask whether to send it");
+    expect(prompt).not.toContain("draft replies instead of sending them");
+  });
+
+  test("a trigger with no routes promises no delivery", () => {
+    expect(draft.prompt).not.toContain("Avazal delivers");
   });
 
   test("falls back to the trigger name for a message with no text", () => {
@@ -132,7 +150,7 @@ describe("SC-24: scheduleDraft", () => {
   test("with no reads it names no channels and covers the slot window", () => {
     const draft = scheduleDraft({ ...trigger, when: when(0) }, agent, window);
     expect(draft.prompt.startsWith(trigger.prompt)).toBe(true);
-    expect(draft.prompt).toContain("Read only");
+    expect(draft.prompt).toContain("nobody is watching it live");
     expect(draft.prompt).toContain(
       "2026-11-27T09:00:00.000Z to 2026-11-30T09:00:00.000Z"
     );

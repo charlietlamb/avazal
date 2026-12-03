@@ -440,8 +440,20 @@ describe("slack live connection", () => {
     expect(server.typingSeen).toEqual([]);
   });
 
-  test("mute and follow changes from Slack refresh the snapshots", async () => {
-    const { gateway, run, syncs } = setup();
+  test("mute and follow changes from Slack relay the explicit follow state and refresh their snapshots", async () => {
+    const { gateway, run, server, syncs } = setup();
+    const subscription = { channel: "C1", thread_ts: thread };
+    const stamped = {
+      type: "thread_subscribed",
+      subscription,
+      event_ts: "1800000002.000100",
+    } satisfies SlackReadMark;
+    const events: readonly SlackReadMark[] = [
+      { type: "thread_subscribed", subscription },
+      { type: "thread_unsubscribed", subscription },
+      { type: "thread_subscribed", subscription },
+      { type: "thread_unsubscribed", subscription },
+    ];
     await run(
       Effect.gen(function* () {
         yield* connected;
@@ -450,15 +462,24 @@ describe("slack live connection", () => {
           name: "all_notifications_prefs",
           value: "{}",
         });
-        yield* gateway.push({ type: "thread_subscribed", subscription: {} });
-        yield* gateway.push({ type: "thread_unsubscribed", subscription: {} });
+        yield* Effect.forEach(events, gateway.push, { discard: true });
+        yield* gateway.push(stamped);
         yield* gateway.push({ type: "saved_added", saved: {}, counts: {} });
         yield* gateway.push({ type: "saved_deleted", saved: {}, counts: {} });
         yield* gateway.push({ type: "pref_change", name: "theme" });
         yield* settle;
       })
     );
-    expect(syncs()).toBe(5);
+    expect(syncs()).toBe(8);
+    const relayed = server.readMarked.map(({ event }) => event);
+    expect(relayed).toEqual([
+      ...events.map((event) => ({ ...event, relay_id: expect.any(String) })),
+      stamped,
+    ]);
+    expect(
+      new Set(relayed.slice(0, events.length).map(({ relay_id }) => relay_id))
+        .size
+    ).toBe(events.length);
   });
 
   test("draft changes from Slack refresh only the drafts snapshot", async () => {

@@ -2,12 +2,12 @@ import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import type { ActivityStops } from "@/chat/activity/activity-stops";
-import { useReadStops } from "@/chat/activity/use-read-stops";
+import { useMarkWorkspaceRead } from "@/chat/activity/use-mark-workspace-read";
+import { useReadStop } from "@/chat/activity/use-read-stop";
 import { patchChatSearch } from "@/chat/search/chat-search-patches";
 import { chatKeyBlocked } from "@/components/chat/shell/chat-key-blocked";
 
 export interface ActivityActions {
-  readonly markAllRead: () => boolean;
   readonly markRead: () => boolean;
 }
 
@@ -20,7 +20,8 @@ export function useActivityKeys({
   unread,
 }: ActivityStops & { readonly pinned: boolean }): ActivityActions {
   const navigate = useNavigate();
-  const read = useReadStops();
+  const read = useReadStop();
+  const markAllRead = useMarkWorkspaceRead(unread);
   // Pin the auto-picked stop in the URL so reading it (which unlists it) keeps the pane on it.
   const pin = pinned ? undefined : open?.view;
   const tab = pin?.tab;
@@ -54,12 +55,8 @@ export function useActivityKeys({
     if (open === null) {
       return false;
     }
-    read([open]);
+    read(open);
     step(1);
-    return true;
-  };
-  const markAllRead = () => {
-    read(unread);
     return true;
   };
   useKeymap(
@@ -71,5 +68,5 @@ export function useActivityKeys({
     },
     { ignore: chatKeyBlocked }
   );
-  return { markAllRead, markRead };
+  return { markRead };
 }

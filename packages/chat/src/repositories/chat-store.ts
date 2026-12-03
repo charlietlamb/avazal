@@ -179,7 +179,13 @@ export const ChatStoreLive = Layer.effect(
             orgs.map((org) => org.externalId)
           ),
         ];
-        const fresh = { delivery: options.delivery, live: options.live };
+        const fresh = {
+          ...(options.accounts === undefined
+            ? {}
+            : { accounts: options.accounts }),
+          delivery: options.delivery,
+          live: options.live,
+        };
         const applied = yield* attempt(
           workspaceId,
           changes,

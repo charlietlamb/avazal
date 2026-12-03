@@ -74,6 +74,7 @@ const keysFor = (
       chatKeys.replies(workspaceId, conversationId, rootId),
       ...messages(conversationId),
       chatKeys.threads(workspaceId),
+      sidebar,
       activity,
       assistant,
     ],
@@ -104,7 +105,12 @@ const keysFor = (
     "file.changed": fileChanged,
     "task.changed": fileChanged,
     "presence.changed": () => [],
-    "sidebar.changed": () => [sidebar],
+    "sidebar.changed": () => [
+      sidebar,
+      chatKeys.threads(workspaceId),
+      chatKeys.messages(workspaceId),
+      chatKeys.replies(workspaceId),
+    ],
     "workspace.changed": () => [chatKeys.workspaces, workspace],
   });
 };

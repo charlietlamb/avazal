@@ -6,6 +6,7 @@ import { WriteContext } from "../writes/write-context";
 const PRESENCE_TTL = Duration.toMillis(Duration.seconds(30));
 
 interface Seen {
+  readonly active: boolean;
   readonly open: boolean;
   readonly until: number;
 }
@@ -19,31 +20,36 @@ export const SlackClientPresenceLive = Layer.effect(
     const lookup = (viewer: Viewer) =>
       Effect.gen(function* () {
         const writer = yield* context.forViewer(viewer);
-        const connections = yield* writer.run((session) =>
-          session.ownConnections === undefined
-            ? Effect.succeed(0)
-            : session.ownConnections()
+        return yield* writer.run(
+          (session) =>
+            session.ownPresence?.() ??
+            Effect.succeed({ active: false, connections: 0 })
         );
-        return connections > 0;
-      }).pipe(Effect.orElseSucceed(() => false));
+      }).pipe(Effect.orElseSucceed(() => ({ active: false, connections: 0 })));
 
-    const isOpen = (viewer: Viewer) =>
+    const presenceOf = (viewer: Viewer) =>
       Effect.gen(function* () {
         const now = yield* Clock.currentTimeMillis;
         const known = (yield* Ref.get(seen)).get(viewer.accountId);
         if (known !== undefined && known.until > now) {
-          return known.open;
+          return known;
         }
-        const open = yield* lookup(viewer);
+        const { active, connections } = yield* lookup(viewer);
+        const value = {
+          active,
+          open: connections > 0,
+          until: now + PRESENCE_TTL,
+        };
         yield* Ref.update(seen, (all) =>
-          new Map(all).set(viewer.accountId, {
-            open,
-            until: now + PRESENCE_TTL,
-          })
+          new Map(all).set(viewer.accountId, value)
         );
-        return open;
-      }).pipe(Effect.withSpan("SlackClientPresence.isOpen"));
+        return value;
+      }).pipe(Effect.withSpan("SlackClientPresence.presenceOf"));
 
-    return SlackClientPresence.of({ isOpen });
+    return SlackClientPresence.of({
+      isActive: (viewer) =>
+        Effect.map(presenceOf(viewer), ({ active }) => active),
+      isOpen: (viewer) => Effect.map(presenceOf(viewer), ({ open }) => open),
+    });
   })
 );

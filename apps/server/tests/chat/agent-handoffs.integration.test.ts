@@ -86,8 +86,24 @@ const capy = Effect.acquireRelease(
           return Response.json({
             items: [
               { id: "owner", email: "handoff@acme.test" },
+              { id: "solo", email: "handoff-solo@acme.test" },
               { id: "teammate", email: TEAMMATE.email },
             ],
+          });
+        }
+        if (path === "/threads" && request.method === "GET") {
+          const listed = (id: string, title: string) => ({
+            id,
+            authorId: "solo",
+            title,
+            archived: false,
+            updatedAt: new Date().toISOString(),
+          });
+          return Response.json({
+            items:
+              new URL(request.url).searchParams.get("projectId") === "project"
+                ? [listed("lander", "Lander"), listed("jam_docs", "Docs pass")]
+                : [],
           });
         }
         if (path === "/threads" && request.method === "POST") {
@@ -105,6 +121,7 @@ const capy = Effect.acquireRelease(
             projectId: body.projectId,
             authorId: body.authorId,
             status: "working",
+            visibility: body.visibility ?? "crew",
           };
           threads.set(id, thread);
           return Response.json(thread);
@@ -131,56 +148,126 @@ const capy = Effect.acquireRelease(
     })
 );
 
+const statusOf = (result: { body: { values: Record<string, unknown> } }) =>
+  result.body.values.Col1;
+
+interface Listed {
+  readonly id: string;
+  readonly values: Record<string, { claim: unknown }>;
+}
+
+const taskIn = (result: { body: { tasks: readonly Listed[] } }, id: string) =>
+  result.body.tasks.find((task) => task.id === id) ?? { values: {} };
+
+const choicesOf = (id: string) => ({ _tag: "Choices", ids: [id] });
+
+interface Choice {
+  readonly agent: { readonly _tag: string };
+  readonly modes: readonly string[];
+  readonly target: { readonly id: string; readonly label: string } | null;
+  readonly thread?: {
+    readonly id: string;
+    readonly state: string;
+    readonly title: string;
+  };
+}
+
+const handoffList = (name: string) =>
+  Effect.gen(function* () {
+    const slack = yield* SlackFake;
+    const connection = yield* connectWithChannel(name);
+    const { call, conversationId } = connection;
+    const list = yield* slack.surfaces.addList({
+      title: "Launch",
+      user: SLACK.bob,
+      schema: [
+        { id: "Col0", name: "Item", type: "text", is_primary_column: true },
+        {
+          id: "Col1",
+          name: "Status",
+          type: "select",
+          options: {
+            choices: [
+              { value: "OptTodo", label: "Not started" },
+              { value: "OptDoing", label: "In progress" },
+              { value: "OptDone", label: "Done" },
+            ],
+          },
+        },
+      ],
+      items: ["Rate card", "Pricing page", "Changelog"].map((text) => ({
+        fields: { Col0: { text }, Col1: { select: ["OptTodo"] } },
+      })),
+    });
+    const [item, second, third] = list.itemIds;
+    const path = `/v1/chat/conversations/${conversationId}/lists/${list.id}`;
+    const created = yield* call(
+      `${path}/fields`,
+      json("POST", { name: "Agent", kind: "agent" })
+    );
+    expect(created.status).toBe(201);
+    const connected = yield* call(
+      CONNECTIONS_PATH,
+      json("POST", { _tag: "PasteKey", key: `capy_test_${name}`, shared: true })
+    );
+    expect(connected.status).toBe(201);
+    const choices = () =>
+      Effect.map(
+        call(AGENT_CHOICES_PATH, json("GET")),
+        (result) => result.body as readonly Choice[]
+      );
+    return {
+      ...connection,
+      slack,
+      list,
+      item,
+      path,
+      agentPath: `${path}/items/${item}/agent`,
+      secondPath: `${path}/items/${second}/agent`,
+      thirdPath: `${path}/items/${third}/agent`,
+      fieldId: created.body.id as string,
+      connectionId: connected.body.id as string,
+      choices,
+    };
+  });
+
 it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
   it.effect(
     "assigns silently, delivers inform once to the matching session, and starts one linked run",
     () =>
       Effect.gen(function* () {
         const { behavior, messages } = yield* capy;
-        const slack = yield* SlackFake;
-        const { call, conversationId, organizationId, workspaceId, channel } =
-          yield* connectWithChannel("handoff");
+        const {
+          slack,
+          call,
+          conversationId,
+          organizationId,
+          workspaceId,
+          channel,
+          list,
+          item,
+          path,
+          agentPath,
+          fieldId,
+          connectionId,
+          choices,
+        } = yield* handoffList("handoff");
         const teammate = yield* joinOrganization(organizationId);
-        const list = yield* slack.surfaces.addList({
-          title: "Launch",
-          user: SLACK.bob,
-          schema: [
-            { id: "Col0", name: "Item", type: "text", is_primary_column: true },
-          ],
-          items: [{ fields: { Col0: { text: "Rate card" } } }],
-        });
-        const [item] = list.itemIds;
-        const path = `/v1/chat/conversations/${conversationId}/lists/${list.id}`;
-        const agentPath = `${path}/items/${item}/agent`;
-        const created = yield* call(
-          `${path}/fields`,
-          json("POST", { name: "Agent", kind: "agent" })
+        const choice = (yield* choices()).find(
+          (entry) =>
+            entry.agent._tag === "Captain" &&
+            entry.thread === undefined &&
+            entry.target?.id === "project"
         );
-        expect(created.status).toBe(201);
-        const fieldId: string = created.body.id;
-        const connected = yield* call(
-          CONNECTIONS_PATH,
-          json("POST", {
-            _tag: "PasteKey",
-            key: "capy_test_handoff",
-            shared: true,
-          })
-        );
-        expect(connected.status).toBe(201);
-        const choices = yield* call(AGENT_CHOICES_PATH, json("GET"));
-        expect(choices.status).toBe(200);
-        const choice = choices.body.find(
-          (entry: { target?: { id: string } }) => entry.target?.id === "project"
-        );
-        expect(choice.modes).toEqual(["assign", "inform", "start"]);
+        expect(choice?.modes).toEqual(["assign", "inform", "start"]);
         const pick = (mode: string, submit = call, instructions?: string) =>
           submit(
             agentPath,
             json("PUT", {
               mode,
               instructions,
-              agent: choice.agent,
-              target: choice.target,
+              agent: choice?.agent,
+              target: choice?.target,
             })
           );
         const claim = (result: {
@@ -190,7 +277,7 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
           launch(
             RUNS_PATH,
             json("POST", {
-              connectionId: connected.body.id,
+              connectionId,
               captainId: "lander",
               targetId,
               prompt: "Look through the project.",
@@ -200,15 +287,17 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
           );
         const read = () =>
           Effect.map(call(path, json("GET")), (result) =>
-            claim({ body: result.body.tasks[0] })
+            claim({ body: taskIn(result, item) })
           );
         const todoLink = `/o/tsk_${list.id}.${item}`;
         const todoId = `Todo ID: ${conversationId}/${list.id}/${item}`;
         const assigned = yield* pick("assign");
         expect(assigned.status).toBe(200);
         expect(claim(assigned)).toMatchObject({ mode: "assign", runId: null });
+        expect(statusOf(assigned)).toEqual(choicesOf("OptTodo"));
         const informed = yield* pick("inform");
         expect(informed.status).toBe(200);
+        expect(statusOf(informed)).toEqual(choicesOf("OptTodo"));
         expect(informed.body.id).toBe(item);
         expect(claim(informed)).toMatchObject({ mode: "inform", runId: null });
         expect(claim(informed)).not.toHaveProperty("informedAt");
@@ -355,6 +444,10 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
           mode: "start",
           runId: expect.stringMatching(RUN_ID),
         });
+        expect(statusOf(started)).toEqual(choicesOf("OptDoing"));
+        expect(
+          statusOf({ body: taskIn(yield* call(path, json("GET")), item) })
+        ).toEqual(choicesOf("OptDoing"));
         const runPath = `${RUNS_PATH}/${String(messages.at(-1)?.requestId)}`;
         const linked = yield* call(runPath);
         expect(linked.status).toBe(200);
@@ -407,6 +500,151 @@ it.live(ChatApiHarness, 180_000)("Todo captain handoff", (it) => {
         expect(failedRun.body.run).toMatchObject({ state: "failed" });
         expect((yield* pick("start")).status).toBeGreaterThanOrEqual(400);
         expect(messages).toHaveLength(beforeRepeat + 1);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "starts a private Capy thread without a captain and links an existing thread",
+    () =>
+      Effect.gen(function* () {
+        const { messages } = yield* capy;
+        const {
+          call,
+          path,
+          agentPath,
+          secondPath,
+          thirdPath,
+          fieldId,
+          connectionId,
+          choices,
+        } = yield* handoffList("handoff-solo");
+        const solo = (yield* choices()).find(
+          (entry) =>
+            entry.agent._tag === "Harness" &&
+            entry.thread === undefined &&
+            entry.target?.id === "project"
+        );
+        expect(solo?.modes).toEqual(["assign", "start"]);
+        const listedThreads = (yield* choices()).flatMap(
+          ({ thread, target }) =>
+            thread === undefined ? [] : [{ title: thread.title, target }]
+        );
+        expect(listedThreads).toContainEqual({
+          title: "Docs pass",
+          target: { id: "project", label: "Project" },
+        });
+        expect(listedThreads.map(({ title }) => title)).not.toContain("Lander");
+        const claim = (result: {
+          body: { values: Record<string, { claim: unknown }> };
+        }) => result.body.values[fieldId]?.claim;
+        const put = (body: Record<string, unknown>, at = agentPath) =>
+          call(at, json("PUT", body));
+
+        expect(
+          (yield* put({
+            mode: "inform",
+            agent: solo?.agent,
+            target: solo?.target,
+          })).status
+        ).toBeGreaterThanOrEqual(400);
+        const started = yield* put({
+          mode: "start",
+          agent: solo?.agent,
+          target: solo?.target,
+        });
+        expect([started.status, started.body.reason]).toEqual([200, undefined]);
+        expect(claim(started)).toMatchObject({
+          mode: "start",
+          agent: { _tag: "Harness" },
+          runId: expect.stringMatching(RUN_ID),
+        });
+        expect(statusOf(started)).toEqual(choicesOf("OptDoing"));
+        expect(messages.at(-1)).toMatchObject({
+          projectId: "project",
+          visibility: "private",
+        });
+        expect(messages.at(-1)).not.toHaveProperty("captainId");
+        const db = yield* Database;
+        yield* Effect.promise(() =>
+          db
+            .update(agentRun)
+            .set({ state: "done" })
+            .where(eq(agentRun.id, String(messages.at(-1)?.requestId)))
+        );
+
+        const existing = yield* call(
+          RUNS_PATH,
+          json("POST", {
+            connectionId,
+            captainId: "lander",
+            targetId: "other",
+            prompt: "Tidy the docs.",
+            source: { _tag: "Direct" },
+            bound: false,
+          })
+        );
+        expect(existing.status).toBe(201);
+        const thread = (yield* choices()).find(
+          (entry) => entry.thread?.id === existing.body.id
+        );
+        expect(thread).toMatchObject({
+          modes: ["assign"],
+          agent: { _tag: "Captain", captainId: "lander" },
+          target: { id: "other" },
+        });
+        const sent = messages.length;
+        expect(
+          (yield* put({
+            mode: "start",
+            runId: existing.body.id,
+            agent: thread?.agent,
+            target: thread?.target,
+          })).status
+        ).toBeGreaterThanOrEqual(400);
+        expect(
+          (yield* put({
+            runId: "arun_not_mine",
+            agent: thread?.agent,
+            target: thread?.target,
+          })).status
+        ).toBeGreaterThanOrEqual(400);
+        const linked = yield* put(
+          {
+            runId: existing.body.id,
+            agent: thread?.agent,
+            target: thread?.target,
+          },
+          secondPath
+        );
+        expect(linked.status).toBe(200);
+        expect(claim(linked)).toMatchObject({
+          runId: existing.body.id,
+          agent: { _tag: "Captain", captainId: "lander" },
+          target: { id: "other" },
+          linkedFrom: "manual",
+        });
+        expect(claim(linked)).not.toHaveProperty("mode");
+        expect(statusOf(linked)).toEqual(choicesOf("OptDoing"));
+        expect(messages).toHaveLength(sent);
+        const reread = yield* call(path, json("GET"));
+        expect(claim({ body: taskIn(reread, linked.body.id) })).toMatchObject({
+          runId: existing.body.id,
+        });
+
+        const done = (yield* choices()).find(
+          (entry) => entry.thread?.state === "done"
+        );
+        expect(done?.thread).toBeDefined();
+        const linkedDone = yield* put(
+          {
+            runId: done?.thread?.id,
+            agent: done?.agent,
+            target: done?.target,
+          },
+          thirdPath
+        );
+        expect(linkedDone.status).toBe(200);
+        expect(statusOf(linkedDone)).toEqual(choicesOf("OptTodo"));
       }).pipe(Effect.scoped)
   );
 });

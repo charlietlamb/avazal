@@ -1,9 +1,17 @@
 import { expect } from "bun:test";
+import { Database } from "@avazal/db/client";
+import { chatEvent } from "@avazal/db/schema";
+import { type ExternalId, SlackMemberId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { it } from "@avazal/testing/effect-test";
-import { Effect, Option, TestClock } from "effect";
+import { and, eq } from "drizzle-orm";
+import { Effect, Layer, Option, TestClock } from "effect";
 import type { ChatChangeOf } from "../src/domain/changes";
 import { ChatReads } from "../src/repositories/chat-reads";
+import {
+  ChatSidebarStore,
+  ChatSidebarStoreLive,
+} from "../src/repositories/sidebar/chat-sidebar-store";
 import {
   ChatTestLive,
   conversation,
@@ -32,14 +40,16 @@ const inThread = (rootId: string) => ({
   },
 });
 
-const mentioning = (target: "me" | "channel"): RichText => ({
+const mentioning = (
+  target: "me" | "channel" | "here" | "everyone"
+): RichText => ({
   blocks: [
     {
       _tag: "Section",
       inlines: [
         target === "me"
           ? { _tag: "MemberMention", memberId: ME }
-          : { _tag: "Broadcast", range: "channel" },
+          : { _tag: "Broadcast", range: target },
         { _tag: "Text", text: " look" },
       ],
     },
@@ -64,6 +74,220 @@ const follow = (
   source,
 });
 
+type WorkspaceFixture = Effect.Effect.Success<
+  ReturnType<typeof setUpWorkspace>
+>;
+
+const hydratedFollowing = (
+  setup: WorkspaceFixture,
+  roots: readonly (readonly [ExternalId, string])[]
+) =>
+  Effect.gen(function* () {
+    const reads = yield* ChatReads;
+    const { rows } = Option.getOrThrow(
+      yield* reads.sidebar(setup.owner, setup.workspaceId)
+    );
+    const pages = yield* reads.threadPages(
+      setup.owner,
+      setup.workspaceId,
+      roots.map(([channel, rootId]) => ({
+        conversationId:
+          rows.find(({ conversation }) => conversation.externalId === channel)
+            ?.conversation.id ??
+          expect.unreachable(`Missing conversation ${channel}`),
+        rootId: x(rootId),
+      }))
+    );
+    return pages.map(({ root, replies }) => [
+      root.thread?.following,
+      ...replies.map((reply) => reply.thread?.following),
+    ]);
+  });
+
+it.layer(ChatSidebarStoreLive.pipe(Layer.provideMerge(ChatTestLive)))(
+  "implicit thread following",
+  (it) => {
+    const state = (setup: WorkspaceFixture) =>
+      Effect.gen(function* () {
+        const reads = yield* ChatReads;
+        const sidebar = Option.getOrThrow(
+          yield* reads.sidebar(setup.owner, setup.workspaceId)
+        );
+        const page = Option.getOrThrow(
+          yield* reads.threads(setup.owner, setup.workspaceId)
+        );
+        expect(sidebar.threads.withReplies).toBe(page.threads.length);
+        return page.threads.map(({ root, newReplies }) => [
+          root.id,
+          root.thread?.following,
+          newReplies,
+        ]);
+      });
+
+    it.effect(
+      "all one-to-one DMs are followed by default, but not group DMs",
+      () =>
+        Effect.gen(function* () {
+          yield* TestClock.setTime(5000 * 1000);
+          const setup = yield* setUpWorkspace("threads_direct_default");
+          const group = x("G0GROUP");
+          yield* setup.apply([
+            conversation(DIRECT, { kind: "dm", dmMemberId: MAYA }),
+            conversation(group, { kind: "group", name: null }),
+            joined(DIRECT),
+            joined(group),
+            upsert(message("4000", "DM root"), DIRECT),
+            upsert(
+              message("4001", "imported DM reply", inThread("4000")),
+              DIRECT
+            ),
+            upsert(message("6000", "new DM reply", inThread("4000")), DIRECT),
+            upsert(message("6001", "group root"), group),
+            upsert(message("6002", "group reply", inThread("6001")), group),
+          ]);
+          expect(yield* state(setup)).toEqual([[x("4000"), true, 1]]);
+          expect(
+            yield* hydratedFollowing(setup, [
+              [DIRECT, "4000"],
+              [group, "6001"],
+            ])
+          ).toEqual([
+            [true, true, true],
+            [false, false],
+          ]);
+
+          const dmState = (
+            following: boolean | undefined,
+            lastRead: string | null,
+            source: "provider" | "avazal"
+          ) => ({
+            ...follow("4000", lastRead, source),
+            conversationId: DIRECT,
+            following,
+          });
+          yield* setup.apply([dmState(undefined, "6000", "avazal")]);
+          expect(yield* state(setup)).toEqual([]);
+          yield* setup.apply([
+            upsert(message("6003", "later DM reply", inThread("4000")), DIRECT),
+          ]);
+          expect(yield* state(setup)).toEqual([[x("4000"), true, 1]]);
+          yield* setup.apply([dmState(false, null, "provider")]);
+          yield* setup.apply([
+            dmState(undefined, "6000", "avazal"),
+            upsert(
+              message("6004", "unfollowed DM reply", inThread("4000")),
+              DIRECT
+            ),
+          ]);
+          expect(yield* state(setup)).toEqual([]);
+          expect(yield* hydratedFollowing(setup, [[DIRECT, "4000"]])).toEqual([
+            [false, false, false, false, false],
+          ]);
+          yield* setup.apply([dmState(true, "6003", "provider")]);
+          expect(yield* state(setup)).toEqual([[x("4000"), true, 1]]);
+        })
+    );
+
+    it.effect(
+      "follow-all immediately updates both views without overriding explicit thread state",
+      () =>
+        Effect.gen(function* () {
+          yield* TestClock.setTime(5000 * 1000);
+          const setup = yield* setUpWorkspace("threads_channel_follow_all");
+          const settings = yield* ChatSidebarStore;
+          const db = yield* Database;
+          const sidebarEvents = () =>
+            Effect.promise(() =>
+              db.$count(
+                chatEvent,
+                and(
+                  eq(chatEvent.workspaceId, setup.workspaceId),
+                  eq(chatEvent.type, "sidebar.changed")
+                )
+              )
+            );
+          const setFollowAll = (enabled: boolean) =>
+            settings.updateSnapshot(
+              {
+                accountId: setup.accountId,
+                workspaceId: setup.workspaceId,
+                organizationId: setup.owner.organizationId,
+              },
+              () => ({
+                memberId: SlackMemberId.make(ME),
+                lastUpdated: Number(enabled),
+                sections: [],
+                notifications: {
+                  channels: [
+                    { conversationId: GENERAL, followAllThreads: enabled },
+                  ],
+                },
+              })
+            );
+          yield* setup.apply([
+            conversation(GENERAL),
+            conversation(QUIET),
+            joined(GENERAL),
+            joined(QUIET),
+            upsert(message("5900", "explicit root"), GENERAL),
+            upsert(message("6000", "unfollowed root"), GENERAL),
+            upsert(message("6100", "implicit root"), GENERAL),
+            upsert(message("6200", "other channel root"), QUIET),
+            upsert(
+              message("6300", "explicit reply", inThread("5900")),
+              GENERAL
+            ),
+            upsert(
+              message("6400", "unfollowed reply", inThread("6000")),
+              GENERAL
+            ),
+            upsert(
+              message("6500", "implicit reply", inThread("6100")),
+              GENERAL
+            ),
+            upsert(
+              message("6600", "in another channel", inThread("6200")),
+              QUIET
+            ),
+            follow("5900"),
+            { ...follow("6000"), following: false },
+          ]);
+          const roots = [
+            [GENERAL, "5900"],
+            [GENERAL, "6000"],
+            [GENERAL, "6100"],
+            [QUIET, "6200"],
+          ] as const;
+          expect(yield* state(setup)).toEqual([[x("5900"), true, 1]]);
+          expect(yield* hydratedFollowing(setup, roots)).toEqual([
+            [true, true],
+            [false, false],
+            [false, false],
+            [false, false],
+          ]);
+          const before = yield* sidebarEvents();
+          yield* setFollowAll(true);
+          expect(yield* sidebarEvents()).toBe(before + 1);
+          yield* setFollowAll(true);
+          expect(yield* sidebarEvents()).toBe(before + 1);
+          expect(yield* state(setup)).toEqual([
+            [x("6100"), true, 1],
+            [x("5900"), true, 1],
+          ]);
+          expect(yield* hydratedFollowing(setup, roots)).toEqual([
+            [true, true],
+            [false, false],
+            [true, true],
+            [false, false],
+          ]);
+          yield* setFollowAll(false);
+          expect(yield* sidebarEvents()).toBe(before + 2);
+          expect(yield* state(setup)).toEqual([[x("5900"), true, 1]]);
+        })
+    );
+  }
+);
+
 it.layer(ChatTestLive)("sidebar badge counts", (it) => {
   it.effect(
     "followed threads count like Slack: mentions each, other unread threads once",
@@ -74,8 +298,16 @@ it.layer(ChatTestLive)("sidebar badge counts", (it) => {
           conversation(GENERAL),
           joined(GENERAL),
           upsert(message("1000", "root a"), GENERAL),
-          upsert(message("1001", "a1", inThread("1000")), GENERAL),
-          upsert(message("1002", "a2", inThread("1000")), GENERAL),
+          ...(["channel", "here", "everyone"] as const).map((target, index) =>
+            upsert(
+              message(
+                String(1001 + index),
+                mentioning(target),
+                inThread("1000")
+              ),
+              GENERAL
+            )
+          ),
           upsert(message("1100", "root b"), GENERAL),
           upsert(message("1101", mentioning("me"), inThread("1100")), GENERAL),
           upsert(message("1102", "b2", inThread("1100")), GENERAL),

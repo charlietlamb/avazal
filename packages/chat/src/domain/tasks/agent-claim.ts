@@ -18,6 +18,7 @@ import {
   type ClaimPerson,
   type ClaimSource,
   type InformDelivery,
+  RUN_AGENT_STATES,
   sameAgent,
 } from "@avazal/schema/tasks/agent-claim";
 import {
@@ -79,17 +80,6 @@ export interface AgentNames {
   >;
 }
 
-const RUN_STATES: Readonly<Record<RunState, AgentState>> = {
-  queued: "pending",
-  working: "working",
-  needs_input: "needs_you",
-  review: "done",
-  done: "done",
-  failed: "failed",
-  cancelled: "failed",
-  undone: "failed",
-};
-
 const LAPSES: ReadonlySet<AgentState> = new Set(["pending", "working"]);
 const SHIPPED: ReadonlySet<AgentState> = new Set(["done", "stale"]);
 
@@ -102,7 +92,7 @@ const lastSeen = (claim: ClaimRecord) =>
 
 const ownState = (claim: ClaimRecord, done: boolean): AgentState => {
   if (claim.run !== null) {
-    return RUN_STATES[claim.run.state];
+    return RUN_AGENT_STATES[claim.run.state];
   }
   if (done) {
     return "done";

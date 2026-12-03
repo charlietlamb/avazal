@@ -40,6 +40,7 @@ export interface ExternalRun {
 export interface ExternalSession extends ExternalRun {
   readonly activeAt: Date;
   readonly archived: boolean;
+  readonly targetId?: string | null;
   readonly title: string;
 }
 

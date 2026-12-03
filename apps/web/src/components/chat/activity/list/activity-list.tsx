@@ -21,7 +21,7 @@ export function ActivityList({
 }) {
   const ref = useRef<HTMLElement>(null);
   const groups = useLeaving(list.groups, groupKey);
-  useRevealActive(ref, openKey(list.open));
+  useRevealActive(ref, list.open === null ? null : openKey(list.open));
   return (
     <nav
       aria-label="Notifications"

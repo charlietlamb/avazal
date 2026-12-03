@@ -19,6 +19,25 @@ The QA bundle has its own identity, `com.avazal.desktop.qa`, starts as an access
 
 Native macOS painting checks require a separate desktop session or VM. The native capture helper and prior artifacts remain available, but hidden DOM or renderer screenshots cannot establish that the reported black rectangles are fixed. Do not enable visible QA on the working desktop to collect more evidence.
 
+## Linux native notification latency
+
+The Slack DM latency spec needs the Slack fake, an isolated Xvfb display with a window manager, and a notification daemon on a private D-Bus session. Xvfb alone does not supply native notifications. Install `xvfb`, `xauth`, `openbox`, `dunst`, and libnotify before running:
+
+```bash
+E2E_SLACK_PORT="$(bun scripts/e2e/free-port.ts)" \
+E2E_SLACK_CONTROL_PORT="$(bun scripts/e2e/free-port.ts)" \
+dbus-run-session -- xvfb-run -a --server-args="-screen 0 1920x1080x24" bash -ec '
+  openbox --sm-disable & wm=$!
+  dunst & notifier=$!
+  trap "kill $wm $notifier 2>/dev/null || true" EXIT
+  gdbus wait --session --timeout 10 org.freedesktop.Notifications
+  E2E_DESKTOP_DISPLAY=xvfb E2E_DESKTOP_VISIBLE=1 \
+    bun run test:e2e:desktop 23-notification-latency.spec.ts
+'
+```
+
+This checks Electron’s native `show` event for each DM, not just the call to `Notification.show()`. It does not establish banner appearance, sound, or behavior on macOS.
+
 ## Remote macOS verification
 
 On the `avazal-dev` Namespace Devbox, install Bun and the locked dependencies, then install Playwright Chromium with `bunx playwright install chromium`. The test stack needs Postgres on port 5433 and LocalStack on port 4566. Run Postgres on the Devbox: the seed performs many queries and can time out over a reverse database tunnel. An SSH reverse tunnel can supply LocalStack while all application windows and servers run remotely.

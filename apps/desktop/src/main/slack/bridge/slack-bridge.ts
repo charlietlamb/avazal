@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { toWorkspaceId } from "@avazal/schema/chat/ids";
 import {
   SlackFailure,
   SlackNotDone,
@@ -19,6 +21,7 @@ import { ImportApi } from "../import/import-api";
 import { SlackSnapshotSync } from "../import/sync/snapshot-sync";
 import { sessionTeam } from "../session/session-team";
 import { type SlackWebError, toSlackFailure } from "../transport/slack-errors";
+import { syncErrorReason } from "../transport/sync-error";
 import { SlackWeb } from "../transport/web-api";
 import type { SlackHandler } from "./slack-handler";
 import { slackHandlers } from "./slack-handlers";
@@ -76,6 +79,39 @@ export const SlackBridgeLive = Layer.scoped(
           handler.run(teamId, request).pipe(Effect.mapError(asFailure))
         ),
         Effect.provideService(SlackWeb, web),
+        Effect.tap(() =>
+          request._tag === "SetFollowing"
+            ? api
+                .readMarked({
+                  workspaceId: toWorkspaceId(request.workspaceId),
+                  event: {
+                    type: request.following
+                      ? "thread_subscribed"
+                      : "thread_unsubscribed",
+                    subscription: {
+                      channel: request.conversationId,
+                      thread_ts: request.rootId,
+                    },
+                    relay_id: randomUUID(),
+                  },
+                })
+                .pipe(
+                  Effect.catchAll((error) =>
+                    Effect.logWarning(
+                      "Slack thread follow change not relayed"
+                    ).pipe(
+                      Effect.annotateLogs({
+                        workspaceId: request.workspaceId,
+                        conversationId: request.conversationId,
+                        rootId: request.rootId,
+                        following: request.following,
+                        reason: syncErrorReason(error),
+                      })
+                    )
+                  )
+                )
+            : Effect.void
+        ),
         Effect.tap(() =>
           handler.resync ? Effect.asVoid(snapshots.syncNow) : Effect.void
         ),

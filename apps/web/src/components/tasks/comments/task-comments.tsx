@@ -1,15 +1,16 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import type { ReactNode } from "react";
-import { CommentList } from "@/components/tasks/comments/comment-list";
+import {
+  CommentList,
+  ITEM_COMMENTS_UNAVAILABLE,
+} from "@/components/tasks/comments/comment-list";
 import { TaskCommentComposer } from "@/components/tasks/comments/task-comment-composer";
 import { TimelineMore } from "@/components/tasks/comments/task-comments-more";
 import { useTaskActivity } from "@/components/tasks/comments/use-task-activity";
 import { useTaskComments } from "@/components/tasks/comments/use-task-comments";
 import { PANE_NOTE, PaneSection } from "@/components/tasks/pane/pane-section";
 import { useTasks } from "@/components/tasks/tasks-context";
-
-const UNAVAILABLE = "Comments aren’t available for this item.";
 
 function PaneBody({ children }: { readonly children: ReactNode }) {
   return (
@@ -50,7 +51,7 @@ function NativeComments({
             comments={thread}
             empty="No comments yet."
             painted={painted}
-            unavailableNote={UNAVAILABLE}
+            unavailableNote={ITEM_COMMENTS_UNAVAILABLE}
           />
         </section>
       </PaneBody>
@@ -91,7 +92,7 @@ export function TaskComments({
       {children}
       {access !== "none" && (
         <PaneSection label="Comments">
-          <p className={PANE_NOTE}>{UNAVAILABLE}</p>
+          <p className={PANE_NOTE}>{ITEM_COMMENTS_UNAVAILABLE}</p>
         </PaneSection>
       )}
     </PaneBody>

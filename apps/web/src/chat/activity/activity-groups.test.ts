@@ -12,10 +12,14 @@ import {
   conversationGroups,
   FOLDED_BY_DEFAULT,
   groupItems,
-  itemKey,
   shownItems,
 } from "@/chat/activity/activity-groups";
-import { activityOpen, firstOpen } from "@/chat/activity/activity-open";
+import {
+  activityOpen,
+  firstOpen,
+  itemKey,
+  openKey,
+} from "@/chat/activity/activity-open";
 import type { ThreadRowModel } from "@/chat/messages/thread-rows";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
 
@@ -95,7 +99,7 @@ describe("activityGroups", () => {
     expect(shape(groupsOf("unread"))).toEqual([
       ["mentions", ["chcv_ext-northwind"]],
       ["direct", ["chcv_maya"]],
-      ["threads", ["t1"]],
+      ["threads", [openKey(thread("t1", 2).thread)]],
       ["channels", ["chcv_general"]],
       ["external", ["chcv_acme"]],
       ["apps", ["chcv_billing-bot"]],
@@ -109,6 +113,35 @@ describe("activityGroups", () => {
       "channels",
       ["chcv_general", "chcv_quiet"],
     ]);
+  });
+
+  test("a muted and hidden group DM is listed when a message arrives", () => {
+    const group = row(
+      "group",
+      { kind: "group" },
+      { closed: true, muted: true }
+    );
+    const unread = { ...group, unread: 2 };
+    for (const tab of ["unread", "dms", "all"] as const) {
+      expect(shape(groupsOf(tab, [unread], []))).toEqual([
+        ["direct", ["chcv_group"]],
+      ]);
+      expect(groupsOf(tab, [group], [])).toEqual([]);
+    }
+  });
+
+  test("archived channels cannot leave unread rows that mark all read skips", () => {
+    const archived = row(
+      "archive",
+      { archived: true },
+      { unread: 2, mentions: 1 }
+    );
+    const muted = row(
+      "muted-archive",
+      { archived: true },
+      { muted: true, unread: 2 }
+    );
+    expect(groupsOf("unread", [archived, muted], [])).toEqual([]);
   });
 
   test("caught up, only muted is left and nothing opens", () => {

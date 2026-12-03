@@ -7,11 +7,22 @@ import type {
   AgentState,
 } from "@avazal/schema/tasks/agent-claim";
 
-export const HANDOFF_LABELS = {
+const HANDOFF_LABELS = {
   assign: "Assign agent",
   inform: "Assign & inform",
   start: "Assign & start",
 } satisfies Record<AgentHandoffMode, string>;
+
+export const confirmLabel = (
+  choice: AgentChoice | null,
+  claim: AgentClaim | null,
+  mode: AgentHandoffMode
+) => {
+  if (choice === null) {
+    return claim === null ? HANDOFF_LABELS[mode] : "Clear agent";
+  }
+  return choice.thread === undefined ? HANDOFF_LABELS[mode] : "Link thread";
+};
 
 export const availableModes = (choice: AgentChoice | null) =>
   choice?.modes ?? (["assign"] as const);
@@ -28,6 +39,9 @@ export const handoffHint = (
     case "assign":
       if (choice === null) {
         return "Choose an agent, or clear the current assignment.";
+      }
+      if (choice.thread !== undefined) {
+        return "Links this thread. Nothing is sent to it.";
       }
       if (informDelivery === "queued") {
         return "Withdraws the queued handoff. No run starts.";

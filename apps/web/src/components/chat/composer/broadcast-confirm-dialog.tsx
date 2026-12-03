@@ -16,11 +16,13 @@ export function BroadcastConfirmDialog({
   onCancel,
   onConfirm,
   submission,
+  thread,
 }: {
   readonly conversation: Conversation;
   readonly onCancel: () => void;
   readonly onConfirm: () => void;
   readonly submission: ComposerSubmission;
+  readonly thread: boolean;
 }) {
   const { members } = useChatDirectory();
   const queryClient = useQueryClient();
@@ -35,9 +37,9 @@ export function BroadcastConfirmDialog({
     <ChannelConfirmDialog
       confirmLabel="Send"
       description={
-        range === "here"
-          ? `Everyone active in ${place} will get a notification.`
-          : `Everyone in ${place} will get a notification.`
+        thread
+          ? "Broadcast mentions don’t notify everyone in a thread reply."
+          : "Muted conversations and notification pauses still apply."
       }
       destructive={false}
       onClose={onCancel}
@@ -45,7 +47,7 @@ export function BroadcastConfirmDialog({
         onConfirm();
         return Promise.resolve();
       }}
-      title={broadcastConfirmTitle(range, memberCount, place)}
+      title={broadcastConfirmTitle(range, memberCount, place, thread)}
     />
   );
 }

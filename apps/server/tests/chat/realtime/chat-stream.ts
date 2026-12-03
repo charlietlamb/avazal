@@ -2,11 +2,18 @@ import { Effect } from "effect";
 import { makeFetch } from "../../../src/app";
 import { API_ORIGIN } from "../../worker/worker-harness";
 
-export const openStream = (path: string, cookie: string) =>
+export const openStream = (path: string, cookie: string, cursor?: string) =>
   Effect.gen(function* () {
     const fetch = yield* makeFetch;
     const response = yield* Effect.promise(async () =>
-      fetch(new Request(`${API_ORIGIN}${path}`, { headers: { cookie } }))
+      fetch(
+        new Request(`${API_ORIGIN}${path}`, {
+          headers: {
+            cookie,
+            ...(cursor === undefined ? {} : { "last-event-id": cursor }),
+          },
+        })
+      )
     );
     const reader = response.body?.getReader();
     if (reader === undefined) {

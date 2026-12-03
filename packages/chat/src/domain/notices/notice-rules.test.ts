@@ -103,7 +103,7 @@ const facts = (overrides: Partial<NoticeFacts> = {}): NoticeFacts => ({
   deleted: false,
   direct: false,
   edited: false,
-  followedReply: false,
+  threadFollowing: null,
   mention: null,
   muted: false,
   reply: false,
@@ -147,7 +147,7 @@ describe("noticeReason", () => {
 
   test("followed thread replies follow threadReplies unless a keyword hits", () => {
     const reply = facts({
-      followedReply: true,
+      threadFollowing: true,
       reply: true,
       text: "Refund sent",
     });
@@ -156,6 +156,81 @@ describe("noticeReason", () => {
       noticeReason(reply, rules({ threadReplies: false, keywords: ["refund"] }))
     ).toBe("keyword");
     expect(noticeReason(reply, rules({ threadReplies: false }))).toBeNull();
+  });
+
+  test("one-to-one DM threads notify by default, but group DMs require a follow", () => {
+    const dmReply = facts({ direct: true, reply: true });
+    const groupReply = { ...dmReply, groupDm: true };
+    expect(noticeReason(dmReply, rules())).toBe("reply");
+    expect(noticeReason(groupReply, rules())).toBeNull();
+    expect(
+      noticeReason({ ...groupReply, threadFollowing: true }, rules())
+    ).toBe("reply");
+    expect(noticeReason(dmReply, rules({ threadReplies: false }))).toBeNull();
+  });
+
+  test("a group DM's follow-all setting enables replies independently of its mentions-only setting", () => {
+    const conversationId = x("G0GROUP");
+    const groupMessage = facts({ conversationId, direct: true, groupDm: true });
+    const reply = { ...groupMessage, reply: true };
+    const settings = (notifyAbout: "mentions" | "nothing") =>
+      rules(
+        { notifyAbout: "all" },
+        {
+          channels: new Map([
+            [
+              conversationId,
+              { conversationId, followAllThreads: true, notifyAbout },
+            ],
+          ]),
+          groupDmNotifyAbout: "all",
+        }
+      );
+    const mentionsOnly = settings("mentions");
+    expect(noticeReason(groupMessage, mentionsOnly)).toBeNull();
+    expect(noticeReason(reply, mentionsOnly)).toBe("reply");
+    expect(
+      noticeReason({ ...reply, threadFollowing: false }, mentionsOnly)
+    ).toBeNull();
+    expect(
+      noticeReason(
+        { ...reply, threadFollowing: false, mention: "direct" },
+        mentionsOnly
+      )
+    ).toBe("mention");
+    expect(
+      noticeReason({ ...reply, mention: "direct" }, settings("nothing"))
+    ).toBeNull();
+  });
+
+  test("an unfollow overrides reply defaults and keywords but not direct mentions", () => {
+    const reply = facts({
+      reply: true,
+      text: "Outage",
+      threadFollowing: false,
+    });
+    const base = rules({ keywords: ["outage"] });
+    const followAll = {
+      ...base,
+      ...followSlack(
+        base.prefs,
+        Option.some({
+          channels: [
+            { conversationId: x("C0GENERAL"), followAllThreads: true },
+          ],
+        })
+      ),
+    };
+    expect(noticeReason(reply, followAll)).toBeNull();
+    expect(noticeReason({ ...reply, direct: true }, base)).toBeNull();
+    for (const threadFollowing of [false, true]) {
+      expect(
+        noticeReason(
+          { ...reply, mention: "direct", threadFollowing },
+          followAll
+        )
+      ).toBe("mention");
+    }
   });
 
   test("a list comment notifies like a channel message, its placeholder root never does", () => {
@@ -169,13 +244,13 @@ describe("noticeReason", () => {
     ).toBeNull();
   });
 
-  test("everything mode skips muted conversations, keywords still notify there", () => {
+  test("everything mode skips muted conversations, even with a keyword", () => {
     const all = rules({ notifyAbout: "all", keywords: ["northwind"] });
     expect(noticeReason(facts(), all)).toBe("message");
     expect(noticeReason(facts({ muted: true }), all)).toBeNull();
     expect(
       noticeReason(facts({ muted: true, text: "Northwind is live" }), all)
-    ).toBe("keyword");
+    ).toBeNull();
   });
 
   test("nothing notifies when set to nothing or paused", () => {
@@ -205,21 +280,32 @@ describe("noticeReason", () => {
     ).toBeNull();
   });
 
-  test("a muted channel still notifies direct mentions and followed replies, not @channel", () => {
+  test("a muted channel suppresses mentions and followed replies", () => {
     const muted = rules({ notifyAbout: "all" });
-    expect(noticeReason(facts({ muted: true, mention: "direct" }), muted)).toBe(
-      "mention"
-    );
+    expect(
+      noticeReason(facts({ muted: true, mention: "direct" }), muted)
+    ).toBeNull();
     expect(
       noticeReason(facts({ muted: true, mention: "broadcast" }), muted)
     ).toBeNull();
     expect(
       noticeReason(
-        facts({ muted: true, reply: true, followedReply: true }),
+        facts({ muted: true, reply: true, threadFollowing: true }),
         muted
       )
-    ).toBe("reply");
+    ).toBeNull();
     expect(noticeReason(facts({ mention: "broadcast" }), rules())).toBe(
+      "mention"
+    );
+  });
+
+  test("a thread broadcast does not notify as a mention", () => {
+    const broadcast = facts({ mention: "broadcast", reply: true });
+    expect(noticeReason(broadcast, rules())).toBeNull();
+    expect(noticeReason({ ...broadcast, threadFollowing: true }, rules())).toBe(
+      "reply"
+    );
+    expect(noticeReason({ ...broadcast, mention: "direct" }, rules())).toBe(
       "mention"
     );
   });
@@ -261,8 +347,7 @@ describe("followSlack", () => {
         FastCheck.boolean(),
         FastCheck.boolean(),
         FastCheck.boolean(),
-        FastCheck.boolean(),
-        (desktopPush, channelPush, master, desktop, inApp, muted) => {
+        (desktopPush, channelPush, master, desktop, inApp) => {
           const conversationId = x("C0GENERAL");
           const base = rules({ desktopNotifications: master });
           const prefs = followSlack(
@@ -282,21 +367,17 @@ describe("followSlack", () => {
             },
           };
           const route = (override: boolean | undefined): NoticeRoute | null => {
-            if (!muted && master && desktop && override !== false) {
+            if (master && desktop && override !== false) {
               return { delivery: "native", inApp };
             }
             return inApp ? { delivery: "inApp", inApp: true } : null;
           };
-          expect(
-            messageNoticeRoute("mention", { conversationId, muted }, setup)
-          ).toEqual(route(channelPush ?? desktopPush));
-          expect(
-            messageNoticeRoute(
-              "mention",
-              { conversationId: "C0OTHER", muted },
-              setup
-            )
-          ).toEqual(route(desktopPush));
+          expect(messageNoticeRoute("mention", conversationId, setup)).toEqual(
+            route(channelPush ?? desktopPush)
+          );
+          expect(messageNoticeRoute("mention", "C0OTHER", setup)).toEqual(
+            route(desktopPush)
+          );
         }
       ),
       { seed: 712_388, numRuns: 300 }
