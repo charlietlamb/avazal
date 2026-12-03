@@ -38,7 +38,7 @@ The engineering foundations are strong. Content is sealed per scope under KMS, a
 
 - No Dependabot or Renovate, dependency audit, secret scanning, SAST or image scanning. `oven/bun` is pinned by tag, not digest.
 - **Met:** no secrets found in the current tree (history not scanned), `.env.example` is the only tracked env file, installs use `--frozen-lockfile`, and the server container runs as a non-root user.
-- **Desktop releases are self-signed and not notarized.** `apps/desktop/scripts/variant.sh` defaults to a self-signed "Avazal Release" identity, which the workflow installs as a trusted root. Updates come from `downloads.avazal.com` with no separate signed manifest. Hardened runtime, Electron fuses and `allowDowngrade: false` are in place.
+- **Desktop signing is in place.** Public macOS releases must be signed with the Avazal Apple Developer ID Application identity and pass notarization and Gatekeeper checks before upload. Local development builds can still be self-signed. Updates come from `downloads.avazal.com` with no separate signed manifest. Hardened runtime, Electron fuses and `allowDowngrade: false` are in place.
 
 ### 3. Logical access (CC6.1–6.3, CC6.6–6.7): Partial
 

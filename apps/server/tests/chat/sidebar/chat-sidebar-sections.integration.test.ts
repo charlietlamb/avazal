@@ -1,5 +1,8 @@
 import { expect } from "bun:test";
-import { ChatSidebarSections } from "@avazal/chat/repositories/sealing/sealed-tables";
+import {
+  ChatSidebarImports,
+  ChatSidebarSections,
+} from "@avazal/chat/repositories/sealing/sealed-tables";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
@@ -11,7 +14,7 @@ import {
   chatSidebarSectionItem,
 } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { ChatApiHarness } from "../chat-read-harness";
 import { connectSlack, SLACK } from "../chat-write-harness";
@@ -326,6 +329,14 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
           },
         });
         const withFilter = yield* sidebar();
+        yield* put(older);
+        const afterPartial = yield* sidebar();
+        yield* put({
+          ...older,
+          prefs: { filter: "all", hideMuted: false },
+          activity: [],
+        });
+        const afterReset = yield* sidebar();
 
         expect(withoutFilter.slackSidebar).toBeNull();
         expect(withoutFilter.slackNotifications).toBe(false);
@@ -333,6 +344,12 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
           slackSidebar: { filter: "unreads", hideMuted: true },
           slackNotifications: true,
           activeAt: latestAt,
+        });
+        expect(afterPartial).toEqual(withFilter);
+        expect(afterReset).toEqual({
+          slackSidebar: { filter: "all", hideMuted: false },
+          slackNotifications: true,
+          activeAt: withoutFilter.activeAt,
         });
       }).pipe(Effect.scoped)
   );
@@ -398,6 +415,82 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
           untouched: [conversationOf(dm)],
           none: [],
         });
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "overlapping Slack snapshots retain partial settings and deduplicate replays",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const sealed = yield* SealedTables;
+        const { call, memberId, workspaceId } = yield* connectSlack(
+          "chat-sidebar-notification-race",
+          "all"
+        );
+        const path = `/v1/chat/workspaces/${workspaceId}/sidebar-import`;
+        const changes = [
+          { desktopPush: false },
+          { threadReplies: true },
+          { notifyAbout: "all" },
+          { groupDmNotifyAbout: "mentions" },
+          { keywords: ["outage"] },
+        ];
+        const results = yield* Effect.forEach(
+          changes,
+          (notifications) =>
+            call(path, {
+              method: "PUT",
+              body: JSON.stringify({
+                memberId,
+                lastUpdated: 1,
+                sections: [],
+                notifications,
+              }),
+            }),
+          { concurrency: "unbounded" }
+        );
+        expect(results.map(({ status }) => status)).toEqual([
+          200, 200, 200, 200, 200,
+        ]);
+        const rows = yield* Effect.promise(() =>
+          db
+            .select()
+            .from(chatSidebarImport)
+            .where(eq(chatSidebarImport.workspaceId, workspaceId))
+        );
+        const [row] = yield* sealed.open(ChatSidebarImports, rows);
+        expect(row?.snapshot.notifications).toEqual(
+          Object.assign({}, ...changes)
+        );
+
+        const sidebarEvents = Effect.promise(() =>
+          db.$count(
+            chatEvent,
+            and(
+              eq(chatEvent.workspaceId, workspaceId),
+              eq(chatEvent.type, "sidebar.changed")
+            )
+          )
+        );
+        const before = yield* sidebarEvents;
+        const replays = yield* Effect.forEach(
+          changes,
+          () =>
+            call(path, {
+              method: "PUT",
+              body: JSON.stringify({
+                memberId,
+                lastUpdated: 2,
+                sections: [],
+              }),
+            }),
+          { concurrency: "unbounded" }
+        );
+        expect(replays.map(({ status }) => status)).toEqual([
+          200, 200, 200, 200, 200,
+        ]);
+        expect(yield* sidebarEvents).toBe(before + 1);
       }).pipe(Effect.scoped)
   );
 

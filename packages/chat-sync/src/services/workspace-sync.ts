@@ -144,19 +144,25 @@ export const WorkspaceSyncLive = Layer.effect(
         const at = new Date(yield* Clock.currentTimeMillis);
         const joined = yield* store.joinedConversations(account.id);
         const listed = yield* Ref.make<readonly string[]>([]);
-        yield* access.asAccount(workspace, account.id, (session) =>
-          changePages(session.listConversations).pipe(
-            Stream.runForEach((page) =>
-              Effect.zipRight(
-                Ref.update(listed, (ids) => [
-                  ...ids,
-                  ...listedFor(page.changes, account.memberId),
-                ]),
-                chatStore.apply(workspace.id, page.changes)
+        const completed = yield* access.asAccount(
+          workspace,
+          account.id,
+          (session) =>
+            changePages(session.listConversations).pipe(
+              Stream.runForEach((page) =>
+                Effect.zipRight(
+                  Ref.update(listed, (ids) => [
+                    ...ids,
+                    ...listedFor(page.changes, account.memberId),
+                  ]),
+                  chatStore.apply(workspace.id, page.changes)
+                )
               )
             )
-          )
         );
+        if (Option.isNone(completed)) {
+          return;
+        }
         const left = unlistedMemberships({
           at,
           joined,

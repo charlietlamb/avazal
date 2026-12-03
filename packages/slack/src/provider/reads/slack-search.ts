@@ -76,8 +76,13 @@ export const makeSearch = (
         const glimpses = result.messages.matches
           .flatMap((raw) => searchGlimpse(raw) ?? [])
           .filter(olderThan(request.before));
+        const scope = request.changeScope;
         return {
-          changes: glimpses.flatMap((glimpse) => glimpse.changes),
+          changes: glimpses.flatMap(({ changes, match }) =>
+            scope === undefined || scope.has(match.conversationId)
+              ? changes
+              : []
+          ),
           matches: glimpses.map((glimpse) => glimpse.match),
           pages: result.messages.paging?.pages ?? 1,
         };

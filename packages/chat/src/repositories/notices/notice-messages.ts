@@ -172,6 +172,7 @@ export const loadNoticeMessages = (
             conversationId: conversation.externalId,
             deleted: message.deletedAt !== null,
             direct,
+            groupDm: conversation.kind === "group",
             edited: message.editedAt !== null,
             mention: mentioned.get(key) ?? null,
             followedReply:

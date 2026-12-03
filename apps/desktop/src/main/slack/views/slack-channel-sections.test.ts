@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS } from "@avazal/schema/chat/sidebar/sections";
 import { Duration, Effect, Layer, Logger, LogLevel } from "effect";
 import {
   SlackSnapshotSync,
@@ -168,6 +169,102 @@ describe("slack channel sections", () => {
       },
     });
     expect(pushed[0]?.muted).toEqual(["C1"]);
+  });
+
+  test("imports current Slack notification settings without requiring every global field", async () => {
+    const { pushed } = await run([], {
+      prefs: {
+        all_notifications_prefs: JSON.stringify({
+          global: {
+            global_desktop_push_enabled: false,
+            threads_everything: false,
+            global_keywords: " outage, , 日本語, #ops ",
+          },
+          channels: {
+            C1: { desktop: "mentions_dms", desktop_push_enabled: true },
+            C2: { desktop: "nothing", muted: true },
+            C3: { desktop: "everything", suppress_at_channel: true },
+            C4: { desktop: "default", follow_all_threads: true },
+            C5: { mobile: "nothing" },
+          },
+        }),
+      },
+    });
+    expect(pushed[0]?.notifications).toEqual({
+      desktopPush: false,
+      threadReplies: false,
+      keywords: ["outage", "日本語", "#ops"],
+      channels: [
+        { conversationId: "C1", notifyAbout: "mentions", desktopPush: true },
+        { conversationId: "C2", notifyAbout: "nothing" },
+        { conversationId: "C3", notifyAbout: "all", suppressBroadcasts: true },
+        { conversationId: "C4", followAllThreads: true },
+      ],
+    });
+    expect(pushed[0]?.muted).toEqual(["C2"]);
+  });
+
+  test("ignores malformed notification JSON without dropping sidebar prefs", async () => {
+    const { pushed } = await run([], {
+      prefs: {
+        sidebar_behavior: "hide_read_channels",
+        all_notifications_prefs: "{",
+      },
+    });
+    expect(pushed[0]?.prefs?.filter).toBe("unreads");
+    expect(pushed[0]?.notifications).toBeUndefined();
+    expect(pushed[0]?.muted).toBeUndefined();
+  });
+
+  test("does not clear mutes from an incomplete notification response", async () => {
+    const partial = await run([], {
+      prefs: {
+        all_notifications_prefs: { global: { global_desktop: "mentions_dms" } },
+      },
+    });
+    const malformed = await run([], {
+      prefs: {
+        all_notifications_prefs: {
+          global: { global_desktop: "mentions_dms", global_keywords: null },
+          channels: {
+            C1: { desktop: "everything", muted: "unknown" },
+            C2: null,
+          },
+        },
+      },
+    });
+    expect(partial.pushed[0]?.muted).toBeUndefined();
+    expect(malformed.pushed[0]?.muted).toBeUndefined();
+    expect(malformed.pushed[0]?.notifications?.notifyAbout).toBe("mentions");
+    expect(malformed.pushed[0]?.notifications?.channels).toBeUndefined();
+    const empty = await run([], {
+      prefs: { all_notifications_prefs: { channels: {} } },
+    });
+    expect(empty.pushed[0]?.muted).toEqual([]);
+  });
+
+  test("does not send an incomplete replacement for oversized Slack channel settings", async () => {
+    const channels = Object.fromEntries(
+      Array.from({ length: SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS + 1 }, (_, i) => [
+        `C0QABIG${i}`,
+        { muted: true, desktop: "everything" },
+      ])
+    );
+    const { pushed } = await run([], {
+      prefs: {
+        all_notifications_prefs: {
+          global: { global_desktop: "everything" },
+          channels,
+        },
+      },
+    });
+    expect(pushed[0]?.muted).toBeUndefined();
+    expect(pushed[0]?.notifications?.notifyAbout).toBe("all");
+    expect(pushed[0]?.notifications?.channels).toBeUndefined();
+    const withoutGlobal = await run([], {
+      prefs: { all_notifications_prefs: { channels } },
+    });
+    expect(withoutGlobal.pushed[0]?.notifications).toBeUndefined();
   });
 
   test("leaves muted out when Slack doesn't send notification prefs", async () => {

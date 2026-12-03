@@ -12,6 +12,7 @@ import { documentContent } from "./document-content";
 import { Documents } from "./documents";
 import { databaseCall } from "./repositories/database-call";
 import { documentCodec } from "./repositories/document-codec";
+import { listCandidates } from "./repositories/list-candidates";
 import { makeDocumentRepository } from "./repository";
 import { sourceVisibility } from "./sources/source-visibility";
 import { documentHistory } from "./sync/document-history";
@@ -91,40 +92,33 @@ export const DocumentsLive = Layer.effect(
       }).pipe(Effect.withSpan("Documents.saveDraft"));
     const list = (member: Member) =>
       Effect.gen(function* () {
-        const [rows, bindings, blank] = yield* Effect.all(
-          [
-            databaseCall(() => repo.list(member.organizationId)),
-            databaseCall(() => repo.bindings(member.organizationId)),
-            databaseCall(() =>
-              repo.blank(member.organizationId, member.userId)
-            ),
-          ],
-          { concurrency: 3 }
-        );
-        const bound = new Set(bindings.map((binding) => binding.documentId));
-        const filled = bindings.filter(
-          (binding) => !blank.has(binding.documentId)
-        );
-        const shown = new Map(
-          (yield* visibility.visible(member, filled)).map((binding) => [
-            binding.documentId,
-            {
-              provider: binding.provider,
-              conversationId: isConversationId(binding.conversationId)
-                ? binding.conversationId
-                : null,
-              channel: null,
-            },
-          ])
+        const rows = yield* databaseCall(() => listCandidates(db, member));
+        const visible = yield* Effect.filter(
+          rows,
+          ({ binding }) =>
+            binding === null
+              ? Effect.succeed(true)
+              : visibility.live(member, binding, true),
+          { concurrency: 8 }
         );
         return yield* Effect.forEach(
-          rows.filter((row) => !bound.has(row.id) || shown.has(row.id)),
-          (row) =>
-            codec.node(row).pipe(
-              Effect.map((node) => {
-                const source = shown.get(row.id);
-                return source === undefined ? node : { ...node, source };
-              })
+          visible,
+          ({ node, binding }) =>
+            codec.node(node).pipe(
+              Effect.map((decoded) =>
+                binding === null
+                  ? decoded
+                  : {
+                      ...decoded,
+                      source: {
+                        provider: binding.provider,
+                        conversationId: isConversationId(binding.conversationId)
+                          ? binding.conversationId
+                          : null,
+                        channel: null,
+                      },
+                    }
+              )
             ),
           { concurrency: 8 }
         );

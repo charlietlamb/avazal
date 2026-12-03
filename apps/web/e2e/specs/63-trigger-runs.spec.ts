@@ -14,11 +14,21 @@ const OF_URL = /of=trg_/;
 const RUN_URL = /\/agents\?run=arun_/;
 const DRAFTED = /saved as draft$/;
 const SKIPPED_URL = /status=skipped/;
+const SOURCE_URL = /[?&]cause=message/;
+const SOURCE_CLEAR = "Clear Source filter: Message";
+const DETAILS_URL = /[?&]run=arun_/;
 const STANDARD = /^Standard/;
 const RELAXED = /^Relaxed/;
 const ANY = /.*/;
+const OPEN_TRIGGER = /^Open /;
+const REMOVE_CHANNEL_POST = /^Remove Posts in #/;
+const DRAFT_IN_THREAD_ROUTE = /Drafts in the thread/;
+const SENSITIVITY_ESTIMATE = /^Would have caught/;
+const INSET_OUTLINE = /0px 0px 0px 1px inset/;
 
 const runs = (page: Page) => page.locator('[data-design="trigger-run"]');
+const details = (page: Page) =>
+  page.getByRole("complementary", { name: "Run details" });
 const paneRuns = (page: Page) =>
   triggerPane(page).locator('[data-design="pane-run"]');
 
@@ -28,12 +38,12 @@ const seeded = async (page: Page) => {
     .poll(async () =>
       (
         await stackQuery<{ state: string }>(
-          "SELECT state FROM agent_runs WHERE id = $1",
-          [seed.runs.failed]
+          "SELECT state FROM agent_runs WHERE id = ANY($1) ORDER BY id = $2 DESC",
+          [[seed.runs.failed, seed.runs.undelivered], seed.runs.failed]
         )
       ).map(({ state }) => state)
     )
-    .toEqual(["failed"]);
+    .toEqual(["failed", "review"]);
   await page.reload();
   return seed;
 };
@@ -54,7 +64,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 1440, height: 900 });
     const shot = (name: string) =>
       page.screenshot({ path: info.outputPath(`after-${name}-${theme}.png`) });
-    await seeded(page);
+    const { runs: seededRuns } = await seeded(page);
 
     const escalations = triggerRow(page, ESCALATIONS);
     await expect(escalations).toHaveAttribute("data-design", "trigger-row");
@@ -70,6 +80,21 @@ for (const theme of ["light", "dark"] as const) {
     await expect(
       triggerPane(page).locator('[data-design="run-fix"]')
     ).toBeVisible();
+    await expect(triggerPane(page)).toHaveCSS(
+      "border-radius",
+      theme === "light" ? "10px" : "12px"
+    );
+    const retry = triggerPane(page).getByRole("button", { name: "Retry" });
+    await expect(retry).toHaveCSS("box-shadow", INSET_OUTLINE);
+    const postElsewhere = triggerPane(page).getByRole("link", {
+      name: "Post elsewhere",
+    });
+    await expect(postElsewhere).toBeVisible();
+    await expect(postElsewhere).toHaveCSS(
+      "background-color",
+      "rgba(0, 0, 0, 0)"
+    );
+    await expect(postElsewhere).toHaveCSS("box-shadow", "none");
     const pane = await triggerPane(page).boundingBox();
     const sliderTrack = triggerPane(page).locator(
       '[data-design="sensitivity-track"]'
@@ -83,6 +108,9 @@ for (const theme of ["light", "dark"] as const) {
     expect(track?.height).toBe(28);
     await expect(sliderTrack).toHaveCSS("border-radius", "8px");
     expect(pane?.y).toBeCloseTo((list?.y ?? 0) - 44, 0);
+    await expect(
+      triggerPane(page).getByText(SENSITIVITY_ESTIMATE)
+    ).toBeVisible();
     await shot("pane");
     await triggerPane(page)
       .getByRole("button", { name: "Close trigger" })
@@ -93,8 +121,31 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("tab", { name: "Runs" }).click();
     await expect(page).toHaveURL(RUNS_URL);
     const failed = runs(page).and(page.locator('[data-status="failed"]'));
-    await expect(failed.locator('[data-design="run-fix"]')).toBeVisible();
+    await expect(failed.getByRole("button")).toHaveCSS("height", "35px");
+    const filters = page.locator('[data-design="run-filters"]');
+    await expect(filters.getByRole("button")).toHaveCount(2);
+    await expect(filters.getByRole("button", { name: "Outcome" })).toHaveCSS(
+      "height",
+      "26px"
+    );
+    await failed.getByRole("button").click();
+    await expect(details(page)).toHaveCSS("width", "400px");
+    await expect(
+      details(page).getByRole("button", { name: "Retry" })
+    ).not.toHaveCSS("box-shadow", INSET_OUTLINE);
     await shot("runs");
+
+    await page.goto(
+      `/settings/triggers?view=runs&cause=message&run=${seededRuns.failed}`
+    );
+    const clearSource = filters.getByRole("button", { name: SOURCE_CLEAR });
+    await expect(filters.locator('[aria-haspopup="menu"]')).toHaveCount(2);
+    await expect(clearSource).toHaveCSS("height", "26px");
+    await expect(clearSource).toContainText("Source: Message");
+    await expect(
+      details(page).getByRole("button", { name: "Retry" })
+    ).toBeVisible();
+    await shot("runs-source");
 
     await clearTriggers(page);
     await page.goto("/settings/triggers");
@@ -102,6 +153,103 @@ for (const theme of ["light", "dark"] as const) {
     await shot("empty");
   });
 }
+
+test("pane navigation follows the visible row order without wrapping", async ({
+  page,
+}) => {
+  await seeded(page);
+  const rows = page.locator('[data-design="trigger-row"]');
+  await expect(rows).toHaveCount(4);
+  const count = await rows.count();
+  const rowButton = (index: number) =>
+    rows.nth(index).getByRole("button", { name: OPEN_TRIGGER });
+  await rowButton(0).click();
+  const pane = triggerPane(page);
+  const previous = pane.getByRole("button", { name: "Previous trigger" });
+  const next = pane.getByRole("button", { name: "Next trigger" });
+  await expect(previous).toBeDisabled();
+  await next.focus();
+  for (let index = 1; index < count; index++) {
+    await next.press("Enter");
+    await expect(rowButton(index)).toHaveAttribute("aria-pressed", "true");
+    await expect(next).toBeFocused();
+  }
+  await expect(next).toBeDisabled();
+  await next.press("Enter");
+  await expect(rowButton(count - 1)).toHaveAttribute("aria-pressed", "true");
+  await previous.click();
+  await expect(rowButton(count - 2)).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(rowButton(count - 2)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("channel remediation is distinct from agent retry and opens the existing editor", async ({
+  page,
+}) => {
+  const { ids, runs: seededRuns } = await seeded(page);
+  await openPane(page, ESCALATIONS);
+  const pane = triggerPane(page);
+  const delivery = pane.locator('[data-design="trigger-delivery-fix"]');
+  const retry = pane.locator('[data-design="run-fix"]');
+  await expect(delivery).toContainText("The owner isn't in that channel.");
+  await expect(delivery.locator("time[datetime]")).toBeVisible();
+  await expect(delivery.getByRole("button", { name: "Retry" })).toHaveCount(0);
+  await expect(retry.getByRole("button", { name: "Retry" })).toBeVisible();
+  const slider = await pane.getByRole("slider").boundingBox();
+  expect((await delivery.boundingBox())?.y).toBeLessThan(slider?.y ?? 0);
+  expect((await retry.boundingBox())?.y).toBeGreaterThan(slider?.y ?? 0);
+  const postElsewhere = delivery.getByRole("link", { name: "Post elsewhere" });
+  await postElsewhere.focus();
+  await postElsewhere.press("Enter");
+  await expect(page).toHaveURL(
+    `/settings/triggers/${ids.escalations}?detailed=true`
+  );
+  const editor = page.locator('[data-design="trigger-editor"]');
+  await expect(editor.getByText("Reports", { exact: true })).toBeVisible();
+
+  await page.goBack();
+  await expect(delivery).toBeVisible();
+  await stackQuery(
+    "UPDATE agent_runs SET deliveries = jsonb_set(deliveries, '{0,at}', to_jsonb(now())) WHERE id = $1",
+    [seededRuns.done]
+  );
+  await page.reload();
+  await expect(pane).toBeVisible();
+  await expect(retry).toBeVisible();
+  await expect(delivery).toHaveCount(0);
+
+  await stackQuery(
+    "UPDATE agent_runs SET deliveries = jsonb_set(deliveries, '{0,at}', to_jsonb(now())) WHERE id = $1",
+    [seededRuns.undelivered]
+  );
+  await page.reload();
+  await expect(delivery).toBeVisible();
+  await page.getByRole("tab", { name: "Runs" }).click();
+  await runs(page)
+    .and(page.locator('[data-status="undelivered"]'))
+    .getByRole("button")
+    .click();
+  await expect(details(page)).toContainText("The owner isn't in that channel.");
+  await details(page).getByRole("link", { name: "Post elsewhere" }).click();
+  await expect(editor.getByText("Reports", { exact: true })).toBeVisible();
+  await editor.getByRole("button", { name: REMOVE_CHANNEL_POST }).click();
+  await editor.getByRole("button", { name: "+ route" }).click();
+  await page.getByRole("menuitem", { name: DRAFT_IN_THREAD_ROUTE }).click();
+  await editor.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL("/settings/triggers");
+  await openPane(page, ESCALATIONS);
+  await expect(pane).toContainText("drafts in the thread");
+  await expect(delivery).toHaveCount(0);
+  await expect(retry).toBeVisible();
+
+  const retried = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/${seededRuns.failed}/retry`) &&
+      response.request().method() === "POST"
+  );
+  await retry.getByRole("button", { name: "Retry" }).click();
+  expect((await retried).ok()).toBe(true);
+});
 
 test("opening a new tab preserves its card while a trigger pane is open", async ({
   page,
@@ -150,22 +298,108 @@ test("Runs lists trigger runs and skips, newest first, by day", async ({
   await page.getByRole("tab", { name: "Runs" }).click();
   await expect(page).toHaveURL(RUNS_URL);
 
-  await expect(runs(page)).toHaveCount(4);
+  await expect(runs(page)).toHaveCount(5);
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await expect(page.getByText("Yesterday")).toBeVisible();
+  const skipped = runs(page).and(page.locator('[data-status="skipped"]'));
+  await skipped.getByRole("button").press("Enter");
+  await expect(details(page)).toContainText("Close, would run at Relaxed");
   await expect(
-    runs(page).and(page.locator('[data-status="skipped"]'))
-  ).toContainText("Close, would run at Relaxed");
+    details(page).getByRole("link", { name: "Open agent run" })
+  ).toHaveCount(0);
+  await details(page)
+    .getByRole("button", { name: "Close run details" })
+    .click();
   await expect(
     runs(page).filter({ hasText: DONE_MESSAGE }).first()
   ).toHaveAttribute("data-status", "done");
 
-  await page.getByRole("button", { name: "Status" }).click();
+  await page.getByRole("button", { name: "Outcome" }).click();
   await page.getByRole("menuitem", { name: "Skipped" }).click();
   await expect(page).toHaveURL(SKIPPED_URL);
   await expect(runs(page)).toHaveCount(1);
   await page.reload();
   await expect(runs(page)).toHaveCount(1);
+});
+
+test("legacy source scope stays visible until explicitly cleared", async ({
+  page,
+}) => {
+  const { runs: seededRuns } = await seeded(page);
+  await page.goto("/settings/triggers?view=runs&cause=message");
+  const filters = page.locator('[data-design="run-filters"]');
+  const trigger = filters.getByRole("button", { name: "Trigger" });
+  const outcome = filters.getByRole("button", { name: "Outcome" });
+  const clearSource = filters.getByRole("button", { name: SOURCE_CLEAR });
+  const schedule = runs(page).filter({ hasText: "Morning catch-up" });
+  const choose = async (control: typeof trigger, option: string) => {
+    await control.click();
+    await page.getByRole("menuitem", { name: option, exact: true }).click();
+  };
+
+  await expect(clearSource).toBeVisible();
+  await expect(runs(page)).toHaveCount(4);
+  await expect(schedule).toHaveCount(0);
+  await choose(trigger, ESCALATIONS);
+  await choose(outcome, "Failed");
+  await expect(runs(page)).toHaveCount(1);
+  await choose(trigger, "All triggers");
+  await choose(outcome, "All outcomes");
+  await expect(trigger).toContainText("All triggers");
+  await expect(outcome).toContainText("All outcomes");
+  await expect(clearSource).toBeVisible();
+  await expect(page).toHaveURL(SOURCE_URL);
+  await expect(runs(page)).toHaveCount(4);
+
+  await runs(page)
+    .and(page.locator('[data-status="failed"]'))
+    .getByRole("button")
+    .click();
+  await expect(details(page)).toBeVisible();
+  await clearSource.press("Enter");
+  await expect(page).not.toHaveURL(SOURCE_URL);
+  await expect(page).toHaveURL(
+    (url) => url.searchParams.get("run") === seededRuns.failed
+  );
+  await expect(clearSource).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(filters.getByRole("button")).toHaveCount(2);
+  await expect(runs(page)).toHaveCount(5);
+  await expect(schedule).toBeVisible();
+  await expect(details(page)).toBeVisible();
+  await page.reload();
+  await expect(details(page)).toBeVisible();
+  await expect(runs(page)).toHaveCount(5);
+});
+
+test("keyboard close returns focus to the run row, including after reload", async ({
+  page,
+}) => {
+  await seeded(page);
+  await page.goto("/settings/triggers?view=runs&cause=message");
+  const row = runs(page)
+    .and(page.locator('[data-status="failed"]'))
+    .getByRole("button");
+  const close = details(page).getByRole("button", {
+    name: "Close run details",
+  });
+
+  await row.press("Space");
+  await expect(page).toHaveURL(DETAILS_URL);
+  await close.press("Enter");
+  await expect(details(page)).toHaveCount(0);
+  await expect(row).toBeFocused();
+
+  await page.keyboard.press("Space");
+  await expect(page).toHaveURL(DETAILS_URL);
+  await page.setViewportSize({ width: 900, height: 900 });
+  await page.reload();
+  await expect(close).toBeVisible();
+  await close.press("Enter");
+  await expect(details(page)).toHaveCount(0);
+  await expect(page).not.toHaveURL(DETAILS_URL);
+  await expect(page).toHaveURL(SOURCE_URL);
+  await expect(row).toBeFocused();
 });
 
 test("a failed run opens with its cause, a draft link and Retry", async ({
@@ -175,16 +409,22 @@ test("a failed run opens with its cause, a draft link and Retry", async ({
   await page.goto("/settings/triggers?view=runs");
 
   const failed = runs(page).and(page.locator('[data-status="failed"]'));
-  const fix = failed.locator('[data-design="run-fix"]');
+  const row = failed.getByRole("button");
+  await expect(row).toHaveAttribute("aria-pressed", "false");
+  await row.click();
+  await expect(page).toHaveURL(DETAILS_URL);
+  await page.reload();
+  const fix = details(page).locator('[data-design="run-fix"]');
   await expect(fix).toBeVisible();
   await expect(fix.locator("span").first()).toHaveText(DRAFTED);
   await expect(fix.getByRole("link", { name: "Open draft" })).toBeVisible();
 
-  const toggle = failed.getByRole("button", { name: `${ESCALATIONS}: Failed` });
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await toggle.click();
+  await expect(row).toHaveAttribute("aria-pressed", "true");
+  await details(page)
+    .getByRole("button", { name: "Close run details" })
+    .click();
   await expect(fix).toHaveCount(0);
-  await toggle.click();
+  await row.click();
   await expect(fix).toBeVisible();
 
   const before = await runs(page).count();
@@ -196,8 +436,7 @@ test("a failed run opens with its cause, a draft link and Retry", async ({
   await fix.getByRole("button", { name: "Retry" }).click();
   expect((await retried).ok()).toBe(true);
   await expect(runs(page)).toHaveCount(before + 1);
-  await page.getByRole("button", { name: "Source" }).click();
-  await page.getByRole("menuitem", { name: "Retry" }).click();
+  await page.goto("/settings/triggers?view=runs&cause=retry");
   await expect(runs(page)).toHaveCount(1);
   await expect(runs(page).first()).toContainText(ESCALATIONS);
 });
@@ -259,8 +498,9 @@ test("the pane changes sensitivity, runs now and links to its runs", async ({
   await runs(page)
     .and(page.locator('[data-status="done"]'))
     .first()
-    .getByRole("link")
+    .getByRole("button")
     .click();
+  await details(page).getByRole("link", { name: "Open agent run" }).click();
   await expect(page).toHaveURL(RUN_URL);
 });
 

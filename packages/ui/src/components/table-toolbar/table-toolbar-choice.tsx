@@ -6,7 +6,7 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_ICON } from "@avazal/ui/lib/popup";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 export function TableToolbarChoice<Value extends string | null>({
   children,
@@ -14,6 +14,7 @@ export function TableToolbarChoice<Value extends string | null>({
   label,
   onChange,
   options,
+  ref,
   value,
 }: {
   readonly children?: ReactNode;
@@ -24,11 +25,12 @@ export function TableToolbarChoice<Value extends string | null>({
     readonly label: string;
     readonly value: Value;
   }[];
+  readonly ref?: Ref<HTMLButtonElement>;
   readonly value: Value;
 }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label={label} className={className}>
+      <DropdownMenuTrigger aria-label={label} className={className} ref={ref}>
         {children ??
           options.find((option) => option.value === value)?.label ??
           label}

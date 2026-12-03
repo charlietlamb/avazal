@@ -22,9 +22,5 @@ export const sourceVisibility = Effect.gen(function* () {
           Effect.match({ onFailure: () => false, onSuccess: () => true })
         )
       : Effect.succeed(false);
-  const visible = (member: Member, bindings: readonly BindingRow[]) =>
-    Effect.filter(bindings, (binding) => live(member, binding, true), {
-      concurrency: 8,
-    });
-  return { check: access.check, live, visible };
+  return { check: access.check, live };
 });

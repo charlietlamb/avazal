@@ -1,7 +1,9 @@
-import type { TriggerCause } from "@avazal/schema/agents/runs/run";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
-import { FilterPill } from "@/components/chat/home/filter-pill";
+import { ChipCloseGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
+import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
+import { pillClass } from "@avazal/ui/lib/pill";
+import { useRef } from "react";
 import {
   CAUSE_LABEL,
   type EntryStatus,
@@ -9,58 +11,77 @@ import {
   STATUS_LABEL,
 } from "@/triggers/trigger-runs";
 
-const optionsOf = <Value extends string>(
-  any: string,
-  labels: Readonly<Record<Value, string>>
-) => [
-  { label: any, value: null },
-  ...(Object.keys(labels) as Value[]).map((value) => ({
-    label: labels[value],
+const OUTCOMES = [
+  { label: "All outcomes", value: null },
+  ...(Object.keys(STATUS_LABEL) as EntryStatus[]).map((value) => ({
+    label: STATUS_LABEL[value],
     value,
   })),
 ];
 
-const STATUS_OPTIONS = optionsOf<EntryStatus>("Any status", STATUS_LABEL);
-const CAUSE_OPTIONS = optionsOf<TriggerCause>("Any source", CAUSE_LABEL);
+const pill = pillClass({ variant: "filter" }, "h-6.5 rounded-pill");
+const sourcePill = pillClass(
+  { on: true, variant: "action" },
+  "h-6.5 rounded-pill"
+);
+const triggerPill = pillClass(
+  { variant: "filter" },
+  "h-6.5 min-w-0 max-w-56 shrink rounded-pill"
+);
 
 export function RunFilters({
   filters,
   onChange,
+  onClearSource,
   triggers,
 }: {
   readonly filters: Filters;
-  readonly onChange: (change: Partial<Filters>) => void;
+  readonly onChange: (change: Partial<Omit<Filters, "cause">>) => void;
+  readonly onClearSource: () => void;
   readonly triggers: readonly Trigger[];
 }) {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const selected = triggers.find(({ id }) => id === filters.triggerId);
+  const source = filters.cause === null ? null : CAUSE_LABEL[filters.cause];
   return (
     <div
-      className="flex shrink-0 items-center gap-1.5"
+      className="flex shrink-0 flex-wrap items-center gap-2"
       data-design="run-filters"
     >
-      <FilterPill<TriggerId | null>
+      <TableToolbar.Choice<TriggerId | null>
+        className={triggerPill}
         label="Trigger"
-        on={filters.triggerId !== null}
         onChange={(triggerId) => onChange({ triggerId })}
         options={[
           { label: "All triggers", value: null },
           ...triggers.map(({ id, name }) => ({ label: name, value: id })),
         ]}
+        ref={triggerRef}
         value={filters.triggerId}
-      />
-      <FilterPill<EntryStatus | null>
-        label="Status"
-        on={filters.status !== null}
+      >
+        <span className="truncate">{selected?.name ?? "All triggers"}</span>
+      </TableToolbar.Choice>
+      <TableToolbar.Choice<EntryStatus | null>
+        className={pill}
+        label="Outcome"
         onChange={(status) => onChange({ status })}
-        options={STATUS_OPTIONS}
+        options={OUTCOMES}
         value={filters.status}
       />
-      <FilterPill<TriggerCause | null>
-        label="Source"
-        on={filters.cause !== null}
-        onChange={(cause) => onChange({ cause })}
-        options={CAUSE_OPTIONS}
-        value={filters.cause}
-      />
+      {source === null ? null : (
+        <button
+          aria-label={`Clear Source filter: ${source}`}
+          className={sourcePill}
+          onClick={() => {
+            triggerRef.current?.focus();
+            onClearSource();
+          }}
+          type="button"
+        >
+          Source: {source}
+          <ChipCloseGlyph className="size-2.5 text-icon" />
+        </button>
+      )}
     </div>
   );
 }

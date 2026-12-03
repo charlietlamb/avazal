@@ -55,6 +55,35 @@ describe("streamItems", () => {
     ).toEqual(["Yesterday", "1", "Today", "2", "new", "3"]);
   });
 
+  test("finds the first unread message after an unloaded cursor in the same millisecond", () => {
+    const at = "2027-01-15T08:00:00.123Z";
+    const messages = [
+      message("1800000000.123100", at, "U0MAYA"),
+      message("1800000000.123300", at, "U0ME"),
+      {
+        ...message("1800000000.123400", at, "U0MAYA"),
+        kind: "system" as const,
+      },
+      {
+        ...message("1800000000.123500", at, "U0MAYA"),
+        deletedAt: new Date(at),
+      },
+      message("1800000000.123600", at, "U0MAYA"),
+    ];
+    const items = streamItems(
+      messages,
+      {
+        conversationId,
+        messageId: ExternalId.make("1800000000.123200"),
+        at: new Date(at),
+      },
+      me,
+      new Date(at),
+      "UTC"
+    );
+    expect(newLineKey(items)).toBe("1800000000.123600");
+  });
+
   test("groups a follow-up from the same person within five minutes", () => {
     const items = streamItems(
       [

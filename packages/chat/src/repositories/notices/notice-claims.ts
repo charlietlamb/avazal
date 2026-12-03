@@ -1,9 +1,15 @@
 import { chatDelivery } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/principal";
+import { eq } from "drizzle-orm";
 import { Clock, Effect } from "effect";
 import type { Db } from "../db/tx";
 
-export const claimNotice = (db: Db, session: Session, noticeId: string) =>
+export const claimNotice = (
+  db: Db,
+  session: Session,
+  noticeId: string,
+  feedId: string
+) =>
   Effect.flatMap(Clock.currentTimeMillis, (now) =>
     Effect.promise(() =>
       db
@@ -15,9 +21,14 @@ export const claimNotice = (db: Db, session: Session, noticeId: string) =>
             session.userId,
             noticeId,
           ]),
+          noticeFeedId: feedId,
           receivedAt: new Date(now),
         })
-        .onConflictDoNothing()
+        .onConflictDoUpdate({
+          target: [chatDelivery.provider, chatDelivery.deliveryId],
+          set: { noticeFeedId: feedId },
+          setWhere: eq(chatDelivery.noticeFeedId, feedId),
+        })
         .returning({ deliveryId: chatDelivery.deliveryId })
     )
   ).pipe(

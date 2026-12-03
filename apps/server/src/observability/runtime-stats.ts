@@ -1,9 +1,8 @@
 import { Clock, Duration, Effect, Layer } from "effect";
 import { Admission } from "../http/admission";
 import { MemoryGate, toMb } from "../http/memory-gate";
-import { busiestRoutes, RouteTally } from "./route-tally";
+import { RouteTally, summarizeRoutes } from "./route-tally";
 
-const BUSIEST_ROUTES = 8;
 const SAMPLE = Duration.millis(500);
 const SAMPLES_PER_REPORT = 120;
 const LAG_PERCENTILE = 0.99;
@@ -57,6 +56,7 @@ const report = Effect.gen(function* () {
   const wallMs = (yield* Clock.currentTimeMillis) - start;
   const memory = yield* Effect.sync(() => process.memoryUsage());
   const routes = yield* (yield* RouteTally).drain;
+  const { routeStats, ...routeSummary } = summarizeRoutes(routes);
   const shedRequests = yield* (yield* MemoryGate).drainShed;
   const busyRequests = yield* (yield* Admission).drainRejected;
   yield* Effect.logInfo("runtime stats").pipe(
@@ -69,8 +69,8 @@ const report = Effect.gen(function* () {
         heapBytes: memory.heapUsed,
         externalBytes: memory.external,
       }),
-      requests: [...routes.values()].reduce((sum, count) => sum + count, 0),
-      busiestRoutes: busiestRoutes(routes, BUSIEST_ROUTES),
+      ...routeSummary,
+      routeStatsJson: JSON.stringify(routeStats),
       shedRequests,
       busyRequests,
     })
