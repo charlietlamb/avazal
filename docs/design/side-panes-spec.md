@@ -83,6 +83,9 @@ The source message is shown as a flat message row after development and document
 | Todo identity, source and fields | `GET /v1/work/items/:id?conversationId=…` | Existing Slack list item writes |
 | Linked source message | Chat thread read resolves the linked message for the card | — |
 | Comment thread | `GET /v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/comments?cursor=…`; the first page contains the newest comments, and `nextCursor` and `hasMore` let the pane load older comments. Desktop reads through its Slack session and maps the page through `POST …/comments/thread`. | `POST …/comments` replies to the record thread; desktop can send through its Slack session. |
+| Activity | `GET …/items/:itemId/activity?cursor=…` returns Avazal custom-field changes newest first, 50 a page, keyed by the last entry id. It checks list access through the viewer's Slack session like the item read and answers 404 otherwise. The pane interleaves changes with comments as one-line rows ("Charlie Lamb set Estimate to 5"). | Written in the same transaction as each custom-field value write; unchanged values add nothing. Deleting a field deletes its history. |
+
+Activity records only custom-field changes made in Avazal. Slack column edits, Agent picks, archive and comments-as-events are not captured yet, so older or Slack-side history is never shown.
 
 Hermetic verification uses signed deliveries from the GitHub fake, real reconciliation, and Slack fake read-back through completion and Undo. The test seeds an installation grant; it does not exercise the live OAuth or App installation UI.
 

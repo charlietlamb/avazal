@@ -294,6 +294,7 @@
     "./tasks/task-files": "./src/tasks/task-files.ts",
     "./tasks/task-stance": "./src/tasks/task-stance.ts",
     "./tasks/tasks": "./src/tasks/tasks.ts",
+    "./tasks/todo-activity": "./src/tasks/todo-activity.ts",
     "./tasks/todo-fields": "./src/tasks/todo-fields.ts",
     "./tasks/work": "./src/tasks/work.ts",
     "./tasks/work-completion": "./src/tasks/work-completion.ts",

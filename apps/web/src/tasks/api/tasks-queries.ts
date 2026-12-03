@@ -52,6 +52,30 @@ export const taskViewQuery = (
     meta: INLINE_ERRORS,
   });
 
+export const taskActivityKey = (key: TaskSourceKey, itemId: ExternalId) =>
+  [...tasksKey(key), "activity", itemId] as const;
+
+export const taskActivityQuery = (
+  backend: SurfacesBackend,
+  key: TaskSourceKey,
+  itemId: ExternalId
+) =>
+  infiniteQueryOptions({
+    queryKey: taskActivityKey(key, itemId),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ signal, pageParam }) =>
+      backend.fetchTodoActivity(
+        key.conversationId,
+        key.fileId,
+        itemId,
+        pageParam,
+        signal
+      ),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    retry: false,
+    meta: INLINE_ERRORS,
+  });
+
 const COMMENTS_STALE_MS = 20_000;
 
 export const taskCommentsKey = (key: TaskSourceKey, itemId: ExternalId) =>

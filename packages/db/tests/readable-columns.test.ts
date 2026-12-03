@@ -243,6 +243,8 @@ const READABLE: Readonly<Record<string, string>> = {
   "todo_field.created_by_user_id": ID,
   "todo_field_value.organization_id": ID,
   "todo_field_value.updated_by_user_id": ID,
+  "todo_activity.organization_id": ID,
+  "todo_activity.actor_user_id": ID,
   "todo_view_field.organization_id": ID,
   "todo_view_field.view_id": ID,
   "work_item_agent_claim.organization_id": ID,
