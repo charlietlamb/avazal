@@ -34,11 +34,6 @@ export function WorkspaceCard({
   return (
     <SettingsCard>
       <InlineTextRow
-        description={
-          manager
-            ? "Shown to everyone in the workspace."
-            : "Only owners and admins can rename the workspace."
-        }
         disabled={!manager}
         form={form}
         id="organization-name"
@@ -58,9 +53,6 @@ export function WorkspaceCard({
           <List.Title>
             <label htmlFor={SLUG_ID}>Slug</label>
           </List.Title>
-          <List.Description>
-            The workspace's permanent identifier.
-          </List.Description>
         </List.Content>
         <SettingsLane kind="control">
           <Input

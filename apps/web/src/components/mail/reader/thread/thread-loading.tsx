@@ -18,7 +18,7 @@ function SkeletonMessage({ bars }: { readonly bars: readonly number[] }) {
         {bars.map((width, index) => (
           <div
             className={cn(
-              "h-2.5 max-w-full rounded-[5px]",
+              "h-2.5 max-w-full rounded-item",
               index === 0 ? "bg-alpha-8" : "bg-alpha-4"
             )}
             key={width}

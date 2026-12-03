@@ -30,9 +30,6 @@ export function DisconnectedCard({
       </EmptyState.Icon>
       <EmptyState.Content>
         <EmptyState.Title>{`${label} is disconnected`}</EmptyState.Title>
-        <EmptyState.Description>
-          {`Access to ${workspace.name} was revoked. Channels and DMs stop updating until you reconnect.`}
-        </EmptyState.Description>
       </EmptyState.Content>
       <ul className="flex flex-col gap-1 text-label leading-5">
         {NOTES.map((note) => (

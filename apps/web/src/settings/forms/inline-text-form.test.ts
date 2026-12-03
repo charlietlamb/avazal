@@ -4,7 +4,7 @@ import { inlineNote } from "@/settings/forms/use-inline-text-form";
 test("a failed save stays visible while the edit is still unsaved", () => {
   expect(
     inlineNote({ dirty: true, invalid: undefined, saveState: "failed" })
-  ).toEqual({ problem: true, text: "Couldn't save. Try again." });
+  ).toEqual({ problem: true, text: "Couldn't save" });
 });
 
 test("an empty value explains itself before any save", () => {

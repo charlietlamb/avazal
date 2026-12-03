@@ -67,13 +67,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
       />
       {shown === "drafts" ? (
         <HomeBody
-          empty={
-            <ListEmpty
-              description="Start typing in any conversation and Avazal keeps the draft here."
-              glyph={PencilSimpleIcon}
-              title="No drafts"
-            />
-          }
+          empty={<ListEmpty glyph={PencilSimpleIcon} title="No drafts" />}
           failure={lists.failures[shown]}
           footer={
             <List.Footnote>
@@ -98,13 +92,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
       ) : null}
       {shown === "scheduled" ? (
         <HomeBody
-          empty={
-            <ListEmpty
-              description="Messages you schedule in Avazal wait here until they send."
-              glyph={ClockIcon}
-              title="Nothing scheduled"
-            />
-          }
+          empty={<ListEmpty glyph={ClockIcon} title="Nothing scheduled" />}
           failure={lists.failures[shown]}
           footer={
             <List.Footnote>
@@ -134,11 +122,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
       {shown === "sent" ? (
         <HomeBody
           empty={
-            <ListEmpty
-              description="Messages you send show up here, newest first."
-              glyph={PaperPlaneTiltIcon}
-              title="Nothing sent yet"
-            />
+            <ListEmpty glyph={PaperPlaneTiltIcon} title="Nothing sent yet" />
           }
           failure={lists.failures[shown]}
           isEmpty={lists.sent?.messages.length === 0}

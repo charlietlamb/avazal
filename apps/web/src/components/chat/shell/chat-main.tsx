@@ -41,9 +41,6 @@ export function ChatMain({
                 <QuestionIcon weight="bold" />
               </EmptyState.Art>
               <EmptyState.Title>Conversation not found</EmptyState.Title>
-              <EmptyState.Description>
-                It may have been archived, or you're no longer a member.
-              </EmptyState.Description>
             </EmptyState>
           </Centered>
         ) : (

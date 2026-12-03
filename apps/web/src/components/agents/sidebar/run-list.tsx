@@ -49,18 +49,14 @@ export function RunList({
   }
   if (filtering) {
     return (
-      <p className="mt-3 px-2 text-ink-muted text-xs leading-4">
-        No matching runs.
-      </p>
+      <EmptyState variant="sidebar">
+        <EmptyState.Title>No results</EmptyState.Title>
+      </EmptyState>
     );
   }
   return (
     <EmptyState data-runs-empty="" variant="sidebar">
       <EmptyState.Title>No runs yet</EmptyState.Title>
-      <EmptyState.Description>
-        Runs you start here, or from a thread with an agent, show up in this
-        list.
-      </EmptyState.Description>
     </EmptyState>
   );
 }

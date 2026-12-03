@@ -15,7 +15,8 @@ import type {
   TriggerSource,
   WhenSources,
 } from "@avazal/schema/ambient/triggers/trigger";
-import { clockLabel, daysLabel } from "@/triggers/schedule-days";
+import { wallClock } from "@avazal/ui/lib/time/time-label";
+import { daysLabel } from "@/triggers/schedule-days";
 import { picksOf } from "@/triggers/when-values";
 
 export interface WhenNames {
@@ -74,7 +75,7 @@ const sourceLabel = (source: TriggerSource, names: WhenNames) => {
         ", "
       )}${placed(repositoriesOf(source.repositories, names), "repos")}`;
     case "Schedule":
-      return `${daysLabel(source.days)} at ${clockLabel(source.at)}`;
+      return `${daysLabel(source.days)} at ${wallClock(source.at)}`;
     default:
       return source satisfies never;
   }

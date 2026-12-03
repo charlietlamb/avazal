@@ -13,7 +13,8 @@ import type {
   WhenSources,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
-import { clockLabel, daysLabel } from "@/triggers/schedule-days";
+import { wallClock } from "@avazal/ui/lib/time/time-label";
+import { daysLabel } from "@/triggers/schedule-days";
 import { type RouteNames, routeLabel } from "@/triggers/trigger-routes";
 import {
   type Clause,
@@ -58,7 +59,7 @@ const scheduleParts = (
   return [
     strong(daysLabel(days)),
     plain(" at "),
-    strong(clockLabel(at)),
+    strong(wallClock(at)),
     ...(read.length === 0 ? [] : [plain(", reads "), strong(read.join(", "))]),
   ];
 };

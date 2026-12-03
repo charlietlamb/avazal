@@ -1,6 +1,7 @@
 import type { ScheduleWhen } from "@avazal/schema/ambient/triggers/trigger";
 import type { Weekday } from "@avazal/schema/calendar/scheduling";
 import { DropdownMenuSeparator } from "@avazal/ui/components/overlays/dropdown-menu";
+import { wallClock } from "@avazal/ui/lib/time/time-label";
 import { Array as Arr } from "effect";
 import { PickItem } from "@/components/triggers/when/pick-item";
 import { PickSub } from "@/components/triggers/when/pick-sub";
@@ -12,7 +13,6 @@ import {
   ScheduleGlyph,
 } from "@/components/triggers/when/when-icons";
 import {
-  clockLabel,
   clockTimes,
   dayName,
   daysLabel,
@@ -49,7 +49,7 @@ export function ScheduleMenu() {
       hint={
         schedule === undefined
           ? ""
-          : `${daysLabel(schedule.days)}, ${clockLabel(schedule.at)}`
+          : `${daysLabel(schedule.days)}, ${wallClock(schedule.at)}`
       }
       icon={<SourceMark size={14} tag="Schedule" />}
       label="Schedule"
@@ -85,7 +85,7 @@ export function ScheduleMenu() {
       </PickSub>
       <PickSub
         className="max-h-80 w-36 overflow-y-auto"
-        hint={schedule === undefined ? "" : clockLabel(schedule.at)}
+        hint={schedule === undefined ? "" : wallClock(schedule.at)}
         icon={<ScheduleGlyph />}
         label="Time"
       >
@@ -93,7 +93,7 @@ export function ScheduleMenu() {
           <PickItem
             checked={schedule?.at === at}
             key={at}
-            label={clockLabel(at)}
+            label={wallClock(at)}
             onToggle={() => put({ at })}
           />
         ))}

@@ -29,10 +29,11 @@ export function HuddlesBody() {
           <HeadphonesIcon weight="bold" />
         </EmptyState.Art>
         <EmptyState.Title>Huddles aren't available here</EmptyState.Title>
-        <EmptyState.Description>
-          {rejectionReason(huddles.error) ??
-            "This workspace doesn't share huddles with Avazal."}
-        </EmptyState.Description>
+        {rejectionReason(huddles.error) === null ? null : (
+          <EmptyState.Description>
+            {rejectionReason(huddles.error)}
+          </EmptyState.Description>
+        )}
         <EmptyState.Actions>
           <SurfaceLinkOut to={"workspace"} />
         </EmptyState.Actions>

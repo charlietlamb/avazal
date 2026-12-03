@@ -74,7 +74,7 @@ Hairlines follow the screen: `--line-width` is 1px, and 0.5px at `min-resolution
 | `hairline` | Outline chips and tags, which have no fill and need a touch more line. |
 | `ring-line` | `line` buttons and input outlines. |
 | `line-strong` | `line` button outlines (`shadow-line`) and the off switch track. 14% white in dark (Paper Charlie 2 E12, S1, P4). |
-| `ring` | Focus rings. |
+| `ring` | Focus rings: the neutral `foreground`, never brand. |
 
 ### Accent and status
 
@@ -138,6 +138,7 @@ Every size is a `--text-*` token in `theme.css`, paired with its default line he
 | Token | Size / line height |
 |---|---|
 | `text-badge` | 7 |
+| `text-5xs` | 8 / 10, the letter on 12–16px tiles (`mailbox-tile.tsx`, `agent-mark.tsx`) |
 | `text-4xs` | 9 / 12 |
 | `text-3xs` | 10 / 14 |
 | `text-2xs` | 11 / 16 |
@@ -377,7 +378,7 @@ Compact chat controls share one base (`flex`, medium, `FOCUS_RING`) and pair a v
 
 ### Focus ring
 
-`packages/ui/src/lib/keyboard/focus.ts`: `FOCUS_RING` (2px `ring` at 30%) and `FOCUS_RING_INSET` for controls clipped by their container. `bun scripts/codemods/focus-ring.ts <path>` swaps the literal strings for the constants and is safe to rerun.
+`packages/ui/src/lib/keyboard/focus.ts`: `FOCUS_RING` (2px `ring`, the foreground, at 30%) and `FOCUS_RING_INSET` for controls clipped by their container. `bun scripts/codemods/focus-ring.ts <path>` swaps the literal strings for the constants and is safe to rerun.
 
 ### Switch
 
@@ -638,7 +639,7 @@ Chat home screens compose one set of primitives (full table with values in `docs
 
 Non-visual helpers have one home each in `packages/ui`. Features never reimplement them.
 
-- **Time labels.** `packages/ui/src/lib/time/time-label.ts`: `clock` (h:mm), `clock12` (h:mm a), `clock24` (HH:mm), `weekday` (Tue), `weekdayName` (Tuesday), `dayMonth` (20 Oct), `weekdayDate` (Tue 20 Oct), `weekdayClock` (Tue 4:12 PM), `shortDate` (12 Dec 2025), `fullDate` (20 October 2026), `longDate` and `dayLabel` (Today, Yesterday, Tomorrow, then Monday 19th October, with the year outside this year), `dayKey`, `weekStamp` (clock today, weekday this week, then the date; takes a `StampStyle` for mail's h:mm and MMM d), `ago` (just now, 5 min ago, 2 hours ago), `timeUntil` (In 5 min, In 2 hours, null after today), `shortAge` (17m, 4h), `daysBetween` and `dayRange` (6th – 14th October). Zone-aware primitives stay in `format-date.ts` (`formatIn`, `formatLocalDay` for calendar `LocalDate`s, `sameDayIn`, `dayOffset`, `nearDay`). Feature wording is a thin wrapper over these: `mail/mail-time.ts` (row, list, person, reader and typical-reply stamps), `chat/chat-time.ts` (stamp, reply stamp, activity time, day groups), `chat/saved-time.ts`, `mail/schedule-label.ts`.
+- **Time labels.** `packages/ui/src/lib/time/time-label.ts`: `clock` (h:mm), `clock12` (h:mm a), `clock24` (HH:mm), `weekday` (Tue), `weekdayName` (Tuesday), `dayMonth` (20 Oct), `weekdayDate` (Tue 20 Oct), `weekdayClock` (Tue 4:12 PM), `shortDate` (12 Dec 2025), `fullDate` (20 October 2026), `longDate` and `dayLabel` (Today, Yesterday, Tomorrow, then Monday 19th October, with the year outside this year), `dayKey`, `weekStamp` (12-hour clock today, weekday this week, then `d MMM`; mail uses it too), `ago` (just now, 5 min ago, 2 hours ago), `timeUntil` (In 5 min, In 2 hours, null after today), `shortAge` (17m, 4h), `daysBetween` and `dayRange` (6th – 14th October). Zone-aware primitives stay in `format-date.ts` (`formatIn`, `formatLocalDay` for calendar `LocalDate`s, `sameDayIn`, `dayOffset`, `nearDay`). Feature wording is a thin wrapper over these: `mail/mail-time.ts` (row, list, person, reader and typical-reply stamps), `chat/chat-time.ts` (stamp, reply stamp, activity time, day groups), `chat/saved-time.ts`, `mail/schedule-label.ts`.
 - **Plurals.** `packages/ui/src/lib/text/plural.ts`: `plural(3, "reply", "replies")` is "3 replies"; the plural form defaults to the singular plus s. `pluralForm` returns the word alone. Phrases that change more than the noun ("a day", "A new email needs a reply") stay written out.
 - **Clipboard.** `packages/ui/src/lib/text/copy-text.ts` (`copyText`) is the one clipboard write; `useCopy` (`hooks/use-copy.ts`) shows success only for the value still displayed by `CopyButton`, and a refused copy logs and shows the error toast "Couldn't copy". Chat copies go through `copyWithNotice` in `apps/web/src/chat/chat-toasts.tsx`, which shows the Link copied style notice, or, when the clipboard refuses, logs and shows one `showChatFailure` "Couldn't copy" with Retry under the same id. It never rejects, so a copy inside a mutation is reported once.
 - **Keys.** `packages/ui/src/hooks/keyboard/use-keymap.ts` (`useKeymap(keymap, { capture, enabled, ignore, stop })`) is the one window keydown listener. A keymap is a chord map (`{ "mod+k": run }`, matched with `keyToken`) or a handler that returns true when it used the key; a used key is `preventDefault`ed, and `stop` also stops propagation. `packages/ui/src/lib/keyboard/key-chord.ts` holds `keyToken`, `isTypingIn` and the testable `keyListener`; `useShortcut` is built on it as a one-chord map (`t`, `mod+s`), so Shift and Alt variants never fire it; plain keys wait while typing and, for single characters, inside a menu, listbox or dialog. `isMac` lives in `lib/platform.ts`. The app keymaps stay as data: `mail/keymap.ts`, `chat/chat-keymap.ts`, `chat/chat-commands.ts`, `lib/tab-keys.ts`. `handledElsewhere` (`lib/owns-its-keys.ts`) skips keys already used or owned by an open menu, listbox or alert dialog. Glyphs live in `lib/key-glyphs.ts`.

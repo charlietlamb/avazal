@@ -1,4 +1,5 @@
 import type { ComposeDraft } from "@avazal/schema/mail/ai";
+import { clock12 } from "@avazal/ui/lib/time/time-label";
 import { RecipientFace } from "@/components/mail/list/rows/recipient-face";
 import { RowChipLane } from "@/components/mail/list/rows/row-chip-lane";
 import { RowTime } from "@/components/mail/list/rows/row-time";
@@ -7,15 +8,8 @@ import { MailRow } from "@/components/mail/shell/mail-row";
 import { composeInput } from "@/mail/compose/compose-saver";
 import { summarizeCompose } from "@/mail/compose/compose-summary";
 import { parseAddress } from "@/mail/compose/recipients/addresses";
-import { rowTime } from "@/mail/mail-time";
 
-export function ComposeDraftRow({
-  draft,
-  now,
-}: {
-  readonly draft: ComposeDraft;
-  readonly now: Date;
-}) {
+export function ComposeDraftRow({ draft }: { readonly draft: ComposeDraft }) {
   const input = composeInput(draft);
   const summary = summarizeCompose(input);
   return (
@@ -36,7 +30,7 @@ export function ComposeDraftRow({
         <RowFace.Preview>{summary.preview}</RowFace.Preview>
       </RowFace.Summary>
       <RowChipLane />
-      <RowTime>{rowTime(draft.updatedAt, now)}</RowTime>
+      <RowTime>{clock12(draft.updatedAt)}</RowTime>
     </MailRow>
   );
 }

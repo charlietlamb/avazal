@@ -20,11 +20,9 @@ export function NoPreview({
         <FileKindIcon file={entry.file} />
       </EmptyState.Icon>
       <EmptyState.Title>{fileTitle(entry.file)}</EmptyState.Title>
-      <EmptyState.Description>
-        {opens
-          ? `Open this ${entry.kind === "canvases" ? "canvas" : "list"} in its own tab.`
-          : failedCopy(failed)}
-      </EmptyState.Description>
+      {opens ? null : (
+        <EmptyState.Description>{failedCopy(failed)}</EmptyState.Description>
+      )}
       {opens ? (
         <EmptyState.Actions>
           <Button

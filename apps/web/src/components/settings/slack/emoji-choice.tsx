@@ -15,8 +15,6 @@ import {
 import { ChipPill } from "@/components/pills/chip-pill";
 import type { EmojiOwners } from "@/components/settings/slack/reaction-rows";
 
-const OVERLAP_NOTE = "Signal and verb emoji never overlap.";
-
 const emojiNameOf = Schema.decodeUnknownOption(EmojiName);
 
 export function EmojiChoice({
@@ -57,14 +55,14 @@ export function EmojiChoice({
         </span>
       </PopoverTrigger>
       <PopoverContent align="start" className={PICKER_SURFACE}>
-        <p
-          aria-live="polite"
-          className="truncate px-3.5 pt-2.5 text-ink-faint text-xs leading-4"
-        >
-          {owner === undefined
-            ? OVERLAP_NOTE
-            : `:${clash}: is already ${owner}. Pick another.`}
-        </p>
+        {owner === undefined ? null : (
+          <p
+            className="truncate px-3.5 pt-2.5 text-ink-faint text-xs leading-4"
+            role="alert"
+          >
+            :{clash}: is already {owner}
+          </p>
+        )}
         <EmojiPicker
           onPick={(name) => {
             const picked = emojiNameOf(name);

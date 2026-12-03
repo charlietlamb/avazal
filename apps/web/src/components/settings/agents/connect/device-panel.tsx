@@ -88,9 +88,6 @@ export function DevicePanel({
       {failure === null ? null : (
         <DialogFrame.Failure reason={failure} title="Couldn't link your Mac" />
       )}
-      <p className="text-ink-faint text-xs leading-4">
-        Runs start from {name} on your Mac and use your plan.
-      </p>
     </>
   );
 }

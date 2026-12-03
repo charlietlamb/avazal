@@ -14,7 +14,7 @@ function OAuthSkeleton() {
   return (
     <SharedCardShell backdrop={null}>
       <AccessCard aria-busy className="gap-3">
-        <span className="skeleton-block size-10 rounded-[10px]" />
+        <span className="skeleton-block size-10 rounded-lg" />
         <span className="skeleton-block mt-2 h-5 w-64 rounded-sm" />
         <span className="skeleton-block h-4 w-80 rounded-sm" />
         <span className="skeleton-block mt-4 h-9 w-full rounded-md" />

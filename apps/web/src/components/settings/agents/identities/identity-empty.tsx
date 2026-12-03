@@ -32,9 +32,6 @@ export function IdentityEmpty() {
       <EmptyState.Title className="font-medium text-ink">
         No identities yet
       </EmptyState.Title>
-      <EmptyState.Description className="text-ink-muted text-label">
-        Give Claude Code, a Grok bot or your own scripts a name to post as.
-      </EmptyState.Description>
     </List.Empty>
   );
 }

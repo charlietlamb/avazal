@@ -4,7 +4,6 @@ import {
   listTime,
   messageTime,
   personTime,
-  rowTime,
   typicalReply,
 } from "@/mail/mail-time";
 
@@ -13,20 +12,13 @@ const NOW = new Date("2026-10-21T09:15:00.000Z");
 const at = (iso: string) => new Date(iso);
 
 describe("design times", () => {
-  test("row times drop the period today and keep it on older days", () => {
-    expect([
-      rowTime(at("2026-10-21T08:58:00.000Z"), NOW, ZONE),
-      rowTime(at("2026-10-20T15:12:00.000Z"), NOW, ZONE),
-    ]).toEqual(["9:58", "4:12 PM"]);
-  });
-
   test("people show the clock today, the weekday this week, then the date", () => {
     expect([
       personTime(at("2026-10-21T08:58:00.000Z"), NOW, ZONE),
       personTime(at("2026-10-20T15:12:00.000Z"), NOW, ZONE),
       personTime(at("2026-10-17T09:20:00.000Z"), NOW, ZONE),
       personTime(at("2026-10-13T09:20:00.000Z"), NOW, ZONE),
-    ]).toEqual(["9:58", "Tue", "Sat", "Oct 13"]);
+    ]).toEqual(["9:58 AM", "Tue", "Sat", "13 Oct"]);
   });
 
   test("messages show the time today and the day before it otherwise", () => {
@@ -59,19 +51,19 @@ describe("list times", () => {
     "2025-12-12T09:15:00Z",
   ].map(at);
 
-  test("listTime shows the short clock today and the month and day otherwise", () => {
+  test("listTime shows the clock today and the day and month otherwise", () => {
     expect(spread.map((moment) => listTime(moment, NOW, ZONE))).toEqual([
-      "2:40",
-      "Oct 20",
-      "Dec 12",
+      "2:40 PM",
+      "20 Oct",
+      "12 Dec",
     ]);
   });
 
   test("messageTime prefixes Today on the clock", () => {
     expect(spread.map((moment) => messageTime(moment, NOW, ZONE))).toEqual([
-      "Today 2:40",
-      "Oct 20",
-      "Dec 12",
+      "Today 2:40 PM",
+      "20 Oct",
+      "12 Dec",
     ]);
   });
 

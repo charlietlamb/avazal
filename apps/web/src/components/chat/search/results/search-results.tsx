@@ -46,7 +46,6 @@ export function SearchResults({
   readonly view: SearchView;
 }) {
   const wider = widen(view.filters);
-  const query = view.query.trim();
   return (
     <HomeBody
       empty={
@@ -61,11 +60,6 @@ export function SearchResults({
                 {wider.label}
               </Button>
             )
-          }
-          description={
-            query === ""
-              ? "Nothing matched these filters."
-              : `Nothing matched “${query}”.`
           }
           glyph={MagnifyingGlassIcon}
           title="No results"

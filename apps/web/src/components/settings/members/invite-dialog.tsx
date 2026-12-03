@@ -30,9 +30,6 @@ export function InviteDialog({
       <DialogFrame.Header>
         <DialogFrame.Heading>
           <DialogFrame.Title>Invite a teammate</DialogFrame.Title>
-          <DialogFrame.Description>
-            They'll get an email with a link to join this workspace.
-          </DialogFrame.Description>
         </DialogFrame.Heading>
         <DialogFrame.Close disabled={submitting} />
       </DialogFrame.Header>

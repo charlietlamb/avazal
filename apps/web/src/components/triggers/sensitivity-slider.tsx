@@ -53,7 +53,7 @@ export function SensitivitySlider({
         className={cn(
           "relative flex h-7 touch-none items-center data-disabled:opacity-50",
           pane
-            ? "rounded-md bg-[#0000000b] px-[16.666667%] dark:bg-[#ffffff0d]"
+            ? "rounded-md bg-alpha-4 px-[16.666667%]"
             : "rounded-full bg-chip px-2.5"
         )}
         data-design="sensitivity-track"
@@ -61,7 +61,7 @@ export function SensitivitySlider({
         {pane ? (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 start-0 rounded-s-md bg-[#18181b1f] dark:bg-[#ececee2e]"
+            className="pointer-events-none absolute inset-y-0 start-0 rounded-s-md bg-foreground/12"
             style={{ width: `${positionOf(index)}%` }}
           />
         ) : null}
@@ -69,7 +69,7 @@ export function SensitivitySlider({
           [0, LAST].map((end) => (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-[9px] w-[1.5px] -translate-x-1/2 rounded-full bg-black/20 rtl:translate-x-1/2 dark:bg-white/20"
+              className="pointer-events-none absolute inset-y-2.25 w-0.375 -translate-x-1/2 rounded-full bg-foreground/20 rtl:translate-x-1/2"
               key={end}
               style={{ insetInlineStart: `${positionOf(end)}%` }}
             />
@@ -92,8 +92,8 @@ export function SensitivitySlider({
             className={cn(
               "outline-none duration-control ease-out has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink-muted",
               pane
-                ? "size-[22px] rounded-sm bg-white shadow-[0_0_0_1px_#00000033,0_1px_3px_#0000001f] transition-[inset-inline-start] dark:bg-[#ececee] dark:shadow-[0_1px_3px_#00000066]"
-                : "h-5 w-4 rounded-[5px] bg-ink shadow-[0_1px_2px_rgb(0_0_0/25%)] transition-[left]"
+                ? "size-5.5 rounded-item bg-primary-foreground shadow-popover transition-[inset-inline-start]"
+                : "h-5 w-4 rounded-item bg-ink shadow-[0_1px_2px_rgb(0_0_0/25%)] transition-[left]"
             )}
             getAriaValueText={(_, index) =>
               `${LEVEL_LABEL[levelAt(index)]}: ${LEVEL_HINT[levelAt(index)]}`

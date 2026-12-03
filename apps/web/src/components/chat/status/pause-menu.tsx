@@ -5,17 +5,14 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
-import { MENU_FOOTNOTE, MENU_HINT, MENU_NOTE } from "@avazal/ui/lib/popup";
+import { MENU_HINT } from "@avazal/ui/lib/popup";
 import {
   DND_DURATIONS,
   DND_LABEL,
   dndEndLabel,
   dndUntil,
 } from "@/chat/view/dnd-durations";
-import {
-  useChatDirectory,
-  useServiceLabel,
-} from "@/components/chat/shell/chat-context";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { PausedTrigger } from "@/components/chat/status/paused-trigger";
 import { AccountBellIcon } from "@/components/shell/account/account-menu-icons";
 import { browserTimeZone } from "@/lib/browser-time-zone";
@@ -33,7 +30,6 @@ export function PauseMenu({
 }) {
   const { now } = useChatDirectory();
   const zone = browserTimeZone();
-  const provider = useServiceLabel();
   return (
     <DropdownMenuSub>
       {paused === null ? (
@@ -45,7 +41,6 @@ export function PauseMenu({
         <PausedTrigger until={dndEndLabel(paused, now, zone)} />
       )}
       <DropdownMenuSubContent alignOffset={ROWS_ABOVE_TRIGGER} className="w-60">
-        <p className={MENU_NOTE}>Pause notifications</p>
         {DND_DURATIONS.map((duration) => {
           const until = dndUntil(duration, now, zone);
           return (
@@ -62,11 +57,6 @@ export function PauseMenu({
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onClick={onCustom}>Custom…</DropdownMenuItem>
-        {provider === null ? null : (
-          <p className={MENU_FOOTNOTE}>
-            Pauses Avazal and {provider} together.
-          </p>
-        )}
       </DropdownMenuSubContent>
     </DropdownMenuSub>
   );

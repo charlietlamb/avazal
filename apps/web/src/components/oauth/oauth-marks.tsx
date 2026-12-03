@@ -6,7 +6,7 @@ import type { OAuthApp } from "@/oauth/oauth-api";
 import { appName } from "@/oauth/oauth-request";
 
 const TILE =
-  "flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-panel shadow-hairline";
+  "flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-panel shadow-hairline";
 
 export function OAuthMarks({ app }: { readonly app: OAuthApp | undefined }) {
   const name = appName(app);

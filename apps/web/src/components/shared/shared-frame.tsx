@@ -50,7 +50,7 @@ export function SharedFrame({
         >
           <span
             aria-hidden
-            className="flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-ink font-bold text-micro text-panel"
+            className="flex size-5 shrink-0 items-center justify-center rounded-item bg-ink font-bold text-micro text-panel"
           >
             {object.workspaceName.slice(0, 1).toUpperCase()}
           </span>
@@ -73,7 +73,7 @@ export function SharedFrame({
             {object.title}
           </h1>
           {partner === undefined ? null : (
-            <span className="inset-ring inset-ring-hairline flex h-5 shrink-0 items-center rounded-[5px] bg-chip px-1.5 font-medium text-ink-muted text-micro">
+            <span className="inset-ring inset-ring-hairline flex h-5 shrink-0 items-center rounded-item bg-chip px-1.5 font-medium text-ink-muted text-micro">
               Shared with {partner}
             </span>
           )}
