@@ -11,6 +11,9 @@ import {
   requiredScopes,
   triggerTools,
 } from "@avazal/schema/public/catalog";
+import { RUN_STATUS_PATH } from "@avazal/schema/public/endpoints";
+import { PublicApi } from "@avazal/schema/public/public-api";
+import { OpenApi } from "@effect/platform";
 import { agentTools } from "../../src/public/mcp/mcp-server";
 
 const TOOL_NAME = /^[a-z]+_[a-z_]+$/;
@@ -22,12 +25,33 @@ const accessOf = (scope: AgentScope | { readonly access: string }) =>
   typeof scope === "string" ? (scope.split(":")[1] ?? "") : scope.access;
 
 describe("public api", () => {
+  test("OpenAPI documents rate limiting and Retry-After on public operations", () => {
+    const spec = OpenApi.fromApi(PublicApi);
+    for (const path of requiredScopes().keys()) {
+      const response = Object.values(spec.paths[path] ?? {})[0]?.responses[429];
+      expect(response, path).toMatchObject({
+        headers: { "Retry-After": { schema: { type: "integer", minimum: 1 } } },
+      });
+    }
+    expect(
+      spec.paths["/v1/me.get"]?.post?.responses[429]?.content?.[
+        "application/json"
+      ]?.schema
+    ).toMatchObject({
+      properties: {
+        code: { enum: ["RateLimited"] },
+        retryAfterSeconds: { type: "number" },
+      },
+    });
+  });
+
   test("every operation is an rpc path that declares its scope", () => {
     const unscoped = [...requiredScopes()]
       .filter(([, scope]) => scope === null)
       .map(([path]) => path);
 
-    expect(requiredScopes().size).toBe(72);
+    expect(requiredScopes().size).toBe(73);
+    expect(requiredScopes().get(RUN_STATUS_PATH)).toBe("automations:write");
     for (const [path, scope] of requiredScopes()) {
       expect(path).toMatch(RPC_PATH);
       if (scope !== null && !isTargetScope(scope)) {
@@ -60,12 +84,16 @@ describe("public api", () => {
     }
   });
 
-  test("mcp exposes one tool per operation with an object input schema", () => {
+  test("the REST status endpoint does not change the MCP tool catalog", () => {
     expect(
       publicOperations()
         .map((tool) => tool.path)
         .sort()
-    ).toEqual([...requiredScopes().keys()].sort());
+    ).toEqual(
+      [...requiredScopes().keys()]
+        .filter((path) => path !== RUN_STATUS_PATH)
+        .sort()
+    );
     for (const tool of publicOperations()) {
       expect(tool.name).toMatch(TOOL_NAME);
       expect(tool.description.length).toBeGreaterThan(10);
@@ -80,6 +108,7 @@ describe("public api", () => {
     const names = (scopes: readonly AgentScope[]) =>
       agentTools(scopes).map(({ name }) => name);
     for (const scopes of [[], AGENT_SCOPES]) {
+      expect(names(scopes)).not.toContain("runs_status");
       expect(names(scopes)).not.toContain("runs_answer");
       expect(names(scopes)).toContain("me_get");
     }

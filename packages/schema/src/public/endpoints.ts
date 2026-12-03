@@ -3,6 +3,7 @@ export const API_PATH = "/v1";
 export const MCP_PATH = "/mcp";
 export const OPENAPI_PATH = `${API_PATH}/openapi.json`;
 export const API_REFERENCE_PATH = `${API_PATH}/docs`;
+export const RUN_STATUS_PATH = `${API_PATH}/runs.status`;
 
 export const API_KEY_PREFIX = "avz_";
 export const API_KEY_EXAMPLE = `${API_KEY_PREFIX}…`;
