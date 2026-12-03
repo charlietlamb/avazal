@@ -13,7 +13,10 @@ export const Route = createFileRoute("/contact")({
       { title: "Contact Avazal" },
       { name: "description", content: description },
     ],
-    links: [{ rel: "canonical", href: `${SITE_ORIGIN}/contact` }],
+    links: [
+      { rel: "canonical", href: `${SITE_ORIGIN}/contact` },
+      { rel: "alternate", type: "text/markdown", href: "/contact.md" },
+    ],
   }),
   component: Contact,
 });
