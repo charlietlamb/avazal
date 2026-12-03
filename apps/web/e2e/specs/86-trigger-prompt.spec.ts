@@ -39,12 +39,15 @@ interface StoredTrigger {
   }[];
   readonly sensitivity: string;
   readonly when: {
-    readonly _tag: string;
-    readonly conditions?: readonly {
-      readonly fieldId: string;
-      readonly op: { readonly _tag: string; readonly values?: string[] };
+    readonly fitsPrompt: boolean;
+    readonly sources: readonly {
+      readonly _tag: string;
+      readonly conditions?: readonly {
+        readonly fieldId: string;
+        readonly op: { readonly _tag: string; readonly values?: string[] };
+      }[];
+      readonly reads?: readonly string[];
     }[];
-    readonly reads?: readonly string[];
   };
 }
 
@@ -160,12 +163,13 @@ const storedTrigger = async (page: Page, id: string) => {
   return found as StoredTrigger;
 };
 
-const whereOf = (trigger: StoredTrigger) =>
-  trigger.when.conditions?.find(({ fieldId }) => fieldId === "where")?.op
-    .values;
+const conditionsOf = (trigger: StoredTrigger) =>
+  trigger.when.sources.find(({ _tag }) => _tag === "Message")?.conditions;
 
-const judges = (trigger: StoredTrigger) =>
-  trigger.when.conditions?.some(({ fieldId }) => fieldId === "prompt") ?? false;
+const whereOf = (trigger: StoredTrigger) =>
+  conditionsOf(trigger)?.find(({ fieldId }) => fieldId === "where")?.op.values;
+
+const judges = (trigger: StoredTrigger) => trigger.when.fitsPrompt;
 
 const runsOf = (triggerId: string) =>
   stackQuery<TriggerRun>(
@@ -304,8 +308,8 @@ test("a weekday schedule reads both picked channels and fires on its slot", asyn
   expect(saved.prompt).toBe(
     "Every weekday at 5 PM, message me what went out in #shipped and #launches"
   );
-  expect(saved.when._tag).toBe("Schedule");
-  expect(saved.when.reads).toEqual([ids.shipped, ids.launches]);
+  expect(saved.when.sources.map(({ _tag }) => _tag)).toEqual(["Schedule"]);
+  expect(saved.when.sources[0]?.reads).toEqual([ids.shipped, ids.launches]);
   expect(saved.refs?.map(({ id: ref }) => ref)).toEqual([
     ids.shipped,
     ids.launches,
@@ -450,10 +454,14 @@ test("a legacy trigger without refs still fires on a bug message", async ({
       },
       routes: [],
       when: {
-        _tag: "Message",
-        conditions: [
-          { fieldId: "where", op: { _tag: "Is", values: [ids.shipped] } },
-          { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+        sources: [
+          {
+            _tag: "Message",
+            conditions: [
+              { fieldId: "where", op: { _tag: "Is", values: [ids.shipped] } },
+              { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+            ],
+          },
         ],
       },
     },
@@ -509,7 +517,7 @@ test("updating me in my own DM creates a rule that messages me", async ({
   expect(saved.routes).toEqual([{ _tag: "Me" }]);
   expect(whereOf(saved)).toEqual([ids.shipped]);
   expect(
-    saved.when.conditions?.filter(({ fieldId }) => fieldId === "from")
+    conditionsOf(saved)?.filter(({ fieldId }) => fieldId === "from")
   ).toEqual([]);
 });
 

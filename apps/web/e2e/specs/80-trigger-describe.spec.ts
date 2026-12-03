@@ -25,10 +25,14 @@ const draft = (agent: unknown = AVAZAL) => ({
   name: "Morning catch-up",
   scope: "personal",
   when: {
-    _tag: "Schedule",
-    days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
-    at: "09:00",
-    reads: [],
+    sources: [
+      {
+        _tag: "Schedule",
+        days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
+        at: "09:00",
+        reads: [],
+      },
+    ],
   },
   agent,
   prompt: WORDS,

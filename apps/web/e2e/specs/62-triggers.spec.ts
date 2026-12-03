@@ -29,8 +29,12 @@ const bugRule = (name: string, agent: unknown) => ({
   name,
   scope: "personal",
   when: {
-    _tag: "Message",
-    conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+    sources: [
+      {
+        _tag: "Message",
+        conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+      },
+    ],
   },
   agent,
   prompt: "Find the cause and open a draft PR.",

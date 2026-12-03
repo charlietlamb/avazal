@@ -10,11 +10,12 @@ import {
   type ReportRoute,
   type Trigger,
   type TriggerAgent,
+  type TriggerCondition,
   TriggerDraft,
   type TriggerScope,
   type TriggerSource,
+  WHEN_ROUTES,
 } from "@avazal/schema/ambient/triggers/trigger";
-import type { Filter } from "@avazal/schema/filters/filter";
 import { Option, Schema } from "effect";
 import { type AgentOption, choiceOf } from "@/agents/composer/agent-choices";
 import { EMPTY_PROMPT, type PromptValue } from "@/prompt/prompt-dom";
@@ -38,13 +39,15 @@ export const newValues = (scope: TriggerScope): TriggerValues => ({
   agent: AVAZAL,
   name: "",
   prompt: EMPTY_PROMPT,
-  routes: [],
+  routes: WHEN_ROUTES.message.defaultRoutes,
   scope,
   sensitivity: DEFAULT_SENSITIVITY,
   when: NO_WHEN,
 });
 
-const withoutPrivatePlaces = (condition: Filter): readonly Filter[] => {
+const withoutPrivatePlaces = (
+  condition: TriggerCondition
+): readonly TriggerCondition[] => {
   if (condition.fieldId !== "where" || condition.op._tag !== "Is") {
     return [condition];
   }

@@ -1,4 +1,6 @@
+import { TriggerCondition } from "@avazal/schema/ambient/triggers/trigger";
 import type { Filter } from "@avazal/schema/filters/filter";
+import { Schema } from "effect";
 import { FilterMenu } from "@avazal/ui/components/table-toolbar/filter-menu";
 import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
@@ -9,6 +11,8 @@ import { ClauseWord } from "@/components/triggers/pills/clause-word";
 import { NO_DATES } from "@/triggers/trigger-fields";
 import { clausesOf } from "@/triggers/trigger-sentence";
 
+const isTriggerCondition = Schema.is(TriggerCondition);
+
 export function TriggerWhen({
   byId,
   fields,
@@ -17,13 +21,17 @@ export function TriggerWhen({
 }: {
   readonly byId: ReadonlyMap<string, FilterField>;
   readonly fields: readonly FilterField[];
-  readonly onChange: (when: readonly Filter[]) => void;
-  readonly when: readonly Filter[];
+  readonly onChange: (when: readonly TriggerCondition[]) => void;
+  readonly when: readonly TriggerCondition[];
 }) {
-  const taken = new Set(when.map((filter) => filter.fieldId));
+  const taken = new Set<string>(when.map((filter) => filter.fieldId));
   return (
     <TableToolbar
-      actions={{ setFilters: onChange, setSearch: () => undefined }}
+      actions={{
+        setFilters: (filters: readonly Filter[]) =>
+          onChange(filters.filter(isTriggerCondition)),
+        setSearch: () => undefined,
+      }}
       meta={{
         dates: NO_DATES,
         design: "trigger-when",

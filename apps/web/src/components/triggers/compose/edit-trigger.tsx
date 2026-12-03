@@ -7,6 +7,7 @@ import { PastMatches } from "@/components/triggers/editor/past-matches";
 import { matchesQueryOf } from "@/triggers/past-matches";
 import { valuesOf } from "@/triggers/trigger-draft";
 import { useTriggerCompose } from "@/triggers/use-trigger-compose";
+import { findSource } from "@/triggers/when-values";
 
 const NOTE = "text-ink-muted text-xs leading-4";
 
@@ -19,10 +20,8 @@ export function EditTrigger({ trigger }: { readonly trigger: Trigger }) {
   const { actions, meta, state } = compose;
   const { channels, people } = meta.fields;
   const { values } = state;
-  const matches =
-    values.kind === "message"
-      ? matchesQueryOf(trigger.id, values.conditions)
-      : null;
+  const matches = matchesQueryOf(trigger.id, values.when);
+  const schedule = findSource(values.when, "Schedule");
   return (
     <div className="flex w-180 max-w-full shrink-0 flex-col gap-2">
       <LeaveGuard unsaved={state.dirty && !state.saving} />
@@ -48,8 +47,8 @@ export function EditTrigger({ trigger }: { readonly trigger: Trigger }) {
       {matches === null ? null : (
         <PastMatches channels={channels} people={people} query={matches} />
       )}
-      {values.kind === "schedule" && meta.zone !== null ? (
-        <NextSlots schedule={values.schedule} zone={meta.zone} />
+      {schedule !== undefined && meta.zone !== null ? (
+        <NextSlots schedule={schedule} zone={meta.zone} />
       ) : null}
     </div>
   );
