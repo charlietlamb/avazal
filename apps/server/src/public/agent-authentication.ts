@@ -140,7 +140,10 @@ export const AgentAuthenticationLive = Layer.effect(
       );
       const verified = yield* (
         isOAuthAccessToken(secret) ? oauth.verify : credentials.verify
-      )(secret).pipe(Effect.flatten, Effect.mapError(unauthorized));
+      )(secret).pipe(
+        Effect.flatten,
+        Effect.catchTag("NoSuchElementException", () => unauthorized())
+      );
       const member = yield* membership
         .lookup(verified.userId, verified.organizationId)
         .pipe(Effect.flatten, Effect.mapError(unauthorized));

@@ -8,11 +8,12 @@ import { traceHeader } from "/snippets/facts.mdx";
 
 ## Error bodies
 
-Errors are JSON with a `_tag` naming the error and a `message` written to be read by a person or a model. Some carry more fields, such as the missing `scope`.
+Tagged JSON errors with a `message` include a stable `code` that matches `_tag`. Use `code` for program logic and `message` for display. Some errors include more fields, such as the missing `scope`.
 
 ```json
 {
   "_tag": "ScopeRequired",
+  "code": "ScopeRequired",
   "scope": "messages:send",
   "message": "This key is missing the messages:send scope. Create a key with it in Settings → API keys."
 }
@@ -39,9 +40,11 @@ Each operation's possible errors are listed with their schemas in the [API refer
 
 ## Rate limits and retries
 
-When you send too much at once, or Avazal or an upstream service such as Slack is busy, you get `429` or `503` with a `Retry-After` header in seconds. Wait that long, then retry the same request. Some `429` bodies also carry `retryAfterSeconds` with the same value.
+New API keys allow 600 verifications per key before throttling. The count resets after 60 seconds without an accepted verification. REST and MCP share this budget when they use the same key; one MCP request can verify the key more than once. This limit does not apply to OAuth access tokens.
 
-Retrying is always safe for `read` operations. A `429` means the call was turned away, so it is safe to retry any operation after one. After a `500`, a `503` or a timeout on an `inApp` or `outward` operation, read the object first to check whether the call went through before trying again, so you don't post or send twice.
+When your key hits its limit, REST returns `429 RateLimited`. The `Retry-After` header and the body's `retryAfterSeconds` give the same wait in whole seconds. Keep using the same key; you don't need to sign in again. An upstream service such as Slack can also return a rate-limit error, and Avazal can return `503` when it's busy. Respect `Retry-After` before retrying.
+
+You can retry a `read` operation after a transient error. A key-limit rejection happens before the operation runs. For other `429` responses, a `500`, a `503`, or a timeout on an `inApp` or `outward` operation, check whether the change went through before retrying, so you don't post or send twice.
 
 ## Trace ids
 
