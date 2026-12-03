@@ -15,16 +15,12 @@ const BURST_MS = 5 * 60_000;
 export const entryAt = (entry: TimelineEntry) =>
   "sentAt" in entry ? entry.sentAt : entry.at;
 
-const joins = (event: PageEvent | undefined, change: TaskActivityChange) => {
-  if (event?.kind !== "changes") {
-    return false;
-  }
-  const [first] = event.changes;
-  return (
-    first.actor?.name === change.actor?.name &&
-    change.at.getTime() - first.at.getTime() <= BURST_MS
-  );
-};
+const joins = (
+  [first]: readonly [TaskActivityChange, ...TaskActivityChange[]],
+  change: TaskActivityChange
+) =>
+  first.actor?.name === change.actor?.name &&
+  change.at.getTime() - first.at.getTime() <= BURST_MS;
 
 export const pageEvents = (entries: readonly TimelineEntry[]) => {
   const events: PageEvent[] = [];
@@ -32,7 +28,7 @@ export const pageEvents = (entries: readonly TimelineEntry[]) => {
     const last = events.at(-1);
     if ("sentAt" in entry) {
       events.push({ kind: "comment", message: entry });
-    } else if (last?.kind === "changes" && joins(last, entry)) {
+    } else if (last?.kind === "changes" && joins(last.changes, entry)) {
       events[events.length - 1] = {
         kind: "changes",
         changes: [...last.changes, entry],

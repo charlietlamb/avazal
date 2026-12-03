@@ -12,6 +12,7 @@ import type { MatchedItem } from "@avazal/schema/ambient/triggers/item-list";
 import {
   hasSource,
   type ItemRoute,
+  type ReportRoute,
   type Trigger,
   updatesItem,
 } from "@avazal/schema/ambient/triggers/trigger";
@@ -19,11 +20,39 @@ import type { ThreadPage } from "@avazal/schema/chat/api/read";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import { moveWords } from "@avazal/schema/tasks/task-stance";
-import { Array as Arr } from "effect";
+import { Array as Arr, Option } from "effect";
 import { scheduleReads } from "../../domain/triggers/routes";
 
 const READ_ONLY_NOTE =
-  "This run was started by a trigger. Read only: open pull requests as drafts, draft replies instead of sending them, and ask before anything that reaches people.";
+  "This run was started by a trigger. Read only: open pull requests as drafts, and don't message people or post anywhere yourself.";
+
+const deliveryOf = (route: ReportRoute) => {
+  switch (route._tag) {
+    case "Me":
+      return "sent to the trigger's owner as a direct message";
+    case "Channel":
+      return route.mode === "post"
+        ? "posted in the channel the trigger names"
+        : "drafted in the channel the trigger names for the owner to send";
+    case "Thread":
+      return route.mode === "post"
+        ? "posted as a reply in the thread"
+        : "drafted as a reply in the thread for the owner to send";
+    case "List":
+      return updatesItem(route) ? null : "added as a row in the trigger's list";
+    default:
+      return null;
+  }
+};
+
+const deliveryNote = ({ routes }: Trigger) => {
+  const places = Arr.filterMap(routes, (route) =>
+    Option.fromNullable(deliveryOf(route))
+  );
+  return Arr.isNonEmptyReadonlyArray(places)
+    ? `Avazal delivers your final reply for you: it is ${places.join(", and ")}. Write that reply as the finished message itself, not a draft, and don't ask whether to send it.`
+    : "";
+};
 
 const EXCERPT_MAX = 280;
 
@@ -53,7 +82,7 @@ export const directDraft = (
 ): RunDraft => ({
   ...agent,
   title: trigger.name,
-  prompt: [trigger.prompt, READ_ONLY_NOTE, ...notes]
+  prompt: [trigger.prompt, READ_ONLY_NOTE, deliveryNote(trigger), ...notes]
     .filter((part) => part !== "")
     .join("\n\n")
     .slice(0, MAX_PROMPT),
@@ -136,6 +165,7 @@ export const triggerDraft = (
   const prompt = [
     trigger.prompt,
     READ_ONLY_NOTE,
+    deliveryNote(trigger),
     itemNote(trigger, message, items),
     threadQuote(live, nameOf),
   ]

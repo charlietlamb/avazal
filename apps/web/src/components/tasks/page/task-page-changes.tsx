@@ -1,7 +1,7 @@
 import { formatIn } from "@avazal/ui/lib/time/format-date";
 import { clock12 } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
-import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { RichTextView } from "@/components/chat/rich-text";
 import { FieldIcon } from "@/components/tasks/cells/field-icon";
 import type {
@@ -14,7 +14,11 @@ import {
   isTextChange,
   SOMEONE,
 } from "@/components/tasks/page/change-value";
-import { DayGroups, TIME } from "@/components/tasks/page/task-page-timeline";
+import {
+  DayGroups,
+  DisclosureCaret,
+  TIME,
+} from "@/components/tasks/page/page-days";
 import { PANE_NOTE, PaneAction } from "@/components/tasks/pane/pane-section";
 
 const NOTE =
@@ -96,19 +100,7 @@ function ChangeRow({
           </span>
           <span className="ml-1 flex h-5 w-3 shrink-0 items-center justify-center">
             {text ? (
-              <button
-                aria-expanded={open}
-                aria-label={open ? "Hide diff" : "Show diff"}
-                className="flex size-4 items-center justify-center rounded-xs text-ink-faint outline-none hover:text-ink focus-visible:text-ink"
-                onClick={onToggle}
-                type="button"
-              >
-                {open ? (
-                  <CaretDownIcon className="size-2.5" weight="bold" />
-                ) : (
-                  <CaretRightIcon className="size-2.5" weight="bold" />
-                )}
-              </button>
+              <DisclosureCaret label="diff" onToggle={onToggle} open={open} />
             ) : null}
           </span>
         </div>

@@ -51,6 +51,14 @@ export const PANE_LOOK: CellLook = {
   place: "pane",
 };
 
+export const PAGE_PROPERTY_LOOK: CellLook = {
+  ...PANE_LOOK,
+  lane: cn(
+    PANE_LOOK.lane,
+    "[&_[data-design=choice-chip]]:bg-transparent [&_[data-design=choice-chip]]:px-0 [&_[data-design=choice-chip]]:font-normal [&_[data-design=choice-chip]]:text-label [&_[data-design=choice-chip]]:leading-4.5 [&_[data-design=choice-chip]]:shadow-none"
+  ),
+};
+
 export const PANE_CHIP_LOOK: CellLook = {
   faint: false,
   hint: "flex min-w-0 items-center gap-1.5 text-ink-muted",

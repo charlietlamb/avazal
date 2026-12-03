@@ -70,14 +70,14 @@ const canMarkRead = (
 ) => !(messageId || loading) && panel === "messages";
 
 const soloItemOf = (
-  search: Parameters<typeof taskItemOf>[0] & { readonly full?: true },
+  search: { readonly full?: true; readonly item?: unknown },
   inPane: boolean,
   itemPane: TaskItem | null
 ) => {
   if (inPane) {
     return itemPane;
   }
-  return search.full === true ? taskItemOf(search) : null;
+  return search.full ? taskItemOf(search) : null;
 };
 
 export function ConversationScreen({
