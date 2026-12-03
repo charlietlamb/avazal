@@ -13,10 +13,10 @@ import { FamilyMenu } from "@/components/triggers/when/family-menu";
 import { PickList } from "@/components/triggers/when/pick-list";
 import { PickSub } from "@/components/triggers/when/pick-sub";
 import { RemoveSource } from "@/components/triggers/when/remove-source";
+import { SourceMark } from "@/components/triggers/when/source-mark";
 import { useWhen } from "@/components/triggers/when/when-context";
 import {
   BranchGlyph,
-  GithubLogo,
   IssueGlyph,
   PullRequestGlyph,
   RepositoryGlyph,
@@ -41,7 +41,7 @@ export function GithubMenu() {
     <PickSub
       className="w-64"
       hint={listHint(repos, "")}
-      icon={<GithubLogo className="text-ink" />}
+      icon={<SourceMark size={14} tag="Github" />}
       label="GitHub"
     >
       <FamilyMenu

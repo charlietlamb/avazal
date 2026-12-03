@@ -111,12 +111,6 @@ export const TriggerWhen = Schema.Struct({
       (sources) =>
         new Set(sources.map(({ _tag }) => _tag)).size === sources.length ||
         "Each source appears once."
-    ),
-    Schema.filter(
-      (sources) =>
-        sources.length === 1 ||
-        sources.every(({ _tag }) => _tag !== "Schedule") ||
-        "A schedule runs on its own."
     )
   ),
   fitsPrompt: Schema.optionalWith(Schema.Boolean, { default: () => false }),

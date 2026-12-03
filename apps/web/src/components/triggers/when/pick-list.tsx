@@ -2,8 +2,8 @@ import { DropdownMenuSeparator } from "@avazal/ui/components/overlays/dropdown-m
 import { PickerSearch } from "@avazal/ui/components/table-toolbar/picker-search";
 import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { type ReactNode, useState } from "react";
-import { SearchGlyph } from "@/components/triggers/when/when-icons";
 import { PickItem } from "@/components/triggers/when/pick-item";
+import { SearchGlyph } from "@/components/triggers/when/when-icons";
 import type { WhenOption } from "@/triggers/use-when-options";
 
 const MAX_SHOWN = 50;

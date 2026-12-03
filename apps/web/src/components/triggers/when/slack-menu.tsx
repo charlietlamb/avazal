@@ -1,20 +1,18 @@
 import { SLACK_EVENT_WORDS } from "@avazal/schema/ambient/triggers/event-words";
 import { ANY, picked, toggle } from "@avazal/schema/ambient/triggers/selection";
-import {
-  SlackEvent,
-} from "@avazal/schema/ambient/triggers/trigger";
-import { ContactAvatar } from "@/contacts/contact-avatar";
+import { SlackEvent } from "@avazal/schema/ambient/triggers/trigger";
 import { PickList } from "@/components/triggers/when/pick-list";
 import { PickSub } from "@/components/triggers/when/pick-sub";
 import { RemoveSource } from "@/components/triggers/when/remove-source";
+import { SourceMark } from "@/components/triggers/when/source-mark";
 import { useWhen } from "@/components/triggers/when/when-context";
 import {
   ChannelGlyph,
   MessagesGlyph,
   PersonGlyph,
   PrivateChannelGlyph,
-  SlackLogo,
 } from "@/components/triggers/when/when-icons";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { channelsOf, eventsHint, listHint } from "@/triggers/when-labels";
 import {
   findSource,
@@ -33,13 +31,18 @@ export function SlackMenu() {
   const channels = picksOf(current.conditions, "where");
   const people = picksOf(current.conditions, "from");
   const events = SlackEvent.literals.filter(
-    (event) => meta.scope === "personal" || event !== "direct"
+    (event) =>
+      meta.scope === "personal" ||
+      event !== "direct" ||
+      (message !== undefined && picked(message.events).includes(event))
   );
   return (
     <PickSub
       className="w-64"
-      hint={message === undefined ? "" : listHint(channelsOf(message, names), "")}
-      icon={<SlackLogo />}
+      hint={
+        message === undefined ? "" : listHint(channelsOf(message, names), "")
+      }
+      icon={<SourceMark size={14} tag="Message" />}
       label="Slack"
     >
       <PickSub
@@ -73,7 +76,11 @@ export function SlackMenu() {
       </PickSub>
       <PickSub
         className="w-62"
-        hint={message === undefined ? "" : listHint(channelsOf(message, names), "All")}
+        hint={
+          message === undefined
+            ? ""
+            : listHint(channelsOf(message, names), "All")
+        }
         icon={<ChannelGlyph />}
         label="Channels"
       >
@@ -95,7 +102,9 @@ export function SlackMenu() {
       <PickSub
         className="w-62"
         hint={
-          message === undefined ? "" : listHint(people.map(names.person), "Anyone")
+          message === undefined
+            ? ""
+            : listHint(people.map(names.person), "Anyone")
         }
         icon={<PersonGlyph />}
         label="People"

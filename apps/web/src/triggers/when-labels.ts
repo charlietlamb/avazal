@@ -6,7 +6,10 @@ import {
   SLACK_EVENT_WORDS,
 } from "@avazal/schema/ambient/triggers/event-words";
 import type { GithubRepositoryId } from "@avazal/schema/ambient/triggers/github-when";
-import { picked, type Selection } from "@avazal/schema/ambient/triggers/selection";
+import {
+  picked,
+  type Selection,
+} from "@avazal/schema/ambient/triggers/selection";
 import type {
   MessageWhen,
   TriggerSource,
@@ -60,9 +63,16 @@ export const sourceLabel = (source: TriggerSource, names: WhenNames) => {
       }${placed(channelsOf(source, names), "channels")}`;
     case "Github":
       return `${[
-        ...family(source.pullRequests, PULL_REQUEST_WORDS, "Pull requests", "PRs"),
+        ...family(
+          source.pullRequests,
+          PULL_REQUEST_WORDS,
+          "Pull requests",
+          "PRs"
+        ),
         ...family(source.issues, ISSUE_WORDS, "Issues", "issues"),
-      ].join(", ")}${placed(repositoriesOf(source.repositories, names), "repos")}`;
+      ].join(
+        ", "
+      )}${placed(repositoriesOf(source.repositories, names), "repos")}`;
     case "Schedule":
       return `${daysLabel(source.days)} at ${clockLabel(source.at)}`;
     default:

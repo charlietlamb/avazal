@@ -1,4 +1,3 @@
-import type { TriggerSensitivity } from "@avazal/schema/ambient/policy";
 import type {
   DescribeInput,
   DescribeReply,
@@ -6,7 +5,6 @@ import type {
 import {
   nameFrom,
   type TriggerAgent,
-  type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { hashKey, useQuery } from "@tanstack/react-query";
@@ -22,7 +20,6 @@ import {
   newValues,
   runnableAgent,
   type TriggerValues,
-  valuesOf,
   withScope,
 } from "@/triggers/trigger-draft";
 import {
@@ -32,8 +29,11 @@ import {
 } from "@/triggers/triggers-queries";
 import { usePromptSources } from "@/triggers/use-prompt-sources";
 import { useTriggerFields, useTriggerMeta } from "@/triggers/use-trigger-meta";
+import { NO_WHEN, type WhenValues } from "@/triggers/when-values";
 
 const SETTLE_MS = 600;
+
+const NEEDS_SOURCE = "Pick what starts it";
 
 const failureOf = (error: unknown) => {
   if (hasStatus(error, 403)) {
@@ -47,8 +47,7 @@ const failureOf = (error: unknown) => {
   return "Couldn't read that rule. Keep typing or try again.";
 };
 
-const samePrompt = (a: PromptValue, b: PromptValue) =>
-  hashKey([a]) === hashKey([b]);
+const same = (a: unknown, b: unknown) => hashKey([a]) === hashKey([b]);
 
 function useStructure(
   asked: DescribeInput | null,
@@ -60,7 +59,7 @@ function useStructure(
   const fresh =
     asked === null
       ? typed === null
-      : hashKey([asked]) === hashKey([typed]) &&
+      : same(asked, typed) &&
         !structure.isPlaceholderData &&
         !structure.isFetching;
   return {
@@ -90,11 +89,10 @@ export function useTriggerCompose({
   values: saved,
 }: ComposeStart) {
   const navigate = useNavigate();
-  const { admin, credentials, zoneOf } = useTriggerMeta();
-  const [scope, setScope] = useState<TriggerScope>(saved?.scope ?? "personal");
+  const { credentials, zoneOf } = useTriggerMeta();
+  const scope = saved?.scope ?? "personal";
   const [agentPin, setAgentPin] = useState<TriggerAgent | null>(null);
-  const [sensitivityPin, setSensitivityPin] =
-    useState<TriggerSensitivity | null>(null);
+  const [when, setWhen] = useState<WhenValues>(saved?.when ?? NO_WHEN);
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(
     () => new Set()
   );
@@ -114,7 +112,7 @@ export function useTriggerCompose({
   const agents = agentOptions(credentials);
 
   const unchanged = (value: PromptValue) =>
-    saved !== null && scope === saved.scope && samePrompt(value, saved.prompt);
+    saved !== null && same(value, saved.prompt);
 
   const inputOf = (value: PromptValue | null): DescribeInput | null =>
     value === null || value.text.trim() === "" || unchanged(value)
@@ -126,21 +124,24 @@ export function useTriggerCompose({
           ...(current === null ? {} : { current }),
         };
 
-  const composed = (reply: DescribeReply | null, value: PromptValue) => {
-    const base =
-      reply?._tag === "Drafted"
-        ? valuesOf(reply.draft)
-        : (saved ?? { ...newValues(scope), routes: [] });
-    const name =
-      saved !== null && unchanged(value) ? saved.name : nameFrom(value.text);
+  const composed = (
+    reply: DescribeReply | null,
+    value: PromptValue
+  ): TriggerValues => {
+    const base = saved ?? newValues(scope);
     const scoped = withScope(
       {
         ...base,
+        ...(reply?._tag === "Drafted"
+          ? {
+              routes: reply.draft.routes ?? base.routes,
+              sensitivity: reply.draft.sensitivity ?? base.sensitivity,
+            }
+          : {}),
         ...(agentPin === null ? {} : { agent: agentPin }),
-        ...(sensitivityPin === null ? {} : { sensitivity: sensitivityPin }),
-        name,
+        name: unchanged(value) ? base.name : nameFrom(value.text),
         prompt: value,
-        scope,
+        when,
       },
       scope,
       shared
@@ -149,6 +150,12 @@ export function useTriggerCompose({
       ...scoped,
       agent: runnableAgent(scoped.agent, agents.filter(fitsScope(scope))),
     };
+  };
+
+  const reset = () => {
+    setAgentPin(null);
+    setWhen(saved?.when ?? NO_WHEN);
+    setDismissed(new Set());
   };
 
   const settle = (value: PromptValue, wait = SETTLE_MS) => {
@@ -175,9 +182,7 @@ export function useTriggerCompose({
           }
           if (id === null) {
             prompt.actions.clear();
-            setAgentPin(null);
-            setSensitivityPin(null);
-            setDismissed(new Set());
+            reset();
           }
           navigate({
             replace: id === null,
@@ -195,7 +200,7 @@ export function useTriggerCompose({
     label: "Describe a trigger",
     onChange: (value) => settle(value),
     onSubmit: submit,
-    placeholder: "Whenever someone posts in #channel, DM me a summary…",
+    placeholder: "Summarise each merged pull request in #shipped…",
     sources,
   });
 
@@ -211,14 +216,14 @@ export function useTriggerCompose({
 
   return {
     state: {
-      clarify,
+      clarify: when.sources.length === 0 ? NEEDS_SOURCE : clarify,
       dirty:
         saved !== null &&
-        !(unchanged(live) && agentPin === null && sensitivityPin === null),
+        !(unchanged(live) && agentPin === null && same(when, saved.when)),
       failure: saveFailure(save) ?? failure,
       fresh,
       ready:
-        !(blank || save.isPending) &&
+        !(blank || save.isPending || when.sources.length === 0) &&
         (!fresh || (draft !== null && clarify === null)),
       saving: save.isPending,
       scope,
@@ -227,29 +232,21 @@ export function useTriggerCompose({
     },
     actions: {
       dismiss: (phrase: string) =>
-        setDismissed((current) => new Set(current).add(phrase)),
+        setDismissed((existing) => new Set(existing).add(phrase)),
       discard: () => {
         prompt.actions.load(saved?.prompt ?? EMPTY_PROMPT);
-        setAgentPin(null);
-        setSensitivityPin(null);
-        setDismissed(new Set());
-        setScope(saved?.scope ?? "personal");
+        reset();
       },
-      pick: (value: PromptValue) => {
+      pick: (value: PromptValue, picked: WhenValues) => {
         prompt.actions.load(value);
+        setWhen(picked);
         settle(value, 0);
       },
       pinAgent: setAgentPin,
-      pinSensitivity: setSensitivityPin,
-      scope: (next: TriggerScope) => {
-        if (next === "personal" || admin) {
-          setScope(next);
-        }
-      },
+      when: setWhen,
       submit: () => submit(live),
     },
     meta: {
-      admin,
       agents,
       editing: id !== null,
       fields,

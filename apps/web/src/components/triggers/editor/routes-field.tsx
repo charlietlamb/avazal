@@ -1,6 +1,8 @@
-import type {
-  ReportRoute,
-  WhenKind,
+import {
+  hasSource,
+  type ReportRoute,
+  routeAllowed,
+  type WhenSources,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { CanvasEntry } from "@avazal/schema/chat/surfaces";
@@ -18,7 +20,6 @@ import { MENU_HINT, MENU_NOTE } from "@avazal/ui/lib/popup";
 import { RouteModeRow } from "@/components/triggers/editor/route-mode-row";
 import { RemovablePill } from "@/components/triggers/pills/removable-pill";
 import {
-  allows,
   channelMode,
   ITEM_MODES,
   type ItemMode,
@@ -49,14 +50,14 @@ const ITEM_LABEL: Readonly<Record<ItemMode, string>> = {
 
 export function RoutesField({
   channels,
-  kind,
+  when,
   lists,
   names,
   onChange,
   routes,
 }: {
   readonly channels: readonly Conversation[];
-  readonly kind: WhenKind;
+  readonly when: WhenSources;
   readonly lists: readonly CanvasEntry[];
   readonly names: RouteNames;
   readonly onChange: (routes: readonly ReportRoute[]) => void;
@@ -66,7 +67,7 @@ export function RoutesField({
   return (
     <span className="flex min-w-0 flex-col gap-2">
       <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-        {routesAllowed(kind, routes).map((route) => {
+        {routesAllowed(when, routes).map((route) => {
           const label = routeLabel(route, names);
           return (
             <RemovablePill
@@ -83,7 +84,7 @@ export function RoutesField({
             + route
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-70">
-            {allows(kind, DRAFT_IN_THREAD) ? (
+            {routeAllowed(when, DRAFT_IN_THREAD) ? (
               <DropdownMenuItem onClick={() => add(DRAFT_IN_THREAD)}>
                 <span className="truncate">Drafts in the thread</span>
                 <span className={MENU_HINT}>Message rules only</span>
@@ -130,7 +131,7 @@ export function RoutesField({
                 )}
               </DropdownMenuSubContent>
             </DropdownMenuSub>
-            {kind === "message" ? (
+            {hasSource(when, "Message") ? (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   Update the matched item…
