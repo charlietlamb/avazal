@@ -18,3 +18,4 @@ Use Avazal to find context across a team's messages and documents, triage tasks,
 - [Pricing and access](https://www.avazal.com/pricing.md): Current access and pricing information.
 - [API and MCP index](https://www.avazal.com/developers/llms.txt): Focused integration links and endpoints.
 - [Agent skills](https://www.avazal.com/.well-known/agent-skills/index.json): Installable Avazal connection guidance.
+- [Legal and privacy index](https://www.avazal.com/legal/llms.txt): Privacy, terms and data questions.

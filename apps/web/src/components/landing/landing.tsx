@@ -1,10 +1,11 @@
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { Link } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { createElement } from "react";
 import { UseTestOrgButton } from "@/components/auth/test-org-button";
 import { AppleIcon } from "@/components/icons/app-icons";
 import { LandingFrame } from "@/components/landing/landing-frame";
-import { registerLandingWebMcp } from "@/components/landing/landing-webmcp";
+import webMcpScript from "@/components/landing/landing-webmcp.js?url&no-inline";
+import { webMcpData } from "@/components/landing/landing-webmcp-data";
 import { startGoogleSignIn } from "@/errors/show-error-toast";
 import { WebsiteAnalytics } from "@/lib/analytics/website-analytics";
 import { useSignInResult } from "@/lib/auth/use-sign-in-result";
@@ -19,7 +20,6 @@ import {
 
 export function Landing() {
   useSignInResult();
-  useEffect(registerLandingWebMcp, []);
   const installerUrl = useMacInstallerUrl();
   return (
     <LandingFrame body={PRODUCT_DESCRIPTION} title={PRODUCT_TITLE}>
@@ -51,16 +51,21 @@ export function Landing() {
         aria-label="Learn more"
         className="flex flex-wrap gap-x-5 gap-y-2 text-label"
       >
-        <a className={FADE_LINK} href={DOCS_ORIGIN}>
-          Developer docs
+        <a className={FADE_LINK} href={`${DOCS_ORIGIN}/api-reference/overview`}>
+          Avazal API docs
         </a>
         <a className={FADE_LINK} href={MCP_GUIDE_URL}>
-          Connect an MCP client
+          Avazal MCP server
         </a>
         <Link className={FADE_LINK} to="/pricing">
           Pricing
         </Link>
       </nav>
+      {createElement("avazal-webmcp", {
+        hidden: true,
+        "data-tools": webMcpData,
+      })}
+      <script async src={webMcpScript} type="module" />
       {import.meta.env.DEV ? <UseTestOrgButton /> : null}
       <WebsiteAnalytics replay />
     </LandingFrame>

@@ -1,7 +1,11 @@
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LandingFrame } from "@/components/landing/landing-frame";
-import { PRICING_DESCRIPTION, SITE_ORIGIN } from "@/lib/site/public-site";
+import {
+  PRICING_ACCESS_DETAILS,
+  PRICING_DESCRIPTION,
+  SITE_ORIGIN,
+} from "@/lib/site/public-site";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -20,6 +24,9 @@ export const Route = createFileRoute("/pricing")({
 function Pricing() {
   return (
     <LandingFrame body={PRICING_DESCRIPTION} title="Pricing and access">
+      <p className="max-w-140 text-pretty text-body text-muted-foreground">
+        {PRICING_ACCESS_DETAILS}
+      </p>
       <Link className={buttonVariants({ size: "xl" })} to="/">
         Request access
       </Link>

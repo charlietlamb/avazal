@@ -1,5 +1,8 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import { registerLandingWebMcp } from "@/components/landing/landing-webmcp";
+import { registerLandingWebMcp } from "./landing-webmcp.js";
+import { webMcpData } from "./landing-webmcp-data";
+
+const register = () => registerLandingWebMcp(JSON.parse(webMcpData));
 
 const documentDescriptor = Object.getOwnPropertyDescriptor(
   globalThis,
@@ -10,7 +13,7 @@ const navigatorDescriptor = Object.getOwnPropertyDescriptor(
   "navigator"
 );
 
-const withModelContext = (current?: object, legacy?: object) => {
+const withModelContext = (current, legacy) => {
   Object.defineProperty(globalThis, "document", {
     configurable: true,
     value: { modelContext: current },
@@ -25,7 +28,7 @@ afterEach(() => {
   for (const [key, descriptor] of [
     ["document", documentDescriptor],
     ["navigator", navigatorDescriptor],
-  ] as const) {
+  ]) {
     if (descriptor) {
       Object.defineProperty(globalThis, key, descriptor);
     } else {
@@ -34,21 +37,12 @@ afterEach(() => {
   }
 });
 
-interface RegisteredTool {
-  annotations: { readOnlyHint: boolean };
-  execute: (input: object) => Promise<unknown>;
-  name: string;
-}
-
 test("registers public read-only tools on the document and removes them on cleanup", async () => {
-  const registerTool = mock(
-    (_tool: RegisteredTool, _options: { signal: AbortSignal }) =>
-      Promise.resolve(undefined)
-  );
+  const registerTool = mock((_tool, _options) => Promise.resolve(undefined));
   const legacy = mock();
   withModelContext({ registerTool }, { registerTool: legacy });
 
-  const cleanup = registerLandingWebMcp();
+  const cleanup = register();
 
   expect(legacy).not.toHaveBeenCalled();
   expect(registerTool).toHaveBeenCalledTimes(2);
@@ -85,7 +79,7 @@ test("registers public read-only tools on the document and removes them on clean
 });
 
 test("removes only successfully registered tools from the legacy navigator context", () => {
-  const registerTool = mock((tool: RegisteredTool) => {
+  const registerTool = mock((tool) => {
     if (tool.name === "get_avazal_product_info") {
       throw new DOMException("Already registered", "InvalidStateError");
     }
@@ -93,7 +87,7 @@ test("removes only successfully registered tools from the legacy navigator conte
   const unregisterTool = mock();
   withModelContext(undefined, { registerTool, unregisterTool });
 
-  const cleanup = registerLandingWebMcp();
+  const cleanup = register();
 
   expect(registerTool).toHaveBeenCalledTimes(2);
   expect(unregisterTool).not.toHaveBeenCalled();
@@ -102,7 +96,7 @@ test("removes only successfully registered tools from the legacy navigator conte
 });
 
 test("a rejected registration does not prevent the next tool from registering", async () => {
-  const registerTool = mock((tool: RegisteredTool) =>
+  const registerTool = mock((tool) =>
     tool.name === "get_avazal_product_info"
       ? Promise.reject(
           new DOMException("Already registered", "InvalidStateError")
@@ -111,7 +105,7 @@ test("a rejected registration does not prevent the next tool from registering", 
   );
   withModelContext({ registerTool });
 
-  const cleanup = registerLandingWebMcp();
+  const cleanup = register();
   await Promise.resolve();
 
   expect(registerTool).toHaveBeenCalledTimes(2);
@@ -120,7 +114,7 @@ test("a rejected registration does not prevent the next tool from registering", 
 
 test("does nothing without browser WebMCP support", () => {
   Reflect.deleteProperty(globalThis, "document");
-  expect(registerLandingWebMcp()).toBeUndefined();
+  expect(register()).toBeUndefined();
   withModelContext();
-  expect(registerLandingWebMcp()).toBeUndefined();
+  expect(register()).toBeUndefined();
 });
