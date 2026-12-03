@@ -110,6 +110,7 @@ const readSlackDelivery = (rawBody: string): ReadDelivery => {
       const mapped = eventChanges(delivery.event, {
         teamId,
         authorizedMemberIds: authorizedMembers(delivery),
+        eventTime: delivery.event_time,
       });
       return {
         delivery: {

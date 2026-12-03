@@ -8,9 +8,12 @@ import {
   type ActivityItem,
   type ActivityGroup as Group,
   groupItems,
-  itemKey,
 } from "@/chat/activity/activity-groups";
-import type { ActivityOpen } from "@/chat/activity/activity-open";
+import {
+  type ActivityOpen,
+  itemKey,
+  openKey,
+} from "@/chat/activity/activity-open";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ActivityListRow } from "@/components/chat/activity/list/activity-list-row";
 import { ActivityThreadRow } from "@/components/chat/activity/list/activity-thread-row";
@@ -22,11 +25,6 @@ interface ItemProps {
   readonly onLeft: (key: string) => void;
   readonly tab: ShownActivityTab;
 }
-
-const isActive = (item: ActivityItem, open: ActivityOpen | null) =>
-  item.kind === "thread"
-    ? open?.threadId === itemKey(item)
-    : open?.threadId === undefined && open?.conversationId === itemKey(item);
 
 const ActivityGroupItem = memo(
   function ActivityGroupItem({
@@ -77,6 +75,7 @@ export function ActivityGroup({
 }) {
   const listed = leaving ? NONE : groupItems(group);
   const items = useLeaving(listed, itemKey);
+  const activeKey = open === null ? null : openKey(open);
   return (
     <Leaving leaving={leaving} onLeft={() => onLeft(group.kind)}>
       <SidebarSection
@@ -95,7 +94,7 @@ export function ActivityGroup({
           const key = itemKey(item);
           return (
             <ActivityGroupItem
-              active={isActive(item, open)}
+              active={key === activeKey}
               item={item}
               key={key}
               leaving={items.leaving(key)}

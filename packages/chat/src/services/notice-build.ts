@@ -93,7 +93,9 @@ export const messageNotice = (
 ): Notice | null => {
   const reason = noticeReason(found.facts, rules);
   const route =
-    reason === null ? null : messageNoticeRoute(reason, found.facts, rules);
+    reason === null
+      ? null
+      : messageNoticeRoute(reason, found.facts.conversationId, rules);
   if (reason === null || route === null) {
     return null;
   }

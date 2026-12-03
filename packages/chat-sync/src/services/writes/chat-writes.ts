@@ -10,7 +10,10 @@ import {
 } from "@avazal/chat/repositories/agents/agent-threads";
 import { ChatLookups } from "@avazal/chat/repositories/chat-lookups";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
-import type { ReadRequest } from "@avazal/schema/chat/api/realtime";
+import type {
+  ReadAllResponse,
+  ReadRequest,
+} from "@avazal/schema/chat/api/realtime";
 import type {
   ForwardRequest,
   MessageActionRequest,
@@ -92,6 +95,10 @@ export interface ChatWritesShape {
     on: boolean
   ) => Write<void>;
   readonly read: (session: Session, request: ReadRequest) => Write<void>;
+  readonly readAll: (
+    session: Session,
+    workspaceId: ChatWorkspaceId
+  ) => Effect.Effect<ReadAllResponse, WriteNotFound>;
   readonly recordSent: (
     session: Session,
     conversationId: ConversationId,
@@ -492,7 +499,7 @@ export const ChatWritesLive = Layer.effect(
         );
       }).pipe(Effect.withSpan("ChatWrites.uploadTarget"));
 
-    const { read } = yield* readWrites;
+    const reads = yield* readWrites;
 
     return ChatWrites.of({
       send,
@@ -509,7 +516,7 @@ export const ChatWritesLive = Layer.effect(
       unschedule,
       upload,
       uploadTarget,
-      read,
+      ...reads,
     });
   })
 );

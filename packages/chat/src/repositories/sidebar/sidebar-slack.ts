@@ -1,8 +1,11 @@
 import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { chatSidebarImport } from "@avazal/db/schema";
-import type { ChatAccountId } from "@avazal/schema/chat/ids";
+import type { ChatAccountId, ExternalId } from "@avazal/schema/chat/ids";
 import type { SidebarSection } from "@avazal/schema/chat/sidebar/sections";
-import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sidebar";
+import type {
+  SlackNotificationSettings,
+  SlackSidebarPrefs,
+} from "@avazal/schema/chat/sidebar/slack-sidebar";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import type { Db, Tx } from "../db/tx";
@@ -10,7 +13,15 @@ import { ChatSidebarImports } from "../sealing/sealed-tables";
 
 type SectionSettings = Pick<SidebarSection, "filter" | "sort">;
 
+export const followAllThreadsOf = (notifications?: SlackNotificationSettings) =>
+  new Set(
+    (notifications?.channels ?? [])
+      .filter((channel) => channel.followAllThreads)
+      .map((channel) => channel.conversationId)
+  );
+
 export interface SlackSidebarView {
+  readonly followAll: readonly ExternalId[];
   readonly latestAt: (externalId: string) => Date | null;
   readonly notifications: boolean;
   readonly prefs: SlackSidebarPrefs | null;
@@ -49,6 +60,7 @@ export const slackSidebarOf = (
     );
     return {
       notifications: row?.snapshot.notifications != null,
+      followAll: [...followAllThreadsOf(row?.snapshot.notifications)],
       prefs: row?.snapshot.prefs ?? null,
       latestAt: (externalId) => latest.get(externalId) ?? null,
       settingsOf: (externalId) =>

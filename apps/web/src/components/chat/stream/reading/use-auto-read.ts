@@ -4,6 +4,8 @@ import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { newestReadable } from "@/chat/messages/history/newest-readable";
 import { readsThrough } from "@/chat/messages/message-cache";
+import { readScope } from "@/chat/messages/message-ui-store";
+import { claimThreadRead } from "@/chat/messages/thread-auto-reads";
 import {
   useMessageActions,
   useMessageUi,
@@ -11,8 +13,6 @@ import {
 import { useWindowAttention } from "@/lib/desktop/window-attention";
 
 const READ_DELAY_MS = 600;
-
-const sentThreadReads = new Set<string>();
 
 export function useAutoRead({
   conversationId,
@@ -31,12 +31,13 @@ export function useAutoRead({
 }) {
   const value = useMessageActions();
   const store = value?.store;
-  const held = useMessageUi(store, (ui) => ui.held === conversationId, false);
+  const scope = readScope(conversationId, threadRootId);
+  const held = useMessageUi(store, (ui) => ui.held === scope, false);
   const attended = useWindowAttention();
   const attempted = useRef<string | null>(null);
   const newest = newestReadable(messages);
   const newestId = newest?.id ?? null;
-  const key = `${conversationId}:${threadRootId ?? ""}:${newestId ?? ""}`;
+  const key = `${scope}:${newestId ?? ""}`;
   const unread =
     newest !== null && (threadRootId !== null || !readsThrough(cursor, newest));
   const send = useEffectEvent(
@@ -45,9 +46,15 @@ export function useAutoRead({
         !unread ||
         newestId !== messageId ||
         key !== pendingKey ||
-        attempted.current === key ||
-        (threadRootId !== null && sentThreadReads.has(key))
+        !(enabled && attended) ||
+        store?.get().held === scope ||
+        attempted.current === key
       ) {
+        return;
+      }
+      const finish =
+        threadRootId === null ? null : claimThreadRead(scope, messageId);
+      if (threadRootId !== null && finish === null) {
         return;
       }
       attempted.current = key;
@@ -57,9 +64,7 @@ export function useAutoRead({
         messageId,
         threadRootId,
       });
-      if (read === true && threadRootId !== null) {
-        sentThreadReads.add(key);
-      }
+      finish?.(read === true);
     }
   );
 
@@ -74,10 +79,10 @@ export function useAutoRead({
   useEffect(
     () => () => {
       attempted.current = null;
-      if (store !== undefined && store.get().held === conversationId) {
+      if (store !== undefined && store.get().held === scope) {
         store.set({ held: null });
       }
     },
-    [store, conversationId]
+    [store, scope]
   );
 }

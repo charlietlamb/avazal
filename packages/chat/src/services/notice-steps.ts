@@ -6,7 +6,6 @@ import type {
   Notice,
   NoticeRetracted,
 } from "@avazal/schema/chat/notices/notice";
-import { kindsWithChannel } from "@avazal/schema/chat/notices/notice-settings";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Duration, Effect, Option, Ref } from "effect";
 import { messageKey } from "../domain/messages/message-key";
@@ -18,7 +17,10 @@ import type { NoticeLog } from "../domain/notices/notice-log";
 import { followSlack, routeFor } from "../domain/notices/notice-rules";
 import { type TaskChanged, todoNoticeKind } from "../domain/notices/todo-rules";
 import type { SentNotices } from "../ports/sent-notices";
-import type { SlackClientPresence } from "../ports/slack-client-presence";
+import {
+  type SlackClientPresence,
+  slackPresenceForNotices,
+} from "../ports/slack-client-presence";
 import type { ChatEventsShape } from "../repositories/chat-events";
 import type { ChatPreferencesStoreShape } from "../repositories/chat-preferences";
 import type { Viewer } from "../repositories/db/viewer";
@@ -42,15 +44,22 @@ export type NoticeFrame =
 export const RESUME_LIMIT = CHAT_EVENT_PAGE;
 
 export interface NoticeStepDeps {
-  readonly claim: (notice: Notice) => Effect.Effect<boolean>;
+  readonly claim: (
+    notice: Notice,
+    prefs: ChatPreferences
+  ) => Effect.Effect<boolean>;
   readonly cursor: Ref.Ref<NoticeCursor>;
   readonly delivered: NoticeLog;
   readonly events: ChatEventsShape;
   readonly log: NoticeLog;
-  readonly mentioned: NoticeLog;
+  readonly mentioned: (
+    ids: readonly string[]
+  ) => Effect.Effect<ReadonlySet<string>>;
   readonly preferences: ChatPreferencesStoreShape;
   readonly presence: Option.Option<SlackClientPresence["Type"]>;
   readonly reads: NoticeReadsShape;
+  readonly retract: (id: string) => Effect.Effect<boolean>;
+  readonly retracted: NoticeLog;
   readonly sent: Option.Option<SentNotices["Type"]>;
   readonly session: Session;
 }
@@ -119,16 +128,14 @@ const envelope = (
 
 const claimed = <A extends { readonly notice: Notice }>(
   deps: NoticeStepDeps,
+  prefs: ChatPreferences,
   items: readonly A[]
 ) =>
   Effect.filter(items, ({ notice }) =>
-    Effect.tap(deps.claim(notice), (won) =>
+    Effect.tap(deps.claim(notice, prefs), (won) =>
       Effect.sync(() => {
         if (won) {
           deps.delivered.fresh(notice.id);
-          if (notice.reason === "mention") {
-            deps.mentioned.fresh(notice.id);
-          }
         }
       })
     )
@@ -144,43 +151,29 @@ const unmentioned = (
   viewer: Viewer,
   upserts: readonly StoredUpsert[]
 ) => {
-  const edited = upserts.filter((stored) => deps.mentioned.has(keyOf(stored)));
-  return edited.length === 0
-    ? Effect.succeed([])
-    : Effect.map(
-        deps.reads.messages(
-          viewer,
-          edited.map((stored) => stored.event)
-        ),
-        (loaded) =>
-          edited.filter((stored) =>
-            loaded.some(
-              (item) =>
-                messageKey(item.message.conversationId, item.message.id) ===
-                  keyOf(stored) && item.facts.mention === null
-            )
-          )
-      );
+  if (upserts.length === 0) {
+    return Effect.succeed([]);
+  }
+  return Effect.gen(function* () {
+    const mentioned = yield* deps.mentioned(upserts.map(keyOf));
+    const edited = upserts.filter((stored) => mentioned.has(keyOf(stored)));
+    if (edited.length === 0) {
+      return [];
+    }
+    const loaded = yield* deps.reads.messages(
+      viewer,
+      edited.map((stored) => stored.event)
+    );
+    const removed = new Set(
+      loaded.flatMap(({ message, facts }) =>
+        facts.edited && facts.mention === null
+          ? [messageKey(message.conversationId, message.id)]
+          : []
+      )
+    );
+    return edited.filter((stored) => removed.has(keyOf(stored)));
+  });
 };
-
-const retract = (deps: NoticeStepDeps, id: string) => {
-  deps.mentioned.take(id);
-  return deps.delivered.take(id);
-};
-
-const SLACK_OPEN_KINDS = kindsWithChannel("slackOpen");
-
-const slackClientOpen = (
-  deps: NoticeStepDeps,
-  viewer: Viewer,
-  notices: ChatPreferences["notices"]
-) =>
-  SLACK_OPEN_KINDS.every((kind) => notices[kind].slackOpen)
-    ? Effect.succeed(false)
-    : Option.match(deps.presence, {
-        onNone: () => Effect.succeed(false),
-        onSome: (presence) => presence.isOpen(viewer),
-      });
 
 export const messageNotices = (deps: NoticeStepDeps, viewer: Viewer) =>
   Effect.gen(function* () {
@@ -212,18 +205,22 @@ export const messageNotices = (deps: NoticeStepDeps, viewer: Viewer) =>
       ...found.filter(isDeletion),
       ...(yield* unmentioned(deps, viewer, found.filter(isUpsert))),
     ];
-    const retractions = gone.flatMap((stored) => {
-      const id = keyOf(stored);
-      return retract(deps, id)
-        ? [
-            {
-              seq: stored.seq,
-              notice: { _tag: "NoticeRetracted", id } as const,
-              cursor: encodeNoticeCursor(atSeq(stored.seq)),
-            },
-          ]
-        : [];
-    });
+    const retractions = (yield* Effect.forEach(gone, (stored) =>
+      Effect.gen(function* () {
+        const id = keyOf(stored);
+        const known = yield* deps.retract(id);
+        const delivered = deps.delivered.take(id);
+        return (known || delivered) && deps.retracted.fresh(id)
+          ? [
+              {
+                seq: stored.seq,
+                notice: { _tag: "NoticeRetracted", id } as const,
+                cursor: encodeNoticeCursor(atSeq(stored.seq)),
+              },
+            ]
+          : [];
+      })
+    )).flat();
     const notices = yield* freshNotices(deps, viewer, found, at.since, atSeq);
     return [...retractions, ...notices]
       .toSorted((a, b) => a.seq - b.seq)
@@ -266,6 +263,7 @@ const freshNotices = (
     );
     return yield* claimed(
       deps,
+      prefs,
       [...fromMessages, ...fromTasks].flatMap(({ notice, seq }) =>
         envelope(deps, notice, atSeq(seq)).map((item) => ({ ...item, seq }))
       )
@@ -306,28 +304,33 @@ const upsertNotices = (
   upserts.length === 0
     ? Effect.succeed([])
     : Effect.gen(function* () {
-        const [slack, loaded, slackOpen] = yield* Effect.all(
+        const [slack, messages] = yield* Effect.all(
           [
             deps.reads.slackSettings(viewer),
             deps.reads.messages(
               viewer,
               upserts.map((stored) => stored.event)
             ),
-            slackClientOpen(deps, viewer, prefs.notices),
           ],
           { concurrency: "unbounded" }
+        );
+        const presence = yield* slackPresenceForNotices(
+          deps.presence,
+          viewer,
+          prefs.notices,
+          messages
         );
         const rules = {
           ...followSlack(prefs, slack),
           notices: prefs.notices,
           showPreview: prefs.showPreview,
-          slackOpen,
+          ...presence,
           dndUntil,
           me: viewer.memberId,
           now,
         };
         return upserts.map((stored) => {
-          const match = loaded.find(
+          const match = messages.find(
             (item) =>
               item.message.conversationId === stored.event.conversationId &&
               item.message.id === stored.event.messageId &&
@@ -414,6 +417,7 @@ export const reminderNotices = (
     });
     return yield* claimed(
       deps,
+      prefs,
       [...due.flat(), ...sent.flatMap((notice) => sentNotice(notice, prefs))]
         .toSorted((a, b) => a.at.getTime() - b.at.getTime())
         .flatMap((notice) =>

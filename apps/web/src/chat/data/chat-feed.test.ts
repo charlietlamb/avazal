@@ -77,6 +77,41 @@ describe("chat feed", () => {
     }
   });
 
+  test("thread cursor changes and imported follow defaults refresh unread thread badges", () => {
+    const rootId = ExternalId.make("1.0");
+    const thread = staleKeys(workspaceId, [
+      {
+        seq: 1,
+        conversationId,
+        createdAt: at,
+        event: { _tag: "thread.changed", conversationId, rootId },
+      },
+    ]);
+    expect(thread).toContainEqual(chatKeys.sidebar(workspaceId));
+    expect(thread).toContainEqual(chatKeys.threads(workspaceId));
+    expect(thread).toContainEqual(
+      chatKeys.replies(workspaceId, conversationId, rootId)
+    );
+
+    const imported = staleKeys(workspaceId, [
+      {
+        seq: 2,
+        conversationId: null,
+        createdAt: at,
+        event: {
+          _tag: "sidebar.changed",
+          accountId: ChatAccountId.make("chac_a"),
+        },
+      },
+    ]);
+    expect(imported).toEqual([
+      chatKeys.sidebar(workspaceId),
+      chatKeys.threads(workspaceId),
+      chatKeys.messages(workspaceId),
+      chatKeys.replies(workspaceId),
+    ]);
+  });
+
   test("keeps messages fresh when the frame already carried the message", () => {
     const upserted = (messageId: string) => ({
       seq: 1,

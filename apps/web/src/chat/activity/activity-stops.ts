@@ -2,7 +2,6 @@ import type { ExternalId } from "@avazal/schema/chat/ids";
 import {
   type ActivityItem,
   groupItems,
-  isUnreadItem,
   shownItems,
 } from "@/chat/activity/activity-groups";
 import {
@@ -12,6 +11,7 @@ import {
 } from "@/chat/activity/activity-open";
 import type { ActivityList } from "@/chat/activity/use-activity-list";
 import type { ReadTarget } from "@/chat/messages/use-read-mutation";
+import { sidebarAttention } from "@/chat/sidebar/sidebar-unread";
 import type { ChatView, ShownActivityTab } from "@/chat/view/chat-view";
 
 type ActivityView = Extract<ChatView, { kind: "activity" }>;
@@ -41,7 +41,7 @@ const stopOf = (
   latest: ExternalId | undefined = open.threadId
 ): ActivityStop => ({
   conversationId: open.conversationId,
-  id: openKey(open) ?? open.conversationId,
+  id: openKey(open),
   read:
     open.threadId === undefined || latest === undefined
       ? null
@@ -60,8 +60,14 @@ const itemStop = (tab: ShownActivityTab, item: ActivityItem) =>
     item.kind === "thread" ? item.row.latest.id : undefined
   );
 
-/* J / K step through what the sidebar shows; mark all read covers every
-   unread item, folded groups included. */
+const isUnread = (item: ActivityItem) => {
+  if (item.kind === "thread") {
+    return item.row.newReplies > 0;
+  }
+  const { closed, muted, unread } = item.row;
+  return sidebarAttention(item.row) > 0 || (unread > 0 && !(muted || closed));
+};
+
 export const activityStops = ({
   list,
   tab,
@@ -72,7 +78,7 @@ export const activityStops = ({
   const stops = shownItems(list.groups, list.folded).map((item) =>
     itemStop(tab, item)
   );
-  const key = openKey(list.open);
+  const key = list.open === null ? null : openKey(list.open);
   return {
     open:
       stops.find((stop) => stop.id === key) ??
@@ -80,7 +86,7 @@ export const activityStops = ({
     stops,
     unread: list.groups
       .flatMap(groupItems)
-      .filter(isUnreadItem)
+      .filter(isUnread)
       .map((item) => itemStop(tab, item)),
   };
 };

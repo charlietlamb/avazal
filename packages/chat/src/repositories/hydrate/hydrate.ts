@@ -5,6 +5,7 @@ import type { Member } from "@avazal/schema/chat/chat";
 import {
   type ChatAccountId,
   type ChatWorkspaceId,
+  type ExternalId,
   toConversationId,
 } from "@avazal/schema/chat/ids";
 import type {
@@ -29,11 +30,11 @@ import { ChatMembers, ChatMessages } from "../sealing/sealed-tables";
 import {
   broadcastRootOf,
   loadFiles,
-  loadFollowing,
   loadReactions,
   loadReplyApps,
   loadRootPreviews,
 } from "./hydrate-loaders";
+import { loadFollowing } from "./hydrate-thread-follows";
 
 const shareKeyOf = (
   workspaceId: string,
@@ -132,7 +133,8 @@ export const hydrateMessages = (
   db: Db,
   sealed: typeof SealedTables.Service,
   accountId: ChatAccountId,
-  rows: readonly MessageRow[]
+  rows: readonly MessageRow[],
+  followAll?: readonly ExternalId[]
 ): Effect.Effect<readonly ChatMessage[]> =>
   Effect.gen(function* () {
     if (rows.length === 0) {
@@ -150,7 +152,7 @@ export const hydrateMessages = (
         openWithShareReplyCounts(db, sealed, rows),
         Effect.promise(() => loadReactions(db, rows)),
         loadFiles(db, sealed, rows),
-        Effect.promise(() => loadFollowing(db, accountId, rows)),
+        loadFollowing(db, sealed, accountId, rows, followAll),
         loadRootPreviews(db, sealed, rows),
         loadReplyApps(db, sealed, rows),
       ],

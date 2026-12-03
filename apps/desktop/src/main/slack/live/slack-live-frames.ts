@@ -41,13 +41,7 @@ const StateChanged = Schema.Union(
     name: Schema.Literal("all_notifications_prefs"),
   }),
   Schema.Struct({
-    type: Schema.Literal(
-      "thread_subscribed",
-      "thread_unsubscribed",
-      "saved_added",
-      "saved_updated",
-      "saved_deleted"
-    ),
+    type: Schema.Literal("saved_added", "saved_updated", "saved_deleted"),
   })
 );
 

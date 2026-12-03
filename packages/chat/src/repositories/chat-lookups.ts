@@ -50,11 +50,6 @@ export interface ChatLookupsShape {
     member: Member,
     conversationId: ConversationId
   ) => Effect.Effect<Option.Option<ChatWorkspaceId>, Cause.UnknownException>;
-  readonly following: (
-    accountId: ChatAccountId,
-    conversationId: ConversationId,
-    rootId: ExternalId
-  ) => Effect.Effect<Option.Option<boolean>>;
   readonly liveSince: (
     conversationId: ConversationId
   ) => Effect.Effect<Option.Option<Date>>;
@@ -132,25 +127,6 @@ export const ChatLookupsLive = Layer.effect(
         const [hydrated] = yield* hydrateMessages(db, sealed, accountId, [row]);
         return Option.fromNullable(hydrated);
       }).pipe(Effect.withSpan("ChatLookups.message"));
-
-    const following = (
-      accountId: ChatAccountId,
-      conversationId: ConversationId,
-      rootId: ExternalId
-    ) =>
-      Effect.promise(async () => {
-        const [row] = await db
-          .select({ following: chatThreadState.following })
-          .from(chatThreadState)
-          .where(
-            and(
-              eq(chatThreadState.accountId, accountId),
-              eq(chatThreadState.conversationId, conversationId),
-              eq(chatThreadState.rootMessageId, rootId)
-            )
-          );
-        return Option.map(Option.fromNullable(row), (found) => found.following);
-      }).pipe(Effect.withSpan("ChatLookups.following"));
 
     const providerFollowed = (accountId: ChatAccountId) =>
       Effect.promise(() =>
@@ -307,7 +283,6 @@ export const ChatLookupsLive = Layer.effect(
       conversationViewer,
       workspaceViewer,
       message,
-      following,
       providerFollowed,
     });
   })

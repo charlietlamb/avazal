@@ -28,12 +28,12 @@ export interface NoticeFacts {
   readonly deleted: boolean;
   readonly direct: boolean;
   readonly edited: boolean;
-  readonly followedReply: boolean;
   readonly groupDm?: boolean;
-  readonly mention: "direct" | "broadcast" | null;
+  readonly mention: "direct" | "broadcast" | "here" | null;
   readonly muted: boolean;
   readonly reply: boolean;
   readonly text: string;
+  readonly threadFollowing: boolean | null;
 }
 
 export interface NoticeRules {
@@ -47,6 +47,7 @@ export interface NoticeRules {
     ChatPreferences,
     "desktopNotifications" | "keywords" | "notifyAbout" | "threadReplies"
   >;
+  readonly slackActive?: boolean;
 }
 
 const WORD_EDGE = /[\p{L}\p{N}_]/u;
@@ -130,7 +131,7 @@ export const routeFor = (
 
 export const messageNoticeRoute = (
   reason: MessageReason,
-  { conversationId, muted }: Pick<NoticeFacts, "conversationId" | "muted">,
+  conversationId: string,
   rules: NoticeRules & {
     readonly notices: ChatPreferences["notices"];
     readonly slackOpen: boolean;
@@ -141,7 +142,6 @@ export const messageNoticeRoute = (
     {
       notices: rules.notices,
       desktopNotifications:
-        !muted &&
         rules.prefs.desktopNotifications &&
         (rules.channels.get(conversationId)?.desktopPush ??
           rules.desktopPush) !== false,
@@ -151,6 +151,7 @@ export const messageNoticeRoute = (
 
 const silent = (facts: NoticeFacts, rules: NoticeRules) =>
   (rules.dndUntil !== null && rules.dndUntil > rules.now) ||
+  facts.muted ||
   facts.comment === "root" ||
   facts.deleted ||
   facts.edited ||
@@ -163,8 +164,9 @@ const replyReason = (
 ): MessageReason | null => {
   if (
     !(
-      facts.followedReply ||
-      rules.channels.get(facts.conversationId)?.followAllThreads
+      facts.threadFollowing ??
+      ((facts.direct && !facts.groupDm) ||
+        rules.channels.get(facts.conversationId)?.followAllThreads === true)
     )
   ) {
     return null;
@@ -182,16 +184,14 @@ export const noticeReason = (
   if (silent(facts, rules)) {
     return null;
   }
-  if (facts.direct && facts.muted) {
-    return null;
-  }
-  if (facts.direct && !directNeedsMention(facts, rules)) {
+  if (facts.direct && !facts.reply && !directNeedsMention(facts, rules)) {
     return "dm";
   }
   if (
     facts.mention === "direct" ||
-    (facts.mention === "broadcast" &&
-      !facts.muted &&
+    ((facts.mention === "broadcast" ||
+      (facts.mention === "here" && rules.slackActive === true)) &&
+      !facts.reply &&
       !rules.channels.get(facts.conversationId)?.suppressBroadcasts)
   ) {
     return "mention";
@@ -202,7 +202,7 @@ export const noticeReason = (
   if (keywordHit(facts.text, rules.prefs.keywords)) {
     return "keyword";
   }
-  return levelOf(facts, rules) === "all" && !facts.muted ? "message" : null;
+  return levelOf(facts, rules) === "all" ? "message" : null;
 };
 
 const PREVIEW_LIMIT = 140;

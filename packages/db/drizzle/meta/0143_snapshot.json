@@ -1,5 +1,5 @@
 {
-  "id": "0cf85250-bcae-44f0-b158-d7f91b4dd281",
+  "id": "f97aea2e-7937-4cfc-a33b-0f9dd24f80e9",
   "prevId": "a38d6d93-b240-4f49-b1e0-3beff6772144",
   "version": "7",
   "dialect": "postgresql",
@@ -8291,6 +8291,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "dnd_schedule_observed_at": {
+          "name": "dnd_schedule_observed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dnd_snooze_observed_at": {
+          "name": "dnd_snooze_observed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "watch_until": {
           "name": "watch_until",
           "type": "timestamp with time zone",
@@ -15476,25 +15488,6 @@
         },
         "archived_at": {
           "name": "archived_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "todo_progress_version": {
-          "name": "todo_progress_version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "todo_progress": {
-          "name": "todo_progress",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "todo_progress_source_at": {
-          "name": "todo_progress_source_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

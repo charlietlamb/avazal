@@ -298,3 +298,9 @@ Behaviour changes, all deliberate:
 - Move the dock badge to main, fed by a server count stream. It still sums renderer caches, so the chat part goes stale off `/chat`.
 - Export Effect spans (no tracer layer exists today), so hop timings come from production traces and not only the benchmark.
 - Real Slack validation, once the test session's OAuth step works from a cloud session again.
+
+## Client claim handoff
+
+The browser and desktop claim a notice only when they can show it. A confirmed dispatch is acknowledged; a known failure releases the claim, and an ambiguous result leaves the lease to expire. The API durably stores recent, unacknowledged offers so eligible clients can recover after reconnect or handoff, including legacy clients connected to the updated API.
+
+A lease makes crash recovery possible, not exactly-once display. If a client shows a notice but its acknowledgment never reaches the API, a different device can display it again after the lease expires. Legacy clients do not send display acknowledgments. See the [Slack parity audit](../qa/slack-notification-parity-2026-12-03.md) for rollout and validation limits.

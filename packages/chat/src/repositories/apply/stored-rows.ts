@@ -2,6 +2,7 @@ import { chatConversation, chatMembership } from "@avazal/db/schema";
 import type { ChatAccountId, ConversationId } from "@avazal/schema/chat/ids";
 import { inArray, sql } from "drizzle-orm";
 import type { ChatChange } from "../../domain/changes";
+import type { OpenedConversation } from "../db/rows";
 import { ChatConversations } from "../sealing/sealed-tables";
 import type { ApplyContext } from "./apply-context";
 
@@ -13,7 +14,7 @@ export interface StoredMembership {
 }
 
 export interface StoredRows {
-  readonly conversations: Map<string, Record<string, unknown>>;
+  readonly conversations: Map<string, OpenedConversation>;
   readonly memberships: Map<string, StoredMembership>;
 }
 
@@ -37,7 +38,7 @@ const storedConversations = async (
   ids: readonly ConversationId[]
 ) => {
   if (ids.length === 0) {
-    return new Map<string, Record<string, unknown>>();
+    return new Map<string, OpenedConversation>();
   }
   const rows = await context.tx
     .select()
@@ -46,8 +47,8 @@ const storedConversations = async (
   const opened = await context.run(
     context.sealed.open(ChatConversations, rows)
   );
-  return new Map<string, Record<string, unknown>>(
-    opened.map((row) => [row.id, { ...row }])
+  return new Map<string, OpenedConversation>(
+    opened.map((row) => [row.id, row])
   );
 };
 
