@@ -9,7 +9,7 @@ import {
 } from "@avazal/schema/ambient/triggers/native-slack";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Member } from "@avazal/schema/principal";
-import { Effect, Layer, Option, Schema } from "effect";
+import { Clock, Effect, Layer, Option, Schema } from "effect";
 import { SlackNative } from "../../ports/slack-native";
 import { makeNativeProgress } from "../../repositories/native-run-progress";
 import { TriggerStore } from "../../repositories/trigger-store";
@@ -229,6 +229,13 @@ export const NativeSlackRunnerLive = Layer.effect(
         return yield* finish(row, true);
       }
       const job = { row, input, leaseOwner, progress: progress.value };
+      if (job.progress.execution._tag === "Queued") {
+        const now = yield* Clock.currentTimeMillis;
+        yield* Effect.annotateCurrentSpan(
+          "run.queued_age_ms",
+          Math.max(0, now - row.createdAt.getTime())
+        );
+      }
       const { delivery } = job.progress;
       const { save, block } = updates(job);
       if (delivery._tag === "Sending") {
