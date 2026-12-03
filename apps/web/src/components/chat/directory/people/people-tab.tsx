@@ -109,9 +109,8 @@ export function PeopleTab({ external }: { readonly external: boolean }) {
         className="px-0 pt-0"
         empty={
           <ListEmpty
-            description="Try another name or clear a filter."
             glyph={UserIcon}
-            title="No one matches"
+            title="No results"
             tone="missing"
           />
         }

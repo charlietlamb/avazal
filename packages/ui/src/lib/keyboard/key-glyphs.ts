@@ -2,6 +2,7 @@ export type ModKey = "⌘" | "Ctrl";
 
 const GLYPHS: Record<string, string> = {
   backspace: "⌫",
+  click: "Click",
   enter: "↵",
   escape: "Esc",
   shift: "⇧",
@@ -16,6 +17,7 @@ const GLYPHS: Record<string, string> = {
 
 const SPOKEN: Record<string, string> = {
   backspace: "Backspace",
+  click: "Click",
   enter: "Enter",
   tab: "Tab",
   escape: "Escape",

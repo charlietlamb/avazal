@@ -36,7 +36,7 @@ export function ClauseLead({
     case "from":
       return (
         <ContactAvatar
-          className="size-3 rounded-[3px]"
+          className="size-3 rounded-xs"
           email={value}
           name={label}
           size={16}

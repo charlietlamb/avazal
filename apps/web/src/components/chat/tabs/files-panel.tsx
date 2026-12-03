@@ -26,9 +26,11 @@ export function FilesPanel({
           <ProhibitIcon weight="bold" />
         </EmptyState.Art>
         <EmptyState.Title>Files aren't available here</EmptyState.Title>
-        <EmptyState.Description>
-          {rejectionReason(files.error) ?? "Try again in a moment."}
-        </EmptyState.Description>
+        {rejectionReason(files.error) === null ? null : (
+          <EmptyState.Description>
+            {rejectionReason(files.error)}
+          </EmptyState.Description>
+        )}
         <EmptyState.Actions>
           <SurfaceLinkOut to={conversation.id} />
         </EmptyState.Actions>

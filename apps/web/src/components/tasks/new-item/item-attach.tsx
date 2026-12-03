@@ -7,7 +7,6 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { PickerSearch } from "@avazal/ui/components/table-toolbar/picker-search";
-import { MENU_FOOTNOTE } from "@avazal/ui/lib/popup";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -80,14 +79,6 @@ export function ItemAttach({
         ) : (
           <MessageLinkItem onLink={onMessage} refValue={message} />
         )}
-        {messages && term === "" ? (
-          <>
-            <DropdownMenuSeparator />
-            <p className={MENU_FOOTNOTE}>
-              Paste a Slack message link to link the message.
-            </p>
-          </>
-        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

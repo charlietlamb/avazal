@@ -8,7 +8,7 @@ export function EmojiSuggestion({
 }: SuggestionProps<"emoji">) {
   return (
     <>
-      <SuggestionMenu.Lead className="size-5.5 text-[22px] leading-none [&_img]:size-5.5 [&_img]:object-contain">
+      <SuggestionMenu.Lead className="size-5.5 text-subject leading-none [&_img]:size-5.5 [&_img]:object-contain">
         <EmojiGlyph name={name} />
       </SuggestionMenu.Lead>
       <SuggestionMenu.Name match={query}>{`:${name}:`}</SuggestionMenu.Name>

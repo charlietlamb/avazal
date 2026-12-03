@@ -35,7 +35,6 @@ function ProfileForm({
   return (
     <SettingsSection
       actions={<FormSaveActions disabled={loading} form={form} id={FORM_ID} />}
-      description="How you appear in Avazal and how you sign in."
       section="profile"
     >
       <InlineTextFormElement form={form} id={FORM_ID}>

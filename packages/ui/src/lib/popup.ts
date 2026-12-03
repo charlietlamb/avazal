@@ -59,9 +59,6 @@ export const MENU_LABEL =
 
 export const MENU_NOTE = "px-2 py-1.5 text-ink-faint text-xs leading-4";
 
-export const MENU_FOOTNOTE =
-  "px-2 pt-1 pb-1.5 text-ink-subtle text-xs leading-4";
-
 export const MENU_FIELD =
   "mx-0.5 mb-1 flex h-8.5 shrink-0 items-center gap-2 rounded-md bg-fill-fold pr-2 pl-2.5 text-ink text-label ring-1 ring-border ring-inset [&_svg]:shrink-0 [&_svg]:text-ink-faint";
 

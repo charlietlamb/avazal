@@ -59,7 +59,7 @@ export function AppPanel({
     >
       {bar}
       <PaneGrid
-        className={open && !isMobile ? undefined : "pl-[7px]"}
+        className={open && !isMobile ? undefined : "pl-1.75"}
         main={
           <main
             className={cn(

@@ -14,18 +14,14 @@ import { tabsAvailable } from "@/tabs/bar/use-show-tabs";
 export function AppearanceSection() {
   const { loaded, preferences, set } = useChatPreferences();
   const { choice } = useThemeChoice();
+  const credit = themeById(choice)?.credit;
   return (
-    <SettingsSection
-      description="Choose your theme and how conversations are displayed. Changes save as you make them."
-      section="appearance"
-    >
+    <SettingsSection section="appearance">
       <SettingsCard>
         <List.Row>
           <List.Content>
             <List.Title>Theme</List.Title>
-            <List.Description>
-              {themeById(choice)?.credit ?? "Applies everywhere in Avazal."}
-            </List.Description>
+            {credit ? <List.Description>{credit}</List.Description> : null}
           </List.Content>
           <SettingsLane kind="control">
             <ThemeSelect />
@@ -35,9 +31,6 @@ export function AppearanceSection() {
           <List.Row>
             <List.Content>
               <List.Title>Show tabs</List.Title>
-              <List.Description>
-                Open tabs appear in the bar at the top of the window.
-              </List.Description>
             </List.Content>
             <SettingsLane kind="control">
               <Switch

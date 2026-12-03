@@ -24,7 +24,7 @@ export function AgentHandoffModes({
   return (
     <RadioGroup
       aria-label="What should happen now?"
-      className="grid h-7.5 grid-cols-3 gap-0.5 rounded-[7px] bg-alpha-8 p-0.5"
+      className="grid h-7.5 grid-cols-3 gap-0.5 rounded-control bg-alpha-8 p-0.5"
       onValueChange={(next) => {
         if (isMode(next)) {
           onChange(next);
@@ -34,7 +34,7 @@ export function AgentHandoffModes({
     >
       {MODES.map(({ mode, label, Icon }) => (
         <Radio.Root
-          className="flex min-w-0 items-center justify-center gap-1.5 rounded-[5px] font-medium text-ink-muted text-label leading-4.5 outline-none hover:text-ink focus-visible:inset-ring focus-visible:inset-ring-line-strong data-checked:inset-ring data-checked:inset-ring-border data-checked:bg-panel data-checked:text-ink data-disabled:opacity-45"
+          className="flex min-w-0 items-center justify-center gap-1.5 rounded-item font-medium text-ink-muted text-label leading-4.5 outline-none hover:text-ink focus-visible:inset-ring focus-visible:inset-ring-line-strong data-checked:inset-ring data-checked:inset-ring-border data-checked:bg-panel data-checked:text-ink data-disabled:opacity-45"
           disabled={!available.includes(mode)}
           key={mode}
           value={mode}

@@ -21,10 +21,6 @@ export function MailThreadBody({ threadId }: { readonly threadId: string }) {
       <div className="flex flex-1 justify-center px-5 pt-12">
         <EmptyState variant="pane">
           <EmptyState.Title>This email thread isn't available</EmptyState.Title>
-          <EmptyState.Description>
-            It may have been deleted, or it belongs to a mailbox you haven't
-            connected.
-          </EmptyState.Description>
         </EmptyState>
       </div>
     );

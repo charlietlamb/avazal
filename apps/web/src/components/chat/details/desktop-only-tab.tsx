@@ -12,9 +12,6 @@ export function DesktopOnlyTab({ subject }: { readonly subject: string }) {
       </EmptyState.Icon>
       <EmptyState.Content>
         <EmptyState.Title>{subject} need the desktop app</EmptyState.Title>
-        <EmptyState.Description>
-          {`Avazal reads them through your ${provider} sign-in on desktop.`}
-        </EmptyState.Description>
       </EmptyState.Content>
       <LinkOutNote className="pt-2">Open in {provider}</LinkOutNote>
     </EmptyState>

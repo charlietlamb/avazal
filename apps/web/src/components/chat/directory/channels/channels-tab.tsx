@@ -85,9 +85,8 @@ export function ChannelsTab() {
         className="px-3 pt-0 pb-6"
         empty={
           <ListEmpty
-            description="Try another name or clear a filter."
             glyph={HashIcon}
-            title="No channels match"
+            title="No results"
             tone="missing"
           />
         }

@@ -28,7 +28,7 @@ export function QuestionPart({
   return (
     <section
       aria-label="Question"
-      className="flex flex-col gap-2 rounded-[10px] bg-raised p-2 shadow-[inset_0_0_0_0.5px_var(--color-edge)]"
+      className="flex flex-col gap-2 rounded-lg bg-raised p-2 shadow-[inset_0_0_0_0.5px_var(--color-edge)]"
       data-question={part.id}
     >
       <header className="flex flex-col gap-1 px-2 pt-1.5">
