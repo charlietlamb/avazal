@@ -22,12 +22,22 @@ export function useTaskActivity(task: Task) {
     enabled: source.fields.some((field) => field.origin === "avazal"),
   });
   const fields = new Map(source.fields.map((field) => [field.id, field]));
-  return (query.data?.pages ?? [])
-    .flatMap((page) => page.entries)
-    .flatMap((entry) => {
-      const field = fields.get(entry.fieldId);
-      return field ? [{ ...entry, field }] : [];
-    });
+  return {
+    changes: (query.data?.pages ?? [])
+      .flatMap((page) => page.entries)
+      .flatMap((entry) => {
+        const field = fields.get(entry.fieldId);
+        return field ? [{ ...entry, field }] : [];
+      }),
+    hasMore: query.hasNextPage,
+    loadingMore: query.isFetchingNextPage,
+    loadMore: () => {
+      if (!query.isFetching) {
+        return query.fetchNextPage({ cancelRefetch: false });
+      }
+    },
+  };
 }
 
-export type TaskActivityChange = ReturnType<typeof useTaskActivity>[number];
+export type TaskActivity = ReturnType<typeof useTaskActivity>;
+export type TaskActivityChange = TaskActivity["changes"][number];

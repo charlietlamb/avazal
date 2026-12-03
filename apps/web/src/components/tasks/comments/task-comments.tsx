@@ -38,15 +38,24 @@ function NativeComments({
         {children}
         <PaneSection
           action={
-            thread.hasMore ? (
+            thread.hasMore || activity.hasMore ? (
               <TaskCommentsMore
                 continuation={thread.continuation}
-                loading={thread.loadingMore}
-                onLoad={thread.loadMore}
+                loading={thread.loadingMore || activity.loadingMore}
+                onLoad={() =>
+                  Promise.all([
+                    thread.hasMore && thread.loadMore(),
+                    activity.hasMore &&
+                      thread.continuation === undefined &&
+                      activity.loadMore(),
+                  ])
+                }
               />
             ) : null
           }
-          count={comments === undefined ? null : comments + activity.length}
+          count={
+            comments === undefined ? null : comments + activity.changes.length
+          }
           label="Activity"
         >
           <CommentList
