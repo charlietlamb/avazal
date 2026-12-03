@@ -6,6 +6,8 @@ import { harnessName } from "@/tasks/agents/agent-text";
 
 const IDENTITIES = "Identities";
 
+const WORDS = /\s+/;
+
 export interface PickGroup {
   readonly choices: readonly AgentChoice[];
   readonly harness: HarnessId | null;
@@ -53,17 +55,20 @@ export const pickGroups = (
     });
 };
 
-export const pickMatches = (choice: AgentChoice, query: string) => {
-  const needle = query.trim().toLowerCase();
-  return [
-    choice.profile.name,
-    sectionOf(choice),
-    choice.target?.label ?? "",
-    choice.thread?.title ?? "",
-  ]
+const searchText = (choice: AgentChoice) =>
+  (choice.thread === undefined
+    ? [choice.profile.name, sectionOf(choice), choice.target?.label]
+    : [choice.thread.title, choice.target?.label]
+  )
     .join(" ")
+    .toLowerCase();
+
+export const pickMatches = (choice: AgentChoice, query: string) => {
+  const text = searchText(choice);
+  return query
     .toLowerCase()
-    .includes(needle);
+    .split(WORDS)
+    .every((word) => text.includes(word));
 };
 
 const crewMeta = (crew: number) => (crew === 0 ? "no crew" : `${crew} crew`);

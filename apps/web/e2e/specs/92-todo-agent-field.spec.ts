@@ -172,6 +172,26 @@ for (const theme of ["light", "dark"]) {
       ).toBeVisible();
     });
 
+    test("search finds a thread by its title, not its captain", async ({
+      page,
+    }, info) => {
+      await open(page, "agent-field");
+      await cell(page, FIELDS.none).click();
+      await pickerOpened(page);
+      const search = page.getByRole("textbox", {
+        name: "Agent, captain or project…",
+      });
+      const thread = menuItem(page, "Fix the login redirect loop");
+      await search.fill("Ada");
+      await expect(menuItem(page, "Ada").first()).toBeVisible();
+      await expect(thread).toHaveCount(0);
+      await search.fill("redirect login");
+      await expect(thread).toContainText("Working");
+      await expect(menuItem(page, "Ada")).toHaveCount(0);
+      await expect(menuItem(page, "Billing page copy pass")).toHaveCount(0);
+      await capture(page, info, `capy-thread-search-${theme}`);
+    });
+
     test("start a Capy thread without a captain", async ({ page }, info) => {
       await open(page, "agent-field");
       await cell(page, FIELDS.none).click();

@@ -2,6 +2,7 @@ import { Connections } from "@avazal/agents/repositories/connections";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { RunCaptains } from "@avazal/agents/services/run-captains";
 import { RunImports } from "@avazal/agents/services/run-imports";
+import { linkedRunId } from "@avazal/agents/services/run-links";
 import { AgentIdentities } from "@avazal/auth/repositories/agent-identities";
 import type { Connection } from "@avazal/schema/agents/connections/connection";
 import {
@@ -16,11 +17,11 @@ import {
   type AgentChoice,
   RUN_AGENT_STATES,
 } from "@avazal/schema/tasks/agent-claim";
-import { Effect } from "effect";
+import { Effect, Fiber } from "effect";
 
 const CAPTAIN_CONCURRENCY = 4;
 
-const RECENT_THREADS = 20;
+const DISCOVERY_WAIT = "2 seconds";
 
 const startable = (connection: Connection) =>
   connection.harness === "capy" && connection.status === "ok";
@@ -125,21 +126,19 @@ export const makeAgentChoices = Effect.gen(function* () {
     );
 
   const threadChoices = (
-    member: Member,
-    byId: ReadonlyMap<string, Connection>
+    runs: readonly RunView[],
+    byId: ReadonlyMap<string, Connection>,
+    captainRuns: ReadonlySet<string>
   ) =>
-    Effect.map(store.list(member), (runs) =>
-      runs
-        .toSorted((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
-        .flatMap((run) => {
-          const connection =
-            run.connectionId === null ? undefined : byId.get(run.connectionId);
-          return connection === undefined
-            ? []
-            : [threadChoice(connection, run)];
-        })
-        .slice(0, RECENT_THREADS)
-    );
+    runs
+      .toSorted((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+      .flatMap((run) => {
+        const connection =
+          run.connectionId === null ? undefined : byId.get(run.connectionId);
+        return connection === undefined || captainRuns.has(run.id)
+          ? []
+          : [threadChoice(connection, run)];
+      });
 
   const choicesFor = (member: Member, connection: Connection) => {
     const info = HARNESS_INFO[connection.harness];
@@ -184,22 +183,46 @@ export const makeAgentChoices = Effect.gen(function* () {
           : [];
       })
     );
-    yield* Effect.forkDaemon(imports.discover(member));
-    const [fromConnections, threads] = yield* Effect.all(
+    const discovery = yield* Effect.forkDaemon(imports.discover(member));
+    const [fromConnections, runs] = yield* Effect.all(
       [
-        Effect.forEach(
-          owned.filter((connection) => !fronted.has(connection.id)),
-          (connection) => choicesFor(member, connection),
-          { concurrency: CAPTAIN_CONCURRENCY }
+        Effect.map(
+          Effect.forEach(
+            owned.filter((connection) => !fronted.has(connection.id)),
+            (connection) => choicesFor(member, connection),
+            { concurrency: CAPTAIN_CONCURRENCY }
+          ),
+          (found) => found.flat()
         ),
-        threadChoices(member, byId),
+        Fiber.await(discovery).pipe(
+          Effect.timeout(DISCOVERY_WAIT),
+          Effect.ignore,
+          Effect.zipRight(store.list(member))
+        ),
       ],
       { concurrency: 2 }
     );
+    const captainRuns = new Set(
+      fromConnections.flatMap(({ agent }) => {
+        if (agent._tag !== "Captain") {
+          return [];
+        }
+        const connection = byId.get(agent.connectionId);
+        return connection === undefined
+          ? []
+          : [
+              linkedRunId(
+                member.organizationId,
+                connection.harness,
+                agent.captainId
+              ),
+            ];
+      })
+    );
     return [
       ...usable.map((identity) => identityChoice(identity, harnessOf)),
-      ...fromConnections.flat(),
-      ...threads,
+      ...fromConnections,
+      ...threadChoices(runs, byId, captainRuns),
     ];
   });
 });
