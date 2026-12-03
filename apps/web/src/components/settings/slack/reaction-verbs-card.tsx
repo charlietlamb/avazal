@@ -15,12 +15,11 @@ export function ReactionVerbsCard() {
     useReactionPrefs();
   const signalOwners = signalEmoji(signals);
   return (
-    <SettingsCard title="React to act" trailing="Only your own reactions count">
+    <SettingsCard title="React to act">
       {VERB_ROWS.map((row) => (
         <List.Row key={row.key}>
           <List.Content>
             <List.Title>{row.label}</List.Title>
-            <List.Description>{row.description}</List.Description>
           </List.Content>
           <SettingsLane kind="control">
             <EmojiChoice
@@ -37,9 +36,6 @@ export function ReactionVerbsCard() {
       <List.Row>
         <List.Content>
           <List.Title>Default agent</List.Title>
-          <List.Description>
-            Who Run agent hands work to. Your last pick sticks.
-          </List.Description>
         </List.Content>
         <SettingsLane kind="control">
           <DefaultAgentMenu onChange={setDefaultAgent} value={defaultAgent} />

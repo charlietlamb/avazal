@@ -68,10 +68,9 @@ export function IdentityDialog({
             clearTaken={clearTaken}
             form={form}
             identityId={identity?.id}
-            owner={owner.name}
             taken={taken}
           />
-          <ScopeField form={form} workspace={workspace} />
+          <ScopeField form={form} />
           <FrontsField form={form} identityId={identity?.id} />
           <CanField form={form} />
           <InField form={form} />
@@ -80,12 +79,7 @@ export function IdentityDialog({
           <InstructionsField form={form} />
           {identity === undefined ? null : (
             <form.AppField name="enabled">
-              {(field) => (
-                <field.SwitchField
-                  description="Paused identities can't sign in, post or be prompted."
-                  label="Active"
-                />
-              )}
+              {(field) => <field.SwitchField description="" label="Active" />}
             </form.AppField>
           )}
         </div>

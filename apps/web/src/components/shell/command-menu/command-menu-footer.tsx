@@ -1,4 +1,4 @@
-import { Kbd } from "@avazal/ui/components/kbd";
+import { KbdChord } from "@avazal/ui/components/kbd";
 import { PALETTE_BAND } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
@@ -9,10 +9,10 @@ export interface CommandMenuHint {
 }
 
 const OPEN_HINTS: readonly CommandMenuHint[] = [
-  { keys: "↑↓", label: "Move" },
-  { keys: "←→", label: "Switch app" },
-  { keys: "↵", label: "Open" },
-  { keys: "⌘↵", label: "New tab" },
+  { keys: "up down", label: "Move" },
+  { keys: "left right", label: "Switch app" },
+  { keys: "enter", label: "Open" },
+  { keys: "mod+enter", label: "New tab" },
 ];
 
 export function CommandMenuFooter({
@@ -32,7 +32,7 @@ export function CommandMenuFooter({
     >
       {hints.map((hint) => (
         <span className="flex items-center gap-1.5" key={hint.label}>
-          <Kbd className="text-ink-secondary">{hint.keys}</Kbd>
+          <KbdChord className="text-ink-secondary" keys={hint.keys} />
           {hint.label}
         </span>
       ))}

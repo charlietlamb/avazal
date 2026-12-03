@@ -1,7 +1,6 @@
 import type { SidebarRow } from "@avazal/schema/chat/api/read";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { BellIcon } from "@phosphor-icons/react";
-import { ACTIVITY_EMPTY } from "@/chat/activity/activity-empty";
 import { type ActivityOpen, openedThread } from "@/chat/activity/activity-open";
 import { activityStops } from "@/chat/activity/activity-stops";
 import { listedThreads } from "@/chat/activity/open-thread";
@@ -65,9 +64,6 @@ export function ActivityScreen({
           <BellArt />
         </EmptyState.Icon>
         <EmptyState.Title>You're all caught up</EmptyState.Title>
-        <EmptyState.Description>
-          {ACTIVITY_EMPTY[tab].description}
-        </EmptyState.Description>
       </EmptyState>
     );
   }

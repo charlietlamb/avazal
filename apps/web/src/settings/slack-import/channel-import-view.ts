@@ -38,8 +38,8 @@ export const emptyChannelsMessage = (
   filter: ChannelFilter
 ) =>
   rows === 0 && query.trim() === "" && filter === "all"
-    ? "No channels in this workspace yet."
-    : "No channels match.";
+    ? "No channels in this workspace yet"
+    : "No channels match";
 
 export const channelMatches = (
   row: ChannelRow,

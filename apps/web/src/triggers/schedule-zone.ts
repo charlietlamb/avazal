@@ -1,5 +1,6 @@
 import { nextSlots } from "@avazal/schema/ambient/triggers/schedule-slots";
 import { ScheduleWhen } from "@avazal/schema/ambient/triggers/trigger";
+import { formatIn } from "@avazal/ui/lib/time/format-date";
 import { DateTime, Either, Option, Schema } from "effect";
 import type { ScheduleValues } from "@/triggers/schedule-days";
 
@@ -17,24 +18,8 @@ export const scheduleZone = (
   browserZone: string
 ) => (ownerId === null || ownerId === viewerId ? browserZone : null);
 
-const slotLabel = (zone: string) => {
-  const format = new Intl.DateTimeFormat("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone: zone,
-  });
-  return (slot: Date) => {
-    const parts = new Map(
-      format.formatToParts(slot).map(({ type, value }) => [type, value])
-    );
-    const part = (type: Intl.DateTimeFormatPartTypes) => parts.get(type) ?? "";
-    return `${part("weekday")} ${part("day")} ${part("month")}, ${part("hour")}:${part("minute")}`;
-  };
-};
+const slotLabel = (zone: string) => (slot: Date) =>
+  formatIn(slot, "EEE d MMM, h:mm a", zone);
 
 export const nextSlotLabels = (
   { at, days }: Pick<ScheduleValues, "at" | "days">,

@@ -31,13 +31,7 @@ export function OwedScreen() {
         )}
       </HomeHeader>
       <HomeBody
-        empty={
-          <ListEmpty
-            description="New asks show up here as they arrive."
-            glyph={ArrowBendUpLeftIcon}
-            title="Nothing owed"
-          />
-        }
+        empty={<ListEmpty glyph={ArrowBendUpLeftIcon} title="Nothing owed" />}
         failure={queryFailure(query)}
         isEmpty={items.length === 0}
         loading={loading}

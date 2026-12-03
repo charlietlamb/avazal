@@ -55,10 +55,7 @@ function ProfileIdentity({ user }: { readonly user: ProfileUser }) {
 
 function SignOutStrip() {
   return (
-    <li className="flex items-center justify-between gap-4 bg-fill-footer px-4 py-2.5">
-      <span className="text-ink-faint text-xs">
-        Other accounts in this browser stay signed in.
-      </span>
+    <li className="flex items-center justify-end gap-4 bg-fill-footer px-4 py-2.5">
       <Button
         className="gap-1.5"
         onClick={startSignOut}
@@ -86,7 +83,6 @@ export function ProfileDetails({
     <SettingsCard>
       <ProfileIdentity user={user} />
       <InlineTextRow
-        description="How teammates see you."
         form={form}
         id="profile-name"
         label="Name"

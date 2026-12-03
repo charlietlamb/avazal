@@ -9,10 +9,10 @@ export function ComposerDropOverlay({ label }: { readonly label: string }) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 rounded-[inherit] border border-border-line bg-panel/86 dark:bg-[#1f1f21]/86"
+      className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 rounded-[inherit] border border-border-line bg-panel/86"
       data-file-drop-overlay=""
     >
-      <span className="font-medium text-[20px] text-foreground leading-7">
+      <span className="font-medium text-foreground text-page">
         Drop files to attach
       </span>
       <span className="text-ink-muted text-sm">{destination(label)}</span>

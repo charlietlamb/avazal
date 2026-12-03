@@ -37,7 +37,7 @@ export function PaneRuns({
             .map((entry) => (
               <span
                 className={cn(
-                  "h-3 w-1 shrink-0 rounded-[1.5px]",
+                  "h-3 w-1 shrink-0 rounded-2xs",
                   TONE_FILL[entry.status]
                 )}
                 key={entry.key}

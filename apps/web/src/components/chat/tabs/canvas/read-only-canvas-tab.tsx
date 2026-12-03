@@ -33,12 +33,11 @@ export function ReadOnlyCanvasTab({
           <FileOutlineIcon />
         </EmptyState.Icon>
         <EmptyState.Title>This canvas isn't available here</EmptyState.Title>
-        <EmptyState.Description>
-          {rejectionReason(canvas.error) ??
-            (conversation.shared === "none"
-              ? "This canvas can't be read from Avazal yet."
-              : "Slack doesn't share canvases from Slack Connect channels.")}
-        </EmptyState.Description>
+        {rejectionReason(canvas.error) === null ? null : (
+          <EmptyState.Description>
+            {rejectionReason(canvas.error)}
+          </EmptyState.Description>
+        )}
         <EmptyState.Actions>
           <SurfaceLinkOut to={conversation.id} />
         </EmptyState.Actions>

@@ -11,7 +11,7 @@ export function CanField({ form }: { readonly form: IdentityForm }) {
       validators={{
         onSubmit: ({ value }) =>
           value.length === 0
-            ? "Give it access to at least one area."
+            ? "Give it access to at least one area"
             : undefined,
       }}
     >

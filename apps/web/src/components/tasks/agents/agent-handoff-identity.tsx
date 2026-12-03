@@ -13,7 +13,7 @@ export function AgentHandoffIdentity({
         {choice.thread?.title ?? choice.profile.name}
       </span>
       {choice.target === null ? null : (
-        <span className="min-w-0 flex-1 truncate text-ink-muted text-xs leading-[17px]">
+        <span className="min-w-0 flex-1 truncate text-ink-muted text-xs">
           · {choice.target.label}
         </span>
       )}

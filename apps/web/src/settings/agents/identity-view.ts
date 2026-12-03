@@ -101,9 +101,9 @@ export const accountOf = (connection: Connection) =>
 export const frontsSummary = (
   fronts: Fronts,
   connections: readonly Connection[]
-): { readonly hint: string; readonly label: string } => {
+): { readonly hint?: string; readonly label: string } => {
   if (fronts._tag === "Keys") {
-    return { label: "Any key", hint: "Scripts, bots, the desktop app" };
+    return { label: "Any key" };
   }
   if (fronts._tag === "Harness") {
     return { label: HARNESS_INFO[fronts.harness].name, hint: "any connection" };

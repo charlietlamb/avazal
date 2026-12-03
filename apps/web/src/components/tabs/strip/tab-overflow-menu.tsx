@@ -118,7 +118,7 @@ export function TabOverflowMenu({
         >
           <span className={MENU_MARK} />
           Close other tabs
-          <DropdownMenuShortcut>⌥⌘W</DropdownMenuShortcut>
+          <DropdownMenuShortcut keys="alt+mod+w" />
         </DropdownMenuItem>
         <DropdownMenuItem onClick={actions.closeAll}>
           <span className={MENU_MARK} />
@@ -127,7 +127,7 @@ export function TabOverflowMenu({
         <DropdownMenuItem disabled={!hasClosed()} onClick={reopen}>
           <span className={MENU_MARK} />
           Reopen closed tab
-          <DropdownMenuShortcut>⇧⌘T</DropdownMenuShortcut>
+          <DropdownMenuShortcut keys="shift+mod+t" />
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

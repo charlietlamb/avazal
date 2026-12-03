@@ -5,7 +5,7 @@ describe("capabilityRowView", () => {
   test("a granted calendar shows as connected with nothing to do", () => {
     expect(capabilityRowView("calendar", "granted")).toEqual({
       title: "Calendar",
-      description: "Suggest meeting times and send the invite.",
+      description: null,
       status: { label: "Connected", tone: "ok" },
       action: null,
     });
@@ -21,7 +21,7 @@ describe("capabilityRowView", () => {
 
   test("a partial grant asks for the rest", () => {
     expect(capabilityRowView("calendar", "partial")).toMatchObject({
-      description: "Google gave only part of the access. Give access again.",
+      description: "Partly connected",
       status: null,
       action: "Give access",
     });

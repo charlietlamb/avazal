@@ -48,11 +48,9 @@ export const emptyFilesCopy = (query: string) =>
   query.trim() === ""
     ? {
         title: "No files yet",
-        description: "Files shared in this conversation will show up here.",
       }
     : {
-        title: "No files match",
-        description: "Try another file name or person.",
+        title: "No results",
       };
 
 const BADGE_BY_MODE: Partial<Record<ChatFile["mode"], string>> = {

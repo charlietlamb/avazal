@@ -81,7 +81,6 @@ function GeneralForm({
   return (
     <SettingsSection
       actions={<FormSaveActions disabled={!manager} form={form} id={FORM_ID} />}
-      description="Your workspace name, logo and who can join."
       section="organization"
     >
       <InlineTextFormElement form={form} id={FORM_ID}>
