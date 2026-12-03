@@ -8,7 +8,10 @@ export const Route = createFileRoute("/terms")({
       { title: "Terms of Service · Avazal" },
       { name: "description", content: "The terms for using Avazal." },
     ],
-    links: [DISPLAY_FONT_PRELOAD],
+    links: [
+      DISPLAY_FONT_PRELOAD,
+      { rel: "alternate", type: "text/markdown", href: "/terms.md" },
+    ],
   }),
   component: TermsOfService,
 });

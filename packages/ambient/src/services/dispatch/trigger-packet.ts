@@ -10,6 +10,7 @@ import {
 } from "@avazal/schema/agents/runs/run";
 import type { MatchedItem } from "@avazal/schema/ambient/triggers/item-list";
 import {
+  hasSource,
   type ItemRoute,
   type Trigger,
   updatesItem,
@@ -45,7 +46,7 @@ export interface SlotWindow {
   readonly until: Date;
 }
 
-const directDraft = (
+export const directDraft = (
   trigger: Trigger,
   agent: AgentPick,
   notes: readonly string[]
@@ -79,7 +80,7 @@ export const tryDraft = (
   agent: AgentPick,
   window: SlotWindow
 ): RunDraft =>
-  trigger.when._tag === "Schedule"
+  hasSource(trigger.when, "Schedule")
     ? scheduleDraft(trigger, agent, window)
     : directDraft(trigger, agent, []);
 

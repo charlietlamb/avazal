@@ -19,6 +19,8 @@ const FIELDS = {
   none: "Re-send the November Northwind invoices",
   pending: "Write the 3.2 release notes",
 };
+const CAPY = /^Capy/;
+const LINK_THREAD = /^Link existing thread/;
 const ITEM = {
   ada: "Rec003",
   mcp: "Rec002",
@@ -45,6 +47,9 @@ const agentName = (page: Page, title: string, name: string) =>
 
 const chooseAgent = (page: Page) =>
   page.getByRole("button", { name: "Choose agent", exact: true }).click();
+
+const pickerOpened = (page: Page) =>
+  expect(page.getByRole("menu")).toBeVisible();
 
 const confirm = (page: Page, name: string) =>
   page
@@ -107,6 +112,7 @@ for (const theme of ["light", "dark"]) {
     }, info) => {
       await open(page, "agent-field");
       await cell(page, FIELDS.none).click();
+      await pickerOpened(page);
       await expect(page.getByRole("menu")).toContainText("Automatic");
       await expect(page.getByRole("menu")).toContainText("Capy");
       await expect(page.getByRole("menu")).toContainText("Claude Code");
@@ -119,10 +125,73 @@ for (const theme of ["light", "dark"]) {
       await expect(agentName(page, FIELDS.none, "Codex")).toBeVisible();
 
       await cell(page, FIELDS.none).click();
+      await expect(
+        page.getByRole("dialog", { name: "Agent handoff" })
+      ).toBeVisible();
+      await expect(page.getByRole("menu")).toBeHidden();
       await chooseAgent(page);
       await menuItem(page, "Automatic").click();
       await confirm(page, "Clear agent");
       await expect(agentOf(page, FIELDS.none)).toHaveCount(0);
+    });
+
+    test("link an existing Capy thread", async ({ page }, info) => {
+      await open(page, "agent-field");
+      await cell(page, FIELDS.none).click();
+      await pickerOpened(page);
+      await page.getByRole("menuitem", { name: CAPY }).hover();
+      await page.getByRole("menuitem", { name: LINK_THREAD }).hover();
+      const thread = menuItem(page, "Fix the login redirect loop");
+      await expect(thread).toContainText("Working");
+      await expect(menuItem(page, "Billing page copy pass")).toContainText(
+        "Done"
+      );
+      await capture(page, info, `capy-threads-${theme}`);
+      await thread.click();
+      const handoff = page.getByRole("dialog", { name: "Agent handoff" });
+      await expect(handoff).toContainText(
+        "Links this thread. Nothing is sent to it."
+      );
+      await expect(
+        handoff.getByRole("radio", { name: "Start" })
+      ).toBeDisabled();
+      await expect(handoff).toHaveCSS("height", "176px");
+      await capture(page, info, `capy-link-${theme}`);
+      const status = row(page, FIELDS.none).locator(
+        '[data-design="todo-title"] [data-todo-status]'
+      );
+      await expect(status).toHaveAttribute("data-todo-status", "todo");
+      await confirm(page, "Link thread");
+      await expect(agentName(page, FIELDS.none, "Ada")).toBeVisible();
+      await expect(status).toHaveAttribute("data-todo-status", "doing");
+      await capture(page, info, `capy-linked-in-progress-${theme}`);
+      await cell(page, FIELDS.none).click();
+      await expect(handoff).toContainText("Run in progress");
+      await expect(
+        handoff.getByRole("link", { name: "Open run" })
+      ).toBeVisible();
+    });
+
+    test("start a Capy thread without a captain", async ({ page }, info) => {
+      await open(page, "agent-field");
+      await cell(page, FIELDS.none).click();
+      await pickerOpened(page);
+      await page.getByRole("menuitem", { name: CAPY }).hover();
+      const solo = menuItem(page, "acme/web No captain");
+      await expect(solo).toBeVisible();
+      await capture(page, info, `capy-no-captain-${theme}`);
+      await solo.click();
+      const handoff = page.getByRole("dialog", { name: "Agent handoff" });
+      await expect(
+        handoff.getByRole("radio", { name: "Inform" })
+      ).toBeDisabled();
+      await handoff.getByRole("radio", { name: "Start" }).click();
+      await expect(handoff).toContainText("Starts work now · 1 run");
+      await capture(page, info, `capy-no-captain-start-${theme}`);
+      await confirm(page, "Assign & start");
+      await expect(agentName(page, FIELDS.none, "Capy")).toBeVisible();
+      await cell(page, FIELDS.none).click();
+      await expect(handoff).toContainText("Run in progress");
     });
 
     test("captain handoff modes stay a draft until explicit confirmation", async ({
@@ -136,6 +205,7 @@ for (const theme of ["light", "dark"]) {
       await expect(titleStatus).toHaveAttribute("data-todo-status", "todo");
       const trigger = cell(page, FIELDS.none);
       await trigger.click();
+      await pickerOpened(page);
       const search = page.getByRole("textbox", {
         name: "Agent, captain or project…",
       });
@@ -201,9 +271,14 @@ for (const theme of ["light", "dark"]) {
       await expect(trigger).toBeFocused();
       await expect(agentOf(page, FIELDS.none)).toHaveCount(0);
       await trigger.press("Enter");
+      await chooseAgent(page);
       await search.fill("Ada");
       await search.press("Enter");
-      await handoff.getByRole("radio", { name: "Inform" }).focus();
+      await handoff.getByRole("button", { name: "Instructions" }).click();
+      const note = handoff.getByRole("textbox", { name: "Instructions" });
+      await expect(note).toBeFocused();
+      await note.fill("Keep it to the invoices in the November batch.");
+      await capture(page, info, `captain-inform-instructions-${theme}`);
       const key = await handoff
         .getByRole("button", { name: "Assign & inform" })
         .getAttribute("aria-keyshortcuts");
@@ -220,7 +295,11 @@ for (const theme of ["light", "dark"]) {
       await expect(pane.getByRole("link", { name: "Open run" })).toHaveCount(0);
       await capture(page, info, `captain-queued-${theme}`);
       await pane.locator(PICK).click();
+      await expect(note).toHaveValue(
+        "Keep it to the invoices in the November batch."
+      );
       await handoff.getByRole("radio", { name: "Assign" }).click();
+      await expect(note).toBeHidden();
       await expect(handoff).toContainText("Withdraws the queued handoff.");
       await confirm(page, "Assign agent");
       await expect(pane.locator('[data-design="agent-state"]')).toHaveText(
@@ -229,16 +308,20 @@ for (const theme of ["light", "dark"]) {
       await expect(pane.getByRole("link", { name: "Open run" })).toHaveCount(0);
       await pane.locator(PICK).click();
       await handoff.getByRole("radio", { name: "Start" }).click();
+      await handoff.getByRole("button", { name: "Instructions" }).click();
+      await expect(note).toBeFocused();
+      await note.fill("Open a draft PR and ask before touching billing.");
+      await capture(page, info, `captain-start-instructions-${theme}`);
       await confirm(page, "Assign & start");
       await expect(pane.getByRole("img", { name: "Working" })).toBeVisible();
       await expect(
         pane.getByRole("link", { name: "Open run" })
       ).toHaveAttribute("href", RUN_LINK);
       await expect(assignedRow).toContainText("Charlie Lamb");
-      await expect(titleStatus).toHaveAttribute("data-todo-status", "todo");
+      await expect(titleStatus).toHaveAttribute("data-todo-status", "doing");
       await expect(
         page.locator('[data-design="todo-pane-title"] [data-todo-status]')
-      ).toHaveAttribute("data-todo-status", "todo");
+      ).toHaveAttribute("data-todo-status", "doing");
       await capture(page, info, `captain-linked-run-${theme}`);
       await pane.locator(PICK).click();
       await expect(handoff).toContainText("Run in progress");
@@ -315,6 +398,7 @@ for (const theme of ["light", "dark"]) {
       await open(page, "agent-field", ITEM.none);
       const pane = page.locator(PANE);
       await pane.getByRole("button", { name: "Pick an agent" }).click();
+      await pickerOpened(page);
       await menuItem(page, "Devin").click();
       await confirm(page, "Assign agent");
       await expect(pane).toContainText("Devin");

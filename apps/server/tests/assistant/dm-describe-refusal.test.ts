@@ -24,8 +24,14 @@ const draftOf = (scope: "team" | "personal") =>
     name: "Bug posts",
     scope,
     when: {
-      _tag: "Message",
-      conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+      sources: [
+        {
+          _tag: "Message",
+          conditions: [
+            { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+          ],
+        },
+      ],
     },
     agent: { _tag: "Avazal" },
     prompt: "Post it.",

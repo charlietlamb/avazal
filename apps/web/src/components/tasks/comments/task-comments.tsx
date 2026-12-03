@@ -3,7 +3,8 @@ import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import type { ReactNode } from "react";
 import { CommentList } from "@/components/tasks/comments/comment-list";
 import { TaskCommentComposer } from "@/components/tasks/comments/task-comment-composer";
-import { TaskCommentsMore } from "@/components/tasks/comments/task-comments-more";
+import { TimelineMore } from "@/components/tasks/comments/task-comments-more";
+import { useTaskActivity } from "@/components/tasks/comments/use-task-activity";
 import { useTaskComments } from "@/components/tasks/comments/use-task-comments";
 import { PANE_NOTE, PaneSection } from "@/components/tasks/pane/pane-section";
 import { useTasks } from "@/components/tasks/tasks-context";
@@ -13,7 +14,7 @@ const UNAVAILABLE = "Comments aren’t available for this item.";
 function PaneBody({ children }: { readonly children: ReactNode }) {
   return (
     <SidePane.Body className="pb-4" data-design="todo-pane-body">
-      {children}
+      <div className="flex flex-col">{children}</div>
     </SidePane.Body>
   );
 }
@@ -29,30 +30,29 @@ function NativeComments({
 }) {
   const { conversation } = useTasks("conversation");
   const thread = useTaskComments(task);
+  const activity = useTaskActivity(task);
   return (
     <>
       <PaneBody>
         {children}
-        <PaneSection
-          action={
-            thread.hasMore ? (
-              <TaskCommentsMore
-                continuation={thread.continuation}
-                loading={thread.loadingMore}
-                onLoad={thread.loadMore}
-              />
-            ) : null
-          }
-          count={thread.comments?.messages.length ?? null}
-          label="Comments"
+        <section
+          aria-label="Activity"
+          className="mx-5 flex flex-col gap-3 border-subtle border-t pt-4 pb-3"
+          data-design="todo-pane-section"
         >
+          <TimelineMore
+            activity={activity}
+            className="-ml-2 flex"
+            thread={thread}
+          />
           <CommentList
+            activity={activity}
             comments={thread}
             empty="No comments yet."
             painted={painted}
             unavailableNote={UNAVAILABLE}
           />
-        </PaneSection>
+        </section>
       </PaneBody>
       {painted && (
         <div className="shrink-0" hidden={thread.unavailable}>

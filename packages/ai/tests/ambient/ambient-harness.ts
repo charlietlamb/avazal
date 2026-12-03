@@ -25,7 +25,11 @@ import { ChatStore, ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { chatConversation } from "@avazal/db/schema";
-import type { TriggerCondition } from "@avazal/schema/ambient/triggers/trigger";
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
+import {
+  type TriggerCondition,
+  whenOf,
+} from "@avazal/schema/ambient/triggers/trigger";
 import {
   ChatWorkspaceId,
   type ConversationId,
@@ -282,7 +286,7 @@ export const addTrigger = (
     const created = yield* store.insert(admin, {
       name: "Checkout bugs",
       scope: "team",
-      when: { _tag: "Message", conditions: when },
+      when: whenOf({ _tag: "Message", events: ANY, conditions: when }),
       agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
       prompt: "Find the cause.",
     });

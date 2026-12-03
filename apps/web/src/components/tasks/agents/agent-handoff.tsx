@@ -12,8 +12,9 @@ import {
 import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { DateTime } from "effect";
-import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { AgentHandoffIdentity } from "@/components/tasks/agents/agent-handoff-identity";
+import { AgentHandoffInstructions } from "@/components/tasks/agents/agent-handoff-instructions";
 import { AgentHandoffModes } from "@/components/tasks/agents/agent-handoff-modes";
 import { AgentHandoffRun } from "@/components/tasks/agents/agent-handoff-run";
 import { AgentPickMenu } from "@/components/tasks/agents/agent-pick-menu";
@@ -22,17 +23,13 @@ import { choiceId, claimOf, pickValue } from "@/tasks/agents/agent-claim";
 import {
   activeRunOf,
   availableModes,
-  HANDOFF_LABELS,
+  confirmLabel,
   handoffHint,
   preferredMode,
 } from "@/tasks/agents/agent-handoff";
 import { useAgentDirectory } from "@/tasks/agents/use-agent-directory";
+import { useHandoffInstructions } from "@/tasks/agents/use-handoff-instructions";
 import { useViewer } from "@/tasks/agents/use-viewer";
-
-const isConfirmShortcut = (event: KeyboardEvent, mod: string) =>
-  event.key === "Enter" &&
-  !event.repeat &&
-  (mod === "⌘" ? event.metaKey : event.ctrlKey);
 
 export function AgentHandoff({
   cell,
@@ -55,9 +52,7 @@ export function AgentHandoff({
   const mod = useMetaKeyLabel();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(opened ?? false);
-  const [pickerOpen, setPickerOpen] = useState(
-    (opened ?? false) && claim === null
-  );
+  const [pickerOpen, setPickerOpen] = useState(open && claim === null);
   const [draft, setDraft] = useState<{
     readonly choice: AgentChoice | null;
     readonly mode: AgentHandoffMode;
@@ -71,6 +66,16 @@ export function AgentHandoff({
   const available = availableModes(choice);
   const valid = choice === null ? claim !== null : available.includes(mode);
   const hint = handoffHint(choice, mode, claim?.informDelivery);
+  const instructions = useHandoffInstructions(
+    claim?.instructions,
+    choice,
+    mode
+  );
+  const reset = () => {
+    setDraft(null);
+    instructions.reset();
+    setPickerOpen(false);
+  };
   const confirm = () => {
     if (activeRun !== null || !valid || pickerOpen) {
       return;
@@ -80,29 +85,27 @@ export function AgentHandoff({
       mode !== "assign" ||
       (claim?.mode ?? "assign") !== "assign"
     ) {
-      save(pickValue(choice ?? undefined, viewer, DateTime.unsafeNow(), mode));
+      save(
+        pickValue(
+          choice ?? undefined,
+          viewer,
+          DateTime.unsafeNow(),
+          mode,
+          instructions.sent
+        )
+      );
     }
     setOpen(false);
-    setDraft(null);
+    reset();
     trigger.current?.focus();
   };
-  const confirmLabel =
-    choice === null && claim !== null ? "Clear agent" : HANDOFF_LABELS[mode];
-  const identity =
-    choice === null ? (
-      <span className="min-w-0 truncate text-ink-muted text-label">
-        Choose an agent
-      </span>
-    ) : (
-      <AgentHandoffIdentity choice={choice} />
-    );
   return (
     <Popover
       onOpenChange={(next) => {
         setOpen(next);
         setPickerOpen(next && claim === null);
         if (!next) {
-          setDraft(null);
+          reset();
         }
       }}
       open={open}
@@ -122,16 +125,21 @@ export function AgentHandoff({
         className="w-83 rounded-[10px] border border-line-strong text-xs leading-4 [scrollbar-gutter:auto]"
         finalFocus={trigger}
         initialFocus={activeRun === null && pickerOpen ? false : undefined}
-        onKeyDown={(event) => {
-          if (
-            activeRun === null &&
-            !pickerOpen &&
-            isConfirmShortcut(event, mod)
-          ) {
-            event.preventDefault();
-            confirm();
-          }
-        }}
+        onKeyDown={
+          activeRun === null
+            ? (event) => {
+                if (
+                  event.key === "Enter" &&
+                  (mod === "⌘" ? event.metaKey : event.ctrlKey) &&
+                  !event.repeat &&
+                  !pickerOpen
+                ) {
+                  event.preventDefault();
+                  confirm();
+                }
+              }
+            : undefined
+        }
         sideOffset={4}
       >
         {activeRun === null ? (
@@ -146,7 +154,13 @@ export function AgentHandoff({
                 }
                 open={pickerOpen}
               >
-                {identity}
+                {choice === null ? (
+                  <span className="min-w-0 truncate text-ink-muted text-label">
+                    Choose an agent
+                  </span>
+                ) : (
+                  <AgentHandoffIdentity choice={choice} />
+                )}
                 <CaretDownIcon
                   aria-hidden
                   className="ml-auto size-3.5 shrink-0 text-ink-muted"
@@ -159,13 +173,12 @@ export function AgentHandoff({
                 onChange={(next) => setDraft({ choice, mode: next })}
                 value={mode}
               />
-              <p
-                aria-live="polite"
-                className="min-h-4.5 truncate px-0.5 text-ink-muted text-xs leading-4.5"
-                title={hint}
-              >
-                {hint}
-              </p>
+              <AgentHandoffInstructions
+                agent={instructions.agent}
+                hint={hint}
+                onChange={instructions.change}
+                value={instructions.value}
+              />
               <Button
                 aria-keyshortcuts={mod === "⌘" ? "Meta+Enter" : "Control+Enter"}
                 className="w-full border-0 bg-ink font-semibold text-panel text-xs tracking-normal shadow-none hover:bg-ink/90"
@@ -173,7 +186,7 @@ export function AgentHandoff({
                 onClick={confirm}
                 size="toolbar"
               >
-                {confirmLabel}
+                {confirmLabel(choice, claim, mode)}
                 <KbdChord
                   aria-hidden
                   className="min-w-6.75 rounded-[4px] bg-panel/10 px-1 font-semibold text-[11px] text-panel shadow-none"

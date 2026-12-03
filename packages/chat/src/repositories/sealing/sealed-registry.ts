@@ -1,5 +1,6 @@
 import type { AnySealedTable } from "@avazal/crypto/sealing/sealed-table";
 import {
+  AgentClaimRows,
   ChatConversations,
   ChatFiles,
   ChatMembers,
@@ -15,6 +16,7 @@ import {
   ScheduledMetadata,
   TaskRows,
   TaskViews,
+  TodoActivityRows,
   TodoFieldRows,
   TodoFieldValueRows,
 } from "./sealed-tables";
@@ -37,4 +39,6 @@ export const ChatSealedTables: readonly AnySealedTable[] = [
   TaskViews,
   TodoFieldRows,
   TodoFieldValueRows,
+  TodoActivityRows,
+  AgentClaimRows,
 ];

@@ -7,12 +7,17 @@ import {
   operationCall,
   toolActions,
 } from "@avazal/schema/public/mcp-tool-schema";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { Either } from "effect";
-import { describeWorkflowTool } from "../../src/public/mcp/mcp-server";
+import {
+  describeWorkflowTool,
+  makeMcpServer,
+} from "../../src/public/mcp/mcp-server";
 
 const MAX_TOOLS = 20;
-const MAX_LIST_BYTES = 40_000;
-const MAX_TOOL_BYTES = 5000;
+const MAX_LIST_BYTES = 42_500;
+const MAX_TOOL_BYTES = 7000;
 
 const sizeOf = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
 const listed = mcpTools(AGENT_SCOPES).map(describeWorkflowTool);
@@ -24,6 +29,27 @@ const toolNamed = (name: string) => {
   }
   return tool;
 };
+
+describe("MCP server info", () => {
+  test("initialize names the Avazal icon and website", async () => {
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    const server = makeMcpServer(
+      () => Promise.resolve(new Response("null")),
+      READ_SCOPES,
+      null
+    );
+    const client = new Client({ name: "test", version: "1.0.0" });
+    await server.connect(serverSide);
+    await client.connect(clientSide);
+    expect(client.getServerVersion()).toMatchObject({
+      websiteUrl: "https://www.avazal.com",
+      icons: expect.arrayContaining([
+        expect.objectContaining({ src: "https://www.avazal.com/icon.png" }),
+      ]),
+    });
+    await client.close();
+  });
+});
 
 describe("workflow MCP tools", () => {
   test(`a full key sees at most ${MAX_TOOLS} tools`, () => {

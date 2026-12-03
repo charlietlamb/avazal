@@ -42,7 +42,7 @@ export const taskItemSearch =
   <Search extends object>(prev: Search) => ({
     ...prev,
     item: item === null ? undefined : taskItemParam(item),
-    ...(item === null ? {} : { thread: undefined }),
+    ...(item === null ? { full: undefined } : { thread: undefined }),
   });
 
 export const sidePaneItem = (

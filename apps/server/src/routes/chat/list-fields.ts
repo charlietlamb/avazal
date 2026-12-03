@@ -1,4 +1,5 @@
 import { taskFieldOf } from "@avazal/chat/domain/tasks/todo-field";
+import { TodoActivity } from "@avazal/chat/repositories/tasks/todo-activity";
 import { TodoFields } from "@avazal/chat/repositories/tasks/todo-fields";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
@@ -19,6 +20,7 @@ export const ChatListFieldsApiLive = HttpApiBuilder.group(
       const agents = yield* makeTodoAgents;
       const slack = yield* makeSlackFieldSync;
       const fields = yield* TodoFields;
+      const activity = yield* TodoActivity;
       const inList = (path: ListPath) =>
         Effect.flatMap(CurrentMember, (member) =>
           Effect.map(lists.list(member, path), (list) => ({
@@ -96,6 +98,20 @@ export const ChatListFieldsApiLive = HttpApiBuilder.group(
             agents.pick(member, path, payload)
           ).pipe(
             answered("ChatListFieldsApi.pickAgent"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("todoActivity", ({ path, urlParams }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            Effect.flatMap(lists.item(member, path), (found) =>
+              activity.page(
+                found.key.organizationId,
+                found.workItemId,
+                urlParams.cursor
+              )
+            )
+          ).pipe(
+            answered("ChatListFieldsApi.todoActivity"),
             Effect.annotateLogs(path)
           )
         )

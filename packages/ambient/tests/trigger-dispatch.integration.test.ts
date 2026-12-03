@@ -35,11 +35,13 @@ import type {
 import { Probability } from "@avazal/schema/ai/probability";
 import { AmbientEffect } from "@avazal/schema/ambient/effects";
 import { stepKeys } from "@avazal/schema/ambient/step-keys";
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   pickOf,
   type Trigger,
   type TriggerDraft,
   type TriggerScope,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { ThreadPage } from "@avazal/schema/chat/api/read";
 import type { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
@@ -102,6 +104,8 @@ import { StoredNoticesLive } from "./support/stored-notices";
 const SKIP_ID = /^tskp_/;
 const SUPPORT = ConversationId.make("chcv_support");
 const CHANNEL_FACTS: TriggerFacts = {
+  events: ["message"],
+  mentioned: [],
   where: [{ id: SUPPORT, label: "support" }],
   from: [],
 };
@@ -370,10 +374,11 @@ const bugDraft = (
 ): TriggerDraft => ({
   name: "Support bugs",
   scope,
-  when: {
+  when: whenOf({
     _tag: "Message",
+    events: ANY,
     conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-  },
+  }),
   agent: { _tag: "Connected", connectionId: key, targetId: "demo" },
   prompt: "Find the cause and open a draft PR.",
 });
@@ -507,12 +512,12 @@ const scheduled = (slug: string) =>
       triggers.create(admin, {
         name: "Morning digest",
         scope: "team",
-        when: {
+        when: whenOf({
           _tag: "Schedule",
           days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
           at: "09:00",
           reads: [],
-        },
+        }),
         agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
         prompt: "Summarise what I missed.",
         routes: [],
@@ -621,10 +626,11 @@ const routedTrigger = (
     triggers.create(admin, {
       name: "Support bugs",
       scope: "team",
-      when: {
+      when: whenOf({
         _tag: "Message",
+        events: ANY,
         conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-      },
+      }),
       agent: { _tag: "Connected", connectionId: key, targetId: "demo" },
       prompt: "Find the cause and open a draft PR.",
       routes,
@@ -642,6 +648,8 @@ const judged = (
     post(id);
     const labels = yield* AmbientLabels;
     const facts: TriggerFacts = {
+      events: ["message"],
+      mentioned: [],
       where: [{ id: conversationId, label: "support" }],
       from: [],
     };
@@ -849,7 +857,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
           db
             .update(trigger)
             .set({
-              kind: sql`default`,
+              sources: sql`default`,
               routes: sql`default`,
               schedule: null,
               nextRunAt: null,
@@ -866,12 +874,13 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         expect(candidates.triggers).toEqual([
           {
             ...target,
-            when: {
+            when: whenOf({
               _tag: "Message",
+              events: ANY,
               conditions: [
                 { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
               ],
-            },
+            }),
             routes: [{ _tag: "Thread", mode: "draft" }],
           },
         ]);
@@ -1055,15 +1064,16 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
               triggers.create(admin, {
                 name: "Checkout",
                 scope: "team",
-                when: {
+                when: whenOf({
                   _tag: "Message",
+                  events: ANY,
                   conditions: [
                     {
                       fieldId: "about",
                       op: { _tag: "Contains", text: "checkout" },
                     },
                   ],
-                },
+                }),
                 agent: {
                   _tag: "Connected",
                   connectionId: key,
@@ -1271,7 +1281,9 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         const enabled = yield* Effect.flatMap(TriggerStore, (store) =>
           store.enabledFor(admin.organizationId, "message")
         );
-        const subject: TriggerSubject = {
+        const subject: TriggerSubject & TriggerFacts = {
+          events: ["message"],
+          mentioned: [],
           type: [{ id: "bug", label: "Bug" }],
           priority: [],
           about: [],
@@ -1308,12 +1320,13 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         triggers.create(person, {
           name: "Mine",
           scope: "personal",
-          when: {
+          when: whenOf({
             _tag: "Message",
+            events: ANY,
             conditions: [
               { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
             ],
-          },
+          }),
           agent: {
             _tag: "Connected",
             connectionId: key.id,

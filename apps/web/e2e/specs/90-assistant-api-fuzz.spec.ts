@@ -142,28 +142,36 @@ const encode = (value: string) =>
     .join("%ED%A0%80");
 
 const messageWhen = (rng: Rng) => ({
-  _tag: "Message",
-  conditions: rng.chance(0.2)
-    ? []
-    : [
-        {
-          fieldId: rng.pick(["type", "about", "from", rng.pick(HOSTILE)]),
-          op: {
-            _tag: rng.pick(["Is", "IsNot", rng.pick(HOSTILE)]),
-            values: rng.chance(0.2)
-              ? []
-              : [rng.pick(["bug", rng.pick(HOSTILE)])],
-          },
-        },
-      ],
+  sources: [
+    {
+      _tag: "Message",
+      conditions: rng.chance(0.2)
+        ? []
+        : [
+            {
+              fieldId: rng.pick(["type", "about", "from", rng.pick(HOSTILE)]),
+              op: {
+                _tag: rng.pick(["Is", "IsNot", rng.pick(HOSTILE)]),
+                values: rng.chance(0.2)
+                  ? []
+                  : [rng.pick(["bug", rng.pick(HOSTILE)])],
+              },
+            },
+          ],
+    },
+  ],
 });
 
 const scheduleWhen = (rng: Rng) => ({
-  _tag: "Schedule",
-  days: rng.pick(DAYS),
-  at: rng.pick(AT),
-  zone: rng.pick(SCHEDULE_ZONES),
-  reads: rng.chance(0.3) ? [rng.pick(FORGED)] : [],
+  sources: [
+    {
+      _tag: "Schedule",
+      days: rng.pick(DAYS),
+      at: rng.pick(AT),
+      zone: rng.pick(SCHEDULE_ZONES),
+      reads: rng.chance(0.3) ? [rng.pick(FORGED)] : [],
+    },
+  ],
 });
 
 const routes = (rng: Rng) =>
@@ -202,7 +210,7 @@ const draftOf = (fuzz: Fuzz) => {
 };
 
 const isScheduleWithThread = (draft: ReturnType<typeof draftOf>) =>
-  draft.when._tag === "Schedule" &&
+  draft.when.sources[0]?._tag === "Schedule" &&
   (draft.routes ?? []).some((route) => route._tag === "Thread");
 
 const isUnroutable = (draft: ReturnType<typeof draftOf>) =>
@@ -229,12 +237,15 @@ const createTrigger: Action = async (fuzz) => {
       id: string;
       name: string;
       routes: unknown[];
-      when: { _tag: string };
+      when: { sources: { _tag: string }[] };
     } = JSON.parse(outcome.text);
     expect(created.name.length).toBeGreaterThan(0);
     expect(created.name.length).toBeLessThanOrEqual(NAME_MAX);
     expect(created.name).toBe(created.name.trim());
-    if (draft.when._tag === "Schedule" && draft.routes !== undefined) {
+    if (
+      draft.when.sources[0]?._tag === "Schedule" &&
+      draft.routes !== undefined
+    ) {
       expect(created.routes, "SC-26: schedule routes stored as sent").toEqual(
         draft.routes
       );
@@ -463,13 +474,13 @@ const expectStoredTriggersSound = async (fuzz: Fuzz) => {
   const triggers: {
     id: string;
     name: string;
-    when: { _tag: string };
+    when: { sources: { _tag: string }[] };
     routes: { _tag: string }[];
   }[] = await listed.json();
   for (const trigger of triggers) {
     expect(trigger.name.length).toBeGreaterThan(0);
     expect(trigger.name.length).toBeLessThanOrEqual(NAME_MAX);
-    if (trigger.when._tag === "Schedule") {
+    if (trigger.when.sources.some(({ _tag }) => _tag === "Schedule")) {
       expect(trigger.routes.some((route) => route._tag === "Thread")).toBe(
         false
       );

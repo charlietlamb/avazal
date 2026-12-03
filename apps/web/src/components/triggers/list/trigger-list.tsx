@@ -9,6 +9,7 @@ import {
   type TriggerMeta,
   useTriggerFields,
 } from "@/triggers/use-trigger-meta";
+import { useWhenOptions } from "@/triggers/use-when-options";
 
 export function TriggerList({
   latest,
@@ -25,8 +26,14 @@ export function TriggerList({
 }) {
   const now = useNow();
   const fields = {
-    personal: useTriggerFields("personal"),
-    team: useTriggerFields("team"),
+    personal: {
+      routes: useTriggerFields("personal").names,
+      when: useWhenOptions("personal").names,
+    },
+    team: {
+      routes: useTriggerFields("team").names,
+      when: useWhenOptions("team").names,
+    },
   };
   return (
     <div className="flex flex-col gap-6" data-design="triggers-list">

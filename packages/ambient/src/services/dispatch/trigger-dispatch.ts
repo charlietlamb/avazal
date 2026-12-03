@@ -23,6 +23,7 @@ import {
 } from "../../repositories/trigger-store";
 import { TriggerMatches } from "../trigger-matches";
 import { TriggerNoticesLive } from "../trigger-notices";
+import { firedAnnotations } from "./fired-annotations";
 import { TriggerPausesLive } from "./trigger-pauses";
 import {
   TriggerRuns,
@@ -99,14 +100,14 @@ export const TriggerDispatchLive = Layer.effect(
       runId: AgentRunId,
       relaunch: boolean
     ) =>
-      Option.match(admitted.thread, {
+      Option.match(Option.fromNullable(start.followUp), {
         onNone: () => overlapped(stored, fired),
-        onSome: (thread) =>
-          runs.forward(admitted.member, runId, thread).pipe(
+        onSome: (followUp) =>
+          runs.forward(admitted.member, runId, followUp).pipe(
             Effect.zipRight(
-              Effect.logInfo(
-                "trigger reply forwarded to its thread's run"
-              ).pipe(Effect.annotateLogs({ runId }))
+              Effect.logInfo("trigger event forwarded to its run").pipe(
+                Effect.annotateLogs({ runId })
+              )
             ),
             Effect.catchTag("RunFinished", () =>
               relaunch
@@ -158,15 +159,7 @@ export const TriggerDispatchLive = Layer.effect(
     return TriggerDispatch.of({
       fire: (triggerId, fired) =>
         fire(triggerId, fired).pipe(
-          Effect.annotateLogs({
-            triggerId,
-            ...(fired._tag === "Matched"
-              ? {
-                  conversationId: fired.conversationId,
-                  messageId: fired.messageId,
-                }
-              : { slot: fired.slot.toISOString() }),
-          })
+          Effect.annotateLogs({ triggerId, ...firedAnnotations(fired) })
         ),
     });
   })

@@ -18,11 +18,13 @@ import {
 import { Database } from "@avazal/db/client";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
-import type {
-  FieldValue,
-  Task,
-  TaskField,
-  TaskSource,
+import {
+  type FieldValue,
+  startedUpdate,
+  type Task,
+  type TaskField,
+  type TaskSource,
+  taskTitle,
 } from "@avazal/schema/tasks/tasks";
 import {
   FieldNotFound,
@@ -186,15 +188,41 @@ export const makeTodoLists = Effect.gen(function* () {
       if (attached?.work === undefined) {
         return yield* new WriteNotFound();
       }
-      const reread = valuedIn(key, [task], Effect.succeed(source.fields)).pipe(
-        Effect.map(([written]) => written ?? attached)
-      );
+      const rereadOf = (current: Task) =>
+        valuedIn(key, [current], Effect.succeed(source.fields)).pipe(
+          Effect.map(([written]) => written ?? attached)
+        );
+      const reread = rereadOf(task);
+      const update = startedUpdate(source.fields, task);
+      const started =
+        update === undefined
+          ? reread
+          : surfaces
+              .updateTask(
+                member,
+                path.conversationId,
+                path.fileId,
+                path.itemId,
+                update
+              )
+              .pipe(
+                Effect.flatMap(rereadOf),
+                Effect.catchAll((error) =>
+                  Effect.zipRight(
+                    Effect.logWarning("Todo kept its status", error),
+                    reread
+                  )
+                ),
+                Effect.withSpan("TodoLists.started")
+              );
       return {
         key,
         task: attached,
+        title: taskTitle(source.fields, task),
         workItemId: attached.work.id,
         fields: yield* fields.list(key),
         reread,
+        started,
       };
     });
 

@@ -53,7 +53,7 @@ const createTrigger = (page: Page) =>
         body: JSON.stringify({
           name,
           scope: "personal",
-          when: { _tag: "Message", conditions: [when] },
+          when: { sources: [{ _tag: "Message", conditions: [when] }] },
           agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
           prompt: "Find the cause and open a draft PR.",
         }),

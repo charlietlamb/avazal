@@ -12,12 +12,12 @@ import {
 import { ago } from "@avazal/ui/lib/time/time-label";
 import type { ReactNode } from "react";
 import { CanvasTab } from "@/components/chat/tabs/canvas/canvas-tab";
-import { TaskItemPane } from "@/panes/lazy-panes";
 import { referenceStatus } from "@/tasks/todo-status";
 import { ArtifactBody } from "@/viewables/artifacts/artifact-body";
 import { memberArtifact } from "@/viewables/artifacts/artifact-content";
 import { artifactMeta } from "@/viewables/artifacts/artifact-meta";
 import { ListDocument } from "@/viewables/list-document";
+import { TodoViewable } from "@/viewables/todo-viewable";
 import { VIEWABLE_KINDS } from "@/viewables/viewable-kinds";
 
 type ViewableBody =
@@ -64,10 +64,9 @@ const chatBodyOf = (summary: ObjectSummary): ViewableBody | null => {
           title={title}
         />
       ) : (
-        <TaskItemPane
+        <TodoViewable
           conversation={conversation}
           item={{ fileId, itemId: item }}
-          pinned
         />
       ),
   };

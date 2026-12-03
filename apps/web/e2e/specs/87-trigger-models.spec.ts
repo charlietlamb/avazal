@@ -64,8 +64,14 @@ const createTrigger = (
     prompt: "Summarise what shipped today.",
     scope,
     when: {
-      _tag: "Message",
-      conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+      sources: [
+        {
+          _tag: "Message",
+          conditions: [
+            { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+          ],
+        },
+      ],
     },
   });
 
@@ -107,8 +113,8 @@ for (const theme of ["light", "dark"] as const) {
     });
 
     await editPage(page, trigger.id);
-    const chip = page.getByRole("button", { name: "Agent" });
-    await expect(chip).toContainText("Claude Code · Opus 5.5");
+    const chip = page.getByRole("button", { name: "Model" });
+    await expect(chip).toContainText("Opus 5.5");
     await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
     await shot("edit-trigger-tab");
 
@@ -191,7 +197,7 @@ for (const theme of ["light", "dark"] as const) {
     });
 
     await editPage(page, trigger.id);
-    await page.getByRole("button", { name: "Agent" }).click();
+    await page.getByRole("button", { name: "Model" }).click();
     const personal = page
       .locator('[data-design="agent-menu"]')
       .getByRole("menuitem")

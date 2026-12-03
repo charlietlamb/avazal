@@ -981,6 +981,27 @@
       "when": 1796228351390,
       "tag": "0139_notice_feed_claim",
       "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1796295686481,
+      "tag": "0140_todo_activity",
+      "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1796305844493,
+      "tag": "0141_todo_handoff_instructions",
+      "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1796310950633,
+      "tag": "0142_trigger_sources",
+      "breakpoints": true
     }
   ]
 }

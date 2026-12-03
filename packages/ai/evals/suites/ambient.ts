@@ -29,6 +29,8 @@ export const caseArrival = (testCase: AmbientCase): ChatArrival => ({
   urls: [],
   sentAt: new Date(0),
   edited: false,
+  files: false,
+  mentioned: [],
   threadId: testCase.place === "thread" ? THREAD_ROOT : MESSAGE_ID,
   ownApp: false,
   place: {

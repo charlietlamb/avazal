@@ -1,8 +1,12 @@
-import { HttpApiMiddleware, HttpApiSchema } from "@effect/platform";
+import {
+  HttpApiMiddleware,
+  HttpApiSchema,
+  type OpenApi,
+} from "@effect/platform";
 import { Schema } from "effect";
 import { AgentScope } from "../agents/agent-scopes";
 import { AskAction } from "../agents/runs/events";
-import { AccessPending } from "../errors";
+import { AccessPending, RateLimited } from "../errors";
 import { CurrentMember } from "../principal";
 import { API_KEY_EXAMPLE } from "./endpoints";
 
@@ -46,6 +50,7 @@ export class AgentAuthentication extends HttpApiMiddleware.Tag<AgentAuthenticati
   {
     failure: Schema.Union(
       KeyRequired,
+      RateLimited,
       AccessPending,
       ScopeRequired,
       OutsideRun,
@@ -58,14 +63,36 @@ export class AgentAuthentication extends HttpApiMiddleware.Tag<AgentAuthenticati
 
 const AGENT_SECURITY = [{ apiKey: [] }, { bearer: [] }];
 
-const securePaths = (paths: Record<string, Record<string, object>>) =>
+const withRetryAfter = (responses: OpenApi.OpenAPISpecResponses) => {
+  const throttled = responses[429];
+  return throttled
+    ? {
+        ...responses,
+        429: {
+          ...throttled,
+          headers: {
+            "Retry-After": {
+              description: "Seconds to wait before retrying.",
+              schema: { type: "integer", minimum: 1 },
+            },
+          },
+        },
+      }
+    : responses;
+};
+
+const securePaths = (paths: Record<string, OpenApi.OpenAPISpecPathItem>) =>
   Object.fromEntries(
     Object.entries(paths).map(([path, operations]) => [
       path,
       Object.fromEntries(
         Object.entries(operations).map(([method, operation]) => [
           method,
-          { ...operation, security: AGENT_SECURITY },
+          {
+            ...operation,
+            security: AGENT_SECURITY,
+            responses: withRetryAfter(operation.responses),
+          },
         ])
       ),
     ])
@@ -73,7 +100,7 @@ const securePaths = (paths: Record<string, Record<string, object>>) =>
 
 export const withAgentSecurity = (spec: Record<string, unknown>) => ({
   ...spec,
-  paths: securePaths(spec.paths as Record<string, Record<string, object>>),
+  paths: securePaths(spec.paths as Record<string, OpenApi.OpenAPISpecPathItem>),
   components: {
     ...(spec.components as Record<string, unknown> | undefined),
     securitySchemes: {

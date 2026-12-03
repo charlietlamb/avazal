@@ -106,6 +106,7 @@ export function useSheetKeys() {
       const message = messageOf(task, source.fields);
       return message === null ? null : () => jump(task, message, false);
     },
+    o: (task) => () => links.openInNewTab(task),
     "copy-avazal": (task) => () => links.copyAvazal(task),
     "copy-slack": (task) => () => links.copySlack(task),
   };

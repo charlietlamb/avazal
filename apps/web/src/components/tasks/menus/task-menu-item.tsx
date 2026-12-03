@@ -12,14 +12,16 @@ export function TaskMenuItem({
 }: {
   readonly children: ReactNode;
   readonly icon: ReactNode;
-  readonly keys: string;
+  readonly keys?: string;
   readonly onClick: () => void;
 }) {
   return (
     <DropdownMenuItem onClick={onClick}>
       <span className="flex w-3.5 justify-center text-icon">{icon}</span>
       {children}
-      <DropdownMenuShortcut>{keys}</DropdownMenuShortcut>
+      {keys === undefined ? null : (
+        <DropdownMenuShortcut>{keys}</DropdownMenuShortcut>
+      )}
     </DropdownMenuItem>
   );
 }

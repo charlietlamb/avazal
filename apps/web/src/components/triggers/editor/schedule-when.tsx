@@ -1,6 +1,6 @@
 import { ScheduleDays } from "@/components/triggers/editor/schedule-days";
 import { ScheduleTime } from "@/components/triggers/editor/schedule-time";
-import type { ScheduleValues } from "@/triggers/trigger-draft";
+import type { ScheduleValues } from "@/triggers/schedule-days";
 
 export function ScheduleWhen({
   onChange,

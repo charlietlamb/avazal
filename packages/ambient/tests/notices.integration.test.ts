@@ -15,6 +15,8 @@ import {
   type ReceiptId,
 } from "@avazal/schema/ambient/effects";
 import { stepKeys } from "@avazal/schema/ambient/step-keys";
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
+import { whenOf } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { DEFAULT_NOTICE_SETTINGS } from "@avazal/schema/chat/notices/notice-settings";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
@@ -236,12 +238,13 @@ const triggerOf = (owner: Member) =>
       triggers.insert(owner, {
         name: "Support bugs",
         scope: "team",
-        when: {
+        when: whenOf({
           _tag: "Message",
+          events: ANY,
           conditions: [
             { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
           ],
-        },
+        }),
         agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
         prompt: "Find the cause",
         routes: [],

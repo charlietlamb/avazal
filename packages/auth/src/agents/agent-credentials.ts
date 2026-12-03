@@ -10,6 +10,7 @@ import {
   scopesToPermissions,
 } from "@avazal/schema/agents/agent-scopes";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import { RateLimited } from "@avazal/schema/errors";
 import {
   type Agent,
   AgentId,
@@ -17,7 +18,7 @@ import {
   type OrganizationId,
   UserId,
 } from "@avazal/schema/principal";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Duration, Effect, Layer, Option, Schema } from "effect";
 import { Auth } from "../auth";
 import { DAY_SECONDS } from "./agent-key-options";
 import {
@@ -33,6 +34,15 @@ const StoredPermissions = Schema.parseJson(
 const decodePermissions = Schema.decodeUnknownOption(StoredPermissions);
 const decodeUserId = Schema.decodeUnknownOption(UserId);
 const decodeAgentId = Schema.decodeUnknownOption(AgentId);
+
+const decodeThrottle = Schema.decodeUnknownOption(
+  Schema.Struct({
+    code: Schema.Literal("RATE_LIMITED"),
+    details: Schema.Struct({
+      tryAgainIn: Schema.NonNegative.pipe(Schema.finite()),
+    }),
+  })
+);
 
 export interface VerifiedKey {
   readonly agent: Agent;
@@ -59,7 +69,7 @@ export interface AgentCredentialsShape {
   ) => Effect.Effect<boolean>;
   readonly verify: (
     secret: string
-  ) => Effect.Effect<Option.Option<VerifiedKey>>;
+  ) => Effect.Effect<Option.Option<VerifiedKey>, RateLimited>;
 }
 
 export class AgentCredentials extends Context.Tag(
@@ -178,6 +188,17 @@ export const AgentCredentialsLive = Layer.effect(
       );
       const key = result.valid ? result.key : null;
       if (key === null) {
+        const throttle = decodeThrottle(result.error);
+        if (Option.isSome(throttle)) {
+          const delay = Duration.millis(throttle.value.details.tryAgainIn);
+          return yield* new RateLimited({
+            message: "This API key is making too many requests.",
+            retryAfterSeconds: Math.max(
+              1,
+              Math.ceil(Duration.toSeconds(delay))
+            ),
+          });
+        }
         return Option.none();
       }
       const userId = decodeUserId(key.referenceId);

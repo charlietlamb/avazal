@@ -13,11 +13,9 @@ import {
   type PastMatchLevels,
 } from "@avazal/schema/ambient/triggers/past-match";
 import {
-  fitsPrompt,
-  MessageWhen,
+  conditionsOf,
   type Trigger,
-  type TriggerConditions,
-  TriggerWhen,
+  TriggerConditions,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Member } from "@avazal/schema/principal";
@@ -37,7 +35,7 @@ import {
   aboutOf,
   judgesAbout,
   matchesWhen,
-  promptOf,
+  rulesOf,
   scoresOf,
   topicsOf,
 } from "../domain/triggers/match";
@@ -72,7 +70,7 @@ const DraftScan = Config.integer("TRIGGER_DRAFT_SCAN").pipe(
   Config.withDefault(500)
 );
 
-const sameWhen = Schema.equivalence(TriggerWhen);
+const sameConditions = Schema.equivalence(TriggerConditions);
 const sameTopics = Arr.getEquivalence(Equivalence.string);
 
 const notFound = () =>
@@ -80,15 +78,18 @@ const notFound = () =>
     message: "No trigger with that id is visible to you.",
   });
 
+type Asked = Pick<PastMatchesQuery, "fitsPrompt" | "when">;
+
 const judge =
-  (when: TriggerConditions, saved: Trigger | undefined) =>
+  ({ when: conditions, fitsPrompt }: Asked, saved: Trigger | undefined) =>
   ({ label, answers, facts }: LabelledMessage) => {
+    const when = rulesOf(conditions, fitsPrompt);
     const scores = scoresOf(
       label,
       answers,
       saved !== undefined &&
-        sameTopics(aboutOf(saved), topicsOf(when)) &&
-        promptOf(saved).length > 0 === fitsPrompt(when)
+        sameTopics(aboutOf(saved), topicsOf(conditions)) &&
+        saved.when.fitsPrompt === fitsPrompt
         ? saved.id
         : undefined
     );
@@ -97,7 +98,7 @@ const judge =
         matchesWhen(when, label, scores, facts, sensitivity),
       unscored:
         scores.about === undefined &&
-        judgesAbout(when) &&
+        judgesAbout(conditions, fitsPrompt) &&
         matchesWhen(
           when,
           label,
@@ -136,10 +137,10 @@ export const PastMatchesLive = Layer.effect(
 
     const scanned = (
       member: Member,
-      when: TriggerConditions,
+      asked: Asked,
       saved: Trigger | undefined
     ) => {
-      const judged = judge(when, saved);
+      const judged = judge(asked, saved);
       return Effect.flatMap(since, (from) =>
         store.recent(member, { since: from, limit: scan, missesOf: saved?.id })
       ).pipe(
@@ -149,7 +150,7 @@ export const PastMatchesLive = Layer.effect(
 
     const list = Effect.fn("PastMatches.list")(function* (
       member: Member,
-      { triggerId, when, ...query }: PastMatchesQuery
+      { triggerId, ...query }: PastMatchesQuery
     ) {
       const saved = yield* savedOf(member, triggerId);
       const sensitivity =
@@ -157,7 +158,8 @@ export const PastMatchesLive = Layer.effect(
       if (
         saved !== undefined &&
         saved.sensitivity === sensitivity &&
-        sameWhen(saved.when, MessageWhen.make({ conditions: when }))
+        saved.when.fitsPrompt === query.fitsPrompt &&
+        sameConditions(conditionsOf(saved.when), query.when)
       ) {
         const recorded = yield* store.recent(member, {
           since: yield* since,
@@ -167,7 +169,7 @@ export const PastMatchesLive = Layer.effect(
         });
         return recorded.map(({ match }) => match);
       }
-      const judged = yield* scanned(member, when, saved);
+      const judged = yield* scanned(member, query, saved);
       return judged
         .filter(({ at }) => at(sensitivity))
         .slice(0, MAX_PAST_MATCHES)
@@ -176,11 +178,11 @@ export const PastMatchesLive = Layer.effect(
 
     const levels = Effect.fn("PastMatches.levels")(function* (
       member: Member,
-      { triggerId, when }: PastMatchesQuery
+      { triggerId, ...asked }: PastMatchesQuery
     ) {
       const judged = yield* scanned(
         member,
-        when,
+        asked,
         yield* savedOf(member, triggerId)
       );
       const count = (sensitivity: TriggerSensitivity) =>

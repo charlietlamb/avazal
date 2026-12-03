@@ -6,6 +6,7 @@ import type { Task, TaskSource, TaskView } from "@avazal/schema/tasks/tasks";
 import { WorkItemId } from "@avazal/schema/tasks/work";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { fixtureSurfacesBackend } from "@/components/dev/chat/backends/chat-surfaces-backend";
+import { fixtureActivity } from "@/components/dev/chat/backends/fixture-activity";
 import { fixtureAgents } from "@/components/dev/chat/backends/fixture-agents";
 import { fixtureFields } from "@/components/dev/chat/backends/fixture-fields";
 import { taskComment } from "@/components/dev/chat/fixtures/chat-task-comments-fixture";
@@ -158,10 +159,13 @@ export const todoSheetBackend = (
       source = next;
     },
   };
+  const activity = fixtureActivity();
   return {
     ...fixtureSurfacesBackend(),
     ...fixtureFields(store),
     ...fixtureAgents(store),
+    fetchTodoActivity: (_conversationId, _fileId, itemId) =>
+      reply(() => activity.read(itemId)),
     setMergeRule: (id, { enabled }) =>
       reply(() => {
         const task = source.tasks.find((entry) => entry.work?.id === id);
@@ -281,6 +285,7 @@ export const todoSheetBackend = (
         if (current === undefined) {
           throw rejected("That item is gone.");
         }
+        activity.record(current, update);
         window.dispatchEvent(
           new CustomEvent(TODO_SHEET_SAVED, { detail: update })
         );

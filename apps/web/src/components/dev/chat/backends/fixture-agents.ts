@@ -5,6 +5,7 @@ import {
   type AgentChoice,
   type AgentClaim,
   type AgentHandoffMode,
+  type ChoiceThread,
   type ClaimPerson,
   type PastClaim,
   sameAgent,
@@ -59,13 +60,25 @@ const BO = captain("captain_bo", "Bo", "⚓", "#3A3F5C", 2);
 const CLEO = captain("captain_cleo", "Cleo", "🐙", "#5C3A4A", 1);
 
 const harnessChoice = (
-  harness: "codex" | "cursor" | "devin" | "hoplite",
+  harness: "capy" | "codex" | "cursor" | "devin" | "hoplite",
   name: string,
   place: string | null = null
 ): AgentChoice => ({
   agent: { _tag: "Harness", connectionId: connection(harness) },
   profile: { name, harness, picture: null, captain: null },
   target: place === null ? null : target(place),
+  ...(harness === "capy" ? { modes: ["assign", "start"] } : {}),
+});
+
+const threadChoice = (
+  choice: AgentChoice,
+  id: string,
+  title: string,
+  state: ChoiceThread["state"]
+): AgentChoice => ({
+  ...choice,
+  modes: ["assign"],
+  thread: { id: AgentRunId.make(`arun_${id}`), title, state },
 });
 
 const captainChoice = (snapshot: typeof ADA, place: string): AgentChoice => ({
@@ -93,9 +106,25 @@ export const CLAUDE: AgentChoice = {
   target: null,
 };
 
+const CAPY_WEB = harnessChoice("capy", "Capy", "acme/web");
+
 export const AGENTS = {
   ada: captainChoice(ADA, "acme/web"),
   bo: captainChoice(BO, "acme/api"),
+  capyWeb: CAPY_WEB,
+  capyApi: harnessChoice("capy", "Capy", "acme/api"),
+  adaThread: threadChoice(
+    captainChoice(ADA, "acme/web"),
+    "ada_login",
+    "Fix the login redirect loop",
+    "working"
+  ),
+  capyThread: threadChoice(
+    CAPY_WEB,
+    "capy_billing",
+    "Billing page copy pass",
+    "done"
+  ),
   claude: CLAUDE,
   codex: harnessChoice("codex", "Codex"),
   cursor: harnessChoice("cursor", "Cursor"),
@@ -124,24 +153,30 @@ const pastOf = (claim: AgentClaim): PastClaim => ({
 });
 
 const pickedClaim = (
-  choice: AgentChoice,
+  { thread, ...choice }: AgentChoice,
   held: AgentClaim | null,
-  mode: AgentHandoffMode
+  mode: AgentHandoffMode,
+  instructions: string | undefined
 ): AgentClaim => {
   if (
     held !== null &&
+    thread === undefined &&
     choiceId(held) === choiceId(choice) &&
-    held.mode === mode
+    held.mode === mode &&
+    held.instructions === instructions
   ) {
     return held;
   }
   const start = mode === "start";
+  const startedId = start
+    ? AgentRunId.make(`arun_${crypto.randomUUID()}`)
+    : null;
   return {
     ...pendingClaim(choice, FIXTURE_VIEWER, DateTime.unsafeNow()),
-    mode,
+    ...(thread === undefined ? { mode, instructions } : {}),
     informDelivery: mode === "inform" ? "queued" : undefined,
-    runId: start ? AgentRunId.make(`arun_${crypto.randomUUID()}`) : null,
-    state: start ? "working" : "pending",
+    runId: thread?.id ?? startedId,
+    state: thread?.state ?? (start ? "working" : "pending"),
     history: held === null ? [] : [pastOf(held), ...held.history],
   };
 };
@@ -192,19 +227,25 @@ export const fixtureAgents = ({ read, write }: SourceStore) => {
         if (pick.agent === "me") {
           throw new ApiError("agent", BAD_REQUEST, { _tag: "FieldReadOnly" });
         }
-        const { agent } = pick;
+        const { agent, runId } = pick;
         return store(itemId, (held) => {
           const choice =
             agent === null
               ? undefined
               : choices.find(
                   (entry) =>
+                    entry.thread?.id === runId &&
                     sameAgent(entry.agent, agent) &&
                     entry.target?.id === pick.target?.id
                 );
           return choice === undefined
             ? null
-            : pickedClaim(choice, held, pick.mode ?? "assign");
+            : pickedClaim(
+                choice,
+                held,
+                pick.mode ?? "assign",
+                pick.instructions
+              );
         });
       }),
   };

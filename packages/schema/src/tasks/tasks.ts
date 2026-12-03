@@ -10,6 +10,7 @@ import {
 import {
   BroadcastRange,
   mentionTargets,
+  plainText,
   RichText,
 } from "../chat/messages/rich-text";
 import { Filter } from "../filters/filter";
@@ -345,6 +346,15 @@ export const fieldWithRole = (
   role: FieldRole
 ): TaskField | undefined => fields.find((field) => field.role === role);
 
+export const taskTitle = (
+  fields: readonly TaskField[],
+  task: Pick<Task, "values">
+) => {
+  const title = fieldWithRole(fields, "title");
+  const value = title === undefined ? undefined : task.values[title.id];
+  return value?._tag === "Text" ? plainText(value.rich) : "";
+};
+
 export const optionsOf = (field: TaskField): readonly ChoiceOption[] =>
   field.type._tag === "Choice" ? field.type.options : [];
 
@@ -365,6 +375,31 @@ export const taskDone = (
         (id) =>
           optionsOf(status).find((option) => option.id === id)?.group === "done"
       );
+};
+
+const NOT_STARTED: ReadonlySet<ChoiceGroup | null> = new Set([
+  "backlog",
+  "todo",
+]);
+
+export const startedUpdate = (
+  fields: readonly TaskField[],
+  task: Pick<Task, "values">
+): TaskValueUpdate | undefined => {
+  const status = fieldWithRole(fields, "status");
+  if (status === undefined || !status.editable) {
+    return;
+  }
+  const options = optionsOf(status);
+  const doing = options.find(({ group }) => group === "doing");
+  const value = task.values[status.id];
+  const chosen = value?._tag === "Choices" ? value.ids : [];
+  const notStarted = chosen.every((id) =>
+    NOT_STARTED.has(options.find((option) => option.id === id)?.group ?? null)
+  );
+  return doing === undefined || !notStarted
+    ? undefined
+    : { fieldId: status.id, value: { _tag: "Choices", ids: [doing.id] } };
 };
 
 const VALUE_FOR: Readonly<Record<FieldKind, FieldValue["_tag"]>> = {

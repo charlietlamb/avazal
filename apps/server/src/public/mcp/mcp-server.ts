@@ -10,8 +10,11 @@ import {
 } from "@avazal/schema/public/catalog";
 import { DOCS_URL } from "@avazal/schema/public/docs";
 import { PublicDocument } from "@avazal/schema/public/documents";
-import { API_PATH } from "@avazal/schema/public/endpoints";
-import { MCP_SERVER_NAME } from "@avazal/schema/public/mcp-config";
+import { API_PATH, SITE_ORIGIN } from "@avazal/schema/public/endpoints";
+import {
+  MCP_SERVER_ICONS,
+  MCP_SERVER_NAME,
+} from "@avazal/schema/public/mcp-config";
 import {
   asToolMentions,
   mcpTools,
@@ -53,6 +56,8 @@ const SERVER_INFO = {
   name: MCP_SERVER_NAME,
   title: "Avazal",
   version: "1.0.0",
+  icons: MCP_SERVER_ICONS,
+  websiteUrl: SITE_ORIGIN,
 };
 const JSON_MIME = "application/json";
 const TOOLSET_INSTRUCTIONS: Readonly<Record<ToolsetName, string>> = {

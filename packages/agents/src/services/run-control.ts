@@ -296,9 +296,12 @@ export const RunControlLive = Layer.effect(
     const requireTodoDestination = (
       harness: HarnessId,
       targetId: string | undefined,
+      captainId: string | undefined,
       captain: CaptainSnapshot | null
     ) =>
-      harness === "capy" && targetId !== undefined && captain !== null
+      harness === "capy" &&
+      targetId !== undefined &&
+      (captainId === undefined || captain !== null)
         ? Effect.void
         : Effect.fail(
             new AgentRejected({
@@ -324,7 +327,7 @@ export const RunControlLive = Layer.effect(
           noRoute
         );
         const requester = yield* requesterOf(db, member);
-        const title = draft.title?.trim() || titleFrom(draft.prompt);
+        const title = titleFrom(draft.title?.trim() || draft.prompt);
         const target =
           connection.targets.find(
             (candidate) => candidate.id === draft.targetId
@@ -335,6 +338,7 @@ export const RunControlLive = Layer.effect(
           yield* requireTodoDestination(
             connection.harness,
             target?.id,
+            draft.captainId,
             captain
           );
         }

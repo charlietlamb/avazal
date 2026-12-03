@@ -13,7 +13,7 @@ import {
   slackWorkspaceId,
 } from "../slack";
 import { stackQuery } from "../support";
-import { clearTriggers } from "../trigger-seed";
+import { clearTriggers, pickWhen } from "../trigger-seed";
 
 interface SidebarPage {
   readonly rows: readonly {
@@ -277,6 +277,7 @@ test("the route menu offers Message me and the pill says who gets it", async ({
   const form = editor(page);
   await form.getByLabel("Name").fill("Everything in #shipped");
   await form.getByLabel("Prompt").fill(PROMPT);
+  await pickWhen(page, ["Slack", "Messages", "Any message"], form);
   await form.getByText("+ route").click();
   await settleMenu(page);
   const item = page
@@ -299,9 +300,13 @@ test("every message in #shipped, bot posts and replies included, lands as one Av
   perMessageId = await createTrigger(page, {
     name: "Everything in #shipped",
     when: {
-      _tag: "Message",
-      conditions: [
-        { fieldId: "where", op: { _tag: "Is", values: [shippedId] } },
+      sources: [
+        {
+          _tag: "Message",
+          conditions: [
+            { fieldId: "where", op: { _tag: "Is", values: [shippedId] } },
+          ],
+        },
       ],
     },
   });
@@ -410,7 +415,11 @@ test("Every weekday at 5 PM, a #shipped digest arrives as one DM", async ({
   const before = (await reportDms()).length;
   const digestId = await createTrigger(page, {
     name: "Daily #shipped digest",
-    when: { _tag: "Schedule", days: WEEKDAYS, at: "17:00", reads: [shippedId] },
+    when: {
+      sources: [
+        { _tag: "Schedule", days: WEEKDAYS, at: "17:00", reads: [shippedId] },
+      ],
+    },
   });
   await page.goto(`/settings/triggers/${digestId}?detailed=true`);
   await expect(

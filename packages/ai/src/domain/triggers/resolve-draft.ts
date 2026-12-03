@@ -3,16 +3,18 @@ import type {
   DescribedWhen,
 } from "@avazal/schema/ambient/triggers/describe";
 import type { PromptRef } from "@avazal/schema/ambient/triggers/prompt";
+import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
-  FITS_PROMPT,
   nameFrom,
   type ReportRoute,
+  sourceOf,
   TriggerDraft,
   type TriggerScope,
   type TriggerWhen,
   watchingUpdates,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
-import { Either, type Option, ParseResult, Schema } from "effect";
+import { Either, Option, ParseResult, Schema } from "effect";
 import type { Directory } from "./directory";
 import { clarify, type Resolution } from "./pick-named";
 import { agentWord, resolveAgent } from "./resolve-agent";
@@ -36,21 +38,35 @@ export interface Resolved {
   readonly unsupported: readonly string[];
 }
 
-const whenOf = (
+const keptGithub = (current: Option.Option<TriggerDraft>) =>
+  Option.toArray(
+    Option.flatMap(current, ({ when }) => sourceOf(when, "Github"))
+  );
+
+const resolvedWhen = (
   when: DescribedWhen,
-  directory: Directory,
+  { current, directory }: Pick<ResolveContext, "current" | "directory">,
   routes: readonly ReportRoute[]
 ): Resolution<TriggerWhen> =>
   when.kind === "schedule"
-    ? scheduleWhen(when, directory)
+    ? Either.map(scheduleWhen(when, directory), (schedule) => whenOf(schedule))
     : Either.map(
         messageConditions(when, directory),
         (stated): TriggerWhen => ({
-          _tag: "Message",
-          conditions: watchingUpdates(
-            when.every === true ? stated : [...stated, FITS_PROMPT],
-            routes
-          ),
+          sources: [
+            {
+              _tag: "Message",
+              events: Option.match(
+                Option.flatMap(current, ({ when: saved }) =>
+                  sourceOf(saved, "Message")
+                ),
+                { onNone: () => ANY, onSome: ({ events }) => events }
+              ),
+              conditions: watchingUpdates(stated, routes),
+            },
+            ...keptGithub(current),
+          ],
+          fitsPrompt: when.every !== true,
         })
       );
 
@@ -78,7 +94,11 @@ export const resolveDescribed = (
         : directory.keys
     );
     const routes = yield* resolveRoutes(described.routes, directory);
-    const when = yield* whenOf(described.when, directory, routes);
+    const when = yield* resolvedWhen(
+      described.when,
+      { current, directory },
+      routes
+    );
     const guarded = guardPosts(text, current, routes);
     const draft = yield* validated({
       name: nameFrom(text),

@@ -48,7 +48,6 @@ describe("nextSlotLabels", () => {
         {
           at: "09:00",
           days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
-          reads: [],
         },
         "UTC",
         AFTER
@@ -57,9 +56,7 @@ describe("nextSlotLabels", () => {
   });
 
   test("no days means no slots, never every day", () => {
-    expect(
-      nextSlotLabels({ at: "09:00", days: [], reads: [] }, "UTC", AFTER)
-    ).toEqual([]);
+    expect(nextSlotLabels({ at: "09:00", days: [] }, "UTC", AFTER)).toEqual([]);
   });
 
   test("an unknown zone shows no slots", () => {

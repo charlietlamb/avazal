@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { AgentIdentityId } from "../agents/identity";
+import type { RunState } from "../agents/runs/events";
 import { CaptainSnapshot, HarnessId, Target } from "../agents/runs/harness";
 import { AgentConnectionId, AgentRunId } from "../agents/runs/ids";
 import { UserId } from "../principal";
@@ -43,6 +44,27 @@ export const AgentState = Schema.Literal(
   "stale"
 );
 export type AgentState = typeof AgentState.Type;
+
+const RUNNING_STATES: ReadonlySet<AgentState> = new Set([
+  "pending",
+  "working",
+  "needs_you",
+]);
+
+export const agentRunning = (
+  claim: Pick<AgentClaim, "runId" | "state"> | null
+) => claim?.runId != null && RUNNING_STATES.has(claim.state);
+
+export const RUN_AGENT_STATES: Readonly<Record<RunState, AgentState>> = {
+  queued: "pending",
+  working: "working",
+  needs_input: "needs_you",
+  review: "done",
+  done: "done",
+  failed: "failed",
+  cancelled: "failed",
+  undone: "failed",
+};
 
 export const ClaimSource = Schema.Literal(
   "run",
@@ -98,7 +120,18 @@ export const InformDelivery = Schema.Literal(
 );
 export type InformDelivery = typeof InformDelivery.Type;
 
+export const MAX_INSTRUCTIONS = 4000;
+
+export const HandoffInstructions = Schema.Trim.pipe(
+  Schema.minLength(1),
+  Schema.maxLength(MAX_INSTRUCTIONS)
+).annotations({
+  description:
+    "The requester's own instructions for the agent, sent with an Inform or Start handoff.",
+});
+
 export const AgentClaim = Schema.Struct({
+  instructions: Schema.optional(HandoffInstructions),
   informDelivery: Schema.optional(InformDelivery),
   mode: Schema.optional(AgentHandoffMode),
   informedAt: Schema.optional(Schema.DateTimeUtc),
@@ -120,8 +153,19 @@ export const AgentClaim = Schema.Struct({
 });
 export type AgentClaim = typeof AgentClaim.Type;
 
+export const ChoiceThread = Schema.Struct({
+  id: AgentRunId,
+  title: Schema.String,
+  state: AgentState,
+}).annotations({
+  identifier: "ChoiceThread",
+  description: "An existing thread of the agent that the item can link to.",
+});
+export type ChoiceThread = typeof ChoiceThread.Type;
+
 export const AgentChoice = Schema.Struct({
   modes: Schema.optional(Schema.Array(AgentHandoffMode)),
+  thread: Schema.optional(ChoiceThread),
   agent: AgentRef,
   profile: AgentProfile,
   target: Schema.NullOr(Target),
@@ -130,6 +174,11 @@ export type AgentChoice = typeof AgentChoice.Type;
 
 export const AgentPick = Schema.Struct({
   mode: Schema.optional(AgentHandoffMode),
+  runId: Schema.optional(AgentRunId).annotations({
+    description:
+      "An existing thread of the agent to link instead of starting one.",
+  }),
+  instructions: Schema.optional(HandoffInstructions),
   agent: Schema.Union(AgentRef, Schema.Literal("me"), Schema.Null),
   target: Schema.optionalWith(Schema.NullOr(Target), {
     default: () => null,

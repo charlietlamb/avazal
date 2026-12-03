@@ -1,12 +1,13 @@
 ---
-title: Overview
+title: Avazal API reference
+sidebarTitle: Overview
 description: Every operation in the Avazal API, generated from the same contract the server runs.
 icon: compass
 ---
 
 import { openapiUrl, operationUrl, referenceUrl } from "/snippets/facts.mdx";
 
-Every operation is <code>POST {operationUrl}</code> with a JSON body and a JSON response. There are no path parameters or query strings: ids and filters go in the body.
+Most operations use <code>POST {operationUrl}</code> with a JSON body and a JSON response. Put IDs and filters in the body. To [poll an asynchronous run](/guides/automations#runs), send a GET to the URL in the create response’s `Location` header.
 
 ```bash
 curl -X POST https://api.avazal.com/v1/<resource>.<action> \
@@ -20,6 +21,12 @@ Each page in this reference shows the operation's request and response schemas, 
 - [Authentication and scopes](/authentication) covers keys, scopes and risk.
 - [Pagination](/concepts/pagination) covers `cursor`, `limit` and `nextCursor`.
 - [Errors and rate limits](/concepts/errors) covers error bodies and `Retry-After`.
+
+## Versioning and deprecation
+
+The current API is under `/v1`. Backward-compatible additions, such as new optional fields or operations, can ship within that version. Clients should ignore response fields they do not use. Breaking changes use a new major version.
+
+Before retiring a version, we will announce it here with migration instructions and a retirement date. The retiring endpoints will advertise the planned end of service in the `Sunset` response header.
 
 ## OpenAPI
 
