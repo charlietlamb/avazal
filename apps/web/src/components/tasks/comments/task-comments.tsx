@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { CommentList } from "@/components/tasks/comments/comment-list";
 import { TaskCommentComposer } from "@/components/tasks/comments/task-comment-composer";
 import { TaskCommentsMore } from "@/components/tasks/comments/task-comments-more";
+import { useTaskActivity } from "@/components/tasks/comments/use-task-activity";
 import { useTaskComments } from "@/components/tasks/comments/use-task-comments";
 import { PANE_NOTE, PaneSection } from "@/components/tasks/pane/pane-section";
 import { useTasks } from "@/components/tasks/tasks-context";
@@ -29,6 +30,8 @@ function NativeComments({
 }) {
   const { conversation } = useTasks("conversation");
   const thread = useTaskComments(task);
+  const activity = useTaskActivity(task);
+  const comments = thread.comments?.messages.length;
   return (
     <>
       <PaneBody>
@@ -43,10 +46,11 @@ function NativeComments({
               />
             ) : null
           }
-          count={thread.comments?.messages.length ?? null}
-          label="Comments"
+          count={comments === undefined ? null : comments + activity.length}
+          label="Activity"
         >
           <CommentList
+            activity={activity}
             comments={thread}
             empty="No comments yet."
             painted={painted}

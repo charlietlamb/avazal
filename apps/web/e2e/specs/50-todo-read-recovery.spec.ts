@@ -108,7 +108,7 @@ const retry = async (page: Page) => {
     .getByRole("button", { name: "Retry", exact: true })
     .click();
   await pane(page)
-    .getByRole("region", { name: "Comments", exact: true })
+    .getByRole("region", { name: "Activity", exact: true })
     .getByRole("button", { name: "Retry", exact: true })
     .click();
   await healthy(page);

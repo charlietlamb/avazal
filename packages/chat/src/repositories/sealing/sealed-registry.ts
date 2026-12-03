@@ -15,6 +15,7 @@ import {
   ScheduledMetadata,
   TaskRows,
   TaskViews,
+  TodoActivityRows,
   TodoFieldRows,
   TodoFieldValueRows,
 } from "./sealed-tables";
@@ -37,4 +38,5 @@ export const ChatSealedTables: readonly AnySealedTable[] = [
   TaskViews,
   TodoFieldRows,
   TodoFieldValueRows,
+  TodoActivityRows,
 ];

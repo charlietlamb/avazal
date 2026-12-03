@@ -1,6 +1,9 @@
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
+import { TaskActivityRow } from "@/components/tasks/comments/task-activity-row";
 import { TaskCommentMessage } from "@/components/tasks/comments/task-comment-message";
 import type { ItemComments } from "@/components/tasks/comments/use-item-comments";
+import type { TaskActivityChange } from "@/components/tasks/comments/use-task-activity";
 import { PANE_NOTE, PaneAction } from "@/components/tasks/pane/pane-section";
 
 function CommentsLoading() {
@@ -15,12 +18,32 @@ function CommentsLoading() {
   );
 }
 
+const atOf = (entry: ChatMessage | TaskActivityChange) =>
+  "sentAt" in entry ? entry.sentAt.getTime() : entry.at.getTime();
+
+const interleave = (
+  messages: readonly ChatMessage[],
+  activity: readonly TaskActivityChange[],
+  newerComments: boolean
+) => {
+  const newest = messages.at(-1);
+  const shown =
+    newerComments && newest
+      ? activity.filter((change) => change.at <= newest.sentAt)
+      : activity;
+  return [...messages, ...shown].sort((a, b) => atOf(a) - atOf(b));
+};
+
+const NO_ACTIVITY: readonly TaskActivityChange[] = [];
+
 export function CommentList({
+  activity = NO_ACTIVITY,
   comments: thread,
   empty,
   painted,
   unavailableNote,
 }: {
+  readonly activity?: readonly TaskActivityChange[];
   readonly comments: ItemComments;
   readonly empty: string;
   readonly painted: boolean;
@@ -37,6 +60,9 @@ export function CommentList({
     retryLabel,
     unavailable,
   } = thread;
+  const timeline = comments
+    ? interleave(comments.messages, activity, thread.hasMore)
+    : [];
   return (
     <div className="flex flex-col gap-3" data-design="todo-comments">
       {!(unavailable || refreshFailed) && continuation && (
@@ -70,13 +96,17 @@ export function CommentList({
       )}
       {painted && !unavailable && comments && (
         <WithMembers members={comments.members}>
-          {comments.messages.length === 0
+          {timeline.length === 0
             ? !(refreshFailed || loading) && (
                 <p className={PANE_NOTE}>{empty}</p>
               )
-            : comments.messages.map((message) => (
-                <TaskCommentMessage key={message.id} message={message} />
-              ))}
+            : timeline.map((entry) =>
+                "sentAt" in entry ? (
+                  <TaskCommentMessage key={entry.id} message={entry} />
+                ) : (
+                  <TaskActivityRow change={entry} key={entry.id} />
+                )
+              )}
         </WithMembers>
       )}
     </div>
