@@ -34,6 +34,7 @@ export function AgentPickMenu({
   const choices = directory.isError ? [] : (directory.data ?? []);
   const [query, setQuery] = useState("");
   const actions = useRef<DropdownMenuActions>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const searching = query.trim() !== "";
@@ -67,8 +68,19 @@ export function AgentPickMenu({
         align="start"
         anchor={trigger}
         className="max-h-80 w-60 overflow-y-auto"
-        finalFocus={trigger}
+        finalFocus={() => {
+          const document = menu.current?.ownerDocument;
+          const focused = document?.activeElement;
+          if (
+            focused === document?.body ||
+            menu.current?.contains(focused ?? null)
+          ) {
+            return trigger.current;
+          }
+          return false;
+        }}
         keepMounted
+        ref={menu}
         sideOffset={4}
       >
         <PickerSearch

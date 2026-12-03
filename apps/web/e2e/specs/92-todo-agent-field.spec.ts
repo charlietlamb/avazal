@@ -271,7 +271,7 @@ for (const theme of ["light", "dark"]) {
       await expect(trigger).toBeFocused();
       await expect(agentOf(page, FIELDS.none)).toHaveCount(0);
       await trigger.press("Enter");
-      await chooseAgent(page);
+      await expect(search).toBeFocused();
       await search.fill("Ada");
       await search.press("Enter");
       await handoff.getByRole("button", { name: "Instructions" }).click();
