@@ -5,3 +5,5 @@
 - [Privacy policy](https://www.avazal.com/privacy): The full policy, including what we collect and how to exercise your rights.
 - [Privacy policy overview](https://www.avazal.com/privacy.md): A plain-text guide to the policy.
 - [Terms of service](https://www.avazal.com/terms): Terms for using Avazal.
+- [About Avazal](https://www.avazal.com/about): What Avazal does and how workspace access works.
+- [Contact Avazal](https://www.avazal.com/contact): Support, privacy and security reporting.
