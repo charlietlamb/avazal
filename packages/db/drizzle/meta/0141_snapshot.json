@@ -1,6 +1,6 @@
 {
-  "id": "07fbf403-46ef-4e79-a629-0b26b644624a",
-  "prevId": "63f299d0-59e5-4d9d-83d2-140480860624",
+  "id": "775bc175-02a3-4d51-9371-a44b50e7e903",
+  "prevId": "8b07ee9b-ff34-46c9-a385-362e12bb74a0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -11729,99 +11729,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.github_merge_fact": {
-      "name": "github_merge_fact",
-      "schema": "",
-      "columns": {
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "installation_id": {
-          "name": "installation_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "repository_id": {
-          "name": "repository_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pull_request_id": {
-          "name": "pull_request_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pull_request_number": {
-          "name": "pull_request_number",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "base_ref": {
-          "name": "base_ref",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "merge_sha": {
-          "name": "merge_sha",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "merged_at": {
-          "name": "merged_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "received_at": {
-          "name": "received_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "github_merge_fact_installation_tenant_fk": {
-          "name": "github_merge_fact_installation_tenant_fk",
-          "tableFrom": "github_merge_fact",
-          "tableTo": "github_installation",
-          "columnsFrom": [
-            "installation_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "github_merge_fact_pk": {
-          "name": "github_merge_fact_pk",
-          "columns": [
-            "installation_id",
-            "repository_id",
-            "pull_request_id",
-            "merge_sha"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.linear_connect_intent": {
       "name": "linear_connect_intent",
       "schema": "",
@@ -14166,6 +14073,121 @@
           ],
           "columnsTo": [
             "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.todo_activity": {
+      "name": "todo_activity",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "work_item_id": {
+          "name": "work_item_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "field_id": {
+          "name": "field_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_user_id": {
+          "name": "actor_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "change": {
+          "name": "change",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "at": {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "todo_activity_item_idx": {
+          "name": "todo_activity_item_idx",
+          "columns": [
+            {
+              "expression": "work_item_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "todo_activity_field_fk": {
+          "name": "todo_activity_field_fk",
+          "tableFrom": "todo_activity",
+          "tableTo": "todo_field",
+          "columnsFrom": [
+            "field_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "todo_activity_item_fk": {
+          "name": "todo_activity_item_fk",
+          "tableFrom": "todo_activity",
+          "tableTo": "work_item",
+          "columnsFrom": [
+            "work_item_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"

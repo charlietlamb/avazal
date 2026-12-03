@@ -1,5 +1,5 @@
 {
-  "id": "63f299d0-59e5-4d9d-83d2-140480860624",
+  "id": "8b07ee9b-ff34-46c9-a385-362e12bb74a0",
   "prevId": "cfbd63e4-71c8-46fe-9d22-4c3a4a8b605f",
   "version": "7",
   "dialect": "postgresql",
@@ -1344,31 +1344,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "executor": {
-          "name": "executor",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'connected'"
-        },
-        "native_input": {
-          "name": "native_input",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "native_result": {
-          "name": "native_result",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "native_progress": {
-          "name": "native_progress",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "harness": {
           "name": "harness",
           "type": "text",
@@ -1885,19 +1860,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "native_slack": {
-          "name": "native_slack",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revision": {
-          "name": "revision",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
         },
         "routes": {
           "name": "routes",
@@ -14073,6 +14035,121 @@
           ],
           "columnsTo": [
             "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.todo_activity": {
+      "name": "todo_activity",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "work_item_id": {
+          "name": "work_item_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "field_id": {
+          "name": "field_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_user_id": {
+          "name": "actor_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "change": {
+          "name": "change",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "at": {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "todo_activity_item_idx": {
+          "name": "todo_activity_item_idx",
+          "columns": [
+            {
+              "expression": "work_item_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "todo_activity_field_fk": {
+          "name": "todo_activity_field_fk",
+          "tableFrom": "todo_activity",
+          "tableTo": "todo_field",
+          "columnsFrom": [
+            "field_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "todo_activity_item_fk": {
+          "name": "todo_activity_item_fk",
+          "tableFrom": "todo_activity",
+          "tableTo": "work_item",
+          "columnsFrom": [
+            "work_item_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"

@@ -1,6 +1,7 @@
 import { Membership } from "@avazal/auth/membership/membership";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import type { Database } from "@avazal/db/client";
+import { Database } from "@avazal/db/client";
+import { chatAccount } from "@avazal/db/schema";
 import {
   type DocumentError,
   DocumentStorageFailed,
@@ -71,6 +72,19 @@ export const runSync = <A, E>(
       Effect.gen(function* () {
         const member = yield* seedOrganization("sync");
         yield* seedChatWorkspace(member.organizationId, source.workspaceId);
+        const db = yield* Database;
+        yield* Effect.promise(() =>
+          db.insert(chatAccount).values({
+            id: "chac_test",
+            workspaceId: source.workspaceId,
+            organizationId: member.organizationId,
+            userId: member.userId,
+            memberExternalId: "U1",
+            status: "active",
+            createdAt: new Date(0),
+            updatedAt: new Date(0),
+          })
+        );
         const remote = yield* Ref.make<DocumentSnapshot>({
           title: "Canvas",
           markdown: "base",

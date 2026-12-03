@@ -92,7 +92,7 @@ test.describe("todo board", () => {
     await card(page, QUANTITY).click();
     const pane = page.getByRole("complementary", { name: "Item details" });
     await expect(pane).toContainText(QUANTITY);
-    await expect(pane).toContainText("Comments");
+    await expect(pane).toContainText("Activity");
   });
 
   test("loading draws lane skeletons, not a table", async ({ page }) => {
