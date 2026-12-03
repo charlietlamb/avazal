@@ -31,8 +31,8 @@ Owner decisions this plan holds to (2026-12-03): the composer has only trigger, 
 
 | PR | What it adds | Plan |
 |---|---|---|
-| #1147 Slack native runner (draft) | `native-event.ts` event identity, native run columns (migration 0141), admission and `trigger-starts` edits | Reuse its event identity as `EventKey` (below) if it lands first; otherwise this plan defines `EventKey` and #1147 rebases onto it. Don't ship two event identities |
-| #1148 GitHub merge facts (draft) | Installation-verified merge facts (migration 0142), behind `GITHUB_MERGE_FACTS_ENABLED` | Its verified read is the source for **Merged** in P4. The delivery parser in P3 must keep its fields |
+| #1147 Slack native runner (draft) | `native-event.ts` event identity, native run columns (own migration), admission and `trigger-starts` edits | Reuse its event identity as `EventKey` (below) if it lands first; otherwise this plan defines `EventKey` and #1147 rebases onto it. Don't ship two event identities |
+| #1148 GitHub merge facts (draft) | Installation-verified merge facts (own migration), behind `GITHUB_MERGE_FACTS_ENABLED` | Its verified read is the source for **Merged** in P4. The delivery parser in P3 must keep its fields |
 | #1154 GitHub draft composer (draft) | Prompt classification (`trigger-event.ts`) that decides the event from prompt words, a GitHub draft picker, read-only preview | Close or cut down. Its regex event classification contradicts "never guess the source from words", and its picker isn't the Paper design. Its preview authorization tests are worth keeping |
 
 Migration numbers: `main` ends at 0139. Take the next free number when each step merges (0143 if both drafts land first) and regenerate the journal; never hand-edit a number another branch owns.
