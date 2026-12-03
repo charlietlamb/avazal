@@ -1,7 +1,5 @@
-import type {
-  Trigger,
-  TriggerConditions,
-} from "@avazal/schema/ambient/triggers/trigger";
+import type { PastMatchesQuery } from "@avazal/schema/ambient/triggers/past-match";
+import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { useQuery } from "@tanstack/react-query";
 import { SensitivitySlider } from "@/components/triggers/sensitivity-slider";
 import { CAUGHT_SPAN, caughtCount } from "@/triggers/sensitivity";
@@ -11,18 +9,16 @@ import {
 } from "@/triggers/triggers-queries";
 
 export function PaneSensitivity({
-  conditions,
   editable,
+  query,
   trigger,
 }: {
-  readonly conditions: TriggerConditions;
   readonly editable: boolean;
+  readonly query: PastMatchesQuery;
   readonly trigger: Trigger;
 }) {
   const set = useSetSensitivity(trigger);
-  const levels = useQuery(
-    matchLevelsQuery({ triggerId: trigger.id, when: conditions })
-  ).data;
+  const levels = useQuery(matchLevelsQuery(query)).data;
   return (
     <section className="flex flex-col gap-2.5 px-5 pt-6">
       <SensitivitySlider

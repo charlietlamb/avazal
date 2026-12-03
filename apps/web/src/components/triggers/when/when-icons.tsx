@@ -41,6 +41,13 @@ export const ScheduleGlyph = glyph(
   </>
 );
 
+export const CalendarGlyph = glyph(
+  <>
+    <rect height="10.5" rx="1.5" width="11" x="2.5" y="3" {...LINE} />
+    <path d="M2.5 6.5h11M5.5 1.75v2.5M10.5 1.75v2.5" {...LINE} />
+  </>
+);
+
 export const FitsGlyph = glyph(
   <path d="M2.5 3.5h11l-4.2 5v4l-2.6 1.2V8.5z" {...LINE} />
 );
@@ -54,14 +61,17 @@ export const PullRequestGlyph = glyph(
     <circle cx="4.5" cy="3.5" r="1.5" {...LINE} />
     <circle cx="4.5" cy="12.5" r="1.5" {...LINE} />
     <circle cx="11.5" cy="12.5" r="1.5" {...LINE} />
-    <path d="M4.5 5v6M11.5 11V6.5a2 2 0 0 0-2-2H7M8.5 3 7 4.5 8.5 6" {...LINE} />
+    <path
+      d="M4.5 5v6M11.5 11V6.5a2 2 0 0 0-2-2H7M8.5 3 7 4.5 8.5 6"
+      {...LINE}
+    />
   </>
 );
 
 export const IssueGlyph = glyph(
   <>
     <circle cx="8" cy="8" r="5.5" {...LINE} />
-    <circle cx="8" cy="8" fill="currentColor" r="1" {...LINE} />
+    <circle cx="8" cy="8" r="1" {...LINE} fill="currentColor" />
   </>
 );
 
@@ -79,6 +89,12 @@ export const BranchGlyph = glyph(
     <circle cx="11" cy="6" r="1.5" {...LINE} />
     <path d="M5 5.5v5M11 7.5c0 2-2 2.5-6 3" {...LINE} />
   </>
+);
+
+export const CaretGlyph = (props: GlyphProps) => (
+  <svg aria-hidden="true" height={12} viewBox="0 0 16 16" width={12} {...props}>
+    <path d="M4 6l4 4 4-4" {...ROUND_STROKE} strokeWidth="1.8" />
+  </svg>
 );
 
 export const AddGlyph = (props: GlyphProps) => (

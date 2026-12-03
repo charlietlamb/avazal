@@ -1,7 +1,7 @@
 import {
-  NEW_GITHUB,
   type GithubRepositoryId,
   type GithubWhen,
+  NEW_GITHUB,
 } from "@avazal/schema/ambient/triggers/github-when";
 import {
   ANY,
@@ -51,15 +51,10 @@ export const withSource = (
   source: TriggerSource
 ): WhenValues => ({
   ...when,
-  sources:
-    source._tag === "Schedule"
-      ? [source]
-      : [
-          ...when.sources.filter(
-            ({ _tag }) => _tag !== source._tag && _tag !== "Schedule"
-          ),
-          source,
-        ].toSorted((a, b) => ORDER.indexOf(a._tag) - ORDER.indexOf(b._tag)),
+  sources: [
+    ...when.sources.filter(({ _tag }) => _tag !== source._tag),
+    source,
+  ].toSorted((a, b) => ORDER.indexOf(a._tag) - ORDER.indexOf(b._tag)),
 });
 
 export const withoutSource = (
@@ -125,8 +120,7 @@ export const toggleFamily = <A>(
 
 export const anyFamily = <A>(
   selection: Selection<A> | undefined
-): Selection<A> | undefined =>
-  selection?._tag === "Any" ? undefined : ANY;
+): Selection<A> | undefined => (selection?._tag === "Any" ? undefined : ANY);
 
 export const toggleRepository = (
   github: GithubWhen,
