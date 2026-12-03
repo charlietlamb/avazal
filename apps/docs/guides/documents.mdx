@@ -64,10 +64,13 @@ A canvas is edited as a draft in Avazal, then published to Slack, so a half-fini
 curl -X POST https://api.avazal.com/v1/documents.publish \
   -H "Authorization: Bearer $AVAZAL_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"id": "doc_…", "expectedGeneration": 2, "bodyWrite": "replace-document", "idempotencyKey": "launch-notes-1"}'
+  -H "Idempotency-Key: launch-notes-1" \
+  -d '{"id": "doc_…", "expectedGeneration": 2, "bodyWrite": "replace-document"}'
 ```
 
-`bodyWrite` is `replace-document` to replace the body, or `append-only` to only add to the end. Reuse the same `idempotencyKey` when you retry. The result is the document with its `publish` block; `publish.operation.state` is `queued` or `applying` while Slack applies it. Call `documents.get` with the operation's id as `operationId` until the state is `verified`, `conflict` or `failed`. Add `refresh: true` to read the canvas as Slack now has it.
+For HTTP, send the key in the `Idempotency-Key` header or the existing `idempotencyKey` JSON field. MCP and CLI calls still use `idempotencyKey`. If you send both, they must match. Reuse the same key with the same draft generation and write mode to get the original operation back. Reusing the key for the same canvas with a different generation or write mode returns `409 DocumentConflict`.
+
+`bodyWrite` is `replace-document` to replace the body, or `append-only` to only add to the end. The result is the document with its `publish` block; `publish.operation.state` is `queued` or `applying` while Slack applies it. Call `documents.get` with the operation's id as `operationId` until the state is `verified`, `conflict` or `failed`. Add `refresh: true` to read the canvas as Slack now has it.
 
 If the canvas changed in Slack after your draft began, saving the draft fails with `DocumentConflict`. Read the canvas again, merge your change into its latest text, and call `documents.update` with `resolve: true`, the merged `markdown` and the fresh `revisionId`.
 

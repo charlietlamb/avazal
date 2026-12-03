@@ -2,7 +2,12 @@ import type {
   AgentConnectionId,
   AgentRunId,
 } from "@avazal/schema/agents/runs/ids";
-import { queryOptions, skipToken } from "@tanstack/react-query";
+import type { RunView } from "@avazal/schema/agents/runs/run";
+import {
+  type QueryClient,
+  queryOptions,
+  skipToken,
+} from "@tanstack/react-query";
 import {
   fetchCaptains,
   fetchCredentials,
@@ -32,6 +37,12 @@ export const runKeys = {
     ] as const,
   images: (fileIds: readonly string[]) => ["run-images", ...fileIds] as const,
 };
+
+export const seedRun = (client: QueryClient, run: RunView) =>
+  client.setQueryData<readonly RunView[]>(runKeys.list(), (runs = []) => [
+    run,
+    ...runs.filter(({ id }) => id !== run.id),
+  ]);
 
 export const runsQuery = () =>
   queryOptions({

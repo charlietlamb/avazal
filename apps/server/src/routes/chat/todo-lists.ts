@@ -18,11 +18,12 @@ import {
 import { Database } from "@avazal/db/client";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
-import type {
-  FieldValue,
-  Task,
-  TaskField,
-  TaskSource,
+import {
+  type FieldValue,
+  type Task,
+  type TaskField,
+  type TaskSource,
+  taskTitle,
 } from "@avazal/schema/tasks/tasks";
 import {
   FieldNotFound,
@@ -192,6 +193,7 @@ export const makeTodoLists = Effect.gen(function* () {
       return {
         key,
         task: attached,
+        title: taskTitle(source.fields, task),
         workItemId: attached.work.id,
         fields: yield* fields.list(key),
         reread,

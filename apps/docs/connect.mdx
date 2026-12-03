@@ -1,5 +1,5 @@
 ---
-title: MCP
+title: Avazal MCP server
 sidebarTitle: Connect an agent
 description: Connect Claude, ChatGPT, Claude Code, Cursor or any MCP client to Avazal by URL and sign in, with an API key, or locally through the desktop app.
 icon: plug
@@ -46,6 +46,8 @@ claude mcp add --transport http avazal https://api.avazal.com/mcp
 - **ChatGPT:** turn on developer mode, open **Settings → Apps & Connectors**, and create a connector with the URL and OAuth authentication.
 - **Cursor:** add the entry above to `mcp.json`, then choose **Connect** or **Needs login** in Cursor's tool settings.
 - **Any other client with sign-in support,** such as the official MCP Inspector: add the URL.
+
+For clients that discover servers through the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.avazal%2Fmcp/versions/latest), the server name is `com.avazal/mcp`. Registry discovery does not bypass sign-in or approval.
 
 ### Approve what the app can do
 

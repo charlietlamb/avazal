@@ -1,3 +1,4 @@
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   agentConnection,
@@ -35,7 +36,7 @@ import {
 } from "@avazal/schema/tasks/agent-claim";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
+import { Clock, Context, Effect, Layer, Option, Runtime, Schema } from "effect";
 import { Rejected } from "../../domain/errors";
 import type {
   AgentNames,
@@ -43,6 +44,7 @@ import type {
   ItemClaims,
 } from "../../domain/tasks/agent-claim";
 import type { Tx } from "../db/tx";
+import { AgentClaimRows } from "../sealing/sealed-tables";
 import { makeAgentHandoffs } from "./agent-handoffs";
 
 export interface NewClaim {
@@ -57,15 +59,19 @@ export interface NewClaim {
 
 interface NewHandoff extends NewClaim {
   readonly conversationId: string;
+  readonly instructions?: string;
   readonly mode: AgentHandoffMode;
 }
 
-const sameHandoff = (
-  existing: typeof workItemAgentClaim.$inferSelect,
-  handoff: NewHandoff | undefined
-) =>
+type StoredClaim = Omit<
+  typeof workItemAgentClaim.$inferSelect,
+  "instructions"
+> & { readonly instructions: string | null };
+
+const sameHandoff = (existing: StoredClaim, handoff: NewHandoff | undefined) =>
   handoff !== undefined &&
   existing.linkedFrom === "manual" &&
+  (existing.instructions ?? undefined) === handoff.instructions &&
   (existing.handoffMode ?? "assign") === handoff.mode &&
   sameAgent(existing.agent, handoff.agent) &&
   existing.target?.id === handoff.target?.id &&
@@ -73,7 +79,7 @@ const sameHandoff = (
 
 const replacementBlocked = async (
   tx: Tx,
-  existing: typeof workItemAgentClaim.$inferSelect | undefined
+  existing: StoredClaim | undefined
 ) => {
   if (existing?.launchRunId) {
     const [finished] = await tx
@@ -167,6 +173,9 @@ const harnessOf = (provider: string) =>
   Option.getOrNull(Option.map(decodeProvider(provider), harnessOfProvider));
 
 const claimColumns = {
+  id: workItemAgentClaim.id,
+  organizationId: workItemAgentClaim.organizationId,
+  instructions: workItemAgentClaim.instructions,
   workItemId: workItemAgentClaim.workItemId,
   agent: workItemAgentClaim.agent,
   target: workItemAgentClaim.target,
@@ -216,7 +225,10 @@ const selectClaims = (
     )
     .orderBy(desc(workItemAgentClaim.createdAt));
 
-type ClaimRow = Awaited<ReturnType<typeof selectClaims>>[number];
+type ClaimRow = Omit<
+  Awaited<ReturnType<typeof selectClaims>>[number],
+  "instructions"
+> & { readonly instructions: string | null };
 
 const informDeliveryOf = ({ mode, informedAt, deliveryRunId }: ClaimRow) => {
   if (mode !== "inform") {
@@ -230,6 +242,7 @@ const informDeliveryOf = ({ mode, informedAt, deliveryRunId }: ClaimRow) => {
 
 const recordOf = (row: ClaimRow): ClaimRecord => ({
   agent: row.agent,
+  instructions: row.instructions ?? undefined,
   mode: row.mode ?? undefined,
   informedAt: row.informedAt ?? undefined,
   informDelivery: informDeliveryOf(row),
@@ -266,6 +279,7 @@ export const AgentClaimsLive = Layer.effect(
   AgentClaims,
   Effect.gen(function* () {
     const db = yield* Database;
+    const sealed = yield* SealedTables;
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
 
     const activeOf = (organizationId: string, workItemId: WorkItemId) =>
@@ -368,8 +382,11 @@ export const AgentClaimsLive = Layer.effect(
         const records =
           workItemIds.length === 0
             ? []
-            : (yield* Effect.promise(() =>
-                selectClaims(db, organizationId, workItemIds)
+            : (yield* sealed.open(
+                AgentClaimRows,
+                yield* Effect.promise(() =>
+                  selectClaims(db, organizationId, workItemIds)
+                )
               )).map((row) => ({ id: row.workItemId, record: recordOf(row) }));
         const claims = new Map<WorkItemId, ItemClaims>();
         for (const { id, record } of records) {
@@ -405,6 +422,30 @@ export const AgentClaimsLive = Layer.effect(
         handoff?.mode === "start"
           ? yield* makeBrandedId(AgentRunId, "arun")
           : null;
+      const run = Runtime.runPromise(yield* Effect.runtime<never>());
+      const [row] =
+        claim === null
+          ? []
+          : yield* sealed.seal(AgentClaimRows, [
+              {
+                id: crypto.randomUUID(),
+                workItemId,
+                organizationId,
+                agent: claim.agent,
+                target: claim.target,
+                captain: claim.captain,
+                runId: claim.runId,
+                launchRunId,
+                handoffMode: handoff?.mode,
+                conversationId: handoff?.conversationId,
+                instructions: handoff?.instructions ?? null,
+                linkedFrom: claim.linkedFrom,
+                viaUserId: claim.viaUserId,
+                links: [],
+                heartbeatAt: claim.live ? at : null,
+                createdAt: at,
+              },
+            ]);
       const result = yield* Effect.promise(() =>
         db.transaction(async (tx) => {
           await tx
@@ -418,11 +459,16 @@ export const AgentClaimsLive = Layer.effect(
             )
             .for("update");
           const active = activeOf(organizationId, workItemId);
-          const [existing] = await tx
-            .select()
-            .from(workItemAgentClaim)
-            .where(active)
-            .for("update");
+          const [existing] = await run(
+            sealed.open(
+              AgentClaimRows,
+              await tx
+                .select()
+                .from(workItemAgentClaim)
+                .where(active)
+                .for("update")
+            )
+          );
           if (existing !== undefined && sameHandoff(existing, handoff)) {
             return decodeLaunchId(existing.launchRunId);
           }
@@ -434,23 +480,8 @@ export const AgentClaimsLive = Layer.effect(
             .update(workItemAgentClaim)
             .set({ endedAt: at })
             .where(active);
-          if (claim !== null) {
-            await tx.insert(workItemAgentClaim).values({
-              workItemId,
-              organizationId,
-              agent: claim.agent,
-              target: claim.target,
-              captain: claim.captain,
-              runId: claim.runId,
-              launchRunId,
-              handoffMode: handoff?.mode,
-              conversationId: handoff?.conversationId,
-              linkedFrom: claim.linkedFrom,
-              viaUserId: claim.viaUserId,
-              links: [],
-              heartbeatAt: claim.live ? at : null,
-              createdAt: at,
-            });
+          if (row !== undefined) {
+            await tx.insert(workItemAgentClaim).values(row);
           }
           return launchRunId;
         })
@@ -535,7 +566,7 @@ export const AgentClaimsLive = Layer.effect(
     return AgentClaims.of({
       assign,
       end,
-      handoffs: makeAgentHandoffs(db),
+      handoffs: makeAgentHandoffs(db, sealed),
       read,
       record,
       renew,

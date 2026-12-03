@@ -153,6 +153,7 @@ export const workItemAgentClaim = pgTable(
     conversationId: text("conversation_id"),
     informedAt: instant("informed_at"),
     deliveryRunId: text("delivery_run_id"),
+    instructions: sealed("instructions"),
     linkedFrom: text("linked_from").notNull(),
     viaUserId: text("via_user_id"),
     links: jsonb("links").$type<readonly ClaimLink[]>().notNull(),

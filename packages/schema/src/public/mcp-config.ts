@@ -1,6 +1,14 @@
-import { API_ORIGIN, MCP_PATH } from "./endpoints";
+import { API_ORIGIN, ICON_URL, MCP_PATH, SITE_ORIGIN } from "./endpoints";
 
 export const MCP_SERVER_NAME = "avazal";
+export const MCP_SERVER_ICONS = [
+  { src: ICON_URL, mimeType: "image/png", sizes: ["512x512"] },
+  {
+    src: `${SITE_ORIGIN}/favicon.svg`,
+    mimeType: "image/svg+xml",
+    sizes: ["any"],
+  },
+];
 export const CODEX_SECTION = `[mcp_servers.${MCP_SERVER_NAME}]`;
 
 type TomlValue = string | readonly string[];

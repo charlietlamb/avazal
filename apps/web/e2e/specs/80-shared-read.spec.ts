@@ -139,7 +139,7 @@ test.describe("signed out, anyone with the link", () => {
     const bar = page.locator('[data-design="shared-link-bar"]');
     await expect(bar).toContainText("Shared by Charlie Lamb");
     await expect(
-      bar.getByRole("button", { name: "Continue with Slack to edit" })
+      bar.getByRole("button", { name: "Sign in to edit" })
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Open in Avazal" })
@@ -207,7 +207,7 @@ test.describe("signed out, anyone with the link", () => {
       await expect(run.getByText(paragraph)).toBeVisible();
     }
     await expect(
-      page.getByRole("button", { name: "Continue with Slack to follow up" })
+      page.getByRole("button", { name: "Sign in to follow up" })
     ).toBeVisible();
   });
 

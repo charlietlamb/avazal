@@ -1,6 +1,6 @@
 {
-  "id": "888243e1-84fb-407a-8c14-9b9de92f363f",
-  "prevId": "775bc175-02a3-4d51-9371-a44b50e7e903",
+  "id": "f9913a0e-a81e-4061-a413-9dd4983f72fe",
+  "prevId": "f39934fc-8d02-4af2-811a-506352eb9ae6",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -11729,99 +11729,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.github_merge_fact": {
-      "name": "github_merge_fact",
-      "schema": "",
-      "columns": {
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "installation_id": {
-          "name": "installation_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "repository_id": {
-          "name": "repository_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pull_request_id": {
-          "name": "pull_request_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pull_request_number": {
-          "name": "pull_request_number",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "base_ref": {
-          "name": "base_ref",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "merge_sha": {
-          "name": "merge_sha",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "merged_at": {
-          "name": "merged_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "received_at": {
-          "name": "received_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "github_merge_fact_installation_tenant_fk": {
-          "name": "github_merge_fact_installation_tenant_fk",
-          "tableFrom": "github_merge_fact",
-          "tableTo": "github_installation",
-          "columnsFrom": [
-            "installation_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "github_merge_fact_pk": {
-          "name": "github_merge_fact_pk",
-          "columns": [
-            "installation_id",
-            "repository_id",
-            "pull_request_id",
-            "merge_sha"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.linear_connect_intent": {
       "name": "linear_connect_intent",
       "schema": "",
@@ -14719,6 +14626,12 @@
         "delivery_run_id": {
           "name": "delivery_run_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "instructions": {
+          "name": "instructions",
+          "type": "bytea",
           "primaryKey": false,
           "notNull": false
         },

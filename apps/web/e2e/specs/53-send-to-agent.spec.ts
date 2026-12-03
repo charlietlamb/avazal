@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openRun, runCard } from "../agent-chat";
 import {
   CHAT_STATE,
   message,
@@ -32,6 +33,7 @@ for (const theme of ["dark", "light"] as const) {
         }),
       FAKE_AGENT_KEY
     );
+    await page.reload();
     await sidebarLink(page, "design").click();
     const row = message(page, SOURCE);
     await row.hover();
@@ -52,9 +54,18 @@ for (const theme of ["dark", "light"] as const) {
       (request) =>
         request.method() === "POST" && request.url().endsWith("/v1/agents/runs")
     );
+    const chatUrl = page.url();
     await prompt.press("Enter");
     expect((await started).postDataJSON()).toMatchObject({
       source: { _tag: "ChatThread" },
+    });
+    await expect(prompt).toHaveCount(0);
+    expect(page.url()).toBe(chatUrl);
+    const card = runCard(row);
+    await expect(card).toHaveCount(1);
+    await expect(openRun(card)).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath(`run-under-message-${theme}.png`),
     });
   });
 }

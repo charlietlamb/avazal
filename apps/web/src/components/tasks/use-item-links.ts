@@ -1,3 +1,4 @@
+import { todoViewableId, viewablePath } from "@avazal/schema/refs/viewable";
 import type { Task } from "@avazal/schema/tasks/tasks";
 import { useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
@@ -5,6 +6,7 @@ import { workspacesQuery } from "@/chat/data/chat-queries";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useTasksLatest } from "@/components/tasks/tasks-context";
 import { showTodoToast } from "@/components/tasks/todo-toast";
+import { openInNewTab } from "@/panes/open-in-new-tab";
 import { avazalItemLink, slackItemLink } from "@/tasks/links/item-links";
 
 const URL_TEAM = /\/(?:client|docs|lists)\/(T[A-Z0-9]+)/;
@@ -42,6 +44,16 @@ export function useItemLinks() {
         }),
         "Avazal link copied"
       );
+    },
+    openPage: (task: Task) => {
+      if (workspaceId !== null) {
+        openInNewTab(
+          viewablePath(
+            workspaceId,
+            todoViewableId(latest().source.ref.fileId, task.id)
+          )
+        );
+      }
     },
     copySlack: (task: Task) => {
       const { source } = latest();

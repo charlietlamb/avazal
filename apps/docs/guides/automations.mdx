@@ -32,6 +32,8 @@ Once an ask ships, Avazal drafts a reply. `asks.reply` posts it as you in the or
 avazal runs.create '{"ask": "chcv_…@1733050000.123456", "agent": "avazal"}'
 ```
 
+REST clients can send `Prefer: respond-async` to receive `202 Accepted`. Send a GET to the response’s `Location` with your API credential, and stop polling when `terminal` is true. The status URL is REST-only; CLI and MCP calls are unchanged.
+
 When an agent in a run calls `runs.ask`, the person who started the run answers it with `runs.answer`: `decision` is `approved`, `dismissed`, `edited` with the new `input`, or `replied` with `text`. Only that person can answer, never an agent, and an expired ask can't be answered. What an agent does inside a run is in [Identities and runs](/guides/identities#runs).
 
 ## Triggers

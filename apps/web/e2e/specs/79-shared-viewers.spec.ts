@@ -123,7 +123,7 @@ test("an Anyone-with-the-link visitor reads the list but cannot add or change an
   await expect(bar).toContainText("Anyone with the link can view");
   await expect(bar).toContainText("Shared by Charlie Lamb");
   await expect(
-    bar.getByRole("button", { name: "Continue with Slack to edit" })
+    bar.getByRole("button", { name: "Sign in to edit" })
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Open in Avazal" })).toHaveCount(
     0

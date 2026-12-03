@@ -483,6 +483,40 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
+test("a to-do row's menu opens the to-do as its own centred page", async ({
+  page,
+}, info) => {
+  await page.goto(
+    `/chat?workspace=${workspaceId}&conversation=${channelId}&panel=list:${listId}`
+  );
+  const target = page.locator(`[data-row="${itemId}"]`);
+  await expect(target).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await target.hover();
+  await target.getByRole("button", { name: "Item actions" }).click();
+  await page.getByRole("menuitem", { name: "Open in new tab" }).click();
+  await expect(page).toHaveURL((url) => url.pathname === todoPath());
+  const todo = frame(page, "todo");
+  await expect(
+    todo.locator("[data-design=todo-pane]").getByText(TODO).first()
+  ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  const column = await todo
+    .locator("[data-design=todo-pane-body] > div")
+    .boundingBox();
+  expect(column?.width).toBeLessThanOrEqual(720);
+  await expect(todo.getByRole("region", { name: "Activity" })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("todo-page.png") });
+  await todo
+    .locator("[data-design=todo-pane]")
+    .getByRole("button", { name: "Item actions" })
+    .click();
+  await expect(
+    page.getByRole("menuitem", { name: "Copy Avazal link" })
+  ).toBeVisible();
+  await expect(
+    page.getByRole("menuitem", { name: "Open in new tab" })
+  ).toHaveCount(0);
+});
+
 const expectStill = async (page: Page) => {
   await settle(page);
   const shifts = await takeShifts(page);
@@ -577,7 +611,7 @@ for (const { kind, path, theme, title, content } of [
   { kind: "todo", path: todoPath, theme: "light", title: TODO, content: TODO },
   { kind: "list", path: listPath, theme: "light", title: LIST, content: TODO },
 ] as const) {
-  test(`a signed-out member link returns to the ${kind} after Slack sign-in · ${theme}`, async ({
+  test(`a signed-out member link returns to the ${kind} after sign-in · ${theme}`, async ({
     browser,
   }, info) => {
     const context = await browser.newContext({
@@ -607,7 +641,7 @@ for (const { kind, path, theme, title, content } of [
       page.getByRole("heading", { name: "Sign in to view this" })
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Continue with Slack" })
+      page.getByRole("button", { name: "Continue with Google" })
     ).toBeVisible();
     expect(await page.content()).not.toContain(title);
     await expect(page).toHaveURL(returnPath);
@@ -749,7 +783,7 @@ for (const theme of ["dark", "light"] as const) {
     await visitor.goto(links.get("canvas") ?? "");
     const canvas = visitor.locator("[data-shared-viewable=canvas]");
     await expect(
-      visitor.getByRole("button", { name: "Continue with Slack" })
+      visitor.getByRole("button", { name: "Continue with Google" })
     ).toHaveCount(0);
     await expect(canvas.getByText(CANVAS_TEXT)).toBeVisible({
       timeout: SYNC_TIMEOUT_MS,

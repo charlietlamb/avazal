@@ -1,5 +1,5 @@
 {
-  "id": "775bc175-02a3-4d51-9371-a44b50e7e903",
+  "id": "f39934fc-8d02-4af2-811a-506352eb9ae6",
   "prevId": "8b07ee9b-ff34-46c9-a385-362e12bb74a0",
   "version": "7",
   "dialect": "postgresql",
@@ -1344,31 +1344,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "executor": {
-          "name": "executor",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'connected'"
-        },
-        "native_input": {
-          "name": "native_input",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "native_result": {
-          "name": "native_result",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "native_progress": {
-          "name": "native_progress",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "harness": {
           "name": "harness",
           "type": "text",
@@ -1885,19 +1860,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "native_slack": {
-          "name": "native_slack",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revision": {
-          "name": "revision",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
         },
         "routes": {
           "name": "routes",
@@ -14626,6 +14588,12 @@
         "delivery_run_id": {
           "name": "delivery_run_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "instructions": {
+          "name": "instructions",
+          "type": "bytea",
           "primaryKey": false,
           "notNull": false
         },
