@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import {
   todoHandoffReference,
+  todoInformLine,
   todoInformPreface,
   todoStartPrompt,
 } from "./todo-handoff-prompt";
@@ -17,6 +18,20 @@ test("hands off the public MCP item ID and a separate readable link", () => {
   expect(reference).toContain("Todo ID: chcv_12345678/F123/REC456");
   expect(reference).toContain("https://www.avazal.com/o/tsk_F123.REC456");
   expect(todoStartPrompt(todo)).toContain(reference);
+});
+
+test("Start carries the requester's instructions after the Todo reference", () => {
+  expect(todoStartPrompt(todo, "Open a draft PR.\nAsk first.")).toContain(
+    `${todoHandoffReference(todo)}\n\nYour requester's instructions for this Todo:\nOpen a draft PR.\nAsk first.\n\n`
+  );
+  expect(todoStartPrompt(todo)).not.toContain("requester's instructions");
+});
+
+test("Inform nests each Todo's instructions under its line", () => {
+  expect(todoInformLine(todo, "Keep it small.\nNo merges.")).toBe(
+    `- ${todoHandoffReference(todo)}\n  Your requester's instructions for this Todo:\n  Keep it small.\n  No merges.`
+  );
+  expect(todoInformLine(todo, null)).toBe(`- ${todoHandoffReference(todo)}`);
 });
 
 test("Inform permits only authorized reconciliation and does not start work", () => {
