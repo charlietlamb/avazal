@@ -45,9 +45,10 @@ const IN_DMS: TriggerCondition = {
   op: { _tag: "Is", values: ["@dms"] },
 };
 
-const messages = (
-  conditions: readonly TriggerCondition[]
-): MessageWhen => ({ ...NEW_SOURCE.Message, conditions });
+const messages = (conditions: readonly TriggerCondition[]): MessageWhen => ({
+  ...NEW_SOURCE.Message,
+  conditions,
+});
 
 const FRIDAYS: ScheduleWhen = {
   _tag: "Schedule",
@@ -116,9 +117,7 @@ describe("draftOf", () => {
 
   test("a team trigger watching DMs or email isn't ready to save", () => {
     expect(
-      draftOf(
-        filled({ scope: "team" }, [messages([IN_DMS_OR_SUPPORT])])
-      )
+      draftOf(filled({ scope: "team" }, [messages([IN_DMS_OR_SUPPORT])]))
     ).toBeNull();
   });
 
@@ -266,7 +265,10 @@ describe("the owner's words", () => {
         ...stored(
           whenOf(
             messages([
-              { fieldId: "where", op: { _tag: "Is", values: ["chcv_shipped"] } },
+              {
+                fieldId: "where",
+                op: { _tag: "Is", values: ["chcv_shipped"] },
+              },
             ])
           )
         ),

@@ -16,8 +16,8 @@ import {
 } from "@avazal/schema/ambient/policy";
 import {
   PauseReason,
-  TriggerScope,
   SourceKind,
+  TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { sql } from "drizzle-orm";
 import {

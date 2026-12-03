@@ -53,7 +53,7 @@ export const repositoriesOf = (
   names: WhenNames
 ) => picked(repositories).map(names.repository);
 
-export const sourceLabel = (source: TriggerSource, names: WhenNames) => {
+const sourceLabel = (source: TriggerSource, names: WhenNames) => {
   switch (source._tag) {
     case "Message":
       return `${

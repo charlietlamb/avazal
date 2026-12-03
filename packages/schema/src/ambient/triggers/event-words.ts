@@ -26,7 +26,11 @@ export const SLACK_EVENT_WORDS: Readonly<Record<SlackEvent, EventWords>> = {
     phrase: "a direct message",
     short: "DMs",
   },
-  reaction: { label: "Reaction added", phrase: "a reaction", short: "reactions" },
+  reaction: {
+    label: "Reaction added",
+    phrase: "a reaction",
+    short: "reactions",
+  },
   file: { label: "File shared", phrase: "a shared file", short: "files" },
 };
 
@@ -39,7 +43,11 @@ export const PULL_REQUEST_WORDS: Readonly<
     phrase: "gets new commits",
     short: "pushed",
   },
-  ready: { label: "Ready for review", phrase: "is ready for review", short: "ready" },
+  ready: {
+    label: "Ready for review",
+    phrase: "is ready for review",
+    short: "ready",
+  },
   review_requested: {
     label: "Review requested",
     phrase: "gets a review request",
@@ -51,7 +59,11 @@ export const PULL_REQUEST_WORDS: Readonly<
     phrase: "gets changes requested",
     short: "changes requested",
   },
-  commented: { label: "Commented", phrase: "gets a comment", short: "commented" },
+  commented: {
+    label: "Commented",
+    phrase: "gets a comment",
+    short: "commented",
+  },
   merged: { label: "Merged", phrase: "is merged", short: "merged" },
   closed: {
     label: "Closed without merging",
@@ -62,7 +74,11 @@ export const PULL_REQUEST_WORDS: Readonly<
 
 export const ISSUE_WORDS: Readonly<Record<IssueEvent, EventWords>> = {
   opened: { label: "Opened", phrase: "is opened", short: "opened" },
-  commented: { label: "Commented", phrase: "gets a comment", short: "commented" },
+  commented: {
+    label: "Commented",
+    phrase: "gets a comment",
+    short: "commented",
+  },
   labeled: { label: "Labeled", phrase: "is labeled", short: "labeled" },
   assigned: { label: "Assigned", phrase: "is assigned", short: "assigned" },
   closed: { label: "Closed", phrase: "is closed", short: "closed" },
@@ -111,7 +127,11 @@ export const githubClause = (
   return [
     listed(
       [
-        ...familyClause("pull request", source.pullRequests, PULL_REQUEST_WORDS),
+        ...familyClause(
+          "pull request",
+          source.pullRequests,
+          PULL_REQUEST_WORDS
+        ),
         ...familyClause("issue", source.issues, ISSUE_WORDS),
       ],
       "or"

@@ -34,7 +34,10 @@ describe("what a trigger row says", () => {
 
   test("fitting the prompt shows its sensitivity", () => {
     expect(
-      resolvedLabel({ ...base, when: { ...base.when, fitsPrompt: true } }, names)
+      resolvedLabel(
+        { ...base, when: { ...base.when, fitsPrompt: true } },
+        names
+      )
     ).toBe("Messages in #shipped · DM you · Standard");
   });
 

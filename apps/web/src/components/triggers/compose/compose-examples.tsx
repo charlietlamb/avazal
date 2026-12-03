@@ -3,18 +3,14 @@ import type {
   SourceTag,
   TriggerSource,
 } from "@avazal/schema/ambient/triggers/trigger";
-import { toConversationId } from "@avazal/schema/chat/ids";
 import type { Conversation } from "@avazal/schema/chat/chat";
+import { toConversationId } from "@avazal/schema/chat/ids";
 import { PromptText } from "@/components/prompt/prompt-text";
-import { SourceMark } from "@/components/triggers/when/source-mark";
 import { CARD, CARD_ROW } from "@/components/triggers/trigger-card";
+import { SourceMark } from "@/components/triggers/when/source-mark";
 import type { PromptValue } from "@/prompt/prompt-dom";
 import { linkedPrompt } from "@/prompt/prompt-link";
-import {
-  NEW_SOURCE,
-  type WhenValues,
-  withPicks,
-} from "@/triggers/when-values";
+import { NEW_SOURCE, type WhenValues, withPicks } from "@/triggers/when-values";
 
 const KIND: Readonly<Record<SourceTag, string>> = {
   Message: "Slack",
@@ -33,8 +29,8 @@ const inChannels = (names: readonly string[], channels: Channels) =>
   withPicks(NEW_SOURCE.Message, "where", idsOf(names, channels));
 
 interface Example {
-  readonly source: (channels: Channels) => TriggerSource;
   readonly fitsPrompt: boolean;
+  readonly source: (channels: Channels) => TriggerSource;
   readonly text: string;
 }
 
