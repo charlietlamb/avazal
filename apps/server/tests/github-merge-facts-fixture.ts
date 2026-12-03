@@ -48,6 +48,7 @@ export const pull = (id: number, overrides: Partial<Pull> = {}): Pull => ({
 export const fixture = (
   installation: number,
   mode: {
+    factsEnabled?: boolean;
     beforePull?: () => Promise<void>;
     status?: number;
     pull?: (id: number) => Pull;
@@ -68,18 +69,20 @@ export const fixture = (
     );
 
     const reads: string[] = [];
+    const readPull = async (id: number, number: number) => {
+      await mode.beforePull?.();
+      return mode.status
+        ? new Response(null, { status: mode.status })
+        : Response.json(
+            mode.pull?.(id) ??
+              pull(id, number === 7 ? {} : { id: id * 10 + 1, number })
+          );
+    };
     const routes = new Map<string, () => Response | Promise<Response>>(
       [77, 78].flatMap((id) => [
         [`/repositories/${id}`, () => Response.json(repo(id))] as const,
-        [
-          `/repos/fixture/repo-${id}/pulls/7`,
-          async () => {
-            await mode.beforePull?.();
-            return mode.status
-              ? new Response(null, { status: mode.status })
-              : Response.json((mode.pull ?? pull)(id));
-          },
-        ] as const,
+        [`/repos/fixture/repo-${id}/pulls/7`, () => readPull(id, 7)] as const,
+        [`/repos/fixture/repo-${id}/pulls/8`, () => readPull(id, 8)] as const,
       ])
     );
     const server = yield* Effect.acquireRelease(
@@ -118,6 +121,9 @@ export const fixture = (
         ],
         ["GITHUB_API_ORIGIN", server.url.origin],
         ["GITHUB_WEBHOOK_SECRET", SECRET],
+        ...(mode.factsEnabled === false
+          ? []
+          : [["GITHUB_MERGE_FACTS_ENABLED", "true"] as const]),
       ])
     );
     const call = yield* apiClient({ jar: { header: () => "" } }).pipe(
@@ -136,11 +142,13 @@ export const fixture = (
         repositoryId: number,
         {
           action = "closed",
+          event = "pull_request",
           id = crypto.randomUUID(),
           installationId = installation,
           pr = pull(repositoryId),
         }: {
           action?: string;
+          event?: string;
           id?: string;
           installationId?: number;
           pr?: Pull;
@@ -150,13 +158,13 @@ export const fixture = (
           action,
           installation: { id: installationId },
           repository: repo(repositoryId),
-          pull_request: pr,
+          pull_request: event === "pull_request" ? pr : undefined,
         });
         const response = yield* call("/webhooks/github/events", {
           method: "POST",
           headers: {
             "x-github-delivery": id,
-            "x-github-event": "pull_request",
+            "x-github-event": event,
             "x-hub-signature-256": `sha256=${createHmac("sha256", SECRET).update(body).digest("hex")}`,
           },
           body,
