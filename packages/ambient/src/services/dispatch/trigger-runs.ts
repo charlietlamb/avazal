@@ -193,7 +193,9 @@ export const TriggerRunsLive = Layer.effect(
       Option.match(offRefusal(stored.trigger), {
         onSome: (off) => Effect.succeed(Either.left(off)),
         onNone: () =>
-          stored.trigger.agent?._tag === "Avazal" && !nativeEnabled
+          !nativeEnabled &&
+          stored.trigger.agent?._tag === "Avazal" &&
+          stored.trigger.agent.slack !== undefined
             ? Effect.succeed(Either.left({ _tag: "FeatureOff" }))
             : Effect.map(contextOf(stored, fired), (context) =>
                 admit(stored.trigger, fired, context)

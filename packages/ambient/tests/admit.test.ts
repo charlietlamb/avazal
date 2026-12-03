@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Connection } from "@avazal/schema/agents/connections/connection";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { Fired } from "@avazal/schema/ambient/triggers/fired";
+import { SlackNativeSettings } from "@avazal/schema/ambient/triggers/native-slack";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { ThreadPage } from "@avazal/schema/chat/api/read";
@@ -225,8 +226,30 @@ describe("admit", () => {
       expected: "KeyBroken",
     },
     {
-      name: "Avazal is off without the native executor",
+      name: "a legacy Avazal rule without Slack settings has no key",
       trigger: { ...trigger, agent: { _tag: "Avazal" as const } },
+      fired: matched,
+      context,
+      expected: "KeyBroken",
+    },
+    {
+      name: "a configured Slack rule stays off without the native executor",
+      trigger: {
+        ...trigger,
+        scope: "personal",
+        routes: [{ _tag: "Me" }],
+        agent: {
+          _tag: "Avazal",
+          slack: Schema.decodeSync(SlackNativeSettings)({
+            recipe: "forward",
+            destination: {
+              accountId: "chac_a",
+              workspaceId: "chws_a",
+              memberId: "U0ALICE",
+            },
+          }),
+        },
+      },
       fired: matched,
       context,
       expected: "FeatureOff",
