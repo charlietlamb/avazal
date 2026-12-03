@@ -163,5 +163,15 @@ for (const theme of ["light", "dark"] as const) {
     await expect(item(page, "Issues")).toContainText("Any");
     await shoot(page, `p-B-2-G-github-issues-${theme}.png`);
     await closeMenus(page);
+
+    await chip(page).hover();
+    await expect(chip(page)).toHaveCSS("border-radius", "6px");
+    await pick(page, ["Slack", "People"], []);
+    await expect(page.locator('[data-design="pick-options"]')).toHaveCSS(
+      "max-height",
+      "300px"
+    );
+    await shoot(page, `p-B-2-people-${theme}.png`);
+    await closeMenus(page);
   });
 }

@@ -54,7 +54,7 @@ export function SensitivitySlider({
           "relative flex h-7 touch-none items-center data-disabled:opacity-50",
           pane
             ? "rounded-md bg-[#0000000b] px-[16.666667%] dark:bg-[#ffffff0d]"
-            : "rounded-pill bg-chip px-2.5"
+            : "rounded-full bg-chip px-2.5"
         )}
         data-design="sensitivity-track"
       >
