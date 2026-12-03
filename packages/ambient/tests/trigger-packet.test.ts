@@ -101,6 +101,24 @@ describe("triggerDraft", () => {
     });
   });
 
+  test("a Message me trigger tells the agent its reply is sent, not drafted", () => {
+    const prompt = triggerDraft(
+      { ...trigger, routes: [{ _tag: "Me" }] },
+      agent,
+      { root, replies: [reply], members: [] },
+      reply
+    ).prompt;
+    expect(prompt).toContain(
+      "Avazal delivers your final reply for you: it is sent to the trigger's owner as a direct message."
+    );
+    expect(prompt).toContain("not a draft, and don't ask whether to send it");
+    expect(prompt).not.toContain("draft replies instead of sending them");
+  });
+
+  test("a trigger with no routes promises no delivery", () => {
+    expect(draft.prompt).not.toContain("Avazal delivers");
+  });
+
   test("falls back to the trigger name for a message with no text", () => {
     const blank = said("r3", " ");
     expect(
