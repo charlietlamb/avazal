@@ -4,6 +4,7 @@ import {
   API_REFERENCE_PATH,
   MCP_PATH,
   OPENAPI_PATH,
+  RUN_STATUS_PATH,
 } from "@avazal/schema/public/endpoints";
 import {
   HttpApiBuilder,
@@ -228,12 +229,19 @@ export const makeApiHandler = Effect.gen(function* () {
     if (pathname === MCP_PATH) {
       return mcp(request);
     }
-    if (request.method === "POST" && OPERATION_PATH.test(pathname)) {
+    const poll = request.method === "GET" && pathname === RUN_STATUS_PATH;
+    if (poll || (request.method === "POST" && OPERATION_PATH.test(pathname))) {
       return publicApi(request)
         .catch((error: unknown) =>
           Runtime.runSync(runtime)(unhandledResponse(error))
         )
-        .then(addPublicErrorCode);
+        .then(addPublicErrorCode)
+        .then((response) => {
+          if (poll) {
+            response.headers.set("cache-control", "no-store");
+          }
+          return response;
+        });
     }
     return isPublicPath(pathname)
       ? publicApi(request)

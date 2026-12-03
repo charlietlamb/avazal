@@ -1,8 +1,17 @@
+import { PRIVACY_EMAIL } from "../components/legal/legal-meta";
 import { installerUrl } from "../lib/desktop/desktop-download";
 import {
+  DEVELOPER_DESCRIPTION,
+  DEVELOPER_TITLE,
+  developerResources,
+  openApiResource,
+} from "../lib/site/developer-resources";
+import {
+  DOCS_ORIGIN,
   DOWNLOAD_DESCRIPTION,
   PRICING_ACCESS_DETAILS,
   PRICING_DESCRIPTION,
+  PRODUCT_DESCRIPTION,
 } from "../lib/site/public-site";
 import auth from "./markdown/auth.md?raw";
 import home from "./markdown/index.md?raw";
@@ -14,12 +23,29 @@ const notFound =
   "# Page not found\n\nThis Avazal page does not exist. See the [site index](/llms.txt) or [browse developer documentation](https://docs.avazal.com).\n";
 const download = `# Download Avazal for macOS\n\n${DOWNLOAD_DESCRIPTION}\n\n- [Apple silicon](${installerUrl("arm64")})\n- [Intel](${installerUrl("x64")})\n`;
 
+const about = `# About Avazal\n\n${PRODUCT_DESCRIPTION}\n\nWorkspace members choose what to connect and what their agents can access. See the [security overview](${DOCS_ORIGIN}/security) or [contact Avazal](/contact).\n`;
+const contact = `# Contact Avazal\n\nEmail [${PRIVACY_EMAIL}](mailto:${PRIVACY_EMAIL}) for access and support. Do not send passwords, API keys or workspace content.\n\nFor vulnerability reports, see [security reporting](${DOCS_ORIGIN}/security#reporting-a-problem). For privacy and data requests, see the [Privacy Policy](/privacy).\n`;
+const developers = [
+  `# ${DEVELOPER_TITLE}`,
+  DEVELOPER_DESCRIPTION,
+  ...developerResources.map(
+    ({ title, href, description }) => `## [${title}](${href})\n\n${description}`
+  ),
+  `[${openApiResource.title}](${openApiResource.href})\n`,
+].join("\n\n");
+const terms =
+  "# Avazal Terms of Service\n\nRead the [full Terms of Service](/terms) for the terms that apply to using Avazal. For related information, see the [Privacy Policy](/privacy) or [contact Avazal](/contact).\n";
+
 const pages = new Map([
   ["/", home],
+  ["/about", about],
   ["/auth", auth],
+  ["/contact", contact],
+  ["/developers", developers],
   ["/download", download],
   ["/pricing", pricing],
   ["/privacy", privacy],
+  ["/terms", terms],
 ]);
 
 export const isReadRequest = (request: Request) =>

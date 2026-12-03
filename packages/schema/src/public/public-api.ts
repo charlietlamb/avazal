@@ -27,11 +27,11 @@ import { PublicSharesApi } from "./shares";
 import { PublicTasksApi } from "./tasks";
 import { PublicTriggersApi } from "./triggers";
 
-export const PUBLIC_API_DESCRIPTION = `Every operation is \`POST ${API_PATH}/<concept>.<verb>\` with a JSON body, so agents and scripts call Avazal the same way. Slack, email, Linear, GitHub and calendars are sources behind Avazal's concepts: a task is a task whether it lives in a Slack List or Linear.
+export const PUBLIC_API_DESCRIPTION = `Operations use \`POST ${API_PATH}/<concept>.<verb>\` with a JSON body, so agents and scripts call Avazal the same way. The REST run status URL uses GET. Slack, email, Linear, GitHub and calendars are sources behind Avazal's concepts: a task is a task whether it lives in a Slack List or Linear.
 
 Authenticate with an API key from Settings → API keys, sent as \`${API_KEY_HEADER}: ${API_KEY_EXAMPLE}\` or \`Authorization: Bearer ${API_KEY_EXAMPLE}\`. A key acts as the member who created it, in one organization, and only with the scopes it was given.
 
-The MCP server at \`${MCP_PATH}\` exposes the same operations as tools.
+The MCP server at \`${MCP_PATH}\` exposes the POST operations as tools.
 
 Tagged JSON errors that include a \`message\` also include a machine-readable \`code\` matching \`_tag\`. Branch on \`code\`, not the human-readable message.
 
