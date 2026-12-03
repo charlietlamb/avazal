@@ -40,43 +40,7 @@ export const requireNode = async (
   return row;
 };
 export const makeDocumentRepository = (db: DocumentDatabase) => ({
-  list: (org: string) =>
-    db
-      .select()
-      .from(fileNode)
-      .where(
-        and(eq(fileNode.organizationId, org), isNull(fileNode.archivedAt))
-      ),
   node: (org: string, id: string) => requireNode(db, org, id),
-  blank: async (org: string, authorId: string) =>
-    new Set(
-      (
-        await db
-          .select({ id: fileNode.id })
-          .from(fileNode)
-          .innerJoin(
-            documentRevision,
-            and(
-              eq(documentRevision.id, fileNode.revisionId),
-              eq(documentRevision.organizationId, org)
-            )
-          )
-          .leftJoin(
-            documentDraft,
-            and(
-              eq(documentDraft.documentId, fileNode.id),
-              eq(documentDraft.authorId, authorId)
-            )
-          )
-          .where(
-            and(
-              eq(fileNode.organizationId, org),
-              eq(documentRevision.bytes, 0),
-              isNull(documentDraft.documentId)
-            )
-          )
-      ).map((row) => row.id)
-    ),
   revision: async (org: string, id: string, revisionId: string) => {
     const [row] = await db
       .select()
@@ -118,11 +82,6 @@ export const makeDocumentRepository = (db: DocumentDatabase) => ({
           )
         )
     )[0],
-  bindings: (org: string) =>
-    db
-      .select()
-      .from(documentBinding)
-      .where(eq(documentBinding.organizationId, org)),
   binding: async (org: string, id: string) =>
     (
       await db
