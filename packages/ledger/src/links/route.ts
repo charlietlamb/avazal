@@ -3,7 +3,6 @@ import { type Features, featuresOf } from "./features";
 import type { LinkRel } from "./link";
 import type { LinkPolicyShape } from "./policy";
 import {
-  priorStacker,
   type ScorerWeights,
   type StackerWeights,
   scoreOf,
@@ -26,6 +25,7 @@ export interface Decision {
   readonly sourceKind: Group["source"]["kind"];
   readonly stage: Stage;
   readonly target: string;
+  readonly unembedded: boolean;
 }
 
 export interface Row {
@@ -51,11 +51,6 @@ export interface Scoring {
   readonly stacker: StackerWeights;
   readonly weights: ScorerWeights;
 }
-
-export const consensusOf = (decision: Pick<Decision, "feature" | "judge">) =>
-  decision.judge === undefined
-    ? decision.feature
-    : stackOf(priorStacker, decision.feature, decision.judge);
 
 const route = (
   rows: readonly Row[],
@@ -142,10 +137,8 @@ export const settle = (
     undefined
   );
   const conclusive = stage !== "abstain" && stage !== "judge-failed";
-  const picked = (i: number) =>
-    entry.group.multi
-      ? isExplicit(entry.rows[i]?.candidate as Candidate)
-      : i === best;
+  const picked = (row: Row, i: number) =>
+    entry.group.multi ? isExplicit(row.candidate) : i === best;
   return entry.rows.map((row, i) => ({
     orgId: entry.group.orgId,
     source: entry.group.source.subject,
@@ -159,9 +152,10 @@ export const settle = (
     judgeModel: stage === "judged" ? judged?.model : undefined,
     final: finals[i] ?? row.feature,
     stage,
+    unembedded: row.candidate.unembedded,
     chosen:
       conclusive &&
-      picked(i) &&
+      picked(row, i) &&
       (finals[i] ?? 0) >= scoring.policy.suggestAbove,
   }));
 };

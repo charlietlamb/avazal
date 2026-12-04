@@ -13,6 +13,7 @@ export interface SubjectInfo {
   first: number;
   readonly kind: SubjectKind;
   last: number;
+  mergedAt: number | undefined;
   readonly people: Set<string>;
   readonly subject: string;
   terminalAt: number | undefined;
@@ -35,6 +36,8 @@ const BODY_LIMIT = 2000;
 const terminalState =
   /^(?:done|completed?|closed|cancel+ed|merged|shipped|released)$/iu;
 
+const mergedState = /^merged$/iu;
+
 const stateOf = (data: LinkInput["data"]) =>
   String(data?.state ?? data?.status ?? "");
 
@@ -42,6 +45,11 @@ const isTerminal = (input: LinkInput) =>
   input.type.endsWith(".merged") ||
   input.type.endsWith(".closed") ||
   terminalState.test(stateOf(input.data));
+
+const isMerged = (input: LinkInput) =>
+  input.type.endsWith(".merged") ||
+  input.data?.merged === true ||
+  mergedState.test(stateOf(input.data));
 
 const add = <K, V>(map: Map<K, Set<V>>, key: K, value: V) => {
   const set = map.get(key) ?? new Set<V>();
@@ -92,6 +100,9 @@ export class OrgIndex {
     info.last = Math.max(info.last, at);
     if (info.terminalAt === undefined && isTerminal(input)) {
       info.terminalAt = at;
+    }
+    if (info.mergedAt === undefined && isMerged(input)) {
+      info.mergedAt = at;
     }
     if (
       input.text &&
@@ -178,6 +189,7 @@ export class OrgIndex {
       first: at,
       last: at,
       terminalAt: undefined,
+      mergedAt: undefined,
       terms: [],
     };
     this.subjects.set(input.subject, info);

@@ -26,11 +26,15 @@ const populate = (org: Org, out: Out, orgs: readonly Org[], count: number) => {
 
 export const syntheticCorpus = ({
   scale = 1,
+  splits = ["dev", "test"],
+  name = "synthetic",
 }: {
   scale?: number;
+  splits?: readonly SyntheticSplit[];
+  name?: string;
 } = {}): Corpus => {
   const out: Out = { events: [], items: [], links: [], shared: [] };
-  const orgs = (["dev", "test"] as SyntheticSplit[]).flatMap((split) => {
+  const orgs = splits.flatMap((split) => {
     const { names, primaries } = SPLITS[split];
     const group = names.map((_, index) => makeOrg(split, index));
     for (const org of group) {
@@ -41,7 +45,7 @@ export const syntheticCorpus = ({
   const people = orgs.flatMap((org) => org.people);
   const actors = new Set(out.events.map(({ input }) => input.actor));
   return {
-    name: "synthetic",
+    name,
     events: out.events.sort(
       (a, b) =>
         order(a.input.occurredAt, b.input.occurredAt) ||

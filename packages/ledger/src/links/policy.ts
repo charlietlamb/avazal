@@ -1,4 +1,4 @@
-import { Config, Context, Layer, Option } from "effect";
+import { Config, Context, Layer } from "effect";
 import type { EdgeTier, LinkMethod, LinkRel } from "./link";
 
 export const clusterRels: ReadonlySet<LinkRel> = new Set([
@@ -51,7 +51,6 @@ export const priorOf = (method: LinkMethod, rel: LinkRel) =>
 export interface LinkPolicyShape {
   readonly abstainBelow: number;
   readonly acceptMargin: number;
-  readonly autoAcceptAbove: Option.Option<number>;
   readonly judgeBatch: number;
   readonly judgeBelow: number;
   readonly suggestAbove: number;
@@ -67,7 +66,7 @@ export const defaultPolicy: LinkPolicyShape = {
   acceptMargin: 0.6,
   judgeBelow: 0.92,
   suggestAbove: 0.5,
-  autoAcceptAbove: Option.none(),
+
   judgeBatch: 4,
 };
 
@@ -92,9 +91,7 @@ export const LinkPolicyLive = Layer.effect(
       "LEDGER_LINK_SUGGEST_ABOVE",
       defaultPolicy.suggestAbove
     ),
-    autoAcceptAbove: Config.option(
-      Config.number("LEDGER_LINK_AUTO_ACCEPT_ABOVE")
-    ),
+
     judgeBatch: Config.integer("LEDGER_LINK_JUDGE_BATCH").pipe(
       Config.withDefault(defaultPolicy.judgeBatch)
     ),
@@ -109,20 +106,15 @@ const trustedTiers: ReadonlySet<EdgeTier> = new Set([
 ]);
 
 export interface TieredLink {
-  readonly confidence: number;
   readonly rel: LinkRel;
   readonly tier: EdgeTier;
 }
 
-export const isTrusted = (policy: LinkPolicyShape, link: TieredLink) =>
-  link.rel !== "mentions" &&
-  (trustedTiers.has(link.tier) ||
-    (link.tier === "inferred" &&
-      Option.exists(policy.autoAcceptAbove, (bar) => link.confidence >= bar)));
+export const isTrusted = (link: TieredLink) =>
+  link.rel !== "mentions" && trustedTiers.has(link.tier);
 
-export const bridges = (policy: LinkPolicyShape, link: TieredLink) =>
-  clusterRels.has(link.rel) && isTrusted(policy, link);
+export const bridges = (link: TieredLink) =>
+  clusterRels.has(link.rel) && isTrusted(link);
 
-export const follows = (policy: LinkPolicyShape, link: TieredLink) =>
-  (clusterRels.has(link.rel) || sharedRels.has(link.rel)) &&
-  isTrusted(policy, link);
+export const follows = (link: TieredLink) =>
+  (clusterRels.has(link.rel) || sharedRels.has(link.rel)) && isTrusted(link);

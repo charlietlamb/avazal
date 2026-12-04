@@ -1,6 +1,6 @@
 import { Clusters, type Edge } from "./clusters";
 import type { EdgeTier, LinkRel } from "./link";
-import { bridges, follows, type LinkPolicyShape } from "./policy";
+import { bridges, follows } from "./policy";
 import {
   isHuman,
   isLive,
@@ -49,7 +49,6 @@ export const effectiveGraph = (
   orgId: string,
   view: ReadonlyMap<string, LogRow>,
   fresh: readonly KeyedEdge[],
-  policy: LinkPolicyShape,
   ends: Endpoints,
   refuted: ReadonlySet<string> = new Set()
 ): Effective => {
@@ -85,10 +84,8 @@ export const effectiveGraph = (
     .sort(strongestFirst);
   return {
     apart: [...apart.values()],
-    edges: kept.filter((edge) => bridges(policy, edge)),
-    shared: kept.filter(
-      (edge) => follows(policy, edge) && !bridges(policy, edge)
-    ),
+    edges: kept.filter(bridges),
+    shared: kept.filter((edge) => follows(edge) && !bridges(edge)),
   };
 };
 

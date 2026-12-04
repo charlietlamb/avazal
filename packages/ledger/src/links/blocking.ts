@@ -23,6 +23,7 @@ export interface Candidate {
   readonly semantic: number;
   readonly target: SubjectInfo;
   readonly titleCover: number;
+  readonly unembedded: boolean;
 }
 
 export const blocking = {
@@ -127,8 +128,8 @@ const similarity = (
   source: Source,
   target: SubjectInfo
 ) => {
-  const a = vectors?.get(source.subject);
-  const b = vectors?.get(target.subject);
+  const a = vectors?.of.get(source.subject);
+  const b = vectors?.of.get(target.subject);
   return a && b ? cosine(a, b) : 0;
 };
 
@@ -139,7 +140,7 @@ export const semantic = (
   vectors: Vectors | undefined,
   taken: ReadonlySet<string>
 ) =>
-  vectors?.has(source.subject)
+  vectors?.of.has(source.subject)
     ? [...index.subjects.values()]
         .filter(
           (info) =>
@@ -169,6 +170,10 @@ export const candidateOf = (
     blocked,
     target,
     semantic: similarity(vectors, source, target),
+    unembedded: Boolean(
+      vectors?.missing.has(source.subject) ||
+        vectors?.missing.has(target.subject)
+    ),
     titleCover: cover(index, title, source.terms),
     bodyCover: cover(
       index,

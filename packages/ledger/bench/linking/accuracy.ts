@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { Effect, Layer } from "effect";
 import { budgetedJudge, charsUpperBoundUsd } from "../../src/links/budget";
 import { FakeJudgeLive } from "../../src/links/fake-judge";
@@ -9,14 +9,21 @@ import {
 import { defaultPolicy, LinkPolicy } from "../../src/links/policy";
 import { fitStacker, stackOf } from "../../src/links/scorer";
 import { calibration } from "./calibration";
-import { classReport, type Point, verdict } from "./classes";
+import { classReport } from "./classes";
 import { corpusNamed } from "./corpora";
 import { worldOf } from "./corpus";
 import { fitOnDev } from "./fit";
+import {
+  type Bars,
+  type Point,
+  scoreBar,
+  scoreVerdict,
+  twoKeyBars,
+  twoKeyVerdict,
+} from "./gates";
 import { cacheSpend, diskCachedJudge } from "./jev-disk";
 import { LocalEmbedderLive } from "./local-embedder";
 import { runOn } from "./run-hard";
-import type { Split } from "./truth";
 import { variantNamed } from "./variants";
 
 const arg = (name: string, fallback: string) => {
@@ -28,12 +35,30 @@ const corpusName = arg("corpus", "hard");
 const variantName = arg("variant", "baseline");
 const judgeName = arg("judge", "fake");
 const maxUsd = Number(arg("max-usd", "2"));
+const freezePath = arg("freeze", "");
+const frozenPath = arg("frozen", "");
 const TOTAL_CAP_USD = 25;
 const cacheDir = "bench/linking/.jev-cache";
 
 const spent = cacheSpend(cacheDir);
 if (judgeName === "jev" && spent.usd + maxUsd > TOTAL_CAP_USD) {
   throw new Error(`Jev cap: spent ${spent.usd} + ${maxUsd} > ${TOTAL_CAP_USD}`);
+}
+
+interface Frozen {
+  readonly classes: Record<
+    string,
+    { readonly score?: number; readonly twoKey?: Bars }
+  >;
+  readonly variant: string;
+}
+
+const frozen: Frozen | undefined =
+  frozenPath && existsSync(frozenPath)
+    ? JSON.parse(readFileSync(frozenPath, "utf8"))
+    : undefined;
+if (frozen && frozen.variant !== variantName) {
+  throw new Error(`frozen config is for ${frozen.variant}, not ${variantName}`);
 }
 
 const platt = (dev: readonly Point[]) => {
@@ -65,10 +90,8 @@ const policy = Layer.succeed(LinkPolicy, {
 const embedder = variant.semantic ? LocalEmbedderLive() : Layer.empty;
 
 const program = Effect.gen(function* () {
-  const started = performance.now();
   const corpus = yield* Effect.promise(() => corpusNamed(corpusName));
   const world = worldOf(corpus);
-  const built = performance.now();
   const linker = {
     ...variant.linker,
     ablate: { ...variant.linker.ablate, identity: true },
@@ -77,37 +100,48 @@ const program = Effect.gen(function* () {
   const { result, ms } = yield* runOn(world, {
     linker: { ...linker, ...fitted },
   });
-  const report = (split: Split) =>
-    classReport(result, world.inputs, world.truth, split);
-  const dev = report("dev");
-  const test = report("test");
+  const dev = classReport(result, world.inputs, world.truth, "dev");
+  const test = classReport(result, world.inputs, world.truth, "test");
+  const chosen = Object.fromEntries(
+    Object.entries(dev.classes).map(([name, c]) => [
+      name,
+      { score: scoreBar(c.points), twoKey: twoKeyBars(c.keyPoints) },
+    ])
+  );
+  const bars = frozen?.classes ?? chosen;
   return {
     corpus: corpusName,
     variant: variantName,
     judge: result.calls[0]?.model ?? judgeName,
     events: world.inputs.length,
-    buildMs: Math.round(built - started),
-    linkerMs: Math.round(ms),
-    fitted: fitted ? { devRows: fitted.devRows } : undefined,
+    barsFrom: frozen ? frozenPath : "dev",
+    bars,
+    latency: {
+      linkerMs: Math.round(ms),
+      embedMs: Math.round(result.embedMs),
+      linkerMsPer1kEvents: Math.round((ms * 1000) / world.inputs.length),
+      unembeddedDecisions: result.alarms.unembedded,
+      failedCalls: result.usage.link.failed,
+    },
     gates: Object.fromEntries(
       Object.entries(test.classes).map(([name, c]) => [
         name,
-        verdict(dev.classes[name]?.gate ?? [], c.gate),
+        scoreVerdict(bars[name]?.score, c.points),
       ])
     ),
     twoKeyGates: Object.fromEntries(
       Object.entries(test.classes).map(([name, c]) => [
         name,
-        verdict(dev.classes[name]?.twoKey ?? [], c.twoKey),
+        twoKeyVerdict(bars[name]?.twoKey, c.keyPoints),
       ])
     ),
     plattEce: Object.fromEntries(
       Object.entries(test.classes).map(([name, c]) => {
-        const calibrate = platt(dev.classes[name]?.points ?? []);
+        const calibrate = platt(dev.classes[name]?.calibrated ?? []);
         return [
           name,
           calibration(
-            c.points.map(({ p, ok }) => ({ p: calibrate(p), label: ok }))
+            c.calibrated.map(({ p, ok }) => ({ p: calibrate(p), label: ok }))
           ).ece,
         ];
       })
@@ -120,36 +154,47 @@ const program = Effect.gen(function* () {
 const out = await Effect.runPromise(
   program.pipe(Effect.provide(Layer.mergeAll(policy, judge, embedder)))
 );
+const hidden = new Set(["points", "keyPoints", "calibrated"]);
 writeFileSync(
   `bench/linking/results/accuracy-${corpusName}-${variantName}-${judgeName === "jev" ? out.judge : judgeName}.json`,
-  `${JSON.stringify(out, (key, value) => (key === "points" ? undefined : value), 1)}\n`
+  `${JSON.stringify(out, (key, value) => (hidden.has(key) ? undefined : value), 1)}\n`
 );
+if (freezePath) {
+  writeFileSync(
+    freezePath,
+    `${JSON.stringify({ variant: variantName, judge: out.judge, classes: out.bars }, null, 1)}\n`
+  );
+}
+writeFileSync(
+  "bench/linking/results/jev-spend.json",
+  `${JSON.stringify({ capUsd: TOTAL_CAP_USD, ...cacheSpend(cacheDir) }, null, 1)}\n`
+);
+const shown = (
+  gate: { n: number; correct: number; lower: number; passes: boolean } | null
+) =>
+  gate
+    ? `${gate.passes ? "PASS" : "fail"} ${gate.correct}/${gate.n} lo=${gate.lower}`
+    : "-";
 console.table(
-  Object.entries(out.test.classes).map(([name, c]) => {
-    const shown = (gate: ReturnType<typeof verdict>) =>
-      gate
-        ? `${gate.passes ? "PASS" : "fail"} @${gate.bar} ${gate.correct}/${gate.n} lo=${gate.lower}`
-        : "-";
-    return {
-      class: name,
-      n: c.suggested,
-      precision: c.precision,
-      recall: c.links.recall,
-      inferredRecall: c.links.inferredRecall,
-      shortlist: c.links.shortlistRecall,
-      paraRecall: c.paraphrase.recall,
-      paraShortlist: c.paraphrase.shortlistRecall,
-      ece: c.calibration.ece,
-      plattEce: out.plattEce[name],
-      gate: shown(out.gates[name] ?? null),
-      twoKey: shown(out.twoKeyGates[name] ?? null),
-    };
-  })
+  Object.entries(out.test.classes).map(([name, c]) => ({
+    class: name,
+    n: c.suggested,
+    precision: c.precision,
+    recall: c.links.recall,
+    reach: c.links.reach,
+    shortlist: c.links.shortlistRecall,
+    paraRecall: c.paraphrase.recall,
+    paraShortlist: c.paraphrase.shortlistRecall,
+    ece: c.calibration.ece,
+    plattEce: out.plattEce[name],
+    gate: shown(out.gates[name] ?? null),
+    twoKey: shown(out.twoKeyGates[name] ?? null),
+  }))
 );
 console.log(
   JSON.stringify({
     cost: out.test.cost,
-    linkerMs: out.linkerMs,
+    latency: out.latency,
     jevSpentTotal: cacheSpend(cacheDir),
   })
 );

@@ -19,7 +19,10 @@ export class LinkEmbedder extends Context.Tag("@avazal/ledger/LinkEmbedder")<
   LinkEmbedderShape
 >() {}
 
-export type Vectors = ReadonlyMap<string, Float32Array>;
+export interface Vectors {
+  readonly missing: ReadonlySet<string>;
+  readonly of: ReadonlyMap<string, Float32Array>;
+}
 
 const TEXT_LIMIT = 1200;
 const CHUNK = 64;
@@ -51,6 +54,43 @@ export const semanticTexts = (index: OrgIndex) => {
 const hashOf = (text: string) =>
   createHash("sha256").update(text).digest("base64url").slice(0, 22);
 
+const embedChunk = (
+  embedder: LinkEmbedderShape,
+  chunk: readonly (readonly [string, string])[]
+) =>
+  embedder.embed(chunk.map(([, text]) => text)).pipe(
+    Effect.filterOrFail(
+      (vectors) => vectors.length === chunk.length,
+      (vectors) =>
+        new EmbedError({
+          reason: `expected ${chunk.length} vectors, got ${vectors.length}`,
+        })
+    ),
+    Effect.map((vectors) =>
+      Arr.zip(
+        chunk.map(([hash]) => hash),
+        vectors
+      )
+    )
+  );
+
+const vectorsOf = (
+  texts: ReadonlyMap<string, string>,
+  byHash: ReadonlyMap<string, Float32Array>
+): Vectors => {
+  const of = new Map<string, Float32Array>();
+  const missing = new Set<string>();
+  for (const [subject, text] of texts) {
+    const vector = byHash.get(hashOf(text));
+    if (vector) {
+      of.set(subject, vector);
+    } else {
+      missing.add(subject);
+    }
+  }
+  return { of, missing };
+};
+
 export const embedTexts = (texts: ReadonlyMap<string, string>) =>
   Effect.gen(function* () {
     const embedder = yield* Effect.serviceOption(LinkEmbedder);
@@ -61,29 +101,16 @@ export const embedTexts = (texts: ReadonlyMap<string, string>) =>
     for (const text of texts.values()) {
       unique.set(hashOf(text), text);
     }
-    const keys = [...unique.keys()];
     const chunks = yield* Effect.forEach(
-      Arr.chunksOf(keys, CHUNK),
-      (chunk) =>
-        embedder.value.embed(chunk.map((key) => unique.get(key) as string)),
+      Arr.chunksOf([...unique], CHUNK),
+      (chunk) => embedChunk(embedder.value, chunk),
       { concurrency: 2 }
     );
-    const flat = chunks.flat();
-    const byHash = new Map(
-      keys.map((key, i) => [key, flat[i] as Float32Array])
-    );
-    const vectors = new Map<string, Float32Array>();
-    for (const [subject, text] of texts) {
-      const vector = byHash.get(hashOf(text));
-      if (vector) {
-        vectors.set(subject, vector);
-      }
-    }
-    return vectors as Vectors;
+    return vectorsOf(texts, new Map(chunks.flat()));
   }).pipe(
     Effect.catchTag("EmbedError", (error) =>
       Effect.logWarning("link embedding unavailable", error.reason).pipe(
-        Effect.as(undefined)
+        Effect.as(vectorsOf(texts, new Map()))
       )
     ),
     Effect.withSpan("LinkEmbedder.embedTexts")

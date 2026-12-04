@@ -1,4 +1,9 @@
+import type { CorpusSplit } from "../../corpus";
 import { type Domain, parseTemplates, type Templates } from "./bank";
+import { confirmDomainsA } from "./confirm-domains-a";
+import { confirmDomainsB } from "./confirm-domains-b";
+import { confirmSlack } from "./confirm-slack";
+import { confirmWork } from "./confirm-work";
 import { devDomains } from "./dev-domains";
 import { devSlack } from "./dev-slack";
 import { devWork } from "./dev-work";
@@ -17,7 +22,10 @@ export interface SplitConfig {
   readonly templates: Templates;
 }
 
-export type SyntheticSplit = "dev" | "test";
+export type SyntheticSplit = "dev" | "test" | "confirm";
+
+export const splitLabel = (split: SyntheticSplit): CorpusSplit =>
+  split === "dev" ? "dev" : "test";
 
 export const ORG_BASE = 300;
 export const PEOPLE_PER_ORG = 9;
@@ -46,6 +54,21 @@ export const SPLITS: Record<SyntheticSplit, SplitConfig> = {
     stride: 3,
     take: 5,
     templates: parseTemplates(testSlack, testWork),
+  },
+  confirm: {
+    domains: [...confirmDomainsA, ...confirmDomainsB],
+    names: [
+      "marrow-and-vale",
+      "kestrel-point",
+      "lumen-yard",
+      "copperfield-dev",
+      "wrenfold-co",
+    ],
+    primaries: 1500,
+    start: ORG_BASE + 20,
+    stride: 3,
+    take: 5,
+    templates: parseTemplates(confirmSlack, confirmWork),
   },
 };
 

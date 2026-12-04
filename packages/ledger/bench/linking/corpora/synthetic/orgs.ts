@@ -8,6 +8,7 @@ import {
   PEOPLE_PER_ORG,
   SPLITS,
   type SyntheticSplit,
+  splitLabel,
 } from "./splits";
 import type { Channel, Org, Team } from "./types";
 
@@ -60,7 +61,7 @@ export const makeOrg = (split: SyntheticSplit, index: number): Org => {
     rng,
     slackTeam,
     slug,
-    split,
+    split: splitLabel(split),
     teams,
     counter: { value: 0 },
     general: channel("eng"),
