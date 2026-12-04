@@ -58,6 +58,7 @@ import { OrganizationDeletionLive } from "@/keys/repositories/organization-delet
 import { AssistantCallsNoop } from "../../src/assistant/run-assistant-call";
 import { DemoContactProjectionLive } from "../../src/dev/demo-contacts";
 import { DevSandbox, type DevSandboxShape } from "../../src/dev/dev-sandbox";
+import { AccountConnectionsLive } from "../../src/layers/account-connections";
 import { AgentsLive, withRunControl } from "../../src/layers/agents";
 import { AiServicesLive } from "../../src/layers/ai";
 import {
@@ -68,7 +69,6 @@ import {
   withTriggerTry,
 } from "../../src/layers/ambient";
 import { FeaturesLive } from "../../src/layers/features";
-import { MailProviderLive } from "../../src/layers/mail";
 import { triggerDescribeWith } from "../../src/layers/trigger-describe";
 import { AiWorkerLive } from "../../src/worker/ai-worker-live";
 import { DueWakesLive } from "../../src/worker/due-wakes";
@@ -262,7 +262,7 @@ const domainHarness = (
         Layer.provideMerge(AmbientLive),
         Layer.provideMerge(triggerDescribeWith(draftModel.layer)),
         Layer.provideMerge(AgentsLive),
-        Layer.provideMerge(MailProviderLive),
+        Layer.provideMerge(AccountConnectionsLive),
         withRunControl,
         withTriggerDispatch,
         withTriggerTry,

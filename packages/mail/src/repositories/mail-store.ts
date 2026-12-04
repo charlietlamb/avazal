@@ -145,10 +145,6 @@ export interface MailStoreShape {
     accountId: MailAccountId,
     after: Date
   ) => Effect.Effect<readonly string[]>;
-  readonly sentAddressesSince: (
-    accountId: MailAccountId,
-    since: Date
-  ) => Effect.Effect<readonly { to: string; cc: string }[]>;
   readonly sentByRfc822Id: (
     accountId: MailAccountId,
     rfc822MessageId: string

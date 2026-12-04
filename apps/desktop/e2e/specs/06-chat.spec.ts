@@ -2,13 +2,12 @@ import { expect, test } from "@playwright/test";
 import { type Desktop, launchDesktop, signInDesktop } from "../desktop";
 
 const CONVERSATION_URL = /conversation=/;
-const THREADS_URL = /tab=threads/;
+const DRAFTS_URL = /view=drafts/;
 const CALENDAR_URL = /\/calendar/;
 const CHAT_URL = /\/chat/;
 const TRAFFIC_LIGHTS_BOTTOM = 28;
 const TRAFFIC_LIGHTS_RIGHT = 68;
 const GO_TO_EMAIL = /^Go to Email\b/;
-const SLACK_AUTHORIZE = "http://127.0.0.1:9/slack/authorize";
 
 let desktop: Desktop;
 
@@ -77,7 +76,12 @@ test("an inactive chat tab stays clickable through its close slot on Calendar", 
   await window.goto("app://avazal/calendar");
   const tab = window.locator("[data-tab-id]").filter({ hasText: "design" });
   await expect(tab).toHaveCSS("-webkit-app-region", "no-drag");
-  await tab.getByRole("link").hover();
+  const link = tab.getByRole("link");
+  if (await window.evaluate(() => matchMedia("(hover: hover)").matches)) {
+    await link.hover();
+  } else {
+    await link.focus();
+  }
   const close = tab.getByRole("button", { name: "Close design", exact: true });
   await expect(close).toBeVisible();
   await close.click();
@@ -93,8 +97,8 @@ test("the native menu carries chat's commands on the chat page", async () => {
   );
   expect(menus).toEqual(expect.arrayContaining(["Go", "Compose"]));
   expect(menus).not.toContain("Thread");
-  await clickMenuItem("chat.threads");
-  await expect(desktop.window).toHaveURL(THREADS_URL);
+  await clickMenuItem("chat.drafts");
+  await expect(desktop.window).toHaveURL(DRAFTS_URL);
 });
 
 test("⌘B and View > Toggle sidebar collapse and expand the chat sidebar", async () => {
@@ -216,8 +220,12 @@ test("connecting another workspace runs in the browser with a ticket", async ({
   const started = await context.request.get(linkUrl, { maxRedirects: 0 });
   expect(started.status()).toBe(302);
   const authorize = new URL(started.headers().location ?? "");
-  expect(`${authorize.origin}${authorize.pathname}`).toBe(SLACK_AUTHORIZE);
-  expect(authorize.searchParams.get("client_id")).toBe("e2e");
+  expect(`${authorize.origin}${authorize.pathname}`).toBe(
+    process.env.SLACK_AUTHORIZATION_URL
+  );
+  expect(authorize.searchParams.get("client_id")).toBe(
+    process.env.SLACK_CLIENT_ID
+  );
 
   const replay = await context.request.get(linkUrl, { maxRedirects: 0 });
   expect(replay.status()).toBe(404);

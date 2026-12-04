@@ -6,6 +6,7 @@ import { DocumentContentStoreLive } from "@avazal/documents/repositories/content
 import { Layer } from "effect";
 import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
 import { ServerConfigLive } from "../config";
+import { AccountConnectionsLive } from "./account-connections";
 import { AgentsLive, withRunControl } from "./agents";
 import { AiLive } from "./ai";
 import {
@@ -17,7 +18,6 @@ import {
 } from "./ambient";
 import { FeaturesLive } from "./features";
 import { InfrastructureLive } from "./infrastructure";
-import { MailProviderLive } from "./mail";
 import { TriggerDescribeLive } from "./trigger-describe";
 
 const DomainLive = Layer.mergeAll(
@@ -31,7 +31,7 @@ const DomainLive = Layer.mergeAll(
     Layer.provideMerge(AmbientLive),
     Layer.provideMerge(TriggerDescribeLive),
     Layer.provideMerge(AgentsLive),
-    Layer.provideMerge(MailProviderLive),
+    Layer.provideMerge(AccountConnectionsLive),
     Layer.provideMerge(AutumnBillingLive.pipe(Layer.provide(AutumnConfigLive))),
     withRunControl,
     withTriggerDispatch,
