@@ -9,6 +9,8 @@
       "!packages/ui/src/components/blocks",
       "!packages/ui/src/hooks",
       "!packages/db/drizzle/meta",
+      "!apps/ledger-web/e2e/paper",
+      "!apps/ledger-web/src/routeTree.gen.ts",
       "!.agents",
       "!.hoplite/runtime",
       "!context",
