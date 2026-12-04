@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import type { LinkInput } from "../../../../src/links/link-input";
-import type { ContextInput, Decision, Judge } from "./context-input";
+import type { JevClient, LinkDecision } from "../../arena/contract";
+import type { ContextInput } from "./context-input";
 import { cutoff, noul, probability } from "./judge-questions";
 import { type Mode, shortlist } from "./shortlist";
 
@@ -16,7 +17,7 @@ const relations = {
   touches: "Discusses this specific change as one of multiple pieces of work.",
 } as const;
 
-const pick = (decisions: readonly Decision[]) => {
+const pick = (decisions: readonly LinkDecision[]) => {
   const [top, runnerUp] = [...decisions].sort(
     (a, b) => b.confidence - a.confidence
   );
@@ -31,9 +32,9 @@ const scoreExact = (
   answers: Readonly<Record<string, number>>,
   name: string,
   target: string,
-  evidence: Decision["evidence"]
-): Decision | undefined => {
-  const [top] = Object.keys(relations)
+  evidence: LinkDecision["evidence"]
+): LinkDecision | undefined => {
+  const [top] = (Object.keys(relations) as (keyof typeof relations)[])
     .map((relation) => ({
       relation,
       p: probability(answers, `${name}_relation/${relation}`),
@@ -56,7 +57,7 @@ export const judgeContext = (
   context: readonly LinkInput[],
   input: ContextInput,
   mode: Mode,
-  judge: Judge
+  judge: JevClient["decide"]
 ) =>
   Effect.gen(function* () {
     const { source, work, exact } = shortlist(focal, context, input, mode);
@@ -100,17 +101,17 @@ export const judgeContext = (
       ),
     };
     const { answers } = yield* judge(state, questions);
-    const evidence: Decision["evidence"] = [
+    const evidence: LinkDecision["evidence"] = [
       `context:${mode}`,
       focal.id,
       ...context.map(({ id }) => id),
     ];
     const about = pick(
       workSlots.map(
-        ({ name, target }): Decision => ({
+        ({ name, target }): LinkDecision => ({
           level: "work",
           target,
-          relation: "about",
+          relation: "part_of",
           confidence: probability(answers, name),
           evidence,
         })

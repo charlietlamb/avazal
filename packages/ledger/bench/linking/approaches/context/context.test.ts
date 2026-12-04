@@ -1,11 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { Effect } from "effect";
 import type { LinkInput } from "../../../../src/links/link-input";
-import type { ContextInput, Judge } from "./context-input";
+import { asOfView } from "../../arena/as-of-view";
+import type { JevClient, PriorLink } from "../../arena/contract";
+import { type ContextInput, contextInput } from "./context-input";
 import { conversationOf } from "./conversation";
 import { decideContext } from "./decide-context";
 import { historyOf } from "./history";
+import { variants } from "./index";
 import { shortlist } from "./shortlist";
+
+type Judge = JevClient["decide"];
 
 const person = "slack:user:U1";
 const work = "work:cursor";
@@ -181,4 +186,42 @@ test("a high Choice probability cannot replace the exact companion Noul", async 
     )
   );
   expect(decisions.map(({ level }) => level)).toEqual(["work"]);
+});
+
+test("arena adapter excludes future anchors and admits only dated confirmations", async () => {
+  const future = event(8, 19, {
+    subject: "github:org/repo/pull/99",
+    title: "Esc still does that",
+  });
+  const view = asOfView([root, focus, future, ...anchors], [], focus);
+  const prior: PriorLink = {
+    at: root.occurredAt,
+    from: root.subject,
+    rel: "discusses",
+    tier: "confirmed",
+    to: pr,
+  };
+  const withLinks = (...links: PriorLink[]) => ({
+    ...view,
+    links: () => links,
+  });
+  expect(
+    contextInput(
+      withLinks(
+        { ...prior, at: future.occurredAt },
+        { ...prior, to: future.subject },
+        { ...prior, tier: "asserted" }
+      )
+    ).confirmed
+  ).toEqual([]);
+  expect(contextInput(withLinks(prior)).confirmed).toHaveLength(1);
+  const decide: Judge = (state, questions) => {
+    expect(JSON.stringify(state)).not.toContain(future.subject);
+    return mockJudge([], 0.9)(state, questions);
+  };
+  expect(
+    await Effect.runPromise(
+      variants["event-card"].decide(focus, view, { model: "test", decide })
+    )
+  ).toHaveLength(2);
 });
