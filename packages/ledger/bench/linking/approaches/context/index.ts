@@ -19,4 +19,13 @@ export const variants = {
   history: approach("history"),
 };
 
-export default variants.conversation;
+const modeAt = process.argv.indexOf("--context-mode");
+const mode = modeAt === -1 ? "conversation" : process.argv[modeAt + 1];
+
+if (!(mode && Object.hasOwn(variants, mode))) {
+  throw new Error(
+    `--context-mode must be one of: ${Object.keys(variants).join(", ")}`
+  );
+}
+
+export default variants[mode as Mode];
