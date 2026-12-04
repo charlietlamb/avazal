@@ -1,6 +1,6 @@
 # Cloud end-to-end validation
 
-End-to-end checks run from cloud agent sessions (Claude Code on the web, Cursor cloud agents, Codex cloud, Devin) or locally, with nothing on a developer's Mac and no Claude in Chrome. This page is the runbook and the record of what was built and verified.
+End-to-end checks run from cloud agent sessions (Claude Code on the web, Cursor cloud agents, Codex cloud, Devin) or locally, with nothing on a developer's Mac and no Claude in Chrome. This is the runbook for environment setup and recovery.
 
 ## Tiers
 
@@ -9,7 +9,7 @@ End-to-end checks run from cloud agent sessions (Claude Code on the web, Cursor 
 | T0 static | `check`, `typecheck`, unit tests | `bun run check`, `bun run typecheck`, `bun run test` | Anywhere | None | Registry only |
 | T1 hermetic | Web specs, Electron specs, integration tests on a private Postgres and moto | `bun run test:e2e`, `bun run test:e2e:desktop`, `bun run test:integration` | Any Linux or macOS box | None | Loopback only, enforced |
 | T2 contract | Gmail, Calendar and Slack fakes compared with the real APIs, decoded with the app's schemas | `bun run test:contract` | Claude Code cloud | `dev/e2e` | googleapis.com, slack.com |
-| T3 real Slack | Avazal QA against `avazal.slack.com` | Not built yet, see Blockers | | `dev/e2e` | slack.com |
+| T3 real Slack | Avazal QA against `avazal.slack.com` | `bun run test:real-slack` | Isolated test session | `dev/e2e` | slack.com |
 | T4 macOS | Visible Electron on a Namespace macOS Devbox | `node scripts/e2e/mac.ts [specs]` | Any box with the `dev/e2e` secrets | `dev/e2e` | Namespace APIs |
 
 ## Starting a session
@@ -61,35 +61,11 @@ Revocable tokens (`nsc token create`, `nsrt_…`) can list and start Devboxes bu
 
 Devboxes are private to their creator unless created with workspace access, and the workspace allows one Devbox per user. `avazal-e2e-mac` was created by the federated identity with workspace access, so both CI and Charlie can use it. The `devbox` CLI ignores token files; use the SDK or `nsc`.
 
-## Verified on 3 November 2026
-
-- Sign-in spec on this Mac with private Postgres 17 and moto, random ports, guard on: pass.
-- Bare Ubuntu 24.04 container, running as root with no Docker inside: `setup.sh` from scratch, then the web sign-in spec: pass.
-- Whole web suite on private services: 409 passed, 82 failed, 6 skipped. The 33 failures in `18-tab-overflow`, `03-comparison` and `22-message-types` fail identically on Postgres 18.3 and LocalStack 4.9 with the guard off; see Known failures.
-- Contract tier against the real Gmail and Calendar APIs: pass. Reported shape differences depend on the data (the real mailbox has multipart messages).
-- From an empty `HOME` with only the three Infisical variables: session bootstrap, Namespace federation, then `mac.ts` on the new `avazal-e2e-mac`. Fresh macOS setup, stack and visible Electron ran end to end and returned screenshots and traces.
-- Linux Electron needed two product fixes: `app.setActivationPolicy` is now called only on macOS, and the web build's preview server binds `127.0.0.1` so the desktop SPA prerender works where `localhost` resolves to IPv6.
-
-- Devin (3 November 2026, blueprint runs `setup.sh` and `session.sh`, `INFISICAL_E2E_TOKEN` secret): setup, secrets, Namespace login, web subset (8 passed), integration (18 passed, no leaks), contract tier (Gmail, Calendar, Slack) and the macOS tier (3 passed on `avazal-e2e-mac`) all pass; desktop under xvfb 43 passed, 2 failed. No Docker.
-- Claude Code cloud (environment `avazal-e2e`: Full network, setup script, Infisical bearer token injected by the network-secret proxy): setup, secrets, Namespace login and contract tier pass. The full web suite is slow there (about 2 tests a minute).
-- Cloud egress proxies drop long-lived and silent Devbox exec streams, so `mac.ts` drives the Devbox only with short `box.shell` calls that print output, runs each step under `nohup` and polls for an exit file. Never stop the shared Devbox from a run.
-
-## Known failures (not caused by this work)
-
-- `15-navigation-cancellation` is intermittent on Linux (the stalled read sometimes never starts before the patch is installed).
-- Fixed: desktop sign-in and web `26-desktop-handoff` failed because the specs sent `com.avazal.desktop://` links while source builds and the Vite dev web app use `com.avazal.desktop.dev` (since c2867cae). Specs now build links with the scheme the stack runs with.
-- Hidden desktop suite after that fix: 40 passed, 3 failed, 3 skipped. Failing: `13-tab-navigation` (closing the last tabs leaves 1 to 2 tabs) and `15-navigation-cancellation` (leaving a stalled conversation does not cancel the native API request).
-- 66 pre-existing web failures (tab overflow 28, visual snapshots 14, picker alignment 4, chat fuzz/load/history, message types, comparison, perf budgets, landing) are listed in `apps/web/e2e/quarantine.txt` and excluded from default runs; `E2E_QUARANTINE=only bun run test:e2e` runs them. Fix one, delete its line.
-
 ## Real-Slack tier
 
 Built 3 November 2026. A person signs in once per test user with `bun apps/desktop/e2e/real-slack/capture.ts parity`; the script saves cookies, user agent and the Slack web client token, refuses any account other than the test user, and the state is stored in Infisical as `SLACK_PARITY_STATE`. The session was accepted from a Mac and from Devin's data-center IP without revocation.
 
 `bun run test:real-slack` (spec `apps/desktop/e2e/specs/20-real-slack.spec.ts`, tag `@real-slack`) checks the session, starts the stack on `localhost:3015` with the Avazal Dev Slack app (`SLACK_DEV_APP_CLIENT_ID`/`SECRET`), signs the QA desktop app in, loads the session into `persist:slack`, connects the workspace through Slack OAuth in a browser holding the session (one "Allow" click), sets the workspace import mode to all channels (owner connects default to selected channels), waits for `#parity` to sync, has Jim Bob post through the API and waits for it in Avazal, sends a reply from Avazal's composer and reads it back through the API, then deletes both messages. Four consecutive local runs passed in 27-40 seconds.
-
-## Blockers
-
-1. Cursor is not set up.
 
 ## Risks
 
