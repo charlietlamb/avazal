@@ -1,8 +1,8 @@
-import type { ArenaRow } from "../../arena/score";
-import { scoreArena } from "../../arena/score";
-import type { Arena } from "../../arena/tiers";
-import { percentile } from "../../cost";
-import { identifierBearing } from "../../paired-context";
+import type { ArenaRow } from "../arena/score";
+import { scoreArena } from "../arena/score";
+import type { Arena } from "../arena/tiers";
+import { percentile } from "../cost";
+import { identifierBearing } from "../paired-context";
 import { arms, type Comparison } from "./comparison";
 import { costSummary, extraCost } from "./cost-summary";
 
@@ -20,7 +20,9 @@ export const summarize = ({ world, familyOf }: Arena, rows: readonly Row[]) => {
       })
     )
   );
-  const abstentions = rows.filter(({ decisions }) => !decisions.length);
+  const abstentions = rows.filter(
+    ({ decisions, failure }) => !failure && decisions.length === 0
+  );
   const abstainedWithId = abstentions.filter(({ focal }) =>
     identifierBearing(focal)
   ).length;

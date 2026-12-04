@@ -1,16 +1,20 @@
 import { expect, test } from "bun:test";
 import { Effect } from "effect";
-import { FakeJudgeLive } from "../../../../src/links/fake-judge";
-import { LinkEmbedder } from "../../../../src/links/semantic";
-import { asOfView } from "../../arena/as-of-view";
-import { arenaTier } from "../../arena/tiers";
+import { FakeJudgeLive } from "../../../src/links/fake-judge";
+import { JudgeError, LinkJudge } from "../../../src/links/judge";
+import { LinkEmbedder } from "../../../src/links/semantic";
+import approach from "../approaches/agentic/index";
+import { asOfView } from "../arena/as-of-view";
+import { approachLeaks } from "../arena/isolation";
+import { arenaTier } from "../arena/tiers";
 import { runComparison } from "./compare-dev";
-import approach from "./index";
+import { compare } from "./comparison";
+import { comparisonReport } from "./report";
 import { sweep } from "./sweep";
 
 test("dry L1 comparison accounts for all focals in the cascade stages", async () => {
-  const arena = await arenaTier("L1", "dev");
-  const report = await Effect.runPromise(runComparison(arena, "dry"));
+  const arena = arenaTier("L1", "dev");
+  const report = await Effect.runPromise(runComparison(arena, "dry", "test"));
   const cascade = report.find(({ arm }) => arm === "cascade");
   expect(report.map(({ arm }) => arm)).toEqual([
     "static",
@@ -29,7 +33,7 @@ test("dry L1 comparison accounts for all focals in the cascade stages", async ()
 });
 
 test("the arena entry point abstains without evidence and makes no Jev calls", async () => {
-  const { focals } = await arenaTier("L1", "dev");
+  const { focals } = arenaTier("L1", "dev");
   const [focal] = focals;
   if (!focal) {
     throw new Error("Expected an L1 dev focal");
@@ -51,7 +55,7 @@ test("the arena entry point abstains without evidence and makes no Jev calls", a
 });
 
 test("all three dry repeats cover the same dev focals and respect each lookup budget", async () => {
-  const arena = await arenaTier("L1", "dev");
+  const arena = arenaTier("L1", "dev");
   for (const repeat of [0, 1, 2]) {
     const report = await Effect.runPromise(
       sweep(arena, repeat).pipe(Effect.provide(FakeJudgeLive))
@@ -81,5 +85,28 @@ test("all three dry repeats cover the same dev focals and respect each lookup bu
         point.routed * point.trial.maxLookups
       );
     }
+  }
+});
+
+test("the arena guard accepts the agentic approach without its dev harness", () => {
+  expect(approachLeaks("agentic")).toEqual([]);
+});
+
+test("judge failures are separate from abstentions", async () => {
+  const arena = arenaTier("L1", "dev");
+  const paired = await Effect.runPromise(
+    compare(arena).pipe(
+      Effect.provideService(LinkJudge, {
+        model: "failing-test",
+        decide: () => Effect.fail(new JudgeError({ reason: "test failure" })),
+      })
+    )
+  );
+  const report = comparisonReport(arena, paired);
+  for (const arm of report) {
+    expect(arm.failed).toBeGreaterThan(0);
+    expect(arm.failedCalls).toBe(arm.failed);
+    expect(arm.scored).toBe(arm.focals - arm.failed);
+    expect(arm.abstained).toBe(arm.scored);
   }
 });
