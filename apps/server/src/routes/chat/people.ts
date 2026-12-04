@@ -16,8 +16,10 @@ import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Schema } from "effect";
 import { found } from "../../http/api-errors";
-import { answered } from "./chat-errors";
+import { answerForMember } from "./member-answer";
 import { journaled } from "./messages/operation";
+
+const answer = answerForMember("ChatPeopleApi");
 
 export const ChatPeopleApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -98,7 +100,7 @@ export const ChatPeopleApiLive = HttpApiBuilder.group(
           )
         )
         .handle("writeUsergroup", ({ path, payload, headers }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("writeUsergroup", path, (member) =>
             journaled(
               member,
               path,
@@ -108,13 +110,10 @@ export const ChatPeopleApiLive = HttpApiBuilder.group(
               UsergroupWriteResult,
               usergroups.write(member, path.workspaceId, payload)
             )
-          ).pipe(
-            answered("ChatPeopleApi.writeUsergroup"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("setPhoto", ({ path, payload, headers }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("setPhoto", path, (member) =>
             journaled(
               member,
               path,
@@ -124,7 +123,7 @@ export const ChatPeopleApiLive = HttpApiBuilder.group(
               MemberProfile,
               me.setPhoto(member, path.workspaceId, payload)
             )
-          ).pipe(answered("ChatPeopleApi.setPhoto"), Effect.annotateLogs(path))
+          )
         )
         .handle("operationReceipt", ({ path }) =>
           viewerIn(path.workspaceId).pipe(
@@ -136,15 +135,12 @@ export const ChatPeopleApiLive = HttpApiBuilder.group(
           )
         )
         .handle("connectInvites", ({ path, urlParams }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("connectInvites", path, (member) =>
             invites.list(member, path.workspaceId, urlParams.cursor)
-          ).pipe(
-            answered("ChatPeopleApi.connectInvites"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("connectWrite", ({ path, payload, headers }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("connectWrite", path, (member) =>
             journaled(
               member,
               path,
@@ -154,35 +150,26 @@ export const ChatPeopleApiLive = HttpApiBuilder.group(
               ConnectResult,
               invites.write(member, path.workspaceId, payload)
             )
-          ).pipe(
-            answered("ChatPeopleApi.connectWrite"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("setStatus", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("setStatus", path, (member) =>
             me.setStatus(member, path.workspaceId, payload)
-          ).pipe(answered("ChatPeopleApi.setStatus"), Effect.annotateLogs(path))
+          )
         )
         .handle("setDnd", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("setDnd", path, (member) =>
             me.setDnd(member, path.workspaceId, payload.until)
-          ).pipe(answered("ChatPeopleApi.setDnd"), Effect.annotateLogs(path))
+          )
         )
         .handle("setPresence", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("setPresence", path, (member) =>
             me.setPresence(member, path.workspaceId, payload.state)
-          ).pipe(
-            answered("ChatPeopleApi.setPresence"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("setProfile", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("setProfile", path, (member) =>
             me.setProfile(member, path.workspaceId, payload)
-          ).pipe(
-            answered("ChatPeopleApi.setProfile"),
-            Effect.annotateLogs(path)
           )
         );
     })
