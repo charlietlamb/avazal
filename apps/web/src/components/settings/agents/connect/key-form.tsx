@@ -1,3 +1,4 @@
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import {
   type Connection,
   KEY_MIN_LENGTH,
@@ -8,7 +9,6 @@ import {
 } from "@avazal/schema/agents/connections/providers";
 import { routeCopy } from "@avazal/schema/agents/connections/route-copy";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { Input } from "@avazal/ui/components/inputs/input";

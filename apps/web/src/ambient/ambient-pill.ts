@@ -1,5 +1,5 @@
+import type { RunState } from "@avazal/harnesses/schema/run-state";
 import { isLive, latestPart } from "@avazal/schema/agents/runs/describe";
-import type { RunState } from "@avazal/schema/agents/runs/events";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { Transcript } from "@avazal/schema/agents/runs/transcript";
 

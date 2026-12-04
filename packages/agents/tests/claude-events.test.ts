@@ -1,16 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { foldAll } from "@avazal/schema/agents/runs/fold";
-import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
-import { emptyTranscript } from "@avazal/schema/agents/runs/transcript";
-import { parseSse } from "@avazal/schema/http/sse";
 import {
   type ClaudeEvent,
   claudeDecoder,
   isSettled,
-} from "../src/harness/claude/claude-events";
-import type { Framed } from "../src/harness/harness";
+} from "@avazal/harnesses/claude/claude-events";
+import type { Framed } from "@avazal/harnesses/harness";
+import { parseSse } from "@avazal/harnesses/schema/sse";
+import { foldAll } from "@avazal/schema/agents/runs/fold";
+import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import { emptyTranscript } from "@avazal/schema/agents/runs/transcript";
 
 const recorded = readFileSync(
   join(import.meta.dir, "fixtures/claude-stream.sse"),

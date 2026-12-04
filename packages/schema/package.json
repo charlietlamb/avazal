@@ -316,6 +316,7 @@
   },
   "dependencies": {
     "@avazal/agent-api": "workspace:*",
+    "@avazal/harnesses": "workspace:*",
     "@date-fns/tz": "catalog:",
     "@effect/platform": "catalog:",
     "better-auth": "catalog:",

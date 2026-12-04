@@ -1,13 +1,13 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { RunState } from "@avazal/harnesses/schema/run-state";
 import type { DeviceCli } from "@avazal/schema/agents/connections/access";
 import type {
   DeviceCommandPayload,
   DeviceCommandResult,
 } from "@avazal/schema/agents/devices/device-command";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { RunState } from "@avazal/schema/agents/runs/events";
 import { Match, Option } from "effect";
 import type { Checkout } from "./detect";
 import type { CliResult, RunCli } from "./run-cli";

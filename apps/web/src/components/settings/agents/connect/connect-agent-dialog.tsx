@@ -1,6 +1,6 @@
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import { routeCopy } from "@avazal/schema/agents/connections/route-copy";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { CONNECTABLE, routesOf } from "@avazal/schema/agents/runs/routes";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { LabelledSelect } from "@avazal/ui/components/form/labelled-select";

@@ -1,4 +1,5 @@
 import type { ObjectSchema } from "@avazal/agent-api/object-schema";
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import {
   AGENT_KEYS_PATH,
   type CreatedAgentKey,
@@ -16,7 +17,6 @@ import {
 import { Device } from "@avazal/schema/agents/devices/device";
 import { DEVICES_PATH } from "@avazal/schema/agents/devices/devices-api";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { routesOf } from "@avazal/schema/agents/runs/routes";
 import { RunView } from "@avazal/schema/agents/runs/run";

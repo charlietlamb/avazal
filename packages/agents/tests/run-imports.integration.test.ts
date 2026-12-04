@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
+import { archiveElsewhere, startElsewhere } from "@avazal/harnesses/fake/fake";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { Effect } from "effect";
-import { archiveElsewhere, startElsewhere } from "../src/harness/fake/fake";
 import { RunStore } from "../src/repositories/run-store";
 import { RunControl } from "../src/services/run-control";
 import { RunImports, RunImportsLive } from "../src/services/run-imports";

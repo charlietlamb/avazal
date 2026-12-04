@@ -1,4 +1,4 @@
-import type { AgentRejected } from "@avazal/schema/agents/runs/errors";
+import type { AgentRejected } from "@avazal/harnesses/schema/agent-rejected";
 import { Context, type Effect, Schema } from "effect";
 import type { RunRow } from "../repositories/run-rows";
 

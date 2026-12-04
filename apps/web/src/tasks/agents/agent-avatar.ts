@@ -1,7 +1,7 @@
 import type {
   CaptainSnapshot,
   HarnessId,
-} from "@avazal/schema/agents/runs/harness";
+} from "@avazal/harnesses/schema/harness";
 import type { AgentProfile } from "@avazal/schema/tasks/agent-claim";
 
 export type AgentAvatarSpec =

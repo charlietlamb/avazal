@@ -8,8 +8,8 @@ Everything Avazal passes to a coding agent when a trigger starts a run, in the o
 
 | Agent | Text | Source |
 | --- | --- | --- |
-| Claude Code | "You are a coding agent started from Avazal on behalf of a teammate. Work in the sandbox and keep replies short and concrete." | `packages/agents/src/harness/claude/claude.ts` |
-| Codex | "You are a coding agent started from Avazal on behalf of a teammate. Keep replies short and concrete." When a repository is picked it adds: "Work in /workspace/<repo>, a clone of github.com/<owner/repo>. When the change is ready, push a branch and open a pull request with the GH_TOKEN environment variable (gh pr create, or the GitHub REST API), then reply with the pull request URL." | `packages/agents/src/harness/codex/codex-agents.ts` |
+| Claude Code | "You are a coding agent started from Avazal on behalf of a teammate. Work in the sandbox and keep replies short and concrete." | `packages/harnesses/src/claude/claude.ts` |
+| Codex | "You are a coding agent started from Avazal on behalf of a teammate. Keep replies short and concrete." When a repository is picked it adds: "Work in /workspace/<repo>, a clone of github.com/<owner/repo>. When the change is ready, push a branch and open a pull request with the GH_TOKEN environment variable (gh pr create, or the GitHub REST API), then reply with the pull request URL." | `packages/harnesses/src/codex/codex-agents.ts` |
 | Others (Devin, Cursor, Capy, Hoplite, local device) | No system prompt from Avazal. They get only the first message below. | |
 
 Claude Code runs in the Claude environment picked for the connection. What it can reach (web pages, GitHub, Slack) is set by that environment, not by Avazal.

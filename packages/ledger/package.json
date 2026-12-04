@@ -19,18 +19,26 @@
     "./schema/tier": "./src/schema/tier.ts",
     "./schema/timeline-get": "./src/schema/timeline-get.ts",
     "./schema/work": "./src/schema/work.ts",
-    "./schema/work-get": "./src/schema/work-get.ts"
+    "./schema/work-get": "./src/schema/work-get.ts",
+    "./db/ledger-schema": "./src/db/ledger-schema.ts",
+    "./db/migrations": "./src/db/migrations.ts",
+    "./db/tables/oauth": "./src/db/tables/oauth.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
-    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
+    "db:generate": "drizzle-kit generate --config drizzle.config.ts",
+    "db:migrate": "drizzle-kit migrate --config drizzle.config.ts"
   },
   "dependencies": {
     "@effect/platform": "catalog:",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "@avazal/accounts": "workspace:*",
+    "drizzle-orm": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "drizzle-kit": "catalog:"
   }
 }

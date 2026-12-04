@@ -1,5 +1,5 @@
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import { HARNESS_INFO, type HarnessInfo } from "../runs/catalog";
-import type { HarnessId } from "../runs/harness";
 import type { ConnectionAccessKind } from "./access";
 import { PROVIDERS, type ProviderInfo } from "./providers";
 

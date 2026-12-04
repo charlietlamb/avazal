@@ -1,6 +1,6 @@
+import type { Delivery } from "@avazal/harnesses/schema/harness";
+import type { RunState } from "@avazal/harnesses/schema/run-state";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { RunState } from "@avazal/schema/agents/runs/events";
-import type { Delivery } from "@avazal/schema/agents/runs/harness";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { Kbd } from "@avazal/ui/components/kbd";

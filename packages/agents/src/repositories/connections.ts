@@ -2,6 +2,16 @@ import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { agentConnection, agentDevice } from "@avazal/db/schema";
 import {
+  clientOf,
+  issuedToken,
+  type OAuthTokens,
+} from "@avazal/harnesses/client-of";
+import type { HarnessClient } from "@avazal/harnesses/harness";
+import { rejected } from "@avazal/harnesses/harness-error";
+import type { AgentRejected } from "@avazal/harnesses/schema/agent-rejected";
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
+import type { Secret } from "@avazal/harnesses/schema/secret";
+import {
   type ConnectionAccessKind,
   PERSONAL_ONLY,
 } from "@avazal/schema/agents/connections/access";
@@ -15,15 +25,12 @@ import {
   harnessOfKey,
   harnessOfProvider,
 } from "@avazal/schema/agents/connections/providers";
-import type { Secret } from "@avazal/schema/agents/connections/secret";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import {
-  type AgentRejected,
   ConnectionNotFound,
   KeyNotRecognised,
   type OAuthUnsupported,
 } from "@avazal/schema/agents/runs/errors";
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { KEY_AGENT_NAMES } from "@avazal/schema/agents/runs/routes";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
@@ -49,10 +56,7 @@ import {
   type Option,
   Redacted,
 } from "effect";
-import { clientOf, issuedToken, type OAuthTokens } from "../harness/client-of";
 import { deviceClient } from "../harness/device/device-client";
-import type { HarnessClient } from "../harness/harness";
-import { rejected } from "../harness/harness-error";
 import { RepoAccess, usesRepos } from "../ports/repo-access";
 import { Harnesses } from "../services/harnesses";
 import {

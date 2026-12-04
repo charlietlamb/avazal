@@ -1,4 +1,4 @@
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import { AVATAR_TONE } from "@avazal/ui/lib/styles/avatar-styles";
 import { cn } from "@avazal/ui/lib/utils";
 

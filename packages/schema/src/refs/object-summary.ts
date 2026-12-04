@@ -1,11 +1,11 @@
+import { HarnessId } from "@avazal/harnesses/schema/harness";
+import { RunState } from "@avazal/harnesses/schema/run-state";
 import { Schema } from "effect";
 import {
   ArtifactId,
   ArtifactItem,
   ArtifactKind,
 } from "../agents/runs/artifacts";
-import { RunState } from "../agents/runs/events";
-import { HarnessId } from "../agents/runs/harness";
 import { AgentRunId } from "../agents/runs/ids";
 import { RunSource } from "../agents/runs/run";
 import { EventTime } from "../calendar/calendar";

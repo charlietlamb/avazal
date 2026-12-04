@@ -16,7 +16,8 @@
     "./tables/organizations": "./src/tables/organizations.ts",
     "./tables/sessions": "./src/tables/sessions.ts",
     "./tables/users": "./src/tables/users.ts",
-    "./tables/verifications": "./src/tables/verifications.ts"
+    "./tables/verifications": "./src/tables/verifications.ts",
+    "./tables/oauth": "./src/tables/oauth.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",

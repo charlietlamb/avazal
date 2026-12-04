@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { parseSse } from "@avazal/harnesses/schema/sse";
 import {
   Chunk,
   Effect,
@@ -8,7 +9,6 @@ import {
   TestClock,
   TestContext,
 } from "effect";
-import { parseSse } from "../../http/sse";
 import { ConversationId } from "../ids";
 import { noticeFeed } from "./feed";
 import {

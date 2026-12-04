@@ -1,5 +1,5 @@
+import { isFinal } from "@avazal/harnesses/schema/run-state";
 import type { Connection } from "@avazal/schema/agents/connections/connection";
-import { isFinal } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { routeOf } from "@avazal/schema/agents/runs/routes";
 import type { RunView } from "@avazal/schema/agents/runs/run";

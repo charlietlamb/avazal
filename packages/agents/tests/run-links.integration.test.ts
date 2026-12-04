@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
+import { HIDDEN } from "@avazal/harnesses/fake/fake";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { Effect, Option } from "effect";
-import { HIDDEN } from "../src/harness/fake/fake";
 import { RunStore } from "../src/repositories/run-store";
 import { RunControl } from "../src/services/run-control";
 import { RunLinks, type SlackLink } from "../src/services/run-links";

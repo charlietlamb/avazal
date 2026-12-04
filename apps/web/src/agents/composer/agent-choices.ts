@@ -1,7 +1,7 @@
+import type { HarnessId, Target } from "@avazal/harnesses/schema/harness";
 import type { Access } from "@avazal/schema/agents/connections/access";
 import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { HarnessId, Target } from "@avazal/schema/agents/runs/harness";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { AgentPick } from "@avazal/schema/agents/runs/run";
 import type { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";

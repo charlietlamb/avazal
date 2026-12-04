@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import type { RunEvent, RunState } from "@avazal/schema/agents/runs/events";
+import type { RunState } from "@avazal/harnesses/schema/run-state";
+import type { RunEvent } from "@avazal/schema/agents/runs/events";
 import type { RunSource } from "@avazal/schema/agents/runs/run";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";

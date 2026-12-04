@@ -1,5 +1,5 @@
+import { HarnessId, Target } from "@avazal/harnesses/schema/harness";
 import { Schema } from "effect";
-import { HarnessId, Target } from "../runs/harness";
 import { AgentConnectionId, AgentDeviceId } from "../runs/ids";
 import { Access, DeviceCli, Provider } from "./access";
 

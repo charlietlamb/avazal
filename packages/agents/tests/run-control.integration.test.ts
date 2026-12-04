@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
+import { FAKE_CAPTAINS } from "@avazal/harnesses/fake/fake";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { Chunk, Effect, Option, Stream } from "effect";
-import { FAKE_CAPTAINS } from "../src/harness/fake/fake";
 import { Connections } from "../src/repositories/connections";
 import { RunStore } from "../src/repositories/run-store";
 import { RunCaptains } from "../src/services/run-captains";

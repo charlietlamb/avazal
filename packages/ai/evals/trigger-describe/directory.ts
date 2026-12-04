@@ -1,7 +1,7 @@
 import { Connections } from "@avazal/agents/repositories/connections";
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import { Member } from "@avazal/schema/principal";
