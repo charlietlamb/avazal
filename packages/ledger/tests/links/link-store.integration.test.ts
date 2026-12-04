@@ -165,7 +165,7 @@ it.live(linkLayer)("link store", (test) => {
   );
 
   test.effect(
-    "a rejection hides the pair's envelope edges on every read, and a log link on an envelope key opens its own range",
+    "one edge per key: a person outranks the envelope, the envelope outranks the linker, and a rejection hides the pair on every read",
     () =>
       Effect.gen(function* () {
         const org = "org_links_envelope";
@@ -178,20 +178,33 @@ it.live(linkLayer)("link store", (test) => {
             event.refs.map((ref) => `${ref.rel}:${ref.tier}`)
           ),
         }));
+        const ranges = rows<{ origin: string; tier: string; open: boolean }>(
+          sql`select origin, tier, until_seq is null as open from ledger.edges where org_id = ${org} order by seq`
+        );
+        const human = { from: id, to: TICKET, decidedBy: "per_ana" } as const;
+        const envelope = { origin: "envelope", tier: "asserted" };
 
         yield* assertLinks(org, [{ from: id, to: TICKET }]);
-        expect(
-          yield* rows<{ origin: string; tier: string }>(
-            sql`select origin, tier from ledger.edges where org_id = ${org} and until_seq is null order by origin`
-          )
-        ).toEqual([
-          { origin: "envelope", tier: "asserted" },
-          { origin: "log", tier: "extracted" },
+        expect(yield* ranges).toEqual([{ ...envelope, open: true }]);
+        expect(yield* reads).toEqual({
+          links: ["fixes:asserted"],
+          refs: ["fixes:asserted"],
+        });
+
+        yield* assertLinks(org, [{ ...human, tier: "confirmed" }]);
+        expect(yield* ranges).toEqual([
+          { ...envelope, open: false },
+          { origin: "log", tier: "confirmed", open: true },
         ]);
         expect(yield* reads).toEqual({
-          links: ["fixes:asserted", "fixes:extracted"],
-          refs: ["fixes:asserted", "fixes:extracted"],
+          links: ["fixes:confirmed"],
+          refs: ["fixes:confirmed"],
         });
+
+        yield* assertLinks(org, [
+          { ...human, tier: "confirmed", op: "retract" },
+        ]);
+        expect((yield* ranges).at(-1)).toEqual({ ...envelope, open: true });
 
         yield* assertLinks(org, [
           {
