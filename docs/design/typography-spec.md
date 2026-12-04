@@ -4,7 +4,7 @@ Source: Paper Charlie 2 → Avazal run → `00 · Approved native typography · 
 
 - `--font-system` is the native platform stack: `-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`. Both `--font-sans` and `--font-heading` resolve to it. macOS renders San Francisco.
 - Shell, chat, mail, calendar, preferences, dialogs and authentication inherit the same family. Composers need no local override.
-- Editor and placeholder: 14px / 20px regular. Message text: 14px / 20px (compact Option B, `conversation-spec.md`). Navigation: 13px / 20px. Pills and captions: 12px / 16px. Larger heading roles retain the scale in `DESIGN.md`.
+- Editor and placeholder: 14px / 20px regular. Message text: 14px / 20px (compact Option B, `conversation-spec.md`). Navigation: 13px / 20px. Pills and captions: 12px / 16px. Find the full type scale in [theme.css](../../packages/ui/src/styles/theme.css). Add new custom text sizes to the [merge configuration](../../packages/ui/src/lib/utils.ts) so `cn` distinguishes sizes from color classes.
 - Simplified email bodies inherit the application family across the iframe boundary. Original HTML email preserves sender typography.
 - Code retains Geist Mono; marketing headlines retain Inter. The application no longer downloads or preloads Geist sans.
 
