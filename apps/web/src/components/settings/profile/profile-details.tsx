@@ -1,8 +1,8 @@
 import { Badge } from "@avazal/ui/components/badge/badge";
 import { Button } from "@avazal/ui/components/buttons/button";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { SignOutIcon } from "@phosphor-icons/react";
 import { InlineTextRow } from "@/components/settings/forms/inline-text-row";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { startSignOut } from "@/errors/show-error-toast";
 import type {
@@ -80,7 +80,7 @@ export function ProfileDetails({
   readonly user: ProfileUser;
 }) {
   return (
-    <SettingsCard>
+    <SettingsFrame.Card>
       <ProfileIdentity user={user} />
       <InlineTextRow
         form={form}
@@ -90,6 +90,6 @@ export function ProfileDetails({
         saveState={saveState}
       />
       <SignOutStrip />
-    </SettingsCard>
+    </SettingsFrame.Card>
   );
 }

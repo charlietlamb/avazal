@@ -1,4 +1,5 @@
 import { canRunTriggers } from "@avazal/schema/ambient/triggers/trigger";
+import { ComposerFrame } from "@avazal/ui/components/composer-frame/composer-frame";
 import {
   Tooltip,
   TooltipContent,
@@ -7,10 +8,8 @@ import {
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { PlugIcon } from "@phosphor-icons/react";
-import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
 import { SendButton } from "@/components/chat/composer/toolbar/send-button";
 import { PromptInput } from "@/components/prompt/prompt-input";
-import { ComposeChip } from "@/components/triggers/compose/compose-chip";
 import { ComposeNotes } from "@/components/triggers/compose/compose-notes";
 import { TimePicker } from "@/components/triggers/compose/time-picker";
 import { AgentPicker } from "@/components/triggers/editor/agent-picker";
@@ -36,49 +35,41 @@ export function TriggerComposer({
   const hint = state.clarify;
   return (
     <div className={cn("flex w-full flex-col", className)}>
-      <section
-        className={cn(COMPOSER_CARD, "w-full rounded-window")}
-        data-design="trigger-composer"
-      >
-        <div className="flex items-center gap-1 pt-2.5 pr-2.5 pl-3">
-          <span className="pr-0.5 text-ink-faint text-label leading-4.5">
-            When
-          </span>
+      <ComposerFrame className="w-full" data-design="trigger-composer">
+        <ComposerFrame.Field label="When">
           <WhenMenu
             onChange={actions.when}
             scope={state.scope}
             when={state.values.when}
           />
-        </div>
-        <div className="flex px-4 pt-2 pb-1.5">
+        </ComposerFrame.Field>
+        <ComposerFrame.Prompt>
           <PromptInput className="text-title leading-5.5" prompt={prompt} />
-        </div>
+        </ComposerFrame.Prompt>
         <ComposeNotes compose={compose} />
-        <div
-          className="flex min-w-0 items-center gap-1 px-2 pt-1.5 pb-2"
-          data-design="compose-bar"
-        >
+        <ComposerFrame.Bar data-design="compose-bar">
           <AgentPicker
             onChange={actions.pinAgent}
             options={meta.agents}
             scope={state.scope}
             trigger={
-              <ComposeChip
-                aria-label="Model"
-                icon={
-                  runnable ? (
-                    <AgentIcon harness={harness} size={12} />
-                  ) : (
-                    <PlugIcon className="size-3 text-icon" />
-                  )
-                }
-              >
-                {runnable ? (model ?? agentName(harness)) : "Connect an agent"}
-              </ComposeChip>
+              <ComposerFrame.Chip aria-label="Model">
+                {runnable ? (
+                  <AgentIcon harness={harness} size={12} />
+                ) : (
+                  <PlugIcon className="size-3 text-icon" />
+                )}
+                <ComposerFrame.ChipLabel>
+                  {runnable
+                    ? (model ?? agentName(harness))
+                    : "Connect an agent"}
+                </ComposerFrame.ChipLabel>
+                <ComposerFrame.Caret />
+              </ComposerFrame.Chip>
             }
             value={agent}
           />
-          <span className="flex-1" />
+          <ComposerFrame.Spacer />
           <Tooltip disabled={hint === null}>
             <TooltipTrigger
               render={
@@ -98,8 +89,8 @@ export function TriggerComposer({
             </TooltipTrigger>
             <TooltipContent data-design="create-tooltip">{hint}</TooltipContent>
           </Tooltip>
-        </div>
-      </section>
+        </ComposerFrame.Bar>
+      </ComposerFrame>
       <TimePicker prompt={prompt} zone={meta.zone} />
     </div>
   );

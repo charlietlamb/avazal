@@ -1,3 +1,4 @@
+import { PanelFrame } from "@avazal/ui/components/panel-frame/panel-frame";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import { memo } from "react";
 import { MailAccountMenu } from "@/components/mail/sidebar/mail-account-menu";
@@ -9,7 +10,6 @@ import {
   sameSidebarProps,
 } from "@/components/mail/sidebar/mail-sidebar-props";
 import { MailboxGroup } from "@/components/mail/sidebar/mailbox-group";
-import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 import { AppRail } from "@/components/shell/rail/app-rail";
 import { RailPlusButton } from "@/components/shell/rail/rail-plus-button";
 import { railCount } from "@/components/shell/rail/rail-spaces";
@@ -42,7 +42,7 @@ export const MailSidebar = memo(function MailSidebar({
           }
           unread={{ chat: chatUnread, mail: railCount(inboxUnread(page)) }}
         />
-        <div className={SIDEBAR_PANEL} data-design="sidebar">
+        <PanelFrame.Sidebar data-design="sidebar">
           <MailSidebarHead />
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2.5">
             {page?.mailboxes.length === 0 ? null : (
@@ -57,7 +57,7 @@ export const MailSidebar = memo(function MailSidebar({
               <MailboxGroup mailboxes={page.mailboxes} selected={mailbox} />
             )}
           </div>
-        </div>
+        </PanelFrame.Sidebar>
       </div>
     </Sidebar>
   );

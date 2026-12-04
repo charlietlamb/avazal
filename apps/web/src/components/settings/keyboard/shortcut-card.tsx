@@ -1,5 +1,5 @@
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { ShortcutRow } from "@/components/settings/keyboard/shortcut-row";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import type { ShortcutId, ShortcutSection } from "@/keyboard/shortcuts";
 
 export function ShortcutCard({
@@ -14,11 +14,11 @@ export function ShortcutCard({
       <h2 className="px-1 font-medium text-ink-faint text-xs leading-4">
         {section}
       </h2>
-      <SettingsCard>
+      <SettingsFrame.Card>
         {ids.map((id) => (
           <ShortcutRow id={id} key={id} />
         ))}
-      </SettingsCard>
+      </SettingsFrame.Card>
     </section>
   );
 }

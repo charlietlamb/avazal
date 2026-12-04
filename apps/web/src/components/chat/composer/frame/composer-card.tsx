@@ -1,6 +1,6 @@
+import { COMPOSER_CARD } from "@avazal/ui/lib/styles/composer-card-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps, MouseEvent } from "react";
-import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
 import { useComposer } from "@/components/chat/composer/frame/composer-context";
 
 const INTERACTIVE = "a, button, input, label, [contenteditable], [role]";

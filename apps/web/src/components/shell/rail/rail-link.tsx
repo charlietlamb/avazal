@@ -1,21 +1,13 @@
-import { Badge } from "@avazal/ui/components/badge/badge";
 import { Kbd } from "@avazal/ui/components/kbd";
-import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
-import { ENTER_MOTION } from "@avazal/ui/lib/motion";
-import { cn } from "@avazal/ui/lib/utils";
+import { RailFrame } from "@avazal/ui/components/rail-frame/rail-frame";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type {
   RailAttention,
   RailPath,
 } from "@/components/shell/rail/rail-spaces";
-import { RailTooltip } from "@/components/shell/rail/rail-tooltip";
 import { badgeCount } from "@/lib/badge-count";
 import { PRESS_NAVIGATE } from "@/lib/input/press-navigation";
-
-const RAIL_TILE = `relative flex size-8 items-center justify-center rounded-control text-ink-faint outline-none transition-colors hover:bg-alpha-4 hover:text-ink-secondary ${FOCUS_RING}`;
-
-const ACTIVE_TILE = "bg-alpha-8 text-ink hover:bg-alpha-8 hover:text-ink";
 
 export function RailLink({
   active,
@@ -35,7 +27,7 @@ export function RailLink({
   readonly unread: RailAttention;
 }) {
   return (
-    <RailTooltip
+    <RailFrame.Tooltip
       content={
         <>
           {label}
@@ -48,37 +40,23 @@ export function RailLink({
         </>
       }
       trigger={
-        <Link
-          {...PRESS_NAVIGATE}
-          aria-current={active ? "page" : undefined}
+        <RailFrame.Tile
+          active={active}
           aria-label={
             unread.count > 0 ? `${label}, ${unread.count} for you` : label
           }
-          className={cn(RAIL_TILE, active && ACTIVE_TILE)}
-          search={search}
-          to={to}
+          render={<Link {...PRESS_NAVIGATE} search={search} to={to} />}
         >
           <span className="flex items-center justify-center">
             {children}
             {unread.count === 0 && unread.unread && !active ? (
-              <Badge
-                className="absolute top-0.75 right-0.75"
-                variant="ringed-dot"
-              />
+              <RailFrame.Dot />
             ) : null}
           </span>
           {unread.count > 0 ? (
-            <Badge
-              className={cn(
-                "absolute -top-0.5 -right-0.5 starting:scale-90 ring-2 ring-background",
-                ENTER_MOTION
-              )}
-              variant="rail-count"
-            >
-              {badgeCount(unread.count)}
-            </Badge>
+            <RailFrame.Count>{badgeCount(unread.count)}</RailFrame.Count>
           ) : null}
-        </Link>
+        </RailFrame.Tile>
       }
     />
   );

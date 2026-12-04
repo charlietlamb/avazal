@@ -1,7 +1,7 @@
 import { Input } from "@avazal/ui/components/inputs/input";
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { InlineTextRow } from "@/components/settings/forms/inline-text-row";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { LogoRow } from "@/components/settings/organization/logo-row";
 import type {
@@ -32,7 +32,7 @@ export function WorkspaceCard({
   readonly workspace: WorkspaceDetails;
 }) {
   return (
-    <SettingsCard>
+    <SettingsFrame.Card>
       <InlineTextRow
         disabled={!manager}
         form={form}
@@ -63,6 +63,6 @@ export function WorkspaceCard({
           />
         </SettingsLane>
       </List.Row>
-    </SettingsCard>
+    </SettingsFrame.Card>
   );
 }

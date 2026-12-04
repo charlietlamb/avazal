@@ -1,6 +1,6 @@
 import type { RunView } from "@avazal/schema/agents/runs/run";
+import { COMPOSER_CARD } from "@avazal/ui/lib/styles/composer-card-styles";
 import { NewRunPrompt } from "@/components/agents/new-run/new-run-prompt";
-import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
 import { NewTabBackdrop } from "@/components/new-tab/background/new-tab-backdrop";
 
 export function AgentsHome({

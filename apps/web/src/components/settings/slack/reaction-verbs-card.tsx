@@ -1,5 +1,5 @@
 import { List } from "@avazal/ui/components/list/list";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { DefaultAgentMenu } from "@/components/settings/slack/default-agent-menu";
 import { EmojiChoice } from "@/components/settings/slack/emoji-choice";
@@ -15,7 +15,7 @@ export function ReactionVerbsCard() {
     useReactionPrefs();
   const signalOwners = signalEmoji(signals);
   return (
-    <SettingsCard title="React to act">
+    <SettingsFrame.Card title="React to act">
       {VERB_ROWS.map((row) => (
         <List.Row key={row.key}>
           <List.Content>
@@ -41,6 +41,6 @@ export function ReactionVerbsCard() {
           <DefaultAgentMenu onChange={setDefaultAgent} value={defaultAgent} />
         </SettingsLane>
       </List.Row>
-    </SettingsCard>
+    </SettingsFrame.Card>
   );
 }
