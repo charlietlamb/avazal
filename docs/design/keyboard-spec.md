@@ -29,7 +29,11 @@ References: Superhuman (single letters, G sequences, `?` sheet, the command menu
 | Agents | New agent run | `N` |
 | Calendar | Go to today · next / previous · day, week, month view | `T` · `J` / `K` · `D`, `W`, `M` |
 
+In the Mail reader, J/K and Done use [the existing tab](../../apps/web/src/mail/commands/use-mail-commands.ts) when moving to another thread; they do not add a tab. In a split pane they leave the tab strip alone.
+
 The same key in two spaces is not a conflict (`E` in Mail and Chat, `T` in Chat and Calendar). Theme toggle takes `⇧T` so Chat's `T` opens a thread.
+
+On desktop, [⌘1–8 select those open-tab positions and ⌘9 selects the last tab](../../apps/web/src/lib/input/tab-keys.ts), including tabs hidden in overflow. Hold ⌘ to see the numbers on the strip. Close other tabs (`⌥⌘W`) also works in web builds that show tabs.
 
 ## Settings, Keyboard (150, 151)
 
