@@ -4,7 +4,7 @@ import { NoGrantsLive } from "@avazal/access/grant-levels";
 import { ObjectPolicies, type ObjectPolicy } from "@avazal/access/policy";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   calendarCalendar,
   calendarEvent,

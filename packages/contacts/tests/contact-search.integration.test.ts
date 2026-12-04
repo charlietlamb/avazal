@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { contact } from "@avazal/db/schema";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import type { Strength } from "@avazal/schema/contacts/contacts";

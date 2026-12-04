@@ -13,7 +13,7 @@ import {
   RateBudgetsLive,
 } from "@avazal/chat/repositories/rate-budgets";
 import { Database } from "@avazal/db/client";
-import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { account, chatWorkspace } from "@avazal/db/schema";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";

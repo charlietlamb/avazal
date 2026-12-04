@@ -24,9 +24,7 @@
     "./sealing/in-slices": "./src/sealing/in-slices.ts",
     "./sealing/sealed-registry": "./src/sealing/sealed-registry.ts",
     "./sealing/sealed-table": "./src/sealing/sealed-table.ts",
-    "./sealing/sealed-tables": "./src/sealing/sealed-tables.ts",
-    "./search/query": "./src/search/query.ts",
-    "./search/text": "./src/search/text.ts"
+    "./sealing/sealed-tables": "./src/sealing/sealed-tables.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
@@ -35,6 +33,7 @@
   },
   "dependencies": {
     "@avazal/config": "workspace:*",
+    "@avazal/contracts": "workspace:*",
     "@aws-sdk/client-kms": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"

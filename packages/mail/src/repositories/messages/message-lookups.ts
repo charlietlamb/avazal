@@ -1,5 +1,5 @@
+import { parseSearchQuery } from "@avazal/contracts/search/query";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
-import { parseSearchQuery } from "@avazal/crypto/search/query";
 import { Database } from "@avazal/db/client";
 import { mailMessage, mailThread } from "@avazal/db/schema";
 import {

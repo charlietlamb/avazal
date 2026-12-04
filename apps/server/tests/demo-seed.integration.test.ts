@@ -6,7 +6,7 @@ import { Calendars } from "@avazal/calendar/repositories/calendars";
 import { ChatAccountsLive } from "@avazal/chat/repositories/accounts/chat-accounts";
 import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import { Database } from "@avazal/db/client";
-import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   agentConnection,
   agentRun,

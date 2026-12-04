@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { normalise } from "@avazal/crypto/search/text";
+import { normalise } from "@avazal/contracts/search/text";
 import { Database } from "@avazal/db/client";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { it } from "@avazal/testing/effect-test";

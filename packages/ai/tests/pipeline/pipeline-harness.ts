@@ -3,7 +3,7 @@ import { BillingOff } from "@avazal/billing/ports/billing";
 import { CalendarConfig } from "@avazal/calendar/services/calendar-config";
 import { GoogleCalendarLive } from "@avazal/calendar/services/google-calendar";
 import { ContactProjectionLive } from "@avazal/contacts/services/contact-projection";
-import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { GmailFake, GmailFakeLive } from "@avazal/fakes/gmail/gmail-fake";
 import { GmailConfig } from "@avazal/gmail/config";

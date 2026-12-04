@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   googleSyncState,
   mailAccount,

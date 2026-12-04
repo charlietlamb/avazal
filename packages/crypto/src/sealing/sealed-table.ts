@@ -1,9 +1,9 @@
+import { matchesQuery, type SearchQuery } from "@avazal/contracts/search/query";
+import { normalise } from "@avazal/contracts/search/text";
 import { getTableColumns, getTableName, type Table } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { Schema, SchemaAST } from "effect";
 import type { KeyScope } from "../scopes/scope";
-import { matchesQuery, type SearchQuery } from "../search/query";
-import { normalise } from "../search/text";
 
 export type Columns<T extends Table> = keyof T["_"]["columns"] & string;
 

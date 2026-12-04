@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { Database, DatabaseLive } from "@avazal/db/client";
-import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { trigger, user } from "@avazal/db/schema";
 import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";

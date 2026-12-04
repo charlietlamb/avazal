@@ -37,6 +37,7 @@
     "perf:composer": "bun scripts/perf/composer.ts"
   },
   "dependencies": {
+    "@avazal/contracts": "workspace:*",
     "@avazal/harnesses": "workspace:*",
     "@avazal/scheduling": "workspace:*",
     "@avazal/schema": "workspace:*",

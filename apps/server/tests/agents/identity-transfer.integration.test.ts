@@ -5,7 +5,7 @@ import {
 } from "@avazal/auth/repositories/agent-identities";
 import { transferOrgIdentities } from "@avazal/auth/repositories/identity-transfer";
 import { Database } from "@avazal/db/client";
-import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { agentIdentity, member } from "@avazal/db/schema";
 import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";

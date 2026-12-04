@@ -14,7 +14,7 @@ import { CalendarSync } from "@avazal/calendar/services/calendar-sync";
 import { ContactJobsLive } from "@avazal/contacts/services/contact-jobs";
 import { ContactReadyMessages } from "@avazal/contacts/services/contact-ready-messages";
 import { Database } from "@avazal/db/client";
-import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   gmailSyncRow,
   googleSyncState,

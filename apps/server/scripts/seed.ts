@@ -2,7 +2,7 @@ import { AiStoreLive } from "@avazal/ai/repositories/ai-store";
 import { ComposeStoreLive } from "@avazal/ai/repositories/compose/compose-store";
 import { DraftStoreLive } from "@avazal/ai/repositories/drafts/draft-store";
 import { DatabaseLive } from "@avazal/db/client";
-import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto-live";
+import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { MailAccountsLive } from "@avazal/mail/repositories/accounts/mail-accounts";
 import { MailStoreLive } from "@avazal/mail/repositories/mail-store";

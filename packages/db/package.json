@@ -8,8 +8,7 @@
     "./client": "./src/client.ts",
     "./keys/data-key-store-live": "./src/keys/data-key-store-live.ts",
     "./keys/restore-drill": "./src/keys/restore-drill.ts",
-    "./keys/workspace-crypto-live": "./src/keys/workspace-crypto-live.ts",
-    "./keys/workspace-crypto-memory-kms-live": "./src/keys/workspace-crypto-memory-kms-live.ts",
+    "./keys/workspace-crypto": "./src/keys/workspace-crypto.ts",
     "./keys/workspace-key-rotation-live": "./src/keys/workspace-key-rotation-live.ts",
     "./migrations": "./src/migrations.ts",
     "./pg-error": "./src/pg-error.ts",
@@ -37,7 +36,9 @@
     "pg": "catalog:"
   },
   "devDependencies": {
+    "@avazal/contracts": "workspace:*",
     "@avazal/testing": "workspace:*",
+    "@aws-sdk/client-kms": "catalog:",
     "@types/pg": "catalog:",
     "drizzle-kit": "catalog:",
     "typescript": "catalog:"

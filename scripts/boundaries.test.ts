@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { bundleViolations } from "./boundaries/bundle-violations";
 import { dependencyViolations } from "./boundaries/dependency-violations";
-import knownEdges from "./boundaries/known-edges.json";
+import knownEdgeList from "./boundaries/known-edges.json";
 import {
   buildLedgerApiMetafile,
   ledgerApiEntry,
@@ -11,6 +11,7 @@ import {
 import { workspace } from "./boundaries/workspace";
 import type { WorkspacePackage } from "./boundaries/workspace-graph";
 
+const knownEdges: readonly string[] = knownEdgeList;
 const { allowed, denied, graph, ledger, root } = workspace;
 const roots = [
   ...ledger.map(({ name }) => name),

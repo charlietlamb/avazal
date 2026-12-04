@@ -1,4 +1,4 @@
-import { normalise } from "@avazal/crypto/search/text";
+import { normalise } from "@avazal/contracts/search/text";
 import type { Member } from "@avazal/schema/principal";
 import type { ObjectId } from "@avazal/schema/refs/object-id";
 import {

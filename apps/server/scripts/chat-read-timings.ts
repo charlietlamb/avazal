@@ -1,6 +1,6 @@
 import { ChatReads, ChatReadsLive } from "@avazal/chat/repositories/chat-reads";
 import { Database, DatabaseLive } from "@avazal/db/client";
-import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto-live";
+import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto";
 import { chatAccount, chatConversation, user } from "@avazal/db/schema";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import {

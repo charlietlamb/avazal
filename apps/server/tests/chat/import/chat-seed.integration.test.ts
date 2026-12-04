@@ -6,7 +6,7 @@ import {
 } from "@avazal/chat/repositories/chat-events";
 import { ChatReads, ChatReadsLive } from "@avazal/chat/repositories/chat-reads";
 import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
-import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { plainText } from "@avazal/schema/chat/messages/rich-text";

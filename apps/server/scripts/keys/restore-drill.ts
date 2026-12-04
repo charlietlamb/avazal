@@ -1,6 +1,6 @@
 import { DatabaseLive } from "@avazal/db/client";
 import { restoreDrill } from "@avazal/db/keys/restore-drill";
-import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto-live";
+import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { BunRuntime } from "@effect/platform-bun";
 import { Clock, Console, Effect, Layer } from "effect";

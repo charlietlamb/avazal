@@ -10,7 +10,7 @@ import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { ChatAccountsLive } from "@avazal/chat/repositories/accounts/chat-accounts";
 import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import { Database } from "@avazal/db/client";
-import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { ambientLabel } from "@avazal/db/schema";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import type { UsageFeature } from "@avazal/schema/billing";

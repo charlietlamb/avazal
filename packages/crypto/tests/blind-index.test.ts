@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { matchesQuery, parseSearchQuery } from "@avazal/contracts/search/query";
+import { normalise } from "@avazal/contracts/search/text";
 import { Effect } from "effect";
 import {
   indexTerms,
@@ -10,8 +12,6 @@ import { Keyring } from "../src/keys/keyring";
 import { CryptoMemoryLive } from "../src/layers";
 import { chatScope } from "../src/scopes/scope";
 import type { ScopeKeys } from "../src/scopes/scope-keys";
-import { matchesQuery, parseSearchQuery } from "../src/search/query";
-import { normalise } from "../src/search/text";
 
 const withKeys = <A>(body: (keys: ScopeKeys, other: ScopeKeys) => A) =>
   Effect.runPromise(

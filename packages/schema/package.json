@@ -311,7 +311,7 @@
   },
   "dependencies": {
     "@avazal/agent-api": "workspace:*",
-    "@avazal/crypto": "workspace:*",
+    "@avazal/contracts": "workspace:*",
     "@avazal/harnesses": "workspace:*",
     "@avazal/triggers": "workspace:*",
     "@date-fns/tz": "catalog:",

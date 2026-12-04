@@ -1,6 +1,6 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database, DatabaseLive } from "@avazal/db/client";
-import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto-live";
+import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto";
 import {
   mailComposeDraft,
   mailDraft,

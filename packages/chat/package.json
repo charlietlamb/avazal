@@ -81,6 +81,7 @@
   },
   "dependencies": {
     "@avazal/access": "workspace:*",
+    "@avazal/contracts": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/db-client": "workspace:*",
@@ -91,7 +92,6 @@
   },
   "devDependencies": {
     "@avazal/testing": "workspace:*",
-    "@aws-sdk/client-kms": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"

@@ -55,14 +55,19 @@ const openCell = (
   if (keys === undefined) {
     return { ...NO_VALUES, destroyed: 1 };
   }
-  try {
-    spec.codecs[cell]?.fromBytes(openBytes(keys, spec.aad(cell, row), value));
-    return { ...NO_VALUES, opened: 1 };
-  } catch (error) {
-    return error instanceof KeyDestroyed
-      ? { ...NO_VALUES, destroyed: 1 }
-      : { ...NO_VALUES, failed: 1 };
-  }
+  return Either.try({
+    try: () =>
+      spec.codecs[cell]?.fromBytes(openBytes(keys, spec.aad(cell, row), value)),
+    catch: (error) => error,
+  }).pipe(
+    Either.match({
+      onRight: () => ({ ...NO_VALUES, opened: 1 }),
+      onLeft: (error) =>
+        error instanceof KeyDestroyed
+          ? { ...NO_VALUES, destroyed: 1 }
+          : { ...NO_VALUES, failed: 1 },
+    })
+  );
 };
 
 const groupByScope = (

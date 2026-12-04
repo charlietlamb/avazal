@@ -1,5 +1,5 @@
 import { makeConnectionsMemory } from "@avazal/auth/connections/connections";
-import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { GmailFake, GmailFakeLive } from "@avazal/fakes/gmail/gmail-fake";
 import { MailAccountsLive } from "@avazal/mail/repositories/accounts/mail-accounts";

@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { indexedPrefix } from "@avazal/crypto/search/text";
+import { indexedPrefix } from "@avazal/contracts/search/text";
 import { Database } from "@avazal/db/client";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";

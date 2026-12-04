@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { DatabaseLive } from "@avazal/db/client";
-import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto-live";
+import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { FetchHttpClient } from "@effect/platform";
 import { Effect, Layer, Schema } from "effect";

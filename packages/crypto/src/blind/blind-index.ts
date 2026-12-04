@@ -1,15 +1,15 @@
 import { createHmac } from "node:crypto";
-import { type KeyMaterial, type KeyUse, liveKey } from "../keys/key-material";
-import type { ScopeKeys } from "../scopes/scope-keys";
-import { makeTermCache } from "../scopes/term-cache";
-import type { SearchQuery } from "../search/query";
+import type { SearchQuery } from "@avazal/contracts/search/query";
 import {
   indexedForm,
   indexedPrefix,
   indexedPrefixes,
   normalise,
   normaliseLookup,
-} from "../search/text";
+} from "@avazal/contracts/search/text";
+import { type KeyMaterial, type KeyUse, liveKey } from "../keys/key-material";
+import type { ScopeKeys } from "../scopes/scope-keys";
+import { makeTermCache } from "../scopes/term-cache";
 
 const termHashes = makeTermCache<number>();
 const wordHashes = makeTermCache<readonly number[]>();

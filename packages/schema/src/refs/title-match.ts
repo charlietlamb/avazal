@@ -2,8 +2,8 @@ import {
   matchesQuery,
   parseSearchQuery,
   type SearchQuery,
-} from "@avazal/crypto/search/query";
-import { indexedPrefix, normalise } from "@avazal/crypto/search/text";
+} from "@avazal/contracts/search/query";
+import { indexedPrefix, normalise } from "@avazal/contracts/search/text";
 
 const UNSPACED =
   /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;

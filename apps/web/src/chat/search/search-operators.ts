@@ -1,4 +1,4 @@
-import { normaliseLookup } from "@avazal/crypto/search/text";
+import { normaliseLookup } from "@avazal/contracts/search/text";
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import {

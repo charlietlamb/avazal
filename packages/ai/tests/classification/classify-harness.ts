@@ -1,6 +1,6 @@
 import { BillingOff } from "@avazal/billing/ports/billing";
 import { ContactProjectionLive } from "@avazal/contacts/services/contact-projection";
-import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { ProviderUnavailable } from "@avazal/mail/domain/errors";
 import { MailStoreLive } from "@avazal/mail/repositories/mail-store";

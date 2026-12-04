@@ -1,6 +1,6 @@
 import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import { DatabaseLive } from "@avazal/db/client";
-import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto-live";
+import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { BunRuntime } from "@effect/platform-bun";
 import { Console, Effect, Layer } from "effect";

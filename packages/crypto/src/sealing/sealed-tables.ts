@@ -1,3 +1,4 @@
+import type { SearchQuery } from "@avazal/contracts/search/query";
 import { type SQL, sql, type Table } from "drizzle-orm";
 import { Context, Effect, Layer, Predicate, type Schema } from "effect";
 import { lookupMatch, termsMatch } from "../blind/blind-sql";
@@ -5,7 +6,6 @@ import { KeyDestroyed } from "../errors";
 import { Keyring } from "../keys/keyring";
 import type { KeyScope } from "../scopes/scope";
 import type { ScopeKeys } from "../scopes/scope-keys";
-import type { SearchQuery } from "../search/query";
 import { inSlices } from "./in-slices";
 import { openRow, sealRow } from "./sealed-row";
 import {

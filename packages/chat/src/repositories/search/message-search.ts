@@ -1,14 +1,14 @@
-import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import {
   isBlankQuery,
   parseSearchQuery,
   type SearchQuery,
-} from "@avazal/crypto/search/query";
+} from "@avazal/contracts/search/query";
 import {
   indexedPrefix,
   isIndexedWord,
   normalise,
-} from "@avazal/crypto/search/text";
+} from "@avazal/contracts/search/text";
+import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import {
   chatConversation,
   chatMembership,

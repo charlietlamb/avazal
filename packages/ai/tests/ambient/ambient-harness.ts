@@ -23,7 +23,7 @@ import {
 } from "@avazal/chat/repositories/accounts/chat-accounts";
 import { ChatStore, ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import { Database } from "@avazal/db/client";
-import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { chatConversation } from "@avazal/db/schema";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";

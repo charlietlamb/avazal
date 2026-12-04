@@ -24,6 +24,7 @@ on:
       - "packages/chat-sync/**"
       - "packages/config/**"
       - "packages/contacts/**"
+      - "packages/contracts/**"
       - "packages/crypto/**"
       - "packages/db/**"
       - "packages/db-client/**"

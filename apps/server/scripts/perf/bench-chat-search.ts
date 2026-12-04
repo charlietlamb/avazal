@@ -11,7 +11,7 @@ import {
   type ChatDirectoryShape,
 } from "@avazal/chat/repositories/members/chat-directory";
 import { Database, DatabaseLive } from "@avazal/db/client";
-import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { migrationsFolder } from "@avazal/db/migrations";
 import {
   chatAccount,
