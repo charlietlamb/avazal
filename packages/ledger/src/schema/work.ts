@@ -12,7 +12,7 @@ export type MemberKind = typeof MemberKind.Type;
 export const WorkItem = Schema.Struct({
   id: WorkId,
   state: WorkState,
-  anchor: SubjectKey,
+  anchor: Schema.optional(SubjectKey),
   mergedInto: Schema.optional(WorkId),
   openedAt: Schema.DateTimeUtc,
   lastAt: Schema.DateTimeUtc,

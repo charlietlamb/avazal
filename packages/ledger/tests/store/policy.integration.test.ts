@@ -137,17 +137,24 @@ it.live(storeLayer())("event store policy", (test) => {
             org,
             live(SHUT, [note("solo", { subject: "pr:solo", title: "solo" })])
           );
-          yield* openWork(org, workId("h"), ["pr:top", "pr:mid"]);
+          yield* openWork(org, workId("h"), ["pr:mid", "pr:top"]);
           yield* openWork(org, workId("s"), ["pr:solo"]);
-          expect(yield* work(org, workId("s"))).toMatchObject({
-            item: { anchor: "pr:solo" },
-          });
+          for (const [id, anchor] of [
+            ["h", "pr:mid"],
+            ["s", "pr:solo"],
+          ] as const) {
+            expect(yield* work(org, workId(id))).toMatchObject({
+              item: { anchor },
+            });
+          }
           yield* hide(org);
 
           expect(yield* Effect.flip(work(org, workId("s")))).toMatchObject({
             _tag: "WorkNotFound",
           });
           const view = yield* work(org, "pr:top");
+          expect(view).toMatchObject({ item: { id: workId("h") } });
+          expect(view.item.anchor).toBeUndefined();
           expect(view.members.map((member): string => member.subject)).toEqual([
             "pr:top",
           ]);
@@ -168,6 +175,9 @@ it.live(storeLayer())("event store policy", (test) => {
           expect(groups.items.map((group): string => group.latest.id)).toEqual([
             shown[1] ?? "",
           ]);
+          const [group] = groups.items;
+          expect(group).toMatchObject({ work: { id: workId("h") } });
+          expect(group?._tag === "work" && group.work.anchor).toBeUndefined();
           expect(
             (yield* search(org, { query: "ember" })).items.map(
               (event): string => event.id

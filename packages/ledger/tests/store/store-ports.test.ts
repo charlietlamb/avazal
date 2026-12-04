@@ -21,24 +21,29 @@ const querying = new RegExp(
 
 const destroying = /\.destroy(Key)?\(/;
 
-const filesContaining = (needles: readonly string[], ...paths: string[]) =>
-  new TextDecoder()
-    .decode(
-      Bun.spawnSync(
-        [
-          "git",
-          "grep",
-          "--untracked",
-          "-lF",
-          ...needles.flatMap((needle) => ["-e", needle]),
-          "--",
-          ...paths,
-        ],
-        { cwd: ROOT }
-      ).stdout
-    )
+const NO_MATCH = 1;
+
+const filesContaining = (needles: readonly string[], ...paths: string[]) => {
+  const grep = Bun.spawnSync(
+    [
+      "git",
+      "grep",
+      "--untracked",
+      "-lF",
+      ...needles.flatMap((needle) => ["-e", needle]),
+      "--",
+      ...paths,
+    ],
+    { cwd: ROOT }
+  );
+  if (!grep.success && grep.exitCode !== NO_MATCH) {
+    throw new Error(`git grep failed: ${grep.stderr.toString()}`);
+  }
+  return grep.stdout
+    .toString()
     .split("\n")
     .filter((path) => SOURCE.test(path) && !path.endsWith(".test.ts"));
+};
 
 const offenders = (pattern: RegExp, paths: readonly string[]) =>
   paths.filter((path) => pattern.test(readFileSync(join(ROOT, path), "utf8")));

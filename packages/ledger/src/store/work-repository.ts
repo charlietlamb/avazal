@@ -5,7 +5,13 @@ import { EventRow, eventColumns, Instant, Nullable } from "./event-columns";
 import type { LedgerDb } from "./ledger-db";
 import { textArray } from "./pg-array";
 import { select, selectOne } from "./store-call";
-import { liveAt, visible, visibleRef, visibleSubject } from "./visible";
+import {
+  liveAt,
+  visible,
+  visibleAnchor,
+  visibleRef,
+  visibleSubject,
+} from "./visible";
 
 export interface WorkScope {
   readonly asOfSeq: number;
@@ -18,7 +24,7 @@ const Confidence = Nullable(Schema.Number);
 const WorkRow = Schema.Struct({
   id: Text,
   state: Text,
-  anchor: Text,
+  anchor: Nullable(Text),
   merged_into: Nullable(Text),
   opened_at: Instant,
   last_at: Instant,
@@ -76,7 +82,7 @@ export const findWork = (db: LedgerDb, scope: WorkScope, ref: string) =>
     db,
     WorkRow,
     sql`
-    select w.id, w.state, w.anchor, w.merged_into, w.opened_at, w.last_at
+    select w.id, w.state, ${visibleAnchor(scope.orgId, scope.asOfSeq)} as anchor, w.merged_into, w.opened_at, w.last_at
     from ledger.work_items w
     where w.org_id = ${scope.orgId} and w.id in (${workOfRef(scope, ref)})
       and exists (
