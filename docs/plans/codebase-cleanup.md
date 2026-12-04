@@ -5983,7 +5983,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 ### INF-21: apps/docs documents an API and product that the code does not have
 - Severity: low
 - Files: apps/docs/openapi.json, apps/docs/introduction.mdx:1-25, apps/docs/api.mdx, apps/docs/mcp.mdx, apps/docs/docs.json:4
-- Problem: The docs site describes "extracting records from legacy software" and publishes an OpenAPI spec for `/v1/sources.{list,get,create,delete}` and `/v1/auth.whoami`. None of these routes exist in `apps/server` or `packages/*`. `docs/plans/brain-v1-implementation.md:604` already notes that `mcp.mdx` describes a product "not found in runtime code". `knip.json` ignores `apps/docs/**`, so nothing flags it.
+- Problem: The docs site describes "extracting records from legacy software" and publishes an OpenAPI spec for `/v1/sources.{list,get,create,delete}` and `/v1/auth.whoami`. None of these routes exist in `apps/server` or `packages/*`. The since-deleted Brain v1 implementation plan already noted that `mcp.mdx` describes a product "not found in runtime code". `knip.json` ignores `apps/docs/**`, so nothing flags it.
 - Fix: Local follow-up, because it changes public copy. Either delete `openapi.json` and the API/MCP pages until a real `/v1` contract exists, or generate `openapi.json` from the server's HttpApi definitions. The owner decides which.
 - Crosses areas: yes (product copy)
 - Risk: low ; Test: `bun --cwd apps/docs check:links`
