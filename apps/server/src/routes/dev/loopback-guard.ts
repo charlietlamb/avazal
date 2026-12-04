@@ -25,8 +25,11 @@ const listHeader = (headers: Headers, name: string): readonly string[] => {
   return value === null ? [] : value.split(",").map((entry) => entry.trim());
 };
 
+const isLoopbackHostname = (hostname: string): boolean =>
+  LOOPBACK_HOSTNAMES.has(hostname) || hostname.endsWith(".localhost");
+
 const isLoopbackUrl = (url: string): boolean =>
-  URL.canParse(url) && LOOPBACK_HOSTNAMES.has(new URL(url).hostname);
+  URL.canParse(url) && isLoopbackHostname(new URL(url).hostname);
 
 const isLoopbackAuthority = (authority: string): boolean =>
   authority.length > 0 && isLoopbackUrl(`http://${authority}`);

@@ -3,6 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 RUN="${E2E_RUN:-e2e$$}"
+export NODE_OPTIONS="--import file://$ROOT/scripts/e2e/loopback-hosts.mjs ${NODE_OPTIONS:-}"
 source "$ROOT/scripts/e2e/services.sh"
 source "$ROOT/scripts/e2e/harness.sh"
 source "$ROOT/scripts/e2e/stack-env.sh"
@@ -17,7 +18,9 @@ LEDGER_PORT="${E2E_LEDGER_PORT:-$(free_port)}"
 SLACK_PORT="${E2E_SLACK_PORT:-}"
 GITHUB_PORT="${E2E_GITHUB_PORT:-}"
 SLACK_CONTROL_PORT="${E2E_SLACK_CONTROL_PORT:-$((${SLACK_PORT:-0} + 1))}"
-WEB_HOST="${E2E_WEB_HOST:-127.0.0.1}"
+WEB_HOST="${E2E_WEB_HOST:-www.localhost}"
+API_HOST=api.localhost
+LEDGER_HOST=ledger.localhost
 WORK="$(mktemp -d)"
 PIDS=()
 

@@ -15,7 +15,7 @@ stack_env() {
   export DATABASE_URL="$DB_URL"
   export BETTER_AUTH_SECRET="e2e-secret-e2e-secret-e2e-secret-e2e"
   export BETTER_AUTH_URL="http://$WEB_HOST:$WEB_PORT"
-  export AUTH_SERVER_URL="http://127.0.0.1:$SERVER_PORT"
+  export AUTH_SERVER_URL="http://${API_HOST:-127.0.0.1}:$SERVER_PORT"
   export AUTH_TRUSTED_ORIGINS="http://$WEB_HOST:$WEB_PORT"
   if [ "${AVAZAL_PREVIEW:-false}" = true ]; then
     export AUTH_TRUSTED_ORIGINS="$AUTH_TRUSTED_ORIGINS,http://localhost:$WEB_PORT"
@@ -53,7 +53,7 @@ stack_env() {
 }
 
 stack_ledger_env() {
-  export LEDGER_API_ORIGIN="http://127.0.0.1:$LEDGER_PORT"
+  export LEDGER_API_ORIGIN="http://${LEDGER_HOST:-127.0.0.1}:$LEDGER_PORT"
 }
 
 start_ledger_api() {

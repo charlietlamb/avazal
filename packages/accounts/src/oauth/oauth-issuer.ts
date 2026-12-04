@@ -85,8 +85,6 @@ const ownRefreshToken = (body: unknown, prefix: string) => {
   }
 };
 
-const skipResume = createAuthMiddleware(() => Promise.resolve(undefined));
-
 export const oauthIssuer = (issuer: OAuthIssuer) => {
   const binding = issuerBinding(issuer.clients);
   const provider = oauthProvider({
@@ -132,7 +130,9 @@ export const oauthIssuer = (issuer: OAuthIssuer) => {
       before: [
         {
           matcher: ({ body }) => carriesContinuation(body),
-          handler: createAuthMiddleware((ctx) => binding.body(ctx.body)),
+          handler: createAuthMiddleware(async (ctx) =>
+            binding.verify(ctx.body)
+          ),
         },
         {
           matcher: ({ path }) => path === "/oauth2/token",
@@ -144,12 +144,12 @@ export const oauthIssuer = (issuer: OAuthIssuer) => {
         },
         ...provider.hooks.before,
       ],
-      after: provider.hooks.after.map((hook) => ({
-        ...hook,
-        handler: Object.assign(
-          async (ctx: Parameters<typeof hook.handler>[0]) =>
-            ((await binding.ownsPersisted()) ? hook.handler : skipResume)(ctx),
-          hook.handler
+      after: provider.hooks.after.map(({ matcher, handler }) => ({
+        matcher,
+        handler: createAuthMiddleware(async (ctx) =>
+          (await binding.ownsPersisted())
+            ? handler({ ...ctx, returnHeaders: false })
+            : undefined
         ),
       })),
     },
