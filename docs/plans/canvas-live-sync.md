@@ -4,24 +4,11 @@ Status: PR 1 built on 5 November 2026: block-level auto-sync, live Slack refresh
 
 Goal: remove "Publish to Slack". Edits in Avazal reach Slack on their own, edits in Slack reach Avazal within seconds, and people can see who else is working in a canvas.
 
-## How it works today
+## Constraints
 
-| Piece | Where | Behaviour |
-| - | - | - |
-| Storage | `packages/documents`, `content-store.ts` | Each revision's Markdown is a sealed S3 object (`org:` key, AAD `document_content:<key>`). Postgres holds ids, revision pointers, drafts, bindings and the operation journal. Only `file_nodes.name` is a sealed column. |
-| Editing | `use-document-form.ts` | Milkdown editor. Saves a draft 600ms after typing stops. Drafts are private to their author (`document_drafts`, one per document and author, with generation numbers). |
-| Publish | `use-document-publish.ts`, `document-sync-status.tsx` | Runs only when you press "Publish to Slack". It queues a durable operation. The worker re-reads Slack, refuses if Slack differs from the draft's base, sends one whole-document `canvases.edit replace`, then reads Slack back to verify. |
-| Status | `document-sync-status.tsx` | "Synced with Slack" when there is no draft and the editor matches the head. Any saved draft shows "Not published to Slack" and the brand button. |
-| Inbound | `document-worker.ts`, `sync-repository.ts` | The server refreshes every bound canvas every 30s. The open browser also polls. `file_change` webhooks reach `ChatIngest` but only refresh chat file metadata. `DocumentSync.refreshSource` exists, but only tests call it. |
-| Realtime hub | `chat-hints.ts`, `hint-stream.ts` | Server-Sent Events backed by Postgres `LISTEN/NOTIFY`, so it works across instances. Payloads carry ids only. Clients talk back only through HTTP POSTs (heartbeat, typing, read). |
-| Desktop `persist:slack` | `apps/desktop/src/main/slack/*` | Holds the `xoxc` token and `d` cookie. Blocks Slack's websocket and makes no `files.*` or `canvases.*` calls. |
-| Hosting | `infra/deploy-server.sh` | AWS App Runner. It serves SSE but not WebSockets. |
+Opening an existing canvas must use the saved revision without importing Slack content on the read path. A saved revision still needs provider authorization; cached content is not permission to serve it. Document sync integration tests cover saved revisions and access changes.
 
-The design spec (`conversation-spec.md`, "Automatic publishing", 29 October) already says connected canvases sync on their own. Commit `5a5dd5a` on 1 November brought back the explicit Publish step, along with tests asserting that "nothing reaches Slack until Publish". The likely reason is that the only write path replaces the whole document. That overwrites anything someone changed in Slack between the check and the write, and it rewrites content Avazal can't represent.
-
-### Why "PRD: Contracts" and "Approvals" differ
-
-The difference is per user. "PRD: Contracts" has a saved Avazal draft from an earlier edit, even if that was just ticking a checkbox. The draft was never published, so it shows "Not published". "Approvals" has no draft, so it shows "Synced". Opening a canvas never creates a draft: the editor only emits changes while it has focus and the document changed. The draft is also invisible to teammates, because drafts are private to their author. (`#team` is not in the test workspace, so this comes from the code, not from Charlie's rows.)
+Do not replace the whole Slack document on sync. It can erase concurrent changes and content Avazal cannot represent. Use the block-level behavior below.
 
 ## What real Slack does (avazal.slack.com, 4 November)
 
