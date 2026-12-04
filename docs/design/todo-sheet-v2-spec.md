@@ -92,9 +92,9 @@ The desktop call is `writeSlackListView` (`packages/schema/src/desktop/slack-lis
 | Group | 32px band, `soft` fill, caret, lead (priority bars), 13px medium label, count as a 16px `alpha-8` pill in 11px medium `ink-muted` |
 | Title lane | Flexible, 14px left inset, 14px check, 10px gap. Comment count on the right. Pencil takes the same slot on hover, so text is reserved room and never overlapped |
 | Lanes | Assignee 150, Due date 104, Priority 96, Message 150, Context 172, Actions 40. Cells `px-3` |
-| New item | Last row inside the table |
+| New item | Last row in ungrouped, creatable views; grouped views offer creation from eligible group headers |
 
-`DataTable` gains a contained option rather than a second table. Use `ListRow`, `ListActions` and the shared menus. Columns that don't fit drop from the right into +N, as now; the title keeps at least 360px.
+Use the shared `DataTable` with `contained` for Table and `rows` for List. In Table, configured columns remain available by horizontal scrolling. The first column stays frozen, and the [title lane keeps a 400px minimum](../../apps/web/src/tasks/views/sheet-lanes.ts). Narrow layouts don't move columns into a +N menu.
 
 ## Editing (21–33)
 
@@ -164,7 +164,7 @@ Slack shows a count on the row. Avazal reads the newest comments through the Sla
 
 ## New item dialog (00F, 00F.1–00F.3)
 
-Paper page "Todos · New item dialog (Linear-style)": dialog over the Todo tab (00F), states (00F.1), property menus (00F.2), keyboard map (00F.3). It replaces the inline New item row; the toolbar button and `N` open it.
+Paper page "Todos · New item dialog (Linear-style)": dialog over the Todo tab (00F), states (00F.1), property menus (00F.2), keyboard map (00F.3). The toolbar button, `N`, and the ungrouped **New item** row open the same dialog; the row is not an inline editor. Creating from a group header prefills that group's value when supported.
 
 - `DialogFrame` at `details` (600) with `DialogFooter` ("Create item", ⌘↵) and `DialogFailure`. Header: list breadcrumb ("#team · Todo ▾", picks the list) and ×.
 - Title, then Context: the list's Context column (its first long-text field that isn't the title), edited like the pane's Context. No Context column, no box.
@@ -209,7 +209,7 @@ Preview every board on `/dev/todo-sheet?board=<board name>` (the names in `todo-
 
 Decisions the boards settled where the spec was silent:
 
-- Title minimum is 400px, not 360: board 01 keeps every lane with 416px of title and board 05 drops Priority beside the pane with 366.
+- Historical board geometry: board 01 kept every lane with 416px of title, while board 05 dropped Priority beside the pane with 366px. That overflow treatment predates the shipped 400px minimum and horizontal scroll.
 - A Slack view's own filters define the view. Board 04 shows them without chips; since "Saving views to Slack" they show as chips so they can be changed and saved back. Sort, group and hidden fields start from the Slack view and are editable. A saved view is used only once someone changes it (`TaskView.edited`, or any saved view that isn't the default, for an API that predates the flag), so untouched views keep following Slack. Saved views are keyed per Slack view (`PUT /lists/:fileId/view?view=`), and every tab's view is read when the list opens, so switching tabs doesn't reflow.
 - An active sort shows as a chip after the filters ("Due date, soonest first", board 17) and the header shows the arrow; removing the chip returns to Slack order.
 - Search keeps its icon button beside the open field (board 14).
@@ -230,7 +230,7 @@ Decisions the boards settled where the spec was silent:
 - **Wrap field** (board 19's column menu) isn't built: there is no wrapped row height in the table.
 - **Several messages** (board 41) lists each message by channel only; sender and date need one thread read per message.
 - **Message preview** (board 40) reads the message through the thread endpoint; a message that is itself a thread reply, or one Avazal hasn't imported, shows no card.
-- **Toasts** use the shared panel toaster, so their position and width follow `DESIGN.md`, not the board's centred toast.
+- **Toasts** follow the [shared panel toaster's position and width](shell-nav-spec.md#r09--toasts), not the board's centred toast.
 - **Slack link** uses the workspace's domain when Avazal knows it and `app.slack.com` otherwise; the `app` form is unverified.
 - **Saved views from v1** were stored per list without a view id. Until the API with `?view=` is deployed every tab reads and writes that one saved view; after it, each tab has its own and the v1 view isn't read.
 - **Avazal link** is the `/chat?conversation=…&panel=list:…&item=…` form, which `validateChatSearch` round-trips; there is no short link.
