@@ -96,7 +96,10 @@ function App() {
 
 ## Good Example: Selective Persistence
 
+Allowlist query families known to contain only non-sensitive data. By default, dehydration also includes paused mutations and their variables; opt out unless you explicitly need and have reviewed a durable mutation queue.
+
 ```tsx
+import { QueryClient } from '@tanstack/react-query'
 import { persistQueryClient } from '@tanstack/react-query-persist-client'
 
 const queryClient = new QueryClient({
@@ -107,21 +110,13 @@ const queryClient = new QueryClient({
   },
 })
 
-// Only persist certain queries
 persistQueryClient({
   queryClient,
   persister,
   dehydrateOptions: {
-    shouldDehydrateQuery: (query) => {
-      // Don't persist user-specific sensitive data
-      if (query.queryKey[0] === 'user-session') return false
-      // Don't persist real-time data
-      if (query.queryKey[0] === 'notifications') return false
-      // Don't persist failed queries
-      if (query.state.status !== 'success') return false
-      // Persist everything else
-      return true
-    },
+    shouldDehydrateQuery: (query) =>
+      query.queryKey[0] === 'public-catalog' && query.state.status === 'success',
+    shouldDehydrateMutation: () => false,
   },
 })
 ```
@@ -142,7 +137,10 @@ const persister = createAsyncStoragePersister({
 
 ## Good Example: Handling Restoration Loading
 
+If the app needs a separate restoration screen, read the restoration context from a child of the persistence provider. With a mounted query tree, the provider already prevents queries from fetching while the cache is restoring.
+
 ```tsx
+import { useIsRestoring } from '@tanstack/react-query'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 
 function App() {
@@ -150,27 +148,14 @@ function App() {
     <PersistQueryClientProvider
       client={queryClient}
       persistOptions={{ persister }}
-      onSuccess={() => {
-        // Cache restored successfully
-        console.log('Cache restored')
-      }}
     >
-      {/* Show loading while restoring */}
-      <PersistQueryClientProvider.Consumer>
-        {({ isRestoring }) =>
-          isRestoring ? <SplashScreen /> : <MainApp />
-        }
-      </PersistQueryClientProvider.Consumer>
+      <RestorationGate />
     </PersistQueryClientProvider>
   )
 }
 
-// Or use the hook
-function MainApp() {
-  const { isRestoring } = usePersistQueryClientRestore()
-
-  if (isRestoring) return <SplashScreen />
-  return <App />
+function RestorationGate() {
+  return useIsRestoring() ? <SplashScreen /> : <MainApp />
 }
 ```
 
@@ -181,7 +166,7 @@ function MainApp() {
 | `maxAge` | Maximum cache age before considered invalid |
 | `buster` | String to invalidate cache (use app version) |
 | `dehydrateOptions.shouldDehydrateQuery` | Filter which queries to persist |
-| `hydrateOptions.shouldHydrate` | Filter which queries to restore |
+| `dehydrateOptions.shouldDehydrateMutation` | Filter which mutations to persist; paused mutations are included by default |
 
 ## Context
 
