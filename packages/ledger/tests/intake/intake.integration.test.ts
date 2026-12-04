@@ -347,6 +347,39 @@ it.live(intakeLayer)("intake", (test) => {
   );
 
   test.effect(
+    "two re-mappings before the job drains each replay under their own mapping",
+    () =>
+      Effect.gen(function* () {
+        const org = `org_intake_remap_twice_${RUN}`;
+        const keyless = { ...mapping, eventKey: undefined };
+        const source = yield* genericSource(org, {
+          mapping: { ...keyless, type: "deploy.started" },
+        });
+        yield* receive(
+          source,
+          { service: "api", items: [{ id: "d1", sha: "aaa" }] },
+          "msg_t1"
+        );
+        yield* drain;
+        const store = yield* IntakeStore;
+        yield* store.remap(org, source, { ...keyless, version: "v2" });
+        yield* store.remap(org, source, {
+          ...keyless,
+          version: "v3",
+          type: "deploy.rolled_back",
+        });
+        yield* drain;
+        const all = yield* events(org);
+        expect(all.map((event) => event.type).sort()).toEqual([
+          "deploy.finished",
+          "deploy.rolled_back",
+          "deploy.started",
+        ]);
+        expect(new Set(all.map((event) => event.logical_id)).size).toBe(1);
+      })
+  );
+
+  test.effect(
     "events.write appends synchronously with one result per event",
     () =>
       Effect.gen(function* () {

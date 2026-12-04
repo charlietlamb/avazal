@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { Schema } from "effect";
 import { exhausted, reclaimable } from "../../db/lease-sql";
 import { OrganizationId, SourceId } from "../../schema/ids";
+import { Mapping } from "../../sources/generic/mapping";
 import { Instant } from "../../store/event-columns";
 import type { LedgerDb } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
@@ -14,6 +15,7 @@ export const ClaimedRow = Schema.Struct({
   source_id: SourceId,
   batch_id: Schema.NullOr(Schema.String),
   replay_of: Schema.NullOr(Schema.String),
+  batch_mapping: Schema.NullOr(Mapping),
   key_scope: Schema.String,
   payload: Schema.NullOr(Schema.Uint8ArrayFromSelf),
   received_at: Schema.Union(Schema.DateFromSelf, Instant),
@@ -52,7 +54,8 @@ export const claimDeliveries = async (
       order by received_at limit ${limit}
       for update skip locked
     )
-    returning d.org_id, d.id, d.source_id, d.batch_id, d.replay_of, d.key_scope, d.payload, d.received_at, ${currentGeneration} as current`);
+    returning d.org_id, d.id, d.source_id, d.batch_id, d.replay_of, d.key_scope, d.payload, d.received_at, ${currentGeneration} as current,
+      (select b.mapping from ledger.batches b where b.org_id = d.org_id and b.id = d.batch_id) as batch_mapping`);
   return rowsOf(ClaimedRow)(rows);
 };
 
