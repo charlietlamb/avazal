@@ -6,10 +6,14 @@ import { Effect, Either, Schema } from "effect";
 import { answered, chatRejected } from "./chat-errors";
 
 test("a rate limit survives the route error mapping with the existing status", async () => {
-  const rejection = new Rejected({
+  const fields = {
     reason: "Slack is busy. Try again in 60s",
     retryAfterSeconds: 60,
-  });
+    reconciliationId: "1796320000000_00000000-0000-4000-8000-000000000000",
+    outcome: "unknown",
+    recovery: "reconnectSlack",
+  } as const;
+  const rejection = new Rejected(fields);
   const result = await Effect.runPromise(
     Effect.fail(rejection).pipe(answered("test.read"), Effect.either)
   );
@@ -18,8 +22,7 @@ test("a rate limit survives the route error mapping with the existing status", a
   if (Either.isLeft(result) && result.left._tag === "ChatRejected") {
     expect(Schema.encodeSync(ChatRejected)(result.left)).toEqual({
       _tag: "ChatRejected",
-      reason: "Slack is busy. Try again in 60s",
-      retryAfterSeconds: 60,
+      ...fields,
     });
   }
   expect(HttpApiSchema.getStatusError(ChatRejected)).toBe(422);
