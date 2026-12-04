@@ -21,7 +21,9 @@ Paper file "Charlie", page "Avazal layout": <https://app.paper.design/file/01M3E
 
 ### Code
 
-- `548aebc` "Agentic shell" carries out `docs/plans/agentic-layout.md`:
+The [original Agentic layout brief](https://github.com/charlietlamb/avazal/blob/9b790cda55d65b8f954ad59206d32c01e2ad978c/docs/plans/agentic-layout.md) records why the shell switched from a permanent list column to full-width list-or-reader tabs. Treat its storage keys, People grouping, and unchecked tasks as historical. For current layout, use the [shell and tabs spec](../design/shell-nav-spec.md), [mail spec](../design/mail-spec.md), and [calendar grid spec](../design/calendar-grid-spec.md). The [calendar API range](../../packages/schema/src/calendar/api.ts) is still capped at 62 days; the six-week month grid fits within it.
+
+- `548aebc` "Agentic shell" introduced:
   - People in the sidebar (`sidebar-people.tsx`, `sidebar-person.tsx`, `sidebar-thread.tsx`, `mail/sidebar-people.ts`).
   - Thread tabs (`components/shell/thread-tabs.tsx`, `thread-tab.tsx`, `mail/thread-tabs.ts`, `mail/use-thread-tabs.ts`).
   - The shell (`components/shell/app-panel.tsx`, `app-tab-bar.tsx`, `pane-toggle.tsx`, `sidebar-toggle.tsx`).
