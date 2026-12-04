@@ -8,14 +8,19 @@ import type {
   TaskSource,
 } from "@avazal/schema/tasks/tasks";
 import { ClaimHeld } from "@avazal/schema/tasks/todo-fields";
-import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import {
+  type Mutation,
+  type QueryClient,
+  useMutationState,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { showTodoToast } from "@/components/tasks/todo-toast";
 import { snapshotOf } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { apiErrorBody } from "@/lib/network/api";
 import { replaceById } from "@/lib/replace-by-id";
-import { pickOf } from "@/tasks/agents/agent-claim";
+import { claimOf, pickOf } from "@/tasks/agents/agent-claim";
 import { taskDeleteMutation } from "@/tasks/api/task-delete-mutation";
 import {
   type TaskSourceKey,
@@ -23,6 +28,7 @@ import {
   tasksKey,
 } from "@/tasks/api/tasks-queries";
 import { useQuietMutation } from "@/tasks/api/use-quiet-mutation";
+import { cellKey } from "@/tasks/cells/cell-focus";
 import { sameValue } from "@/tasks/cells/value-input";
 import { createdTodo } from "@/tasks/todo-places";
 
@@ -34,6 +40,16 @@ interface ValueVars {
   readonly itemId: ExternalId;
   readonly value: FieldValue;
 }
+
+const agentPickKey = (key: TaskSourceKey) =>
+  [...tasksKey(key), "agent-pick"] as const;
+
+const startingCell = ({ state }: Mutation) => {
+  const vars = state.variables as ValueVars | undefined;
+  return vars !== undefined && claimOf(vars.value)?.mode === "start"
+    ? cellKey(vars.itemId, vars.fieldId)
+    : null;
+};
 
 export interface AttachVars extends TaskFilesAttach {
   readonly itemId: ExternalId;
@@ -218,8 +234,26 @@ export function useTaskMutations(key: TaskSourceKey) {
         })
     )
   );
-  const pick = useQuietMutation(
-    taskValueMutation(
+  const mutationKey = agentPickKey(key);
+  const pendingPicks = { mutationKey, exact: true, status: "pending" } as const;
+  const pendingAgentStarts = useMutationState({
+    filters: pendingPicks,
+    select: startingCell,
+  });
+  const pickAgent = (vars: ValueVars): void => {
+    const cell = cellKey(vars.itemId, vars.fieldId);
+    if (
+      queryClient.isMutating({
+        ...pendingPicks,
+        predicate: (mutation) => startingCell(mutation) === cell,
+      }) === 0
+    ) {
+      pick.mutate(vars);
+    }
+  };
+  const pick = useQuietMutation({
+    mutationKey,
+    ...taskValueMutation(
       queryClient,
       key,
       (vars) =>
@@ -234,7 +268,7 @@ export function useTaskMutations(key: TaskSourceKey) {
         const rejected = handoffRejected(error);
         showTodoToast({
           ...(held === null && rejected === null
-            ? { action: { label: "Retry", run: () => pick.mutate(vars) } }
+            ? { action: { label: "Retry", run: () => pickAgent(vars) } }
             : {}),
           duration: Number.POSITIVE_INFINITY,
           id,
@@ -244,8 +278,8 @@ export function useTaskMutations(key: TaskSourceKey) {
               : `${held.holder} has this item`,
         });
       }
-    )
-  );
+    ),
+  });
   const create = useQuietMutation(
     taskCreateMutation(queryClient, key, (vars) =>
       backend.createTask(key.conversationId, key.fileId, {
@@ -269,7 +303,8 @@ export function useTaskMutations(key: TaskSourceKey) {
     remove: remove.mutateAsync,
     attachFiles: (vars: AttachVars) => attach.mutateAsync(vars),
     setValue: (vars: ValueVars) => setValue.mutate(vars),
-    pickAgent: (vars: ValueVars) => pick.mutate(vars),
+    pendingAgentStarts,
+    pickAgent,
     create: (values: Values) => {
       const draftId = ExternalId.make(`draft-${crypto.randomUUID()}`);
       createdTodo.set({ fileId: key.fileId, itemId: draftId });

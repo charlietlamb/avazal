@@ -118,11 +118,15 @@ const loadOutcome = (scene: TodoSheetScene, source: TaskSource) => {
   }
 };
 
+export type BeforeFixtureStart = () => Promise<string | null>;
+
 export const todoSheetBackend = (
   scene: TodoSheetScene,
   mergeRule = false
 ): SurfacesBackend &
-  Pick<ReturnType<typeof fixtureAgents>, "changeCaptain" | "selfClaim"> => {
+  Pick<ReturnType<typeof fixtureAgents>, "changeCaptain" | "selfClaim"> & {
+    readonly setBeforeStart: (beforeStart: BeforeFixtureStart | null) => void;
+  } => {
   let source = sourceOf(scene);
   if (mergeRule) {
     source = {
@@ -160,10 +164,24 @@ export const todoSheetBackend = (
     },
   };
   const activity = fixtureActivity();
+  const agents = fixtureAgents(store);
+  let beforeStart: BeforeFixtureStart | null = null;
   return {
     ...fixtureSurfacesBackend(),
     ...fixtureFields(store),
-    ...fixtureAgents(store),
+    ...agents,
+    setBeforeStart: (next) => {
+      beforeStart = next;
+    },
+    pickAgent: async (...args) => {
+      if (args[3].mode === "start" && beforeStart !== null) {
+        const reason = await beforeStart();
+        if (reason !== null) {
+          throw rejected(reason);
+        }
+      }
+      return agents.pickAgent(...args);
+    },
     fetchTodoActivity: (_conversationId, _fileId, itemId) =>
       reply(() => activity.read(itemId)),
     setMergeRule: (id, { enabled }) =>

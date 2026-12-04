@@ -169,6 +169,7 @@ export function useTasksTab(
     nameOf,
     open: (itemId) => select(itemId),
     people: mergePeople(listed, source.members),
+    pendingAgentStarts: mutations.pendingAgentStarts,
     pickAgent: (itemId, fieldId, value) =>
       mutations.pickAgent({ itemId, fieldId, value }),
     rows: ordered,

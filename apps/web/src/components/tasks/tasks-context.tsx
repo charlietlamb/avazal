@@ -56,6 +56,7 @@ export interface TasksContextValue {
   readonly follow: (itemId: ExternalId) => void;
   readonly nameOf: NameOf;
   readonly open: (itemId: ExternalId) => void;
+  readonly pendingAgentStarts: readonly (string | null)[];
   readonly people: readonly Member[];
   readonly pickAgent: (
     itemId: ExternalId,

@@ -81,6 +81,41 @@ const selfClaim = (page: Page, itemId: string, claim: "me" | null) =>
     [itemId, claim] as const
   );
 
+const chooseAdaAndStart = async (page: Page) => {
+  await pickerOpened(page);
+  const search = page.getByRole("textbox", {
+    name: "Agent, captain or project…",
+  });
+  await search.fill("Ada");
+  await expect(menuItem(page, "Ada").first()).toBeVisible();
+  await search.press("Enter");
+  await page.getByRole("radio", { name: "Start" }).click();
+  await confirm(page, "Assign & start");
+};
+
+const holdStart = async (page: Page) => {
+  const requested = Promise.withResolvers<void>();
+  const reply = Promise.withResolvers<string | null>();
+  let attempts = 0;
+  await page.exposeFunction("replyToFixtureStart", () => {
+    attempts += 1;
+    requested.resolve();
+    return attempts === 1 ? reply.promise : null;
+  });
+  await page.evaluate(() => {
+    const hook: unknown = Reflect.get(window, "todoSheetBeforeStart");
+    if (typeof hook !== "function") {
+      throw new Error("Todo start fixture is not ready");
+    }
+    hook(Reflect.get(window, "replyToFixtureStart"));
+  });
+  return {
+    requested: requested.promise,
+    release: reply.resolve,
+    attempts: () => attempts,
+  };
+};
+
 test.use({ viewport: { width: 1440, height: 900 } });
 
 for (const theme of ["light", "dark"]) {
@@ -382,6 +417,95 @@ for (const theme of ["light", "dark"]) {
       await expect(link).toBeFocused();
       await link.press("Enter");
       await expect(page).toHaveURL(CHECKOUT_RUN);
+    });
+
+    test("the table shows Starting until the linked run is confirmed", async ({
+      page,
+    }, info) => {
+      await open(page, "agent-field");
+      const request = await holdStart(page);
+      const trigger = cell(page, FIELDS.none);
+      const handoff = page.getByRole("dialog", { name: "Agent handoff" });
+      const link = handoff.getByRole("link", { name: "Open run" });
+      const status = row(page, FIELDS.none).locator(
+        '[data-design="todo-title"] [data-todo-status]'
+      );
+
+      await trigger.click();
+      await chooseAdaAndStart(page);
+      await request.requested;
+      await expect(handoff).toHaveCount(0);
+      await trigger.click();
+      await expect(handoff.getByRole("status")).toHaveText("Starting");
+      await expect(handoff.getByRole("radiogroup")).toHaveCount(0);
+      await expect(handoff.getByRole("button")).toHaveCount(0);
+      await expect(link).toHaveCount(0);
+      await expect(status).toHaveAttribute("data-todo-status", "todo");
+      await page.keyboard.press("Control+Enter");
+      await page.keyboard.press("Meta+Enter");
+      await expect(handoff.getByRole("status")).toHaveText("Starting");
+      await capture(page, info, `table-starting-${theme}`);
+      await page.keyboard.press("Escape");
+      await expect(handoff).toHaveCount(0);
+
+      await cell(page, FIELDS.codex).click();
+      await expect(
+        handoff.getByRole("radio", { name: "Assign" })
+      ).toBeChecked();
+      await expect(
+        handoff.getByRole("button", { name: "Assign agent" })
+      ).toBeEnabled();
+      await page.keyboard.press("Escape");
+      await expect(handoff).toHaveCount(0);
+      await trigger.click();
+      await expect(handoff.getByRole("status")).toHaveText("Starting");
+
+      request.release(null);
+      await expect(handoff).toContainText("Run in progress");
+      await expect(handoff.getByRole("status")).toHaveCount(0);
+      await expect(link).toHaveAttribute("href", RUN_LINK);
+      await expect(status).toHaveAttribute("data-todo-status", "doing");
+      expect(request.attempts()).toBe(1);
+      await capture(page, info, `table-start-confirmed-${theme}`);
+      const href = await link.getAttribute("href");
+      await link.click();
+      await expect(page).toHaveURL(href ?? "");
+    });
+
+    test("a rejected table start leaves the Todo unchanged and can be retried", async ({
+      page,
+    }, info) => {
+      await open(page, "agent-field");
+      const request = await holdStart(page);
+      const trigger = cell(page, FIELDS.none);
+      const handoff = page.getByRole("dialog", { name: "Agent handoff" });
+      const link = handoff.getByRole("link", { name: "Open run" });
+      const status = row(page, FIELDS.none).locator(
+        '[data-design="todo-title"] [data-todo-status]'
+      );
+      const reason = "That captain is not available in the selected project.";
+
+      await trigger.click();
+      await chooseAdaAndStart(page);
+      await request.requested;
+      await expect(handoff).toBeHidden();
+      await trigger.click();
+      await expect(handoff.getByRole("status")).toHaveText("Starting");
+      request.release(reason);
+
+      await expect(page.locator('[data-design="todo-toast"]')).toContainText(
+        reason
+      );
+      await expect(handoff.getByRole("status")).toHaveCount(0);
+      await expect(link).toHaveCount(0);
+      await expect(agentOf(page, FIELDS.none)).toHaveCount(0);
+      await expect(status).toHaveAttribute("data-todo-status", "todo");
+      await capture(page, info, `table-start-rejected-${theme}`);
+
+      await chooseAgent(page);
+      await chooseAdaAndStart(page);
+      await expect(status).toHaveAttribute("data-todo-status", "doing");
+      expect(request.attempts()).toBe(2);
     });
 
     test("the table opens the linked run without a second Start", async ({
