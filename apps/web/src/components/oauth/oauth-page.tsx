@@ -8,6 +8,7 @@ import { SharedCardShell } from "@/components/shared/shared-card-shell";
 import { useWorkspaces } from "@/components/shell/account/use-workspaces";
 import { authClient } from "@/lib/auth/auth-client";
 import { oauthAppQuery } from "@/oauth/oauth-api";
+import type { OAuthIssuer } from "@/oauth/oauth-issuer";
 import type { OAuthRequest } from "@/oauth/oauth-request";
 
 function OAuthSkeleton() {
@@ -47,11 +48,17 @@ const EXPIRED = (
   />
 );
 
-export function OAuthPage({ request }: { readonly request: OAuthRequest }) {
+export function OAuthPage({
+  issuer,
+  request,
+}: {
+  readonly issuer: OAuthIssuer;
+  readonly request: OAuthRequest;
+}) {
   const session = authClient.useSession();
   const workspaces = useWorkspaces();
   const app = useQuery({
-    ...oauthAppQuery(request.clientId ?? ""),
+    ...oauthAppQuery(issuer, request.clientId ?? ""),
     enabled: request.clientId !== null,
   });
   if (request.clientId === null || app.isError) {
@@ -61,7 +68,7 @@ export function OAuthPage({ request }: { readonly request: OAuthRequest }) {
     return <OAuthSkeleton />;
   }
   if (session.data === null) {
-    return <OAuthSignIn app={app.data} />;
+    return <OAuthSignIn app={app.data} signIn={issuer.signIn} />;
   }
   if (workspaces.pending) {
     return <OAuthSkeleton />;
@@ -80,6 +87,7 @@ export function OAuthPage({ request }: { readonly request: OAuthRequest }) {
       activeId={workspaces.activeId}
       app={app.data}
       email={session.data.user.email}
+      issuer={issuer}
       organizations={workspaces.organizations}
       request={request}
       selectedId={selectedId}
