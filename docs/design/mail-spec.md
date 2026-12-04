@@ -47,6 +47,8 @@ Colour is the design-system neutrals plus `brand` on Send. No category dots, no 
 
 ## M1 · Thread
 
+Plain email follows the app theme. Designed HTML uses the sender's dark styles only when it declares dark support and the app is in dark mode; otherwise it sits on a white paper card, slightly dimmed in dark, never inverted. Offer Show original / Fit to theme when the body has been adapted. See [the surface selector](../../apps/web/src/mail/email/email-surface.ts) and Paper “Charlie 2” → “Email rendering · images + dark”.
+
 | Element | Value |
 |---|---|
 | Conversation bar | 44px, 10 / 12 padding, 8px gap, 0.5px `border` rule. 28px back button (chevron, `icon`), subject 15 / 20 semibold `ink` truncating, then 28px Star, Done (check) and More buttons. No subtitle, no counter, no floating back link. |

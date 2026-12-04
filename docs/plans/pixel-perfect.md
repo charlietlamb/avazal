@@ -21,7 +21,7 @@ Paper file "Charlie", page "Avazal layout": <https://app.paper.design/file/01M3E
 
 ### Code
 
-- `548aebc` "Agentic shell" carries out `docs/plans/agentic-layout.md`:
+- `548aebc` "Agentic shell" introduced:
   - People in the sidebar (`sidebar-people.tsx`, `sidebar-person.tsx`, `sidebar-thread.tsx`, `mail/sidebar-people.ts`).
   - Thread tabs (`components/shell/thread-tabs.tsx`, `thread-tab.tsx`, `mail/thread-tabs.ts`, `mail/use-thread-tabs.ts`).
   - The shell (`components/shell/app-panel.tsx`, `app-tab-bar.tsx`, `pane-toggle.tsx`, `sidebar-toggle.tsx`).
