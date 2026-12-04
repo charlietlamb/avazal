@@ -1,0 +1,12 @@
+# November 2026 cleanup archive
+
+The [original report, pinned to a repository revision](https://github.com/charlietlamb/avazal/blob/9b790cda55d65b8f954ad59206d32c01e2ad978c/docs/plans/codebase-cleanup.md), is the complete record. Use the [cleanup index](codebase-cleanup.md) for current guidance. The archived fixes, proposed commands, and follow-ups describe November 2026; they are not a backlog, release runbook, or verification policy.
+
+- [Scope, fix rules, closeout, and follow-ups](https://github.com/charlietlamb/avazal/blob/9b790cda55d65b8f954ad59206d32c01e2ad978c/docs/plans/codebase-cleanup.md#L1-L30). The audit ran 4–6 November against `origin/main`. It closed 582 findings (560 fixed, 11 duplicates, 11 rejected) over 505 commits (`d552ab84..3280e4e2`). The 6 November Result records the final disposition; individual findings retain earlier partial or deferred notes.
+- [Severity counts by area and cross-area duplicates](https://github.com/charlietlamb/avazal/blob/9b790cda55d65b8f954ad59206d32c01e2ad978c/docs/plans/codebase-cleanup.md#L32-L79) and [ranked list of all findings](https://github.com/charlietlamb/avazal/blob/9b790cda55d65b8f954ad59206d32c01e2ad978c/docs/plans/codebase-cleanup.md#L80-L668).
+- [Findings by area, from SRV through X](https://github.com/charlietlamb/avazal/blob/9b790cda55d65b8f954ad59206d32c01e2ad978c/docs/plans/codebase-cleanup.md#L669-L6174). Search by finding ID for original paths, evidence, risk, tests, fix commits, and rejected alternatives. The audit-era eval entries and CI proposals are history, not directions to reintroduce those workflows or checks.
+
+Two details that are easy to misread as current policy:
+
+- The ordered checks passed on idle `3280e4e2`, with integration tiers run per package. Updating stale E2E specs also exposed real regressions: editor focus loss on the first keystroke, a canvas outline tooltip crash, a folder that would not collapse around the open document, a chat composer SSR throw, and a failed chat stuck on “Loading messages…”. Keep those checks distinct from the [current quarantine lists](../development/cloud-e2e.md#hermetic-stack).
+- The deploy follow-up expected 0071 and 0072, then a one-time contact recompute. The recompute and `maintenance_runs` were later removed. The audit recorded `WEB_RISK_TIMEOUT` at 3s; that setting is no longer in the current code. See the [index](codebase-cleanup.md#where-to-verify-the-old-follow-ups) for the surviving config and migration details.
