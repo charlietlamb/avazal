@@ -59,6 +59,7 @@ import {
 import { membershipHooks } from "./membership/membership-hooks";
 import { membershipPlugin } from "./membership/membership-plugin";
 import { mcpProvider, OAUTH_CLOSED_PATHS } from "./oauth/mcp-provider";
+import { publicOrigins } from "./oauth/resource-config";
 import { OrganizationBrand } from "./organizations/organization-brand";
 import { OrganizationDeletion } from "./organizations/organization-deletion";
 import { makeBrandWorkspace } from "./organizations/workspace-branding";
@@ -116,6 +117,7 @@ const isWrongAccount = (error: unknown) =>
 
 const makeAuth = Effect.gen(function* () {
   const config = yield* AuthConfig;
+  const origins = yield* publicOrigins;
   const db = yield* Database;
   const email = yield* Email;
   const organizationDeletion = yield* OrganizationDeletion;
@@ -344,7 +346,7 @@ const makeAuth = Effect.gen(function* () {
       membershipPlugin(memberLifecycle),
       multiSession(),
       apiKey(agentKeyOptions),
-      mcpProvider(config.url),
+      mcpProvider(config.url, origins),
       rememberDeviceSession(),
       electron({
         cookiePrefix: "avazal",

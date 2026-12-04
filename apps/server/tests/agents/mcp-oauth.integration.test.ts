@@ -1,8 +1,9 @@
 import { expect } from "bun:test";
 import { createHash, randomBytes } from "node:crypto";
 import { Database } from "@avazal/db/client";
-import { member } from "@avazal/db/schema";
+import { member, oauthAccessToken } from "@avazal/db/schema";
 import { MCP_PATH } from "@avazal/schema/public/endpoints";
+import { OAUTH_ACCESS_TOKEN_PREFIX } from "@avazal/schema/public/oauth";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
@@ -278,7 +279,7 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
 
         expect(replay.status).toBeGreaterThanOrEqual(400);
         expect(replay.body.access_token).toBeUndefined();
-        expect(tokens.access_token.startsWith("avz_at_")).toBe(true);
+        expect(tokens.access_token.startsWith("avz_at_r1.")).toBe(true);
         expect(tokens.refresh_token.startsWith("avz_rt_")).toBe(true);
         expect(tokens.expires_in).toBe(3600);
         expect(tokens.scope.split(" ").sort()).toEqual(
@@ -351,6 +352,37 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
       const foreign = yield* exchange(verifier, "https://other.test/mcp");
 
       expect(foreign.status).toBe(400);
+      expect(foreign.body.error).toBe("invalid_target");
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("a stored token for another audience cannot act as a key", () =>
+    Effect.gen(function* () {
+      const { exchange, send, verifier } = yield* connect(
+        "oauth-foreign-audience@agents.test"
+      );
+      const tokens = tokensOf(yield* exchange(verifier));
+      const digest = (value: string) =>
+        createHash("sha256").update(value).digest("base64url");
+      const opaque = tokens.access_token.slice(
+        OAUTH_ACCESS_TOKEN_PREFIX.length
+      );
+      const nonce = base64url(randomBytes(32));
+      const foreign = `r1.${digest("https://other.test/mcp")}.${nonce}`;
+      const db = yield* Database;
+      const replaced = yield* Effect.promise(() =>
+        db
+          .update(oauthAccessToken)
+          .set({ token: digest(foreign) })
+          .where(eq(oauthAccessToken.token, digest(opaque)))
+          .returning({ id: oauthAccessToken.id })
+      );
+      expect(replaced).toHaveLength(1);
+      const request = json(
+        {},
+        { authorization: `Bearer ${OAUTH_ACCESS_TOKEN_PREFIX}${foreign}` }
+      );
+      expect((yield* send("/v1/me.get", request)).status).toBe(401);
     }).pipe(Effect.scoped)
   );
 
@@ -374,14 +406,14 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
         "oauth-refresh@agents.test"
       );
       const first = tokensOf(yield* exchange(verifier));
-      const refresh = (token: string) =>
+      const refresh = (token: string, resource: string | null = RESOURCE) =>
         send(
           "/api/auth/oauth2/token",
           form({
             grant_type: "refresh_token",
             refresh_token: token,
             client_id: clientId,
-            resource: RESOURCE,
+            ...(resource === null ? {} : { resource }),
           })
         );
       const me = (token: string) =>
@@ -389,7 +421,13 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
           send("/v1/me.get", json({}, { authorization: `Bearer ${token}` })),
           (sent) => sent.status
         );
+      for (const resource of [null, "https://other.test/mcp"]) {
+        const rejected = yield* refresh(first.refresh_token, resource);
+        expect(rejected.status).toBe(400);
+        expect(rejected.body.error).toBe("invalid_target");
+      }
       const second = tokensOf(yield* refresh(first.refresh_token));
+      expect(second.access_token.startsWith("avz_at_r1.")).toBe(true);
       expect(second.refresh_token).not.toBe(first.refresh_token);
       expect(yield* me(second.access_token)).toBe(200);
 

@@ -1,7 +1,4 @@
-import { createHash } from "node:crypto";
-import { API_ORIGIN } from "@avazal/schema/public/endpoints";
 import {
-  mcpResource,
   OAUTH_ACCESS_TOKEN_PREFIX,
   OAUTH_PAGE_PATH,
   OAUTH_REFRESH_TOKEN_PREFIX,
@@ -10,13 +7,16 @@ import {
 import { oauthProvider } from "@better-auth/oauth-provider";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { DAY_SECONDS } from "../agents/agent-key-options";
+import {
+  generateAccessToken,
+  hashToken,
+  requiredResource,
+} from "./opaque-token";
+import { audiencesOf, type PublicOrigins } from "./resource-config";
 
 const CODE_SECONDS = 600;
 const ACCESS_TOKEN_SECONDS = 3600;
 const REFRESH_TOKEN_DAYS = 30;
-
-export const hashToken = (token: string) =>
-  createHash("sha256").update(token).digest("base64url");
 
 export const OAUTH_CLOSED_PATHS = [
   "/oauth2/create-client",
@@ -46,19 +46,16 @@ const organizationRequired = () =>
     error_description: "Join an Avazal workspace before connecting apps",
   });
 
-export const mcpProvider = (webOrigin: string) => {
-  const page = `${webOrigin}${OAUTH_PAGE_PATH}`;
+export const mcpProvider = (url: string, origins: PublicOrigins) => {
+  const audiences = audiencesOf(origins, url);
+  const page = `${url}${OAUTH_PAGE_PATH}`;
   const provider = oauthProvider({
     loginPage: page,
     consentPage: page,
     scopes: OAUTH_SCOPES,
     grantTypes: ["authorization_code", "refresh_token"],
-    validAudiences: [
-      mcpResource(API_ORIGIN),
-      ...(new URL(webOrigin).protocol === "http:"
-        ? [mcpResource(webOrigin)]
-        : []),
-    ],
+    validAudiences: audiences,
+    generateOpaqueAccessToken: generateAccessToken(audiences),
     codeExpiresIn: CODE_SECONDS,
     accessTokenExpiresIn: ACCESS_TOKEN_SECONDS,
     refreshTokenExpiresIn: REFRESH_TOKEN_DAYS * DAY_SECONDS,
@@ -91,12 +88,7 @@ export const mcpProvider = (webOrigin: string) => {
         {
           matcher: ({ path }) => path === "/oauth2/token",
           handler: createAuthMiddleware((ctx) => {
-            if (!ctx.body?.resource) {
-              throw new APIError("BAD_REQUEST", {
-                error: "invalid_target",
-                error_description: "The MCP resource is required",
-              });
-            }
+            requiredResource(ctx.body?.resource, audiences);
             return Promise.resolve();
           }),
         },

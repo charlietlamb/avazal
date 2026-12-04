@@ -27,7 +27,9 @@ import {
   Option,
   Schema,
 } from "effect";
-import { hashToken } from "../oauth/mcp-provider";
+import { AuthConfig } from "../config";
+import { hasAllowedAudience, hashToken } from "../oauth/opaque-token";
+import { audiencesOf, publicOrigins } from "../oauth/resource-config";
 import type { VerifiedKey } from "./agent-credentials";
 
 export interface OAuthGrantsShape {
@@ -83,8 +85,20 @@ export const OAuthGrantsLive = Layer.effect(
   OAuthGrants,
   Effect.gen(function* () {
     const db = yield* Database;
+    const { url } = yield* AuthConfig;
+    const origins = yield* publicOrigins;
+    const audiences = audiencesOf(origins, url);
 
     const verify = Effect.fn("OAuthGrants.verify")(function* (token: string) {
+      const opaque = token.slice(OAUTH_ACCESS_TOKEN_PREFIX.length);
+      if (
+        !(
+          token.startsWith(OAUTH_ACCESS_TOKEN_PREFIX) &&
+          hasAllowedAudience(opaque, audiences, origins.allowLegacyTokens)
+        )
+      ) {
+        return Option.none();
+      }
       const now = new Date(yield* Clock.currentTimeMillis);
       const [row] = yield* Effect.promise(() =>
         db
@@ -103,10 +117,7 @@ export const OAuthGrantsLive = Layer.effect(
           .innerJoin(oauthConsent, consentMatches)
           .where(
             and(
-              eq(
-                oauthAccessToken.token,
-                hashToken(token.slice(OAUTH_ACCESS_TOKEN_PREFIX.length))
-              ),
+              eq(oauthAccessToken.token, hashToken(opaque)),
               gt(oauthAccessToken.expiresAt, now),
               enabled
             )
