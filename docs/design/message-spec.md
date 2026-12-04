@@ -45,6 +45,8 @@ Owner decisions that override the boards:
 
 `get_jsx 23U5-0`.
 
+Consecutive eligible messages from the same author within five minutes share one header. A new day, the unread boundary, a broadcast reply or incoming provider blocks start a new group; a message with replies does not group with the next message. See the [stream grouping rules](../../apps/web/src/chat/messages/stream-items.ts).
+
 | Element | Value |
 |---|---|
 | Row | `px-6 py-1.5`, 8px gap, 32px avatar `rounded-md` 1px `avatar-edge`, set 1px below the name row (`mt-px`) so the name sits a touch higher, as in Slack. A message followed by a grouped follow-up has no bottom padding; a follow-up is `pt-1`, and the last in a group adds `pb-1.5`. Hovered, editing or thread-open row `fill-card`. |
@@ -69,10 +71,12 @@ Owner decisions that override the boards:
 | Inline code | `h-5 px-1.25 rounded-item bg-chip`, Geist Mono 12 / 18 `ink-menu`. |
 | Quote | `flex gap-3 py-0.5`, `QuoteBar`, 15 / 22 `ink-muted`. |
 | Lists | no wrapper indent; rows `flex gap-2`; marker `w-4.5 text-right` 15 / 22 `ink-faint` ("1.", "a.", "•"); each nesting level `pl-5`. |
-| Jumbo emoji | 32 / 36 (`text-jumbo`). |
-| Reference | `InlineRef` (DESIGN.md, Inline text): 1.3em `rounded-tile` `chip` tile, 5px sides, no ring, 0.93em muted `icon` glyph 4px before a medium `ink-menu` label, detail regular `ink-subtle` (link domain, "3 messages"). Channels are references: muted `#`, lock for private, the other company's tile for shared. Colour: swatch in the icon slot, Geist Mono label. Hover / open: `bg-alpha-8`. |
+| Emoji | Jumbo: 32 / 36 (`text-jumbo`). Inline emoji use the [shared emoji tooltip](../../apps/web/src/components/chat/emoji/emoji-tooltip-content.tsx): a 64px glyph over the shortcode, after the inline trigger's 300ms hover delay. Don't add a native `title` to the glyph. |
+| Reference | [`InlineRef`](system-reference.md#actions-inline-content-and-forms): 1.3em `rounded-tile` `chip` tile, 5px sides, no ring, 0.93em muted `icon` glyph 4px before a medium `ink-menu` label, detail regular `ink-subtle` (link domain, "3 messages"). Channels are references: muted `#`, lock for private, the other company's tile for shared. Colour: swatch in the icon slot, Geist Mono label. Hover / open: `bg-alpha-8`. |
 | Mentions | People, groups and broadcasts only. `InlineRef` with no icon, the same shape as references: `tone="mention"` (`mention` on `mention-surface`) for others, `tone="attention"` (`attention` on `attention-surface`) when it includes you (you, a group you're in, @here, @channel, @everyone). No face, no ring. |
 | User group popover | 240px, `p-1`, header `h-6.5 px-2` 12 / 16 medium `ink-subtle` "@design-team · 4 members"; rows `h-7 px-2 gap-2` 16px face, 13 / 16 medium `ink-secondary`, your own row adds "you" 12 / 16 `ink-subtle`. |
+
+When a member isn't resolved yet, [MemberName](../../apps/web/src/components/chat/members/member-name.tsx) paints a skeleton rather than showing “Unknown”. Channel references open the channel; group mentions disclose members; broadcasts stay inline. Right-click a link pill, preview card, or read-only bookmark with a URL for the [link menu](../../apps/web/src/components/chat/message/link-context-menu.tsx). While it is open, press bare `L` to Copy link (with a “Link copied” toast) or bare `O` to Open link. The menu does not change the normal click action. The [editable bookmark menu](../../apps/web/src/components/chat/tabs/bookmarks/bookmark-link.tsx) offers Edit bookmark (`E`) and Remove (`⌫`), plus Copy link (`L`) if there is a URL; it has no Open link item.
 
 ## Code (51) and snippets (52)
 
@@ -84,6 +88,8 @@ Owner decisions that override the boards:
 | Snippet | 640px card `rounded-control bg-raised ring-1 ring-inset ring-border overflow-hidden`. Header `h-8 pl-3 pr-2 gap-1.5`, bottom inset `border-subtle`: 13px kind glyph, name 12 / 16 medium `ink-menu`, "48 lines" 12 / 16 `ink-subtle` grows, 22px download icon button `rounded-item` 13px glyph `ink-faint`. Body `py-2 px-3` folded at 8 lines (144px) with a 40px fade to `raised` at the bottom. Footer when folded: `h-7.5` centred, top inset `border-subtle`, "Show all 48 lines" 12 / 16 medium `ink-muted` (toggles; "Show less" when open). Height reserved from the file size before the text loads. |
 | Snippet fallback | `FileChip` then "Preview unavailable, the file still downloads." 12 / 16 `ink-subtle`, `gap-1.5`. |
 
+Syntax highlighting loads lazily and falls back to plain mono for unknown languages or loader failure. Keep line numbers as CSS counters so they don't enter copied text; wrapped lines keep one number and align to the code column. See the [shared code block](../../packages/ui/src/components/code/code-block.tsx) and `/dev/code-blocks` for examples.
+
 ## Files (53) and images (54)
 
 `get_jsx 244X-0`.
@@ -93,7 +99,17 @@ Owner decisions that override the boards:
 | File chip | `h-6 pl-1.5 pr-2 rounded-sm gap-1.5`, `bg-alpha-4 ring-1 ring-inset ring-border-subtle`, 13px kind glyph (tinted per kind), name 12 / 16 medium `ink-menu` capped at 200px, size 12 / 16 `ink-subtle`. Hover / focus: `bg-alpha-8 ring-line-strong`, name `ink`, the size slot swaps for a `w-10 h-4.5 rounded-tile` download button with a 12px glyph (same width reserved, nothing moves). Remote: detail "Google Drive ↗". Chips wrap in one row `gap-1.5`. |
 | Single image | box from Slack's size fitted into 420 × 260, `rounded-md ring-1 ring-inset ring-border`, reserved before load. |
 | Several images | `ImageGrid`. |
-| Image unavailable | the reserved box (single image: 420 × 160), `rounded-md bg-fill-card ring-1 ring-inset ring-border`, centred `gap-1.5`: 20px broken-image glyph `icon`, "Image unavailable" 13 / 20 medium `ink-body`, file name line 12 / 16 `ink-faint` ("pricing-hero-v1.png couldn't be loaded."), Try again unchanged. Shown only after three quiet attempts (about 2 s): until then the reserved box stays as the loading placeholder. While shown, the image keeps retrying in the background (up to every 30 s) and replaces the card on its own once Slack serves it. |
+| Image unavailable | the reserved box (single image: 420 × 160), `rounded-md bg-fill-card ring-1 ring-inset ring-border`, centred `gap-1.5`: 20px broken-image glyph `icon`, "Image unavailable" 13 / 20 medium `ink-body`, file name line 12 / 16 `ink-faint` ("pricing-hero-v1.png couldn't be loaded."), Try again where available. With a source, make up to three quiet attempts before showing the failure state; until then the reserved box stays as the loading placeholder. With no source, show the failure state directly. |
+
+The [image loader](../../apps/web/src/components/chat/media/use-image-load.ts) probes in the background only after entering the failed state and only if the first source URL starts with `/`. It backs off to a 30-second interval and retries the visible image when the probe succeeds. The [inline file renderer](../../apps/web/src/components/chat/surfaces/file-image.tsx) supplies at most one URL, so recovery retries that URL rather than switching from a thumbnail to a full-image URL. Separately, the [Slack file handler](../../packages/slack/src/provider/files/slack-files.ts) can serve the original for a thumbnail request when no thumbnail URL is available.
+
+### Audio attachments
+
+Audio files use [AudioPlayer](../../packages/ui/src/components/audio-player/audio-player.tsx) instead of a file chip. The quiet 400 × 48 card shrinks to its container; show the play control, truncated filename, size, duration, scrub and speed. Reuse the shared media store, scrub and speed controls rather than starting a second playback model. When playing, show elapsed / duration; use the provider duration if the element does not yet know it. Buffering waits 300ms before showing a spinner. If playback fails, disable Play and show Unavailable; reserve the download slot so revealing it doesn't move the card. Keep Open in Slack in the message hover bar. [Starting one chat player pauses any other audio or video](../../apps/web/src/components/chat/video/playback/use-one-playing.ts). Preview with `/dev/chat?conversation=chcv_c0audio`. See the [video player spec](video-player-spec.md) for video, the lightbox and fullscreen behavior.
+
+### Referenced chat messages
+
+Use [MessageRef](../../apps/web/src/components/chat/message-ref/message-ref.tsx) for linked messages (Paper “Message refs · premium · round 1”, B “Hairline card”). The 560px timeline card gives the source place its own row; the compact Todo card puts it beside the author. Keep source, person and time visible and use the shared skeleton, private and missing states. The open overlay goes to the source message; links and Show more stay independently operable above it. Clamp to three lines with an ellipsis, not a fade, and show expansion only when text overflows. If the message is unavailable, give the actual reason and keep Open in Slack where a source link exists.
 
 ## Unfurls (55), legacy attachments (56), shares (57)
 
@@ -130,6 +146,8 @@ Owner decisions that override the boards:
 | Resolved line | an app context block; 14px glyph + 13 / 18 `ink-muted` ("Approved by Charlie Lamb · 10:14 AM"). |
 | Video block | no card: `w-120 gap-1.5`, title 14 / 20 semibold `ink`, 270px media `rounded-md ring-1 ring-inset ring-border` with the play badge, caption 12 / 16 `ink-subtle` ("YouTube · 3:42"). |
 | Call / remote file | `MediaRowCard`. Live: "3 in call · started 2:00 PM" with a 6px `rounded-xs` `success` dot, `ink-muted`; "Join ↗". Ended: "Ended · 32 min · 4 people" `ink-subtle`. Remote file: "Dropbox · 1.8 MB", "Open ↗". |
+
+Supported Avazal app actions [run inline](../../apps/web/src/components/chat/blocks/block-actions.tsx): honor the supplied confirmation, show pending feedback on the active control, and show the inline failure message if the app does not respond. Other apps’ callback actions open the message in the provider when link-out is available, instead of sending callbacks from Avazal. Preserve [fallback text](../../apps/web/src/components/chat/message/layout/message-payload.tsx) unless supported, unframed app blocks cover it; unknown or framed blocks alone must not suppress it.
 
 ## System events (64) and sending (65)
 
