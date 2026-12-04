@@ -584,7 +584,7 @@ The bench's first committed results ([#1271 at `22be883`][bench]) are shortlist,
 
 **Built in phase 4b, at launch:**
 
-- the `LinkModel` schema and one seed file with the rows above (9 relations, 6 roles, 3 producers, 4 join keys, 3 cue classes, 4 patterns, 7 signals, 7 Nouls, 24 rules);
+- the `LinkModel` schema and one seed file with the rows above (10 relations, 6 roles, 3 producers, 4 join keys, 3 cue classes, 4 patterns, 7 signals, 7 Nouls, 25 rules);
 - one engine: resolve, join (with `same` and `live`), classify, match and tier, with key-space and time resolution, and trust computed on load;
 - the provenance of every evidence item, with field authorship from the role rows;
 - generic candidates from the signal rows, including the conversation and history signals, and work-level, exact, cued and run scorer rules (phase 4b.2); the judge shape built from the Noul and relation rows comes in phase 5b;
