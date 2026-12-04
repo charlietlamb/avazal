@@ -16,7 +16,7 @@ Decisions the boards carry:
 |---|---|---|
 | Keycap | `packages/ui/src/components/kbd.tsx` | `<Kbd>` (default `variant="default"`), all `kbd` props pass through (`aria-hidden`, `className`). `variant="inline"` only inside filled buttons (`DialogFooter`), `brand` and `brand-label` (`KbdChord`) only on `brand` buttons. |
 | Key sequences | `packages/ui/src/components/kbd.tsx` | `<KbdKeys keys={[keysFor(command)]} />` renders keymap sequences as keycaps with an sr-only spoken label. |
-| Menu classes | `packages/ui/src/lib/popup.ts` | `MENU_SURFACE`, `MENU_ITEM`, `MENU_LABEL`, `MENU_NOTE`, `MENU_FOOTNOTE`, `MENU_FIELD`, `MENU_HINT`, `MENU_ICON`, `MENU_MARK`, `MENU_CARET`, `MENU_SEPARATOR`. |
+| Menu classes | `packages/ui/src/lib/popup.ts` | `MENU_SURFACE`, `MENU_ITEM`, `MENU_LABEL`, `MENU_NOTE`, `MENU_FIELD`, `MENU_HINT`, `MENU_ICON`, `MENU_MARK`, `MENU_CARET`, `MENU_SEPARATOR`. |
 | Menu components | `packages/ui/src/components/overlays/dropdown-menu.tsx` | `DropdownMenuContent` and `DropdownMenuSubContent` apply `MENU_SURFACE` (pass only a width). `DropdownMenuItem`, `DropdownMenuCheckboxItem`, `DropdownMenuSubTrigger` apply `MENU_ITEM` (the sub trigger ends in `MENU_CARET`). `DropdownMenuLabel` (must sit inside `DropdownMenuGroup`). `DropdownMenuShortcut` renders a trailing `<Kbd>` with `ml-auto`. `DropdownMenuSeparator`. |
 | Right-click menu | `packages/ui/src/components/overlays/context-menu.tsx` | `<ContextMenu><ContextMenuTrigger className="contents">…</ContextMenuTrigger><DropdownMenuContent>…</DropdownMenuContent></ContextMenu>` (pattern in `sidebar-channel-menu.tsx`). |
 | Command list | `packages/ui/src/components/ui/dialog/command.tsx` | `CommandItem` uses `MENU_ITEM` (`data-selected` highlights), group headings use the `MENU_LABEL` look, `CommandShortcut` is 12 / 16 `ink-subtle`. |
@@ -86,25 +86,32 @@ Type: every size maps to the scale. 11 / 12 is `text-2xs leading-3`; 12 / 16 `te
 
 ## Menu anatomy (used by R02–03, R05–06, R08)
 
+Use the [shared popup classes](../../packages/ui/src/lib/popup.ts) for shipped values. Be consistent about icons within a group: use a lead icon on every row or none. Put destructive actions last, below a separator.
+
 | Part | Value | Class |
 |---|---|---|
-| Surface | `menu` fill, 12px radius, 6px padding, 1px inset `border` ring, `0 16px 40px -12px` drop | `MENU_SURFACE` |
-| Row | 32px, 8px sides, 6px radius, 10px gap, 13 / 20 regular `ink-menu`; highlighted `menu-selected` | `MENU_ITEM` |
-| Row icon | 15px, stroke 1.3, `icon` | automatic on `svg`, or `MENU_ICON` |
+| Surface | `menu` fill, `rounded-lg`, 4px padding, `shadow-dropdown` | `MENU_SURFACE` |
+| Row | 30px, 8px sides, `rounded-control`, 9px gap, `text-label` in `ink-menu`; highlighted `menu-selected` | `MENU_ITEM` |
+| Row icon | 14px default glyph in `icon` | automatic on `svg`, or `MENU_ICON` |
 | Mark slot | 16px slot, 14px glyph or 16px `rounded-tile` avatar | `MENU_MARK` |
-| Group label | 12 / 16 medium `ink-subtle`, sentence case, `pt-2 pb-1 px-2.5` | `DropdownMenuLabel` (`MENU_LABEL`) |
-| Separator | 1px `border-subtle`, 6px inset, 4px above and below | `DropdownMenuSeparator` (`MENU_SEPARATOR`) |
+| Group label | 24px row, 12 / 16 medium `ink-subtle`, sentence case, `px-2` | `DropdownMenuLabel` (`MENU_LABEL`) |
+| Separator | 1px `border-subtle`, 4px margin | `DropdownMenuSeparator` (`MENU_SEPARATOR`) |
 | Trailing text | 12 / 16 `ink-subtle` | `MENU_HINT` |
 | Trailing key | keycap | `DropdownMenuShortcut` |
 | Submenu caret | 12px chevron, stroke 1.4, `ink-subtle` | automatic on `DropdownMenuSubTrigger` |
 | Check | 12px, stroke 1.3, `icon` | `DropdownMenuCheckboxItem` |
 | Top note | 12 / 16 `ink-faint`, `py-1.5 px-2` | `MENU_NOTE` |
-| Footnote | 12 / 16 `ink-subtle`, `pt-1 pb-1.5 px-2` | `MENU_FOOTNOTE` |
 | Field | 34px, `mx-0.5 mb-1` (status field `mb-1.5`), 8px radius, `fill-fold`, 1px inset `border`, `pl-2.5 pr-2`, 8px gap, 13 / 20 | `MENU_FIELD` |
 
-Separators are `MENU_SEPARATOR` everywhere: 1px, inset 6px, 4px above and below (R02–03).
+Use the shared separator throughout; do not add explanatory menu footnotes.
+
+Shared dropdowns and selects supply the recipe themselves; callers choose a width rather than restyling the rows. Submenu triggers keep their highlight while open. Closed [shared dropdowns](../../packages/ui/src/components/overlays/dropdown-menu.tsx) defer the menu tree until focus or activation; hover-open triggers wake on pointer entry. Wake synchronously so the first press still opens the menu. Shortcuts that programmatically click a trigger focus it first. Keyboard open highlights an item, and Escape returns focus to the trigger. The [lazy-menu browser checks](../../apps/web/e2e/specs/67-lazy-menus.spec.ts) cover cold pointer, keyboard and context-menu activation.
+
+Use [Tooltip](../../packages/ui/src/components/overlays/tooltip.tsx) for a control name and optional live detail; put a real shortcut in [Kbd](../../packages/ui/src/components/kbd.tsx), not in permanent hint copy or a native `title`. Use the default neutral tile on menus, tooltips, toasts and the rail. For a shortcut on a filled action, use `inline` for a current-color tile, `brand-tile` for a tile in a brand button or `brand-label` when the design calls for bare text. Use `brand` for a key on a brand surface and the [shared key glyphs](../../packages/ui/src/lib/keyboard/key-glyphs.ts) for platform marks and spoken labels.
 
 ## R01 · App rail
+
+Keep the rail on the app ground and use the same shell panel across spaces.
 
 Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`, `RailPlusButton`), `rail-spaces.ts`, `rail-avatar.tsx`, `apps/web/src/components/chat/rail/chat-rail.tsx` (presence, pause badge, account menu), `mail/mail-account-menu.tsx`, `chat/rail-icons.tsx`, `chat/provider-mark.tsx`. Tiles render in rail order Home (chat), Notifications, Email, Calendar, Files, Agents (Paper "N0 · Rail · before → after + states", as in Slack),. Notifications opens `/chat` on the Notifications home and is active there; Home is active on every other chat view.
 
@@ -165,7 +172,6 @@ Pause submenu: `DropdownMenuSubContent className="w-60"` (240px), opens beside t
 | Rows | "For 30 minutes", "For 1 hour", "For 2 hours", "Until tomorrow", "Until next week", each with its end time as `MENU_HINT` ("11:22 AM", "11:52 AM", "12:52 PM", "9:00 AM", "Mon 9:00 AM"). Every row shows its end time (today only Until tomorrow does). Add "For 2 hours" and "Until next week" to `DND_DURATIONS` if missing. |
 | Separator | |
 | Custom… | "Custom…" opens a time picker (dialog or `StatusDialog`-style). |
-| Footnote | `MENU_FOOTNOTE` "Pauses Avazal and Slack together." (provider name from capabilities). |
 
 Board states: Default (Pause row highlighted, submenu open), Status set + paused, Away (Active row highlighted with the hover card).
 
@@ -192,7 +198,7 @@ Strip:
 | Close | 10px X, stroke 2.5, `ink-muted`, inside the 18px slot; hover `alpha-8` and `ink`. Middle click closes. |
 | `+N` | `TAB_OVERFLOW`: 32px, min 48px, `px-2.5`, 5px gap, `tab` fill, "+3" 12 / 16 `ink-muted`, `Badge variant="dot"` when any hidden tab has an indicator. Opens All tabs. Wired. |
 | New tab | 28px ghost button, 7px radius, 14px plus, stroke 2, `icon`. Label "New message" (chat) or "New email" (mail). |
-| Update | only when an update is downloaded (`useDesktopUpdate` status `ready`); nothing renders otherwise. `Button size="mail" variant="brand"`: 28px tall, 7px radius, 14px bold `DownloadSimple` glyph, then "Update". Labelled "Restart to update Avazal"; the title names the version. Click restarts into the update. |
+| Update | Only when the [desktop updater](../../apps/web/src/components/shell/update-button.tsx) has downloaded an update or requires a reinstall. `Button size="mail" variant="brand"`: 28px tall, 7px radius, 14px bold download glyph, then "Update". Label and title say whether it restarts or downloads a replacement. No reload button. |
 | Sidebar toggle | 28px ghost, 15px glyph (`SidebarIcon` / `PaneIcon`), stroke 1.3, `icon`. |
 
 All tabs menu (`tab-overflow-menu.tsx`): `DropdownMenuContent className="w-80"` (320px), `align="end"`.
@@ -223,6 +229,13 @@ Tab right-click (`ContextMenu` around each `StripTab`): `DropdownMenuContent cla
 Rows have no icons. Add `closeRight` to `use-tab-actions.ts`; Copy link copies the tab's target URL and shows the "Link copied" toast (R09).
 
 Titlebar (07): back and forward live in `TitlebarNav`; on desktop the nav clears the traffic lights and is as wide as the sidebar.
+
+### Strip behavior
+
+- [Fit tabs to the strip's actual width](../../apps/web/src/tabs/bar/tab-layout.ts). Keep the visible range anchored while the active tab still fits; shift only enough to bring it into view. Don't scroll or show partial tabs. Keep hidden tabs mounted for desktop shortcuts. When no tab fits beside overflow, allow one visible tab below the normal width floor.
+- [Keep one ordered open-tab list](../../apps/web/src/tabs/bar/tab-list.ts) across spaces. New tabs append without reordering existing tabs; keep at most 24. Closing an active tab selects its right neighbor, then its left neighbor, or opens New tab when none remain.
+- Put the unread indicator and close control in the same trailing slot; don't move the label when they swap. Fade long titles at the trailing edge in their own reading direction. [Mouse closing freezes the width](../../apps/web/src/components/tabs/strip/tab-strip.tsx) until the pointer leaves the strip, so the next close button stays under it; keyboard closing doesn't freeze widths.
+- The desktop process stamps `data-desktop` on the root. Use [the shared `titlebar` and `titlebar-strip` styles](../../apps/web/src/styles/globals.css) for drag regions and the fixed top strip rather than a second layout. Controls stay clickable and the strip yields its drag region during pane drags. [Holding ⌘ for 350ms](../../apps/web/src/lib/input/use-command-held.ts) shows the desktop tab numbers in place of the trailing indicators; release or another key dismisses them. See [keyboard defaults](keyboard-spec.md#default-keymap).
 
 ## R08 · Command menu ⌘K
 
@@ -279,7 +292,7 @@ All finishes move group labels, row details and footer hints from `ink-subtle` t
 
 ## R09 · Toasts
 
-Owner: `packages/ui/src/components/toast/toast.tsx` (+ `toast/*`, `show-action-toast.tsx`), `packages/ui/src/lib/notifications/panel-toasts.ts`, `apps/web/src/components/mail/sending/send-toast.tsx`, `send-toast-icon.tsx`, `apps/web/src/chat/chat-toasts.tsx` (`showChatNotice`), `packages/ui/src/components/toast/sonner.tsx` (`PanelToaster`, `Toaster`), `packages/ui/src/lib/notifications/notify.ts`, `apps/web/src/errors/show-error-toast.tsx`, `apps/web/src/components/shell/app-panel.tsx` (mounts the panel toaster).
+Use the [Toast compound](../../packages/ui/src/components/toast/toast.tsx) and the [shared action toast](../../packages/ui/src/components/toast/show-action-toast.tsx) for undoable actions. [Sonner](../../packages/ui/src/components/toast/sonner.tsx) owns the stack, timers and exit; the [panel registry](../../packages/ui/src/lib/notifications/panel-toasts.ts) sends Z to the newest undo that hasn't expired. Each older toast keeps its own Undo button. The [app panel](../../apps/web/src/components/shell/app-panel.tsx) supplies the host and lifts the overlay above the chat composer. Toasts don't push layout.
 
 | Element | Value |
 |---|---|
@@ -312,14 +325,14 @@ Gaps: R08 does not draw the app filters with recent places; Files home and setti
 ## Known follow-ups for phase 2
 
 - `apps/web/e2e/design/*.json` parity snapshots (tabs, toasts, menus) were captured against the old 28px tabs, 30px menu rows and chip key tiles; regenerate them after each board lands.
-- The menu surface tokens apply to every menu in the app, so chat and mail menus already moved to 32px rows and the `menu` fill; check each board's dev route in light and dark.
+- The menu surface tokens apply to every menu in the app, so chat and mail menus use shared rows and the `menu` fill; check each board's dev route in light and dark.
 - `done-actions.tsx` keeps its 14px key tile inside the Done chip (a key printed on a filled control, like `inline`).
 
 Desktop content panels, settings panels and sidebar positioning share `--titlebar-height` (40px). Panel top padding must reference that variable rather than a fixed spacing class. Tab labels use medium (500) weight in every state.
 
 The sidebar is the first panel of the shared resizable panel group (`SidebarProvider`), and the content panel is the second. Dragging the content panel's left edge sets the sidebar width: 300px by default, 240–480px, with a 1px `line-strong` hint on hover and drag. The width keeps its pixel size when the window resizes and is remembered per device (`avazal:app-sidebar`). Dragging below the minimum collapses the sidebar, the same as the toggle. `--sidebar-width` follows the dragged width so the titlebar nav stays aligned.
 
-The far-right titlebar slot is empty until a desktop update has downloaded. Then it shows the brand Update button, labelled “Restart to update Avazal”, which restarts into the new version. There is no reload button.
+The joined content panel keeps equal clip radii and border widths on all four sides. Extend it beneath the sidebar with compensating padding and a transparent left border instead of dropping the left corners or border. This preserves the hairline join and avoids [blank message tiles under native Chromium GPU pressure](experience-correction-validation.md#native-message-blanking-under-gpu-tile-pressure--28-october): the DOM stayed intact while text and avatars disappeared, so browser geometry alone did not catch it.
 
 Tabs are a desktop feature. In a browser the strip and the Show tabs setting are hidden, as if Show tabs were off (`tabs/bar/use-show-tabs.ts`). Web builds with `VITE_WEB_TABS=true` keep them; the web e2e stack sets it so tab specs run in a browser.
 
@@ -328,3 +341,9 @@ Home tabs (Paper `2MGZ-0`) use the shared tab controls and persisted open-tab li
 ## New tab on launch
 
 The desktop app opens on the New tab screen once per launch, reusing an open blank tab if there is one. A reload keeps the current screen. While a New tab is showing, no sidebar row is selected (`SidebarItem.Selection`); the rail still marks the current space, because the sidebar still belongs to it.
+
+Center [New tab](../../apps/web/src/components/new-tab/new-tab-page.tsx) in its pane without a header or recent cards. The search uses the same command sources and results as ⌘K, including the recent places accessible from the palette. Keep the greeting absolutely positioned 28px above the search, with balanced wrapping so it can never push the field down. Keep one greeting per tab and avoid an immediate repeat in a new tab. Omit the name and its comma when the first name is unavailable. The greeting does not affect field layout: it rides the search's `sheet` lift, enters on `reveal` with a 6px rise, and fades out on `exit` as the palette opens. Omit the rise under reduced motion. The greeting must not overlap the field or results during open or close; the [browser spec](../../apps/web/e2e/specs/31-new-tab-background.spec.ts) checks both transitions.
+
+Paper “avazal premium” → “New tab · title · round 1” holds the T1 greeting. The [N1–N4 boards and trade-offs](new-tab-premium-plan.md) are historical, not the current layout. Keep the [greeting copy](../../apps/web/src/components/new-tab/greeting/greetings.ts) short and second-person, not time-of-day based. Todo counts and next-event context for recent places are parked; New tab does not fetch them.
+
+The [backdrop](../../apps/web/src/components/new-tab/background/new-tab-backdrop.tsx) is drawn only within the New tab pane: theme glow by default, or a dithered photo or GIF. The [background preference](../../apps/web/src/components/new-tab/background/new-tab-background.ts) is stored on this device, not uploaded or stored per tab. Keep the search readable over the image and return focus to it after closing the background menu. The [dither painter](../../packages/ui/src/hooks/graphics/use-dot-screen.ts) holds a still frame under reduced motion. The same browser spec covers selecting a file, reload, removal and GIF playback.
