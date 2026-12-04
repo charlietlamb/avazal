@@ -46,7 +46,7 @@ The composer is the `Composer` compound (`apps/web/src/components/chat/composer/
 | Element | Value |
 |---|---|
 | Card | C6 Outlined (below): `raised` fill, 12px `rounded-panel`, `shadow-composer`; focused `shadow-composer-focus`. Padding 12 / 8 / 8, 6px gap; toolbar 2px from the left. No drop shadow. |
-| Editor | 15 / 22 `ink`, `px-2`; placeholder `ink-subtle`. Grows to 40% of the panel, then scrolls inside. |
+| Editor | 14 / 20 native system, `px-2`; placeholder `ink-subtle`. Grows to 40% of the panel, then scrolls inside. |
 | Placeholder | Message #channel · Message Maya Chen · Message Jonas Weber (Northwind) · Message Maya, Daniel, Priya · Jot something down (self) · Reply… (thread). |
 | Tokens | As in the stream: Slack mentions (`mention` on `mention-surface` for others, `attention` on `attention-surface` when it includes you) for people and groups; `InlineRef` for channels and link tokens. Inline code `alpha-8` mono. |
 | Toolbar | Only buttons: +, emoji, More, then Send. `COMPOSER_TOOL` 24px, 16px glyphs in a 24×24 viewBox with 1.75 stroke, `ink-muted`, hover `alpha-4`, open `alpha-8` + `ink-secondary`. |
@@ -125,7 +125,7 @@ Gaps: Canvas, List, Workflows and Apps are Slack link-outs (no write routes). Ma
 ## Phase B plan (one agent, in order; done)
 
 1. Menus: move `PlusMenu` and `ComposerSuggestions` onto the `MENU_*` look (the @ menu with groups and the keycap footer); delete `COMPOSER_POPOVER`, `COMPOSER_ROW`, `COMPOSER_ROW_NOTE`, `COMPOSER_HEADING`.
-2. Card and editor: 15 / 22 editor, focused `edge` ring, drop overlay ring. Mentions: add `mention` and `mention-surface` tokens, restyle member, group, channel and broadcast mentions in `rich-inline.tsx` to the Slack look, and use the same component in the composer. Message rows don't change. Update DESIGN.md.
+2. Card and editor: focused `edge` ring and drop overlay ring. The approved editor size is 14 / 20 (see above). Mentions: add `mention` and `mention-surface` tokens, restyle member, group, channel and broadcast mentions in `rich-inline.tsx` to the Slack look, and use the same component in the composer. Message rows don't change. Update DESIGN.md.
 3. Remove the Aa button, `FormattingBar` and `CodeLanguageMenu`; keep the keyboard formatting shortcuts.
 4. Attachments: render composer files with `FileChip` (remove ×, uploading and failed states) instead of the 212 × 44 `AttachmentChip`; "Waiting for N uploads" beside a disabled Send.
 5. Scheduled strip as the surface `header`; check the schedule menu and dialog against the board.
@@ -137,6 +137,8 @@ Gaps: Canvas, List, Workflows and Apps are Slack link-outs (no write routes). Ma
 ## Verification
 
 `/dev/chat?state=design` in light and dark at 1440 and in the thread pane: idle, focused, typing with pills, the @ menu (empty, filtered, nothing matches), # and : menus, + menu, uploads (uploading, ready, failed), schedule menu and Pick a time, scheduled strip, editing, snippet dialog, each notice. The stream must not move when the composer switches to a notice or the formatting row opens.
+
+The [focused composer spec](../../apps/web/e2e/design-specs/composer-refinement.spec.ts) uses the separate [design Playwright config](../../apps/web/e2e/design.config.ts), not normal web E2E discovery. It checks light and dark geometry, attachment removal and send, pending and failed upload gating, and typed @ suggestions.
 
 ## Approved composer refinement · 28 October
 

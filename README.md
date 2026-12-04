@@ -1,6 +1,6 @@
 # Avazal core
 
-A clean Avazal platform scaffold. It contains the shared database, authentication, organizations, email, typed API boundary, dashboard shell, and landing page.
+Avazal’s server, web and desktop apps, shared packages, and public developer docs.
 
 ## Setup
 
@@ -33,29 +33,6 @@ bun dev
 
 The API and MCP docs live in `apps/docs` and are served at https://docs.avazal.com. `bun run docs:generate` rebuilds the parts that come from code (the API reference, tool catalogue, scope, risk and id tables, and MCP config snippets), and `bun run test` fails when they are stale. Preview them with `bun run --cwd apps/docs preview`. A running server also serves its own live reference at `/v1/docs`.
 
-## Packages
-
-- `@avazal/schema` — shared wire contracts
-- `@avazal/db` — Drizzle schema, migrations, and Postgres client
-- `@avazal/auth` — Better Auth with organizations and OAuth
-- `@avazal/email` — Resend-backed email with a local no-provider fallback
-- `@avazal/ui` — shared React components
-- `@avazal/fakes` — in-memory Gmail and Slack API servers for tests
-- `@avazal/testing` — integration harness: `TestDatabase`, `TestQueue`, `PubSubSigner`, and `it.layer`
-
 ## Tests
 
-`bun run test` runs unit tests. `bun run test:integration` starts Postgres and LocalStack from `docker-compose.yml`, runs every `*.integration.test.ts` file, and fails if any test database or queue is left behind.
-
-`bun run test:e2e` runs the Playwright suite in `apps/web/e2e` against a throwaway stack. `stack.sh` creates its own database and queues, starts the server on 127.0.0.1:3073 and the web app on 127.0.0.1:3075 with the dev sandbox on, signs in with "Use test org", and tears everything down afterwards. It needs Postgres and LocalStack running (`bun run db:up`) plus `psql` and the AWS CLI. Override the ports with `E2E_SERVER_PORT` and `E2E_WEB_PORT`, and keep the database with `E2E_KEEP_DB=1 E2E_RUN=<name>`. Pass Playwright flags after `--`, for example `bun run test:e2e -- specs/03-comparison.spec.ts`.
-
-The layout specs (`10-layout-shift` to `13-perf-budgets`) guard against layout shift and slow transitions. They record `layout-shift` entries and fail on any score above 0, hold API responses so skeletons can be compared box for box with the loaded page, track element positions every animation frame through thread open and message expand, and check render budgets. The budgets are 1.5 times the baselines measured against `vite dev`, which runs about three times slower than a production build.
-
-The comparison suite renders every email in the seeded corpus (`apps/server/src/dev/seed/cases/rendering-*.ts`). It checks the visible lines, read from layout and not `innerText`, against `apps/web/e2e/golden/<email>.txt`. Light and dark screenshots for a few key emails live in `apps/web/e2e/visual`. They are recorded on macOS, so the visual spec skips on other platforms unless `E2E_VISUAL=1`. After an intended change, run with `-- --update-snapshots` and review the golden diff before committing it.
-
-## Apps
-
-- `apps/server` — Effect HTTP server with health and authentication routes
-- `apps/web` — TanStack Start dashboard shell and landing page
-
-The cstack skills live in `.agents/skills` and `.claude/skills`.
+The pre-commit hook runs lint, typecheck, unused-code checks and unit tests. For browser, desktop and integration tests, use the [cloud E2E runbook](docs/development/cloud-e2e.md). Its hermetic runners can start private Postgres and AWS fakes without Docker.
