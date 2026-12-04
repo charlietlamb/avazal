@@ -1,14 +1,6 @@
-import { optionalRedacted, optionalString } from "@avazal/config";
-import { Config, Context, Layer, Option, type Redacted } from "effect";
-
-export interface GoogleSignIn {
-  readonly clientId: string;
-  readonly clientSecret: Redacted.Redacted<string>;
-  readonly redirectUri?: string | undefined;
-}
+import { Config, Context, Layer, type Redacted } from "effect";
 
 export interface AccountsConfigShape {
-  readonly google: GoogleSignIn | undefined;
   readonly secret: Redacted.Redacted<string>;
   readonly trustedOrigins: readonly string[];
   readonly url: string;
@@ -32,24 +24,6 @@ const originList = Config.string("AUTH_TRUSTED_ORIGINS").pipe(
   )
 );
 
-const google = Config.all({
-  clientId: optionalString("GOOGLE_CLIENT_ID"),
-  clientSecret: optionalRedacted("GOOGLE_CLIENT_SECRET"),
-  redirectUri: optionalString("GOOGLE_REDIRECT_URI"),
-}).pipe(
-  Config.map(({ clientId, clientSecret, redirectUri }) =>
-    Option.getOrUndefined(
-      Option.map(
-        Option.all({ clientId, clientSecret }),
-        (credentials): GoogleSignIn => ({
-          ...credentials,
-          redirectUri: Option.getOrUndefined(redirectUri),
-        })
-      )
-    )
-  )
-);
-
 export const accountsConfig = (defaults: AccountsDefaults) =>
   Config.all({
     secret: Config.redacted("BETTER_AUTH_SECRET"),
@@ -59,7 +33,6 @@ export const accountsConfig = (defaults: AccountsDefaults) =>
     trustedOrigins: originList.pipe(
       Config.withDefault(defaults.trustedOrigins)
     ),
-    google,
   });
 
 export const accountsConfigLayer = (defaults: AccountsDefaults) =>

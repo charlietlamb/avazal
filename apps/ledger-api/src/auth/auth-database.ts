@@ -1,31 +1,25 @@
-import { account } from "@avazal/accounts/tables/accounts";
-import { invitation } from "@avazal/accounts/tables/invitations";
 import { member } from "@avazal/accounts/tables/members";
-import { organization } from "@avazal/accounts/tables/organizations";
 import { session } from "@avazal/accounts/tables/sessions";
 import { user } from "@avazal/accounts/tables/users";
-import { verification } from "@avazal/accounts/tables/verifications";
 import { makeDatabase } from "@avazal/db-client/make-database";
 import {
   oauthAccessToken,
   oauthClient,
   oauthConsent,
   oauthRefreshToken,
+  verification,
 } from "@avazal/ledger/db/tables/oauth";
 import { Context, type Effect, Layer } from "effect";
 
 export const authSchema = {
-  account,
-  invitation,
   member,
-  organization,
   session,
   user,
-  verification,
   ledgerOauthAccessToken: oauthAccessToken,
   ledgerOauthClient: oauthClient,
   ledgerOauthConsent: oauthConsent,
   ledgerOauthRefreshToken: oauthRefreshToken,
+  ledgerVerification: verification,
 };
 
 export const oauthModels = {
@@ -34,6 +28,8 @@ export const oauthModels = {
   oauthConsent: { modelName: "ledgerOauthConsent" },
   oauthRefreshToken: { modelName: "ledgerOauthRefreshToken" },
 };
+
+export const verificationModel = { modelName: "ledgerVerification" };
 
 const makeAuthDatabase = makeDatabase(authSchema);
 

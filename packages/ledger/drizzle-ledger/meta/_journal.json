@@ -22,6 +22,13 @@
       "when": 1796408722182,
       "tag": "0002_identity_ranges",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796409778716,
+      "tag": "0003_verification",
+      "breakpoints": true
     }
   ]
 }

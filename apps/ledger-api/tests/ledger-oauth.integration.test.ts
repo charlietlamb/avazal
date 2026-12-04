@@ -1,46 +1,78 @@
 import { expect } from "bun:test";
-import { createHash, randomBytes } from "node:crypto";
-import type { MagicLink } from "@avazal/accounts/create-accounts";
+import { createHash, createHmac, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { member } from "@avazal/accounts/tables/members";
 import { organization } from "@avazal/accounts/tables/organizations";
+import { session } from "@avazal/accounts/tables/sessions";
 import { user } from "@avazal/accounts/tables/users";
 import { DatabaseActivityLive } from "@avazal/db-client/database-activity";
-import { CookieJar } from "@avazal/testing/auth-session";
+import { DatabaseConfig } from "@avazal/db-client/database-config";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabaseConfig } from "@avazal/testing/test-database-config";
 import { HttpApp } from "@effect/platform";
-import { sql } from "drizzle-orm";
-import { ConfigProvider, Effect, Layer, Queue } from "effect";
+import { getCookieCache } from "better-auth/cookies";
+import { makeSignature } from "better-auth/crypto";
+import { eq, sql } from "drizzle-orm";
+import { ConfigProvider, Effect, Layer, Option, Redacted } from "effect";
 import { AuthDatabase } from "../src/auth/auth-database";
-import { MagicLinks } from "../src/auth/magic-links";
+import { LedgerAuth } from "../src/auth/ledger-auth";
+import { AUTH_PATH } from "../src/config";
 import { ledgerAuthLayer } from "../src/ledger-api-live";
 import { makeRouter } from "../src/router";
-import { AuthTables } from "./support/auth-tables";
+import { Admin, AuthTables } from "./support/auth-tables";
 
 const SITE = "http://www.localhost:3105";
-const API = "http://api.localhost:3200";
-const ISSUER = `${SITE}/api/auth`;
+const API = "http://ledger.localhost:3200";
+const ISSUER = `${SITE}${AUTH_PATH}`;
 const RESOURCE = `${API}/mcp`;
-const WORKSPACE_RESOURCE = "http://api.work.localhost:3003/mcp";
+const WORKSPACE_RESOURCE = "http://api.localhost:3003/mcp";
 const REDIRECT_URI = "http://127.0.0.1:33418/callback";
 const SCOPE = "ledger:read offline_access";
+const SECRET = "test-secret-at-least-32-characters-long";
+const DAY_MS = 86_400_000;
+const RUNTIME_ROLE = "ledger_runtime";
+const RUNTIME_PASSWORD = "ledger-runtime-test";
+const READABLE = ["member", "organization", "session", "user"];
+const runtimeGrants = readFileSync(
+  new URL("../sql/ledger-runtime.sql", import.meta.url),
+  "utf8"
+);
 
-const sent = Effect.runSync(Queue.unbounded<MagicLink>());
+const asRuntimeRole = (url: Redacted.Redacted<string>) => {
+  const runtime = new URL(Redacted.value(url));
+  runtime.username = RUNTIME_ROLE;
+  runtime.password = RUNTIME_PASSWORD;
+  return Redacted.make(runtime.toString());
+};
 
-const Harness = AuthTables.pipe(
-  Layer.provideMerge(
-    ledgerAuthLayer(
-      Layer.merge(TestDatabaseConfig, DatabaseActivityLive),
-      Layer.succeed(MagicLinks, {
-        send: (link) => Queue.offer(sent, link).pipe(Effect.asVoid),
-      })
-    )
-  ),
+const RuntimeRole = Layer.effect(
+  DatabaseConfig,
+  Effect.gen(function* () {
+    const admin = yield* Admin;
+    const config = yield* DatabaseConfig;
+    yield* Effect.promise(async () => {
+      await admin.execute(
+        sql.raw(
+          `DO $$ BEGIN CREATE ROLE ${RUNTIME_ROLE} LOGIN PASSWORD '${RUNTIME_PASSWORD}'; EXCEPTION WHEN duplicate_object THEN NULL; END $$`
+        )
+      );
+      await admin.execute(sql.raw(runtimeGrants));
+    });
+    return { url: asRuntimeRole(config.url) };
+  })
+);
+
+const Harness = ledgerAuthLayer(
+  Layer.merge(RuntimeRole, DatabaseActivityLive)
+).pipe(
+  Layer.provideMerge(AuthTables),
+  Layer.provideMerge(DatabaseActivityLive),
+  Layer.provideMerge(TestDatabaseConfig),
   Layer.provide(
     Layer.setConfigProvider(
       ConfigProvider.fromMap(
         new Map([
-          ["BETTER_AUTH_SECRET", "test-secret-at-least-32-characters-long"],
+          ["BETTER_AUTH_SECRET", SECRET],
           ["BETTER_AUTH_URL", SITE],
           ["AUTH_TRUSTED_ORIGINS", SITE],
           ["API_ORIGIN", API],
@@ -61,11 +93,11 @@ const client = Effect.gen(function* () {
   const handler = HttpApp.toWebHandlerRuntime(yield* Effect.runtime<never>())(
     router
   );
-  return (path: string, init: RequestInit = {}, jar?: CookieJar) =>
+  return (path: string, init: RequestInit = {}, cookie?: string) =>
     Effect.promise(async (): Promise<Sent> => {
       const headers = new Headers(init.headers);
-      if (jar) {
-        headers.set("cookie", jar.header());
+      if (cookie) {
+        headers.set("cookie", cookie);
       }
       const response = await handler(
         new Request(path.startsWith("http") ? path : `${API}${path}`, {
@@ -74,7 +106,7 @@ const client = Effect.gen(function* () {
           headers,
         })
       );
-      jar?.store(response);
+      expect(response.headers.getSetCookie(), path).toEqual([]);
       const text = await response.text();
       return {
         status: response.status,
@@ -106,56 +138,105 @@ const pkce = () => {
   };
 };
 
-const seedMember = (email: string) =>
+const cachedSession = (data: object) => {
+  const expiresAt = Date.now() + 60_000;
+  const signature = createHmac("sha256", SECRET)
+    .update(JSON.stringify({ ...data, expiresAt }))
+    .digest("base64url");
+  return Buffer.from(
+    JSON.stringify({ session: data, expiresAt, signature })
+  ).toString("base64url");
+};
+
+const workspaceSession = (email: string) =>
   Effect.gen(function* () {
-    const db = yield* AuthDatabase;
+    const admin = yield* Admin;
+    const auth = yield* LedgerAuth;
     const id = randomBytes(6).toString("hex");
-    const now = new Date();
-    yield* Effect.promise(async () => {
-      await db.insert(user).values({
+    const created = new Date(Date.now() - 2 * DAY_MS);
+    const rows = {
+      user: {
         id: `user_${id}`,
         name: "Ledger Tester",
         email,
         emailVerified: true,
-        createdAt: now,
-        updatedAt: now,
-      });
-      await db.insert(organization).values({
+        createdAt: created,
+        updatedAt: created,
+      },
+      session: {
+        id: `session_${id}`,
+        token: `token_${id}`,
+        userId: `user_${id}`,
+        activeOrganizationId: `org_${id}`,
+        createdAt: created,
+        updatedAt: created,
+        expiresAt: new Date(created.getTime() + 30 * DAY_MS),
+      },
+    };
+    const names = yield* Effect.promise(async () => {
+      await admin.insert(user).values(rows.user);
+      await admin.insert(organization).values({
         id: `org_${id}`,
         name: "Ledger Test",
         slug: `ledger-${id}`,
-        createdAt: now,
+        createdAt: created,
       });
-      await db.insert(member).values({
+      await admin.insert(member).values({
         id: `member_${id}`,
         organizationId: `org_${id}`,
         userId: `user_${id}`,
         role: "owner",
-        createdAt: now,
+        createdAt: created,
       });
+      await admin.insert(session).values(rows.session);
+      return (await auth.$context).authCookies;
     });
+    const signed = yield* Effect.promise(() =>
+      makeSignature(rows.session.token, SECRET)
+    );
+    const tokenCookie = `${names.sessionToken.name}=${encodeURIComponent(`${rows.session.token}.${signed}`)}`;
+    const cookie = `${tokenCookie}; ${names.sessionData.name}=${cachedSession({ ...rows, updatedAt: Date.now(), version: "1" })}`;
+    const cached = yield* Effect.promise(() =>
+      getCookieCache(new Headers({ cookie }), {
+        secret: SECRET,
+        cookiePrefix: "avazal",
+        isSecure: false,
+      })
+    );
+    expect(cached?.user.email).toBe(email);
+    return {
+      cookie,
+      tokenCookie,
+      token: rows.session.token,
+      userId: rows.user.id,
+    };
   });
 
-const signIn = (send: Send, email: string) =>
-  Effect.gen(function* () {
-    yield* seedMember(email);
-    const jar = new CookieJar();
-    const requested = yield* send(
-      "/api/auth/sign-in/magic-link",
-      json({ email, callbackURL: "/" }, { origin: SITE })
-    );
-    expect(requested.status).toBe(200);
-    const link = yield* Queue.take(sent);
-    expect(link.email).toBe(email);
-    const verified = yield* send(link.url, {}, jar);
-    expect(verified.status).toBe(302);
-    return jar;
-  });
+const authRows = (token: string, userId: string) =>
+  Effect.flatMap(Admin, (admin) =>
+    Effect.promise(async () => ({
+      session: await admin
+        .select()
+        .from(session)
+        .where(eq(session.token, token)),
+      user: await admin.select().from(user).where(eq(user.id, userId)),
+    }))
+  );
+
+const ledgerSession = (cookie: string) =>
+  Effect.flatMap(LedgerAuth, (auth) =>
+    Effect.promise(() =>
+      auth.api.getSession({
+        headers: new Headers({ cookie }),
+        returnHeaders: true,
+      })
+    )
+  );
 
 const register = (send: Send) =>
   Effect.map(
     send(
-      "/api/auth/oauth2/register",
+      `${AUTH_PATH}/oauth2/register`,
       json({
         client_name: "Ledger test client",
         redirect_uris: [REDIRECT_URI],
@@ -170,11 +251,11 @@ const register = (send: Send) =>
     }
   );
 
-const authorize = (send: Send, jar: CookieJar, clientId: string) =>
+const startAuthorize = (send: Send, cookie: string, clientId: string) =>
   Effect.gen(function* () {
     const { challenge, verifier } = pkce();
     const started = yield* send(
-      `/api/auth/oauth2/authorize?${new URLSearchParams({
+      `${AUTH_PATH}/oauth2/authorize?${new URLSearchParams({
         response_type: "code",
         client_id: clientId,
         redirect_uri: REDIRECT_URI,
@@ -185,26 +266,28 @@ const authorize = (send: Send, jar: CookieJar, clientId: string) =>
         code_challenge_method: "S256",
       })}`,
       {},
-      jar
+      cookie
     );
     expect(started.status).toBe(302);
-    const next = new URL(started.headers.get("location") ?? "");
+    return { next: new URL(started.headers.get("location") ?? ""), verifier };
+  });
+
+const consent = (send: Send, cookie: string, next: URL) =>
+  send(
+    `${AUTH_PATH}/oauth2/consent`,
+    json(
+      { accept: true, scope: SCOPE, oauth_query: next.search.slice(1) },
+      { origin: SITE }
+    ),
+    cookie
+  );
+
+const authorize = (send: Send, cookie: string, clientId: string) =>
+  Effect.gen(function* () {
+    const { next, verifier } = yield* startAuthorize(send, cookie, clientId);
     const back =
       next.origin === SITE
-        ? new URL(
-            (yield* send(
-              "/api/auth/oauth2/consent",
-              json(
-                {
-                  accept: true,
-                  scope: SCOPE,
-                  oauth_query: next.search.slice(1),
-                },
-                { origin: SITE }
-              ),
-              jar
-            )).body.url
-          )
+        ? new URL((yield* consent(send, cookie, next)).body.url)
         : next;
     expect(`${back.origin}${back.pathname}`).toBe(REDIRECT_URI);
     return { code: back.searchParams.get("code") ?? "", verifier };
@@ -217,7 +300,7 @@ const exchange = (
   resource: string | null = RESOURCE
 ) =>
   send(
-    "/api/auth/oauth2/token",
+    `${AUTH_PATH}/oauth2/token`,
     form({
       grant_type: "authorization_code",
       code: grant.code,
@@ -230,7 +313,7 @@ const exchange = (
 
 const refresh = (send: Send, clientId: string, token: string) =>
   send(
-    "/api/auth/oauth2/token",
+    `${AUTH_PATH}/oauth2/token`,
     form({
       grant_type: "refresh_token",
       refresh_token: token,
@@ -249,9 +332,9 @@ const toolsList = (send: Send, token?: string) =>
   );
 
 const rowCount = (table: string, column: string, value: string) =>
-  Effect.flatMap(AuthDatabase, (db) =>
+  Effect.flatMap(Admin, (admin) =>
     Effect.promise(async () => {
-      const { rows } = await db.execute(
+      const { rows } = await admin.execute(
         sql`select count(*)::int as count from ${sql.raw(table)} where ${sql.raw(column)} = ${value}`
       );
       return (rows[0] as { count: number }).count;
@@ -263,7 +346,7 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
     Effect.gen(function* () {
       const send = yield* client;
       const server = yield* send(
-        "/.well-known/oauth-authorization-server/api/auth"
+        `/.well-known/oauth-authorization-server${AUTH_PATH}`
       );
       const resource = yield* send("/.well-known/oauth-protected-resource/mcp");
 
@@ -286,6 +369,145 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
     })
   );
 
+  it.effect("has no sign-in, session or account endpoints", () =>
+    Effect.gen(function* () {
+      const send = yield* client;
+      for (const path of [
+        "/sign-in/social",
+        "/sign-in/email",
+        "/sign-up/email",
+        "/sign-in/magic-link",
+        "/magic-link/verify",
+        "/callback/google",
+        "/get-session",
+        "/sign-out",
+        "/update-user",
+        "/organization/set-active",
+      ]) {
+        const absent = yield* send(
+          `${AUTH_PATH}${path}`,
+          json({ email: "x@ledger.test", provider: "google" }, { origin: SITE })
+        );
+        expect(absent.status, path).toBe(404);
+      }
+      expect((yield* send("/api/auth/oauth2/register", json({}))).status).toBe(
+        404
+      );
+    })
+  );
+
+  it.effect(
+    "reads the Workspace session without refreshing or rewriting it",
+    () =>
+      Effect.gen(function* () {
+        const send = yield* client;
+        const { cookie, tokenCookie, token, userId } = yield* workspaceSession(
+          "session@ledger.test"
+        );
+        const before = yield* authRows(token, userId);
+
+        for (const sent of [tokenCookie, cookie]) {
+          const read = yield* ledgerSession(sent);
+          expect(read.response?.user.email).toBe("session@ledger.test");
+          expect(read.headers.getSetCookie()).toEqual([]);
+          yield* authorize(send, sent, yield* register(send));
+        }
+
+        expect(yield* authRows(token, userId)).toEqual(before);
+      })
+  );
+
+  it.effect(
+    "a Workspace sign-out ends ledger access at once, cached cookie or not",
+    () =>
+      Effect.gen(function* () {
+        const send = yield* client;
+        const { cookie, token } = yield* workspaceSession("out@ledger.test");
+        const { next } = yield* startAuthorize(
+          send,
+          cookie,
+          yield* register(send)
+        );
+        yield* Effect.flatMap(Admin, (admin) =>
+          Effect.promise(() =>
+            admin.delete(session).where(eq(session.token, token))
+          )
+        );
+
+        expect((yield* consent(send, cookie, next)).status).toBe(401);
+        expect((yield* ledgerSession(cookie)).response).toBeNull();
+      })
+  );
+
+  it.effect(
+    "an expired Workspace session is refused and left to the Workspace",
+    () =>
+      Effect.gen(function* () {
+        const send = yield* client;
+        const { cookie, token, userId } = yield* workspaceSession(
+          "expired@ledger.test"
+        );
+        const { next } = yield* startAuthorize(
+          send,
+          cookie,
+          yield* register(send)
+        );
+        yield* Effect.flatMap(Admin, (admin) =>
+          Effect.promise(() =>
+            admin
+              .update(session)
+              .set({ expiresAt: new Date(Date.now() - 1000) })
+              .where(eq(session.token, token))
+          )
+        );
+        const before = yield* authRows(token, userId);
+
+        expect((yield* consent(send, cookie, next)).status).toBe(401);
+        expect(yield* authRows(token, userId)).toEqual(before);
+      })
+  );
+
+  it.effect(
+    "ledger_runtime reads the Workspace auth tables and writes no public table",
+    () =>
+      Effect.gen(function* () {
+        const admin = yield* Admin;
+        const runtime = yield* AuthDatabase;
+        const { rows } = yield* Effect.promise(() =>
+          admin.execute(
+            sql`select tablename,
+                  has_table_privilege(${RUNTIME_ROLE}, format('public.%I', tablename), 'SELECT') as readable,
+                  has_table_privilege(${RUNTIME_ROLE}, format('public.%I', tablename), 'INSERT,UPDATE,DELETE,TRUNCATE') as writable
+                from pg_tables where schemaname = 'public'`
+          )
+        );
+        const tables = rows as {
+          tablename: string;
+          readable: boolean;
+          writable: boolean;
+        }[];
+        expect(tables.length).toBeGreaterThan(READABLE.length);
+        expect(tables.filter((table) => table.writable)).toEqual([]);
+        expect(
+          tables
+            .filter((table) => table.readable)
+            .map((table) => table.tablename)
+            .sort()
+        ).toEqual(READABLE);
+
+        const refused = yield* Effect.promise(() =>
+          runtime
+            .execute(sql`update public.session set updated_at = now()`)
+            .then(
+              () => Option.none(),
+              (error: { cause?: { code?: string } }) =>
+                Option.fromNullable(error.cause?.code)
+            )
+        );
+        expect(refused).toEqual(Option.some("42501"));
+      })
+  );
+
   it.effect("an anonymous or foreign token is refused at /mcp", () =>
     Effect.gen(function* () {
       const send = yield* client;
@@ -304,7 +526,7 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
     () =>
       Effect.gen(function* () {
         const send = yield* client;
-        const jar = yield* signIn(send, "flow@ledger.test");
+        const { cookie } = yield* workspaceSession("flow@ledger.test");
         const clientId = yield* register(send);
         expect(
           yield* rowCount("ledger.oauth_client", "client_id", clientId)
@@ -316,7 +538,7 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
         const issued = yield* exchange(
           send,
           clientId,
-          yield* authorize(send, jar, clientId)
+          yield* authorize(send, cookie, clientId)
         );
         expect(issued.status).toBe(200);
         const { access_token: access, refresh_token: refreshToken } =
@@ -336,7 +558,7 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
         });
 
         const revoked = yield* send(
-          "/api/auth/oauth2/revoke",
+          `${AUTH_PATH}/oauth2/revoke`,
           form({
             token: access,
             token_type_hint: "access_token",
@@ -364,7 +586,7 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
     () =>
       Effect.gen(function* () {
         const send = yield* client;
-        const jar = yield* signIn(send, "resource@ledger.test");
+        const { cookie } = yield* workspaceSession("resource@ledger.test");
         const clientId = yield* register(send);
 
         for (const [resource, error] of [
@@ -374,14 +596,14 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
           const refused = yield* exchange(
             send,
             clientId,
-            yield* authorize(send, jar, clientId),
+            yield* authorize(send, cookie, clientId),
             resource
           );
           expect(refused.status).toBe(400);
           expect(refused.body.error).toBe(error);
         }
 
-        const grant = yield* authorize(send, jar, clientId);
+        const grant = yield* authorize(send, cookie, clientId);
         expect((yield* exchange(send, clientId, grant)).status).toBe(200);
         const replayed = yield* exchange(send, clientId, grant);
         expect(replayed.status).toBe(401);
@@ -390,10 +612,14 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
         const unknown = yield* exchange(
           send,
           "workspace-client",
-          yield* authorize(send, jar, clientId)
+          yield* authorize(send, cookie, clientId)
         );
         expect(unknown.status).toBe(401);
         expect(unknown.body.error).toBe("invalid_client");
+
+        const foreign = yield* refresh(send, clientId, "avz_rt_workspace");
+        expect(foreign.status).toBe(400);
+        expect(foreign.body.error).toBe("invalid_grant");
       })
   );
 });
