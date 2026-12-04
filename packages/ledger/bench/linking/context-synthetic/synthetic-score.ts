@@ -1,4 +1,4 @@
-import type { LinkDecision } from "../../arena/contract";
+import type { LinkDecision } from "../arena/contract";
 
 export interface SyntheticGold {
   readonly exact?: Pick<LinkDecision, "relation" | "target">;
