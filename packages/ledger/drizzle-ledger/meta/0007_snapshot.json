@@ -1,5 +1,5 @@
 {
-  "id": "416ad625-43f6-4b2f-8ca5-0f7843de1d01",
+  "id": "8796be0e-135e-4049-9a99-2081836abb36",
   "prevId": "07f68e8f-3add-452d-b693-742d3527e1ee",
   "version": "7",
   "dialect": "postgresql",
@@ -37,6 +37,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "mapping": {
+          "name": "mapping",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "generation": {
           "name": "generation",

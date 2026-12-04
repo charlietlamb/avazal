@@ -36,6 +36,18 @@ const itemOf =
     };
   };
 
+const mappingOf = (row: Claimed["row"], source: SourceRecord) =>
+  row.batch_id === null ? source.mapping : (row.batch_mapping ?? undefined);
+
+const charge = (
+  rate: typeof IntakeRate.Service,
+  row: Claimed["row"],
+  events: number
+) => {
+  const owed = events - (row.batch_id === null ? DOOR_CHARGE : 0);
+  return owed > 0 ? rate.take(row.org_id, owed) : Effect.void;
+};
+
 export interface MapContext {
   readonly adapter: SourceAdapterShape;
   readonly events: typeof EventStore.Service;
@@ -70,7 +82,7 @@ export const mapDelivery = (
           receivedAt: DateTime.unsafeMake(row.received_at),
           sourceId: row.source_id,
         },
-        { mapping: source.mapping }
+        { mapping: mappingOf(row, source) }
       )
       .pipe(Effect.either);
     if (Either.isLeft(mapped)) {
@@ -81,10 +93,7 @@ export const mapDelivery = (
     }
     const slots = yield* store.slots(row.org_id, row.replay_of ?? row.id);
     const items = mapped.right.map(itemOf(row.source_id, adapter.basis, slots));
-    const charge = items.length - (row.batch_id === null ? DOOR_CHARGE : 0);
-    if (charge > 0) {
-      yield* rate.take(row.org_id, charge);
-    }
+    yield* charge(rate, row, items.length);
     const results = yield* events.append(row.org_id, {
       sourceId: row.source_id,
       mode: row.batch_id === null ? "live" : "replay",
