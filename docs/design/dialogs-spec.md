@@ -27,6 +27,8 @@ Decisions the boards carry:
 | `MessageQuote` | `chat/message-quote.tsx` (existing) | 20px avatar, name, time, text on `fill-card` with `border-subtle` ring | 88, 89 |
 | `SettingsCard` rows | `chat/details/*` | bordered card, rows 12px 14px with `border-subtle` rules: label 12 / 16 medium `ink-faint`, value 13 / 20 `ink`, trailing action 13 / 16 medium `ink-menu` | 96 |
 
+Keep state-driven dialogs mounted through their exit using [DialogPresence](motion-spec.md#which-primitive). For a child dialog, keep the parent mounted in the same dialog tree; don't replace it or open an unrelated modal root. Use the footer's pending and failure slots instead of replacing the frame. Keep a real form submit path so Enter works from the inputs even when the footer action is not itself a submit button.
+
 ## Confirms (88, 95, 99)
 
 | Dialog | Title | Description | Primary |
