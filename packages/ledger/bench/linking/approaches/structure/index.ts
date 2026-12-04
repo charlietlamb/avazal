@@ -3,7 +3,15 @@ import { decide, type Variant } from "./approach";
 import type { FeedbackConfig } from "./feedback";
 import { choiceJudge } from "./jev-choice";
 
-export const variants = ["flat", "hierarchy", "collective", "online"] as const;
+export const variants = [
+  "flat",
+  "hierarchy",
+  "collective",
+  "online",
+  "full-exact",
+  "joint",
+  "collective-review",
+] as const;
 
 export const structure = (
   variant: Variant,

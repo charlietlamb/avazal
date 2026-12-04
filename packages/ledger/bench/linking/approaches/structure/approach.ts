@@ -3,13 +3,14 @@ import type { LinkInput } from "../../../../src/links/link-input";
 import { subjectKind } from "../../../../src/links/subject-kind";
 import type { LinkDecision } from "../../arena/contract";
 import type { CorpusRel } from "../../corpus";
+import { conflictExact, jointChoice } from "./alternatives";
 import type { Card, Example, Judge } from "./cards";
 import { batchClusters, onlineClusters } from "./clusters";
 import { conversationOf } from "./conversation";
-import { exact } from "./exact";
+import { exact, fullExact } from "./exact";
 import { type FeedbackConfig, selectExamples } from "./feedback";
 import { anchors, type Profile, profile, visible } from "./profile";
-import { candidateText, pick, rankWork } from "./ranking";
+import { pick, rankWork, workCard } from "./ranking";
 import { eventWords, references } from "./signals";
 
 export type Variant =
@@ -17,7 +18,10 @@ export type Variant =
   | "hierarchy"
   | "collective"
   | "online"
-  | "feedback";
+  | "feedback"
+  | "full-exact"
+  | "joint"
+  | "collective-review";
 
 const sharedCue =
   /\b(?:shipped|deployed|rollout|stand[ -]?up|status update|today.s notes)\b/iu;
@@ -55,19 +59,7 @@ const chooseWork = <E, R>(
         ? first.label
         : undefined;
     const shortlist = (manifest ? explicit : ranked).slice(0, 5);
-    const card = ({
-      label,
-      cluster,
-      ranked: members,
-    }: (typeof ranked)[number]) => ({
-      label,
-      text: [
-        ...members.slice(0, 3).map(({ member }) => member),
-        ...cluster.support.slice(-1),
-      ]
-        .map(candidateText)
-        .join("\n"),
-    });
+    const card = (item: (typeof ranked)[number]) => workCard(item, 3);
     if (manifest) {
       const labels = yield* Effect.forEach(shortlist, (item) =>
         pick(judge, level, sources, [card(item)], shots, item.label)
@@ -117,7 +109,7 @@ const prepare = (
       references(focal, candidate).some(({ hedged }) => !hedged)
     ).length > 1;
   const sources = (
-    variant === "collective" && !manifest
+    (variant === "collective" || variant === "collective-review") && !manifest
       ? conversationOf(focal, history, cues)
       : [focal]
   ).map(profile);
@@ -156,18 +148,37 @@ export const decide = <E, R>(
 ): Effect.Effect<LinkDecision[], E, R> =>
   Effect.gen(function* () {
     const { ranked, sources, manifest } = prepare(variant, focal, events);
-    const selected = yield* chooseWork(
-      ranked,
-      sources,
-      judge,
-      variant === "feedback" && feedback
-        ? selectExamples(feedback.labels, focal, feedback.budget)
-        : [],
-      manifest,
-      variant === "flat" ? "exact" : "work"
-    );
+    const selected =
+      variant === "joint"
+        ? yield* jointChoice(judge, sources, ranked, manifest)
+        : yield* Effect.gen(function* () {
+            const items = yield* chooseWork(
+              ranked,
+              sources,
+              judge,
+              variant === "feedback" && feedback
+                ? selectExamples(feedback.labels, focal, feedback.budget)
+                : [],
+              manifest,
+              variant === "flat" ? "exact" : "work"
+            );
+            const decideExact =
+              variant === "full-exact"
+                ? fullExact
+                : variant === "collective-review"
+                  ? conflictExact
+                  : exact;
+            return yield* Effect.forEach(items, (item) =>
+              Effect.map(
+                variant === "flat"
+                  ? Effect.succeed(item.ranked.slice(0, 1))
+                  : decideExact(judge, sources, item, manifest),
+                (choices) => ({ item, choices })
+              )
+            );
+          });
     const decisions: LinkDecision[] = [];
-    for (const item of selected) {
+    for (const { item, choices } of selected) {
       const top = item.ranked[0];
       if (!top) {
         continue;
@@ -179,10 +190,6 @@ export const decide = <E, R>(
       decisions.push(
         linkDecision("work", target, focal, manifest, top.evidence)
       );
-      const choices =
-        variant === "flat"
-          ? [top]
-          : yield* exact(judge, sources, item, manifest);
       decisions.push(
         ...choices.flatMap((choice) =>
           choice

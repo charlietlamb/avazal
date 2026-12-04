@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { parseArgs } from "node:util";
 import { Duration, Effect } from "effect";
 import { type JudgeDecision, LinkJudge } from "../../../../src/links/judge";
 import { asOfView } from "../../arena/as-of-view";
@@ -23,7 +24,31 @@ const slug = "structure";
 const tier = "L1";
 const split = "dev";
 const file = cacheFile(slug);
-const mode = await Effect.runPromise(jevMode(!process.argv.includes("--live")));
+const { values } = parseArgs({
+  options: {
+    live: { type: "boolean" },
+    cache: { type: "boolean" },
+    repeats: { type: "boolean" },
+    variant: { type: "string", multiple: true },
+  },
+});
+const selected = variants.filter(
+  (variant) => !values.variant || values.variant.includes(variant)
+);
+if (
+  values.variant?.some((variant) => !selected.some((name) => name === variant))
+) {
+  throw new Error("Unknown structure variant");
+}
+if (values.live && values.cache) {
+  throw new Error("Choose --live or --cache");
+}
+const mode = values.cache
+  ? "cache"
+  : await Effect.runPromise(jevMode(!values.live));
+if (values.live && mode !== "live") {
+  throw new Error("Live replay requires the configured arena credential");
+}
 const { focals, world } = await arenaTier(tier, split);
 const gold = Map.groupBy(world.truth.links, ({ fromSubject }) => fromSubject);
 const regression = new Set(
@@ -60,7 +85,7 @@ const report = (scored: readonly Scored[]) =>
     }))
   );
 
-const compare = (approach: LinkApproach) =>
+const compare = (approach: LinkApproach, repeat: number) =>
   Effect.gen(function* () {
     const jev = yield* LinkJudge;
     const calls: JudgeDecision[] = [];
@@ -70,7 +95,15 @@ const compare = (approach: LinkApproach) =>
           model: jev.model,
           decide: (state, questions) =>
             jev
-              .decide(state, questions)
+              .decide(
+                repeat
+                  ? {
+                      benchmarkReplicate: `${approach.name}/${repeat}`,
+                      ...(state as object),
+                    }
+                  : state,
+                questions
+              )
               .pipe(Effect.tap((call) => Effect.sync(() => calls.push(call)))),
         })
         .pipe(
@@ -86,6 +119,7 @@ const compare = (approach: LinkApproach) =>
     );
     return {
       approach: approach.name,
+      repeat,
       version: approach.version,
       model: jev.model,
       failures: scored.flatMap(({ failure }) => (failure ? [failure] : [])),
@@ -105,10 +139,12 @@ const compare = (approach: LinkApproach) =>
 
 const before = spendOf(file);
 const comparisons = await Effect.runPromise(
-  Effect.forEach(variants, (variant) => compare(structure(variant))).pipe(
-    Effect.provide(arenaJudge(mode, slug)),
-    Effect.provide(memoEmbedder)
-  )
+  Effect.forEach(
+    (values.repeats ? [1, 2, 3] : [0]).flatMap((repeat) =>
+      selected.map((variant) => ({ repeat, variant }))
+    ),
+    ({ repeat, variant }) => compare(structure(variant), repeat)
+  ).pipe(Effect.provide(arenaJudge(mode, slug)), Effect.provide(memoEmbedder))
 );
 const after = spendOf(file);
 console.log(

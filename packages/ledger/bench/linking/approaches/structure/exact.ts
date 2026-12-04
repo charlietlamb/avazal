@@ -1,14 +1,12 @@
 import { Effect } from "effect";
 import type { Judge } from "./cards";
 import type { Profile } from "./profile";
-import { candidateText, pick, type rankWork } from "./ranking";
-
-type Work = ReturnType<typeof rankWork>[number];
+import { candidateText, pick, type RankedWork, workCard } from "./ranking";
 
 export const exact = <E, R>(
   judge: Judge<E, R>,
   sources: readonly Profile[],
-  { ranked }: Work,
+  { ranked }: RankedWork,
   manifest: boolean
 ) =>
   Effect.gen(function* () {
@@ -66,4 +64,34 @@ export const exact = <E, R>(
       eligible[0]?.member.event.subject
     );
     return [eligible.find(({ member }) => member.event.subject === label)];
+  });
+
+export const fullExact = <E, R>(
+  judge: Judge<E, R>,
+  sources: readonly Profile[],
+  item: RankedWork,
+  manifest: boolean
+) =>
+  Effect.gen(function* () {
+    const full = workCard(item, item.ranked.length).text;
+    const select = (candidates: RankedWork["ranked"]) =>
+      Effect.map(
+        pick(
+          judge,
+          "exact",
+          sources,
+          candidates.map(({ member }) => ({
+            label: member.event.subject,
+            text: candidateText(member),
+          })),
+          [],
+          candidates[0]?.member.event.subject,
+          full
+        ),
+        (label) =>
+          candidates.find(({ member }) => member.event.subject === label)
+      );
+    return manifest
+      ? yield* Effect.forEach(item.ranked, (candidate) => select([candidate]))
+      : [yield* select(item.ranked)];
   });
