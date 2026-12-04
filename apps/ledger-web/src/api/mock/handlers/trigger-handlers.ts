@@ -94,10 +94,14 @@ export const triggerHandlers = {
     );
     return updated;
   },
-  "triggers.run": (store, { id }) =>
-    recordRun(store, findTrigger("triggers.run", store, id), {
+  "triggers.run": (store, { id }) => {
+    const trigger = findTrigger("triggers.run", store, id);
+    return recordRun(store, trigger, {
+      action: "dm",
+      person: trigger.owner,
       object: "Test run",
-    }),
+    });
+  },
   "runs.list": (store, { triggerId }) => ({
     items: store.runs.filter(
       (run) => triggerId === undefined || run.triggerId === triggerId

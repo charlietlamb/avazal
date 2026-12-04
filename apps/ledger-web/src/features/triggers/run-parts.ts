@@ -32,7 +32,11 @@ const ACTIVITY: Readonly<Record<RunAction, Describe>> = {
   dm: (run) => parts(text("DMed"), person(run), text("after"), tag(run.object)),
   reply: (run) =>
     parts(text("replied to"), person(run), text("in"), tag(channel(run))),
-  post: (run) => parts(text(`posted in ${channel(run)} for`), tag(run.object)),
+  post: (run) =>
+    parts(
+      text(run.channel ? `posted in ${channel(run)} for` : "posted for"),
+      tag(run.object)
+    ),
   nudge: (run) =>
     parts(
       text(failed(run) ? "couldn't nudge" : "nudged", failed(run)),
