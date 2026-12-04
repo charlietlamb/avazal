@@ -195,10 +195,11 @@ export const Rule = Schema.Struct({
 		if (!choice && rule.bars !== undefined) {
 			return "Only a choice rule has a bar per relation";
 		}
-		const spread = [...(rule.spread ?? [])].sort().join(",");
-		const allowed = rule.rel === "touches" ? ["many"] : rule.rel === "ships" ? ["many,one"] : ["one"];
-		if (scored.has(rule.kind) && !allowed.includes(spread)) {
-			return "A scored rule names its spread: `many` for `touches`, both for `ships`, `one` for every other rule, Choice included";
+		if (scored.has(rule.kind) && (rule.spread ?? []).length === 0) {
+			return "A scored rule names the spread it matches";
+		}
+		if (choice && rule.spread?.includes("many")) {
+			return "A choice rule matches only `spread: one`, because it can choose a clustering relation";
 		}
 		const receipts = rule.receipts ?? [];
 		const own = receipts.every((receipt) => {
@@ -251,6 +252,15 @@ export class LinkModel extends Schema.Class<LinkModel>("LinkModel")(
 			);
 			const keysOk = model.keys.every((key) => roles.has(key.owner) && known(key.from, roles));
 			const signalsOk = model.signals.every((signal) => known(signal.via, rels));
+			const shared = new Set(
+				model.relations.filter((relation) => relation.behaviour === "shared").map((relation) => relation.name)
+			);
+			const spreadOk = model.rules.every(
+				(rule) => !rule.spread?.includes("many") || (rule.rel !== undefined && shared.has(rule.rel))
+			);
+			if (!spreadOk) {
+				return "Only a rule with a fixed `shared` relation may match `spread: many`, so a multi-work event never clusters";
+			}
 			return (rulesOk && keysOk && signalsOk) || "Every rule, key and signal names rows that exist";
 		})
 	)
@@ -338,7 +348,7 @@ The run harness (§11) is a writer, so the PR it opened arrives as a writer ref,
    - **Work level** (`level: "work"`, relation `about`): "which piece of work is this event about". The link targets the anchor that names the candidate's work item (§4.4), and its score is the highest companion-Noul answer among the shortlisted candidates in that work item. It is graded at work-item level, so picking another PR in the right work item is right. It runs only when one work item is in play (`spread: one`, below).
    - **Exact level** (`level: "exact"`): "which PR or ticket, under which relation". A fallback rule writes its own relation, scored by its Noul. When several fallback rules match the same pair, such as `judge-follow-up` and `judge-discusses` for a message and a PR, each asks its Noul in the same call and the one with the highest calibrated confidence writes; each keeps its own calibration and receipt. Once the relation Choice rule (`question: "choice"`) is first in order for that pair, it writes the chosen relation, scored as the companion answer times the Choice's probability for that relation. It is graded on the exact edge.
 
-   **Spread** is computed once per event from the companion-Noul answers, before any scored rule writes: `many` when the event names many anchors, or when its shortlisted candidates at or above the work-level `show` fall in more than one work item, such as an ID-free standup ("finished the importer, now on retries and the billing copy"); otherwise `one`. The two branches are exclusive, and the schema enforces it: the touches rules match only `many`; the `ships` rules match both, because a deploy legitimately ships several work items and `ships` is shared; every other scored rule, the work-level rules, the fallbacks and the relation Choice included, matches only `one`. So a message or session with `spread: many` gets shared `touches` to each work item and nothing else from the scored rules: no `about`, no `discusses` or other cluster relation from a fallback or a Choice, and fallback arbitration never weighs `touches` against `discusses` (§4.4).
+   **Spread** is computed once per event from the companion-Noul answers, before any scored rule writes: `many` when the event names many anchors, or when its shortlisted candidates at or above the work-level `show` fall in more than one work item, such as an ID-free standup ("finished the importer, now on retries and the billing copy"); otherwise `one`. The two branches are exclusive, and the loader enforces it by behaviour, not by name: only a rule with a fixed relation whose row is `shared` may match `many`, and the relation Choice matches only `one`, because it can choose a clustering relation. In the seed the touches rules match only `many`, the `ships` rules match both, because a deploy legitimately ships several work items, and every other scored rule, the work-level rules and the other fallbacks included, matches only `one`. So a message or session with `spread: many` gets shared `touches` to each work item and nothing else from the scored rules: no `about`, no `discusses` or other cluster relation from a fallback or a Choice, and fallback arbitration never weighs `touches` against `discusses` (§4.4).
 
    Under #1240's frozen configuration and pairwise judge, thread→PR picks were 95.1% precise when graded at work-item level and 46.1% when graded on the exact edge ([#1240][accuracy], scorer correction). That is why the two levels are separate rules with separate gates, and why exact picks show as lower-confidence suggestions under the work-level link. Those figures come from a different question shape; the generic shape has not been measured.
 9. **Confidence.** Every scored link carries its rule's raw score passed through that rule's Platt `calibration`, fitted per rule and producer on dev labels. A link at or above the rule's `show` (seed 0.5) is written as `inferred` and shown as a link with its confidence and evidence, work level first; below it nothing is written. A link with no fitted calibration is shown ranked by raw score and labelled uncalibrated. A link is `auto` at or above its gate unit's bar only when that unit carries a valid receipt.
@@ -417,7 +427,7 @@ An alias keeps the direction: a writer's `reply_to` from a reply to its parent i
 | `same-conversation` | Does A continue a conversation that is already about B? | no |
 | `any-relation` | Does any of the listed relations hold from A to B? | yes |
 
-**Rules**, in order. Deterministic rules match first, first match wins. Scored rules match per level, first match at each level wins, except that fallback judge rules matching the same pair compete on calibrated confidence (step 8). Deterministic rules carry today's priors as `prior` (closing word 0.99, title key 0.98, URL 0.97, branch key 0.97, bare key 0.95), which the scorer reads as a feature. Every scored rule names its spread (step 8): `many` for the two touches rules, both for the two `ships` rules, because a deploy legitimately ships several work items and `ships` is shared, and `one` for the rest, so on a multi-work event no rule that can cluster runs. Scored rules carry `show` 0.5 and the §5.3 bars as `bar`; the Choice rule carries a fixed bar per choosable relation in `bars` (0.97 for cluster relations, 0.95 for shared, none for context), and each is its own gate unit. "Trusted" is what the `trusted` function computes for the seed.
+**Rules**, in order. Deterministic rules match first, first match wins. Scored rules match per level, first match at each level wins, except that fallback judge rules matching the same pair compete on calibrated confidence (step 8). Deterministic rules carry today's priors as `prior` (closing word 0.99, title key 0.98, URL 0.97, branch key 0.97, bare key 0.95), which the scorer reads as a feature. Every scored rule names its spread (step 8): `many` for the two touches rules, both for the two `ships` rules, because a deploy legitimately ships several work items, and `one` for the rest. The loader allows `many` only on a rule whose fixed relation is `shared`, so on a multi-work event no rule that can cluster runs. Scored rules carry `show` 0.5 and the §5.3 bars as `bar`; the Choice rule carries a fixed bar per choosable relation in `bars` (0.97 for cluster relations, 0.95 for shared, none for context), and each is its own gate unit. "Trusted" is what the `trusted` function computes for the seed.
 
 | Method | Kind and condition | From → to | Rel | Status | Trusted | Why |
 |---|---|---|---|---|---|---|
@@ -444,14 +454,14 @@ An alias keeps the direction: a writer's `reply_to` from a reply to its parent i
 | `score-implements` | `similarity`, exact, spread `one` | change, session → ticket | `implements` | candidate, bar 0.97 | no | Uncued pairs |
 | `judge-implements` | `judgement`, exact, `relation`, spread `one` | change, session → ticket | `implements` | candidate, bar 0.97 | no | Fallback until `judge-relation` is measured |
 | `score-ships` | `similarity`, exact, spread `one` or `many` | release → change | `ships` | candidate, bar 0.95 | no | Scorer |
-| `judge-ships` | `judgement`, exact, `relation`, spread `one` or `many` | release → change | `ships` | candidate, bar 0.95 | no | Fallback until `judge-relation` is measured |
+| `judge-ships` | `judgement`, exact, `relation`, spread `one` or `many` | release → change | `ships` | candidate, bar 0.95 | no | Fallback until `judge-relation` is measured for `one`; stays for `many`, which the Choice never matches |
 | `judge-relation` | `judgement`, exact, `choice`, spread `one` | any → anchor | chosen | candidate, by behaviour | no | Jev's relation Choice for every other pair; its own receipt (§6.6) |
 
 `anchor` in a rule's roles means any role whose row has `anchor: true`, so a new anchor role needs no rule edit. A work-level rule never runs from an anchor or a `release`, because a work-level link clusters and §4.4 forbids clustering PRs or deploys from text. Adding a non-anchor source, such as email, means adding its role to the `from` of `score-about` and `judge-about`.
 
 **Why cued pairs have their own rules.** A cue makes a pair far easier, so if cued and uncued PR→ticket pairs shared one rule, the cued majority would carry the uncued ones over the gate. `score-cued` and `judge-cued` match only pairs that carry a `closing`, `linking`, `key` or `url` reference, and `score-implements` and `judge-implements` take the rest. Each population earns its own receipt.
 
-**When the fallbacks go.** At launch the per-role-pair rows above `judge-relation` answer their pairs, and the relation Choice, asked in the same call, is stored as evidence on their links and scored by the eval. `judge-relation` replaces a fallback for a pair in a new model version once the eval reports it on ≥ 200 held-out links for that pair, with precision no worse than the fallback's on the same links. It still needs its own receipt to auto-accept.
+**When the fallbacks go.** At launch the per-role-pair rows above `judge-relation` answer their pairs, and the relation Choice, asked in the same call, is stored as evidence on their links and scored by the eval. `judge-relation` replaces a fallback for a pair in a new model version once the eval reports it on ≥ 200 held-out links for that pair, with precision no worse than the fallback's on the same links. It still needs its own receipt to auto-accept. The Choice matches only `spread: one`, so it replaces only a fallback's `one` branch: a fallback that also matches `many`, such as `judge-ships` for a release that ships several work items, stays in the new version narrowed to `spread: many`, keeping a judge path for those events.
 
 ### Behaviour changes against main
 
@@ -614,9 +624,9 @@ C is where B's scored rules go once real labels exist. It is a later scorer insi
 | Phase | Change |
 |---|---|
 | 4 | The GitHub and Slack presets mark each mapped field's author in the role rows, and keep `ts`, `threadTs`, `headRef`, `mergeCommitSha` and deploy `sha` as owner fields |
-| 4b | 4b.1 builds the engine and the seed instead of per-source extractors: scoped join keys, provenance, key-space and time resolution, and trust computed on load. 4b.2 builds the shortlist from the signal rows (conversation, history, lexical, local embedding, people, time, graph) for any event without an owner-recorded link, and writes the relation, level, calibrated confidence and tier from rules, with `auto` only for a scored rule with a valid receipt. 4b.3 builds `touches` membership from `shared` bridges, as now. 4b.5 reports per rule, level, producer and scenario, with label maps and derived work-item labels, and writes receipts. T3 adds the computed-trust and receipt checks. No new tables |
+| 4b | 4b.1 builds the engine and the seed instead of per-source extractors: scoped join keys, provenance, key-space and time resolution, and trust computed on load. 4b.2 builds the shortlist from the signal rows (conversation, history, lexical, local embedding, people, time, graph) for any event without an owner-recorded non-context link, and writes the relation, level, calibrated confidence and tier from rules, with `auto` only for a scored rule with a valid receipt. 4b.3 builds `touches` membership from `shared` bridges, as now. 4b.5 reports per rule, level, producer and scenario, with label maps and derived work-item labels, and writes receipts. T3 adds the computed-trust and receipt checks. No new tables |
 | 5 | No contract change. A link still returns `rel`, `tier`, `basis` (the rule's method) and `confidence`, and its evidence now includes provenance. The MCP tool descriptions and docs list relations generated from the model |
-| 5b | One judge shape for every pair, over one evidence card: the Noul rows, the companion Noul and a Choice over the `choosable` relations, plus a fallback's single Noul while it exists. One call per pair. Calibration and receipts are per judge rule × judge model id. A new relation needs no new prompt code |
+| 5b | One judge shape for every pair, over one evidence card: the Noul rows, the companion Noul and a Choice over the `choosable` relations, plus a fallback's single Noul while it exists. One call per pair. Calibration is per judge rule × judge model id, and receipts per gate unit: that pair, split by chosen relation for the relation Choice. A new relation needs no new prompt code |
 | 6 | Predicates bridge by behaviour, as now; `touches` becomes shared and `refs` context, per the behaviour changes above. A trigger that filters on a relation is validated against the model when it is saved, and an unknown name is refused with a hint. `followAuto` is unchanged |
 | 8 | 8.4 shows each event's links ranked by confidence, work level first, with their evidence, provenance and rule, and confirm and reject. 8.5's auto-accept switch lists which rules hold a receipt |
 | 11 | 11.6, the Linear preset, is data: role fields with Linear's attachment as an `owner` field, and its attachment and relation webhooks as writer refs. Linear-ticket cues stay judge evidence; Linear's own link makes them unnecessary |
