@@ -82,6 +82,87 @@
           }
         }
       }
+    },
+    {
+      "includes": ["apps/ledger-*/**", "packages/ledger/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@avazal/cli",
+                      "@avazal/cli/**",
+                      "@avazal/desktop",
+                      "@avazal/desktop/**",
+                      "@avazal/docs",
+                      "@avazal/docs/**",
+                      "@avazal/server",
+                      "@avazal/server/**",
+                      "@avazal/web",
+                      "@avazal/web/**",
+                      "@avazal/access",
+                      "@avazal/access/**",
+                      "@avazal/agents",
+                      "@avazal/agents/**",
+                      "@avazal/ai",
+                      "@avazal/ai/**",
+                      "@avazal/ambient",
+                      "@avazal/ambient/**",
+                      "@avazal/auth",
+                      "@avazal/auth/**",
+                      "@avazal/billing",
+                      "@avazal/billing/**",
+                      "@avazal/calendar",
+                      "@avazal/calendar/**",
+                      "@avazal/chat-sync",
+                      "@avazal/chat-sync/**",
+                      "@avazal/chat",
+                      "@avazal/chat/**",
+                      "@avazal/contacts",
+                      "@avazal/contacts/**",
+                      "@avazal/contract",
+                      "@avazal/contract/**",
+                      "@avazal/db",
+                      "@avazal/db/**",
+                      "@avazal/documents",
+                      "@avazal/documents/**",
+                      "@avazal/email",
+                      "@avazal/email/**",
+                      "@avazal/fakes",
+                      "@avazal/fakes/**",
+                      "@avazal/fixtures",
+                      "@avazal/fixtures/**",
+                      "@avazal/gmail",
+                      "@avazal/gmail/**",
+                      "@avazal/google-sync",
+                      "@avazal/google-sync/**",
+                      "@avazal/linear",
+                      "@avazal/linear/**",
+                      "@avazal/mail",
+                      "@avazal/mail/**",
+                      "@avazal/scheduling",
+                      "@avazal/scheduling/**",
+                      "@avazal/schema",
+                      "@avazal/schema/**",
+                      "@avazal/slack",
+                      "@avazal/slack/**",
+                      "@avazal/workspace-*",
+                      "@avazal/workspace-*/**",
+                      "../**/packages/**",
+                      "../**/apps/**"
+                    ],
+                    "message": "Ledger code must not import the Workspace. Use an allowlisted package from scripts/boundaries/allowed-packages.ts."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }
