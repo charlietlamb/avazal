@@ -7,9 +7,8 @@ import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspa
 import { toWorkspaceId } from "@avazal/schema/chat/ids";
 import { signBody } from "@avazal/slack/auth/signature";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
-import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
-import { Array as Arr, Clock, Duration, Effect, type Layer } from "effect";
+import { Array as Arr, Clock, Duration, Effect } from "effect";
 import { ChatSync } from "../../src/services/chat-sync";
 import { ChatIngest } from "../../src/services/ingest/ingest";
 import {
@@ -22,6 +21,7 @@ import {
   takeArrivals,
   takeJobs,
 } from "../harness";
+import { isolatedScope } from "./integrity-live-scope";
 
 const { alice, bob } = DEFAULT_WORKSPACE;
 const SIGNING_SECRET = "test-signing-secret";
@@ -183,17 +183,9 @@ const forged = (request: IngestRequest, now: number) => {
   } satisfies Record<string, IngestRequest>;
 };
 
-const liveCase = (
-  name: string,
-  body: () => Effect.Effect<
-    unknown,
-    unknown,
-    Layer.Layer.Success<ReturnType<typeof harness<never>>>
-  >
-) =>
-  it.live(harness(true), 90_000)(name, (scope) => scope.effect("holds", body));
+const it = isolatedScope(() => harness(true), 90_000);
 
-liveCase(
+it.effect(
   "SR-06: forged, stale, future and malformed requests are refused as InvalidSignature and leave no trace, and the genuine request still lands afterwards",
   () =>
     Effect.gen(function* () {
@@ -235,7 +227,7 @@ liveCase(
     })
 );
 
-liveCase(
+it.effect(
   "SR-06: header names in any case verify the same, and a validly signed empty body is accepted as nothing",
   () =>
     Effect.gen(function* () {
@@ -273,7 +265,7 @@ liveCase(
     })
 );
 
-liveCase(
+it.effect(
   "SR-01: one event re-delivered by Slack's retries at the same instant is processed once",
   () =>
     Effect.gen(function* () {
@@ -313,7 +305,7 @@ liveCase(
     })
 );
 
-liveCase(
+it.effect(
   "SR-01: a retry of an event the first delivery could not apply or queue lands once, and a later retry drops",
   () =>
     Effect.gen(function* () {
@@ -350,7 +342,7 @@ liveCase(
     })
 );
 
-liveCase(
+it.effect(
   "SR-09: a live apply that takes over two seconds only enqueues the event, and the queued job lands it once",
   () =>
     Effect.gen(function* () {
@@ -382,7 +374,7 @@ liveCase(
     })
 );
 
-liveCase(
+it.effect(
   "SR-02: a reaction added then removed, delivered in order, leaves none",
   () =>
     Effect.gen(function* () {
@@ -413,7 +405,7 @@ liveCase(
     })
 );
 
-liveCase(
+it.effect(
   "SR-02: reaction_removed delivered before reaction_added leaves the message as Slack has it, with no reaction",
   () =>
     Effect.gen(function* () {

@@ -15,6 +15,9 @@ const Fired = Schema.Struct({
   claude_code_session_url: Schema.String,
 });
 
+export const routineFireUrl = (apiUrl: string, routineId: string) =>
+  `${apiUrl}/v1/claude_code/routines/${encodeURIComponent(routineId)}/fire`;
+
 export const routineIdOf = (fireUrl: string) =>
   Option.fromNullable(FIRE_URL.exec(fireUrl)?.[1]);
 

@@ -322,7 +322,7 @@ describe("slack channel sections", () => {
         wire("S4", "direct_messages", null),
       ],
       {
-        stars: ["C1", "D1", "C1"],
+        stars: ["C1", "D1"],
         prefs: {
           sidebar_behavior: "hide_read_channels_unless_starred",
           boost_mentions: false,

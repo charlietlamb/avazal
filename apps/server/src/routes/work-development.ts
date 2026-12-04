@@ -4,7 +4,7 @@ import { JobQueue } from "@avazal/jobs";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { previewText } from "@avazal/schema/chat/messages/rich-text";
-import { OrganizationId } from "@avazal/schema/principal";
+import { CurrentMember, OrganizationId } from "@avazal/schema/principal";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
@@ -20,7 +20,7 @@ import {
   workDevelopmentStore,
 } from "./work-development-store";
 import { makeWorkDevelopmentSuggestions } from "./work-development-suggestions";
-import { workItemForCurrentMember } from "./work-item-source";
+import { readWorkItemSource } from "./work-item-source";
 import { workItemsStore } from "./work-items-store";
 
 const canChoosePull = (projection: WorkDevelopment) =>
@@ -38,7 +38,6 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
       const developments = workDevelopmentStore(db);
       const suggestions = yield* makeWorkDevelopmentSuggestions(db);
       const surfaces = yield* ChatSurfaces;
-      const readSource = workItemForCurrentMember(work, surfaces);
       const app = yield* githubAppConfig;
       const origin = yield* githubApiOrigin;
       const refresh = refreshWorkMergeEnqueuer(yield* JobQueue);
@@ -67,9 +66,17 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
         );
 
       const authorized = (id: WorkItemId, conversationId: ConversationId) =>
-        readSource(id, conversationId).pipe(
-          answered("WorkDevelopment.authorize")
-        );
+        Effect.gen(function* () {
+          const member = yield* CurrentMember;
+          const source = yield* readWorkItemSource(
+            work,
+            surfaces,
+            member,
+            id,
+            conversationId
+          ).pipe(answered("WorkDevelopment.authorize"));
+          return { member, ...source };
+        });
 
       return handlers
         .handle("read", ({ path, urlParams }) =>

@@ -19,7 +19,6 @@ import { and, arrayContains, eq, gte, inArray, or } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import type { ViewerFacts } from "../domain/priority/resolve";
 import { isDirectKind } from "../domain/triggers/facts";
-import { messageAuthor } from "./message-author";
 
 export type MessageFacts = Omit<ViewerFacts, "owner" | "duplicate">;
 
@@ -69,12 +68,31 @@ export const VerdictFactsLive = Layer.effect(
               sentAt: chatMessage.sentAt,
               workspaceId: chatMessage.workspaceId,
               threadRootId: chatMessage.threadRootId,
-              ...messageAuthor.columns,
+              authorExternalId: chatMessage.authorExternalId,
+              appExternalId: chatMessage.appExternalId,
+              kind: chatConversation.kind,
+              shared: chatConversation.shared,
+              homeOrg: chatWorkspace.externalId,
+              memberKind: chatMember.kind,
+              orgExternalId: chatMember.orgExternalId,
+              isGuest: chatMember.isGuest,
             })
             .from(chatMessage)
-            .innerJoin(chatConversation, messageAuthor.conversation)
-            .innerJoin(chatWorkspace, messageAuthor.workspace)
-            .leftJoin(chatMember, messageAuthor.member)
+            .innerJoin(
+              chatConversation,
+              eq(chatConversation.id, chatMessage.conversationId)
+            )
+            .innerJoin(
+              chatWorkspace,
+              eq(chatWorkspace.id, chatMessage.workspaceId)
+            )
+            .leftJoin(
+              chatMember,
+              and(
+                eq(chatMember.workspaceId, chatMessage.workspaceId),
+                eq(chatMember.externalId, chatMessage.authorExternalId)
+              )
+            )
             .where(
               and(
                 eq(chatMessage.organizationId, viewer.organizationId),

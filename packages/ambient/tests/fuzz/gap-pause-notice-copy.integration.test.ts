@@ -4,11 +4,11 @@ import { PAUSE_LABEL } from "@avazal/schema/ambient/triggers/pause-notice";
 import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import { PauseReason, whenOf } from "@avazal/schema/ambient/triggers/trigger";
 import type { Member } from "@avazal/schema/principal";
-import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { TriggerStore } from "../../src/repositories/trigger-store";
 import { AmbientNotices } from "../../src/services/notices/notices";
 import { EffectsTestLive, step, team } from "../support/effects-harness";
+import { liveScope } from "./integrity-live-scope";
 
 const pausedTrigger = (owner: Member) =>
   Effect.flatMap(TriggerStore, (store) =>
@@ -31,7 +31,7 @@ const pausedTrigger = (owner: Member) =>
     )
   );
 
-it.live(EffectsTestLive, 60_000)(
+liveScope(EffectsTestLive, 60_000)(
   "the pause notice and the table say the same thing",
   (it) => {
     it.effect(
