@@ -8,6 +8,7 @@ import { createdEvent, eventInput } from "./postgres-fixture";
 const source = "src_pagination";
 const person = "per_pagination";
 const actor = "test:user:pagination";
+const occurredAt = "2025-01-10T00:00:00.123456Z";
 
 export const keysetPagination = Effect.gen(function* () {
   const store = yield* EventStore;
@@ -16,8 +17,8 @@ export const keysetPagination = Effect.gen(function* () {
     { orgId, personId: person, displayName: "Pagination", actorKeys: [actor] },
   ]);
   const start = yield* store.append(source, [
-    eventInput("tied-first", { actor }),
-    eventInput("tied-second", { actor }),
+    eventInput("tied-first", { actor, occurredAt }),
+    eventInput("tied-second", { actor, occurredAt }),
   ]);
   const [high, low] = start.items
     .map(createdEvent)
@@ -32,6 +33,7 @@ export const keysetPagination = Effect.gen(function* () {
   expect(yield* readCursor(search.nextCursor ?? undefined)).toMatchObject({
     id: high.id,
     asOfSeq,
+    occurredAt,
   });
   expect(yield* readCursor(timeline.nextCursor ?? undefined)).toMatchObject({
     id: high.id,

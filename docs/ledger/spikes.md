@@ -12,12 +12,14 @@ docker compose exec -T postgres createdb -U postgres ledger_spike
 export LEDGER_SEARCH_KEY=ledger-synthetic-fixtures-only
 bun run --filter @avazal/ledger seed
 docker compose exec -T postgres psql -U postgres -d ledger_spike -c 'ANALYZE'
-bun run --filter @avazal/ledger bench > /tmp/ledger-100k.json
+(cd packages/ledger && bun run bench) > /tmp/ledger-100k.json
 bun run --filter @avazal/ledger test:postgres
 LEDGER_ORG_ID=org_fixture_0 bun run --filter @avazal/ledger-api start
 ```
 
 Seed, benchmarks, and the API require the same nonempty `LEDGER_SEARCH_KEY`. The example key is for disposable synthetic data only; changing it invalidates searches over existing indexed terms. For 1M, set `LEDGER_EVENTS=1000000` for both seed and bench; set `LEDGER_BENCH_INDEX_VARIANTS=false` to skip the extra temporary index copies. For a different local port set `LEDGER_DATABASE_URL` to the disposable database URL. The benchmark appends timed batches and fan-out controls after the main query timings; use a fresh database for direct comparisons. The JSON contains timing summaries, fixture counts, and JSON `EXPLAIN (ANALYZE, BUFFERS)` plans. OpenAPI is `GET /v1/openapi.json`; MCP is `POST /mcp`. Use `format: "detailed"` on a chain to see the session's token usage and cost.
+
+Write-plan probes take the same per-org lock as ingest and roll back their changes. Re-seed older spike databases to rebuild blind terms for words with Unicode combining marks.
 
 The deterministic generator models 100 organizations, with roughly 44% of events in the hottest org: GitHub lifecycle and CI, Slack threads and noise, agent usage, and Linear tickets via the generic source. It includes exact replays, intentionally out-of-order event times, ambiguous display names, unlinked events, red herrings and explicitly wrong assertions. Inputs and truth are deterministic; database IDs, receipt times, and concurrent ingestion order are not. A frozen clock defines “today” for the read workload instead of relying on the wall clock.
 
@@ -61,7 +63,7 @@ Two fresh PostgreSQL 18.3 instances, `ANALYZE` after seeding, 50 sequential repe
 
 ## Concurrent search follow-up
 
-On a fresh 1M seed, run `LEDGER_EVENTS=1000000 bun run --filter @avazal/ledger bench:search` instead of the main benchmark. This runner takes two readers through alternating search cases, then repeats with two same-org writers submitting 100-event batches. Use a separate seed because the runner adds rows. The [compact report](../../packages/ledger/bench/results/1m-concurrent-search.json) preserves both phases. Common-term p95 was 222 ms without writers and 153 ms in the later, warmed phase with writes. Writers committed 8,100 events during the timed read window, about 1,327 events/s. The phases were not counterbalanced, so this neither shows that writes make reads faster nor establishes a production concurrency budget. The idle sample exceeded the 200 ms target; search headroom at 1M depends on term frequency and cache state.
+On a fresh 1M seed, run `(cd packages/ledger && LEDGER_EVENTS=1000000 bun run bench:search)` instead of the main benchmark. This runner takes two readers through alternating search cases, then repeats with two same-org writers submitting 100-event batches. Use a separate seed because the runner adds rows. The [compact report](../../packages/ledger/bench/results/1m-concurrent-search.json) preserves both phases. Common-term p95 was 222 ms without writers and 153 ms in the later, warmed phase with writes. Writers committed 8,100 events during the timed read window, about 1,327 events/s. The phases were not counterbalanced, so this neither shows that writes make reads faster nor establishes a production concurrency budget. The idle sample exceeded the 200 ms target; search headroom at 1M depends on term frequency and cache state.
 
 ## Index alternatives
 

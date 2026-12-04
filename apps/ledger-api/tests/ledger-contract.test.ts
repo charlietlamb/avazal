@@ -77,6 +77,8 @@ test("REST and MCP reject malformed payloads, invalid cursors, and missing refs"
       ["people.find", { query: "" }],
       ["people.find", { query: "Charlie", orgId: "org_other" }],
       ["triggers.delete", { op: "list" }],
+      ["events.search", { from: "2025-02-30T00:00:00Z" }],
+      ["timeline.get", { person: "per_charlie", to: "2025-01-01T24:00:00Z" }],
     ] as const) {
       expect((await fetch(rpc(path, input))).status).toBe(400);
     }

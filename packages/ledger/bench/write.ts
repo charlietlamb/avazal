@@ -1,13 +1,17 @@
 import type { PgClient } from "@effect/sql-pg";
-import { Clock, Effect } from "effect";
+import { Clock, Data, Effect } from "effect";
 import type { EventInput } from "../src/event";
-import { appendStatement } from "../src/postgres/append";
+import { appendStatement, lockWatermark } from "../src/postgres/append";
 import { normalize } from "../src/postgres/normalize";
 import { EventStore, Viewer } from "../src/store";
 import type { makeFixtures } from "./fixtures";
 import { benchmark, explainStatement } from "./measure";
 
 const source = "src_zzzzzzzzzzzzzzzzzzzzzzzzzz";
+
+class RollbackWritePlan extends Data.TaggedError("RollbackWritePlan")<{
+  readonly plan: unknown;
+}> {}
 
 const verifyStatuses = (
   items: readonly { status: string }[],
@@ -76,14 +80,28 @@ export const writeWorkload = (
           return result.kind === "ready" ? [{ ...result.row, ord }] : [];
         })
       );
-    const appendPlan = yield* explainStatement(sql, statement(batch(-2)));
-    const replayPlan = yield* explainStatement(sql, statement(base));
+    const explainWrite = (events: readonly EventInput[]) =>
+      sql
+        .withTransaction(
+          Effect.gen(function* () {
+            yield* lockWatermark(sql, org);
+            const plan = yield* explainStatement(sql, statement(events));
+            return yield* new RollbackWritePlan({ plan });
+          })
+        )
+        .pipe(
+          Effect.catchTag("RollbackWritePlan", ({ plan }) =>
+            Effect.succeed(plan)
+          )
+        );
+    const appendPlan = yield* explainWrite(batch(-2));
+    const replayPlan = yield* explainWrite(base);
     return {
       cases: [
         { ...append, plan: appendPlan },
         { ...replay, plan: replayPlan },
       ],
       eventsPerSecondAtP50: 100_000 / append.p50,
-      addedRows: 100 * (runs + 2),
+      addedRows: 100 * (runs + 1),
     };
   });

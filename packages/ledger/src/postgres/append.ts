@@ -13,6 +13,12 @@ type Normalized = Extract<
 >["row"];
 type Input = Normalized & { readonly ord: number };
 
+export const lockWatermark = (sql: PgClient.PgClient, org: string) =>
+  Effect.gen(function* () {
+    yield* sql`INSERT INTO ledger.watermarks (org_id) VALUES (${org}) ON CONFLICT DO NOTHING`;
+    yield* sql`SELECT seq FROM ledger.watermarks WHERE org_id = ${org} FOR UPDATE`;
+  });
+
 export const appendStatement = (
   sql: PgClient.PgClient,
   org: string,
@@ -96,8 +102,7 @@ export const makeAppend =
       }
       return yield* sql.withTransaction(
         Effect.gen(function* () {
-          yield* sql`INSERT INTO ledger.watermarks (org_id) VALUES (${org}) ON CONFLICT DO NOTHING`;
-          yield* sql`SELECT seq FROM ledger.watermarks WHERE org_id = ${org} FOR UPDATE`;
+          yield* lockWatermark(sql, org);
           yield* sql`INSERT INTO ledger.sources (org_id, id) VALUES (${org}, ${source}) ON CONFLICT DO NOTHING`;
           const [sourceRow] = yield* sql<{ enabled: boolean }>`
           SELECT enabled FROM ledger.sources

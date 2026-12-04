@@ -100,6 +100,20 @@ postgres("pins search and timeline keysets when backdated events arrive", () =>
   runPostgres(keysetPagination)
 );
 
+postgres("keeps combining marks within exact search words", () =>
+  runPostgres(
+    Effect.gen(function* () {
+      const store = yield* EventStore;
+      yield* store.append(source, [
+        eventInput("book", { title: "किताब" }),
+        eventInput("letters", { title: "क त ब" }),
+      ]);
+      const hits = yield* store.search({ source, query: "किताब" });
+      expect(hits.items.map(({ title }) => title)).toEqual(["किताब"]);
+    })
+  )
+);
+
 postgres(
   "matches only trusted deploy provenance and respects paused sources",
   () => runPostgres(trustedChain)

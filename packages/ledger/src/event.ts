@@ -14,8 +14,18 @@ export const EventId = Schema.String.pipe(Schema.pattern(/^evt_[0-9a-z]{26}$/));
 export const SourceId = text(96).pipe(Schema.pattern(/^src_[a-z0-9_-]+$/));
 export const PersonId = text(96).pipe(Schema.pattern(/^per_[a-z0-9_-]+$/));
 export const Timestamp = Schema.String.pipe(
-  Schema.pattern(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/),
-  Schema.filter((s) => Number.isFinite(Date.parse(s)))
+  Schema.pattern(/^(?!0000)\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/),
+  Schema.filter(
+    (value) => {
+      const seconds = value.slice(0, 19);
+      const instant = new Date(`${seconds}Z`);
+      return (
+        Number.isFinite(instant.getTime()) &&
+        instant.toISOString().startsWith(seconds)
+      );
+    },
+    { message: () => "Expected a valid UTC calendar date and time" }
+  )
 );
 export const Basis = Schema.Literal("asserted", "derived", "verified");
 export const RefTarget = Schema.Union(EventId, SubjectKey);
