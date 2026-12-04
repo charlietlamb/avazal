@@ -4,6 +4,7 @@ const root = new URL("../../../", import.meta.url);
 const ledger = "packages/ledger/";
 const postgres = `${ledger}src/postgres/`;
 const bench = `${ledger}bench/`;
+const scenarios = `${ledger}scenarios/`;
 const tests = `${ledger}tests/`;
 const paths = (dir: string, files: readonly string[]) =>
   new Set(files.map((file) => dir + file));
@@ -45,6 +46,11 @@ const harnessModules = paths(bench, [
 ]);
 harnessModules.add(`${postgres}spikes/dataset.ts`);
 harnessModules.add(`${tests}postgres-fixture.ts`);
+harnessModules.add(`${scenarios}scenario-ledger.ts`);
+const projectionAdapters = paths(`${scenarios}projection/`, [
+  "scenario-projection.ts",
+  "projection-postgres.ts",
+]);
 
 const qualifiedTable =
   /\bledger"?\s*\.\s*"?(?:events|identities|people|refs|sources|triggers|watermarks)\b/iu;
@@ -80,13 +86,15 @@ const importPath = (file: string, specifier: string) => {
 const escapesBoundary = (file: string, code: string) => {
   const adapter = adapterModules.has(file);
   const harness = harnessModules.has(file);
+  const projection = projectionAdapters.has(file);
   const ledgerCode =
     file.startsWith(ledger) || file.startsWith("apps/ledger-api/");
   if (
     !(adapter || harness) &&
     (qualifiedTable.test(code) ||
       ledgerSchema.test(code) ||
-      (ledgerCode && (unqualifiedTable.test(code) || rawSql.test(code))))
+      (ledgerCode &&
+        (unqualifiedTable.test(code) || (!projection && rawSql.test(code)))))
   ) {
     return true;
   }
@@ -98,11 +106,14 @@ const escapesBoundary = (file: string, code: string) => {
       return !(adapter || harness);
     }
     if (sqlClient.test(fileName)) {
-      return ledgerCode && !(adapter || harness);
+      return ledgerCode && !(adapter || harness || projection);
     }
     if (target.startsWith(bench) || target.startsWith(`${postgres}spikes/`)) {
       return !(
         file.startsWith(bench) ||
+        (file.startsWith(scenarios) && target === `${bench}measure`) ||
+        (file === `${scenarios}scenario-ledger.ts` &&
+          target === `${bench}spike-data`) ||
         (fixtureConsumer && target === `${bench}spike-data`)
       );
     }
