@@ -1,0 +1,1 @@
+CREATE INDEX "events_id_idx" ON "ledger"."events" USING btree ("id");

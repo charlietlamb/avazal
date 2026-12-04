@@ -53,5 +53,6 @@ export const events = ledger.table(
       table.id
     ),
     index("events_search_idx").using("gin", table.searchTerms),
+    index("events_id_idx").on(table.id),
   ]
 );

@@ -103,7 +103,7 @@ const seedEvent = (org: string) =>
 const linkWithEvidence = (evidence: unknown[], org = "org_1") =>
   sql`insert into ledger.link_log (org_id, key, op, from_ref, to_ref, rel, tier, confidence, method, linker_version, evidence, evidence_hash) values (${org}, '\\x00', 'assert', 'a:1', 'b:2', 'fixes', 'extracted', 1, 'm', 'v', ${JSON.stringify(evidence)}::jsonb, '\\x00')`;
 
-const JOURNAL_SIZE = 5;
+const JOURNAL_SIZE = 6;
 
 const throughVerification = Effect.promise(async () => {
   const folder = await mkdtemp(join(tmpdir(), "ledger-0003-"));
@@ -347,7 +347,7 @@ it.layer(TestLedger)("ledger journal", (test) => {
       yield* execute(sql`drop schema ledger cascade`);
       yield* execute(sql`drop table drizzle.__ledger_migrations`);
       yield* migrateFrom(yield* throughVerification);
-      expect(yield* journalSize).toBe(JOURNAL_SIZE - 1);
+      expect(yield* journalSize).toBe(4);
       expect(yield* evidenceTriggers).toEqual([]);
       yield* execute(linkWithEvidence([{ eventId: FABRICATED }]));
       yield* migrateLedger;
