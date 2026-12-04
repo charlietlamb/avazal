@@ -1,0 +1,132 @@
+import { resolve } from "node:path";
+import { Duration, Effect } from "effect";
+import { type JudgeDecision, LinkJudge } from "../../../../src/links/judge";
+import { asOfView } from "../../arena/as-of-view";
+import type { LinkApproach } from "../../arena/contract";
+import { memoEmbedder } from "../../arena/embedder";
+import {
+  approachCapUsd,
+  arenaJudge,
+  cacheFile,
+  jevMode,
+  spendOf,
+} from "../../arena/jev";
+import { arenaTier } from "../../arena/tiers";
+import { percentile } from "../../cost";
+import { identifierBearing } from "../../paired-context";
+import { structure, variants } from "./index";
+import { exactKey, type Scored, summarize } from "./metrics";
+
+process.chdir(resolve(import.meta.dir, "../../../.."));
+
+const slug = "structure";
+const tier = "L1";
+const split = "dev";
+const file = cacheFile(slug);
+const mode = await Effect.runPromise(jevMode(!process.argv.includes("--live")));
+const { focals, world } = await arenaTier(tier, split);
+const gold = Map.groupBy(world.truth.links, ({ fromSubject }) => fromSubject);
+const regression = new Set(
+  world.set.workItems
+    .filter(({ category }) => category.startsWith("regression"))
+    .map(({ orgId }) => orgId)
+);
+const rows = focals.map((focal) => {
+  const labels = gold.get(focal.subject) ?? [];
+  return {
+    focal,
+    view: asOfView(world.inputs, world.set.people, focal),
+    exact: new Set(labels.map(({ to, rel }) => exactKey(to, rel))),
+    work: new Set(labels.map(({ workItem }) => workItem)),
+    workFor: (subject: string) =>
+      world.truth.itemsOf(subject).values().next().value ?? subject,
+    tier: regression.has(focal.organizationId) ? "regression" : "scenarios",
+    ids: identifierBearing(focal),
+  };
+});
+
+const report = (scored: readonly Scored[]) =>
+  ["all", "regression", "scenarios"].flatMap((family) =>
+    [undefined, false, true].map((ids) => ({
+      family,
+      ids: ids ?? "all",
+      ...summarize(
+        scored.filter(
+          (row) =>
+            (family === "all" || row.tier === family) &&
+            (ids === undefined || row.ids === ids)
+        )
+      ),
+    }))
+  );
+
+const compare = (approach: LinkApproach) =>
+  Effect.gen(function* () {
+    const jev = yield* LinkJudge;
+    const calls: JudgeDecision[] = [];
+    const scored = yield* Effect.forEach(rows, (row) =>
+      approach
+        .decide(row.focal, row.view, {
+          model: jev.model,
+          decide: (state, questions) =>
+            jev
+              .decide(state, questions)
+              .pipe(Effect.tap((call) => Effect.sync(() => calls.push(call)))),
+        })
+        .pipe(
+          Effect.either,
+          Effect.timed,
+          Effect.map(([elapsed, outcome]) => ({
+            ...row,
+            decisions: outcome._tag === "Right" ? outcome.right : [],
+            failure: outcome._tag === "Left" ? outcome.left.reason : undefined,
+            ms: Duration.toMillis(elapsed),
+          }))
+        )
+    );
+    return {
+      approach: approach.name,
+      version: approach.version,
+      model: jev.model,
+      failures: scored.flatMap(({ failure }) => (failure ? [failure] : [])),
+      p95Ms: percentile(
+        scored.map(({ ms }) => ms),
+        0.95
+      ),
+      calls: calls.length,
+      cached: calls.filter(({ cached }) => cached).length,
+      usd: calls.reduce(
+        (sum, call) => sum + (call.cached ? 0 : call.costUsd),
+        0
+      ),
+      strata: report(scored),
+    };
+  });
+
+const before = spendOf(file);
+const comparisons = await Effect.runPromise(
+  Effect.forEach(variants, (variant) => compare(structure(variant))).pipe(
+    Effect.provide(arenaJudge(mode, slug)),
+    Effect.provide(memoEmbedder)
+  )
+);
+const after = spendOf(file);
+console.log(
+  JSON.stringify(
+    {
+      tier,
+      split,
+      mode,
+      comparisons,
+      receipt: {
+        slug,
+        capUsd: approachCapUsd(slug),
+        approachUsd: after.usd,
+        freshUsd: after.usd - before.usd,
+        freshCalls: after.calls - before.calls,
+      },
+    },
+    null,
+    2
+  )
+);

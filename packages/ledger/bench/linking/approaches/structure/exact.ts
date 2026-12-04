@@ -1,0 +1,69 @@
+import { Effect } from "effect";
+import type { Judge } from "./cards";
+import type { Profile } from "./profile";
+import { candidateText, pick, type rankWork } from "./ranking";
+
+type Work = ReturnType<typeof rankWork>[number];
+
+export const exact = <E, R>(
+  judge: Judge<E, R>,
+  sources: readonly Profile[],
+  { ranked }: Work,
+  manifest: boolean
+) =>
+  Effect.gen(function* () {
+    const eligible = ranked.filter((candidate) => {
+      if (manifest) {
+        return candidate.ref;
+      }
+      const competitors = ranked.filter((other) => other !== candidate);
+      if (competitors.some(({ ref }) => ref)) {
+        return false;
+      }
+      const uniquePath = candidate.files.some(
+        (file) => !competitors.some(({ member }) => member.files.has(file))
+      );
+      const margin = candidate.score - (competitors[0]?.score ?? 0);
+      return (
+        candidate.ref ||
+        uniquePath ||
+        (candidate.shared >= 2 && candidate.score >= 0.46 && margin >= 0.18)
+      );
+    });
+    if (!eligible.length) {
+      return [];
+    }
+    if (manifest) {
+      return yield* Effect.forEach(eligible, (candidate) =>
+        Effect.map(
+          pick(
+            judge,
+            "exact",
+            sources,
+            [
+              {
+                label: candidate.member.event.subject,
+                text: candidateText(candidate.member),
+              },
+            ],
+            [],
+            candidate.member.event.subject
+          ),
+          (label) =>
+            label === candidate.member.event.subject ? candidate : undefined
+        )
+      );
+    }
+    const label = yield* pick(
+      judge,
+      "exact",
+      sources,
+      eligible.map(({ member }) => ({
+        label: member.event.subject,
+        text: candidateText(member),
+      })),
+      [],
+      eligible[0]?.member.event.subject
+    );
+    return [eligible.find(({ member }) => member.event.subject === label)];
+  });
