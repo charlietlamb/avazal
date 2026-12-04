@@ -1,5 +1,7 @@
 # Agentic layout plan
 
+> Historical brief for `layout/agentic-shell`, implemented in part by `548aebc`. The endpoints, storage keys, exact dimensions, and unchecked tasks below describe that branch and are not current requirements. In particular, People was later removed and mail navigation changed with the shared pane layout. See [Pixel-perfect v1](pixel-perfect.md) for the next design pass and the [shell and tabs](../design/shell-nav-spec.md), [mail](../design/mail-spec.md), [pane](../design/multi-pane-spec.md#mail-stays-in-place-3m7s), and [calendar grid](../design/calendar-grid-spec.md) specs for current decisions.
+
 The web app moves from three columns (sidebar, thread list, reader) to the layout in Paper, file "Charlie", page "Avazal layout", artboards 04a, 04a-i and 04a-ii. The sidebar leads with People, threads open as tabs along the top, the reader gets a right pane with the calendar for the day being discussed, and the calendar page gets Day, Week and Month views, a now line and a "Find free times" picker. This plan only builds what the backend on `main` already serves. Branch: `layout/agentic-shell`.
 
 ## What the backend serves today

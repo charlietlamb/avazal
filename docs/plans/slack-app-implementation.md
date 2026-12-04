@@ -22,7 +22,7 @@ The AI is two models, both already running: the ambient classifier, which labels
 - **Start:** `bash scripts/cloud/setup.sh && bash scripts/cloud/session.sh`.
 - **Read first:**
   - `AGENTS.md`, `CLAUDE.md` and `.agents/skills/cloud-e2e/SKILL.md`.
-  - Backend: `.agents/skills/effect`, `effect-composition` and `effect-best-practises`.
+  - Backend: [Effect](../../.agents/skills/effect/SKILL.md) and [Effect composition](../../.agents/skills/effect-composition/SKILL.md).
   - Repo: `code-standards` and `no-comments`.
   - Web UI: `charlie`, `design-system` and `no-layout-shift`.
 - **Slack:**
@@ -618,7 +618,7 @@ D0 (Paper) ─────────┘   S1 + S8 + S9a ─▶ S9c
 
 ## Corrections to draft 1
 
-- Paths: the Slack fake is `packages/fakes/src/slack`, `makeBotCredentials` is in `connections/bot-token.ts`, `assertSandboxTeam` is in `scripts/sandbox-team.ts`, and the skill is `effect-best-practises`.
+- Paths: the Slack fake is `packages/fakes/src/slack`, `makeBotCredentials` is in `connections/bot-token.ts`, `assertSandboxTeam` is in `scripts/sandbox-team.ts`. The original `effect-best-practises` skill is now part of [Effect](../../.agents/skills/effect/SKILL.md).
 - `AppReplies` is a chat-sync service provided only on the job path. S0 fixes that.
 - `NEEDS_REPLY_THRESHOLD` and `tabOf` are mail and file-tab code, so Owed uses the verdict and the ambient policy.
 - `assistantNotifications` and `owed_marks` would duplicate `NoticeSettings`, activity-done and Later, and every DM is a `Notify` receipt, so there is no separate table for them.
