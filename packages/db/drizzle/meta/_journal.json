@@ -1016,6 +1016,13 @@
       "when": 1796316704010,
       "tag": "0144_notice_delivery_leases",
       "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1796320917924,
+      "tag": "0145_native_trigger_runs",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,7 @@ import { agentRun, trigger } from "@avazal/db/schema";
 import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { TriggerSensitivity } from "@avazal/schema/ambient/policy";
+import { SlackNativeSettings } from "@avazal/schema/ambient/triggers/native-slack";
 import type { PromptRef } from "@avazal/schema/ambient/triggers/prompt";
 import { StoredRule } from "@avazal/schema/ambient/triggers/sources";
 import {
@@ -23,6 +24,7 @@ export interface StoredTrigger {
   readonly organizationId: string;
   readonly owner: Option.Option<Member>;
   readonly ownerTimeZone: string | null;
+  readonly revision?: number;
   readonly trigger: Trigger;
 }
 
@@ -63,7 +65,16 @@ export const ownerOf = (row: TriggerRow) =>
 
 const agentOf = (row: TriggerRow): TriggerAgent | null => {
   if (row.agentKind === "avazal") {
-    return { _tag: "Avazal" };
+    const slack = Schema.decodeUnknownOption(SlackNativeSettings)(
+      row.nativeSlack
+    );
+    return {
+      _tag: "Avazal",
+      ...Option.match(slack, {
+        onNone: () => ({}),
+        onSome: (settings) => ({ slack: settings }),
+      }),
+    };
   }
   return row.connectionId === null
     ? null

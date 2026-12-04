@@ -7,6 +7,7 @@ import { Filter, isBlankText } from "../../filters/filter";
 import { TriggerSensitivity } from "../policy";
 import { GithubWhen } from "./github-when";
 import { itemListKey, itemListOf } from "./item-list";
+import { SlackNativeSettings } from "./native-slack";
 import { PromptRefs, REFS_MISPLACED, refsPointAt } from "./prompt";
 import { ANY, Selection, selectsOnly } from "./selection";
 import { TriggerId } from "./trigger-id";
@@ -185,7 +186,9 @@ export const itemListsOf = (when: TriggerWhen): readonly string[] =>
   watchedIn(conditionsOf(when));
 
 export const TriggerAgent = Schema.Union(
-  Schema.TaggedStruct("Avazal", {}),
+  Schema.TaggedStruct("Avazal", {
+    slack: Schema.optional(SlackNativeSettings),
+  }).annotations({ identifier: "AvazalTriggerAgent" }),
   Schema.TaggedStruct("Connected", ModelPick.fields)
 );
 export type TriggerAgent = typeof TriggerAgent.Type;

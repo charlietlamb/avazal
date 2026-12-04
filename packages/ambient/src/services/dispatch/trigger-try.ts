@@ -24,6 +24,7 @@ import {
   type StoredTrigger,
   TriggerStore,
 } from "../../repositories/trigger-store";
+import { nativeStart } from "../native/native-start";
 import { requireWrite, Triggers } from "../triggers";
 import { tryDraft } from "./trigger-packet";
 import { type LaunchError, TriggerRuns } from "./trigger-runs";
@@ -130,6 +131,26 @@ export const TriggerTryLive = Layer.effect(
       if (Either.isLeft(decision)) {
         return yield* refusedAs(decision.left);
       }
+      if (decision.right.executor === "native") {
+        const start = yield* nativeStart(
+          stored,
+          { _tag: "Due", slot: now },
+          decision.right,
+          yield* makeBrandedId(AgentRunId, "arun")
+        );
+        if (Option.isNone(start)) {
+          return yield* refusedAs({ _tag: "Off" });
+        }
+        const run = yield* runs
+          .launch(
+            stored.trigger,
+            decision.right.member,
+            stored.ownerTimeZone,
+            start.value
+          )
+          .pipe(Effect.mapError(launchFailedAs));
+        return { runId: run.id };
+      }
       const { agent, member: owner } = decision.right;
       const trigger = { ...stored.trigger, routes: [] };
       const zone = yield* scheduleZone(stored.ownerTimeZone);
@@ -173,6 +194,9 @@ export const TriggerTryLive = Layer.effect(
       }
       const original = found.value;
       const stored = yield* writable(member, original.triggerId as TriggerId);
+      if (original.executor === "native") {
+        return yield* new HttpApiError.Forbidden();
+      }
       if (original.triggerCause === "manual") {
         return yield* startNow(stored, "retry");
       }

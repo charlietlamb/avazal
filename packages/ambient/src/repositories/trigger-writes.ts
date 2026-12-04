@@ -9,7 +9,7 @@ import {
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
-import { and, eq, isNull, lte, or } from "drizzle-orm";
+import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
 import { Array as Arr, Effect, Option } from "effect";
 import { SealedTriggers } from "./sealed-rows";
 import {
@@ -62,6 +62,8 @@ export const makeTriggerWrites = (
           fitsPrompt: rule.fitsPrompt,
           routes: rule.routes,
           agentKind: draft.agent._tag === "Avazal" ? "avazal" : "connected",
+          nativeSlack:
+            draft.agent._tag === "Avazal" ? (draft.agent.slack ?? null) : null,
           connectionId: pick?.connectionId ?? null,
           targetId: pick?.targetId ?? null,
           model: pick?.model ?? null,
@@ -78,7 +80,11 @@ export const makeTriggerWrites = (
       Effect.promise(() =>
         db
           .update(trigger)
-          .set({ ...set, updatedAt: at })
+          .set({
+            ...set,
+            updatedAt: at,
+            revision: sql`${trigger.revision} + 1`,
+          })
           .where(inOrg(organizationId, id))
       )
     ).pipe(Effect.zipRight(one(organizationId, id)));

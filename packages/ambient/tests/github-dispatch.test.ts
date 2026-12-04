@@ -85,8 +85,8 @@ const context = {
 
 const watching = trigger(NEW_GITHUB);
 
-const start = (fired: GithubEvent, admitted: Admitted) =>
-  Option.getOrThrow(
+const start = (fired: GithubEvent, admitted: Admitted) => {
+  const run = Option.getOrThrow(
     Effect.runSync(
       startOf(
         {
@@ -101,6 +101,11 @@ const start = (fired: GithubEvent, admitted: Admitted) =>
       )
     )
   );
+  if (!("draft" in run)) {
+    throw new Error("Expected a connected GitHub run");
+  }
+  return run;
+};
 
 const admitted = (): Admitted => {
   const decision = admit(watching, { _tag: "Github", event: event() }, context);

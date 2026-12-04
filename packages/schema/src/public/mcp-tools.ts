@@ -28,6 +28,11 @@ export const SUMMARISED_DEFINITIONS: Readonly<Record<string, object>> = {
     description:
       'Formatted text: {"blocks":[{"_tag":"Section","inlines":[{"_tag":"Text","text":"…"}]}]}.',
   },
+  AvazalTriggerAgent: {
+    type: "object",
+    properties: { _tag: { const: "Avazal" } },
+    required: ["_tag"],
+  },
   PromptRefs: {
     type: "array",
     description: "UI only.",

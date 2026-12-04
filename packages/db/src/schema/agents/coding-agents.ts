@@ -144,6 +144,8 @@ export const trigger = pgTable(
     nextRunAt: instant("next_run_at"),
     leaseUntil: instant("lease_until"),
     agentKind: text("agent_kind"),
+    nativeSlack: jsonb("native_slack").$type<unknown>(),
+    revision: integer("revision").notNull().default(1),
     routes: jsonb("routes")
       .$type<unknown>()
       .notNull()
@@ -210,6 +212,12 @@ export const agentRun = pgTable(
     access: text("access").notNull(),
     triggerId: text("trigger_id"),
     triggerCause: text("trigger_cause"),
+    executor: text("executor", { enum: ["connected", "native"] })
+      .notNull()
+      .default("connected"),
+    nativeInput: sealed("native_input"),
+    nativeResult: sealed("native_result"),
+    nativeProgress: jsonb("native_progress").$type<unknown>(),
     harness: text("harness").notNull(),
     model: text("model"),
     modelFallback: text("model_fallback"),

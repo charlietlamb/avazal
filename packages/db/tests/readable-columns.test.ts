@@ -141,6 +141,9 @@ const READABLE: Readonly<Record<string, string>> = {
   "agent_runs.requester_user_id": ID,
   "agent_runs.connection_id": ID,
   "agent_runs.access": ENUM,
+  "agent_runs.executor": ENUM,
+  "agent_runs.native_progress":
+    "native execution and delivery states, retry timing and Slack receipt ids",
   "agent_runs.trigger_id": ID,
   "agent_runs.trigger_cause": ENUM,
   "agent_runs.thread_key": "sha256 digest of the trigger thread",
@@ -155,6 +158,8 @@ const READABLE: Readonly<Record<string, string>> = {
   "trigger_skips.would_fire_at": ENUM,
   "trigger_skips.fired":
     "conversation and message ids or a slot time, never message text",
+  "triggers.native_slack":
+    "recipe, model id and approved Slack account, workspace and member ids",
   "triggers.id": ID,
   "triggers.organization_id": ID,
   "triggers.owner_user_id": ID,

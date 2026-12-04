@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { RunMatch } from "../../ambient/triggers/fired";
+import { NativeProgress } from "../../ambient/triggers/native-slack";
 import { TriggerId } from "../../ambient/triggers/trigger-id";
 import {
   ConversationId,
@@ -91,6 +92,8 @@ export const RunView = Schema.Struct({
   triggerId: Schema.optional(TriggerId),
   cause: Schema.optional(TriggerCause),
   match: Schema.optional(RunMatch),
+  executor: Schema.optional(Schema.Literal("connected", "native")),
+  nativeProgress: Schema.optional(NativeProgress),
   report: Schema.optional(RunReport),
   model: Schema.optional(RunModel),
   lastSeq: Schema.Int,
