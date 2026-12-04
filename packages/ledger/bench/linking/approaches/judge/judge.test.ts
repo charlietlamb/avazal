@@ -139,3 +139,54 @@ test("the arena export emits at most one raw work winner and strips internal met
   expect(decisions.filter(({ level }) => level === "work")).toHaveLength(1);
   expect(decisions.every((decision) => !("meta" in decision))).toBe(true);
 });
+
+test("self-consistency keeps five distinct cache keys per repeat and averages all votes", async () => {
+  const states = new Set<string>();
+  const instructions = new Set<string>();
+  const rows = await Effect.runPromise(
+    judgeGroupShape(
+      group,
+      {
+        model: "test",
+        decide: (state, questions) => {
+          states.add(JSON.stringify(state));
+          instructions.add(JSON.stringify(questions));
+          return mock((q) => ({ [q.name]: states.size / 10 })).decide(
+            state,
+            questions
+          );
+        },
+      },
+      "self-consistency",
+      [],
+      1
+    )
+  );
+  expect(states.size).toBe(5);
+  expect(instructions.size).toBe(1);
+  expect(
+    rows.every(({ confidence }) => Math.abs(confidence - 0.3) < 1e-10)
+  ).toBe(true);
+});
+
+test("prompt ensemble changes both question wording and evidence view", async () => {
+  const cards = new Set<string>();
+  const instructions = new Set<string>();
+  const stub = mock((q) => ({ [q.name]: 0.5 }));
+  await Effect.runPromise(
+    judgeGroupShape(
+      group,
+      {
+        ...stub,
+        decide: (state, questions) => {
+          cards.add(JSON.stringify(state));
+          instructions.add(JSON.stringify(questions));
+          return stub.decide(state, questions);
+        },
+      },
+      "prompt-ensemble"
+    )
+  );
+  expect(cards.size).toBe(3);
+  expect(instructions.size).toBe(3);
+});

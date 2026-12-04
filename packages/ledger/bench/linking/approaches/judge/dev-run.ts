@@ -4,7 +4,6 @@ import { LinkJudge } from "../../../../src/links/judge";
 import { asOfView } from "../../arena/as-of-view";
 import { memoEmbedder } from "../../arena/embedder";
 import {
-  appendReceipt,
   approachCapUsd,
   arenaJudge,
   cacheFile,
@@ -127,9 +126,6 @@ const receipt = {
   freshCalls: after.calls - before.calls,
   cumulativeUsd: after.usd,
 };
-if (mode === "live") {
-  await Effect.runPromise(appendReceipt(receipt));
-}
 const report =
   result._tag === "Right"
     ? { receipt, variants: result.right }
