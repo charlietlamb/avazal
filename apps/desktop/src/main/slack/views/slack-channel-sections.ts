@@ -7,6 +7,7 @@ import { ImportApi } from "../import/import-api";
 import { snapshotTask } from "../import/sync/snapshot-sync";
 import { collectPages } from "../transport/slack-pages";
 import { SlackWeb } from "../transport/web-api";
+import { sidebarCursor, sidebarIds } from "./sidebar-pages";
 import {
   type SlackSectionSettings,
   sidebarFilter,
@@ -15,16 +16,13 @@ import {
 const LIST = "users.channelSections.list";
 const GET = "users.channelSections.get";
 const MAX_SECTION_PAGES = 20;
-const MAX_STAR_PAGES = 10;
 
 const StarsPage = Schema.Struct({
   items: Schema.optionalWith(
     Schema.Array(Schema.Struct({ channel: Schema.optional(Schema.String) })),
     { default: () => [] }
   ),
-  response_metadata: Schema.optional(
-    Schema.Struct({ next_cursor: Schema.optional(Schema.String) })
-  ),
+  ...sidebarCursor,
 });
 
 const IdsPage = Schema.Struct({
@@ -113,33 +111,12 @@ const remainingIds = (teamId: string, section: WireSection) =>
     return [...new Set([...first, ...rest.items])];
   });
 
-const starredIds = (teamId: string) =>
-  Effect.gen(function* () {
-    const web = yield* SlackWeb;
-    const pages = yield* collectPages(
-      Option.none(),
-      (cursor) =>
-        Effect.map(
-          web.call(
-            teamId,
-            "stars.list",
-            { limit: "1000", cursor: Option.getOrElse(cursor, () => "") },
-            StarsPage
-          ),
-          (page) => ({
-            items: page.items.flatMap((item) => item.channel ?? []),
-            next: Option.fromNullable(page.response_metadata?.next_cursor).pipe(
-              Option.filter((next) => next !== "")
-            ),
-          })
-        ),
-      MAX_STAR_PAGES
-    );
-    return [...new Set(pages.items)];
-  }).pipe(
-    Effect.tapError(() => Effect.logWarning("slack stars skipped")),
-    Effect.orElseSucceed((): readonly string[] => [])
-  );
+const starredIds = sidebarIds(
+  "stars.list",
+  StarsPage,
+  (page) => page.items.flatMap((item) => item.channel ?? []),
+  "slack stars skipped"
+);
 
 const toSection = (
   section: WireSection,
