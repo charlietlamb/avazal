@@ -1,9 +1,10 @@
 import type { AuthInstance } from "@avazal/auth";
+import type { PublicOrigins } from "@avazal/auth/oauth/resource-config";
 import {
   ErrorResponseSchema,
   HealthResponseSchema,
 } from "@avazal/schema/api/api";
-import { API_PATH, ICON_URL, MCP_PATH } from "@avazal/schema/public/endpoints";
+import { API_PATH, MCP_PATH } from "@avazal/schema/public/endpoints";
 import { AUTH_BASE_PATH, DISCOVERY_PATHS } from "@avazal/schema/public/oauth";
 import { withOpenCors } from "../http/cors";
 import { json } from "../http/json";
@@ -33,7 +34,9 @@ export const route = (
   api: ApiHandler,
   devRoutes: DevRoutes,
   deepHealth: () => Promise<Response>,
-  consentErrorUrlOf: ErrorUrlOf
+  consentErrorUrlOf: ErrorUrlOf,
+  origins: PublicOrigins,
+  publicOrigin: (request: Request) => string
 ) => {
   const { pathname } = new URL(request.url);
   const devRoute = devRoutes[`${request.method} ${pathname}`];
@@ -47,7 +50,7 @@ export const route = (
   }
 
   if (pathname === "/favicon.ico") {
-    return Response.redirect(ICON_URL, 308);
+    return Response.redirect(`${origins.site}/icon.png`, 308);
   }
 
   if (pathname === "/healthz/deep") {
@@ -55,7 +58,9 @@ export const route = (
   }
 
   if (DISCOVERY_PATHS.includes(pathname)) {
-    return withOpenCors(request, (open) => discovery(open, auth));
+    return withOpenCors(request, (open) =>
+      discovery(open, auth, publicOrigin(open), origins.docs)
+    );
   }
 
   if (OAUTH_CLIENT_PATHS.includes(pathname)) {

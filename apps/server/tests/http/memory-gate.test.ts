@@ -85,6 +85,14 @@ describe("memory gate", () => {
         unreachable,
         {},
         unreachable,
+        unreachable,
+        {
+          api: "http://localhost",
+          site: "http://localhost",
+          docs: "http://localhost",
+          aliases: [],
+          allowLegacyTokens: false,
+        },
         unreachable
       )
     );
