@@ -759,6 +759,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/accounts": "workspace:*",
+        "@avazal/crypto": "workspace:*",
         "@avazal/db-client": "workspace:*",
         "@effect/platform": "catalog:",
         "drizzle-orm": "catalog:",

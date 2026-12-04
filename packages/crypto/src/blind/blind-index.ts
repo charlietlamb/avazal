@@ -24,7 +24,7 @@ const hmac32 = (searchKey: Buffer, term: string) =>
 const cacheKey = (material: KeyMaterial, term: string) =>
   `${material.id}\u0000${term}`;
 
-const hashTerm = (material: KeyMaterial, term: string, use: KeyUse) => {
+export const hashTerm = (material: KeyMaterial, term: string, use: KeyUse) => {
   const searchKey = liveKey(material, material.search, use);
   const key = cacheKey(material, term);
   return termHashes.get(key) ?? termHashes.set(key, hmac32(searchKey, term));

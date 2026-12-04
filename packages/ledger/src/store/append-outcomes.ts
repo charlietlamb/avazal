@@ -1,0 +1,121 @@
+import { sql } from "drizzle-orm";
+import { Schema } from "effect";
+import type { RejectReason } from "../schema/events-write";
+import type { AppendMode } from "./append-request";
+import { Instant } from "./event-columns";
+import type { LedgerTx } from "./ledger-db";
+import { textArray } from "./pg-array";
+import type { PreparedEvent } from "./prepare-event";
+import { rowsOf } from "./store-call";
+
+const Stored = Schema.Struct({
+  id: Schema.String,
+  logicalId: Schema.String,
+  seq: Schema.NumberFromString,
+  occurredAt: Instant,
+  receivedAt: Instant,
+  timeSource: Schema.Literal("occurred", "received"),
+});
+export type Stored = typeof Stored.Type;
+
+export type Outcome =
+  | { readonly _tag: "created"; readonly id: string }
+  | {
+      readonly _tag: "duplicate";
+      readonly id: string;
+      readonly stored: Stored | undefined;
+    }
+  | { readonly _tag: "rejected"; readonly reason: RejectReason };
+
+export const rejected = (reason: RejectReason): Outcome => ({
+  _tag: "rejected",
+  reason,
+});
+
+export const sourceEnabled = async (
+  tx: LedgerTx,
+  orgId: string,
+  sourceId: string
+) => {
+  const { rows } = await tx.execute(
+    sql`select enabled from ledger.sources where org_id = ${orgId} and id = ${sourceId} for share`
+  );
+  return (
+    rowsOf(Schema.Struct({ enabled: Schema.Boolean }))(rows)[0]?.enabled ===
+    true
+  );
+};
+
+const erasedIds = async (
+  tx: LedgerTx,
+  orgId: string,
+  sourceId: string,
+  items: readonly PreparedEvent[]
+) => {
+  const { rows } = await tx.execute(sql`
+    select l.logical_id
+    from unnest(${textArray(items.map((item) => item.logicalId))}, ${textArray(items.map((item) => item.keyScope))}) as l(logical_id, key_scope)
+    where exists (
+      select 1 from ledger.erasures x
+      where x.org_id = ${orgId} and x.source_id = ${sourceId} and (
+        (x.scope = 'message' and (l.logical_id = x.source_id || ':' || x.key or starts_with(l.logical_id, x.source_id || ':' || x.key || ':edit:')))
+        or (x.scope = 'source' and x.generation = (select s.generation from ledger.sources s where s.org_id = x.org_id and s.id = x.source_id))
+        or (x.scope = 'channel' and l.key_scope = 'ledger:' || x.source_id || ':' || x.key and x.generation = (
+          select t.generation from ledger.source_targets t
+          where t.org_id = x.org_id and t.source_id = x.source_id and t.target = x.key))
+      )
+    )`);
+  return new Set(
+    rowsOf(Schema.Struct({ logical_id: Schema.String }))(rows).map(
+      (row) => row.logical_id
+    )
+  );
+};
+
+const storedVersions = async (
+  tx: LedgerTx,
+  orgId: string,
+  items: readonly PreparedEvent[]
+) => {
+  const { rows } = await tx.execute(
+    sql`select id, logical_id as "logicalId", seq, occurred_at as "occurredAt", received_at as "receivedAt", time_source as "timeSource" from ledger.events where org_id = ${orgId} and logical_id = any(${textArray([...new Set(items.map((item) => item.logicalId))])})`
+  );
+  const known = new Map<string, Map<string, Stored>>();
+  for (const row of rowsOf(Stored)(rows)) {
+    const versions = known.get(row.logicalId) ?? new Map<string, Stored>();
+    known.set(row.logicalId, versions.set(row.id, row));
+  }
+  return known;
+};
+
+export const classify = async (
+  tx: LedgerTx,
+  orgId: string,
+  sourceId: string,
+  mode: AppendMode,
+  items: readonly PreparedEvent[]
+) => {
+  const erased = await erasedIds(tx, orgId, sourceId, items);
+  const known = await storedVersions(tx, orgId, items);
+  const batch = new Map<string, string>();
+  return items.map((item): Outcome => {
+    const stored = known.get(item.logicalId)?.get(item.id);
+    if (stored !== undefined) {
+      return { _tag: "duplicate", id: item.id, stored };
+    }
+    if (erased.has(item.logicalId)) {
+      return rejected("erased");
+    }
+    if (batch.get(item.logicalId) === item.id) {
+      return { _tag: "duplicate", id: item.id, stored: undefined };
+    }
+    if (
+      batch.has(item.logicalId) ||
+      (mode === "live" && known.has(item.logicalId))
+    ) {
+      return rejected("conflict");
+    }
+    batch.set(item.logicalId, item.id);
+    return { _tag: "created", id: item.id };
+  });
+};

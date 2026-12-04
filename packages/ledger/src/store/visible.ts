@@ -1,0 +1,41 @@
+import { type SQL, sql } from "drizzle-orm";
+
+export const liveAt = (alias: string, asOfSeq: number): SQL => {
+  const row = sql.raw(alias);
+  return sql`${row}.seq <= ${asOfSeq} and (${row}.until_seq is null or ${row}.until_seq > ${asOfSeq})`;
+};
+
+const sourceEnabled = sql`exists (
+  select 1 from ledger.sources s
+  where s.org_id = e.org_id and s.id = e.source_id and s.enabled
+)`;
+
+const currentAt = (asOfSeq: number) => sql`exists (
+  select 1 from ledger.current_versions v
+  where v.org_id = e.org_id and v.logical_id = e.logical_id and v.event_id = e.id
+    and ${liveAt("v", asOfSeq)}
+)`;
+
+const notErased = sql`not exists (
+  select 1 from ledger.erasures x
+  where x.org_id = e.org_id and x.source_id = e.source_id and (
+    (x.scope = 'source' and e.received_at <= x.erased_at)
+    or (x.scope = 'channel' and e.key_scope = 'ledger:' || x.source_id || ':' || x.key and e.received_at <= x.erased_at)
+    or (x.scope = 'message' and (
+      e.logical_id = x.source_id || ':' || x.key
+      or starts_with(e.logical_id, x.source_id || ':' || x.key || ':edit:')
+    ))
+  )
+)`;
+
+export const visible = (orgId: string, asOfSeq: number): SQL =>
+  sql`e.org_id = ${orgId} and e.seq <= ${asOfSeq} and ${sourceEnabled} and ${currentAt(asOfSeq)} and ${notErased}`;
+
+const visibleEvent = (orgId: string, asOfSeq: number, ref: SQL) =>
+  sql`exists (select 1 from ledger.events e where e.org_id = ${orgId} and e.id = ${ref} and ${visible(orgId, asOfSeq)})`;
+
+export const visibleSubject = (orgId: string, asOfSeq: number, ref: SQL) =>
+  sql`exists (select 1 from ledger.events e where e.org_id = ${orgId} and e.subject = ${ref} and ${visible(orgId, asOfSeq)})`;
+
+export const visibleRef = (orgId: string, asOfSeq: number, ref: SQL) =>
+  sql`(case when ${ref} like 'evt\\_%' then ${visibleEvent(orgId, asOfSeq, ref)} else true end)`;
