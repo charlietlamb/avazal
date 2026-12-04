@@ -97,7 +97,7 @@ Comprehensive performance optimization guide for React and Next.js applications,
    - 8.1 [Do Not Put Effect Events in Dependency Arrays](#81-do-not-put-effect-events-in-dependency-arrays)
    - 8.2 [Initialize App Once, Not Per Mount](#82-initialize-app-once-not-per-mount)
    - 8.3 [Store Event Handlers in Refs](#83-store-event-handlers-in-refs)
-   - 8.4 [useEffectEvent for Stable Callback Refs](#84-useeffectevent-for-stable-callback-refs)
+   - 8.4 [useEffectEvent for Latest Values in Effects](#84-useeffectevent-for-latest-values-in-effects)
 
 ---
 
@@ -113,7 +113,7 @@ Waterfalls are the #1 performance killer. Each sequential await adds full networ
 
 When a branch uses `await` for a flag or remote value and also requires a **cheap synchronous** condition (local props, request metadata, already-loaded state), evaluate the cheap condition **first**. Otherwise you pay for the async call even when the compound condition can never be true.
 
-This is a specialization of [Defer Await Until Needed](./async-defer-await.md) for `flag && cheapCondition` style checks.
+This is a specialization of [Defer Await Until Needed](#12-defer-await-until-needed) for `flag && cheapCondition` style checks.
 
 **Incorrect:**
 
@@ -216,7 +216,7 @@ async function updateResource(resourceId: string, userId: string) {
 
 This optimization is especially valuable when the skipped branch is frequently taken, or when the deferred operation is expensive.
 
-For `await getFlag()` combined with a cheap synchronous guard (`flag && someCondition`), see [Check Cheap Conditions Before Async Flags](./async-cheap-condition-before-await.md).
+For `await getFlag()` combined with a cheap synchronous guard (`flag && someCondition`), see [Check Cheap Conditions Before Async Flags](#11-check-cheap-conditions-before-async-flags).
 
 ### 1.3 Dependency-Based Parallelization
 
@@ -889,7 +889,7 @@ Safe exceptions:
 
 - Process-wide singletons that do not store request- or user-specific mutable data
 
-For static assets and config, see [Hoist Static I/O to Module Level](./server-hoist-static-io.md).
+For static assets and config, see [Hoist Static I/O to Module Level](#35-hoist-static-io-to-module-level).
 
 ### 3.4 Cross-Request LRU Caching
 
@@ -3730,7 +3730,7 @@ Reference: [https://react.dev/learn/you-might-not-need-an-effect#initializing-th
 
 **Impact: LOW (stable subscriptions)**
 
-Store callbacks in refs when used in effects that shouldn't re-subscribe on callback changes.
+When a callback change should not restart a subscription, use an Effect Event in React 19.2 or later. On older React versions, use a ref for the latest callback. Keep the actual subscription dependencies reactive, as in [the Effect Event dependency rule](#81-do-not-put-effect-events-in-dependency-arrays).
 
 **Incorrect: re-subscribes on every render**
 
@@ -3758,15 +3758,13 @@ function useWindowEvent(event: string, handler: (e) => void) {
 }
 ```
 
-**Alternative: use `useEffectEvent` if you're on latest React:**
+The Effect Event reads the latest committed handler, but its function identity is not stable. Cleanup closes over the same listener that setup registered.
 
-`useEffectEvent` provides a cleaner API for the same pattern: it creates a stable function reference that always calls the latest version of the handler.
-
-### 8.4 useEffectEvent for Stable Callback Refs
+### 8.4 useEffectEvent for Latest Values in Effects
 
 **Impact: LOW (prevents effect re-runs)**
 
-Access latest values in callbacks without adding them to dependency arrays. Prevents effect re-runs while avoiding stale closures.
+Use an Effect Event for the non-reactive part of an Effect, not to hide a dependency. In this example the query change restarts the debounce timer, but a new `onSearch` callback does not. See [Effect Events in Avazal](SKILL.md#effect-events-in-avazal) for ownership and call-site restrictions.
 
 **Incorrect: effect re-runs on every callback change**
 
