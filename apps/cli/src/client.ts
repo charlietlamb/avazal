@@ -1,6 +1,7 @@
 import { API_KEY_ENV } from "@avazal/schema/public/endpoints";
 import { Data, Effect, Redacted } from "effect";
 import { CliConfig } from "./cli-config";
+import { parseJsonOrText } from "./parse-json-or-text";
 
 class MissingKey extends Data.TaggedError("MissingKey")<{
   readonly message: string;
@@ -10,14 +11,6 @@ export class RequestFailed extends Data.TaggedError("RequestFailed")<{
   readonly status: number;
   readonly body: unknown;
 }> {}
-
-const parse = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
-};
 
 export const callOperation = Effect.fn("cli.call")(function* (
   path: string,
@@ -42,7 +35,9 @@ export const callOperation = Effect.fn("cli.call")(function* (
       body: JSON.stringify(body),
     })
   );
-  const parsed = parse(yield* Effect.tryPromise(() => response.text()));
+  const parsed = parseJsonOrText(
+    yield* Effect.tryPromise(() => response.text())
+  );
   if (!response.ok) {
     return yield* new RequestFailed({ status: response.status, body: parsed });
   }

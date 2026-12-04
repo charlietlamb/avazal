@@ -1,3 +1,4 @@
+import { ComposerFrameSpacer } from "@avazal/ui/components/composer-frame/composer-frame-spacer";
 import { ComposerAgent } from "@/components/chat/composer/agent/composer-agent";
 import { ComposerAgentHeader } from "@/components/chat/composer/agent/composer-agent-header";
 import { ComposerSend } from "@/components/chat/composer/agent/composer-send";
@@ -12,7 +13,6 @@ import { ComposerHeaderAction } from "@/components/chat/composer/frame/composer-
 import { ComposerHint } from "@/components/chat/composer/frame/composer-hint";
 import { ComposerInput } from "@/components/chat/composer/frame/composer-input";
 import { ComposerProvider } from "@/components/chat/composer/frame/composer-provider";
-import { ComposerSpacer } from "@/components/chat/composer/frame/composer-spacer";
 import { ComposerSchedule } from "@/components/chat/composer/schedule/composer-schedule";
 import { ComposerScheduled } from "@/components/chat/composer/schedule/composer-scheduled";
 import { ComposerWaiting } from "@/components/chat/composer/schedule/composer-waiting";
@@ -54,7 +54,7 @@ export const Composer = {
   Scheduled: ComposerScheduled,
   Send: ComposerSend,
   Snippet: ComposerSnippet,
-  Spacer: ComposerSpacer,
+  Spacer: ComposerFrameSpacer,
   Submit: ComposerSubmit,
   Suggestions: ComposerSuggestions,
   Toolbar: ComposerToolbar,

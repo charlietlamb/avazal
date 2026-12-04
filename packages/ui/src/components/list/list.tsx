@@ -6,7 +6,6 @@ import { ListFootnote } from "@avazal/ui/components/list/list-footnote";
 import { ListGroup } from "@avazal/ui/components/list/list-group";
 import { ListHeading } from "@avazal/ui/components/list/list-heading";
 import { ListLane } from "@avazal/ui/components/list/list-lane";
-import { ListMark } from "@avazal/ui/components/list/list-mark";
 import { ListMeta } from "@avazal/ui/components/list/list-meta";
 import { ListProvider } from "@avazal/ui/components/list/list-provider";
 import { ListRoot } from "@avazal/ui/components/list/list-root";
@@ -26,7 +25,6 @@ export const List = Object.assign(ListRoot, {
   Group: ListGroup,
   Heading: ListHeading,
   Lane: ListLane,
-  Mark: ListMark,
   Meta: ListMeta,
   Provider: ListProvider,
   Row: ListRow,
