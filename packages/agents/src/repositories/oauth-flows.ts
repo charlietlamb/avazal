@@ -1,14 +1,14 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { agentOAuthState } from "@avazal/db/schema";
+import { vendorSetting } from "@avazal/harnesses/harness-config";
+import { type HarnessError, rejected } from "@avazal/harnesses/harness-error";
+import { AgentRejected } from "@avazal/harnesses/schema/agent-rejected";
+import type { OAuthSecret } from "@avazal/harnesses/schema/secret";
 import { Provider } from "@avazal/schema/agents/connections/access";
 import type { AuthorizeInput } from "@avazal/schema/agents/connections/connection";
 import { PROVIDERS } from "@avazal/schema/agents/connections/providers";
-import type { OAuthSecret } from "@avazal/schema/agents/connections/secret";
-import {
-  AgentRejected,
-  OAuthUnsupported,
-} from "@avazal/schema/agents/runs/errors";
+import { OAuthUnsupported } from "@avazal/schema/agents/runs/errors";
 import type { Member } from "@avazal/schema/principal";
 import { HttpClient } from "@effect/platform";
 import { and, eq, gt, lte } from "drizzle-orm";
@@ -32,8 +32,6 @@ import {
   register,
 } from "../connections/oauth-server";
 import { pkce } from "../connections/pkce";
-import { vendorSetting } from "../harness/harness-config";
-import { type HarnessError, rejected } from "../harness/harness-error";
 import { SealedOAuthStates } from "./sealed-rows";
 
 const STATE_TTL = Duration.minutes(10);

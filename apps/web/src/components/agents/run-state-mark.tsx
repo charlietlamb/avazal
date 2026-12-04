@@ -1,4 +1,4 @@
-import type { RunState } from "@avazal/schema/agents/runs/events";
+import type { RunState } from "@avazal/harnesses/schema/run-state";
 import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import { cn } from "@avazal/ui/lib/utils";
 import { CheckIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";

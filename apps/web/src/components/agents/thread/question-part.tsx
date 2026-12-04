@@ -1,5 +1,5 @@
+import { isFinal } from "@avazal/harnesses/schema/run-state";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import { isFinal } from "@avazal/schema/agents/runs/events";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { QuestionPart as Question } from "@avazal/schema/agents/runs/transcript";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";

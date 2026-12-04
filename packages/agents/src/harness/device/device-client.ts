@@ -1,11 +1,11 @@
+import type { HarnessClient } from "@avazal/harnesses/harness";
+import { harnessError } from "@avazal/harnesses/harness-error";
 import type { DeviceCli } from "@avazal/schema/agents/connections/access";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { DeviceCommandId } from "@avazal/schema/agents/runs/ids";
 import { Effect, Option, Schema, Stream } from "effect";
 import type { DeviceCommandsShape } from "../../repositories/device-commands";
 import { clisOf, type DeviceRow } from "../../repositories/devices";
-import type { HarnessClient } from "../harness";
-import { harnessError } from "../harness-error";
 
 const isPending = Schema.is(DeviceCommandId);
 

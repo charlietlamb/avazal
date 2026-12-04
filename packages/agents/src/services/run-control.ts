@@ -1,23 +1,22 @@
 import { Database } from "@avazal/db/client";
+import type { HarnessClient } from "@avazal/harnesses/harness";
+import { isRetryable, rejected } from "@avazal/harnesses/harness-error";
+import { AgentRejected } from "@avazal/harnesses/schema/agent-rejected";
+import type {
+  CaptainSnapshot,
+  HarnessId,
+} from "@avazal/harnesses/schema/harness";
+import { resolveModel } from "@avazal/harnesses/schema/models";
+import { isFinal } from "@avazal/harnesses/schema/run-state";
 import { accessKindOf } from "@avazal/schema/agents/connections/access";
 import {
-  AgentRejected,
   type ConnectionNotFound,
   QuestionClosed,
   RunFinished,
   RunNotFound,
 } from "@avazal/schema/agents/runs/errors";
-import {
-  type Envelope,
-  isFinal,
-  type RunEvent,
-} from "@avazal/schema/agents/runs/events";
-import type {
-  CaptainSnapshot,
-  HarnessId,
-} from "@avazal/schema/agents/runs/harness";
+import type { Envelope, RunEvent } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
-import { resolveModel } from "@avazal/schema/agents/runs/models";
 import { routeOf } from "@avazal/schema/agents/runs/routes";
 import type {
   FollowUp,
@@ -30,8 +29,6 @@ import type { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
 import { makeBrandedId, makeId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import { Array as Arr, Context, Effect, Layer, Match, Option } from "effect";
-import type { HarnessClient } from "../harness/harness";
-import { isRetryable, rejected } from "../harness/harness-error";
 import { RepoAccess, usesRepos } from "../ports/repo-access";
 import { RunTodoContext } from "../ports/run-todo-context";
 import { Connections } from "../repositories/connections";

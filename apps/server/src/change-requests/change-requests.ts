@@ -1,11 +1,11 @@
-import {
-  type HarnessError,
-  harnessError,
-} from "@avazal/agents/harness/harness-error";
-import { hopliteThreadRoute } from "@avazal/agents/harness/hoplite/hoplite-thread-route";
 import { findUser } from "@avazal/auth/membership/member-queries";
 import { Billing } from "@avazal/billing/ports/billing";
 import { Database } from "@avazal/db/client";
+import {
+  type HarnessError,
+  harnessError,
+} from "@avazal/harnesses/harness-error";
+import { hopliteThreadRoute } from "@avazal/harnesses/hoplite/hoplite-thread-route";
 import {
   ChangeRequestId,
   type ChangeRequestStarted,

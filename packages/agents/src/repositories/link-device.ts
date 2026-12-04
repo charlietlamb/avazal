@@ -1,8 +1,9 @@
 import { Database } from "@avazal/db/client";
 import { agentConnection } from "@avazal/db/schema";
+import { rejected } from "@avazal/harnesses/harness-error";
+import { AgentRejected } from "@avazal/harnesses/schema/agent-rejected";
 import type { DeviceCli } from "@avazal/schema/agents/connections/access";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import { AgentRejected } from "@avazal/schema/agents/runs/errors";
 import {
   AgentConnectionId,
   type AgentDeviceId,
@@ -11,7 +12,6 @@ import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import { Clock, Effect } from "effect";
 import { deviceClient } from "../harness/device/device-client";
-import { rejected } from "../harness/harness-error";
 import { viewOf } from "./connection-rows";
 import { DeviceCommands } from "./device-commands";
 import { Devices, isOnline } from "./devices";

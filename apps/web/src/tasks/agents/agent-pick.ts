@@ -1,5 +1,5 @@
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import type { AgentChoice } from "@avazal/schema/tasks/agent-claim";
 import { STATE_LABELS } from "@/tasks/agents/agent-keys";
 import { harnessName } from "@/tasks/agents/agent-text";

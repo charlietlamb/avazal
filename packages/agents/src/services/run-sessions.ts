@@ -1,5 +1,5 @@
+import type { SessionClient } from "@avazal/harnesses/harness";
 import { Effect, Option } from "effect";
-import type { SessionClient } from "../harness/harness";
 import { mirrorClient } from "../harness/mirror/mirror-client";
 import { RunReplies } from "../ports/run-replies";
 import { Connections } from "../repositories/connections";

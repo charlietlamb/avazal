@@ -1,5 +1,6 @@
-import type { MessageVia, RunState } from "@avazal/schema/agents/runs/events";
-import type { Delivery } from "@avazal/schema/agents/runs/harness";
+import type { Delivery } from "@avazal/harnesses/schema/harness";
+import type { MessageVia } from "@avazal/harnesses/schema/harness-event";
+import type { RunState } from "@avazal/harnesses/schema/run-state";
 import type { RunUsage } from "@avazal/schema/agents/runs/transcript";
 
 export const DELIVERY_LABEL: Readonly<

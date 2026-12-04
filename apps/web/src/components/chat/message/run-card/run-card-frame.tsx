@@ -1,5 +1,5 @@
+import type { HarnessId, Target } from "@avazal/harnesses/schema/harness";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { HarnessId, Target } from "@avazal/schema/agents/runs/harness";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps, ReactNode } from "react";

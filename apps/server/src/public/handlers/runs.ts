@@ -1,8 +1,8 @@
 import { stateOf } from "@avazal/agents/repositories/run-rows";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { Asks } from "@avazal/agents/services/asks";
+import { isFinal } from "@avazal/harnesses/schema/run-state";
 import { RunNotFound } from "@avazal/schema/agents/runs/errors";
-import { isFinal } from "@avazal/schema/agents/runs/events";
 import { CurrentMember } from "@avazal/schema/principal";
 import { AskTracking } from "@avazal/schema/public/asks";
 import { RUN_STATUS_PATH } from "@avazal/schema/public/endpoints";

@@ -1,7 +1,7 @@
 import { Database } from "@avazal/db/client";
 import { organization } from "@avazal/db/schema";
+import { HarnessId } from "@avazal/harnesses/schema/harness";
 import { ArtifactId } from "@avazal/schema/agents/runs/artifacts";
-import { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { objectKind, summariesByRef } from "@avazal/schema/refs/object-kinds";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";

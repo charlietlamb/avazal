@@ -1,7 +1,11 @@
+import {
+  CaptainSnapshot,
+  HarnessId,
+  Target,
+} from "@avazal/harnesses/schema/harness";
+import type { RunState } from "@avazal/harnesses/schema/run-state";
 import { Schema } from "effect";
 import { AgentIdentityId } from "../agents/identity";
-import type { RunState } from "../agents/runs/events";
-import { CaptainSnapshot, HarnessId, Target } from "../agents/runs/harness";
 import { AgentConnectionId, AgentRunId } from "../agents/runs/ids";
 import { UserId } from "../principal";
 

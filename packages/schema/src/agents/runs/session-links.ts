@@ -1,6 +1,6 @@
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import { Option } from "effect";
 import { HARNESS_IDS, HARNESS_INFO } from "./catalog";
-import type { HarnessId } from "./harness";
 
 export interface LinkedSession {
   readonly harness: HarnessId;

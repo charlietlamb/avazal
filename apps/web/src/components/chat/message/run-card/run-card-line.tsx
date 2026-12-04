@@ -1,3 +1,4 @@
+import type { RunState } from "@avazal/harnesses/schema/run-state";
 import {
   activityLine,
   isLive,
@@ -5,7 +6,6 @@ import {
   stepText,
   summaryLine,
 } from "@avazal/schema/agents/runs/describe";
-import type { RunState } from "@avazal/schema/agents/runs/events";
 import type { Transcript } from "@avazal/schema/agents/runs/transcript";
 
 export function RunCardLine({

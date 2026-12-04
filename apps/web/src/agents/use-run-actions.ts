@@ -1,4 +1,4 @@
-import type { Delivery } from "@avazal/schema/agents/runs/harness";
+import type { Delivery } from "@avazal/harnesses/schema/harness";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { FollowUp, RunAnswer } from "@avazal/schema/agents/runs/run";
 import { useMutation, useQueryClient } from "@tanstack/react-query";

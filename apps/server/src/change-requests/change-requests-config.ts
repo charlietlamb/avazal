@@ -1,5 +1,5 @@
-import type { HopliteThreadTarget } from "@avazal/agents/harness/hoplite/hoplite-thread-route";
 import { optionalRedacted, optionalString } from "@avazal/config";
+import type { HopliteThreadTarget } from "@avazal/harnesses/hoplite/hoplite-thread-route";
 import { Config, Context, Layer, Option } from "effect";
 
 export interface ChangeRequestsConfigShape {

@@ -1,10 +1,10 @@
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import {
   type AgentModel,
   modelLabel,
   modelsOf,
   resolveModel,
-} from "@avazal/schema/agents/runs/models";
+} from "@avazal/harnesses/schema/models";
 import {
   pickOf,
   type TriggerAgent,

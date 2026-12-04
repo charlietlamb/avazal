@@ -1,4 +1,4 @@
-import type { RunState } from "@avazal/schema/agents/runs/events";
+import type { RunState } from "@avazal/harnesses/schema/run-state";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type {
   AgentChoice,

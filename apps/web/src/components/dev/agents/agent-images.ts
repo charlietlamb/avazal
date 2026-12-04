@@ -1,4 +1,4 @@
-import type { RunImage } from "@avazal/schema/agents/runs/image";
+import type { RunImage } from "@avazal/harnesses/schema/image";
 
 export const SCREENSHOT: RunImage = {
   name: "invite-bounce.png",
