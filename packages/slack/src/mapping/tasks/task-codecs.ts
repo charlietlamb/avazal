@@ -1,6 +1,6 @@
+import type { ChoiceGroup } from "@avazal/contracts/tasks/choice-group";
 import { EMPTY_RICH_TEXT } from "@avazal/schema/chat/messages/rich-text";
 import type {
-  ChoiceGroup,
   ChoiceOption,
   ContactKind,
   FieldRole,

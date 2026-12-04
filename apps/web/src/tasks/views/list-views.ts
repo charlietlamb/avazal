@@ -1,5 +1,5 @@
+import { Filter, isComplete } from "@avazal/contracts/filters/filter";
 import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
-import { Filter, isComplete } from "@avazal/schema/filters/filter";
 import {
   DEFAULT_TASK_VIEW,
   fieldWithRole,

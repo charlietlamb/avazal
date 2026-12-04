@@ -1,4 +1,4 @@
-import { formatInZone } from "@avazal/schema/time/format-date";
+import { formatInZone } from "@avazal/contracts/time/format-date";
 import {
   type ReplyStyle,
   replyLength,

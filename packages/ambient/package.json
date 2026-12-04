@@ -49,6 +49,7 @@
     "@avazal/billing": "workspace:*",
     "@avazal/chat": "workspace:*",
     "@avazal/chat-sync": "workspace:*",
+    "@avazal/contracts": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/harnesses": "workspace:*",

@@ -6120,12 +6120,12 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### X-15: Date formatting in a time zone duplicated between @avazal/schema and @avazal/ui
 - Severity: low
-- Files: packages/schema/src/time/format-date.ts:4-13, packages/ui/src/lib/time/format-date.ts:11-19, apps/web/src/mail/sending/schedule/schedule-label.ts:3,25
+- Files: packages/contracts/src/time/format-date.ts:4-13, packages/ui/src/lib/time/format-date.ts:11-19, apps/web/src/mail/sending/schedule/schedule-label.ts:3,25
 - Problem: `formatInZone` in schema and `formatIn` in ui are the same `format(at, pattern, { in: tz(zone) })`. They differ only in whether the zone is optional. `zoneAbbreviation` exists in schema, but web's `schedule-label.ts` calls `tzName(timeZone, at, "short")` directly.
 - Fix: Use `zoneAbbreviation` from `@avazal/schema/format-date` in `schedule-label.ts`. Then either make the schema `formatInZone` zone optional and re-export it as `formatIn` from ui, or leave ui as the browser home and keep schema for server code, with a one-line rule in each file pointing to the other. The re-export is preferred because it removes the second `@date-fns/tz` call site.
 - Crosses areas: yes (schema, ui, web)
-- Risk: low ; Test: packages/schema/src/time/format-date.test.ts
-- Status: fixed 1a441ea9. schema formatInZone zone optional; ui formatIn is that function (ui depends on @avazal/schema); table test vs date-fns for every pattern; schedule-label tzName part already gone on main
+- Risk: low ; Test: packages/contracts/src/time/format-date.test.ts
+- Status: fixed 1a441ea9. schema formatInZone zone optional; ui uses that function directly through @avazal/contracts; table test vs date-fns for every pattern; schedule-label tzName part already gone on main
 
 ### X-16: Profile-photo input limits duplicated between web and schema as magic numbers
 - Severity: low

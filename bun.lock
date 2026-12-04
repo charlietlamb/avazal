@@ -141,6 +141,7 @@
         "@avazal/chat-sync": "workspace:*",
         "@avazal/config": "workspace:*",
         "@avazal/contacts": "workspace:*",
+        "@avazal/contracts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/db-client": "workspace:*",
@@ -338,6 +339,7 @@
         "@avazal/chat": "workspace:*",
         "@avazal/config": "workspace:*",
         "@avazal/contacts": "workspace:*",
+        "@avazal/contracts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/db-client": "workspace:*",
@@ -373,6 +375,7 @@
         "@avazal/billing": "workspace:*",
         "@avazal/chat": "workspace:*",
         "@avazal/chat-sync": "workspace:*",
+        "@avazal/contracts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/harnesses": "workspace:*",
@@ -564,6 +567,11 @@
     "packages/contracts": {
       "name": "@avazal/contracts",
       "version": "0.0.0",
+      "dependencies": {
+        "@date-fns/tz": "catalog:",
+        "date-fns": "catalog:",
+        "effect": "catalog:",
+      },
       "devDependencies": {
         "@types/bun": "catalog:",
         "typescript": "catalog:",
@@ -780,6 +788,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/config": "workspace:*",
+        "@avazal/contracts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/schema": "workspace:*",
@@ -829,6 +838,7 @@
       "dependencies": {
         "@avazal/calendar": "workspace:*",
         "@avazal/contacts": "workspace:*",
+        "@avazal/contracts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/mail": "workspace:*",
@@ -855,7 +865,6 @@
         "@date-fns/tz": "catalog:",
         "@effect/platform": "catalog:",
         "better-auth": "catalog:",
-        "date-fns": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -869,6 +878,7 @@
       "dependencies": {
         "@avazal/chat": "workspace:*",
         "@avazal/config": "workspace:*",
+        "@avazal/contracts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@effect/platform": "catalog:",
@@ -920,6 +930,7 @@
       "name": "@avazal/ui",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/contracts": "workspace:*",
         "@base-ui/react": "catalog:",
         "@date-fns/tz": "catalog:",
         "@phosphor-icons/react": "catalog:",

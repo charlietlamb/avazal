@@ -1,11 +1,10 @@
+import type { Filter, FilterOp } from "@avazal/contracts/filters/filter";
 import { DropdownMenuCheckboxItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_COUNT } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
-import type { Filter } from "@avazal/ui/lib/table-toolbar/filter";
 import type {
   FilterField,
   FilterValue,
 } from "@avazal/ui/lib/table-toolbar/filter-field";
-import type { FilterOp } from "@avazal/ui/lib/table-toolbar/filter-op";
 import { toggleValue } from "@avazal/ui/lib/table-toolbar/filter-ops";
 import { useTableToolbar } from "@avazal/ui/lib/table-toolbar/table-toolbar-context";
 import type { ReactNode } from "react";

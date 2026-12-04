@@ -4,12 +4,21 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./filters/filter": "./src/filters/filter.ts",
     "./search/query": "./src/search/query.ts",
-    "./search/text": "./src/search/text.ts"
+    "./search/text": "./src/search/text.ts",
+    "./tasks/choice-group": "./src/tasks/choice-group.ts",
+    "./time/format-date": "./src/time/format-date.ts",
+    "./time/iso-day": "./src/time/iso-day.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+  },
+  "dependencies": {
+    "@date-fns/tz": "catalog:",
+    "date-fns": "catalog:",
+    "effect": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

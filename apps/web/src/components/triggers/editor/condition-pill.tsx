@@ -1,4 +1,4 @@
-import type { Filter } from "@avazal/schema/filters/filter";
+import type { Filter } from "@avazal/contracts/filters/filter";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,

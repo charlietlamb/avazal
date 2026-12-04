@@ -1,4 +1,4 @@
-import type { FilterOp } from "./filter";
+import type { FilterOp } from "@avazal/contracts/filters/filter";
 
 export interface FilterKey {
   readonly id: string;

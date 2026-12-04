@@ -1,7 +1,7 @@
+import { formatInZone } from "@avazal/contracts/time/format-date";
 import { tz } from "@date-fns/tz";
 import {
   differenceInCalendarDays,
-  format,
   isSameDay,
   isSameMonth,
   isSameYear,
@@ -10,12 +10,6 @@ import {
 const zoned = (timeZone: string | undefined) => ({
   in: timeZone === undefined ? undefined : tz(timeZone),
 });
-
-export const formatIn = (
-  at: Date | number,
-  pattern: string,
-  timeZone?: string
-) => format(at, pattern, zoned(timeZone));
 
 export interface LocalDay {
   readonly day: number;
@@ -31,7 +25,7 @@ export const formatLocalDay = (day: LocalDay, pattern: string) => {
   if (known !== undefined) {
     return known;
   }
-  const label = formatIn(
+  const label = formatInZone(
     Date.UTC(day.year, day.month - 1, day.day),
     pattern,
     "UTC"

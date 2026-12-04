@@ -27,6 +27,7 @@
   "dependencies": {
     "@avazal/calendar": "workspace:*",
     "@avazal/contacts": "workspace:*",
+    "@avazal/contracts": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/mail": "workspace:*",

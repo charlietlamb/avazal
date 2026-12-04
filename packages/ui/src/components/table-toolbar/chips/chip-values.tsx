@@ -1,3 +1,4 @@
+import type { FilterOp } from "@avazal/contracts/filters/filter";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -6,7 +7,6 @@ import {
 import { ValueItems } from "@avazal/ui/components/table-toolbar/value-items";
 import { PART } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
-import type { FilterOp } from "@avazal/ui/lib/table-toolbar/filter-op";
 import { cn } from "@avazal/ui/lib/utils";
 
 export function ChipValues({

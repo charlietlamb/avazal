@@ -1,3 +1,4 @@
+import { type FilterOp, isBlankText } from "@avazal/contracts/filters/filter";
 import { Probability } from "@avazal/schema/ai/probability";
 import {
   type Classification,
@@ -22,7 +23,6 @@ import {
   type TriggerCondition,
   type TriggerField,
 } from "@avazal/schema/ambient/triggers/trigger";
-import { type FilterOp, isBlankText } from "@avazal/schema/filters/filter";
 import {
   type FilterKey,
   matchesFilter,

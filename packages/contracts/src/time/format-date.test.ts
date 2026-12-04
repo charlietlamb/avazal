@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { tz } from "@date-fns/tz";
+import { format } from "date-fns";
 import { formatInZone, zoneAbbreviation } from "./format-date";
 
 const CLOCK = "EEE d MMM HH:mm";
@@ -65,5 +67,54 @@ describe("zoneAbbreviation", () => {
       zoneAbbreviation(at("2026-11-01T05:30:00Z"), "America/New_York"),
       zoneAbbreviation(at("2026-11-01T06:30:00Z"), "America/New_York"),
     ]).toEqual(["GMT", "GMT+1", "EDT", "EST"]);
+  });
+});
+
+describe("formatInZone matches date-fns format in a zone", () => {
+  const patterns = [
+    "EEE",
+    "EEEE",
+    "EEE d MMM",
+    "EEE, MMM d",
+    "EEE h:mm a",
+    "EEEE d MMMM yyyy",
+    "EEEE do MMMM yyyy",
+    "HH:mm",
+    "h:mm",
+    "h:mm a",
+    "h:mmaaa",
+    "haaa",
+    "d MMM",
+    "d MMM yyyy",
+    "d MMMM yyyy",
+    "do MMMM",
+    "mm",
+  ];
+  const zones = [
+    undefined,
+    "UTC",
+    "Europe/London",
+    "America/New_York",
+    "Asia/Kolkata",
+  ];
+  const instants = [
+    at("2026-03-29T00:59:00Z"),
+    at("2026-03-29T01:00:00Z"),
+    at("2026-10-25T01:30:00Z"),
+    at("2027-01-01T03:00:00Z"),
+    Date.UTC(2026, 10, 5, 23, 45),
+  ];
+  test("for every pattern, zone and instant the app formats", () => {
+    for (const pattern of patterns) {
+      for (const zone of zones) {
+        for (const instant of instants) {
+          expect(formatInZone(instant, pattern, zone)).toBe(
+            format(instant, pattern, {
+              in: zone === undefined ? undefined : tz(zone),
+            })
+          );
+        }
+      }
+    }
   });
 });

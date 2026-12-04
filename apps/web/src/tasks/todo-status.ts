@@ -1,7 +1,7 @@
+import type { ChoiceGroup } from "@avazal/contracts/tasks/choice-group";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { agentRunning } from "@avazal/schema/tasks/agent-claim";
 import {
-  type ChoiceGroup,
   fieldWithRole,
   optionsOf,
   type Task,

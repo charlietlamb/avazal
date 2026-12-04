@@ -1,4 +1,4 @@
-import { formatIn } from "@avazal/ui/lib/time/format-date";
+import { formatInZone } from "@avazal/contracts/time/format-date";
 
 const DAY_SPAN = /^(\d{4}-\d{2}-\d{2})?\.\.(\d{4}-\d{2}-\d{2})?$/;
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -150,7 +150,10 @@ export const narrowSpan = (
 };
 
 const dayText = (at: Date, now: Date) =>
-  formatIn(at, at.getFullYear() === now.getFullYear() ? "d MMM" : "d MMM yyyy");
+  formatInZone(
+    at,
+    at.getFullYear() === now.getFullYear() ? "d MMM" : "d MMM yyyy"
+  );
 
 export const daySpanLabel = ({ first, last }: DaySpan, now: Date) => {
   if (first !== null && last !== null) {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { isComplete } from "@avazal/contracts/filters/filter";
 import { launchTracker } from "@avazal/fixtures/chat-board-surfaces";
 import { ConversationId } from "@avazal/schema/chat/ids";
-import { isComplete } from "@avazal/schema/filters/filter";
 import {
   DEFAULT_TASK_VIEW,
   type TaskField,

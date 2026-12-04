@@ -1,6 +1,6 @@
+import { formatInZone } from "@avazal/contracts/time/format-date";
 import { plural } from "@avazal/ui/lib/text/plural";
 import {
-  formatIn,
   nearDay,
   sameDayIn,
   sameMonthIn,
@@ -15,40 +15,40 @@ const DAY_MS = DAY_HOURS * HOUR_MINUTES * MINUTE_MS;
 const WEEK_DAYS = 6;
 
 export const clock = (at: Date | number, timeZone?: string) =>
-  formatIn(at, "h:mm", timeZone);
+  formatInZone(at, "h:mm", timeZone);
 
 export const clock12 = (at: Date | number, timeZone?: string) =>
-  formatIn(at, "h:mm a", timeZone);
+  formatInZone(at, "h:mm a", timeZone);
 
 export const clock24 = (at: Date | number, timeZone?: string) =>
-  formatIn(at, "HH:mm", timeZone);
+  formatInZone(at, "HH:mm", timeZone);
 
 export const weekday = (at: Date | number, timeZone?: string) =>
-  formatIn(at, "EEE", timeZone);
+  formatInZone(at, "EEE", timeZone);
 
 export const weekdayName = (at: Date | number, timeZone?: string) =>
-  formatIn(at, "EEEE", timeZone);
+  formatInZone(at, "EEEE", timeZone);
 
 export const dayMonth = (at: Date | number, timeZone?: string) =>
-  formatIn(at, "d MMM", timeZone);
+  formatInZone(at, "d MMM", timeZone);
 
 export const monthDay = (at: Date | number, timeZone?: string) =>
-  formatIn(at, "MMM d", timeZone);
+  formatInZone(at, "MMM d", timeZone);
 
 export const weekdayDate = (at: Date | number, timeZone?: string) =>
-  formatIn(at, "EEE d MMM", timeZone);
+  formatInZone(at, "EEE d MMM", timeZone);
 
 export const weekdayClock = (at: Date | number, timeZone?: string) =>
-  formatIn(at, "EEE h:mm a", timeZone);
+  formatInZone(at, "EEE h:mm a", timeZone);
 
 export const shortDate = (value: string | Date) =>
-  formatIn(new Date(value), "d MMM yyyy");
+  formatInZone(new Date(value), "d MMM yyyy");
 
 export const fullDate = (at: Date | number, timeZone?: string) =>
-  formatIn(at, "d MMMM yyyy", timeZone);
+  formatInZone(at, "d MMMM yyyy", timeZone);
 
 export const longDate = (at: Date, now: Date, timeZone?: string) =>
-  formatIn(
+  formatInZone(
     at,
     sameYearIn(at, now, timeZone) ? "EEEE do MMMM" : "EEEE do MMMM yyyy",
     timeZone
@@ -128,11 +128,11 @@ export const daysBetween = (from: Date, to: Date) =>
   Math.max(0, Math.floor((to.getTime() - from.getTime()) / DAY_MS));
 
 export const dayRange = (from: Date, to: Date, timeZone?: string) => {
-  const end = formatIn(to, "do MMMM", timeZone);
+  const end = formatInZone(to, "do MMMM", timeZone);
   if (sameDayIn(from, to, timeZone)) {
     return end;
   }
-  const start = formatIn(
+  const start = formatInZone(
     from,
     sameMonthIn(from, to, timeZone) ? "do" : "do MMMM",
     timeZone
@@ -148,4 +148,4 @@ export const wallClock = (value: string) => {
   return clock12(wallTime(hour, minute));
 };
 
-export const hourLabel = (hour: number) => formatIn(wallTime(hour), "h a");
+export const hourLabel = (hour: number) => formatInZone(wallTime(hour), "h a");

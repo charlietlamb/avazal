@@ -1,4 +1,4 @@
-import type { FilterOpTag } from "@avazal/ui/lib/table-toolbar/filter-op";
+import type { FilterOpTag } from "@avazal/contracts/filters/filter";
 import type { ReactNode } from "react";
 
 export interface FilterValue {

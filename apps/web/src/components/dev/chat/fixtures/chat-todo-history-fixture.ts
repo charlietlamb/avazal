@@ -1,5 +1,6 @@
+import type { ChoiceGroup } from "@avazal/contracts/tasks/choice-group";
 import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
-import type { ChoiceGroup, TaskField } from "@avazal/schema/tasks/tasks";
+import type { TaskField } from "@avazal/schema/tasks/tasks";
 import type {
   FieldChange,
   TodoActivityEntry,

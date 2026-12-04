@@ -1,9 +1,9 @@
+import type { Filter } from "@avazal/contracts/filters/filter";
 import { DropdownMenuSeparator } from "@avazal/ui/components/overlays/dropdown-menu";
 import { FilterFieldItem } from "@avazal/ui/components/table-toolbar/filter-field-item";
 import { ValueItems } from "@avazal/ui/components/table-toolbar/value-items";
 import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { FIELD_ICON } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
-import type { Filter } from "@avazal/ui/lib/table-toolbar/filter";
 import {
   matchesQuery,
   takesValues,

@@ -229,7 +229,6 @@
     "./documents/documents": "./src/documents/documents.ts",
     "./documents/sync": "./src/documents/sync.ts",
     "./errors": "./src/errors.ts",
-    "./filters/filter": "./src/filters/filter.ts",
     "./filters/matches-filter": "./src/filters/matches-filter.ts",
     "./http/backoff": "./src/http/backoff.ts",
     "./http/sse": "./src/http/sse.ts",
@@ -299,8 +298,6 @@
     "./tasks/work-development": "./src/tasks/work-development.ts",
     "./tasks/work-documents": "./src/tasks/work-documents.ts",
     "./testing/growth": "./src/testing/growth.ts",
-    "./time/format-date": "./src/time/format-date.ts",
-    "./time/iso-day": "./src/time/iso-day.ts",
     "./time/zoned-time": "./src/time/zoned-time.ts",
     "./workspace-features": "./src/workspace-features.ts",
     "./public/loopback-origins": "./src/public/loopback-origins.ts"
@@ -317,7 +314,6 @@
     "@date-fns/tz": "catalog:",
     "@effect/platform": "catalog:",
     "better-auth": "catalog:",
-    "date-fns": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {

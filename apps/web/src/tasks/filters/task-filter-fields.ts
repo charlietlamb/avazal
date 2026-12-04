@@ -1,4 +1,4 @@
-import type { Filter, FilterOpTag } from "@avazal/schema/filters/filter";
+import type { Filter, FilterOpTag } from "@avazal/contracts/filters/filter";
 import {
   type TaskField,
   type TaskSource,

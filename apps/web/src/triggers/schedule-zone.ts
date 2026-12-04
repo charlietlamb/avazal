@@ -1,6 +1,6 @@
+import { formatInZone } from "@avazal/contracts/time/format-date";
 import { nextSlots } from "@avazal/schema/ambient/triggers/schedule-slots";
 import { ScheduleWhen } from "@avazal/schema/ambient/triggers/trigger";
-import { formatIn } from "@avazal/ui/lib/time/format-date";
 import { DateTime, Either, Option, Schema } from "effect";
 import type { ScheduleValues } from "@/triggers/schedule-days";
 
@@ -19,7 +19,7 @@ export const scheduleZone = (
 ) => (ownerId === null || ownerId === viewerId ? browserZone : null);
 
 const slotLabel = (zone: string) => (slot: Date) =>
-  formatIn(slot, "EEE d MMM, h:mm a", zone);
+  formatInZone(slot, "EEE d MMM, h:mm a", zone);
 
 export const nextSlotLabels = (
   { at, days }: Pick<ScheduleValues, "at" | "days">,

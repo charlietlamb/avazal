@@ -1,3 +1,4 @@
+import type { ChoiceGroup } from "@avazal/contracts/tasks/choice-group";
 import type { Member } from "@avazal/schema/chat/chat";
 import {
   type ChatWorkspaceId,
@@ -25,7 +26,6 @@ import {
   type LinearTaskSource,
 } from "@avazal/schema/linear/linear-tasks";
 import {
-  type ChoiceGroup,
   EMPTY_VALUE,
   type FieldValue,
   type Task,

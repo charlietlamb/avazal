@@ -1,4 +1,4 @@
-import { formatIn } from "@avazal/ui/lib/time/format-date";
+import { formatInZone } from "@avazal/contracts/time/format-date";
 import { clock12 } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretRightIcon } from "@phosphor-icons/react";
@@ -163,7 +163,7 @@ export function TaskPageChanges({
       </DayGroups>
       {activity.hasMore ? null : (
         <p className={NOTE}>
-          History starts {formatIn(first.at, "EEE d MMMM")}.
+          History starts {formatInZone(first.at, "EEE d MMMM")}.
         </p>
       )}
     </div>

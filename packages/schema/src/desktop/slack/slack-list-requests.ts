@@ -1,5 +1,5 @@
+import { Filter } from "@avazal/contracts/filters/filter";
 import { Schema } from "effect";
-import { Filter } from "../../filters/filter";
 import { TaskCommentThread } from "../../tasks/comments";
 import { ListViewColumn, TaskSort } from "../../tasks/tasks";
 import { SlackFailure } from "./slack-failure";

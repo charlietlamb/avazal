@@ -1,3 +1,4 @@
+import { Filter, isBlankText } from "@avazal/contracts/filters/filter";
 import { GithubWhen } from "@avazal/triggers/schema/github-when";
 import { ANY, Selection, selectsOnly } from "@avazal/triggers/schema/selection";
 import { Option, Schema } from "effect";
@@ -5,7 +6,6 @@ import { ModelPick } from "../../agents/runs/run";
 import { Weekday } from "../../calendar/scheduling";
 import { ConversationId, SlackFileId } from "../../chat/ids";
 import { ClockTime } from "../../chat/messages/saved";
-import { Filter, isBlankText } from "../../filters/filter";
 import { TriggerSensitivity } from "../policy";
 import { itemListKey, itemListOf } from "./item-list";
 import { PromptRefs, REFS_MISPLACED, refsPointAt } from "./prompt";

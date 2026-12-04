@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Filter } from "@avazal/schema/filters/filter";
+import type { Filter } from "@avazal/contracts/filters/filter";
 import { VIEWER } from "@avazal/schema/tasks/tasks";
 import {
   fromSlackFilter,

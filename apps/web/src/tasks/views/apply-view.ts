@@ -1,4 +1,4 @@
-import { Filter, isComplete } from "@avazal/schema/filters/filter";
+import { Filter, isComplete } from "@avazal/contracts/filters/filter";
 import { matchesFilter } from "@avazal/schema/filters/matches-filter";
 import {
   fieldWithRole,
