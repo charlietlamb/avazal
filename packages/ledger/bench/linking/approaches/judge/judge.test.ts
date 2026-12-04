@@ -1,0 +1,141 @@
+import { expect, test } from "bun:test";
+import { ConfigProvider, Effect } from "effect";
+import { FakeJudgeLive } from "../../../../src/links/fake-judge";
+import {
+  type JudgeQuestion,
+  LinkJudge,
+  type LinkJudgeShape,
+} from "../../../../src/links/judge";
+import { asOfView } from "../../arena/as-of-view";
+import { memoEmbedder } from "../../arena/embedder";
+import { pairedSuite } from "../../paired-suite";
+import { approach } from "./index";
+import { collectDecisions } from "./judge-approach";
+import { judgeGroupShape } from "./judge-shape";
+import { variants } from "./packed-questions";
+import { shortlist } from "./shortlist";
+
+const { world, messages } = pairedSuite("dev");
+const focal = messages[0];
+if (!focal) {
+  throw new Error("missing dev fixture");
+}
+const view = { events: world.inputs, members: world.set.people };
+const groups = await Effect.runPromise(shortlist(focal, view));
+const group = groups.find(({ candidates }) => candidates.length > 0);
+if (!group) {
+  throw new Error("missing dev shortlist");
+}
+
+const mock = (
+  answer: (q: JudgeQuestion) => Record<string, number>
+): LinkJudgeShape => ({
+  model: "test",
+  decide: (_, questions) =>
+    Effect.succeed({
+      answers: Object.assign({}, ...questions.map(answer)),
+      costUsd: 0,
+      model: "test",
+      ms: 0,
+      usage: { inputTokens: 0, outputTokens: 0 },
+    }),
+});
+
+test("variants wire against the fake service and never admit later or foreign targets", async () => {
+  await Effect.runPromise(
+    Effect.gen(function* () {
+      const jev = yield* LinkJudge;
+      for (const variant of variants) {
+        const decisions = yield* collectDecisions(focal, view, jev, variant);
+        expect(decisions.length).toBeGreaterThan(0);
+        for (const { target } of decisions) {
+          expect(
+            view.events.some(
+              (event) =>
+                event.subject === target &&
+                event.organizationId === focal.organizationId &&
+                Date.parse(event.occurredAt) < Date.parse(focal.occurredAt)
+            )
+          ).toBe(true);
+        }
+      }
+    }).pipe(Effect.provide(FakeJudgeLive))
+  );
+});
+
+test("none wins, and a companion Noul cannot rescue the non-winning options", async () => {
+  const jev = mock((q) =>
+    q.type === "choice"
+      ? Object.fromEntries(
+          Object.keys(q.criteria).map((key) => [
+            `${q.name}/${key}`,
+            key === "none" ? 0.95 : 0.05 / group.candidates.length,
+          ])
+        )
+      : { [q.name]: 0.99 }
+  );
+  const rows = await Effect.runPromise(judgeGroupShape(group, jev, "listwise"));
+  expect(rows.length).toBe(group.candidates.length * 2);
+  expect(rows.every(({ eligible }) => !eligible)).toBe(true);
+});
+
+test("a weak companion caps a confident Choice instead of treating it as a link", async () => {
+  const jev = mock((q) =>
+    q.type === "choice"
+      ? Object.fromEntries(
+          Object.keys(q.criteria).map((key, i) => [
+            `${q.name}/${key}`,
+            i === 0 ? 0.95 : 0.05 / group.candidates.length,
+          ])
+        )
+      : { [q.name]: 0.15 }
+  );
+  const rows = await Effect.runPromise(judgeGroupShape(group, jev, "listwise"));
+  expect(
+    rows.filter(({ confidence }) => confidence === 0.15).length
+  ).toBeGreaterThan(0);
+  expect(rows.every(({ eligible }) => !eligible)).toBe(true);
+});
+
+test("ensemble changes the state rather than resampling and fails on missing answers", async () => {
+  const cards = new Set<string>();
+  const control = mock((q) => ({ [q.name]: 0.2 }));
+  const result = await Effect.runPromise(
+    Effect.either(
+      judgeGroupShape(
+        group,
+        {
+          ...control,
+          decide: (state, questions) => {
+            cards.add(JSON.stringify(state));
+            return control.decide(
+              state,
+              cards.size === 3 ? questions.slice(1) : questions
+            );
+          },
+        },
+        "ensemble"
+      )
+    )
+  );
+  expect(cards.size).toBe(3);
+  expect(result._tag).toBe("Left");
+});
+
+test("the arena export emits at most one raw work winner and strips internal metadata", async () => {
+  let rank = 0;
+  const decisions = await Effect.runPromise(
+    approach
+      .decide(
+        focal,
+        asOfView(world.inputs, world.set.people, focal),
+        mock((q) => ({ [q.name]: 1 / ++rank }))
+      )
+      .pipe(
+        Effect.provide(memoEmbedder),
+        Effect.withConfigProvider(ConfigProvider.fromMap(new Map()))
+      )
+  );
+  expect(decisions.filter(({ level }) => level === "work")).toHaveLength(1);
+  expect(decisions.every((decision) => !("meta" in decision))).toBe(true);
+});
