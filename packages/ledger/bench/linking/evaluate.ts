@@ -13,7 +13,12 @@ export interface Evaluated {
   readonly rows: readonly LinkRow[];
 }
 
-const strongTiers = new Set(["verified", "asserted", "extracted", "confirmed"]);
+export const strongTiers = new Set([
+  "verified",
+  "asserted",
+  "extracted",
+  "confirmed",
+]);
 const thresholds = [0.5, 0.6, 0.7, 0.8, 0.9, 0.95] as const;
 
 const relClass = (rel: string) => {
@@ -28,7 +33,7 @@ const isCorrect = (truth: Truth, from: string, to: string, cls: string) =>
   truth.sameShared(from, to) ||
   (cls !== "bridge" && truth.touches(from, to));
 
-const clustersOver = (edges: Iterable<Edge>) => {
+export const clustersOver = (edges: Iterable<Edge>) => {
   const clusters = new Clusters();
   for (const edge of edges) {
     clusters.add(edge);

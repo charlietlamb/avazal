@@ -1,0 +1,98 @@
+query PullRequests($cursor: String) {
+  repository(owner: "charlietlamb", name: "avazal") {
+    pullRequests(
+      first: 50
+      after: $cursor
+      orderBy: { field: CREATED_AT, direction: ASC }
+    ) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        number
+        title
+        body
+        createdAt
+        mergedAt
+        closedAt
+        state
+        headRefName
+        baseRefName
+        mergeCommit {
+          oid
+        }
+        author {
+          login
+          __typename
+        }
+        files(first: 40) {
+          nodes {
+            path
+          }
+        }
+        commits(first: 30) {
+          nodes {
+            commit {
+              oid
+              message
+              authoredDate
+              author {
+                name
+                user {
+                  login
+                }
+              }
+            }
+          }
+        }
+        closingIssuesReferences(first: 10) {
+          nodes {
+            number
+          }
+        }
+        timelineItems(
+          first: 30
+          itemTypes: [CROSS_REFERENCED_EVENT, CONNECTED_EVENT]
+        ) {
+          nodes {
+            __typename
+            ... on CrossReferencedEvent {
+              createdAt
+              source {
+                __typename
+                ... on PullRequest {
+                  number
+                }
+                ... on Issue {
+                  number
+                }
+              }
+            }
+            ... on ConnectedEvent {
+              createdAt
+              subject {
+                __typename
+                ... on PullRequest {
+                  number
+                }
+                ... on Issue {
+                  number
+                }
+              }
+            }
+          }
+        }
+        comments(first: 30) {
+          nodes {
+            body
+            createdAt
+            author {
+              login
+            }
+          }
+        }
+      }
+    }
+  }
+}

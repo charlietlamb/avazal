@@ -33,6 +33,8 @@ export const priorWeights: ScorerWeights = {
   author: 1,
   ticket: 0,
   fromPr: 0,
+  semantic: 2,
+  semanticMargin: 6,
 };
 
 export const priorStacker: StackerWeights = [0.5, 0.5, 0];

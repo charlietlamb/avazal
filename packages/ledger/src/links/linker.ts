@@ -1,11 +1,13 @@
 import { Effect } from "effect";
 import { type Group, groupsFor } from "./candidates";
 import { type CallRecord, cascade, type Decision } from "./cascade";
+import { relatedOf } from "./context";
 import { extract } from "./extract";
 import type { OrgMember } from "./identity";
 import { identityCases, judgeIdentities } from "./identity-suggest";
 import { LinkJudge } from "./judge";
 import type { LinkInput } from "./link-input";
+import { type JudgeShape, shapeVersion } from "./link-prompt";
 import {
   decidedActors,
   inferredEdge,
@@ -15,7 +17,6 @@ import {
   workOf,
 } from "./org-graph";
 import { LinkPolicy } from "./policy";
-import { PROMPT_VERSION } from "./prompts";
 import { isBlocked, viewKey } from "./revise";
 import {
   extractedRows,
@@ -31,6 +32,7 @@ import {
   type StackerWeights,
   weightsHash,
 } from "./scorer";
+import { embedTexts, semanticTexts, type Vectors } from "./semantic";
 
 export type { LinkRow } from "./rows";
 
@@ -39,6 +41,8 @@ export interface LinkerOptions {
     readonly identity?: boolean;
     readonly inference?: boolean;
     readonly judge?: boolean;
+    readonly manifest?: boolean;
+    readonly semantic?: boolean;
   };
   readonly batchMargin?: number;
   readonly concurrency?: number;
@@ -46,6 +50,7 @@ export interface LinkerOptions {
   readonly freeText?: "extract" | "mention";
   readonly groupFilter?: (group: Group) => boolean;
   readonly groupsPerCall?: number;
+  readonly judgeShape?: JudgeShape;
   readonly members: readonly OrgMember[];
   readonly prior?: View;
   readonly stacker?: StackerWeights;
@@ -114,28 +119,37 @@ const refutedKeys = (decisions: readonly Decision[]) =>
 
 const candidateGroups = (
   { run, trusted }: OrgGraph,
-  filter: LinkerOptions["groupFilter"]
-) =>
-  groupsFor(run.orgId, run.state.index, trusted, run.requests).flatMap(
-    (group) => {
-      const source = group.source.subject;
-      const candidates = group.candidates.filter(
-        (candidate) => !trusted.isApart(source, candidate.target.subject)
-      );
-      return run.primary.has(source) &&
-        candidates.length > 0 &&
-        (filter?.(group) ?? true)
-        ? [{ ...group, candidates }]
-        : [];
-    }
-  );
+  filter: LinkerOptions["groupFilter"],
+  vectors: Vectors | undefined,
+  rich: boolean
+) => {
+  const related = rich ? relatedOf(run.state.index, trusted) : undefined;
+  return groupsFor(
+    run.orgId,
+    run.state.index,
+    trusted,
+    run.requests,
+    vectors
+  ).flatMap((group) => {
+    const source = group.source.subject;
+    const candidates = group.candidates.filter(
+      (candidate) => !trusted.isApart(source, candidate.target.subject)
+    );
+    return run.primary.has(source) &&
+      candidates.length > 0 &&
+      (filter?.(group) ?? true)
+      ? [{ ...group, candidates, related }]
+      : [];
+  });
+};
 
 export const linkerVersionOf = (
   weights: ScorerWeights,
   stacker: StackerWeights,
-  judgeModel: string | undefined
+  judgeModel: string | undefined,
+  shape: JudgeShape = { context: "lean", question: "pairwise" }
 ) =>
-  `linker@2/scorer@${weightsHash(weights, stacker)}/${PROMPT_VERSION}/judge:${(judgeModel ?? "none").slice(0, 60)}`;
+  `linker@2/scorer@${weightsHash(weights, stacker)}/${shapeVersion(shape)}/judge:${(judgeModel ?? "none").slice(0, 60)}`;
 
 export const runLinker = (
   events: Iterable<LinkInput>,
@@ -151,13 +165,31 @@ export const runLinker = (
     const version = linkerVersionOf(
       weights,
       stacker,
-      ablate.judge ? undefined : judge.model
+      ablate.judge ? undefined : judge.model,
+      options.judgeShape
     );
     const runs = runsOf(events, options);
     const graphs = [...runs.values()].map((run) => orgGraph(run, view, policy));
+    const vectors =
+      ablate.inference || ablate.semantic
+        ? []
+        : yield* Effect.forEach(graphs, ({ run }) =>
+            embedTexts(semanticTexts(run.state.index))
+          );
     const groups = ablate.inference
       ? []
-      : graphs.flatMap((graph) => candidateGroups(graph, options.groupFilter));
+      : graphs
+          .flatMap((graph, i) =>
+            candidateGroups(
+              graph,
+              options.groupFilter,
+              vectors[i],
+              options.judgeShape?.context === "rich"
+            )
+          )
+          .filter(
+            (group) => !(ablate.manifest && group.source.kind === "deploy")
+          );
     const concurrency = options.concurrency ?? 8;
     const links = yield* cascade(groups, {
       weights,
@@ -165,6 +197,7 @@ export const runLinker = (
       policy,
       judge: !ablate.judge,
       groupsPerCall: options.groupsPerCall ?? 1,
+      shape: options.judgeShape,
       batchMargin: options.batchMargin ?? 0.3,
       concurrency,
     });

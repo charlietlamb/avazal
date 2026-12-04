@@ -1,18 +1,14 @@
 import type { LinkInput } from "../../src/links/link-input";
-import type {
-  HardActorTruth,
-  HardLink,
-  HardShared,
-  HardWorkItem,
-} from "../fixtures/linking/hard-set";
+import type { HardActorTruth, HardShared } from "../fixtures/linking/hard-set";
+import type { CorpusItem, CorpusLink, CorpusSplit } from "./corpus";
 
-export type Split = HardWorkItem["split"];
+export type Split = CorpusSplit;
 
 export interface Truth {
   readonly actors: ReadonlyMap<string, HardActorTruth>;
-  readonly items: ReadonlyMap<string, HardWorkItem>;
+  readonly items: ReadonlyMap<string, CorpusItem>;
   readonly itemsOf: (subject: string) => ReadonlySet<string>;
-  readonly links: readonly (HardLink & { readonly fromSubject: string })[];
+  readonly links: readonly (CorpusLink & { readonly fromSubject: string })[];
   readonly sameItem: (a: string, b: string) => boolean;
   readonly sameShared: (a: string, b: string) => boolean;
   readonly shared: ReadonlyMap<string, HardShared>;
@@ -25,9 +21,9 @@ const none: ReadonlySet<string> = new Set();
 export const truthOf = (
   set: {
     readonly actors: readonly HardActorTruth[];
-    readonly links: readonly HardLink[];
+    readonly links: readonly CorpusLink[];
     readonly shared?: readonly HardShared[];
-    readonly workItems: readonly HardWorkItem[];
+    readonly workItems: readonly CorpusItem[];
   },
   byKey: ReadonlyMap<string, LinkInput>
 ): Truth => {

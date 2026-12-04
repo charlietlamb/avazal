@@ -1,5 +1,5 @@
 import { Effect, Layer } from "effect";
-import { LinkJudge } from "./judge";
+import { type JudgeQuestion, LinkJudge } from "./judge";
 import { hedgeCue } from "./mention-patterns";
 
 const trigrams = (value: string) => {
@@ -87,6 +87,25 @@ export const fakeAnswers = (state: unknown, names: readonly string[]) => {
   return answers;
 };
 
+const fakeChoice = (state: unknown, question: JudgeQuestion) => {
+  const options = Object.keys(question.criteria);
+  const scores = fakeAnswers(
+    state,
+    options.filter((option) => option !== "none")
+  );
+  const odds = options.map((option) => {
+    const p = scores[option];
+    return p === undefined ? 1 : p / (1 - p);
+  });
+  const total = odds.reduce((sum, value) => sum + value, 0);
+  return Object.fromEntries(
+    options.map((option, i) => [
+      `${question.name}/${option}`,
+      (odds[i] ?? 0) / total,
+    ])
+  );
+};
+
 export const FAKE_JUDGE_MODEL = "fake-judge@1";
 
 export const FakeJudgeLive = Layer.succeed(
@@ -97,9 +116,14 @@ export const FakeJudgeLive = Layer.succeed(
       Effect.sync(() => {
         const input = JSON.stringify({ state, questions }).length;
         return {
-          answers: fakeAnswers(
-            state,
-            questions.map((question) => question.name)
+          answers: Object.assign(
+            fakeAnswers(
+              state,
+              questions.flatMap((q) => (q.type === "choice" ? [] : [q.name]))
+            ),
+            ...questions
+              .filter((q) => q.type === "choice")
+              .map((q) => fakeChoice(state, q))
           ),
           model: FAKE_JUDGE_MODEL,
           usage: {

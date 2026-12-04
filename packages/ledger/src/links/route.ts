@@ -3,6 +3,7 @@ import { type Features, featuresOf } from "./features";
 import type { LinkRel } from "./link";
 import type { LinkPolicyShape } from "./policy";
 import {
+  priorStacker,
   type ScorerWeights,
   type StackerWeights,
   scoreOf,
@@ -22,7 +23,7 @@ export interface Decision {
   readonly orgId: string;
   readonly rel: LinkRel;
   readonly source: string;
-  readonly sourceKind: "thread" | "pr";
+  readonly sourceKind: Group["source"]["kind"];
   readonly stage: Stage;
   readonly target: string;
 }
@@ -50,6 +51,11 @@ export interface Scoring {
   readonly stacker: StackerWeights;
   readonly weights: ScorerWeights;
 }
+
+export const consensusOf = (decision: Pick<Decision, "feature" | "judge">) =>
+  decision.judge === undefined
+    ? decision.feature
+    : stackOf(priorStacker, decision.feature, decision.judge);
 
 const route = (
   rows: readonly Row[],
@@ -113,7 +119,7 @@ const isExplicit = (candidate: Candidate) =>
   !candidate.mention.hedged;
 
 const relOf = (entry: Routed): LinkRel => {
-  if (entry.group.multi) {
+  if (entry.group.multi || entry.group.source.kind === "deploy") {
     return "touches";
   }
   return entry.group.source.kind === "thread" ? "discusses" : "implements";
