@@ -34,6 +34,8 @@ All paths are on `https://api.avazal.com`.
 |---|---|---|
 | `/mcp` | Public ledger MCP | www keeps proxying it |
 | `/v1/<resource>.<verb>` | Public ledger API | `POST`, JSON |
+| `/v1/events.write` | Event ingest, envelope shape | Up to 100 events a call; `ledger:write` key or token |
+| `/webhooks/in/<sourceId>` | Event ingest, any raw JSON | Signed with the source's secret (Standard Webhooks) |
 | `/v1/openapi.json` | Public spec | Source for docs.avazal.com |
 | `/.well-known/oauth-protected-resource/mcp` | Metadata for `/mcp` | `resource: https://api.avazal.com/mcp` |
 | `/.well-known/oauth-protected-resource` | Root fallback | Same document as the line above |
@@ -43,7 +45,7 @@ All paths are on `https://api.avazal.com`.
 | `/.well-known/oauth-protected-resource/workspace/mcp` | Metadata for `/workspace/mcp` | `resource: https://api.avazal.com/workspace/mcp` |
 | `/.well-known/oauth-authorization-server`, `…/api/auth` | Authorization server metadata | Unchanged; one issuer for both |
 | `/v1/chat/…`, `/v1/org/…` | Dashboard | Unchanged, undocumented |
-| `/webhooks/*` | Ingest, including the generic per-org endpoint | Not an agent surface |
+| `/webhooks/{slack,github,linear,google}` | Adapter webhooks | Unchanged, provider-signed |
 
 **Discovery is path-sensitive.** Under RFC 9728, as the [MCP authorization spec](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization) spells out, a client for `…/workspace/mcp` without a `WWW-Authenticate` hint tries `/.well-known/oauth-protected-resource/workspace/mcp`, then the root. So the root stays the public server's, and each server's 401 names its own path-specific URL; today `resourceMetadataUrl` returns the root for everything. The [latest spec (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) has clients send the most specific `resource` and servers accept only their own tokens, which lets one issuer serve two audiences. It also deprecates dynamic registration for Client ID Metadata Documents, which come with Better Auth 1.7.
 
@@ -60,7 +62,7 @@ Cursor's `~/.cursor/mcp.json` takes the same two URLs under `mcpServers.avazal.u
 
 ## 2. Public tools and API
 
-Four read tools and one write tool. The server name namespaces them, so clients show `avazal · timeline`.
+Four read tools, one tool to write events and one for triggers. The server name namespaces them, so clients show `avazal · timeline`.
 
 | Tool | Operation | Input | Returns |
 |---|---|---|---|
@@ -68,9 +70,12 @@ Four read tools and one write tool. The server name namespaces them, so clients 
 | `timeline` | `timeline.get` | `person_id` or `team`, `since`/`until` (default today, org time), `sources` | Chains the person touched in the window, newest first, each with its latest state |
 | `chain` | `chains.get` | `ref`: event id, subject, URL, ticket key | The chain in time order, depth 6, at most 500 events |
 | `search` | `events.search` | `text`, `person_id`, `sources`, `types`, `since`/`until` | Matching events, newest first; every word must match |
+| `log` | `events.write` | `type`, `subject`, `title`, `refs`; optional `text`, `url`, `occurred_at`, `idempotency_key`, `private` | The stored event and its chain |
 | `triggers` | `triggers.list` / `create` / `update` / `delete` | `action` plus the composer's fields | The trigger as the web composer saves it |
 
-Triggers are the second use case, and "tell me when Charlie's PRs merge" from Claude Code should be one call, so the tool ships right after the reads. Connections, webhook endpoints and People stay in the web app.
+`log` lets agents record their own work and link it to anything: a Capy session logs `capy.session.finished` with refs to the ticket and the PR URL, and the chain picks it up. The actor defaults to the caller's member, the source to the client's name (`claude-code`, `cursor`), and refs take event ids, subjects, URLs or ticket keys. The tool's description tells agents to send an `idempotency_key` so retries don't duplicate.
+
+Triggers are the second use case, and "tell me when Charlie's PRs merge" from Claude Code should be one call, so the tool ships right after the reads. Sources, mappings and People stay in the web app.
 
 **HTTP shape: keep today's RPC convention, `POST /v1/<resource>.<verb>` with a JSON body.** Tool actions map one-to-one to operations, so MCP tools, the CLI, OpenAPI and docs keep coming from one Effect `HttpApi` (`catalog.ts`, `docs:generate`). One auth middleware, error envelope and pagination then serve both surfaces. Structured filters need no query-string encoding.
 
@@ -97,11 +102,11 @@ Triggers are the second use case, and "tell me when Charlie's PRs merge" from Cl
 
 **One model, two audiences.** Both surfaces use the same users and organisations, the same `avz_` keys, the same OAuth provider and `/oauth` consent page, and the same `AgentAuthentication` middleware. Three things differ.
 
-- **Scopes.** Public scopes are `ledger:read` and `triggers:write`; the workspace keeps today's 16. New names avoid the calendar `events:*` clash and keep one scope list per surface on the consent screen.
+- **Scopes.** Public scopes are `ledger:read`, `ledger:write` and `triggers:write`; the workspace keeps today's 16. Raw webhooks don't use keys: each source has its own signing secret, so a leaked deploy-tool secret can only write as that source. New names avoid the calendar `events:*` clash and keep one scope list per surface on the consent screen.
 - **Audience.** An OAuth token is issued for `…/mcp` (also valid on `/v1`) or `…/workspace/mcp` (also valid on `/workspace/v1`), and `verify` refuses it on the other surface. `validAudiences` in `mcp-provider.ts` gains the workspace URL.
 - **Gate.** Keys aren't audience-bound, so their scopes decide. Workspace scopes appear in Settings → API keys only for orgs with a `workspace` feature, using the existing per-org feature middleware (`workspace-features.ts`), and every `/workspace/*` call checks it.
 
-Org binding (membership checked on every call), billing access and the 600-a-minute key limit stay as they are for both. Identity-bound and run-bound keys stay workspace-only: they post in Slack and act inside runs, which the ledger never does.
+Org binding (membership checked on every call), billing access and the 600-a-minute key limit stay as they are for both; ledger writes also count against the new per-org ingest limit ([architecture §6](architecture.md#6-ingest)). Identity-bound and run-bound keys stay workspace-only: they post in Slack and act inside runs, which the ledger never does.
 
 ## 4. Internal `/workspace`
 
@@ -129,8 +134,8 @@ Day to day, Charlie adds `avazal-workspace` once, runs `avazal workspace <op>` i
 ## 6. Migration steps
 
 1. **Move the workspace.** Rename the modules, serve `/workspace/mcp`, `/workspace/v1` and `/workspace/docs`. `/mcp` and `/v1/<op>` answer 404 with the new URL. Ship the desktop local-MCP change in the same release. The existing public-API and MCP integration tests pass on the new paths.
-2. **Auth per surface.** Path-specific metadata, canonical `resource`, the audience check in `verify`, the `workspace` feature gate and the two ledger scopes. `96-mcp-oauth.spec.ts` connects both servers and checks each token is refused on the other.
-3. **Ledger reads.** `LedgerApi` with `people`, `timeline`, `chain` and `search` at `/v1` and `/mcp`, and plain `avazal <op>` in the CLI. This needs architecture steps 2–3 and is judged on the eval set.
+2. **Auth per surface.** Path-specific metadata, canonical `resource`, the audience check in `verify`, the `workspace` feature gate and the ledger scopes. `96-mcp-oauth.spec.ts` connects both servers and checks each token is refused on the other.
+3. **Ledger reads and writes.** `LedgerApi` with `events.write` and `log` first (they ship with the intake in architecture step 2), then `people`, `timeline`, `chain` and `search` at `/v1` and `/mcp`, and plain `avazal <op>` in the CLI. Reads are judged on the eval set.
 4. **Public docs.** Delete the workspace pages, generate the ledger reference and pages, and rewrite the server card, skills and Settings snippets.
 5. **Triggers tool.** `triggers.*` on the public surface, sharing the composer's schema.
 
@@ -138,3 +143,4 @@ Day to day, Charlie adds `avazal-workspace` once, runs `avazal workspace <op>` i
 
 - **`/mcp` between steps 1 and 3:** a 404 that points to `/workspace/mcp` (recommended), or keep serving the workspace at `/mcp` until the ledger is live.
 - **Old guides:** delete them and rely on the Scalar reference at `/workspace/docs` plus the MCP's own instructions (recommended), or keep them as hidden Mintlify pages.
+- **New sources on first write:** any `ledger:write` key can create a source by naming it (recommended, so anything can come in with no setup), or only admins create sources in the web app.
