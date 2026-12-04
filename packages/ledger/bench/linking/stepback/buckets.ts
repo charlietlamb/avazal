@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
-import { arenaTier } from "../arena/tiers";
+import { adjudications } from "./adjudication";
 
 interface Miss {
   readonly candidate?: {
     readonly abstain: boolean;
     readonly confidence: number;
   };
+  readonly emittedRelation?: string;
   readonly rel: string;
   readonly retrieved: boolean;
   readonly title: string;
@@ -48,30 +49,32 @@ type Bucket =
 const UNDERSPECIFIED = new Set(["prior-channel-root", "prior-author-posts"]);
 const PASS_BAR = 0.5;
 
-const { world } = arenaTier("L1", "dev");
-const decoyKinds = new Map(
-  world.set.workItems.flatMap(({ subjects, decoyKind }) =>
-    decoyKind ? subjects.map((subject) => [subject, decoyKind] as const) : []
+const verdictOf = new Map(
+  adjudications.map(({ from, to, verdict }) => [`${from}\n${to}`, verdict])
+);
+const twinOf = new Map(
+  adjudications.flatMap(({ from, to, verdict }) =>
+    verdict === "twin"
+      ? [
+          [from, to],
+          [to, from],
+        ]
+      : []
   )
 );
-const isPull = (type: string) => type.startsWith("github.pull_request");
-const regressionPull = (c: Case) =>
-  c.family.startsWith("regression") && isPull(c.type);
 
 const missBucket = (c: Case, miss: Miss): Bucket => {
-  if (!miss.visible) {
+  const verdict = verdictOf.get(`${c.focal}\n${miss.to}`);
+  if (verdict === "unreachable" || !miss.visible) {
     return "f-scorer-artifact";
   }
-  if (regressionPull(c)) {
-    return "d-gold-ambiguous";
+  if (miss.emittedRelation && miss.emittedRelation !== miss.rel) {
+    return "f-scorer-artifact";
   }
+  const twin = twinOf.get(miss.to);
   if (
-    c.candidates.some(
-      ({ live, title }) =>
-        live &&
-        title === miss.title &&
-        !c.gold.some((g) => g.title === title && g.to !== miss.to)
-    )
+    verdict === "demote" ||
+    (twin && c.falsePositives.some(({ target }) => target === twin))
   ) {
     return "d-gold-ambiguous";
   }
@@ -85,14 +88,18 @@ const missBucket = (c: Case, miss: Miss): Bucket => {
 };
 
 const falsePositiveBucket = (c: Case, fp: FalsePositive): Bucket => {
+  const verdict = verdictOf.get(`${c.focal}\n${fp.target}`);
+  const twin = twinOf.get(fp.target);
   if (
-    fp.sameWorkItem ||
-    fp.focalSameItem ||
-    regressionPull(c) ||
-    decoyKinds.get(c.focal) === "closed-unmerged" ||
-    c.gold.some(({ title }) => title === fp.title)
+    verdict === "acceptable" ||
+    verdict === "demote" ||
+    verdict === "required" ||
+    (twin && twin !== c.focal && c.gold.some(({ to }) => to === twin))
   ) {
     return "d-gold-ambiguous";
+  }
+  if (c.gold.some(({ to }) => to === fp.target)) {
+    return "f-scorer-artifact";
   }
   return fp.evidence.includes("judge:none") ? "c-policy" : "b-judge-no";
 };

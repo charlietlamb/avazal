@@ -108,6 +108,7 @@ export const variants: Readonly<Record<string, LinkApproach>> = {
   "context-plain": contextVariants.plain,
   "context-work-card": contextVariants["work-card"],
   listwise: listwise(),
+  "listwise-companion": listwise(undefined, true),
 };
 
 export default baselineTraced;
