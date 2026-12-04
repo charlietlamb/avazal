@@ -370,7 +370,7 @@ Each step ships dark behind the `triggers` feature and leaves `main` green: `bun
 
 ## Effect conventions for every step
 
-From the `effect`, `effect-best-practises`, `effect-composition` and `code-standards` skills, applied here:
+From [Effect](../../.agents/skills/effect/SKILL.md), [Effect composition](../../.agents/skills/effect-composition/SKILL.md), and [code standards](../../.agents/skills/code-standards/SKILL.md), applied here:
 
 - Services are `Context.Tag("@avazal/<pkg>/<Name>")` with `Layer.effect`; new ones are `GithubTriggerIntake`, `GithubDeliveries`, `GithubInstallations`, `EventFit`. Composition happens in layer files with `Layer.provide`, never inside a service.
 - Business flow is `Effect.gen` with `yield*`; spans (`Effect.fn("Service.method")`), `annotateLogs`, retries, timeouts and `catchTag` go outside in `.pipe`. One-line transforms stay in `.pipe(Effect.map(…))`.
