@@ -1,12 +1,44 @@
 # Avazal ledger: plan
 
-The design and the build plan in one doc, 2026-12-04, after an independent end-to-end audit (§15). Docs only: nothing here is built. §1 to §11 are the design, §12 is the phased plan from today to launch, and §13 to §16 hold the launch gates, risks, decisions and the decisions still open. The market is at the end of §1. Workspace docs that the ledger leans on are linked where they matter. The ledger plan wins wherever the two disagree about the ledger.
+**This file is the single source of truth for the ledger.** It holds the design, the evidence behind each decision, and the build plan from today to launch, as of 2026-12-04. The spike docs (`spikes.md`, `linking.md`, `data-model.md`, `scenarios.md`) stay on their unmerged branches as raw evidence. Where they disagree with this plan, this plan wins. Each one is linked by permalink at the exact commit cited, and Appendix A lists what each holds. Where this plan and a Workspace doc disagree about the ledger, this plan also wins.
+
+How to read the numbers. **M** means measured, and **I** means inferred or extrapolated. Every measurement used synthetic data on a single local Postgres, so none of them is a production SLO. ⚠ marks a number from a head that is not final yet: the linker at `4a002ae` and the data model at `919d571`. The server spike (#1217 at `a6dd6e7`), the scenario lab (#1219 at `721b2dc`) and the web app (#1218, merged at `8177c55`) are final.
+
+## 0. Decisions
+
+### Architecture, with its evidence
+
+| # | Decision | Evidence | Kind | Source |
+|---|---|---|---|---|
+| D1 | Postgres behind one swappable `EventStore` port, with compact routing columns and a JSONB body. No ClickHouse for the MVP | At 1M events, every §7 read target held except common-term search. Person timeline p95 was 6.6 ms, chain 4.8 ms and type prefix 2.4 ms | M | [#1217 spikes][spikes] |
+| D2 | Links are an insert-only **assertion log** (`link_log`), projected into a current view (`edges`) with validity ranges. `edges` replaces `refs` | Appending 100 links took 11.1 ms p95 ⚠. A chain over `edges` took 5.9 ms p95, against 6.2 ms over `refs` ⚠ | M | [#1220 data model][dm] |
+| D3 | **Trust tiers** decide what bridges in reads and what triggers may follow. `inferred` is only ever a suggestion | Node precision over trusted bridges was 99.08%, against 82.86% when derived links could bridge. With bare mentions as context it was 98.98%, against 90.5% when parsed text could bridge ⚠ | M | [spikes], [dm] |
+| D4 | A **human decision wins** over any machine row, whatever the order. A rejection blocks the whole pair, not one relation | At `72cfee6`, the auditors showed order-sensitive replay, and rejected links surviving through derived membership. The lab's journal blocks only the exact relation, which is a documented gap | M | §5.4, [lab] |
+| D5 | **Work items are persisted**, with membership ranges and `merged_into`. Timeline groups by work item, and triggers key on `(trigger, work_id)` | A merge remap took 3.5 ms p95, the grouped timeline 9.9 ms p95, and `work.get` 4.1 ms p95 ⚠. A late trusted link fired its triggers once, and a replay fired none ⚠ | M | [dm] |
+| D6 | **One `ledger.seq`** covers events, link rows, identity rows and membership changes, taken under the per-org watermark lock. Native reads and triggers consume that one versioned state | With 4 concurrent writers, the tail lost 4 of 2,000 commits without the lock and none with it ⚠. In the lab, native reads never saw the projection's corrections | M | [dm], [lab] |
+| D7 | The linker runs **async, off the tail**, never inside the append transaction. Its stages are explicit refs, then deterministic extraction, blocking, scoring, the Jev judge, and finally abstention or human confirmation | In the lab, scoring added the one useful proposal: case A went from 8/17 to 15/17. The fake judge and Jev added no checks over scoring | M | [lab] |
+| D8 | **Jev is optional**, opt-in by an org admin, and writes suggestions only. The client is thin and workspace-free. Candidate groups are judged one per call near a threshold | Batching saved 24–28% of input tokens, but scores shifted by a mean of 0.04 and up to 0.19, order mattered, and decisions flipped at 0.5, 0.7 and 0.9 | M | §6.6 |
+| D9 | **Search** scans the newest 2,000 org rows first, then runs an exact GIN tail inside a 150 ms time box | Two-phase search had a worst p95 of 85 ms under load ⚠, against a baseline of 177–222 ms for a common term. The time box itself is unmeasured | M, I | §7.3 |
+| D10 | The **live tail** runs `LISTEN`, then catches up from `seq`, re-runs catch-up on each wake, and drains every 30 s | Replaying before `LISTEN` lost the commit that landed in the gap. `LISTEN` first lost none ⚠ | M | [dm], audit `sc_026f2b701e1f42948b2bd0cb5764ff605ba40dea7a2861d7093934627171cc15` |
+| D11 | **Identity is join assertions.** Verified joins apply automatically, and every other proposal waits for an admin | Identity judging is unproven (§6.4) | — | [dm] |
+| D12 | The **web app** is built and runs on a mock transport. Switching it to the real API means swapping one transport and aligning the contract | 19 of 19 Paper boards pass a 0.002% pixel-difference gate | M | [#1218][web] |
+
+### Charlie's decisions (2026-12-04)
+
+These are recorded as decided and not reopened: split B (§14); the ledger UI as its own app; keep the "Workspace" name (the ledger calls tenants "organizations"); the agent action from day one; full Slack text; open visibility behind one seam; generic intake first; any write key may create sources. From his "Server migration planning" note: the Workspace moves first, to `work.avazal.com`; Postgres now, behind a swappable store; GitHub and Slack as the first sources, as swappable adapters; the trigger runtime moves out of the Slack app; separate MCPs. On linking: group into work items; deterministic first, with Jev for the rest, around a long-running anchor; Jev proposes identity joins that a dashboard confirms.
+
+### What the evidence does not show
+
+- **The lab does not show that linking helps.** The original "native 3/16 against projected 14/16" was not linker lift, because the projection scored 14/16 in every mode, deterministic included. The gap came from the projection's grouping rules, deterministic `Fixes …` extraction and confirmations scripted by the lab. In the corrected run, native reads score 3/16 in every mode, and the projection scores 12/16 deterministic and 13/16 with scoring, the fake judge or Jev. On the 1M sample those figures are 1/9, 8/9 and 9/9. The six downstream checks in case A count only after a *simulated* human confirmation.
+- **The 1M run tested reads under load, not linking throughput.** It linked 38 scenario sources with 100 context rows, using two link dispatches and eight identity dispatches.
+- **The missed-feedback-at-close example shapes the architecture,** because inferred links stay readable at close and the close event carries suggestions (§4.6). **It is not a v1 feature.**
+- **The scenario corpus is "written independently of the linker" (asserted).** It is not pre-registered: the corpus was committed with its first results, and the decoy fixtures grew after the first audit, though no pass criteria changed.
 
 ## 1. The goal
 
 A team lead asks an agent "what is Charlie working on today?" or "has ENG-42 shipped?" and gets a true answer, and things happen when work moves: "comment on the ticket when its fix deploys". The facts exist in Slack, GitHub, Linear and agent sessions, but each tool knows only its own ids.
 
-So the product is one append-only record of what happened in a company, where events point at each other by recorded reference. Agents read it through MCP and the API, and triggers act on it. Charlie's constraints:
+So the product is one append-only record of what happened in a company, where events point at each other by recorded reference and are grouped into work items. Agents read it through MCP and the API, and triggers act on it. Charlie's constraints:
 
 - Anything can come in, and anything can link to anything, with no connector per provider.
 - The API and MCP are the product. The web app is for setup, history and triggers.
@@ -25,12 +57,12 @@ As of 2026-12-04, nobody sells this. Every vendor owns one link of the chain, an
 **Assumptions that are wrong or risky.**
 
 - **"Nobody raves about search" is wrong.** Glean scores [4.7/5 on 338 G2 reviews](https://www.g2.com/products/glean-technologies-glean/reviews). The complaints are about AI answers on stale data, not the category itself.
-- **"Graph versus no graph" is a false contrast.** Events that point at earlier events are graph edges. What we can sell is links from source ids, not links an LLM inferred.
+- **"Graph versus no graph" is a false contrast.** Events that point at earlier events are graph edges. What we can sell is links with a stated basis.
 - **The demo automations already exist.** GitHub tells you when your PR merges, and Linear Releases plus Automations already comment on a ticket when it deploys.
-- **Append-only collides with deletion.** Erasure needs per-source forgetting, and Slack's terms may forbid storing message bodies. §4 and §5 answer both.
+- **Append-only collides with deletion.** Erasure needs per-source forgetting, and Slack's terms may forbid storing message bodies. §7.6 and §8 answer both.
 - **The buyer may be the wrong person.** A CEO wants a digest, and digests sell for $29 a month. The engineers who feed the ledger get nothing back, so expect them to resist.
 
-**What it means for us.** We sell receipts, not a brain: every answer is a chain of real events with links to the source, and nothing is inferred. We copy Graphiti's provenance and per-source deletion, and skip LLM entity extraction. Coding-agent sessions are the hero, because they are the one link no incumbent covers across vendors: nobody can answer "which agent session produced this deploy, from which ticket, at what token cost?", and Swarmia's AI-cost reports show there is budget for that question. We build only triggers whose filter spans sources, such as "when a deploy includes a PR from an agent session on a P0 ticket", and don't compete with Zapier's 10,000 apps or Linear Automations. Engineers get their own feed first, and people are never scored or ranked. The agent surface stays tiny: in PostHog's [63M MCP calls](https://posthog.com/blog/how-ai-agents-behave), 32% only ran SQL or read the schema. The research recommended storing Slack as pointers. Charlie decided on full text instead (§5).
+**What it means for us.** We sell receipts, not a brain. Every answer is a chain of real events with links to the source, and every link carries its tier. A model may *suggest* a link, but a suggestion never joins work and never fires a trigger until a person confirms it (§4). We copy Graphiti's provenance and per-source deletion, and skip LLM entity extraction. Coding-agent sessions are the hero, because they are the one link no incumbent covers across vendors: nobody can answer "which agent session produced this deploy, from which ticket, at what token cost?", and Swarmia's AI-cost reports show there is budget for that question. We build only triggers whose filter spans sources, such as "when a deploy includes a PR from an agent session on a P0 ticket", and don't compete with Zapier's 10,000 apps or Linear Automations. Engineers get their own feed first, and people are never scored or ranked. The agent surface stays tiny: in PostHog's [63M MCP calls](https://posthog.com/blog/how-ai-agents-behave), 32% only ran SQL or read the schema. The research recommended storing Slack as pointers. Charlie decided on full text instead (§8).
 
 | Product | What it is | Stores data as | Agent / MCP access | Why it doesn't solve this |
 | --- | --- | --- | --- | --- |
@@ -49,26 +81,27 @@ As of 2026-12-04, nobody sells this. Every vendor owns one link of the chain, an
 
 ## 2. The centre
 
-The core is one package, `packages/ledger`, with five parts:
+The core is one package, `packages/ledger`, with six parts:
 
 | Part | Job |
 |---|---|
 | Envelope | The one shape of an event (§3) |
-| Append | Writes envelopes and their refs, once each |
-| Links | Turns sent refs, URLs and ticket keys into subject keys |
-| Identity | Maps actor keys to people at read time |
-| Reads | `people`, `timeline`, `chain` and `search`, always through one visibility policy |
+| Append | Writes envelopes and their sent refs, once each, as `verified` or `asserted` edges |
+| Linker | Consumes the tail and writes link assertions: deterministic first, then optional Jev (§5) |
+| Work items | Derives work items and their membership from trusted edges, and appends lifecycle events (§4.4) |
+| Identity | Maps actor keys to people through join assertions (§9) |
+| Reads | `people`, `timeline`, `work` and `search`, always through one visibility policy, at one `asOfSeq` |
 
 Eight invariants hold everywhere:
 
-1. **Append-only.** Rows are never updated, with two exceptions: forgetting a person or a deleted source message wipes sealed fields, and removing a source destroys its key.
-2. **Idempotent.** `(org, source, dedupe_key)` is unique, and append is `insert … on conflict do nothing`. Replays are safe.
-3. **Two orders.** Reads sort by `occurred_at, id`, the sender's time. Every row also gets `seq`, a ledger-assigned `bigint` identity, which live tails, catch-up and page snapshots use (§7).
-4. **Refs can point at things not yet seen.** A ref stores a subject key, not a row id, and joins when the target arrives.
+1. **Append-only.** Events, `link_log` and `identity_log` are insert-only. Projections (`edges`, `work_members`, `identities`, `trigger_state`) are derived, and keep their history as closed seq ranges rather than overwrites. There are two exceptions: forgetting a person or a deleted source message wipes sealed fields, and removing a source destroys its key.
+2. **Idempotent.** `(org, source, dedupe_key)` is unique, and append is `insert … on conflict do nothing`. A machine link row is unique on `(key, linker_version, op, evidence_hash)`. Replays are safe.
+3. **Two orders.** Reads sort by `occurred_at, id`, the sender's time. One `ledger.seq` orders events, link rows, identity rows and membership changes. Every writer locks the org watermark before taking a seq, so within an org seq order is commit order. Live tails, catch-up, snapshots and triggers use seq.
+4. **Refs can point at things not yet seen.** An edge stores a subject key, not a row id, and joins when the target arrives.
 5. **One visibility policy.** Every read builds its SQL from `visible(viewer)`, applied to every graph hop, lookup, count, live update and agent context. The MVP policy is "same org, source enabled".
-6. **One fire record per trigger and event or chain transition.** External effects are at least once. Where the provider takes an idempotency key we pass one. Where it doesn't, we reconcile before retrying (§8).
-7. **Every handoff is a row.** Deliveries, events awaiting match, fires and runs carry a state and a lease. A queue message only wakes them, and the sweeper moved from `trigger-backlog.ts` re-enqueues expired leases (§8).
-8. **Claims are labelled.** A ref is `asserted` (a writer said so), `derived` (parsed from text or a URL) or `verified` (from a signed provider payload through a preset). Reads show the label.
+6. **One fire record per trigger and event, or per work-item transition.** External effects are at least once. Where the provider takes an idempotency key we pass one. Where it doesn't, we reconcile before retrying (§11).
+7. **Every handoff is a row.** Deliveries, link jobs, events awaiting match, fires and runs carry a state and a lease. A queue message only wakes them, and the sweeper moved from `trigger-backlog.ts` re-enqueues expired leases (§13).
+8. **Every link carries a tier.** It is one of `verified | asserted | extracted | inferred | confirmed | rejected` (§4.1), and every read that returns a link returns its tier, plus a confidence for `inferred`.
 
 ```mermaid
 flowchart LR
@@ -76,12 +109,15 @@ flowchart LR
     W["POST /v1/events.write<br/>(MCP log)"]; H["POST /webhooks/in/&lt;source&gt;"]; WS["Workspace<br/>(Slack, its own runs)"]
   end
   subgraph Core["packages/ledger"]
-    I[Intake] --> L[Links] --> S[("EventStore<br/>ledger.events + ledger.refs")]
-    ID[Identity] -.-> R
-    S --> R["Reads via visible(viewer)"]
+    I[Intake] --> S[("Postgres: events, edges,<br/>link_log, work_*, identity_*")]
+    S -- "tail by seq" --> LK["Linker: deterministic,<br/>then link_jobs"]
+    LK --> S
+    LK -. "opt-in, async" .-> J["Jev (typesafe.ai)"]
+    S -- "tail by seq" --> WD[Work deriver] --> S
+    S --> R["Reads via visible(viewer)<br/>at asOfSeq"]
   end
   In --> I
-  S --> T["Triggers<br/>match → fit → fire"]
+  S -- "tail by seq" --> T["Triggers<br/>match → fit → fire"]
   R --> API["One HttpApi → REST, OpenAPI,<br/>MCP tools, CLI, docs"]
   R --> UI["Web app"]
   T --> OUT["Agent runs,<br/>signed webhooks"]
@@ -116,36 +152,269 @@ export class EventInput extends Schema.Class<EventInput>("EventInput")({
 
 A stored `LedgerEvent` adds `id`, `seq`, `organizationId`, `sourceId`, `receivedAt`, `timeSource` and `dedupeKey`.
 
-- **Wire casing is camelCase,** as in today's public API. Ids are prefixed (`evt_`, `src_`, `trg_`, `run_`, `per_`).
+- **Wire casing is camelCase,** as in today's public API. Ids are prefixed (`evt_`, `src_`, `trg_`, `run_`, `per_`, `wrk_`).
+- **Reserved namespace.** Subjects under `work:` belong to the ledger, and writers can't use them.
 - **Time.** A missing `occurredAt` becomes `receivedAt` with `timeSource: "received"`. Times more than a day in the future are rejected.
-- **Bounds.** `data` is a JSON object capped by the door at 64 KB and depth 32 (§5). No field is unbounded on the wire.
+- **Bounds.** `data` is a JSON object capped by the door at 64 KB and depth 32 (§8). No field is unbounded on the wire, and every stored label fits its column: linker version labels are checked against the schema before publication (the 41-character label bug in §5.4).
 - **No `private` flag.** It is rejected until it has a defined audience. Writers that need privacy keep the event out.
-- **Plaintext is minimal.** Ids, types and times are plaintext. Titles, text, data, names, emails and URLs are sealed. A `url:` subject is stored as a keyed hash of the normalised URL, so a deleted event leaves no readable URL behind.
+- **Plaintext is minimal.** Ids, types and times are plaintext. Titles, text, data, names, emails, URLs and evidence quotes are sealed. A `url:` subject is stored as a keyed hash of the normalised URL, so a deleted event leaves no readable URL behind.
 
-## 4. Store: Postgres
+## 4. The link model
+
+### 4.1 Tiers
+
+| Tier | Written by | Bridges (joins work, extends chains) | Followed by triggers | Shown as |
+|---|---|---|---|---|
+| `verified` | Append, from a signed provider payload through a preset (`fixes` in a signed GitHub payload, a merge or deploy sha) | Yes | Yes | Verified |
+| `asserted` | Append, from refs the writer sent | Yes | Yes | Asserted, with the writer |
+| `extracted` | The linker's deterministic rules (§5.2), only with a grouping or shared relation | Yes | Yes | Extracted, with its method |
+| `inferred` | Scoring or Jev | **No**, it is a suggestion with confidence | **No** | Suggestion, with its band and evidence |
+| `confirmed` | A person accepting a link | Yes | Yes | Confirmed by a person |
+| `rejected` | A person rejecting a link | Blocks the pair (§4.3) | Blocks | Hidden, kept for audit |
+
+**Relation classes** come from the linker's contract. `cluster` relations (`fixes`, `refs`, `reply_to`, `child_of`, `merged_as`, `from`, `discusses`, `implements`) merge work items. `shared` relations (`ships`, `contains`) attach without merging, so one deploy touches every work item it ships. `context` relations (`mentions`) never bridge. A bare URL or key in free text is a `mention`, so "was X fixed by <url>?" no longer joins every chain it names.
+
+**Bridge rule.** A bridge is an edge with `rel_class <> 'context'` and a tier in `verified`, `asserted`, `extracted` or `confirmed`, with no human rejection on its pair. The rule is computed at read time, so changing the policy never rewrites rows. A wrong assertion still bridges, which is why every read shows the tier and who asserted it. A per-org auto-accept bar for `inferred` links (option B) is built but off (§18.2).
+
+### 4.2 Assertion log and current view
+
+`link_log` records each assertion or retraction with its tier, confidence, method, `linker_version`, evidence (at most 20 items, quotes sealed under the evidence event's source key) and, on human rows only, `decided_by`. `edges` is the current view, written in the same transaction. A change closes the current row by setting `until_seq` and inserts the new one, so a read at `asOfSeq = S` sees exactly the edges current at S. Envelope refs are written straight to `edges` as `verified` or `asserted` (origin `envelope`), so there is one read path and one set of labels.
+
+`currentView` folds the log **independently of arrival order**. Human rows come first, the latest by seq winning. Then come machine rows, where for each `(key, linker_version)` the latest by seq wins, and a newer linker version supersedes an older one. A machine row never replaces a current human row, though it is still logged. Silence is not retraction: a linker run that doesn't mention a link leaves it alone, and only an explicit `retract` withdraws one (§6.5).
+
+### 4.3 Human precedence blocks the pair
+
+A person's rejection of A ↔ B blocks **every** machine relation between A and B, in both directions, for every relation and every linker version, until a person reverses it. Blocking one relation isn't enough: the linker re-proposed the same pair under a different relation, and work membership derived from another edge kept the rejected subject in place (§5.4). Membership is derived from the *effective* edges, after blocking, so a rejection splits the work item at once. A confirmation is equally sticky, and only a later human decision undoes either one. People are blocked the same way: rejecting an identity join blocks that actor–person pair for every proposer.
+
+### 4.4 Work items
+
+- **Identity.** `wrk_` plus a hash of the org and the first anchor subject: a ticket, or a PR when there is no ticket. A replay rebuilds the same ids, and a split gives each part back the id of its own first anchor. The linker's ids drifted when union order changed (§5.4), so ids come from the anchor and never from union-find roots.
+- **Creation.** A component of subjects joined by `cluster` bridges becomes a work item once it contains a ticket or a PR. **Every** PR and ticket gets one, even when it is alone. A Slack thread with no anchor stays an ungrouped subject until a bridge attaches it.
+- **Membership.** Members are subjects, not events, so every event on a member subject belongs to the work item without a new row. `part_of` is exclusive and comes from `cluster` bridges. `touches` is shared and comes from `shared` bridges. `via_key` names the edge that put the subject there.
+- **What may not cluster.** A deploy's envelope refs to several PRs are `ships` or `contains`, never `cluster`. A message that names several keys, such as a standup, gets `mentions` to each, never a `cluster` link to all of them. Both merged unrelated work at `72cfee6`.
+- **Lifecycle as events.** `avazal.work.opened|closed|reopened|merged|split|settled` are appended on `work:wrk_…` from the org's built-in `ledger` source. A merge keeps the older item (lower opened seq), marks the younger `merged` with `merged_into` set, emits `avazal.work.merged`, and moves the younger item's members across by closing and reopening their ranges. Reads that receive a merged id follow `merged_into`.
+- **Close rule.** A work item closes when its ticket reaches a done state, or, with no ticket, when every `part_of` PR is merged or closed. It reopens when the ticket reopens or a trusted open PR attaches. When the pending judgements on its members reach zero after a close, `avazal.work.settled` follows.
+
+### 4.5 Triggers over links: dedupe and compensation
+
+- **Order.** Each org's matcher consumes the tail in seq order from a durable cursor row. At seq S a predicate is a pure function of the snapshot at S. Predicates may compare `occurredAt` ("deploy after merge"), but evaluation never runs in `occurredAt` order, so a replay from any cursor produces the same transitions.
+- **Dedupe.** Fires are unique on `(trigger, event)` for event matchers and on `(trigger, work_id, transition)` for work predicates. `transition` counts false→true flips in seq order, so a replay re-derives the same number and `on conflict do nothing` drops it.
+- **Late links.** A late trusted link re-evaluates the work item it changes, at the link's own seq. That took 13.8 ms p95 ⚠. An `inferred` link re-evaluates nothing.
+- **Retraction and compensation.** Fires are never undone, because their effects are external. The fire row keeps the seq it was evaluated at and the link keys it relied on. When a later retraction or rejection turns `holds` false, the trigger re-arms, and the ledger appends `avazal.fire.contradicted` on the fire's subject, naming the fire and the link. A trigger may match that event to compensate (for example "post a correction"). Nothing compensates automatically (§18.2).
+- **Merges.** The survivor's state is the OR of both items' `holds`, with the larger transition count, so a merge alone never fires twice.
+- **Judge changes and outages** never touch triggers, because triggers never follow `inferred` links (§6.5).
+
+### 4.6 Worked example: missed feedback at close (not v1)
+
+Take ticket BIL-42 and PR 6812, plus a Slack thread whose only mention of the PR is a video caption, "PR 6812 walkthrough". The PR's signed `fixes` ref joins it to the ticket. The caption can't be resolved deterministically, because it names no repo, so the thread becomes an `inferred` suggestion, never a member. Three asks follow in the thread, then the last commit, the merge and the ticket's Done. `avazal.work.closed` carries `asOfSeq`, its anchors, `lastCommitAt`, the suggestions with `eventsAfterLastCommit`, and `pendingJudgements`. A later close-time check can filter on that alone, read `work.get` at that seq, and draft a reply about unaddressed asks. This is why suggestions are persisted and readable at close. The check itself is **not** in v1. In the lab, the asks surfaced only after a simulated confirmation, Jev added nothing, and missed-ask questions were not separable by threshold (§6.4). The rows are traced in [data-model §12][dm].
+
+## 5. The linking pipeline
+
+```mermaid
+flowchart LR
+  T["Tail by seq<br/>(per org cursor)"] --> E["1 Explicit refs<br/>verified / asserted"]
+  E --> D["2 Deterministic<br/>closing words, keys, URLs,<br/>sha, thread_ts, session payload"]
+  D -- "extracted<br/>or mention" --> L[("link_log → edges")]
+  D -- "unresolved" --> B["3 Blocking<br/>same org, same repo,<br/>time window, shortlist ≤ 5"]
+  B --> S["4 Scoring<br/>method priors + features"]
+  S -- "≥ judgeBelow or<br/>&lt; abstainBelow" --> L
+  S -- "ambiguous band" --> JQ["link_jobs row<br/>(debounced per root)"]
+  JQ --> J["5 Jev judge<br/>(opt-in, budgeted)"]
+  J -- "inferred + confidence" --> L
+  L --> H["6 Abstain or<br/>human confirm / reject"]
+  H --> L
+```
+
+### 5.1 Stages
+
+1. **Explicit.** Writers' refs and signed provider refs go in at append as `asserted` or `verified`. They're not parsed again.
+2. **Deterministic.** Closing words in signed payloads, ticket keys in PR titles and branches, full URLs, merge and deploy shas, Slack `thread_ts` and agent session payloads produce `extracted` links with a method and a prior (closing word 0.99, title key 0.98, URL 0.97, branch key 0.97, bare key 0.95). A bare PR number is at most a `mention`, because 70–80% of PR-number mentions in the audit fixtures were wrong. A branch name is a candidate only within one repo, and only when the branch was not recycled, because branch joins were about 50% precise.
+3. **Blocking.** Candidates come only from the same org and, where the subject has one, the same repo, inside a time window. At most 5 candidates reach the judge. The shortlist decides recall: in the lab, the identifier-free paraphrase never reached a candidate list, so no judge could recover it. Recall is measured here before the judge is tuned. A bounded semantic retrieval arm is added only if shortlist recall on labelled data calls for it.
+4. **Scoring.** Method priors and features (shared tokens, actor, time gap, thread position). In the lab, scoring was the only stage that improved an outcome (case A).
+5. **Jev judge.** This runs only for the ambiguous band, only when the org has turned AI linking on, and only within budget (§6).
+6. **Abstain or ask.** Below the suggestion bar nothing is written. Above it, an `inferred` suggestion appears in reads with its evidence, and a person confirms or rejects it (`links.decide`).
+
+**Default policy** (from the linker at `4a002ae`, to be recalibrated as in §5.3): abstain below 0.08, suggest at 0.5 and above, judge below 0.92, no auto-accept. The linker's default judge batch of 4 changes to 1 (§6.6).
+
+**Debounce.** Each dirty thread root, or event, upserts one `link_jobs` row per linker version, and `due_at` moves 2 minutes later each time. A thread with 40 replies is judged once per quiet period. A reply marks its root dirty. At `72cfee6`, a reply-only run produced no groups.
+
+### 5.2 What the linker writes
+
+One row per `(from, to, rel)` key in `link_log`, with the method, the prior or score, evidence and the linker version, sealed and bounded. Machine rows validate against the stored schema before they're written. Every row carries its org, and a job never reads or judges across orgs.
+
+### 5.3 Calibration and evaluation
+
+- **Labels.** The labelled corpus is written independently of the linker (asserted), as the lab's was. New labels come from human decisions on real traffic, split by time: the model, priors and thresholds are fitted on earlier weeks and evaluated on later ones.
+- **Per-tier metrics.** Edge precision and recall for each tier and method, node precision over trusted bridges, false bridges from the decoy suite (same number in another repo, recycled branch, multi-key messages, deploy manifests, hedges), work-item coverage (the share of PRs and tickets with a work item), shortlist recall, and the human rejection rate per linker version.
+- **Calibration.** Confidence is calibrated per judge model id and per workflow (linking, identity, close-time asks), on held-out labels, with reliability bins and their counts reported. Scores are never compared across model versions or batch shapes. Until a workflow is calibrated, its output is review-only.
+- **Hedge cues.** The keyword cues ("maybe", "might be") that the linker used to dampen scores were fitted to the fixtures. They're features to be learned from labels, not hand rules.
+- **Gates** (§17). Proposed defaults for Charlie: trusted-bridge edge precision ≥ 98% on the labelled set, zero cross-org and zero cross-repo joins, zero false merges in the deploy and standup decoys, and a work item for 100% of PRs and tickets. Auto-accept (option B) stays off until calibration holds on real traffic.
+
+### 5.4 Audit blockers and their status
+
+The two independent auditors (GPT-6.2 Sol and Claude Opus 5.5) found these at linker `72cfee6`. "Tested" means the linker at `4a002ae` has a test for the fix. The final linker report sets the final status ⚠.
+
+| Blocker found at `72cfee6` | Plan rule | Status at `4a002ae` ⚠ |
+|---|---|---|
+| Linker version labels of 41 characters failed the schema | §3 bounds, §5.2 | Tested ("rows decode with a live version") |
+| Cross-repo joins and cross-tenant judge batches | §5.1 stage 3, §5.2 | Tested (org-isolated batches, repo-scoped branches) |
+| Human rejection didn't take precedence, and `currentView` depended on order | §4.2, §4.3 | Tested ("sticky whatever order") |
+| A rejection blocked one relation, not the pair | §4.3 | Open. The lab journal still blocks the exact relation |
+| Derived work-item membership survived a rejection | §4.3 | Tested ("membership follows human rejections") |
+| `Clusters.find` didn't register roots, so 23% of PRs and tickets, PR 6812 among them, had no work item | §4.4 | Code registers roots now. Coverage not re-measured |
+| Deploy envelope refs merged unrelated work | §4.4 | Tested ("a deploy that ships two PRs never merges") |
+| Standup messages with several keys merged work | §4.4 | Open |
+| Hedge cues were fitted to the fixtures | §5.3 | Open |
+| Branch joins were about 50% precise | §5.1 stage 2 | Partly. The lab still sees one recycled-branch grouping edge per mode |
+| Work ids drifted, and `merged_into` was never emitted | §4.4 | Open |
+| A Jev outage retracted most inferred links, then fired them again | §4.2, §6.5 | Partly ("never retracts on silence"). Re-firing not retested |
+| Missed-ask questions weren't separable by threshold | §4.6, §5.3 | By design: not v1, evaluated separately |
+| Scores were uncalibrated | §5.3 | Open |
+| Raw emails went into prompts | §6.6 | Open |
+| The identity judge re-ran on every batch | §6.3 | Open |
+| Concurrent calls overshot the budget | §6.3 | Tested in process. Production uses the Postgres reservation |
+| A partial judge answer could pick an unanswered candidate | §6.5 | Tested ("never chooses an unanswered candidate") |
+
+## 6. Jev
+
+### 6.1 Placement
+
+Jev (TypeSafe's `jev-1.13.0` at `api.typesafe.ai/v1/systemone`) is called only by link-job workers in the ledger service, through a thin HTTP client in `packages/ledger` (`links/jev-judge.ts`). It is never inside the append transaction, and never on a read or trigger path. It doesn't import `@avazal/ai`, which keeps the ledger workspace-free, and a 100-line client doesn't justify a shared package. Its port is `LinkJudge`, so tests use a fake judge.
+
+### 6.2 Questions it answers
+
+Two kinds: link (does this event belong to candidate X) and identity (is this account that person). Each answer is a score in [0, 1]. Close-time "was this ask addressed" questions are out of v1.
+
+### 6.3 Cost
+
+**Measured** (lab, final). 69 dispatches used 40,849 input and 1,780 output tokens, for $0.001715658, with zero unmetered attempts. A single-question call is about 600 input tokens, or about $0.000025. [TypeSafe pricing](https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost) is $0.042 per million input tokens, with output free and no charge for failed requests. Seven identity dispatches of exactly 469 tokens in the 100k replay may be repeats, worth about $0.0001.
+
+**Per 1k raw events (I).** The lab estimates $0.00361 (100k-based) to $0.00411 (1M-based) for the hot-org mix, extrapolated from measured dispatch rates. These are estimates, not bounds, and they exclude infrastructure and the identity holdout. Two earlier figures are superseded. The "about 10× when every event is eligible" came from re-judging growing prefixes, which the request cache and debounce now prevent. The inferred $0.001–0.002 per 1k was never measured. The data model's assumption-based $0.0105 per 1k (10% of events judged at 2,500 tokens each) ⚠ stays as a conservative ceiling for budgeting.
+
+**Per org-month (I),** over 30 days:
+
+| Org volume | At $0.0036–0.0041 per 1k | At the $0.0105 ceiling |
+|---|---|---|
+| Plan budget: 10 people × 100 events a day (30k a month) | $0.11–0.12 | $0.32 |
+| 5,000 events a day | $0.54–0.62 | $1.58 |
+| 50,000 events a day | $5.42–6.17 | $15.75 |
+
+**Budget.** A `links` pool on `ledger.budgets (org, day, pool)` reserves the worst case (the prompt token cap times the price) atomically before each call, and settles the actual cost after it. When the reservation fails, the job becomes `skipped: over_budget`, and deterministic links still land. The default cap is $0.50 per org per day. An identity question is cached per `(org, actor, candidate set)` and asked again only when its evidence changes, not on every batch.
+
+### 6.4 Accuracy by tier
+
+| Tier | What the evidence shows | Kind | Source |
+|---|---|---|---|
+| `verified`, `asserted` | Trusted traversal: node precision 99.08% and recall 100% on fixture truth. The remaining errors were deliberately wrong assertions | M, synthetic | [spikes] |
+| `extracted` | Node precision 98.98% with mentions as context ⚠. PR-number mentions were 70–80% wrong and branch joins about 50% precise, so both are demoted. One wrong recycled-branch grouping edge per lab mode | M, synthetic | [dm], [lab], §5.4 |
+| `inferred` from scoring | Found the caption link in case A, the only scenario gain. Missed the identifier-free paraphrase, which was never shortlisted | M, synthetic | [lab] |
+| `inferred` from Jev, links | **No measured gain:** the fake judge and Jev add zero checks over scoring at both scales. On missed-ask questions at ≥ 0.8, single and batched calls each found 2 of 3 positives with 0 of 13 false alerts, but missed different cases | M, synthetic | [lab], §6.6 |
+| `inferred` from Jev, identity | **Unproven.** The holdout's pairwise "8/10 against 4/10" compares the fake judge (8/10, mostly by abstaining at a flat 0.35) with Jev (4/10, scoring 8 of 10 pairs above 0.5, so over-matching decoys). Neither supports identity judging. It needs a larger labelled evaluation | M, not quality evidence | [lab] |
+
+So Jev's value is a hypothesis to test on labelled real traffic, behind the opt-in. The design doesn't depend on it.
+
+### 6.5 Availability
+
+An outage means **unknown**, never "no". A job that can't reach Jev keeps its prior decision: existing `inferred` rows stay as they were, and nothing is retracted for lack of an answer. A partial answer abstains on the candidates it didn't score. Jobs retry with backoff up to 5 attempts, then become `skipped: judge_down`, and the sweeper retries them later. A global circuit breaker stops claiming for a minute after repeated 5xx responses or timeouts. Successful requests are cached by `(org, model, prompt hash, evidence hash)`, so a recovery replays only what changed, and the machine-row unique index makes a rerun a no-op. Deterministic linking, reads and triggers carry on without Jev, and each org has at most 5,000 pending jobs (the oldest become `skipped: backlog`). Reads show `pendingJudgements` and "linking…".
+
+### 6.6 Privacy, disclosure and batching
+
+- **What it sees.** The worker decrypts the concise event (title plus the first 1,500 tokens of text) and up to 5 candidate titles in the ledger service, sends them, and drops the plaintext. Actor emails and names are replaced with stable per-request pseudonyms before sending. Raw emails in prompts were an audit blocker. Only sealed quotes are stored.
+- **TypeSafe's terms.** Their docs say inputs are not used for training. Standard retention is unspecified. Zero data retention is available on request, but our account setting is **unverified**.
+- **Disclosure.** `docs/plans/trust.md` already notes that the Workspace's inbox sorting sends email content to typesafe.ai without disclosure, and ledger text would have the same problem. AI linking is therefore an org setting next to the Slack writer, "Use AI to link related work (sends excerpts to typesafe.ai)". It needs an admin, and stays off and unavailable until typesafe.ai is listed as a subprocessor and ZDR is confirmed on the account.
+- **Spend so far.** Every test used synthetic data, within approved budgets under a total cap of $15.
+- **Batching policy.** One candidate group per call, at concurrency the worker controls, and never mixing orgs. Batching independent groups saved 24–28% of input tokens in both auditors' controlled tests (about 39% in one shared-state variant), but it shifted scores by a mean of 0.04 and up to 0.19, showed order effects, and flipped decisions at 0.5, 0.7 and 0.9. Near a threshold, scores from a batch are not interchangeable with single-call scores. A batched shape may be used only for questions calibrated in that exact shape, and none are yet.
+
+## 7. Store: Postgres
 
 **Append-only tables in a `ledger` schema in the existing database, unpartitioned at first, with each event's body in one JSONB column. No ClickHouse for the MVP.** The ledger owns `ledger.*` and its own migration journal. Auth tables stay owned by the workspace's migrations (PR 9.1).
 
-**The store is swappable.** `EventStore` (§10) is the only port that reads or writes events. No SQL on `ledger.events` or `ledger.refs` lives outside its Postgres layer, and a test greps for it. We move to ClickHouse or similar when the load test or production shows search or timeline p95 above twice its target, or retention vacuum can't keep up. Then `search` and `timeline` get a second implementation fed from the append path. Append, dedupe and `chain` stay on Postgres, because they need exact uniqueness and recursive joins.
+**The store is swappable.** `EventStore` and `LinkStore` (§13) are the only ports that read or write ledger tables, and a test fails on SQL anywhere else (the spike already enforces this for `EventStore`). We move search and timeline to ClickHouse or similar when the load test or production shows search p95 over 200 ms or more than 1% of searches truncated by the time box (§7.3), timeline p95 over twice its target, or retention vacuum can't keep up. Append, dedupe, links, membership and `work` stay on Postgres, because they need exact uniqueness, one seq and recursive joins.
 
-**Volume, as a budget.** About 100 events per person per day and about 4 KB per event with indexes: 1.2 TB a year at 100 ten-person orgs. Each org has a daily event cap and a storage quota. The p95s below are targets for the load test (phase 9).
+### 7.1 Schema
 
-| Query | Access path | Target p95 |
+```mermaid
+erDiagram
+  events ||--o{ edges : "from_ref (event or subject)"
+  link_log ||--|| edges : "projects (humans first, by seq)"
+  edges }o--o{ work_members : "via_key"
+  work_items ||--o{ work_members : "work_id"
+  work_items ||--o{ events : "lifecycle on work:wrk_…"
+  identity_log ||--|| identities : "projects"
+  identities }o--o{ events : "actor"
+  work_items ||--o{ trigger_state : "(trigger, work_id)"
+  trigger_state ||--o{ fires : "(trigger, work_id, transition)"
+  link_jobs }o--|| budgets : "reserve, settle (links pool)"
+```
+
+| Table | Key and indexes | Notes |
 |---|---|---|
-| Timeline: a person, today | B-tree `(org, actor, occurred_at)` | < 20 ms |
-| Type or type prefix | B-tree `(org, type text_pattern_ops, occurred_at)`, so prefixes use the index whatever the collation | < 20 ms |
-| Chain: one item | Recursive walk over `ledger.refs (org, to)`, policy joined per hop, depth 6, 500 rows | < 50 ms |
-| Search | Blind-index GIN on `search_terms`, then time | < 200 ms |
+| `events` | `(org, source, dedupe_key)` unique; `seq` from `ledger.seq`; B-trees `(org, actor, occurred_at)`, `(org, type text_pattern_ops, occurred_at)`, `(org, occurred_at, id)`; GIN on `search_terms` | JSONB body, sealed fields |
+| `link_log` | PK `(org, seq)`; unique `(org, key, linker_version, op, evidence_hash) where decided_by is null`; `(org, key, seq desc)` | `key` is 16 bytes of sha256 over `(from, to, rel)`, shared with the linker |
+| `edges` | PK `(org, key, seq)`; unique current `(org, key) where until_seq is null`; `(org, from_ref)` and `(org, to_ref)` where current | Replaces `refs`. `rel_class`, `tier`, `confidence`, `origin` (`envelope` or `log`) |
+| `work_items` | PK `(org, id)` | `state` is `open`, `closed` or `merged`; also `anchor`, `merged_into`, `opened_at`, `last_at`, `seq` |
+| `work_members` | PK `(org, subject, work_id, seq)`; unique current `part_of` per subject; `(org, work_id, subject)` | `kind` is `part_of` or `touches`; `via_key`, `until_seq` |
+| `identity_log`, `identities` | Log PK `(org, seq)`; projection PK `(org, actor, person_id)`; unique `(org, actor) where applied` | |
+| `link_jobs` | PK `(org, root, linker_version)`; `(due_at) where state = 'pending'` | States `pending`, `leased`, `done`, `skipped`, `failed`, with a reason |
+| `budgets` | `(org, day, pool)` | Pools `runs`, `fit` and `links`; `cap_usd`, `reserved_usd`, `spent_usd` |
+| `trigger_state`, `trigger_cursors`, `fires` | `(org, trigger, work_id)`; `(org, trigger)`; fires unique `(trigger, event)` or `(trigger, work_id, transition)` | Fires keep `cause_seq` and the link keys they relied on |
+| `watermarks` | `(org)` | Locked by every seq writer |
+| Also | `sources`, `deliveries`, `match_queue`, `keys`, `dedupe` | As in §8 and §12 |
 
-Postgres gives exact dedupe in the append transaction, which triggers need, and our queries are lookups, not [PostHog](https://posthog.com/blog/how-we-turned-clickhouse-into-our-eventmansion)-style aggregates.
+The full DDL sketch is in [`data-model-schema.sql`][dmsql] ⚠. The projections can be rebuilt from `events.body`, `link_log` and `identity_log`, in about 11 s at 1M ⚠.
 
-**Retention and partitions.** Retention is per plan, deleted in batches. When partitioning comes, dedupe moves to an unpartitioned `ledger.dedupe` table written in the same transaction.
+### 7.2 Targets and measurements
 
-**Forgetting.** Each source's rows are sealed under a `ledger:<sourceId>` key scope, so removing a source crypto-shreds its events, backups included. `KeyScope` (today `chat|mail|org`) and the KMS policy in `infra/server.sh` change in the core phase. Forgetting a person wipes their sealed fields and mappings.
+Volume budget: about 100 events per person per day, at about 3.5 KB per event with indexes before WAL, backups and sealing (M at 1M: 3.19 GiB). That is about 1.2 TB a year at 100 ten-person orgs. Link evidence adds about 5% ⚠. Each org has a daily event cap and a storage quota. The p95 figures below are local, single-machine measurements with 128 MB shared buffers.
 
-## 5. Intake
+| Query or write | Target p95 | Measured p95 at 1M | Source |
+|---|---|---|---|
+| Person timeline, today, grouped by work item | < 20 ms | 9.9 ms (page 2: 9.7) ⚠. A week: 62 ms | [dm] |
+| Type or type prefix | < 20 ms | 2.4 ms | [spikes] |
+| `work.get` / chain over `edges`, depth 6, 500 rows | < 50 ms | 4.1 / 5.9 ms ⚠. A 551-node fan-out at cap 500: 18.4 ms | [dm], [spikes] |
+| Search, common term, 2 readers + 2 writers | < 200 ms | Two-phase worst case 85 ms ⚠ (§7.3) | [dm] |
+| Append 100 events | — | 40.4 ms ⚠; 55.8 ms with 2 writers, 64.7 ms with the linker writing too | [dm] |
+| Link log append 100 | — | 11.1 ms ⚠ | [dm] |
+| Late trusted link → trigger | — | 13.8 ms, fires once, replay 0 ⚠ | [dm] |
 
-**One generic intake: verify, store the delivery, map it to envelopes, append. No provider gets a connector.**
+**Throughput (M).** One hot-org writer sustained about 5,700–5,900 events/s in 100-event batches. Two same-org writers committed about 1,327 events/s while readers ran. Same-org writers serialize on the watermark by design, so the per-org write ceiling is one writer's rate. Many-org concurrency, checkpoint stalls and GIN maintenance under write load are not characterized.
+
+### 7.3 Search and the 10M risk
+
+Search uses an org-keyed HMAC per normalised token, with GIN array containment for exact all-word matching. There's no stemming, substring, typo tolerance or ranking, because plaintext indexes would break sealing. The blind index still leaks token frequencies and access patterns.
+
+**The unbounded plan misses at 1M.** The common term "checkout timeout" read 29,695 bitmap candidates. Its p95 was 222 ms idle in the spike (PostgreSQL 18.3), 203 ms in Sol's rerun (PostgreSQL 16.15) and 177 ms in Opus's (±3 ms repeat noise), and 178 ms idle and 208 ms loaded in the data model's baseline ⚠. The spread is hardware and configuration, and a difference in method is not ruled out. The 200 ms budget fails either way. Opus projects over 1 s at 10M.
+
+**Decided shape: two-phase.** First read the newest 2,000 org rows by `(occurred_at, id)` and keep the matches. If fewer than a page (26) match, run the exact GIN tail over older rows, sorted on `occurred_at + interval '0'` so the planner can't pick the ordered index walk that cost 2.76 s on a no-match term. Results are exactly newest-first. The data model measured a worst p95 of 85 ms loaded across common, broad, low-frequency, rare and no-match terms ⚠. That isn't independently verified yet. Opus measured two variants: newest-2,000 then the index at 4.3 / 19.5 ms, and int8 hashed terms at 90 ms.
+
+**Remaining worst case.** A term common in old rows but absent from the newest 2,000 forces the tail: 223 ms common and 332 ms broad ⚠. The tail therefore runs in a savepoint with `SET LOCAL statement_timeout = '150ms'`. On timeout it returns the head hits, `older: "truncated"`, and a cursor bounded by `to`, and the caller narrows by date. That bounds latency by construction, but the time box itself is unmeasured. `fastupdate` stays on, because turning it off left search p95 where it was and raised append p95 from 38 to 56 ms ⚠. Rejected alternatives are listed in [data-model §2][dm].
+
+**10M is unmeasured.** The data model's 10M seed did not finish. The head phase is bounded at 2,000 rows whatever the size, but the tail and the truncation rate grow with history. The load test (phase 9) runs at 10M, and its truncation rate decides the ClickHouse trigger above.
+
+### 7.4 Live tail and snapshots
+
+Every subscriber, including the linker, the work deriver and the trigger matcher, runs the same loop:
+
+1. `LISTEN ledger_tail` and wait for the acknowledgement.
+2. Catch up: `seq > cursor and seq <= watermark`, in seq order.
+3. On any notification for the org, catch up again. The payload is only a wake.
+4. Every 30 seconds, and on reconnect, catch up regardless.
+
+Writers `pg_notify` inside the seq transaction. Replaying before `LISTEN`, as the previous plan said, lost the commit that landed in the gap until the drain. `LISTEN` first lost none. Without the per-org commit-order lock, 4 concurrent writers lost 4 of 2,000 commits ⚠.
+
+**Snapshots.** A cursor carries `asOfSeq = S`. Events filter on `seq <= S`. Edges and membership use `seq <= S and (until_seq is null or until_seq > S)`, and identities fold the log at S. Remapping a work item and an identity between pages left the pinned page 2 unchanged ⚠. Edge ranges follow the same pattern but weren't measured on their own. Cursors are signed and bound to the filter and principal; the spike's cursors were not.
+
+### 7.5 Retention and partitions
+
+Retention is per plan, deleted in batches, and the logs follow event retention. When partitioning comes, dedupe moves to an unpartitioned `ledger.dedupe` table written in the same transaction. Vacuum on the logs is unmeasured.
+
+### 7.6 Forgetting
+
+Each source's rows, including evidence quotes, are sealed under a `ledger:<sourceId>` key scope, so removing a source crypto-shreds its events, backups included. `KeyScope` (today `chat|mail|org`) and the KMS policy in `infra/server.sh` change in the core phase. Forgetting a person hard-deletes their `identity_log` and `identities` rows and wipes their sealed fields. Link rows hold no names.
+
+## 8. Intake
+
+**One generic intake: verify, store the delivery, map it to envelopes, append. No provider gets a connector. Text is not parsed into links at intake; the linker does that afterwards (§5).**
 
 **Two doors.**
 
@@ -154,7 +423,7 @@ Postgres gives exact dedupe in the append transaction, which triggers need, and 
 
 **Sources.** A source (`src_…`) has a name, signing secrets, a scheme, an optional mapping and limits. Any `ledger:write` key may create one by naming it, as decided. Creation is limited atomically per org (50 sources, 10 a day per key), and run credentials cannot create sources.
 
-**Launch sources: GitHub and Slack, as swappable adapters.** A source adapter is one interface, `SourceAdapter { verify, map }`, and each source row names its `kind`. A registry `Layer` built from `Config` picks the implementation per kind, so replacing an adapter is a new `Layer`, not an edit to intake. `generic` is Standard Webhooks plus a mapping. `github` uses GitHub's signature and the payload reader that moves out of the Workspace (§8). `slack` is the Workspace writer below, and a custom Slack app can later replace it under the same kind. Linear comes after launch as a preset.
+**Launch sources: GitHub and Slack, as swappable adapters.** A source adapter is one interface, `SourceAdapter { verify, map }`, and each source row names its `kind`. A registry `Layer` built from `Config` picks the implementation per kind, so replacing an adapter is a new `Layer`, not an edit to intake. `generic` is Standard Webhooks plus a mapping. `github` uses GitHub's signature and the payload reader that moves out of the Workspace (§11). `slack` is the Workspace writer below, and a custom Slack app can later replace it under the same kind. Linear comes after launch as a preset.
 
 **Signatures.** The default is [Standard Webhooks](https://www.standardwebhooks.com/). A `github` source uses GitHub's scheme instead. Each scheme is a pure function that compares in constant time and applies its own freshness rule: a five-minute timestamp window where the scheme signs one, and delivery-id dedupe for 7 days where it doesn't (GitHub). Rotation keeps two secrets valid for 24 hours.
 
@@ -164,63 +433,55 @@ Postgres gives exact dedupe in the append transaction, which triggers need, and 
 
 **Limits.** 1 MB per delivery, 64 KB of `data`, JSON depth 32, 50 refs per event and 100 events per call. Each org gets 20 events a second with bursts to 500, plus a daily cap and a storage quota by plan (413 or 429 with `Retry-After`).
 
-**Slack comes from the workspace,** which owns the Slack app. It writes with a service credential, under a positive eligibility rule. A message is sent only if `conversations.info` confirms a public channel (`is_channel`, not `is_private`, not `is_ext_shared`) of the installed team, and the org admin has turned the Slack writer on in ledger Settings. Once it is on, full message text is stored by default, as decided. Whether the writer starts off or on for a new org is an open decision for Charlie (§16). Slack Connect and shared channels stay out, as do DMs and private channels. This supersedes the pointer-only recommendation in the market research (§1). The deletion contract has four parts: an edit appends `slack.message.edited`, a delete wipes the original's sealed fields, a channel turning private wipes the channel's events, and an uninstall destroys the source key. Model calls see Slack text only inside that org's own fit checks and agent runs.
+**Slack comes from the workspace,** which owns the Slack app. It writes with a service credential, under a positive eligibility rule. A message is sent only if `conversations.info` confirms a public channel (`is_channel`, not `is_private`, not `is_ext_shared`) of the installed team, and the org admin has turned the Slack writer on in ledger Settings. Once it is on, full message text is stored by default, as decided. Slack Connect and shared channels stay out, as do DMs and private channels. This supersedes the pointer-only recommendation in the market research (§1). The deletion contract has four parts: an edit appends `slack.message.edited`, a delete wipes the original's sealed fields, a channel turning private wipes the channel's events, and an uninstall destroys the source key. Model calls see Slack text only inside that org's own fit checks, agent runs and, when AI linking is on, link jobs (§6.6).
 
 **Egress.** Refs never cause a fetch. Webhook actions go only to `https` URLs that resolve to public addresses, re-checked at connect time, with no redirects followed. They leave through the ledger service's own network path.
 
-## 6. Identity and links
+## 9. Identity
 
-**Events store the writer's actor key, and `ledger.identities` maps keys to people at read time,** so a mapping added today also covers last month. Mappings never come from display names:
+**Events store the writer's actor key, and identity is a log of join assertions read at query time,** so a mapping added today also covers last month, and a cursor read folds the log as of its `asOfSeq`.
 
-- **Linked accounts.** A member's linked GitHub, Google or Slack account maps their actor key automatically. Provider keys are scoped where ids are not global: `slack:user:<teamId>:<userId>`.
-- **Email hints.** A writer's email hint that matches a member's verified email shows as a suggestion in Settings, and one confirmation maps it.
-- **Verified links.** `people.link` needs the `people:link` scope, which only org admins and the workspace's service credential hold.
+- **Verified, applied automatically.** A member's linked GitHub, Google or Slack account, or an exact match to a member's verified email. Provider keys are scoped where ids are not global: `slack:user:<teamId>:<userId>`.
+- **Inferred, suggested only.** Email hints, display-name matches and Jev proposals appear in Settings → People with their evidence. They are never applied without an admin, because identity judging is unproven (§6.4).
+- **Decided, sticky.** An admin's `confirmed` or `rejected` row wins over every machine row, whatever the order, until a later human decision. A rejection blocks that actor–person pair for every proposer (§4.3).
+- **Never from display names alone.** Two people with one name stay apart unless a verified or confirmed join says otherwise.
 
-`people.find` returns `match: "exact"` only for a verified mapping or the caller's own `me`. Anything else is `candidates`, and the agent asks.
+`people.find` returns `match: "exact"` only for an applied mapping or the caller's own `me`. Anything else is `candidates`, and the agent asks. Normal reads cost 7.7 ms p95 through the projection, and as-of reads 7.6 ms through the log ⚠.
 
-**Links are written at ingest, and chains come from a bounded query, not a graph store.** `ledger.refs (org, to, event_id, rel, basis)` is written in the append transaction.
-
-| From | Ref | Rule | Basis |
-|---|---|---|---|
-| Any event | anything | Refs the writer sends | asserted |
-| Any event | URL, ticket key | Parsed from title or text | derived |
-| PR | `fixes` ticket | Linear key in a signed GitHub payload | verified |
-| Merge, deploy | `contains` commit | The sha in a signed payload | verified |
-
-`chain` walks refs both ways, to depth 6 and at most 500 events, joining `visible(viewer)` at every hop. A hidden event therefore never connects two visible ones.
-
-## 7. Reads: the public contract
+## 10. Reads: the public contract
 
 **Four read tools, one write tool and one trigger tool, each a `POST /v1/<resource>.<verb>` operation with a scope and a risk annotation.**
 
 | Tool | Operation | Scope | Risk | Returns |
 |---|---|---|---|---|
 | `people` | `people.find` | `ledger:read` | read | Up to 5 people, `exact` or `candidates` |
-| `timeline` | `timeline.get` | `ledger:read` | read | Chains a person touched, latest state each |
-| `chain` | `chains.get` | `ledger:read` | read | One chain in time order, refs labelled |
-| `search` | `events.search` | `ledger:read` | read | Matching events, newest first, every word must match |
+| `timeline` | `timeline.get` | `ledger:read` | read | A person's work-item groups and ungrouped subjects, latest state each |
+| `work` | `work.get` | `ledger:read` | read | One work item from an event id, subject or work id: members, events in time order (500 at most), links with tier, suggestions, `pendingJudgements` |
+| `search` | `events.search` | `ledger:read` | read | Matching events, newest first, every word must match, `older: "truncated"` when the time box hits |
 | `log` | `events.write` | `ledger:write` | write | Per-event results and stored events |
 | `triggers` | `triggers.list/create/update/delete` | `triggers:write` | write, delete | The trigger as saved |
-| — | `people.link` | `people:link` | admin | The mapping |
+| — | `people.list`, `people.suggestions` | `ledger:read` | read | People with linked actors and tier; pending joins with evidence |
+| — | `people.decide`, `people.link`, `people.unlink`, `people.merge` | `people:link` | admin | The decision as a new assertion |
+| — | `links.decide` | `links:decide` | write | Confirm or reject a suggestion |
 | — | `sources.*`, `deliveries.list` | `ledger:write` | write | Sources and recent deliveries |
 
-"What's Charlie working on today?" is `people`, then `timeline`. "Has that shipped?" is `chain`. Tools return events, never rankings of people.
+"What's Charlie working on today?" is `people`, then `timeline`. "Has that shipped?" is `work`. Tools return events and links with their tiers, never rankings of people. The tool previously planned as `chain` is renamed `work` before launch, while nothing depends on it.
 
 **Shape.** RPC-style `POST` with JSON, as in the Workspace API today ([`public-api-model.md`](../design/public-api-model.md)). Lists return `{ items, nextCursor }`, 25 by default and 100 at most. Errors carry a `hint` that names the fix. Versioning waits for the first breaking change.
 
-**Cursors.** A history cursor encodes `(occurred_at, id)` and an `asOfSeq` watermark from the first page, so a page set is a snapshot. The live log sends its last `seq`, the server replays everything after it, then switches to `LISTEN`, so a dropped notification costs nothing.
+**Cursors.** A history cursor encodes `(last_at or occurred_at, id)` and an `asOfSeq` watermark from the first page, so a page set is one snapshot of events, links, membership and identity (§7.4). Timeline pages by `(last_at, group_id)`, so a work item never splits across pages: at 1M, 26 groups a page with no duplicates across pages ⚠. The live log follows the tail loop in §7.4.
 
-**Small answers.** Events are concise by default, and `format: "detailed"` adds refs and a trimmed body. Responses stop near 8k tokens with a hint to narrow, as [Anthropic's guide to agent tools](https://www.anthropic.com/engineering/writing-tools-for-agents) advises.
+**Small answers.** Events are concise by default, and `format: "detailed"` adds links with tier and confidence and a trimmed body. Responses stop near 8k tokens with a hint to narrow, as [Anthropic's guide to agent tools](https://www.anthropic.com/engineering/writing-tools-for-agents) advises.
 
-## 8. Triggers
+## 11. Triggers
 
 **Decided: triggers match, check fit and fire. Their actions are "run an agent", built in from day one, and a signed webhook. They run on the trigger runtime that moves out of the Workspace (below).**
 
-- **Match** filters on source, type or prefix, subject, person and refs.
-- **Chain predicates** ("the deploy contains a PR from a P0 ticket") are evaluated per chain on each new event in it. They fire on the transition from false to true, recorded in `ledger.trigger_state (trigger, chain)`. They fire again only after a false. "Tell the customer when their ticket ships" therefore fires once, with no long wait.
-- **Origin filter.** By default, triggers ignore events written by any ledger agent run, backfills and `replayed` events, across all triggers, not only the one that started the run. A trigger can opt in to run output, with a causal depth cap of 2.
-- **Fit.** A trigger with a prompt runs one `LanguageModel.generateObject` call with a Schema verdict. The event goes in a delimited block, as data. The fit check sees the concise event, never full text. Its cost is reserved from the org's budget first.
-- **Fire** inserts `ledger.fires`, unique on `(trigger, event)` or `(trigger, chain, transition)`, in state `pending`, then wakes the action job. The webhook action is a Standard Webhooks POST under the egress rule (§5). It sends `webhook-id = fire id`, so receivers can dedupe.
+- **Match** filters on source, type or prefix, subject, person, links and `avazal.work.*` lifecycle events.
+- **Work predicates** ("the deploy touches a work item with a P0 ticket and an agent-session PR") are evaluated per work item, over its `part_of` and `touches` members, in seq order (§4.5). They fire on the transition from false to true, recorded in `ledger.trigger_state (trigger, work_id)`, and fire again only after a false. "Tell the customer when their ticket ships" therefore fires once, with no long wait. Only bridges count, never `inferred` links. The spike's trusted deploy predicate (verified deploy → commit ← merged PR, asserted or verified PR → session, verified PR → ticket) found all 100 positives and excluded all 200 controls.
+- **Origin filter.** By default, triggers ignore events written by any ledger agent run, backfills and `replayed` events, across all triggers, not only the one that started the run. A trigger can opt in to run output, with a causal depth cap of 2. Work lifecycle events are not filtered.
+- **Fit.** A trigger with a prompt runs one `LanguageModel.generateObject` call with a Schema verdict. The event goes in a delimited block, as data. The fit check sees the concise event, never full text. Its cost is reserved from the org's `fit` pool first.
+- **Fire** inserts `ledger.fires` in state `pending`, unique as in §4.5, then wakes the action job. The webhook action is a Standard Webhooks POST under the egress rule (§8). It sends `webhook-id = fire id`, so receivers can dedupe.
 
 ### The runtime moves out of the Workspace
 
@@ -244,23 +505,23 @@ Today's trigger runtime is `packages/ambient` (102 source files) plus the run wa
 - **GitHub dedupe** ([`triggers-slack-github.md`](../plans/triggers-slack-github.md)). The delivery GUID makes a redelivery a no-op. Event keys such as `pr:{repo}:{n}:merged:{merge_commit_sha}` collapse two webhooks for one merge into one fire. Inline review comments are ignored, and checks use `check_suite`, so one push fires once. Events from our own GitHub App are dropped before matching. A later event on a PR with a running run is forwarded to that run instead of starting another.
 - **Pause.** A broken key, the daily cap or running out of credits pauses the trigger and tells the owner once per pause. A failed run doesn't pause it.
 
-**Added on the ledger side:** firing on a transition and the origin filter, because chains and envelope origins exist only in the ledger. The ledger implements the ports over `ledger.fires`, `ledger.runs` and `ledger.budgets`.
+**Added on the ledger side:** work predicates with transitions, the contradiction event and the origin filter, because work items and envelope origins exist only in the ledger. The ledger implements the ports over `ledger.fires`, `ledger.runs` and `ledger.budgets`.
 
 **Today's Workspace triggers become ledger triggers,** with Slack as their source and the agent action replying in Slack, one kind at a time after launch, each deleting its Workspace path (phase 11). The Slack app then keeps only posting, interactivity, its writer and its ports. Running them through Workspace ports would keep the Slack app as involved as today.
 
 ### The agent action
 
-**Launch harness: Codex.** The capability gate requires secret injection, model choice, cancel, an event cursor and an idempotent start. Codex has all five in `packages/agents/src/harness/codex/codex-agents.ts`: it passes `input.model` (line 78) and `input.secrets` (line 87), sends `input.requestId` as the `idempotency-key` header on create (line 187), reads events from a cursor (line 198) and cancels (line 221). Capy comes next. It sends `requestId` and the secrets on create, but its start ignores `input.model`, so it needs model choice first (PR 7.6). No harness can look a run up by request id, because every `find` takes a session id. Claude, Cursor, Devin and Hoplite are added as they pass the gate. The cloud harness clients move to `packages/harnesses` (§11).
+**Launch harness: Codex.** The capability gate requires secret injection, model choice, cancel, an event cursor and an idempotent start. Codex has all five in `packages/agents/src/harness/codex/codex-agents.ts`: it passes `input.model` (line 78) and `input.secrets` (line 87), sends `input.requestId` as the `idempotency-key` header on create (line 187), reads events from a cursor (line 198) and cancels (line 221). Capy comes next. It sends `requestId` and the secrets on create, but its start ignores `input.model`, so it needs model choice first (PR 7.6). No harness can look a run up by request id, because every `find` takes a session id. Claude, Cursor, Devin and Hoplite are added as they pass the gate. The cloud harness clients move to `packages/harnesses` (§14).
 
 - **Credential.** Each run gets an `avr_` credential in `ledger.keys`. It is bound to the org and the run, grants only `ledger:read`, `log` to the run's own subject and `reply` to preauthorized targets, and cannot create sources. It expires 5 minutes after the run's timeout and is revoked when the run settles. It reaches the harness only through secret injection.
-- **Context.** The trigger's prompt comes first. Then come the event and its chain in the concise format, capped at 8k tokens, inside a delimited block marked as untrusted data. The agent can read more with its credential.
-- **Reply.** `reply(to, text)` may target only the subjects in the fire's chain, fixed at fire time. Access is checked again when sending. The ledger posts as the trigger's owner only where the owner's linked GitHub, Linear or Slack token proves that identity and scope. Otherwise it saves the reply as a draft on the run for the owner to send. Each reply carries `run id + target` as the provider's idempotency key where the provider accepts one. Where it doesn't, the ledger looks for its own marker on the target before retrying. Three replies per run at most.
-- **Record.** `avazal.run.started`, `avazal.run.replied`, `avazal.run.drafted` and `avazal.run.finished` or `avazal.run.failed` on `avazal:run:<id>`, with a `from` ref to the triggering event. Runs sit in the chain they acted on, with harness, model, duration and cost when the harness reports it.
-- **Budgets.** Reserved durably before every model call or start, in one transaction on `ledger.budgets (org, day)`. The reservation counts running runs (3 per org), the daily run cap, the monthly spend cap, and the 10-minute cool-down per trigger and subject. A failed reservation records `skipped: over_budget` on the fire.
+- **Context.** The trigger's prompt comes first. Then come the event and its work item in the concise format, capped at 8k tokens, inside a delimited block marked as untrusted data. The agent can read more with its credential.
+- **Reply.** `reply(to, text)` may target only the subjects in the fire's work item, fixed at fire time. Access is checked again when sending. The ledger posts as the trigger's owner only where the owner's linked GitHub, Linear or Slack token proves that identity and scope. Otherwise it saves the reply as a draft on the run for the owner to send. Each reply carries `run id + target` as the provider's idempotency key where the provider accepts one. Where it doesn't, the ledger looks for its own marker on the target before retrying. Three replies per run at most.
+- **Record.** `avazal.run.started`, `avazal.run.replied`, `avazal.run.drafted` and `avazal.run.finished` or `avazal.run.failed` on `avazal:run:<id>`, with a `from` ref to the triggering event. Runs sit in the work item they acted on, with harness, model, duration and cost when the harness reports it.
+- **Budgets.** Reserved durably before every model call or start, in one transaction on the `runs` pool of `ledger.budgets`. The reservation counts running runs (3 per org), the daily run cap, the monthly spend cap, and the 10-minute cool-down per trigger and subject. A failed reservation records `skipped: over_budget` on the fire.
 - **Start.** The request id is persisted on the run row before `start` and sent as the harness's idempotency key. After an ambiguous failure, the runner retries `start` with the same key, at most 3 times, and the provider returns the session it already made. The session id is stored as soon as it comes back, and from then on the run is only polled, never started again. The capability test proves the dedupe on staging: two starts with one key return one session. A harness that fails it is not selectable.
 - **Watch.** The moved run watcher claims a run with a lease, renews it, streams harness frames from the cursor stored on the run row and appends them. If a worker dies, its lease expires, and another worker claims the run and resumes from the cursor. At 30 minutes from start, measured on `Clock`, the runner calls `cancel`.
 
-## 9. Auth
+## 12. Auth
 
 **One account system, two issuers, and no shared OAuth state. Each product has its own OAuth tables, one resource and its own keys.**
 
@@ -272,12 +533,12 @@ Today's trigger runtime is `packages/ambient` (102 source files) plus the run wa
 - **Discovery.** The ledger issuer is `https://www.avazal.com/api/auth`. Its metadata lives at the path-qualified `https://www.avazal.com/.well-known/oauth-authorization-server/api/auth` (RFC 8414), and protected-resource metadata at `https://api.avazal.com/.well-known/oauth-protected-resource/mcp`. Both name the exact issuer, read from config, never from the forwarded host.
 - **Cookies.** Host-only on each web host, as Better Auth [advises](https://better-auth.com/docs/concepts/cookies) when a subdomain (Mintlify's `docs`) is less trusted.
 - **Keys.** Ledger API keys (`avl_`) and run credentials (`avr_`) live hashed in `ledger.keys`, not in Better Auth's `apikey` table. Workspace `avz_` keys are unchanged. Neither server accepts the other's keys.
-- **Scopes.** `ledger:read`, `ledger:write`, `triggers:write` and `people:link`. Run credentials hold narrower grants (§8).
+- **Scopes.** `ledger:read`, `ledger:write`, `links:decide`, `triggers:write` and `people:link`. Run credentials hold narrower grants (§11).
 - **Visibility.** Open within the org, through the one `visible(viewer)` seam (§2).
 
-## 10. How Effect builds it
+## 13. How Effect builds it
 
-The `effect`, `code-standards` and `charlie` skills govern the code, as the standards table in §12 spells out.
+The `effect`, `code-standards` and `charlie` skills govern the code, as the standards table in §16 spells out.
 
 **Errors are `Schema.TaggedError`s with HTTP status annotations,** so the API, OpenAPI and MCP share them.
 
@@ -293,8 +554,8 @@ export class Viewer extends Context.Tag("@avazal/ledger/Viewer")<Viewer, {
 
 export class EventStore extends Context.Tag("@avazal/ledger/EventStore")<EventStore, {
 	readonly append: (org: OrgId, events: ReadonlyArray<Normalized>) => Effect.Effect<number, StoreError>;
-	readonly timeline: (q: TimelineQuery) => Effect.Effect<Page<ChainView>, StoreError, Viewer>;
-	readonly chain: (ref: ChainRef) => Effect.Effect<ChainView, StoreError | NotFound, Viewer>;
+	readonly timeline: (q: TimelineQuery) => Effect.Effect<Page<WorkGroup>, StoreError, Viewer>;
+	readonly work: (ref: WorkRef) => Effect.Effect<WorkView, StoreError | NotFound, Viewer>;
 	readonly search: (q: SearchQuery) => Effect.Effect<Page<LedgerEvent>, StoreError, Viewer>;
 }>() {}
 
@@ -315,9 +576,9 @@ export const fit = (prompt: string, event: string) =>
 **Layers are wired by dependency, not merged.** `Layer.mergeAll` does not feed one layer to another, so the graph is explicit:
 
 ```ts
-const StoreLive = EventStoreLive.pipe(Layer.provide(DatabaseLive));
-export const LedgerLive = Layer.mergeAll(IntakeLive, TriggersLive, AgentRunnerLive).pipe(
-	Layer.provide(ModelLive),
+const StoreLive = Layer.mergeAll(EventStoreLive, LinkStoreLive).pipe(Layer.provide(DatabaseLive));
+export const LedgerLive = Layer.mergeAll(IntakeLive, LinkerLive, TriggersLive, AgentRunnerLive).pipe(
+	Layer.provide(Layer.mergeAll(ModelLive, LinkJudgeLive, LinkPolicyLive)),
 	Layer.provideMerge(StoreLive),
 );
 ```
@@ -327,6 +588,9 @@ export const LedgerLive = Layer.mergeAll(IntakeLive, TriggersLive, AgentRunnerLi
 | Part | Port | Chosen in |
 |---|---|---|
 | Event store | `EventStore` | `StoreLive` in the API's layer graph |
+| Link store | `LinkStore`: `link_log`, `edges`, `work_*`, `identity_*`, `link_jobs` | `StoreLive` |
+| Link judge | `LinkJudge`: Jev, or the fake in tests | `LinkJudgeLive`, absent when AI linking is off |
+| Link policy | `LinkPolicy`: thresholds, batch size, auto-accept | `LinkPolicyLive` from `Config`, later per org |
 | Sources | `SourceAdapter` | Registry `Layer` from `Config`, keyed by the source's `kind` |
 | Harnesses | `HarnessClient` (`packages/harnesses`) | The harness registry, gated by the capability test |
 | Actions | `Action`, a tagged union of webhook and agent | The trigger's saved action |
@@ -340,21 +604,22 @@ export const LedgerLive = Layer.mergeAll(IntakeLive, TriggersLive, AgentRunnerLi
 
 ```mermaid
 flowchart LR
-  D["Door: verify raw bytes,<br/>insert delivery (pending)"] -- "wake" --> N["map job: claim delivery,<br/>append events + refs + match rows"]
-  N -- "wake" --> M["match job: claim match rows,<br/>insert fires (pending)"]
+  D["Door: verify raw bytes,<br/>insert delivery (pending)"] -- "wake" --> N["map job: claim delivery,<br/>append events + edges"]
+  N -- "pg NOTIFY seq" --> LK["linker: tail, write links,<br/>upsert link_jobs"]
+  LK -- "due_at" --> JW["judge worker: claim job,<br/>reserve, call, settle"]
+  N & LK & JW -- "pg NOTIFY seq" --> M["matcher: tail by seq,<br/>insert fires (pending)"]
   M -- "wake" --> R["action job: claim fire,<br/>webhook or AgentRunner.start"]
   R -- "wake" --> P["run watcher: lease run,<br/>stream from cursor"]
-  S["Sweeper: expired leases → wake"] -.-> N & M & R & P
-  N -- "pg NOTIFY seq" --> L["live log: replay after seq,<br/>then LISTEN"]
+  S["Sweeper: expired leases → wake"] -.-> N & JW & R & P
 ```
 
-Each stage claims rows with `update … set lease_until = now() + interval where state = 'pending' and (lease_until is null or lease_until < now()) returning`. A claim is fenced by its lease token, so a stale worker's write is rejected. Append writes events and their `match` rows in one transaction. Outgoing webhooks retry on `Schedule.exponential("1 second").pipe(Schedule.jittered, Schedule.intersect(Schedule.recurs(8)))`, then the fire is marked `dead`. The DLQ replay tool re-wakes dead rows with triggers off by default.
+Each stage claims rows with `update … set lease_until = now() + interval where state = 'pending' and (lease_until is null or lease_until < now()) returning`. A claim is fenced by its lease token, so a stale worker's write is rejected. A judgement writes its `link_log` rows and marks its job `done` with `done_seq` in one transaction, so a crash never double-writes. Outgoing webhooks retry on `Schedule.exponential("1 second").pipe(Schedule.jittered, Schedule.intersect(Schedule.recurs(8)))`, then the fire is marked `dead`. The DLQ replay tool re-wakes dead rows with triggers off by default.
 
-**Tests.** Pure parts get unit tests, and store, claims and policy run against real Postgres. Crash tests kill the worker at every boundary and assert the sweeper finishes each row once. `TestClock` drives time, and the `fake` harness replaces Codex in hermetic tiers.
+**Tests.** Pure parts get unit tests, and store, claims, links and policy run against real Postgres. Crash tests kill the worker at every boundary and assert the sweeper finishes each row once. `TestClock` drives time, and the `fake` harness and fake judge replace Codex and Jev in hermetic tiers.
 
 **Workflow and Cluster: not now.** `@effect/workflow` needs `@effect/cluster` and `@effect/sql`, and leased rows already recover single-step actions.
 
-## 11. Separating the workspace from the ledger
+## 14. Separating the workspace from the ledger
 
 **Decided: B** (Charlie, 2026-12-04). The Workspace keeps its name, code and paths, and moves first, to `work.avazal.com` and `api.work.avazal.com`, as a thin, Slack-targeted app. The ledger is a new server and web app on `www.avazal.com`, `api.avazal.com` and `docs.avazal.com`, built after the move. Ledger URLs end up in customers' tools, so they must be final on day one.
 
@@ -368,7 +633,7 @@ B's cost: two Better Auth issuers on shared tables (phase 0), four app renames, 
 | `work.avazal.com` | Workspace web app. Workspace issuer at `/api/auth` |
 | `api.work.avazal.com` | Workspace API, its narrow MCP, and `/webhooks/{slack,github,linear,google}/…`, with unchanged paths |
 
-**Two MCPs.** The ledger MCP on `api.avazal.com` is the public one, with the six tools in §7. The Workspace MCP stays on `api.work.avazal.com` and stays narrow: Workspace operations only (messages, Todo, and its own triggers until they move), and no ledger tools. Its 17 tools and their 40 KB list budget are in [`mcp-tools.md`](../design/mcp-tools.md). Neither server lists the other's tools.
+**Two MCPs.** The ledger MCP on `api.avazal.com` is the public one, with the six tools in §10. The Workspace MCP stays on `api.work.avazal.com` and stays narrow: Workspace operations only (messages, Todo, and its own triggers until they move), and no ledger tools. Its 17 tools and their 40 KB list budget are in [`mcp-tools.md`](../design/mcp-tools.md). Neither server lists the other's tools.
 
 ### Boundary
 
@@ -379,8 +644,8 @@ B's cost: two Better Auth issuers on shared tables (phase 0), four app renames, 
 | `packages/db` client | new schema-neutral `packages/db-client`. `packages/db` keeps the workspace tables |
 | `catalog.ts`, MCP handler | new `packages/agent-api` |
 | `packages/agents/src/harness` | new `packages/harnesses` |
-| Generic parts of `packages/ambient` and the run watcher | new `packages/triggers` (§8) |
-| (new) | `packages/ledger`, `apps/ledger-api`, `apps/ledger-web` |
+| Generic parts of `packages/ambient` and the run watcher | new `packages/triggers` (§11) |
+| (new) | `packages/ledger`, `apps/ledger-api` (spiked in #1217), `apps/ledger-web` (on `main`) |
 
 Today `Database` is typed and built over the whole workspace schema registry, so the client must be extracted before any ledger code uses it. The ledger may depend on `config`, `crypto`, `jobs`, `testing`, `ui`, `db-client`, `accounts`, `agent-api`, `harnesses` and `triggers`, and each of those must itself depend on none of the workspace packages. Three checks enforce this:
 
@@ -392,7 +657,22 @@ The UI shares frames, not controllers: `packages/ui` gets presentational rail, p
 
 The cutover runbook is phase 1, the ledger's own deploy is phase 9, and retiring the old hosts and the Workspace docs on Mintlify is phase 10.
 
-## 12. Implementation plan
+## 15. The web app: status and the API swap
+
+**Built.** [`apps/ledger-web`][web] merged in #1218. It covers every Paper board in "Avazal · Ledger": the shell and sidebar; the Events log (filters, event detail, a virtualised list of a few thousand events); the Chains list and chain view; the People list and person (linking accounts); Triggers, trigger detail (run history, Run now, retry) and the new-trigger composer; Sources (list, grid, Add source, webhook source); and the six Settings boards (General, Members, People mapping, API keys, Create key, Data). It uses TanStack Router, Query, Form and Virtual, and imports only `@avazal/ui` and tooling, so it passes the §14 boundary. 19 of 19 boards match Paper within a 0.002% pixel gate in `bun run test:visual`.
+
+**How it talks to the API.** Every route calls one `ledger(name, input)` transport. Operations are typed in `src/api/contract/*`, and the mock lives in `src/api/mock/*` as a lazy chunk. Setting `VITE_LEDGER_API_URL` switches to `src/api/http-transport.ts`, which POSTs to `/v1/<name>` with cookies.
+
+**What the swap needs** (phase 8):
+
+1. **Contract alignment.** The app's contract follows the previous plan: `chains.get` and `chains.list`, refs with `basis`, `identities.list` and `identities.dismiss`. It moves to this plan's contract: `work.get`, timeline groups, links with `tier` and `confidence`, suggestions with confirm and reject (`links.decide`), `people.list`, `people.suggestions`, `people.decide`, `pendingJudgements`, and search's `older: "truncated"`. The best fix is for the app to import the `@avazal/ledger` schemas directly, so the two can't drift again, and then delete its hand-written contract types.
+2. **Missing server operations.** The app also calls operations the API spike doesn't have: `members.*`, `invites.*`, `keys.*`, `apps.list`, `deliveries.list`, `sources.*`, workspace settings and usage. They're built in phases 4, 5 and 7 as listed there, or dropped from the app.
+3. **Auth.** The Vercel project proxies `/api/auth` and `/v1` to the ledger API on the same site, so cookies stay host-only (§12). Unauthenticated routes redirect to sign-in.
+4. **Live data.** The Events log moves from mock paging to the tail loop in §7.4 (snapshot paging plus live updates after `seq`), and the chain view becomes the work view with suggestion rows.
+5. **New UI.** A suggestion row (evidence quote, band, confirm, reject), a "linking…" state, the AI linking switch next to the Slack writer, and the search "older results truncated" notice. They're drawn in Paper first, as AGENTS.md requires.
+6. **Proof.** The mock stays as the hermetic fixture. The Paper-parity suite runs against both transports, and a staging e2e covers sign-in, a live event, and a confirm that moves a subject into a work item.
+
+## 16. Implementation plan
 
 Every phase ends at a gate that can be checked. Nothing merges past a failed gate.
 
@@ -410,6 +690,8 @@ Every PR runs the four checks. A PR that touches UI adds light and dark screensh
 
 **Owners.** *Agent* is a cloud session working on a branch. *Charlie* covers consoles, DNS, AWS, Vercel, provider apps and product decisions. *Review* is Charlie reviewing the PR.
 
+**What the spikes already give each phase.** The spike code in #1217, the linker branch and #1220 is evidence, not code to merge. Each phase rebuilds from it under the standards above and cites it in the PR: #1217 for phases 3 and 5, the linker for phase 4b, and #1220's DDL and benches for phases 3, 4b and 6.
+
 ### Phase list
 
 **The migration goes first, and the ledger follows.** Phase 1 moves the Workspace to `work.avazal.com` before any ledger build, and its first step is DNS, which Charlie can do today. Phase 0 runs beside it, because the move needs no second issuer. Ledger phases 3 onward start only after phase 1's exit gate.
@@ -419,14 +701,16 @@ Every PR runs the four checks. A PR that touches UI adds light and dark screensh
 | 0 | Two-issuer OAuth spike and runnable rehearsal | — | 1, 2a |
 | 1 | Workspace move to `work.avazal.com`, starting with DNS | — | 0, 2 |
 | 2 | Extractions (including the trigger runtime), renames and boundary | 0 (2a), 1 (renames) | 1 |
-| 3 | Ledger core: schema, store, Links, Identity, policy | 1 (exit gate), 2 (`db-client`) | 8a |
-| 4 | Intake and the GitHub and Slack sources | 3 | 5 |
-| 5 | Reads, API, MCP, CLI and docs | 3 | 4 |
-| 6 | Triggers on `packages/triggers`: match, chain transitions, fit, webhook action | 4, 2f | 8 |
+| 3 | Ledger core: one seq, events, edges and link log, work tables, identity log, store ports, policy | 1 (exit gate), 2 (`db-client`) | — |
+| 4 | Intake and the GitHub and Slack sources | 3 | 4b, 5 |
+| 4b | Deterministic linker, work deriver and linking eval | 3 | 4, 5 |
+| 5 | Reads, API, MCP, CLI and docs | 3 | 4, 4b |
+| 5b | AI linking with Jev, behind the org setting | 4b, 5, privacy gate | 6 to 8 |
+| 6 | Triggers on `packages/triggers`: match, work transitions, fit, webhook action | 4, 4b, 2f | 5b, 8 |
 | 7 | Agent action on Codex, on the moved run lifecycle | 6, 2c, 2f | 8 |
-| 8 | Ledger web app | 5, 2d | 6, 7 |
+| 8 | Ledger web app: swap the mock for the API | 5, 2d | 5b, 6, 7 |
 | 9 | Ledger deploy, observability and load test | 3 | 4 to 8 |
-| 10 | Launch and retirement of old hosts | 3 to 9 | — |
+| 10 | Launch and retirement of old hosts | 3 to 9 (5b may stay off) | — |
 | 11 | Workspace triggers move to the ledger and their Workspace code is deleted, plus the Linear preset | 10 | — |
 
 ### Phase 0: two-issuer OAuth spike
@@ -481,10 +765,10 @@ Rollback: delete the records and unlink the domains. Nothing uses them until ste
 | Step | Action | Who | Proof | Rollback |
 |---|---|---|---|---|
 | 1 | Merge 1.1 and deploy. Both audiences accepted | Agent | `96-mcp-oauth` against both hosts, `healthz/deep` | Revert 1.1 and redeploy |
-| 2 | Add every new browser OAuth callback (on `work.avazal.com`) next to the old one, matching each provider's registered URI exactly (matrix below). Signed webhook deliveries are separate and go to `api.work.avazal.com` in step 5 | Charlie | Each console shows both URLs, and the old and new authorize→exchange flows both complete | Remove the new ones |
+| 2 | Add every new browser OAuth callback (on `work.avazal.com`) next to the old one, matching each provider's registered URI exactly, as confirmed against each provider console (matrix below). Signed webhook deliveries are separate and go to `api.work.avazal.com` in step 5 | Charlie | Each console shows both URLs, and the old and new authorize→exchange flows both complete | Remove the new ones |
 | 3 | Confirm step 0: `work` and `api.work` serve the same deployments as `www` and `api` | Agent | `curl /healthz/deep` on both API hosts. TLS valid | Remove the domains |
 | 4 | Sign-in, connect and MCP on the new hosts only, with old settings untouched | Agent with Charlie's account | Matrix rows 1 to 6 pass on the new host | No action: the old host is untouched |
-| 5 | Only after a release that accepts both hosts passes step 4: switch the singleton settings (Slack events and interactivity, GitHub App webhook and setup URL, Linear webhooks and their secret, the Pub/Sub push endpoint and audience). Before changing the canonical auth URL, prove cached-client refresh on both hosts, or drain and re-enroll clients. Then change SSM and Vercel env, and redeploy the API and the web separately | Charlie for settings, Agent for deploys | Matrix rows 7 to 13 receipts | Restore each setting and redeploy only the side that failed |
+| 5 | Only after a release that accepts both hosts passes step 4: switch the singleton settings (Slack events and interactivity, GitHub App webhook and setup URL, Linear webhooks and their secret, the Pub/Sub push endpoint and audience). Don't promote the canonical auth issuer (`BETTER_AUTH_URL`) until cached-client refresh is proven on both Workspace hosts, or clients are drained and re-enrolled. Then change SSM and Vercel env, and redeploy the API and the web separately | Charlie for settings, Agent for deploys | Matrix rows 7 to 13 receipts | Restore each setting and redeploy only the side that failed |
 | 6 | Release the desktop build with 1.3. Set the CLI default. Charlie re-adds MCP clients | Agent for release, Charlie to install | Signed update installs, a deep link opens, local MCP forwards, `avazal whoami` works with and without the override | Old builds keep working on the old host |
 | 7 | Turn on the 308 flag from 1.2 | Agent | `www` app routes redirect, and auth and MCP paths on `www` do not | Turn the flag off |
 
@@ -523,7 +807,7 @@ Rollback: delete the records and unlink the domains. Nothing uses them until ste
 | 2c | `packages/harnesses` (new), `packages/agents/src/harness` | Cloud harness clients and their schemas move. `agents` depends on `harnesses`. The desktop harness stays |
 | 2d | `packages/ui` frames, `apps/web/src/components/shell`, `components/triggers/compose` | Presentational `RailFrame`, `PanelFrame`, `SettingsFrame` and composer field components with prop contracts. Route, pane and tab state stay in the app |
 | 2e | Renames: `apps/*` to `workspace-*`, `packages/auth` to `workspace-auth` | Rewrite imports file by file, never with blanket find and replace (code-standards). Update turbo, knip, Dockerfile paths, `deploy-server.yml` and `desktop-release.yml` paths, and `scripts/vercel/ignore-build.sh` |
-| 2f | `packages/triggers` (new), `packages/ambient`, `packages/agents/src/services` | Move the generic trigger runtime out of the Workspace (§8): schedules, the backlog sweeper with lease tokens and its queue port made generic over the job schema (today it is typed to `AmbientJob`, which imports chat and Slack schemas), the run watcher over `RunStore`, `RunWake`, `RunReplies`, connection and session-resolution ports (replacing its `Connections` and `mirrorClient` imports), with `runWhenDue` moved from `@avazal/db/wake` into `db-client`, the idempotent start with a `reserve` hook, and the GitHub reader and matcher. The Workspace imports it and implements the ports. No behaviour change, no copies |
+| 2f | `packages/triggers` (new), `packages/ambient`, `packages/agents/src/services` | Move the generic trigger runtime out of the Workspace (§11): schedules, the backlog sweeper with lease tokens and its queue port made generic over the job schema (today it is typed to `AmbientJob`, which imports chat and Slack schemas), the run watcher over `RunStore`, `RunWake`, `RunReplies`, connection and session-resolution ports (replacing its `Connections` and `mirrorClient` imports), with `runWhenDue` moved from `@avazal/db/wake` into `db-client`, the idempotent start with a `reserve` hook, and the GitHub reader and matcher. The Workspace imports it and implements the ports. No behaviour change, no copies |
 | 2g | `biome.jsonc`, `scripts/boundaries.test.ts` | Ledger import rules with subpath patterns. A transitive dependency allowlist test. A bundle metafile check, wired in once `apps/ledger-api` builds |
 
 **Tests.** The workspace's full checks and the smallest e2e set per PR (shell specs for 2d). A boundary test fixture imports `@avazal/db/schema/chat/x` from a ledger file and must fail. Screenshots of the workspace shell before and after 2d, light and dark, at the same size. For 2f, the ambient and agents unit and integration suites pass unchanged, plus the trigger e2e specs, and `packages/triggers` passes the boundary test. 2f changes no tables and reverts cleanly.
@@ -536,25 +820,25 @@ Rollback: delete the records and unlink the domains. Nothing uses them until ste
 
 ### Phase 3: ledger core
 
-**Goal.** `packages/ledger` stores and reads events under the eight invariants.
+**Goal.** `packages/ledger` stores and reads events, links, work items and identities under the eight invariants, at one seq.
 
 | PR | Owns | Contents |
 |---|---|---|
-| 3.1 | `packages/ledger/src/schema/*` | Envelope, ids, refs with `basis`, tagged errors, API request and response schemas. Bounded fields. camelCase |
-| 3.2 | `packages/ledger/src/db/*`, `drizzle-ledger/` | `ledger.events` (`seq` identity, JSONB body), `refs`, `sources`, `deliveries`, `match_queue`, `identities`, `keys`, `budgets`, `dedupe`. Indexes from §4 |
+| 3.1 | `packages/ledger/src/schema/*` | Envelope, ids, the tier enum, relation classes, link and work schemas, tagged errors, API request and response schemas. Bounded fields. camelCase |
+| 3.2 | `packages/ledger/src/db/*`, `drizzle-ledger/` | `ledger.seq`, `watermarks`, `events`, `edges`, `link_log`, `work_items`, `work_members`, `identity_log`, `identities`, `link_jobs`, `sources`, `deliveries`, `match_queue`, `keys`, `budgets (org, day, pool)`, `dedupe`. Indexes from §7.1 |
 | 3.3 | `packages/crypto/src/scopes/scope.ts`, `infra/server.sh` KMS policy | Add the `ledger:` scope. Grant the ledger role in the KMS policy |
-| 3.4 | `packages/ledger/src/store/*` | `EventStore` (append, timeline, chain, search). `visible(viewer)` builder. Keyset cursors with `asOfSeq` |
-| 3.5 | `packages/ledger/src/links/*`, `identity/*` | Ref parsing and URL hashing. Identity mapping, `people.find` with `exact` or `candidates`, `people.link` |
+| 3.4 | `packages/ledger/src/store/*` | `EventStore` (append with envelope edges, timeline by work group, `work`, two-phase search with the time box). `visible(viewer)` builder. Signed keyset cursors with `asOfSeq`. The tail loop of §7.4 |
+| 3.5 | `packages/ledger/src/links/store/*`, `identity/*` | `LinkStore`: `link_log` append with the order-independent `currentView` and pair blocking (§4.2, §4.3), `edges` ranges, the identity log and projection, `people.find` with `exact` or `candidates` |
 
 **Tests.**
 
-- [ ] Unit: schema bounds (an oversized subject is rejected), link parsing, URL hashing.
-- [ ] Postgres: append dedupe and conflicts; `seq` ordering; snapshot pages stay stable while rows are inserted; the type-prefix plan uses the index (`EXPLAIN`).
-- [ ] Policy suite: cross-org ids, a hidden intermediate in a chain, counts, the live tail.
-- [ ] Crypto: a destroyed `ledger:` scope cannot be opened.
-- [ ] Store port: a test fails if any file outside `packages/ledger/src/store/postgres` queries `ledger.events` or `ledger.refs`, so a second store can replace it.
+- [ ] Unit: schema bounds (an oversized subject or version label is rejected), URL hashing, `currentView` gives the same result for every permutation of a log, and a human rejection blocks every relation on the pair.
+- [ ] Postgres: append dedupe and conflicts; one seq across tables, with seq order equal to commit order under 4 concurrent writers; the tail interleaving test (`data-model-tail.ts` as a Postgres test) loses 0; snapshot pages stay stable across a work remap and an identity remap; the type-prefix plan uses the index (`EXPLAIN`); search stops at the time box and reports truncation.
+- [ ] Policy suite: cross-org ids, a hidden intermediate in a work item, counts, the live tail.
+- [ ] Crypto: a destroyed `ledger:` scope cannot be opened, evidence quotes included.
+- [ ] Store ports: a test fails if any file outside the two Postgres layers queries `ledger.*`.
 
-**Rules.** effect: schema first with types derived, `Schema.TaggedError` with status annotations, one `Effect.withSpan` per `EventStore` method, `Clock` for `receivedAt`. code-standards: `schema`, `errors`, `repository`, `service` and `layer` in separate files, `Option` for lookups, errors named as facts (`EventNotFound`).
+**Rules.** effect: schema first with types derived, `Schema.TaggedError` with status annotations, one `Effect.withSpan` per store method, `Clock` for `receivedAt`. code-standards: `schema`, `errors`, `repository`, `service` and `layer` in separate files, `Option` for lookups, errors named as facts (`EventNotFound`).
 
 **Exit gate.** All of the above pass. Every service file is under 150 lines with one span per exported method.
 
@@ -569,9 +853,10 @@ Rollback: delete the records and unlink the domains. Nothing uses them until ste
 | 4.1 | `packages/ledger/src/intake/schemes/*` | Standard Webhooks and `github` verifiers over raw bytes, constant time, freshness and replay rules, two-secret rotation |
 | 4.2 | `packages/ledger/src/intake/*` | `events.write` (synchronous, per-event results). Raw door: verify, insert delivery, `202`. Map job with leased claims. Limits and atomic source quotas |
 | 4.3 | `packages/ledger/src/sources/*` | The `SourceAdapter` port and its `Config` registry keyed by source `kind`. `generic`: JSON-path mapping, 100-event expansion with keys `<delivery id>:<n>`, re-normalisation as `replayed` |
-| 4.4 | `packages/ledger/src/sources/github/*` | The `github` adapter over the reader and matcher from 2f, with `verified` refs for PRs, merges and commits. Its dedupe keys are the GitHub rules in §8 |
-| 4.5 | `packages/ledger/src/sweeper/*` | The ledger's implementation of the 2f backlog ports over deliveries and match rows. DLQ replay tool with triggers off by default |
+| 4.4 | `packages/ledger/src/sources/github/*` | The `github` adapter over the reader and matcher from 2f, with `verified` edges for PRs, merges and commits. Its dedupe keys are the GitHub rules in §11 |
+| 4.5 | `packages/ledger/src/sweeper/*` | The ledger's implementation of the 2f backlog ports over deliveries, link jobs and match rows. DLQ replay tool with triggers off by default |
 | 4.6 | `apps/workspace-server`, `packages/chat-sync` writer | The `slack` adapter, v1: the Workspace's ledger writer with a service credential, positive Slack eligibility, the deletion contract, agent runs, and a 30-day backfill marked `backfill` |
+| 4.7 | `packages/ledger/src/api/*` (sources) | `sources.*` and `deliveries.list`, which the web app already calls |
 
 **Tests.**
 
@@ -584,22 +869,37 @@ Rollback: delete the records and unlink the domains. Nothing uses them until ste
 
 **Rules.** effect: verify raw bytes before `Schema.decode`, `Schedule` for retries, `Effect.annotateLogs` with `deliveryId` and `sourceId` and never secrets or payloads. code-standards: one file per signature scheme as a pure function, presets as data rather than a new `switch` branch, `Config` for limits.
 
-**Exit gate.** Every test above passes, and a GitHub org webhook sent to a test source on staging lands PRs with `verified` refs.
+**Exit gate.** Every test above passes, and a GitHub org webhook sent to a test source on staging lands PRs with `verified` edges.
 
 **Migration and rollback.** New tables and columns (deliveries' state, lease and conflict fields) go in additively through the ledger journal. Rolling back means reverting the PR and redeploying the ledger, and stored deliveries stay valid for the next version to re-normalise. The Slack writer (4.6) sits behind a per-org switch, so it is turned off without a deploy. A bad backfill is undone by destroying that source's key scope, which crypto-shreds its events.
 
 **Charlie's manual steps.** None. The Slack writer stays off for real orgs until launch.
 
+### Phase 4b: deterministic linker, work deriver and linking eval
+
+| PR | Owns | Contents |
+|---|---|---|
+| 4b.1 | `packages/ledger/src/links/extract/*` | Stages 1 and 2 of §5.1: methods with priors, mentions for bare numbers and multi-key messages, repo-scoped and recycle-aware branches, schema-validated rows |
+| 4b.2 | `packages/ledger/src/links/score/*` | Stages 3 and 4: blocking (same org, same repo, time window, shortlist ≤ 5) and scoring under `LinkPolicy`. Suggestions only, written as `inferred` |
+| 4b.3 | `packages/ledger/src/work/*` | The work deriver on the tail: anchor-derived ids, a work item for every PR and ticket, `part_of` and `touches`, merge with `merged_into`, split, the close rule, `avazal.work.*` events |
+| 4b.4 | `packages/ledger/src/links/jobs/*` | `link_jobs` debounce per dirty root, leased workers and the sweeper, with no judge yet: the ambiguous band waits for 5b |
+| 4b.5 | `packages/ledger/eval/*` | The labelled corpus and decoy suite (the lab's cases A to H plus the audit probes) as Postgres tests, reporting the §5.3 metrics per tier and method |
+
+**Exit gate.** The §17 linking gate passes on the labelled corpus. The work deriver rebuilds identical ids from a replay in any order. Every §5.4 blocker other than the Jev-only ones has a passing test.
+
+**Migration and rollback.** Linker output is derived. A bad linker version is withdrawn by stopping its jobs, and a new version supersedes it by key. The projections rebuild from the logs.
+
 ### Phase 5: reads, API, MCP, CLI and docs
 
 | PR | Owns | Contents |
 |---|---|---|
-| 5.1 | `packages/ledger/src/api/*` | `LedgerApi` groups with scope and risk annotations (§7). Thin handlers |
+| 5.1 | `packages/ledger/src/api/*` | `LedgerApi` groups with scope and risk annotations (§10), including `work`, `people.*` and `links.decide`. Thin handlers |
 | 5.2 | `apps/ledger-api` | HTTP server, `ledger.keys` auth (`avl_`, `avr_`), the MCP route through `agent-api`, discovery |
 | 5.3 | `apps/ledger-cli` (generated), `apps/docs` | CLI from the catalog. Mintlify reference from `/v1/openapi.json` |
-| 5.4 | Eval set | About 30 real questions with expected chains, scored on staging data |
+| 5.4 | Eval set | About 30 real questions with expected work items, scored on staging data |
+| 5.5 | `packages/ledger/src/api/*` (settings) | `members.*`, `invites.*`, `keys.*`, `apps.list`, settings and usage, which the web app already calls, or a decision to drop them from the app |
 
-**Tests.** Contract round-trip: every operation's examples decode through REST, OpenAPI, the MCP tool schema and the CLI. Each scope is refused at every operation it doesn't grant. Responses stay under 8k tokens. The eval scores at least 90%.
+**Tests.** Contract round-trip: every operation's examples decode through REST, OpenAPI, the MCP tool schema and the CLI. Each scope is refused at every operation it doesn't grant. Responses stay under 8k tokens. Every returned link carries its tier. The eval scores at least 90%.
 
 **Rules.** effect: contracts live in `@avazal/ledger/schema` and handlers stay thin, behaviour sits in services. code-standards: no hand-written interface duplicates a schema, and the CLI and docs are generated, never copied.
 
@@ -609,35 +909,51 @@ Rollback: delete the records and unlink the domains. Nothing uses them until ste
 
 **Charlie's manual steps.** None. The staging MCP runs on the App Runner default domain from phase 9.
 
+### Phase 5b: AI linking with Jev
+
+**Precondition (privacy gate).** typesafe.ai is listed as a subprocessor, and ZDR is confirmed on the account. Until then this phase builds and tests against the fake judge only, and the setting can't be turned on.
+
+| PR | Owns | Contents |
+|---|---|---|
+| 5b.1 | `packages/ledger/src/links/judge/*` | The `LinkJudge` port, the Jev client (thin, workspace-free, `Redacted` key, no transport retries), pseudonymised prompts, one candidate group per call, the request cache |
+| 5b.2 | `packages/ledger/src/links/jobs/*` | Judge workers: atomic `links` pool reservation, settle, the circuit breaker, outage as unknown, partial answers abstain, the per-org backlog cap |
+| 5b.3 | `packages/ledger/src/api/*`, `apps/ledger-web` | The admin-only "Use AI to link related work" setting with its disclosure text, and the per-workflow calibration report |
+
+**Tests.** The fake judge drives an outage (no retractions and no re-fires after recovery), a partial answer, 10 concurrent jobs against a cap, and a version change that supersedes by key. A live calibration run on labelled data, within an approved budget, reports reliability per workflow.
+
+**Exit gate.** All pass, and the calibration report exists. Auto-accept stays off.
+
+**Charlie.** Confirm ZDR with TypeSafe and approve the subprocessor listing (§18.2).
+
 ### Phase 6: triggers
 
 | PR | Owns | Contents |
 |---|---|---|
 | 6.1 | `packages/ledger/src/triggers/match.ts` | Envelope filters and the ledger-only origin filter (runs, backfill, replay) with the causal depth cap. GitHub triggers reuse `githubMatches` from `packages/triggers`, and schedules reuse its slot logic |
-| 6.2 | `packages/ledger/src/triggers/chain.ts` | Chain predicates, `trigger_state` and firing on a false-to-true transition, ledger-only because chains exist only here |
-| 6.3 | `packages/ledger/src/triggers/fit.ts` | `LanguageModel.LanguageModel` from `@effect/ai-anthropic`, the event as delimited data, a budget reservation first |
+| 6.2 | `packages/ledger/src/triggers/work.ts` | Work predicates over bridges only, `trigger_state (trigger, work_id)`, seq-ordered evaluation from `trigger_cursors`, transitions, merge OR, `avazal.fire.contradicted` |
+| 6.3 | `packages/ledger/src/triggers/fit.ts` | `LanguageModel.LanguageModel` from `@effect/ai-anthropic`, the event as delimited data, a `fit` pool reservation first |
 | 6.4 | `packages/ledger/src/triggers/ports/*`, `actions/webhook/*` | The ledger's implementations of the `packages/triggers` backlog ports over `ledger.fires`, so fires are leased and swept by the moved sweeper. Standard Webhooks with `webhook-id = fire id`, the egress policy, retry schedule, `dead` state |
 
-**Tests.** A transition fires once, again only after a false, and never on replay. An agent-written event fires no trigger by default, across all triggers. Crash tests at fire insert, wake and send. Egress refuses private IPs, redirects and `http`. The fit check uses a fake model under `TestClock`.
+**Tests.** A transition fires once, again only after a false, and never on replay. An older deploy appended after a later merge is evaluated once, at its own seq. An `inferred` link never changes `holds`. A retraction re-arms and appends one contradiction event. A merge never fires twice. An agent-written event fires no trigger by default, across all triggers. Crash tests at fire insert, wake and send. Egress refuses private IPs, redirects and `http`. The fit check uses a fake model under `TestClock`.
 
 **Rules.** effect: `LanguageModel.LanguageModel` provided by a `Layer`, faked with `Layer.succeed`; `Schedule.exponential` with `jittered` for webhook retries; `Clock` for cool-downs. code-standards: each action is its own module behind a tagged union, so adding the agent action in phase 7 adds a case rather than editing the webhook action.
 
 **Exit gate.** All pass, and a staging trigger fires exactly one webhook to a test receiver across a forced worker kill.
 
-**Migration and rollback.** `triggers`, `trigger_state` and `fires` are new ledger tables, added additively. A global triggers switch in `Config` stops matching without a deploy. Reverting the PR leaves pending fires in place, and the sweeper resumes them on the next deploy. Fires are never deleted.
+**Migration and rollback.** `triggers`, `trigger_state`, `trigger_cursors` and `fires` are new ledger tables, added additively. A global triggers switch in `Config` stops matching without a deploy. Reverting the PR leaves pending fires in place, and the sweeper resumes them on the next deploy. Fires are never deleted.
 
 **Charlie's manual steps.** None.
 
 ### Phase 7: agent action on Codex
 
-The run lifecycle is the moved run watcher in `packages/triggers` (2f). This phase adds the ledger's implementations of its ports, not a second runner. §8 explains why Codex is the launch harness.
+The run lifecycle is the moved run watcher in `packages/triggers` (2f). This phase adds the ledger's implementations of its ports, not a second runner. §11 explains why Codex is the launch harness.
 
 | PR | Owns | Contents |
 |---|---|---|
 | 7.1 | `packages/ledger/src/runs/credential/*` | `avr_` issue, scope, expiry and revoke |
-| 7.2 | `packages/ledger/src/runs/runner/*` | `AgentRunner.start` over the shared start, with the idempotent start in §8. Budgets and concurrency through its `reserve` hook on `ledger.budgets` |
-| 7.3 | `packages/ledger/src/runs/ports/*` | `RunStore`, `RunWake` and `RunReplies` over `ledger.runs` for the moved watcher in §8, with `cancel` at 30 minutes |
-| 7.4 | `packages/ledger/src/runs/reply/*` | `reply` as in §8 |
+| 7.2 | `packages/ledger/src/runs/runner/*` | `AgentRunner.start` over the shared start, with the idempotent start in §11. Budgets and concurrency through its `reserve` hook on the `runs` pool |
+| 7.3 | `packages/ledger/src/runs/ports/*` | `RunStore`, `RunWake` and `RunReplies` over `ledger.runs` for the moved watcher in §11, with `cancel` at 30 minutes |
+| 7.4 | `packages/ledger/src/runs/reply/*` | `reply` as in §11 |
 | 7.5 | `packages/harnesses` capability matrix test | Secret injection, model choice, cancel, cursor and idempotent start are asserted per harness, plus a staging check that two starts with one key return one session. Only harnesses that pass can be selected |
 | 7.6 | `packages/harnesses/src/capy/*` (after launch) | Pass `input.model` on Capy's create, then prove that its `requestId` dedupes repeated creates. Capy becomes selectable when 7.5 passes for it |
 
@@ -651,28 +967,27 @@ The run lifecycle is the moved run watcher in `packages/triggers` (2f). This pha
 
 **Charlie.** Put the org's OpenAI key for Codex into the ledger's staging org. Link a test GitHub and Slack account.
 
-### Phase 8: ledger web app
+### Phase 8: ledger web app on the real API
+
+The boards are built (§15). This phase is the swap.
 
 | PR | Owns | Contents |
 |---|---|---|
-| 8a | `apps/ledger-web` skeleton | Vercel project, auth proxy to the ledger API, theme, `packages/ui` frames |
-| 8.1 | Log board | Live log (replay after `seq`, then `LISTEN`), filters, snapshot paging |
-| 8.2 | Chain and Person boards | Refs show their `basis` labels |
-| 8.3 | Triggers and Trigger boards | Composer through TanStack Form, agent and webhook actions, run history and drafts |
-| 8.4 | Sources and Webhook source boards | Create a source, show and rotate secrets, recent deliveries and conflicts |
-| 8.5 | Settings | Keys, the Slack writer switch, People suggestions, budgets |
+| 8.1 | `apps/ledger-web/src/api/*` | Replace the hand-written contract with the `@avazal/ledger` schemas. Rename chains to work, `basis` to `tier`, identities to `people.*`. The mock moves to the new contract |
+| 8.2 | `apps/ledger-web` Vercel project, auth proxy | The `/api/auth` and `/v1` proxy, sign-in redirects, `VITE_LEDGER_API_URL` per environment |
+| 8.3 | Events log | The tail loop (§7.4), snapshot paging, `older: "truncated"` |
+| 8.4 | Work view and People | Suggestion rows with evidence, confirm and reject, "linking…", people suggestions and decisions |
+| 8.5 | Settings | The AI linking switch beside the Slack writer, keys, budgets |
 
-Paper is the source of truth for the seven boards in [Paper](https://app.paper.design/file/01M8Z6DZS7FB74MRE855AEDH5M/p-1-0): Log, Chain, Person, Triggers, Trigger, Sources and Webhook source. The undrawn states (the Add-source menu, the Chains and People lists, and chain-on-row) wait for Charlie's boards, or are built from existing components and listed as gaps in the spec.
+**Tests.** The Paper-parity suite against the mock, light and dark screenshots of each changed board next to its Paper board, keyboard, empty, loading and error states, the layout-shift check, and a staging e2e against the real API (§15 item 6).
 
-**Tests.** Playwright specs per board in the hermetic tier, light and dark screenshots of each board next to its Paper board, keyboard and empty, loading and error states, and the layout-shift check.
+**Rules.** charlie, per board: the live log is a TanStack Query stream with no `useEffect` fetching, forms use TanStack Form, filters use shared dropdowns and never `<select>`, no nested ternaries for row states, and `cn` for classes. code-standards: one component per file under 150 lines, and board logic in a typed hook.
 
-**Rules.** charlie, per board: the live log is a TanStack Query stream with no `useEffect` fetching, trigger and source forms use TanStack Form, filters use shared dropdowns and never `<select>`, no nested ternaries for row states, and `cn` for classes. code-standards: one component per file under 150 lines, and board logic in a typed hook.
-
-**Exit gate.** Each board matches Paper in its screenshots, and its specs pass.
+**Exit gate.** Each board matches Paper in its screenshots, its specs pass against both transports, and the staging e2e passes.
 
 **Migration and rollback.** No database change. Each board is a Vercel deployment, rolled back with Vercel's instant rollback or a revert. Until phase 10 the app lives only on its preview and staging domains.
 
-**Charlie's manual steps.** Create the `apps/ledger-web` Vercel project (8a), and draw the undrawn boards in Paper when he chooses.
+**Charlie's manual steps.** Create the `apps/ledger-web` Vercel project (8.2), and draw the new states (suggestion row, linking state, AI linking switch, truncated search) in Paper.
 
 ### Phase 9: ledger deploy, observability and load test
 
@@ -680,17 +995,17 @@ Paper is the source of truth for the seven boards in [Paper](https://app.paper.d
 |---|---|---|
 | 9.1 | `infra/ledger/bootstrap.sh`, `infra/ledger/deploy.sh`, `.github/workflows/deploy-ledger.yml` | Creates once the App Runner `avazal-ledger` service, the instance role, SQS queue and DLQ, KMS grant, SSM `avazal/ledger/*` and the DB role (DML on `ledger.*` and auth tables only). The deploy migrates `ledger.*` only, then rolls back the service on failure. The workspace deploy keeps the auth-table migrations |
 | 9.2 | Migration compatibility test | The previous revision's integration suite runs against the new schema before each deploy |
-| 9.3 | Telemetry | Spans and log annotations with `deliveryId`, `eventId`, `fireId` and `runId`, redacted. Metrics: backlog age per stage, expired leases, DLQ depth, quota hits, spend per org |
-| 9.4 | Alerts and runbooks in `docs/runbooks/ledger-*.md` | Alerts on backlog age over 5 minutes, any DLQ row, spend at 80% of cap, and a 5xx rate above 1%. Runbooks: replay, source deletion, person forgetting, rollback |
-| 9.5 | Load test in `scripts/perf` | 100 orgs of synthetic data. Measures the p95 targets in §4 |
+| 9.3 | Telemetry | Spans and log annotations with `deliveryId`, `eventId`, `fireId`, `runId` and `linkJobId`, redacted. Metrics: backlog age per stage, expired leases, DLQ depth, quota hits, spend per org and pool, pending judgements, search truncation rate, human rejection rate per linker version |
+| 9.4 | Alerts and runbooks in `docs/runbooks/ledger-*.md` | Alerts on backlog age over 5 minutes, any DLQ row, spend at 80% of cap, a 5xx rate above 1%, an open Jev circuit, and search truncation above 1%. Runbooks: replay, source deletion, person forgetting, linker version rollback, rollback |
+| 9.5 | Load test in `scripts/perf` | 100 orgs of synthetic data at 1M and 10M, with concurrent ingest, linker and reads across many orgs, cold cache and production-like storage. Measures the §7.2 targets, search truncation and vacuum |
 
 **Rules.** effect: `Config` for every setting, spans named `Service.method`, `Effect.annotateLogs` with ids only. code-standards: bootstrap and deploy are separate scripts, and the deploy never creates resources. AGENTS.md: `deploy-ledger.yml` deploys only and runs no lint, test or e2e.
 
-**Exit gate.** The staging service is healthy on its App Runner default domain, the alerts fire in a drill, and the p95s are met or the design is updated with the measured numbers.
+**Exit gate.** The staging service is healthy on its App Runner default domain, the alerts fire in a drill, and the p95s are met or this plan is updated with the measured numbers.
 
 **Migration and rollback.** The deploy migrates `ledger.*` only, and 9.2 proves the previous revision runs on the new schema, so rolling back the service never needs a schema rollback. Migrations are fixed forward. Bootstrap is idempotent, and its resources are deleted by hand only before launch.
 
-**Charlie.** Run `bootstrap.sh` once with admin credentials. Add the `avazal/ledger/*` secrets.
+**Charlie.** Run `bootstrap.sh` once with admin credentials. Add the `avazal/ledger/*` secrets, including the Jev key only after the 5b privacy gate.
 
 ### Phase 10: launch and retirement
 
@@ -707,7 +1022,7 @@ Paper is the source of truth for the seven boards in [Paper](https://app.paper.d
 
 ### Phase 11: Workspace triggers move to the ledger
 
-**Goal.** Each Workspace trigger kind becomes a ledger trigger with Slack or GitHub as its source and the agent action replying in Slack, one kind per PR, as recommended in §8.
+**Goal.** Each Workspace trigger kind becomes a ledger trigger with Slack or GitHub as its source and the agent action replying in Slack, one kind per PR, as recommended in §11.
 
 | PR | Owns | Contents |
 |---|---|---|
@@ -723,7 +1038,7 @@ Paper is the source of truth for the seven boards in [Paper](https://app.paper.d
 
 **Charlie.** Approve the table drop at the end.
 
-## 13. Launch gates
+## 17. Launch gates
 
 | Finding | Gate | Phase | Test |
 |---|---|---|---|
@@ -741,10 +1056,17 @@ Paper is the source of truth for the seven boards in [Paper](https://app.paper.d
 | M2 | Snapshot cursors, index plans, measured p95 | 3, 9 | Paging test, `EXPLAIN`, load test |
 | M3 | Frames shared, controllers app-local | 2, 8 | Screenshots in both apps |
 | M4 | Alerts and runbooks exist and were drilled | 9 | Alert drill |
-| L1 | Ref basis shown, `people:link` enforced, camelCase | 3, 5 | Scope matrix, contract tests |
+| L1 | Link tier shown, `people:link` enforced, camelCase | 3, 5 | Scope matrix, contract tests |
 | L2 | Workspace guides preserved | 10 | Link check |
+| T1 | The tail loses 0 commits under concurrent writers, and snapshots pin links, membership and identity | 3 | Tail and remap Postgres tests |
+| T2 | Two-phase search p95 < 200 ms, and truncation ≤ 1% at the load-test scale | 9 | Load test at 1M and 10M |
+| T3 | Linking gate (§5.3): trusted-bridge precision ≥ 98%, no cross-org or cross-repo joins, no decoy merges, 100% work-item coverage, `currentView` order-independent, pair blocking | 4b | Eval suite and §5.4 tests |
+| T4 | Triggers follow bridges only, fire once per transition, and never re-fire after a judge outage | 6 | Trigger and outage tests |
+| T5 | Jev stays off until the subprocessor is listed and ZDR confirmed, and prompts carry no raw emails | 5b | Setting test, prompt snapshot test |
 
-## 14. Risks
+## 18. Risks, open decisions and what is unverified
+
+### 18.1 Risks
 
 | Risk | Owner | Mitigation |
 |---|---|---|
@@ -752,41 +1074,16 @@ Paper is the source of truth for the seven boards in [Paper](https://app.paper.d
 | Codex ignores the idempotency key or changes its API | Agent | The capability test blocks selection. Capy becomes the fallback once 7.6 passes |
 | A provider console step is missed and connections break | Charlie | Matrix receipts, old URLs kept for 30 days |
 | Slack terms or a customer objects to full text | Charlie | The org admin's switch and the deletion contract. Full text is the default once the writer is on. A pointer-only mode would be a new decision, not built for launch |
-| Spend runaway from loops or fan-out | Agent | Origin filter, durable reservations, spend alert at 80% |
+| Spend runaway from loops or fan-out | Agent | Origin filter, durable reservations per pool, spend alert at 80% |
 | Renames break the desktop release or Vercel builds | Agent | 2e is its own PR, with a preview build and a desktop dry run before merge |
 | Shared auth tables migrate under the ledger | Agent | Only the workspace deploy owns them, plus the compatibility test |
-| Postgres targets missed at scale | Agent | Load test in phase 9, then the partition and dedupe-table route |
+| Search at 10M: the unbounded plan is projected over 1 s, and truncation may grow | Agent | Two-phase search with a time box, the load test at 10M, and the ClickHouse trigger in §7 |
+| Linking precision on real traffic is unknown, and the lab corpus is small and synthetic | Agent | Suggestions only for `inferred`, the eval gate, human rejection rate per version, auto-accept off |
+| Jev adds cost and disclosure without proven gain | Charlie | Opt-in, off until the privacy gate, budget cap, kill switch. The design works without it |
+| A wrong `extracted` or `asserted` bridge merges unrelated work | Agent | Tier shown on every link, pair rejection splits at once, decoy suite in the gate |
+| Same-org writers serialize on the watermark, capping one hot org's ingest | Agent | Measure in the load test; batch appends; per-org rate limits already sit below the measured rate |
 
-## 15. Decisions and audit resolutions
-
-Decided by Charlie on 2026-12-04: split B; the ledger UI as its own app; keep the "Workspace" name (the ledger calls tenants "organizations"); the agent action from day one; full Slack text; open visibility with one seam; generic intake first; any write key may create sources. From his "Server migration planning" note (2026-12-04): the Workspace moves first, to `work.avazal.com`; Postgres now behind a swappable store; GitHub and Slack as the first sources, as swappable adapters; the trigger runtime moves out of the Slack app; separate MCPs. The decisions still open are in §16.
-
-### Audit resolutions
-
-An independent GPT-6.2 Sol (xhigh) audit of `00df9166b` raised 16 findings. None reversed a decision.
-
-| ID | Finding | Result | Where |
-|---|---|---|---|
-| B1 | OAuth issuer and audience not isolated | Resolved: OAuth tables per issuer, one required resource each, exact path-qualified discovery | §9 |
-| B2 | Cutover strands clients, rollback not independent | Resolved: callbacks first, independent rollbacks, no blanket redirects, traffic gate before `api` changes owner | phase 1, phase 10 |
-| B3 | Handoffs can strand work, one fire is not one effect | Resolved: leased rows at every handoff, sweeper, request ids, reconcile before retry | §2, §8, §10 |
-| B4 | `Viewer` is not a policy, graph hops leak, `private` | Resolved: one `visible(viewer)` builder on every hop, `private` removed | §2, §6, §10 |
-| H1 | Slack eligibility, deletion, `ledger:` key scope | Resolved: positive eligibility, deletion contract, KeyScope and KMS change with a test | §4, §5 |
-| H2 | Agent credential, attribution, budgets, loops, watch | Resolved: Codex first (idempotent start by key), `avr_` credential, draft fallback, durable reservations, origin filter, leased run watcher with cursor on the moved runtime | §8 |
-| H3 | Boundary unenforceable | Resolved: `db-client` extraction, transitive dependency test, subpath rules, bundle check | §11 |
-| H4 | Ledger deploy bootstrap and migration authority | Resolved: own service, role and journal; workspace owns auth migrations | phase 9 |
-| H5 | Provider and client cutover matrix incomplete | Resolved: full matrix with owner, proof and rollback | phase 1 |
-| H6 | Intake acceptance and replay, egress | Resolved: raw-byte constant-time verify, stable keys, conflicts, quotas, egress rule | §5 |
-| M1 | Layer wiring, `@effect/ai` tag, unbounded schemas, `log` | Resolved: explicit graph, `LanguageModel.LanguageModel`, bounded schema, sync `events.write` | §3, §5, §10 |
-| M2 | Sizing, cursors, retention | Resolved: budgets as targets, `asOfSeq` snapshots, retention, dedupe table for partitions | §4, §7 |
-| M3 | Share frames, not controllers | Resolved | §11 |
-| M4 | Tests and ops don't prove launch invariants | Resolved: launch gates mapped to tests | §13 |
-| L1 | Assertion vs receipt, `people.link`, casing | Resolved: ref `basis`, `people:link` scope, camelCase | §2, §6, §7 |
-| L2 | Workspace docs retirement | Resolved: inventory and redirect before Mintlify goes ledger-only | phase 10 |
-
-All 16 are resolved. The audit's extra points are covered in §7 to §9 and phase 0.
-
-## 16. Open decisions for Charlie
+### 18.2 Open decisions, with defaults
 
 | Decision | Recommended default |
 |---|---|
@@ -794,6 +1091,47 @@ All 16 are resolved. The audit's extra points are covered in §7 to §9 and phas
 | Second harness after Codex | Capy, after 7.6 adds model choice and proves its `requestId` dedupes creates |
 | Plan limits: runs per day, spend cap, events per day, retention | 50 runs a day, $50 a month, 50k events a day, 13 months, per org on the first plan |
 | The workspace's Mintlify guides | Keep the connect and MCP guides next to Scalar on `api.work.avazal.com`, and redirect the rest |
-| Chain on every log row or on hover (undrawn in Paper) | A one-line chain trail on hover and in the row's detail, so the log stays scannable |
-| The Add-source menu and the Chains and People list boards | Draw them before phase 8.4. Until then they're built from existing components and listed as gaps |
+| The Add-source menu and the Chains and People list boards | Drawn in #1218's Paper file. New states for suggestions and AI linking are drawn before phase 8.4 |
 | Whether the Slack writer starts off or on for a new org. Either way, once it is on it stores full message text, as Charlie decided | Off until an admin turns it on, because it sends every public channel's messages to a new product |
+| Confidence use: A (tiers decide, confidence shown), B (per-org auto-accept bar), C (weighted membership) | A, with B built and off. C rejected |
+| The AI linking setting | Off and unavailable until typesafe.ai is listed and ZDR confirmed, then admin opt-in |
+| Identity auto-apply | Verified only |
+| Work close rule | Ticket done, else all `part_of` PRs merged or closed. `settled` follows pending judgements |
+| Search worst case | A 150 ms time box with "search older", rather than always exact (up to about 330 ms) |
+| Linking budget | $0.50 per org per day |
+| MCP tool rename | `chain` becomes `work` before launch |
+| What a contradicted fire does | Append `avazal.fire.contradicted` for a trigger to match. No automatic compensation |
+| Linking gate bars (§5.3) | As proposed there |
+| Batching Jev | One candidate group per call. Revisit only with per-shape calibration |
+
+### 18.3 Still unverified
+
+- **From non-final heads ⚠.** Every data-model number (`919d571`): the 85 ms two-phase search, the 9.9 ms timeline, the 3.5 ms merge, the 13.8 ms late link, the tail and snapshot tests, the 11 s rebuild and the $0.0105 ceiling. Every linker status in §5.4 (`4a002ae`), including whether the 23% coverage gap is closed.
+- **Not independently reproduced.** The data model's 85 ms two-phase p95. Opus's variant timings (4.3 / 19.5 ms and 90 ms) came from one auditor.
+- **Not measured at all.** The search time box, 10M, many-org concurrency, cold cache, retention vacuum, edge as-of ranges on their own, encryption overhead, the cost of sealing, real adapter verification, Jev latency and quality on real data, calibration, identity judging, the per-1k cost on real traffic (both lab figures are extrapolations), and the live Jev, 1M, cross-org and concurrency findings after `4a002ae` (not retested by the lab).
+- **Not confirmed.** TypeSafe retention and ZDR on our account.
+- **Lab-only limits** that the production design must not inherit. The projection uses a looser schema, ignores producer work items, trusts extracted grouping edges (3 false-positive edges per mode in the decoys), blocks only the exact relation, pages on a lab-local revision, and finds asks with a regex after the last commit.
+
+## 19. Audit resolutions
+
+An independent GPT-6.2 Sol (xhigh) audit of `00df9166b` raised 16 findings against the previous plan, and none reversed a decision. All 16 are resolved here: B1 (OAuth isolation, §12, phase 0), B2 (cutover and rollback, phases 1 and 10), B3 (leased handoffs and idempotent effects, §2, §11, §13), B4 (one visibility policy, §2), H1 (Slack eligibility, deletion and key scope, §7.6, §8), H2 (agent credential, attribution, budgets, loops and watch, §11), H3 (boundary, §14), H4 (ledger deploy and migration authority, phase 9), H5 (cutover matrix, phase 1), H6 (intake verification, replay and egress, §8), M1 (layer wiring and bounded schemas, §3, §13), M2 (sizing, cursors and retention, §7), M3 (shared frames, §14), M4 (gates mapped to tests, §17), L1 (link labels, scopes and casing, §4, §10, §12) and L2 (docs retirement, phase 10).
+
+The later cross-model audits (GPT-6.2 Sol and Claude Opus 5.5) of the spikes changed this plan in four places: the live tail order (§7.4, audit `sc_026f2b701e1f42948b2bd0cb5764ff605ba40dea7a2861d7093934627171cc15`), the search shape and its budget (§7.3, audit `sc_85956a5b0b6bb4d773442d2fd12d04d1f566aedf15dcd00d7aa9d3034756719c`), the linker blockers (§5.4, audits `sc_3467019ee292e810e5a0683ae79e57802df13da9cf2152eaaa6f50090fe3f09d` and `sc_afa886c4c79bd1f27afed8b077715e54e3fb35176a35eba54696b12e3d968e9e`), and the reading of the lab and of Jev batching (§0, §6, audits `sc_80b154259c8f72e1fd729f675dae5434f54ab2f8282d1c8b4bf0488614cdc283`, `sc_cac427d6474cfacdc3f452b93f6f5f50d71ec41945468050a01706ebbcfd528a`, `sc_56cdd4e2b61bc61d49f73a86f04278be2b6d46a13efd730500d9ad1cd1678458` and `sc_bbf6915a871449425efdc7791e2b8c5eb7f5e0f0fe234bd86a4d612843be7864`).
+
+## Appendix A. Evidence map
+
+| PR / branch | Head | What it holds | Status |
+|---|---|---|---|
+| #1217 `hoplite/himera-3243bb3a--ledger-api` | [`a6dd6e7`][spikes] | Standalone Effect ledger on Postgres (`packages/ledger`, `apps/ledger-api`): store port, four reads, append, trigger CRUD, OpenAPI and MCP from one schema. Benches at 100k and 1M: reads, chain strategies, fan-out, index alternatives, writes, concurrent search, trusted traversal precision, the P0 deploy predicate | Final, draft |
+| Linker `hoplite/ledger-linking` | [`4a002ae`][linker] ⚠ | The linker in `packages/ledger/src/links` (extraction, candidates, scoring, cascade, Jev and fake judges, revisions, membership, identity suggestions, budget) and `bench/linking`. Tests for the §5.4 fixes. `linking.md` to come | Not final |
+| #1220 `hoplite/selinous-afc8defe--ledger-data-model` | [`919d571`][dm] ⚠ | Data model v2: [DDL][dmsql], the `data-model-*` benches for links, reads, triggers, search and tail at 1M, the scenario rows, and the confidence options | Audit-fix head to come |
+| #1219 `hoplite/lilaia-1ddb3f4c` | [`721b2dc`][lab] | Scenario lab: cases A to H at 100k and a 1M sample, four modes on the pinned linker, the identity holdout, metered Jev usage and the cost estimates. Results JSONs in `packages/ledger/scenarios/results` | Final, draft |
+| #1218 (merged) | [`8177c55`][web] | `apps/ledger-web` on a mock transport, with the Paper-parity suite | Merged |
+| Shared audit evidence | — | `sc_026f2b701e1f42948b2bd0cb5764ff605ba40dea7a2861d7093934627171cc15` (tail gap), `sc_85956a5b0b6bb4d773442d2fd12d04d1f566aedf15dcd00d7aa9d3034756719c` (1M search rerun), `sc_3467019ee292e810e5a0683ae79e57802df13da9cf2152eaaa6f50090fe3f09d` and `sc_afa886c4c79bd1f27afed8b077715e54e3fb35176a35eba54696b12e3d968e9e` (linker probes at `72cfee6`), `sc_bbf6915a871449425efdc7791e2b8c5eb7f5e0f0fe234bd86a4d612843be7864` (Jev batching), `sc_80b154259c8f72e1fd729f675dae5434f54ab2f8282d1c8b4bf0488614cdc283`, `sc_cac427d6474cfacdc3f452b93f6f5f50d71ec41945468050a01706ebbcfd528a` and `sc_56cdd4e2b61bc61d49f73a86f04278be2b6d46a13efd730500d9ad1cd1678458` (lab reproduction), `sc_087b4438048179c0b8a5f9a58c47dd886679d6249d2031d8d0114207965acdbc` (data-model search and tail), `sc_8f899fd07b4155c772eeb2f2b55718b961b659679bf9cf96a6c04fc25db04437` (lab final) | Swarm context |
+
+[spikes]: https://github.com/charlietlamb/avazal/blob/a6dd6e7c648e358f484467c7081d8d5ff5c3c1c1/docs/ledger/spikes.md
+[linker]: https://github.com/charlietlamb/avazal/tree/4a002ae471e0ac1a016402519cb28e03bcba3e0a/packages/ledger/src/links
+[dm]: https://github.com/charlietlamb/avazal/blob/919d571d64775dffe7815f04e662fd84d53ee750/docs/ledger/data-model.md
+[dmsql]: https://github.com/charlietlamb/avazal/blob/919d571d64775dffe7815f04e662fd84d53ee750/packages/ledger/bench/data-model-schema.sql
+[lab]: https://github.com/charlietlamb/avazal/blob/721b2dc61ec87262d9b0d2d1c7b25b9374c669bc/docs/ledger/scenarios.md
+[web]: https://github.com/charlietlamb/avazal/tree/8177c55688e1d2364b871a7bf2c03d5a070ed199/apps/ledger-web
