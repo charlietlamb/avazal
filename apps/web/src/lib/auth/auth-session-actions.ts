@@ -6,9 +6,14 @@ import { unwrap } from "@/lib/auth/auth-result";
 import { signOutAccount } from "@/lib/auth/device-accounts";
 import { desktop } from "@/lib/desktop/desktop";
 
-const { signIn } = authClient;
+interface SocialSignIn {
+  readonly signIn: Pick<(typeof authClient)["signIn"], "social">;
+}
 
-export const signInWithGoogle = (callbackURL = currentPath()) =>
+export const signInWithGoogle = (
+  callbackURL = currentPath(),
+  { signIn }: SocialSignIn = authClient
+) =>
   desktop
     ? desktop.invoke("signIn", "signIn")
     : unwrap(

@@ -4,10 +4,21 @@ import { Schema } from "effect";
 import { serverUrl } from "./server-url";
 
 const METHODS_WITHOUT_BODY = new Set(["GET", "HEAD"]);
-const OAUTH_AUTHORIZE_PATH = `${AUTH_BASE_PATH}/oauth2/authorize`;
+
+interface Upstream {
+  readonly authBasePath: string;
+  readonly setting: string;
+  readonly url: () => string;
+}
+
+const workspace: Upstream = {
+  authBasePath: AUTH_BASE_PATH,
+  setting: "AUTH_SERVER_URL or BETTER_AUTH_URL",
+  url: serverUrl,
+};
 
 export function proxyToServer({ request }: { request: Request }) {
-  return forward(request, new URL(request.url).pathname);
+  return forward(workspace, request);
 }
 
 export const apiProxyHandlers = {
@@ -18,17 +29,16 @@ export const apiProxyHandlers = {
   DELETE: proxyToServer,
 };
 
-async function forward(request: Request, pathname: string) {
-  const baseUrl = serverUrl();
+export async function forward(upstream: Upstream, request: Request) {
+  const baseUrl = upstream.url();
   if (!baseUrl) {
-    return new Response(
-      "AUTH_SERVER_URL or BETTER_AUTH_URL is not configured",
-      { status: 500 }
-    );
+    return new Response(`${upstream.setting} is not configured`, {
+      status: 500,
+    });
   }
 
   const incoming = new URL(request.url);
-  const target = new URL(pathname + incoming.search, baseUrl);
+  const target = new URL(incoming.pathname + incoming.search, baseUrl);
   const headers = new Headers(request.headers);
   headers.set("accept-encoding", "identity");
   headers.set("x-forwarded-host", request.headers.get("host") ?? incoming.host);
@@ -40,7 +50,7 @@ async function forward(request: Request, pathname: string) {
     ? undefined
     : await request.arrayBuffer();
   const authorizeNavigation =
-    pathname === OAUTH_AUTHORIZE_PATH &&
+    incoming.pathname === `${upstream.authBasePath}/oauth2/authorize` &&
     request.headers.get("sec-fetch-mode") !== "cors";
 
   return fetch(target, {

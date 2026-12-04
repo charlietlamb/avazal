@@ -1,8 +1,9 @@
+import { LEDGER_SCOPES } from "@avazal/ledger/schema/oauth-scopes";
 import { oauthProviderAuthServerMetadata } from "@better-auth/oauth-provider";
 import { oauthProviderResourceClient } from "@better-auth/oauth-provider/resource-client";
 import { HttpApp, HttpServerResponse } from "@effect/platform";
 import { Effect } from "effect";
-import { LEDGER_SCOPES, LedgerAuth } from "../auth/ledger-auth";
+import { LedgerAuth } from "../auth/ledger-auth";
 import { LedgerApiConfig } from "../config";
 
 export const makeDiscovery = Effect.gen(function* () {

@@ -2,6 +2,7 @@ import type { OAuthIssuer } from "@avazal/accounts/oauth/oauth-issuer";
 import { requiredResource } from "@avazal/accounts/oauth/oauth-issuer";
 import {
   OAUTH_ACCESS_TOKEN_PREFIX,
+  OAUTH_CLIENT_ID_PREFIX,
   OAUTH_PAGE_PATH,
   OAUTH_REFRESH_TOKEN_PREFIX,
   OAUTH_SCOPES,
@@ -25,6 +26,7 @@ export const mcpIssuer = (
 ): OAuthIssuer => ({
   audiences: mcpAudiences(config),
   generateOpaqueAccessToken: audienceTaggedToken,
+  clients: { legacy: true, prefix: OAUTH_CLIENT_ID_PREFIX },
   page: `${config.url}${OAUTH_PAGE_PATH}`,
   prefix: {
     access: OAUTH_ACCESS_TOKEN_PREFIX,
