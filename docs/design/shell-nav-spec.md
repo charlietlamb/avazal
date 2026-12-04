@@ -328,3 +328,5 @@ Home tabs (Paper `2MGZ-0`) use the shared tab controls and persisted open-tab li
 ## New tab on launch
 
 The desktop app opens on the New tab screen once per launch, reusing an open blank tab if there is one. A reload keeps the current screen. While a New tab is showing, no sidebar row is selected (`SidebarItem.Selection`); the rail still marks the current space, because the sidebar still belongs to it.
+
+The greeting must not move the search field; the [browser spec](../../apps/web/e2e/specs/31-new-tab-background.spec.ts) covers the palette transition. Paper “avazal premium” → “New tab · title · round 1” holds the T1 greeting. The N1–N4 boards on “New tab · premium · round 1” are earlier explorations, not the current layout. Todo counts and next-event context for recent places are parked; New tab does not fetch them.
