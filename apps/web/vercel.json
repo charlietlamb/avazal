@@ -1,12 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "bun install --frozen-lockfile --filter @avazal/web",
   "ignoreCommand": "bash ../../scripts/vercel/ignore-build.sh",
   "git": {
     "deploymentEnabled": {
-      "charlie/**": false,
-      "claude/**": false,
-      "devin/**": false,
-      "hoplite/**": false
+      "main": true,
+      "**": false
     }
   }
 }

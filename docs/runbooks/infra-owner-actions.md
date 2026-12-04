@@ -92,7 +92,7 @@ It never applies without `DRY_RUN=0` and at least one item name. Each item check
 
 ## 7. Vercel build volume
 
-November 2026 GitHub deployment statuses showed 877 production and 1,156 preview builds, with 13 sampled builds averaging about 49 seconds. That predates the version gate and is not invoice evidence or a basis for estimating current savings.
+November 2026 GitHub deployment statuses showed 877 production and 1,156 preview builds, with 13 sampled builds averaging about 49 seconds. That predates the version gate and is not invoice evidence or a basis for estimating current savings. After the gate, branches outside the old exclusion list (for example `todo-handoff-title`) still ran full preview builds, so Git deployments are now limited to `main`. Since 25 November 2026 every Pro build is billed per CPU minute, rounded up to a whole minute and multiplied by the machine's vCPUs, so the machine setting below matters more than build count.
 
 See [Web after the API](deploy-server.md#web-after-the-api) for the version gate and branch exclusions configured in the repo. To rebuild an existing deployment without a bump, an authorized operator can use **Redeploy** on the intended deployment in Vercel and untick **Use project's Ignore Build Step**. That rebuilds the selected revision; it is not a way to deploy a different commit.
 
