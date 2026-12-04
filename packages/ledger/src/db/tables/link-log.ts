@@ -10,6 +10,7 @@ import {
   text,
   varchar,
 } from "drizzle-orm/pg-core";
+import { hashedPattern } from "../../schema/ids";
 import { EvidenceField, LinkOp, MAX_QUOTE } from "../../schema/link";
 import { LogTier } from "../../schema/tier";
 import { decidedByHumans, nextSeq, orgId, unitInterval } from "../columns";
@@ -24,7 +25,9 @@ const keysOutside = (path: string, keys: readonly string[]) =>
 const wholeOffset = (path: string) =>
   `${path}.type() == "number" && ${path} >= 0 && ${path}.floor() == ${path}`;
 
-const invalidReference = `'$[*] ? (@.type() != "object" || !(@.eventId.type() == "string") || (exists(@.field) && !(${anyOf("@.field", EvidenceField.literals)})) || (exists(@.span) && !(${wholeOffset("@.span.start")} && ${wholeOffset("@.span.end")} && @.span.end > @.span.start && @.span.end - @.span.start <= ${MAX_QUOTE})))'`;
+const nonObject = `'$[*].type() ? (@ != "object")'`;
+
+const invalidReference = `'$[*] ? (!(@.eventId.type() == "string" && @.eventId like_regex "${hashedPattern("evt")}") || (exists(@.field) && !(@.field.type() == "string" && (${anyOf("@.field", EvidenceField.literals)}))) || (exists(@.span) && !(@.span.type() == "object" && ${wholeOffset("@.span.start")} && ${wholeOffset("@.span.end")} && @.span.end > @.span.start && @.span.end - @.span.start <= ${MAX_QUOTE})))'`;
 
 export const linkLog = ledger.table(
   "link_log",
@@ -51,7 +54,7 @@ export const linkLog = ledger.table(
     check("link_log_confidence_check", unitInterval(table.confidence)),
     check(
       "link_log_evidence_check",
-      sql`jsonb_typeof(${table.evidence}) = 'array' and jsonb_array_length(${table.evidence}) <= 20 and not jsonb_path_exists(${table.evidence}, ${sql.raw(invalidReference)}) and not jsonb_path_exists(${table.evidence}, ${sql.raw(keysOutside("$[*]", ["eventId", "field", "span"]))}) and not jsonb_path_exists(${table.evidence}, ${sql.raw(keysOutside("$[*].span", ["start", "end"]))})`
+      sql`jsonb_typeof(${table.evidence}) = 'array' and jsonb_array_length(${table.evidence}) <= 20 and not jsonb_path_exists(${table.evidence}, ${sql.raw(nonObject)}) and not jsonb_path_exists(${table.evidence}, ${sql.raw(invalidReference)}) and not jsonb_path_exists(${table.evidence}, ${sql.raw(keysOutside("$[*]", ["eventId", "field", "span"]))}) and not jsonb_path_exists(${table.evidence}, ${sql.raw(keysOutside("$[*].span", ["start", "end"]))})`
     ),
     check(
       "link_log_decided_by_check",

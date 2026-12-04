@@ -75,6 +75,8 @@ const identity = (
 
 const shredChannel = sql`with target as (select generation from ledger.source_targets where org_id = 'org_1' and source_id = 'src_1' and target = 'C9'), erased as (insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at) select 'org_1', 'channel', 'C9', generation, 'src_1', now() from target returning generation) insert into ledger.wipe_jobs (org_id, scope, key, generation, created_at) select 'org_1', 'channel', 'C9', generation, now() from erased`;
 
+const EVENT = `evt_${"a".repeat(26)}`;
+
 const linkWithEvidence = (evidence: unknown[]) =>
   sql`insert into ledger.link_log (org_id, key, op, from_ref, to_ref, rel, tier, confidence, method, linker_version, evidence, evidence_hash) values ('org_1', '\\x00', 'assert', 'a:1', 'b:2', 'fixes', 'extracted', 1, 'm', 'v', ${JSON.stringify(evidence)}::jsonb, '\\x00')`;
 
@@ -160,7 +162,7 @@ it.layer(TestLedger)("ledger journal", (test) => {
       expect(
         yield* refusal(
           linkWithEvidence(
-            Array.from({ length: 21 }, () => ({ eventId: "evt_1" }))
+            Array.from({ length: 21 }, () => ({ eventId: EVENT }))
           )
         )
       ).toBe("23514");
@@ -171,21 +173,37 @@ it.layer(TestLedger)("ledger journal", (test) => {
     Effect.gen(function* () {
       yield* execute(
         linkWithEvidence([
-          { eventId: "evt_1", field: "text", span: { start: 0, end: 5 } },
+          { eventId: EVENT, field: "text", span: { start: 0, end: 5 } },
+          { eventId: EVENT, field: "title" },
         ])
       );
+      const span = { start: 0, end: 5 };
       for (const evidence of [
         [{ quote: "secret plaintext" }],
-        [{ eventId: "evt_1", quote: "secret plaintext" }],
+        [{ eventId: EVENT, quote: "secret plaintext" }],
         [{ eventId: 1 }],
-        ["evt_1"],
-        [{ eventId: "evt_1", field: "secret plaintext" }],
-        [{ eventId: "evt_1", span: { start: 0, end: 201 } }],
-        [{ eventId: "evt_1", span: { start: 5, end: 5 } }],
-        [{ eventId: "evt_1", span: { start: -1, end: 5 } }],
-        [{ eventId: "evt_1", span: { start: 0.5, end: 5 } }],
-        [{ eventId: "evt_1", span: { start: "0", end: 5 } }],
-        [{ eventId: "evt_1", span: { start: 0, end: 5, quote: "secret" } }],
+        [EVENT],
+        [[{ eventId: EVENT }]],
+        [[{ eventId: EVENT, quote: "secret plaintext" }]],
+        [{ eventId: "evt_1" }],
+        [{ eventId: `${EVENT}${"x".repeat(5000)}` }],
+        [{ eventId: [EVENT, "secret plaintext"] }],
+        [{ eventId: EVENT, field: "secret plaintext" }],
+        [{ eventId: EVENT, field: ["title", "secret plaintext"] }],
+        [{ eventId: EVENT, span: { start: 0, end: 201 } }],
+        [{ eventId: EVENT, span: { start: 5, end: 5 } }],
+        [{ eventId: EVENT, span: { start: -1, end: 5 } }],
+        [{ eventId: EVENT, span: { start: 0.5, end: 5 } }],
+        [{ eventId: EVENT, span: { start: "0", end: 5 } }],
+        [{ eventId: EVENT, span: { ...span, quote: "secret" } }],
+        [
+          {
+            eventId: EVENT,
+            span: [span, { start: "secret plaintext", end: "x" }],
+          },
+        ],
+        [{ eventId: EVENT, span: [span, { start: 0, end: 5000 }] }],
+        [{ eventId: EVENT, span: { start: [0], end: [5] } }],
       ]) {
         expect(yield* refusal(linkWithEvidence(evidence))).toBe("23514");
       }

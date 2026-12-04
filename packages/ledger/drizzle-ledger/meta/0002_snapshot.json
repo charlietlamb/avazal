@@ -1,6 +1,6 @@
 {
-  "id": "9602555c-9727-4381-a66a-1f936bf2fa13",
-  "prevId": "15413f4d-7a1a-4104-8132-c392cf4b9f60",
+  "id": "1c2bc0ba-88d6-4f09-964d-efd4a3b32df7",
+  "prevId": "1a30a0f0-6e2b-4bc2-bf63-435a7274e4c0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1743,7 +1743,7 @@
         },
         "link_log_evidence_check": {
           "name": "link_log_evidence_check",
-          "value": "jsonb_typeof(\"ledger\".\"link_log\".\"evidence\") = 'array' and jsonb_array_length(\"ledger\".\"link_log\".\"evidence\") <= 20 and not jsonb_path_exists(\"ledger\".\"link_log\".\"evidence\", '$[*] ? (@.type() != \"object\" || !(@.eventId.type() == \"string\") || (exists(@.field) && !(@.field == \"title\" || @.field == \"text\")) || (exists(@.span) && !(@.span.start.type() == \"number\" && @.span.start >= 0 && @.span.start.floor() == @.span.start && @.span.end.type() == \"number\" && @.span.end >= 0 && @.span.end.floor() == @.span.end && @.span.end > @.span.start && @.span.end - @.span.start <= 200)))') and not jsonb_path_exists(\"ledger\".\"link_log\".\"evidence\", '$[*].keyvalue() ? (!(@.key == \"eventId\" || @.key == \"field\" || @.key == \"span\"))') and not jsonb_path_exists(\"ledger\".\"link_log\".\"evidence\", '$[*].span.keyvalue() ? (!(@.key == \"start\" || @.key == \"end\"))')"
+          "value": "jsonb_typeof(\"ledger\".\"link_log\".\"evidence\") = 'array' and jsonb_array_length(\"ledger\".\"link_log\".\"evidence\") <= 20 and not jsonb_path_exists(\"ledger\".\"link_log\".\"evidence\", '$[*].type() ? (@ != \"object\")') and not jsonb_path_exists(\"ledger\".\"link_log\".\"evidence\", '$[*] ? (!(@.eventId.type() == \"string\" && @.eventId like_regex \"^evt_[0-9a-z]{26}$\") || (exists(@.field) && !(@.field.type() == \"string\" && (@.field == \"title\" || @.field == \"text\"))) || (exists(@.span) && !(@.span.type() == \"object\" && @.span.start.type() == \"number\" && @.span.start >= 0 && @.span.start.floor() == @.span.start && @.span.end.type() == \"number\" && @.span.end >= 0 && @.span.end.floor() == @.span.end && @.span.end > @.span.start && @.span.end - @.span.start <= 200)))') and not jsonb_path_exists(\"ledger\".\"link_log\".\"evidence\", '$[*].keyvalue() ? (!(@.key == \"eventId\" || @.key == \"field\" || @.key == \"span\"))') and not jsonb_path_exists(\"ledger\".\"link_log\".\"evidence\", '$[*].span.keyvalue() ? (!(@.key == \"start\" || @.key == \"end\"))')"
         },
         "link_log_decided_by_check": {
           "name": "link_log_decided_by_check",
