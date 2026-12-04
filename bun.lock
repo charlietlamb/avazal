@@ -71,6 +71,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/ui": "workspace:*",
+        "@base-ui/react": "catalog:",
         "@fontsource-variable/geist-mono": "catalog:",
         "@fontsource-variable/inter": "catalog:",
         "@tanstack/react-form": "catalog:",

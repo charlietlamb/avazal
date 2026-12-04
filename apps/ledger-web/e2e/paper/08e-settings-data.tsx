@@ -217,7 +217,7 @@ export default function Board() {
                     <path d="m4.5 6.5 3.5 3.5 3.5-3.5" fill="none" stroke="var(--color-icon)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
-                <div className="flex items-center h-7 shrink-0 px-2.5 rounded-[7px] [box-shadow:color-mix(var(--color-destructive)_30%,transparent)_0px_0px_0px_1px_inset] bg-destructive/12">
+                <div className="flex items-center h-7 shrink-0 px-2.5 rounded-[7px] [box-shadow:color-mix(in_srgb,var(--color-destructive)_30%,transparent)_0px_0px_0px_1px_inset] bg-destructive/12">
                   <div className="font-['Inter',system-ui,sans-serif] font-[500] text-destructive text-label/4.5">
                     Forget
                   </div>
@@ -235,7 +235,7 @@ export default function Board() {
                     <path d="m4.5 6.5 3.5 3.5 3.5-3.5" fill="none" stroke="var(--color-icon)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
-                <div className="flex items-center h-7 shrink-0 px-2.5 rounded-[7px] [box-shadow:color-mix(var(--color-destructive)_30%,transparent)_0px_0px_0px_1px_inset] bg-destructive/12">
+                <div className="flex items-center h-7 shrink-0 px-2.5 rounded-[7px] [box-shadow:color-mix(in_srgb,var(--color-destructive)_30%,transparent)_0px_0px_0px_1px_inset] bg-destructive/12">
                   <div className="font-['Inter',system-ui,sans-serif] font-[500] text-destructive text-label/4.5">
                     Forget
                   </div>

@@ -158,7 +158,7 @@ export default function Board() {
                 <div className="grow basis-[0%] font-['Inter',system-ui,sans-serif] font-[500] text-ink text-label/4.5">
                   Delete workspace
                 </div>
-                <div className="flex items-center h-7 px-2.5 rounded-[7px] [box-shadow:color-mix(var(--color-destructive)_30%,transparent)_0px_0px_0px_1px_inset] bg-destructive/12">
+                <div className="flex items-center h-7 px-2.5 rounded-[7px] [box-shadow:color-mix(in_srgb,var(--color-destructive)_30%,transparent)_0px_0px_0px_1px_inset] bg-destructive/12">
                   <div className="font-['Inter',system-ui,sans-serif] font-[500] text-destructive text-label/4.5">
                     Delete
                   </div>
