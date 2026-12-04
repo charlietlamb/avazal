@@ -49,7 +49,7 @@ Pages are 50 issues. Archived issues are excluded unless a ref names one.
 
 ## Linear as a task source
 
-`LinearSourceRef` is `LinearTeam { teamId }`, `LinearView { viewId }` or `LinearMine {}`. It lives beside the Slack `TaskSourceRef` rather than inside it, so the sheet adopts Linear sources without the shared union changing under it. `/v1/linear/sources` lists them, `/v1/linear/tasks?team=|view=` returns a `LinearTaskSource` (a `TaskSource` plus `truncated` after 200 issues), and `/v1/linear/tasks/:key` takes `TaskValueUpdate` edits and `TaskCommentCreate` comments. The sheet, views, filters and pane stay as they are, and the source maps onto the existing schema:
+`LinearSourceRef` is `LinearTeam { teamId }`, `LinearView { viewId }` or `LinearMine {}`. It lives beside the Slack `TaskSourceRef` rather than inside it, so the sheet adopts Linear sources without the shared union changing under it. The source picker uses `GET /v1/linear/teams` and `GET /v1/linear/views` alongside My issues. `GET /v1/linear/tasks` accepts an optional `team` or `view` (neither means My issues) and returns a `LinearTaskSource` (a `TaskSource` plus `truncated` after 200 issues). `PATCH /v1/linear/tasks/:key` takes `TaskValueUpdate` edits, and `POST /v1/linear/tasks/:key/comments` takes `TaskCommentCreate` comments. The sheet, views, filters and pane stay as they are, and the source maps onto the existing schema:
 
 | Linear | `TaskField` | Notes |
 |---|---|---|
@@ -104,6 +104,8 @@ Each newly stored issue delivery sends the realtime hint `LinearChanged { issueI
 
 ## Data
 
+This table records the original plan and its route history. The legacy private routes marked below were removed in [clean-up A (#1262)](https://github.com/charlietlamb/avazal/pull/1262); the Linear task routes and single-issue GET were retained.
+
 | Route | Method | Reads / writes | Built |
 |---|---|---|---|
 | `/v1/linear/connection` | GET | Connection status: `configured`, and the workspace's `name` and `urlKey`, or null | ✓ |
@@ -112,14 +114,16 @@ Each newly stored issue delivery sends the realtime hint `LinearChanged { issueI
 | `/v1/linear/connection` | DELETE | Revokes the token and deletes the connection | ✓ |
 | `/v1/linear/teams` | GET | `LinearTeam[]` with states and labels | ✓ |
 | `/v1/linear/views` | GET | `LinearView[]` | ✓ |
-| `/v1/linear/issues?team=\|view=&cursor=` | GET | `LinearIssuePage`. With neither, the member's own issues | ✓ |
+| `/v1/linear/issues?team=\|view=&cursor=` | GET | `LinearIssuePage`. With neither, the member's own issues | Removed in clean-up A (original status: ✓) |
 | `/v1/linear/issues/:key` | GET | `LinearIssue`, by UUID or identifier | ✓ |
 | `/v1/refs/resolve`, `/v1/refs/search` | POST, GET | Linear kind added to `ObjectKinds`; search answers identifier-shaped queries | ✓ |
 | `/webhooks/linear/events` | POST | Verifies, dedupes and stores delivery facts | ✓ |
-| `/v1/linear/issues/:key` | PATCH | `LinearIssueUpdate` (title, description, `stateId`, `assigneeId`, priority, `dueDate`, `labelIds`; at least one) → `issueUpdate`, returns `LinearIssue` | ✓ |
-| `/v1/linear/issues/:key/comments?cursor=` | GET | `LinearCommentPage`; an app comment's `author` is the person, with `via: "Avazal"` | ✓ |
-| `/v1/linear/issues/:key/comments` | POST | `{ body }` → `commentCreate` as the member, returns `LinearComment` | ✓ |
-| `/v1/linear/issues` | POST | Send to Linear: `issueCreate` + `attachmentLinkURL` | Phase 3 |
+| `/v1/linear/issues/:key` | PATCH | `LinearIssueUpdate` (title, description, `stateId`, `assigneeId`, priority, `dueDate`, `labelIds`; at least one) → `issueUpdate`, returns `LinearIssue` | Removed in clean-up A (original status: ✓) |
+| `/v1/linear/issues/:key/comments?cursor=` | GET | `LinearCommentPage`; an app comment's `author` is the person, with `via: "Avazal"` | Removed in clean-up A (original status: ✓) |
+| `/v1/linear/issues/:key/comments` | POST | `{ body }` → `commentCreate` as the member, returns `LinearComment` | Removed in clean-up A (original status: ✓) |
+| `/v1/linear/issues` | POST | Send to Linear: `issueCreate` + `attachmentLinkURL` | Removed in clean-up A (original status: Phase 3) |
+
+The separate `GET /v1/linear/sources` route was also removed in clean-up A. The source picker still uses the teams and views reads above.
 
 ## Storage
 

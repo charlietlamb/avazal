@@ -20,9 +20,9 @@ The status union is keyed by `MailAccountStatusTag` in packages/mail transitions
 
 Retry-After is either delay-seconds or an HTTP date, and `parseRetryAfter` reads both. Applies to `packages/schema/src/providers/retry.ts` (`parseRetryAfter`).
 
-### A Linear issue query with no team or view lists the viewer's own issues
+### A Linear task-source query with no team or view lists the viewer's own issues
 
-`team` and `view` are both optional; leaving both out means the viewer's own issues rather than an error or every issue. Applies to `packages/schema/src/linear/linear-api.ts` (`LinearIssuesQuery`).
+`team` and `view` are both optional; leaving both out means the viewer's own issues rather than an error or every issue. Applies to `packages/schema/src/linear/linear-api.ts` (`LinearSourceQuery`, used by `GET /v1/linear/tasks`).
 
 ### Relinking is the only way back to active
 
