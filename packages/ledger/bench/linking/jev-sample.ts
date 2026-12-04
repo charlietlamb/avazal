@@ -94,12 +94,16 @@ const quantile = (values: readonly number[], q: number) => {
   return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
 };
 
-const spend = (calls: readonly CallRecord[]) => {
+const REFUSED = "budget exhausted";
+
+const spend = (all: readonly CallRecord[]) => {
+  const calls = all.filter((call) => call.failure !== REFUSED);
   const ok = calls.filter((call) => !call.failure);
   const input = ok.reduce((sum, call) => sum + call.inputTokens, 0);
   const output = ok.reduce((sum, call) => sum + call.outputTokens, 0);
   return {
     calls: calls.length,
+    refused: all.length - calls.length,
     failed: calls.length - ok.length,
     failures: [...new Set(calls.flatMap((call) => call.failure ?? []))],
     questions: ok.reduce((sum, call) => sum + call.questions, 0),

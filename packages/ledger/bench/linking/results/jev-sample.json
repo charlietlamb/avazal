@@ -1,0 +1,3751 @@
+{
+  "items": 400,
+  "events": 4158,
+  "sampledGroups": 160,
+  "caps": {
+    "maxCalls": 255,
+    "maxUsd": 1
+  },
+  "model": "jev-1.13.0",
+  "spend": {
+    "single": {
+      "calls": 160,
+      "refused": 0,
+      "failed": 0,
+      "failures": [],
+      "questions": 209,
+      "inputTokens": 115760,
+      "outputTokens": 4820,
+      "inputPerCall": 723.5,
+      "outputPerCall": 30.125,
+      "costUsd": 0.004861920000000001,
+      "msP50": 49,
+      "msP95": 70
+    },
+    "batched": {
+      "calls": 40,
+      "refused": 0,
+      "failed": 0,
+      "failures": [],
+      "questions": 209,
+      "inputTokens": 84800,
+      "outputTokens": 4340,
+      "inputPerCall": 2120,
+      "outputPerCall": 108.5,
+      "costUsd": 0.003561600000000001,
+      "msP50": 53,
+      "msP95": 68
+    },
+    "identity": {
+      "calls": 50,
+      "refused": 0,
+      "failed": 0,
+      "failures": [],
+      "questions": 96,
+      "inputTokens": 31067,
+      "outputTokens": 1928,
+      "inputPerCall": 621.34,
+      "outputPerCall": 38.56,
+      "costUsd": 0.001304814,
+      "msP50": 48,
+      "msP95": 85
+    },
+    "total": {
+      "calls": 250,
+      "refused": 0,
+      "failed": 0,
+      "failures": [],
+      "questions": 514,
+      "inputTokens": 231627,
+      "outputTokens": 11088,
+      "inputPerCall": 926.508,
+      "outputPerCall": 44.352,
+      "costUsd": 0.009728334000000005,
+      "msP50": 49,
+      "msP95": 70
+    }
+  },
+  "quality": {
+    "fake": {
+      "groups": 160,
+      "failedGroups": 0,
+      "chosen": 71,
+      "precision": 0.9437,
+      "precisionCi95": [0.8639, 0.9779],
+      "recall": 0.6569,
+      "recallCi95": [0.5605, 0.7418],
+      "judgeAnswers": {
+        "calibration": {
+          "n": 209,
+          "positives": 102,
+          "brier": 0.1788,
+          "ece": 0.0927,
+          "bins": [
+            {
+              "range": "0-0.1",
+              "n": 2,
+              "meanP": 0.0845,
+              "observed": 0
+            },
+            {
+              "range": "0.1-0.2",
+              "n": 17,
+              "meanP": 0.1531,
+              "observed": 0.1176
+            },
+            {
+              "range": "0.2-0.3",
+              "n": 23,
+              "meanP": 0.2496,
+              "observed": 0.0435
+            },
+            {
+              "range": "0.3-0.4",
+              "n": 20,
+              "meanP": 0.3553,
+              "observed": 0.3
+            },
+            {
+              "range": "0.4-0.5",
+              "n": 29,
+              "meanP": 0.4481,
+              "observed": 0.4138
+            },
+            {
+              "range": "0.5-0.6",
+              "n": 27,
+              "meanP": 0.548,
+              "observed": 0.4444
+            },
+            {
+              "range": "0.6-0.7",
+              "n": 16,
+              "meanP": 0.6524,
+              "observed": 0.625
+            },
+            {
+              "range": "0.7-0.8",
+              "n": 23,
+              "meanP": 0.7361,
+              "observed": 0.6522
+            },
+            {
+              "range": "0.8-0.9",
+              "n": 18,
+              "meanP": 0.8429,
+              "observed": 0.5556
+            },
+            {
+              "range": "0.9-1",
+              "n": 34,
+              "meanP": 0.9581,
+              "observed": 1
+            }
+          ]
+        },
+        "thresholds": [
+          {
+            "threshold": 0.5,
+            "precision": 0.6864,
+            "precisionCi95": [0.598, 0.7632],
+            "recall": 0.7941
+          },
+          {
+            "threshold": 0.7,
+            "precision": 0.7867,
+            "precisionCi95": [0.6812, 0.8642],
+            "recall": 0.5784
+          },
+          {
+            "threshold": 0.8,
+            "precision": 0.8462,
+            "precisionCi95": [0.7248, 0.9199],
+            "recall": 0.4314
+          },
+          {
+            "threshold": 0.9,
+            "precision": 1,
+            "precisionCi95": [0.8985, 1],
+            "recall": 0.3333
+          }
+        ]
+      },
+      "stacked": {
+        "n": 209,
+        "positives": 102,
+        "brier": 0.146,
+        "ece": 0.0929,
+        "bins": [
+          {
+            "range": "0-0.1",
+            "n": 0,
+            "meanP": null,
+            "observed": null
+          },
+          {
+            "range": "0.1-0.2",
+            "n": 25,
+            "meanP": 0.167,
+            "observed": 0.04
+          },
+          {
+            "range": "0.2-0.3",
+            "n": 54,
+            "meanP": 0.2466,
+            "observed": 0.2037
+          },
+          {
+            "range": "0.3-0.4",
+            "n": 37,
+            "meanP": 0.341,
+            "observed": 0.3514
+          },
+          {
+            "range": "0.4-0.5",
+            "n": 20,
+            "meanP": 0.4463,
+            "observed": 0.5
+          },
+          {
+            "range": "0.5-0.6",
+            "n": 16,
+            "meanP": 0.5461,
+            "observed": 0.75
+          },
+          {
+            "range": "0.6-0.7",
+            "n": 13,
+            "meanP": 0.6487,
+            "observed": 0.9231
+          },
+          {
+            "range": "0.7-0.8",
+            "n": 12,
+            "meanP": 0.7515,
+            "observed": 0.9167
+          },
+          {
+            "range": "0.8-0.9",
+            "n": 20,
+            "meanP": 0.8612,
+            "observed": 1
+          },
+          {
+            "range": "0.9-1",
+            "n": 12,
+            "meanP": 0.9265,
+            "observed": 1
+          }
+        ]
+      }
+    },
+    "single": {
+      "groups": 160,
+      "failedGroups": 0,
+      "chosen": 83,
+      "precision": 0.8675,
+      "precisionCi95": [0.7781, 0.9244],
+      "recall": 0.7059,
+      "recallCi95": [0.6113, 0.7855],
+      "judgeAnswers": {
+        "calibration": {
+          "n": 209,
+          "positives": 102,
+          "brier": 0.1614,
+          "ece": 0.0803,
+          "bins": [
+            {
+              "range": "0-0.1",
+              "n": 56,
+              "meanP": 0.03,
+              "observed": 0.0179
+            },
+            {
+              "range": "0.1-0.2",
+              "n": 7,
+              "meanP": 0.1371,
+              "observed": 0.1429
+            },
+            {
+              "range": "0.2-0.3",
+              "n": 2,
+              "meanP": 0.225,
+              "observed": 0.5
+            },
+            {
+              "range": "0.3-0.4",
+              "n": 2,
+              "meanP": 0.34,
+              "observed": 0
+            },
+            {
+              "range": "0.4-0.5",
+              "n": 7,
+              "meanP": 0.4343,
+              "observed": 0.7143
+            },
+            {
+              "range": "0.5-0.6",
+              "n": 10,
+              "meanP": 0.551,
+              "observed": 0.6
+            },
+            {
+              "range": "0.6-0.7",
+              "n": 23,
+              "meanP": 0.6357,
+              "observed": 0.6522
+            },
+            {
+              "range": "0.7-0.8",
+              "n": 37,
+              "meanP": 0.7495,
+              "observed": 0.6216
+            },
+            {
+              "range": "0.8-0.9",
+              "n": 39,
+              "meanP": 0.8497,
+              "observed": 0.6923
+            },
+            {
+              "range": "0.9-1",
+              "n": 26,
+              "meanP": 0.9281,
+              "observed": 0.8846
+            }
+          ]
+        },
+        "thresholds": [
+          {
+            "threshold": 0.5,
+            "precision": 0.6963,
+            "precisionCi95": [0.6142, 0.7675],
+            "recall": 0.9216
+          },
+          {
+            "threshold": 0.7,
+            "precision": 0.7157,
+            "precisionCi95": [0.6216, 0.7942],
+            "recall": 0.7157
+          },
+          {
+            "threshold": 0.8,
+            "precision": 0.7692,
+            "precisionCi95": [0.6536, 0.8549],
+            "recall": 0.4902
+          },
+          {
+            "threshold": 0.9,
+            "precision": 0.8846,
+            "precisionCi95": [0.7102, 0.96],
+            "recall": 0.2255
+          }
+        ]
+      },
+      "stacked": {
+        "n": 209,
+        "positives": 102,
+        "brier": 0.1353,
+        "ece": 0.0795,
+        "bins": [
+          {
+            "range": "0-0.1",
+            "n": 50,
+            "meanP": 0.0628,
+            "observed": 0.02
+          },
+          {
+            "range": "0.1-0.2",
+            "n": 15,
+            "meanP": 0.1325,
+            "observed": 0.1333
+          },
+          {
+            "range": "0.2-0.3",
+            "n": 9,
+            "meanP": 0.2584,
+            "observed": 0.4444
+          },
+          {
+            "range": "0.3-0.4",
+            "n": 14,
+            "meanP": 0.354,
+            "observed": 0.3571
+          },
+          {
+            "range": "0.4-0.5",
+            "n": 35,
+            "meanP": 0.4533,
+            "observed": 0.5143
+          },
+          {
+            "range": "0.5-0.6",
+            "n": 21,
+            "meanP": 0.5511,
+            "observed": 0.619
+          },
+          {
+            "range": "0.6-0.7",
+            "n": 15,
+            "meanP": 0.6549,
+            "observed": 0.6667
+          },
+          {
+            "range": "0.7-0.8",
+            "n": 24,
+            "meanP": 0.7446,
+            "observed": 0.9583
+          },
+          {
+            "range": "0.8-0.9",
+            "n": 22,
+            "meanP": 0.8393,
+            "observed": 1
+          },
+          {
+            "range": "0.9-1",
+            "n": 4,
+            "meanP": 0.915,
+            "observed": 1
+          }
+        ]
+      }
+    },
+    "batched": {
+      "groups": 160,
+      "failedGroups": 0,
+      "chosen": 92,
+      "precision": 0.8587,
+      "precisionCi95": [0.7731, 0.9155],
+      "recall": 0.7745,
+      "recallCi95": [0.6843, 0.8448],
+      "judgeAnswers": {
+        "calibration": {
+          "n": 209,
+          "positives": 102,
+          "brier": 0.155,
+          "ece": 0.1018,
+          "bins": [
+            {
+              "range": "0-0.1",
+              "n": 52,
+              "meanP": 0.0325,
+              "observed": 0.0192
+            },
+            {
+              "range": "0.1-0.2",
+              "n": 9,
+              "meanP": 0.1356,
+              "observed": 0
+            },
+            {
+              "range": "0.2-0.3",
+              "n": 5,
+              "meanP": 0.228,
+              "observed": 0.2
+            },
+            {
+              "range": "0.3-0.4",
+              "n": 5,
+              "meanP": 0.34,
+              "observed": 0.8
+            },
+            {
+              "range": "0.4-0.5",
+              "n": 6,
+              "meanP": 0.4467,
+              "observed": 0.1667
+            },
+            {
+              "range": "0.5-0.6",
+              "n": 6,
+              "meanP": 0.5583,
+              "observed": 0.5
+            },
+            {
+              "range": "0.6-0.7",
+              "n": 10,
+              "meanP": 0.655,
+              "observed": 0.7
+            },
+            {
+              "range": "0.7-0.8",
+              "n": 30,
+              "meanP": 0.7463,
+              "observed": 0.6333
+            },
+            {
+              "range": "0.8-0.9",
+              "n": 44,
+              "meanP": 0.8552,
+              "observed": 0.6591
+            },
+            {
+              "range": "0.9-1",
+              "n": 42,
+              "meanP": 0.9388,
+              "observed": 0.881
+            }
+          ]
+        },
+        "thresholds": [
+          {
+            "threshold": 0.5,
+            "precision": 0.7197,
+            "precisionCi95": [0.6377, 0.7893],
+            "recall": 0.9314
+          },
+          {
+            "threshold": 0.7,
+            "precision": 0.7328,
+            "precisionCi95": [0.6457, 0.8049],
+            "recall": 0.8333
+          },
+          {
+            "threshold": 0.8,
+            "precision": 0.7674,
+            "precisionCi95": [0.6679, 0.8441],
+            "recall": 0.6471
+          },
+          {
+            "threshold": 0.9,
+            "precision": 0.881,
+            "precisionCi95": [0.75, 0.9481],
+            "recall": 0.3627
+          }
+        ]
+      },
+      "stacked": {
+        "n": 209,
+        "positives": 102,
+        "brier": 0.1271,
+        "ece": 0.088,
+        "bins": [
+          {
+            "range": "0-0.1",
+            "n": 45,
+            "meanP": 0.0667,
+            "observed": 0.0222
+          },
+          {
+            "range": "0.1-0.2",
+            "n": 22,
+            "meanP": 0.138,
+            "observed": 0.0909
+          },
+          {
+            "range": "0.2-0.3",
+            "n": 6,
+            "meanP": 0.2611,
+            "observed": 0.3333
+          },
+          {
+            "range": "0.3-0.4",
+            "n": 14,
+            "meanP": 0.3584,
+            "observed": 0.4286
+          },
+          {
+            "range": "0.4-0.5",
+            "n": 24,
+            "meanP": 0.4549,
+            "observed": 0.5
+          },
+          {
+            "range": "0.5-0.6",
+            "n": 22,
+            "meanP": 0.5344,
+            "observed": 0.5909
+          },
+          {
+            "range": "0.6-0.7",
+            "n": 19,
+            "meanP": 0.6471,
+            "observed": 0.5263
+          },
+          {
+            "range": "0.7-0.8",
+            "n": 22,
+            "meanP": 0.7514,
+            "observed": 0.9545
+          },
+          {
+            "range": "0.8-0.9",
+            "n": 28,
+            "meanP": 0.8448,
+            "observed": 1
+          },
+          {
+            "range": "0.9-1",
+            "n": 7,
+            "meanP": 0.9279,
+            "observed": 1
+          }
+        ]
+      }
+    }
+  },
+  "batchDrift": {
+    "pairs": 209,
+    "meanAbs": 0.0642,
+    "maxAbs": 0.38000000000000006,
+    "flips": {
+      "0.5": 7,
+      "0.7": 28,
+      "0.9": 20
+    }
+  },
+  "identity": {
+    "fake": {
+      "cases": 50,
+      "chosen": 0,
+      "precision": null,
+      "precisionCi95": null,
+      "answers": {
+        "n": 96,
+        "positives": 45,
+        "brier": 0.2316,
+        "ece": 0.4117,
+        "bins": [
+          {
+            "range": "0-0.1",
+            "n": 0,
+            "meanP": null,
+            "observed": null
+          },
+          {
+            "range": "0.1-0.2",
+            "n": 18,
+            "meanP": 0.17,
+            "observed": 0
+          },
+          {
+            "range": "0.2-0.3",
+            "n": 33,
+            "meanP": 0.2682,
+            "observed": 0.0303
+          },
+          {
+            "range": "0.3-0.4",
+            "n": 43,
+            "meanP": 0.35,
+            "observed": 1
+          },
+          {
+            "range": "0.4-0.5",
+            "n": 0,
+            "meanP": null,
+            "observed": null
+          },
+          {
+            "range": "0.5-0.6",
+            "n": 0,
+            "meanP": null,
+            "observed": null
+          },
+          {
+            "range": "0.6-0.7",
+            "n": 0,
+            "meanP": null,
+            "observed": null
+          },
+          {
+            "range": "0.7-0.8",
+            "n": 0,
+            "meanP": null,
+            "observed": null
+          },
+          {
+            "range": "0.8-0.9",
+            "n": 2,
+            "meanP": 0.83,
+            "observed": 0.5
+          },
+          {
+            "range": "0.9-1",
+            "n": 0,
+            "meanP": null,
+            "observed": null
+          }
+        ]
+      }
+    },
+    "jev": {
+      "cases": 50,
+      "chosen": 4,
+      "precision": 0.75,
+      "precisionCi95": [0.3006, 0.9544],
+      "answers": {
+        "n": 96,
+        "positives": 45,
+        "brier": 0.3482,
+        "ece": 0.3582,
+        "bins": [
+          {
+            "range": "0-0.1",
+            "n": 0,
+            "meanP": null,
+            "observed": null
+          },
+          {
+            "range": "0.1-0.2",
+            "n": 0,
+            "meanP": null,
+            "observed": null
+          },
+          {
+            "range": "0.2-0.3",
+            "n": 0,
+            "meanP": null,
+            "observed": null
+          },
+          {
+            "range": "0.3-0.4",
+            "n": 27,
+            "meanP": 0.3389,
+            "observed": 0.8519
+          },
+          {
+            "range": "0.4-0.5",
+            "n": 7,
+            "meanP": 0.4529,
+            "observed": 0.2857
+          },
+          {
+            "range": "0.5-0.6",
+            "n": 25,
+            "meanP": 0.5572,
+            "observed": 0.52
+          },
+          {
+            "range": "0.6-0.7",
+            "n": 23,
+            "meanP": 0.6357,
+            "observed": 0.2609
+          },
+          {
+            "range": "0.7-0.8",
+            "n": 9,
+            "meanP": 0.7233,
+            "observed": 0
+          },
+          {
+            "range": "0.8-0.9",
+            "n": 3,
+            "meanP": 0.82,
+            "observed": 0
+          },
+          {
+            "range": "0.9-1",
+            "n": 2,
+            "meanP": 0.925,
+            "observed": 0.5
+          }
+        ]
+      }
+    }
+  },
+  "calls": [
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 639,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026838,
+      "ms": 47
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 608,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025536,
+      "ms": 60
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 652,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027384,
+      "ms": 64
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 667,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000028014000000000003,
+      "ms": 67
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 667,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000028014000000000003,
+      "ms": 47
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 615,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025830000000000002,
+      "ms": 47
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 3,
+      "model": "jev-1.13.0",
+      "inputTokens": 1117,
+      "outputTokens": 64,
+      "cached": false,
+      "costUsd": 0.000046914,
+      "ms": 47
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 623,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026166,
+      "ms": 49
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 652,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027384,
+      "ms": 29
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 632,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026544000000000002,
+      "ms": 28
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 856,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000035952000000000004,
+      "ms": 44
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 640,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026880000000000004,
+      "ms": 50
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 922,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000038724000000000004,
+      "ms": 50
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 617,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025914000000000003,
+      "ms": 33
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 658,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027636000000000004,
+      "ms": 48
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 632,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026544000000000002,
+      "ms": 49
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 624,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026208,
+      "ms": 56
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 659,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027678,
+      "ms": 35
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 606,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025452000000000003,
+      "ms": 44
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 622,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026124000000000003,
+      "ms": 47
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 601,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025242,
+      "ms": 64
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 611,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025662000000000003,
+      "ms": 47
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 658,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027636000000000004,
+      "ms": 47
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 905,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000038010000000000004,
+      "ms": 46
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 658,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027636000000000004,
+      "ms": 51
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 668,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000028056,
+      "ms": 55
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 914,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000038388000000000006,
+      "ms": 51
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 675,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.00002835,
+      "ms": 51
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 656,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027552000000000003,
+      "ms": 59
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 641,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026922,
+      "ms": 51
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 667,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000028014000000000003,
+      "ms": 48
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 645,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027090000000000003,
+      "ms": 57
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 610,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025620000000000002,
+      "ms": 57
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 637,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026754,
+      "ms": 53
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 658,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027636000000000004,
+      "ms": 47
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 932,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000039144,
+      "ms": 67
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 633,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026586000000000003,
+      "ms": 61
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 625,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.00002625,
+      "ms": 54
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 605,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.00002541,
+      "ms": 50
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 627,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026334000000000002,
+      "ms": 73
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 648,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027216,
+      "ms": 49
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 660,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027720000000000002,
+      "ms": 70
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 647,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027174000000000004,
+      "ms": 78
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 612,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025704,
+      "ms": 49
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 616,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025872,
+      "ms": 39
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 621,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026082000000000002,
+      "ms": 45
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 676,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000028392000000000002,
+      "ms": 46
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 668,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000028056,
+      "ms": 63
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 652,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027384,
+      "ms": 60
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 3,
+      "model": "jev-1.13.0",
+      "inputTokens": 1149,
+      "outputTokens": 64,
+      "cached": false,
+      "costUsd": 0.000048258000000000005,
+      "ms": 96
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 1401,
+      "outputTokens": 84,
+      "cached": false,
+      "costUsd": 0.000058842000000000003,
+      "ms": 42
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 643,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027006,
+      "ms": 48
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 644,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027048000000000003,
+      "ms": 53
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 634,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026628,
+      "ms": 45
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 924,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000038808,
+      "ms": 65
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 614,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025788,
+      "ms": 62
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 641,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026922,
+      "ms": 59
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 908,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000038136,
+      "ms": 58
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 654,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027468,
+      "ms": 49
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 870,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.00003654,
+      "ms": 81
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 658,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027636000000000004,
+      "ms": 34
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 659,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027678,
+      "ms": 48
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 656,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027552000000000003,
+      "ms": 37
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 638,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026796000000000002,
+      "ms": 50
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 631,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026502,
+      "ms": 29
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 644,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027048000000000003,
+      "ms": 50
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 647,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027174000000000004,
+      "ms": 47
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 626,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026292000000000002,
+      "ms": 46
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 622,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026124000000000003,
+      "ms": 44
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 907,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000038094,
+      "ms": 28
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 703,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000029526000000000005,
+      "ms": 36
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 616,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025872,
+      "ms": 54
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 619,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025998,
+      "ms": 46
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 931,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000039102000000000006,
+      "ms": 44
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 638,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026796000000000002,
+      "ms": 72
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 601,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025242,
+      "ms": 38
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 594,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000024948,
+      "ms": 49
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 905,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000038010000000000004,
+      "ms": 36
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 633,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026586000000000003,
+      "ms": 51
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 979,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000041118,
+      "ms": 55
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 913,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000038346,
+      "ms": 57
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 609,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025578,
+      "ms": 67
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 599,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025158000000000002,
+      "ms": 50
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 700,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000029400000000000003,
+      "ms": 48
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 660,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027720000000000002,
+      "ms": 49
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 959,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000040278,
+      "ms": 75
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 662,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027804000000000003,
+      "ms": 47
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 628,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026376,
+      "ms": 29
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 654,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027468,
+      "ms": 63
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 641,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026922,
+      "ms": 49
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 636,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026712000000000004,
+      "ms": 34
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 3,
+      "model": "jev-1.13.0",
+      "inputTokens": 1183,
+      "outputTokens": 64,
+      "cached": false,
+      "costUsd": 0.000049686,
+      "ms": 67
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 649,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027258000000000002,
+      "ms": 58
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 650,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.0000273,
+      "ms": 49
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 700,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000029400000000000003,
+      "ms": 34
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 678,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000028476000000000003,
+      "ms": 47
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 652,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027384,
+      "ms": 61
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 609,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025578,
+      "ms": 54
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 855,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.00003591000000000001,
+      "ms": 40
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 628,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026376,
+      "ms": 40
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 899,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000037758,
+      "ms": 57
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 651,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027342000000000004,
+      "ms": 55
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 857,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000035994,
+      "ms": 35
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 650,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.0000273,
+      "ms": 37
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 622,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026124000000000003,
+      "ms": 49
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 647,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027174000000000004,
+      "ms": 28
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 598,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025116000000000005,
+      "ms": 46
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 979,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000041118,
+      "ms": 49
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 926,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000038892,
+      "ms": 55
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 619,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025998,
+      "ms": 49
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 621,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026082000000000002,
+      "ms": 62
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 681,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000028602,
+      "ms": 49
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 671,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000028182000000000002,
+      "ms": 49
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 629,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026418000000000004,
+      "ms": 57
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 927,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000038934000000000004,
+      "ms": 37
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 3,
+      "model": "jev-1.13.0",
+      "inputTokens": 1123,
+      "outputTokens": 64,
+      "cached": false,
+      "costUsd": 0.000047166,
+      "ms": 32
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 1386,
+      "outputTokens": 84,
+      "cached": false,
+      "costUsd": 0.000058212000000000004,
+      "ms": 48
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 864,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000036288,
+      "ms": 29
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 981,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000041202,
+      "ms": 48
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 682,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000028644000000000002,
+      "ms": 60
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 653,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027426,
+      "ms": 46
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 933,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000039186,
+      "ms": 60
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 653,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027426,
+      "ms": 58
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 605,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.00002541,
+      "ms": 57
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 634,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026628,
+      "ms": 83
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 690,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.00002898,
+      "ms": 45
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 3,
+      "model": "jev-1.13.0",
+      "inputTokens": 1153,
+      "outputTokens": 64,
+      "cached": false,
+      "costUsd": 0.000048426,
+      "ms": 43
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 614,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025788,
+      "ms": 53
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 980,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000041160000000000006,
+      "ms": 54
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 617,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025914000000000003,
+      "ms": 27
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 652,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027384,
+      "ms": 47
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 861,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000036162,
+      "ms": 64
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 936,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000039312000000000006,
+      "ms": 38
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 3,
+      "model": "jev-1.13.0",
+      "inputTokens": 1138,
+      "outputTokens": 64,
+      "cached": false,
+      "costUsd": 0.00004779600000000001,
+      "ms": 51
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 633,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026586000000000003,
+      "ms": 54
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 628,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026376,
+      "ms": 53
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 669,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000028098,
+      "ms": 34
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 882,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000037044000000000007,
+      "ms": 52
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 632,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026544000000000002,
+      "ms": 59
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 970,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.00004074,
+      "ms": 42
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 939,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000039438000000000004,
+      "ms": 44
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 620,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.00002604,
+      "ms": 48
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 653,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027426,
+      "ms": 56
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 662,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027804000000000003,
+      "ms": 59
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 634,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026628,
+      "ms": 65
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 633,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026586000000000003,
+      "ms": 28
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 652,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027384,
+      "ms": 40
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 657,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027594,
+      "ms": 44
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 871,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000036582,
+      "ms": 39
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 636,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026712000000000004,
+      "ms": 48
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 631,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000026502,
+      "ms": 48
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 938,
+      "outputTokens": 44,
+      "cached": false,
+      "costUsd": 0.000039396,
+      "ms": 42
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 645,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027090000000000003,
+      "ms": 59
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 708,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000029736,
+      "ms": 32
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 666,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027972000000000003,
+      "ms": 62
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 664,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027888,
+      "ms": 38
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 688,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000028896,
+      "ms": 51
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 670,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.00002814,
+      "ms": 42
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 651,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000027342000000000004,
+      "ms": 55
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 608,
+      "outputTokens": 24,
+      "cached": false,
+      "costUsd": 0.000025536,
+      "ms": 61
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 973,
+      "outputTokens": 76,
+      "cached": false,
+      "costUsd": 0.000040866,
+      "ms": 45
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 975,
+      "outputTokens": 76,
+      "cached": false,
+      "costUsd": 0.000040950000000000006,
+      "ms": 53
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 462,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.000019404,
+      "ms": 59
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 966,
+      "outputTokens": 76,
+      "cached": false,
+      "costUsd": 0.000040572000000000004,
+      "ms": 63
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 462,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.000019404,
+      "ms": 48
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 465,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.00001953,
+      "ms": 51
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 965,
+      "outputTokens": 76,
+      "cached": false,
+      "costUsd": 0.00004053,
+      "ms": 52
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 463,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.000019446,
+      "ms": 69
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 979,
+      "outputTokens": 76,
+      "cached": false,
+      "costUsd": 0.000041118,
+      "ms": 42
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 971,
+      "outputTokens": 76,
+      "cached": false,
+      "costUsd": 0.000040782000000000004,
+      "ms": 63
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 463,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.000019446,
+      "ms": 46
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 462,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.000019404,
+      "ms": 43
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 974,
+      "outputTokens": 76,
+      "cached": false,
+      "costUsd": 0.000040908,
+      "ms": 48
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_2",
+      "groups": 1,
+      "questions": 3,
+      "model": "jev-1.13.0",
+      "inputTokens": 803,
+      "outputTokens": 58,
+      "cached": false,
+      "costUsd": 0.000033726,
+      "ms": 53
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_0",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 462,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.000019404,
+      "ms": 85
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_4",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 465,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.00001953,
+      "ms": 39
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_2",
+      "groups": 1,
+      "questions": 3,
+      "model": "jev-1.13.0",
+      "inputTokens": 809,
+      "outputTokens": 58,
+      "cached": false,
+      "costUsd": 0.000033978,
+      "ms": 71
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_2",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 463,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.000019446,
+      "ms": 62
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_2",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 469,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.000019698,
+      "ms": 58
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_4",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 634,
+      "outputTokens": 40,
+      "cached": false,
+      "costUsd": 0.000026628,
+      "ms": 32
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_5",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 467,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.000019614000000000002,
+      "ms": 32
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_4",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 465,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.00001953,
+      "ms": 46
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_4",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 635,
+      "outputTokens": 40,
+      "cached": false,
+      "costUsd": 0.00002667,
+      "ms": 66
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_5",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 638,
+      "outputTokens": 40,
+      "cached": false,
+      "costUsd": 0.000026796000000000002,
+      "ms": 26
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_5",
+      "groups": 1,
+      "questions": 3,
+      "model": "jev-1.13.0",
+      "inputTokens": 810,
+      "outputTokens": 58,
+      "cached": false,
+      "costUsd": 0.00003402,
+      "ms": 48
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_5",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 467,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.000019614000000000002,
+      "ms": 54
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_1",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 467,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.000019614000000000002,
+      "ms": 50
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_1",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 465,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.00001953,
+      "ms": 34
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_1",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 637,
+      "outputTokens": 40,
+      "cached": false,
+      "costUsd": 0.000026754,
+      "ms": 47
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_1",
+      "groups": 1,
+      "questions": 3,
+      "model": "jev-1.13.0",
+      "inputTokens": 805,
+      "outputTokens": 58,
+      "cached": false,
+      "costUsd": 0.00003381,
+      "ms": 64
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_9",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 632,
+      "outputTokens": 40,
+      "cached": false,
+      "costUsd": 0.000026544000000000002,
+      "ms": 37
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_9",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 465,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.00001953,
+      "ms": 29
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_9",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 463,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.000019446,
+      "ms": 27
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_7",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 637,
+      "outputTokens": 40,
+      "cached": false,
+      "costUsd": 0.000026754,
+      "ms": 38
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_9",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 635,
+      "outputTokens": 40,
+      "cached": false,
+      "costUsd": 0.00002667,
+      "ms": 53
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_7",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 469,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.000019698,
+      "ms": 42
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_7",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 469,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.000019698,
+      "ms": 33
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_7",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 468,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.000019656000000000003,
+      "ms": 31
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_3",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 636,
+      "outputTokens": 40,
+      "cached": false,
+      "costUsd": 0.000026712000000000004,
+      "ms": 48
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_3",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 465,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.00001953,
+      "ms": 59
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_3",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 465,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.00001953,
+      "ms": 54
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_3",
+      "groups": 1,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 979,
+      "outputTokens": 76,
+      "cached": false,
+      "costUsd": 0.000041118,
+      "ms": 94
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_8",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 635,
+      "outputTokens": 40,
+      "cached": false,
+      "costUsd": 0.00002667,
+      "ms": 58
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_8",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 465,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.00001953,
+      "ms": 46
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_8",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 465,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.00001953,
+      "ms": 36
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_6",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 465,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.00001953,
+      "ms": 31
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_8",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 635,
+      "outputTokens": 40,
+      "cached": false,
+      "costUsd": 0.00002667,
+      "ms": 48
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_6",
+      "groups": 1,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 975,
+      "outputTokens": 76,
+      "cached": false,
+      "costUsd": 0.000040950000000000006,
+      "ms": 54
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_6",
+      "groups": 1,
+      "questions": 1,
+      "model": "jev-1.13.0",
+      "inputTokens": 467,
+      "outputTokens": 22,
+      "cached": false,
+      "costUsd": 0.000019614000000000002,
+      "ms": 50
+    },
+    {
+      "purpose": "identity",
+      "orgId": "org_fixture_6",
+      "groups": 1,
+      "questions": 2,
+      "model": "jev-1.13.0",
+      "inputTokens": 636,
+      "outputTokens": 40,
+      "cached": false,
+      "costUsd": 0.000026712000000000004,
+      "ms": 119
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 6,
+      "model": "jev-1.13.0",
+      "inputTokens": 2279,
+      "outputTokens": 124,
+      "cached": false,
+      "costUsd": 0.00009571800000000001,
+      "ms": 36
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 1915,
+      "outputTokens": 84,
+      "cached": false,
+      "costUsd": 0.00008043,
+      "ms": 42
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 6,
+      "model": "jev-1.13.0",
+      "inputTokens": 2335,
+      "outputTokens": 124,
+      "cached": false,
+      "costUsd": 0.00009807,
+      "ms": 54
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 2075,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.00008715,
+      "ms": 54
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 1782,
+      "outputTokens": 84,
+      "cached": false,
+      "costUsd": 0.000074844,
+      "ms": 55
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 1717,
+      "outputTokens": 84,
+      "cached": false,
+      "costUsd": 0.00007211400000000001,
+      "ms": 39
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 6,
+      "model": "jev-1.13.0",
+      "inputTokens": 2264,
+      "outputTokens": 124,
+      "cached": false,
+      "costUsd": 0.00009508800000000001,
+      "ms": 54
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 6,
+      "model": "jev-1.13.0",
+      "inputTokens": 2340,
+      "outputTokens": 124,
+      "cached": false,
+      "costUsd": 0.00009828,
+      "ms": 60
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 1847,
+      "outputTokens": 84,
+      "cached": false,
+      "costUsd": 0.000077574,
+      "ms": 34
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 1758,
+      "outputTokens": 84,
+      "cached": false,
+      "costUsd": 0.000073836,
+      "ms": 60
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 6,
+      "model": "jev-1.13.0",
+      "inputTokens": 2217,
+      "outputTokens": 124,
+      "cached": false,
+      "costUsd": 0.000093114,
+      "ms": 46
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 2135,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.00008967,
+      "ms": 63
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 2122,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.00008912400000000001,
+      "ms": 67
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 2100,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.0000882,
+      "ms": 46
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 1729,
+      "outputTokens": 84,
+      "cached": false,
+      "costUsd": 0.00007261800000000002,
+      "ms": 50
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 2013,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.000084546,
+      "ms": 64
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 2068,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.00008685600000000001,
+      "ms": 34
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 2019,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.000084798,
+      "ms": 38
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 1885,
+      "outputTokens": 84,
+      "cached": false,
+      "costUsd": 0.00007917,
+      "ms": 42
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 2042,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.00008576400000000001,
+      "ms": 42
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 9,
+      "model": "jev-1.13.0",
+      "inputTokens": 2972,
+      "outputTokens": 184,
+      "cached": false,
+      "costUsd": 0.00012482400000000002,
+      "ms": 39
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 2071,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.000086982,
+      "ms": 41
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 2051,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.00008614200000000002,
+      "ms": 35
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 7,
+      "model": "jev-1.13.0",
+      "inputTokens": 2706,
+      "outputTokens": 144,
+      "cached": false,
+      "costUsd": 0.000113652,
+      "ms": 59
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 6,
+      "model": "jev-1.13.0",
+      "inputTokens": 2388,
+      "outputTokens": 124,
+      "cached": false,
+      "costUsd": 0.000100296,
+      "ms": 43
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 9,
+      "model": "jev-1.13.0",
+      "inputTokens": 3113,
+      "outputTokens": 184,
+      "cached": false,
+      "costUsd": 0.000130746,
+      "ms": 75
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 1987,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.000083454,
+      "ms": 54
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 8,
+      "model": "jev-1.13.0",
+      "inputTokens": 2787,
+      "outputTokens": 164,
+      "cached": false,
+      "costUsd": 0.00011705400000000001,
+      "ms": 63
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 2036,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.000085512,
+      "ms": 41
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 6,
+      "model": "jev-1.13.0",
+      "inputTokens": 2374,
+      "outputTokens": 124,
+      "cached": false,
+      "costUsd": 0.00009970800000000002,
+      "ms": 36
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 1840,
+      "outputTokens": 84,
+      "cached": false,
+      "costUsd": 0.00007728,
+      "ms": 53
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 1981,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.000083202,
+      "ms": 35
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 2096,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.00008803200000000001,
+      "ms": 68
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 1808,
+      "outputTokens": 84,
+      "cached": false,
+      "costUsd": 0.00007593600000000001,
+      "ms": 56
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 1802,
+      "outputTokens": 84,
+      "cached": false,
+      "costUsd": 0.00007568400000000002,
+      "ms": 53
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 2071,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.000086982,
+      "ms": 40
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 2025,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.00008505000000000001,
+      "ms": 57
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 2071,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.000086982,
+      "ms": 65
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 4,
+      "model": "jev-1.13.0",
+      "inputTokens": 1937,
+      "outputTokens": 84,
+      "cached": false,
+      "costUsd": 0.000081354,
+      "ms": 62
+    },
+    {
+      "purpose": "link",
+      "orgId": "org_fixture_0",
+      "groups": 4,
+      "questions": 5,
+      "model": "jev-1.13.0",
+      "inputTokens": 2042,
+      "outputTokens": 104,
+      "cached": false,
+      "costUsd": 0.00008576400000000001,
+      "ms": 38
+    }
+  ]
+}

@@ -30,7 +30,8 @@
     "test:postgres": "LEDGER_TEST_POSTGRES=1 bun test tests/store.test.ts",
     "eval:linking": "bun bench/linking/eval.ts",
     "audit:linking": "bun bench/linking/audit.ts",
-    "eval:jev": "bun bench/linking/jev-sample.ts"
+    "eval:jev": "bun bench/linking/jev-sample.ts",
+    "eval:linking:fixture": "bun bench/linking/fixture-run.ts"
   },
   "dependencies": {
     "@effect/platform": "catalog:",

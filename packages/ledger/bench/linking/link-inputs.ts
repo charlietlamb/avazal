@@ -24,7 +24,11 @@ const toLinkInput = (
   text: event.input.text,
   url: event.input.url,
   data: event.input.data,
-  refs: keepRefs ? event.input.refs : [],
+  refs: keepRefs
+    ? event.input.refs?.filter(
+        (_, index) => event.refBasis[index] !== "derived"
+      )
+    : [],
 });
 
 export const toLinkInputs = (
