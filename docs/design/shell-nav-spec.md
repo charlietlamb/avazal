@@ -16,7 +16,7 @@ Decisions the boards carry:
 |---|---|---|
 | Keycap | `packages/ui/src/components/kbd.tsx` | `<Kbd>` (default `variant="default"`), all `kbd` props pass through (`aria-hidden`, `className`). `variant="inline"` only inside filled buttons (`DialogFooter`), `brand` and `brand-label` (`KbdChord`) only on `brand` buttons. |
 | Key sequences | `packages/ui/src/components/kbd.tsx` | `<KbdKeys keys={[keysFor(command)]} />` renders keymap sequences as keycaps with an sr-only spoken label. |
-| Menu classes | `packages/ui/src/lib/popup.ts` | `MENU_SURFACE`, `MENU_ITEM`, `MENU_LABEL`, `MENU_NOTE`, `MENU_FOOTNOTE`, `MENU_FIELD`, `MENU_HINT`, `MENU_ICON`, `MENU_MARK`, `MENU_CARET`, `MENU_SEPARATOR`. |
+| Menu classes | `packages/ui/src/lib/popup.ts` | `MENU_SURFACE`, `MENU_ITEM`, `MENU_LABEL`, `MENU_NOTE`, `MENU_FIELD`, `MENU_HINT`, `MENU_ICON`, `MENU_MARK`, `MENU_CARET`, `MENU_SEPARATOR`. |
 | Menu components | `packages/ui/src/components/overlays/dropdown-menu.tsx` | `DropdownMenuContent` and `DropdownMenuSubContent` apply `MENU_SURFACE` (pass only a width). `DropdownMenuItem`, `DropdownMenuCheckboxItem`, `DropdownMenuSubTrigger` apply `MENU_ITEM` (the sub trigger ends in `MENU_CARET`). `DropdownMenuLabel` (must sit inside `DropdownMenuGroup`). `DropdownMenuShortcut` renders a trailing `<Kbd>` with `ml-auto`. `DropdownMenuSeparator`. |
 | Right-click menu | `packages/ui/src/components/overlays/context-menu.tsx` | `<ContextMenu><ContextMenuTrigger className="contents">…</ContextMenuTrigger><DropdownMenuContent>…</DropdownMenuContent></ContextMenu>` (pattern in `sidebar-channel-menu.tsx`). |
 | Command list | `packages/ui/src/components/ui/dialog/command.tsx` | `CommandItem` uses `MENU_ITEM` (`data-selected` highlights), group headings use the `MENU_LABEL` look, `CommandShortcut` is 12 / 16 `ink-subtle`. |
@@ -30,6 +30,8 @@ Decisions the boards carry:
 | Saved workspace tabs | `apps/web/src/tabs/store/tab-store.ts`, `apps/web/src/routes/_authed/chat.tsx` | A successful workspace read removes tabs for workspaces no longer available. Mail, calendar and connected workspace tabs remain. Obsolete workspace links recover to Chat Activity. Failed workspace reads preserve saved tabs. |
 | Strip capacity | `apps/web/src/tabs/bar/tab-layout.ts` | `tabCapacity(width, count)` over the strip's own measured width (it is `flex-1`; the trailing controls are `shrink-0`). Reserves the 28px new-tab button and the 48px `+N` tile; `slotsBesideMenu(width)`. |
 | Toast frame | `packages/ui/src/components/toast/toast.tsx` (`Toast`) | 480 × 36, `raised`, `shadow-toast`, `rounded-md`, `pl-3 pr-1`, 10px gap. |
+
+Closed menus may defer mounting, but the dormant trigger must wake synchronously so the first press opens it. Keyboard open highlights an item; Escape returns focus to the trigger. Preserve pointer, keyboard, and context-menu behavior; see [lazy-menu coverage](../../apps/web/e2e/specs/67-lazy-menus.spec.ts).
 
 ### Tokens added or changed
 
@@ -328,3 +330,7 @@ Home tabs (Paper `2MGZ-0`) use the shared tab controls and persisted open-tab li
 ## New tab on launch
 
 The desktop app opens on the New tab screen once per launch, reusing an open blank tab if there is one. A reload keeps the current screen. While a New tab is showing, no sidebar row is selected (`SidebarItem.Selection`); the rail still marks the current space, because the sidebar still belongs to it.
+
+Keep one greeting per tab and avoid an immediate repeat in a new tab. Omit the name and its comma when the first name is unavailable. The greeting does not affect field layout: it rides the search's `sheet` lift, enters on `reveal` with a 6px rise, and fades out on `exit` as the palette opens. Omit the rise under reduced motion. The greeting must not overlap the field or results during open or close; the [browser spec](../../apps/web/e2e/specs/31-new-tab-background.spec.ts) checks both transitions.
+
+Paper “avazal premium” → “New tab · title · round 1” holds the T1 greeting. The N1–N4 boards on “New tab · premium · round 1” are earlier explorations, not the current layout. Todo counts and next-event context for recent places are parked; New tab does not fetch them.
