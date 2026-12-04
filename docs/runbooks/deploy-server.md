@@ -57,6 +57,24 @@ To ship web, bump its version with `bun web:release` and merge the bump with the
 - `/healthz` answers `{"ok":true}` without touching dependencies. App Runner's health check uses it.
 - `/healthz/deep` checks the database (`select 1`) and a KMS round trip: it generates a data key for scope `org:healthz` and unwraps it again, without storing anything. It reports `revision` (the image's `BUILD_REVISION`) and is cached for a minute, so it costs at most one KMS request pair a minute.
 
+## Read-only production diagnosis
+
+When provisioned for the approved QA environment, the `avazal-agent-readonly` identity uses `AWS_READONLY_ACCESS_KEY_ID`, `AWS_READONLY_SECRET_ACCESS_KEY` and `AWS_READONLY_REGION` from the [E2E secret file](../development/cloud-e2e.md#secrets). Use these for AWS diagnostics only. Keep the aliases separate from the standard AWS variables used by the hermetic stack. The identity is for logs, metrics, and resource metadata, not deployments, S3 object or queue message reads, secret access, or KMS decryption.
+
+Find the current service's log group in App Runner or CloudWatch under `/aws/apprunner/avazal-server/`. The `service` group has deploy and health events; `application` has server logs. With `APP_LOG_GROUP` set to the current application group, query a narrow window:
+
+```bash
+bash scripts/e2e/with-secrets.sh e2e -- bash -c '
+  AWS_ACCESS_KEY_ID="$AWS_READONLY_ACCESS_KEY_ID" \
+  AWS_SECRET_ACCESS_KEY="$AWS_READONLY_SECRET_ACCESS_KEY" \
+  AWS_REGION="$AWS_READONLY_REGION" AWS_DEFAULT_REGION="$AWS_READONLY_REGION" \
+  aws logs filter-log-events --log-group-name "$1" \
+    --start-time "$(( ($(date +%s) - 900) * 1000 ))" --filter-pattern "\"level=WARN\""
+' _ "${APP_LOG_GROUP:?Set the current application log group}"
+```
+
+Keep output private and redact sensitive log fields before sharing. Confirm the deployed revision with [deep health](#health); a healthy response on the old revision does not prove a rollout. If dispatch is unavailable, keep the web compatible with the running API or leave the dependent change unshipped and report the blocked deploy. Migrations are not undone by a code revert; use the [rollback procedure](#rollback).
+
 ## Alarms
 
 `bash infra/alarms.sh` (preview with `DRY_RUN=1`) creates or updates the SNS topic `avazal-server-alarms` in `us-east-2` and `us-east-1`, subscribes `ALARM_EMAIL` (default `charlie@avazal.com`; confirm each of the two emails AWS sends), and these CloudWatch alarms, which notify on alarm and on recovery. These are provisioning instructions, not evidence that the alarms or subscriptions are active. Verify the alarm definitions and subscription confirmations separately; neither a successful server rollout nor an in-repo definition proves alarm or watcher alert delivery.
