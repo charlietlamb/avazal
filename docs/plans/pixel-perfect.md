@@ -1,5 +1,7 @@
 # Pixel-perfect v1 plan
 
+Historical v1 plan and fixture catalogue. Use the [current mail spec](../design/mail-spec.md) for Inbox and the reader; the All/Waiting pills, People sidebar and the old Move menu below describe the v1 boards, not the current product.
+
 Make the web app match the v1 artboards in Paper 1:1, and prove it in a real Chrome. This plan is written for Claude Code with Claude in Chrome. Branch: `layout/agentic-shell`.
 
 Paper file "Charlie", page "Avazal layout": <https://app.paper.design/file/01M3ERGETE3X0NWW7MQ2BKS5Y1/p-9-0>. A link to one artboard is the page link plus `/<node id>`.
@@ -21,7 +23,9 @@ Paper file "Charlie", page "Avazal layout": <https://app.paper.design/file/01M3E
 
 ### Code
 
-- `548aebc` "Agentic shell" carries out `docs/plans/agentic-layout.md`:
+The [original Agentic layout brief](agentic-layout.md) records why the shell switched from a permanent list column to a full-width list or reader, and why the calendar pane was designed to accept more tabs later. Its storage keys, People grouping, and unchecked tasks are historical. For current layout, use the [shell and tabs spec](../design/shell-nav-spec.md), [mail spec](../design/mail-spec.md), and [calendar grid spec](../design/calendar-grid-spec.md). The [calendar API range](../../packages/schema/src/calendar/api.ts) is capped at 62 days; the six-week month grid fits within it.
+
+- `548aebc` "Agentic shell" introduced:
   - People in the sidebar (`sidebar-people.tsx`, `sidebar-person.tsx`, `sidebar-thread.tsx`, `mail/sidebar-people.ts`).
   - Thread tabs (`components/shell/thread-tabs.tsx`, `thread-tab.tsx`, `mail/thread-tabs.ts`, `mail/use-thread-tabs.ts`).
   - The shell (`components/shell/app-panel.tsx`, `app-tab-bar.tsx`, `pane-toggle.tsx`, `sidebar-toggle.tsx`).

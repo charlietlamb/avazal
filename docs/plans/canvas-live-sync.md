@@ -1,27 +1,14 @@
 # Canvas live sync
 
-Status: PR 1 built on 5 November 2026: block-level auto-sync, live Slack refresh, sync status, Slack people, Editing in Slack and Restore. PR 2 (Yjs, Avazal carets and presence) is next. The original research follows.
+Status: PR 1 built on 5 November 2026: block-level auto-sync, live Slack refresh, sync status, Slack people, Editing in Slack and Restore. PR 2 (Yjs, Avazal carets and presence) is next. The original research and proposed cadence follow. Use the linked loading guide for the current repair schedule and the [canvas design spec](../design/conversation-spec.md#automatic-slack-sync) for the shipped editor behavior.
 
 Goal: remove "Publish to Slack". Edits in Avazal reach Slack on their own, edits in Slack reach Avazal within seconds, and people can see who else is working in a canvas.
 
-## How it works today
+## Constraints
 
-| Piece | Where | Behaviour |
-| - | - | - |
-| Storage | `packages/documents`, `content-store.ts` | Each revision's Markdown is a sealed S3 object (`org:` key, AAD `document_content:<key>`). Postgres holds ids, revision pointers, drafts, bindings and the operation journal. Only `file_nodes.name` is a sealed column. |
-| Editing | `use-document-form.ts` | Milkdown editor. Saves a draft 600ms after typing stops. Drafts are private to their author (`document_drafts`, one per document and author, with generation numbers). |
-| Publish | `use-document-publish.ts`, `document-sync-status.tsx` | Runs only when you press "Publish to Slack". It queues a durable operation. The worker re-reads Slack, refuses if Slack differs from the draft's base, sends one whole-document `canvases.edit replace`, then reads Slack back to verify. |
-| Status | `document-sync-status.tsx` | "Synced with Slack" when there is no draft and the editor matches the head. Any saved draft shows "Not published to Slack" and the brand button. |
-| Inbound | `document-worker.ts`, `sync-repository.ts` | The server refreshes every bound canvas every 30s. The open browser also polls. `file_change` webhooks reach `ChatIngest` but only refresh chat file metadata. `DocumentSync.refreshSource` exists, but only tests call it. |
-| Realtime hub | `chat-hints.ts`, `hint-stream.ts` | Server-Sent Events backed by Postgres `LISTEN/NOTIFY`, so it works across instances. Payloads carry ids only. Clients talk back only through HTTP POSTs (heartbeat, typing, read). |
-| Desktop `persist:slack` | `apps/desktop/src/main/slack/*` | Holds the `xoxc` token and `d` cookie. Blocks Slack's websocket and makes no `files.*` or `canvases.*` calls. |
-| Hosting | `infra/deploy-server.sh` | AWS App Runner. It serves SSE but not WebSockets. |
+Keep remote imports off the existing-canvas read path. [Canvas loading](../development/canvas-loading.md) describes authorization, encrypted storage, document hints, and the background refresh fallback. Drafts remain private per author and carry a generation; opening the editor is not an edit. The [document API tests](../../apps/server/tests/documents/documents-api.integration.test.ts) cover those boundaries.
 
-The design spec (`conversation-spec.md`, "Automatic publishing", 29 October) already says connected canvases sync on their own. Commit `5a5dd5a` on 1 November brought back the explicit Publish step, along with tests asserting that "nothing reaches Slack until Publish". The likely reason is that the only write path replaces the whole document. That overwrites anything someone changed in Slack between the check and the write, and it rewrites content Avazal can't represent.
-
-### Why "PRD: Contracts" and "Approvals" differ
-
-The difference is per user. "PRD: Contracts" has a saved Avazal draft from an earlier edit, even if that was just ticking a checkbox. The draft was never published, so it shows "Not published". "Approvals" has no draft, so it shows "Synced". Opening a canvas never creates a draft: the editor only emits changes while it has focus and the document changed. The draft is also invisible to teammates, because drafts are private to their author. (`#team` is not in the test workspace, so this comes from the code, not from Charlie's rows.)
+Do not restore the earlier whole-document `canvases.edit replace` path. It re-read the remote body before a replace and verified it afterward, but an edit between check and write could still be erased, as could content Avazal cannot represent. Use the block-level behavior below.
 
 ## What real Slack does (avazal.slack.com, 4 November)
 
@@ -60,7 +47,7 @@ All probes used a throwaway canvas created and deleted by Parity Tester through 
 1. **No drafts in the UI.** Every save is an immutable sealed revision, and the per-author draft becomes a short-lived "pending" state. The journal and idempotency keys stay. The status is one quiet icon: Syncing…, Synced, or Offline · saved here. Pausing for a conflict or reconnect is the only state with an action.
 2. **Block-level writes.** When it reads a canvas, the server keeps the block-id map from `getContent html` next to the revision (ids only, unsealed). On sync it diffs base and local by block and sends replace, `insert_after` or delete per changed block, and replaces lists as a whole. The precondition becomes per block: re-read the html and compare only the blocks being touched. Edits in Slack to other blocks merge instead of conflicting. Anything it can't map falls back to today's conflict path, never to a whole-document replace.
 3. **Cadence.** Sync 1.5s after typing stops, at least every 5s while typing continues, at most one edit run in flight per canvas, with later edits folded into the next run.
-4. **Inbound.** Route `file_change` for bound canvases to `DocumentSync.refreshSource`, coalescing over 750ms. Notify a document hint over the existing `Changed` signal. The editor applies remote block changes as ProseMirror transactions to blocks the user isn't typing in, so the buffer is never replaced. The 30s poll stays as a repair path.
+4. **Inbound.** The original proposal: route `file_change` to `DocumentSync.refreshSource` with 750ms coalescing and a document hint. Apply remote block changes as ProseMirror transactions to blocks the user isn't typing in, so the buffer is never replaced. The proposed 30s repair poll and generic `Changed` hint are superseded by the schedule and canvas activity hint in the loading guide above.
 5. **Presence.** Add a `DocumentPresence { documentId, memberId, blockId, offset }` signal on the hub, modelled on Typing: POST at most 4 per second, audience limited to members who can read the canvas, ids and offsets only, no text. It gives a facepile in the header and coloured carets for Avazal users. For Slack users, `file_change.user_id` marks the edited block "Jim · editing in Slack" for a few seconds.
 6. **Never lose edits.** Every local save and every observed remote state is a revision. A paragraph overwritten by a concurrent edit stays in history and shows a toast with Restore. If Avazal goes offline it keeps the buffer, says "Offline · saved here", and syncs on reconnect through the same block merge.
 7. **Encryption.** Content stays in sealed S3 revisions. Signals, block maps and presence carry ids and offsets only, as `docs/plans/encryption.md` requires for events.
