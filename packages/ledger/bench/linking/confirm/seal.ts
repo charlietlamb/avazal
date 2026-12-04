@@ -33,10 +33,19 @@ const byText = <T>(items: readonly T[]) =>
     .map((item) => JSON.stringify(canonical(item)))
     .sort((a, b) => Number(a > b) - Number(a < b));
 
-export const corpusHash = ({ events, links, shared, workItems }: Corpus) =>
+export const corpusHash = ({
+  events,
+  links,
+  shared,
+  workItems,
+  people,
+  actors,
+}: Corpus) =>
   createHash("sha256")
     .update(
       JSON.stringify({
+        actors: byText(actors),
+        people: byText(people),
         events: events.map((event) => canonical(event)),
         links: byText(links),
         shared: byText(shared),

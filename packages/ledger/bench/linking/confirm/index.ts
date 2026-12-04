@@ -1,11 +1,11 @@
 import { fileURLToPath } from "node:url";
 import type { Corpus } from "../corpus";
-import { readAttempts, recordAttempt } from "./attempts";
+import { claimAttempt } from "./attempts";
 import { buildConfirm } from "./build";
 import { corpusHash } from "./seal";
 import seal from "./seal.json";
 
-const ATTEMPTS = fileURLToPath(new URL("attempts.jsonl", import.meta.url));
+const ATTEMPTS = fileURLToPath(new URL("attempts", import.meta.url));
 
 const gitHead = () =>
   new TextDecoder()
@@ -13,7 +13,7 @@ const gitHead = () =>
     .trim();
 
 export interface UnsealOptions {
-  readonly attemptsPath?: string;
+  readonly attemptsDir?: string;
   readonly head?: string;
   readonly now?: () => string;
   readonly reason: string;
@@ -24,7 +24,7 @@ export interface UnsealOptions {
 export const loadConfirm = ({
   unseal,
   reason,
-  attemptsPath = ATTEMPTS,
+  attemptsDir = ATTEMPTS,
   head = gitHead(),
   now = () => new Date().toISOString(),
   who = Bun.env.USER ?? "unknown",
@@ -40,10 +40,7 @@ export const loadConfirm = ({
   if (sha256 !== seal.sha256) {
     throw new Error("confirm corpus does not match seal.json");
   }
-  if (readAttempts(attemptsPath).some((past) => past.sealSha256 === sha256)) {
-    throw new Error("confirm seal already opened: cut a new seal first");
-  }
-  recordAttempt(attemptsPath, {
+  claimAttempt(attemptsDir, {
     at: now(),
     head,
     reason,

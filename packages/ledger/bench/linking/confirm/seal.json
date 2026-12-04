@@ -1,16 +1,16 @@
 {
-  "generator": "confirm-v1",
-  "createdAt": "2026-12-04T23:22:54.665Z",
-  "sha256": "18e3b827e4e78c0e551af01a83bc74d0f1b67c4a934ca05910d79d23af1c54f6",
+  "generator": "sealed-v2",
+  "createdAt": "2026-12-04T23:48:04.580Z",
+  "sha256": "6c62ac1af8fa9fb8cfe6d2426c7f74fc44d5b9fb4defd490dc0f925b9f127429",
   "counts": {
-    "events": 36453,
-    "links": 15158,
-    "workItems": 2956,
+    "events": 35699,
+    "links": 14876,
+    "workItems": 2824,
     "relations": {
-      "implements": 9533,
-      "discusses": 2494,
-      "touches": 2820,
-      "refs": 311
+      "implements": 9334,
+      "discusses": 2473,
+      "touches": 2769,
+      "refs": 300
     }
   }
 }

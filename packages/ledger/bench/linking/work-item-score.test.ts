@@ -95,7 +95,7 @@ test("a source's membership alone is not a label; ambiguous and missing targets 
 });
 
 test.each([
-  ["confirm", 530, 0, null],
+  ["confirm-spent", 530, 0, null],
   ["hard", 35, 0, null],
   ["avazal", 12, 12, 12],
 ] as const)("%s receipt reports only reconstructible metrics", async (name, correctItem, exactTargetOtherRelation, fullCorrect) => {
@@ -111,7 +111,7 @@ test.each([
 });
 
 test.each([
-  ["confirm", 964, 1326, 976, 1292, 34, 0.9554],
+  ["confirm-spent", 964, 1326, 976, 1292, 34, 0.9554],
   ["hard", 132, 192, 133, 177, 14, 0.8551],
   ["avazal", 0, 14, 4, 4, 10, 0.104],
 ] as const)("%s reconstructs two-key counts and bounds deduplicated items", async (name, exactEdges, suggested, min, max, errors, lower) => {

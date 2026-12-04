@@ -1,7 +1,4 @@
 import type { Corpus } from "../../corpus";
-import { holdoutConversation } from "./holdout-conversation";
-import { holdoutReal } from "./holdout-real";
-import { holdoutWorkflow } from "./holdout-workflow";
 import { devReferences } from "./scenarios-dev";
 import { devConversation } from "./scenarios-dev-conversation";
 import { devWorkflow } from "./scenarios-dev-workflow";
@@ -22,11 +19,6 @@ const cases = {
   Exclude<ScenarioSplit, "holdout">,
   Record<keyof typeof devCases, Scenario>
 >;
-const holdoutCases: Record<string, Scenario> = {
-  ...holdoutConversation,
-  ...holdoutWorkflow,
-  ...holdoutReal,
-};
 const layout = {
   dev: { org: 7100, month: 2 },
   test: { org: 8100, month: 6 },
@@ -36,11 +28,15 @@ const layout = {
 export const scenarioFamily = (category: string) =>
   category.split("/", 1)[0] ?? category;
 
-export const makeScenarioCorpus = (split: ScenarioSplit): Corpus => {
+export const makeScenarioCorpus = (split: Exclude<ScenarioSplit, "holdout">) =>
+  scenarioCorpus(split, cases[split]);
+
+export const scenarioCorpus = (
+  split: ScenarioSplit,
+  scenarios: Record<string, Scenario>
+): Corpus => {
   const { org, month } = layout[split];
-  const groups = Object.entries(
-    split === "holdout" ? holdoutCases : cases[split]
-  ).map(([category, build], index) => {
+  const groups = Object.entries(scenarios).map(([category, build], index) => {
     const draft = scenarioDraft(
       split,
       category,

@@ -19,11 +19,12 @@ import {
 } from "./work-item-score";
 
 export const workItemReceipt = (corpus: string, truth: Truth) => {
-  const path = `results/accuracy-${corpus}-${frozen.variant}-${frozen.judge}.json`;
+  const label = corpus === "confirm-spent" ? "confirm" : corpus;
+  const path = `results/accuracy-${label}-${frozen.variant}-${frozen.judge}.json`;
   const receipt = decodeWorkItemReceipt(
     readFileSync(new URL(path, import.meta.url), "utf8")
   );
-  if (receipt.corpus !== corpus) {
+  if (receipt.corpus !== label) {
     throw new Error(`Unexpected corpus in ${path}`);
   }
   const labels = workItemLabels(truth);

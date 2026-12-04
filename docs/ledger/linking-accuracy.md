@@ -211,7 +211,7 @@ From `packages/ledger`, with `TYPESAFE_API_KEY` set (for example `set -a; . ../.
 ```sh
 bun bench/linking/accuracy.ts --corpus synthetic --variant baseline --judge jev
 bun bench/linking/accuracy.ts --corpus synthetic --variant semantic+manifest+judgeall --judge jev
-bun bench/linking/accuracy.ts --corpus confirm --variant semantic+manifest+judgeall --judge jev --frozen bench/linking/results/frozen-confirm.json
+bun bench/linking/accuracy.ts --corpus confirm-spent --variant semantic+manifest+judgeall --judge jev --frozen bench/linking/results/frozen-confirm.json
 bun bench/linking/accuracy.ts --corpus hard --variant semantic+manifest+judgeall --judge jev --frozen bench/linking/results/frozen-confirm.json
 bun bench/linking/accuracy.ts --corpus avazal --variant semantic+manifest+judgeall --judge jev --frozen bench/linking/results/frozen-confirm.json
 bun test bench/linking tests/links

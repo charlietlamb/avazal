@@ -5,7 +5,7 @@ import { comparisonArms } from "./paired-judge";
 import { fitArm, summarizeArm } from "./paired-results";
 import { runArm, runCue } from "./paired-run";
 import { fitComparison, pairedSession } from "./paired-session";
-import { pairedSuite } from "./paired-suite";
+import { pairedSuite, pairedWorld } from "./paired-suite";
 
 const mode = process.argv[2];
 const split = process.argv[3];
@@ -18,9 +18,15 @@ if (
   throw new Error("Usage: paired-bench.ts cue <dev|test> | dev | gate");
 }
 
-const { world, messages } = pairedSuite(
-  mode === "gate" ? "holdout" : (split ?? "dev")
-);
+const { world, messages } =
+  mode === "gate"
+    ? pairedWorld(
+        "holdout",
+        (
+          await import("./corpora/synthetic/holdout-scenarios")
+        ).makeHoldoutScenarioCorpus()
+      )
+    : pairedSuite(split === "test" ? "test" : "dev");
 const candidates = pairedCandidates(world, messages).pipe(
   Effect.provide(LocalEmbedderLive())
 );

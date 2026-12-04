@@ -9,6 +9,7 @@ import {
 import { Config, Effect, Schema } from "effect";
 import type { LinkJudge } from "../../src/links/judge";
 import { releaseLock, tryLock } from "./arena/file-lock";
+import { newRunId } from "./arena/run-id";
 import {
   JEV_CACHE as CACHE,
   ARENA_JUDGE as JUDGE,
@@ -85,7 +86,7 @@ export const pairedSession = async <
   }
   try {
     const startedAt = stamp();
-    const runId = `${RUN}@${startedAt}`;
+    const runId = newRunId(RUN, startedAt);
     const frozenText = mode === "gate" ? readFileSync(path, "utf8") : undefined;
     const frozen =
       frozenText &&

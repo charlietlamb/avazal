@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { findMentions, textFields } from "../../../../src/links/mentions";
 import { worldOf } from "../../corpus";
 import { isSlack } from "../../paired-context";
+import { makeHoldoutScenarioCorpus } from "./holdout-scenarios";
 import { makeRegressionCorpus } from "./regression";
 import { makeScenarioCorpus, scenarioFamily } from "./scenarios";
 
@@ -22,7 +23,7 @@ const families = [
 ];
 const PRIVATE = /charlietlamb|@[\w.-]+\.\w+|github\.com\/(?!scenario-)/u;
 const REAL_CATEGORY = /^real\/[0-9a-f]{12}$/u;
-const holdout = makeScenarioCorpus("holdout");
+const holdout = makeHoldoutScenarioCorpus();
 const regression = makeRegressionCorpus("holdout");
 const { inputs, truth } = worldOf(holdout);
 const focal = inputs.filter(
@@ -32,7 +33,7 @@ const mentions = ({ title, text, data }: (typeof inputs)[number]) =>
   findMentions(textFields(title, text, data), false);
 
 test("holdout is deterministic and shares no organizations, actors or copy with inspected splits", () => {
-  expect(holdout).toEqual(makeScenarioCorpus("holdout"));
+  expect(holdout).toEqual(makeHoldoutScenarioCorpus());
   expect(regression).toEqual(makeRegressionCorpus("holdout"));
   const keys = (sets: readonly (typeof holdout)[]) =>
     new Set(

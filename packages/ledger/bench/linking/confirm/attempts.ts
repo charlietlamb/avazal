@@ -1,4 +1,5 @@
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 export interface Attempt {
   readonly at: string;
@@ -8,14 +9,17 @@ export interface Attempt {
   readonly who: string;
 }
 
-export const readAttempts = (path: string): Attempt[] =>
-  existsSync(path)
-    ? readFileSync(path, "utf8")
-        .split("\n")
-        .filter(Boolean)
-        .map((line) => JSON.parse(line) as Attempt)
-    : [];
-
-export const recordAttempt = (path: string, attempt: Attempt) => {
-  appendFileSync(path, `${JSON.stringify(attempt)}\n`);
+export const claimAttempt = (dir: string, attempt: Attempt) => {
+  try {
+    writeFileSync(
+      join(dir, `${attempt.sealSha256}.json`),
+      `${JSON.stringify(attempt, null, 2)}\n`,
+      { flag: "wx" }
+    );
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+      throw new Error("confirm seal already opened: cut a new seal first");
+    }
+    throw error;
+  }
 };

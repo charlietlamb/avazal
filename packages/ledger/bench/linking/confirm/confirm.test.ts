@@ -1,24 +1,30 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { orgId } from "../../fixtures/fixture-event";
+import { corpusNamed } from "../corpora";
+import { makeHoldoutScenarioCorpus } from "../corpora/synthetic/holdout-scenarios";
+import { orgNumber, SPLITS } from "../corpora/synthetic/splits";
 import { buildConfirm, GENERATOR_VERSION } from "./build";
 import { loadConfirm } from "./index";
 import { corpusHash, relationCounts } from "./seal";
 import seal from "./seal.json";
 
 const corpus = buildConfirm();
+const sealedOrgs = new Set(
+  SPLITS.sealed.names.map((_, index) => orgId(orgNumber("sealed", index)))
+);
 const folders: string[] = [];
-const attemptsPath = () => {
+const attemptsDir = () => {
   const folder = mkdtempSync(join(tmpdir(), "confirm-"));
   folders.push(folder);
-  return join(folder, "attempts.jsonl");
+  return folder;
 };
-const options = (path: string, reason = "gate run") => ({
+const options = (dir: string, reason = "gate run") => ({
   unseal: true,
   reason,
-  attemptsPath: path,
+  attemptsDir: dir,
   head: "head",
   now: () => "2026-01-01T00:00:00.000Z",
   who: "tester",
@@ -49,31 +55,83 @@ describe("confirm seal", () => {
     expect(buildConfirm()).toEqual(corpus);
   });
 
-  test("builds only confirm and holdout organizations", () => {
-    const dev = new Set(
-      Array.from({ length: 3 }, (_, index) => orgId(300 + index))
+  test("the hash covers people and actors", () => {
+    expect(corpusHash({ ...corpus, people: corpus.people.slice(1) })).not.toBe(
+      seal.sha256
     );
-    const test = new Set(
-      Array.from({ length: 5 }, (_, index) => orgId(303 + index))
+    expect(corpusHash({ ...corpus, actors: corpus.actors.slice(1) })).not.toBe(
+      seal.sha256
     );
+  });
+
+  test("builds only fresh sealed organizations, never spent, dev, test or paired holdout ones", () => {
     const orgs = new Set(corpus.events.map(({ orgId: id }) => id));
-    expect(orgs.intersection(dev).size).toBe(0);
-    expect(orgs.intersection(test).size).toBe(0);
+    expect(orgs).toEqual(sealedOrgs);
+    const used = (["dev", "test", "confirm"] as const).flatMap((split) =>
+      SPLITS[split].names.map((_, index) => orgId(orgNumber(split, index)))
+    );
+    expect(used.filter((id) => orgs.has(id))).toEqual([]);
+    expect(
+      makeHoldoutScenarioCorpus().events.filter(({ orgId: id }) =>
+        orgs.has(id)
+      )
+    ).toEqual([]);
     expect(corpus.workItems.every(({ orgId: id }) => orgs.has(id))).toBe(true);
   });
 
+  test.each([
+    "synthetic",
+    "confirm-spent",
+  ])("the %s corpus route never yields a sealed organization", async (name) => {
+    const opened = await corpusNamed(name);
+    expect(opened.events.filter(({ orgId: id }) => sealedOrgs.has(id))).toEqual(
+      []
+    );
+  });
+
+  test("only confirm/build.ts generates the sealed split", async () => {
+    const root = join(import.meta.dir, "..");
+    const allowed = new Set(["confirm/build.ts", "corpora/synthetic/splits.ts"]);
+    const offenders: string[] = [];
+    for await (const file of new Bun.Glob("**/*.ts").scan(root)) {
+      if (
+        allowed.has(file) ||
+        file.endsWith(".test.ts") ||
+        relative(root, join(root, file)).startsWith("results/")
+      ) {
+        continue;
+      }
+      if (/["']sealed["']/u.test(readFileSync(join(root, file), "utf8"))) {
+        offenders.push(file);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  test("the attempt directory is committed so every checkout sees past unseals", () => {
+    const tracked = Bun.spawnSync([
+      "git",
+      "ls-files",
+      "--error-unmatch",
+      join(import.meta.dir, "attempts", ".gitkeep"),
+    ]);
+    expect(tracked.exitCode).toBe(0);
+  });
+
   test("refuses without the unseal flag and writes nothing", () => {
-    const path = attemptsPath();
-    expect(() => loadConfirm({ ...options(path), unseal: false })).toThrow();
-    expect(() => loadConfirm({ ...options(path), reason: " " })).toThrow();
-    expect(existsSync(path)).toBe(false);
+    const dir = attemptsDir();
+    expect(() => loadConfirm({ ...options(dir), unseal: false })).toThrow();
+    expect(() => loadConfirm({ ...options(dir), reason: " " })).toThrow();
+    expect(readdirSync(dir)).toEqual([]);
   });
 
   test("records the attempt before returning data and refuses a second unseal", () => {
-    const path = attemptsPath();
-    const opened = loadConfirm(options(path));
-    const [line] = readFileSync(path, "utf8").trim().split("\n");
-    expect(JSON.parse(line ?? "")).toEqual({
+    const dir = attemptsDir();
+    const opened = loadConfirm(options(dir));
+    expect(readdirSync(dir)).toEqual([`${seal.sha256}.json`]);
+    expect(
+      JSON.parse(readFileSync(join(dir, `${seal.sha256}.json`), "utf8"))
+    ).toEqual({
       at: "2026-01-01T00:00:00.000Z",
       head: "head",
       reason: "gate run",
@@ -81,7 +139,27 @@ describe("confirm seal", () => {
       who: "tester",
     });
     expect(opened.links.length).toBe(corpus.links.length);
-    expect(() => loadConfirm(options(path))).toThrow();
-    expect(readFileSync(path, "utf8").trim().split("\n")).toHaveLength(1);
+    expect(() => loadConfirm(options(dir))).toThrow("already opened");
+    expect(readdirSync(dir)).toHaveLength(1);
+  });
+
+  test("concurrent unseals across processes let exactly one through", async () => {
+    const dir = attemptsDir();
+    const log = join(dir, "outcomes.log");
+    await Promise.all(
+      Array.from(
+        { length: 8 },
+        () =>
+          Bun.spawn([
+            process.execPath,
+            join(import.meta.dir, "attempts.race.ts"),
+            dir,
+            log,
+          ]).exited
+      )
+    );
+    const outcomes = readFileSync(log, "utf8").trim().split("\n");
+    expect(outcomes).toHaveLength(8);
+    expect(outcomes.filter((outcome) => outcome === "won")).toHaveLength(1);
   });
 });
