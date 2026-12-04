@@ -2,6 +2,8 @@
 
 Final, 2026-12-03. Checked against `main` at `ca6b0dd`. Extends [`triggers-v2.md`](triggers-v2.md) (message rules, schedules, routes, Jev) and replaces its "out of scope: GitHub events" line. Design source: Paper file **Avazal · Slack assistant + Triggers v2**, page **Triggers · final · Slack + GitHub** (`p-B-2`, boards A–G). The page stays **Triggers**.
 
+For the implemented prompt, GitHub event context, follow-ups, and delivery rules, see [what a trigger run's agent is told](../agents/trigger-run-context.md). The plan below records the design and rollout from the stated baseline.
+
 ## Outcome
 
 A member writes one trigger with three inputs, and nothing else is required:
@@ -14,7 +16,7 @@ A member writes one trigger with three inputs, and nothing else is required:
 
 Owner decisions this plan holds to (2026-12-03): the composer has only trigger, model and prompt; plain text works with no required channel, time or rule; event UI uses neutral tokens (`chip`, `hairline`, `ink-*`, monochrome icons, `menu-selected`, `ink` checks) and `brand` only on Create; the source and event are never guessed from prompt words.
 
-## What exists today
+## Starting point at `ca6b0dd`
 
 | Area | State on `main` | File |
 |---|---|---|
@@ -257,7 +259,7 @@ with `.pipe(Effect.annotateLogs({ deliveryId }))` and the retry policy applied o
 - **`admit`** gains an event clause beside `unseenMessage`: an `Event` whose `occurredAt` is before `enabledAt` is refused `BeforeEnabled`, and a repository no longer in the installation is refused `Unreadable` (re-checked at fire time, never trusted from the match).
 - **Run identity.** `eventRunId(org, triggerId, event.key)` (new, `run-ids.ts`, on `hashedRunId`). The `EventKey` rules above make duplicates (redelivery under a new GUID, two webhooks for one merge) collapse into one run, while separate real events (two reviews) stay separate.
 - **Overlap.** `startOf` gives an `Event` a subject key, `subjectKey(org, repositoryId, number)`, in the slot Slack uses for `threadKey`. A second event on the same PR while a run is going is forwarded to that run (`TriggerRuns.forward`, which gains a non-chat payload); if the run has finished it starts a new one. So ten pushes in a minute become one run that hears about the later nine, not ten runs.
-- **Packet.** `eventDraft(trigger, model, event, subject)` in `trigger-packet.ts`: the prompt verbatim, then one block naming the event, repository, branch, links and the sealed excerpt fenced as untrusted text, and the existing `READ_ONLY_NOTE`. Fork PRs say so (`head.repo.id ≠ base.repo.id`).
+- **Packet (proposal).** `eventDraft(trigger, model, event, subject)` in `trigger-packet.ts`: the prompt verbatim, then one block naming the event, repository, branch, links and the sealed excerpt fenced as untrusted text, and the existing `READ_ONLY_NOTE`. Fork PRs say so (`head.repo.id ≠ base.repo.id`). For the actual fields, order, and instructions, see the run-context guide above.
 - **Self-loop guard.** Events from our App are dropped in `toTriggerEvent`. A PR whose body links a session (`linkedSessionsIn`, used by the webhook today) that this same trigger started is skipped `self`, so a trigger can't feed itself through a connected agent's token.
 - **Fan-out.** One event can match several triggers. Each is its own `FireTrigger` with its own run id; per-trigger caps (`DailyRunLimit`, `HourlyRunLimit`) apply as today.
 - **Logs and spans.** `TriggerDispatch.fire` annotates `deliveryId`, `repositoryId`, `eventKey` for `Event` (never titles or bodies).
@@ -273,7 +275,7 @@ The composer picks a model, not an agent.
 
 ## Composer (P5): pixel-for-pixel with Paper
 
-Follow `charlie`, `frontend`, `design-system` and `no-layout-shift`. Measure Paper with `get_computed_styles`/`get_jsx`, never from screenshots. `88-trigger-when-menu.spec.ts` renders the boards on `p-B-2` in Paper's font (Inter) in light and dark, asserts the measured values below (menu widths, 30px one-line rows, row padding and gap, radii, type sizes, submenus aligned with their row), and saves screenshots for a side-by-side review against the Paper exports. A raw pixel diff isn't used: Paper and headless Chromium anti-alias text differently, so it would measure the rasteriser, not the layout.
+Follow [Charlie](../../.agents/skills/charlie/SKILL.md), `design-system` and `no-layout-shift`. Measure Paper with `get_computed_styles`/`get_jsx`, never from screenshots. `88-trigger-when-menu.spec.ts` renders the boards on `p-B-2` in Paper's font (Inter) in light and dark, asserts the measured values below (menu widths, 30px one-line rows, row padding and gap, radii, type sizes, submenus aligned with their row), and saves screenshots for a side-by-side review against the Paper exports. A raw pixel diff isn't used: Paper and headless Chromium anti-alias text differently, so it would measure the rasteriser, not the layout.
 
 ### Structure (one component per file)
 
@@ -370,7 +372,7 @@ Each step ships dark behind the `triggers` feature and leaves `main` green: `bun
 
 ## Effect conventions for every step
 
-From the `effect`, `effect-best-practises`, `effect-composition` and `code-standards` skills, applied here:
+From [Effect](../../.agents/skills/effect/SKILL.md), [Effect composition](../../.agents/skills/effect-composition/SKILL.md), and [code standards](../../.agents/skills/code-standards/SKILL.md), applied here:
 
 - Services are `Context.Tag("@avazal/<pkg>/<Name>")` with `Layer.effect`; new ones are `GithubTriggerIntake`, `GithubDeliveries`, `GithubInstallations`, `EventFit`. Composition happens in layer files with `Layer.provide`, never inside a service.
 - Business flow is `Effect.gen` with `yield*`; spans (`Effect.fn("Service.method")`), `annotateLogs`, retries, timeouts and `catchTag` go outside in `.pipe`. One-line transforms stay in `.pipe(Effect.map(…))`.

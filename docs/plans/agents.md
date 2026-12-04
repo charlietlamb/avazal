@@ -10,6 +10,8 @@ Not goals: rebuilding vendor UIs, parsing vendor bot messages in Slack, our own 
 
 ## Decisions (Charlie, 2026-11-02/03)
 
+These are the original decisions. For current credentials and dispatch, see [Cloud Sessions](cloud-sessions.md#routes-and-capabilities).
+
 | Topic | Decision |
 |---|---|
 | Role | Orchestration first, clear links to each vendor's session |
@@ -40,7 +42,7 @@ Not goals: rebuilding vendor UIs, parsing vendor bot messages in Slack, our own 
 - **Credential**: one key with one owner (org or member), sealed with KMS. Callers never see it; they borrow a bound client (`Credentials.with`).
 - **Run**: one task sent through one credential or device. Always has a vendor link and its own branch `avazal/<runId>`.
 
-## Architecture
+## Original architecture proposal
 
 ```
 Avazal UI (composer, Tasks, Agents)            Slack (link + unfurl)
@@ -81,9 +83,11 @@ RunTracker ◀── snapshot poll / vendor webhook / GitHub App webhook (branch
 | Capy | Create thread, send message, stream | `capy_` human or service user | name the member on thread create | thread URL |
 | Codex | Avazal sandbox running `codex exec --json` | OpenAI key (personal or org) | none | Avazal run page (sandbox logs) |
 
-Change requests (`apps/server/src/change-requests`) move onto the same registry as an internal `claude-routine` harness, so there is one way to start an agent run.
+The proposed internal `claude-routine` route for change requests did not ship. The [change request service](../../apps/server/src/change-requests/change-requests.ts) starts a Hoplite thread in a dedicated project, separate from composer agent runs; see the [operator runbook](../runbooks/change-requests.md).
 
 ### Device lane (this Mac)
+
+**Superseded.** See [This Mac](cloud-sessions.md#this-mac-appsdesktopsrcmainagents) for the current device contract.
 
 - Desktop main process detects installed, signed-in CLIs (`claude`, `codex`, `cursor-agent`, `capy dock`) and git checkouts, maps them to GitHub repos, and reports a `Device` record (no secrets).
 - Runs targeted at a device are queued server-side; the desktop claims them over the existing realtime channel, spawns the CLI in a fresh git worktree on `avazal/<runId>`, streams JSON events up, and pushes the branch.
@@ -91,6 +95,8 @@ Change requests (`apps/server/src/change-requests`) move onto the same registry 
 - Offline device: run waits, or the composer offers the user's cloud lane.
 
 ### Codex sandbox (hosted lane)
+
+**Superseded.** See the [current routes](cloud-sessions.md#routes-and-capabilities); there is no Avazal-hosted Codex sandbox.
 
 - One container per run with the repo cloned by a GitHub App installation token, `codex exec --json` with the user's or org's OpenAI key injected as env for that process only, events streamed to the tracker, branch pushed at the end.
 - Sandbox provider is an open decision (see below). No Fly.
@@ -178,18 +184,18 @@ Each phase leaves `bun run check`, `bun run typecheck` and tests green, and ship
 
 **P3 · GitHub App + Claude**
 - GitHub App install flow, installation tokens, PR and checks webhooks keyed by `avazal/<runId>`.
-- Claude Managed Agents harness using installation tokens. Move change requests onto the registry.
+- Claude Managed Agents harness using installation tokens. The original change-request registry migration was superseded by the Hoplite route above.
 - Done when: a Claude run opens a PR and the card shows checks.
 
 **P4 · Slack links**
 - Manifest scopes and `link_shared`; `run-unfurl.ts`; unfurl updates on change; permission-aware unfurls.
 - Done when: a teammate in plain Slack sees the run move (A7).
 
-**P5 · This Mac**
+**P5 · This Mac — superseded**
 - Desktop detection, device record, run claiming, worktree runner for `claude`, `codex`, `cursor-agent`, `capy dock`; approval card for runs the owner didn't start.
 - Done when: a Codex run on this Mac goes from the composer to a pushed branch with live steps.
 
-**P6 · Codex hosted**
+**P6 · Codex hosted — superseded**
 - Sandbox provider, container image with `codex`, token and key injection per run, event streaming.
 - Done when: a Codex cloud run opens a PR with no device online.
 
@@ -205,7 +211,7 @@ Each phase leaves `bun run check`, `bun run typecheck` and tests green, and ship
 
 ## Open questions
 
-1. Codex sandbox provider (E2B, Daytona, Modal, Vercel Sandbox, or ECS tasks next to App Runner)?
+1. Codex sandbox provider — superseded by the vendor’s Agents API and linked-device routes.
 2. Claude Managed Agents session URL and whether runs are viewable by the user in Console.
 3. Cursor without Enterprise: allow an admin's user key as the org key, labelled "bills to Sam"?
 4. Can members see the org's keys and health (A6 shows yes), or admins only?
