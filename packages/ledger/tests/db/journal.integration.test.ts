@@ -73,6 +73,11 @@ const identity = (
 ) =>
   sql`insert into ledger.identities (org_id, actor, person_id, tier, confidence, applied, seq, until_seq) values ('org_1', 'slack:U1', ${person}, 'confirmed', 1, ${applied}, ${seq}, ${until})`;
 
+const shredChannel = sql`with target as (select generation from ledger.source_targets where org_id = 'org_1' and source_id = 'src_1' and target = 'C9'), erased as (insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at) select 'org_1', 'channel', 'C9', generation, 'src_1', now() from target returning generation) insert into ledger.wipe_jobs (org_id, scope, key, generation, created_at) select 'org_1', 'channel', 'C9', generation, now() from erased`;
+
+const linkWithEvidence = (evidence: unknown[]) =>
+  sql`insert into ledger.link_log (org_id, key, op, from_ref, to_ref, rel, tier, confidence, method, linker_version, evidence, evidence_hash) values ('org_1', '\\x00', 'assert', 'a:1', 'b:2', 'fixes', 'extracted', 1, 'm', 'v', ${JSON.stringify(evidence)}::jsonb, '\\x00')`;
+
 it.layer(TestLedger)("ledger journal", (test) => {
   test.effect("creates every ledger table and leaves public to accounts", () =>
     Effect.gen(function* () {
@@ -123,22 +128,60 @@ it.layer(TestLedger)("ledger journal", (test) => {
     Effect.gen(function* () {
       expect(
         yield* refusal(
-          sql`insert into ledger.wipe_jobs (org_id, scope, key, created_at) values ('org_1', 'message', 'C1:1.0', now())`
+          sql`insert into ledger.wipe_jobs (org_id, scope, key, generation, created_at) values ('org_1', 'message', 'C1:1.0', 1, now())`
         )
       ).toBe("23503");
     })
   );
 
+  test.effect("a channel chosen again can be shredded again", () =>
+    Effect.gen(function* () {
+      yield* execute(
+        sql`insert into ledger.sources (org_id, id, kind, granted_at, created_at) values ('org_1', 'src_1', 'slack', now(), now())`
+      );
+      yield* execute(
+        sql`insert into ledger.source_targets (org_id, source_id, target, state, chosen_by, chosen_at) values ('org_1', 'src_1', 'C9', 'recording', 'per_a', now())`
+      );
+      yield* execute(shredChannel);
+      yield* execute(
+        sql`update ledger.source_targets set generation = generation + 1, state = 'recording' where org_id = 'org_1' and target = 'C9'`
+      );
+      yield* execute(shredChannel);
+      expect(yield* refusal(shredChannel)).toBe("23505");
+      const jobs = yield* rows<{ generation: number }>(
+        sql`select generation from ledger.wipe_jobs where org_id = 'org_1' and key = 'C9' order by generation`
+      );
+      expect(jobs.map(({ generation }) => generation)).toEqual([1, 2]);
+    })
+  );
+
   test.effect("link evidence holds at most 20 references", () =>
     Effect.gen(function* () {
-      const evidence = JSON.stringify(
-        Array.from({ length: 21 }, () => ({ eventId: "evt_1" }))
-      );
       expect(
         yield* refusal(
-          sql`insert into ledger.link_log (org_id, key, op, from_ref, to_ref, rel, tier, confidence, method, linker_version, evidence, evidence_hash) values ('org_1', '\\x00', 'assert', 'a:1', 'b:2', 'fixes', 'extracted', 1, 'm', 'v', ${evidence}::jsonb, '\\x00')`
+          linkWithEvidence(
+            Array.from({ length: 21 }, () => ({ eventId: "evt_1" }))
+          )
         )
       ).toBe("23514");
+    })
+  );
+
+  test.effect("link evidence holds references, never quote text", () =>
+    Effect.gen(function* () {
+      yield* execute(
+        linkWithEvidence([
+          { eventId: "evt_1", field: "text", span: { start: 0, end: 5 } },
+        ])
+      );
+      for (const evidence of [
+        [{ quote: "secret plaintext" }],
+        [{ eventId: "evt_1", quote: "secret plaintext" }],
+        [{ eventId: 1 }],
+        ["evt_1"],
+      ]) {
+        expect(yield* refusal(linkWithEvidence(evidence))).toBe("23514");
+      }
     })
   );
 });

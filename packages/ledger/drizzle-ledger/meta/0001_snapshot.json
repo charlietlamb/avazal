@@ -1,5 +1,5 @@
 {
-  "id": "eb96eb99-17fb-45a0-88ea-7b4926ccf4de",
+  "id": "30810872-42aa-4607-9e88-9791bc3f27ed",
   "prevId": "eedd1aae-d33c-400e-950f-203cdb3e8fc8",
   "version": "7",
   "dialect": "postgresql",
@@ -743,6 +743,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "generation": {
+          "name": "generation",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
         "source_id": {
           "name": "source_id",
           "type": "text",
@@ -759,12 +765,13 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
-        "erasures_org_id_scope_key_pk": {
-          "name": "erasures_org_id_scope_key_pk",
+        "erasures_org_id_scope_key_generation_pk": {
+          "name": "erasures_org_id_scope_key_generation_pk",
           "columns": [
             "org_id",
             "scope",
-            "key"
+            "key",
+            "generation"
           ]
         }
       },
@@ -1736,7 +1743,7 @@
         },
         "link_log_evidence_check": {
           "name": "link_log_evidence_check",
-          "value": "jsonb_typeof(\"ledger\".\"link_log\".\"evidence\") = 'array' and jsonb_array_length(\"ledger\".\"link_log\".\"evidence\") <= 20"
+          "value": "jsonb_typeof(\"ledger\".\"link_log\".\"evidence\") = 'array' and jsonb_array_length(\"ledger\".\"link_log\".\"evidence\") <= 20 and not jsonb_path_exists(\"ledger\".\"link_log\".\"evidence\", '$[*] ? (@.type() != \"object\" || !(@.eventId.type() == \"string\"))') and not jsonb_path_exists(\"ledger\".\"link_log\".\"evidence\", '$[*].keyvalue() ? (!(@.key == \"eventId\" || @.key == \"field\" || @.key == \"span\"))')"
         },
         "link_log_decided_by_check": {
           "name": "link_log_decided_by_check",
@@ -2953,6 +2960,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "generation": {
+          "name": "generation",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3019,24 +3032,27 @@
           "columnsFrom": [
             "org_id",
             "scope",
-            "key"
+            "key",
+            "generation"
           ],
           "columnsTo": [
             "org_id",
             "scope",
-            "key"
+            "key",
+            "generation"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
-        "wipe_jobs_org_id_scope_key_pk": {
-          "name": "wipe_jobs_org_id_scope_key_pk",
+        "wipe_jobs_org_id_scope_key_generation_pk": {
+          "name": "wipe_jobs_org_id_scope_key_generation_pk",
           "columns": [
             "org_id",
             "scope",
-            "key"
+            "key",
+            "generation"
           ]
         }
       },

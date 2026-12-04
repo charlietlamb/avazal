@@ -1,5 +1,11 @@
 import { instant, oneOf } from "@avazal/accounts/tables/columns";
-import { foreignKey, index, primaryKey, text } from "drizzle-orm/pg-core";
+import {
+  foreignKey,
+  index,
+  integer,
+  primaryKey,
+  text,
+} from "drizzle-orm/pg-core";
 import { isPending, lease, orgId } from "../columns";
 import { ledger } from "../ledger-schema";
 import { erasures } from "./erasures";
@@ -10,16 +16,24 @@ export const wipeJobs = ledger.table(
     orgId: orgId(),
     scope: text("scope").notNull(),
     key: text("key").notNull(),
+    generation: integer("generation").notNull(),
     createdAt: instant("created_at").notNull(),
     doneAt: instant("done_at"),
     ...lease(),
   },
   (table) => [
-    primaryKey({ columns: [table.orgId, table.scope, table.key] }),
+    primaryKey({
+      columns: [table.orgId, table.scope, table.key, table.generation],
+    }),
     foreignKey({
       name: "wipe_jobs_erasure_fk",
-      columns: [table.orgId, table.scope, table.key],
-      foreignColumns: [erasures.orgId, erasures.scope, erasures.key],
+      columns: [table.orgId, table.scope, table.key, table.generation],
+      foreignColumns: [
+        erasures.orgId,
+        erasures.scope,
+        erasures.key,
+        erasures.generation,
+      ],
     }),
     oneOf("wipe_jobs_state_check", table.state, [
       "pending",

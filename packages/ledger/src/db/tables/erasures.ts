@@ -1,5 +1,5 @@
 import { instant, oneOf } from "@avazal/accounts/tables/columns";
-import { primaryKey, text } from "drizzle-orm/pg-core";
+import { integer, primaryKey, text } from "drizzle-orm/pg-core";
 import { orgId } from "../columns";
 import { ledger } from "../ledger-schema";
 
@@ -9,11 +9,14 @@ export const erasures = ledger.table(
     orgId: orgId(),
     scope: text("scope").notNull(),
     key: text("key").notNull(),
+    generation: integer("generation").notNull(),
     sourceId: text("source_id").notNull(),
     erasedAt: instant("erased_at").notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.orgId, table.scope, table.key] }),
+    primaryKey({
+      columns: [table.orgId, table.scope, table.key, table.generation],
+    }),
     oneOf("erasures_scope_check", table.scope, [
       "message",
       "channel",

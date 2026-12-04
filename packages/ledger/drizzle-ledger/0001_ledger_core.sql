@@ -82,9 +82,10 @@ CREATE TABLE "ledger"."erasures" (
 	"org_id" text NOT NULL,
 	"scope" text NOT NULL,
 	"key" text NOT NULL,
+	"generation" integer NOT NULL,
 	"source_id" text NOT NULL,
 	"erased_at" timestamp with time zone NOT NULL,
-	CONSTRAINT "erasures_org_id_scope_key_pk" PRIMARY KEY("org_id","scope","key"),
+	CONSTRAINT "erasures_org_id_scope_key_generation_pk" PRIMARY KEY("org_id","scope","key","generation"),
 	CONSTRAINT "erasures_scope_check" CHECK ("ledger"."erasures"."scope" in ('message', 'channel', 'source'))
 );
 --> statement-breakpoint
@@ -193,7 +194,7 @@ CREATE TABLE "ledger"."link_log" (
 	CONSTRAINT "link_log_op_check" CHECK ("ledger"."link_log"."op" in ('assert', 'retract')),
 	CONSTRAINT "link_log_tier_check" CHECK ("ledger"."link_log"."tier" in ('extracted', 'auto', 'inferred', 'confirmed', 'rejected')),
 	CONSTRAINT "link_log_confidence_check" CHECK ("ledger"."link_log"."confidence" between 0 and 1),
-	CONSTRAINT "link_log_evidence_check" CHECK (jsonb_typeof("ledger"."link_log"."evidence") = 'array' and jsonb_array_length("ledger"."link_log"."evidence") <= 20),
+	CONSTRAINT "link_log_evidence_check" CHECK (jsonb_typeof("ledger"."link_log"."evidence") = 'array' and jsonb_array_length("ledger"."link_log"."evidence") <= 20 and not jsonb_path_exists("ledger"."link_log"."evidence", '$[*] ? (@.type() != "object" || !(@.eventId.type() == "string"))') and not jsonb_path_exists("ledger"."link_log"."evidence", '$[*].keyvalue() ? (!(@.key == "eventId" || @.key == "field" || @.key == "span"))')),
 	CONSTRAINT "link_log_decided_by_check" CHECK (("ledger"."link_log"."tier" in ('confirmed', 'rejected')) = ("ledger"."link_log"."decided_by" is not null))
 );
 --> statement-breakpoint
@@ -273,13 +274,14 @@ CREATE TABLE "ledger"."wipe_jobs" (
 	"org_id" text NOT NULL,
 	"scope" text NOT NULL,
 	"key" text NOT NULL,
+	"generation" integer NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
 	"done_at" timestamp with time zone,
 	"state" text DEFAULT 'pending' NOT NULL,
 	"lease_until" timestamp with time zone,
 	"lease_token" text,
 	"attempts" integer DEFAULT 0 NOT NULL,
-	CONSTRAINT "wipe_jobs_org_id_scope_key_pk" PRIMARY KEY("org_id","scope","key"),
+	CONSTRAINT "wipe_jobs_org_id_scope_key_generation_pk" PRIMARY KEY("org_id","scope","key","generation"),
 	CONSTRAINT "wipe_jobs_state_check" CHECK ("ledger"."wipe_jobs"."state" in ('pending', 'leased', 'done', 'failed'))
 );
 --> statement-breakpoint
@@ -314,7 +316,7 @@ ALTER TABLE "ledger"."batches" ADD CONSTRAINT "batches_source_fk" FOREIGN KEY ("
 ALTER TABLE "ledger"."deliveries" ADD CONSTRAINT "deliveries_source_fk" FOREIGN KEY ("org_id","source_id") REFERENCES "ledger"."sources"("org_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ledger"."events" ADD CONSTRAINT "events_source_fk" FOREIGN KEY ("org_id","source_id") REFERENCES "ledger"."sources"("org_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ledger"."source_targets" ADD CONSTRAINT "source_targets_source_fk" FOREIGN KEY ("org_id","source_id") REFERENCES "ledger"."sources"("org_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "ledger"."wipe_jobs" ADD CONSTRAINT "wipe_jobs_erasure_fk" FOREIGN KEY ("org_id","scope","key") REFERENCES "ledger"."erasures"("org_id","scope","key") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "ledger"."wipe_jobs" ADD CONSTRAINT "wipe_jobs_erasure_fk" FOREIGN KEY ("org_id","scope","key","generation") REFERENCES "ledger"."erasures"("org_id","scope","key","generation") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "current_versions_current_idx" ON "ledger"."current_versions" USING btree ("org_id","logical_id") WHERE "ledger"."current_versions"."until_seq" is null;--> statement-breakpoint
 CREATE INDEX "current_versions_event_idx" ON "ledger"."current_versions" USING btree ("org_id","event_id","seq");--> statement-breakpoint
 CREATE INDEX "dedupe_seen_idx" ON "ledger"."dedupe" USING btree ("seen_at");--> statement-breakpoint

@@ -40,7 +40,7 @@ export const linkLog = ledger.table(
     check("link_log_confidence_check", unitInterval(table.confidence)),
     check(
       "link_log_evidence_check",
-      sql`jsonb_typeof(${table.evidence}) = 'array' and jsonb_array_length(${table.evidence}) <= 20`
+      sql`jsonb_typeof(${table.evidence}) = 'array' and jsonb_array_length(${table.evidence}) <= 20 and not jsonb_path_exists(${table.evidence}, '$[*] ? (@.type() != "object" || !(@.eventId.type() == "string"))') and not jsonb_path_exists(${table.evidence}, '$[*].keyvalue() ? (!(@.key == "eventId" || @.key == "field" || @.key == "span"))')`
     ),
     check(
       "link_log_decided_by_check",
