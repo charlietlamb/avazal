@@ -26,7 +26,7 @@ const { data } = useQuery({
 ```tsx
 // Show clear offline state to users
 function TodoList() {
-  const { data, fetchStatus, status } = useQuery({
+  const { data, fetchStatus } = useQuery({
     queryKey: ['todos'],
     queryFn: fetchTodos,
     networkMode: 'online',  // Default - pauses when offline
@@ -38,9 +38,9 @@ function TodoList() {
   return (
     <div>
       {fetchStatus === 'paused' && (
-        <Banner>You're offline. Showing cached data.</Banner>
+        <Banner>{data ? 'Fetch paused. Showing cached data.' : 'Waiting to fetch.'}</Banner>
       )}
-      <TodoItems todos={data} />
+      {data && <TodoItems todos={data} />}
     </div>
   )
 }
@@ -82,55 +82,52 @@ const queryClient = new QueryClient({
 ## Good Example: Offline-First Mode
 
 ```tsx
-// Only fetch when online, but don't fail when offline
 const { data } = useQuery({
   queryKey: ['user-preferences'],
   queryFn: fetchPreferences,
   networkMode: 'offlineFirst',
-  // Runs queryFn once, then waits for network if it fails
-  // Good for: data that's useful to attempt offline
+  // Attempts queryFn offline too; any configured retries pause while offline
 })
 ```
 
 ## Good Example: Mutation Offline Queue
 
+Render queued writes separately from confirmed data using [pending mutation variables](mut-optimistic-updates.md). Concurrent writes then remain independent: if one fails, it drops out of the queue without rolling back anyone else's change.
+
 ```tsx
+const createTodoKey = ['todos', 'create'] as const
+
 function TodoApp() {
   const queryClient = useQueryClient()
 
   const addTodo = useMutation({
+    mutationKey: createTodoKey,
     mutationFn: createTodo,
-    networkMode: 'online',  // Pauses when offline
-    onMutate: async (newTodo) => {
-      // Optimistic update works offline
-      await queryClient.cancelQueries({ queryKey: ['todos'] })
-      const previous = queryClient.getQueryData(['todos'])
-      queryClient.setQueryData(['todos'], (old: Todo[]) => [...old, newTodo])
-      return { previous }
-    },
-    onError: (err, newTodo, context) => {
-      queryClient.setQueryData(['todos'], context?.previous)
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['todos'] })
-    },
+    networkMode: 'online',
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['todos'] }),
   })
 
-  // Track paused mutations
-  const pendingMutations = useMutationState({
-    filters: { status: 'pending' },
+  const pending = useMutationState({
+    filters: { mutationKey: createTodoKey, exact: true, status: 'pending' },
+    select: ({ mutationId, state }) => ({
+      id: mutationId,
+      input: state.variables as Parameters<typeof createTodo>[0],
+      paused: state.isPaused,
+    }),
   })
-
-  const pausedMutations = pendingMutations.filter(
-    m => m.state.isPaused
-  )
 
   return (
     <div>
-      {pausedMutations.length > 0 && (
-        <Banner>
-          {pausedMutations.length} changes waiting to sync
-        </Banner>
+      <NewTodoForm onSubmit={input => addTodo.mutate(input)} />
+      {addTodo.isError && <Banner>Could not add the todo.</Banner>}
+      {pending.length > 0 && (
+        <ul aria-label="Pending changes">
+          {pending.map(({ id, input, paused }) => (
+            <li key={id}>
+              {input.title} — {paused ? 'Waiting to sync' : 'Syncing'}
+            </li>
+          ))}
+        </ul>
       )}
       <TodoList />
     </div>
@@ -172,8 +169,8 @@ onlineManager.setOnline(false)
 ## Context
 
 - Default `'online'` mode is best for most apps
-- `fetchStatus: 'paused'` indicates waiting for network
-- Mutations queue automatically and retry when back online
+- `fetchStatus: 'paused'` means the fetch is waiting to start or resume. Use `onlineManager` to distinguish offline from a retry paused while the app is unfocused.
+- Paused online-mode mutations can resume on reconnect while the client is mounted. Pauses can also be caused by a serial mutation scope, so don't assume every paused write is offline. Surviving reloads requires [explicit persistence](persist-queries.md) and a default mutation function for restoring queued writes; review repeat safety before enabling it.
 - Use `onlineManager` to detect and control online state
 - Combine with optimistic updates for seamless offline UX
 - Consider service workers for true offline support
