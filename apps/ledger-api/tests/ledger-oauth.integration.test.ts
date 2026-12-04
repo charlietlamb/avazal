@@ -541,6 +541,19 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
           return rows;
         });
         expect(remaining).toEqual([{ note: "b" }]);
+
+        const { rows } = yield* Effect.promise(() =>
+          admin.execute(
+            sql`select name,
+                  has_sequence_privilege(${RUNTIME_ROLE}, name, 'USAGE') as usable,
+                  has_sequence_privilege(${RUNTIME_ROLE}, name, 'SELECT') as readable
+                from unnest(array['ledger.seq', 'ledger.later_id_seq']) as name`
+          )
+        );
+        expect(rows).toEqual([
+          { name: "ledger.seq", usable: true, readable: false },
+          { name: "ledger.later_id_seq", usable: true, readable: false },
+        ]);
       })
   );
 
