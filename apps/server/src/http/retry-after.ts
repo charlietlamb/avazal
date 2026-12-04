@@ -23,13 +23,6 @@ const jsonOf = (response: Response): Promise<unknown> =>
         .catch(() => null)
     : Promise.resolve(null);
 
-const hintedSeconds = (body: unknown) =>
-  Option.match(decodeHint(body), {
-    onNone: () => RETRY_AFTER_SECONDS,
-    onSome: ({ retryAfterSeconds }) =>
-      Math.max(1, Math.ceil(retryAfterSeconds)),
-  });
-
 export const withRetryAfter =
   (fetch: Fetch): Fetch =>
   async (request) => {
@@ -42,11 +35,18 @@ export const withRetryAfter =
       return response;
     }
     const body = await jsonOf(response);
-    if (!(shed || Option.isSome(busyRetryAfterSeconds(body)))) {
+    const hint = shed
+      ? Option.map(
+          decodeHint(body),
+          ({ retryAfterSeconds }) => retryAfterSeconds
+        )
+      : busyRetryAfterSeconds(body);
+    if (!shed && Option.isNone(hint)) {
       return response;
     }
+    const seconds = Option.getOrElse(hint, () => RETRY_AFTER_SECONDS);
     const headers = new Headers(response.headers);
-    headers.set("retry-after", String(hintedSeconds(body)));
+    headers.set("retry-after", String(Math.max(1, Math.ceil(seconds))));
     return new Response(
       response.body === null ? null : await response.bytes(),
       {

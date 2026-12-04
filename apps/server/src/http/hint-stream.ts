@@ -19,17 +19,9 @@ import { Shutdown } from "./drain";
 const KEEPALIVE = "5 seconds";
 const SESSION_TTL = "25 seconds";
 const SESSION_CAPACITY = 10_000;
-const COALESCE_WINDOW = "250 millis";
-const COALESCE_LIMIT = 1024;
 const RECONNECT_MS = 3000;
 
 export type SessionState = "valid" | "invalid" | "unavailable";
-
-export interface HintFormat<Signal> {
-  readonly key: (signal: Signal) => string;
-  readonly line: (signal: Signal) => string;
-  readonly visible?: (signal: Signal) => Effect.Effect<boolean>;
-}
 
 const sse = (line: string) => `${line}\n\n`;
 
@@ -54,8 +46,7 @@ const untilInvalid =
               current === "invalid" ? Option.none() : Option.some(line)
             )
           ),
-          Stream.takeWhile(Option.isSome),
-          Stream.map((line) => line.value)
+          Stream.filterMapWhile((line) => line)
         )
       )
     );
@@ -72,21 +63,6 @@ export const liveStream = (
         { haltStrategy: "either" }
       )
     )
-  );
-
-export const hintStream = <Signal>(
-  signals: Stream.Stream<Signal>,
-  format: HintFormat<Signal>,
-  sessionState: Effect.Effect<SessionState>
-) =>
-  liveStream(
-    signals.pipe(
-      Stream.groupedWithin(COALESCE_LIMIT, COALESCE_WINDOW),
-      Stream.mapConcat(latestPerKey(format.key)),
-      Stream.filterEffect(format.visible ?? (() => Effect.succeed(true))),
-      Stream.map(format.line)
-    ),
-    sessionState
   );
 
 const refusal = (status: number, error: string) =>
