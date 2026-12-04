@@ -42,8 +42,12 @@ export const calibration = (scored: readonly Scored[]) => {
   };
 };
 
-export const groupBest = (decisions: readonly Decision[]) => {
-  const best = new Map<string, Decision>();
+export const groupBest = <
+  D extends Pick<Decision, "final" | "kind" | "source">,
+>(
+  decisions: readonly D[]
+) => {
+  const best = new Map<string, D>();
   for (const decision of decisions) {
     const key = `${decision.source}|${decision.kind}`;
     const current = best.get(key);

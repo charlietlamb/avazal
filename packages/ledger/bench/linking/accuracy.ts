@@ -1,4 +1,11 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import {
+  appendFileSync,
+  existsSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { Effect, Layer } from "effect";
 import { budgetedJudge, charsUpperBoundUsd } from "../../src/links/budget";
 import { FakeJudgeLive } from "../../src/links/fake-judge";
@@ -60,6 +67,9 @@ const frozen: Frozen | undefined =
 if (frozen && frozen.variant !== variantName) {
   throw new Error(`frozen config is for ${frozen.variant}, not ${variantName}`);
 }
+
+const sha256 = (text: string) =>
+  createHash("sha256").update(text).digest("hex");
 
 const platt = (dev: readonly Point[]) => {
   const weights = fitStacker(
@@ -165,10 +175,30 @@ const out = await Effect.runPromise(
   program.pipe(Effect.provide(Layer.mergeAll(policy, judge, embedder)))
 );
 const hidden = new Set(["points", "keyPoints", "calibrated"]);
-writeFileSync(
-  `bench/linking/results/accuracy-${corpusName}-${variantName}-${judgeName === "jev" ? out.judge : judgeName}.json`,
-  `${JSON.stringify(out, (key, value) => (hidden.has(key) ? undefined : value), 1)}\n`
-);
+const resultPath = `bench/linking/results/accuracy-${corpusName}-${variantName}-${judgeName === "jev" ? out.judge : judgeName}.json`;
+const resultText = `${JSON.stringify(out, (key, value) => (hidden.has(key) ? undefined : value), 1)}\n`;
+writeFileSync(resultPath, resultText);
+if (frozen) {
+  appendFileSync(
+    "bench/linking/results/gated-runs.jsonl",
+    `${JSON.stringify({
+      at: new Date().toISOString(),
+      head: execFileSync("git", ["rev-parse", "HEAD"], {
+        encoding: "utf8",
+      }).trim(),
+      corpus: corpusName,
+      split: "test",
+      variant: variantName,
+      judge: out.judge,
+      configSha256: sha256(readFileSync(frozenPath, "utf8")),
+      result: resultPath,
+      resultSha256: sha256(resultText),
+      freshCalls:
+        out.test.cost.split?.freshCalls ?? out.test.cost.corpus.freshCalls,
+      failedCalls: out.latency.failedCalls,
+    })}\n`
+  );
+}
 if (freezePath) {
   writeFileSync(
     freezePath,
