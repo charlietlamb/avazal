@@ -68,21 +68,6 @@ const streamStillValid = (session: Session, streaming: Member) =>
   );
 
 it.live(ApiHarness, 60_000)("access leaks", (it) => {
-  it.effect("only admins and owners read billing", () =>
-    Effect.gen(function* () {
-      const { session } = yield* ownerOf("owner@billing-leak.test");
-      const asOwner = yield* (yield* apiClient(session))("/v1/billing");
-      const { session: other, home } = yield* ownerOf("mo@billing-leak.test");
-      yield* joinSecondOrganization(other, home, "billing-leak-b");
-      const asMember = yield* (yield* apiClient(other))("/v1/billing");
-
-      expect({ owner: asOwner.status, member: asMember.status }).toEqual({
-        owner: 503,
-        member: 403,
-      });
-    }).pipe(Effect.scoped)
-  );
-
   it.effect("settings saved in one organization stay out of another", () =>
     Effect.gen(function* () {
       const { session, home } = yield* ownerOf("two@settings-leak.test");

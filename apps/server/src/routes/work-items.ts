@@ -155,19 +155,6 @@ export const WorkApiLive = HttpApiBuilder.group(AvazalApi, "work", (handlers) =>
           return { archived };
         }).pipe(answered("WorkApi.setArchived"))
       )
-      .handle("completion", ({ path, urlParams }) =>
-        Effect.gen(function* () {
-          const member = yield* CurrentMember;
-          const read = yield* readWorkItemSource(
-            store,
-            surfaces,
-            member,
-            path.id,
-            urlParams.conversationId
-          );
-          return yield* completionStatus(member.organizationId, path.id, read);
-        }).pipe(answered("WorkApi.completion"))
-      )
       .handle("complete", ({ path, payload }) =>
         Effect.gen(function* () {
           const member = yield* CurrentMember;

@@ -7,27 +7,17 @@ import {
 import { Schema } from "effect";
 import { ChatMessage } from "../chat/messages/message";
 import {
-  LinearComment,
-  LinearCommentCreate,
-  LinearCommentPage,
   LinearIssue,
-  LinearIssueCreate,
   LinearIssueKey,
-  LinearIssuePage,
-  LinearIssueUpdate,
   LinearTeam,
   LinearView,
 } from "../linear/linear";
 import {
   LinearCallbackParams,
   LinearConnectionStatus,
-  LinearIssuesQuery,
+  LinearSourceQuery,
 } from "../linear/linear-api";
-import {
-  LinearSourceSummary,
-  LinearTaskCreate,
-  LinearTaskSource,
-} from "../linear/linear-tasks";
+import { LinearTaskCreate, LinearTaskSource } from "../linear/linear-tasks";
 import {
   TaskCommentCreate,
   TaskComments,
@@ -72,41 +62,9 @@ export class LinearApi extends HttpApiGroup.make("linear")
     )
   )
   .add(
-    HttpApiEndpoint.get("issues", "/v1/linear/issues")
-      .setUrlParams(LinearIssuesQuery)
-      .addSuccess(LinearIssuePage)
-  )
-  .add(
-    HttpApiEndpoint.post("create", "/v1/linear/issues")
-      .setPayload(LinearIssueCreate)
-      .addSuccess(LinearIssue)
-  )
-  .add(
     HttpApiEndpoint.get("issue", "/v1/linear/issues/:key")
       .setPath(IssuePath)
       .addSuccess(LinearIssue)
-  )
-  .add(
-    HttpApiEndpoint.patch("update", "/v1/linear/issues/:key")
-      .setPath(IssuePath)
-      .setPayload(LinearIssueUpdate)
-      .addSuccess(LinearIssue)
-  )
-  .add(
-    HttpApiEndpoint.get("comments", "/v1/linear/issues/:key/comments")
-      .setPath(IssuePath)
-      .setUrlParams(
-        Schema.Struct({
-          cursor: Schema.optional(Schema.String.pipe(Schema.maxLength(256))),
-        })
-      )
-      .addSuccess(LinearCommentPage)
-  )
-  .add(
-    HttpApiEndpoint.post("comment", "/v1/linear/issues/:key/comments")
-      .setPath(IssuePath)
-      .setPayload(LinearCommentCreate)
-      .addSuccess(LinearComment)
   )
   .addError(HttpApiError.BadRequest)
   .addError(HttpApiError.NotFound)
@@ -114,17 +72,10 @@ export class LinearApi extends HttpApiGroup.make("linear")
   .addError(HttpApiError.ServiceUnavailable)
   .middleware(Authentication) {}
 
-const TaskPath = Schema.Struct({ key: LinearIssueKey });
-
 export class LinearTasksApi extends HttpApiGroup.make("linearTasks")
   .add(
-    HttpApiEndpoint.get("sources", "/v1/linear/sources").addSuccess(
-      Schema.Array(LinearSourceSummary)
-    )
-  )
-  .add(
     HttpApiEndpoint.get("source", "/v1/linear/tasks")
-      .setUrlParams(LinearIssuesQuery.pick("team", "view"))
+      .setUrlParams(LinearSourceQuery)
       .addSuccess(LinearTaskSource)
   )
   .add(
@@ -134,19 +85,19 @@ export class LinearTasksApi extends HttpApiGroup.make("linearTasks")
   )
   .add(
     HttpApiEndpoint.patch("update", "/v1/linear/tasks/:key")
-      .setPath(TaskPath)
+      .setPath(IssuePath)
       .setPayload(TaskValueUpdate)
       .addSuccess(Task)
   )
   .add(
     HttpApiEndpoint.get("comments", "/v1/linear/tasks/:key/comments")
-      .setPath(TaskPath)
+      .setPath(IssuePath)
       .setUrlParams(TaskCommentsQuery)
       .addSuccess(TaskComments)
   )
   .add(
     HttpApiEndpoint.post("comment", "/v1/linear/tasks/:key/comments")
-      .setPath(TaskPath)
+      .setPath(IssuePath)
       .setPayload(TaskCommentCreate)
       .addSuccess(ChatMessage)
   )
