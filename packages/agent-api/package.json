@@ -1,0 +1,52 @@
+{
+  "name": "@avazal/agent-api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./api-operation": "./src/api-operation.ts",
+    "./api-operations": "./src/api-operations.ts",
+    "./asks-first": "./src/asks-first.ts",
+    "./by-name": "./src/by-name.ts",
+    "./credential-headers": "./src/credential-headers.ts",
+    "./endpoint-annotations": "./src/endpoint-annotations.ts",
+    "./json-rpc-error": "./src/json-rpc-error.ts",
+    "./make-agent-mcp-handler": "./src/make-agent-mcp-handler.ts",
+    "./make-agent-mcp-server": "./src/make-agent-mcp-server.ts",
+    "./make-catalog": "./src/make-catalog.ts",
+    "./make-rpc": "./src/make-rpc.ts",
+    "./mcp-missing": "./src/mcp-missing.ts",
+    "./mcp-prompt": "./src/mcp-prompt.ts",
+    "./mcp-resources": "./src/mcp-resources.ts",
+    "./mcp-toolset": "./src/mcp-toolset.ts",
+    "./object-schema": "./src/object-schema.ts",
+    "./once": "./src/once.ts",
+    "./operation-annotations": "./src/operation-annotations.ts",
+    "./operation-name": "./src/operation-name.ts",
+    "./operation-schemas": "./src/operation-schemas.ts",
+    "./operations-toolset": "./src/operations-toolset.ts",
+    "./register-prompts": "./src/register-prompts.ts",
+    "./register-resources": "./src/register-resources.ts",
+    "./register-tools": "./src/register-tools.ts",
+    "./risk-of": "./src/risk-of.ts",
+    "./risk": "./src/risk.ts",
+    "./rpc-response": "./src/rpc-response.ts",
+    "./rpc": "./src/rpc.ts",
+    "./tool-result": "./src/tool-result.ts",
+    "./web-handler": "./src/web-handler.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
+    "test": "bun test --pass-with-no-tests"
+  },
+  "dependencies": {
+    "@effect/platform": "catalog:",
+    "@modelcontextprotocol/sdk": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

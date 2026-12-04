@@ -14,6 +14,7 @@ export const seedWorkspace = (): Workspace => ({
   name: "Autumn",
   joinDomain: "autumn.dev",
   joinByDomain: true,
+  logo: null,
 });
 
 export const seedMembers = (): Member[] => [

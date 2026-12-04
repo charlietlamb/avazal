@@ -1,6 +1,13 @@
 import type { EventView } from "@/api/contract/event";
 import type { Identities } from "@/api/contract/person";
 import { readFixture } from "@/api/mock/fixture";
+import {
+  seedAuthUser,
+  seedInvitations,
+  seedJoinable,
+  seedPasskeys,
+  seedSessions,
+} from "@/api/mock/seed/auth";
 import { seedBulkEvents } from "@/api/mock/seed/bulk-events";
 import { seedChains } from "@/api/mock/seed/chains";
 import { buildEvent } from "@/api/mock/seed/event-builder";
@@ -71,6 +78,13 @@ export const createStore = () => ({
   workspace: seedWorkspace(),
   identities: seedIdentities(),
   usage: seedUsage(),
+  auth: {
+    user: seedAuthUser(),
+    sessions: seedSessions(),
+    passkeys: seedPasskeys(),
+    joinable: seedJoinable(),
+    invitations: seedInvitations(),
+  },
 });
 
 export type MockStore = ReturnType<typeof createStore>;

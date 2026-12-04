@@ -1,7 +1,8 @@
+import { instant } from "@avazal/accounts/tables/columns";
+import { member } from "@avazal/accounts/tables/members";
 import { boolean, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { instant, sameTenant } from "../columns";
+import { sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
-import { member } from "./members";
 
 export const memberSettings = pgTable(
   "member_settings",

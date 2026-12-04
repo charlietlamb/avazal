@@ -1,9 +1,10 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { organization } from "@avazal/accounts/tables/organizations";
+import { user } from "@avazal/accounts/tables/users";
 import { AccessAction, type ViewSource } from "@avazal/schema/access/events";
 import type { AccessEventId, GrantId } from "@avazal/schema/access/ids";
 import { index, jsonb, pgTable, text } from "drizzle-orm/pg-core";
-import { organization } from "../auth/organizations";
-import { user } from "../auth/users";
-import { instant, oneOf, organizationId } from "../columns";
+import { organizationId } from "../columns";
 
 export const accessEvent = pgTable(
   "access_events",

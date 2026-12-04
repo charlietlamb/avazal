@@ -23,6 +23,7 @@
     "db:studio": "drizzle-kit studio --config drizzle.config.ts"
   },
   "dependencies": {
+    "@avazal/accounts": "workspace:*",
     "@avazal/db-client": "workspace:*",
     "@avazal/schema": "workspace:*",
     "drizzle-orm": "catalog:",

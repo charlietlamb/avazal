@@ -1,3 +1,4 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import { FileAccess, FileMode } from "@avazal/schema/chat/messages/message";
 import {
   index,
@@ -7,7 +8,7 @@ import {
   text,
   unique,
 } from "drizzle-orm/pg-core";
-import { instant, oneOf, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { sealed, searchTerms } from "../crypto/columns";
 import { chatWorkspace } from "./workspaces";
 

@@ -1,8 +1,8 @@
+import { instant } from "@avazal/accounts/tables/columns";
+import { organization } from "@avazal/accounts/tables/organizations";
+import { session } from "@avazal/accounts/tables/sessions";
+import { user } from "@avazal/accounts/tables/users";
 import { index, pgTable, text, uuid } from "drizzle-orm/pg-core";
-import { organization } from "./auth/organizations";
-import { session } from "./auth/sessions";
-import { user } from "./auth/users";
-import { instant } from "./columns";
 import { sealed } from "./crypto/columns";
 
 export const linearConnectIntent = pgTable("linear_connect_intent", {

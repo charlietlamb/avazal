@@ -1,6 +1,6 @@
+import { instant } from "@avazal/accounts/tables/columns";
+import { user } from "@avazal/accounts/tables/users";
 import { boolean, index, integer, pgTable, text } from "drizzle-orm/pg-core";
-import { instant } from "../columns";
-import { user } from "./users";
 
 export const apikey = pgTable(
   "apikey",

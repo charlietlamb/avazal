@@ -1,7 +1,7 @@
+import { instant } from "@avazal/accounts/tables/columns";
+import { session } from "@avazal/accounts/tables/sessions";
+import { user } from "@avazal/accounts/tables/users";
 import { boolean, index, jsonb, pgTable, text } from "drizzle-orm/pg-core";
-import { instant } from "../columns";
-import { session } from "./sessions";
-import { user } from "./users";
 
 export const oauthClient = pgTable(
   "oauth_client",

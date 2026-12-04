@@ -3,7 +3,7 @@ import type { ApiKey } from "@/api/contract/access";
 import { IconButton } from "@/components/controls/icon-button";
 import { moreGlyph } from "@/components/icon/glyphs/common-glyphs";
 import { apiKeyGlyph } from "@/components/icon/glyphs/settings-glyphs";
-import { Icon } from "@/components/icon/icon";
+import { IconTile } from "@/components/icon-tile/icon-tile";
 import { Menu } from "@/components/menu/menu";
 import { describeAccess } from "@/features/settings/describe-access";
 import { formatAgo } from "@/features/settings/format-ago";
@@ -20,9 +20,7 @@ export function KeyRow({ apiKey }: { readonly apiKey: ApiKey }) {
 
   return (
     <Settings.Item>
-      <div className="flex size-5 shrink-0 items-center justify-center rounded-sm text-icon shadow-[inset_0_0_0_1px_var(--color-line-strong)]">
-        <Icon glyph={apiKeyGlyph} size={12} />
-      </div>
+      <IconTile glyph={apiKeyGlyph} />
       <span className="grow basis-0 font-medium text-ink text-label/4.5">
         {apiKey.name}
       </span>

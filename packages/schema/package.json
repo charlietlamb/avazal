@@ -60,7 +60,6 @@
     "./public/people": "./src/public/people.ts",
     "./public/public-api": "./src/public/public-api.ts",
     "./public/reactions": "./src/public/reactions.ts",
-    "./public/risk": "./src/public/risk.ts",
     "./public/rpc": "./src/public/rpc.ts",
     "./public/run-ask": "./src/public/run-ask.ts",
     "./public/runs": "./src/public/runs.ts",
@@ -316,6 +315,7 @@
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
+    "@avazal/agent-api": "workspace:*",
     "@date-fns/tz": "catalog:",
     "@effect/platform": "catalog:",
     "better-auth": "catalog:",

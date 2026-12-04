@@ -1,4 +1,3 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
   type SyncResource,
   SyncSignal,
@@ -27,13 +26,12 @@ import {
 import {
   type CalendarAccount,
   type CalendarCursor,
-  Calendars,
   type StoredCalendar,
   sameCursor,
 } from "../repositories/calendars";
 import { CalendarEvents } from "../repositories/events";
 import { makeCalendarChannels } from "./calendar-channels";
-import { CalendarConfig } from "./calendar-config";
+import { makeCalendarHandover } from "./calendar-handover";
 
 const DAY_MS = 86_400_000;
 const DAYS_BACK = 30;
@@ -51,9 +49,6 @@ const syncWindow = (nowMillis: number): SyncWindow => {
     windowEnd: new Date(day + DAYS_AHEAD * DAY_MS),
   };
 };
-
-export const hashChannelToken = (token: string) =>
-  createHash("sha256").update(token).digest("hex");
 
 type CalendarChanges = readonly CalendarEventChange[];
 
@@ -84,12 +79,11 @@ const pageOf = (
 
 export const makeCalendarResources = Effect.gen(function* () {
   const provider = yield* CalendarProvider;
-  const calendars = yield* Calendars;
   const events = yield* CalendarEvents;
-  const config = yield* CalendarConfig;
   const mailboxes = yield* MailAccounts;
   const contacts = yield* CalendarContacts;
-  const { stopChannel, releaseChannel } = yield* makeCalendarChannels;
+  const { releaseChannel } = yield* makeCalendarChannels;
+  const watch = yield* makeCalendarHandover;
 
   const projectMeetings = (accountId: MailAccountId, syncedAt: Date) =>
     contacts
@@ -113,35 +107,6 @@ export const makeCalendarResources = Effect.gen(function* () {
           Effect.annotateLogs({ accountId: account.accountId, reason })
         ),
       Succeeded: () => Effect.void,
-    });
-
-  const watch = (calendar: StoredCalendar) =>
-    Option.match(config.webhookUrl, {
-      onNone: () => Effect.void,
-      onSome: (address) =>
-        Effect.gen(function* () {
-          yield* stopChannel(calendar);
-          const request = yield* Effect.sync(() => ({
-            address,
-            id: `${calendar.accountId}-${randomUUID().replaceAll("-", "")}`,
-            token: randomBytes(32).toString("hex"),
-          }));
-          const channel = yield* provider.watch(
-            calendar.accountId,
-            calendar.googleId,
-            request
-          );
-          yield* calendars.setChannel(
-            calendar,
-            {
-              id: channel.id,
-              resourceId: channel.resourceId,
-              tokenHash: hashChannelToken(request.token),
-              expiresAt: channel.expiresAt,
-            },
-            yield* DateTime.nowAsDate
-          );
-        }),
     });
 
   const listWindow = (calendar: StoredCalendar, window: SyncWindow) =>

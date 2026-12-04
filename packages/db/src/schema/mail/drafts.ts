@@ -1,3 +1,5 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { user } from "@avazal/accounts/tables/users";
 import { DraftStatusTag } from "@avazal/schema/mail/ai";
 import {
   boolean,
@@ -6,8 +8,7 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { user } from "../auth/users";
-import { instant, oneOf, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 import { mailAccount } from "./accounts";
 import { mailMessage } from "./messages";
