@@ -25,12 +25,12 @@ import {
   type LinearTaskSource,
 } from "@avazal/schema/linear/linear-tasks";
 import {
-  type ChoiceGroup,
   EMPTY_VALUE,
   type FieldValue,
   type Task,
   type TaskField,
 } from "@avazal/schema/tasks/tasks";
+import type { ChoiceGroup } from "@avazal/search/tasks/choice-group";
 import { Array as Arr, Option, Schema } from "effect";
 
 const GROUP: Readonly<Record<LinearStateType, ChoiceGroup>> = {

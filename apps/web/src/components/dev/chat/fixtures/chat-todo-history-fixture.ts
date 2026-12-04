@@ -1,9 +1,10 @@
 import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
-import type { ChoiceGroup, TaskField } from "@avazal/schema/tasks/tasks";
+import type { TaskField } from "@avazal/schema/tasks/tasks";
 import type {
   FieldChange,
   TodoActivityEntry,
 } from "@avazal/schema/tasks/todo-activity";
+import type { ChoiceGroup } from "@avazal/search/tasks/choice-group";
 import { fixtureTodoField } from "@/components/dev/chat/backends/fixture-fields";
 import { atHour } from "@/components/dev/chat/fixtures/chat-fixture-board";
 import { CHAT_FIXTURE_NOW } from "@/components/dev/chat/fixtures/chat-fixtures";

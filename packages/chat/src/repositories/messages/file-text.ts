@@ -2,7 +2,7 @@ import {
   isBlankQuery,
   parseSearchQuery,
   type SearchQuery,
-} from "@avazal/contracts/search/query";
+} from "@avazal/search/search/query";
 
 export const fileTextQuery = (text: string): SearchQuery | null => {
   const parsed = parseSearchQuery(text);

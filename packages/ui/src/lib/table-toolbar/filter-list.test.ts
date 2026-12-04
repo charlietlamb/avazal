@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Filter } from "@avazal/ui/lib/table-toolbar/filter";
+import type { Filter } from "@avazal/search/filters/filter";
 import {
   addFilter,
   removeFilter,

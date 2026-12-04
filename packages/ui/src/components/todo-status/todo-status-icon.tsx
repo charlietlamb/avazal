@@ -1,4 +1,4 @@
-import type { TodoStatus } from "@avazal/ui/lib/todo-status/todo-status";
+import type { ChoiceGroup } from "@avazal/search/tasks/choice-group";
 import { cn } from "@avazal/ui/lib/utils";
 
 const TONE = {
@@ -7,7 +7,7 @@ const TONE = {
   doing: "text-attention",
   done: "text-success",
   canceled: "text-ink-faint",
-} satisfies Record<TodoStatus, string>;
+} satisfies Record<ChoiceGroup, string>;
 
 export function TodoStatusIcon({
   className,
@@ -16,7 +16,7 @@ export function TodoStatusIcon({
 }: {
   readonly className?: string;
   readonly label?: string;
-  readonly status: TodoStatus;
+  readonly status: ChoiceGroup;
 }) {
   return (
     <svg

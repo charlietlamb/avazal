@@ -1,7 +1,7 @@
 import {
   formatInZone,
   zoneAbbreviation,
-} from "@avazal/schema/time/format-date";
+} from "@avazal/search/time/format-date";
 
 interface Slot {
   readonly end: Date;

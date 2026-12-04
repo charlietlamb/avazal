@@ -1,5 +1,5 @@
+import { IsoDay } from "@avazal/search/time/iso-day";
 import { Schema } from "effect";
-import { IsoDay } from "../time/iso-day";
 import { MessageBlocks } from "./blocks";
 
 export const SharedLink = Schema.Struct({

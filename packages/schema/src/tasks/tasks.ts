@@ -1,3 +1,6 @@
+import { Filter } from "@avazal/search/filters/filter";
+import { ChoiceGroup } from "@avazal/search/tasks/choice-group";
+import { IsoDay } from "@avazal/search/time/iso-day";
 import { Schema } from "effect";
 import { Member } from "../chat/chat";
 import {
@@ -13,9 +16,7 @@ import {
   plainText,
   RichText,
 } from "../chat/messages/rich-text";
-import { Filter } from "../filters/filter";
 import { ProviderLink } from "../providers/link";
-import { IsoDay } from "../time/iso-day";
 import { AgentClaim } from "./agent-claim";
 import { WorkItem } from "./work";
 
@@ -41,15 +42,6 @@ export const FieldRole = Schema.Literal(
   "status"
 );
 export type FieldRole = typeof FieldRole.Type;
-
-export const ChoiceGroup = Schema.Literal(
-  "backlog",
-  "todo",
-  "doing",
-  "done",
-  "canceled"
-);
-export type ChoiceGroup = typeof ChoiceGroup.Type;
 
 export const ChoiceOption = Schema.Struct({
   id: Schema.String.annotations({

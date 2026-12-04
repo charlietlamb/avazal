@@ -1,3 +1,4 @@
+import type { Filter } from "@avazal/search/filters/filter";
 import {
   DropdownMenuItem,
   DropdownMenuSub,
@@ -8,7 +9,6 @@ import {
   FIELD_ICON,
   MENU_COUNT,
 } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
-import type { Filter } from "@avazal/ui/lib/table-toolbar/filter";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
 
 export function FilterFieldItem({

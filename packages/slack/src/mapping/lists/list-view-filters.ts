@@ -1,6 +1,6 @@
-import type { Filter } from "@avazal/schema/filters/filter";
 import { VIEWER } from "@avazal/schema/tasks/tasks";
-import { IsoDay } from "@avazal/schema/time/iso-day";
+import type { Filter } from "@avazal/search/filters/filter";
+import { IsoDay } from "@avazal/search/time/iso-day";
 import { Schema } from "effect";
 import type { SlackViewFilter } from "../../schemas/lists/list-views";
 

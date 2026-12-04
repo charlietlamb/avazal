@@ -5130,7 +5130,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DB-13: Exports with no importer outside their own file
 - Severity: low
-- Files: packages/schema/src/api/api.ts:7, packages/db/src/config.ts:3, packages/schema/src/principal.ts:18-23, packages/schema/src/refs/object-id.ts:3, packages/schema/src/refs/parsers/gmail.ts:7, packages/schema/src/refs/parsers/avazal.ts:4, packages/schema/src/errors.ts:59, packages/schema/src/chat/chat.ts:43, packages/schema/src/chat/messages/import.ts:4, packages/schema/src/chat/sidebar/sections.ts:63, packages/schema/src/chat/profile-photo.ts:22, packages/schema/src/match.ts:4, packages/contracts/src/search/query.ts:11, packages/schema/src/time/zoned-time.ts:9
+- Files: packages/schema/src/api/api.ts:7, packages/db/src/config.ts:3, packages/schema/src/principal.ts:18-23, packages/schema/src/refs/object-id.ts:3, packages/schema/src/refs/parsers/gmail.ts:7, packages/schema/src/refs/parsers/avazal.ts:4, packages/schema/src/errors.ts:59, packages/schema/src/chat/chat.ts:43, packages/schema/src/chat/messages/import.ts:4, packages/schema/src/chat/sidebar/sections.ts:63, packages/schema/src/chat/profile-photo.ts:22, packages/schema/src/match.ts:4, packages/search/src/search/query.ts:11, packages/schema/src/time/zoned-time.ts:9
 - Problem: knip cannot flag these because every package.json `exports` file counts as an entry. A repo-wide `rg -w` finds no importer for: `HealthResponse` (not even used in-file), `DatabaseConfigShape`, `OBJECT_PREFIXES`, `bracketed`, `APP_ORIGIN`, `PERMISSIONS_RESULT_PATH`, `HISTORY_DAYS`, `MESSAGE_IMPORT_MAX`, `SIDEBAR_SNAPSHOT_MAX_SECTIONS`, `profilePhotoDimensions`, `MatchSpan`, `Phrase`, `LocalDateTime`. Separately, `Owner` is exported only so it can be aliased as `type Session = Owner`, which 100+ files import, so there are two names for one shape.
 - Fix: delete `HealthResponse`. Drop the `export` keyword from the others, which are still used inside their files. Rename the `Owner` schema to `Session` (`export const Session = Schema.Struct(...)`, `export type Session = typeof Session.Type`) and delete the alias.
 - Crosses areas: no
@@ -6120,12 +6120,12 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### X-15: Date formatting in a time zone duplicated between @avazal/schema and @avazal/ui
 - Severity: low
-- Files: packages/schema/src/time/format-date.ts:4-13, packages/ui/src/lib/time/format-date.ts:11-19, apps/web/src/mail/sending/schedule/schedule-label.ts:3,25
+- Files: packages/search/src/time/format-date.ts:4-13, packages/ui/src/lib/time/format-date.ts:11-19, apps/web/src/mail/sending/schedule/schedule-label.ts:3,25
 - Problem: `formatInZone` in schema and `formatIn` in ui are the same `format(at, pattern, { in: tz(zone) })`. They differ only in whether the zone is optional. `zoneAbbreviation` exists in schema, but web's `schedule-label.ts` calls `tzName(timeZone, at, "short")` directly.
 - Fix: Use `zoneAbbreviation` from `@avazal/schema/format-date` in `schedule-label.ts`. Then either make the schema `formatInZone` zone optional and re-export it as `formatIn` from ui, or leave ui as the browser home and keep schema for server code, with a one-line rule in each file pointing to the other. The re-export is preferred because it removes the second `@date-fns/tz` call site.
 - Crosses areas: yes (schema, ui, web)
-- Risk: low ; Test: packages/schema/src/time/format-date.test.ts
-- Status: fixed 1a441ea9. schema formatInZone zone optional; ui formatIn is that function (ui depends on @avazal/schema); table test vs date-fns for every pattern; schedule-label tzName part already gone on main
+- Risk: low ; Test: packages/search/src/time/format-date.test.ts
+- Status: fixed 1a441ea9. schema formatInZone zone optional; ui uses that function directly through @avazal/search; table test vs date-fns for every pattern; schedule-label tzName part already gone on main
 
 ### X-16: Profile-photo input limits duplicated between web and schema as magic numbers
 - Severity: low

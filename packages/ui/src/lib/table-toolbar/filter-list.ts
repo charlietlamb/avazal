@@ -1,4 +1,4 @@
-import type { Filter } from "@avazal/ui/lib/table-toolbar/filter";
+import type { Filter } from "@avazal/search/filters/filter";
 
 type Filters = readonly Filter[];
 

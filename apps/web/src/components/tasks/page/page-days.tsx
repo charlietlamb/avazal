@@ -1,4 +1,5 @@
-import { formatIn, nearDay } from "@avazal/ui/lib/time/format-date";
+import { formatInZone } from "@avazal/search/time/format-date";
+import { nearDay } from "@avazal/ui/lib/time/format-date";
 import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { groupByDay } from "@/chat/chat-time";
@@ -7,7 +8,7 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 export const TIME = "w-16 shrink-0 text-right text-ink-faint text-xs leading-4";
 
 const headingOf = (at: Date, now: Date) =>
-  nearDay(at, now) ?? formatIn(at, "EEEE d MMMM");
+  nearDay(at, now) ?? formatInZone(at, "EEEE d MMMM");
 
 export function DayGroups<Item>({
   at,

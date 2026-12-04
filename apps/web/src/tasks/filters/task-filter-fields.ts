@@ -1,9 +1,9 @@
-import type { Filter, FilterOpTag } from "@avazal/schema/filters/filter";
 import {
   type TaskField,
   type TaskSource,
   VIEWER,
 } from "@avazal/schema/tasks/tasks";
+import type { Filter, FilterOpTag } from "@avazal/search/filters/filter";
 import {
   type FilterDates,
   type FilterField,

@@ -1,5 +1,5 @@
 import { TriggerCondition } from "@avazal/schema/ambient/triggers/trigger";
-import type { Filter } from "@avazal/schema/filters/filter";
+import type { Filter } from "@avazal/search/filters/filter";
 import { FilterMenu } from "@avazal/ui/components/table-toolbar/filter-menu";
 import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";

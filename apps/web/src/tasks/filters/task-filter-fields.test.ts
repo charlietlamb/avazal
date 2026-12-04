@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { launchTracker } from "@avazal/fixtures/chat-board-surfaces";
 import { ConversationId } from "@avazal/schema/chat/ids";
-import { isComplete } from "@avazal/schema/filters/filter";
 import {
   DEFAULT_TASK_VIEW,
   type TaskField,
   type TaskSource,
   VIEWER,
 } from "@avazal/schema/tasks/tasks";
+import { isComplete } from "@avazal/search/filters/filter";
 import { describeFilter } from "@avazal/ui/lib/table-toolbar/filter-labels";
 import { boundChoices } from "@avazal/ui/lib/table-toolbar/filter-ops";
 import { keysOf } from "@/tasks/filters/field-keys";

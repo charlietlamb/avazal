@@ -22,11 +22,11 @@ import {
   type TriggerCondition,
   type TriggerField,
 } from "@avazal/schema/ambient/triggers/trigger";
-import { type FilterOp, isBlankText } from "@avazal/schema/filters/filter";
 import {
   type FilterKey,
   matchesFilter,
 } from "@avazal/schema/filters/matches-filter";
+import { type FilterOp, isBlankText } from "@avazal/search/filters/filter";
 import { selectsSome } from "@avazal/triggers/schema/selection";
 import { Array as Arr, Number as Num, Option } from "effect";
 import { itemP, settled } from "./item-match";

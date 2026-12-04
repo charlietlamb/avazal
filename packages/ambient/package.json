@@ -54,6 +54,7 @@
     "@avazal/harnesses": "workspace:*",
     "@avazal/jobs": "workspace:*",
     "@avazal/schema": "workspace:*",
+    "@avazal/search": "workspace:*",
     "@avazal/slack": "workspace:*",
     "@avazal/triggers": "workspace:*",
     "@effect/platform": "catalog:",
