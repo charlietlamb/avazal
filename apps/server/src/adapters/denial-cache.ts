@@ -36,7 +36,10 @@ export const makeDenialCache = <E>(
       Effect.flatMap(Clock.currentTimeMillis, (now) => {
         const cached = denied.get(key);
         if (cached !== undefined && cached.until > now) {
-          return Effect.fail(cached.error);
+          return Effect.annotateCurrentSpan(
+            "access.path",
+            "cached_denial"
+          ).pipe(Effect.zipRight(Effect.fail(cached.error)));
         }
         return check.pipe(
           Effect.tapBoth({

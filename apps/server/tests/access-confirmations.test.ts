@@ -56,14 +56,27 @@ const run = <A>(effect: Effect.Effect<A, never, Scope.Scope>) =>
     effect.pipe(Effect.scoped, Effect.provide(TestContext.TestContext))
   );
 
+const withAccessPath = <A>(check: Effect.Effect<A>) =>
+  Effect.useSpan("DocumentSourceAccess.check", (span) =>
+    check.pipe(
+      Effect.withParentSpan(span),
+      Effect.map((result) => ({
+        result,
+        path: span.attributes.get("access.path"),
+      }))
+    )
+  );
+
 test("a confirmed check is reused while fresh", async () => {
   const calls = await run(
     Effect.gen(function* () {
       const access = yield* checks([]);
-      yield* access.run;
+      expect((yield* withAccessPath(access.run)).path).toBe("awaited_recheck");
       yield* after(4);
       yield* access.run;
-      yield* access.list;
+      expect((yield* withAccessPath(access.list)).path).toBe(
+        "fresh_confirmation"
+      );
       return access.calls();
     })
   );
@@ -175,7 +188,10 @@ test("listings return before delayed revalidation and share it with direct reads
       const access = yield* delayedCheck();
       yield* after(10);
       const before = yield* Clock.currentTimeMillis;
-      expect(Either.isRight(yield* access.list)).toBe(true);
+      expect(yield* withAccessPath(access.list)).toEqual({
+        result: Either.right(undefined),
+        path: "stale_recheck",
+      });
       yield* access.started;
       yield* Effect.all(
         Array.from({ length: 8 }, () => access.list),

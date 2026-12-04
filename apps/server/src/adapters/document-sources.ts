@@ -217,15 +217,20 @@ const AccessLive = Layer.scoped(
             encodeURIComponent(binding.remoteObjectId)
           ),
         };
-      }).pipe(Effect.withSpan("DocumentSourceAccess.check"));
+      });
     return DocumentSourceAccess.of({
       check: (member, binding, revalidate = false) =>
-        revalidate
+        (revalidate
           ? denials(
               `${member.userId}:${binding.workspaceId}:${binding.remoteObjectId}`,
               live(member, binding, true)
             )
-          : live(member, binding, false),
+          : live(member, binding, false)
+        ).pipe(
+          Effect.withSpan("DocumentSourceAccess.check", {
+            attributes: { "access.mode": revalidate ? "list" : "direct" },
+          })
+        ),
     });
   })
 );
