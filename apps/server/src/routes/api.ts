@@ -200,53 +200,60 @@ export const makeDashboardApp = Effect.gen(function* () {
   }).pipe(Effect.provide(context));
 });
 
-export const makeApiHandler = Effect.gen(function* () {
-  const dashboard = yield* makeDashboardApp;
-  const scope = yield* Effect.scope;
-  const runtime = yield* Effect.runtime<PublicAppServices>();
-  const publicApps = yield* Effect.cached(
-    Effect.promise(() =>
-      Promise.all([
-        import("../public/public-api"),
-        import("../public/mcp/mcp-handler"),
-      ])
-    ).pipe(
-      Effect.flatMap(([{ makePublicApp }, { makeMcpHandler }]) =>
-        Effect.map(makePublicApp(dashboard.app), (publicApi) => ({
-          publicApi,
-          mcp: makeMcpHandler(publicApi),
-        }))
-      ),
-      Scope.extend(scope)
-    )
-  );
-  const loadPublicApps = () => Runtime.runPromise(runtime, publicApps);
-  const publicApi = async (request: Request) =>
-    (await loadPublicApps()).publicApi(request);
-  const mcp = async (request: Request) => (await loadPublicApps()).mcp(request);
-  return (request: Request) => {
-    const { pathname } = new URL(request.url);
-    if (pathname === MCP_PATH) {
-      return mcp(request);
-    }
-    const poll = request.method === "GET" && pathname === RUN_STATUS_PATH;
-    if (poll || (request.method === "POST" && OPERATION_PATH.test(pathname))) {
-      return publicApi(request)
-        .catch((error: unknown) =>
-          Runtime.runSync(runtime)(unhandledResponse(error))
-        )
-        .then(addPublicErrorCode)
-        .then((response) => {
-          if (poll) {
-            response.headers.set("cache-control", "no-store");
-          }
-          return response;
-        });
-    }
-    return isPublicPath(pathname)
-      ? publicApi(request)
-      : dashboard.handler(request);
-  };
-});
+export const makeApiHandler = (publicOrigin: (request: Request) => string) =>
+  Effect.gen(function* () {
+    const dashboard = yield* makeDashboardApp;
+    const scope = yield* Effect.scope;
+    const runtime = yield* Effect.runtime<PublicAppServices>();
+    const publicApps = yield* Effect.cached(
+      Effect.promise(() =>
+        Promise.all([
+          import("../public/public-api"),
+          import("../public/mcp/mcp-handler"),
+        ])
+      ).pipe(
+        Effect.flatMap(([{ makePublicApp }, { makeMcpHandler }]) =>
+          Effect.map(makePublicApp(dashboard.app), (publicApi) => ({
+            publicApi,
+            mcp: makeMcpHandler(publicApi, publicOrigin),
+          }))
+        ),
+        Scope.extend(scope)
+      )
+    );
+    const loadPublicApps = () => Runtime.runPromise(runtime, publicApps);
+    const publicApi = async (request: Request) =>
+      (await loadPublicApps()).publicApi(request);
+    const mcp = async (request: Request) =>
+      (await loadPublicApps()).mcp(request);
+    return (request: Request) => {
+      const { pathname } = new URL(request.url);
+      if (pathname === MCP_PATH) {
+        return mcp(request);
+      }
+      const poll = request.method === "GET" && pathname === RUN_STATUS_PATH;
+      if (
+        poll ||
+        (request.method === "POST" && OPERATION_PATH.test(pathname))
+      ) {
+        return publicApi(request)
+          .catch((error: unknown) =>
+            Runtime.runSync(runtime)(unhandledResponse(error))
+          )
+          .then(addPublicErrorCode)
+          .then((response) => {
+            if (poll) {
+              response.headers.set("cache-control", "no-store");
+            }
+            return response;
+          });
+      }
+      return isPublicPath(pathname)
+        ? publicApi(request)
+        : dashboard.handler(request);
+    };
+  });
 
-export type ApiHandler = Effect.Effect.Success<typeof makeApiHandler>;
+export type ApiHandler = Effect.Effect.Success<
+  ReturnType<typeof makeApiHandler>
+>;

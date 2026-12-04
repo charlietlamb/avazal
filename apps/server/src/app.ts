@@ -1,6 +1,8 @@
 import { DeviceExpiryLive } from "@avazal/agents/services/device-runs";
 import { RunWatcherLive } from "@avazal/agents/services/run-watcher";
 import { Auth } from "@avazal/auth";
+import { AuthConfig } from "@avazal/auth/config";
+import { publicOrigins } from "@avazal/auth/oauth/resource-config";
 import { probeKeyProvider } from "@avazal/crypto/keys/key-probe";
 import { RedactedLoggerLive } from "@avazal/crypto/log-redaction";
 import { Context, Effect, Layer, Record, Runtime } from "effect";
@@ -14,6 +16,7 @@ import { makeDrain, Shutdown } from "./http/drain";
 import { unhandledResponse } from "./http/error-envelope";
 import { revalidate } from "./http/etag";
 import { MemoryGate, MemoryGateLive } from "./http/memory-gate";
+import { makePublicOrigin } from "./http/public-origin";
 import { withRetryAfter } from "./http/retry-after";
 import { AppLive } from "./layers/app";
 import { ObservabilityLive } from "./observability/observability";
@@ -52,7 +55,10 @@ const makeDevRoutes = Effect.flatMap(DevSandbox, ({ enabled }) =>
 
 export const makeFetch = Effect.gen(function* () {
   const auth = yield* Auth;
-  const api = yield* makeApiHandler;
+  const { url } = yield* AuthConfig;
+  const origins = yield* publicOrigins;
+  const publicOrigin = makePublicOrigin(origins, url);
+  const api = yield* makeApiHandler(publicOrigin);
   const devRoutes = yield* makeDevRoutes;
   const deepHealth = yield* makeDeepHealth(probeKeyProvider);
   const consentErrorUrlOf = yield* makeConsentErrorUrlOf;
@@ -67,7 +73,9 @@ export const makeFetch = Effect.gen(function* () {
           api,
           devRoutes,
           deepHealth,
-          consentErrorUrlOf
+          consentErrorUrlOf,
+          origins,
+          publicOrigin
         )
       )
     );
