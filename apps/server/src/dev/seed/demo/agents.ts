@@ -4,7 +4,6 @@ import {
 } from "@avazal/agents/repositories/connections";
 import { RunStore, RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
-import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import {
   AgentIdentities,
   AgentIdentitiesLive,
@@ -22,6 +21,7 @@ import type { RunSource } from "@avazal/schema/agents/runs/run";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import { makeBrandedId, randomCrockford } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
+import { RunWakeLive } from "@avazal/triggers/runs/run-wake";
 import { FetchHttpClient } from "@effect/platform";
 import { and, desc, eq } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer } from "effect";

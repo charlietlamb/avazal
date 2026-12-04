@@ -5,7 +5,6 @@ import {
 } from "@avazal/agents/repositories/connections";
 import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
-import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { Database } from "@avazal/db/client";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { trigger } from "@avazal/db/schema";
@@ -22,6 +21,7 @@ import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { forgedId } from "@avazal/testing/property/identity";
+import { RunWakeLive } from "@avazal/triggers/runs/run-wake";
 import { ANY } from "@avazal/triggers/schema/selection";
 import { FetchHttpClient } from "@effect/platform";
 import {

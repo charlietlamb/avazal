@@ -28,6 +28,7 @@ import type {
 import type { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
 import { makeBrandedId, makeId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
+import { startOnce } from "@avazal/triggers/runs/start-once";
 import { Array as Arr, Context, Effect, Layer, Match, Option } from "effect";
 import { RepoAccess, usesRepos } from "../ports/repo-access";
 import { RunTodoContext } from "../ports/run-todo-context";
@@ -339,117 +340,116 @@ export const RunControlLive = Layer.effect(
             captain
           );
         }
-        const allocate = Effect.gen(function* () {
-          const id = yield* reserve;
-          const created = yield* insert({
-            id,
-            organizationId: member.organizationId,
-            requesterUserId: member.userId,
-            connectionId: connection.id,
-            access: accessKindOf(connection.access),
-            harness: connection.harness,
-            model: model?.id ?? null,
-            modelFallback: model?.fallbackFrom ?? null,
-            title,
-            target,
-            captain,
-            state: "queued",
-            externalId: null,
-            externalUrl: null,
-            source: draft.source,
-            bound: draft.bound,
-            cursor: null,
-          });
-          return { id, created };
-        });
-        const { id, created } = yield* intent === "todo"
-          ? Effect.uninterruptible(allocate)
-          : allocate;
-        if (Option.isNone(created)) {
-          return yield* store.find(member, id).pipe(
-            Effect.flatMap(
-              Option.match({
-                onNone: () => Effect.die(new Error("run id collided")),
-                onSome: (existing) => Effect.succeed(viewOf(existing)),
-              })
-            )
-          );
-        }
-        const row = created.value;
-        const { prompt, delivered, notAccepted } = yield* todoInbox(
-          intent,
-          member,
-          id,
-          row,
-          draft
-        );
-        yield* store.append(row, [
-          {
-            event: {
-              _tag: "UserMessage",
-              messageId: yield* makeId("arev"),
-              text: prompt,
-              images: draft.images,
-              by: requester.name,
-              via: "avazal",
-            },
-            key: "prompt",
-          },
-        ]);
-        const external = yield* client
-          .start({
-            requestId: id,
-            prompt,
-            images: draft.images ?? [],
-            title,
-            targetId: draft.targetId,
-            captainId: draft.captainId ?? null,
-            model: model?.id ?? null,
-            requester,
-            secrets: yield* secretsFor(
-              member,
-              connection.harness,
-              draft.targetId
-            ),
-          })
-          .pipe(
-            Effect.tapError((error) =>
-              error.startNotAccepted ? notAccepted : Effect.void
-            ),
-            Effect.tapError((error) =>
-              Effect.zipRight(
-                store.append(row, [
-                  {
-                    event: {
-                      _tag: "StateChanged",
-                      state: "failed",
-                      detail: error.message,
-                    },
-                    key: "start-failed",
-                  },
-                ]),
-                store.stop(id)
+        return yield* startOnce({
+          holdReservation: intent === "todo",
+          reserve,
+          insert: (id) =>
+            insert({
+              id,
+              organizationId: member.organizationId,
+              requesterUserId: member.userId,
+              connectionId: connection.id,
+              access: accessKindOf(connection.access),
+              harness: connection.harness,
+              model: model?.id ?? null,
+              modelFallback: model?.fallbackFrom ?? null,
+              title,
+              target,
+              captain,
+              state: "queued",
+              externalId: null,
+              externalUrl: null,
+              source: draft.source,
+              bound: draft.bound,
+              cursor: null,
+            }),
+          replay: (id) =>
+            store.find(member, id).pipe(
+              Effect.flatMap(
+                Option.match({
+                  onNone: () => Effect.die(new Error("run id collided")),
+                  onSome: (existing) => Effect.succeed(viewOf(existing)),
+                })
               )
             ),
-            Effect.mapError(rejected)
-          );
-        yield* store.attach(id, external);
-        yield* delivered;
-        const attached = {
-          ...row,
-          externalId: external.id,
-          externalUrl: external.url,
-        };
-        yield* Match.value(route.transport).pipe(
-          Match.whenOr("stream", "poll", () => store.wake(id)),
-          Match.when("push", () => store.stop(id)),
-          Match.when("link", () => sessionLinks.expect(attached)),
-          Match.exhaustive
-        );
-        if (connection.status === "broken") {
-          yield* connections.mark(connection.id, "ok");
-        }
-        return viewOf(attached);
+          start: (row, id) =>
+            Effect.gen(function* () {
+              const { prompt, delivered, notAccepted } = yield* todoInbox(
+                intent,
+                member,
+                id,
+                row,
+                draft
+              );
+              yield* store.append(row, [
+                {
+                  event: {
+                    _tag: "UserMessage",
+                    messageId: yield* makeId("arev"),
+                    text: prompt,
+                    images: draft.images,
+                    by: requester.name,
+                    via: "avazal",
+                  },
+                  key: "prompt",
+                },
+              ]);
+              const external = yield* client
+                .start({
+                  requestId: id,
+                  prompt,
+                  images: draft.images ?? [],
+                  title,
+                  targetId: draft.targetId,
+                  captainId: draft.captainId ?? null,
+                  model: model?.id ?? null,
+                  requester,
+                  secrets: yield* secretsFor(
+                    member,
+                    connection.harness,
+                    draft.targetId
+                  ),
+                })
+                .pipe(
+                  Effect.tapError((error) =>
+                    error.startNotAccepted ? notAccepted : Effect.void
+                  ),
+                  Effect.tapError((error) =>
+                    Effect.zipRight(
+                      store.append(row, [
+                        {
+                          event: {
+                            _tag: "StateChanged",
+                            state: "failed",
+                            detail: error.message,
+                          },
+                          key: "start-failed",
+                        },
+                      ]),
+                      store.stop(id)
+                    )
+                  ),
+                  Effect.mapError(rejected)
+                );
+              yield* store.attach(id, external);
+              yield* delivered;
+              const attached = {
+                ...row,
+                externalId: external.id,
+                externalUrl: external.url,
+              };
+              yield* Match.value(route.transport).pipe(
+                Match.whenOr("stream", "poll", () => store.wake(id)),
+                Match.when("push", () => store.stop(id)),
+                Match.when("link", () => sessionLinks.expect(attached)),
+                Match.exhaustive
+              );
+              if (connection.status === "broken") {
+                yield* connections.mark(connection.id, "ok");
+              }
+              return viewOf(attached);
+            }),
+        });
       });
 
     const start = Effect.fn("RunControl.start")(function* (

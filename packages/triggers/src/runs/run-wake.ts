@@ -1,7 +1,7 @@
 import { makeWake, type Wake } from "@avazal/db-client/wake";
 import { Context, Layer } from "effect";
 
-export class RunWake extends Context.Tag("@avazal/agents/RunWake")<
+export class RunWake extends Context.Tag("@avazal/triggers/RunWake")<
   RunWake,
   Wake
 >() {}

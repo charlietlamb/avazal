@@ -8,9 +8,10 @@ import { fakeHarness } from "@avazal/harnesses/fake/fake";
 import { hoplite } from "@avazal/harnesses/hoplite/hoplite";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { Member } from "@avazal/schema/principal";
+import { RunReplies } from "@avazal/triggers/runs/run-replies";
+import { RunWakeLive } from "@avazal/triggers/runs/run-wake";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
-import { RunReplies } from "../../src/ports/run-replies";
 import { RunSettled, type Settled } from "../../src/ports/run-settled";
 import {
   Connections,
@@ -24,7 +25,6 @@ import { RunControl, RunControlLive } from "../../src/services/run-control";
 import { RunFeedLive } from "../../src/services/run-feed";
 import { RunImportsLive } from "../../src/services/run-imports";
 import { RunLinksLive } from "../../src/services/run-links";
-import { RunWakeLive } from "../../src/services/run-wake";
 import { RoutineFakeHttp } from "./routine-fake";
 
 export const refreshedRuns: string[] = [];
@@ -33,9 +33,9 @@ export const askedRuns: { runId: string; text: string }[] = [];
 const RecordedReplies = Layer.succeed(
   RunReplies,
   RunReplies.of({
-    ask: (row, text) =>
+    ask: (runId, text) =>
       Effect.sync(() => {
-        askedRuns.push({ runId: row.id, text });
+        askedRuns.push({ runId, text });
       }),
     refresh: (runId) => Effect.sync(() => refreshedRuns.push(runId)),
   })
