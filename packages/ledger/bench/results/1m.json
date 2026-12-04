@@ -1,0 +1,193 @@
+{
+  "sample": {
+    "events": 1000000,
+    "hotOrgEvents": 448962,
+    "eventBytes": 3348561920,
+    "refBytes": 72704000
+  },
+  "reads": [
+    {
+      "name": "person-today",
+      "runs": 50,
+      "p50Ms": 5.903282,
+      "p95Ms": 6.631846
+    },
+    {
+      "name": "person-today-page-2",
+      "runs": 50,
+      "p50Ms": 3.83404,
+      "p95Ms": 4.777756
+    },
+    {
+      "name": "type-prefix-today",
+      "runs": 50,
+      "p50Ms": 1.631076,
+      "p95Ms": 2.431376
+    },
+    {
+      "name": "blind-search",
+      "runs": 50,
+      "p50Ms": 111.818346,
+      "p95Ms": 115.150984
+    },
+    {
+      "name": "blind-search-filtered",
+      "runs": 50,
+      "p50Ms": 79.835825,
+      "p95Ms": 86.728681
+    }
+  ],
+  "graph": {
+    "rootNodes": 10,
+    "prNodes": 10,
+    "matched": 1,
+    "cases": [
+      {
+        "name": "chain-recursive",
+        "runs": 50,
+        "p50Ms": 3.711095,
+        "p95Ms": 4.812617
+      },
+      {
+        "name": "chain-depth-2",
+        "runs": 50,
+        "p50Ms": 3.542341,
+        "p95Ms": 4.03437
+      },
+      {
+        "name": "chain-limit-5",
+        "runs": 50,
+        "p50Ms": 3.304205,
+        "p95Ms": 4.055401
+      },
+      {
+        "name": "chain-pr-subject",
+        "runs": 50,
+        "p50Ms": 3.536544,
+        "p95Ms": 4.007599
+      },
+      {
+        "name": "chain-iterative",
+        "runs": 50,
+        "p50Ms": 9.363031,
+        "p95Ms": 11.105624,
+        "equivalent": true
+      },
+      {
+        "name": "chain-materialized",
+        "runs": 50,
+        "p50Ms": 2.844566,
+        "p95Ms": 3.54083,
+        "buildMs": 675.180671,
+        "equivalent": true
+      },
+      {
+        "name": "deploy-trigger",
+        "runs": 50,
+        "p50Ms": 4.411506,
+        "p95Ms": 4.94143
+      },
+      {
+        "name": "trigger-other-type",
+        "runs": 50,
+        "p50Ms": 0.000891,
+        "p95Ms": 0.008773
+      }
+    ]
+  },
+  "fanout": [
+    {
+      "name": "chain-fanout-limit-50",
+      "runs": 50,
+      "p50Ms": 4.053489,
+      "p95Ms": 4.197134,
+      "expectedNodes": 551,
+      "returnedNodes": 50,
+      "truncated": true
+    },
+    {
+      "name": "chain-fanout-limit-500",
+      "runs": 50,
+      "p50Ms": 13.511972,
+      "p95Ms": 18.439122,
+      "expectedNodes": 551,
+      "returnedNodes": 500,
+      "truncated": true
+    }
+  ],
+  "writes": {
+    "eventsPerSecondAtP50": 5676.574768408522,
+    "addedRows": 5200,
+    "cases": [
+      {
+        "name": "append-100",
+        "runs": 50,
+        "p50Ms": 17.616257,
+        "p95Ms": 31.743343
+      },
+      {
+        "name": "replay-100",
+        "runs": 50,
+        "p50Ms": 11.50965,
+        "p95Ms": 21.795065
+      }
+    ]
+  },
+  "indexVariants": null,
+  "accuracy": {
+    "nodes": {
+      "truePositive": 2900,
+      "falsePositive": 27,
+      "falseNegative": 0,
+      "precision": 0.9907755380936112,
+      "recall": 1
+    },
+    "edges": {
+      "truePositive": 4300,
+      "falsePositive": 54,
+      "falseNegative": 0,
+      "precision": 0.9875976113918236,
+      "recall": 1
+    },
+    "triggers": {
+      "truePositive": 100,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "precision": 1,
+      "recall": 1,
+      "trueNegative": 200,
+      "correctTokenCost": 100
+    },
+    "nominatedEdges": 1100,
+    "foundNominatedEdges": 1100,
+    "truncated": 0
+  },
+  "allRefsAccuracy": {
+    "nodes": {
+      "truePositive": 2900,
+      "falsePositive": 600,
+      "falseNegative": 0,
+      "precision": 0.8285714285714286,
+      "recall": 1
+    },
+    "edges": {
+      "truePositive": 4300,
+      "falsePositive": 1000,
+      "falseNegative": 0,
+      "precision": 0.8113207547169812,
+      "recall": 1
+    },
+    "triggers": {
+      "truePositive": 100,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "precision": 1,
+      "recall": 1,
+      "trueNegative": 200,
+      "correctTokenCost": 100
+    },
+    "nominatedEdges": 1100,
+    "foundNominatedEdges": 1100,
+    "truncated": 0
+  }
+}

@@ -9,6 +9,7 @@ Use the repository's Postgres service on loopback. Create a fresh disposable dat
 ```sh
 docker compose up -d --wait postgres
 docker compose exec -T postgres createdb -U postgres ledger_spike
+export LEDGER_SEARCH_KEY=ledger-synthetic-fixtures-only
 bun run --filter @avazal/ledger seed
 docker compose exec -T postgres psql -U postgres -d ledger_spike -c 'ANALYZE'
 bun run --filter @avazal/ledger bench > /tmp/ledger-100k.json
@@ -16,7 +17,7 @@ bun run --filter @avazal/ledger test:postgres
 LEDGER_ORG_ID=org_fixture_0 bun run --filter @avazal/ledger-api start
 ```
 
-For 1M, set `LEDGER_EVENTS=1000000` for both seed and bench; set `LEDGER_BENCH_INDEX_VARIANTS=false` to skip the extra temporary index copies. For a different local port set `LEDGER_DATABASE_URL` to the disposable database URL. The benchmark appends timed batches and fan-out controls after the main query timings; use a fresh database for direct comparisons. The JSON contains timing summaries, fixture counts, and JSON `EXPLAIN (ANALYZE, BUFFERS)` plans. OpenAPI is `GET /v1/openapi.json`; MCP is `POST /mcp`. Use `format: "detailed"` on a chain to see the session's token usage and cost.
+Seed, benchmarks, and the API require the same nonempty `LEDGER_SEARCH_KEY`. The example key is for disposable synthetic data only; changing it invalidates searches over existing indexed terms. For 1M, set `LEDGER_EVENTS=1000000` for both seed and bench; set `LEDGER_BENCH_INDEX_VARIANTS=false` to skip the extra temporary index copies. For a different local port set `LEDGER_DATABASE_URL` to the disposable database URL. The benchmark appends timed batches and fan-out controls after the main query timings; use a fresh database for direct comparisons. The JSON contains timing summaries, fixture counts, and JSON `EXPLAIN (ANALYZE, BUFFERS)` plans. OpenAPI is `GET /v1/openapi.json`; MCP is `POST /mcp`. Use `format: "detailed"` on a chain to see the session's token usage and cost.
 
 The deterministic generator models 100 organizations, with roughly 44% of events in the hottest org: GitHub lifecycle and CI, Slack threads and noise, agent usage, and Linear tickets via the generic source. It includes exact replays, intentionally out-of-order event times, ambiguous display names, unlinked events, red herrings and explicitly wrong assertions. Inputs and truth are deterministic; database IDs, receipt times, and concurrent ingestion order are not. A frozen clock defines “today” for the read workload instead of relying on the wall clock.
 
@@ -30,7 +31,7 @@ The deterministic generator models 100 organizations, with roughly 44% of events
 
 ## Timings against the plan
 
-Two fresh PostgreSQL 18.3 instances, `ANALYZE` after seeding, 50 sequential repetitions per case. Timings use a local Bun driver connection, not HTTP: SQL timings include the round trip and decoding by the driver; iterative chain timings include the app loop, and writes exercise the Effect store. The reports include one analyzed plan per SQL case, a representative wave for iterative expansion, and the append statement for writes. Non-deploy short-circuit does not touch SQL. These are warmed, single-client measurements, not concurrent or guaranteed fully cached p95s.
+Two fresh PostgreSQL 18.3 instances, `ANALYZE` after seeding, 50 sequential repetitions per case. Timings use a local Bun driver connection, not HTTP: SQL timings include the round trip and decoding by the driver; iterative chain timings include the app loop, and writes exercise the Effect store. The full benchmark output includes one analyzed plan per SQL case, a representative wave for iterative expansion, and the append statement for writes. Non-deploy short-circuit does not touch SQL. These are warmed, single-client measurements, not concurrent or guaranteed fully cached p95s. The [100k](../../packages/ledger/bench/results/100k.json) and [1M](../../packages/ledger/bench/results/1m.json) summaries preserve the original timings, fixture scores and trigger results without query plans.
 
 | Workload | §4 p95 budget (ms) | 100k p50 / p95 (ms) | 1M p50 / p95 (ms) |
 |---|---:|---:|---:|
@@ -75,14 +76,14 @@ The 100k comparison clones actual seed rows into transaction-local tables and ru
 
 ## Quality against fixture truth
 
-Expected nodes include ticket, agent session if applicable, PR, commit, CI, review, merge, deploy and relevant Slack messages. Expected directed edges include relation and basis, with a subject ref expanded to visible lifecycle events for that subject. The scored exact path subset is deploy → PR → session → ticket (or PR → ticket for human PRs) and deploy → commit. No titles, embeddings or names are used as truth.
+Expected nodes include ticket, agent session if applicable, PR, commit, CI, review, merge, deploy and relevant Slack messages. Expected directed edges include relation and basis, with a subject ref expanded to visible lifecycle events for that subject. The scored exact path subset is deploy → PR → session → ticket (or PR → ticket for human PRs) and deploy → commit. No titles, embeddings or names are used as truth. Fixture precision and recall measure traversal and trust decisions over supplied refs, not the ability to extract refs from source payloads or resolve who a source account belongs to. Ref extraction and identity resolution need a separate linking spike.
 
-| Traversal at 100k | Node precision / recall | Edge precision / recall |
+| Traversal at 100k and 1M | Node precision / recall | Edge precision / recall |
 |---|---:|---:|
 | All refs, including derived bridges | 82.86% / 100% (2,900 TP, 600 FP) | 81.13% / 100% (4,300 TP, 1,000 FP) |
 | Asserted and verified bridges | 99.08% / 100% (2,900 TP, 27 FP) | 98.76% / 100% (4,300 TP, 54 FP) |
 
-The bounded trusted walk found all 1,100 nominated edges. The remaining errors came from deliberately wrong asserted Slack links; excluding assertions entirely would also lose useful discussion and provenance. The P0 matcher found all 100 positives, excluded all 200 controls (P1 with misleading P0, human P0 without a session), and recovered all 100 expected costs. No claim is made about real adapter verification or generalizing these labels to customer traffic. At 1M, noise expands but the same 300 control chains are used.
+The bounded trusted walk found all 1,100 nominated edges. The remaining errors came from deliberately wrong asserted Slack links; excluding assertions entirely would also lose useful discussion and provenance. At both scales, the P0 matcher found all 100 positives, excluded all 200 controls (P1 with misleading P0, human P0 without a session), and recovered all 100 expected costs. The 1M run adds noise but scores the same 300 chains. This does not validate real adapter verification or show that the scores generalize to customer traffic.
 
 ## Questions before production
 
@@ -90,3 +91,4 @@ The bounded trusted walk found all 1,100 nominated edges. The remaining errors c
 2. Which adapter-signed evidence is enough to call a ship path verified for squash/rebase, multi-PR deployments, and reruns? Decide whether a late link should trigger a historical deploy and where the replay cutoff belongs.
 3. Is exact all-word matching enough for launch? Decide what deliberate absence of typo/stem search should look like in the UI before adding anything that exposes more sealed content.
 4. What is the hottest acceptable organization and concurrency mix? Before selecting a database split, re-run under concurrent ingest/read, cold cache, a large real workload, source policy, encryption overhead, retention vacuum, and production-like storage. Do not infer a production p95 or a ClickHouse migration from this spike alone.
+5. How should the [plan §7 timeline](https://github.com/charlietlamb/avazal/blob/adf3e7df66560f4162c321efd3719be858f6a635/docs/ledger/plan.md#7-reads-the-public-contract) group chains and report their latest state? The spike paginates touched subjects by their newest matching event and returns each subject’s latest visible state as of the cursor and upper time bound. One chain can contain several subjects, so grouping one subject page at a time can split a chain across pages and miss changes on related subjects. Keep the measured `(occurred_at, id)` keyset as the subject timeline primitive, so a cheap, bounded page does not depend on graph traversal. Test grouping separately after defining a stable, org-scoped chain ID and its merge rules, a group order by newest matching event with chain ID as the tie-breaker, and explicit group and traversal caps that surface truncation.

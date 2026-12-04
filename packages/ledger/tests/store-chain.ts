@@ -1,8 +1,7 @@
 import { expect } from "bun:test";
-import { PgClient } from "@effect/sql-pg";
 import { Effect } from "effect";
-import { deployType, matchDeploy } from "../src/postgres/match";
-import { EventStore, Viewer } from "../src/store";
+import { EventStore } from "../src/store";
+import { deployType } from "../src/trigger";
 import { createdEvent, eventInput, pauseSource } from "./postgres-fixture";
 
 const source = "src_provenance";
@@ -10,9 +9,7 @@ const sessionSource = "src_agent_session";
 const tokenCostUsd = 1.25;
 
 export const trustedChain = Effect.gen(function* () {
-  const sql = yield* PgClient.PgClient;
   const store = yield* EventStore;
-  const { orgId } = yield* Viewer;
   const ticket = eventInput("ticket", {
     type: "linear.issue.created",
     data: { priority: "P0" },
@@ -65,7 +62,7 @@ export const trustedChain = Effect.gen(function* () {
   );
   const [p0, change, noiseEvent, unverified, merge, deployment] =
     batch.items.map(createdEvent);
-  expect(yield* matchDeploy(sql, orgId, deployment)).toEqual([]);
+  expect(yield* store.matchDeploy(deployment)).toEqual([]);
 
   const verified = yield* store.append(
     source,
@@ -73,7 +70,7 @@ export const trustedChain = Effect.gen(function* () {
     { bases: [["asserted", "verified"]] }
   );
   const trusted = createdEvent(verified.items[0]);
-  expect(yield* matchDeploy(sql, orgId, deployment)).toEqual([
+  expect(yield* store.matchDeploy(deployment)).toEqual([
     { sessionId: agentRun.id, ticketId: p0.id, tokenCostUsd },
   ]);
   const chain = yield* store.chain({ ref: deployment.id, format: "detailed" });
@@ -99,7 +96,7 @@ export const trustedChain = Effect.gen(function* () {
   );
 
   yield* pauseSource(sessionSource);
-  expect(yield* matchDeploy(sql, orgId, deployment)).toEqual([]);
+  expect(yield* store.matchDeploy(deployment)).toEqual([]);
   const visible = yield* store.chain({ ref: deployment.id });
   expect(visible.items.map(({ id }) => id)).not.toContain(agentRun.id);
   const hidden = yield* store.search({ source: sessionSource });

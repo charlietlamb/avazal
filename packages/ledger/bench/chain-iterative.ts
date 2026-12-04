@@ -1,9 +1,9 @@
 import type { PgClient } from "@effect/sql-pg";
 import { Effect } from "effect";
-import type { ChainQuery } from "../read";
-import { liveRefNeighbors } from "./chain-neighbors";
-import { chainResult } from "./chain-result";
-import { chainBounds, nextWave, seedWave } from "./chain-wave";
+import { liveRefNeighbors } from "../src/postgres/chain-neighbors";
+import { chainResult } from "../src/postgres/chain-result";
+import { chainBounds, nextWave, seedWave } from "../src/postgres/chain-wave";
+import type { ChainQuery } from "../src/read";
 
 export const iterativeWaveStatement = (
   sql: PgClient.PgClient,

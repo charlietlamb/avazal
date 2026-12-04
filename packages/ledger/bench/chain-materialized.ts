@@ -1,8 +1,8 @@
 import type { PgClient } from "@effect/sql-pg";
 import { Effect } from "effect";
-import type { ChainQuery } from "../read";
-import { chainStatement } from "./chain";
-import { byId, type RefNeighbors } from "./chain-neighbors";
+import { chainStatement } from "../src/postgres/chain";
+import { byId, type RefNeighbors } from "../src/postgres/chain-neighbors";
+import type { ChainQuery } from "../src/read";
 
 export const prepareMaterializedChain = (
   sql: PgClient.PgClient,

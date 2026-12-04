@@ -1,5 +1,13 @@
 import { Schema } from "effect";
-import { PersonId, SourceId, SubjectKey, text } from "./event";
+import { EventId, PersonId, SourceId, SubjectKey, text } from "./event";
+
+export const deployType = "github.deployment.succeeded";
+
+export const DeployMatch = Schema.Struct({
+  sessionId: EventId,
+  ticketId: EventId,
+  tokenCostUsd: Schema.NullOr(Schema.Number),
+});
 
 const TriggerId = text(96).pipe(Schema.pattern(/^trg_[a-z0-9_-]+$/));
 const fields = {
