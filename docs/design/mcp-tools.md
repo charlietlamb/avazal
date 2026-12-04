@@ -1,5 +1,7 @@
 # MCP tools
 
+> Workspace doc. The ledger's separate MCP is in the [ledger plan](../ledger/plan.md) §10 and §14 "Two MCPs".
+
 Status: proposal, not built. The REST API stays the 72 operations in [`public-api-model.md`](public-api-model.md). This doc changes only what an MCP client sees.
 
 ## Where we are

@@ -1,5 +1,7 @@
 # Triggers: Slack + GitHub events
 
+> Workspace doc. The GitHub reader, matcher and dedupe keys move to the ledger's `github` source, as the [ledger plan](../ledger/plan.md) §11 and PR 4.4 describe.
+
 Final, 2026-12-03. Checked against `main` at `ca6b0dd`. Extends [`triggers-v2.md`](triggers-v2.md) (message rules, schedules, routes, Jev) and replaces its "out of scope: GitHub events" line. Design source: Paper file **Avazal · Slack assistant + Triggers v2**, page **Triggers · final · Slack + GitHub** (`p-B-2`, boards A–G). The page stays **Triggers**.
 
 ## Outcome
