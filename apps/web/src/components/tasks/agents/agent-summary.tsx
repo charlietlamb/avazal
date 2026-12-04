@@ -14,7 +14,7 @@ export function AgentSummary({ claim }: { readonly claim: AgentClaim }) {
           aria-label={`Open ${claim.profile.name}`}
           className="flex shrink-0 rounded-sm outline-none focus-visible:inset-ring focus-visible:inset-ring-tab-edge"
           search={{ agent: agentKey(claim.agent) }}
-          to="/agents"
+          to="/w/agents"
         >
           <AgentAvatar profile={claim.profile} size={24} />
         </Link>

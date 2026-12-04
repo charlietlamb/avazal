@@ -273,7 +273,7 @@ test.afterAll(async ({ browser }) => {
 test("the route menu offers Message me and the pill says who gets it", async ({
   page,
 }, info) => {
-  await page.goto("/settings/triggers/new");
+  await page.goto("/w/settings/triggers/new");
   const form = editor(page);
   await form.getByLabel("Name").fill("Everything in #shipped");
   await form.getByLabel("Prompt").fill(PROMPT);
@@ -296,7 +296,7 @@ test("the route menu offers Message me and the pill says who gets it", async ({
 test("every message in #shipped, bot posts and replies included, lands as one Avazal DM each", async ({
   page,
 }, info) => {
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   perMessageId = await createTrigger(page, {
     name: "Everything in #shipped",
     when: {
@@ -310,7 +310,7 @@ test("every message in #shipped, bot posts and replies included, lands as one Av
       ],
     },
   });
-  await page.goto(`/settings/triggers/${perMessageId}?detailed=true`);
+  await page.goto(`/w/settings/triggers/${perMessageId}?detailed=true`);
   await expect(
     editor(page).getByRole("button", { name: "Remove Messages you" })
   ).toBeVisible();
@@ -347,7 +347,7 @@ test("every message in #shipped, bot posts and replies included, lands as one Av
     [channel]
   );
   if (dm !== undefined) {
-    await page.goto(`/chat?workspace=${workspaceId}&conversation=${dm.id}`);
+    await page.goto(`/w/chat?workspace=${workspaceId}&conversation=${dm.id}`);
     const latest = page.getByText(REPLY.summary).last();
     await expect(latest).toBeAttached({ timeout: SYNC_TIMEOUT_MS });
     await latest.scrollIntoViewIfNeeded();
@@ -358,7 +358,7 @@ test("every message in #shipped, bot posts and replies included, lands as one Av
     dm === undefined ? `not imported: ${channel}` : `imported: ${dm.id}`
   );
 
-  await page.goto("/settings/triggers?view=runs");
+  await page.goto("/w/settings/triggers?view=runs");
   await expect(page.locator('[data-design="run-dm"]')).toHaveCount(4, {
     timeout: SYNC_TIMEOUT_MS,
   });
@@ -369,7 +369,7 @@ test("every message in #shipped, bot posts and replies included, lands as one Av
 });
 
 test("Try it runs the #shipped trigger but sends nothing", async ({ page }) => {
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   const before = (await reportDms()).length;
   const runs = (await runsOf(perMessageId)).length;
   const tried = await page.request.post(`/v1/triggers/${perMessageId}/run`);
@@ -411,7 +411,7 @@ test("Every weekday at 5 PM, a #shipped digest arrives as one DM", async ({
     process.env.E2E_LOCAL_SCHEDULES !== "true",
     "needs the trigger ticker: run with E2E_LOCAL_SCHEDULES=true"
   );
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   const before = (await reportDms()).length;
   const digestId = await createTrigger(page, {
     name: "Daily #shipped digest",
@@ -421,7 +421,7 @@ test("Every weekday at 5 PM, a #shipped digest arrives as one DM", async ({
       ],
     },
   });
-  await page.goto(`/settings/triggers/${digestId}?detailed=true`);
+  await page.goto(`/w/settings/triggers/${digestId}?detailed=true`);
   await expect(
     editor(page).getByRole("button", { name: "Remove Messages you" })
   ).toBeVisible();
@@ -439,7 +439,7 @@ test("Every weekday at 5 PM, a #shipped digest arrives as one DM", async ({
     `${info.outputDir}/slack-fake-digest.json`,
     JSON.stringify((await reportDms()).at(-1), null, 2)
   );
-  await page.goto("/settings/triggers?view=runs");
+  await page.goto("/w/settings/triggers?view=runs");
   await expect(page.getByText("Daily #shipped digest").first()).toBeVisible();
   await shots(page, info.outputDir, "history-digest");
 });

@@ -6,5 +6,4 @@ export const loopbackOrigins = (api: string): PublicOrigins => ({
   apiAliases: [],
   site: api,
   docs: DOCS_URL,
-  work: api,
 });

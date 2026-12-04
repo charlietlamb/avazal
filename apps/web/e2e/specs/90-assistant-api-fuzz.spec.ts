@@ -445,7 +445,7 @@ const ACTIONS: readonly (readonly [readonly [string, Action], number])[] = [
 ];
 
 const connectionOf = async (page: Page) => {
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   await ensureFakeKey(page);
   const keys: { id: string; harness: string }[] = await (
     await page.request.get("/v1/agents/connections")
@@ -570,7 +570,7 @@ for (const entry of NUL_PATHS) {
   test(`a NUL byte in ${entry.method} ${entry.path} is refused, never a 5xx`, async ({
     page,
   }) => {
-    await page.goto("/settings/triggers");
+    await page.goto("/w/settings/triggers");
     const fuzz: Fuzz = {
       connectionId: "",
       log: [],
@@ -623,7 +623,7 @@ test("proxy: a GET carrying a body never breaks the next request on its connecti
     process.env.E2E_WEB_MODE !== "production",
     "vite dev only: nitro's dev bridge loses the next pipelined request after a GET body (400 or hang); the API answers both directly and the production build passes"
   );
-  await page.goto("/");
+  await page.goto("/w");
   const cookie = (await page.context().cookies())
     .map(({ name, value }) => `${name}=${value}`)
     .join("; ");

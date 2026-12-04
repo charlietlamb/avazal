@@ -31,7 +31,7 @@ export function RunCardActions({
         })}
         {...openRun}
         search={{ run: run.id }}
-        to="/agents"
+        to="/w/agents"
       >
         {label}
       </Link>

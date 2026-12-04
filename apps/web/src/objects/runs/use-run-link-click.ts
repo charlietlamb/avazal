@@ -11,7 +11,7 @@ export const useRunLinkClick = (run: AgentRunId) => {
     if (!hasPaneGrid()) {
       return false;
     }
-    const { href } = router.buildLocation({ to: "/agents", search: { run } });
+    const { href } = router.buildLocation({ to: "/w/agents", search: { run } });
     animateLayout(() => openRunPane(href, origin));
     return true;
   };

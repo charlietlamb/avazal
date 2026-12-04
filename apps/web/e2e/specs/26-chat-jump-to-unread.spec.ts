@@ -204,7 +204,7 @@ test("Mark read on the pill clears the divider without scrolling", async ({
   const params = new URL(href ?? "/", page.url()).searchParams;
   const conversation = params.get("conversation") ?? params.get("open");
   expect(conversation).not.toBeNull();
-  const conversationHref = `/chat?conversation=${conversation}`;
+  const conversationHref = `/w/chat?conversation=${conversation}`;
   const loaded = page.waitForResponse((response) => {
     const path = new URL(response.url()).pathname;
     return path.endsWith("/messages") && path.includes(conversation ?? "");

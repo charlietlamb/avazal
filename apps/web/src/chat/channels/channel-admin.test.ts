@@ -66,11 +66,11 @@ describe("channel names", () => {
 test("a conversation link opens the same conversation in the same workspace", () => {
   expect(
     conversationUrl(
-      { origin: "http://localhost:3015", pathname: "/chat" },
+      { origin: "http://localhost:3015", pathname: "/w/chat" },
       { id: ConversationId.make("chcv_design"), workspaceId }
     )
   ).toBe(
-    "http://localhost:3015/chat?workspace=chws_autumn&conversation=chcv_design"
+    "http://localhost:3015/w/chat?workspace=chws_autumn&conversation=chcv_design"
   );
 });
 

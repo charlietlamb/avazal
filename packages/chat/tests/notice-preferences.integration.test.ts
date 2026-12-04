@@ -35,7 +35,7 @@ it.live(Harness, 30_000)("notification preferences and offers", (it) => {
       const notice = {
         id: "rotate-queued-notice",
         reason: "reminder",
-        path: "/chat",
+        path: "/w/chat",
         place: null,
         delivery: "native",
         inApp: false,
@@ -72,7 +72,7 @@ it.live(Harness, 30_000)("notification preferences and offers", (it) => {
       const notice = {
         id: "preference-race",
         reason: "reminder",
-        path: "/chat",
+        path: "/w/chat",
         place: null,
         delivery: "native",
         inApp: false,

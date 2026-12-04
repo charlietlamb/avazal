@@ -65,6 +65,7 @@
     "./public/shares": "./src/public/shares.ts",
     "./public/tasks": "./src/public/tasks.ts",
     "./public/triggers": "./src/public/triggers.ts",
+    "./public/workspace-path": "./src/public/workspace-path.ts",
     "./agents/agent-apps": "./src/agents/agent-apps.ts",
     "./agents/agent-keys": "./src/agents/agent-keys.ts",
     "./agents/agent-scopes": "./src/agents/agent-scopes.ts",

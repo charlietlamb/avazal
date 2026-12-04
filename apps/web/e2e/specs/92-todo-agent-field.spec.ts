@@ -2,7 +2,7 @@ import { expect, type Page, type TestInfo, test } from "@playwright/test";
 import { expectHydrated } from "../hydration";
 
 const RUN_LINK = /run=arun_/;
-const CHECKOUT_RUN = "/agents?run=arun_checkout";
+const CHECKOUT_RUN = "/w/agents?run=arun_checkout";
 const SHEET = "/dev/todo-sheet";
 const ROW = '[data-design="todo-row"]';
 const CELL = '[data-cell*=":avz:"]';

@@ -1,4 +1,5 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { desktopWorkspaceHref } from "@avazal/schema/public/workspace-path";
 import { Either, Option } from "effect";
 
 const resumePathOf = (url: string) => {
@@ -25,5 +26,6 @@ export const takeResumePath = (file: string): string | null =>
     })
   ).pipe(
     Option.filter((path) => path.startsWith("/") && !path.startsWith("//")),
+    Option.map(desktopWorkspaceHref),
     Option.getOrNull
   );

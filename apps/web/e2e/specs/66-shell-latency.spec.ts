@@ -211,7 +211,7 @@ test.beforeAll(async ({ browser }) => {
     generalId =
       rows.find((row) => row.conversation.externalId === SLACK.general)
         ?.conversation.id ?? "";
-    generalUrl = `/chat?workspace=${workspaceId}&conversation=${generalId}`;
+    generalUrl = `/w/chat?workspace=${workspaceId}&conversation=${generalId}`;
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await expect(async () => {
     const thread = await page.request.get(

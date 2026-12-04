@@ -35,12 +35,12 @@ describe("globalCommandGroups", () => {
       item.onSelect();
     }
     expect(visited).toEqual([
-      "/chat",
-      "/",
-      "/calendar",
-      "/files",
-      "/agents",
-      "/settings",
+      "/w/chat",
+      "/w",
+      "/w/calendar",
+      "/w/files",
+      "/w/agents",
+      "/w/settings",
     ]);
     expect(items.slice(0, 7).map((item) => [item.label, item.hint])).toEqual([
       ["Go to Slack", "G S"],

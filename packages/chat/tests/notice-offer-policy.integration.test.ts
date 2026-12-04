@@ -110,7 +110,7 @@ const setup = (name: string) =>
         const notice: Notice = {
           id,
           reason,
-          path: "/chat",
+          path: "/w/chat",
           place: null,
           delivery: "native",
           inApp: true,

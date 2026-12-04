@@ -13,7 +13,7 @@ export function NewRunConnect({ onClose }: { readonly onClose: () => void }) {
         className="h-7.5 px-3"
         onClick={() => {
           onClose();
-          navigate({ to: "/settings/coding-agents" }).catch(() => undefined);
+          navigate({ to: "/w/settings/coding-agents" }).catch(() => undefined);
         }}
         size="mail"
         type="button"

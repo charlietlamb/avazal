@@ -83,7 +83,7 @@ test("a composed message is sent through the sandbox with its line breaks", asyn
   await expect(page.getByText("Sent to sam")).toBeVisible({ timeout: 20_000 });
   const threadId = await sentThreadId(subject);
   expect(threadId).toBeDefined();
-  await page.goto(`/inbox?tab=other&thread=${threadId}`, {
+  await page.goto(`/w/inbox?tab=other&thread=${threadId}`, {
     waitUntil: "commit",
   });
   await expect(page.locator("[data-subject]")).toContainText(subject);

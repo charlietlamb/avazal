@@ -26,7 +26,7 @@ export function RunChip({ summary }: { readonly summary: SummaryOf<"Run"> }) {
           data-object={summary._tag}
           data-run-state={summary.state}
           search={{ run: summary.id }}
-          to="/agents"
+          to="/w/agents"
           {...openRun}
         />
       }

@@ -65,7 +65,7 @@ export function AgentMenuRow({
         <DropdownMenuItem
           data-design="agent-menu-row"
           render={
-            <Link search={{ connect: true }} to="/settings/coding-agents" />
+            <Link search={{ connect: true }} to="/w/settings/coding-agents" />
           }
         >
           <AgentMark

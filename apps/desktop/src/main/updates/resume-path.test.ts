@@ -8,10 +8,10 @@ const resumeFile = () =>
   join(mkdtempSync(join(tmpdir(), "resume-path-")), "resume-path");
 
 describe("resume path", () => {
-  test("reopens the page that was showing before the update, once", () => {
+  test("reopens the page that was showing before the update at its /w path, once", () => {
     const file = resumeFile();
     saveResumePath(file, "app://avazal/chat?conversation=C1&thread=1.2#m");
-    expect(takeResumePath(file)).toBe("/chat?conversation=C1&thread=1.2#m");
+    expect(takeResumePath(file)).toBe("/w/chat?conversation=C1&thread=1.2#m");
     expect(existsSync(file)).toBe(false);
     expect(takeResumePath(file)).toBeNull();
   });

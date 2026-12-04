@@ -1,15 +1,15 @@
 import start, { createServerEntry } from "@tanstack/react-start/server-entry";
 import { discoveryLinks } from "./lib/site/home-head";
 import { discoveryCatalogResponse } from "./server/discovery-catalog";
+import { legacyRedirectResponse } from "./server/legacy-redirect";
 import {
   isReadRequest,
   negotiatePublicMarkdown,
 } from "./server/public-markdown";
-import { workRedirectResponse } from "./server/work-redirect";
 
 export default createServerEntry({
   async fetch(request, ...options) {
-    const moved = workRedirectResponse(request);
+    const moved = legacyRedirectResponse(request);
     if (moved) {
       return moved;
     }

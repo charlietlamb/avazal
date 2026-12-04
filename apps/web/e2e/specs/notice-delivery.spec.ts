@@ -94,7 +94,7 @@ test("a new tab connects to offers while a legacy tab holds its notice lock", as
       })
   );
   const connected = page.waitForRequest("**/v1/notices/events?claim=client");
-  await page.goto("/");
+  await page.goto("/w");
   await connected;
   expect(
     await page.evaluate(async () =>
@@ -114,7 +114,7 @@ test("an ineligible stream leader lets a second tab deliver a native-only notice
     reason: "reply",
     title,
     body: "A reply that is not configured for in-app delivery",
-    path: "/chat",
+    path: "/w/chat",
     place: null,
     delivery: "native",
     inApp: false,
@@ -138,12 +138,12 @@ test("an ineligible stream leader lets a second tab deliver a native-only notice
 
   await leader.addInitScript(recordNotices, "denied");
   const opened = leader.waitForRequest(stream);
-  await leader.goto("/");
+  await leader.goto("/w");
   await opened;
 
   const peer = await context.newPage();
   await peer.addInitScript(recordNotices, "granted");
-  await peer.goto("/");
+  await peer.goto("/w");
   await peer.waitForFunction(() => (window as Window & Recorder).__subscribed);
   resolve();
 
@@ -170,7 +170,7 @@ for (const failure of ["permission changes", "throw", "error"] as const) {
       reason: "reply",
       title,
       body: title,
-      path: "/chat",
+      path: "/w/chat",
       place: null,
       delivery: "native",
       inApp: false,
@@ -190,11 +190,11 @@ for (const failure of ["permission changes", "throw", "error"] as const) {
 
     await leader.addInitScript(recordNotices, "granted");
     const opened = leader.waitForRequest(stream);
-    await leader.goto("/");
+    await leader.goto("/w");
     await opened;
     const peer = await context.newPage();
     await peer.addInitScript(recordNotices, "granted");
-    await peer.goto("/");
+    await peer.goto("/w");
     await peer.waitForFunction(
       () => (window as Window & Recorder).__subscribed
     );
@@ -266,7 +266,7 @@ test("a browser can deliver a released offer once it is eligible again", async (
     reason: "reply",
     title,
     body: title,
-    path: "/chat",
+    path: "/w/chat",
     place: null,
     delivery: "native",
     inApp: false,
@@ -306,7 +306,7 @@ test("a browser can deliver a released offer once it is eligible again", async (
     acknowledgments += 1;
     await route.fulfill({ json: true });
   });
-  await page.goto("/");
+  await page.goto("/w");
   await expect.poll(() => acknowledgments).toBe(1);
   expect(claims).toBe(2);
   expect(
@@ -326,7 +326,7 @@ test("a dropped claim response retries the same claim and acknowledges one displ
     delivery: "native",
     id: "lost-claim-response",
     inApp: false,
-    path: "/chat",
+    path: "/w/chat",
     place: null,
     reason: "reply",
     title,
@@ -366,7 +366,7 @@ test("a dropped claim response retries the same claim and acknowledges one displ
     acknowledged.resolve();
   });
   await page.addInitScript(recordNotices, "granted");
-  await page.goto("/");
+  await page.goto("/w");
 
   await expect
     .poll(() => page.evaluate(() => (window as Window & Recorder).__notices))
@@ -387,7 +387,7 @@ test("a replay after failed acknowledgments settles without a second notificatio
     id: "failed-ack-response",
     inApp: false,
     offered: true,
-    path: "/chat",
+    path: "/w/chat",
     place: null,
     reason: "reply",
     title,
@@ -423,7 +423,7 @@ test("a replay after failed acknowledgments settles without a second notificatio
     await route.fulfill({ json: true });
   });
   await page.addInitScript(recordNotices, "granted");
-  await page.goto("/");
+  await page.goto("/w");
 
   await expect.poll(() => acknowledgments).toBe(3);
   expect(claims).toBe(2);
@@ -442,7 +442,7 @@ test("an unconfirmed native dispatch leaves the lease alone without showing a fa
     id: "native-timeout",
     title,
     body: title,
-    path: "/chat",
+    path: "/w/chat",
     place: null,
     delivery: "native",
     reason: "dm",
@@ -477,7 +477,7 @@ test("an unconfirmed native dispatch leaves the lease alone without showing a fa
   await page.addInitScript(() => {
     (window as Window & Recorder).__nativeOutcome = "silent";
   });
-  await page.goto("/");
+  await page.goto("/w");
   await page.waitForFunction(
     () => (window as Window & Recorder).__attempts?.length === 1
   );

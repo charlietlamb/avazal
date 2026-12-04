@@ -4,7 +4,7 @@ export const BUSY = "[data-skeleton], [data-measuring], [aria-busy=true]";
 
 export const shellOf = (page: Page, path: string) =>
   page.locator(
-    path.startsWith("/settings")
+    path.startsWith("/w/settings")
       ? 'nav[aria-label="Settings"]'
       : '[data-design="tab-bar"]'
   );

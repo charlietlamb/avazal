@@ -228,7 +228,7 @@ test.beforeAll(async ({ browser }) => {
     partnerId = idOf(PARTNER_CHANNEL);
     expect(partnerId).not.toBe("");
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   await clearTriggers(page);
   await ensureFakeKey(page);
   await createTriggers(page);

@@ -9,7 +9,7 @@ const SPACES: readonly {
 }[] = [
   { name: "chat", open: (page) => page.goto("/dev/chat?state=design") },
   { name: "mail", open: (page) => openTab(page, "updates") },
-  { name: "calendar", open: (page) => page.goto("/calendar") },
+  { name: "calendar", open: (page) => page.goto("/w/calendar") },
 ];
 
 const sidebar = (page: Page) =>

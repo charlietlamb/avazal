@@ -14,7 +14,7 @@ export function useConnectResultToast(
   retry?: () => void
 ) {
   const { capability, error } = useSearch({
-    from: "/_authed/settings/mailboxes",
+    from: "/w/settings/mailboxes",
   });
   const navigate = useNavigate();
   const show = useEffectEvent((failure: ConnectFailure) =>

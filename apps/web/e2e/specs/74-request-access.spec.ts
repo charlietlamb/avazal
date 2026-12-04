@@ -71,7 +71,7 @@ test("E-13 RA-06: a waitlisted user requests access, and approval flips the page
   browser,
 }) => {
   const { email, page } = await waitlisted(browser, "ra-06");
-  await page.goto("/");
+  await page.goto("/w");
   await expect(
     page.getByRole("heading", { name: "Request access" })
   ).toBeVisible();
@@ -131,7 +131,7 @@ test("a second request with a different email updates the same request", async (
 }) => {
   const { email, page } = await waitlisted(browser, "ra-01");
   const other = `lena.${STAMP}@mintlify.test`;
-  await page.goto("/");
+  await page.goto("/w");
   await submit(page).click();
   await page.getByRole("button", { name: "Use a different email" }).click();
   await expect(emailField(page)).toHaveValue("");
@@ -157,7 +157,7 @@ for (const theme of THEMES) {
       page.screenshot({
         path: `${SHOTS}/request-access-${state}-${theme}.png`,
       });
-    await page.goto("/");
+    await page.goto("/w");
     await expect(emailField(page)).toHaveValue(email);
     await shot("filled");
     await emailField(page).fill("");

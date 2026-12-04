@@ -71,7 +71,7 @@ const channelMessages = async () => {
 };
 
 export const seedTriggers = async (page: Page) => {
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   const sources = await channelMessages();
   const seeded = (await page.evaluate(
     async ({ sources, messages, names }) => {

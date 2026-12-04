@@ -1,6 +1,8 @@
 /// <reference types="vite/client" />
+
+import { legacyWorkspaceHref } from "@avazal/schema/public/workspace-path";
 import { THEME_BOOT_SCRIPT } from "@avazal/ui/lib/theme/themes";
-import { createRootRouteWithContext } from "@tanstack/react-router";
+import { createRootRouteWithContext, redirect } from "@tanstack/react-router";
 import "@fontsource-variable/fraunces";
 import { RouteError } from "@/components/errors/route-error";
 import { RouteNotFound } from "@/components/errors/route-not-found";
@@ -17,6 +19,15 @@ if (typeof window !== "undefined") {
 export const Route = createRootRouteWithContext<{
   isInitialLoad: () => boolean;
 }>()({
+  beforeLoad: ({ location }) => {
+    const moved = legacyWorkspaceHref(location.pathname, location.searchStr);
+    if (moved !== null) {
+      throw redirect({
+        href: location.hash ? `${moved}#${location.hash}` : moved,
+        replace: true,
+      });
+    }
+  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },

@@ -23,7 +23,7 @@ const notice = (id: string): Notice => ({
   reason: "dm",
   title: "Bob",
   body: id,
-  path: "/chat",
+  path: "/w/chat",
   place: { conversationId: ConversationId.make("chcv_dm"), threadRootId: null },
   delivery: "native",
   inApp: false,

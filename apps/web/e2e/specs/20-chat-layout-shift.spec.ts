@@ -31,17 +31,17 @@ const SEND_DELAY_MS = 1500;
 const OPEN_IMAGE = /^Open lightbox-/;
 const CLOCK_TIME = /\d{1,2}:\d{2} [AP]M$/;
 const VIEWS: readonly string[] = [
-  "/chat",
-  "/chat?tab=dms",
-  "/chat?tab=all",
-  "/chat?view=drafts",
-  "/chat?view=drafts&box=scheduled",
-  "/chat?view=drafts&box=sent",
-  "/chat?view=later",
-  "/chat?view=later&later=archived",
-  "/chat?view=later&later=completed",
-  "/chat?view=huddles",
-  "/chat?view=search&q=Northwind",
+  "/w/chat",
+  "/w/chat?tab=dms",
+  "/w/chat?tab=all",
+  "/w/chat?view=drafts",
+  "/w/chat?view=drafts&box=scheduled",
+  "/w/chat?view=drafts&box=sent",
+  "/w/chat?view=later",
+  "/w/chat?view=later&later=archived",
+  "/w/chat?view=later&later=completed",
+  "/w/chat?view=huddles",
+  "/w/chat?view=search&q=Northwind",
 ];
 const NAV_ROWS = ["Drafts & sent", /^Later/] as const;
 

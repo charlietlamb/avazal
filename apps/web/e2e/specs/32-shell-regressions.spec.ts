@@ -6,7 +6,7 @@ test("mail remains interactive after a cold load and reload without hydration er
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   for (let attempt = 0; attempt < 2; attempt++) {
-    await page.goto("/inbox?tab=needs_reply");
+    await page.goto("/w/inbox?tab=needs_reply");
     await expect(page.locator("[data-thread]").first()).toBeVisible();
     await page.getByRole("button", { name: "New email", exact: true }).click();
     await expect(page.getByLabel("To", { exact: true })).toBeFocused();

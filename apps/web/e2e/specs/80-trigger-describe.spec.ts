@@ -14,7 +14,7 @@ const BOARD_SHOTS = join(import.meta.dirname, "../test-results/brain");
 const DESCRIBE_URL = "**/v1/triggers/describe";
 const TRIGGERS_URL = "**/v1/triggers";
 const TRIGGERS_PATH = /\/v1\/triggers$/;
-const LIST_URL = /\/settings\/triggers$/;
+const LIST_URL = /\/w\/settings\/triggers$/;
 const CREATE = /^Create/;
 
 const AVAZAL = { _tag: "Avazal" } as const;
@@ -104,7 +104,7 @@ for (const theme of ["light", "dark"] as const) {
   }) => {
     await page.emulateMedia({ colorScheme: theme });
     const sent = await describeWith(page, [{ json: drafted() }]);
-    await page.goto("/settings/triggers");
+    await page.goto("/w/settings/triggers");
     await expect(input(page)).toBeVisible();
     await expect(createButton(page)).toBeDisabled();
     await page.screenshot({
@@ -136,7 +136,7 @@ for (const theme of ["light", "dark"] as const) {
     await describeWith(page, [
       { json: drafted(AVAZAL, ["forward email to channels"]) },
     ]);
-    await page.goto("/settings/triggers");
+    await page.goto("/w/settings/triggers");
     await type(page, `${WORDS}, and forward email to #eng`);
 
     const callout = composer(page)
@@ -159,7 +159,7 @@ for (const theme of ["light", "dark"] as const) {
   }) => {
     await page.emulateMedia({ colorScheme: theme });
     await describeWith(page, [{ json: CLARIFY }]);
-    await page.goto("/settings/triggers");
+    await page.goto("/w/settings/triggers");
     await type(page, "at 9, send me what happened in #autumn-mintlify");
     await pickWhen(page, ["Slack", "Messages", "Any message"]);
 
@@ -177,7 +177,7 @@ for (const theme of ["light", "dark"] as const) {
 test("Create saves the words verbatim with the picked trigger and clears the box", async ({
   page,
 }) => {
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   await ensureFakeKey(page);
   const agent = {
     _tag: "Connected",
@@ -217,7 +217,7 @@ test("Create saves the words verbatim with the picked trigger and clears the box
 
 test("Enter creates too", async ({ page }) => {
   await describeWith(page, [{ json: drafted() }]);
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   await type(page, WORDS);
   await pickWhen(page, ["Slack", "Messages", "Any message"]);
   const created = page.waitForResponse(isCreate);
@@ -237,7 +237,7 @@ test("Create shows the server's refusal inline and keeps the words", async ({
         })
       : route.fallback()
   );
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   await type(page, WORDS);
   await expect(agentChip(page)).not.toContainText("Avazal");
   await pickWhen(page, ["Slack", "Messages", "Any message"]);
@@ -254,7 +254,7 @@ test("the DM Edit link prefills, describes once and clears the param", async ({
   page,
 }) => {
   const sent = await describeWith(page, [{ json: drafted() }]);
-  await page.goto(`/settings/triggers?describe=${encodeURIComponent(WORDS)}`);
+  await page.goto(`/w/settings/triggers?describe=${encodeURIComponent(WORDS)}`);
 
   await expect(input(page)).toHaveText(WORDS);
   await expect(createButton(page)).toBeDisabled();
@@ -285,7 +285,7 @@ test("an Avazal-agent rule shows Avazal on its row", async ({ page }) => {
         })
       : route.fallback()
   );
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
 
   const row = triggerRow(page, "Morning catch-up");
   await expect(row.locator('[data-design="trigger-chips"]')).toContainText(
@@ -307,7 +307,7 @@ test("DS-07 a rate-limited describe says when to try again", async ({
       },
     },
   ]);
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   await type(page, WORDS);
 
   await expect(composer(page).getByRole("alert")).toHaveText(
@@ -319,7 +319,7 @@ test("a forbidden describe says triggers are off", async ({ page }) => {
   await describeWith(page, [
     { status: 403, json: { _tag: "Forbidden", message: "Forbidden" } },
   ]);
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   await type(page, WORDS);
 
   await expect(composer(page).getByRole("alert")).toHaveText(

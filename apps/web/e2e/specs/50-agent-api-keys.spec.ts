@@ -25,7 +25,7 @@ const call = (page: Page, secret: string, path: string, data: object) =>
   });
 
 const createKey = async (page: Page, name: string) => {
-  await page.goto("/settings/api-keys");
+  await page.goto("/w/settings/api-keys");
   await page.getByRole("button", { name: "Create key" }).first().click();
   await page.locator("#name").fill(name);
   await page.getByRole("button", { name: "Create key" }).last().click();
@@ -95,7 +95,7 @@ test("A key created in Settings works for the RPC API and MCP until it is revoke
 });
 
 test("A key only gets the tools its concept scopes allow", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/w");
   const reader = await mintKey(page, ["messages:read", "tasks:read"]);
   const readerTools = await mcpOperations(page, reader);
   expect(readerTools).toEqual(
@@ -273,7 +273,7 @@ test("An agent reads Slack messages, links, tasks and documents over MCP", async
 test("An agent organises, edits and restores documents over MCP and reads every change back", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/w");
   const secret = await mintKey(page, [
     "documents:read",
     "documents:write",

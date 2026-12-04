@@ -124,7 +124,7 @@ test("a profile with a photo never shows initials while it opens", async ({
 }) => {
   await servePhotos(page);
   await recordProfilePhoto(page);
-  await openChat(page, "/chat");
+  await openChat(page, "/w/chat");
   await page
     .locator("[data-design=chat-sidebar]")
     .getByRole("link", { name: GENERAL })

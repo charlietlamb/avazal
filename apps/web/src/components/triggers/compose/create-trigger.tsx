@@ -18,7 +18,7 @@ export function CreateTrigger({
       navigate({
         replace: true,
         search: {},
-        to: "/settings/triggers",
+        to: "/w/settings/triggers",
       });
     }
   }, [linked, navigate]);

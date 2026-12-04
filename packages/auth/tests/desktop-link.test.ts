@@ -122,7 +122,7 @@ const requestTicket = (body: Record<string, unknown>) =>
     method: "POST",
     headers: { origin, cookie, "content-type": "application/json" },
     body: JSON.stringify({
-      callbackPath: "/chat",
+      callbackPath: "/w/chat",
       errorPath: "/connect-result",
       ...body,
     }),
@@ -204,7 +204,7 @@ test("a ticket needs a signed-in session", async () => {
   const response = await fetch(`${origin}/api/auth/desktop/link-ticket`, {
     method: "POST",
     headers: { origin, "content-type": "application/json" },
-    body: JSON.stringify({ callbackPath: "/chat", errorPath: "/" }),
+    body: JSON.stringify({ callbackPath: "/w/chat", errorPath: "/" }),
   });
   expect(response.status).toBe(401);
 });
@@ -225,7 +225,7 @@ test("a link hopped to another origin returns to the app origin", async () => {
   });
   expect(finished.status).toBe(302);
   expect(finished.headers.get("location")).toBe(
-    `${origin}/desktop/return?next=%2Fchat`
+    `${origin}/desktop/return?next=%2Fw%2Fchat`
   );
 });
 
@@ -236,7 +236,7 @@ test("a web link hopped to another origin returns to the page that started it", 
     body: JSON.stringify({
       providerId: "tunneled",
       returnTo: "web",
-      callbackPath: "/chat",
+      callbackPath: "/w/chat",
       errorPath: "/connect-result",
     }),
   });
@@ -253,6 +253,6 @@ test("a web link hopped to another origin returns to the page that started it", 
   });
   expect([finished.status, finished.headers.get("location")]).toEqual([
     302,
-    `${tunnel}/chat`,
+    `${tunnel}/w/chat`,
   ]);
 });

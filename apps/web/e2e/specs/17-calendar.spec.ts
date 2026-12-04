@@ -12,7 +12,7 @@ import { gmailControl, sweep, threadRow } from "../support";
 const calendarToggle = (page: Page, name: string) =>
   page.locator("[data-design=calendar-toggle]").filter({ hasText: name });
 
-const atMailHome = (url: URL) => url.pathname === "/";
+const atMailHome = (url: URL) => url.pathname === "/w";
 const SYNC_TIMEOUT_MS = 60_000;
 const LIVE_TIMEOUT_MS = 5000;
 const COLD_LOAD_MS = 20_000;
@@ -131,7 +131,7 @@ let standup: { readonly id: string };
 
 const openCalendar = async (target: Page, week?: string) => {
   await target.goto(
-    week === undefined ? "/calendar" : `/calendar?date=${week}`
+    week === undefined ? "/w/calendar" : `/w/calendar?date=${week}`
   );
   await expect(target.locator("[data-week-view]")).toBeVisible({
     timeout: COLD_LOAD_MS,
@@ -230,7 +230,7 @@ test.afterAll(async () => {
 });
 
 test("lane 1: the inbox still renders as on trunk", async () => {
-  await page.goto("/?tab=needs_reply");
+  await page.goto("/w?tab=needs_reply");
   await expect(threadRow(page, ASK)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
   await lane(page, "regression");
 });
@@ -274,7 +274,7 @@ test("lane 3: hiding a calendar hides its events", async () => {
 });
 
 test("lane 4: a thread that mentions Thursday shows Thursday with the all-day OOO chip", async () => {
-  await page.goto("/?tab=needs_reply");
+  await page.goto("/w?tab=needs_reply");
   await threadRow(page, ASK).click();
   await expect(page.locator("[data-subject]")).toContainText(ASK);
   await page.getByRole("button", { name: "Side pane" }).click();
@@ -363,7 +363,7 @@ test("lane 11: switching the week to one day moves nothing that stays", async ()
 test("lane 8: without a calendar grant the page says how to connect", async ({
   page: ungranted,
 }) => {
-  await ungranted.goto("/calendar");
+  await ungranted.goto("/w/calendar");
   await expect(
     ungranted.getByRole("button", { name: "Connect Google Calendar" })
   ).toBeVisible();

@@ -112,7 +112,7 @@ test.afterAll(async () => {
 });
 
 test("a fresh account opens on Connect your Slack, wherever it lands", async () => {
-  for (const path of ["/", "/calendar"]) {
+  for (const path of ["/w", "/w/calendar"]) {
     await page.goto(path);
     await expect(
       page.getByRole("heading", { name: "Connect your Slack" })
@@ -131,7 +131,7 @@ test("a fresh account opens on Connect your Slack, wherever it lands", async () 
 
 test("Continue with Slack runs the consent and lands on the connected step", async () => {
   await page.getByRole("button", { name: "Continue with Slack" }).click();
-  await page.waitForURL((url) => url.pathname === "/welcome", {
+  await page.waitForURL((url) => url.pathname === "/w/welcome", {
     timeout: PAGE_LOAD_MS,
   });
   await expect(page.getByRole("heading", { name: CONNECTED })).toBeVisible({
@@ -167,11 +167,11 @@ test("Open Avazal goes to chat even when Google consent is unavailable", async (
   ]);
   expect(unavailable.status()).toBe(503);
   await page.unroute(authorization);
-  await page.goto("/welcome");
+  await page.goto("/w/welcome");
   await expect(page.getByRole("heading", { name: CONNECTED })).toBeVisible();
 
   await page.getByRole("link", { name: "Open Avazal" }).click();
-  await page.waitForURL((url) => url.pathname === "/chat");
+  await page.waitForURL((url) => url.pathname === "/w/chat");
   await expect(page.locator("[data-design=chat-sidebar]")).toBeVisible({
     timeout: PAGE_LOAD_MS,
   });
@@ -181,7 +181,7 @@ test("Open Avazal goes to chat even when Google consent is unavailable", async (
 test("the first Slack sidebar keeps both mentions after a same-millisecond read", async () => {
   test.setTimeout(120_000);
   const workspace = await slackWorkspaceId(page);
-  await page.goto("/settings/slack-import");
+  await page.goto("/w/settings/slack-import");
   const history = page.getByRole("combobox", { name: "Import history from" });
   await expect(
     history.getByText("Only channels I pick", { exact: true })
@@ -226,7 +226,7 @@ test("the first Slack sidebar keeps both mentions after a same-millisecond read"
   await expect
     .poll(importedCounts, { timeout: SYNC_TIMEOUT_MS })
     .toEqual({ mentions: 2, unread: 2 });
-  await page.goto(`/chat?workspace=${workspace}&tab=all`);
+  await page.goto(`/w/chat?workspace=${workspace}&tab=all`);
   const channel = chatSidebar(page).getByRole("link", { name: CHANNEL_ROW });
   await expect(channel).toHaveAccessibleName(CHANNEL_TWO, {
     timeout: SYNC_TIMEOUT_MS,
@@ -259,7 +259,7 @@ test("the first Slack sidebar keeps both mentions after a same-millisecond read"
 });
 
 test("Continue with Google asks for mail and calendar and returns connected", async () => {
-  await page.goto("/welcome");
+  await page.goto("/w/welcome");
   await gmailControl("/sign-in-as", { email: GMAIL });
   await page.getByRole("link", { name: "Add" }).click();
   const [consent] = await Promise.all([
@@ -270,7 +270,7 @@ test("Continue with Google asks for mail and calendar and returns connected", as
   expect((requested ?? "").split(" ").toSorted()).toEqual(
     [...scopesFor(["mail", "calendar"])].toSorted()
   );
-  await page.waitForURL((url) => url.pathname === "/welcome", {
+  await page.waitForURL((url) => url.pathname === "/w/welcome", {
     timeout: PAGE_LOAD_MS,
   });
   await expect(page.getByText("Connected", { exact: true })).toBeVisible({

@@ -344,7 +344,7 @@ test("the workflow tools do at least as well as the operation tools for fewer to
   page,
 }) => {
   test.setTimeout(0);
-  await page.goto("/");
+  await page.goto("/w");
   const tools = {
     workflow: await listTools(page, secret, SETS.workflow),
     operations: await listTools(page, secret, SETS.operations),

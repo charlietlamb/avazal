@@ -129,7 +129,7 @@ const emailNav = (page: Page) =>
   });
 
 const openApp = async (page: Page) => {
-  await page.goto("/");
+  await page.goto("/w");
   await expectHydrated(emailNav(page));
 };
 
@@ -226,7 +226,7 @@ test("resuming an overlapping Slack pause restores DM alerts", async ({
     })
   ).toBe("ok");
 
-  const chatUrl = `/chat?workspace=${workspaceId}`;
+  const chatUrl = `/w/chat?workspace=${workspaceId}`;
   const account = page.getByRole("button", { name: "Account and status" });
   const changePause = async (menu: string | RegExp, label: string) => {
     await expectHydrated(account);
@@ -253,7 +253,7 @@ test("resuming an overlapping Slack pause restores DM alerts", async ({
 
   await page.keyboard.press("Escape");
   await emailNav(page).click();
-  await expect(page).toHaveURL((url) => url.pathname === "/");
+  await expect(page).toHaveURL((url) => url.pathname === "/w");
   const suppressed = `paused-dm-${now}`;
   await slackControl("/post", {
     channel: DM,
@@ -283,7 +283,7 @@ test("resuming an overlapping Slack pause restores DM alerts", async ({
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await emailNav(page).click();
-  await expect(page).toHaveURL((url) => url.pathname === "/");
+  await expect(page).toHaveURL((url) => url.pathname === "/w");
   const restored = `resumed-dm-${now}`;
   await slackControl("/post", {
     channel: DM,

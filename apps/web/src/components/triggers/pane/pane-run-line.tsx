@@ -26,7 +26,7 @@ export function PaneRunLine({
           aria-label={`Open run from ${personTime(entry.at, now)}`}
           className={cn(ROW_LINK, "rounded-sm")}
           search={{ run: entry.run.id }}
-          to="/agents"
+          to="/w/agents"
         />
       )}
       <StatusDot tone={entry.status} />

@@ -52,7 +52,7 @@ const chatThread: Surface = {
 const emailThread: Surface = {
   name: "email-thread",
   href: async (page) => {
-    await page.goto("/inbox");
+    await page.goto("/w/inbox");
     return linkHref(page.getByLabel("Threads").getByRole("link"));
   },
 };
@@ -63,10 +63,10 @@ const SURFACES: readonly Surface[] = [
   conversation("general"),
   chatThread,
   emailThread,
-  fixed("activity", "/chat"),
-  fixed("inbox", "/inbox"),
-  fixed("home", "/"),
-  fixed("files", "/files"),
+  fixed("activity", "/w/chat"),
+  fixed("inbox", "/w/inbox"),
+  fixed("home", "/w"),
+  fixed("files", "/w/files"),
 ];
 
 const seedPanes = async (page: Page, hrefs: readonly string[]) => {

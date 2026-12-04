@@ -5,9 +5,9 @@ import { animateLayout } from "@/panes/pane-motion";
 import { hasPaneGrid, openObjectPane } from "@/panes/pane-store";
 
 const FULL_VIEWS = {
-  mthr: { to: "/", param: "thread" },
-  cevt: { to: "/calendar", param: "event" },
-  doc: { to: "/files", param: "document" },
+  mthr: { to: "/w", param: "thread" },
+  cevt: { to: "/w/calendar", param: "event" },
+  doc: { to: "/w/files", param: "document" },
 } as const;
 
 export function useOpenObjectPane() {

@@ -21,7 +21,7 @@ for (const [subject, tab] of [
   test(`opening "${subject}" paints every block once, in place`, async ({
     page,
   }) => {
-    await page.goto(`/inbox?tab=${tab}`);
+    await page.goto(`/w/inbox?tab=${tab}`);
     const row = threadRow(page, subject);
     await expect(row).toBeVisible();
     await startFrames(page, THREAD);

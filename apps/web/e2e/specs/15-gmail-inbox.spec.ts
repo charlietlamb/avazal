@@ -6,7 +6,7 @@ import {
   unreadDots,
 } from "../support";
 
-const atMailHome = (url: URL) => url.pathname === "/";
+const atMailHome = (url: URL) => url.pathname === "/w";
 const HOUR_MS = 3_600_000;
 const SYNC_TIMEOUT_MS = 30_000;
 const QUEUE_VISIBILITY_MS = 60_000;
@@ -100,7 +100,7 @@ test("the first import sorts a question into Needs reply, a note into Other and 
     ["updates", DIGEST],
   ] as const) {
     await expect(async () => {
-      await page.goto(`/?tab=${tab}`);
+      await page.goto(`/w?tab=${tab}`);
       await expect(page.locator(`ul[data-view="tab:${tab}"]`)).toBeVisible();
       await expect(threadRow(page, subject)).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: SYNC_TIMEOUT_MS });
@@ -108,7 +108,7 @@ test("the first import sorts a question into Needs reply, a note into Other and 
 });
 
 test("opening a thread marks it read in Gmail and Shift+U marks it unread again", async () => {
-  await page.goto("/?tab=needs_reply");
+  await page.goto("/w?tab=needs_reply");
   const row = threadRow(page, ASK);
   await expect(unreadDots(row)).toHaveCount(1);
   await row.click();
@@ -125,13 +125,13 @@ test("opening a thread marks it read in Gmail and Shift+U marks it unread again"
 });
 
 test("e archives the thread in Gmail and it stays out of the list", async () => {
-  await page.goto("/?tab=other");
+  await page.goto("/w?tab=other");
   await threadRow(page, NOTE).click();
   await page.keyboard.press("e");
   await expect
     .poll(() => gmailLabels(NOTE), { timeout: SYNC_TIMEOUT_MS })
     .not.toContain("INBOX");
-  await page.goto("/?tab=other");
+  await page.goto("/w?tab=other");
   await expect(
     page.locator("ul[aria-label=Threads], [data-design=pane-state]")
   ).toBeAttached();
@@ -141,7 +141,7 @@ test("e archives the thread in Gmail and it stays out of the list", async () => 
 test("a revoked Gmail token reads as delayed, then asks to reconnect once failures persist", async () => {
   test.setTimeout(JOB_RETRY_TIMEOUT_MS + SYNC_TIMEOUT_MS);
   await gmailControl("/revoke-token", {});
-  await page.goto("/?tab=updates");
+  await page.goto("/w?tab=updates");
   const row = threadRow(page, DIGEST);
   await row.click();
   await expect(page.locator("[data-subject]")).toContainText(DIGEST);

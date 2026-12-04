@@ -17,7 +17,7 @@ export function InvitationProblemCard({
       <div className="flex justify-end gap-2">
         <Button
           nativeButton={false}
-          render={<Link to="/" />}
+          render={<Link to="/w" />}
           size="mail"
           variant={problem.switchAccount ? "quiet" : "line"}
         >

@@ -51,7 +51,7 @@ let generalId = "";
 
 const openSlackGeneral = async (page: Page) => {
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${generalId}&tab=all`
+    `/w/chat?workspace=${workspaceId}&conversation=${generalId}&tab=all`
   );
   await expect(generalComposer(page)).toBeVisible();
   await expect(page.locator("[data-skeleton]")).toHaveCount(0);

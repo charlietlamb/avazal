@@ -66,7 +66,7 @@ export function ComposerAgentMenu({
           onChoose={() => {
             agent.actions.close();
             navigate({
-              to: "/settings/coding-agents",
+              to: "/w/settings/coding-agents",
               search: { connect: true },
             }).catch(IGNORE);
           }}

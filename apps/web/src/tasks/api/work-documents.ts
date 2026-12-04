@@ -1,5 +1,6 @@
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { DocumentId } from "@avazal/schema/documents/documents";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import {
   DocumentWorkItem,
@@ -57,7 +58,10 @@ export const resolveDocumentLink = async (
   value: string
 ) => {
   const url = new URL(value, globalThis.location.origin);
-  if (url.origin === globalThis.location.origin && url.pathname === "/files") {
+  if (
+    url.origin === globalThis.location.origin &&
+    url.pathname === WORKSPACE_PATHS.files
+  ) {
     return Option.getOrThrow(decodeId(url.searchParams.get("document")));
   }
   const ref = refOf(url.href);

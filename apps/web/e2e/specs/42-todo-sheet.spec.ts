@@ -23,7 +23,7 @@ const ALL_ITEMS = /All items\s*10/;
 const ASSIGNED_8 = /Assigned to me\s*8/;
 const LOOK_INTO = /look into why customer/;
 const AVAZAL_LINK =
-  /\/chat\?conversation=.+&panel=list%3AF0TODOSHEET&item=F0TODOSHEET%3ARec006$/;
+  /\/w\/chat\?conversation=.+&panel=list%3AF0TODOSHEET&item=F0TODOSHEET%3ARec006$/;
 const SLACK_LINK =
   "https://app.slack.com/lists/T0AUTUMN/F0TODOSHEET?record_id=Rec006";
 

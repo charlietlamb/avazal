@@ -101,7 +101,7 @@ export function TriggerRunTable({
                   <Link
                     className="outline-none hover:underline focus-visible:underline"
                     search={{ run: run.id }}
-                    to="/agents"
+                    to="/w/agents"
                   >
                     {sourceLine(entry, names)}
                   </Link>

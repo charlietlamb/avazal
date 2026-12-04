@@ -96,7 +96,7 @@ const shoot = (page: Page, name: string) =>
   });
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   await ensureFakeKey(page);
   await clearTriggers(page);
 });
@@ -107,7 +107,7 @@ for (const theme of ["light", "dark"] as const) {
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto("/settings/triggers");
+    await page.goto("/w/settings/triggers");
     await usePaperFont(page);
     const input = composer(page).getByLabel("Describe a trigger");
     await input.click();

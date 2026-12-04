@@ -5,7 +5,7 @@ export function TriggersCrumbs({ name }: { readonly name: string }) {
     <>
       <Link
         className="font-medium text-ink-faint hover:text-ink"
-        to="/settings/triggers"
+        to="/w/settings/triggers"
       >
         Triggers
       </Link>

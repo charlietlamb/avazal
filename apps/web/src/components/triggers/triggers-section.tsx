@@ -68,7 +68,7 @@ export function TriggersSection({
   const selectedRun = visibleRuns.find(({ key }) => key === search.run);
   const runTrigger = list.find(({ id }) => id === selectedRun?.triggerId);
   const open = (change: TriggersSearch) =>
-    navigate({ search: change, to: "/settings/triggers" });
+    navigate({ search: change, to: "/w/settings/triggers" });
   useLayoutEffect(() => {
     const target = restoreFocus.current;
     if (search.run !== undefined || target === null) {

@@ -112,11 +112,11 @@ describe("shared read pages", () => {
 
   it("opens docs in files and runs in agents", () => {
     expect(appLinkOf("arun_1", run)).toEqual({
-      to: "/agents",
+      to: "/w/agents",
       search: expect.objectContaining({ run: "arun_1" }),
     });
     expect(appLinkOf("doc_1", doc)).toEqual({
-      to: "/files",
+      to: "/w/files",
       search: expect.objectContaining({ document: "doc_1" }),
     });
   });

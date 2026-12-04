@@ -41,7 +41,7 @@ test("A second account is added, switched to, switched back and signed out alone
     email: `second.${Date.now()}@personal.example`,
   };
   const listed = page.waitForResponse("**/api/auth/get-session");
-  await page.goto("/inbox");
+  await page.goto("/w/inbox");
   await listed;
   await expect(currentAccount(page, OWNER.email)).toBeVisible();
 
@@ -56,7 +56,7 @@ test("A second account is added, switched to, switched back and signed out alone
   );
   expect(signedUp).toBe(200);
 
-  await page.goto("/inbox");
+  await page.goto("/w/inbox");
   const accounts = await openAccounts(page);
   await expect(accounts.getByText(OWNER.email)).toBeVisible();
   await expect(accounts.getByText(second.email)).toBeVisible();
@@ -81,7 +81,7 @@ test("A second account is added, switched to, switched back and signed out alone
 });
 
 test("Add account asks Google which account to use", async ({ page }) => {
-  await page.goto("/inbox");
+  await page.goto("/w/inbox");
   await page.route(GOOGLE_AUTHORIZE, (route) =>
     route.fulfill({ body: "google", contentType: "text/plain" })
   );

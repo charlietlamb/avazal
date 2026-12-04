@@ -7,7 +7,7 @@ interface FakeSent {
 }
 
 const atMailHome = (url: URL) =>
-  url.pathname === "/" || url.pathname === "/inbox";
+  url.pathname === "/w" || url.pathname === "/w/inbox";
 const RETRYING = /^Gmail is busy\. Retrying in \d+s$/;
 
 test.describe.configure({ mode: "serial" });
@@ -65,7 +65,7 @@ const connectGmail = async (page: Page, origin: string) => {
 };
 
 const compose = async (page: Page, subject: string) => {
-  await page.goto("/inbox");
+  await page.goto("/w/inbox");
   await expect(page.getByText("Nothing needs a reply")).toBeVisible();
   await page.keyboard.press("c");
   const to = page.getByLabel("To", { exact: true });

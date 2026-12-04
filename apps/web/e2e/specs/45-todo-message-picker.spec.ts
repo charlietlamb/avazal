@@ -19,7 +19,7 @@ const REMOTE = "Picker launch notes from the unimported channel";
 const GENERAL = "Picker launch notes from general";
 let fixture: Awaited<ReturnType<typeof seedMessagePicker>>;
 const listUrl = () =>
-  `/chat?workspace=${fixture.workspaceId}&conversation=${fixture.generalId}&panel=list:${fixture.listId}`;
+  `/w/chat?workspace=${fixture.workspaceId}&conversation=${fixture.generalId}&panel=list:${fixture.listId}`;
 
 test.use({
   storageState: CHAT_STATE,

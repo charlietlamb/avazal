@@ -37,7 +37,9 @@ describe("runNoticeText", () => {
     expect(runNoticeText(run, "failed", null).title).toBe(
       "Devin failed · Fix invite links"
     );
-    expect(runNoticePath(AgentRunId.make("arun_1"))).toBe("/agents?run=arun_1");
+    expect(runNoticePath(AgentRunId.make("arun_1"))).toBe(
+      "/w/agents?run=arun_1"
+    );
   });
 
   test("without a transcript each outcome gets its fallback line", () => {

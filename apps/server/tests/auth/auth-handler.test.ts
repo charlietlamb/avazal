@@ -23,7 +23,7 @@ test("a failed gmail callback lands on mailboxes with its error code", async () 
   );
   expect(response.status).toBe(302);
   expect(response.headers.get("location")).toBe(
-    "/settings/mailboxes?error=no_organization"
+    "/w/settings/mailboxes?error=no_organization"
   );
 });
 
@@ -33,7 +33,7 @@ test("a callback failure without a code is reported as setup_failed", async () =
     answering(new Response("boom", { status: 500 }))
   );
   expect(response.headers.get("location")).toBe(
-    "/settings/mailboxes?error=setup_failed"
+    "/w/settings/mailboxes?error=setup_failed"
   );
 });
 
@@ -53,10 +53,10 @@ test("a link hook that rejects after the callback redirects with its code", asyn
   });
   expect(rejected.status).toBe(302);
   expect(rejected.headers.get("location")).toBe(
-    "/settings/mailboxes?error=wrong_account"
+    "/w/settings/mailboxes?error=wrong_account"
   );
   expect(unknown.headers.get("location")).toBe(
-    "/settings/mailboxes?error=setup_failed"
+    "/w/settings/mailboxes?error=setup_failed"
   );
 });
 
@@ -66,7 +66,7 @@ test("a refused consent returns to the error page the link asked for", async () 
   );
   const unreachable = { handler: () => Promise.reject(new Error("unused")) };
   const permissions = await handleAuth(refused, unreachable, async (state) =>
-    state === "abc" ? "/settings/mailboxes" : undefined
+    state === "abc" ? "/w/settings/mailboxes" : undefined
   );
   const unknown = await handleAuth(
     refused,
@@ -76,7 +76,7 @@ test("a refused consent returns to the error page the link asked for", async () 
     async () => undefined
   );
   expect(permissions.headers.get("location")).toBe(
-    "/settings/mailboxes?error=access_denied"
+    "/w/settings/mailboxes?error=access_denied"
   );
   expect(unknown.headers.get("location")).toBe(
     "http://127.0.0.1:3003/api/auth/error?error=access_denied"
@@ -102,7 +102,7 @@ test("a gmail callback with a stale state lands on mailboxes instead of the sign
     )
   );
   expect(response.headers.get("location")).toBe(
-    "/settings/mailboxes?error=state_mismatch"
+    "/w/settings/mailboxes?error=state_mismatch"
   );
 });
 
@@ -126,7 +126,7 @@ test("a failed slack callback returns to chat with its error code", async () => 
     )
   );
   expect(failed.headers.get("location")).toBe(
-    "/chat?error=account_already_linked_to_different_user"
+    "/w/chat?error=account_already_linked_to_different_user"
   );
-  expect(stale.headers.get("location")).toBe("/chat?error=state_mismatch");
+  expect(stale.headers.get("location")).toBe("/w/chat?error=state_mismatch");
 });

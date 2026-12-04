@@ -1,298 +1,265 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
-exports[`useTabHref links every tab kind from / 1`] = `
+exports[`useTabHref links every tab kind from /w 1`] = `
 {
-  "calendar": "/calendar",
-  "chat": "/chat?conversation=chcv_general&workspace=chws_acme",
-  "chatHome": "/chat",
-  "document": "/files?document=doc_pilot",
-  "drafts": "/?folder=drafts",
-  "filesHome": "/files",
-  "mailHome": "/?tab=all",
-  "scheduled": "/?folder=scheduled",
-  "settings": "/settings/appearance",
-  "thread": "/?thread=thread_1",
-  "unknownSettings": "/settings/profile",
+  "calendar": "/w/calendar",
+  "chat": "/w/chat?conversation=chcv_general&workspace=chws_acme",
+  "chatHome": "/w/chat",
+  "document": "/w/files?document=doc_pilot",
+  "drafts": "/w?folder=drafts",
+  "filesHome": "/w/files",
+  "mailHome": "/w?tab=all",
+  "scheduled": "/w?folder=scheduled",
+  "settings": "/w/settings/appearance",
+  "thread": "/w?thread=thread_1",
+  "unknownSettings": "/w/settings/profile",
 }
 `;
 
-exports[`useTabHref links every tab kind from /?tab=needs-reply&thread=thread_0 1`] = `
+exports[`useTabHref links every tab kind from /w?tab=needs-reply&thread=thread_0 1`] = `
 {
-  "calendar": "/calendar",
-  "chat": "/chat?conversation=chcv_general&workspace=chws_acme",
-  "chatHome": "/chat",
-  "document": "/files?document=doc_pilot",
-  "drafts": "/?folder=drafts",
-  "filesHome": "/files",
-  "mailHome": "/?tab=all",
-  "scheduled": "/?folder=scheduled",
-  "settings": "/settings/appearance",
-  "thread": "/?thread=thread_1",
-  "unknownSettings": "/settings/profile",
+  "calendar": "/w/calendar",
+  "chat": "/w/chat?conversation=chcv_general&workspace=chws_acme",
+  "chatHome": "/w/chat",
+  "document": "/w/files?document=doc_pilot",
+  "drafts": "/w?folder=drafts",
+  "filesHome": "/w/files",
+  "mailHome": "/w?tab=all",
+  "scheduled": "/w?folder=scheduled",
+  "settings": "/w/settings/appearance",
+  "thread": "/w?thread=thread_1",
+  "unknownSettings": "/w/settings/profile",
 }
 `;
 
 exports[`useTabHref links every tab kind from /dev/mail?tab=needs-reply 1`] = `
 {
-  "calendar": "/calendar",
-  "chat": "/chat?conversation=chcv_general&workspace=chws_acme",
-  "chatHome": "/chat",
-  "document": "/files?document=doc_pilot",
-  "drafts": "/?folder=drafts",
-  "filesHome": "/files",
-  "mailHome": "/?tab=all",
-  "scheduled": "/?folder=scheduled",
-  "settings": "/settings/appearance",
-  "thread": "/?thread=thread_1",
-  "unknownSettings": "/settings/profile",
+  "calendar": "/w/calendar",
+  "chat": "/w/chat?conversation=chcv_general&workspace=chws_acme",
+  "chatHome": "/w/chat",
+  "document": "/w/files?document=doc_pilot",
+  "drafts": "/w?folder=drafts",
+  "filesHome": "/w/files",
+  "mailHome": "/w?tab=all",
+  "scheduled": "/w?folder=scheduled",
+  "settings": "/w/settings/appearance",
+  "thread": "/w?thread=thread_1",
+  "unknownSettings": "/w/settings/profile",
 }
 `;
 
-exports[`useTabHref links every tab kind from /chat 1`] = `
+exports[`useTabHref links every tab kind from /w/chat 1`] = `
 {
-  "calendar": "/calendar",
-  "chat": "/chat?conversation=chcv_general&workspace=chws_acme",
-  "chatHome": "/chat",
-  "document": "/files?document=doc_pilot",
-  "drafts": "/?folder=drafts",
-  "filesHome": "/files",
-  "mailHome": "/?tab=all",
-  "scheduled": "/?folder=scheduled",
-  "settings": "/settings/appearance",
-  "thread": "/?thread=thread_1",
-  "unknownSettings": "/settings/profile",
+  "calendar": "/w/calendar",
+  "chat": "/w/chat?conversation=chcv_general&workspace=chws_acme",
+  "chatHome": "/w/chat",
+  "document": "/w/files?document=doc_pilot",
+  "drafts": "/w?folder=drafts",
+  "filesHome": "/w/files",
+  "mailHome": "/w?tab=all",
+  "scheduled": "/w?folder=scheduled",
+  "settings": "/w/settings/appearance",
+  "thread": "/w?thread=thread_1",
+  "unknownSettings": "/w/settings/profile",
 }
 `;
 
-exports[`useTabHref links every tab kind from /chat?conversation=chcv_other&workspace=chws_acme&thread=1.2 1`] = `
+exports[`useTabHref links every tab kind from /w/chat?conversation=chcv_other&workspace=chws_acme&thread=1.2 1`] = `
 {
-  "calendar": "/calendar",
-  "chat": "/chat?conversation=chcv_general&workspace=chws_acme",
-  "chatHome": "/chat",
-  "document": "/files?document=doc_pilot",
-  "drafts": "/?folder=drafts",
-  "filesHome": "/files",
-  "mailHome": "/?tab=all",
-  "scheduled": "/?folder=scheduled",
-  "settings": "/settings/appearance",
-  "thread": "/?thread=thread_1",
-  "unknownSettings": "/settings/profile",
-}
-`;
-
-exports[`useTabHref links every tab kind from /dev/chat?view=threads 1`] = `
-{
-  "calendar": "/calendar",
-  "chat": "/chat?conversation=chcv_general&workspace=chws_acme",
-  "chatHome": "/dev/chat?view=threads",
-  "document": "/files?document=doc_pilot",
-  "drafts": "/?folder=drafts",
-  "filesHome": "/files",
-  "mailHome": "/?tab=all",
-  "scheduled": "/?folder=scheduled",
-  "settings": "/settings/appearance",
-  "thread": "/?thread=thread_1",
-  "unknownSettings": "/settings/profile",
-}
-`;
-
-exports[`useTabHref links every tab kind from /files?document=doc_other 1`] = `
-{
-  "calendar": "/calendar",
-  "chat": "/chat?conversation=chcv_general&workspace=chws_acme",
-  "chatHome": "/chat",
-  "document": "/files?document=doc_pilot",
-  "drafts": "/?folder=drafts",
-  "filesHome": "/files",
-  "mailHome": "/?tab=all",
-  "scheduled": "/?folder=scheduled",
-  "settings": "/settings/appearance",
-  "thread": "/?thread=thread_1",
-  "unknownSettings": "/settings/profile",
-}
-`;
-
-exports[`useTabHref links every tab kind from /calendar 1`] = `
-{
-  "calendar": "/calendar",
-  "chat": "/chat?conversation=chcv_general&workspace=chws_acme",
-  "chatHome": "/chat",
-  "document": "/files?document=doc_pilot",
-  "drafts": "/?folder=drafts",
-  "filesHome": "/files",
-  "mailHome": "/?tab=all",
-  "scheduled": "/?folder=scheduled",
-  "settings": "/settings/appearance",
-  "thread": "/?thread=thread_1",
-  "unknownSettings": "/settings/profile",
-}
-`;
-
-exports[`useOpenTab opens every tab kind from / 1`] = `
-{
-  "calendar": "/calendar",
-  "chat": "/chat?conversation=chcv_general&workspace=chws_acme",
-  "chatHome": "/chat",
-  "document": "/files?document=doc_pilot",
-  "drafts": "/?folder=drafts",
-  "filesHome": "/files",
-  "mailHome": "/?tab=all",
-  "none": "/?tab=all",
-  "scheduled": "/?folder=scheduled",
-  "settings": "/settings/appearance",
-  "thread": "/?thread=thread_1",
-  "unknownSettings": "/settings/profile",
-}
-`;
-
-exports[`useOpenTab opens every tab kind from /?tab=needs-reply&thread=thread_0 1`] = `
-{
-  "calendar": "/calendar",
-  "chat": "/chat?conversation=chcv_general&workspace=chws_acme",
-  "chatHome": "/chat",
-  "document": "/files?document=doc_pilot",
-  "drafts": "/?tab=needs-reply&folder=drafts",
-  "filesHome": "/files",
-  "mailHome": "/?tab=all",
-  "none": "/?tab=all",
-  "scheduled": "/?tab=needs-reply&folder=scheduled",
-  "settings": "/settings/appearance",
-  "thread": "/?tab=needs-reply&thread=thread_1",
-  "unknownSettings": "/settings/profile",
-}
-`;
-
-exports[`useOpenTab opens every tab kind from /dev/mail?tab=needs-reply 1`] = `
-{
-  "calendar": "/calendar",
-  "chat": "/chat?conversation=chcv_general&workspace=chws_acme",
-  "chatHome": "/chat",
-  "document": "/files?document=doc_pilot",
-  "drafts": "/dev/mail?tab=needs-reply&folder=drafts",
-  "filesHome": "/files",
-  "mailHome": "/dev/mail?tab=all",
-  "none": "/dev/mail?tab=all",
-  "scheduled": "/dev/mail?tab=needs-reply&folder=scheduled",
-  "settings": "/settings/appearance",
-  "thread": "/dev/mail?tab=needs-reply&thread=thread_1",
-  "unknownSettings": "/settings/profile",
-}
-`;
-
-exports[`useOpenTab opens every tab kind from /chat 1`] = `
-{
-  "calendar": "/calendar",
-  "chat": "/chat?conversation=chcv_general&workspace=chws_acme",
-  "chatHome": "/chat",
-  "document": "/files?document=doc_pilot",
-  "drafts": "/?folder=drafts",
-  "filesHome": "/files",
-  "mailHome": "/?tab=all",
-  "none": "/?tab=all",
-  "scheduled": "/?folder=scheduled",
-  "settings": "/settings/appearance",
-  "thread": "/?thread=thread_1",
-  "unknownSettings": "/settings/profile",
-}
-`;
-
-exports[`useOpenTab opens every tab kind from /chat?conversation=chcv_other&workspace=chws_acme&thread=1.2 1`] = `
-{
-  "calendar": "/calendar",
-  "chat": "/chat?conversation=chcv_general&workspace=chws_acme",
-  "chatHome": "/chat?workspace=chws_acme",
-  "document": "/files?document=doc_pilot",
-  "drafts": "/?folder=drafts",
-  "filesHome": "/files",
-  "mailHome": "/?tab=all",
-  "none": "/?tab=all",
-  "scheduled": "/?folder=scheduled",
-  "settings": "/settings/appearance",
-  "thread": "/?thread=thread_1",
-  "unknownSettings": "/settings/profile",
-}
-`;
-
-exports[`useOpenTab opens every tab kind from /dev/chat?view=threads 1`] = `
-{
-  "calendar": "/calendar",
-  "chat": "/dev/chat?conversation=chcv_general&workspace=chws_acme",
-  "chatHome": "/dev/chat",
-  "document": "/files?document=doc_pilot",
-  "drafts": "/?folder=drafts",
-  "filesHome": "/files",
-  "mailHome": "/?tab=all",
-  "none": "/?tab=all",
-  "scheduled": "/?folder=scheduled",
-  "settings": "/settings/appearance",
-  "thread": "/?thread=thread_1",
-  "unknownSettings": "/settings/profile",
-}
-`;
-
-exports[`useOpenTab opens every tab kind from /files?document=doc_other 1`] = `
-{
-  "calendar": "/calendar",
-  "chat": "/chat?conversation=chcv_general&workspace=chws_acme",
-  "chatHome": "/chat",
-  "document": "/files?document=doc_pilot",
-  "drafts": "/?folder=drafts",
-  "filesHome": "/files",
-  "mailHome": "/?tab=all",
-  "none": "/?tab=all",
-  "scheduled": "/?folder=scheduled",
-  "settings": "/settings/appearance",
-  "thread": "/?thread=thread_1",
-  "unknownSettings": "/settings/profile",
-}
-`;
-
-exports[`useOpenTab opens every tab kind from /calendar 1`] = `
-{
-  "calendar": "/calendar",
-  "chat": "/chat?conversation=chcv_general&workspace=chws_acme",
-  "chatHome": "/chat",
-  "document": "/files?document=doc_pilot",
-  "drafts": "/?folder=drafts",
-  "filesHome": "/files",
-  "mailHome": "/?tab=all",
-  "none": "/?tab=all",
-  "scheduled": "/?folder=scheduled",
-  "settings": "/settings/appearance",
-  "thread": "/?thread=thread_1",
-  "unknownSettings": "/settings/profile",
+  "calendar": "/w/calendar",
+  "chat": "/w/chat?conversation=chcv_general&workspace=chws_acme",
+  "chatHome": "/w/chat",
+  "document": "/w/files?document=doc_pilot",
+  "drafts": "/w?folder=drafts",
+  "filesHome": "/w/files",
+  "mailHome": "/w?tab=all",
+  "scheduled": "/w?folder=scheduled",
+  "settings": "/w/settings/appearance",
+  "thread": "/w?thread=thread_1",
+  "unknownSettings": "/w/settings/profile",
 }
 `;
 
 exports[`useTabHref links every tab kind from /dev/chat?tab=threads 1`] = `
 {
-  "calendar": "/calendar",
-  "chat": "/chat?conversation=chcv_general&workspace=chws_acme",
+  "calendar": "/w/calendar",
+  "chat": "/w/chat?conversation=chcv_general&workspace=chws_acme",
   "chatHome": "/dev/chat?tab=threads",
-  "document": "/files?document=doc_pilot",
+  "document": "/w/files?document=doc_pilot",
+  "drafts": "/w?folder=drafts",
+  "filesHome": "/w/files",
+  "mailHome": "/w?tab=all",
+  "scheduled": "/w?folder=scheduled",
+  "settings": "/w/settings/appearance",
+  "thread": "/w?thread=thread_1",
+  "unknownSettings": "/w/settings/profile",
+}
+`;
+
+exports[`useTabHref links every tab kind from /w/files?document=doc_other 1`] = `
+{
+  "calendar": "/w/calendar",
+  "chat": "/w/chat?conversation=chcv_general&workspace=chws_acme",
+  "chatHome": "/w/chat",
+  "document": "/w/files?document=doc_pilot",
+  "drafts": "/w?folder=drafts",
+  "filesHome": "/w/files",
+  "mailHome": "/w?tab=all",
+  "scheduled": "/w?folder=scheduled",
+  "settings": "/w/settings/appearance",
+  "thread": "/w?thread=thread_1",
+  "unknownSettings": "/w/settings/profile",
+}
+`;
+
+exports[`useTabHref links every tab kind from /w/calendar 1`] = `
+{
+  "calendar": "/w/calendar",
+  "chat": "/w/chat?conversation=chcv_general&workspace=chws_acme",
+  "chatHome": "/w/chat",
+  "document": "/w/files?document=doc_pilot",
+  "drafts": "/w?folder=drafts",
+  "filesHome": "/w/files",
+  "mailHome": "/w?tab=all",
+  "scheduled": "/w?folder=scheduled",
+  "settings": "/w/settings/appearance",
+  "thread": "/w?thread=thread_1",
+  "unknownSettings": "/w/settings/profile",
+}
+`;
+
+exports[`useOpenTab opens every tab kind from /w 1`] = `
+{
+  "calendar": "/w/calendar",
+  "chat": "/w/chat?conversation=chcv_general&workspace=chws_acme",
+  "chatHome": "/w/chat",
+  "document": "/w/files?document=doc_pilot",
   "drafts": "/?folder=drafts",
-  "filesHome": "/files",
+  "filesHome": "/w/files",
   "mailHome": "/?tab=all",
+  "none": "/?tab=all",
   "scheduled": "/?folder=scheduled",
-  "settings": "/settings/appearance",
+  "settings": "/w/settings/appearance",
   "thread": "/?thread=thread_1",
-  "unknownSettings": "/settings/profile",
+  "unknownSettings": "/w/settings/profile",
+}
+`;
+
+exports[`useOpenTab opens every tab kind from /w?tab=needs-reply&thread=thread_0 1`] = `
+{
+  "calendar": "/w/calendar",
+  "chat": "/w/chat?conversation=chcv_general&workspace=chws_acme",
+  "chatHome": "/w/chat",
+  "document": "/w/files?document=doc_pilot",
+  "drafts": "/?tab=needs-reply&folder=drafts",
+  "filesHome": "/w/files",
+  "mailHome": "/?tab=all",
+  "none": "/?tab=all",
+  "scheduled": "/?tab=needs-reply&folder=scheduled",
+  "settings": "/w/settings/appearance",
+  "thread": "/?tab=needs-reply&thread=thread_1",
+  "unknownSettings": "/w/settings/profile",
+}
+`;
+
+exports[`useOpenTab opens every tab kind from /dev/mail?tab=needs-reply 1`] = `
+{
+  "calendar": "/w/calendar",
+  "chat": "/w/chat?conversation=chcv_general&workspace=chws_acme",
+  "chatHome": "/w/chat",
+  "document": "/w/files?document=doc_pilot",
+  "drafts": "/dev/mail?tab=needs-reply&folder=drafts",
+  "filesHome": "/w/files",
+  "mailHome": "/dev/mail?tab=all",
+  "none": "/dev/mail?tab=all",
+  "scheduled": "/dev/mail?tab=needs-reply&folder=scheduled",
+  "settings": "/w/settings/appearance",
+  "thread": "/dev/mail?tab=needs-reply&thread=thread_1",
+  "unknownSettings": "/w/settings/profile",
+}
+`;
+
+exports[`useOpenTab opens every tab kind from /w/chat 1`] = `
+{
+  "calendar": "/w/calendar",
+  "chat": "/w/chat?conversation=chcv_general&workspace=chws_acme",
+  "chatHome": "/w/chat",
+  "document": "/w/files?document=doc_pilot",
+  "drafts": "/w?folder=drafts",
+  "filesHome": "/w/files",
+  "mailHome": "/w?tab=all",
+  "none": "/w?tab=all",
+  "scheduled": "/w?folder=scheduled",
+  "settings": "/w/settings/appearance",
+  "thread": "/w?thread=thread_1",
+  "unknownSettings": "/w/settings/profile",
+}
+`;
+
+exports[`useOpenTab opens every tab kind from /w/chat?conversation=chcv_other&workspace=chws_acme&thread=1.2 1`] = `
+{
+  "calendar": "/w/calendar",
+  "chat": "/w/chat?conversation=chcv_general&workspace=chws_acme",
+  "chatHome": "/w/chat?workspace=chws_acme",
+  "document": "/w/files?document=doc_pilot",
+  "drafts": "/w?folder=drafts",
+  "filesHome": "/w/files",
+  "mailHome": "/w?tab=all",
+  "none": "/w?tab=all",
+  "scheduled": "/w?folder=scheduled",
+  "settings": "/w/settings/appearance",
+  "thread": "/w?thread=thread_1",
+  "unknownSettings": "/w/settings/profile",
 }
 `;
 
 exports[`useOpenTab opens every tab kind from /dev/chat?tab=threads 1`] = `
 {
-  "calendar": "/calendar",
+  "calendar": "/w/calendar",
   "chat": "/dev/chat?conversation=chcv_general&workspace=chws_acme",
   "chatHome": "/dev/chat",
-  "document": "/files?document=doc_pilot",
-  "drafts": "/?folder=drafts",
-  "filesHome": "/files",
-  "mailHome": "/?tab=all",
-  "none": "/?tab=all",
-  "scheduled": "/?folder=scheduled",
-  "settings": "/settings/appearance",
-  "thread": "/?thread=thread_1",
-  "unknownSettings": "/settings/profile",
+  "document": "/w/files?document=doc_pilot",
+  "drafts": "/w?folder=drafts",
+  "filesHome": "/w/files",
+  "mailHome": "/w?tab=all",
+  "none": "/w?tab=all",
+  "scheduled": "/w?folder=scheduled",
+  "settings": "/w/settings/appearance",
+  "thread": "/w?thread=thread_1",
+  "unknownSettings": "/w/settings/profile",
+}
+`;
+
+exports[`useOpenTab opens every tab kind from /w/files?document=doc_other 1`] = `
+{
+  "calendar": "/w/calendar",
+  "chat": "/w/chat?conversation=chcv_general&workspace=chws_acme",
+  "chatHome": "/w/chat",
+  "document": "/w/files?document=doc_pilot",
+  "drafts": "/w?folder=drafts",
+  "filesHome": "/w/files",
+  "mailHome": "/w?tab=all",
+  "none": "/w?tab=all",
+  "scheduled": "/w?folder=scheduled",
+  "settings": "/w/settings/appearance",
+  "thread": "/w?thread=thread_1",
+  "unknownSettings": "/w/settings/profile",
+}
+`;
+
+exports[`useOpenTab opens every tab kind from /w/calendar 1`] = `
+{
+  "calendar": "/w/calendar",
+  "chat": "/w/chat?conversation=chcv_general&workspace=chws_acme",
+  "chatHome": "/w/chat",
+  "document": "/w/files?document=doc_pilot",
+  "drafts": "/w?folder=drafts",
+  "filesHome": "/w/files",
+  "mailHome": "/w?tab=all",
+  "none": "/w?tab=all",
+  "scheduled": "/w?folder=scheduled",
+  "settings": "/w/settings/appearance",
+  "thread": "/w?thread=thread_1",
+  "unknownSettings": "/w/settings/profile",
 }
 `;

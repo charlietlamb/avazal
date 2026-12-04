@@ -202,7 +202,7 @@ const shot = (page: Page, name: string, theme: string) => {
 };
 
 const fresh = async (page: Page) => {
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   await clearTriggers(page);
   await page.reload();
   await expect(input(page)).toBeVisible();

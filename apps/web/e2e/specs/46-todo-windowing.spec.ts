@@ -100,7 +100,7 @@ const offscreen = (page: Page, index: number) =>
 
 const openList = async (page: Page) => {
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${generalId}&panel=list:${list.id}`
+    `/w/chat?workspace=${workspaceId}&conversation=${generalId}&panel=list:${list.id}`
   );
   await expect(cellOf(page, 0)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
   expect(await mountedRows(page)).toBeLessThan(ITEMS);
@@ -417,7 +417,7 @@ test("message jump from Item details restores its table's deep scroll position",
     }
   );
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${generalId}&panel=list:${seeded.id}`
+    `/w/chat?workspace=${workspaceId}&conversation=${generalId}&panel=list:${seeded.id}`
   );
   const deepId = seeded.itemIds[80] ?? "";
   const row = tableOf(page).locator(`tr[data-row="${deepId}"]`);

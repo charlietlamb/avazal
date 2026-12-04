@@ -25,14 +25,14 @@ export const openNewTab = async (page: Page, theme?: Theme) => {
       theme
     );
   }
-  await page.goto("/");
+  await page.goto("/w");
   await page.evaluate(() =>
     localStorage.setItem(
       "avazal:tabs:v1",
       JSON.stringify([{ id: "calendar", kind: "section" }])
     )
   );
-  await page.goto("/calendar");
+  await page.goto("/w/calendar");
   await page.evaluate(() =>
     document.documentElement.setAttribute("data-desktop", "")
   );

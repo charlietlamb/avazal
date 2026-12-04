@@ -306,7 +306,7 @@ test("⌘-click on a run output opens its web link in a new tab", async ({
 test("the run pane lists the outputs and opens them in the side panel", async ({
   page,
 }) => {
-  await page.goto(`/agents?run=${runId}`);
+  await page.goto(`/w/agents?run=${runId}`);
   const outputs = page.locator("[data-run-pane] [data-run-artifact]");
   await expect(outputs).toHaveCount(KINDS.length, { timeout: SYNC_TIMEOUT_MS });
   await page.locator("[data-run-pane] [data-run-artifact=report]").click();
@@ -380,7 +380,7 @@ test("someone outside the workspace is denied every artifact and its bytes", asy
     storageState: { cookies: [], origins: [] },
   });
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto("/w");
   const origin = new URL(page.url()).origin;
   const signedUp = await page.request.post("/api/auth/sign-up/email", {
     headers: { origin },

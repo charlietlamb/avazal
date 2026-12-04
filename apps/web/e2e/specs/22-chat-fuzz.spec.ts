@@ -26,7 +26,7 @@ for (const seed of SEEDS) {
     );
     const peerContext = await browser.newContext({ storageState: CHAT_STATE });
     const peer = await peerContext.newPage();
-    await peer.goto("/chat");
+    await peer.goto("/w/chat");
     await runFuzz(
       page,
       peer,

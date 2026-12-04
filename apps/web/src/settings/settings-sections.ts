@@ -1,4 +1,5 @@
 import { KEY_AGENT_NAMES } from "@avazal/schema/agents/runs/routes";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import type { FeatureSwitches } from "@/workspace-features/use-workspace-features";
 
 const SETTINGS_GROUPS = [
@@ -9,31 +10,31 @@ const SETTINGS_GROUPS = [
         id: "profile",
         label: "Profile",
         command: "Edit your profile",
-        to: "/settings/profile",
+        to: "/w/settings/profile",
       },
       {
         id: "notifications",
         label: "Notifications",
         command: "Choose what Avazal notifies you about",
-        to: "/settings/notifications",
+        to: "/w/settings/notifications",
       },
       {
         id: "appearance",
         label: "Appearance",
         command: "Change appearance and sidebar preferences",
-        to: "/settings/appearance",
+        to: "/w/settings/appearance",
       },
       {
         id: "keyboard",
         label: "Keyboard shortcuts",
         command: "Customize keyboard shortcuts",
-        to: "/settings/keyboard",
+        to: "/w/settings/keyboard",
       },
       {
         id: "mailboxes",
         label: "Connected accounts",
         command: "Manage connected accounts",
-        to: "/settings/mailboxes",
+        to: "/w/settings/mailboxes",
         feature: "google",
       },
     ],
@@ -45,13 +46,13 @@ const SETTINGS_GROUPS = [
         id: "organization",
         label: "General",
         command: "Workspace settings",
-        to: "/settings/organization",
+        to: "/w/settings/organization",
       },
       {
         id: "members",
         label: "Members",
         command: "Invite and manage members",
-        to: "/settings/members",
+        to: "/w/settings/members",
       },
     ],
   },
@@ -62,7 +63,7 @@ const SETTINGS_GROUPS = [
         id: "drafts",
         label: "Drafts",
         command: "Draft settings",
-        to: "/settings/drafts",
+        to: "/w/settings/drafts",
         feature: "gmail",
       },
     ],
@@ -74,7 +75,7 @@ const SETTINGS_GROUPS = [
         id: "scheduling",
         label: "Scheduling",
         command: "Set scheduling preferences",
-        to: "/settings/scheduling",
+        to: "/w/settings/scheduling",
         feature: "calendar",
       },
     ],
@@ -87,7 +88,7 @@ const SETTINGS_GROUPS = [
         label: "Slack",
         command:
           "Choose where Slack opens, what your reactions do and turn Full sync on or off",
-        to: "/settings/slack",
+        to: "/w/settings/slack",
       },
     ],
   },
@@ -98,26 +99,26 @@ const SETTINGS_GROUPS = [
         id: "coding-agents",
         label: "Coding agents",
         command: `Connect ${KEY_AGENT_NAMES}`,
-        to: "/settings/coding-agents",
+        to: "/w/settings/coding-agents",
       },
       {
         id: "triggers",
         label: "Triggers",
         command: "Send matching messages to an agent",
-        to: "/settings/triggers",
+        to: "/w/settings/triggers",
         wide: true,
       },
       {
         id: "agents",
         label: "Identities",
         command: "Manage agent identities and personas",
-        to: "/settings/agents",
+        to: "/w/settings/agents",
       },
       {
         id: "api-keys",
         label: "API keys",
         command: "Create API keys for agents and MCP",
-        to: "/settings/api-keys",
+        to: "/w/settings/api-keys",
       },
     ],
   },
@@ -129,7 +130,7 @@ const SETTINGS_GROUPS = [
         id: "slack-import",
         label: "Slack import",
         command: "Choose which Slack channels to import",
-        to: "/settings/slack-import",
+        to: "/w/settings/slack-import",
       },
     ],
   },
@@ -147,7 +148,7 @@ export const SETTINGS_ENTRIES = SETTINGS_GROUPS.flatMap((group) =>
   group.items.map((item) => ({ ...item, group: group.label }))
 );
 
-export const DEFAULT_SETTINGS_PATH: SettingsPath = "/settings/profile";
+export const DEFAULT_SETTINGS_PATH: SettingsPath = WORKSPACE_PATHS.profile;
 
 type SettingsEntry = (typeof SETTINGS_ENTRIES)[number];
 

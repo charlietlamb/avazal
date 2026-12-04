@@ -1,4 +1,5 @@
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { type ReactNode, useState } from "react";
 import { MailHomeContext } from "@/components/mail/shell/mail-link";
 import { MailUiProvider } from "@/components/mail/shell/mail-ui-provider";
@@ -21,7 +22,7 @@ export function SettingsFrame({
 }) {
   const [now] = useState(() => new Date());
   return (
-    <MailHomeContext value="/">
+    <MailHomeContext value={WORKSPACE_PATHS.home}>
       <MailUiProvider>
         <AppSidebarProvider>
           <SettingsCommands>

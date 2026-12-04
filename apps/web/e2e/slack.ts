@@ -58,14 +58,19 @@ const followSlackConsent = async (
 };
 
 export const linkSlack = async (page: Page, providerId = "slack") => {
-  await page.goto("/");
-  await followSlackConsent(page, "/api/auth/oauth2/link", providerId, "/chat");
+  await page.goto("/w");
+  await followSlackConsent(
+    page,
+    "/api/auth/oauth2/link",
+    providerId,
+    "/w/chat"
+  );
 };
 
 export const linkSlackSignIn = async (page: Page) => {
   await slackControl("/consent-as", { user: SLACK.alice });
   await linkSlack(page, SLACK_SIGNIN_PROVIDER_ID);
-  await expect(page).toHaveURL((url) => url.pathname === "/chat");
+  await expect(page).toHaveURL((url) => url.pathname === "/w/chat");
 };
 
 export const signInWithSlack = async (page: Page, returnPath: string) => {
@@ -100,12 +105,12 @@ export const slackWorkspaceId = async (page: Page) => {
 export const openGeneral = async (page: Page, workspaceId: string) => {
   const general = chatSidebar(page).getByRole("link", { name: GENERAL });
   await expect(async () => {
-    await page.goto(`/chat?workspace=${workspaceId}&tab=all`);
+    await page.goto(`/w/chat?workspace=${workspaceId}&tab=all`);
     await expect(general).toBeVisible({ timeout: OPEN_ATTEMPT_MS });
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   const href = new URL((await general.getAttribute("href")) ?? "", page.url());
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${href.searchParams.get("open")}`
+    `/w/chat?workspace=${workspaceId}&conversation=${href.searchParams.get("open")}`
   );
   await expect(page.locator("[data-skeleton]")).toHaveCount(0);
   return composer(page, "Message #general");
@@ -117,7 +122,7 @@ export const disconnectSlack = async (browser: Browser) => {
   }
   const context = await browser.newContext({ storageState: CHAT_STATE });
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto("/w");
   await disconnectSlackOf(page);
   await context.close();
 };

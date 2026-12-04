@@ -187,7 +187,7 @@ test.describe("as a member", () => {
     await page.waitForURL("**/agents**");
     await page.goto("/o/lin_ENG-412");
     await page.waitForURL((url) => !url.pathname.startsWith("/o/"));
-    expect(new URL(page.url()).pathname).not.toBe("/chat");
+    expect(new URL(page.url()).pathname).not.toBe("/w/chat");
   });
 
   test("SP-08: a deleted list and an unknown id both say the link no longer works", async ({

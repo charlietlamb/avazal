@@ -6,7 +6,7 @@ const fetchSpy = spyOn(globalThis, "fetch");
 
 afterEach(() => fetchSpy.mockReset());
 
-const LINK = { callbackPath: "/chat", errorPath: "/chat" };
+const LINK = { callbackPath: "/w/chat", errorPath: "/w/chat" };
 
 test.each<[number, AppErrorTag]>([
   [401, "Unauthorized"],
@@ -30,8 +30,8 @@ test("the ticket request posts the link as JSON", async () => {
   expect(JSON.parse(String(init?.body))).toEqual({
     providerId: "slack",
     scopes: ["chat:write"],
-    callbackPath: "/chat",
-    errorPath: "/chat",
+    callbackPath: "/w/chat",
+    errorPath: "/w/chat",
     returnTo: "web",
   });
 });

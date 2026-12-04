@@ -101,7 +101,7 @@ export function RunDetailsPane({
               variant: "line",
             })}
             search={{ run: entry.run.id }}
-            to="/agents"
+            to="/w/agents"
           >
             Open agent run
           </Link>

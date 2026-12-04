@@ -81,7 +81,7 @@
       "elements": [
         {
           "type": "mrkdwn",
-          "text": "Your rule \"Every weekday at 9, DM me what I missed\" · <https://avazal.com/settings/triggers?trigger=trg_missed|Edit rule>"
+          "text": "Your rule \"Every weekday at 9, DM me what I missed\" · <https://avazal.com/w/settings/triggers?trigger=trg_missed|Edit rule>"
         }
       ]
     }

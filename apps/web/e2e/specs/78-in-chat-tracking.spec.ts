@@ -87,7 +87,7 @@ const article = (page: Page, ask: Ask) =>
 
 const openThread = async (page: Page, ask: Ask) => {
   await page.goto(
-    `/chat?${new URLSearchParams({ conversation: ask.conversationId, thread: ask.id })}`
+    `/w/chat?${new URLSearchParams({ conversation: ask.conversationId, thread: ask.id })}`
   );
   await expect(threadPane(page)).toBeVisible();
 };

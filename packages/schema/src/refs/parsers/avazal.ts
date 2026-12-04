@@ -1,3 +1,4 @@
+import { inWorkspace, WORKSPACE_PATHS } from "../../public/workspace-path";
 import { isObjectId, type ObjectId, prefixOf } from "../object-id";
 import type { ObjectRef } from "../object-ref";
 import { VIEWABLE_PATH, viewablePath, viewableRef } from "../viewable";
@@ -35,14 +36,14 @@ export const viewableUrl = (
 ) => `${origin}${viewablePath(workspace, id)}`;
 
 export const runUrl = (id: ObjectId, origin = APP_ORIGIN) =>
-  `${origin}/agents?${new URLSearchParams({ run: id })}`;
+  `${origin}${WORKSPACE_PATHS.agents}?${new URLSearchParams({ run: id })}`;
 
 const idIn = (url: URL) => {
   const fromPath = OBJECT_PATH.exec(url.pathname)?.[1];
   if (fromPath !== undefined) {
     return decodeURIComponent(fromPath);
   }
-  const param = PARAM_BY_PATH[url.pathname];
+  const param = PARAM_BY_PATH[inWorkspace(url.pathname)];
   return param === undefined || url.searchParams.has("compose")
     ? null
     : url.searchParams.get(param);
