@@ -42,6 +42,8 @@ Gaps (5 November 2026, built without a board): a conversation, thread, activity,
 
 Cold stream and thread use the board 110 loading status. Skeletons remain for home lists (36px `List.Row` with fixed lanes and the group label bar), sidebar (three nav rows, "Channels" in `ink-ghost`, four rows: 84, 64, 96 / 70, 92, 58, 80px bars), directory cards, profile pane. Placeholder data: `saved-placeholders.ts`, `surface-placeholders.ts`, `directory-placeholders.ts`, `placeholderProfile`.
 
+Files also preserve geometry without a new loading board. [Opening a document](../../apps/web/src/documents/document/document-loading.tsx) renders the real 44px header with the file-tree breadcrumb, “Opening…” status and inert controls over the 660px skeleton column. Version history renders five placeholder rows inside the fixed 320px list. Version preview renders placeholder Markdown in the fixed 45vh reader with its footer. Failed reads use `DialogFrame.Failure`: “Couldn't load version history” with “Try again in a moment.”, or “Couldn't load this version” with “Close and try again.” The [design browser spec](../../apps/web/e2e/design-specs/document-loading.spec.ts) checks box parity and layout shift. Board 109 still needs these states drawn.
+
 ## Composition
 
 | Block | Built from | Where |
@@ -66,8 +68,6 @@ Dev states: `/dev/chat?state=unavailable|empty|connecting|syncing|disconnected|e
 | Skeletons | The list's own query pending. |
 
 Gaps (5 November 2026, no board yet): a failed connect or reconnect link start in the browser (`POST` link ticket) shows the shared error toast for its status (sign in again on 401, rate limit on 429, the server's copy on 5xx) instead of "Something went wrong"; R17 needs the failed-start toast drawn.
-
-Gaps (5 November 2026, built without a board): Files document loading. Opening a document renders `DocumentLoading` (`apps/web/src/documents/document/document-loading.tsx`): the real 44px document header (breadcrumb from the file tree, "Opening…" in the status slot, the header buttons, all inert) over the 660px document column holding `CanvasSkeleton`, so the header, its buttons and the column keep their boxes when the document arrives. Version history renders five placeholder rows in `SkeletonScope` inside a fixed 320px list, and a version preview renders placeholder Markdown in `SkeletonScope` inside its fixed 45vh reader box with the footer in place. A failed history or version load is `DialogFrame.Failure` ("Couldn't load version history" / "Try again in a moment.", "Couldn't load this version" / "Close and try again."). Checked by `apps/web/e2e/design-specs/document-loading.spec.ts` (box parity and zero layout shift). Board 109 (Skeletons) needs the document, history and version preview skeletons drawn.
 
 ## Phase B plan
 
