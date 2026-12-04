@@ -1,11 +1,12 @@
 import type { CallRecord, Decision } from "../../src/links/cascade";
 import type { LinkInput } from "../../src/links/link-input";
 import type { LinkRow } from "../../src/links/linker";
+import { isTrusted } from "../../src/links/policy";
 import { threadRootOf } from "../../src/links/structural";
 import { subjectKind } from "../../src/links/subject-kind";
 import { calibration, groupBest } from "./calibration";
 import { costReport } from "./cost";
-import { clustersOver, strongTiers } from "./evaluate";
+import { clustersOver } from "./evaluate";
 import type { KeyPoint, Point } from "./gates";
 import { ratio, wilson } from "./tally";
 import type { Split, Truth } from "./truth";
@@ -109,7 +110,7 @@ export const classReport = (
   const inSplit = (subject: string) => truth.splitOf(subject) === split;
   const strong = run.rows
     .map((row) => row.assertion)
-    .filter((a) => strongTiers.has(a.tier) && a.rel !== "same_person")
+    .filter((a) => isTrusted(a) && a.rel !== "same_person")
     .map((a) => ({ from: rootOf(a.from), to: rootOf(a.to), rel: a.rel }));
   const direct = neighboursOf(strong);
   const reach = clustersOver(strong);

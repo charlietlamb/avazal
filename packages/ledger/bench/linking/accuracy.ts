@@ -71,7 +71,9 @@ const platt = (dev: readonly Point[]) => {
 const variant = variantNamed(variantName);
 const judge =
   judgeName === "jev"
-    ? diskCachedJudge(`${cacheDir}/${corpusName}.jsonl`).pipe(
+    ? diskCachedJudge(
+        `${cacheDir}/${corpusName === "confirm" ? "synthetic" : corpusName}.jsonl`
+      ).pipe(
         Layer.provide(
           budgetedJudge({
             maxCalls: 200_000,
@@ -122,6 +124,14 @@ const program = Effect.gen(function* () {
       linkerMsPer1kEvents: Math.round((ms * 1000) / world.inputs.length),
       unembeddedDecisions: result.alarms.unembedded,
       failedCalls: result.usage.link.failed,
+      failures: Object.fromEntries(
+        Map.groupBy(
+          result.calls.filter((call) => call.failure),
+          (call) => call.failure?.slice(0, 120)
+        )
+          .entries()
+          .map(([reason, calls]) => [reason, calls.length])
+      ),
     },
     gates: Object.fromEntries(
       Object.entries(test.classes).map(([name, c]) => [

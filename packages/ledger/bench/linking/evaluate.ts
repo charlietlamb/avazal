@@ -13,12 +13,7 @@ export interface Evaluated {
   readonly rows: readonly LinkRow[];
 }
 
-export const strongTiers = new Set([
-  "verified",
-  "asserted",
-  "extracted",
-  "confirmed",
-]);
+const strongTiers = new Set(["verified", "asserted", "extracted", "confirmed"]);
 const thresholds = [0.5, 0.6, 0.7, 0.8, 0.9, 0.95] as const;
 
 const relClass = (rel: string) => {

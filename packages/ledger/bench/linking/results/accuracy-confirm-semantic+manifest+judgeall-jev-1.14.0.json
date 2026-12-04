@@ -1,0 +1,2384 @@
+{
+  "corpus": "confirm",
+  "variant": "semantic+manifest+judgeall",
+  "judge": "jev-1.14.0",
+  "events": 51249,
+  "barsFrom": "bench/linking/results/frozen-confirm.json",
+  "bars": {
+    "pr→ticket": {
+      "score": 0.66,
+      "twoKey": {
+        "retrieval": 0.2,
+        "judge": 0.65
+      }
+    },
+    "thread→pr": {
+      "score": 0.67,
+      "twoKey": {
+        "retrieval": 0.2,
+        "judge": 0.5
+      }
+    },
+    "thread→ticket": {
+      "score": 0.63,
+      "twoKey": {
+        "retrieval": 0.2,
+        "judge": 0.55
+      }
+    },
+    "touches": {
+      "score": 0.5,
+      "twoKey": {
+        "retrieval": 0.2,
+        "judge": 0.5
+      }
+    }
+  },
+  "latency": {
+    "linkerMs": 213344,
+    "embedMs": 119767,
+    "linkerMsPer1kEvents": 4163,
+    "unembeddedDecisions": 0,
+    "failedCalls": 0,
+    "failures": {}
+  },
+  "gates": {
+    "commit→pr": null,
+    "pr→ticket": {
+      "bar": 0.66,
+      "n": 733,
+      "correct": 725,
+      "lower": 0.9803,
+      "familyLower": 0.9769,
+      "passes": true
+    },
+    "session→pr": null,
+    "thread→pr": {
+      "bar": 0.67,
+      "n": 929,
+      "correct": 908,
+      "lower": 0.9676,
+      "familyLower": 0.9638,
+      "passes": false
+    },
+    "thread→ticket": {
+      "bar": 0.63,
+      "n": 1403,
+      "correct": 1353,
+      "lower": 0.9551,
+      "familyLower": 0.9516,
+      "passes": false
+    },
+    "touches": {
+      "bar": 0.5,
+      "n": 2688,
+      "correct": 2679,
+      "lower": 0.9941,
+      "familyLower": 0.9931,
+      "passes": true
+    }
+  },
+  "twoKeyGates": {
+    "commit→pr": null,
+    "pr→ticket": {
+      "bars": {
+        "retrieval": 0.2,
+        "judge": 0.65
+      },
+      "n": 419,
+      "correct": 419,
+      "lower": 0.9929,
+      "familyLower": 0.9896,
+      "passes": true
+    },
+    "session→pr": null,
+    "thread→pr": {
+      "bars": {
+        "retrieval": 0.2,
+        "judge": 0.5
+      },
+      "n": 407,
+      "correct": 404,
+      "lower": 0.981,
+      "familyLower": 0.9762,
+      "passes": true
+    },
+    "thread→ticket": {
+      "bars": {
+        "retrieval": 0.2,
+        "judge": 0.55
+      },
+      "n": 919,
+      "correct": 888,
+      "lower": 0.9547,
+      "familyLower": 0.9503,
+      "passes": false
+    },
+    "touches": {
+      "bars": {
+        "retrieval": 0.2,
+        "judge": 0.5
+      },
+      "n": 832,
+      "correct": 829,
+      "lower": 0.9907,
+      "familyLower": 0.9883,
+      "passes": true
+    }
+  },
+  "plattEce": {
+    "commit→pr": 0,
+    "pr→ticket": 0.0519,
+    "session→pr": 0,
+    "thread→pr": 0.0131,
+    "thread→ticket": 0.0147,
+    "touches": 0.0091
+  },
+  "dev": {
+    "split": "dev",
+    "cost": {
+      "corpus": {
+        "events": 51249,
+        "calls": 12839,
+        "usd": 0.6654989039999997,
+        "freshCalls": 8685,
+        "freshUsd": 0.4500339899999979,
+        "inputTokens": 15845212,
+        "usdPer1kEvents": 0.01298559784581162,
+        "callsPer1kEvents": 250.52196140412497,
+        "jevCallP95Ms": 121
+      },
+      "split": {
+        "events": 17016,
+        "calls": 4154,
+        "usd": 0.2154649139999999,
+        "freshCalls": 0,
+        "freshUsd": 0,
+        "inputTokens": 5130117,
+        "usdPer1kEvents": 0.012662489069111419,
+        "callsPer1kEvents": 244.12317818523744,
+        "jevCallP95Ms": 131
+      }
+    },
+    "classes": {
+      "commit→pr": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 3400,
+          "trusted": 2821,
+          "found": 2821,
+          "reached": 2821,
+          "shortlisted": 0,
+          "open": 579,
+          "recall": 0.8297,
+          "reach": 0.8297,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "reached": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "reach": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "pr→ticket": {
+        "suggested": 377,
+        "precision": 0.9549,
+        "ci95": [0.929, 0.9717],
+        "unembedded": 0,
+        "links": {
+          "total": 968,
+          "trusted": 532,
+          "found": 892,
+          "reached": 892,
+          "shortlisted": 368,
+          "open": 436,
+          "recall": 0.9215,
+          "reach": 0.9215,
+          "inferredRecall": 0.8257,
+          "shortlistRecall": 0.844
+        },
+        "paraphrase": {
+          "total": 358,
+          "trusted": 0,
+          "found": 290,
+          "reached": 290,
+          "shortlisted": 298,
+          "open": 358,
+          "recall": 0.8101,
+          "reach": 0.8101,
+          "inferredRecall": 0.8101,
+          "shortlistRecall": 0.8324
+        },
+        "lost": {
+          "judged:judge-no": 8
+        },
+        "calibration": {
+          "n": 530,
+          "brier": 0.0367,
+          "ece": 0.0802
+        },
+        "wrong": [
+          {
+            "source": "github:bramble-hq/pipeline/pull/3516",
+            "target": "linear:DRD-115",
+            "final": 0.52,
+            "feature": 0.30271487233807043,
+            "stage": "judged"
+          },
+          {
+            "source": "github:bramble-hq/pipeline/pull/3824",
+            "target": "linear:DRD-527",
+            "final": 0.64,
+            "feature": 0.2621573920758945,
+            "stage": "judged"
+          },
+          {
+            "source": "github:bramble-hq/sdk/pull/1892",
+            "target": "linear:DRD-121",
+            "final": 0.68,
+            "feature": 0.0075056894852413725,
+            "stage": "judged"
+          },
+          {
+            "source": "github:bramble-hq/sdk/pull/1263",
+            "target": "linear:IDN-765",
+            "final": 0.65,
+            "feature": 0.08925188952038093,
+            "stage": "judged"
+          },
+          {
+            "source": "github:bramble-hq/sdk/pull/1448",
+            "target": "linear:INV-46",
+            "final": 0.52,
+            "feature": 0.02653225789051905,
+            "stage": "judged"
+          },
+          {
+            "source": "github:bramble-hq/sdk/pull/1472",
+            "target": "linear:INV-88",
+            "final": 0.5,
+            "feature": 0.0202849406746728,
+            "stage": "judged"
+          },
+          {
+            "source": "github:bramble-hq/dashboard/pull/1875",
+            "target": "linear:INV-863",
+            "final": 0.58,
+            "feature": 0.026025393173076287,
+            "stage": "judged"
+          },
+          {
+            "source": "github:bramble-hq/sdk/pull/1406",
+            "target": "linear:DRD-335",
+            "final": 0.79,
+            "feature": 0.038429591966907116,
+            "stage": "judged"
+          },
+          {
+            "source": "github:quillworks/web/pull/518",
+            "target": "linear:FND-803",
+            "final": 0.85,
+            "feature": 0.2792778718494374,
+            "stage": "judged"
+          },
+          {
+            "source": "github:quillworks/sdk/pull/3020",
+            "target": "linear:MSG-530",
+            "final": 0.61,
+            "feature": 0.05332731677569706,
+            "stage": "judged"
+          },
+          {
+            "source": "github:quillworks/worker/pull/74",
+            "target": "linear:FND-32",
+            "final": 0.64,
+            "feature": 0.7018570079169729,
+            "stage": "judged"
+          },
+          {
+            "source": "github:quillworks/sdk/pull/2141",
+            "target": "linear:PAY-463",
+            "final": 0.53,
+            "feature": 0.13523534470716686,
+            "stage": "judged"
+          },
+          {
+            "source": "github:quillworks/worker/pull/3187",
+            "target": "linear:IOS-802",
+            "final": 0.9100000000000001,
+            "feature": 0.053699764443213706,
+            "stage": "judged"
+          },
+          {
+            "source": "github:fernhill-labs/api/pull/3951",
+            "target": "linear:AUT-709",
+            "final": 0.8899999999999999,
+            "feature": 0.19800503470337566,
+            "stage": "judged"
+          },
+          {
+            "source": "github:fernhill-labs/api/pull/2601",
+            "target": "linear:BIL-716",
+            "final": 0.56,
+            "feature": 0.03549818117043051,
+            "stage": "judged"
+          },
+          {
+            "source": "github:fernhill-labs/sdk/pull/2648",
+            "target": "linear:AUT-378",
+            "final": 0.55,
+            "feature": 0.022705005341521756,
+            "stage": "judged"
+          },
+          {
+            "source": "github:fernhill-labs/sdk/pull/3839",
+            "target": "linear:NTF-259",
+            "final": 0.59,
+            "feature": 0.058478196041193524,
+            "stage": "judged"
+          }
+        ]
+      },
+      "session→pr": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 226,
+          "trusted": 125,
+          "found": 125,
+          "reached": 125,
+          "shortlisted": 0,
+          "open": 101,
+          "recall": 0.5531,
+          "reach": 0.5531,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 65,
+          "trusted": 0,
+          "found": 0,
+          "reached": 0,
+          "shortlisted": 0,
+          "open": 65,
+          "recall": 0,
+          "reach": 0,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "lost": {},
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "thread→pr": {
+        "suggested": 708,
+        "precision": 0.9562,
+        "ci95": [0.9385, 0.969],
+        "unembedded": 0,
+        "links": {
+          "total": 292,
+          "trusted": 0,
+          "found": 266,
+          "reached": 269,
+          "shortlisted": 269,
+          "open": 292,
+          "recall": 0.911,
+          "reach": 0.9212,
+          "inferredRecall": 0.911,
+          "shortlistRecall": 0.9212
+        },
+        "paraphrase": {
+          "total": 74,
+          "trusted": 0,
+          "found": 51,
+          "reached": 51,
+          "shortlisted": 53,
+          "open": 74,
+          "recall": 0.6892,
+          "reach": 0.6892,
+          "inferredRecall": 0.6892,
+          "shortlistRecall": 0.7162
+        },
+        "lost": {
+          "judged:judge-no": 3
+        },
+        "calibration": {
+          "n": 1282,
+          "brier": 0.0455,
+          "ece": 0.0875
+        },
+        "wrong": [
+          {
+            "source": "slack:T2276C5D2/CED1A3075/1778697178.001842",
+            "target": "github:bramble-hq/dashboard/pull/2526",
+            "final": 0.6,
+            "feature": 0.15864989339840477,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC1E01F0F/1778795061.001427",
+            "target": "github:bramble-hq/pipeline/pull/3464",
+            "final": 0.62,
+            "feature": 0.17102364878598056,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CED1A3075/1779640755.002199",
+            "target": "github:bramble-hq/pipeline/pull/2745",
+            "final": 0.9273259531023162,
+            "feature": 0.9273259531023162,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:T2276C5D2/C00DE4CE5/1784110387.000560",
+            "target": "github:bramble-hq/dashboard/pull/839",
+            "final": 0.75,
+            "feature": 0.040226062079789675,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/C00DE4CE5/1784352944.000875",
+            "target": "github:bramble-hq/pipeline/pull/1600",
+            "final": 0.61,
+            "feature": 0.04211234522918985,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CED1A3075/1787511587.000829",
+            "target": "github:bramble-hq/sdk/pull/588",
+            "final": 0.55,
+            "feature": 0.0919246355429517,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC393A1C9/1787801584.000801",
+            "target": "github:bramble-hq/sdk/pull/1203",
+            "final": 0.6299999999999999,
+            "feature": 0.10518127895487947,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CEA136C5C/1788911938.002494",
+            "target": "github:bramble-hq/pipeline/pull/1649",
+            "final": 0.65,
+            "feature": 0.04450514163259921,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC1E01F0F/1789456604.002238",
+            "target": "github:bramble-hq/sdk/pull/1787",
+            "final": 0.6299999999999999,
+            "feature": 0.05919091706871534,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC1E01F0F/1789767199.000390",
+            "target": "github:bramble-hq/dashboard/pull/1875",
+            "final": 0.53,
+            "feature": 0.30902386901020035,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC393A1C9/1791581806.001412",
+            "target": "github:bramble-hq/dashboard/pull/3490",
+            "final": 0.51,
+            "feature": 0.07302696150594783,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC393A1C9/1791736029.002462",
+            "target": "github:bramble-hq/pipeline/pull/855",
+            "final": 0.5,
+            "feature": 0.1623603834698782,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C98E64D28/1779006519.002145",
+            "target": "github:quillworks/web/pull/881",
+            "final": 0.59,
+            "feature": 0.06274562086152957,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C98E64D28/1780582683.001577",
+            "target": "github:quillworks/sdk/pull/193",
+            "final": 0.8,
+            "feature": 0.46653407239622297,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C98E64D28/1781033266.001404",
+            "target": "github:quillworks/worker/pull/3597",
+            "final": 0.62,
+            "feature": 0.025420702786802786,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/CE30E34F9/1781600326.001780",
+            "target": "github:quillworks/worker/pull/3548",
+            "final": 0.67,
+            "feature": 0.13195969365024593,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/CE30E34F9/1783744816.000145",
+            "target": "github:quillworks/web/pull/1163",
+            "final": 0.78,
+            "feature": 0.06992793752716495,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/CCE09E9D3/1785547962.001973",
+            "target": "github:quillworks/web/pull/1232",
+            "final": 0.64,
+            "feature": 0.043541709177759534,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C98E64D28/1789678885.000073",
+            "target": "github:quillworks/web/pull/2527",
+            "final": 0.52,
+            "feature": 0.034941527427518625,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C98E64D28/1791499268.002919",
+            "target": "github:quillworks/worker/pull/2921",
+            "final": 0.65,
+            "feature": 0.05906456280485019,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CE42927CF/1778058329.000816",
+            "target": "github:fernhill-labs/api/pull/2228",
+            "final": 0.75,
+            "feature": 0.06220557802744373,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CA58D8947/1778322521.001569",
+            "target": "github:fernhill-labs/api/pull/2850",
+            "final": 0.65,
+            "feature": 0.07699855112013151,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C9B5CF504/1779748540.000579",
+            "target": "github:fernhill-labs/sdk/pull/247",
+            "final": 0.65,
+            "feature": 0.23689115717342485,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C0E4D1C25/1780938169.000004",
+            "target": "github:fernhill-labs/sdk/pull/2109",
+            "final": 0.64,
+            "feature": 0.016883515542569557,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C6CC81A78/1781094293.001651",
+            "target": "github:fernhill-labs/worker/pull/2067",
+            "final": 0.7299999999999999,
+            "feature": 0.034548305261620074,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CA58D8947/1785205102.003041",
+            "target": "github:fernhill-labs/sdk/pull/2527",
+            "final": 0.56,
+            "feature": 0.042784106539291114,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C6CC81A78/1785532024.002049",
+            "target": "github:fernhill-labs/api/pull/1697",
+            "final": 0.52,
+            "feature": 0.03258401897900276,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CA58D8947/1786866123.003006",
+            "target": "github:fernhill-labs/api/pull/554",
+            "final": 0.7299999999999999,
+            "feature": 0.02653284822853867,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C9B5CF504/1789100257.002126",
+            "target": "github:fernhill-labs/worker/pull/3739",
+            "final": 0.7100000000000001,
+            "feature": 0.09839667081979561,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CE42927CF/1789280790.001344",
+            "target": "github:fernhill-labs/sdk/pull/1871",
+            "final": 0.61,
+            "feature": 0.014270630724673064,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C9B5CF504/1792122569.000374",
+            "target": "github:fernhill-labs/api/pull/364",
+            "final": 0.66,
+            "feature": 0.028607176266926642,
+            "stage": "judged"
+          }
+        ]
+      },
+      "thread→ticket": {
+        "suggested": 805,
+        "precision": 0.9739,
+        "ci95": [0.9604, 0.9829],
+        "unembedded": 0,
+        "links": {
+          "total": 657,
+          "trusted": 0,
+          "found": 621,
+          "reached": 646,
+          "shortlisted": 632,
+          "open": 657,
+          "recall": 0.9452,
+          "reach": 0.9833,
+          "inferredRecall": 0.9452,
+          "shortlistRecall": 0.9619
+        },
+        "paraphrase": {
+          "total": 413,
+          "trusted": 0,
+          "found": 393,
+          "reached": 402,
+          "shortlisted": 404,
+          "open": 413,
+          "recall": 0.9516,
+          "reach": 0.9734,
+          "inferredRecall": 0.9516,
+          "shortlistRecall": 0.9782
+        },
+        "lost": {
+          "judged:judge-no": 10,
+          "judged:judge-yes": 1
+        },
+        "calibration": {
+          "n": 1295,
+          "brier": 0.0313,
+          "ece": 0.0867
+        },
+        "wrong": [
+          {
+            "source": "slack:T2276C5D2/CED1A3075/1778697178.001842",
+            "target": "linear:IDX-868",
+            "final": 0.66,
+            "feature": 0.13134277862662702,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CEA136C5C/1781536004.001301",
+            "target": "linear:DRD-534",
+            "final": 0.66,
+            "feature": 0.3410027618059835,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC1E01F0F/1786025674.000758",
+            "target": "linear:INV-601",
+            "final": 0.51,
+            "feature": 0.061025497288299264,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC393A1C9/1787801584.000801",
+            "target": "linear:IDX-469",
+            "final": 0.61,
+            "feature": 0.7505484863711307,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CEA136C5C/1787856179.002085",
+            "target": "linear:DRD-571",
+            "final": 0.53,
+            "feature": 0.16426047555627124,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CED1A3075/1788287922.000806",
+            "target": "linear:IDX-469",
+            "final": 0.6299999999999999,
+            "feature": 0.43307740573693293,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CED1A3075/1788517001.000018",
+            "target": "linear:IDX-596",
+            "final": 0.66,
+            "feature": 0.19417676673637158,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CED1A3075/1789084856.000076",
+            "target": "linear:INV-40",
+            "final": 0.65,
+            "feature": 0.05679296229260875,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/CE30E34F9/1777500763.001991",
+            "target": "linear:MSG-644",
+            "final": 0.59,
+            "feature": 0.04868549117365258,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/CE30E34F9/1778896600.000703",
+            "target": "linear:MSG-79",
+            "final": 0.65,
+            "feature": 0.04975202872495285,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C98E64D28/1780582683.001577",
+            "target": "linear:IOS-568",
+            "final": 0.6,
+            "feature": 0.22064080500411593,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/CCE09E9D3/1780631877.000316",
+            "target": "linear:FND-467",
+            "final": 0.62,
+            "feature": 0.07441929989181746,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/CE30E34F9/1781600326.001780",
+            "target": "linear:MSG-530",
+            "final": 0.8,
+            "feature": 0.332588264175428,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C98E64D28/1785225166.002936",
+            "target": "linear:IOS-600",
+            "final": 0.51,
+            "feature": 0.1584597908307167,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C98E64D28/1786604768.002032",
+            "target": "linear:IOS-815",
+            "final": 0.86,
+            "feature": 0.06674195081580107,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C16E23C08/1786983381.001724",
+            "target": "linear:PAY-664",
+            "final": 0.59,
+            "feature": 0.17819784191360546,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C98E64D28/1787703230.002464",
+            "target": "linear:PAY-601",
+            "final": 0.6,
+            "feature": 0.44045504309575667,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CA58D8947/1786866123.003006",
+            "target": "linear:BIL-561",
+            "final": 0.5,
+            "feature": 0.5928215999696113,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C9B5CF504/1789100257.002126",
+            "target": "linear:SRC-559",
+            "final": 0.86,
+            "feature": 0.13625435256942475,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C9B5CF504/1792122569.000374",
+            "target": "linear:SRC-16",
+            "final": 0.67,
+            "feature": 0.3553170855232417,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CE42927CF/1792359995.001492",
+            "target": "linear:NTF-830",
+            "final": 0.62,
+            "feature": 0.1564358976845363,
+            "stage": "judged"
+          }
+        ]
+      },
+      "touches": {
+        "suggested": 1331,
+        "precision": 0.9977,
+        "ci95": [0.9934, 0.9992],
+        "unembedded": 0,
+        "links": {
+          "total": 1417,
+          "trusted": 234,
+          "found": 1114,
+          "reached": 1333,
+          "shortlisted": 880,
+          "open": 1183,
+          "recall": 0.7862,
+          "reach": 0.9407,
+          "inferredRecall": 0.7439,
+          "shortlistRecall": 0.7439
+        },
+        "paraphrase": {
+          "total": 291,
+          "trusted": 8,
+          "found": 8,
+          "reached": 236,
+          "shortlisted": 0,
+          "open": 283,
+          "recall": 0.0275,
+          "reach": 0.811,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "lost": {},
+        "calibration": {
+          "n": 399,
+          "brier": 0.0178,
+          "ece": 0.094
+        },
+        "wrong": [
+          {
+            "source": "github:bramble-hq/sdk/deployments/43004",
+            "target": "linear:DRD-335",
+            "final": 0.78,
+            "feature": 0.1103021888090078,
+            "stage": "judged"
+          },
+          {
+            "source": "github:fernhill-labs/api/deployments/66490",
+            "target": "linear:BIL-716",
+            "final": 0.7599999999999999,
+            "feature": 0.11995214165676864,
+            "stage": "judged"
+          },
+          {
+            "source": "github:fernhill-labs/worker/deployments/63202",
+            "target": "linear:NTF-829",
+            "final": 0.72,
+            "feature": 0.4273092983137574,
+            "stage": "judged"
+          }
+        ]
+      }
+    }
+  },
+  "test": {
+    "split": "test",
+    "cost": {
+      "corpus": {
+        "events": 51249,
+        "calls": 12839,
+        "usd": 0.6654989039999997,
+        "freshCalls": 8685,
+        "freshUsd": 0.4500339899999979,
+        "inputTokens": 15845212,
+        "usdPer1kEvents": 0.01298559784581162,
+        "callsPer1kEvents": 250.52196140412497,
+        "jevCallP95Ms": 121
+      },
+      "split": {
+        "events": 34233,
+        "calls": 8685,
+        "usd": 0.4500339899999979,
+        "freshCalls": 8685,
+        "freshUsd": 0.4500339899999979,
+        "inputTokens": 10715095,
+        "usdPer1kEvents": 0.013146203663132003,
+        "callsPer1kEvents": 253.70256769783543,
+        "jevCallP95Ms": 116
+      }
+    },
+    "classes": {
+      "commit→pr": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 6871,
+          "trusted": 5740,
+          "found": 5740,
+          "reached": 5740,
+          "shortlisted": 0,
+          "open": 1131,
+          "recall": 0.8354,
+          "reach": 0.8354,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "reached": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "reach": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "pr→ticket": {
+        "suggested": 789,
+        "precision": 0.9747,
+        "ci95": [0.9612, 0.9835],
+        "unembedded": 0,
+        "links": {
+          "total": 2044,
+          "trusted": 918,
+          "found": 1687,
+          "reached": 1688,
+          "shortlisted": 827,
+          "open": 1126,
+          "recall": 0.8253,
+          "reach": 0.8258,
+          "inferredRecall": 0.6829,
+          "shortlistRecall": 0.7345
+        },
+        "paraphrase": {
+          "total": 705,
+          "trusted": 0,
+          "found": 390,
+          "reached": 391,
+          "shortlisted": 448,
+          "open": 705,
+          "recall": 0.5532,
+          "reach": 0.5546,
+          "inferredRecall": 0.5532,
+          "shortlistRecall": 0.6355
+        },
+        "lost": {
+          "judged:judge-no": 58
+        },
+        "calibration": {
+          "n": 1251,
+          "brier": 0.0469,
+          "ece": 0.0769
+        },
+        "wrong": [
+          {
+            "source": "github:copperfield-dev/sdk/pull/833",
+            "target": "linear:CALZ-393",
+            "final": 0.6299999999999999,
+            "feature": 0.0236359879154988,
+            "stage": "judged"
+          },
+          {
+            "source": "github:copperfield-dev/sdk/pull/2504",
+            "target": "linear:ACCZ-240",
+            "final": 0.57,
+            "feature": 0.08770749977343643,
+            "stage": "judged"
+          },
+          {
+            "source": "github:wrenfold-co/pipeline/pull/2895",
+            "target": "linear:VEHZ-865",
+            "final": 0.75,
+            "feature": 0.17372438013832658,
+            "stage": "judged"
+          },
+          {
+            "source": "github:wrenfold-co/platform/pull/362",
+            "target": "linear:CLNZ-643",
+            "final": 0.69,
+            "feature": 0.07183151403253472,
+            "stage": "judged"
+          },
+          {
+            "source": "github:wrenfold-co/dashboard/pull/3891",
+            "target": "linear:CLNZ-364",
+            "final": 0.65,
+            "feature": 0.019441104102617367,
+            "stage": "judged"
+          },
+          {
+            "source": "github:wrenfold-co/pipeline/pull/267",
+            "target": "linear:GLBZ-227",
+            "final": 0.55,
+            "feature": 0.11543194446458324,
+            "stage": "judged"
+          },
+          {
+            "source": "github:wrenfold-co/pipeline/pull/898",
+            "target": "linear:PCKZ-369",
+            "final": 0.6299999999999999,
+            "feature": 0.024483386383811555,
+            "stage": "judged"
+          },
+          {
+            "source": "github:marrow-and-vale/pipeline/pull/2943",
+            "target": "linear:CAT-461",
+            "final": 0.59,
+            "feature": 0.060491062302744814,
+            "stage": "judged"
+          },
+          {
+            "source": "github:marrow-and-vale/gateway/pull/3699",
+            "target": "linear:CAT-508",
+            "final": 0.57,
+            "feature": 0.060403654548048684,
+            "stage": "judged"
+          },
+          {
+            "source": "github:marrow-and-vale/gateway/pull/2956",
+            "target": "linear:ACC-823",
+            "final": 0.8800000000000001,
+            "feature": 0.07838520891025115,
+            "stage": "judged"
+          },
+          {
+            "source": "github:marrow-and-vale/web/pull/3037",
+            "target": "linear:ACC-734",
+            "final": 0.54,
+            "feature": 0.039415298617503425,
+            "stage": "judged"
+          },
+          {
+            "source": "github:marrow-and-vale/gateway/pull/3339",
+            "target": "linear:CAT-365",
+            "final": 0.59,
+            "feature": 0.20054323625720955,
+            "stage": "judged"
+          },
+          {
+            "source": "github:marrow-and-vale/gateway/pull/486",
+            "target": "linear:FLT-360",
+            "final": 0.51,
+            "feature": 0.09814758669318928,
+            "stage": "judged"
+          },
+          {
+            "source": "github:marrow-and-vale/web/pull/733",
+            "target": "linear:HLP-399",
+            "final": 0.86,
+            "feature": 0.02438330957746916,
+            "stage": "judged"
+          },
+          {
+            "source": "github:marrow-and-vale/web/pull/1917",
+            "target": "linear:CAL-888",
+            "final": 0.74,
+            "feature": 0.09205242468509657,
+            "stage": "judged"
+          },
+          {
+            "source": "github:kestrel-point/web/pull/111",
+            "target": "linear:PCK-32",
+            "final": 0.7599999999999999,
+            "feature": 0.02572443933540505,
+            "stage": "judged"
+          },
+          {
+            "source": "github:lumen-yard/sdk/pull/3542",
+            "target": "linear:PRD-443",
+            "final": 0.57,
+            "feature": 0.1729887552030314,
+            "stage": "judged"
+          },
+          {
+            "source": "github:lumen-yard/sdk/pull/181",
+            "target": "linear:PAT-110",
+            "final": 0.86,
+            "feature": 0.06399892878976,
+            "stage": "judged"
+          },
+          {
+            "source": "github:lumen-yard/api/pull/3633",
+            "target": "linear:STU-486",
+            "final": 0.7599999999999999,
+            "feature": 0.09442257834327579,
+            "stage": "judged"
+          },
+          {
+            "source": "github:lumen-yard/infra/pull/3032",
+            "target": "linear:PRD-314",
+            "final": 0.59,
+            "feature": 0.1052385655634798,
+            "stage": "judged"
+          }
+        ]
+      },
+      "session→pr": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 477,
+          "trusted": 280,
+          "found": 280,
+          "reached": 280,
+          "shortlisted": 0,
+          "open": 197,
+          "recall": 0.587,
+          "reach": 0.587,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 159,
+          "trusted": 0,
+          "found": 0,
+          "reached": 0,
+          "shortlisted": 0,
+          "open": 159,
+          "recall": 0,
+          "reach": 0,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "lost": {},
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "thread→pr": {
+        "suggested": 1081,
+        "precision": 0.951,
+        "ci95": [0.9364, 0.9623],
+        "unembedded": 0,
+        "links": {
+          "total": 594,
+          "trusted": 0,
+          "found": 507,
+          "reached": 517,
+          "shortlisted": 516,
+          "open": 594,
+          "recall": 0.8535,
+          "reach": 0.8704,
+          "inferredRecall": 0.8535,
+          "shortlistRecall": 0.8687
+        },
+        "paraphrase": {
+          "total": 123,
+          "trusted": 0,
+          "found": 51,
+          "reached": 51,
+          "shortlisted": 59,
+          "open": 123,
+          "recall": 0.4146,
+          "reach": 0.4146,
+          "inferredRecall": 0.4146,
+          "shortlistRecall": 0.4797
+        },
+        "lost": {
+          "judged:judge-no": 8,
+          "judged:judge-yes": 1
+        },
+        "calibration": {
+          "n": 2510,
+          "brier": 0.0489,
+          "ece": 0.0709
+        },
+        "wrong": [
+          {
+            "source": "slack:T87E7970C/C95D1C77B/1776952012.001661",
+            "target": "github:copperfield-dev/dashboard/pull/195",
+            "final": 0.52,
+            "feature": 0.12662229362660574,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/CF2C9CA0D/1780868486.001020",
+            "target": "github:copperfield-dev/pipeline/pull/2051",
+            "final": 0.8,
+            "feature": 0.05265311765099515,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/CCC0BABE4/1781485758.000719",
+            "target": "github:copperfield-dev/pipeline/pull/2924",
+            "final": 0.6299999999999999,
+            "feature": 0.05315960631048992,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/C0981CCE3/1781828941.000832",
+            "target": "github:copperfield-dev/web/pull/3756",
+            "final": 0.6299999999999999,
+            "feature": 0.15719793278456537,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/CDF876325/1787276369.000209",
+            "target": "github:copperfield-dev/pipeline/pull/2183",
+            "final": 0.61,
+            "feature": 0.09045532603741231,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/C95D1C77B/1788977679.000044",
+            "target": "github:copperfield-dev/web/pull/1822",
+            "final": 0.6299999999999999,
+            "feature": 0.04030296155662821,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/C95D1C77B/1790272780.001910",
+            "target": "github:copperfield-dev/pipeline/pull/1726",
+            "final": 0.8200000000000001,
+            "feature": 0.11243713397368316,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C327CB6B9/1777463357.001170",
+            "target": "github:wrenfold-co/dashboard/pull/218",
+            "final": 0.74,
+            "feature": 0.05316430854188443,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C95532E2F/1782002540.001047",
+            "target": "github:wrenfold-co/infra/pull/529",
+            "final": 0.58,
+            "feature": 0.1729722417617184,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C95532E2F/1784474300.000302",
+            "target": "github:wrenfold-co/dashboard/pull/3290",
+            "final": 0.56,
+            "feature": 0.013300640570319376,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C59868486/1785991297.002148",
+            "target": "github:wrenfold-co/infra/pull/3225",
+            "final": 0.57,
+            "feature": 0.021859166757927977,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C95532E2F/1786326612.001787",
+            "target": "github:wrenfold-co/dashboard/pull/1138",
+            "final": 0.5,
+            "feature": 0.09337681935278373,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C59868486/1788146520.002264",
+            "target": "github:wrenfold-co/platform/pull/3426",
+            "final": 0.53,
+            "feature": 0.043697550842192304,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/CBE3B736D/1788358649.002297",
+            "target": "github:wrenfold-co/pipeline/pull/3056",
+            "final": 0.61,
+            "feature": 0.03864112290320701,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C43BD776A/1788969231.001326",
+            "target": "github:wrenfold-co/pipeline/pull/423",
+            "final": 0.7,
+            "feature": 0.03508313419498692,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/CBE3B736D/1789765918.000904",
+            "target": "github:wrenfold-co/dashboard/pull/2912",
+            "final": 0.75,
+            "feature": 0.15524254298252135,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/CBE3B736D/1789780378.000913",
+            "target": "github:wrenfold-co/dashboard/pull/2912",
+            "final": 0.6,
+            "feature": 0.05197049048559542,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C0658875A/1791433856.002222",
+            "target": "github:wrenfold-co/pipeline/pull/2282",
+            "final": 0.84,
+            "feature": 0.07330919752695521,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CBACD222E/1777034526.001589",
+            "target": "github:marrow-and-vale/gateway/pull/1591",
+            "final": 0.75,
+            "feature": 0.1302427285644615,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CE96B6760/1778836539.000213",
+            "target": "github:marrow-and-vale/web/pull/504",
+            "final": 0.55,
+            "feature": 0.03902346738361197,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CBACD222E/1779468962.001402",
+            "target": "github:marrow-and-vale/web/pull/674",
+            "final": 0.58,
+            "feature": 0.03092490044201176,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CF272FD93/1779731086.001771",
+            "target": "github:marrow-and-vale/pipeline/pull/1533",
+            "final": 0.9499999999999998,
+            "feature": 0.05533217796527155,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CBACD222E/1780056582.002459",
+            "target": "github:marrow-and-vale/pipeline/pull/308",
+            "final": 0.57,
+            "feature": 0.05692689669612527,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CF272FD93/1780258637.002209",
+            "target": "github:marrow-and-vale/web/pull/2180",
+            "final": 0.7,
+            "feature": 0.05799075749585189,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CC3DE3F25/1781611545.000168",
+            "target": "github:marrow-and-vale/pipeline/pull/500",
+            "final": 0.57,
+            "feature": 0.027802346948774422,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CF272FD93/1781614578.002414",
+            "target": "github:marrow-and-vale/web/pull/347",
+            "final": 0.65,
+            "feature": 0.15702357830722444,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CE96B6760/1782041094.003544",
+            "target": "github:marrow-and-vale/web/pull/1985",
+            "final": 0.9100000000000001,
+            "feature": 0.13852906572874074,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CE96B6760/1782339200.001163",
+            "target": "github:marrow-and-vale/web/pull/1828",
+            "final": 0.56,
+            "feature": 0.08550425685707143,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CE96B6760/1782627207.001385",
+            "target": "github:marrow-and-vale/gateway/pull/2956",
+            "final": 0.8200000000000001,
+            "feature": 0.04511080319598848,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/C877D5C22/1784907677.001477",
+            "target": "github:marrow-and-vale/gateway/pull/211",
+            "final": 0.7100000000000001,
+            "feature": 0.024684559290170112,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CE96B6760/1785146941.001600",
+            "target": "github:marrow-and-vale/pipeline/pull/739",
+            "final": 0.61,
+            "feature": 0.03407700727698535,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CE96B6760/1786120941.000455",
+            "target": "github:marrow-and-vale/gateway/pull/2100",
+            "final": 0.7599999999999999,
+            "feature": 0.0229282134581304,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CE96B6760/1786728488.003553",
+            "target": "github:marrow-and-vale/pipeline/pull/1975",
+            "final": 0.8200000000000001,
+            "feature": 0.027166251601495394,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CF272FD93/1788574647.000537",
+            "target": "github:marrow-and-vale/pipeline/pull/620",
+            "final": 0.8700000000000001,
+            "feature": 0.06342574267492636,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CF272FD93/1788658490.000532",
+            "target": "github:marrow-and-vale/pipeline/pull/620",
+            "final": 0.85,
+            "feature": 0.08974808029108343,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CBACD222E/1791401879.000268",
+            "target": "github:marrow-and-vale/pipeline/pull/948",
+            "final": 0.6299999999999999,
+            "feature": 0.03475207084134786,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/C85700BBB/1777081862.000304",
+            "target": "github:kestrel-point/sdk/pull/649",
+            "final": 0.52,
+            "feature": 0.13645136011231543,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/CBCC841E5/1779677050.000585",
+            "target": "github:kestrel-point/sdk/pull/3359",
+            "final": 0.59,
+            "feature": 0.2556058509748317,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/C85700BBB/1781646275.001418",
+            "target": "github:kestrel-point/platform/pull/238",
+            "final": 0.52,
+            "feature": 0.05357028822283707,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/C7E874AD6/1788591933.001006",
+            "target": "github:kestrel-point/web/pull/2996",
+            "final": 0.67,
+            "feature": 0.018218039923793946,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/C85700BBB/1789209890.002347",
+            "target": "github:kestrel-point/platform/pull/3208",
+            "final": 0.930904201273313,
+            "feature": 0.930904201273313,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:T93CA7085/C77CBC36D/1790130410.001235",
+            "target": "github:kestrel-point/sdk/pull/3660",
+            "final": 0.5,
+            "feature": 0.03985952732252416,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/CECB34F8F/1790193839.002709",
+            "target": "github:kestrel-point/platform/pull/1940",
+            "final": 0.5,
+            "feature": 0.39581164592688084,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/C2A53EDD8/1779975731.001773",
+            "target": "github:lumen-yard/infra/pull/1522",
+            "final": 0.58,
+            "feature": 0.049426692509376424,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CAE83E370/1783485403.002412",
+            "target": "github:lumen-yard/api/pull/83",
+            "final": 0.59,
+            "feature": 0.06374086828079085,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CC1FF8475/1784339938.002552",
+            "target": "github:lumen-yard/infra/pull/2581",
+            "final": 0.52,
+            "feature": 0.1662564005341474,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/C2A53EDD8/1788675873.002068",
+            "target": "github:lumen-yard/sdk/pull/2871",
+            "final": 0.57,
+            "feature": 0.2179357028090628,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/C2A53EDD8/1789008438.001495",
+            "target": "github:lumen-yard/api/pull/2446",
+            "final": 0.72,
+            "feature": 0.03261085808732207,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CE9F84BC1/1789282646.000805",
+            "target": "github:lumen-yard/sdk/pull/348",
+            "final": 0.59,
+            "feature": 0.028595021964644307,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CE9F84BC1/1789511834.002400",
+            "target": "github:lumen-yard/platform/pull/329",
+            "final": 0.77,
+            "feature": 0.07346009859178446,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CE9F84BC1/1790359040.001146",
+            "target": "github:lumen-yard/platform/pull/661",
+            "final": 0.54,
+            "feature": 0.09290751629338682,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CFFCEBE96/1791325220.001973",
+            "target": "github:lumen-yard/platform/pull/1837",
+            "final": 0.58,
+            "feature": 0.007414422723045264,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CE9F84BC1/1792209730.000852",
+            "target": "github:lumen-yard/infra/pull/3019",
+            "final": 0.7,
+            "feature": 0.025978434633946165,
+            "stage": "judged"
+          }
+        ]
+      },
+      "thread→ticket": {
+        "suggested": 1542,
+        "precision": 0.9403,
+        "ci95": [0.9274, 0.9511],
+        "unembedded": 0,
+        "links": {
+          "total": 1320,
+          "trusted": 0,
+          "found": 1122,
+          "reached": 1223,
+          "shortlisted": 1151,
+          "open": 1320,
+          "recall": 0.85,
+          "reach": 0.9265,
+          "inferredRecall": 0.85,
+          "shortlistRecall": 0.872
+        },
+        "paraphrase": {
+          "total": 858,
+          "trusted": 0,
+          "found": 736,
+          "reached": 761,
+          "shortlisted": 765,
+          "open": 858,
+          "recall": 0.8578,
+          "reach": 0.8869,
+          "inferredRecall": 0.8578,
+          "shortlistRecall": 0.8916
+        },
+        "lost": {
+          "judged:judge-no": 27,
+          "judged:judge-yes": 2
+        },
+        "calibration": {
+          "n": 2543,
+          "brier": 0.0508,
+          "ece": 0.0768
+        },
+        "wrong": [
+          {
+            "source": "slack:T87E7970C/C95D1C77B/1777812968.000778",
+            "target": "linear:CATZ-112",
+            "final": 0.55,
+            "feature": 0.19628054139828602,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/C95D1C77B/1780076522.000192",
+            "target": "linear:CATZ-163",
+            "final": 0.68,
+            "feature": 0.02846990142333195,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/CF2C9CA0D/1780868486.001020",
+            "target": "linear:HLPZ-118",
+            "final": 0.72,
+            "feature": 0.058988434439121454,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/C0981CCE3/1780943393.002793",
+            "target": "linear:HLPZ-84",
+            "final": 0.51,
+            "feature": 0.052835182708743635,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/C0981CCE3/1781200126.002038",
+            "target": "linear:WHSZ-697",
+            "final": 0.85,
+            "feature": 0.10749246053616993,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/CCC0BABE4/1781829884.000259",
+            "target": "linear:WHSZ-729",
+            "final": 0.7299999999999999,
+            "feature": 0.16603470070595716,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/CDF876325/1784272890.000710",
+            "target": "linear:ACCZ-164",
+            "final": 0.86,
+            "feature": 0.08851640136473234,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/C95D1C77B/1784472279.000170",
+            "target": "linear:CATZ-99",
+            "final": 0.6,
+            "feature": 0.17400462659237004,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/CF2C9CA0D/1784633106.002377",
+            "target": "linear:HLPZ-860",
+            "final": 0.6,
+            "feature": 0.11532840004672067,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/CCC0BABE4/1785280743.002209",
+            "target": "linear:WHSZ-136",
+            "final": 0.79,
+            "feature": 0.22061580539682932,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/CCC0BABE4/1786329591.001261",
+            "target": "linear:WHSZ-390",
+            "final": 0.59,
+            "feature": 0.04418817379118775,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/CDF876325/1786517709.000510",
+            "target": "linear:ACCZ-687",
+            "final": 0.51,
+            "feature": 0.05950840500470972,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/CCC0BABE4/1787368673.000036",
+            "target": "linear:WHSZ-184",
+            "final": 0.72,
+            "feature": 0.2765597952159932,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/C0981CCE3/1788057528.002871",
+            "target": "linear:CALZ-690",
+            "final": 0.67,
+            "feature": 0.054394402933860664,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/C95D1C77B/1788977679.000044",
+            "target": "linear:CATZ-327",
+            "final": 0.67,
+            "feature": 0.04993152506909944,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/C0981CCE3/1789046194.003052",
+            "target": "linear:CATZ-491",
+            "final": 0.65,
+            "feature": 0.25398168192351045,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/C0981CCE3/1789081478.002400",
+            "target": "linear:HLPZ-886",
+            "final": 0.55,
+            "feature": 0.5586549471214445,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/CCC0BABE4/1789092715.001545",
+            "target": "linear:WHSZ-609",
+            "final": 0.7100000000000001,
+            "feature": 0.1952408401278293,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/CCB54C5C4/1789699747.000968",
+            "target": "linear:CALZ-769",
+            "final": 0.6299999999999999,
+            "feature": 0.6173596173753834,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T87E7970C/CDF876325/1791763566.000706",
+            "target": "linear:ACCZ-786",
+            "final": 0.65,
+            "feature": 0.2792286735293966,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C95532E2F/1779631997.000796",
+            "target": "linear:CRSZ-440",
+            "final": 0.51,
+            "feature": 0.4625186638180083,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C59868486/1780417727.000939",
+            "target": "linear:VEHZ-865",
+            "final": 0.8700000000000001,
+            "feature": 0.16444713263291857,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C59868486/1781126992.001658",
+            "target": "linear:VEHZ-320",
+            "final": 0.62,
+            "feature": 0.24416754038440777,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C59868486/1781136672.000367",
+            "target": "linear:VEHZ-842",
+            "final": 0.7,
+            "feature": 0.40996789479791984,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C43BD776A/1782946016.002378",
+            "target": "linear:CLNZ-780",
+            "final": 0.65,
+            "feature": 0.2688359456609583,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C43BD776A/1782948656.002372",
+            "target": "linear:CLNZ-780",
+            "final": 0.74,
+            "feature": 0.39576437406652526,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C59868486/1784159493.001032",
+            "target": "linear:VEHZ-728",
+            "final": 0.72,
+            "feature": 0.14674430311519068,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C327CB6B9/1784596035.001652",
+            "target": "linear:PCKZ-531",
+            "final": 0.5,
+            "feature": 0.014658688174556239,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/CBE3B736D/1785420318.000022",
+            "target": "linear:GLBZ-893",
+            "final": 0.77,
+            "feature": 0.10366894341487819,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C59868486/1785463398.002440",
+            "target": "linear:VEHZ-776",
+            "final": 0.86,
+            "feature": 0.1140006814204209,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C59868486/1787288708.001856",
+            "target": "linear:VEHZ-693",
+            "final": 0.8,
+            "feature": 0.12324187802483501,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C0658875A/1788697597.001080",
+            "target": "linear:GLBZ-153",
+            "final": 0.79,
+            "feature": 0.1180434581359318,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C95532E2F/1788884844.002242",
+            "target": "linear:CRSZ-97",
+            "final": 0.65,
+            "feature": 0.6749877378743665,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C95532E2F/1789339199.002234",
+            "target": "linear:CRSZ-570",
+            "final": 0.67,
+            "feature": 0.2371128714531159,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/CBE3B736D/1790034797.000058",
+            "target": "linear:GLBZ-533",
+            "final": 0.81,
+            "feature": 0.19077724783973107,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/C327CB6B9/1790974318.001870",
+            "target": "linear:PCKZ-878",
+            "final": 0.52,
+            "feature": 0.041400975348092034,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T410D1AAB/CBE3B736D/1791564780.000033",
+            "target": "linear:GLBZ-227",
+            "final": 0.5,
+            "feature": 0.09134992616431674,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CE96B6760/1780255763.002634",
+            "target": "linear:CAT-781",
+            "final": 0.6,
+            "feature": 0.3624271486168343,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CE96B6760/1782041094.003544",
+            "target": "linear:HLP-743",
+            "final": 0.93,
+            "feature": 0.44758571369216726,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/C843D98CB/1782171627.001555",
+            "target": "linear:FLT-501",
+            "final": 0.68,
+            "feature": 0.11672665082189684,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CC3DE3F25/1782313926.002290",
+            "target": "linear:ACC-610",
+            "final": 0.68,
+            "feature": 0.19314951759783539,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/C843D98CB/1782446796.001552",
+            "target": "linear:FLT-501",
+            "final": 0.8,
+            "feature": 0.19281184765404724,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CE96B6760/1782655655.003217",
+            "target": "linear:ACC-610",
+            "final": 0.51,
+            "feature": 0.1036003758589289,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CE96B6760/1782885144.000412",
+            "target": "linear:ACC-749",
+            "final": 0.57,
+            "feature": 0.3395026814255272,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CBACD222E/1783074301.000871",
+            "target": "linear:CAL-475",
+            "final": 0.67,
+            "feature": 0.06726391499109226,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/C843D98CB/1783348039.001396",
+            "target": "linear:FLT-328",
+            "final": 0.8200000000000001,
+            "feature": 0.12845057385853392,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CC3DE3F25/1784716278.000637",
+            "target": "linear:ACC-734",
+            "final": 0.58,
+            "feature": 0.34178924399196203,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CBACD222E/1785809419.002270",
+            "target": "linear:CAL-395",
+            "final": 0.54,
+            "feature": 0.4295774367870186,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CC3DE3F25/1785866284.001833",
+            "target": "linear:ACC-749",
+            "final": 0.5,
+            "feature": 0.07845078865339862,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CE96B6760/1786033749.000277",
+            "target": "linear:CAT-365",
+            "final": 0.51,
+            "feature": 0.5725808560280438,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CE96B6760/1786120941.000455",
+            "target": "linear:CAL-890",
+            "final": 0.61,
+            "feature": 0.3461522240197754,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/C877D5C22/1786346035.001014",
+            "target": "linear:HLP-664",
+            "final": 0.8200000000000001,
+            "feature": 0.10621322995950558,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CE96B6760/1786728488.003553",
+            "target": "linear:FLT-492",
+            "final": 0.8999999999999999,
+            "feature": 0.28126245420098467,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/C877D5C22/1788143801.000109",
+            "target": "linear:HLP-399",
+            "final": 0.8999999999999999,
+            "feature": 0.2821012705093513,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CC3DE3F25/1789252219.000542",
+            "target": "linear:ACC-648",
+            "final": 0.52,
+            "feature": 0.37336667035084153,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/C843D98CB/1791094758.000676",
+            "target": "linear:FLT-26",
+            "final": 0.57,
+            "feature": 0.5279043573484958,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CE96B6760/1792503982.000557",
+            "target": "linear:ACC-100",
+            "final": 0.79,
+            "feature": 0.1521889739974734,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T21A7C843/CC3DE3F25/1792627902.001998",
+            "target": "linear:ACC-853",
+            "final": 0.6,
+            "feature": 0.2414787760733323,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/CBCC841E5/1777077572.000261",
+            "target": "linear:EVT-357",
+            "final": 0.72,
+            "feature": 0.14034420439207046,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/C7E874AD6/1779699500.000899",
+            "target": "linear:PCK-398",
+            "final": 0.62,
+            "feature": 0.12994620588972589,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/C77CBC36D/1779783635.000098",
+            "target": "linear:CRS-560",
+            "final": 0.64,
+            "feature": 0.059745462380139294,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/C847D3DFB/1779924951.000842",
+            "target": "linear:CLN-752",
+            "final": 0.51,
+            "feature": 0.3113206819477889,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/C85700BBB/1782337674.002132",
+            "target": "linear:GLB-640",
+            "final": 0.7299999999999999,
+            "feature": 0.2012659153918752,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/C77CBC36D/1782467942.000881",
+            "target": "linear:CRS-166",
+            "final": 0.57,
+            "feature": 0.18675422357930022,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/CECB34F8F/1782761575.000116",
+            "target": "linear:GLB-14",
+            "final": 0.65,
+            "feature": 0.012210605668488882,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/CBCC841E5/1782904647.001564",
+            "target": "linear:EVT-500",
+            "final": 0.81,
+            "feature": 0.4584652207702256,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/CECB34F8F/1783390064.002885",
+            "target": "linear:GLB-654",
+            "final": 0.5,
+            "feature": 0.05136627609676241,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/C7E874AD6/1783513187.001394",
+            "target": "linear:PCK-326",
+            "final": 0.7100000000000001,
+            "feature": 0.11520140332365955,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/CBCC841E5/1784448322.002307",
+            "target": "linear:EVT-763",
+            "final": 0.59,
+            "feature": 0.22859410894589088,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/C85700BBB/1784624364.003654",
+            "target": "linear:PCK-539",
+            "final": 0.75,
+            "feature": 0.13120246256944731,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/C85700BBB/1785931263.003618",
+            "target": "linear:CRS-186",
+            "final": 0.55,
+            "feature": 0.09232282040945686,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/CBCC841E5/1787247937.002735",
+            "target": "linear:EVT-380",
+            "final": 0.74,
+            "feature": 0.6272522325937337,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/C847D3DFB/1788481301.000463",
+            "target": "linear:CLN-704",
+            "final": 0.5,
+            "feature": 0.19004197624002528,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T93CA7085/CECB34F8F/1790993422.002370",
+            "target": "linear:GLB-772",
+            "final": 0.75,
+            "feature": 0.20833362158399807,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CC7EA8EBF/1777900846.000583",
+            "target": "linear:STU-395",
+            "final": 0.68,
+            "feature": 0.07979192982100979,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CC7EA8EBF/1778486309.000613",
+            "target": "linear:STU-512",
+            "final": 0.62,
+            "feature": 0.09521719964241888,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CC7EA8EBF/1779270777.003572",
+            "target": "linear:AGT-844",
+            "final": 0.57,
+            "feature": 0.20662491059977597,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CAE83E370/1779334315.002296",
+            "target": "linear:PRD-460",
+            "final": 0.67,
+            "feature": 0.3274022054809995,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CFFCEBE96/1780865793.001585",
+            "target": "linear:TRK-587",
+            "final": 0.62,
+            "feature": 0.14599826407043168,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CE9F84BC1/1781856998.002366",
+            "target": "linear:AGT-577",
+            "final": 0.62,
+            "feature": 0.1161705681186634,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CAE83E370/1782154162.002762",
+            "target": "linear:PRD-445",
+            "final": 0.8800000000000001,
+            "feature": 0.07589283757334467,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CC7EA8EBF/1782580061.003413",
+            "target": "linear:STU-58",
+            "final": 0.53,
+            "feature": 0.1551205835935156,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/C2A53EDD8/1782661806.002247",
+            "target": "linear:STU-58",
+            "final": 0.6,
+            "feature": 0.18782788785161506,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CC7EA8EBF/1784293028.003057",
+            "target": "linear:PAT-291",
+            "final": 0.54,
+            "feature": 0.13022363683524765,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CC7EA8EBF/1784583618.001169",
+            "target": "linear:AGT-169",
+            "final": 0.61,
+            "feature": 0.13820959361790247,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/C2A53EDD8/1785711717.002352",
+            "target": "linear:STU-800",
+            "final": 0.57,
+            "feature": 0.0687574156289346,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CC7EA8EBF/1788686199.003142",
+            "target": "linear:PRD-640",
+            "final": 0.65,
+            "feature": 0.41739377280519174,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CE9F84BC1/1788915808.002165",
+            "target": "linear:AGT-413",
+            "final": 0.9100000000000001,
+            "feature": 0.012613744227847473,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CE9F84BC1/1789282646.000805",
+            "target": "linear:AGT-242",
+            "final": 0.6299999999999999,
+            "feature": 0.39424117694517863,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CC7EA8EBF/1790385334.003024",
+            "target": "linear:PRD-420",
+            "final": 0.64,
+            "feature": 0.16543443312512024,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CAE83E370/1790478323.001092",
+            "target": "linear:PRD-640",
+            "final": 0.55,
+            "feature": 0.06768016324416344,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T192DC185/CE9F84BC1/1791985117.002111",
+            "target": "linear:AGT-128",
+            "final": 0.7,
+            "feature": 0.4119360649079968,
+            "stage": "judged"
+          }
+        ]
+      },
+      "touches": {
+        "suggested": 2688,
+        "precision": 0.9967,
+        "ci95": [0.9936, 0.9982],
+        "unembedded": 0,
+        "links": {
+          "total": 2803,
+          "trusted": 470,
+          "found": 2212,
+          "reached": 2642,
+          "shortlisted": 1742,
+          "open": 2333,
+          "recall": 0.7892,
+          "reach": 0.9426,
+          "inferredRecall": 0.7467,
+          "shortlistRecall": 0.7467
+        },
+        "paraphrase": {
+          "total": 572,
+          "trusted": 16,
+          "found": 16,
+          "reached": 468,
+          "shortlisted": 0,
+          "open": 556,
+          "recall": 0.028,
+          "reach": 0.8182,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "lost": {},
+        "calibration": {
+          "n": 841,
+          "brier": 0.0204,
+          "ece": 0.0868
+        },
+        "wrong": [
+          {
+            "source": "github:copperfield-dev/web/deployments/40608",
+            "target": "linear:WHSZ-908",
+            "final": 0.78,
+            "feature": 0.2527709005728016,
+            "stage": "judged"
+          },
+          {
+            "source": "github:copperfield-dev/sdk/deployments/78323",
+            "target": "linear:WHSZ-716",
+            "final": 0.59,
+            "feature": 0.012801995318972534,
+            "stage": "judged"
+          },
+          {
+            "source": "github:wrenfold-co/dashboard/deployments/55392",
+            "target": "linear:PCKZ-422",
+            "final": 0.8200000000000001,
+            "feature": 0.05950820655869096,
+            "stage": "judged"
+          },
+          {
+            "source": "github:marrow-and-vale/pipeline/deployments/87069",
+            "target": "linear:CAL-767",
+            "final": 0.65,
+            "feature": 0.2098648402534377,
+            "stage": "judged"
+          },
+          {
+            "source": "github:marrow-and-vale/web/deployments/87874",
+            "target": "linear:CAL-442",
+            "final": 0.69,
+            "feature": 0.061433013139209534,
+            "stage": "judged"
+          },
+          {
+            "source": "github:marrow-and-vale/gateway/deployments/85580",
+            "target": "linear:CAL-451",
+            "final": 0.54,
+            "feature": 0.23661864065360178,
+            "stage": "judged"
+          },
+          {
+            "source": "github:kestrel-point/sdk/deployments/32359",
+            "target": "linear:EVT-200",
+            "final": 0.9100000000000001,
+            "feature": 0.06187556900558962,
+            "stage": "judged"
+          },
+          {
+            "source": "github:lumen-yard/api/deployments/70015",
+            "target": "linear:TRK-541",
+            "final": 0.78,
+            "feature": 0.012698519941465602,
+            "stage": "judged"
+          },
+          {
+            "source": "github:lumen-yard/infra/deployments/62307",
+            "target": "linear:STU-800",
+            "final": 0.64,
+            "feature": 0.06875049449765235,
+            "stage": "judged"
+          }
+        ]
+      }
+    }
+  }
+}

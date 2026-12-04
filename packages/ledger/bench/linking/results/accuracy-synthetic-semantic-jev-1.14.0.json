@@ -37,11 +37,12 @@
     }
   },
   "latency": {
-    "linkerMs": 126228,
-    "embedMs": 120757,
-    "linkerMsPer1kEvents": 2461,
+    "linkerMs": 124426,
+    "embedMs": 118890,
+    "linkerMsPer1kEvents": 2426,
     "unembeddedDecisions": 0,
-    "failedCalls": 0
+    "failedCalls": 0,
+    "failures": {}
   },
   "gates": {
     "commit→pr": null,
@@ -169,12 +170,12 @@
         "unembedded": 0,
         "links": {
           "total": 3400,
-          "trusted": 3396,
-          "found": 3396,
+          "trusted": 2821,
+          "found": 2821,
           "reached": 2821,
           "shortlisted": 0,
-          "open": 4,
-          "recall": 0.9988,
+          "open": 579,
+          "recall": 0.8297,
           "reach": 0.8297,
           "inferredRecall": 0,
           "shortlistRecall": 0
@@ -206,15 +207,15 @@
         "unembedded": 0,
         "links": {
           "total": 968,
-          "trusted": 610,
-          "found": 797,
+          "trusted": 532,
+          "found": 789,
           "reached": 789,
-          "shortlisted": 273,
-          "open": 358,
-          "recall": 0.8233,
+          "shortlisted": 343,
+          "open": 436,
+          "recall": 0.8151,
           "reach": 0.8151,
-          "inferredRecall": 0.5223,
-          "shortlistRecall": 0.7626
+          "inferredRecall": 0.5894,
+          "shortlistRecall": 0.7867
         },
         "paraphrase": {
           "total": 358,
@@ -269,12 +270,12 @@
         "unembedded": 0,
         "links": {
           "total": 226,
-          "trusted": 160,
-          "found": 160,
+          "trusted": 125,
+          "found": 125,
           "reached": 125,
           "shortlisted": 0,
-          "open": 66,
-          "recall": 0.708,
+          "open": 101,
+          "recall": 0.5531,
           "reach": 0.5531,
           "inferredRecall": 0,
           "shortlistRecall": 0
@@ -306,15 +307,15 @@
         "unembedded": 0,
         "links": {
           "total": 292,
-          "trusted": 217,
-          "found": 237,
+          "trusted": 0,
+          "found": 213,
           "reached": 220,
-          "shortlisted": 49,
-          "open": 75,
-          "recall": 0.8116,
+          "shortlisted": 261,
+          "open": 292,
+          "recall": 0.7295,
           "reach": 0.7534,
-          "inferredRecall": 0.2667,
-          "shortlistRecall": 0.6533
+          "inferredRecall": 0.7295,
+          "shortlistRecall": 0.8938
         },
         "paraphrase": {
           "total": 74,
@@ -329,9 +330,9 @@
           "shortlistRecall": 0.6486
         },
         "lost": {
-          "abstain": 9,
+          "abstain": 23,
           "judged:judge-no": 4,
-          "judged:judge-yes": 16
+          "judged:judge-yes": 21
         },
         "calibration": {
           "n": 855,
@@ -383,15 +384,15 @@
         "unembedded": 0,
         "links": {
           "total": 657,
-          "trusted": 244,
-          "found": 547,
+          "trusted": 0,
+          "found": 530,
           "reached": 556,
-          "shortlisted": 383,
-          "open": 413,
-          "recall": 0.8326,
+          "shortlisted": 610,
+          "open": 657,
+          "recall": 0.8067,
           "reach": 0.8463,
-          "inferredRecall": 0.7337,
-          "shortlistRecall": 0.9274
+          "inferredRecall": 0.8067,
+          "shortlistRecall": 0.9285
         },
         "paraphrase": {
           "total": 413,
@@ -439,15 +440,15 @@
         "unembedded": 0,
         "links": {
           "total": 1417,
-          "trusted": 1134,
-          "found": 1134,
+          "trusted": 234,
+          "found": 517,
           "reached": 283,
-          "shortlisted": 0,
-          "open": 283,
-          "recall": 0.8003,
+          "shortlisted": 283,
+          "open": 1183,
+          "recall": 0.3649,
           "reach": 0.1997,
-          "inferredRecall": 0,
-          "shortlistRecall": 0
+          "inferredRecall": 0.2392,
+          "shortlistRecall": 0.2392
         },
         "paraphrase": {
           "total": 291,
@@ -505,12 +506,12 @@
         "unembedded": 0,
         "links": {
           "total": 7005,
-          "trusted": 7002,
-          "found": 7002,
+          "trusted": 5817,
+          "found": 5817,
           "reached": 5817,
           "shortlisted": 0,
-          "open": 3,
-          "recall": 0.9996,
+          "open": 1188,
+          "recall": 0.8304,
           "reach": 0.8304,
           "inferredRecall": 0,
           "shortlistRecall": 0
@@ -542,15 +543,15 @@
         "unembedded": 0,
         "links": {
           "total": 2037,
-          "trusted": 1328,
-          "found": 1568,
+          "trusted": 720,
+          "found": 1517,
           "reached": 1517,
-          "shortlisted": 453,
-          "open": 709,
-          "recall": 0.7698,
+          "shortlisted": 1010,
+          "open": 1317,
+          "recall": 0.7447,
           "reach": 0.7447,
-          "inferredRecall": 0.3385,
-          "shortlistRecall": 0.6389
+          "inferredRecall": 0.6052,
+          "shortlistRecall": 0.7669
         },
         "paraphrase": {
           "total": 709,
@@ -591,12 +592,12 @@
         "unembedded": 0,
         "links": {
           "total": 517,
-          "trusted": 358,
-          "found": 358,
+          "trusted": 313,
+          "found": 313,
           "reached": 313,
           "shortlisted": 0,
-          "open": 159,
-          "recall": 0.6925,
+          "open": 204,
+          "recall": 0.6054,
           "reach": 0.6054,
           "inferredRecall": 0,
           "shortlistRecall": 0
@@ -628,15 +629,15 @@
         "unembedded": 0,
         "links": {
           "total": 611,
-          "trusted": 447,
-          "found": 466,
+          "trusted": 0,
+          "found": 391,
           "reached": 418,
-          "shortlisted": 92,
-          "open": 164,
-          "recall": 0.7627,
+          "shortlisted": 515,
+          "open": 611,
+          "recall": 0.6399,
           "reach": 0.6841,
-          "inferredRecall": 0.1159,
-          "shortlistRecall": 0.561
+          "inferredRecall": 0.6399,
+          "shortlistRecall": 0.8429
         },
         "paraphrase": {
           "total": 139,
@@ -651,9 +652,9 @@
           "shortlistRecall": 0.6043
         },
         "lost": {
-          "abstain": 32,
-          "judged:judge-no": 12,
-          "judged:judge-yes": 29
+          "abstain": 57,
+          "judged:judge-no": 15,
+          "judged:judge-yes": 52
         },
         "calibration": {
           "n": 1650,
@@ -684,15 +685,15 @@
         "unembedded": 0,
         "links": {
           "total": 1288,
-          "trusted": 473,
-          "found": 972,
+          "trusted": 0,
+          "found": 901,
           "reached": 975,
-          "shortlisted": 711,
-          "open": 815,
-          "recall": 0.7547,
+          "shortlisted": 1122,
+          "open": 1288,
+          "recall": 0.6995,
           "reach": 0.757,
-          "inferredRecall": 0.6123,
-          "shortlistRecall": 0.8724
+          "inferredRecall": 0.6995,
+          "shortlistRecall": 0.8711
         },
         "paraphrase": {
           "total": 815,
@@ -707,9 +708,9 @@
           "shortlistRecall": 0.8724
         },
         "lost": {
-          "judged:judge-yes": 130,
-          "judged:judge-no": 56,
-          "abstain": 26
+          "judged:judge-yes": 134,
+          "judged:judge-no": 57,
+          "abstain": 30
         },
         "calibration": {
           "n": 2147,
@@ -831,15 +832,15 @@
         "unembedded": 0,
         "links": {
           "total": 2838,
-          "trusted": 2314,
-          "found": 2314,
+          "trusted": 463,
+          "found": 953,
           "reached": 490,
-          "shortlisted": 0,
-          "open": 524,
-          "recall": 0.8154,
+          "shortlisted": 490,
+          "open": 2375,
+          "recall": 0.3358,
           "reach": 0.1727,
-          "inferredRecall": 0,
-          "shortlistRecall": 0
+          "inferredRecall": 0.2063,
+          "shortlistRecall": 0.2063
         },
         "paraphrase": {
           "total": 536,
