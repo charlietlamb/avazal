@@ -97,7 +97,7 @@ The follow-up compares lookup ceilings of 0, 1, 3, 5 and 8, keeping the shortlis
 
 The cascade holds the upper cutoff at 0.80 and the lookup ceiling at three, and varies the lower cutoff across 0.20, 0.35 and 0.50. The higher-effort arm repeats the 0.35 policy but spends one additional Jev call independently checking proposed links for concrete contradictory evidence or a plausible sibling/alternative relation. It can only reduce confidence and may abstain; it cannot invent links. This is additional Jev verification, not a provider reasoning-effort setting or a second model.
 
-Use three blocked repeats of the same L1 dev rows with original, rotated and reversed candidate order. This tests sensitivity to presentation order; identical prompts intentionally share cached answers, so repeats are not independent draws or extra labels. Report each point's work/exact precision and recall, abstention, selected lookups, price per focal, observed and recorded provider p95, failures, and fresh vs cached calls. Compare the low-cost frontier rather than spending the cap for its own sake. From `packages/ledger`, the dry matrix is `bun bench/linking/approaches/agentic/compare-dev.ts L1 /tmp/agentic-sweep-0-dry.json --sweep-repeat=0 --dry` (repeat values 0, 1, 2; use a different output path per repeat). All three repeats pass the dry test. The provisional live sweep below ran on the old arena with explicit approval; a corrected-arena replay is still pending.
+Use three blocked repeats of the same L1 dev rows with original, rotated and reversed candidate order. This tests sensitivity to presentation order; identical prompts intentionally share cached answers, so repeats are not independent draws or extra labels. Report each point's work/exact precision and recall, abstention, selected lookups, price per focal, observed and recorded provider p95, failures, and fresh vs cached calls. Compare the low-cost frontier rather than spending the cap for its own sake. From `packages/ledger`, the dry matrix is `bun bench/linking/approaches/agentic/compare-dev.ts L1 /tmp/agentic-sweep-0-dry.json --sweep-repeat=0 --dry` (repeat values 0, 1, 2; use a different output path per repeat). All three repeats pass the dry test. The provisional live sweep below ran on the old arena with explicit approval; the three selected points were then replayed on the corrected arena from cache.
 
 ## Provisional live L1 dev sweep
 
@@ -123,4 +123,14 @@ The three runs made 3,678 Jev decisions, including 459 fresh requests, for $0.03
 - `27a5890d6d2559058e77f8b397ed0b13737c97b425f24549d218c2c68d8f00c4`
 - `b4e24c155ed677166a12a61ab1bc114b21ac8f1dfc85f4c2ebc654e2927a16d9`
 
-Re-score from cache on the corrected arena with no live fallback. A cache miss after view or prompt changes means that arm cannot be replayed from old answers; retain and distinguish the archived raw-decision score from a corrected-view run.
+## Corrected L1 dev scoring for selected points
+
+On arena `707e2d80`, scores from the archived decisions matched the cache-only replay in all nine point/repeat comparisons. There were no cache misses, fresh calls or failed rows. The corrected scorer deduplicates work picks and counts failures separately. The remaining sweep points above have not been rescored on this head.
+
+| Point | Exact precision / recall | Work precision / recall |
+| --- | ---: | ---: |
+| Static, zero lookups | 45.33% / 47.22% | 71.52% / 40.91% |
+| Always-agentic, at most one lookup | 46.98% / 48.61% | 72.52% / 40.91% |
+| Cascade, 0.20–0.80 routing window, at most three reads | 47.32% / 49.31% | 73.23% / 42.42% |
+
+These are means across three orderings of the same L1 dev focals, not evidence from independent or held-out labels. The cascade led both recall measures and is the candidate to combine with other approaches; the one-read policy is the lower-latency comparator, and static remains the control. L2/L3 and the production auto-accept gate remain unmet.
