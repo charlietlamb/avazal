@@ -1,15 +1,10 @@
 import { APIError, getOAuthState } from "better-auth/api";
-import { Effect, Either, Schema } from "effect";
+import { Schema } from "effect";
 
 export interface IssuerClients {
   readonly legacy?: boolean;
   readonly prefix: string;
 }
-
-class ForeignContinuation extends Schema.TaggedError<ForeignContinuation>()(
-  "ForeignContinuation",
-  {}
-) {}
 
 const LEGACY_CLIENT_ID = /^[A-Za-z]+$/;
 
@@ -18,15 +13,14 @@ const owns = (clients: IssuerClients, clientId: string | null) =>
   (clientId.startsWith(clients.prefix) ||
     (clients.legacy === true && LEGACY_CLIENT_ID.test(clientId)));
 
-const signedQuery = (clients: IssuerClients) =>
-  Schema.String.pipe(
-    Schema.filter((query) =>
-      owns(clients, new URLSearchParams(query).get("client_id"))
+const continuations = (clients: IssuerClients) => {
+  const query = Schema.optional(
+    Schema.String.pipe(
+      Schema.filter((signed) =>
+        owns(clients, new URLSearchParams(signed).get("client_id"))
+      )
     )
   );
-
-const continuations = (clients: IssuerClients) => {
-  const query = Schema.optional(signedQuery(clients));
   return {
     body: Schema.Struct({
       oauth_query: query,
@@ -44,15 +38,6 @@ const invalidIssuer = () =>
     error_description: "This sign-in belongs to another Avazal app",
   });
 
-const verify = (check: Effect.Effect<unknown, unknown>) =>
-  Effect.runPromise(
-    check.pipe(
-      Effect.mapError(() => new ForeignContinuation()),
-      Effect.withSpan("OAuthIssuer.verifyContinuation"),
-      Effect.either
-    )
-  );
-
 export const carriesContinuation = (body: unknown) =>
   typeof body === "object" &&
   body !== null &&
@@ -60,21 +45,14 @@ export const carriesContinuation = (body: unknown) =>
 
 export const issuerBinding = (clients: IssuerClients) => {
   const schemas = continuations(clients);
+  const ownsBody = Schema.is(schemas.body);
+  const ownsState = Schema.is(schemas.persisted);
   return {
-    body: async (body: unknown): Promise<undefined> => {
-      if (
-        Either.isLeft(await verify(Schema.decodeUnknown(schemas.body)(body)))
-      ) {
+    verify: (body: unknown) => {
+      if (!ownsBody(body)) {
         throw invalidIssuer();
       }
     },
-    ownsPersisted: async () =>
-      Either.isRight(
-        await verify(
-          Effect.promise(() => getOAuthState()).pipe(
-            Effect.flatMap(Schema.decodeUnknown(schemas.persisted))
-          )
-        )
-      ),
+    ownsPersisted: () => getOAuthState().then(ownsState, () => false),
   };
 };
