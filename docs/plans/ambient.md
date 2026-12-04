@@ -88,7 +88,7 @@ A team can add a label in plain words once it needs one, never during setup: a n
 
 ## The brain: connecting related things
 
-Classification says what a message is; the brain says what it belongs to. It is the live link layer, fed by every labelled message. The event ledger's refs replace it; see [ledger architecture](../ledger/architecture.md) §9.
+Classification says what a message is; the brain says what it belongs to. It is the live link layer, fed by every labelled message. The event ledger's refs replace it ([ledger design](../ledger/design.md)).
 
 ### What it connects
 
