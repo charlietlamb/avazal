@@ -13,6 +13,8 @@ export interface MentionContext {
   readonly subject: string;
 }
 
+const githubRepo = /^github:([^/]+\/[^/]+)\//u;
+
 const titleKinds: ReadonlySet<SubjectKind> = new Set([
   "pr",
   "session",
@@ -119,8 +121,11 @@ export const resolveMention = (
     return emptyFindings();
   }
   const number = mention.target;
+  const repo = githubRepo.exec(context.subject)?.[1];
   const byNumber = () => {
-    const owners = [...(index.prNumbers.get(number) ?? [])];
+    const owners = [...(index.prNumbers.get(number) ?? [])].filter(
+      (owner) => repo === undefined || owner.startsWith(`github:${repo}/`)
+    );
     return owners.reduce(
       (found, owner) =>
         merge(found, produce(context, mention, owner, owners.length)),

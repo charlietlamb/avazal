@@ -26,7 +26,8 @@
     "seed": "bun bench/seed.ts",
     "bench": "bun bench/run.ts",
     "bench:search": "bun bench/search-ingest.ts",
-    "test:postgres": "LEDGER_TEST_POSTGRES=1 bun test tests/store.test.ts"
+    "test:postgres": "LEDGER_TEST_POSTGRES=1 bun test tests/store.test.ts",
+    "eval:linking": "bun bench/linking/eval.ts"
   },
   "dependencies": {
     "@effect/platform": "catalog:",

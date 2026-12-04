@@ -52,7 +52,7 @@ const add = <K, V>(map: Map<K, Set<V>>, key: K, value: V) => {
 const anchorTitle = (input: LinkInput) =>
   typeof input.data?.title === "string" ? input.data.title : input.title;
 
-export const fileTitles = (data: LinkInput["data"]) =>
+const fileTitles = (data: LinkInput["data"]) =>
   Array.isArray(data?.files)
     ? data.files
         .map((file: unknown) =>
@@ -63,6 +63,14 @@ export const fileTitles = (data: LinkInput["data"]) =>
         .join(" ")
     : "";
 
+export const branchSlot = (repo: string | undefined, branch: string) =>
+  `branch:${repo?.toLowerCase() ?? "*"}:${branch.toLowerCase()}`;
+
+const branchSlots = (repo: string, branch: string) => [
+  branchSlot(repo, branch),
+  branchSlot(undefined, branch),
+];
+
 export class OrgIndex {
   readonly subjects = new Map<string, SubjectInfo>();
   readonly threads = new Map<string, ThreadInfo>();
@@ -70,13 +78,14 @@ export class OrgIndex {
   readonly postings = new Map<string, Set<string>>();
   readonly shaOwners = new Map<string, Set<string>>();
   readonly branchOwners = new Map<string, Set<string>>();
+  readonly anchorsByPerson = new Map<string, Set<string>>();
   anchors = 0;
 
   observe(input: LinkInput, person: string | undefined, at: number) {
     const existing = this.subjects.get(input.subject);
     const info = existing ?? this.create(input, at);
     if (person) {
-      info.people.add(person);
+      this.attribute(info, person);
       info.author ??= person;
     }
     info.first = Math.min(info.first, at);
@@ -132,12 +141,21 @@ export class OrgIndex {
     return thread;
   }
 
+  attribute(info: SubjectInfo, person: string) {
+    info.people.add(person);
+    if (isAnchor(info.kind)) {
+      add(this.anchorsByPerson, person, info.subject);
+    }
+  }
+
   ownSha(sha: string, subject: string) {
     add(this.shaOwners, sha.toLowerCase(), subject);
   }
 
-  ownBranch(branch: string, subject: string) {
-    add(this.branchOwners, branch.toLowerCase(), subject);
+  ownBranch(repo: string, branch: string, subject: string) {
+    for (const key of branchSlots(repo, branch)) {
+      add(this.branchOwners, key, subject);
+    }
   }
 
   idf(term: string) {

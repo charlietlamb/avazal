@@ -1,17 +1,26 @@
-import { Clusters, type Edge } from "./clusters";
 import type { OrgMember } from "./identity";
+import type { LinkRel } from "./link";
 import type { LinkInput } from "./link-input";
 import { type FreeText, makeOrgState, type OrgState, observe } from "./observe";
-import { clusterRels } from "./policy";
 import type { Proposal, ScoreRequest } from "./proposal";
+import { threadRootOf } from "./structural";
+import { subjectKind } from "./subject-kind";
 
-export interface Produced {
+interface Produced {
   readonly proposal: Proposal;
   readonly seq: number;
 }
 
+interface EnvelopeEdge {
+  readonly eventId: string;
+  readonly from: string;
+  readonly rel: LinkRel;
+  readonly to: string;
+}
+
 export interface OrgRun {
-  readonly envelope: Edge[];
+  readonly envelope: EnvelopeEdge[];
+  readonly eventSubjects: Map<string, string>;
   lastSeq: number;
   readonly orgId: string;
   readonly primary: Set<string>;
@@ -27,6 +36,30 @@ export interface ExtractOptions {
   readonly useEnvelopeRefs: boolean;
 }
 
+const envelopeRels: Readonly<Record<string, LinkRel>> = {
+  fixes: "fixes",
+  refs: "refs",
+  for: "refs",
+  from: "from",
+  implements: "implements",
+  discusses: "discusses",
+  reply_to: "reply_to",
+  child_of: "child_of",
+  reviews: "child_of",
+  checks: "refs",
+  merged_as: "merged_as",
+  contains: "contains",
+  ships: "ships",
+  deploys: "ships",
+};
+
+const envelopeRel = (from: string, rel: string): LinkRel => {
+  const mapped = envelopeRels[rel] ?? "mentions";
+  return subjectKind(from) === "deploy" && mapped !== "mentions"
+    ? "ships"
+    : mapped;
+};
+
 const orgRun = (orgId: string, options: ExtractOptions): OrgRun => ({
   orgId,
   state: makeOrgState(
@@ -36,6 +69,7 @@ const orgRun = (orgId: string, options: ExtractOptions): OrgRun => ({
   produced: [],
   requests: new Map(),
   envelope: [],
+  eventSubjects: new Map(),
   primary: new Set(),
   lastSeq: 0,
 });
@@ -50,8 +84,10 @@ export const extract = (
       runs.get(input.organizationId) ?? orgRun(input.organizationId, options);
     runs.set(input.organizationId, run);
     run.lastSeq = Math.max(run.lastSeq, input.seq);
+    run.eventSubjects.set(input.id, input.subject);
     if (options.isPrimary(input)) {
       run.primary.add(input.subject);
+      run.primary.add(threadRootOf(input));
     }
     const found = observe(run.state, input);
     for (const proposal of found.proposals) {
@@ -64,31 +100,14 @@ export const extract = (
     }
     if (options.useEnvelopeRefs) {
       for (const ref of input.refs ?? []) {
-        if (ref.rel !== "mentions") {
-          run.envelope.push({ from: input.subject, to: ref.to, rel: "refs" });
-        }
+        run.envelope.push({
+          eventId: input.id,
+          from: input.subject,
+          to: ref.to,
+          rel: envelopeRel(input.subject, ref.rel),
+        });
       }
     }
   }
   return runs;
-};
-
-export const clustersOf = (run: OrgRun, extra: readonly Edge[] = []) => {
-  const clusters = new Clusters();
-  for (const subject of run.state.index.subjects.keys()) {
-    clusters.find(subject);
-  }
-  for (const { proposal } of run.produced) {
-    if (clusterRels.has(proposal.rel)) {
-      clusters.add({
-        from: proposal.fromSubject,
-        to: proposal.to,
-        rel: proposal.rel,
-      });
-    }
-  }
-  for (const edge of [...run.envelope, ...extra]) {
-    clusters.add(edge);
-  }
-  return clusters;
 };
