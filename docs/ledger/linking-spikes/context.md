@@ -19,11 +19,59 @@ The thread is keyed by Slack's root timestamp within its channel, not by an infe
 
 Model-written situation summaries are a separate proposed variant, not part of extractive scoring. A valid test would generate only from the same bounded as-of prefix, retain quotes and event IDs, and log generation spend and latency separately from Jev. Jev's documented structured judging primitives are not a text generator.
 
-## Evidence and status
+## L1/dev comparison
 
-No real Jev calls or spend yet; the key resolves via the repository's secrets wrapper, but the shared arena and its capped client are prerequisites. Local fixture tests exercise ranking, context boundaries, history aggregation and reply abstention with mock responses. They are not benchmark results. No sealed confirm data or labels were loaded.
+The same 93 synthetic dev focals (81 ID-free, 12 ID-bearing) ran through all five modes with Jev 1.14.0 and one `context` cache and cap. No focal failed. No other tier ran. The runner selected L1/dev data only; it did not evaluate or pass sealed confirm labels to the approach. The runner at that revision eagerly imported the frozen baseline *configuration*, not confirm results or raw confirm labels. The L4 audit finding does not apply to this dev corpus; L4 was not run. The adapter now ignores work-item memberships that reference invisible endpoints. This filter changed no memberships for these 93 dev views.
 
-We will not treat dry accuracy as model accuracy, empty-history equality as evidence against history, or work-item recall as evidence that the correct PR was found. The dev report must distinguish work/exact, ID-bearing/ID-free, tier, and whether usable thread or trusted-history context was present. No variant is approved for adoption, shadowing or auto-accept. An auto-accept rule would require a lower one-sided 95% Clopper–Pearson bound of at least 0.97 on at least 200 held-out labels; nothing auto-accepts at launch.
+The arena's **work** score projects both explicit work and exact picks onto gold memberships derived from labelled exact edges. It deduplicates by target, not work item, so sibling targets can both count as correct. Treat work precision and calibration as diagnostics, not independent work-item metrics. **Exact** requires the right directed relation and target. ECE is expected calibration error over emitted picks, not over abstentions.
+
+| Variant | Work P/R (%) | Exact P/R (%) | Work / exact ECE | Negative-control abstention |
+| --- | ---: | ---: | ---: | ---: |
+| plain | 38.46 / 11.36 | 28.57 / 4.17 | 0.4423 / 0.5571 | 92.16% |
+| conversation | 42.86 / 13.64 | 37.50 / 6.25 | 0.3914 / 0.4588 | 92.16% |
+| event-card | 42.86 / 13.64 | 37.50 / 6.25 | 0.4057 / 0.4725 | 92.16% |
+| work-card | 52.94 / 20.45 | 54.55 / 12.50 | 0.5206 / 0.3936 | 92.16% |
+| history | 38.46 / 11.36 | 28.57 / 4.17 | 0.4423 / 0.5571 | 92.16% |
+
+| Variant | ID-free work P/R (%) | ID-free exact P/R (%) | ID-bearing work P/R (%) | ID-bearing exact P/R (%) |
+| --- | ---: | ---: | ---: | ---: |
+| plain | 33.33 / 5.56 | 100.00 / 2.50 | 42.86 / 37.50 | 16.67 / 12.50 |
+| conversation | 42.86 / 8.33 | 100.00 / 5.00 | 42.86 / 37.50 | 16.67 / 12.50 |
+| event-card | 42.86 / 8.33 | 100.00 / 5.00 | 42.86 / 37.50 | 16.67 / 12.50 |
+| work-card | 50.00 / 11.11 | 100.00 / 7.50 | 55.56 / 62.50 | 37.50 / 37.50 |
+| history | 33.33 / 5.56 | 100.00 / 2.50 | 42.86 / 37.50 | 16.67 / 12.50 |
+
+All modes abstained on 45/45 ID-free negative controls but only 2/6 ID-bearing controls; explicit cues still attract false links. The apparent 100% ID-free exact precision is only one to three predictions per mode. Conversation and cards supplemented just 3/93 focals, all ID-free; no focal had usable trusted observed-link history. Only one focal had a candidate with multiple work anchors. The work-card result therefore mostly tests a different representation of single anchors and participant signals in the joint Jev request, **not** aggregation of confirmed Slack history. The exact shortlist was unchanged for this ablation, but changing the work context in the same request can also change exact judgments.
+
+## Cost and receipts
+
+The sequence was a cold conversation run, then conversation, plain, event-card, work-card and history on the retained cache. Logical cost prices all Jev calls using their stored costs, including hits; fresh spend is the additional recorded billed cost from the receipt. Latency is runner p95 per focal, with zero reflecting cached replay plus millisecond rounding, not production latency.
+
+| Variant | Calls (hits) | Logical USD | USD / 1k focals | Fresh calls / USD | p95 ms | Cumulative USD |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| conversation | 75 (75) | 0.006077694 | 0.0654 | 0 / 0.000000000 | 0 | 0.006077694 |
+| plain | 74 (72) | 0.006019986 | 0.0647 | 2 / 0.000122472 | 0 | 0.006200166 |
+| event-card | 74 (73) | 0.006025572 | 0.0648 | 1 / 0.000064596 | 0 | 0.006264762 |
+| work-card | 74 (0) | 0.006936174 | 0.0746 | 74 / 0.006936174 | 82 | 0.013200936 |
+| history | 74 (74) | 0.006019986 | 0.0647 | 0 / 0.000000000 | 0 | 0.013200936 |
+
+The initial conversation run produced the same scores, with 75 fresh calls, $0.006077694 recorded spend and 99 ms p95. Its receipt digest starts with `2994fbabd866`. Total recorded spend was $0.013200936 across 152 fresh calls against the $1.50 slug cap. The arena's cross-process accounting is not atomic and failed calls may not reach the disk ledger; this is recorded spend for these successful sequential runs, not proof of a globally enforced cap.
+
+The five paired receipts are retained locally alongside their results and shared cache (not committed). Verified result SHA-256 digests:
+
+- plain: `55c9b9b26942851ea057282abc5fb95e736d3dd3bf07d9ed6d51d93cfdebebf9`
+- conversation: `211befb27ab939a7b327e0a65fb3a845bb6fb63b6c3a1e2980232be4fe058ced`
+- event-card: `2d9521d236742dd453878dd65ca3ba9855b5dffb1e7dc6dc8711f701a9f3511a`
+- work-card: `afb685026a0ce98270977f2558afb7770e44b620efbcc5f953eac8328e9e7b4a`
+- history: `191197dad292f705b71e144fc517bdd0760df7f97333f1982b25dc4b36646a9e`
+
+When the shared arena is available, replay from `packages/ledger` without a key using the retained cache: `bun run arena --approach context --tier L1 --split dev --context-mode <variant>`. Use a separate results directory per mode when retaining results; the original runner overwrites the result for the same slug/tier/split/mode. Dry runs validate plumbing only.
+
+## Verdict
+
+Do not adopt any variant on this evidence. Work cards are the strongest follow-up candidate, but their 6/48 exact hits and small number of link predictions make the gain exploratory. Compare them against the same plain control on dev with the corrected scorer, dated trusted links, adequate multi-anchor coverage and independently measured work and exact outputs. Keep bounded extractive context as the simpler conversation candidate; unit propagation did not improve aggregate precision or recall over extracts on this slice and adds a second judgment when a reply inherits. Do not enable history boosts until the dated observed-link stream makes their coverage measurable, and never substitute labels for past feedback. The model-written summary was not run.
+
+Nothing auto-accepts at launch. Any later auto-accept rule requires a lower one-sided 95% Clopper–Pearson bound of at least 0.97 on at least 200 held-out labels. These dev runs provide no gate evidence.
 
 ## Research and what transfers
 
