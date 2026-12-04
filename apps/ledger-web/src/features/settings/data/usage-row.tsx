@@ -4,6 +4,7 @@ import { Settings } from "@/features/settings/layout/settings";
 
 const ICON_SIZE: Partial<Record<SourceUsage["kind"], number>> = {
   vercel: 13,
+  capy: 16,
 };
 
 export function UsageRow({
@@ -18,7 +19,11 @@ export function UsageRow({
   return (
     <Settings.Item>
       <div className="flex w-5 shrink-0 items-center justify-center">
-        <SourceIcon kind={source.kind} size={ICON_SIZE[source.kind] ?? 14} />
+        <SourceIcon
+          className="rounded-xs"
+          kind={source.kind}
+          size={ICON_SIZE[source.kind] ?? 14}
+        />
       </div>
       <span className="w-35 shrink-0 font-medium text-ink text-label/4.5">
         {source.name}

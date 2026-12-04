@@ -2,7 +2,7 @@ import { Combobox } from "@base-ui/react/combobox";
 import type { TriggerWhen } from "@/api/contract/trigger";
 import { checkGlyph } from "@/components/icon/glyphs/trigger-glyphs";
 import { Icon } from "@/components/icon/icon";
-import { TriggerSourceIcon } from "@/features/triggers/trigger-source-icon";
+import { MenuSourceIcon } from "@/components/source-icon/menu-source-icon";
 
 export function EventPickerItem({ event }: { readonly event: TriggerWhen }) {
   return (
@@ -15,7 +15,7 @@ export function EventPickerItem({ event }: { readonly event: TriggerWhen }) {
           <Icon className="text-background" glyph={checkGlyph} size={10} />
         </Combobox.ItemIndicator>
       </span>
-      <TriggerSourceIcon kind={event.source} />
+      <MenuSourceIcon kind={event.source} />
       <span className="whitespace-pre">{event.label}</span>
     </Combobox.Item>
   );

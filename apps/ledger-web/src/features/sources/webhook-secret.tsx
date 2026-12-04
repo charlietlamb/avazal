@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/controls/button";
 import { DetailRow } from "@/components/detail-row/detail-row";
+import { MonoText } from "@/components/mono-text/mono-text";
 import { rotateSecretMutation, sourceKeys } from "@/queries/source-queries";
 
 export function WebhookSecret({
@@ -19,10 +20,10 @@ export function WebhookSecret({
   });
   return (
     <DetailRow className="h-9" label="Signing secret" labelClassName="w-28">
-      <div className="font-mono text-ink text-xs/4">
+      <MonoText>
         whsec_{"•".repeat(12)}
         {secretHint}
-      </div>
+      </MonoText>
       <Button
         className="ml-2 rounded-md"
         disabled={rotate.isPending}

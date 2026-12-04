@@ -1,9 +1,12 @@
-import { Menu as BaseMenu } from "@base-ui/react/menu";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { MenuItem } from "@/components/menu/menu-item";
 import { MenuPopup } from "@/components/menu/menu-popup";
 
-export const Menu = Object.assign(BaseMenu.Root, {
+export const Menu = Object.assign(DropdownMenu, {
   Item: MenuItem,
   Popup: MenuPopup,
-  Trigger: BaseMenu.Trigger,
+  Trigger: DropdownMenuTrigger,
 });

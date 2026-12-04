@@ -1,14 +1,11 @@
+import { DropdownMenuItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { cn } from "@avazal/ui/lib/utils";
-import { Menu as BaseMenu } from "@base-ui/react/menu";
+import type { ComponentProps } from "react";
+import { MENU_ROW } from "@/components/menu/menu-row";
 
-export function MenuItem({ className, ...props }: BaseMenu.Item.Props) {
-  return (
-    <BaseMenu.Item
-      className={cn(
-        "flex h-7 cursor-default items-center rounded-md px-2 text-ink-menu text-label/4.5 outline-none data-highlighted:bg-menu-selected",
-        className
-      )}
-      {...props}
-    />
-  );
+export function MenuItem({
+  className,
+  ...props
+}: ComponentProps<typeof DropdownMenuItem>) {
+  return <DropdownMenuItem className={cn(MENU_ROW, className)} {...props} />;
 }

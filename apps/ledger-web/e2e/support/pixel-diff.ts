@@ -7,12 +7,35 @@ export interface PixelDiff {
   readonly ratio: number;
 }
 
+export interface Region {
+  readonly height: number;
+  readonly width: number;
+  readonly x: number;
+  readonly y: number;
+}
+
 const PERCEPTIBLE = 0.02;
 
-export const pixelDiff = (reference: Buffer, actual: Buffer): PixelDiff => {
+export const pixelDiff = (
+  reference: Buffer,
+  actual: Buffer,
+  ignore?: Region
+): PixelDiff => {
   const left = PNG.sync.read(reference);
   const right = PNG.sync.read(actual);
   const { width, height } = left;
+  if (ignore) {
+    PNG.bitblt(
+      left,
+      right,
+      ignore.x,
+      ignore.y,
+      ignore.width,
+      ignore.height,
+      ignore.x,
+      ignore.y
+    );
+  }
   const area = width * height;
   const diff = new PNG({ width, height });
   const changed = pixelmatch(left.data, right.data, diff.data, width, height, {

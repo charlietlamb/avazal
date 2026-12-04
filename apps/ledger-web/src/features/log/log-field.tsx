@@ -1,30 +1,6 @@
 import { cn } from "@avazal/ui/lib/utils";
 import type { EventField } from "@/features/log/event-fields";
-import { LogChip } from "@/features/log/log-chip";
-
-function Mono({ children }: { readonly children: string }) {
-  return <div className="font-mono text-ink text-xs/4">{children}</div>;
-}
-
-function FieldValue({ field }: { readonly field: EventField }) {
-  const [first = "", second = ""] = field.values;
-  if (field.style === "chip") {
-    return <LogChip>{first}</LogChip>;
-  }
-  if (field.style === "mono") {
-    return <Mono>{first}</Mono>;
-  }
-  if (field.style === "flow") {
-    return (
-      <>
-        <Mono>{first}</Mono>
-        <div className="px-1.5 text-ink-faint text-label/4.5">→</div>
-        <Mono>{second}</Mono>
-      </>
-    );
-  }
-  return <div className="text-ink text-label/4.5">{first}</div>;
-}
+import { LogFieldValue } from "@/features/log/log-field-value";
 
 export function LogField({
   field,
@@ -40,7 +16,7 @@ export function LogField({
       >
         {field.label}
       </div>
-      <FieldValue field={field} />
+      <LogFieldValue field={field} />
     </div>
   );
 }

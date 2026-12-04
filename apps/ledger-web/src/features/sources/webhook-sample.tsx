@@ -13,7 +13,8 @@ export function WebhookSample({ url }: { readonly url: string }) {
         </div>
         <div className="flex min-w-0 shrink grow basis-0 flex-col">
           <div className={LINE}>
-            <span className="text-code-keyword">curl</span> -X POST {url} \
+            <span className="text-code-keyword">curl</span>
+            {` -X POST ${url} \\`}
           </div>
           <div className={LINE}>
             {"  "}-H{" "}

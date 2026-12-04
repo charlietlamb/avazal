@@ -54,7 +54,7 @@ const base = {
   owner: charlie,
   model: "Opus 5.5",
   repository: "avazal/avazal",
-  createdAt: at(6, "10:00"),
+  createdAt: at(5, "10:00"),
 };
 
 export const seedTriggers = (): Trigger[] => [
@@ -133,7 +133,7 @@ export const seedTriggers = (): Trigger[] => [
     name: "Nudge slow reviews",
     status: "failing",
     enabled: true,
-    createdAt: at(6, "10:00"),
+    createdAt: at(5, "10:00"),
     summary: "If a review sits for a working day, nudge the reviewer in Slack",
     prompt:
       "If a review request sits for a working day with no review, DM the reviewer in Slack with a one-line summary of the PR and a link. Skip drafts and anything that already has an approval.",
@@ -211,7 +211,7 @@ export const seedRuns = (): TriggerRun[] => [
     failure: {
       reason: "Slack disconnected for Autumn",
       source: "slack",
-      waitingSince: at(2, "09:58"),
+      waitingSince: at(1, "09:58"),
     },
   },
   {
