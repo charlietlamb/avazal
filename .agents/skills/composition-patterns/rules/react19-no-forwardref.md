@@ -9,7 +9,7 @@ tags: react19, refs, context, hooks
 
 > **⚠️ React 19+ only.** Skip this if you're on React 18 or earlier.
 
-In React 19, `ref` is now a regular prop (no `forwardRef` wrapper needed), and `use()` replaces `useContext()`.
+In React 19, pass `ref` as a regular prop (no `forwardRef` wrapper needed). Prefer `use(Context)` for new code; `useContext()` still works.
 
 **Incorrect (forwardRef in React 19):**
 
