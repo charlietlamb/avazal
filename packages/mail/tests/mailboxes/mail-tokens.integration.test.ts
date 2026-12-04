@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { makeConnectionsMemory } from "@avazal/auth/connections/connections";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import { account, mailAccount } from "@avazal/db/schema";
 import { MailAccountId } from "@avazal/schema/mail/events";
 import { it } from "@avazal/testing/effect-test";
@@ -23,7 +23,7 @@ const connections = makeConnectionsMemory();
 const Harness = MailTokensLive.pipe(
   Layer.provideMerge(connections.layer),
   Layer.provideMerge(MailAccountsLive),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

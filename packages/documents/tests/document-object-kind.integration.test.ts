@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import {
   chatAccount,
   chatConversation,
@@ -46,7 +46,9 @@ const run = <A, E>(
           Layer.provideMerge(ProviderAccess)
         )
       ),
-      Effect.provide(CryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase)))
+      Effect.provide(
+        WorkspaceCryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase))
+      )
     )
   );
 

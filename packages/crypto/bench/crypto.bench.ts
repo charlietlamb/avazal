@@ -1,10 +1,10 @@
-import { parseSearchQuery } from "@avazal/schema/search/query";
 import { Effect } from "effect";
 import { indexTerms, queryHashes } from "../src/blind/blind-index";
 import { Keyring } from "../src/keys/keyring";
 import { CryptoMemoryLive } from "../src/layers";
 import { chatScope } from "../src/scopes/scope";
 import { openBytes, sealBytes } from "../src/scopes/scope-keys";
+import { parseSearchQuery } from "../src/search/query";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();

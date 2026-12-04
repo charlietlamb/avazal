@@ -2,8 +2,8 @@ import {
   ContactProjection,
   ContactProjectionLive,
 } from "@avazal/contacts/services/contact-projection";
-import { CryptoLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
+import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto-live";
 import { mailAccount, user } from "@avazal/db/schema";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { BunRuntime } from "@effect/platform-bun";
@@ -12,7 +12,7 @@ import { Console, Effect, Layer } from "effect";
 import { TEST_OWNER } from "../../src/dev/seed/people";
 
 const SeedLive = ContactProjectionLive.pipe(
-  Layer.provideMerge(CryptoLive),
+  Layer.provideMerge(WorkspaceCryptoLive),
   Layer.provideMerge(DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)))
 );
 

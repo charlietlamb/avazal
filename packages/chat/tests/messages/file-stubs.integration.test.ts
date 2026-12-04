@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { it } from "@avazal/testing/effect-test";
@@ -16,7 +16,7 @@ import {
 import { ChatStore, ChatStoreLive } from "../../src/repositories/chat-store";
 
 const Live = Layer.mergeAll(ChatStoreLive, ChatAccountsLive).pipe(
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

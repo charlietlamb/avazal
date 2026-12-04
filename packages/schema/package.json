@@ -286,8 +286,6 @@
     "./refs/parsers/slack": "./src/refs/parsers/slack.ts",
     "./refs/refs-api": "./src/refs/refs-api.ts",
     "./refs/title-match": "./src/refs/title-match.ts",
-    "./search/query": "./src/search/query.ts",
-    "./search/text": "./src/search/text.ts",
     "./tasks/agent-claim": "./src/tasks/agent-claim.ts",
     "./tasks/change-summary": "./src/tasks/change-summary.ts",
     "./tasks/comments": "./src/tasks/comments.ts",
@@ -315,6 +313,7 @@
   },
   "dependencies": {
     "@avazal/agent-api": "workspace:*",
+    "@avazal/crypto": "workspace:*",
     "@date-fns/tz": "catalog:",
     "@effect/platform": "catalog:",
     "better-auth": "catalog:",

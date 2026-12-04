@@ -17,9 +17,9 @@ import { ChatStore, ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import { ChatLaterLive } from "@avazal/chat/repositories/messages/chat-later";
 import { ReminderChangesLive } from "@avazal/chat/services/reminder-changes";
 import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTablesLive } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import { chatConversation } from "@avazal/db/schema";
 import { JobQueueError } from "@avazal/jobs";
 import {
@@ -276,7 +276,7 @@ export const EffectsTestLive = Layer.mergeAll(
   ),
   Layer.provideMerge(ReminderChangesLive),
   Layer.provideMerge(SealedTablesLive),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
   Layer.provide(
     Layer.setConfigProvider(

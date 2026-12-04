@@ -1,5 +1,4 @@
 import { Layer } from "effect";
-import { DataKeyStoreLive } from "./keys/data-keys/data-key-store-live";
 import { MemoryDataKeyStoreLive } from "./keys/data-keys/memory-data-key-store";
 import type { KeyProvider } from "./keys/key-provider";
 import { type Keyring, KeyringLive } from "./keys/keyring";
@@ -14,17 +13,11 @@ const withAccessors = <E, R>(
   Layer.merge(CipherLive, SealedTablesLive).pipe(Layer.provideMerge(keyring));
 
 export const CryptoLive = withAccessors(
-  KeyringLive.pipe(
-    Layer.provideMerge(KmsKeyProviderLive),
-    Layer.provide(DataKeyStoreLive)
-  )
+  KeyringLive.pipe(Layer.provideMerge(KmsKeyProviderLive))
 );
 
 export const CryptoMemoryKmsLive = withAccessors(
-  KeyringLive.pipe(
-    Layer.provideMerge(MemoryKeyProviderLive),
-    Layer.provide(DataKeyStoreLive)
-  )
+  KeyringLive.pipe(Layer.provideMerge(MemoryKeyProviderLive))
 );
 
 export const CryptoMemoryLive = withAccessors(

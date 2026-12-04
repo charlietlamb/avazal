@@ -4,12 +4,13 @@ import { resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "../../..");
 const CRYPTO_IMPORT =
-  /from "@avazal\/crypto\/(?!(log-redaction|constant-time)")/;
+  /from "@avazal\/crypto\/(?!(log-redaction|constant-time|search\/query|search\/text)")/;
 const SOURCE = /\.tsx?$/;
 const TEST = /\.test\.tsx?$/;
 const ALLOWED = [
   /^packages\/[^/]+\/src\/repositories\//,
   /^packages\/crypto\//,
+  /^packages\/db\/src\/keys\//,
   /^apps\/server\/src\/(app\.ts|layers\/|keys\/repositories\/|repositories\/)/,
 ];
 
@@ -41,7 +42,7 @@ const sourceFiles = () =>
     );
 
 describe("crypto stays behind repositories", () => {
-  test("only repositories, the crypto package and the server composition root import @avazal/crypto beyond log redaction and constant-time compare", () => {
+  test("only repositories, the crypto package and the server composition root import @avazal/crypto beyond log redaction, constant-time compare and the search grammar", () => {
     const offenders = sourceFiles().filter(
       (path) =>
         !allowed(path) &&

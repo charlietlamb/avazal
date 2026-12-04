@@ -1,4 +1,4 @@
-import type { SearchQuery } from "@avazal/schema/search/query";
+import type { SearchQuery } from "@avazal/crypto/search/query";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RECENCY_DAYS = 30;

@@ -2,9 +2,9 @@ import { expect } from "bun:test";
 import { Access, AccessLive } from "@avazal/access/access";
 import { NoGrantsLive } from "@avazal/access/grant-levels";
 import { ObjectPolicies, type ObjectPolicy } from "@avazal/access/policy";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import {
   calendarCalendar,
   calendarEvent,
@@ -54,7 +54,7 @@ const PoliciesLive = Layer.effect(
 const layer = AccessLive.pipe(
   Layer.provide(PoliciesLive),
   Layer.provide(NoGrantsLive),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

@@ -5,19 +5,28 @@
   "type": "module",
   "exports": {
     "./constant-time": "./src/constant-time.ts",
+    "./errors": "./src/errors.ts",
+    "./keys/data-keys/data-key-id": "./src/keys/data-keys/data-key-id.ts",
+    "./keys/data-keys/data-key-store": "./src/keys/data-keys/data-key-store.ts",
     "./keys/key-probe": "./src/keys/key-probe.ts",
+    "./keys/key-provider": "./src/keys/key-provider.ts",
     "./keys/keyring": "./src/keys/keyring.ts",
     "./keys/kms-key-provider": "./src/keys/kms-key-provider.ts",
+    "./keys/memory-key-provider": "./src/keys/memory-key-provider.ts",
     "./layers": "./src/layers.ts",
     "./log-redaction": "./src/log-redaction.ts",
     "./rotation/key-rotation": "./src/rotation/key-rotation.ts",
-    "./rotation/restore-drill": "./src/rotation/restore-drill.ts",
+    "./rotation/sealed-database": "./src/rotation/sealed-database.ts",
+    "./rotation/table-reseal": "./src/rotation/table-reseal.ts",
     "./scopes/scope": "./src/scopes/scope.ts",
+    "./scopes/scope-keys": "./src/scopes/scope-keys.ts",
     "./sealing/cipher": "./src/sealing/cipher.ts",
     "./sealing/in-slices": "./src/sealing/in-slices.ts",
     "./sealing/sealed-registry": "./src/sealing/sealed-registry.ts",
     "./sealing/sealed-table": "./src/sealing/sealed-table.ts",
-    "./sealing/sealed-tables": "./src/sealing/sealed-tables.ts"
+    "./sealing/sealed-tables": "./src/sealing/sealed-tables.ts",
+    "./search/query": "./src/search/query.ts",
+    "./search/text": "./src/search/text.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
@@ -26,14 +35,11 @@
   },
   "dependencies": {
     "@avazal/config": "workspace:*",
-    "@avazal/db": "workspace:*",
-    "@avazal/schema": "workspace:*",
     "@aws-sdk/client-kms": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"

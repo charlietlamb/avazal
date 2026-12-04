@@ -3,7 +3,7 @@ import {
   AgentIdentities,
   AgentIdentitiesLive,
 } from "@avazal/auth/repositories/agent-identities";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import { personaOf, picturePath } from "@avazal/schema/agents/identity";
 import { DEFAULT_IDENTITY_SCOPES } from "@avazal/schema/agents/pick-identity";
 import { it } from "@avazal/testing/effect-test";
@@ -12,7 +12,7 @@ import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Option } from "effect";
 
 const TestLayer = AgentIdentitiesLive.pipe(
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

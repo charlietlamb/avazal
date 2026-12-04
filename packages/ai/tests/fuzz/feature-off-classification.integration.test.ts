@@ -9,8 +9,8 @@ import {
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { ChatAccountsLive } from "@avazal/chat/repositories/accounts/chat-accounts";
 import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import { ambientLabel } from "@avazal/db/schema";
 import type { UsageFeature } from "@avazal/schema/billing";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
@@ -82,7 +82,7 @@ const FeatureOffHarness = AmbientAiLive.pipe(
       jev.layer
     )
   ),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
   Layer.provide(
     Layer.setConfigProvider(

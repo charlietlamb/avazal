@@ -21,8 +21,8 @@ import {
   ChatTokens,
   ChatTokensLive,
 } from "@avazal/chat-sync/services/connections/chat-tokens";
-import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
+import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto-live";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { EmailLive } from "@avazal/email";
 import { EmailConfigLive } from "@avazal/email/config";
@@ -158,7 +158,7 @@ const DiagnosticLive = Layer.mergeAll(
   Layer.provideMerge(
     AuthLive.pipe(Layer.provide(EmailLive), Layer.provide(AuthPartsLive))
   ),
-  Layer.provideMerge(CryptoLive),
+  Layer.provideMerge(WorkspaceCryptoLive),
   Layer.provideMerge(DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)))
 );
 

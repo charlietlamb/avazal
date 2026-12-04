@@ -1,5 +1,15 @@
 import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import {
+  isBlankQuery,
+  parseSearchQuery,
+  type SearchQuery,
+} from "@avazal/crypto/search/query";
+import {
+  indexedPrefix,
+  isIndexedWord,
+  normalise,
+} from "@avazal/crypto/search/text";
+import {
   chatConversation,
   chatMembership,
   chatMessage,
@@ -8,16 +18,6 @@ import {
 } from "@avazal/db/schema";
 import { SearchHas } from "@avazal/schema/chat/api/search";
 import { plainText } from "@avazal/schema/chat/messages/rich-text";
-import {
-  isBlankQuery,
-  parseSearchQuery,
-  type SearchQuery,
-} from "@avazal/schema/search/query";
-import {
-  indexedPrefix,
-  isIndexedWord,
-  normalise,
-} from "@avazal/schema/search/text";
 import {
   and,
   count,

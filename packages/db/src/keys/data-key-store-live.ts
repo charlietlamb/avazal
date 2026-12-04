@@ -1,10 +1,13 @@
-import { Database } from "@avazal/db/client";
-import { dataKey } from "@avazal/db/schema";
-import { isUniqueViolation } from "@avazal/db/unique-violation";
+import { DataKeyId } from "@avazal/crypto/keys/data-keys/data-key-id";
+import {
+  DataKeyStore,
+  type NewDataKey,
+} from "@avazal/crypto/keys/data-keys/data-key-store";
 import { and, asc, eq, isNotNull, isNull, lte, max, sql } from "drizzle-orm";
 import { Effect, Layer, Option } from "effect";
-import { DataKeyId } from "./data-key-id";
-import { DataKeyStore, type NewDataKey } from "./data-key-store";
+import { Database } from "../client";
+import { dataKey } from "../schema";
+import { isUniqueViolation } from "../unique-violation";
 
 const conflictAsFalse = (run: () => Promise<unknown>) =>
   Effect.tryPromise({ try: run, catch: (cause) => cause }).pipe(

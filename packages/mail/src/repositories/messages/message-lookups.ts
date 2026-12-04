@@ -1,4 +1,5 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
+import { parseSearchQuery } from "@avazal/crypto/search/query";
 import { Database } from "@avazal/db/client";
 import { mailMessage, mailThread } from "@avazal/db/schema";
 import {
@@ -7,7 +8,6 @@ import {
   toMailMessageId,
 } from "@avazal/schema/mail/events";
 import { parseAddressList } from "@avazal/schema/mail/sending/recipient";
-import { parseSearchQuery } from "@avazal/schema/search/query";
 import { and, asc, eq, gt, inArray, lt } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
 import { Array as Arr, Effect, Option } from "effect";

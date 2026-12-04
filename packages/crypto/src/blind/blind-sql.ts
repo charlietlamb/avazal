@@ -1,7 +1,7 @@
-import type { SearchQuery } from "@avazal/schema/search/query";
 import { inArray, or, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import type { ScopeKeys } from "../scopes/scope-keys";
+import type { SearchQuery } from "../search/query";
 import { lookupCandidates, queryHashes } from "./blind-index";
 
 const int4Array = (values: readonly number[]) =>

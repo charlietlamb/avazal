@@ -2,7 +2,7 @@ import {
   isBlankQuery,
   parseSearchQuery,
   type SearchQuery,
-} from "@avazal/schema/search/query";
+} from "@avazal/crypto/search/query";
 
 export const fileTextQuery = (text: string): SearchQuery | null => {
   const parsed = parseSearchQuery(text);

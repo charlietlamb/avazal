@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
+import { normalise } from "@avazal/crypto/search/text";
 import { Database } from "@avazal/db/client";
-import { normalise } from "@avazal/schema/search/text";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { sql } from "drizzle-orm";

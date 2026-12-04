@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import { trigger, user } from "@avazal/db/schema";
 import { DatabaseConfig } from "@avazal/db-client/database-config";
 import { type Envelope, JobQueueError } from "@avazal/jobs";
@@ -133,7 +133,7 @@ const TickerTestLive = TriggerTickerLive.pipe(
   Layer.provideMerge(FakeBilling),
   Layer.provideMerge(NoResend),
   Layer.provideMerge(NoRequeue),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
   Layer.provide(Layer.setConfigProvider(BUDGET))
 );

@@ -1,7 +1,10 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "types": ["bun"]
+    "types": ["bun"],
+    "paths": {
+      "@avazal/db/schema/crypto/columns": ["../db/src/schema/crypto/columns.ts"]
+    }
   },
   "include": ["src/**/*.ts", "tests/**/*.ts", "bench/**/*.ts"]
 }

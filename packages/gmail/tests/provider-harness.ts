@@ -1,5 +1,5 @@
 import { makeConnectionsMemory } from "@avazal/auth/connections/connections";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import { GmailFake, GmailFakeLive } from "@avazal/fakes/gmail/gmail-fake";
 import { MailAccountsLive } from "@avazal/mail/repositories/accounts/mail-accounts";
 import { MailTokensLive } from "@avazal/mail/services/mailboxes/mail-tokens";
@@ -34,7 +34,7 @@ export const ProviderHarness = GmailProviderLive.pipe(
       FetchHttpClient.layer
     )
   ),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive))
 );
 

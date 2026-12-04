@@ -1,13 +1,11 @@
 import { expect } from "bun:test";
 import { Keyring } from "@avazal/crypto/keys/keyring";
-import {
-  KeyRotation,
-  KeyRotationLive,
-} from "@avazal/crypto/rotation/key-rotation";
-import { restoreDrill } from "@avazal/crypto/rotation/restore-drill";
+import { KeyRotation } from "@avazal/crypto/rotation/key-rotation";
 import { chatScope } from "@avazal/crypto/scopes/scope";
 import { sealedRegistry } from "@avazal/crypto/sealing/sealed-registry";
 import { Database } from "@avazal/db/client";
+import { restoreDrill } from "@avazal/db/keys/restore-drill";
+import { WorkspaceKeyRotationLive } from "@avazal/db/keys/workspace-key-rotation-live";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
@@ -43,7 +41,7 @@ import {
 } from "../chat-fixtures";
 
 const Live = Layer.mergeAll(
-  KeyRotationLive(sealedRegistry(ChatSealedTables)),
+  WorkspaceKeyRotationLive(sealedRegistry(ChatSealedTables)),
   ChatDeletionLive
 ).pipe(Layer.provideMerge(ChatTestLive));
 

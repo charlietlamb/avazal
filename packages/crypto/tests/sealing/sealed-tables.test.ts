@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { bytea } from "@avazal/db/schema/crypto/columns";
-import { parseSearchQuery } from "@avazal/schema/search/query";
 import { integer, pgTable, text } from "drizzle-orm/pg-core";
 import { PgDialect } from "drizzle-orm/pg-core/dialect";
 import { Cause, Effect, Exit, Schema } from "effect";
@@ -12,6 +11,7 @@ import { Cipher } from "../../src/sealing/cipher";
 import { openRow } from "../../src/sealing/sealed-row";
 import { sealedTable } from "../../src/sealing/sealed-table";
 import { SealedTables } from "../../src/sealing/sealed-tables";
+import { parseSearchQuery } from "../../src/search/query";
 
 const notes = pgTable("notes", {
   orgId: text("org_id").notNull(),

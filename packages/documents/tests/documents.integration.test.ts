@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import { documentBinding, documentRevision, fileNode } from "@avazal/db/schema";
 import {
   DocumentConflict,
@@ -25,7 +25,7 @@ import {
   seedChatWorkspace,
 } from "./testing";
 
-const infrastructure = CryptoMemoryKmsLive.pipe(
+const infrastructure = WorkspaceCryptoMemoryKmsLive.pipe(
   Layer.provideMerge(TestDatabase)
 );
 const run = <A, E>(

@@ -13,8 +13,8 @@ import { CalendarConfig } from "@avazal/calendar/services/calendar-config";
 import { CalendarSync } from "@avazal/calendar/services/calendar-sync";
 import { ContactJobsLive } from "@avazal/contacts/services/contact-jobs";
 import { ContactReadyMessages } from "@avazal/contacts/services/contact-ready-messages";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import {
   gmailSyncRow,
   googleSyncState,
@@ -198,7 +198,7 @@ const Infrastructure = Layer.mergeAll(
   DemoContactProjectionLive,
   DueWakesLive
 ).pipe(
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(
     Layer.mergeAll(
       TestDatabase,

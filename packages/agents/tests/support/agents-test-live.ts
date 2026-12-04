@@ -1,5 +1,5 @@
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import { agentRun } from "@avazal/db/schema";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { Member } from "@avazal/schema/principal";
@@ -82,7 +82,7 @@ export const AgentsTestLive = Layer.mergeAll(
 ).pipe(
   Layer.provideMerge(Repositories),
   Layer.provideMerge(RecordedReplies),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

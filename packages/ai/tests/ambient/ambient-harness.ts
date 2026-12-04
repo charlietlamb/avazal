@@ -22,8 +22,8 @@ import {
   ChatAccountsLive,
 } from "@avazal/chat/repositories/accounts/chat-accounts";
 import { ChatStore, ChatStoreLive } from "@avazal/chat/repositories/chat-store";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import { chatConversation } from "@avazal/db/schema";
 import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
@@ -94,7 +94,7 @@ export const AmbientHarness = AmbientAiLive.pipe(
       jev.layer
     )
   ),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
   Layer.provide(
     Layer.setConfigProvider(

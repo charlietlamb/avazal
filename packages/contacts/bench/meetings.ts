@@ -1,5 +1,5 @@
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import { calendarEvent } from "@avazal/db/schema";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
@@ -72,7 +72,7 @@ await Effect.runPromise(
   program.pipe(
     Effect.provide(
       ContactProjectionLive.pipe(
-        Layer.provideMerge(CryptoMemoryKmsLive),
+        Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
         Layer.provideMerge(TestDatabase)
       )
     ),

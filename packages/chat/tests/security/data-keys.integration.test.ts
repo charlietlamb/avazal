@@ -1,15 +1,19 @@
 import { expect } from "bun:test";
+import {
+  FLUSH_SEALS_AT,
+  Keyring,
+  KeyringLive,
+} from "@avazal/crypto/keys/keyring";
+import { MemoryKeyProviderLive } from "@avazal/crypto/keys/memory-key-provider";
+import { orgScope } from "@avazal/crypto/scopes/scope";
+import { openBytes, sealBytes } from "@avazal/crypto/scopes/scope-keys";
 import { Database } from "@avazal/db/client";
+import { DataKeyStoreLive } from "@avazal/db/keys/data-key-store-live";
 import { dataKey } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
-import { DataKeyStoreLive } from "../../src/keys/data-keys/data-key-store-live";
-import { FLUSH_SEALS_AT, Keyring, KeyringLive } from "../../src/keys/keyring";
-import { MemoryKeyProviderLive } from "../../src/keys/memory-key-provider";
-import { orgScope } from "../../src/scopes/scope";
-import { openBytes, sealBytes } from "../../src/scopes/scope-keys";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
