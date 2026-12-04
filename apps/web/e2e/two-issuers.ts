@@ -50,16 +50,32 @@ export const metadataUrl = ({ issuer }: Issuer) => {
   return `${url.origin}/.well-known/oauth-authorization-server${url.pathname}`;
 };
 
+const isLedger = (url: string) =>
+  url.startsWith(`${ledger.issuer}/`) || url === metadataUrl(ledger);
+
+export const send = async (request: Promise<APIResponse>) => {
+  const response = await request;
+  if (isLedger(response.url())) {
+    expect(setCookies(response.headersArray()), response.url()).toEqual([]);
+  }
+  return response;
+};
+
+export const discover = (api: APIRequestContext, issuer: Issuer) =>
+  send(api.get(metadataUrl(issuer)));
+
 export const register = async (api: APIRequestContext, issuer: Issuer) => {
-  const response = await api.post(`${issuer.issuer}/oauth2/register`, {
-    data: {
-      client_name: `E2E ${issuer.name} client`,
-      redirect_uris: [REDIRECT],
-      grant_types: ["authorization_code", "refresh_token"],
-      response_types: ["code"],
-      token_endpoint_auth_method: "none",
-    },
-  });
+  const response = await send(
+    api.post(`${issuer.issuer}/oauth2/register`, {
+      data: {
+        client_name: `E2E ${issuer.name} client`,
+        redirect_uris: [REDIRECT],
+        grant_types: ["authorization_code", "refresh_token"],
+        response_types: ["code"],
+        token_endpoint_auth_method: "none",
+      },
+    })
+  );
   expect(response.ok(), `${issuer.name} registration`).toBe(true);
   expect(setCookies(response.headersArray())).toEqual([]);
   const { client_id: clientId } = await response.json();
@@ -94,7 +110,6 @@ export const authorizeUrl = (
 export interface Grant {
   readonly clientId: string;
   readonly code: string;
-  readonly responses: readonly APIResponse[];
   readonly verifier: string;
 }
 
@@ -104,31 +119,28 @@ export const grant = async (
   clientId: string
 ): Promise<Grant> => {
   const { verifier, challenge } = pkce();
-  const started = await browser.get(authorizeUrl(issuer, clientId, challenge), {
-    maxRedirects: 0,
-  });
+  const started = await send(
+    browser.get(authorizeUrl(issuer, clientId, challenge), { maxRedirects: 0 })
+  );
   expect(started.status(), `${issuer.name} authorize`).toBe(302);
   const next = new URL(started.headers().location ?? "", WEB);
   const consented = next.href.startsWith(REDIRECT)
     ? undefined
-    : await browser.post(`${issuer.issuer}/oauth2/consent`, {
-        data: {
-          accept: true,
-          scope: issuer.scope,
-          oauth_query: next.search.slice(1),
-        },
-        headers: { origin: WEB },
-      });
+    : await send(
+        browser.post(`${issuer.issuer}/oauth2/consent`, {
+          data: {
+            accept: true,
+            scope: issuer.scope,
+            oauth_query: next.search.slice(1),
+          },
+          headers: { origin: WEB },
+        })
+      );
   expect(consented?.ok() ?? true, `${issuer.name} consent`).toBe(true);
   const back = consented ? new URL((await consented.json()).url) : next;
   expect(back.searchParams.get("state")).toBe(STATE);
   expect(back.searchParams.get("iss")).toBe(issuer.issuer);
-  return {
-    clientId,
-    code: back.searchParams.get("code") ?? "",
-    responses: consented ? [started, consented] : [started],
-    verifier,
-  };
+  return { clientId, code: back.searchParams.get("code") ?? "", verifier };
 };
 
 const token = async (
@@ -136,18 +148,16 @@ const token = async (
   issuer: Issuer,
   form: Record<string, string>
 ) => {
-  const response = await api.post(`${issuer.issuer}/oauth2/token`, { form });
-  return {
-    body: await response.json(),
-    response,
-    status: response.status(),
-  };
+  const response = await send(
+    api.post(`${issuer.issuer}/oauth2/token`, { form })
+  );
+  return { body: await response.json(), status: response.status() };
 };
 
 export const exchange = (
   api: APIRequestContext,
   issuer: Issuer,
-  { clientId, code, verifier }: Pick<Grant, "clientId" | "code" | "verifier">,
+  { clientId, code, verifier }: Grant,
   resource: string | null = issuer.resource
 ) =>
   token(api, issuer, {
@@ -178,13 +188,15 @@ export const revoke = (
   clientId: string,
   accessToken: string
 ) =>
-  api.post(`${issuer.issuer}/oauth2/revoke`, {
-    form: {
-      token: accessToken,
-      token_type_hint: "access_token",
-      client_id: clientId,
-    },
-  });
+  send(
+    api.post(`${issuer.issuer}/oauth2/revoke`, {
+      form: {
+        token: accessToken,
+        token_type_hint: "access_token",
+        client_id: clientId,
+      },
+    })
+  );
 
 export const mcpStatus = async (
   api: APIRequestContext,
@@ -213,6 +225,5 @@ export const connect = async (
     clientId: granted.clientId,
     access: issued.body.access_token as string,
     refresh: issued.body.refresh_token as string,
-    responses: [...granted.responses, issued.response],
   };
 };

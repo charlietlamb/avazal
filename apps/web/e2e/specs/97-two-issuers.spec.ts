@@ -2,16 +2,16 @@ import { type APIRequestContext, expect, test } from "@playwright/test";
 import { stackQuery } from "../support";
 import {
   connect,
+  discover,
   exchange,
   grant,
   issuers,
   ledger,
   mcpStatus,
-  metadataUrl,
   refresh,
   register,
   revoke,
-  setCookies,
+  send,
   WEB,
   workspace,
 } from "../two-issuers";
@@ -45,7 +45,7 @@ test.afterEach(async () => {
 test("each issuer serves RFC 8414 metadata at its path-qualified URL naming its exact issuer", async () => {
   expect(workspace.issuer).not.toBe(ledger.issuer);
   for (const issuer of issuers) {
-    const metadata = await api.get(metadataUrl(issuer));
+    const metadata = await discover(api, issuer);
     expect(metadata.ok(), issuer.name).toBe(true);
     expect(await metadata.json()).toMatchObject({
       issuer: issuer.issuer,
@@ -124,17 +124,19 @@ test("the ledger reads the Workspace session without writing it, and tokens outl
     "/sign-up/email",
   ]) {
     expect(
-      (await browser.post(`${ledger.issuer}${path}`, { data: {} })).status()
+      (
+        await send(browser.post(`${ledger.issuer}${path}`, { data: {} }))
+      ).status()
     ).toBe(404);
   }
-  expect((await browser.get(`${ledger.issuer}/get-session`)).status()).toBe(
-    404
-  );
+  expect(
+    (await send(browser.get(`${ledger.issuer}/get-session`))).status()
+  ).toBe(404);
 
   const sessions = () => stackQuery("SELECT * FROM session ORDER BY id");
   const before = await sessions();
   const ledgerTokens = await connect(browser, api, ledger);
-  const discovered = await browser.get(metadataUrl(ledger));
+  expect((await discover(browser, ledger)).ok()).toBe(true);
   const refreshed = await refresh(
     api,
     ledger,
@@ -166,11 +168,6 @@ test("the ledger reads the Workspace session without writing it, and tokens outl
   });
   expect(await stale.json()).toBeNull();
 
-  const ledgerResponses = [
-    ...ledgerTokens.responses,
-    discovered,
-    refreshed.response,
-  ];
   for (const [issuer, clientId, access, other] of [
     [ledger, ledgerTokens.clientId, ledgerAccess, workspace],
     [workspace, workspaceTokens.clientId, workspaceTokens.access, ledger],
@@ -178,15 +175,8 @@ test("the ledger reads the Workspace session without writing it, and tokens outl
     expect(await mcpStatus(api, issuer, access)).toBe(200);
     await revoke(api, other, clientId, access);
     expect(await mcpStatus(api, issuer, access)).toBe(200);
-    const revoked = await revoke(api, issuer, clientId, access);
-    expect(revoked.ok()).toBe(true);
+    expect((await revoke(api, issuer, clientId, access)).ok()).toBe(true);
     expect(await mcpStatus(api, issuer, access)).toBe(401);
-    if (issuer === ledger) {
-      ledgerResponses.push(revoked);
-    }
-  }
-  for (const response of ledgerResponses) {
-    expect(setCookies(response.headersArray()), response.url()).toEqual([]);
   }
 });
 
