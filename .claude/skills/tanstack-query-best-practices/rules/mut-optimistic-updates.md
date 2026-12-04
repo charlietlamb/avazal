@@ -20,7 +20,9 @@ const mutation = useMutation({
 // User clicks checkbox, waits 200-500ms for visual feedback
 ```
 
-## Good Example: Via Cache Manipulation
+## Example: Cache Snapshot With a Single Writer
+
+The snapshot examples assume nothing else updates the list while the mutation is pending. A full rollback can erase a newer server result or another optimistic change, even when that change touched a different row. For concurrent writes, render [pending changes](network-mode.md#good-example-mutation-offline-queue) alongside confirmed data, or design each cache patch and its inverse so it cannot undo another write.
 
 ```tsx
 const mutation = useMutation({
@@ -86,7 +88,7 @@ function TodoItem({ todo }: { todo: Todo }) {
 }
 ```
 
-## Good Example: Optimistic Create with Temporary ID
+## Example: Optimistic Create With a Temporary ID (Single Writer)
 
 ```tsx
 const createTodo = useMutation({
@@ -130,7 +132,7 @@ const createTodo = useMutation({
 
 ## Context
 
-- Always provide rollback logic in `onError`
+- If you patch the cache optimistically, handle failure in `onError`. Pending-variable UI does not need a cache rollback.
 - Cancel queries before optimistic update to prevent race conditions
 - Call `invalidateQueries` in `onSettled` to sync with server truth
 - For forms, consider if validation should block optimistic display
