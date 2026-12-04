@@ -20,7 +20,7 @@ import {
   SourceNotFound,
 } from "./intake-errors";
 import { IntakeLimits } from "./intake-limits";
-import { IntakeRate } from "./intake-rate";
+import { DOOR_CHARGE, IntakeRate } from "./intake-rate";
 import type { RawDelivery } from "./schemes/scheme";
 import { activeSecrets } from "./schemes/signing-secrets";
 import { IntakeStore } from "./store/intake-store";
@@ -81,7 +81,7 @@ export const DoorLive = Layer.effect(
             return yield* new DeliveryTooLarge({ limitBytes: deliveryBytes });
           }
           const orgId = yield* found(store.locate(sourceId));
-          yield* rate.take(orgId, 1);
+          yield* rate.take(orgId, DOOR_CHARGE);
           const source = yield* found(store.source(orgId, sourceId));
           if (!isKind(source.kind)) {
             return yield* notFound;

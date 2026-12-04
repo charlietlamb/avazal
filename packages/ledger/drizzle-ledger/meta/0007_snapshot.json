@@ -1,5 +1,5 @@
 {
-  "id": "647ebe95-0a4b-4950-b353-ce83542096b4",
+  "id": "416ad625-43f6-4b2f-8ca5-0f7843de1d01",
   "prevId": "07f68e8f-3add-452d-b693-742d3527e1ee",
   "version": "7",
   "dialect": "postgresql",
@@ -294,6 +294,12 @@
         },
         "batch_id": {
           "name": "batch_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "replay_of": {
+          "name": "replay_of",
           "type": "text",
           "primaryKey": false,
           "notNull": false

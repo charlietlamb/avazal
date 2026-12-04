@@ -1,4 +1,4 @@
-import { Clock, Duration, Effect, Layer, Random } from "effect";
+import { Clock, Duration, Effect, Layer, Option, Random } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { SourceId } from "../../schema/ids";
 import { hashedId } from "../../store/event-version";
@@ -15,6 +15,7 @@ import {
 import { deliveryScope, openPayload, sealPayload } from "./delivery-payload";
 import { insertDelivery } from "./delivery-repository";
 import { IntakeStore } from "./intake-store";
+import { remapSource } from "./remap-repository";
 import { insertSource, locateSource, readSource } from "./source-repository";
 
 const SOURCE_ID_LENGTH = 20;
@@ -133,7 +134,7 @@ export const IntakeStoreLive = Layer.effect(
             Effect.map(
               row.payload === null
                 ? Effect.succeedNone
-                : openPayload(row.org_id, row.id, row.payload),
+                : openPayload(row.org_id, row.replay_of ?? row.id, row.payload),
               (payload) => ({ row, payload, token: lease.token })
             )
           );
@@ -154,6 +155,27 @@ export const IntakeStoreLive = Layer.effect(
           "slots",
           orgId
         )(storeCall(() => readSlots(db, orgId, deliveryId))),
+
+      remap: (orgId, sourceId, mapping) =>
+        forOrg(
+          "remap",
+          orgId
+        )(
+          Effect.gen(function* () {
+            const at = yield* now;
+            const batchId = hashedId(
+              "bat",
+              orgId,
+              sourceId,
+              mapping ?? null,
+              at.getTime()
+            );
+            const remapped = yield* storeCall(() =>
+              remapSource(db, { at, batchId, mapping, orgId, sourceId })
+            );
+            return remapped ? Option.some(batchId) : Option.none();
+          })
+        ),
 
       record: (orgId, deliveryId, outputs) =>
         forOrg(
