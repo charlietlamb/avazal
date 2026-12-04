@@ -1,7 +1,7 @@
 import { Button } from "@avazal/ui/components/buttons/button";
+import { COMPOSER_CARD } from "@avazal/ui/lib/styles/composer-card-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { SparkleIcon } from "@phosphor-icons/react";
-import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
 
 export function DraftCollapsed({
   action,

@@ -4,10 +4,10 @@ import type {
   ThreadDetail,
   ThreadDraft,
 } from "@avazal/schema/mail/ai";
+import { COMPOSER_CARD } from "@avazal/ui/lib/styles/composer-card-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 import { useState } from "react";
-import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
 import { AttachmentChips } from "@/components/mail/attachments/attachment-chips";
 import { DropOverlay } from "@/components/mail/compose/drop-overlay";
 import { MailTool } from "@/components/mail/compose/mail-tool";

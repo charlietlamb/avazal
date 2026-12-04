@@ -305,7 +305,8 @@
     "./time/format-date": "./src/time/format-date.ts",
     "./time/iso-day": "./src/time/iso-day.ts",
     "./time/zoned-time": "./src/time/zoned-time.ts",
-    "./workspace-features": "./src/workspace-features.ts"
+    "./workspace-features": "./src/workspace-features.ts",
+    "./public/loopback-origins": "./src/public/loopback-origins.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
@@ -314,6 +315,7 @@
   "dependencies": {
     "@avazal/agent-api": "workspace:*",
     "@avazal/crypto": "workspace:*",
+    "@avazal/harnesses": "workspace:*",
     "@date-fns/tz": "catalog:",
     "@effect/platform": "catalog:",
     "better-auth": "catalog:",

@@ -1,5 +1,5 @@
+import type { RunState } from "@avazal/harnesses/schema/run-state";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { RunState } from "@avazal/schema/agents/runs/events";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { cn } from "@avazal/ui/lib/utils";
 import { AgentMark } from "@/components/agents/agent-mark";

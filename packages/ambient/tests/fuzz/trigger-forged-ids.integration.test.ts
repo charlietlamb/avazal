@@ -9,6 +9,8 @@ import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { Database } from "@avazal/db/client";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import { trigger } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
@@ -20,9 +22,7 @@ import {
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
-import { seedOrganization } from "@avazal/testing/fixtures";
 import { forgedId } from "@avazal/testing/property/identity";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import {
   ConfigProvider,

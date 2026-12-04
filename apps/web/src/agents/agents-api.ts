@@ -1,3 +1,4 @@
+import { Captain } from "@avazal/harnesses/schema/harness";
 import {
   type AuthorizeInput,
   ConnectInput,
@@ -10,7 +11,6 @@ import {
 } from "@avazal/schema/agents/connections/connections-api";
 import { Device } from "@avazal/schema/agents/devices/device";
 import { DEVICES_PATH } from "@avazal/schema/agents/devices/devices-api";
-import { Captain } from "@avazal/schema/agents/runs/harness";
 import type {
   AgentConnectionId,
   AgentRunId,

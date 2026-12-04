@@ -10,8 +10,8 @@ import { openBytes, sealBytes } from "@avazal/crypto/scopes/scope-keys";
 import { Database } from "@avazal/db/client";
 import { DataKeyStoreLive } from "@avazal/db/keys/data-key-store-live";
 import { dataKey } from "@avazal/db/schema";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 

@@ -7,9 +7,9 @@ import { transferOrgIdentities } from "@avazal/auth/repositories/identity-transf
 import { Database } from "@avazal/db/client";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import { agentIdentity, member } from "@avazal/db/schema";
+import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { it } from "@avazal/testing/effect-test";
-import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 

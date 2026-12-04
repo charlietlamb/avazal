@@ -1,4 +1,4 @@
-import { isFinal } from "@avazal/schema/agents/runs/events";
+import { isFinal } from "@avazal/harnesses/schema/run-state";
 import type { SummaryOf } from "@avazal/schema/refs/object-summary";
 import { InlineRef } from "@avazal/ui/components/inline-ref/inline-ref";
 import { HoverPreview } from "@avazal/ui/components/overlays/preview-card";

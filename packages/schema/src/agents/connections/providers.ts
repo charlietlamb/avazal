@@ -1,6 +1,6 @@
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import { Array as Arr, Option, Order } from "effect";
 import { HARNESS_IDS, HARNESS_INFO } from "../runs/catalog";
-import type { HarnessId } from "../runs/harness";
 import { routeOf } from "../runs/routes";
 import type { Provider } from "./access";
 

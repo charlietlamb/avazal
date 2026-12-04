@@ -15,6 +15,8 @@
     "./pg-error": "./src/pg-error.ts",
     "./schema": "./src/schema.ts",
     "./schema/crypto/columns": "./src/schema/crypto/columns.ts",
+    "./testing/fixtures": "./src/testing/fixtures.ts",
+    "./testing/test-database": "./src/testing/test-database.ts",
     "./unique-violation": "./src/unique-violation.ts",
     "./wake": "./src/wake.ts"
   },
@@ -29,12 +31,14 @@
     "@avazal/accounts": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db-client": "workspace:*",
+    "@avazal/harnesses": "workspace:*",
     "@avazal/schema": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
     "pg": "catalog:"
   },
   "devDependencies": {
+    "@avazal/testing": "workspace:*",
     "@types/pg": "catalog:",
     "drizzle-kit": "catalog:",
     "typescript": "catalog:"

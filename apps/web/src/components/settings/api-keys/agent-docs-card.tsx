@@ -2,9 +2,9 @@ import { DOCS_URL } from "@avazal/schema/public/docs";
 import { API_PATH, MCP_PATH } from "@avazal/schema/public/endpoints";
 import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { useRouter } from "@tanstack/react-router";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 
 const ENDPOINTS = [
@@ -21,7 +21,7 @@ const ENDPOINTS = [
 export function AgentDocsCard() {
   const { origin } = useRouter();
   return (
-    <SettingsCard title="Connect an agent">
+    <SettingsFrame.Card title="Connect an agent">
       {ENDPOINTS.map(({ path, title }) => (
         <List.Row key={path}>
           <List.Content>
@@ -54,6 +54,6 @@ export function AgentDocsCard() {
           </a>
         </SettingsLane>
       </List.Row>
-    </SettingsCard>
+    </SettingsFrame.Card>
   );
 }

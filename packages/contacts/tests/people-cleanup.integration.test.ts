@@ -6,8 +6,8 @@ import {
   googleSyncState,
   peopleProfile,
 } from "@avazal/db/schema";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, TestClock, TestContext } from "effect";
 import type { ContactJob } from "../src/domain/jobs";

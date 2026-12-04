@@ -2,6 +2,8 @@ import { Membership } from "@avazal/auth/membership/membership";
 import { Database } from "@avazal/db/client";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import { chatAccount } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import {
   type DocumentError,
   DocumentStorageFailed,
@@ -12,8 +14,6 @@ import type {
   DocumentWritePlan,
 } from "@avazal/schema/documents/sync";
 import type { Member } from "@avazal/schema/principal";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Option, Ref } from "effect";
 import type { Documents } from "../../src/documents";
 import { DocumentsLive } from "../../src/documents-live";

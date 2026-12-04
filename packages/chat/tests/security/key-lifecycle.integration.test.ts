@@ -6,10 +6,10 @@ import { sealedRegistry } from "@avazal/crypto/sealing/sealed-registry";
 import { Database } from "@avazal/db/client";
 import { restoreDrill } from "@avazal/db/keys/restore-drill";
 import { WorkspaceKeyRotationLive } from "@avazal/db/keys/workspace-key-rotation-live";
+import { seedMember } from "@avazal/db/testing/fixtures";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
-import { seedMember } from "@avazal/testing/fixtures";
 import { sql } from "drizzle-orm";
 import {
   Clock,

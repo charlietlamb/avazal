@@ -1,9 +1,7 @@
 import { PULLS, pullUrl } from "@avazal/fixtures/story";
-import type {
-  RunEvent,
-  RunState,
-  StepKind,
-} from "@avazal/schema/agents/runs/events";
+import type { StepKind } from "@avazal/harnesses/schema/harness-event";
+import type { RunState } from "@avazal/harnesses/schema/run-state";
+import type { RunEvent } from "@avazal/schema/agents/runs/events";
 
 export interface RunScript {
   readonly durationMinutes: number;

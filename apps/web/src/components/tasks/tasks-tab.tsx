@@ -1,11 +1,11 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
+import { PanelFrame } from "@avazal/ui/components/panel-frame/panel-frame";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { useRef } from "react";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
-import { PanePlane } from "@/components/shell/pane-plane";
 import { TaskBoard } from "@/components/tasks/board/task-board";
 import { FieldOverlays } from "@/components/tasks/fields/field-overlays";
 import { NewItemDialog } from "@/components/tasks/new-item/new-item-dialog";
@@ -53,9 +53,9 @@ export function TasksTab({
           <SidePane.Layout
             pane={
               tab.pane === null ? null : (
-                <PanePlane design="todo-pane-plane">
+                <PanelFrame.Plane data-design="todo-pane-plane">
                   <TaskPane {...tab.pane} />
-                </PanePlane>
+                </PanelFrame.Plane>
               )
             }
           >

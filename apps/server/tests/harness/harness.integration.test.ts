@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { GmailFake, GmailFakeLive } from "@avazal/fakes/gmail/gmail-fake";
 import {
   PubSubSigner,
@@ -7,7 +8,6 @@ import {
 } from "@avazal/testing/aws/pubsub-signer";
 import { TestQueue, TestQueueLive } from "@avazal/testing/aws/test-queue";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import {
   GetQueueAttributesCommand,
   ReceiveMessageCommand,

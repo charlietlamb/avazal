@@ -18,6 +18,7 @@ import {
   chatConversation,
   chatWorkspace,
 } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { DatabaseConfig } from "@avazal/db-client/database-config";
 import { SEARCH_PAGE } from "@avazal/schema/chat/api/search";
 import {
@@ -26,8 +27,7 @@ import {
   toAccountId,
   toConversationId,
 } from "@avazal/schema/chat/ids";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { adminQuery } from "@avazal/testing/test-database";
+import { adminQuery } from "@avazal/testing/test-database-config";
 import { BunRuntime } from "@effect/platform-bun";
 import { eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";

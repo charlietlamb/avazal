@@ -1,0 +1,56 @@
+{
+  "name": "@avazal/harnesses",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./capy/capy": "./src/capy/capy.ts",
+    "./capy/capy-avatar": "./src/capy/capy-avatar.ts",
+    "./capy/capy-events": "./src/capy/capy-events.ts",
+    "./capy/capy-frames": "./src/capy/capy-frames.ts",
+    "./claude/claude": "./src/claude/claude.ts",
+    "./claude/claude-events": "./src/claude/claude-events.ts",
+    "./claude/routine-route": "./src/claude/routine-route.ts",
+    "./client-of": "./src/client-of.ts",
+    "./codex/codex-agents": "./src/codex/codex-agents.ts",
+    "./codex/codex-agents-events": "./src/codex/codex-agents-events.ts",
+    "./cursor/cursor": "./src/cursor/cursor.ts",
+    "./cursor/cursor-events": "./src/cursor/cursor-events.ts",
+    "./devin/devin": "./src/devin/devin.ts",
+    "./devin/devin-events": "./src/devin/devin-events.ts",
+    "./fake/fake": "./src/fake/fake.ts",
+    "./harness": "./src/harness.ts",
+    "./harness-config": "./src/harness-config.ts",
+    "./harness-error": "./src/harness-error.ts",
+    "./hoplite/hoplite": "./src/hoplite/hoplite.ts",
+    "./hoplite/hoplite-api": "./src/hoplite/hoplite-api.ts",
+    "./hoplite/hoplite-events": "./src/hoplite/hoplite-events.ts",
+    "./hoplite/hoplite-thread-route": "./src/hoplite/hoplite-thread-route.ts",
+    "./image-blob": "./src/image-blob.ts",
+    "./polled": "./src/polled.ts",
+    "./schema/agent-rejected": "./src/schema/agent-rejected.ts",
+    "./schema/harness": "./src/schema/harness.ts",
+    "./schema/harness-event": "./src/schema/harness-event.ts",
+    "./schema/image": "./src/schema/image.ts",
+    "./schema/models": "./src/schema/models.ts",
+    "./schema/run-state": "./src/schema/run-state.ts",
+    "./schema/secret": "./src/schema/secret.ts",
+    "./schema/sse": "./src/schema/sse.ts",
+    "./sse-frames": "./src/sse-frames.ts",
+    "./step-kind": "./src/step-kind.ts",
+    "./vendor-http": "./src/vendor-http.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
+    "test": "bun test --pass-with-no-tests"
+  },
+  "dependencies": {
+    "@effect/platform": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

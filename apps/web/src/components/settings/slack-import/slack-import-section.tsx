@@ -1,8 +1,8 @@
 import type { ImportMode } from "@avazal/schema/chat/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { OptionSelect } from "@/components/settings/forms/option-select";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { SettingsNotice } from "@/components/settings/layout/settings-notice";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
@@ -44,7 +44,7 @@ export function SlackImportSection() {
       >
         {(data) => (
           <>
-            <SettingsCard title="History">
+            <SettingsFrame.Card title="History">
               <List.Row>
                 <List.Content>
                   <List.Title>Import history from</List.Title>
@@ -62,7 +62,7 @@ export function SlackImportSection() {
                   />
                 </SettingsLane>
               </List.Row>
-            </SettingsCard>
+            </SettingsFrame.Card>
             <ChannelImportList
               joining={actions.joining ?? null}
               loading={slackImport.syncing}

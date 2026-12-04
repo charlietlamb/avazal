@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
+import { routineRoute } from "@avazal/harnesses/claude/routine-route";
 import { HttpClient } from "@effect/platform";
 import { Duration, Effect, Option } from "effect";
-import { routineRoute } from "../src/harness/claude/routine-route";
 import {
   firedRoutines,
   ROUTINE_SESSION,

@@ -21,6 +21,7 @@ import {
   mailThread,
   workItem,
 } from "@avazal/db/schema";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import {
   DocumentContentStore,
   makeDocumentContentStore,
@@ -39,7 +40,6 @@ import { MailStoreLive } from "@avazal/mail/repositories/mail-store";
 import { scopesFor } from "@avazal/schema/providers/capability";
 import { scopeList } from "@avazal/schema/providers/oauth-scope";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { seedChat } from "../src/dev/seed/chat/seed-chat";

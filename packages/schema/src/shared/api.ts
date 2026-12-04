@@ -1,3 +1,4 @@
+import { RunState } from "@avazal/harnesses/schema/run-state";
 import {
   HttpApiEndpoint,
   HttpApiError,
@@ -5,7 +6,6 @@ import {
   HttpApiMiddleware,
 } from "@effect/platform";
 import { Context, type Option, Schema } from "effect";
-import { RunState } from "../agents/runs/events";
 import { AgentRunId } from "../agents/runs/ids";
 import { ChatRejected } from "../chat/api/chat";
 import { ConversationKind } from "../chat/chat";

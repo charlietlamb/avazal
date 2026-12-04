@@ -1,4 +1,4 @@
-import type { Captain } from "@avazal/schema/agents/runs/harness";
+import type { Captain } from "@avazal/harnesses/schema/harness";
 import { Avatar } from "@avazal/ui/components/avatar/avatar";
 import {
   type AvatarSize,

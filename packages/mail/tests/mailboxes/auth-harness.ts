@@ -14,13 +14,13 @@ import { OrganizationBrand } from "@avazal/auth/organizations/organization-brand
 import { OrganizationDeletion } from "@avazal/auth/organizations/organization-deletion";
 import { BillingOff } from "@avazal/billing/ports/billing";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
 import { GmailFake, GmailFakeLive } from "@avazal/fakes/gmail/gmail-fake";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
+import { loopbackOrigins } from "@avazal/schema/public/loopback-origins";
 import { browserSession, startLink } from "@avazal/testing/auth-session";
-import { loopbackOrigins } from "@avazal/testing/public-origins";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Option, Redacted } from "effect";
 import { makeMailAccountHooks } from "../../src/adapters/mail-account-hooks";
 import { MailAccountsLive } from "../../src/repositories/accounts/mail-accounts";

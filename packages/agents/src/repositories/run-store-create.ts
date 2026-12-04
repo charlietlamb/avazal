@@ -1,5 +1,5 @@
 import { agentRun } from "@avazal/db/schema";
-import { FINAL_STATES } from "@avazal/schema/agents/runs/events";
+import { FINAL_STATES } from "@avazal/harnesses/schema/run-state";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
 import { and, count, eq, gt, gte, notInArray, sql } from "drizzle-orm";

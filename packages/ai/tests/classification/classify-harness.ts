@@ -1,11 +1,11 @@
 import { BillingOff } from "@avazal/billing/ports/billing";
 import { ContactProjectionLive } from "@avazal/contacts/services/contact-projection";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { ProviderUnavailable } from "@avazal/mail/domain/errors";
 import { MailStoreLive } from "@avazal/mail/repositories/mail-store";
 import { SendAs } from "@avazal/mail/services/outbox/send-as";
 import type { MailAccountId } from "@avazal/schema/mail/events";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer } from "effect";
 import { AiStoreLive } from "../../src/repositories/ai-store";
 import { ComposeStoreLive } from "../../src/repositories/compose/compose-store";

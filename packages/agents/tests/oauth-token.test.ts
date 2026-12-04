@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { OAuthSecret } from "@avazal/schema/agents/connections/secret";
+import { harnessError } from "@avazal/harnesses/harness-error";
+import type { OAuthSecret } from "@avazal/harnesses/schema/secret";
 import {
   Clock,
   Duration,
@@ -10,7 +11,6 @@ import {
   TestContext,
 } from "effect";
 import { refreshingToken } from "../src/connections/oauth-token";
-import { harnessError } from "../src/harness/harness-error";
 
 const LIFETIME = Duration.minutes(10);
 

@@ -1,5 +1,5 @@
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import type { Provider } from "../connections/access";
-import type { HarnessId } from "./harness";
 
 export interface SlackApp {
   readonly appId: string | null;

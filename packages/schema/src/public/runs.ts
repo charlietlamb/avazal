@@ -1,4 +1,5 @@
 import { RequiredRisk } from "@avazal/agent-api/operation-annotations";
+import { RunState } from "@avazal/harnesses/schema/run-state";
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "@effect/platform";
 import { Schema } from "effect";
 import {
@@ -8,12 +9,7 @@ import {
   NotApprover,
 } from "../agents/runs/decisions-api";
 import { QuestionClosed, RunNotFound } from "../agents/runs/errors";
-import {
-  AskDecision,
-  ReportFields,
-  RunState,
-  ToolInput,
-} from "../agents/runs/events";
+import { AskDecision, ReportFields, ToolInput } from "../agents/runs/events";
 import { AgentRunId, AskId } from "../agents/runs/ids";
 import { AgentUnavailable } from "../ambient/triggers/errors";
 import { TrackingNotFound } from "../assistant/tracking";

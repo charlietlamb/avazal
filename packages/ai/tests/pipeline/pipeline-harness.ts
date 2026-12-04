@@ -4,6 +4,7 @@ import { CalendarConfig } from "@avazal/calendar/services/calendar-config";
 import { GoogleCalendarLive } from "@avazal/calendar/services/google-calendar";
 import { ContactProjectionLive } from "@avazal/contacts/services/contact-projection";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { GmailFake, GmailFakeLive } from "@avazal/fakes/gmail/gmail-fake";
 import { GmailConfig } from "@avazal/gmail/config";
 import { GmailProviderLive } from "@avazal/gmail/gmail-provider";
@@ -36,7 +37,6 @@ import {
 import { AvailabilityLive } from "@avazal/scheduling/services/availability";
 import { ProposalsLive } from "@avazal/scheduling/services/proposals";
 import type { Session } from "@avazal/schema/principal";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { type ConfigError, Duration, Effect, Layer, Option } from "effect";
 import type { DraftPrompt } from "../../src/domain/prompts/prompt";

@@ -1,7 +1,7 @@
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { useQuery } from "@tanstack/react-query";
 import { sidebarQuery } from "@/chat/data/chat-queries";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { useSlackWorkspace } from "@/components/settings/slack/use-slack-workspace";
 
 export function SlackDefaultsRow() {
@@ -11,7 +11,7 @@ export function SlackDefaultsRow() {
     return null;
   }
   return (
-    <SettingsCard>
+    <SettingsFrame.Card>
       <List.Row>
         <List.Content>
           <List.Title>Using Avazal defaults</List.Title>
@@ -21,6 +21,6 @@ export function SlackDefaultsRow() {
           </List.Description>
         </List.Content>
       </List.Row>
-    </SettingsCard>
+    </SettingsFrame.Card>
   );
 }

@@ -1,7 +1,7 @@
+import { AgentRejected } from "@avazal/harnesses/schema/agent-rejected";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 import {
-  AgentRejected,
   ConnectionNotFound,
   QuestionClosed,
   RunFinished,

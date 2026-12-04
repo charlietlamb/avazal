@@ -4,21 +4,18 @@ import type { MagicLink } from "@avazal/accounts/create-accounts";
 import { member } from "@avazal/accounts/tables/members";
 import { organization } from "@avazal/accounts/tables/organizations";
 import { user } from "@avazal/accounts/tables/users";
-import {
-  migrationsFolder,
-  migrationsTable,
-} from "@avazal/ledger/db/migrations";
+import { DatabaseActivityLive } from "@avazal/db-client/database-activity";
 import { CookieJar } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
+import { TestDatabaseConfig } from "@avazal/testing/test-database-config";
 import { HttpApp } from "@effect/platform";
 import { sql } from "drizzle-orm";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { ConfigProvider, Effect, Layer, Queue } from "effect";
 import { AuthDatabase } from "../src/auth/auth-database";
 import { MagicLinks } from "../src/auth/magic-links";
 import { ledgerAuthLayer } from "../src/ledger-api-live";
 import { makeRouter } from "../src/router";
+import { AuthTables } from "./support/auth-tables";
 
 const SITE = "http://www.localhost:3105";
 const API = "http://api.localhost:3200";
@@ -30,14 +27,10 @@ const SCOPE = "ledger:read offline_access";
 
 const sent = Effect.runSync(Queue.unbounded<MagicLink>());
 
-const Harness = Layer.effectDiscard(
-  Effect.flatMap(AuthDatabase, (db) =>
-    Effect.promise(() => migrate(db, { migrationsFolder, ...migrationsTable }))
-  )
-).pipe(
+const Harness = AuthTables.pipe(
   Layer.provideMerge(
     ledgerAuthLayer(
-      TestDatabase,
+      Layer.merge(TestDatabaseConfig, DatabaseActivityLive),
       Layer.succeed(MagicLinks, {
         send: (link) => Queue.offer(sent, link).pipe(Effect.asVoid),
       })

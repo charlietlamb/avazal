@@ -1,6 +1,6 @@
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { OptionSelect } from "@/components/settings/forms/option-select";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { CalendarRow } from "@/components/settings/scheduling/calendar-row";
 import { timeZoneLabel } from "@/lib/time-zone-label";
@@ -9,7 +9,7 @@ import type { SchedulingForm } from "@/settings/scheduling/use-scheduling-form";
 
 export function TimeZoneCard({ form }: { readonly form: SchedulingForm }) {
   return (
-    <SettingsCard>
+    <SettingsFrame.Card>
       <form.Field name="timeZone">
         {(field) => (
           <List.Row>
@@ -29,6 +29,6 @@ export function TimeZoneCard({ form }: { readonly form: SchedulingForm }) {
         )}
       </form.Field>
       <CalendarRow />
-    </SettingsCard>
+    </SettingsFrame.Card>
   );
 }

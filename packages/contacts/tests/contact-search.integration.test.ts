@@ -2,9 +2,9 @@ import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import { contact } from "@avazal/db/schema";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import type { Strength } from "@avazal/schema/contacts/contacts";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, TestClock } from "effect";
 import {

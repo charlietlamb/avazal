@@ -84,6 +84,7 @@
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/db-client": "workspace:*",
+    "@avazal/harnesses": "workspace:*",
     "@avazal/schema": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"

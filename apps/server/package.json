@@ -60,6 +60,7 @@
     "@avazal/email": "workspace:*",
     "@avazal/fixtures": "workspace:*",
     "@avazal/gmail": "workspace:*",
+    "@avazal/harnesses": "workspace:*",
     "@avazal/jobs": "workspace:*",
     "@avazal/linear": "workspace:*",
     "@avazal/mail": "workspace:*",

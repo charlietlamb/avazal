@@ -1,12 +1,10 @@
-import { Match } from "effect";
 import {
-  type Envelope,
   isFinal,
   nextRunState,
-  type Outcome,
-  type RunEvent,
   type RunState,
-} from "./events";
+} from "@avazal/harnesses/schema/run-state";
+import { Match } from "effect";
+import type { Envelope, Outcome, RunEvent } from "./events";
 import type {
   PullRequestPart,
   ReportPart,

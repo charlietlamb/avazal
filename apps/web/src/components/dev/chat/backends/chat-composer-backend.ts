@@ -1,5 +1,5 @@
 import { tsOf } from "@avazal/fixtures/chat-board-builders";
-import { HarnessId } from "@avazal/schema/agents/runs/harness";
+import { HarnessId } from "@avazal/harnesses/schema/harness";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";

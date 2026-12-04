@@ -1,4 +1,4 @@
-import type { Captain } from "@avazal/schema/agents/runs/harness";
+import type { Captain } from "@avazal/harnesses/schema/harness";
 import { SearchField } from "@avazal/ui/components/search-field/search-field";
 import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu/suggestion-menu";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";

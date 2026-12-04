@@ -1,4 +1,5 @@
 import type { LocalDate } from "@avazal/schema/time/zoned-time";
+import { PanelFrame } from "@avazal/ui/components/panel-frame/panel-frame";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import type { ReactNode } from "react";
@@ -6,7 +7,6 @@ import type { CalendarPlace } from "@/calendar/calendar-range";
 import { MiniMonth } from "@/calendar/mini-month/mini-month";
 import { SidebarCalendars } from "@/calendar/sidebar/sidebar-calendars";
 import { PlusIcon } from "@/components/icons/app-icons";
-import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 
 export interface CalendarSidebarPanelProps extends CalendarPlace {
   readonly header: ReactNode;
@@ -24,7 +24,7 @@ export function CalendarSidebarPanel({
   view,
 }: CalendarSidebarPanelProps) {
   return (
-    <div className={SIDEBAR_PANEL} data-design="calendar-sidebar">
+    <PanelFrame.Sidebar data-design="calendar-sidebar">
       <div className="titlebar flex h-9 shrink-0 items-center justify-between px-2">
         {header}
       </div>
@@ -48,6 +48,6 @@ export function CalendarSidebarPanel({
         </div>
         <SidebarCalendars />
       </div>
-    </div>
+    </PanelFrame.Sidebar>
   );
 }

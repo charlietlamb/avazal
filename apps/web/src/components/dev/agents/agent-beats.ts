@@ -1,6 +1,6 @@
+import type { RunImage } from "@avazal/harnesses/schema/image";
 import type { Envelope, RunEvent } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
-import type { RunImage } from "@avazal/schema/agents/runs/image";
 import { SCREENSHOT } from "@/components/dev/agents/agent-images";
 
 export type Beat = readonly [seconds: number, event: RunEvent];

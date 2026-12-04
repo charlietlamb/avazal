@@ -1,15 +1,15 @@
 import { describe, expect, test } from "bun:test";
+import { capy } from "@avazal/harnesses/capy/capy";
+import { claude } from "@avazal/harnesses/claude/claude";
+import { codex } from "@avazal/harnesses/codex/codex-agents";
+import { cursor } from "@avazal/harnesses/cursor/cursor";
+import { devin } from "@avazal/harnesses/devin/devin";
+import { fakeHarness } from "@avazal/harnesses/fake/fake";
+import type { Harness } from "@avazal/harnesses/harness";
+import { hoplite } from "@avazal/harnesses/hoplite/hoplite";
 import { ROUTES, routeOf } from "@avazal/schema/agents/runs/routes";
 import { FetchHttpClient } from "@effect/platform";
 import { Effect, Option, Redacted } from "effect";
-import { capy } from "../src/harness/capy/capy";
-import { claude } from "../src/harness/claude/claude";
-import { codex } from "../src/harness/codex/codex-agents";
-import { cursor } from "../src/harness/cursor/cursor";
-import { devin } from "../src/harness/devin/devin";
-import { fakeHarness } from "../src/harness/fake/fake";
-import type { Harness } from "../src/harness/harness";
-import { hoplite } from "../src/harness/hoplite/hoplite";
 
 const HTTP_HARNESSES: readonly Harness[] = [
   capy,

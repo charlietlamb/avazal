@@ -15,6 +15,8 @@ import {
 import { Database } from "@avazal/db/client";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
 import { account, chatWorkspace } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import {
   makeSlackFake,
   SlackFake,
@@ -25,8 +27,6 @@ import { signBody } from "@avazal/slack/auth/signature";
 import { SlackConfig } from "@avazal/slack/config";
 import { makeSlackProvider } from "@avazal/slack/provider/slack-provider";
 import { SLACK_PROVIDER_ID, SlackWireLive } from "@avazal/slack/transport/wire";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { Clock, Duration, Effect, Layer, Option, Redacted, Ref } from "effect";

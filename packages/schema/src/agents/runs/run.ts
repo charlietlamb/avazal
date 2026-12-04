@@ -1,3 +1,12 @@
+import {
+  CaptainSnapshot,
+  Delivery,
+  HarnessId,
+  Target,
+} from "@avazal/harnesses/schema/harness";
+import { RunImage } from "@avazal/harnesses/schema/image";
+import { RunModel } from "@avazal/harnesses/schema/models";
+import { RunState } from "@avazal/harnesses/schema/run-state";
 import { Schema } from "effect";
 import { RunMatch } from "../../ambient/triggers/fired";
 import { TriggerId } from "../../ambient/triggers/trigger-id";
@@ -10,11 +19,8 @@ import {
 import { MessageAuthor } from "../../chat/messages/message";
 import { ObjectId } from "../../refs/object-id";
 import { RunAccess } from "../connections/access";
-import { Outcome, RunState } from "./events";
-import { CaptainSnapshot, Delivery, HarnessId, Target } from "./harness";
+import { Outcome } from "./events";
 import { AgentConnectionId, AgentRunId } from "./ids";
-import { RunImage } from "./image";
-import { RunModel } from "./models";
 
 export const RunSource = Schema.Union(
   Schema.TaggedStruct("Direct", {}),

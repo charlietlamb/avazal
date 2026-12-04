@@ -10,11 +10,11 @@ import {
   organization,
   user,
 } from "@avazal/db/schema";
+import { seedMailAccount } from "@avazal/db/testing/fixtures";
 import { SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { toMailAccountId } from "@avazal/schema/mail/events";
 import { type Session, signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
-import { seedMailAccount } from "@avazal/testing/fixtures";
 import { and, eq, inArray } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { ApiHarness } from "../api-client";

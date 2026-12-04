@@ -1,5 +1,5 @@
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
-import { TestDatabase } from "@avazal/testing/test-database";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { Effect, Layer } from "effect";
 import { ContactBook, ContactBookLive } from "../src/services/contact-book";
 import { seedBenchContacts } from "./contacts-search";

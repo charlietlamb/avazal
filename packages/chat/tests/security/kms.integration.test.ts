@@ -7,8 +7,8 @@ import { chatScope, mailScope } from "@avazal/crypto/scopes/scope";
 import { openBytes, sealBytes } from "@avazal/crypto/scopes/scope-keys";
 import { Cipher, CipherLive } from "@avazal/crypto/sealing/cipher";
 import { DataKeyStoreLive } from "@avazal/db/keys/data-key-store-live";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Redacted } from "effect";
 import { TestKmsKey } from "./localstack-kms";
 

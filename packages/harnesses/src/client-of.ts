@@ -1,0 +1,20 @@
+import { Effect, Match } from "effect";
+import { routineRoute } from "./claude/routine-route";
+import type { Harness, TokenSource } from "./harness";
+import type { OAuthSecret, Secret } from "./schema/secret";
+
+export type OAuthTokens = (secret: OAuthSecret) => Effect.Effect<TokenSource>;
+
+export const issuedToken: OAuthTokens = (secret) =>
+  Effect.succeed(Effect.succeed(secret.accessToken));
+
+export const clientOf = (
+  harness: Harness,
+  secret: Secret,
+  oauth: OAuthTokens
+) =>
+  Match.valueTags(secret, {
+    Key: ({ key }) => harness.http(Effect.succeed(key)),
+    OAuth: (granted) => Effect.flatMap(oauth(granted), harness.http),
+    Routine: routineRoute,
+  });

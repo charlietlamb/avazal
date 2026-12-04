@@ -6,9 +6,9 @@ import {
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto-memory-kms-live";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { MailStoreLive } from "@avazal/mail/repositories/mail-store";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer } from "effect";
 import { knownContactThreads } from "../../src/repositories/facts/message-facts";
 import { seedAccount } from "../mail-seed";

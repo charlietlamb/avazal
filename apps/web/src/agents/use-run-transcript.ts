@@ -1,7 +1,7 @@
+import { isFinal } from "@avazal/harnesses/schema/run-state";
 import {
   decodeEnvelope,
   type Envelope,
-  isFinal,
   RUN_EVENT,
 } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
