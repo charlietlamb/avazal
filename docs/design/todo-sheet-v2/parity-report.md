@@ -41,7 +41,7 @@ Run on the Namespace macOS Devbox, 5 November 2026, with `node scripts/e2e/mac.t
 | 26 Due date picker | 6/6 | 0.72% | "Set date" kept in the cell, Today / Tomorrow / Next week, compact month grid, today ringed | The month grid is the shared calendar: both nav arrows, 2px row gaps |
 | 27 Priority picker | 6/6 | 0.40% | Bars and labels | The shared picker ticks the current value and says Clear where the board says No priority |
 | 28 Add a message link | 6/6 | 0.24% | "Paste a Slack link" in the cell on the fill | Caret |
-| 29 Link not valid | 6/6 | 0.43% | Destructive inset ring, toast copy | Toasts are the shared panel toaster: wider and placed by `DESIGN.md`, not centred |
+| 29 Link not valid | 6/6 | 0.43% | Destructive inset ring, toast copy | Toasts are the shared panel toaster: wider and placed by the [shell toast spec](../shell-nav-spec.md#r09--toasts), not centred |
 | 30 New item | 6/6 | 0.26% | Selected row with check and typed text | — |
 | 31 Keyboard focus | 6/6 | 0.35% | 1px `ink-muted` inset ring on Due date of row 3 | — |
 | 32 Save failed | 6/6 | 0.44% | Value back, "Couldn't save Due date" with Retry | Toast placement |

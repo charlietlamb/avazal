@@ -109,7 +109,7 @@ queryClient.invalidateQueries({
 
 ## Context
 
-- Invalidation only marks queries as stale; refetch happens when query is used
+- Invalidation marks matches stale and by default refetches eligible active queries in the background. Inactive matches normally refetch the next time they are used, unless you ask to refetch inactive matches now. Use `refetchType: 'none'` to mark stale without starting an immediate refetch. Awaiting invalidation does not guarantee fresh data: Query can resolve while an offline refetch is still paused.
 - `refetchType: 'active'` (default) only refetches queries with active observers
 - Use hierarchical query keys to enable precise invalidation
 - Consider `setQueryData` for optimistic updates instead of invalidation

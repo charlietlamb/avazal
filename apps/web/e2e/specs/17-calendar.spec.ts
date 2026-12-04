@@ -129,10 +129,8 @@ test.describe.configure({ mode: "serial" });
 let page: Page;
 let standup: { readonly id: string };
 
-const openCalendar = async (target: Page, week?: string) => {
-  await target.goto(
-    week === undefined ? "/calendar" : `/calendar?date=${week}`
-  );
+const openCalendar = async (target: Page, date = THIS_THURSDAY) => {
+  await target.goto(`/calendar?date=${date}`);
   await expect(target.locator("[data-week-view]")).toBeVisible({
     timeout: COLD_LOAD_MS,
   });
