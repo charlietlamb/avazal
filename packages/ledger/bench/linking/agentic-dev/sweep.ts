@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import type { Arena } from "../../arena/tiers";
+import type { Arena } from "../arena/tiers";
 import { compare, type Point } from "./comparison";
 import { summarize } from "./report";
 
@@ -41,12 +41,22 @@ export const sweep = (arena: Arena, repeat: number) => {
           ...summary,
           routed: rows.filter(({ routed }) => routed).length,
           rows: rows.map(
-            ({ focal, decisions, failure, readKeys, routed, calls, ms }) => ({
+            ({
+              focal,
+              decisions,
+              failure,
+              failedCalls,
+              readKeys,
+              routed,
+              calls,
+              ms,
+            }) => ({
               organizationId: focal.organizationId,
               subject: focal.subject,
               occurredAt: focal.occurredAt,
               decisions,
               failure,
+              failedCalls,
               readKeys,
               routed,
               calls: calls.map(({ cached, ms: providerMs, costUsd }) => ({

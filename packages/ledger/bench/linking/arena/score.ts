@@ -11,107 +11,108 @@ import type { LinkDecision } from "./contract";
 export interface ArenaRow {
   readonly calls: readonly JudgeDecision[];
   readonly decisions: readonly LinkDecision[];
+  readonly failedCalls: number;
   readonly failure?: string;
   readonly focal: LinkInput;
   readonly ms: number;
 }
 
-const LEVELS = ["work", "exact"] as const;
+const LEVELS = ["exact", "work", "workFromExact"] as const;
 type Level = (typeof LEVELS)[number];
 
-interface Judged {
-  readonly abstained: boolean;
-  readonly gold: Record<Level, { readonly hit: number; readonly n: number }>;
-  readonly points: Record<Level, readonly Point[]>;
-  readonly slices: readonly string[];
+interface LevelJudged {
+  readonly hit: number;
+  readonly n: number;
+  readonly points: readonly Point[];
 }
 
-const strongest = (decisions: readonly LinkDecision[]) =>
-  [
-    ...Map.groupBy(
-      decisions.filter(({ abstain }) => !abstain),
-      ({ level, target, relation }) => `${level}\n${target}\n${relation}`
-    ).values(),
-  ].flatMap((same) =>
-    same.sort((a, b) => b.confidence - a.confidence).slice(0, 1)
-  );
+const live = (decisions: readonly LinkDecision[], level: "work" | "exact") =>
+  decisions.filter((decision) => decision.level === level && !decision.abstain);
 
-const judge = (
-  world: World,
+const byKey = (
+  picks: readonly LinkDecision[],
+  keyOf: (pick: LinkDecision) => string
+) =>
+  [...Map.groupBy(picks, keyOf)].map(([key, same]) => ({
+    key,
+    p: Math.max(...same.map(({ confidence }) => confidence)),
+  }));
+
+export const WORK_GOLD =
+  "work gold = distinct work items of the focal's exact gold edges; fixture memberships without an exact edge are not counted";
+
+export const sliceLabels = (
   familyOf: (focal: LinkInput) => string,
+  focal: LinkInput
+) => {
+  const id = identifierBearing(focal) ? "id-bearing" : "id-free";
+  return ["all", id, `${familyOf(focal)}|${id}`];
+};
+
+export const scoreRow = (
+  world: World,
   { focal, decisions }: ArenaRow
-): Judged => {
+): Record<Level, LevelJudged> => {
   const { itemsOf } = world.truth;
   const gold = world.truth.links.filter(
     ({ fromSubject }) => fromSubject === focal.subject
   );
   const goldItems = new Set(gold.map(({ workItem }) => workItem));
-  const picks = strongest(decisions);
-  const exact = picks.filter(({ level }) => level === "exact");
-  const exactOk = (pick: LinkDecision) =>
-    gold.some(({ to, rel }) => to === pick.target && rel === pick.relation);
-  const sameWork = (target: string) =>
-    [...itemsOf(target)].some((item) => goldItems.has(item));
-  const workTargets = [...new Set(picks.map(({ target }) => target))];
-  const id = identifierBearing(focal) ? "id-bearing" : "id-free";
+  const goldEdges = new Set(gold.map(({ to, rel }) => `${to}\n${rel}`));
+  const itemOf = ({ target }: LinkDecision) =>
+    [...itemsOf(target)].find((item) => goldItems.has(item)) ??
+    [...itemsOf(target)][0] ??
+    target;
+  const work = (picks: readonly LinkDecision[]): LevelJudged => {
+    const keys = byKey(picks, itemOf);
+    return {
+      n: goldItems.size,
+      hit: keys.filter(({ key }) => goldItems.has(key)).length,
+      points: keys.map(({ key, p }) => ({ p, ok: goldItems.has(key) })),
+    };
+  };
+  const exact = live(decisions, "exact");
+  const exactKeys = byKey(
+    exact,
+    ({ target, relation }) => `${target}\n${relation}`
+  );
   return {
-    abstained: picks.length === 0,
-    slices: ["all", id, `${familyOf(focal)}|${id}`],
-    points: {
-      exact: exact.map((pick) => ({ p: pick.confidence, ok: exactOk(pick) })),
-      work: workTargets.map((target) => ({
-        p: Math.max(
-          ...picks
-            .filter((pick) => pick.target === target)
-            .map(({ confidence }) => confidence)
-        ),
-        ok: sameWork(target),
-      })),
+    exact: {
+      n: goldEdges.size,
+      hit: exactKeys.filter(({ key }) => goldEdges.has(key)).length,
+      points: exactKeys.map(({ key, p }) => ({ p, ok: goldEdges.has(key) })),
     },
-    gold: {
-      exact: {
-        n: gold.length,
-        hit: gold.filter(({ to, rel }) =>
-          exact.some((pick) => pick.target === to && pick.relation === rel)
-        ).length,
-      },
-      work: {
-        n: goldItems.size,
-        hit: [...goldItems].filter((item) =>
-          workTargets.some((target) => itemsOf(target).has(item))
-        ).length,
-      },
-    },
+    work: work(live(decisions, "work")),
+    workFromExact: work(exact),
   };
 };
 
-const levelReport = (judged: readonly Judged[], level: Level) => {
-  const points = judged.flatMap((row) => row.points[level]);
-  const gold = judged.reduce((sum, row) => sum + row.gold[level].n, 0);
-  const hit = judged.reduce((sum, row) => sum + row.gold[level].hit, 0);
+const levelReport = (
+  judged: readonly Record<Level, LevelJudged>[],
+  level: Level,
+  failed: number
+) => {
+  const rows = judged.map((row) => row[level]);
+  const points = rows.flatMap((row) => row.points);
+  const gold = rows.reduce((sum, row) => sum + row.n, 0);
+  const controls = rows.filter((row) => row.n === 0);
   const bar = boundBar(points);
   return {
+    failed,
     picks: points.length,
     precision: ratio(points.filter(({ ok }) => ok).length, points.length),
-    recall: ratio(hit, gold),
+    recall: ratio(
+      rows.reduce((sum, row) => sum + row.hit, 0),
+      gold
+    ),
     gold,
+    negativeControls: controls.length,
+    abstainAccuracy: ratio(
+      controls.filter((row) => row.points.length === 0).length,
+      controls.length
+    ),
     ece: calibration(points.map(({ p, ok }) => ({ p, label: ok }))).ece,
     boundBar: bar && { bar: bar.bar, n: bar.n, lower: bar.lower },
-  };
-};
-
-const sliceReport = (judged: readonly Judged[]) => {
-  const negatives = judged.filter(({ gold }) => gold.exact.n === 0);
-  return {
-    focals: judged.length,
-    negativeControls: negatives.length,
-    abstainAccuracy: ratio(
-      negatives.filter(({ abstained }) => abstained).length,
-      negatives.length
-    ),
-    ...Object.fromEntries(
-      LEVELS.map((level) => [level, levelReport(judged, level)])
-    ),
   };
 };
 
@@ -120,16 +121,21 @@ export const scoreArena = (
   familyOf: (focal: LinkInput) => string,
   rows: readonly ArenaRow[]
 ) => {
-  const judged = rows.map((row) => judge(world, familyOf, row));
+  const scored = rows.filter(({ failure }) => failure === undefined);
   const slices = Map.groupBy(
-    judged.flatMap((row) => row.slices.map((slice) => [slice, row] as const)),
+    rows.flatMap((row) =>
+      sliceLabels(familyOf, row.focal).map((slice) => [slice, row] as const)
+    ),
     ([slice]) => slice
   );
   const calls = rows.flatMap((row) => row.calls);
   const costUsd = calls.reduce((sum, call) => sum + call.costUsd, 0);
   return {
+    workGold: WORK_GOLD,
     focals: rows.length,
-    failed: rows.filter(({ failure }) => failure !== undefined).length,
+    scored: scored.length,
+    failed: rows.length - scored.length,
+    failedCalls: rows.reduce((sum, row) => sum + row.failedCalls, 0),
     jevCalls: calls.length,
     cachedCalls: calls.filter(({ cached }) => cached).length,
     costUsd,
@@ -141,10 +147,26 @@ export const scoreArena = (
     slices: Object.fromEntries(
       [...slices]
         .sort(([a], [b]) => a.localeCompare(b))
-        .map(([slice, entries]) => [
-          slice,
-          sliceReport(entries.map(([, row]) => row)),
-        ])
+        .map(([slice, entries]) => {
+          const healthy = entries
+            .map(([, row]) => row)
+            .filter(({ failure }) => failure === undefined);
+          const judged = healthy.map((row) => scoreRow(world, row));
+          const failed = entries.length - healthy.length;
+          return [
+            slice,
+            {
+              focals: entries.length,
+              failed,
+              ...(Object.fromEntries(
+                LEVELS.map((level) => [
+                  level,
+                  levelReport(judged, level, failed),
+                ])
+              ) as Record<Level, ReturnType<typeof levelReport>>),
+            },
+          ];
+        })
     ),
   };
 };
