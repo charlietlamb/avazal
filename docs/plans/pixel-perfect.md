@@ -1,5 +1,7 @@
 # Pixel-perfect v1 plan
 
+> Historical Workspace mail parity plan. The fixture and Paper references still apply to that Workspace surface. See the [Ledger plan](../ledger/plan.md) for current product scope.
+
 Make the web app match the v1 artboards in Paper 1:1, and prove it in a real Chrome. This plan is written for Claude Code with Claude in Chrome. Branch: `layout/agentic-shell`.
 
 Paper file "Charlie", page "Avazal layout": <https://app.paper.design/file/01M3ERGETE3X0NWW7MQ2BKS5Y1/p-9-0>. A link to one artboard is the page link plus `/<node id>`.

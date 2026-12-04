@@ -1,8 +1,10 @@
 # AI classification and drafting plan
 
-Every email that reaches `message.ready` lands in the right tab with the user's own labels, and every email that needs a reply already has a draft in the user's voice. This plan ships the smallest version that delivers most of that value and matches the screens on the "Avazal · Screens" page of the Charlie Paper file. The PRs land in order as AI-1, AI-2, AI-3, after `docs/plans/gmail-sync.md` is merged. Everything deferred lives in `TODO.md`.
+> Historical Workspace implementation plan. The rollout and deferred product ideas below are not current scope. See the [Ledger plan](../ledger/plan.md) for current product scope.
 
-> Status, 2026-10-20: AI-1 (classify), AI-2 (labels) and AI-3 (drafts) are on `main`. Deferred work lives in `TODO.md`. The checkboxes below were never ticked during the build; treat them as the original brief, not as progress.
+Every email that reaches `message.ready` lands in the right tab with the user's own labels, and every email that needs a reply already has a draft in the user's voice. This plan ships the smallest version that delivers most of that value and matches the screens on the "Avazal · Screens" page of the Charlie Paper file. The PRs land in order as AI-1, AI-2, AI-3, after `docs/plans/gmail-sync.md` is merged. The remaining Workspace maintenance items are in [TODO](../../TODO.md).
+
+> Status, 2026-10-20: AI-1 (classify), AI-2 (labels) and AI-3 (drafts) are on `main`. The checkboxes below were never ticked during the build; treat them as the original brief, not as progress.
 
 ## How to read this
 

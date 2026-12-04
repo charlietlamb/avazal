@@ -75,5 +75,3 @@ const namesOf = (harnesses: readonly HarnessId[]) =>
   );
 
 export const KEY_AGENT_NAMES = namesOf(harnessesWith("key"));
-
-export const AGENT_NAMES = namesOf(CONNECTABLE);

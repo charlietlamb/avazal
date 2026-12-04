@@ -4,10 +4,10 @@ import { PrefixedId } from "../../ids/prefixed-id";
 
 const BYTES_PER_KB = 1024;
 const BYTES_PER_MB = 1024 * BYTES_PER_KB;
-const BASE64_LINE = 76;
 const KEY_PATTERN = /^org\/[^/\s]+\/att_[0-9a-z]+$/;
 const CONTENT_TYPE_PATTERN = /^[\w.+-]+\/[\w.+-]+$/;
 
+export const BASE64_LINE = 76;
 export const MESSAGE_LIMIT_BYTES = 25 * BYTES_PER_MB;
 
 export const AttachmentId = PrefixedId(

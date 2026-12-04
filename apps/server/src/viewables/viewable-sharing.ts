@@ -8,10 +8,11 @@ import { ObjectRefs } from "@avazal/schema/refs/object-refs";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { viewableRef } from "@avazal/schema/refs/viewable";
 import {
+  CHAT_LEVELS,
   ShareToken,
   type ViewableAccess,
   type ViewableKey,
-  type ViewableLevel,
+  ViewableLevel,
 } from "@avazal/schema/refs/viewable-share";
 import { and, eq } from "drizzle-orm";
 import {
@@ -63,9 +64,6 @@ export class ViewableSharing extends Context.Tag(
 >() {}
 
 const TOKEN_BYTES = 24;
-
-const CHAT_LEVELS: readonly ViewableLevel[] = ["org", "public"];
-const OWNER_LEVELS: readonly ViewableLevel[] = ["private", "org", "public"];
 
 const newToken = Effect.sync(() =>
   ShareToken.make(
@@ -127,7 +125,7 @@ export const ViewableSharingLive = Layer.effect(
           level: share === null ? (artifact?.visibility ?? "org") : "public",
           levels:
             owner !== null && owner === viewer.userId
-              ? OWNER_LEVELS
+              ? ViewableLevel.literals
               : CHAT_LEVELS,
           owner,
           share,

@@ -1,6 +1,6 @@
+import { BASE64_LINE } from "@avazal/schema/mail/content/attachment";
 import type { AttachmentFile } from "./outgoing";
 
-const BASE64_LINE = 76;
 const MAX_SEGMENT = 60;
 const PLAIN_FILENAME = /^[\x20-\x7e]*$/;
 const UNSAFE_FALLBACK = /[^\x20-\x7e]|["\\]/g;

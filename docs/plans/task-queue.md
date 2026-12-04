@@ -1,5 +1,7 @@
 # Task queue plan
 
+> Superseded as an implementation plan. The proposed Workspace queue is not part of the Ledger MVP. See the [Ledger plan](../ledger/plan.md) for current product scope.
+
 Status: plan, 2026-11-23. Nothing built. Avazal becomes the board for work: tasks sit in queues inside the Agents space, and a person or a connected agent claims one under a lease. Tasks can wait on other tasks. Slack shows synced views of the board, in a channel, a Slack List or both, and schedules create tasks on a timer. Steps land as TQ-0 to TQ-12. Revised the same day with Charlie's answers to the open decisions: Slack Lists sync both ways instead of being retired, PR checks ship in the first release, and a queue can sync with a channel and a list at once.
 
 This plan builds on `agent-orchestration.md` (runs, the watcher, the event log, `RunSlack`), `agent-native.md` (run card, chips, agent mode), `triggers.md` (the rule model that schedules extend) and `notifications.md` (the one notice pipeline). It adds no vendor or harness work.

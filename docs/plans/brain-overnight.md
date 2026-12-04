@@ -1,5 +1,7 @@
 # Brain overnight: build, break and validate the Slack assistant, Triggers v2 and shared pages
 
+> Historical Workspace execution plan. Its checklists are not current build or launch gates. See the [Ledger plan](../ledger/plan.md) for current product scope.
+
 Execution plan for a swarm of 8 concurrent coding agents. Written 2026-11-28. Base: `docs/slack-assistant-plan` rebased onto `main` at `3f726963d` (#743, Notifications as one prioritised inbox with no tabs; web only, no migrations). Every path and line reference below was re-checked on that tree (for example `PLACE_KEYS` is `apps/server/src/public/run-gate.ts:79`, not `principal.ts`); "new" marks a file that doesn't exist yet. This doc schedules work. The specs say what to build:
 
 | Short | Spec | Units |

@@ -1,6 +1,10 @@
 # Agent notes
 
-## Design source of truth
+## Architecture
+
+[The Ledger plan](docs/ledger/plan.md) is the source of truth for the Ledger MVP and the one-site migration. The destination is one web app in `apps/web`: the Ledger dashboard at `/` and Workspace at `/w`, with separate Workspace and Ledger APIs. Workspace features and provider settings stay in place until the plan calls for a migration.
+
+## Workspace chat design
 
 - Paper is the source of truth for the chat UI: file "Charlie 2", page "Avazal run". When a decision changes, update the board first, then the spec in `docs/design/*-spec.md`, then the code. Specs never override boards.
 - Each section has a spec (`shell-nav`, `sidebar`, `home-screens`, `conversation`, `side-panes`, `composer`, `dialogs`, `preferences`, `states`) with a **Data** table: the API routes each board reads and writes. Anything drawn without an API is marked "Parked" on the board and listed under Gaps.
@@ -14,7 +18,7 @@ Use the shared dropdown/menu components for product choices. Do not use native `
 
 ## Checks
 
-`bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run test`. UI work previews on `/dev/chat` in light and dark.
+`bun run check` (Ultracite and the comment ratchet), `bun run typecheck`, `bun run knip`, `bun run test`. Workspace chat UI work previews on `/dev/chat` in light and dark.
 
 Checks and tests run in local and cloud agent environments, never on GitHub Actions. Actions only deploys the server and web and publishes desktop releases (`.github/workflows/deploy-server.yml`, `.github/workflows/deploy-web.yml`, `.github/workflows/desktop-release.yml`). Do not add workflows that lint, typecheck, test, audit or run e2e, and do not gate deploys on them.
 
@@ -24,4 +28,4 @@ Do not launch visible Electron QA on Charlie's working desktop. AeroSpace worksp
 
 ## End-to-end validation
 
-Read `.agents/skills/cloud-e2e/SKILL.md` before running or fixing e2e tests. In a cloud session start with `bash scripts/cloud/setup.sh && bash scripts/cloud/session.sh`; the hermetic tiers (`bun run test:e2e`, `bun run test:e2e:desktop`, `bun run test:integration`) need no Docker and no secrets.
+Read [cloud-e2e](.claude/skills/cloud-e2e/SKILL.md) before running or fixing e2e tests. In a fresh cloud session use `bash scripts/cloud/setup.sh` for tooling. The hermetic tiers (`bun run test:e2e`, `bun run test:e2e:desktop`, `bun run test:integration`) need no Docker or secrets. Use `bash scripts/cloud/session.sh` only for tiers that need credentials.

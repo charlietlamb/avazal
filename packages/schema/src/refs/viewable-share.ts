@@ -20,6 +20,9 @@ export type ShareToken = typeof ShareToken.Type;
 export const ViewableLevel = Schema.Literal("private", "org", "public");
 export type ViewableLevel = typeof ViewableLevel.Type;
 
+export const CHAT_LEVELS: readonly ViewableLevel[] =
+  ViewableLevel.literals.filter((level) => level !== "private");
+
 export const ViewableShare = Schema.Struct({
   token: ShareToken,
   enabledBy: describedId(

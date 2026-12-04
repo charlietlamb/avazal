@@ -1,5 +1,8 @@
-import type { ViewableLevel } from "@avazal/schema/refs/viewable-share";
-import { sharedPagePath } from "@avazal/schema/refs/viewable-share";
+import {
+  CHAT_LEVELS,
+  sharedPagePath,
+  type ViewableLevel,
+} from "@avazal/schema/refs/viewable-share";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import {
@@ -21,8 +24,6 @@ import { webLink } from "@/lib/desktop/web-link";
 import { ShareLevelRow } from "@/viewables/share/share-level-row";
 import { useViewableShare } from "@/viewables/share/use-viewable-share";
 import type { Viewable } from "@/viewables/viewables";
-
-const CHAT_LEVELS: readonly ViewableLevel[] = ["org", "public"];
 
 const FOOTNOTES: Readonly<Record<ViewableLevel, string>> = {
   private: "Not shared with anyone.",

@@ -1,5 +1,7 @@
 # Slack app implementation
 
+> Superseded as the product roadmap. This remains a reference for the Workspace Slack assistant. See the [Ledger plan](../ledger/plan.md) for current product scope.
+
 Build plan for the Slack-first assistant, end to end. The why is in `docs/strategy/avazal-plan.html`. Shared pages have their own spec, `docs/plans/shared-pages.md`; S9 here is how it gets built. Triggers v2 (message rules and schedules) is specified in [`triggers-v2.md`](triggers-v2.md) and replaces the old S7, which is retired. This doc is written for cloud agents and works without any other context.
 
 Status: final, 2026-11-28. Revised after the architecture audit and a third and fourth review, all 2026-11-28. Checked against `main` at `b6a90775c`; every path below was opened there, and anything that doesn't exist yet is marked "new". The owner's decisions are folded in, and the corrections to earlier drafts are listed at the end.
