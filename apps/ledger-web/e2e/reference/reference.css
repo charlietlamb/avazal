@@ -1,0 +1,78 @@
+@import "tailwindcss" source(none);
+@import "@avazal/ui/styles/theme.css";
+
+@source "../paper";
+
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+    format("woff2-variations");
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url("@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2")
+    format("woff2-variations");
+}
+
+html.dark {
+  --background: #000000;
+  --panel: #141415;
+  --raised: #1c1c1e;
+  --menu: #1c1c1e;
+  --ink: #ececee;
+  --ink-body: #d4d4d7;
+  --ink-secondary: #b4b4b7;
+  --ink-muted: #a8a8ad;
+  --ink-faint: #8a8a8f;
+  --ink-subtle: #6a6a6c;
+  --ink-ghost: #3f3f46;
+  --icon: #8a8a8f;
+  --border: rgb(255 255 255 / 8%);
+  --divider: rgb(255 255 255 / 8%);
+  --border-subtle: rgb(255 255 255 / 6%);
+  --divider-subtle: rgb(255 255 255 / 6%);
+  --hairline: rgb(255 255 255 / 9%);
+  --line-strong: rgb(255 255 255 / 13%);
+  --edge: rgb(255 255 255 / 18%);
+  --alpha-4: rgb(255 255 255 / 4%);
+  --selected: rgb(255 255 255 / 9%);
+  --menu-selected: rgb(255 255 255 / 6%);
+  --chip: rgb(255 255 255 / 8%);
+  --soft: rgb(255 255 255 / 5%);
+  --fill-card: rgb(255 255 255 / 2%);
+  --tab-edge: rgb(255 255 255 / 12%);
+  --brand: #1200ff;
+  --brand-text: #8f89ff;
+  --primary-foreground: #ffffff;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --destructive: oklch(70.4% 0.191 22.2);
+  --attention: #e8b862;
+  --attention-surface: rgb(224 160 51 / 12%);
+  --mention: #1d9bd1;
+  --mention-surface: rgb(29 155 209 / 13%);
+  --presence: #4ade80;
+  --avatar-rose: #7a3a36;
+  --avatar-cobalt: #35518c;
+  --avatar-leaf: #42754e;
+  --avatar-gold: #966e2b;
+  --avatar-pink: #8a5366;
+  --avatar-teal: #31635a;
+  --avatar-ink: rgb(255 255 255 / 92%);
+  --code-plain: #c9c9cb;
+  --code-keyword: #8f89ff;
+  --code-string: #6ee7b7;
+  --code-number: #fcd34d;
+  --code-comment: #797979;
+}
+
+body {
+  margin: 0;
+}

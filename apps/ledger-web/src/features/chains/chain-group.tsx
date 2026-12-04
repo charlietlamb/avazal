@@ -1,0 +1,21 @@
+import type { ChainSummary } from "@/api/contract/chain";
+import { ChainRow } from "@/features/chains/chain-row";
+
+export function ChainGroup({
+  title,
+  chains,
+}: {
+  readonly title: string;
+  readonly chains: readonly ChainSummary[];
+}) {
+  return (
+    <section className="group/section flex flex-col">
+      <h2 className="flex h-12 shrink-0 items-center px-2 pt-3 font-medium text-ink-muted text-xs/4 group-first/section:h-9 group-first/section:pt-0">
+        {title}
+      </h2>
+      {chains.map((chain) => (
+        <ChainRow chain={chain} key={chain.id} />
+      ))}
+    </section>
+  );
+}
