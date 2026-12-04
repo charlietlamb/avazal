@@ -70,7 +70,7 @@ The five paired receipts are retained locally alongside their results and shared
 
 When the shared arena is available, replay from `packages/ledger` without a key using the retained cache: `bun run arena --approach context --tier L1 --split dev --context-mode <variant>`. Use a separate results directory per mode when retaining results; the original runner overwrites the result for the same slug/tier/split/mode. Dry runs validate plumbing only.
 
-## Three fresh L1/dev repeats
+## Three fresh L1/dev repeats (original scorer)
 
 All eight variants ran three times on the same 93 dev focals, using one spend ledger and distinct local cache keys per variant and repeat. All 24 runs completed with zero failed focals and zero local cache hits; each result matched its receipt SHA-256. The tables show the mean ± sample standard deviation across the three per-run scores, in percentage points for precision, recall and negative-control abstention. This captures run-to-run judgment variability on fixed examples, not sampling uncertainty or independent held-out evidence. The initial run above is not included in these means.
 
@@ -109,15 +109,72 @@ All eight variants ran three times on the same 93 dev focals, using one spend le
 
 The repeats recorded $0.149297400 across 1,788 fresh calls, bringing the slug to $0.162498336 of $1.50 with the initial runs included. Each variant stayed under $0.30 across all three repeats. These are local arena receipts, not the provider's aggregate dashboard spend.
 
-Plain and history submitted the same evidence in L1 and incurred identical costs and call counts; their score spread is a no-treatment control for judge variability. Aggregate cards had the best work and exact recall in the repeats, with 5, 5 and 7 exact hits out of 48 versus plain's 3, 3 and 4. Focused cards did not reproduce that gain. The conversation unit and quote selector tied on mean exact recall, but chose only a few links and added calls. With context available for only three focals, the overall differences between conversation variants cannot establish which context policy is better.
+Plain and history submitted the same evidence in L1 and incurred identical costs and call counts; their score spread is a no-treatment control for judge variability. Aggregate cards led on exact recall, with 5, 5 and 7 exact hits out of 48 versus plain's 3, 3 and 4. The original blended work metric overstated the aggregate-card result; the separated replay below supersedes it for interpretation.
 
-L2/dev and L3/dev were unavailable at the measured arena revision: the runner reported “has no fixtures yet; available: L1, L4” for both. No L4 or confirm evaluation ran. Reserve the rest of the cap for a split-isolated, conversation-rich L2/L3 dev replay with dated observations and substantial multi-anchor coverage. Do not treat repeated L1 requests as a substitute for that dataset.
+### L1/dev cache replay with separated scoring
+
+Arena contract revision `707e2d80` replayed the same 24 responses with all calls cached, no failed focals, verified result hashes and zero incremental spend. “Explicit work” scores only emitted work picks; “work from exact” resolves exact picks to work items. Both compare against memberships derived from the same linked-item labels, not independently annotated work-only gold. Exact scores are unchanged. Values are mean ± sample standard deviation across the three repeats.
+
+| Variant | Exact P / R (%) | Explicit work P / R (%) | Work from exact P / R (%) |
+| --- | ---: | ---: | ---: |
+| plain | 40.28 ± 8.67 / 6.94 ± 1.20 | 45.77 ± 3.75 / 8.33 ± 1.31 | 48.15 ± 3.21 / 9.09 ± 0.00 |
+| conversation | 50.00 ± 5.56 / 9.72 ± 1.21 | 50.00 ± 0.00 / 10.60 ± 1.31 | 57.04 ± 2.56 / 12.12 ± 1.32 |
+| event-card | 47.62 ± 6.92 / 8.33 ± 2.09 | 54.17 ± 7.22 / 9.85 ± 1.31 | 51.33 ± 7.33 / 9.85 ± 2.62 |
+| conversation-summary | 49.63 ± 8.98 / 9.72 ± 2.41 | 51.85 ± 3.21 / 9.85 ± 1.31 | 57.04 ± 2.56 / 12.12 ± 1.32 |
+| rolling-window | 46.29 ± 3.21 / 9.03 ± 1.21 | 48.15 ± 3.21 / 9.09 ± 0.00 | 57.04 ± 2.56 / 12.12 ± 1.32 |
+| work-card | 49.77 ± 4.20 / 11.81 ± 2.40 | 34.52 ± 5.16 / 6.06 ± 1.31 | 64.29 ± 4.65 / 16.67 ± 3.47 |
+| focused-work-card | 42.43 ± 2.25 / 7.64 ± 1.20 | 47.62 ± 4.12 / 8.33 ± 1.31 | 49.47 ± 6.37 / 9.85 ± 2.62 |
+| history | 48.57 ± 9.90 / 8.33 ± 3.61 | 45.24 ± 4.12 / 7.58 ± 1.31 | 48.57 ± 9.90 / 9.09 ± 3.94 |
+
+Aggregate cards improved exact recall and work-from-exact recall, but explicit work recall went down versus plain. The conversation variants had too few eligible L1 focals to compare reliably. At the measured L1 revision, the L2/dev and L3/dev runner reported “has no fixtures yet; available: L1, L4.” The replay used an unmerged arena revision, not an adoption or release gate. No L4 or confirm evaluation ran.
+
+## Isolated synthetic context dev comparison
+
+This is **scenario-spec synthetic dev data**, not arena L2/L3, held-out evidence, or real organization traffic. Fifteen authored domains instantiate ten chain patterns, for 150 independent fixture views with several Slack messages, neighboring GitHub PRs, a two-anchor work item, a competing work item, prior confirmed/verified observations and a planted future PR and reply. Each fixture contains one ID-free Slack reply focal. Fixture views scope by organization and focal time; observations and memberships must predate the focal, and endpoints must already be visible. Gold is separate from the judge input and comes from the [scenario spec](../../../packages/ledger/bench/linking/approaches/context/synthetic-patterns.ts), never from Jev output. Each run scores 90 exact-positive and 105 explicit-work-positive focals separately; the 15 work-only cases are exact negatives. All exact positives use the same `discusses` relation, so this does not test relation diversity.
+
+All eight variants ran three fresh paired repeats with Jev 1.14.0 on the same frozen fixture, SHA-256 `033e38e26063555797a093c87c40e85087492ca709a3ff5006d3f72e2146a5ae`. All 24 runs scored 150 unique focals, with zero failures and zero local cache hits. Columns give mean ± sample standard deviation across the three repeats (percentage points); p95 is per-focal elapsed time across the concurrent bench, shown as the range across repeats, not production latency. Negative abstention only counts decisions on negatives. It does not capture wrong siblings or carryover when the focal has a different true link.
+
+| Variant | Exact P / R (%) | Explicit work P / R (%) | Exact / work negative abstention (%) | Calls / fresh USD | p95 ms (range) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| plain | 100.00 ± 0.00 / 25.93 ± 0.64 | 100.00 ± 0.00 / 20.63 ± 0.55 | 100.00 ± 0.00 / 100.00 ± 0.00 | 450 / $0.034806744 | 85–140 |
+| conversation | 89.00 ± 2.69 / 35.93 ± 1.70 | 92.77 ± 0.15 / 24.44 ± 0.55 | 99.44 ± 0.96 / 100.00 ± 0.00 | 675 / $0.043957872 | 140–170 |
+| event-card | 89.58 ± 2.55 / 38.15 ± 1.70 | 97.00 ± 0.05 / 30.79 ± 0.55 | 93.33 ± 1.67 / 97.78 ± 0.00 | 450 / $0.036911070 | 85–106 |
+| conversation-summary | 100.00 ± 0.00 / 40.00 ± 1.11 | 100.00 ± 0.00 / 33.33 ± 0.00 | 100.00 ± 0.00 / 100.00 ± 0.00 | 855 / $0.045201744 | 172–196 |
+| rolling-window | 90.16 ± 4.10 / 40.37 ± 1.28 | 95.80 ± 1.78 / 28.89 ± 1.45 | 93.33 ± 2.89 / 97.04 ± 1.28 | 450 / $0.035929026 | 91–110 |
+| work-card | 100.00 ± 0.00 / 32.59 ± 0.64 | 100.00 ± 0.00 / 26.98 ± 0.55 | 100.00 ± 0.00 / 100.00 ± 0.00 | 450 / $0.040917240 | 87–105 |
+| focused-work-card | 100.00 ± 0.00 / 32.96 ± 1.28 | 100.00 ± 0.00 / 27.30 ± 0.55 | 100.00 ± 0.00 / 100.00 ± 0.00 | 450 / $0.039171636 | 80–102 |
+| history | 100.00 ± 0.00 / 27.78 ± 1.92 | 100.00 ± 0.00 / 23.17 ± 1.45 | 100.00 ± 0.00 / 100.00 ± 0.00 | 450 / $0.035600544 | 79–104 |
+
+| Scenario family | Plain exact R (%) | Conversation exact R (%) | Event-card exact R (%) | Rolling exact R (%) | Summary exact R (%) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| short-continuation | 0.00 ± 0.00 | 100.00 ± 0.00 | 100.00 ± 0.00 | 97.78 ± 3.85 | 100.00 ± 0.00 |
+| multi-day-continuation | 0.00 ± 0.00 | 35.56 ± 10.18 | 6.67 ± 6.67 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| id-free-paraphrase | 26.67 ± 0.00 | 0.00 ± 0.00 | 17.78 ± 3.85 | 26.67 ± 0.00 | 31.11 ± 3.85 |
+| explicit-switch | 60.00 ± 0.00 | 62.22 ± 3.85 | 57.78 ± 3.85 | 55.56 ± 3.85 | 60.00 ± 6.67 |
+| implicit-switch | 68.89 ± 3.85 | 0.00 ± 0.00 | 46.67 ± 0.00 | 62.22 ± 3.85 | 48.89 ± 3.85 |
+| after-switch | 0.00 ± 0.00 | 17.78 ± 3.85 | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+
+**Cumulative receipt:** 4,230 fresh synthetic calls and $0.312495876 incremental; $0.474994212 cumulative against $1.50 cap. All 24 result SHA-256 hashes matched their receipts.
+
+Receipt digest prefixes (repeats 1 / 2 / 3):
+- plain: `56958b8e6980` / `f9999824a0ec` / `8736c9b92e0a`
+- conversation: `a2757ba45d9c` / `0dbae0817f2c` / `8d3ff12647ce`
+- event-card: `52c5b879b276` / `3db796c5a3aa` / `2dc1b9fcf1fe`
+- conversation-summary: `6295d6276b09` / `427ffbd93568` / `43164593e329`
+- rolling-window: `302325258689` / `3a35ff2bbd1d` / `0a3936baeca5`
+- work-card: `4920f80f6d19` / `7a91cdbd52df` / `c3d33cf0bfb2`
+- focused-work-card: `e30be5b3fce9` / `e60aced39ff2` / `3c41b7538005`
+- history: `8116487f1a40` / `33dd4d5a114a` / `69825fa582aa`
+
+The spend ledger independently matched the final cumulative receipt: 6,170 fresh calls including L1. The local result rows, full receipt hashes and cache were retained but not committed. Live runs used one process and the same slug and budget; the all-traffic provider dashboard is not a per-spike receipt. The isolated runner is `bun bench/linking/approaches/context/synthetic-run.ts` from `packages/ledger`; add `--dry` for a no-spend plumbing check. The runner refuses to overwrite retained results.
+
+The quote selector retained plain's observed precision with +14.07 pp exact recall and +12.70 pp explicit work recall. The rolling window had similar exact recall, but with more false picks and lower latency and spend. Conversation propagation recovered more old-root callbacks and some post-switch follow-ups, but missed every implicit switch; plain recovered most of those. None of the variants recovered any of the 15 work-only cases, and no variant made an exact pick in a future-only case. Those checks do not establish robustness: the cases reuse patterns, have narrow candidate pools with hand-built priors, and do not vary relation, organization mix or the prevalence of difficult replies as real data would. Repeating judgment on the same labels measures run-to-run spread, not sampling uncertainty.
 
 ## Verdict
 
-Do not adopt any variant on this evidence. Retest aggregate work cards first: their recall lead survived repeat runs, but L1 mostly tested a different representation of single anchors, not aggregation of siblings and confirmed conversations. Include rolling and extractive event context as simpler conversation comparisons; neither model-selected quotes nor unit propagation justified the additional call here. Retest with separately scored explicit work and exact picks, and report the eligible-subset result, especially ID-free replies where context actually changes the input. Leave author/channel history off until a dated observed-link stream makes it measurable. The model-written summary was not tested.
+Do not adopt any variant now. On audited, conversation-rich L2/L3 dev data, compare plain, the quote selector and a rolling window first: those comparisons isolate whether the extra quote-selection call is worth its apparent precision benefit. Keep aggregate and focused work cards in that replay to test real sibling ambiguity: neither beat the conversation variants on synthetic recall, and the L1 aggregate-card gain did not extend to explicit work. Retest propagation on implicit topic changes before considering it, leave history off until a dated observed-link stream makes it measurable, and report eligible subsets and work-only cases separately. The model-written summary remains untested.
 
-Nothing auto-accepts at launch. Any later auto-accept rule requires a lower one-sided 95% Clopper–Pearson bound of at least 0.97 on at least 200 held-out labels. These dev runs provide no gate evidence.
+Nothing auto-accepts at launch. Any later auto-accept rule requires a lower one-sided 95% Clopper–Pearson bound of at least 0.97 on at least 200 held-out labels. Neither dev dataset provides gate evidence.
 
 ## Research and what transfers
 
