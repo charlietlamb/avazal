@@ -1,9 +1,11 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { Effect, Either, Schema, TestClock, TestContext } from "effect";
+import { Effect, Either, Option, Schema, TestClock, TestContext } from "effect";
 import { Door } from "../../src/intake/door";
 import { EventsWrite } from "../../src/intake/events-write";
+import { IntakeLimits } from "../../src/intake/intake-limits";
+import { IntakeRate } from "../../src/intake/intake-rate";
 import { MapJob } from "../../src/intake/map-job";
 import { IntakeStore } from "../../src/intake/store/intake-store";
 import { EventsWriteRequest } from "../../src/schema/events-write";
@@ -205,6 +207,175 @@ it.live(intakeLayer)("intake", (test) => {
         expect(
           (yield* deliveries(org)).map(({ state, reason }) => [state, reason])
         ).toEqual([["done", null]]);
+      })
+  );
+
+  test.effect(
+    "a final attempt whose worker died fails the delivery instead of leasing it forever",
+    () =>
+      Effect.gen(function* () {
+        const org = `org_intake_exhausted_${RUN}`;
+        const source = yield* genericSource(org);
+        yield* receive(source, { a: 1 }, "msg_x");
+        const { maxAttempts } = yield* IntakeLimits;
+        yield* execute(
+          sql`update ledger.deliveries set state = 'leased', attempts = ${maxAttempts}, lease_until = now() - interval '1 second' where org_id = ${org}`
+        );
+        yield* drain;
+        expect(
+          (yield* deliveries(org)).map(({ state, reason }) => [state, reason])
+        ).toEqual([["failed", "attempts"]]);
+        expect(yield* events(org)).toEqual([]);
+      })
+  );
+
+  test.effect("each mapped event spends the org's event rate", () =>
+    Effect.gen(function* () {
+      const org = `org_intake_rate_${RUN}`;
+      const source = yield* genericSource(org, { mapping });
+      const items = Array.from({ length: 100 }, (_, index) => ({
+        id: `d${index}`,
+        sha: `s${index}`,
+      }));
+      yield* receive(source, { service: "api", items }, "msg_r");
+      yield* drain;
+      expect((yield* events(org)).length).toBe(100);
+      const rate = yield* IntakeRate;
+      const left = yield* Effect.either(rate.take(org, 460));
+      expect(Either.isLeft(left) && left.left._tag).toBe("RateLimited");
+    })
+  );
+
+  test.effect("forged deliveries spend none of the org's event rate", () =>
+    Effect.gen(function* () {
+      const org = `org_intake_forged_${RUN}`;
+      const source = yield* genericSource(org);
+      const door = yield* Door;
+      const now = yield* nowMillis;
+      const delivery = signed({ a: 1 }, "msg_f", now);
+      const forged = {
+        ...delivery,
+        body: new TextEncoder().encode('{"a":2}'),
+      };
+      yield* Effect.forEach(
+        Array.from({ length: 20 }, () => forged),
+        (attempt) => Effect.either(door.receive(source, attempt)),
+        { discard: true }
+      );
+      const rate = yield* IntakeRate;
+      expect(Either.isRight(yield* Effect.either(rate.take(org, 500)))).toBe(
+        true
+      );
+    })
+  );
+
+  test.effect(
+    "a rate-limited mapping releases its lease until the bucket refills, without spending an attempt",
+    () =>
+      Effect.gen(function* () {
+        const org = `org_intake_wait_${RUN}`;
+        const source = yield* genericSource(org, { mapping });
+        const items = Array.from({ length: 100 }, (_, index) => ({
+          id: `d${index}`,
+          sha: `s${index}`,
+        }));
+        yield* receive(source, { service: "api", items }, "msg_q");
+        const rate = yield* IntakeRate;
+        yield* rate.take(org, 499);
+        yield* drain;
+        expect(yield* events(org)).toEqual([]);
+        expect(
+          yield* rows<{
+            state: string;
+            attempts: number;
+            lease_token: string | null;
+            deferred: boolean;
+          }>(
+            sql`select state, attempts, lease_token, lease_until > now() as deferred from ledger.deliveries where org_id = ${org}`
+          )
+        ).toEqual([
+          { state: "leased", attempts: 0, lease_token: null, deferred: true },
+        ]);
+        expect(
+          (yield* (yield* IntakeStore).claim(100)).some(
+            (claimed) => claimed.row.org_id === org
+          )
+        ).toBe(false);
+      })
+  );
+
+  test.effect(
+    "changing a mapping re-normalises stored deliveries as replayed versions of the same logical ids",
+    () =>
+      Effect.gen(function* () {
+        const org = `org_intake_remap_${RUN}`;
+        const keyless = { ...mapping, eventKey: undefined };
+        const source = yield* genericSource(org, {
+          mapping: { ...keyless, type: "deploy.started" },
+        });
+        yield* receive(
+          source,
+          { service: "api", items: [{ id: "d1", sha: "aaa" }] },
+          "msg_r1"
+        );
+        yield* drain;
+        const store = yield* IntakeStore;
+        const batch = yield* store.remap(org, source, {
+          ...keyless,
+          version: "v2",
+        });
+        expect(Option.isSome(batch)).toBe(true);
+        yield* drain;
+        const all = yield* events(org);
+        expect(all.map((event) => event.type)).toEqual([
+          "deploy.started",
+          "deploy.finished",
+        ]);
+        expect(new Set(all.map((event) => event.logical_id)).size).toBe(1);
+        expect(
+          yield* rows<{ type: string }>(
+            sql`select e.type from ledger.current_versions c join ledger.events e on e.org_id = c.org_id and e.id = c.event_id where c.org_id = ${org} and c.until_seq is null`
+          )
+        ).toEqual([{ type: "deploy.finished" }]);
+        expect(
+          (yield* deliveries(org)).map(({ state, reason }) => [state, reason])
+        ).toEqual([
+          ["done", null],
+          ["done", null],
+        ]);
+      })
+  );
+
+  test.effect(
+    "two re-mappings before the job drains each replay under their own mapping",
+    () =>
+      Effect.gen(function* () {
+        const org = `org_intake_remap_twice_${RUN}`;
+        const keyless = { ...mapping, eventKey: undefined };
+        const source = yield* genericSource(org, {
+          mapping: { ...keyless, type: "deploy.started" },
+        });
+        yield* receive(
+          source,
+          { service: "api", items: [{ id: "d1", sha: "aaa" }] },
+          "msg_t1"
+        );
+        yield* drain;
+        const store = yield* IntakeStore;
+        yield* store.remap(org, source, { ...keyless, version: "v2" });
+        yield* store.remap(org, source, {
+          ...keyless,
+          version: "v3",
+          type: "deploy.rolled_back",
+        });
+        yield* drain;
+        const all = yield* events(org);
+        expect(all.map((event) => event.type).sort()).toEqual([
+          "deploy.finished",
+          "deploy.rolled_back",
+          "deploy.started",
+        ]);
+        expect(new Set(all.map((event) => event.logical_id)).size).toBe(1);
       })
   );
 

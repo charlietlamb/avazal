@@ -17,6 +17,8 @@ export class IntakeRate extends Context.Tag("@avazal/ledger/IntakeRate")<
   }
 >() {}
 
+export const DOOR_CHARGE = 1;
+
 export const IntakeRateLive = Layer.effect(
   IntakeRate,
   Effect.gen(function* () {

@@ -12,6 +12,7 @@ export const deliveries = ledger.table(
     id: text("id").notNull(),
     sourceId: text("source_id").notNull(),
     batchId: text("batch_id"),
+    replayOf: text("replay_of"),
     keyScope: text("key_scope").notNull(),
     generation: integer("generation"),
     payload: bytea("payload"),
