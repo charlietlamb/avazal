@@ -2,30 +2,28 @@ import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { Duration, Effect } from "effect";
-import { type JudgeDecision, LinkJudge } from "../../../../src/links/judge";
-import { asOfView } from "../../arena/as-of-view";
-import type { LinkApproach } from "../../arena/contract";
-import { memoEmbedder } from "../../arena/embedder";
+import { type JudgeDecision, LinkJudge } from "../../src/links/judge";
+import hierarchy, { structure } from "./approaches/structure/index";
 import {
-  approachCapUsd,
-  arenaJudge,
-  cacheFile,
-  jevMode,
-  spendOf,
-} from "../../arena/jev";
-import { arenaTier } from "../../arena/tiers";
-import { percentile } from "../../cost";
-import { identifierBearing } from "../../paired-context";
-import hierarchy, { structure } from "./index";
-import { exactKey, type Scored, summarize } from "./metrics";
-import { variants } from "./variants";
+  exactKey,
+  type Scored,
+  summarize,
+} from "./approaches/structure/metrics";
+import { variants } from "./approaches/structure/variants";
+import { asOfView } from "./arena/as-of-view";
+import type { LinkApproach } from "./arena/contract";
+import { memoEmbedder } from "./arena/embedder";
+import { arenaJudge, jevMode, runSpend } from "./arena/jev";
+import { runIdentity } from "./arena/run-id";
+import { arenaTier } from "./arena/tiers";
+import { percentile } from "./cost";
+import { identifierBearing } from "./paired-context";
 
-process.chdir(resolve(import.meta.dir, "../../../.."));
+process.chdir(resolve(import.meta.dir, "../.."));
 
 const slug = "structure";
 const tier = "L1";
 const split = "dev";
-const file = cacheFile(slug);
 const { values } = parseArgs({
   options: {
     live: { type: "boolean" },
@@ -160,7 +158,14 @@ const compare = (approach: LinkApproach, repeat: number) =>
     };
   });
 
-const before = spendOf(file);
+const { runId } = runIdentity({
+  run: slug,
+  tier,
+  split,
+  mode,
+  repeat: 1,
+  startedAt: new Date().toISOString(),
+});
 const comparisons = await Effect.runPromise(
   Effect.forEach(
     repeats.flatMap((repeat) =>
@@ -168,9 +173,12 @@ const comparisons = await Effect.runPromise(
     ),
     ({ repeat, variant }) =>
       compare(variant === "hierarchy" ? hierarchy : structure(variant), repeat)
-  ).pipe(Effect.provide(arenaJudge(mode, slug)), Effect.provide(memoEmbedder))
+  ).pipe(
+    Effect.provide(arenaJudge(mode, slug, runId)),
+    Effect.provide(memoEmbedder)
+  )
 );
-const after = spendOf(file);
+const spend = runSpend(slug, runId);
 console.log(
   JSON.stringify(
     {
@@ -180,10 +188,11 @@ console.log(
       comparisons,
       receipt: {
         slug,
-        capUsd: approachCapUsd(slug),
-        approachUsd: after.usd,
-        freshUsd: mode === "live" ? after.usd - before.usd : 0,
-        freshCalls: mode === "live" ? after.calls - before.calls : 0,
+        capUsd: spend.slug.capUsd,
+        approachUsd: spend.slug.usd,
+        freshUsd: spend.run.usd,
+        freshCalls: spend.run.attempts - spend.run.failed,
+        failedAttempts: spend.run.failed,
       },
     },
     null,

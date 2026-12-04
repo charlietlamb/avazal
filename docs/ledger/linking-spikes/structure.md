@@ -35,7 +35,7 @@ The arena view scopes inputs to one organization. The adapter passes the arena�
 
 The scoped runner fixes the tier/split to **L1 dev** and uses the shared arena views, model and spend-capped cache. It produces per-variant scores by synthetic family and identifier slice. An identifier is a mention in the focal’s text, not in context. Work precision and recall are micro-averaged over distinct predicted and labelled item IDs per focal, not over exact sibling subjects. Exact scores require both target and relation. Exact abstain accuracy counts abstaining on a no-exact-label focal or emitting an exact pick on an exact-labelled focal, irrespective of whether that pick is correct; negative-only exact abstain recall is reported separately. A failed decision is not an abstention. The shared arena’s prepared synthetic work memberships are used for scoring only. This is not a production estimate.
 
-Run `bun packages/ledger/bench/linking/approaches/structure/replay.ts` from the repo root. It defaults to dry and prints JSON. For authorized live runs, use the credential wrapper with `--live --repeats` (three repeats) and run one process at a time against the preserved `structure` cache. Use `--cache --repeats` for a no-spend rescore of those same requests. Use repeated `--variant <name>` flags to select variants and `--repeat-count <n>` for a custom count.
+Run `bun packages/ledger/bench/linking/structure-replay.ts` from the repo root. It defaults to dry and prints JSON. For authorized live runs, use the credential wrapper with `--live --repeats` (three repeats) and run one process at a time against the preserved `structure` cache. Use `--cache --repeats` for a no-spend rescore of those same requests. Use repeated `--variant <name>` flags to select variants and `--repeat-count <n>` for a custom count.
 
 ### Live Jev results
 
@@ -150,6 +150,8 @@ Eight repeats per arm on the same 93 L1/dev focals. Flat and Online each reuse t
 The p95 range is across all eight runs per arm. Flat and Online include three cached repeats; their five fresh repeats alone had p95 ranges of 82.3–91.0 ms and 134.4–180.5 ms, respectively. The threshold variants show cache timing, not cold latency. There were zero failed decisions and zero failed Jev attempts.
 
 Sweep receipt: **2,120 fresh calls for $0.069275262**, bringing cumulative spend to **$0.244972980 of $1.50**. Cache-only replay on arena head `707e2d8` matched all 40 rows and their strata with 5,094 cache hits and zero fresh calls or spend. Live sweep report SHA-256: `5ec244b2cabff0ae576f41227e54b099653903ded5dbd7dff718c7d786ab2c1f`.
+
+The cache-only verification was repeated against the merged arena (`d230ee6`): all 77 comparison rows and their slices matched, with 9,136 cache hits across the three runs, zero failed attempts, and no new Jev spend. The replay CLI now sits outside the approach directory so that only the scorer can import arena truth.
 
 ## Verdict
 
