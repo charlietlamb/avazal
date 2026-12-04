@@ -2,6 +2,10 @@ import { outcomeOf } from "@avazal/agents/repositories/run-outcomes";
 import { Database } from "@avazal/db/client";
 import { agentRun, triggerMatch } from "@avazal/db/schema";
 import { RunState } from "@avazal/harnesses/schema/run-state";
+import type {
+  BacklogStoreShape,
+  BacklogWindow,
+} from "@avazal/triggers/backlog/backlog-store";
 import {
   and,
   asc,
@@ -31,22 +35,9 @@ export type MatchedFire = FireTrigger & {
 
 export type Backlogged = MatchedFire | RouteRun;
 
-export interface BacklogWindow {
-  readonly from: Date;
-  readonly to: Date;
-}
-
-export interface TriggerBacklogStoreShape {
-  readonly queued: (jobs: readonly Backlogged[]) => Effect.Effect<void>;
-  readonly unqueued: (
-    window: BacklogWindow,
-    limit: number
-  ) => Effect.Effect<readonly Backlogged[]>;
-}
-
 export class TriggerBacklogStore extends Context.Tag(
   "@avazal/ambient/TriggerBacklogStore"
-)<TriggerBacklogStore, TriggerBacklogStoreShape>() {}
+)<TriggerBacklogStore, BacklogStoreShape<Backlogged>>() {}
 
 interface MatchKey {
   readonly conversationId: string;

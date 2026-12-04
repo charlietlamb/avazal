@@ -12,6 +12,7 @@ import {
 } from "@avazal/schema/ambient/triggers/trigger";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
+import { REQUEUE_CHUNK } from "@avazal/triggers/backlog/trigger-backlog";
 import { ANY } from "@avazal/triggers/schema/selection";
 import { and, eq, isNull } from "drizzle-orm";
 import { Array as Arr, Effect, Exit, Layer, Option, Schema } from "effect";
@@ -27,7 +28,6 @@ import { TriggerBacklogStoreLive } from "../../src/repositories/trigger-backlog"
 import { TriggerStore } from "../../src/repositories/trigger-store";
 import { AmbientLabels, AmbientLabelsLive } from "../../src/services/labels";
 import {
-  REQUEUE_CHUNK,
   TriggerBacklog,
   TriggerBacklogLive,
 } from "../../src/services/trigger-backlog";
