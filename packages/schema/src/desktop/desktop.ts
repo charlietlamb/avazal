@@ -7,6 +7,12 @@ import { SlackRequest } from "./slack/slack-request";
 export const SignInFlow = Schema.Literal("signIn", "addAccount");
 export type SignInFlow = typeof SignInFlow.Type;
 
+export const SignInRequest = Schema.Struct({
+  flow: SignInFlow,
+  returnTo: Schema.optional(Schema.String),
+});
+export type SignInRequest = typeof SignInRequest.Type;
+
 export const LinkRequest = Schema.Struct({
   providerId: Schema.optional(Schema.String),
   scopes: Schema.optional(Schema.Array(Schema.String)),
@@ -122,7 +128,7 @@ export const DesktopInvoke = {
   importSlackThread: SlackThreadRequest,
   sendSlackTyping: SlackTypingRequest,
   requestSlackImport: Schema.Null,
-  signIn: SignInFlow,
+  signIn: SignInRequest,
   link: LinkRequest,
   setMenu: Schema.Array(MenuCommand),
   setBadge: Schema.Number,

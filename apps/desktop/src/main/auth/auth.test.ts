@@ -157,7 +157,7 @@ describe("desktop auth", () => {
 
   test("opens the browser with PKCE and exchanges the code with the verifier", async () => {
     const { auth, opened, posts, jar } = setup();
-    await auth.requestSignIn("signIn");
+    await auth.requestSignIn({ flow: "signIn" });
     const url = new URL(opened[0] ?? "");
     expect(url.origin + url.pathname).toBe("http://web.test/desktop/sign-in");
     expect(url.searchParams.get("code_challenge_method")).toBe("S256");
@@ -175,7 +175,7 @@ describe("desktop auth", () => {
 
   test("a code can be redeemed once and only for a state it started", async () => {
     const { auth, opened } = setup();
-    await auth.requestSignIn("signIn");
+    await auth.requestSignIn({ flow: "signIn" });
     const state = new URL(opened[0] ?? "").searchParams.get("state") ?? "";
     await auth.completeSignIn(handoffToken("code-1", state));
     await expect(
@@ -184,6 +184,28 @@ describe("desktop auth", () => {
     await expect(
       auth.completeSignIn(handoffToken("x", "unknown"))
     ).rejects.toThrow();
+  });
+
+  test("returns to the page that started sign-in, never off the app", async () => {
+    const { auth, opened } = setup();
+    const returns = [
+      [
+        "/oauth/ledger?client_id=c&state=s",
+        "/oauth/ledger?client_id=c&state=s",
+      ],
+      [undefined, "/w"],
+      ["//evil.test/x", "/w"],
+      ["https://evil.test/x", "/w"],
+    ] as const;
+    for (const [index, [returnTo, expected]] of returns.entries()) {
+      await auth.requestSignIn({ flow: "signIn", returnTo });
+      const state =
+        new URL(opened[index] ?? "").searchParams.get("state") ?? "";
+      expect(await auth.completeSignIn(handoffToken("code", state))).toBe(
+        expected
+      );
+      expect(new URL(opened[index] ?? "").search).not.toContain("evil");
+    }
   });
 
   test("links Gmail through a ticket on the web origin", async () => {

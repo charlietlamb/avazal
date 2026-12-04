@@ -7,8 +7,14 @@ import {
   LINK_START_PATH,
   LINK_TICKET_PATH,
 } from "@avazal/schema/desktop/bridge";
-import type { LinkRequest, SignInFlow } from "@avazal/schema/desktop/desktop";
-import { desktopWorkspaceHref } from "@avazal/schema/public/workspace-path";
+import type {
+  LinkRequest,
+  SignInRequest,
+} from "@avazal/schema/desktop/desktop";
+import {
+  desktopWorkspaceHref,
+  WORKSPACE_PATHS,
+} from "@avazal/schema/public/workspace-path";
 import { Either, Option, Schema } from "effect";
 import { net, shell } from "electron";
 import { absorbCookies, apiHeaders } from "./api-session";
@@ -69,6 +75,11 @@ export const parseDeepLink = (
   return UNKNOWN;
 };
 
+const returnPath = (path: string | undefined) =>
+  path !== undefined && APP_PATH.test(path)
+    ? desktopWorkspaceHref(path)
+    : WORKSPACE_PATHS.home;
+
 export const makeDesktopAuth = ({
   apiUrl,
   webUrl,
@@ -82,7 +93,10 @@ export const makeDesktopAuth = ({
   readonly openExternal?: (url: string) => Promise<void>;
   readonly post?: (url: string, init: RequestInit) => Promise<Response>;
 }) => {
-  const pending = new Map<string, { verifier: string; expires: number }>();
+  const pending = new Map<
+    string,
+    { verifier: string; expires: number; returnTo: string }
+  >();
 
   const call = async (path: string, body: unknown) => {
     const response = await post(new URL(path, apiUrl).href, {
@@ -100,10 +114,14 @@ export const makeDesktopAuth = ({
     return response.json() as Promise<unknown>;
   };
 
-  const requestSignIn = (flow: SignInFlow) => {
+  const requestSignIn = ({ flow, returnTo }: SignInRequest) => {
     const state = base64Url(randomBytes(16));
     const verifier = base64Url(randomBytes(32));
-    pending.set(state, { verifier, expires: Date.now() + PENDING_MS });
+    pending.set(state, {
+      verifier,
+      expires: Date.now() + PENDING_MS,
+      returnTo: returnPath(returnTo),
+    });
     const url = new URL(DESKTOP_SIGN_IN_PATH, webUrl);
     url.searchParams.set("client_id", "electron");
     url.searchParams.set("code_challenge", challengeOf(verifier));
@@ -125,6 +143,7 @@ export const makeDesktopAuth = ({
       state: code.state,
       code_verifier: entry.verifier,
     });
+    return entry.returnTo;
   };
 
   const linkUrl = async (link: LinkRequest) => {
