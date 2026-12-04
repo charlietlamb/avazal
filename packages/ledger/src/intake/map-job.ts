@@ -68,6 +68,9 @@ export const MapJobLive = Layer.effect(
           })
         ),
         Effect.flatMap((finished) => store.finish(claimed, finished)),
+        Effect.catchTag("RateLimited", (limited) =>
+          store.defer(claimed, Duration.seconds(limited.retryAfterSeconds))
+        ),
         Effect.annotateLogs({
           deliveryId: claimed.row.id,
           sourceId: claimed.row.source_id,

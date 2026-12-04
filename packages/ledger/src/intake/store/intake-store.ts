@@ -1,4 +1,4 @@
-import { Context, type Effect, type Option } from "effect";
+import { Context, type Duration, type Effect, type Option } from "effect";
 import type { StoreUnavailable } from "../../schema/errors";
 import type { OrganizationId, SourceId } from "../../schema/ids";
 import type { Mapping } from "../../sources/generic/mapping";
@@ -37,6 +37,10 @@ export class IntakeStore extends Context.Tag("@avazal/ledger/IntakeStore")<
     readonly finish: (
       claimed: Claimed,
       finished: Finished
+    ) => Effect.Effect<void, StoreUnavailable>;
+    readonly defer: (
+      claimed: Claimed,
+      wait: Duration.Duration
     ) => Effect.Effect<void, StoreUnavailable>;
     readonly slots: (
       orgId: string,

@@ -1,14 +1,4 @@
-import {
-  Clock,
-  Context,
-  Duration,
-  Effect,
-  HashMap,
-  Layer,
-  Option,
-  Ref,
-  Schedule,
-} from "effect";
+import { Clock, Context, Effect, HashMap, Layer, Option, Ref } from "effect";
 import { RateLimited } from "./intake-errors";
 import { IntakeLimits } from "./intake-limits";
 
@@ -28,19 +18,6 @@ export class IntakeRate extends Context.Tag("@avazal/ledger/IntakeRate")<
 >() {}
 
 export const DOOR_CHARGE = 1;
-
-const untilRefilled = Schedule.identity<RateLimited>().pipe(
-  Schedule.addDelay((limited) => Duration.seconds(limited.retryAfterSeconds))
-);
-
-export const awaitRate = (
-  rate: typeof IntakeRate.Service,
-  orgId: string,
-  events: number
-) =>
-  events <= 0
-    ? Effect.void
-    : rate.take(orgId, events).pipe(Effect.retry(untilRefilled), Effect.orDie);
 
 export const IntakeRateLive = Layer.effect(
   IntakeRate,

@@ -74,6 +74,17 @@ export const finishDelivery = (
       event_ids = ${textArray(finished.eventIds)}, lease_until = null, lease_token = null
     where org_id = ${row.org_id} and id = ${row.id} and lease_token = ${token}`);
 
+export const deferDelivery = (
+  db: LedgerDb,
+  row: ClaimedRow,
+  token: string,
+  until: Date
+) =>
+  db.execute(sql`
+    update ledger.deliveries
+    set lease_until = ${until}, lease_token = null, attempts = attempts - 1
+    where org_id = ${row.org_id} and id = ${row.id} and lease_token = ${token}`);
+
 export const readSlots = async (db: LedgerDb, orgId: string, id: string) => {
   const { rows } = await db.execute(
     sql`select slot, logical_id from ledger.delivery_events where org_id = ${orgId} and delivery_id = ${id}`
