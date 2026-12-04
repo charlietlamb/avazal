@@ -66,7 +66,7 @@ export const conversationOf = (
 ) => {
   const channel = channelOf(focal);
   if (!channel || topicSwitch.test(textOf(focal))) {
-    return { burst: [], earlierUnit: [], extracts: [] };
+    return { burst: [], earlierUnit: [], extracts: [], rolling: [] };
   }
 
   const root = rootOf(focal);
@@ -109,5 +109,8 @@ export const conversationOf = (
       ...burst,
       ...(segment.length > 4 ? [first, ...segment.slice(-3)] : segment),
     ],
+    rolling: segment
+      .filter((event) => timeOf(focal) - timeOf(event) <= 45 * minute)
+      .slice(-6),
   };
 };

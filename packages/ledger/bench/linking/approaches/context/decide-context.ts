@@ -6,6 +6,7 @@ import { conversationOf } from "./conversation";
 import { judgeContext } from "./judge-context";
 import { propagate } from "./propagate";
 import type { Mode } from "./shortlist";
+import { summarizeConversation } from "./summarize-conversation";
 
 export const decideContext = (
   mode: Mode,
@@ -14,11 +15,20 @@ export const decideContext = (
   judge: JevClient["decide"]
 ) =>
   Effect.gen(function* () {
-    if (mode === "event-card") {
-      const { extracts } = conversationOf(focal, input.events);
+    if (
+      mode === "event-card" ||
+      mode === "rolling-window" ||
+      mode === "conversation-summary"
+    ) {
+      const { extracts, rolling } = conversationOf(focal, input.events);
+      const window = mode === "rolling-window" ? rolling : extracts;
+      const context =
+        mode === "conversation-summary"
+          ? yield* summarizeConversation(focal, window, judge)
+          : window;
       const { decisions } = yield* judgeContext(
         focal,
-        extracts,
+        context,
         input,
         mode,
         judge
