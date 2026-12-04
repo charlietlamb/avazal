@@ -374,18 +374,23 @@ export const makeGmailProvider = Effect.gen(function* () {
         ),
       pullChanges,
       ensureWatch: () =>
-        post(
-          "users.watch",
-          "/watch",
-          { topicName: config.pubsubTopic },
-          WatchResponse
-        ).pipe(
-          Effect.map((watch) => ({
+        Effect.gen(function* () {
+          if (!config.pubsubTopic) {
+            return yield* Effect.fail(
+              new Transient({ reason: "Gmail push topic is not configured" })
+            );
+          }
+          const watch = yield* post(
+            "users.watch",
+            "/watch",
+            { topicName: config.pubsubTopic },
+            WatchResponse
+          );
+          return {
             expiresAt: new Date(watch.expiration),
             cursor: gmailCursor(watch.historyId),
-          })),
-          Effect.withSpan("GmailProvider.ensureWatch")
-        ),
+          };
+        }).pipe(Effect.withSpan("GmailProvider.ensureWatch")),
       stopWatch: () =>
         Effect.gen(function* () {
           const response = yield* authorized(
