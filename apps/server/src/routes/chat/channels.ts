@@ -1,12 +1,11 @@
 import { ChatChannels } from "@avazal/chat-sync/services/chat-channels";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { ConversationMembers } from "@avazal/schema/chat/api/channels";
+import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
-import { answerForMember } from "./member-answer";
+import { answered } from "./chat-errors";
 import { journaled } from "./messages/operation";
-
-const answer = answerForMember("ChatChannelsApi");
 
 export const ChatChannelsApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -17,32 +16,35 @@ export const ChatChannelsApiLive = HttpApiBuilder.group(
 
       return handlers
         .handle("directory", ({ path, urlParams }) =>
-          answer("directory", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             channels.directory(member, path.workspaceId, urlParams.query ?? "")
+          ).pipe(
+            answered("ChatChannelsApi.directory"),
+            Effect.annotateLogs(path)
           )
         )
         .handle("create", ({ path, payload }) =>
-          answer("create", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             channels.create(member, path.workspaceId, payload)
-          )
+          ).pipe(answered("ChatChannelsApi.create"), Effect.annotateLogs(path))
         )
         .handle("update", ({ path, payload }) =>
-          answer("update", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             channels.update(member, path.conversationId, payload)
-          )
+          ).pipe(answered("ChatChannelsApi.update"), Effect.annotateLogs(path))
         )
         .handle("act", ({ path }) =>
-          answer("act", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             channels.act(member, path.conversationId, path.action)
-          )
+          ).pipe(answered("ChatChannelsApi.act"), Effect.annotateLogs(path))
         )
         .handle("members", ({ path }) =>
-          answer("members", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             channels.members(member, path.conversationId)
-          )
+          ).pipe(answered("ChatChannelsApi.members"), Effect.annotateLogs(path))
         )
         .handle("invite", ({ path, payload, headers }) =>
-          answer("invite", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             journaled(
               member,
               path,
@@ -52,17 +54,17 @@ export const ChatChannelsApiLive = HttpApiBuilder.group(
               ConversationMembers,
               channels.invite(member, path.conversationId, payload.memberIds)
             )
-          )
+          ).pipe(answered("ChatChannelsApi.invite"), Effect.annotateLogs(path))
         )
         .handle("kick", ({ path }) =>
-          answer("kick", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             channels.kick(member, path.conversationId, path.memberId)
-          )
+          ).pipe(answered("ChatChannelsApi.kick"), Effect.annotateLogs(path))
         )
         .handle("openDm", ({ path, payload }) =>
-          answer("openDm", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             channels.openDm(member, path.workspaceId, payload.memberIds)
-          )
+          ).pipe(answered("ChatChannelsApi.openDm"), Effect.annotateLogs(path))
         );
     })
 );

@@ -18,10 +18,7 @@ import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Schema } from "effect";
 import { answered, stored } from "../chat-errors";
 import { readUpload } from "../files/upload-parts";
-import { answerForMember } from "../member-answer";
 import { journaled } from "./operation";
-
-const answer = answerForMember("ChatWriteApi");
 
 export const ChatWriteApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -40,7 +37,7 @@ export const ChatWriteApiLive = HttpApiBuilder.group(
 
       return handlers
         .handle("mutateFeaturedWorkflows", ({ path, payload, headers }) =>
-          answer("mutateFeaturedWorkflows", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             journaled(
               member,
               path,
@@ -50,41 +47,50 @@ export const ChatWriteApiLive = HttpApiBuilder.group(
               FeaturedWorkflowList,
               featured.write(member, path.conversationId, payload)
             )
+          ).pipe(
+            answered("ChatWriteApi.mutateFeaturedWorkflows"),
+            Effect.annotateLogs(path)
           )
         )
         .handle("send", ({ path, payload }) =>
-          answer("send", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             writes.send(member, path.conversationId, payload)
-          )
+          ).pipe(answered("ChatWriteApi.send"), Effect.annotateLogs(path))
         )
         .handle("recordSent", ({ path, payload }) =>
-          answer("recordSent", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             writes.recordSent(member, path.conversationId, payload)
-          )
+          ).pipe(answered("ChatWriteApi.recordSent"), Effect.annotateLogs(path))
         )
         .handle("edit", ({ path, payload }) =>
-          answer("edit", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             writes.edit(member, path, payload.content)
-          )
+          ).pipe(answered("ChatWriteApi.edit"), Effect.annotateLogs(path))
         )
         .handle("remove", ({ path }) =>
-          answer("remove", path, (member) => writes.remove(member, path))
+          Effect.flatMap(CurrentMember, (member) =>
+            writes.remove(member, path)
+          ).pipe(answered("ChatWriteApi.remove"), Effect.annotateLogs(path))
         )
         .handle("react", ({ path }) =>
-          answer("react", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             writes.react(member, path, path.emoji, true)
-          )
+          ).pipe(answered("ChatWriteApi.react"), Effect.annotateLogs(path))
         )
         .handle("unreact", ({ path }) =>
-          answer("unreact", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             writes.react(member, path, path.emoji, false)
-          )
+          ).pipe(answered("ChatWriteApi.unreact"), Effect.annotateLogs(path))
         )
         .handle("pin", ({ path }) =>
-          answer("pin", path, (member) => writes.pin(member, path, true))
+          Effect.flatMap(CurrentMember, (member) =>
+            writes.pin(member, path, true)
+          ).pipe(answered("ChatWriteApi.pin"), Effect.annotateLogs(path))
         )
         .handle("unpin", ({ path }) =>
-          answer("unpin", path, (member) => writes.pin(member, path, false))
+          Effect.flatMap(CurrentMember, (member) =>
+            writes.pin(member, path, false)
+          ).pipe(answered("ChatWriteApi.unpin"), Effect.annotateLogs(path))
         )
         .handle("link", ({ path }) =>
           Effect.flatMap(CurrentMember, (member) =>
@@ -96,17 +102,20 @@ export const ChatWriteApiLive = HttpApiBuilder.group(
           )
         )
         .handle("forward", ({ path, payload }) =>
-          answer("forward", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             writes.forward(member, path, payload)
-          )
+          ).pipe(answered("ChatWriteApi.forward"), Effect.annotateLogs(path))
         )
         .handle("action", ({ path, payload }) =>
-          answer("action", { ...path, actionId: payload.actionId }, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             writes.act(member, path, payload)
+          ).pipe(
+            answered("ChatWriteApi.action"),
+            Effect.annotateLogs({ ...path, actionId: payload.actionId })
           )
         )
         .handle("schedule", ({ path, payload, headers }) =>
-          answer("schedule", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             journaled(
               member,
               path,
@@ -116,12 +125,12 @@ export const ChatWriteApiLive = HttpApiBuilder.group(
               ScheduledMessage,
               writes.schedule(member, path.conversationId, payload)
             )
-          )
+          ).pipe(answered("ChatWriteApi.schedule"), Effect.annotateLogs(path))
         )
         .handle("scheduled", ({ path }) =>
-          answer("scheduled", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             writes.scheduled(member, path.workspaceId)
-          )
+          ).pipe(answered("ChatWriteApi.scheduled"), Effect.annotateLogs(path))
         )
         .handle("unschedule", ({ path, headers }) =>
           Effect.flatMap(CurrentMember, (member) =>
@@ -158,38 +167,59 @@ export const ChatWriteApiLive = HttpApiBuilder.group(
           }).pipe(Effect.annotateLogs(path))
         )
         .handle("importFollowedThreads", ({ path, payload }) =>
-          answer("importFollowedThreads", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             followed.importSnapshot(member, path.workspaceId, payload)
+          ).pipe(
+            answered("ChatWriteApi.importFollowedThreads"),
+            Effect.annotateLogs(path)
           )
         )
         .handle("importSlackSaved", ({ path, payload }) =>
-          answer("importSlackSaved", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             slackSaved.importSnapshot(member, path.workspaceId, payload)
+          ).pipe(
+            answered("ChatWriteApi.importSlackSaved"),
+            Effect.annotateLogs(path)
           )
         )
         .handle("importSlackDrafts", ({ path, payload }) =>
-          answer("importSlackDrafts", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             slackDrafts.importSnapshot(member, path.workspaceId, payload)
+          ).pipe(
+            answered("ChatWriteApi.importSlackDrafts"),
+            Effect.annotateLogs(path)
           )
         )
         .handle("importSidebarSections", ({ path, payload }) =>
-          answer("importSidebarSections", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             sidebarImport.receive(member, path.workspaceId, payload)
+          ).pipe(
+            answered("ChatWriteApi.importSidebarSections"),
+            Effect.annotateLogs(path)
           )
         )
         .handle("resetSidebarSections", ({ path }) =>
-          answer("resetSidebarSections", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             sidebarImport.reset(member, path.workspaceId)
+          ).pipe(
+            answered("ChatWriteApi.resetSidebarSections"),
+            Effect.annotateLogs(path)
           )
         )
         .handle("editSidebarSections", ({ path, payload }) =>
-          answer("editSidebarSections", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             sidebarEdits.edit(member, path.workspaceId, payload)
+          ).pipe(
+            answered("ChatWriteApi.editSidebarSections"),
+            Effect.annotateLogs(path)
           )
         )
         .handle("importMessages", ({ path, payload }) =>
-          answer("importMessages", path, (member) =>
+          Effect.flatMap(CurrentMember, (member) =>
             messageImport.importBatch(member, path.workspaceId, payload)
+          ).pipe(
+            answered("ChatWriteApi.importMessages"),
+            Effect.annotateLogs(path)
           )
         )
         .handle("messageImportPlan", ({ path }) =>

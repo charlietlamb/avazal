@@ -2,16 +2,22 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { CHAT_STATE, composer, message, threadPane } from "../chat";
+import {
+  CHAT_STATE,
+  composer,
+  message,
+  prepareChat,
+  threadPane,
+} from "../chat";
 import {
   disconnectSlack,
-  importAllSlackViaRequest,
+  linkSlack,
   openGeneral as openSlackGeneral,
-  prepareSlackChat,
   SLACK,
   SLACK_CONTROL,
   SYNC_TIMEOUT_MS,
   slackControl,
+  slackWorkspaceId,
 } from "../slack";
 import {
   channelScroller,
@@ -102,9 +108,16 @@ test.beforeAll(async ({ browser }) => {
     "needs the Slack fake: run with E2E_SLACK_PORT set"
   );
   await seedHistory();
-  workspaceId = await prepareSlackChat(browser, {
-    importAll: importAllSlackViaRequest,
+  await disconnectSlack(browser);
+  await prepareChat(browser);
+  const context = await browser.newContext({ storageState: CHAT_STATE });
+  const page = await context.newPage();
+  await linkSlack(page);
+  workspaceId = await slackWorkspaceId(page);
+  await page.request.put(`/v1/chat/workspaces/${workspaceId}/import`, {
+    data: { mode: "all" },
   });
+  await context.close();
 });
 
 test.afterAll(async ({ browser }) => {

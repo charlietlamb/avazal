@@ -8,7 +8,6 @@ import { Database } from "@avazal/db/client";
 import { chatTracking } from "@avazal/db/schema";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import type { Member } from "@avazal/schema/principal";
-import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
 import { Array as Arr, DateTime, Effect, Exit, Layer, Option } from "effect";
 import { Tracking } from "../../src/services/assistant/tracking";
@@ -22,6 +21,7 @@ import {
   resetFakes,
   team,
 } from "../support/effects-harness";
+import { liveScope } from "./integrity-live-scope";
 
 const ROUNDS = 20;
 
@@ -71,7 +71,7 @@ const round = (n: number) =>
     return { ...crew, ask: askOf(crew.message) };
   });
 
-it.live(TrackingTestLive, 120_000)("tracking integrity", (it) => {
+liveScope(TrackingTestLive, 120_000)("tracking integrity", (it) => {
   it.effect(
     "CC-01: members claiming one ask at the same instant leave exactly one owner, and every claimer is told who it is",
     () =>

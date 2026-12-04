@@ -1,12 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
-import { CHAT_STATE, composer, threadPane } from "../chat";
+import { CHAT_STATE, composer, prepareChat, threadPane } from "../chat";
 import {
   disconnectSlack,
+  linkSlack,
   openGeneral as openSlackGeneral,
-  prepareSlackChat,
   SLACK,
   SLACK_CONTROL,
   SYNC_TIMEOUT_MS,
+  slackWorkspaceId,
 } from "../slack";
 
 const CHANNEL_NOT_JOINED = "C0NOTJOINED";
@@ -77,7 +78,26 @@ test.beforeAll(async ({ browser }) => {
     SLACK_CONTROL === undefined,
     "needs the Slack fake: run with E2E_SLACK_PORT set"
   );
-  workspaceId = await prepareSlackChat(browser);
+  await disconnectSlack(browser);
+  await prepareChat(browser);
+  const context = await browser.newContext({ storageState: CHAT_STATE });
+  const page = await context.newPage();
+  await linkSlack(page);
+  workspaceId = await slackWorkspaceId(page);
+  const imported = await page.evaluate(
+    async (id) =>
+      (
+        await fetch(`/v1/chat/workspaces/${id}/import`, {
+          method: "PUT",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ mode: "all" }),
+        })
+      ).status,
+    workspaceId
+  );
+  expect(imported).toBe(204);
+  await context.close();
 });
 
 test.afterAll(async ({ browser }) => {
