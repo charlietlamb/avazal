@@ -1,6 +1,6 @@
 # Cloud sessions: start Claude, Codex, Cursor, Devin, Capy and Hoplite from Avazal
 
-Status: C0 and C1 built, 2026-11-29. This is the one plan for how Avazal connects to coding agents and starts their sessions. It supersedes [agent-subscriptions.md](agent-subscriptions.md) in full, the connections design in [ambient-backend.md](ambient-backend.md#connections), and the Codex sandbox and "This Mac" lanes in [agents.md](agents.md). Those documents now point here.
+Status: C0 and C1 built, 2026-11-29. This is the one plan for how Avazal connects to coding agents and starts their sessions. It supersedes the connections design in [ambient-backend.md](ambient-backend.md#connections), and the Codex sandbox and "This Mac" lanes in [agents.md](agents.md). Those documents now point here.
 
 ## Goal
 
