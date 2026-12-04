@@ -1,15 +1,15 @@
 import { Effect } from "effect";
 import type { LinkInput } from "../../../../src/links/link-input";
+import type { JevClient, LinkDecision } from "../../arena/contract";
 import { sourceCard } from "./cards";
-import type { Decision, Judge } from "./context-input";
 import { cutoff, noul, probability } from "./judge-questions";
 
 export const propagate = (
   focal: LinkInput,
   unit: readonly LinkInput[],
-  decisions: readonly Decision[],
+  decisions: readonly LinkDecision[],
   candidates: ReadonlyMap<string, unknown>,
-  judge: Judge
+  judge: JevClient["decide"]
 ) =>
   Effect.gen(function* () {
     if (!decisions.length) {
@@ -38,7 +38,7 @@ export const propagate = (
         )
       )
     );
-    return proposals.flatMap(({ slot, ...decision }): Decision[] => {
+    return proposals.flatMap(({ slot, ...decision }): LinkDecision[] => {
       const score = probability(answers, slot);
       return score >= cutoff
         ? [
