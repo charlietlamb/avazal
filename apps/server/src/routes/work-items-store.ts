@@ -4,7 +4,7 @@ import {
   workDevelopment,
   workItem,
 } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import type { Task } from "@avazal/schema/tasks/tasks";
 import type { TaskListKey } from "@avazal/schema/tasks/todo-fields";
 import {

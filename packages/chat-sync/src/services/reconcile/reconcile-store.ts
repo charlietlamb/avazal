@@ -5,7 +5,7 @@ import {
   chatMembership,
   chatMessage,
 } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import {
   type ChatAccountId,
   type ConversationId,

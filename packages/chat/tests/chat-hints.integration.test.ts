@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
-import { DatabaseActivityLive } from "@avazal/db/activity";
 import { Database } from "@avazal/db/client";
-import { DatabaseConfig } from "@avazal/db/config";
-import { ListenerLive } from "@avazal/db/listen";
+import { DatabaseActivityLive } from "@avazal/db-client/database-activity";
+import { DatabaseConfig } from "@avazal/db-client/database-config";
+import { ListenerLive } from "@avazal/db-client/listener-live";
 import {
   ChatWorkspaceId,
   ConversationId,

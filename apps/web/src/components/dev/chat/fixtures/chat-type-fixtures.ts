@@ -781,7 +781,8 @@ export const messageTypesConversation = (
       externalId: id(MESSAGE_TYPES_CHANNEL),
       kind: "channel",
       name: "message-types",
-      purpose: "Every Slack message type Avazal renders",
+      purpose:
+        ":information_source: Every Slack message type <https://avazal.com|Avazal> renders",
     },
     {
       memberIds: ["U0CHARLIE", "U0MAYA", "U0DANIEL", "U0PRIYA", "U0SARAH"].map(

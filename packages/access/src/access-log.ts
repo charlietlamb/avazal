@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { accessEvent } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import { AccessEvent, type ViewSource } from "@avazal/schema/access/events";
 import { AccessEventId, type GrantId } from "@avazal/schema/access/ids";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";

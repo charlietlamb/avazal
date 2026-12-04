@@ -1,13 +1,5 @@
 import { ThreadViewLive } from "@avazal/ai/services/thread-view";
-import { AuthLive, GMAIL_PROVIDER_ID } from "@avazal/auth";
-import { ConnectionsLive } from "@avazal/auth/connections/connections";
-import {
-  BindConnectionsLive,
-  LateConnectionsLive,
-} from "@avazal/auth/connections/late-connections";
-import { MemberLifecycleLive } from "@avazal/auth/membership/member-lifecycle";
-import { ChatConnectLive } from "@avazal/chat-sync/services/connections/connect-chat";
-import { ScheduledChatJobsLive } from "@avazal/chat-sync/services/reply-schedule";
+import { GMAIL_PROVIDER_ID } from "@avazal/auth";
 import { makeGmailProvider } from "@avazal/gmail/gmail-provider";
 import { MailAccountsLive } from "@avazal/mail/repositories/accounts/mail-accounts";
 import { MailStoreLive } from "@avazal/mail/repositories/mail-store";
@@ -28,13 +20,8 @@ import { MailHintsLive } from "@avazal/mail/services/threads/mail-hints";
 import { ThreadActionsLive } from "@avazal/mail/services/threads/thread-actions";
 import { ThreadBodiesLive } from "@avazal/mail/services/threads/thread-bodies";
 import { Effect, Layer } from "effect";
-import { AccountHooksLive } from "../adapters/account-hooks";
 import { MailboxReleasesLive } from "../adapters/mailbox-releases";
-import { MemberAccountsLive } from "../adapters/member-accounts";
 import { DevSandbox } from "../dev/dev-sandbox";
-import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
-import { CalendarLive } from "./calendar";
-import { ChatProvidersLive } from "./chat-providers";
 
 const providers = Effect.gen(function* () {
   const gmail = { [GMAIL_PROVIDER_ID]: yield* makeGmailProvider };
@@ -44,16 +31,7 @@ const providers = Effect.gen(function* () {
   return { ...gmail, [SANDBOX_PROVIDER_ID]: yield* makeSandboxProvider };
 });
 
-const MailCoreLive = AccountHooksLive.pipe(
-  Layer.provide(WorkspaceFeaturesLive),
-  Layer.provideMerge(
-    ChatConnectLive.pipe(
-      Layer.provideMerge(
-        ScheduledChatJobsLive.pipe(Layer.provideMerge(ChatProvidersLive))
-      )
-    )
-  ),
-  Layer.provideMerge(ConnectMailboxLive),
+export const MailAccountsServicesLive = ConnectMailboxLive.pipe(
   Layer.provideMerge(
     DisconnectMailboxLive.pipe(Layer.provide(MailboxReleasesLive))
   ),
@@ -65,18 +43,9 @@ const MailCoreLive = AccountHooksLive.pipe(
       MailStoreLive,
       MailJobsLive,
       MailboxReconnectsLive,
-      LateConnectionsLive,
       SandboxInboxLive
     )
   )
-);
-
-export const MailProviderLive = BindConnectionsLive.pipe(
-  Layer.provide(ConnectionsLive),
-  Layer.provideMerge(AuthLive),
-  Layer.provideMerge(MemberLifecycleLive),
-  Layer.provideMerge(MemberAccountsLive),
-  Layer.provideMerge(MailCoreLive)
 );
 
 export const MailLive = Layer.mergeAll(
@@ -84,6 +53,5 @@ export const MailLive = Layer.mergeAll(
   ThreadViewLive.pipe(Layer.provideMerge(ThreadBodiesLive)),
   MailSyncLive,
   NotifyMailboxLive,
-  MailHintsLive,
-  CalendarLive
+  MailHintsLive
 );

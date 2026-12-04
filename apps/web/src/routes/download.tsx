@@ -1,8 +1,9 @@
+import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import { createFileRoute } from "@tanstack/react-router";
 import { DesktopDownload } from "@/components/desktop/desktop-download";
 import { DISPLAY_FONT_PRELOAD } from "@/lib/fonts";
 
-import { DOWNLOAD_DESCRIPTION, SITE_ORIGIN } from "@/lib/site/public-site";
+import { DOWNLOAD_DESCRIPTION } from "@/lib/site/public-site";
 
 export const Route = createFileRoute("/download")({
   head: () => ({

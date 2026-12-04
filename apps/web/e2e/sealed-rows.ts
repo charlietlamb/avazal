@@ -1,7 +1,6 @@
 import { CryptoLive } from "@avazal/crypto/layers";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database, DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfigLive } from "@avazal/db/config";
 import {
   mailComposeDraft,
   mailDraft,
@@ -9,6 +8,7 @@ import {
   mailOutbox,
   mailThread,
 } from "@avazal/db/schema";
+import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import {
   ComposeDrafts,
   MailDrafts,

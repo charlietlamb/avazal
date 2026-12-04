@@ -2,7 +2,7 @@ import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { dueForPoll } from "@avazal/chat/repositories/members/presence";
 import { RateBudgets } from "@avazal/chat/repositories/rate-budgets";
 import { Database } from "@avazal/db/client";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { ChatJobs } from "../chat-jobs";

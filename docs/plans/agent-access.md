@@ -1,7 +1,7 @@
 # Agent access: API keys, OAuth, OpenAPI, MCP and CLI
 
 Make everything a member can do in the dashboard available to agents, through one authenticated API, one scope model and one set of domain services.
-This plan supersedes access [A5](access-implementation.md#a5) and owns the delegated-auth and MCP transport. The event ledger registers its query tools on the server built here ([ledger architecture](../ledger/architecture.md) §7).
+This plan supersedes access [A5](access-implementation.md#a5) and owns the delegated-auth and MCP transport. The event ledger has its own server and API; this plan now covers the workspace surface ([ledger plan](../ledger/plan.md) §14).
 The plan authorizes no implementation, deployment or merge by itself.
 
 ## How to read this

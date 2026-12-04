@@ -8,13 +8,13 @@ import {
 } from "@avazal/schema/mail/events";
 import { parseAddressList } from "@avazal/schema/mail/sending/recipient";
 import { parseSearchQuery } from "@avazal/schema/search/query";
-import { and, asc, eq, gt, gte, inArray, lt } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lt } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
 import { Array as Arr, Effect, Option } from "effect";
 import type { MailStoreShape } from "../mail-store";
 import { addressTag, MailMessages } from "../sealing/sealed-tables";
 import { viewerAccountIds } from "../viewer";
-import { hasLabel, isSent } from "./provider-labels";
+import { hasLabel } from "./provider-labels";
 
 const ANY_QUERY = parseSearchQuery("");
 const ID_CHUNK = 5000;
@@ -106,31 +106,6 @@ export const makeMessageLookups = Effect.gen(function* () {
           );
         }),
         Effect.withSpan("MailStore.knownAddresses"),
-        Effect.annotateLogs({ accountId })
-      ),
-    sentAddressesSince: (accountId, since) =>
-      Effect.promise(() =>
-        db
-          .select({
-            accountId: mailMessage.accountId,
-            providerMessageId: mailMessage.providerMessageId,
-            toAddress: mailMessage.toAddress,
-            ccAddress: mailMessage.ccAddress,
-          })
-          .from(mailMessage)
-          .where(
-            and(
-              eq(mailMessage.accountId, accountId),
-              isSent(mailMessage.providerLabels),
-              gte(mailMessage.internalDate, since)
-            )
-          )
-      ).pipe(
-        Effect.flatMap((rows) => tables.open(MailMessages, rows)),
-        Effect.map((rows) =>
-          rows.map((row) => ({ to: row.toAddress, cc: row.ccAddress }))
-        ),
-        Effect.withSpan("MailStore.sentAddressesSince"),
         Effect.annotateLogs({ accountId })
       ),
     messageByRfc822Id: (accountId, rfc822MessageId) =>
@@ -251,7 +226,6 @@ export const makeMessageLookups = Effect.gen(function* () {
     | "storedProviderIds"
     | "labelledProviderIds"
     | "knownAddresses"
-    | "sentAddressesSince"
     | "messageByRfc822Id"
     | "sentByRfc822Id"
     | "messageRef"

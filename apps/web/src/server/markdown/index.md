@@ -1,12 +1,12 @@
 ---
 title: Avazal
-description: The agentic workspace for engineering teams.
+description: The system of record for engineering work.
 canonical: https://www.avazal.com/
 ---
 
 # Avazal
 
-Avazal brings messages, tasks, documents, calendars and contacts into one workspace for engineering teams. It connects Slack, Gmail, Linear, GitHub and Google Calendar. People work in the web or macOS app, and agents can work with the same data through the API or MCP within the permissions a workspace member grants.
+Avazal is the system of record for engineering work: everything your team decides and ships across Slack and GitHub, kept live for people and their agents. It also connects Gmail, Linear and Google Calendar. People work in the web or macOS app, and agents read the same record through the API or MCP within the permissions a workspace member grants.
 
 ## Get started
 

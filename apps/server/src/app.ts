@@ -22,6 +22,7 @@ import { RuntimeStatsLive } from "./observability/runtime-stats";
 import { type DevRoutes, route } from "./routes";
 import { makeApiHandler } from "./routes/api";
 import { makeConsentErrorUrlOf } from "./routes/auth/consent-error-url";
+import { makeDiscovery } from "./routes/auth/discovery";
 import { onlyFromLoopback } from "./routes/dev/loopback-guard";
 import { makeDeepHealth } from "./routes/health/deep";
 import { DocumentWorkerLive } from "./worker/document-worker";
@@ -52,6 +53,7 @@ const makeDevRoutes = Effect.flatMap(DevSandbox, ({ enabled }) =>
 
 export const makeFetch = Effect.gen(function* () {
   const auth = yield* Auth;
+  const discovery = yield* makeDiscovery;
   const api = yield* makeApiHandler;
   const devRoutes = yield* makeDevRoutes;
   const deepHealth = yield* makeDeepHealth(probeKeyProvider);
@@ -64,6 +66,7 @@ export const makeFetch = Effect.gen(function* () {
         await route(
           request,
           auth,
+          discovery,
           api,
           devRoutes,
           deepHealth,

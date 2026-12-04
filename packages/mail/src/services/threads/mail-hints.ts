@@ -1,4 +1,4 @@
-import { Listener } from "@avazal/db/listen";
+import { Listener } from "@avazal/db-client/listener";
 import type { ShareableRef } from "@avazal/schema/access/object-ref";
 import type { Session } from "@avazal/schema/principal";
 import {

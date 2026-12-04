@@ -1,5 +1,5 @@
 import { Database, DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfig } from "@avazal/db/config";
+import { DatabaseConfig } from "@avazal/db-client/database-config";
 import { HttpApp, HttpServerResponse } from "@effect/platform";
 import { sql } from "drizzle-orm";
 import { Effect, Layer, Logger, LogLevel, Redacted, type Scope } from "effect";

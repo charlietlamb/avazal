@@ -2,8 +2,8 @@ import { expect } from "bun:test";
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfig } from "@avazal/db/config";
 import { trigger, user } from "@avazal/db/schema";
+import { DatabaseConfig } from "@avazal/db-client/database-config";
 import { type Envelope, JobQueueError } from "@avazal/jobs";
 import { dedupHash } from "@avazal/jobs/dedup-hash";
 import {

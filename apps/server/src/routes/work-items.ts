@@ -2,7 +2,7 @@ import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces"
 import { WriteNotFound } from "@avazal/chat-sync/services/writes/write-context";
 import { Database } from "@avazal/db/client";
 import { organization } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import { Documents } from "@avazal/documents/documents";
 import { JobQueue } from "@avazal/jobs";
 import { permits } from "@avazal/schema/access/org-permissions";

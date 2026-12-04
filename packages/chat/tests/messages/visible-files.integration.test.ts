@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
-import type { DatabaseActivity } from "@avazal/db/activity";
 import { Database } from "@avazal/db/client";
-import type { DatabaseConfig } from "@avazal/db/config";
+import type { DatabaseActivity } from "@avazal/db-client/database-activity";
+import type { DatabaseConfig } from "@avazal/db-client/database-config";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";

@@ -1,3 +1,6 @@
+import { instant } from "@avazal/accounts/tables/columns";
+import { organization } from "@avazal/accounts/tables/organizations";
+import { user } from "@avazal/accounts/tables/users";
 import type { TodoProgress } from "@avazal/schema/tasks/tasks";
 import type { WorkMergeBaseline } from "@avazal/schema/tasks/work-completion";
 import {
@@ -10,9 +13,6 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
-import { organization } from "./auth/organizations";
-import { user } from "./auth/users";
-import { instant } from "./columns";
 
 export const workItem = pgTable(
   "work_item",

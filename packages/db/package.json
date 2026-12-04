@@ -4,16 +4,12 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./activity": "./src/activity.ts",
     "./advisory-lock": "./src/advisory-lock.ts",
     "./client": "./src/client.ts",
-    "./config": "./src/config.ts",
-    "./listen": "./src/listen.ts",
     "./migrations": "./src/migrations.ts",
     "./pg-error": "./src/pg-error.ts",
     "./schema": "./src/schema.ts",
     "./schema/crypto/columns": "./src/schema/crypto/columns.ts",
-    "./traced-query": "./src/traced-query.ts",
     "./unique-violation": "./src/unique-violation.ts",
     "./wake": "./src/wake.ts"
   },
@@ -25,6 +21,8 @@
     "db:studio": "drizzle-kit studio --config drizzle.config.ts"
   },
   "dependencies": {
+    "@avazal/accounts": "workspace:*",
+    "@avazal/db-client": "workspace:*",
     "@avazal/schema": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",

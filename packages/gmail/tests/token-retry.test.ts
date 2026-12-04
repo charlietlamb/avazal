@@ -6,8 +6,15 @@ import { MailAccountId } from "@avazal/schema/mail/events";
 import { Transient } from "@avazal/schema/providers/errors";
 import { it } from "@avazal/testing/effect-test";
 import { HttpClient } from "@effect/platform";
-import { Duration, Effect, Fiber, Layer, TestClock } from "effect";
-import { GmailConfig } from "../src/config";
+import {
+  ConfigProvider,
+  Duration,
+  Effect,
+  Fiber,
+  Layer,
+  TestClock,
+} from "effect";
+import { GmailConfigLive } from "../src/config";
 import { GmailProviderLive } from "../src/gmail-provider";
 import { GmailQuotaLive } from "../src/transport/quota";
 
@@ -24,12 +31,11 @@ const Harness = GmailProviderLive.pipe(
   Layer.provide(
     Layer.mergeAll(
       GmailQuotaLive,
-      Layer.succeed(GmailConfig, {
-        gmailApiUrl: "https://gmail.test",
-        pubsubTopic: "projects/test/topics/gmail",
-        requestTimeout: Duration.seconds(5),
-        revokeUrl: "https://oauth.test/revoke",
-      }),
+      GmailConfigLive.pipe(
+        Layer.provide(
+          Layer.setConfigProvider(ConfigProvider.fromMap(new Map()))
+        )
+      ),
       Layer.succeed(
         HttpClient.HttpClient,
         HttpClient.make(() => Effect.die("no request expected"))
@@ -43,8 +49,20 @@ const Harness = GmailProviderLive.pipe(
   )
 );
 
-it.layer(Harness)("Gmail token refresh failures", (it) => {
-  it.effect("are not retried, so each call records one failure", () =>
+it.layer(Harness)("Gmail without a push topic", (it) => {
+  it.effect("refuses to register a watch without calling Google", () =>
+    Effect.gen(function* () {
+      const provider = yield* MailProvider;
+      const error = yield* Effect.flip(
+        provider.mailbox(ACCOUNT, "realtime").ensureWatch()
+      );
+      expect(error).toMatchObject({
+        reason: "Gmail push topic is not configured",
+      });
+    })
+  );
+
+  it.effect("still makes profile calls without retrying token failures", () =>
     Effect.gen(function* () {
       const provider = yield* MailProvider;
       const fiber = yield* Effect.fork(

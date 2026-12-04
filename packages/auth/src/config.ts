@@ -1,12 +1,20 @@
+import {
+  type AccountsConfigShape,
+  accountsConfig,
+} from "@avazal/accounts/accounts-config";
 import { optionalRedacted, optionalString } from "@avazal/config";
+import {
+  type PublicOrigins,
+  PublicOriginsConfig,
+} from "@avazal/schema/public/origins";
 import { slackApiUrl } from "@avazal/slack/config";
 import { Config, Context, Layer, Option, type Redacted } from "effect";
 import { SLACK_OPENID_DISCOVERY_URL } from "./connections/slack-signin-claims";
 
-const DEV_ORIGINS: readonly string[] = [
-  "http://localhost:3005",
-  "http://localhost:3007",
-];
+const DEV_ACCOUNTS = {
+  url: "http://localhost:3005",
+  trustedOrigins: ["http://localhost:3005", "http://localhost:3007"],
+};
 
 const oauthProvider = (prefix: string) =>
   Config.all({
@@ -37,15 +45,12 @@ export interface SlackOAuthConfig extends OAuthProviderCredentials {
   readonly tokenUrl: string;
 }
 
-export interface AuthConfigShape {
+export interface AuthConfigShape extends AccountsConfigShape {
   readonly github: OAuthProviderCredentials | undefined;
   readonly githubConnect?: GithubConnectConfig | undefined;
   readonly gmail: GmailOAuthConfig | undefined;
-  readonly google: OAuthProviderCredentials | undefined;
-  readonly secret: Redacted.Redacted<string>;
+  readonly origins: PublicOrigins;
   readonly slack?: SlackOAuthConfig | undefined;
-  readonly trustedOrigins: readonly string[];
-  readonly url: string;
 }
 
 export class AuthConfig extends Context.Tag("@avazal/auth/AuthConfig")<
@@ -84,19 +89,7 @@ const slackEndpoints = Config.all({
 export const AuthConfigLive = Layer.effect(
   AuthConfig,
   Config.all({
-    secret: Config.redacted("BETTER_AUTH_SECRET"),
-    url: Config.string("BETTER_AUTH_URL").pipe(
-      Config.withDefault("http://localhost:3005")
-    ),
-    trustedOrigins: Config.string("AUTH_TRUSTED_ORIGINS").pipe(
-      Config.map((value) =>
-        value
-          .split(",")
-          .map((origin) => origin.trim())
-          .filter((origin) => origin.length > 0)
-      ),
-      Config.withDefault(DEV_ORIGINS)
-    ),
+    accounts: accountsConfig(DEV_ACCOUNTS),
     github: oauthProvider("GITHUB").pipe(Config.map(Option.getOrUndefined)),
     githubConnect: Config.all({
       credentials: oauthProvider("GITHUB_APP"),
@@ -111,7 +104,7 @@ export const AuthConfigLive = Layer.effect(
         )
       )
     ),
-    google: oauthProvider("GOOGLE").pipe(Config.map(Option.getOrUndefined)),
+    origins: PublicOriginsConfig,
     gmail: Config.all({
       credentials: oauthProvider("GOOGLE"),
       endpoints: gmailEndpoints,
@@ -132,5 +125,5 @@ export const AuthConfigLive = Layer.effect(
         )
       )
     ),
-  })
+  }).pipe(Config.map(({ accounts, ...rest }) => ({ ...accounts, ...rest })))
 );

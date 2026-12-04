@@ -4,7 +4,7 @@ import {
   githubInstallation,
   workDevelopment,
 } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
 import { and, eq, gt, gte, isNotNull, isNull, lt, sql } from "drizzle-orm";

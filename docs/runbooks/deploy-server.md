@@ -48,7 +48,7 @@ Before a deploy whose migrations drop or truncate data (see `packages/db/drizzle
 
 ## Web after the API
 
-The repository configures a version gate for eligible production and preview branches: `scripts/vercel/ignore-build.sh` skips builds when `apps/web/package.json` has the same version as the previous deployment commit (or the parent commit if the previous SHA is unavailable). It builds when the version changes or the previous version cannot be read. The deployment config excludes `charlie/`, `claude/`, `devin/` and `hoplite/` branches.
+Only `main` deploys automatically: `apps/web/vercel.json` turns off Git deployments for every other branch, so there are no preview builds. On `main`, `scripts/vercel/ignore-build.sh` skips builds when `apps/web/package.json` has the same version as the previous deployment commit (or the parent commit if the previous SHA is unavailable). It builds when the version changes or the previous version cannot be read. Builds install only the web app's dependency graph (`bun install --filter @avazal/web`), not Electron, Playwright or the server.
 
 To ship web, bump its version with `bun web:release` and merge the bump with the changes. Verify the matching deployment and its production alias independently: a completed build does not prove it is serving traffic. After an instant rollback, if the alias is still pinned, an authorized operator can promote the intended deployment with `vercel promote <deployment-url> --scope charlietlambs-projects` after the API is healthy. For an intentional rebuild without a version bump, see [Vercel build volume](infra-owner-actions.md#7-vercel-build-volume).
 

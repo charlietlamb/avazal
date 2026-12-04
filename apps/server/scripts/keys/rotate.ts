@@ -1,6 +1,6 @@
 import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfigLive } from "@avazal/db/config";
+import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { JobQueueLive } from "@avazal/jobs";
 import { SqsClientLive } from "@avazal/jobs/sqs-client";
 import { BunRuntime } from "@effect/platform-bun";

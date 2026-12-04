@@ -12,13 +12,13 @@ import {
 } from "@avazal/chat/repositories/members/chat-directory";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfig } from "@avazal/db/config";
 import { migrationsFolder } from "@avazal/db/migrations";
 import {
   chatAccount,
   chatConversation,
   chatWorkspace,
 } from "@avazal/db/schema";
+import { DatabaseConfig } from "@avazal/db-client/database-config";
 import { SEARCH_PAGE } from "@avazal/schema/chat/api/search";
 import {
   type ConversationId,

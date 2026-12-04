@@ -1,0 +1,22 @@
+import { cn } from "@avazal/ui/lib/utils";
+import type { SourceStatus } from "@/api/contract/source";
+
+const DOT: Readonly<Record<SourceStatus, string>> = {
+  live: "bg-success",
+  disconnected: "bg-destructive",
+  waiting: "shadow-[inset_0_0_0_1.5px_var(--color-ink-subtle)]",
+};
+
+export function StatusDot({
+  status,
+  className,
+}: {
+  readonly status: SourceStatus;
+  readonly className?: string;
+}) {
+  return (
+    <div
+      className={cn("size-1.5 shrink-0 rounded-[3px]", DOT[status], className)}
+    />
+  );
+}

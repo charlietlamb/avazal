@@ -1,4 +1,7 @@
-import { DatabaseActivity, queriesSoFar } from "@avazal/db/activity";
+import {
+  DatabaseActivity,
+  queriesSoFar,
+} from "@avazal/db-client/database-activity";
 import {
   Clock,
   Duration,

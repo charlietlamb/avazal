@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { workItem } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import {
   type Task,

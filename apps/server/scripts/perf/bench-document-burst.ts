@@ -1,4 +1,4 @@
-import { queriesSoFar } from "@avazal/db/activity";
+import { queriesSoFar } from "@avazal/db-client/database-activity";
 import { FileNode } from "@avazal/schema/documents/documents";
 import { Effect, Layer, Random, Schema } from "effect";
 import { makeServedFetch } from "../../src/app";

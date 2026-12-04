@@ -1,5 +1,7 @@
 # Triggers
 
+> Workspace doc. The ledger side, and how these triggers move to it, is in the [ledger plan](../ledger/plan.md) §11 and phase 11.
+
 Status: in progress. T1 (shared toolbar), T2 (model, storage, matcher, CRUD API), T2b (label hook) and T3 (dispatch and guardrails) are built; past matches are next. This is the ship plan for **Triggers**, the one kind of rule a person writes in Avazal. Product context, the taxonomy and classification are in [`ambient.md`](ambient.md); the run contract, connections, `RunGate` and runs history are in [`ambient-backend.md`](ambient-backend.md). Design: Paper "avazal premium", page [Final · triggers](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-Q-1) (boards 1 · List, 2 · Editor, 3 · History, 4 · In chat, 5 · Empty, 6 · Paused).
 
 ## What a trigger is

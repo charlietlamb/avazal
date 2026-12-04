@@ -1,6 +1,6 @@
 import type { SealedTablesShape } from "@avazal/crypto/sealing/sealed-tables";
 import { chatAccount, chatMember, chatWorkspace } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import { toExternalId, toWorkspaceId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import {

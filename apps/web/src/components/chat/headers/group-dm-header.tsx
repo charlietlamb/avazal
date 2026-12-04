@@ -39,9 +39,7 @@ export function GroupDmHeader({
             faces.map((id) => firstName(members, id)).join(", ")}
         </ConversationBar.Name>
       </ConversationBar.Title>
-      <ConversationBar.Topic>
-        {conversation.topic ?? conversation.purpose}
-      </ConversationBar.Topic>
+      <ConversationBar.Note conversation={conversation} />
       <ConversationBar.Bell conversationId={conversation.id} />
       <ConversationBar.Source />
       <GroupConversationMenu

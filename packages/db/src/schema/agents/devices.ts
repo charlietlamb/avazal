@@ -1,6 +1,7 @@
+import { instant } from "@avazal/accounts/tables/columns";
+import { member } from "@avazal/accounts/tables/members";
 import { index, jsonb, pgTable, text } from "drizzle-orm/pg-core";
-import { member } from "../auth/members";
-import { instant, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 
 export const agentDevice = pgTable(
   "agent_devices",

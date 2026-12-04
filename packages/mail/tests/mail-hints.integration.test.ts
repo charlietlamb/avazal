@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
-import { DatabaseActivityLive } from "@avazal/db/activity";
 import { Database } from "@avazal/db/client";
-import { DatabaseConfig } from "@avazal/db/config";
-import { ListenerLive } from "@avazal/db/listen";
 import { mailAccount } from "@avazal/db/schema";
+import { DatabaseActivityLive } from "@avazal/db-client/database-activity";
+import { DatabaseConfig } from "@avazal/db-client/database-config";
+import { ListenerLive } from "@avazal/db-client/listener-live";
 import type { ShareableRef } from "@avazal/schema/access/object-ref";
 import { ContactId } from "@avazal/schema/contacts/contacts";
 import type { MailAccountId } from "@avazal/schema/mail/events";

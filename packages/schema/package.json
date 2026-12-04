@@ -55,6 +55,7 @@
     "./public/messages": "./src/public/messages.ts",
     "./public/notifications": "./src/public/notifications.ts",
     "./public/oauth": "./src/public/oauth.ts",
+    "./public/origins": "./src/public/origins.ts",
     "./public/page": "./src/public/page.ts",
     "./public/people": "./src/public/people.ts",
     "./public/public-api": "./src/public/public-api.ts",

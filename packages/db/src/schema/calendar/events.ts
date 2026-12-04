@@ -1,3 +1,4 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import {
   Availability,
   EventKind,
@@ -16,7 +17,7 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { instant, oneOf, organizationId } from "../columns";
+import { organizationId } from "../columns";
 import { sealed } from "../crypto/columns";
 import { calendarCalendar } from "./calendars";
 

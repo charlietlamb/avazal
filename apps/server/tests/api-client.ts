@@ -17,7 +17,7 @@ export const UnusedPushVerifier = Layer.succeed(
   PushVerifier,
   makePushVerifier({
     jwksUrl: "http://127.0.0.1:9/certs",
-    audience: "unused",
+    audience: ["unused"],
     serviceAccount: "unused",
   })
 );

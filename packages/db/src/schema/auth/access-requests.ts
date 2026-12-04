@@ -1,7 +1,7 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { organization } from "@avazal/accounts/tables/organizations";
+import { user } from "@avazal/accounts/tables/users";
 import { index, pgTable, text, unique } from "drizzle-orm/pg-core";
-import { instant, oneOf } from "../columns";
-import { organization } from "./organizations";
-import { user } from "./users";
 
 export const ACCESS_REQUEST_STATUSES = ["pending", "approved"] as const;
 
