@@ -4,7 +4,7 @@ import { chainStatement, makeChain } from "../src/postgres/chain";
 import { allRefNeighbors } from "../src/postgres/chain-neighbors";
 import { LocalPostgresLive } from "../src/postgres/local";
 import { dataset } from "../src/postgres/spikes/dataset";
-import { runIndexVariants } from "../src/postgres/spikes/index-variants";
+import { runIndexVariants } from "./index-variants";
 import { EventStoreLive, searchSecret } from "../src/postgres/store";
 import { fanoutWorkload } from "./fanout";
 import { makeFixtures } from "./fixtures";

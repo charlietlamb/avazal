@@ -4,12 +4,12 @@ import { chainStatement } from "../src/postgres/chain";
 import {
   iterativeWaveStatement,
   makeIterativeChain,
-} from "../src/postgres/chain-iterative";
+} from "./chain-iterative";
 import {
   makeMaterializedChain,
   materializedChainStatement,
   prepareMaterializedChain,
-} from "../src/postgres/chain-materialized";
+} from "./chain-materialized";
 import { seedWave } from "../src/postgres/chain-wave";
 import {
   deployMatchStatement,

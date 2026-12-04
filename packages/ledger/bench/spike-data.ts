@@ -4,7 +4,7 @@ import { Effect } from "effect";
 export const setupSpike = Effect.gen(function* () {
   const sql = yield* PgClient.PgClient;
   const ddl = yield* Effect.promise(() =>
-    Bun.file(new URL("./schema.sql", import.meta.url)).text()
+    Bun.file(new URL("../src/postgres/schema.sql", import.meta.url)).text()
   );
   yield* sql.withTransaction(sql.unsafe(ddl));
   yield* sql`CREATE EXTENSION IF NOT EXISTS pg_trgm`;
