@@ -115,3 +115,24 @@ export const workCard = (
     .slice(0, 4)
     .map((event) => excerpt(textOf(event), 170)),
 });
+
+export const focusedWorkCard = (
+  best: Anchor,
+  others: readonly Anchor[],
+  messages: readonly LinkInput[],
+  author: string | undefined
+) => ({
+  bestAnchor: best.card.subject,
+  otherAnchors: others.slice(0, 3).map(({ card }) => ({
+    title: card.title,
+    subject: card.subject,
+    files: card.files,
+  })),
+  authorOnSibling: Boolean(
+    author && others.some(({ people }) => people.has(author))
+  ),
+  recentMessages: messages
+    .filter(isMessage)
+    .slice(0, 3)
+    .map((event) => excerpt(textOf(event), 170)),
+});
