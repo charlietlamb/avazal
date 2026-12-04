@@ -85,7 +85,7 @@ The cascade ran last and reused 133 of its 138 call answers, so its 37 ms observ
 
 - Live L1 dev: `jev-1.14.0`, arena head `2c06b0ebca6c75c0a546eecc25c68fa57b2101a3`, 377 total calls / 187 fresh, $0.013742106 cumulative against the $1.50 slug cap. Result SHA-256: `f79966ef2b8974ae37cc447dc33c922906ae0740f30e03fb4af053c5bbafd1a0`. The original result was saved as `/tmp/ledger-agentic-live.json`.
 - The cache is `packages/ledger/bench/linking/.jev-cache/arena-agentic.jsonl`. The arena appended the original run receipt to `packages/ledger/bench/linking/results/gated-runs.jsonl`. Both were preserved; the generated ledger is not part of the spike diff. Cache-only analysis added no model spend and did not overwrite the original result.
-- Dry verification (from `packages/ledger`): `bun bench/linking/approaches/agentic/compare-dev.ts L1 /tmp/agentic-dry-new.json --dry`. This writes a new receipt and never calls the provider. The original dry run covered 93 focals, 296 fake calls, and $0 spend. For a read-only cache re-score, call `runComparison(arena, "cache")` on `arenaTier("L1", "dev")`; a cache miss fails rather than calling the provider. In particular, don't use a live key to repair a miss following arena changes.
+- Dry verification (from `packages/ledger`): `bun bench/linking/agentic-dev/compare-dev.ts L1 /tmp/agentic-dry-new.json --dry`. This never calls the provider. The merged arena records run status and spend under `bench/linking/results/arena/agentic/receipts.jsonl`; the original receipts stay in the old local ledger. The original dry run covered 93 focals, 296 fake calls, and $0 spend. For a read-only cache re-score, call `runComparison(arena, "cache", "local-replay")` on `arenaTier("L1", "dev")`; a cache miss is recorded as a failure rather than calling the provider. In particular, don't use a live key to repair a miss following arena changes.
 
 ## Verdict
 
@@ -97,7 +97,7 @@ The follow-up compares lookup ceilings of 0, 1, 3, 5 and 8, keeping the shortlis
 
 The cascade holds the upper cutoff at 0.80 and the lookup ceiling at three, and varies the lower cutoff across 0.20, 0.35 and 0.50. The higher-effort arm repeats the 0.35 policy but spends one additional Jev call independently checking proposed links for concrete contradictory evidence or a plausible sibling/alternative relation. It can only reduce confidence and may abstain; it cannot invent links. This is additional Jev verification, not a provider reasoning-effort setting or a second model.
 
-Use three blocked repeats of the same L1 dev rows with original, rotated and reversed candidate order. This tests sensitivity to presentation order; identical prompts intentionally share cached answers, so repeats are not independent draws or extra labels. Report each point's work/exact precision and recall, abstention, selected lookups, price per focal, observed and recorded provider p95, failures, and fresh vs cached calls. Compare the low-cost frontier rather than spending the cap for its own sake. From `packages/ledger`, the dry matrix is `bun bench/linking/approaches/agentic/compare-dev.ts L1 /tmp/agentic-sweep-0-dry.json --sweep-repeat=0 --dry` (repeat values 0, 1, 2; use a different output path per repeat). All three repeats pass the dry test. The provisional live sweep below ran on the old arena with explicit approval; the three selected points were then replayed on the corrected arena from cache.
+Use three blocked repeats of the same L1 dev rows with original, rotated and reversed candidate order. This tests sensitivity to presentation order; identical prompts intentionally share cached answers, so repeats are not independent draws or extra labels. Report each point's work/exact precision and recall, abstention, selected lookups, price per focal, observed and recorded provider p95, failures, and fresh vs cached calls. Compare the low-cost frontier rather than spending the cap for its own sake. From `packages/ledger`, the dry matrix is `bun bench/linking/agentic-dev/compare-dev.ts L1 /tmp/agentic-sweep-0-dry.json --sweep-repeat=0 --dry` (repeat values 0, 1, 2; use a different output path per repeat). All three repeats pass the dry test. The provisional live sweep below ran on the old arena with explicit approval; the three selected points were then replayed on the corrected arena from cache.
 
 ## Provisional live L1 dev sweep
 
@@ -123,9 +123,18 @@ The three runs made 3,678 Jev decisions, including 459 fresh requests, for $0.03
 - `27a5890d6d2559058e77f8b397ed0b13737c97b425f24549d218c2c68d8f00c4`
 - `b4e24c155ed677166a12a61ab1bc114b21ac8f1dfc85f4c2ebc654e2927a16d9`
 
+Historical live receipt totals (copied from the preserved local ledger):
+
+| Run | Fresh requests | New spend | Cumulative spend |
+| --- | ---: | ---: | ---: |
+| Original comparison | 187 | $0.013742106 | $0.013742106 |
+| Sweep repeat 0 | 116 | $0.007998564 | $0.021740670 |
+| Sweep repeat 1 | 191 | $0.013826820 | $0.035567490 |
+| Sweep repeat 2 | 152 | $0.012275760 | $0.047843250 |
+
 ## Corrected L1 dev scoring for selected points
 
-On arena `707e2d80`, scores from the archived decisions matched the cache-only replay in all nine point/repeat comparisons. There were no cache misses, fresh calls or failed rows. The corrected scorer deduplicates work picks and counts failures separately. The remaining sweep points above have not been rescored on this head.
+On corrected arena `707e2d80` and the merged arena `d230ee6`, scores from the archived decisions matched the cache-only replay in all nine point/repeat comparisons. Exact and work precision and recall were unchanged across the two heads. There were no cache misses, fresh calls or failed rows. The corrected scorer deduplicates work picks and counts failures separately. The remaining sweep points above have not been rescored on this head.
 
 | Point | Exact precision / recall | Work precision / recall |
 | --- | ---: | ---: |
