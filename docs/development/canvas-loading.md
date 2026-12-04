@@ -6,15 +6,13 @@ Opening an already-connected canvas reads Avazal's saved revision. It does not i
 
 - Markdown revisions are encrypted objects in the existing files-sdk object store (S3-compatible). The database holds revision pointers, source bindings, and draft generations.
 - Reads go through the authenticated API to authorize and decrypt. Direct public S3 reads would bypass this boundary.
-- The document worker checks for stale bindings every 30 seconds; bindings become stale after 30 seconds. Refresh is therefore eventual, roughly 30–60 seconds before provider processing and browser refresh, rather than real-time.
-- The editor polls the saved document every 15 seconds. Canvas discovery no longer has a second polling loop. Query results remain fresh for 15 seconds, avoiding an immediate duplicate read after discovery.
+- A Slack canvas change calls `DocumentSync.refreshSource` before the server publishes `CanvasActivity`. The browser uses that event to invalidate saved-document queries. The document worker also refreshes stale bindings as a fallback for missed events.
+- The editor still polls the saved document every 15 seconds. Discovery seeds the saved-document cache and polls only on error; both queries treat results as fresh for 15 seconds.
 - Local drafts and outbound autosync retain their existing conflict checks and verified writes.
 
-## Remaining latency and next step
+## Remaining latency
 
 Reads still perform the existing live Slack access check. This currently fetches canvas content to establish access, so opening is not independent of Slack availability. Removing that gate requires a deliberate permission-revocation policy; caching content alone is not permission to serve it.
-
-The next architectural improvement is to wire Slack file-change events into `DocumentSync.refreshSource`, with deduplication and the periodic worker retained for missed events. At present, browser event invalidation does not itself import remote content. After an import, notifying document subscribers would replace browser polling. Neither change should put a remote refresh back on the opening path.
 
 ## Validation — 29 October 2026
 

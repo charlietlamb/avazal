@@ -47,7 +47,8 @@ The audit traced direct env reads, Effect Config declarations, shell reads/expor
 - Updated README, AGENTS and CLAUDE to distinguish the current Workspace checkout from the one-site target and to describe the actual E2E setup. DESIGN now scopes Workspace Paper references and points to the live pane spec instead of the unused generic SidePanel and missing contact-card path. Removed the record strip and warm-up meter guidance for the retired sending-health UI; kept the live progress component guidance.
 - Removed superseded feature expansion and obsolete labels, backtest and deploy-toggle work from the active TODO; retained actionable Workspace maintenance. The label and sending-health removals are recorded in migrations `0084_drop_labels.sql` and `0083_drop_deliverability.sql`.
 - Marked Workspace strategy, Slack rollout, task queue, Claude-projects, overnight ambient, drafting, mail send/sync, layout parity, shared pages and Wrap docs historical. Retained their links and rollout evidence instead of deleting paths.
-- Kept accepted ADRs, operational runbooks and protected plan dependencies such as public API, MCP and trust docs. The real-Slack tier is implemented, but this audit does not certify the current test session.
+- Corrected the canvas runbook against the server refresh and browser invalidation path; retained the dated benchmarks and marked the earlier sync baseline as historical. Recorded the daily access-event prune and one-minute trigger tick from `infra/server.sh` without asserting their live status. Scoped the still-used trigger context guide to Workspace.
+- Kept accepted ADRs, the Autumn provisioning, encryption, infra-owner and local desktop runbooks, and protected plan dependencies such as public API, MCP and trust docs. The real-Slack tier is implemented, but this audit does not certify the current test session.
 
 ## Proposed cuts — not implemented
 
@@ -56,5 +57,5 @@ The audit traced direct env reads, Effect Config declarations, shell reads/expor
 
 ## Skill candidates — not deleted
 
-- Consider folding `effect-best-practises` into the Effect guidance after carrying over unique advice and updating links. The `.agents` and `.claude` copies of `effect` and `effect-composition` are byte-identical in this checkout; share the source only if both agent installations can still discover it.
-- Re-scope `quality-bar` to Workspace Slack parity or remove it as a global release gate. Keep `update` and `update-local` for the active desktop release and local app scripts. Skill use cannot be inferred from tracked references alone.
+- Consider folding `effect-best-practises` into the Effect guidance after carrying over unique advice and updating references in the Gmail, Slack and trigger plans. The `.agents` and `.claude` copies of `effect` and `effect-composition` are byte-identical in this checkout; share the source only if both agent installations can still discover it.
+- Re-scope `quality-bar` to Workspace Slack parity or remove it as a global release gate. Keep `update` and `update-local` for the active desktop release and local app scripts. No dangling skill symlinks were found. Skill use cannot be inferred from tracked references alone.
