@@ -35,6 +35,7 @@ test("measures provider tokens and cost per stage without changing the decision"
         ],
         calls: 1,
         unmeteredCalls: 0,
+        replayHits: 0,
         inputTokens: 100,
         outputTokens: 7,
         costUsd: 0.000_004_2,

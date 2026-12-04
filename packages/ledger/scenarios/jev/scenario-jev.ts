@@ -3,6 +3,7 @@ import { Config, Duration, Effect, Redacted, Schedule } from "effect";
 import {
   JEV_TIMEOUT,
   JEV_URL,
+  JevError,
   makeJev,
   type Questions,
 } from "../../../ai/src/services/jev/jev";
@@ -11,7 +12,7 @@ import { SCENARIO_JEV_MODEL, scenarioJevCostUsd } from "./pricing";
 
 type JevMeter = Effect.Effect.Success<ReturnType<typeof makeJevMeter>>;
 
-export const makeScenarioJev = (meter: JevMeter) =>
+export const makeScenarioJev = (meter: JevMeter, orgId: string) =>
   Effect.gen(function* () {
     const apiKey = yield* Config.redacted("TYPESAFE_API_KEY").pipe(
       Config.validate({
@@ -32,9 +33,23 @@ export const makeScenarioJev = (meter: JevMeter) =>
       state: unknown,
       questions: Q
     ) =>
-      meter
-        .measure(
+      Effect.gen(function* () {
+        const entries = Object.entries(questions);
+        const key = yield* Effect.try({
+          try: () =>
+            JSON.stringify([
+              orgId,
+              SCENARIO_JEV_MODEL,
+              state,
+              Object.fromEntries(
+                entries.map(([name, question]) => [name, question.wire])
+              ),
+            ]),
+          catch: () => new JevError({ reason: "jev body unencodable" }),
+        });
+        const { decision, replayed } = yield* meter.measureReplay(
           stage,
+          { key, questions: entries.length },
           jev.decide(state, questions).pipe(
             Effect.provideService(FetchHttpClient.RequestInit, {
               redirect: "error",
@@ -51,8 +66,16 @@ export const makeScenarioJev = (meter: JevMeter) =>
               ms: Duration.toMillis(duration),
             }))
           )
-        )
-        .pipe(Effect.withSpan("ScenarioJev.decide"));
+        );
+        return replayed
+          ? {
+              ...decision,
+              usage: { inputTokens: 0, outputTokens: 0 },
+              costUsd: 0,
+              ms: 0,
+            }
+          : decision;
+      }).pipe(Effect.withSpan("ScenarioJev.decide"));
 
     return { decide };
   });

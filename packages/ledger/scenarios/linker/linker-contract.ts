@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import type { LedgerEvent } from "../../src/event";
 
 const Assertion = Schema.Struct({
+  organizationId: Schema.optional(Schema.String),
   op: Schema.Literal("assert", "retract"),
   key: Schema.optional(Schema.String),
   from: Schema.String,

@@ -18,11 +18,13 @@ interface Link {
   readonly to: string;
 }
 
-interface LinkCorrection extends Link {
-  readonly action: "confirm" | "retract" | "reject";
+type LinkCorrection = Link & {
   readonly id: string;
   readonly kind: "correct-link";
-}
+} & (
+    | { readonly action: "confirm"; readonly requiresProposal?: boolean }
+    | { readonly action: "retract" | "reject" }
+  );
 
 interface IdentityCorrection {
   readonly actorKey: string;
