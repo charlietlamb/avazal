@@ -736,7 +736,7 @@ Each stage claims rows with `update … set lease_until = now() + interval where
 
 ## 14. Separating the workspace from the ledger
 
-**Decided: B** (Charlie, 2026-12-04). The Workspace keeps its name, code and paths, and moves first, to `work.avazal.com` and `api.work.avazal.com`, as a thin, Slack-targeted app. The ledger is a new server and web app on `www.avazal.com`, `api.avazal.com` and `docs.avazal.com`, built after the move. Ledger URLs end up in customers' tools, so they must be final on day one.
+**Decided: B** (Charlie, 2026-12-04). The Workspace keeps its name, code and paths, and moves first, to `work.avazal.com` and `api.work.avazal.com`, as a thin, Slack-targeted app. The ledger is a new server and web app on `www.avazal.com`, `api.avazal.com` and `docs.avazal.com`, built beside the move and deployed only after it (§16). Ledger URLs end up in customers' tools, so they must be final on day one.
 
 B's cost: two Better Auth issuers on shared tables (phase 0), four app renames, five package extractions, and every provider console re-pointed.
 
@@ -809,14 +809,14 @@ Every PR runs the four checks. A PR that touches UI adds light and dark screensh
 
 ### Phase list
 
-**The migration goes first, and the ledger follows.** Phase 1 moves the Workspace to `work.avazal.com` before any ledger build, and its first step is DNS, which Charlie can do today. Phase 0 runs beside it, because the move needs no second issuer. Ledger phases 3 onward start only after phase 1's exit gate.
+**The migration ships first; the ledger is built beside it.** Phase 1 moves the Workspace to `work.avazal.com`, and its first step is DNS, which Charlie can do today. Phase 0 runs beside it, because the move needs no second issuer. Phase 3 (ledger core) starts once 2a (`db-client`) merges, in parallel with phase 1 (Charlie, 2026-12-04); ledger code lands only in the `ledger` schema, and nothing ledger deploys to production before phase 9, which still waits for phase 1's exit gate.
 
 | # | Phase | Depends on | Can run beside |
 |---|---|---|---|
 | 0 | Two-issuer OAuth spike and runnable rehearsal | — | 1, 2a |
-| 1 | Workspace move to `work.avazal.com`, starting with DNS | — | 0, 2 |
+| 1 | Workspace move to `work.avazal.com`, starting with DNS | — | 0, 2, 3 to 8 |
 | 2 | Extractions (including the trigger runtime), renames and boundary | 0 (2a), 1 (renames) | 1 |
-| 3 | Ledger core: one seq, events, edges and link log, work tables, identity log, store ports, policy | 1 (exit gate), 2 (`db-client`) | — |
+| 3 | Ledger core: one seq, events, edges and link log, work tables, identity log, store ports, policy | 2a (`db-client`) | 1 |
 | 4 | Intake and the GitHub and Slack sources | 3 | 4b, 5 |
 | 4b | Deterministic linker, work deriver and linking eval | 3 | 4, 5 |
 | 5 | Reads, API, MCP, CLI and docs | 3 | 4, 4b |
@@ -824,7 +824,7 @@ Every PR runs the four checks. A PR that touches UI adds light and dark screensh
 | 6 | Triggers on `packages/triggers`: match, work predicates by cause, fit, webhook action | 4, 4b, 2f | 5b, 8 |
 | 7 | Agent action on Codex, on the moved run lifecycle | 6, 2c, 2f | 8 |
 | 8 | Ledger web app: swap the mock for the API | 5, 2d | 5b, 6, 7 |
-| 9 | Ledger deploy, observability and load test | 3 | 4 to 8 |
+| 9 | Ledger deploy, observability and load test | 3, 1 (exit gate) | 4 to 8 |
 | 10 | Launch and retirement of old hosts | 3 to 9 (5b may stay off) | — |
 | 11 | Workspace triggers move to the ledger and their Workspace code is deleted, plus the Linear preset | 10 | — |
 
