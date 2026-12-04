@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { Effect } from "effect";
 import type { LinkInput } from "../../../../src/links/link-input";
-import type { ContextInput, Judge } from "./context-input";
+import type { JevClient } from "../../arena/contract";
+import type { ContextInput } from "./context-input";
+
+type Judge = JevClient["decide"];
+
 import { conversationOf } from "./conversation";
 import { decideContext } from "./decide-context";
 import { historyOf } from "./history";

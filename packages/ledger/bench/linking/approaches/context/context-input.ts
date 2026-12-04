@@ -1,5 +1,5 @@
-import type { LinkJudgeShape } from "../../../../src/links/judge";
 import type { LinkInput } from "../../../../src/links/link-input";
+import type { AsOfView } from "../../arena/contract";
 
 interface Membership {
   readonly subject: string;
@@ -12,11 +12,32 @@ export interface ContextInput {
   readonly membership: readonly Membership[];
 }
 
-export type Judge = LinkJudgeShape["decide"];
-export interface Decision {
-  readonly confidence: number;
-  readonly evidence: readonly string[];
-  readonly level: "work" | "exact";
-  readonly relation: string;
-  readonly target: string;
-}
+export const contextInput = (view: AsOfView): ContextInput => {
+  const membership = view
+    .workItems()
+    .flatMap(({ anchor, subjects }) =>
+      subjects.map((subject) => ({ subject, work: anchor }))
+    );
+  const workOf = new Map(
+    membership.map(({ subject, work }) => [subject, work])
+  );
+  const visible = new Set(view.events.map(({ subject }) => subject));
+  const prior = view
+    .links()
+    .filter(
+      ({ at, from, rel, tier, to }) =>
+        tier === "confirmed" &&
+        (rel === "discusses" || rel === "part_of") &&
+        Date.parse(at) <= Date.parse(view.at) &&
+        visible.has(from) &&
+        visible.has(to)
+    );
+  const confirmed = [...Map.groupBy(prior, ({ from }) => from)].flatMap(
+    ([subject, edges]) => {
+      const works = new Set(edges.map(({ to }) => workOf.get(to) ?? to));
+      const [work] = works;
+      return work && works.size === 1 ? [{ subject, work }] : [];
+    }
+  );
+  return { events: view.events, membership, confirmed };
+};

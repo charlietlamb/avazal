@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import type { LinkInput } from "../../../../src/links/link-input";
-import type { ContextInput, Judge } from "./context-input";
+import type { JevClient } from "../../arena/contract";
+import type { ContextInput } from "./context-input";
 import { conversationOf } from "./conversation";
 import { judgeContext } from "./judge-context";
 import { propagate } from "./propagate";
@@ -10,7 +11,7 @@ export const decideContext = (
   mode: Mode,
   focal: LinkInput,
   input: ContextInput,
-  judge: Judge
+  judge: JevClient["decide"]
 ) =>
   Effect.gen(function* () {
     if (mode === "event-card") {
