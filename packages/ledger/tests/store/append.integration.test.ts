@@ -151,6 +151,75 @@ it.live(storeLayer())("event store append", (test) => {
       })
   );
 
+  const unreadable = [
+    {
+      name: "a disabled source",
+      org: "org_append_disabled",
+      hide: (org: string) => setSourceEnabled(org, "src_target", false),
+    },
+    {
+      name: "a tombstoned source",
+      org: "org_append_tombstoned",
+      hide: (org: string) =>
+        execute(
+          sql`insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at) values (${org}, 'source', 'src_target', 1, 'src_target', now())`
+        ),
+    },
+    {
+      name: "a superseded version",
+      org: "org_append_superseded",
+      hide: (org: string) =>
+        append(
+          org,
+          replay("src_target", [
+            note("target", {
+              logicalId: "src_target:t",
+              title: "next version",
+            }),
+          ])
+        ),
+    },
+  ];
+
+  for (const { name, org, hide } of unreadable) {
+    test.effect(
+      `keeps a same-org ref to ${name} out of the response but stores its edge`,
+      () =>
+        Effect.gen(function* () {
+          yield* seedSource(org, SOURCE);
+          yield* seedSource(org, "src_target");
+          const [target] = createdIds(
+            yield* append(
+              org,
+              live("src_target", [
+                note("target", { logicalId: "src_target:t" }),
+              ])
+            )
+          );
+          yield* hide(org);
+          const [item] = yield* append(
+            org,
+            live(SOURCE, [
+              note("w", {
+                refs: [
+                  { to: target ?? "", rel: "mentions" },
+                  { to: "ticket:4", rel: "fixes" },
+                ],
+              }),
+            ])
+          );
+          const sent = item && "event" in item ? item.event : undefined;
+          expect(sent?.refs.map((ref): string => ref.to)).toEqual(["ticket:4"]);
+          const stored = yield* rows<{ to_ref: string }>(
+            sql`select to_ref from ledger.edges where org_id = ${org} and from_ref = ${sent?.id ?? ""} order by to_ref`
+          );
+          expect(stored.map((edge) => edge.to_ref)).toEqual(
+            [target ?? "", "ticket:4"].toSorted()
+          );
+        })
+    );
+  }
+
   test.effect("refuses future, disabled-source and erased writes", () =>
     Effect.gen(function* () {
       yield* seedSource(ORG, "src_off");

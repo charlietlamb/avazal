@@ -5,6 +5,7 @@ import type { LedgerTx } from "./ledger-db";
 import { textArray } from "./pg-array";
 import type { PreparedEvent } from "./prepare-event";
 import { rowsOf } from "./store-call";
+import { visibleRef } from "./visible";
 
 export interface UnresolvedRefs {
   readonly foreign: ReadonlySet<string>;
@@ -13,11 +14,16 @@ export interface UnresolvedRefs {
 
 const isEventId = Schema.is(EventId);
 
-const StoredRef = Schema.Struct({ id: Schema.String, own: Schema.Boolean });
+const TargetRef = Schema.Struct({
+  id: Schema.String,
+  foreign: Schema.Boolean,
+  readable: Schema.Boolean,
+});
 
 export const unresolvedRefs = async (
   tx: LedgerTx,
   orgId: string,
+  asOfSeq: number,
   items: readonly PreparedEvent[]
 ): Promise<UnresolvedRefs> => {
   const targets = [
@@ -26,13 +32,14 @@ export const unresolvedRefs = async (
   if (targets.length === 0) {
     return { foreign: new Set(), unseen: new Set() };
   }
-  const { rows } = await tx.execute(
-    sql`select id, bool_or(org_id = ${orgId}) as own from ledger.events where id = any(${textArray(targets)}) group by id`
-  );
-  const stored = rowsOf(StoredRef)(rows);
-  const own = new Set(stored.filter((row) => row.own).map((row) => row.id));
+  const { rows } = await tx.execute(sql`
+    select t.id,
+      coalesce((select bool_and(f.org_id <> ${orgId}) from ledger.events f where f.id = t.id), false) as foreign,
+      ${visibleRef(orgId, asOfSeq, sql`t.id`)} as readable
+    from unnest(${textArray(targets)}) as t(id)`);
+  const refs = rowsOf(TargetRef)(rows);
   return {
-    foreign: new Set(stored.filter((row) => !row.own).map((row) => row.id)),
-    unseen: new Set(targets.filter((to) => !own.has(to))),
+    foreign: new Set(refs.filter((ref) => ref.foreign).map((ref) => ref.id)),
+    unseen: new Set(refs.filter((ref) => !ref.readable).map((ref) => ref.id)),
   };
 };

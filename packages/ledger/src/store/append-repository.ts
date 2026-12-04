@@ -110,9 +110,9 @@ const insertFresh = async (
     )
     .returning({ id: events.id, seq: events.seq });
   const seqs = new Map(appended.map(({ id, seq }) => [id, seq]));
-  const { foreign, unseen } = await unresolvedRefs(tx, orgId, items);
-  await insertEdges(tx, orgId, fresh, seqs, foreign);
   const watermark = await swapVersions(tx, orgId, mode, fresh);
+  const { foreign, unseen } = await unresolvedRefs(tx, orgId, watermark, items);
+  await insertEdges(tx, orgId, fresh, seqs, foreign);
   return { unseen, seqs, watermark };
 };
 
@@ -134,7 +134,7 @@ export const appendEvents = (
       (_, index) => outcomes[index]?._tag === "created"
     );
     if (fresh.length === 0) {
-      const { unseen } = await unresolvedRefs(tx, orgId, items);
+      const { unseen } = await unresolvedRefs(tx, orgId, watermark, items);
       return { unseen, outcomes, seqs: new Map(), watermark };
     }
     const inserted = await insertFresh(tx, orgId, sourceId, mode, fresh, items);
