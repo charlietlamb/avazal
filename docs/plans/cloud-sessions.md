@@ -1,6 +1,6 @@
 # Cloud sessions: start Claude, Codex, Cursor, Devin, Capy and Hoplite from Avazal
 
-Status: C0 and C1 built, 2026-11-29. This is the one plan for how Avazal connects to coding agents and starts their sessions. It supersedes [agent-subscriptions.md](agent-subscriptions.md) in full, the connections design in [ambient-backend.md](ambient-backend.md#connections), and the Codex sandbox and "This Mac" lanes in [agents.md](agents.md). Those documents now point here.
+Status: Original plan and C0 test results dated 2026-11-29. The [route table](../../packages/schema/src/agents/runs/routes.ts) defines current capabilities; the phase table and design sketches below record the original plan, not a live shipping checklist. It superseded the unshipped agent-subscriptions proposal in full on 2026-11-29, the connections design in [ambient-backend.md](ambient-backend.md#connections), and the Codex sandbox and "This Mac" lanes in [agents.md](agents.md). The remaining plans now point here. The unshipped subscription proposal’s details are now in [vendor access](#what-each-vendor-allows-checked-2026-11-29), [routes](#routes-and-capabilities-packagesschemasrcagentsrunsroutests), [connection ownership](#connections-packagesagentssrcrepositoriesconnectionsts), [This Mac](#this-mac-appsdesktopsrcmainagents), [storage](#storage) and [designs](#designs).
 
 ## Goal
 
@@ -15,7 +15,7 @@ A member picks an agent and a repo in the composer and presses Start. A session 
 | Cursor | Cloud Agents API v1 with a user key (built) | Already their plan. Its OAuth apps don't offer "Run Cloud Agents" as a scope ([OAuth](https://cursor.com/docs/security/oauth-applications)) | Key |
 | Devin | v3 with a personal access token (`cog_`), which acts as the user (built) | Already their plan | Key |
 | Capy | API key (built) | Already their plan | Key |
-| Hoplite | New. `POST /api/threads`, `POST /api/threads/{id}/messages` and the event stream, with a `hop_` key or **OAuth** (protected-resource metadata at `api.hoplite.sh/.well-known/oauth-protected-resource/mcp`, refresh tokens) | Already their plan | Key or OAuth tokens |
+| Hoplite | REST and event streaming with a `hop_` key; MCP with event polling for **OAuth** (protected-resource metadata at `api.hoplite.sh/.well-known/oauth-protected-resource/mcp`, refresh tokens) | Already their plan | Key or OAuth tokens |
 
 Anthropic forbids collecting, storing or passing along Claude.ai credentials ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)). The Sign in with ChatGPT terms require plan tokens to stay local and under the user's control ([terms](https://openai.com/policies/sign-in-with-chatgpt-terms/)). So Claude and Codex plans are reached only through a routine or the user's own CLI, and neither gets an OAuth button. Hoplite is the one OAuth connect flow, and Cursor joins it if it adds the scope.
 
@@ -73,29 +73,15 @@ export const Connection = Schema.Struct({
 
 ### Routes and capabilities (`packages/schema/src/agents/runs/routes.ts`)
 
-`Capabilities.transport` becomes `stream | poll | push | link`. `push` means events arrive from outside the watcher (the desktop, or Slack for mirrored threads). `link` means we hold only an id and URL, and the PR the session opens is the result. `delivery` may be empty.
+The checked-in [`ROUTES` table](../../packages/schema/src/agents/runs/routes.ts) is authoritative for transport and follow-up delivery. A route may use `stream`, `poll`, `push` (events arrive from outside the watcher), or `link` (the run links out to the vendor session). Transport and delivery are independent: Claude’s device route is link-only for run progress but queues follow-ups through the desktop CLI. The Claude routine can start a run but cannot send a follow-up.
 
-```ts
-export const ROUTES = {
-  claude: { device: link([]), routine: link([]), key: stream(["queue", "interrupt"]), mirror: push(["queue"]) },
-  codex: { device: push([]), key: stream(["steer", "interrupt"]), mirror: push(["queue"]) },
-  hoplite: { oauth: stream(["steer", "queue"]), key: stream(["steer", "queue"]) },
-  cursor: { key: stream(["queue", "steer"]) },
-  devin: { key: poll(["steer"]) },
-  capy: { key: stream(["steer", "queue", "interrupt"]) },
-  fake: { key: stream(["steer", "queue"]) },
-} satisfies Record<HarnessId, Partial<Record<AccessKind, Capabilities>>>;
-
-export const routeOf = (harness: HarnessId, access: AccessKind) => Option.fromNullable(ROUTES[harness][access]);
-export const routesOf = (harness: HarnessId) => Object.keys(ROUTES[harness]).filter((access) => access !== "mirror");
-export const PERSONAL_ONLY: ReadonlySet<AccessKind> = new Set(["routine", "device"]);
-```
-
-Claude's device follow-up (`claude -p … --cloud <id>`) is a desktop command, not a live delivery, so it shows as "Open in Claude" until C0 proves the round trip. Entry order is the order the connect dialog lists routes, best first. `RunView` gains `access: RunAccess`, so the web reads `routeOf(run.harness, run.access)` and no component branches on a vendor or on `credentialId === null`.
+Use `routeOf(run.harness, run.access)` for capabilities and `routesOf(harness)` for connect options in their declared order. Keep provider-specific behavior out of components.
 
 UI copy is keyed by access, not by vendor. `ROUTE_COPY: Record<Exclude<AccessKind, "mirror">, (harness: HarnessInfo, provider: ProviderInfo) => RouteCopy>` gives "Use your {plan} plan on this Mac", "Connect a routine", "Connect with OAuth" and "{provider} API key". The picker badge comes from `Access`: "your plan · {deviceName}" with the device's online dot, "routine", the OAuth principal, and "API key {hint}", prefixed "Shared ·" when shared.
 
 ### Harness port (`packages/agents/src/harness/`)
+
+The original design used the following port sketches. See [the harness types](../../packages/agents/src/harness/harness.ts) and [the current client builder](../../packages/agents/src/harness/client-of.ts) for the implemented interfaces.
 
 A vendor implements one client over a token, and the access kind supplies the token. Key and OAuth routes share it, so a vendor never knows which one it got.
 
@@ -126,11 +112,11 @@ export const clientOf = (harness: Harness, opened: Opened) =>
 | Builder | File | Does |
 | --- | --- | --- |
 | `httpOf` | `harness/client-of.ts` | `harness.http(token)`. Fails `RouteUnsupported` when a harness has no HTTP client |
-| `routineClient` | `harness/routine/routine-client.ts` | `start` fires and returns `claude_code_session_id` and its URL. `probe` checks the URL shape, because firing would start a run. Moves `apps/server/src/change-requests/routine-client.ts` here, and change requests call it |
+| `routineRoute` | [`harness/claude/routine-route.ts`](../../packages/agents/src/harness/claude/routine-route.ts) | `start` fires and returns `claude_code_session_id` and its URL. `probe` checks the URL shape, because firing would start a run. The original plan reused the old change-request client; [change requests](../runbooks/change-requests.md) now use Hoplite and do not call a routine. |
 | `deviceClient` | `harness/device/device-client.ts` | `start`, `send` and `cancel` insert into `agent_device_commands` and wait for the desktop's `done`. `probe` reads the device row |
 | `mirrorClient` | `harness/mirror/mirror-client.ts` | `send` is `replies.ask`, the Slack @-mention path that `RunControl.live` special-cases today |
 
-New vendor files are `harness/codex/codex.ts` and `codex-events.ts` (Agents API sessions, `events.stream`, cancel), and `harness/hoplite/hoplite.ts` and `hoplite-events.ts`.
+See [Codex’s Agents API client](../../packages/agents/src/harness/codex/codex-agents.ts) and [Hoplite’s harness](../../packages/agents/src/harness/hoplite/hoplite.ts) for the implemented vendor clients.
 
 ### Connections (`packages/agents/src/repositories/connections.ts`)
 
@@ -189,7 +175,7 @@ That removes both `isMirrored` branches (`run-watcher.ts` `begin`, `run-control.
 
 ### This Mac (`apps/desktop/src/main/agents/`)
 
-The device is shared by two kinds of command. **Cloud** commands start the vendor's cloud session from the user's own CLI, which this plan builds. **Local** commands run ambient's hosted-loop packet through the same CLI on the Mac (ambient-backend PR 6, its `SPAWN` table). Both use the same registration, command queue and detection.
+The device is shared by two kinds of command. **Cloud** commands start the vendor's cloud session from the user's own CLI, which this plan builds. **Local** commands run ambient's hosted-loop packet through the same CLI on the Mac (see `SPAWN` in the [local runtime plan](ambient-backend.md#runtimes)). Both use the same registration, command queue and detection. The old subscription proposal to run `claude -p` or `codex app-server` in a worktree for coding sessions was superseded and never shipped. Only the separate ambient local lane retains local execution in the design.
 
 | File | Does |
 | --- | --- |
@@ -206,7 +192,7 @@ export const CLOUD_ARGV = {
 
 `claude --cloud` clones the checkout's GitHub remote at its current branch, so dispatch runs it in a throwaway `git worktree add --detach origin/<default>`. The Mac must be online to start and to send, but the session keeps running in the vendor's cloud while it sleeps. Only the user's installed binary is spawned, never the `@anthropic-ai/claude-agent-sdk` copy in `node_modules`.
 
-Server side, from agent-subscriptions D1, unchanged:
+Server-side device contract (carried over from the superseded subscription proposal, D1):
 
 - `agent_devices (id, organization_id, owner_user_id, name, last_seen_at)` and `agent_device_commands (id, device_id, run_id, kind, payload sealed, claimed_at, done_at)`.
 - `DevicesApi` (`packages/schema/src/agents/runs/devices-api.ts`), member-cookie auth, `"internal"` for agent keys: `PUT /v1/agents/devices/:deviceId`, `GET …/commands` (SSE, claims unclaimed commands on connect), `POST …/commands/:commandId/done`, and `POST …/runs/:runId/events`, which checks the run belongs to this device's connection, then `RunStore.append` and `replies.refresh`.
@@ -238,7 +224,7 @@ Paper "Charlie 2", page "Avazal run". Paper first, then `docs/design/agents-spec
 
 ## Phases
 
-Each phase is one PR, merged when checks are green.
+The original proposal split work into the following phases. Verify implementations and test coverage in source rather than inferring status from this table.
 
 | Phase | Builds | Done when |
 | --- | --- | --- |
@@ -246,7 +232,7 @@ Each phase is one PR, merged when checks are green.
 | C1 · Model ✓ | `PROVIDERS`, `ROUTES`, `Access`, `Secret`, migration `0107_agent_connections`, `Connections` replacing `HarnessKeys` at every call site, `clientOf` with key and OAuth tokens, `mirrorClient`, `TokenSource` in `vendorHttp`, `RunView.access`. Deletes `isMirrored`, `deliveriesOf`, `MIRRORED`, `KEY_HARNESSES`, `recogniseKey` and `HARNESS_INFO[*].key`. Each later phase adds the columns, errors and copy it first uses: `ROUTE_COPY` and `is_default` in C6, `agent_oauth_states` and the Hoplite provider in C3, the `Routine` secret in C4, and `device_id` with the nullable secret in C5 | Existing rows read as `Key`, and every agents, ambient and web test passes unchanged |
 | C2 · Codex key | `codex.http` on the Agents API | A Codex run from the composer streams steps, takes a follow-up, cancels and opens a PR |
 | C3 · Hoplite ✓ | `hoplite` harness and provider, `OAuthFlows`, `oauth-token.ts` | Connect with OAuth, the token refreshes under `TestClock`, rotation and `invalid_grant` work against a fake server, and a run streams and takes follow-ups |
-| C4 · Claude routine | `routineClient`, `PasteRoutine`, `SessionLinks`. Change requests use `routineClient` | A fire returns a session URL, and the PR it opens fills the run card |
+| C4 · Claude routine | `routineClient`, `PasteRoutine`, `SessionLinks`. This is for personal Claude runs; [change requests](../runbooks/change-requests.md) moved from a Claude routine to a dedicated Hoplite project | A fire returns a session URL, and the PR it opens fills the run card |
 | C5 · This Mac | Devices tables and `DevicesApi`, `deviceClient`, `LinkDevice`, desktop `detect`, `device` and `dispatch` | `claude --cloud` and `codex cloud exec` start from the composer on a linked Mac, and Codex shows status |
 | C6 · UI | A2, A3, A6 and A8 in code | `/dev/agents` screenshots in light and dark, no layout shift |
 
