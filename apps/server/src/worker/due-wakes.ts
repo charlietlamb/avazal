@@ -1,4 +1,4 @@
-import { makeWake, runWhenDue, type Wake } from "@avazal/db/wake";
+import { makeWake, runWhenDue, type Wake } from "@avazal/db-client/wake";
 import { Context, Duration, Effect, Layer, Option } from "effect";
 import { keepRunning } from "./keep-running";
 

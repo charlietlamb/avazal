@@ -12,8 +12,7 @@
     "./schema/crypto/columns": "./src/schema/crypto/columns.ts",
     "./testing/fixtures": "./src/testing/fixtures.ts",
     "./testing/test-database": "./src/testing/test-database.ts",
-    "./unique-violation": "./src/unique-violation.ts",
-    "./wake": "./src/wake.ts"
+    "./unique-violation": "./src/unique-violation.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",

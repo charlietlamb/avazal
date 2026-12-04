@@ -620,6 +620,7 @@
         "@avazal/config": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
+        "@avazal/db-client": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@aws-sdk/client-s3": "catalog:",
         "@aws-sdk/s3-presigned-post": "3.1152.0",

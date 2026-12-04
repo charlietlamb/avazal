@@ -15,7 +15,8 @@
     "./listener-live": "./src/listener-live.ts",
     "./make-database": "./src/make-database.ts",
     "./reconnect-on-activity": "./src/reconnect-on-activity.ts",
-    "./traced-query": "./src/traced-query.ts"
+    "./traced-query": "./src/traced-query.ts",
+    "./wake": "./src/wake.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
