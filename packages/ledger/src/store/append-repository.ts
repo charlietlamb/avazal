@@ -9,7 +9,7 @@ import {
   rejected,
   sourceEnabled,
 } from "./append-outcomes";
-import { foreignRefs } from "./append-refs";
+import { unresolvedRefs } from "./append-refs";
 import type { AppendMode } from "./append-request";
 import type { LedgerDb, LedgerTx } from "./ledger-db";
 import { int8Array, textArray } from "./pg-array";
@@ -17,9 +17,9 @@ import type { PreparedEvent } from "./prepare-event";
 import { lockWatermark, notifyTail, raiseWatermark } from "./watermark";
 
 export interface Appended {
-  readonly foreign: ReadonlySet<string>;
   readonly outcomes: readonly Outcome[];
   readonly seqs: ReadonlyMap<string, number>;
+  readonly unseen: ReadonlySet<string>;
   readonly watermark: number;
 }
 
@@ -110,10 +110,10 @@ const insertFresh = async (
     )
     .returning({ id: events.id, seq: events.seq });
   const seqs = new Map(appended.map(({ id, seq }) => [id, seq]));
-  const foreign = await foreignRefs(tx, orgId, items);
+  const { foreign, unseen } = await unresolvedRefs(tx, orgId, items);
   await insertEdges(tx, orgId, fresh, seqs, foreign);
   const watermark = await swapVersions(tx, orgId, mode, fresh);
-  return { foreign, seqs, watermark };
+  return { unseen, seqs, watermark };
 };
 
 export const appendEvents = (
@@ -127,15 +127,15 @@ export const appendEvents = (
     const watermark = await lockWatermark(tx, orgId);
     if (!(await sourceEnabled(tx, orgId, sourceId))) {
       const outcomes = items.map(() => rejected("source_disabled"));
-      return { foreign: new Set(), outcomes, seqs: new Map(), watermark };
+      return { unseen: new Set(), outcomes, seqs: new Map(), watermark };
     }
     const outcomes = await classify(tx, orgId, sourceId, mode, items);
     const fresh = items.filter(
       (_, index) => outcomes[index]?._tag === "created"
     );
     if (fresh.length === 0) {
-      const foreign = await foreignRefs(tx, orgId, items);
-      return { foreign, outcomes, seqs: new Map(), watermark };
+      const { unseen } = await unresolvedRefs(tx, orgId, items);
+      return { unseen, outcomes, seqs: new Map(), watermark };
     }
     const inserted = await insertFresh(tx, orgId, sourceId, mode, fresh, items);
     await raiseWatermark(tx, orgId, inserted.watermark);

@@ -111,40 +111,44 @@ it.live(storeLayer())("event store append", (test) => {
     })
   );
 
-  test.effect("drops refs to another org's events and keeps its own", () =>
-    Effect.gen(function* () {
-      yield* seedSource(ORG, SOURCE);
-      yield* seedSource("org_other", SOURCE);
-      const [theirs] = createdIds(
-        yield* append("org_other", live(SOURCE, [note("theirs")]))
-      );
-      const [ours] = createdIds(
-        yield* append(ORG, live(SOURCE, [note("ours")]))
-      );
-      const [item] = yield* append(
-        ORG,
-        live(SOURCE, [
-          note("x", {
-            refs: [
-              { to: theirs ?? "", rel: "mentions" },
-              { to: ours ?? "", rel: "mentions" },
-              { to: "ticket:9", rel: "fixes" },
-            ],
-          }),
-        ])
-      );
-      const sent = item && "event" in item ? item.event : undefined;
-      expect(sent?.refs.map((ref): string => ref.to)).toEqual([
-        ours ?? "",
-        "ticket:9",
-      ]);
-      const stored = yield* rows<{ to_ref: string }>(
-        sql`select to_ref from ledger.edges where org_id = ${ORG} and from_ref = ${sent?.id ?? ""} order by to_ref`
-      );
-      expect(stored.map((edge) => edge.to_ref)).toEqual(
-        [ours ?? "", "ticket:9"].toSorted()
-      );
-    })
+  test.effect(
+    "drops refs to another org's events, keeps its own and its unseen ones, and returns neither unresolved kind",
+    () =>
+      Effect.gen(function* () {
+        const unseen = `evt_${"u".repeat(26)}`;
+        yield* seedSource(ORG, SOURCE);
+        yield* seedSource("org_other", SOURCE);
+        const [theirs] = createdIds(
+          yield* append("org_other", live(SOURCE, [note("theirs")]))
+        );
+        const [ours] = createdIds(
+          yield* append(ORG, live(SOURCE, [note("ours")]))
+        );
+        const [item] = yield* append(
+          ORG,
+          live(SOURCE, [
+            note("x", {
+              refs: [
+                { to: theirs ?? "", rel: "mentions" },
+                { to: ours ?? "", rel: "mentions" },
+                { to: unseen, rel: "mentions" },
+                { to: "ticket:9", rel: "fixes" },
+              ],
+            }),
+          ])
+        );
+        const sent = item && "event" in item ? item.event : undefined;
+        expect(sent?.refs.map((ref): string => ref.to)).toEqual([
+          ours ?? "",
+          "ticket:9",
+        ]);
+        const stored = yield* rows<{ to_ref: string }>(
+          sql`select to_ref from ledger.edges where org_id = ${ORG} and from_ref = ${sent?.id ?? ""} order by to_ref`
+        );
+        expect(stored.map((edge) => edge.to_ref)).toEqual(
+          [ours ?? "", unseen, "ticket:9"].toSorted()
+        );
+      })
   );
 
   test.effect("refuses future, disabled-source and erased writes", () =>
