@@ -58,27 +58,43 @@ export const jointChoice = <E, R>(
 const plausible = ({ ref, files, shared, score }: Exact) =>
   ref || files.length > 0 || (shared >= 2 && score >= 0.26);
 
-export const conflictExact = <E, R>(
-  judge: Judge<E, R>,
-  sources: readonly Profile[],
-  item: RankedWork,
-  manifest: boolean
-) =>
-  Effect.gen(function* () {
-    const initial = yield* exact(judge, sources, item, manifest);
-    if (manifest || sources.length < 2) {
-      return initial;
-    }
-    const picks = sources.flatMap((source) => {
-      const lead = rank(
-        [source],
-        item.ranked.map(({ member }) => member)
-      )[0];
-      return lead && plausible(lead) ? [lead.member.event.subject] : [];
+export const reviewExact =
+  (always: boolean) =>
+  <E, R>(
+    judge: Judge<E, R>,
+    sources: readonly Profile[],
+    item: RankedWork,
+    manifest: boolean
+  ) =>
+    Effect.gen(function* () {
+      const initial = yield* exact(judge, sources, item, manifest);
+      if (!always && (manifest || sources.length < 2)) {
+        return initial;
+      }
+      const picks = sources.flatMap((source) => {
+        const lead = rank(
+          [source],
+          item.ranked.map(({ member }) => member)
+        )[0];
+        return lead && plausible(lead) ? [lead.member.event.subject] : [];
+      });
+      const competingLeads = new Set(picks);
+      const conflict = competingLeads.size >= 2 ? competingLeads : undefined;
+      if (!(conflict || always)) {
+        return initial;
+      }
+      const previous = initial.flatMap((candidate) =>
+        candidate ? [candidate.member.event.subject] : []
+      );
+      const reconsider = always
+        ? `The initial exact pass selected: ${previous.join(", ") || "none"}. Treat this as a hypothesis, not evidence. Reconsider it against the full work item and abstain when the exact target remains unclear.`
+        : undefined;
+      return yield* fullExact(
+        judge,
+        sources,
+        item,
+        manifest,
+        conflict,
+        reconsider
+      );
     });
-    const competingLeads = new Set(picks);
-    if (competingLeads.size < 2) {
-      return initial;
-    }
-    return yield* fullExact(judge, sources, item, false, competingLeads);
-  });

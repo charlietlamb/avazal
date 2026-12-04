@@ -6,6 +6,7 @@ import { type Card, dryJudge, type Judge } from "./cards";
 import { onlineClusters } from "./clusters";
 import { conversationOf } from "./conversation";
 import { selectExamples } from "./feedback";
+import { hybrid } from "./hybrid";
 import { choiceJudge } from "./jev-choice";
 import { exactKey, summarize } from "./metrics";
 import { partition } from "./partition";
@@ -166,6 +167,57 @@ describe("structure linking", () => {
     expect(cards.at(-1)?.focal).toContain("observe.ts");
   });
 
+  test("hybrid keeps online work and only accepts a flat exact pick inside it", () => {
+    const left = pr(2, 11, "Fixes PAY-123. checkout.ts recover.ts");
+    const unrelated = pr(3, 12, "Invoice billing spacing");
+    const focal = reply(4, "checkout.ts recover.ts invoice spacing");
+    const workJudge: Judge = () => Effect.succeed(left.subject);
+    const run = (pick: string) =>
+      Effect.runSync(
+        hybrid(focal, [issue, left, unrelated], workJudge, () =>
+          Effect.succeed(pick)
+        )
+      );
+    const aligned = run(left.subject);
+    const conflict = run(unrelated.subject);
+    expect(
+      aligned
+        .filter(({ level }) => level === "work")
+        .map(({ target }) => target)
+    ).toEqual([issue.subject]);
+    expect(exactTargets(aligned)).toEqual([left.subject]);
+    expect(conflict.filter(({ level }) => level === "work")).toEqual(
+      aligned.filter(({ level }) => level === "work")
+    );
+    expect(conflict.find(({ level }) => level === "exact")?.abstain).toBe(true);
+  });
+
+  test("forced review reconsiders exact abstention without a conflicting reply", () => {
+    const left = pr(2, 11, "Fixes PAY-123. checkout.ts recover.ts");
+    const right = pr(3, 12, "Fixes PAY-123. checkout.ts observe.ts");
+    const cards: Card[] = [];
+    const judge: Judge = (card) => {
+      cards.push(card);
+      if (card.level === "work") {
+        return Effect.succeed(card.candidateCards[0]?.label);
+      }
+      return Effect.succeed(card.context ? right.subject : undefined);
+    };
+    const result = Effect.runSync(
+      decide(
+        "collective-always-review",
+        reply(4, "checkout.ts"),
+        [issue, left, right],
+        judge
+      )
+    );
+    expect(exactTargets(result)).toEqual([right.subject]);
+    expect(cards.at(-1)?.context).toContain(
+      "initial exact pass selected: none"
+    );
+    expect(cards.at(-1)?.context).not.toContain("favor different");
+  });
+
   test("can inherit a prior root reference, but not a later edit", () => {
     const anchor = pr(1, 11, "Hydrate a viewport");
     const root = reply(4, "Please check https://github.com/org/repo/pull/11");
@@ -234,28 +286,37 @@ describe("structure linking", () => {
     expect(cards[0]?.examples).toEqual([confirmed]);
   });
 
-  test("Choice fails closed on partial replies, ties, and none", () => {
+  test("Choice fails closed on partial replies, ties, none, and narrow margins", () => {
     const card = {
       candidateCards: [{ label: issue.subject, text: issue.text ?? "" }],
       examples: [],
       focal: "checkout timeouts",
       level: "work",
     } as const;
-    const choose = (answers: Record<string, number>) =>
+    const choose = (answers: Record<string, number>, margin = 0) =>
       Effect.runSync(
-        choiceJudge({
-          model: "test",
-          decide: () =>
-            Effect.succeed({
-              answers,
-              costUsd: 0,
-              model: "test",
-              ms: 0,
-              usage: { inputTokens: 0, outputTokens: 0 },
-            }),
-        })(card, issue.subject)
+        choiceJudge(
+          {
+            model: "test",
+            decide: () =>
+              Effect.succeed({
+                answers,
+                costUsd: 0,
+                model: "test",
+                ms: 0,
+                usage: { inputTokens: 0, outputTokens: 0 },
+              }),
+          },
+          margin
+        )(card, issue.subject)
       );
     expect(choose({ "link/g0_c0": 0.7, "link/none": 0.3 })).toBe(issue.subject);
+    expect(choose({ "link/g0_c0": 0.6, "link/none": 0.4 }, 0.1)).toBe(
+      issue.subject
+    );
+    expect(
+      choose({ "link/g0_c0": 0.6, "link/none": 0.4 }, 0.25)
+    ).toBeUndefined();
     expect(choose({ "link/g0_c0": 0.9 })).toBeUndefined();
     expect(choose({ "link/g0_c0": 0.5, "link/none": 0.5 })).toBeUndefined();
     expect(choose({ "link/g0_c0": 0.3, "link/none": 0.7 })).toBeUndefined();
