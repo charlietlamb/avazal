@@ -39,3 +39,51 @@ The strongest evidence is duplicated plumbing, not an unused product surface lar
 - Keep HTTP/IPC contracts, storage schemas, migrations, feature flags and provider behavior stable. Check generated docs for exact equivalence when touching their source.
 - For frontend logic check workspace navigation, keyboard/focus and desktop-sensitive behavior as applicable, with light and dark browser checks of affected surfaces. Use the desktop test harness for IPC and Slack client orchestration; no local desktop launch.
 - Publish reviewable, independently testable slices. This audit is not evidence that half the code can safely be removed. Only count landed-in-the-stack, verified changes.
+
+## Measured cleanup
+
+The eight implementation and test PRs remove **600 net implementation lines**
+(0.15% of the baseline), bringing the counted implementation to **397,227
+lines**. They add **37 net test/support lines**; those are not included in the
+implementation result. The remaining gap to the 50% target is **198,314
+lines**.
+
+| Change | PR | Implementation lines removed | Test/support lines removed |
+| --- | --- | ---: | ---: |
+| OpenAPI reference traversal | [#1194](https://github.com/charlietlamb/avazal/pull/1194) | 11 | 0 |
+| Desktop Slack import requests | [#1195](https://github.com/charlietlamb/avazal/pull/1195) | 47 | −20 |
+| Effect streams and errors, Ambient joins, and Slack sidebar paging | [#1196](https://github.com/charlietlamb/avazal/pull/1196) | 60 | 4 |
+| Named-theme defaults | [#1197](https://github.com/charlietlamb/avazal/pull/1197) | 357 | −9 |
+| Signed-in work-item lookup | [#1198](https://github.com/charlietlamb/avazal/pull/1198) | 26 | 0 |
+| Ambient and Chat Sync test scopes | [#1199](https://github.com/charlietlamb/avazal/pull/1199) | 0 | 43 |
+| Reply-recipient listener | [#1200](https://github.com/charlietlamb/avazal/pull/1200) | 4 | −55 |
+| Signed-in chat handlers | [#1201](https://github.com/charlietlamb/avazal/pull/1201) | 95 | 0 |
+| **Net** | | **600** | **−37** |
+
+Each segment compares the committed file contents against its immediate
+parent with the same baseline exclusions. New helper and regression test
+lines are charged back to their own category. Negative values are additions.
+
+The web canvas loading changes and Slack E2E setup changes are not in the
+stack or in these savings. Canvas timing worked in both browser builds, but
+poll recovery did not pass the comparison. Keep the existing path until that
+behavior can be verified.
+
+## What would move the target
+
+The audit found no credible way to cut 50% while keeping every current
+behavior. The entire web/UI implementation has 188,705 lines: removing all
+of it would still miss the target, before accounting for replacement code.
+
+| Candidate | Evidence and decision |
+| --- | --- |
+| Derive the browser client from the existing Effect API | The chat read trial found 43 eligible lines against roughly 40–55 lines of replacement wrappers and adapters. The stock client changes the 404 error shape and does not escape thread-reply IDs the same way. Keep the current client; do not extrapolate savings from the gross transport inventory. |
+| Share channel and thread rendering | Four sampled active row components have 130 lines and two composer layouts have 98. Share only matching markup; keep density, reply context, selection, focus, and scroll policy distinct. Verify anchored history, thread navigation, draft restore and send before counting a cut. |
+| Replace the composer engine | Of 3,066 editor/rich-text lines, 1,619 are in possible DOM or serialization replacement files. Count replacement and adapter code. Require parity for mentions, paste, IME, undo, keyboard behavior and Slack serialization before deleting the old editor. |
+| Adopt provider SDKs | The sampled Slack and Google transport/session/read-write files have about 5,100 gross lines, not projected savings. SDKs do not replace workspace budgets, desktop sessions, Gmail quotas/batching, or retries. Prove one provider slice before counting any cut. |
+| Retire product behavior or replace a subsystem | Chat-related web, Slack, server, sync and desktop code covers active workflows, not removable dead code. Name the compatibility contracts that may change and agree on a migration and replay/rollback plan. Product retirement and parity-preserving replacement are separate decisions. |
+
+If preserving behavior is mandatory, proceed only with measured cuts and keep
+50% as an unmet target. If 50% is mandatory, choose which product contracts
+can change or fund a replacement prototype with explicit parity gates. None
+of the measured candidates justifies budgeting six-figure savings.
