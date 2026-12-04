@@ -9,41 +9,50 @@ import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect, Match, Schema, Stream } from "effect";
 import {
-  type HintFormat,
-  hintStream,
+  latestPerKey,
+  liveStream,
   type SessionState,
   sessionCheck,
   sseResponse,
 } from "../../http/hint-stream";
 
 const PAGE_SIZE = 500;
+const COALESCE_WINDOW = "250 millis";
+const COALESCE_LIMIT = 1024;
 
 const encodeHint = Schema.encodeSync(MailHint);
 
-const MAIL_HINTS: HintFormat<MailHintSignal> = {
-  key: Match.typeTags<MailHintSignal>()({
-    Changed: ({ accountId }) => `Changed:${accountId}`,
-    CalendarChanged: ({ accountId }) => `CalendarChanged:${accountId}`,
-    ContactsChanged: () => "ContactsChanged",
-    SharedChanged: ({ ref }) => `SharedChanged:${ref._tag}:${ref.id}`,
-    Resync: () => "Resync",
-  }),
-  line: Match.typeTags<MailHintSignal>()({
-    Changed: ({ accountId, seq }) =>
-      `data: ${JSON.stringify(encodeHint({ accountId, seq }))}`,
-    CalendarChanged: ({ accountId }) =>
-      `event: calendar.changed\ndata: ${JSON.stringify({ accountId })}`,
-    ContactsChanged: () => "event: contacts.changed\ndata: {}",
-    SharedChanged: ({ ref }) =>
-      `event: shared.changed\ndata: ${JSON.stringify({ kind: ref._tag, id: ref.id })}`,
-    Resync: () => "data: resync",
-  }),
-};
+const hintKey = Match.typeTags<MailHintSignal>()({
+  Changed: ({ accountId }) => `Changed:${accountId}`,
+  CalendarChanged: ({ accountId }) => `CalendarChanged:${accountId}`,
+  ContactsChanged: () => "ContactsChanged",
+  SharedChanged: ({ ref }) => `SharedChanged:${ref._tag}:${ref.id}`,
+  Resync: () => "Resync",
+});
+
+const hintLine = Match.typeTags<MailHintSignal>()({
+  Changed: ({ accountId, seq }) =>
+    `data: ${JSON.stringify(encodeHint({ accountId, seq }))}`,
+  CalendarChanged: ({ accountId }) =>
+    `event: calendar.changed\ndata: ${JSON.stringify({ accountId })}`,
+  ContactsChanged: () => "event: contacts.changed\ndata: {}",
+  SharedChanged: ({ ref }) =>
+    `event: shared.changed\ndata: ${JSON.stringify({ kind: ref._tag, id: ref.id })}`,
+  Resync: () => "data: resync",
+});
 
 export const eventStream = (
   signals: Stream.Stream<MailHintSignal>,
   sessionState: Effect.Effect<SessionState>
-) => hintStream(signals, MAIL_HINTS, sessionState);
+) =>
+  liveStream(
+    signals.pipe(
+      Stream.groupedWithin(COALESCE_LIMIT, COALESCE_WINDOW),
+      Stream.mapConcat(latestPerKey(hintKey)),
+      Stream.map(hintLine)
+    ),
+    sessionState
+  );
 
 export const MailEventsApiLive = HttpApiBuilder.group(
   AvazalApi,
