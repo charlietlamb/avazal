@@ -74,7 +74,7 @@ const locked = <A>(path: string, body: () => A) =>
       ? Effect.void
       : new JudgeError({ reason: `spend ledger ${path} is locked` })
   ).pipe(
-    Effect.retry(Schedule.spaced("5 millis").pipe(Schedule.upTo("30 seconds"))),
+    Effect.retry(Schedule.spaced("5 millis").pipe(Schedule.upTo("2 minutes"))),
     Effect.map(() => {
       try {
         return body();
@@ -85,14 +85,17 @@ const locked = <A>(path: string, body: () => A) =>
   );
 
 export const openLedger = (path: string, openings: () => readonly Opening[]) =>
-  locked(path, () => {
-    const opened = new Set(entriesOf(path).map(({ id }) => id));
-    for (const { source, slug, usd } of openings()) {
-      const id = `opening:${source}`;
-      if (!opened.has(id)) {
-        append(path, { id, slug, run: "opening", usd, status: "opening" });
+  Effect.suspend(() => {
+    const found = openings();
+    return locked(path, () => {
+      const opened = new Set(entriesOf(path).map(({ id }) => id));
+      for (const { source, slug, usd } of found) {
+        const id = `opening:${source}`;
+        if (!opened.has(id)) {
+          append(path, { id, slug, run: "opening", usd, status: "opening" });
+        }
       }
-    }
+    });
   });
 
 export const ledgerJudge = (

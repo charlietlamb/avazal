@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Effect, Schema } from "effect";
+import { Cause, Effect, Schema } from "effect";
 import { LinkJudge } from "../../../src/links/judge";
 import { identifierBearing } from "../paired-context";
 import { asOfView } from "./as-of-view";
@@ -17,6 +17,7 @@ import {
   jevMode,
   runSpend,
 } from "./jev";
+import { runIdentity } from "./run-id";
 import { scoreArena } from "./score";
 import { arenaTier, SPLITS, TIERS } from "./tiers";
 
@@ -76,12 +77,15 @@ const approach = await loadApproach();
 const { world, focals, familyOf } = arenaTier(tier, split);
 const mode = await Effect.runPromise(jevMode(dry));
 const startedAt = new Date().toISOString();
-const runId = `${run}@${startedAt}`;
-const path = join(
-  ARENA_RESULTS,
-  slug,
-  `${run}-${tier}-${split}-${mode}-r${repeat}-${startedAt.replace(/[:.]/gu, "-")}.json`
-);
+const { runId, file } = runIdentity({
+  run,
+  tier,
+  split,
+  mode,
+  repeat,
+  startedAt,
+});
+const path = join(ARENA_RESULTS, slug, file);
 const receipt = {
   runId,
   corpus: `arena-${tier}`,
@@ -123,10 +127,11 @@ if (exit._tag === "Failure") {
       ...receipt,
       at: new Date().toISOString(),
       status: "aborted",
+      reason: Cause.pretty(exit.cause),
       spend: spendSince(),
     })
   );
-  throw new Error("Arena run aborted", { cause: exit.cause });
+  throw new Error(`Arena run aborted: ${Cause.pretty(exit.cause)}`);
 }
 const rows = exit.value;
 const result = {
