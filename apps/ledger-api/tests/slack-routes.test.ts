@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { SignatureRejected } from "@avazal/ledger/intake/intake-errors";
 import { StoreUnavailable } from "@avazal/ledger/schema/errors";
 import {
+  appManifest,
   BOT_EVENTS,
   BOT_SCOPES,
   CALLBACK_PATH,
@@ -19,8 +20,6 @@ import {
 } from "@avazal/ledger/sources/slack/install/slack-oauth";
 import { HttpApp } from "@effect/platform";
 import { Effect, Layer, Option } from "effect";
-import production from "../slack/manifest.json";
-import staging from "../slack/manifest.staging.json";
 import { LedgerGrants } from "../src/auth/ledger-grants";
 import { slackRoutes } from "../src/routes/slack";
 
@@ -129,10 +128,10 @@ test("the install start needs a ledger:write token and the callback refuses a fo
   expect(callback.status).toBe(400);
 });
 
-test.each([
-  ["staging", staging, "https://ledger-staging.avazal.com"],
-  ["production", production, "https://ledger.avazal.com"],
-])("the %s manifest sets exactly the six bot scopes and the bot events", (_name, manifest, origin) => {
+test("the manifest sets exactly the six bot scopes and the bot events, with URLs on the API origin", () => {
+  const origin = "https://abc123.eu-west-2.awsapprunner.com";
+  const manifest = appManifest(new URL(origin), "Avazal Ledger (staging)");
+  expect(manifest.display_information.name).toBe("Avazal Ledger (staging)");
   expect(manifest.oauth_config.scopes.bot).toEqual([...BOT_SCOPES]);
   expect(manifest.settings.event_subscriptions.bot_events).toEqual([
     ...BOT_EVENTS,
