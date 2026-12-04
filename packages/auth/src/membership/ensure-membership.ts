@@ -43,8 +43,6 @@ interface MembershipApi {
 
 const SLUG_SUFFIX_LENGTH = 6;
 
-/* Each lock holder keeps a pooled connection while it needs more, so the
-   holders must stay well below DATABASE_POOL_MAX (30 by default). */
 const LOCK_HOLDERS = Effect.unsafeMakeSemaphore(3);
 
 const withLockSlot = <A>(work: () => Promise<A>): Promise<A> =>

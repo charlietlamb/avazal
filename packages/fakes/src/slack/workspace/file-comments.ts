@@ -75,7 +75,6 @@ const canvasThreads = (canvas: FakeCanvas): CommentThread[] =>
     }),
   }));
 
-/* Slack keeps a list's or canvas's comments in a conversation named after the file, one Slackbot root per thread. */
 const threadsIn = (
   workspace: WorkspaceState,
   channel: string
@@ -104,7 +103,6 @@ const SECTION_THREAD = "Qpc:";
 const Snippet = Schema.parseJson(Schema.Struct({ mrkdwn: Schema.String }));
 const snippetText = Schema.decodeUnknownOption(Snippet);
 
-/* Slack's editor reads `Qpc:<section>` with the block's text to start that block's thread. */
 const sectionThreadRoot = (
   workspace: WorkspaceState,
   now: number,
@@ -174,7 +172,6 @@ export const commentReply = (
   parent_user_id: SLACKBOT,
 });
 
-/* A reply posted into a comment thread, the way Slack threads list and canvas comments. */
 export const postComment = (
   workspace: WorkspaceState,
   now: number,
@@ -213,7 +210,6 @@ export const postComment = (
   return message;
 };
 
-/* A comment someone made in Slack on the canvas section whose text is `block`, starting its thread if needed. */
 export const commentOnCanvas = (
   workspace: WorkspaceState,
   now: number,

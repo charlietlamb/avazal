@@ -4,7 +4,6 @@ const EMOJI_CODE = /:[a-z0-9_+'-]+:/gi;
 const NOT_WORD = /[^\p{L}\p{N}]/gu;
 const PARTIAL_MIN = 8;
 
-/* Slack's comment root carries the section's mrkdwn text; letters and digits are what it shares with the rendered block. */
 export const anchorKey = (text: string) =>
   text
     .replace(LABELLED_LINK, "$1")

@@ -76,7 +76,6 @@ export const TaskCommentCreate = Schema.Struct({
 });
 export type TaskCommentCreate = typeof TaskCommentCreate.Type;
 
-/* A comment thread read through the desktop app's Slack session, as Slack returned it. */
 const ThreadFields = {
   messages: Schema.Array(Schema.Unknown),
   cursor: Schema.optional(Schema.String),

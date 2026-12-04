@@ -37,7 +37,6 @@ const listMeta = (source: TaskSource, author: string | null) => {
     .join(" · ");
 };
 
-/* Paper P1 · A: the whole list read-only, served from the public link with nothing fetched as a member. */
 export function SharedList({
   author,
   source,

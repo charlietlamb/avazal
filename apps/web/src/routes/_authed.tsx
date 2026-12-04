@@ -50,7 +50,6 @@ export const Route = createFileRoute("/_authed")({
 });
 
 function AuthedLayout() {
-  /* Window-wide hooks, the command menu and the auth gate already run in the main surface. */
   return usePaneScope().inPane ? <Outlet /> : <WindowLayout />;
 }
 

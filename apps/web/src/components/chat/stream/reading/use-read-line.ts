@@ -41,7 +41,6 @@ const nextLine = (
   return held.read || at === -1 || indexOf(items, live) < at ? fresh : held;
 };
 
-/* The New line holds its place while you read through, and stays as a read line until you leave the conversation, so the stream never jumps. */
 export function useReadLine({
   preserve = true,
   conversationId,

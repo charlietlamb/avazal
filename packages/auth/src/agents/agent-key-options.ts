@@ -7,7 +7,6 @@ import type { ApiKeyConfigurationOptions } from "@better-auth/api-key";
 
 export const DAY_SECONDS = 86_400;
 
-/* Keys are minted and revoked only through AgentCredentials, which pins the organization and scopes; the plugin's own HTTP routes stay closed. */
 export const AGENT_KEY_PATHS = [
   "/api-key/create",
   "/api-key/get",

@@ -13,7 +13,6 @@ const CHANNELS = 4;
 const MAX = 255;
 const HEX_RADIX = 16;
 const SCALE = 2;
-/* Boards include the 34px channel tab strip, which belongs to the app shell rather than the Todo tab. */
 const TAB_STRIP = 34;
 
 const rgbOf = (color: string) => {

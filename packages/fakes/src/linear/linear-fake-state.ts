@@ -62,7 +62,6 @@ const COMPARATORS: Readonly<
     ),
 };
 
-/* Enough of Linear's IssueFilter for every filter the provider sends. */
 export const matches = (value: unknown, filter: unknown): boolean =>
   Object.entries((filter ?? {}) as Wire).every(([key, operand]) => {
     if (key === "or") {

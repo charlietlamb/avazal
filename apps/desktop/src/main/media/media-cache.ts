@@ -44,7 +44,6 @@ const lifetimeOf = (response: Response) => {
   return control.includes("no-store") ? 0 : seconds * 1000;
 };
 
-/* Reads a body whole unless it grows past the cap, in which case it stops and keeps nothing. */
 const readCapped = async (body: ReadableStream<Uint8Array>, cap: number) => {
   const reader = body.getReader();
   const chunks: Uint8Array[] = [];
@@ -64,7 +63,6 @@ const readCapped = async (body: ReadableStream<Uint8Array>, cap: number) => {
   return Buffer.concat(chunks);
 };
 
-/* Electron's HTTP cache skips app:// responses, so chat media would refetch on every launch without this. */
 export const makeMediaCache = ({
   dir,
   maxBytes,
@@ -179,7 +177,6 @@ export const makeMediaCache = ({
     return stored % PRUNE_EVERY === 1 ? prune() : Promise.resolve();
   };
 
-  /* Hands the renderer one branch of the body while the other is written to disk. */
   const keep = (key: string, response: Response): Response => {
     if (!cacheable(response) || response.body === null) {
       return response;

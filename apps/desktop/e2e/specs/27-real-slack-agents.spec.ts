@@ -14,7 +14,6 @@ import {
   slackToken,
 } from "../real-slack/slack-state";
 
-/* Parity Tester manages this channel; Slack only lets channel managers and admins remove apps. */
 const CHANNEL = process.env.SLACK_AGENTS_CHANNEL ?? "C0CFUMSSMCG";
 const CHANNEL_NAME =
   process.env.SLACK_AGENTS_CHANNEL_NAME ?? "sbprobe-read-3656";

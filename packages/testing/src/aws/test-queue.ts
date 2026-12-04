@@ -80,8 +80,6 @@ const BACKLOG: readonly QueueAttributeName[] = [
   "ApproximateNumberOfMessagesNotVisible",
 ];
 
-/* Waiting messages plus received-but-unacknowledged ones; delayed messages
-   are left out because a job may schedule a recheck far past the test. */
 export const queueBacklog = (queue: TestQueueShape) =>
   Effect.promise(() =>
     queue.client.send(

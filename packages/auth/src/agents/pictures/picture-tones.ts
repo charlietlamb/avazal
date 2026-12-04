@@ -1,6 +1,5 @@
 export type Rgb = readonly [number, number, number];
 
-/* Light-theme --avatar-* tokens in packages/ui/src/styles/theme.css; picture-tones.test.ts keeps them equal. */
 export const PICTURE_TONES = {
   rose: [180, 77, 69],
   cobalt: [68, 113, 208],

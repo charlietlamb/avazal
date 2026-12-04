@@ -44,7 +44,6 @@ export class AskFirst extends Schema.TaggedError<AskFirst>()(
   HttpApiSchema.annotations({ status: 409 })
 ) {}
 
-/* No `security` here: Effect retries every scheme on failure, which would turn a 403 into a 401. The schemes are added to the spec by `withAgentSecurity`. */
 export class AgentAuthentication extends HttpApiMiddleware.Tag<AgentAuthentication>()(
   "AgentAuthentication",
   {

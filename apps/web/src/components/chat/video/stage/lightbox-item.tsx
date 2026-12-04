@@ -5,7 +5,6 @@ import { FileImage, useFileHref } from "@/components/chat/surfaces/file-image";
 import { stageFit } from "@/components/chat/video/stage/stage-fit";
 import { StageVideo } from "@/components/chat/video/stage/stage-video";
 
-/* The message's image is already cached, so it fills the stage while the original loads; the inline preview sits under it in case it isn't. */
 const shownBehind = (layers: readonly (string | null | undefined)[]) => {
   const urls = layers.filter((layer) => typeof layer === "string");
   return urls.length === 0

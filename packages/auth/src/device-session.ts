@@ -17,8 +17,6 @@ const sessionTokenOf = (returned: unknown) => {
 const deviceSessionCookieName = (sessionCookie: string, token: string) =>
   `${sessionCookie}_multi-${token.toLowerCase()}`;
 
-/* multi-session only lists sessions it saw created, so sessions from before
-   the plugin or from dev sign-in would be lost on "Add account". */
 export const rememberDeviceSession = () =>
   ({
     id: "remember-device-session",

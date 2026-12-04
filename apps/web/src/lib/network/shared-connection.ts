@@ -8,8 +8,6 @@ interface Shared {
 
 const open = new Map<string, Shared>();
 
-/* One live connection per key however many surfaces want it: split panes each
-   mount their own pages, and browsers allow only six HTTP/1.1 streams per origin. */
 export const shareConnection = (
   key: string,
   connect: () => () => void,

@@ -41,7 +41,6 @@ function DocumentBar({ children }: { readonly children: ReactNode }) {
   );
 }
 
-/* Paper E1: the real bar at once, skeleton lines at the column's geometry. */
 function SharedLoading() {
   return (
     <div

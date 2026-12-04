@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { DesktopWindowTheme } from "@/components/layout/desktop-window-theme";
 
 export function RootDocument({ children }: { readonly children: ReactNode }) {
-  /* A split pane renders the route tree again inside the page it already has. */
   if (usePaneScope().inPane) {
     return children;
   }

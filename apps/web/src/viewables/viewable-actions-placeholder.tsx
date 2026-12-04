@@ -9,7 +9,6 @@ import {
 
 const ICONS = [CopyIcon, ExportIcon, ArrowSquareOutIcon, DotsThreeIcon];
 
-/* Copy, share, open and more at their final size until the viewable resolves. */
 export function ViewableActionsPlaceholder() {
   return (
     <span aria-hidden="true" className="contents" data-actions-placeholder="">

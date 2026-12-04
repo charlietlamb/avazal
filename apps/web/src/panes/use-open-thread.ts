@@ -13,10 +13,6 @@ type Motion = (update: () => void) => void;
 
 const instant: Motion = (update) => update();
 
-/* Opens a thread in the tab's thread pane, through `motion` so pointer opens
-   can animate, and into focus unless `focus` is off. False where there is no
-   pane grid, so the caller navigates and the thread opens inside the card as
-   before. */
 export function useOpenThread({
   focus = true,
   motion = instant,

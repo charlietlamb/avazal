@@ -16,7 +16,6 @@ interface SlackNotification {
 
 type Frame = Record<string, unknown> & { readonly type?: string };
 
-/* The Events API never delivers private replies; only the RTM socket sees them. */
 const isEphemeral = (frame: Frame): boolean =>
   frame.is_ephemeral === true ||
   (typeof frame.message === "object" &&

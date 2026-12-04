@@ -15,7 +15,6 @@ const NAMED_COLORS: Readonly<Record<string, string>> = {
   danger: "#E01E5A",
 };
 const BARE_HEX = /^[0-9a-f]{6}$/i;
-// Slack's fallback for attachments with nothing to show; Slack itself hides it.
 const NO_PREVIEW = "[no preview available]";
 
 const color = (value: string | undefined): string | null => {

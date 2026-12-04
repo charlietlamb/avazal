@@ -69,8 +69,6 @@ const missedDeletes = (
       deletedAt,
     }));
 
-// Replies share the history budget, so each reconcile fetches only the most
-// recently active incomplete threads; later sweeps pick up the rest.
 const THREAD_FETCHES_PER_RECONCILE = 5;
 
 const threadRoots = (changes: readonly ChatChange[]) =>

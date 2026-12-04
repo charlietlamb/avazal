@@ -27,8 +27,6 @@ const parseFolded = (value: string | null): ReadonlySet<ActivityGroupKind> =>
     ? FOLDED_BY_DEFAULT
     : new Set(JSON.parse(value) as ActivityGroupKind[]);
 
-/* The sidebar list and the main panel read the same list, so folding a group
-   in one changes what J / K step through in the other. */
 export function useActivityList({
   requested,
   rows,

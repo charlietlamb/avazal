@@ -47,7 +47,6 @@ export const nextImageLoad = (
   }
 };
 
-/* Our own file routes ignore the extra parameter; it only keeps a retry from reusing the failed request. */
 export const attemptSource = (source: string, attempt: number) => {
   if (attempt === 0 || !source.startsWith("/")) {
     return source;

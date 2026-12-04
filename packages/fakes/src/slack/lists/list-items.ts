@@ -13,7 +13,6 @@ import {
 } from "../workspace/workspace-state";
 import { customViewId } from "./list-views";
 
-/* Real Slack returned items 472, 475, 471, 470, 474, 473 for positions 470–475. */
 const API_ORDER = [2, 5, 1, 0, 4, 3];
 
 export const inApiOrder = <A>(items: readonly A[]): A[] => {

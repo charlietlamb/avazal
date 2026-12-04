@@ -125,7 +125,6 @@ const reasonOf = (error: SlackWebError) => {
   }
 };
 
-/* Definite failures never reached Slack; the rest may have taken effect. */
 export const toSlackFailure = (error: SlackWebError): SlackFailure => {
   const fields = {
     reason: reasonOf(error),

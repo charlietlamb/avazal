@@ -42,7 +42,6 @@ const HintJson = Schema.parseJson(HintPayload);
 export const decodeHintPayload = Schema.decodeUnknownOption(HintJson);
 export const encodeHintPayload = Schema.encodeSync(HintJson);
 
-/* The NOTIFY query stamps userId from mail_account, so account hints are encoded without it. */
 export const UnstampedAccountHint = Schema.Union(
   CalendarHint.pipe(Schema.omit("userId")),
   AccountHint.pipe(Schema.omit("userId"))

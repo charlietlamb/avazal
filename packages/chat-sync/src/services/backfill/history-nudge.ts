@@ -46,8 +46,6 @@ export const HistoryNudgeLive = Layer.effect(
         Effect.annotateLogs({ conversationId: page.conversation.id })
       );
 
-    // The desktop import can't add replies sent after a channel went live, and
-    // web-only users have no desktop at all, so the server fetches the thread.
     const afterThread = (page: ThreadPage) =>
       Effect.gen(function* () {
         const { root } = page;

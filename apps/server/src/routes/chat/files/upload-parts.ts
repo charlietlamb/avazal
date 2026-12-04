@@ -24,7 +24,6 @@ const joinBytes = (chunks: Chunk.Chunk<Uint8Array>) => {
   return joined;
 };
 
-/* Part.contentEffect grows its buffer chunk by chunk and peaks near 20x the file, which killed 1 GB instances on video uploads. */
 const fileBytes = (part: Multipart.File) =>
   Effect.map(Stream.runCollect(part.content), joinBytes);
 const NO_PARTS: UploadParts = {};

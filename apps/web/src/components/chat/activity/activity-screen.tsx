@@ -18,9 +18,6 @@ import { HomeScreen } from "@/components/chat/home/home-screen";
 import { BellArt } from "@/components/shell/empty-art";
 import { usePaneId } from "@/panes/pane-context";
 
-/* The list lives in the sidebar (Paper "Notifications · sidebar nav · round 2",
-   A); the panel shows the open conversation, with an open thread docked beside
-   it. A split pane has no sidebar, so there it keeps its own list. */
 export function ActivityScreen({
   data,
   requested,

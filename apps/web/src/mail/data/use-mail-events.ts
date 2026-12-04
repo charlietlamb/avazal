@@ -20,7 +20,6 @@ import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-feature
 
 const CLOCK_TICK_MS = 60_000;
 
-/* Every surface showing mail resets its clock when an event lands. */
 const clocks = new Set<() => void>();
 
 const feedListener: FeedListener = {

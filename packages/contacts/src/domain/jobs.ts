@@ -13,7 +13,6 @@ export const ContactJob = Schema.Union(
     accountId: MailAccountId,
     syncedAt: Schema.Date,
   }),
-  /* Google People sync is gone; jobs queued before it went still decode. */
   Schema.TaggedStruct("SyncPeople", {
     accountId: MailAccountId,
     requestedAt: Schema.Date,

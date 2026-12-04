@@ -3,7 +3,6 @@ import { useCallback } from "react";
 import { focusCell } from "@/tasks/cells/cell-focus";
 import { rememberTodoPlace, todoPlaces } from "@/tasks/todo-places";
 
-/* Coming back from a message puts the table back where it was: same scroll, same row focused. */
 export function useTodoRestore(
   fileId: ExternalId,
   titleId: string | undefined,

@@ -22,7 +22,6 @@ const RootState = Schema.Struct({
 });
 const SavedItem = Schema.Struct({ item: WireSaved });
 
-/* Slack keeps archived on top of completed, so leaving archived takes an unarchive first. */
 const MARKS = {
   in_progress: ["unarchived", "uncompleted"],
   completed: ["unarchived", "completed"],
@@ -88,7 +87,6 @@ export const personalHandlers: SlackHandlers<
         )
       ),
   },
-  /* Slack accepts a follow on a reply-less message but ignores it, so read the root back. */
   SetFollowing: {
     resync: true,
     run: (teamId, request) =>
@@ -133,7 +131,6 @@ export const personalHandlers: SlackHandlers<
       ).pipe(Effect.asVoid),
   },
   SetSaved: { resync: true, run: setSaved },
-  /* Draft writes land in Avazal from the composer; resyncing on every keystroke burst is waste. */
   SetDraft: {
     resync: false,
     run: (teamId, request) => Effect.asVoid(writeDraft(teamId, request)),

@@ -33,7 +33,6 @@ import { useOpenTab } from "@/tabs/navigation/use-open-tab";
 const hasDirectory = (capabilities: ChatCapabilities) =>
   capabilities.canvases || capabilities.lists;
 
-/* Waits for the first load's own requests so the directory never competes with them. */
 const whenQuiet = (queryClient: QueryClient, run: () => void) => {
   let cancel = whenIdle(function check() {
     if (queryClient.isFetching() === 0) {

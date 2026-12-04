@@ -29,7 +29,6 @@ export interface FakeWorkspace {
 
 export type Method = (params: Record<string, string>) => SlackResponse;
 
-/* Session-only Slack methods behind channel details, keyed by Slack's own method names. */
 export const workspaceMethods = (
   workspace: FakeWorkspace
 ): Readonly<Record<string, Method>> => ({

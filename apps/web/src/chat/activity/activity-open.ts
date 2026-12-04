@@ -73,7 +73,6 @@ export const activityOpen = (
   );
 };
 
-// What the panel loads: the open conversation and thread, on any view.
 export const viewTarget = (
   view: ChatView,
   sidebar: Pick<SidebarPage, "members" | "rows"> | null | undefined,

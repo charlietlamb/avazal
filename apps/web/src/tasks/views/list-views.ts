@@ -110,7 +110,6 @@ const sameView = Schema.equivalence(TaskView);
 const sameFilters = Schema.equivalence(Schema.Array(Filter));
 const sameSorts = Schema.equivalence(Schema.Array(TaskSort));
 
-/* An API without the edited flag drops it, so a saved view that isn't the default also counts as edited. */
 const isEdited = (saved: TaskView) =>
   saved.edited || !sameView(saved, DEFAULT_TASK_VIEW);
 
@@ -136,7 +135,6 @@ export const slackShapeOf = (view: TaskView): SlackViewShape => ({
   hidden: view.hidden.filter((id) => !isTodoFieldId(id)).toSorted(),
 });
 
-/* Whether the view on screen holds filters, sorts, grouping or hidden fields that Slack's view doesn't. */
 export const differsFromSlack = (tab: ViewTab, view: TaskView) => {
   const mine = slackShapeOf(view);
   const theirs = slackShapeOf(slackBaseView(tab));
@@ -156,7 +154,6 @@ export const columnsFor = (source: TaskSource, tab: ViewTab) =>
         .map((field) => ({ fieldId: field.id, visible: true }))
   ).filter((column) => !isTodoFieldId(column.fieldId));
 
-/* Slack's view after a save, so the tab reads the saved view before the list refetches. */
 export const withSavedShape = (
   source: TaskSource,
   viewId: string,

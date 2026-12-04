@@ -17,7 +17,6 @@ import { animateLayout } from "@/panes/pane-motion";
 import { closePane, usePaneTabs } from "@/panes/pane-store";
 import { useSoloPane } from "@/panes/use-solo-pane";
 
-/* Paper MP1 + MP2·B: whichever header a card shows is its 44px pane bar and drag handle. */
 const PANE_BAR =
   "mt-1 h-11 cursor-grab select-none gap-1.5 pr-2.5 pl-2 active:cursor-grabbing";
 
@@ -28,7 +27,6 @@ const PANE_BAR_COMPACT = cn(
 
 const NAV_BUTTON = "h-7 w-6";
 
-/* The pane's own back and forward, on its private history. */
 function PaneNav() {
   const { history } = useRouter();
   useRouterState({ select: (state) => state.location.href });
@@ -57,7 +55,6 @@ function PaneNav() {
   );
 }
 
-/* Paper MP6 menu and close, at the trailing end of whichever header the pane shows. */
 function PaneControls({ id }: { readonly id: string }) {
   const href = useRouterState({ select: (state) => state.location.href });
   const solo = useSoloPane();
@@ -112,7 +109,6 @@ export function usePaneBar({
   };
 }
 
-/* Paper MP1: 40px header for surfaces that don't draw their own. */
 export function UnclaimedPaneHeader({
   slot,
 }: {

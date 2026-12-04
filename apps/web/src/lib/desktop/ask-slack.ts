@@ -23,7 +23,6 @@ const SLACK_REASONS: Readonly<Record<string, string>> = {
 };
 const SLACK_CODE = /^[a-z_]+$/;
 
-/* Slack's refusals arrive as error codes; known ones read as plain language, other codes are named, prose passes through. */
 const lineOf = ({ reason, method }: SlackFailure) => {
   const known = SLACK_REASONS[reason];
   if (known !== undefined) {
@@ -55,7 +54,6 @@ const UNREADABLE = new SlackUnconfirmed({
   reason: "the desktop app gave an answer Avazal can't read",
 });
 
-/* Asks the desktop app's Slack session; rejects with SlackRequestFailed so callers can tell refused from unconfirmed. */
 export const askSlack = async <R extends SlackRequest>(
   call: DesktopCaller,
   request: R

@@ -22,7 +22,6 @@ interface SlackMutation<Vars> {
   readonly scope: (vars: Vars) => readonly QueryKey[];
 }
 
-/* One optimistic write through the desktop's Slack session: patch, ask, roll back and toast on refusal. */
 export function useSlackMutation<Vars>(
   session: SlackSession,
   { failure, request, ...optimistic }: SlackMutation<Vars>

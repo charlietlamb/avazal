@@ -33,7 +33,6 @@ import { setTodoLayout } from "@/tasks/views/todo-layout";
 
 const [TEAM] = TODO_SHEET_CHANNELS;
 
-/* Paper boards are 1176 × 620 with a 34px channel tab strip; the frame is the area under it. */
 const SHEET_HEIGHT = 586;
 
 const DIRECTORY: ChatDirectory = {

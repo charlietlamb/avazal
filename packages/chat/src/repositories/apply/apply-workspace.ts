@@ -122,7 +122,6 @@ export const changeEmoji = async (
   context.emit({ _tag: "emoji.changed" });
 };
 
-/* Slack's check_file_info stub names the file by id and nothing else; it must not erase what files.info or an upload already stored. */
 const isStub = (file: ChatChangeOf<"FileUpserted">["file"]) =>
   file.access === "check" &&
   file.mimeType === null &&

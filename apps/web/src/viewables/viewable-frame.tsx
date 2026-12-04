@@ -61,8 +61,6 @@ function OpenInAvazal({ viewable }: { readonly viewable: Viewable }) {
   );
 }
 
-/* Paper V1 and V2: one header for every viewable kind over the kind's own body,
-   as a split pane's bar or full width on the object's own page. */
 export function ViewableFrame({
   children,
   source,

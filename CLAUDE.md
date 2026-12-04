@@ -18,7 +18,7 @@ Before adding a pattern, find the existing one in `apps/server`, `apps/web` or `
 
 ## Rules
 
-- No `//` comments. Code explains itself through names and structure; a rare `/* */` may say why, never what.
+- No comments. Code explains itself through names and structure. Decisions go in `docs/adr`; hacks get a GitHub issue and a real fix. `bun run check:comments` enforces this with a ratchet, and `/delete-comment` clears what is left.
 - No AI attribution anywhere: no `Co-Authored-By` trailers, no "Generated with" footers.
 - Design tokens only (`DESIGN.md`). One brand button per view. No coloured text, accent bars or tinted banners.
 - Keep diffs small and focused on the task. Don't refactor unrelated code.

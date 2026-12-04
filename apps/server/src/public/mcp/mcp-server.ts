@@ -116,7 +116,6 @@ const operationResult = async (tool: PublicOperation, response: Response) => {
   };
 };
 
-/* Workflow tools answer in text only; errors name the tool and action to call instead of the operation. */
 const workflowResult = async (response: Response) => {
   const text = await toolText(response);
   return textResult(!response.ok, response.ok ? text : asToolMentions(text));
@@ -139,7 +138,6 @@ const DEFAULT_HINTS: Readonly<Record<string, boolean>> = {
   openWorldHint: true,
 };
 
-/* MCP clients assume the default for an absent hint, so only the hints that differ are sent, and destructiveHint always is. */
 const changedHints = (hints: Readonly<Record<string, boolean>>) =>
   Object.fromEntries(
     Object.entries(hints).filter(
@@ -218,7 +216,6 @@ const toolsetFor = (
   };
 };
 
-/* One server per request: the key's scopes decide which tools, resources and prompts exist, and nothing outlives the call. */
 export const makeMcpServer = (
   rpc: Rpc,
   scopes: readonly AgentScope[],

@@ -86,7 +86,6 @@ const MENTION = once(
     )
 );
 
-/* Operation names in descriptions, errors and prompts read as the tool and action that reach them. */
 export const asToolMentions = (text: string) =>
   text.replace(MENTION(), (name) => {
     const entry = byOperation().get(name);
@@ -122,7 +121,6 @@ const keyDescription = (actions: readonly ResolvedAction[]) =>
     })
     .join("; ");
 
-/* Which actions a field belongs to: none named when all use it, the exceptions when most do. */
 const usedFor = (
   actions: readonly ResolvedAction[],
   usedBy: readonly string[]
@@ -232,7 +230,6 @@ const toolsWhere = (keep: (operation: PublicOperation) => boolean) =>
     return actions.length === 0 ? [] : [definitionOf(tool, actions)];
   });
 
-/* A key sees a tool when it may call one of its actions, and only those actions and their fields. */
 export const mcpTools = (scopes: readonly AgentScope[]) =>
   toolsWhere(({ scope }) => allows(scopes, scope));
 
@@ -243,7 +240,6 @@ export interface OperationCall {
   readonly operation: PublicOperation;
 }
 
-/* Turns a tool call into the one operation it names, or says how to fix the input. */
 export const operationCall = (
   tool: ToolDefinition,
   args: Readonly<Record<string, unknown>>
@@ -281,7 +277,6 @@ export const operationCall = (
   });
 };
 
-/* The tool call that runs an operation with this input, the inverse of operationCall. */
 export const toolCallFor = (operation: string, input: Json) =>
   Option.map(toolCallOf(operation), ({ tool, name, action }) => ({
     name: tool.name,
@@ -306,7 +301,6 @@ const listedActions = (tool: McpTool, schema: ObjectSchema) => {
   return Array.isArray(key.enum) ? key.enum : [key.const];
 };
 
-/* The operations a tools/list entry exposes, read from its action or type field. */
 export const operationsListed = (listed: {
   readonly inputSchema: ObjectSchema;
   readonly name: string;

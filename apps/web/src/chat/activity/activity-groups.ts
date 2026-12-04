@@ -96,7 +96,6 @@ const newestFirst = (left: SidebarRow, right: SidebarRow) =>
 const byOrder = (left: ActivityGroup, right: ActivityGroup) =>
   ORDER.indexOf(left.kind) - ORDER.indexOf(right.kind);
 
-// A conversation leaves the list as soon as it is read; the pane keeps it open.
 export const conversationGroups = (
   tab: ShownActivityTab,
   rows: readonly SidebarRow[],
@@ -113,8 +112,6 @@ export const conversationGroups = (
   });
 };
 
-/* One list in priority order: mentions, DMs, followed threads with new
-   replies, channels, external connections, apps, then muted. */
 export const activityGroups = ({
   conversations,
   tab,
@@ -135,7 +132,6 @@ export const groupItems = (group: ActivityGroup): readonly ActivityItem[] =>
     ? group.threads.map((row) => ({ kind: "thread", row }))
     : group.rows.map((row) => ({ kind: "conversation", row }));
 
-// Muted starts folded, so it only opens when picked explicitly.
 export const FOLDED_BY_DEFAULT: ReadonlySet<ActivityGroupKind> = new Set([
   "muted",
 ]);

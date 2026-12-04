@@ -39,18 +39,15 @@ export interface PaneDragState {
   readonly y: number;
 }
 
-/* Far enough that a click with a shaky hand stays a click. */
 const DRAG_DISTANCE = 5;
 
 const dragStore = createStore<PaneDragState | null>(null);
 
-/* The label of whatever is held over the tab strip, about to become a tab. */
 export const useIncomingTab = () =>
   useStore(dragStore, (drag) =>
     drag?.hit?.drop.kind === "tab" ? drag.source.label : null
   );
 
-/* The main view and a tab already in the strip have no tab of their own to become. */
 const becomesTab = (source: DragSource) =>
   source.kind === "open" ? source.tab === undefined : source.pane !== MAIN_PANE;
 
@@ -73,8 +70,6 @@ const track = (source: DragSource, x: number, y: number): PaneDragState => {
   const geometry = measureGrid();
   const layout = paneLayout();
   if (source.kind === "open") {
-    /* Dropped in, a new pane lands where it's let go, like a moved one. With
-       no width for another column it can still split one. */
     const room = paneRoomOf(layout);
     const drop =
       room === "full" || geometry === null
@@ -126,7 +121,6 @@ interface Pending {
   readonly y: number;
 }
 
-/* Drag a tab, a sidebar link or a pane header into the grid (Paper MP2·B). */
 export function PaneDrag() {
   const drag = useStore(dragStore);
   useEffect(() => {
@@ -189,7 +183,6 @@ export function PaneDrag() {
       }
       const current = dragStore.get();
       if (current !== null || pending.cancelled) {
-        /* The click that follows this pointerup must not also follow the link. */
         swallowClick = true;
         clearTimeout(clickTimer);
         clickTimer = setTimeout(() => {

@@ -10,7 +10,6 @@ export class SlackNotDone extends Schema.TaggedError<SlackNotDone>()(
   failure
 ) {}
 
-/* Slack may have applied the change; the caller must not assume either way. */
 export class SlackUnconfirmed extends Schema.TaggedError<SlackUnconfirmed>()(
   "SlackUnconfirmed",
   failure

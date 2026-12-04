@@ -90,7 +90,6 @@ export const runWithTestClock = <A, E, R>(
     )
   );
 
-/* Goes through the same encode, serve and decode round trip as the IPC call. */
 export const askBridge = (input: SlackRequestInput) => {
   const request = Schema.decodeUnknownSync(SlackRequest)(input);
   return Effect.flatMap(SlackBridge, (bridge) => bridge.serve(request)).pipe(

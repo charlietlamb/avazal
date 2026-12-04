@@ -31,9 +31,6 @@ export interface OpenTarget {
   readonly shownText?: string;
 }
 
-/* Clicks inside the page and watches every mutation, so a loading state that
-   flashes for a single frame is caught and the time excludes Playwright's own
-   round trips. */
 export const openTimed = (page: Page, target: OpenTarget) =>
   page.evaluate(
     ({ giveUpMs, target }) =>

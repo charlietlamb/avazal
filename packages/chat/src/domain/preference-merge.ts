@@ -17,7 +17,6 @@ const decodeLegacyFilter = Schema.decodeUnknownOption(
   })
 );
 
-/* Saving any preference stored the whole object, so a stored "all" is the old default rather than a choice. */
 const legacyFilterOf = (stored: object) =>
   "sidebarFilter" in stored
     ? {}

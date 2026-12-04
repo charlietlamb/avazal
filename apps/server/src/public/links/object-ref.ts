@@ -39,7 +39,6 @@ const refOf = (target: Target): Option.Option<ObjectRef> => {
   }
 };
 
-/* The thing an id or a link names, as the ambient link store knows it. */
 export const objectRefOf = (id: string) =>
   Option.orElse(Option.flatMap(parseTarget(id), refOf), () =>
     Option.fromNullable(parseRef(id))

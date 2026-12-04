@@ -6,7 +6,6 @@ import {
 
 const ME: Inline = { _tag: "MemberMention", memberId: TODO_SHEET_ME };
 
-/* The fifteen cases on the "cell-values" board, top to bottom. */
 export const CELL_CASES: readonly SheetItem[] = [
   {
     id: 101,

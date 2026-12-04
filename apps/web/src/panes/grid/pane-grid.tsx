@@ -33,8 +33,6 @@ const measure = (grid: HTMLDivElement | null) => {
   return () => observer.disconnect();
 };
 
-/* Paper T2: the main surface and the split panes as floating cards, 8px apart.
-   The main card sits in a column like any pane, so panes can land on any side of it. */
 export function PaneGrid({
   className,
   main,

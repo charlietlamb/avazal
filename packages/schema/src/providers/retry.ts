@@ -1,6 +1,5 @@
 import { Clock, Duration, Effect, Option, Schedule } from "effect";
 
-/* Retry-After is either delay-seconds or an HTTP date. */
 export const parseRetryAfter = (
   header: string | undefined,
   now: number
