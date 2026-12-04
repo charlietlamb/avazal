@@ -1,7 +1,7 @@
+import { useDelayedFlag } from "@avazal/ui/hooks/use-delayed-flag";
 import { cn } from "@avazal/ui/lib/utils";
 import { useEffect, useState } from "react";
 import { type Row, SkeletonRow } from "@/documents/canvas/canvas-skeleton-row";
-import { useAfter } from "@/documents/use-after";
 
 const SKELETON_DELAY_MS = 150;
 const HANDOFF_MS = 600;
@@ -30,7 +30,7 @@ export function CanvasSkeleton() {
   const [continuing] = useState(
     () => performance.now() - lastShownAt < HANDOFF_MS
   );
-  const visible = useAfter(SKELETON_DELAY_MS) || continuing;
+  const visible = useDelayedFlag(true, SKELETON_DELAY_MS) || continuing;
   useEffect(() => {
     if (!visible) {
       return;
