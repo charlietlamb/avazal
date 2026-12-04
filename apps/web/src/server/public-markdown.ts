@@ -1,3 +1,4 @@
+import { DOCS_URL } from "@avazal/schema/public/docs";
 import { PRIVACY_EMAIL } from "../components/legal/legal-meta";
 import { installerUrl } from "../lib/desktop/desktop-download";
 import {
@@ -7,7 +8,6 @@ import {
   openApiResource,
 } from "../lib/site/developer-resources";
 import {
-  DOCS_ORIGIN,
   DOWNLOAD_DESCRIPTION,
   PRICING_ACCESS_DETAILS,
   PRICING_DESCRIPTION,
@@ -23,8 +23,8 @@ const notFound =
   "# Page not found\n\nThis Avazal page does not exist. See the [site index](/llms.txt) or [browse developer documentation](https://docs.avazal.com).\n";
 const download = `# Download Avazal for macOS\n\n${DOWNLOAD_DESCRIPTION}\n\n- [Apple silicon](${installerUrl("arm64")})\n- [Intel](${installerUrl("x64")})\n`;
 
-const about = `# About Avazal\n\n${PRODUCT_DESCRIPTION}\n\nWorkspace members choose what to connect and what their agents can access. See the [security overview](${DOCS_ORIGIN}/security) or [contact Avazal](/contact).\n`;
-const contact = `# Contact Avazal\n\nEmail [${PRIVACY_EMAIL}](mailto:${PRIVACY_EMAIL}) for access and support. Do not send passwords, API keys or workspace content.\n\nFor vulnerability reports, see [security reporting](${DOCS_ORIGIN}/security#reporting-a-problem). For privacy and data requests, see the [Privacy Policy](/privacy).\n`;
+const about = `# About Avazal\n\n${PRODUCT_DESCRIPTION}\n\nWorkspace members choose what to connect and what their agents can access. See the [security overview](${DOCS_URL}/security) or [contact Avazal](/contact).\n`;
+const contact = `# Contact Avazal\n\nEmail [${PRIVACY_EMAIL}](mailto:${PRIVACY_EMAIL}) for access and support. Do not send passwords, API keys or workspace content.\n\nFor vulnerability reports, see [security reporting](${DOCS_URL}/security#reporting-a-problem). For privacy and data requests, see the [Privacy Policy](/privacy).\n`;
 const developers = [
   `# ${DEVELOPER_TITLE}`,
   DEVELOPER_DESCRIPTION,

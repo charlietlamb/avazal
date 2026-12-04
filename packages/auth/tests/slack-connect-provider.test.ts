@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { BOT_SCOPES } from "@avazal/slack/auth/scopes";
+import { loopbackOrigins } from "@avazal/testing/public-origins";
 import { Effect, Redacted } from "effect";
 import { chatProviders } from "../src/connections/chat-providers";
 
@@ -47,6 +48,7 @@ const fixture = async (wrongTeam = false) => {
         secret: Redacted.make("secret"),
         url: origin,
         trustedOrigins: [],
+        origins: loopbackOrigins(origin),
         github: undefined,
         gmail: undefined,
         google: undefined,

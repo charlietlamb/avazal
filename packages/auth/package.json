@@ -20,6 +20,8 @@
     "./membership/member-lifecycle": "./src/membership/member-lifecycle.ts",
     "./membership/member-queries": "./src/membership/member-queries.ts",
     "./membership/membership": "./src/membership/membership.ts",
+    "./oauth/audience-tag": "./src/oauth/audience-tag.ts",
+    "./oauth/mcp-audiences": "./src/oauth/mcp-audiences.ts",
     "./organizations/organization-brand": "./src/organizations/organization-brand.ts",
     "./organizations/organization-deletion": "./src/organizations/organization-deletion.ts",
     "./organizations/organization-settings": "./src/organizations/organization-settings.ts",

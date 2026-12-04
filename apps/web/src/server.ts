@@ -5,9 +5,14 @@ import {
   isReadRequest,
   negotiatePublicMarkdown,
 } from "./server/public-markdown";
+import { workRedirectResponse } from "./server/work-redirect";
 
 export default createServerEntry({
   async fetch(request, ...options) {
+    const moved = workRedirectResponse(request);
+    if (moved) {
+      return moved;
+    }
     const discovery = discoveryCatalogResponse(request);
     if (discovery) {
       return discovery;

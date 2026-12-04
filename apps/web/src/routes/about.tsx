@@ -1,11 +1,9 @@
+import { DOCS_URL } from "@avazal/schema/public/docs";
+import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LandingFrame } from "@/components/landing/landing-frame";
 import { FADE_LINK } from "@/lib/links/link-classes";
-import {
-  DOCS_ORIGIN,
-  PRODUCT_DESCRIPTION,
-  SITE_ORIGIN,
-} from "@/lib/site/public-site";
+import { PRODUCT_DESCRIPTION } from "@/lib/site/public-site";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -26,15 +24,16 @@ function About() {
     <LandingFrame body={PRODUCT_DESCRIPTION} title="About Avazal">
       <div className="flex max-w-140 flex-col gap-4 text-body text-muted-foreground">
         <p>
-          Engineering teams make decisions across Slack, email, issues and
-          documents. Avazal brings that context together so you can find a
-          decision, turn a conversation into a task and follow the work without
-          looking through each tool separately.
+          Teams decide things in Slack threads, ship them in pull requests and
+          hand work to agents that start every session knowing nothing. Avazal
+          follows that work as it happens, so anyone on the team, or any agent
+          they connect, can see who is doing what, what was decided and what
+          shipped.
         </p>
         <p>
           Workspace members choose which accounts to connect and what their API
           and MCP clients can access. Read the{" "}
-          <a className={FADE_LINK} href={`${DOCS_ORIGIN}/security`}>
+          <a className={FADE_LINK} href={`${DOCS_URL}/security`}>
             security overview
           </a>{" "}
           to learn how Avazal handles workspace data and credentials.

@@ -344,7 +344,7 @@ const makeAuth = Effect.gen(function* () {
       membershipPlugin(memberLifecycle),
       multiSession(),
       apiKey(agentKeyOptions),
-      mcpProvider(config.url),
+      mcpProvider(config),
       rememberDeviceSession(),
       electron({
         cookiePrefix: "avazal",

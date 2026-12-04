@@ -49,6 +49,7 @@ import {
   type Session,
   signUp,
 } from "@avazal/testing/auth-session";
+import { loopbackOrigins } from "@avazal/testing/public-origins";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
@@ -161,6 +162,7 @@ const FakeConfigs = Layer.effectContext(
         secret: Redacted.make("test-secret-at-least-32-characters-long"),
         trustedOrigins: [WEB_URL],
         url: API_ORIGIN,
+        origins: loopbackOrigins(API_ORIGIN),
       })
     )
   ).pipe(Effect.flatMap(Layer.build), Effect.scoped)

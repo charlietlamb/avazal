@@ -1,5 +1,7 @@
+import { DOCS_URL } from "@avazal/schema/public/docs";
+import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import { PRIVACY_EMAIL } from "@/components/legal/legal-meta";
-import { DOCS_ORIGIN, PRODUCT_DESCRIPTION, SITE_ORIGIN } from "./public-site";
+import { PRODUCT_DESCRIPTION } from "./public-site";
 
 const homepage = `${SITE_ORIGIN}/`;
 const organization = `${homepage}#organization`;
@@ -27,6 +29,6 @@ export const homeEntities = [
     description: PRODUCT_DESCRIPTION,
     applicationCategory: "BusinessApplication",
     publisher: { "@id": organization },
-    softwareHelp: DOCS_ORIGIN,
+    softwareHelp: DOCS_URL,
   },
 ];

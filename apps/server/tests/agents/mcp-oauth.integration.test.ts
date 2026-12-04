@@ -1,12 +1,18 @@
 import { expect } from "bun:test";
 import { createHash, randomBytes } from "node:crypto";
+import {
+  audienceDigest,
+  audienceTagOf,
+  tagAudience,
+} from "@avazal/auth/oauth/audience-tag";
 import { Database } from "@avazal/db/client";
-import { member } from "@avazal/db/schema";
+import { member, oauthAccessToken } from "@avazal/db/schema";
 import { MCP_PATH } from "@avazal/schema/public/endpoints";
+import { OAUTH_ACCESS_TOKEN_PREFIX } from "@avazal/schema/public/oauth";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import { makeFetch } from "../../src/app";
 import { ApiHarness, apiClient } from "../api-client";
 import { API_ORIGIN, authSession } from "../worker/worker-harness";
@@ -19,6 +25,9 @@ const REQUESTED =
 const APPROVED = "messages:read search:read offline_access";
 
 const base64url = (bytes: Buffer) => bytes.toString("base64url");
+
+const sha256 = (value: string) =>
+  createHash("sha256").update(value).digest("base64url");
 
 const pkce = () => {
   const verifier = base64url(randomBytes(32));
@@ -352,6 +361,61 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
 
       expect(foreign.status).toBe(400);
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a token is tagged with its resource and a foreign tag is refused on /v1 and /mcp",
+    () =>
+      Effect.gen(function* () {
+        const { exchange, send, verifier } = yield* connect(
+          "oauth-audience@agents.test"
+        );
+        const tokens = tokensOf(yield* exchange(verifier));
+        const minted = tokens.access_token.slice(
+          OAUTH_ACCESS_TOKEN_PREFIX.length
+        );
+        expect(audienceTagOf(minted)).toEqual(
+          Option.some(audienceDigest(RESOURCE))
+        );
+
+        const foreign = tagAudience(
+          base64url(randomBytes(24)),
+          "https://api.ledger.test/mcp"
+        );
+        const db = yield* Database;
+        const [row] = yield* Effect.promise(() =>
+          db
+            .select()
+            .from(oauthAccessToken)
+            .where(eq(oauthAccessToken.token, sha256(minted)))
+        );
+        yield* Effect.promise(() =>
+          db.insert(oauthAccessToken).values({
+            ...row,
+            id: base64url(randomBytes(16)),
+            token: sha256(foreign),
+          })
+        );
+        const bearer = `${OAUTH_ACCESS_TOKEN_PREFIX}${foreign}`;
+        const me = yield* send(
+          "/v1/me.get",
+          json({}, { authorization: `Bearer ${bearer}` })
+        );
+        const tools = yield* mcp(send, bearer, {
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/list",
+        });
+
+        expect(me.status).toBe(401);
+        expect(tools.status).toBe(401);
+        expect(
+          (yield* send(
+            "/v1/me.get",
+            json({}, { authorization: `Bearer ${tokens.access_token}` })
+          )).status
+        ).toBe(200);
+      }).pipe(Effect.scoped)
   );
 
   it.effect("a wrong code verifier fails and burns the code", () =>
