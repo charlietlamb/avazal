@@ -1,5 +1,5 @@
-import { githubEventOf } from "@avazal/ambient/domain/triggers/github-event";
-import { GithubEvent } from "@avazal/schema/ambient/triggers/github-event";
+import { githubEventOf } from "@avazal/triggers/github/github-event";
+import { GithubEvent } from "@avazal/triggers/schema/github-event";
 import { Option, Schema } from "effect";
 
 const parsePayload = Schema.decodeUnknownOption(

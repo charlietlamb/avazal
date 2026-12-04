@@ -7,7 +7,6 @@ import {
 import { Connection } from "@avazal/schema/agents/connections/connection";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { Fired } from "@avazal/schema/ambient/triggers/fired";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import { type Trigger, whenOf } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { ThreadPage } from "@avazal/schema/chat/api/read";
@@ -17,6 +16,7 @@ import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import { Member } from "@avazal/schema/principal";
 import { assertProperty, propertyTimeout } from "@avazal/testing/property/runs";
 import { hostileText } from "@avazal/testing/property/strings";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { Either, FastCheck, Option, Schema } from "effect";
 import {
   type AdmitContext,

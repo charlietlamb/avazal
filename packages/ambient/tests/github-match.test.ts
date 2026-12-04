@@ -1,15 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { githubRunId } from "@avazal/agents/services/run-ids";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import type { GithubEvent } from "@avazal/schema/ambient/triggers/github-event";
+import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import type { GithubEvent } from "@avazal/triggers/schema/github-event";
 import {
   type GithubRepositoryId,
   type GithubWhen,
   NEW_GITHUB,
-} from "@avazal/schema/ambient/triggers/github-when";
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
-import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
-import { githubMatches } from "../src/domain/triggers/github-match";
+} from "@avazal/triggers/schema/github-when";
+import { githubTriggers } from "../src/domain/triggers/github-triggers";
 
 const DELIVERY = "6f1c2a52-0b0e-4d6f-9c1a-3a0f5a4d2b11";
 
@@ -66,7 +66,7 @@ const watching = (
 const only = <A>(...values: [A, ...A[]]) => ({ _tag: "Only", values }) as const;
 
 const matched = (trigger: Trigger, fired: GithubEvent) =>
-  githubMatches([trigger], fired).length === 1;
+  githubTriggers([trigger], fired).length === 1;
 
 describe("githubMatches family and event", () => {
   test("any pull request activity matches every pull request event", () => {
@@ -161,7 +161,7 @@ describe("githubMatches trigger state", () => {
   test("keeps every matching trigger", () => {
     const first = watching({});
     const second = watching({}, { id: TriggerId.make("trg_b") });
-    expect(githubMatches([first, second], event())).toHaveLength(2);
+    expect(githubTriggers([first, second], event())).toHaveLength(2);
   });
 });
 

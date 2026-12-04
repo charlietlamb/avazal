@@ -6,13 +6,13 @@ import {
 } from "@avazal/ambient/services/labels";
 import { BillingOff } from "@avazal/billing/ports/billing";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import type {
   SlackEvent,
   Trigger,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { Effect, Layer, Option } from "effect";
 import type {
   ClassifyChatJob,

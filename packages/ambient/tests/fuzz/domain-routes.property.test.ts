@@ -7,7 +7,6 @@ import type {
   SharedState,
 } from "@avazal/chat/domain/rosters";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   hasSource,
   isPlaced,
@@ -18,10 +17,10 @@ import {
   type TriggerWhen,
   whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
-
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import { assertProperty, propertyTimeout } from "@avazal/testing/property/runs";
 import { hostileText } from "@avazal/testing/property/strings";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { FastCheck, Schema } from "effect";
 import {
   approvalsFor,

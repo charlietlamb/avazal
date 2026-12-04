@@ -17,6 +17,7 @@ import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
+import { sendAt, spreadSeconds } from "@avazal/triggers/schedules/schedule";
 import { eq, sql } from "drizzle-orm";
 import {
   Array as Arr,
@@ -41,7 +42,6 @@ import {
   ambientGroupOf,
   FireTrigger,
 } from "../src/domain/jobs";
-import { sendAt, spreadSeconds } from "../src/domain/triggers/schedule";
 import { AmbientQueue } from "../src/ports/ambient-queue";
 import {
   type DueSlot,

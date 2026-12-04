@@ -8,8 +8,6 @@
     "./domain/links/decide": "./src/domain/links/decide.ts",
     "./domain/links/explicit": "./src/domain/links/explicit.ts",
     "./domain/triggers/facts": "./src/domain/triggers/facts.ts",
-    "./domain/triggers/github-event": "./src/domain/triggers/github-event.ts",
-    "./domain/triggers/github-match": "./src/domain/triggers/github-match.ts",
     "./domain/triggers/item-match": "./src/domain/triggers/item-match.ts",
     "./domain/triggers/match": "./src/domain/triggers/match.ts",
     "./domain/jobs": "./src/domain/jobs.ts",
@@ -56,6 +54,7 @@
     "@avazal/jobs": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@avazal/slack": "workspace:*",
+    "@avazal/triggers": "workspace:*",
     "@effect/platform": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"

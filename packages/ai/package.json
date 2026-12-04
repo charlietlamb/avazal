@@ -70,6 +70,7 @@
     "@avazal/mail": "workspace:*",
     "@avazal/scheduling": "workspace:*",
     "@avazal/schema": "workspace:*",
+    "@avazal/triggers": "workspace:*",
     "@effect/ai": "catalog:",
     "@effect/ai-anthropic": "catalog:",
     "@effect/experimental": "catalog:",

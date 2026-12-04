@@ -5,7 +5,6 @@ import {
   AMBIENT_POLICY_VERSION,
   type Classification,
 } from "@avazal/schema/ambient/classification";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   type Trigger,
   type TriggerCondition,
@@ -14,6 +13,7 @@ import {
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { matchesFilter } from "@avazal/schema/filters/matches-filter";
 import { assertProperty } from "@avazal/testing/property/runs";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { FastCheck } from "effect";
 import { chatFacts } from "../src/domain/triggers/facts";
 import {

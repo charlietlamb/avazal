@@ -5,7 +5,6 @@ import {
   type DescribedRoute,
   DescribeInput,
 } from "@avazal/schema/ambient/triggers/describe";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   type TriggerDraft,
   whenOf,
@@ -15,6 +14,7 @@ import {
   assertProperty,
 } from "@avazal/testing/property/runs";
 import { hostileText, oversizedText } from "@avazal/testing/property/strings";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { Effect, Either, Exit, FastCheck, Option, Schema } from "effect";
 import { EVAL_DIRECTORY } from "../../evals/trigger-describe/directory";
 import { resolveDescribed } from "../../src/domain/triggers/resolve-draft";

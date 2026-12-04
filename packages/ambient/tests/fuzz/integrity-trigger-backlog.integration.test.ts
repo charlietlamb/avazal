@@ -5,7 +5,6 @@ import { Database } from "@avazal/db/client";
 import { agentRun, triggerMatch } from "@avazal/db/schema";
 import { retryingEnqueue } from "@avazal/jobs/retry-enqueue";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   type TriggerDraft,
   whenOf,
@@ -13,6 +12,7 @@ import {
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import { seedOrganization } from "@avazal/testing/fixtures";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { and, eq, isNull } from "drizzle-orm";
 import { Array as Arr, Effect, Exit, Layer, Option, Schema } from "effect";
 import {

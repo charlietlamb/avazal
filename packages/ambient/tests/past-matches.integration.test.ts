@@ -28,7 +28,6 @@ import {
   TRIGGER_SENSITIVITY,
   type TriggerSensitivity,
 } from "@avazal/schema/ambient/policy";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   pickOf,
   type Trigger,
@@ -41,6 +40,7 @@ import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { FetchHttpClient } from "@effect/platform";
 import { and, eq } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer } from "effect";

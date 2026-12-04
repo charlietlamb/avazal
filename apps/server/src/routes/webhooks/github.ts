@@ -6,8 +6,8 @@ import { optionalRedacted } from "@avazal/config";
 import { Database } from "@avazal/db/client";
 import { githubDelivery, githubInstallation } from "@avazal/db/schema";
 import { JobQueue } from "@avazal/jobs";
-import type { GithubEvent } from "@avazal/schema/ambient/triggers/github-event";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
+import type { GithubEvent } from "@avazal/triggers/schema/github-event";
 import {
   HttpApiBuilder,
   HttpApiError,
