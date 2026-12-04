@@ -129,7 +129,7 @@ Rollback: delete the records and unlink the domains. Nothing uses them until ste
 | 2c | `packages/harnesses` (new), `packages/agents/src/harness` | Cloud harness clients and their schemas move. `agents` depends on `harnesses`. The desktop harness stays |
 | 2d | `packages/ui` frames, `apps/web/src/components/shell`, `components/triggers/compose` | Presentational `RailFrame`, `PanelFrame`, `SettingsFrame` and composer field components with prop contracts. Route, pane and tab state stay in the app |
 | 2e | Renames: `apps/*` to `workspace-*`, `packages/auth` to `workspace-auth` | Rewrite imports file by file, never with blanket find and replace (code-standards). Update turbo, knip, Dockerfile paths, `deploy-server.yml` and `desktop-release.yml` paths, and `scripts/vercel/ignore-build.sh` |
-| 2f | `packages/triggers` (new), `packages/ambient`, `packages/agents/src/services` | Move the generic trigger runtime out of the Workspace (design §8): schedules, the backlog sweeper with lease tokens, the run watcher over `RunStore`, `RunWake` and `RunReplies` ports, the idempotent start with a `reserve` hook, and the GitHub reader and matcher. The Workspace imports it and implements the ports. No behaviour change, no copies |
+| 2f | `packages/triggers` (new), `packages/ambient`, `packages/agents/src/services` | Move the generic trigger runtime out of the Workspace (design §8): schedules, the backlog sweeper with lease tokens and its queue port made generic over the job schema (today it is typed to `AmbientJob`, which imports chat and Slack schemas), the run watcher over `RunStore`, `RunWake`, `RunReplies`, connection and session-resolution ports (replacing its `Connections` and `mirrorClient` imports), with `runWhenDue` moved from `@avazal/db/wake` into `db-client`, the idempotent start with a `reserve` hook, and the GitHub reader and matcher. The Workspace imports it and implements the ports. No behaviour change, no copies |
 | 2g | `biome.jsonc`, `scripts/boundaries.test.ts` | Ledger import rules with subpath patterns. A transitive dependency allowlist test. A bundle metafile check, wired in once `apps/ledger-api` builds |
 
 **Tests.** The workspace's full checks and the smallest e2e set per PR (shell specs for 2d). A boundary test fixture imports `@avazal/db/schema/chat/x` from a ledger file and must fail. Screenshots of the workspace shell before and after 2d, light and dark, at the same size. For 2f, the ambient and agents unit and integration suites pass unchanged, plus the trigger e2e specs, and `packages/triggers` passes the boundary test. 2f changes no tables and reverts cleanly.
@@ -247,9 +247,9 @@ The run lifecycle is the moved run watcher in `packages/triggers` (2f). This pha
 | 7.5 | `packages/harnesses` capability matrix test | Secret injection, model choice, cancel, cursor and idempotent start are asserted per harness, plus a staging check that two starts with one key return one session. Only harnesses that pass can be selected |
 | 7.6 | `packages/harnesses/src/capy/*` (after launch) | Pass `input.model` on Capy's create, then prove that its `requestId` dedupes repeated creates. Capy becomes selectable when 7.5 passes for it |
 
-**Rules.** effect: `Effect.retry` with a `Schedule` for start, `Effect.timeout` and `Clock` for the 30-minute cancel, secrets as `Redacted` and never logged. code-standards: credential, runner, poll and reply are separate modules, and harness capabilities are data the test reads, not `if` branches per harness.
+**Rules.** effect: `Effect.retry` with a `Schedule` for start, `Effect.timeout` and `Clock` for the 30-minute cancel, secrets as `Redacted` and never logged. code-standards: credential, runner, run ports and reply are separate modules, and harness capabilities are data the test reads, not `if` branches per harness.
 
-**Tests.** The fake harness drives an ambiguous start timeout, a lost poll worker and a cancel at timeout. Budget races run 10 concurrent fires against a cap of 3. A reply retried after a timeout posts once. A revoked credential is refused. A real Codex run on staging replies on a test GitHub PR and in a test Slack thread, and drafts where attribution can't be proven.
+**Tests.** The fake harness drives an ambiguous start timeout, a watcher whose lease expires mid-run (another resumes from the stored cursor) and a cancel at timeout. Budget races run 10 concurrent fires against a cap of 3. A reply retried after a timeout posts once. A revoked credential is refused. A real Codex run on staging replies on a test GitHub PR and in a test Slack thread, and drafts where attribution can't be proven.
 
 **Exit gate.** All pass, and the real-Codex receipts (run id, session id, comment URLs) are recorded in the PR.
 
@@ -338,7 +338,7 @@ Paper is the source of truth for the seven boards. The undrawn states (the Add-s
 | B3 | Work survives a kill at every boundary, one fire record, no duplicate replies | 4, 6, 7 | Crash suites, reply-retry test |
 | B4 | No cross-org or hidden-intermediate leak | 3 | Policy suite |
 | H1 | Slack eligibility, deletion contract, `ledger:` scope shredding | 3, 4 | Slack writer tests, crypto test |
-| H2 | Run credential scope, attribution or draft, budget races, origin filter, resumable poll | 6, 7 | Runner suite, capability test, real-Codex receipts |
+| H2 | Run credential scope, attribution or draft, budget races, origin filter, leased watcher resumes from its cursor | 6, 7 | Runner suite, capability test, real-Codex receipts |
 | H3 | No workspace code in the ledger | 2 | Boundary test, Biome fixture, bundle check |
 | H4 | Ledger bootstraps and migrates on its own, old revision runs on the new schema | 9 | Compatibility test, staging deploy |
 | H5 | Matrix complete with owners | 1 | Receipts in the phase PR |
