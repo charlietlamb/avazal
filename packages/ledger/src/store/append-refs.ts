@@ -33,10 +33,11 @@ export const unresolvedRefs = async (
     return { foreign: new Set(), unseen: new Set() };
   }
   const { rows } = await tx.execute(sql`
-    select t.id,
-      coalesce((select bool_and(f.org_id <> ${orgId}) from ledger.events f where f.id = t.id), false) as foreign,
+    select t.id, coalesce(bool_and(f.org_id <> ${orgId}), false) as foreign,
       ${visibleRef(orgId, asOfSeq, sql`t.id`)} as readable
-    from unnest(${textArray(targets)}) as t(id)`);
+    from unnest(${textArray(targets)}) as t(id)
+    left join ledger.events f on f.id = t.id
+    group by t.id`);
   const refs = rowsOf(TargetRef)(rows);
   return {
     foreign: new Set(refs.filter((ref) => ref.foreign).map((ref) => ref.id)),

@@ -39,8 +39,12 @@ const visibleEvent = (orgId: string, asOfSeq: number, ref: SQL) =>
 export const visibleSubject = (orgId: string, asOfSeq: number, ref: SQL) =>
   sql`exists (select 1 from ledger.events e where e.org_id = ${orgId} and e.subject = ${ref} and ${visible(orgId, asOfSeq)})`;
 
-export const visibleAnchor = (orgId: string, asOfSeq: number): SQL =>
-  sql`case when ${visibleSubject(orgId, asOfSeq, sql`w.anchor`)} then w.anchor end`;
+export const visibleAnchor = (
+  orgId: string,
+  asOfSeq: number,
+  anchor: SQL
+): SQL =>
+  sql`case when ${visibleSubject(orgId, asOfSeq, anchor)} then ${anchor} end`;
 
 export const visibleRef = (orgId: string, asOfSeq: number, ref: SQL) =>
   sql`(case when ${ref} like 'evt\\_%' then ${visibleEvent(orgId, asOfSeq, ref)} else true end)`;

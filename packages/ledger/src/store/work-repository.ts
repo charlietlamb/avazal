@@ -82,7 +82,7 @@ export const findWork = (db: LedgerDb, scope: WorkScope, ref: string) =>
     db,
     WorkRow,
     sql`
-    select w.id, w.state, ${visibleAnchor(scope.orgId, scope.asOfSeq)} as anchor, w.merged_into, w.opened_at, w.last_at
+    select w.id, w.state, ${visibleAnchor(scope.orgId, scope.asOfSeq, sql`w.anchor`)} as anchor, w.merged_into, w.opened_at, w.last_at
     from ledger.work_items w
     where w.org_id = ${scope.orgId} and w.id in (${workOfRef(scope, ref)})
       and exists (

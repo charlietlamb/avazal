@@ -8,6 +8,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { it } from "@avazal/testing/effect-test";
 import { type SQL, sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -96,7 +97,7 @@ const FABRICATED = `evt_${"b".repeat(26)}`;
 
 const seedEvent = (org: string) =>
   execute(
-    sql`with source as (insert into ledger.sources (org_id, id, kind, granted_at, created_at) values (${org}, 'src_evidence', 'generic', now(), now()) on conflict do nothing) insert into ledger.events (org_id, id, logical_id, version_hash, source_id, key_scope, type, subject, occurred_at, received_at, time_source, body) values (${org}, ${EVENT}, 'src_evidence:1', '\\x01', 'src_evidence', 'ledger:src_evidence', 'note.added', 'note:1', now(), now(), 'received', '\\x00') on conflict do nothing`
+    sql`with source as (insert into ledger.sources (org_id, id, kind, granted_at, created_at) values (${org}, 'src_evidence', 'generic', now(), now()) on conflict do nothing) insert into ledger.events (org_id, id, logical_id, version_hash, source_id, key_scope, type, subject, occurred_at, received_at, time_source, body) values (${org}, ${EVENT}, 'src_evidence:1', '\\x01', 'src_evidence', ${ledgerScope(org, "src_evidence")}, 'note.added', 'note:1', now(), now(), 'received', '\\x00') on conflict do nothing`
   );
 
 const linkWithEvidence = (evidence: unknown[], org = "org_1") =>
