@@ -160,6 +160,6 @@ Decisions the boards settled where the spec was silent or differed:
 - Message preview in the pane: not drawn. L8 quoted the message, but an item only holds the link. Needs a lookup by permalink.
 - Completion time: no field says when an item was done. Completed sorts by `updatedAt`, which any edit changes.
 - Hold before moving: client state only, lost on reload. Comment count on rows: not drawn. `Task.comments` is null from the Slack mapping.
-- Overdue and mentions: built in `field-view.tsx` and `sheet-inline.tsx`; `DESIGN.md` documents the `sheet` row and the retired `grid` variant.
+- Overdue and mentions: built in `field-view.tsx` and `sheet-inline.tsx`; the [shared table reference](system-reference.md#list-tables-and-sidebar) documents the `sheet` row and the retired `grid` variant.
 - View save failed (sort, filter, hidden or resized columns): built 5 November 2026 like Save failed, the view returns to the saved one and the toast reads "Couldn't save the view" with Retry; a failure that a later view change already replaced shows nothing. Not drawn; T-boards need the toast.
 - The 24px comment avatars render through the shared `Message.Avatar` and carry no `design:todo-avatar` key, so the parity report lists them as missing boxes.
