@@ -6,6 +6,7 @@ import type {
 } from "../sources/source-adapter";
 import type { AppendItem } from "../store/append-request";
 import type { EventStore } from "../store/event-store";
+import { awaitRate, DOOR_CHARGE, type IntakeRate } from "./intake-rate";
 import type { Finished, Output } from "./store/delivery-claims";
 import type { Claimed, IntakeStore } from "./store/intake-store";
 import type { SourceRecord } from "./store/source-record";
@@ -38,12 +39,13 @@ const itemOf =
 export interface MapContext {
   readonly adapter: SourceAdapterShape;
   readonly events: typeof EventStore.Service;
+  readonly rate: typeof IntakeRate.Service;
   readonly source: SourceRecord;
   readonly store: typeof IntakeStore.Service;
 }
 
 export const mapDelivery = (
-  { adapter, events, source, store }: MapContext,
+  { adapter, events, rate, source, store }: MapContext,
   claimed: Claimed
 ) =>
   Effect.gen(function* () {
@@ -77,8 +79,13 @@ export const mapDelivery = (
     if (mapped.right.length === 0) {
       return finished("done");
     }
-    const slots = yield* store.slots(row.org_id, row.id);
+    const slots = yield* store.slots(row.org_id, row.replay_of ?? row.id);
     const items = mapped.right.map(itemOf(row.source_id, adapter.basis, slots));
+    yield* awaitRate(
+      rate,
+      row.org_id,
+      items.length - (row.batch_id === null ? DOOR_CHARGE : 0)
+    );
     const results = yield* events.append(row.org_id, {
       sourceId: row.source_id,
       mode: row.batch_id === null ? "live" : "replay",
