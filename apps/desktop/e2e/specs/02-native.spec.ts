@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { type Desktop, launchDesktop, signInDesktop } from "../desktop";
+import {
+  clickMenuItem,
+  type Desktop,
+  launchDesktop,
+  signInDesktop,
+} from "../desktop";
 
 const DRAFTS_URL = /folder=drafts/;
 const THREAD_URL = /thread=/;
@@ -17,15 +22,6 @@ test.afterEach(async () => {
   await desktop.app.close();
 });
 
-const clickMenuItem = (id: string) =>
-  desktop.app.evaluate(({ Menu }, itemId) => {
-    const item = Menu.getApplicationMenu()?.getMenuItemById(itemId);
-    if (!item) {
-      throw new Error(`menu item ${itemId} missing`);
-    }
-    item.click();
-  }, id);
-
 test("the native menu mirrors the keymap and runs the same commands", async () => {
   const labels = await desktop.app.evaluate(({ Menu }) =>
     Menu.getApplicationMenu()?.items.map((item) => item.label)
@@ -33,7 +29,7 @@ test("the native menu mirrors the keymap and runs the same commands", async () =
   expect(labels).toEqual(
     expect.arrayContaining(["Edit", "View", "Go", "Thread", "Compose"])
   );
-  await clickMenuItem("go.drafts");
+  await clickMenuItem(desktop.app, "go.drafts");
   await expect(desktop.window).toHaveURL(DRAFTS_URL);
 });
 

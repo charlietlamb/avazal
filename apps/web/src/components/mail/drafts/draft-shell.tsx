@@ -1,8 +1,8 @@
 import type { ThreadDetail } from "@avazal/schema/mail/ai";
+import { ComposerFrame } from "@avazal/ui/components/composer-frame/composer-frame";
 import { COMPOSER_CARD } from "@avazal/ui/lib/styles/composer-card-styles";
 import { ArrowBendUpLeftIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { ComposerSpacer } from "@/components/chat/composer/frame/composer-spacer";
 import { ComposerToolbar } from "@/components/chat/composer/toolbar/composer-toolbar";
 import { MailSend } from "@/components/mail/compose/mail-send";
 import { DraftHeader } from "@/components/mail/drafts/draft-header";
@@ -41,7 +41,7 @@ export function DraftShell({
       </DraftHeader>
       <div className="max-w-190 px-3.5 pt-2 pb-1.5">{children}</div>
       <ComposerToolbar className="h-10 gap-0.5 px-1.5 pb-1.5">
-        <ComposerSpacer />
+        <ComposerFrame.Spacer />
         <p
           aria-live="polite"
           className="min-w-0 truncate pr-2.5 text-ink-muted text-xs leading-4"

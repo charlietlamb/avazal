@@ -1,4 +1,5 @@
 import { Data, Either } from "effect";
+import { parseJsonOrText } from "./parse-json-or-text";
 
 export type Command =
   | { readonly _tag: "Help" }
@@ -16,19 +17,11 @@ export type Command =
       readonly body: Record<string, unknown>;
     };
 
-export class UsageError extends Data.TaggedError("UsageError")<{
+class UsageError extends Data.TaggedError("UsageError")<{
   readonly message: string;
 }> {}
 
 const FLAG = /^--([a-z][a-zA-Z0-9_]*)(?:=(.*))?$/;
-
-const parseValue = (raw: string): unknown => {
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return raw;
-  }
-};
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -39,7 +32,7 @@ const bodyOf = (args: readonly string[]) => {
     const arg = args[index] ?? "";
     const flag = FLAG.exec(arg);
     if (flag === null) {
-      const parsed = parseValue(arg);
+      const parsed = parseJsonOrText(arg);
       if (!isObject(parsed)) {
         return Either.left(
           new UsageError({
@@ -57,7 +50,7 @@ const bodyOf = (args: readonly string[]) => {
     if (inline === undefined && raw === next) {
       index++;
     }
-    body[name] = parseValue(raw);
+    body[name] = parseJsonOrText(raw);
   }
   return Either.right(body);
 };

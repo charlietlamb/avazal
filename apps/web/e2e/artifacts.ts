@@ -1,40 +1,13 @@
-import { crc32, deflateSync } from "node:zlib";
-
-const chunk = (type: string, data: Buffer) => {
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length);
-  const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(body));
-  return Buffer.concat([length, body, crc]);
-};
+import { fixturePng } from "./fixture-png";
 
 export const screenshotPng = (
   width: number,
   height: number,
-  [red, green, blue]: readonly [number, number, number]
-) => {
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header.set([8, 2, 0, 0, 0], 8);
-  const rows = Buffer.alloc((width * 3 + 1) * height);
-  for (let y = 0; y < height; y += 1) {
-    const band = y < height / 8;
-    for (let x = 0; x < width; x += 1) {
-      const at = y * (width * 3 + 1) + 1 + x * 3;
-      rows[at] = band ? red : 244;
-      rows[at + 1] = band ? green : 244;
-      rows[at + 2] = band ? blue : 246;
-    }
-  }
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(rows)),
-    chunk("IEND", Buffer.alloc(0)),
-  ]).toString("base64");
-};
+  rgb: readonly [number, number, number]
+) =>
+  fixturePng(width, height, (_, y) =>
+    y < height / 8 ? rgb : [244, 244, 246]
+  ).toString("base64");
 
 export const PDF = Buffer.from(
   [

@@ -1,5 +1,5 @@
+import { ComposerFrame } from "@avazal/ui/components/composer-frame/composer-frame";
 import type { ReactNode } from "react";
-import { ComposerSpacer } from "@/components/chat/composer/frame/composer-spacer";
 import { ComposerToolbar } from "@/components/chat/composer/toolbar/composer-toolbar";
 import { AttachButton } from "@/components/mail/compose/attach-button";
 import { MailSend } from "@/components/mail/compose/mail-send";
@@ -25,7 +25,7 @@ export function MailToolbar({
     <ComposerToolbar className="h-10 gap-0.5 px-1.5 pb-1.5">
       <AttachButton onFiles={onAttach} />
       {children}
-      <ComposerSpacer />
+      <ComposerFrame.Spacer />
       <p
         aria-live="polite"
         className="min-w-0 truncate pr-2.5 text-ink-muted text-xs leading-4"

@@ -31,6 +31,15 @@ export interface Desktop {
   readonly window: Page;
 }
 
+export const clickMenuItem = (app: ElectronApplication, id: string) =>
+  app.evaluate(({ Menu }, itemId) => {
+    const item = Menu.getApplicationMenu()?.getMenuItemById(itemId);
+    if (!item) {
+      throw new Error(`menu item ${itemId} missing`);
+    }
+    item.click();
+  }, id);
+
 const packagedExecutable = (bundle: string) =>
   join(bundle, "Contents", "MacOS", basename(bundle, ".app"));
 

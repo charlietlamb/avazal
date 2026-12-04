@@ -19,7 +19,6 @@ import {
   RUN_HEADER,
 } from "@avazal/schema/public/agent-authentication";
 import { agentOperations } from "@avazal/schema/public/catalog";
-import { DOCS_URL } from "@avazal/schema/public/docs";
 import {
   API_KEY_ENV,
   API_KEY_EXAMPLE,
@@ -45,12 +44,10 @@ export const FACTS = {
   referenceUrl: `${API_ORIGIN}${API_REFERENCE_PATH}`,
   mcpUrl: remoteMcpUrl(),
   localMcpUrl: localMcpUrl(),
-  docsUrl: DOCS_URL,
   keyHeader: API_KEY_HEADER,
   runHeader: RUN_HEADER,
   traceHeader: TRACE_ID_HEADER,
   keyPrefix: API_KEY_PREFIX,
-  keyExample: API_KEY_EXAMPLE,
   keyExpiry: listOf(KEY_EXPIRY_OPTIONS.map(({ label }) => label)),
   keyEnv: API_KEY_ENV,
   urlEnv: API_URL_ENV,

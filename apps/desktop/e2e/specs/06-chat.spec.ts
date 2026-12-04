@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { type Desktop, launchDesktop, signInDesktop } from "../desktop";
+import {
+  clickMenuItem,
+  type Desktop,
+  launchDesktop,
+  signInDesktop,
+} from "../desktop";
 
 const CONVERSATION_URL = /conversation=/;
 const DRAFTS_URL = /view=drafts/;
@@ -33,15 +38,6 @@ const openChannel = async (name: string) => {
     desktop.window.getByRole("button", { name: `Close ${name}`, exact: true })
   ).toBeVisible();
 };
-
-const clickMenuItem = (id: string) =>
-  desktop.app.evaluate(({ Menu }, itemId) => {
-    const item = Menu.getApplicationMenu()?.getMenuItemById(itemId);
-    if (!item) {
-      throw new Error(`menu item ${itemId} missing`);
-    }
-    item.click();
-  }, id);
 
 test("chat opens the seeded workspace clear of the traffic lights", async () => {
   const { window } = desktop;
@@ -97,7 +93,7 @@ test("the native menu carries chat's commands on the chat page", async () => {
   );
   expect(menus).toEqual(expect.arrayContaining(["Go", "Compose"]));
   expect(menus).not.toContain("Thread");
-  await clickMenuItem("chat.drafts");
+  await clickMenuItem(desktop.app, "chat.drafts");
   await expect(desktop.window).toHaveURL(DRAFTS_URL);
 });
 
@@ -106,7 +102,7 @@ test("⌘B and View > Toggle sidebar collapse and expand the chat sidebar", asyn
   await expect(sidebar).toHaveAttribute("data-state", "expanded");
   await desktop.window.keyboard.press("Meta+b");
   await expect(sidebar).toHaveAttribute("data-state", "collapsed");
-  await clickMenuItem("sidebar.toggle");
+  await clickMenuItem(desktop.app, "sidebar.toggle");
   await expect(sidebar).toHaveAttribute("data-state", "expanded");
 });
 
