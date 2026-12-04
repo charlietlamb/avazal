@@ -1,4 +1,3 @@
-import type { Filter, FilterOp } from "@avazal/schema/filters/filter";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +14,7 @@ import {
   FIELD_ICON,
   PART,
 } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
+import type { Filter } from "@avazal/ui/lib/table-toolbar/filter";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
 import {
   describeFilter,
@@ -24,6 +24,7 @@ import {
   removeFilter,
   replaceFilter,
 } from "@avazal/ui/lib/table-toolbar/filter-list";
+import type { FilterOp } from "@avazal/ui/lib/table-toolbar/filter-op";
 import {
   useDesign,
   useTableToolbar,
