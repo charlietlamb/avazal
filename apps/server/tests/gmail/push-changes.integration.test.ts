@@ -99,7 +99,9 @@ it.live(WorkerHarness, 60_000)("MailSync.pushChanges", (it) => {
         const store = yield* MailStore;
         const sync = yield* MailSync;
         const mailbox = yield* syncedMailbox("rejected", ["Bad batch"]);
-        const before = yield* events(mailbox.accountId);
+        const before = yield* eventually(events(mailbox.accountId), (rows) =>
+          rows.some(({ type }) => type === "message.ready")
+        );
         const callsBefore = yield* batchModifyCalls;
 
         yield* store.applyThreadAction(
@@ -149,7 +151,15 @@ it.live(WorkerHarness, 60_000)("MailSync.pushChanges", (it) => {
               action: "archive",
             },
           ],
-          ["message.synced", expect.anything()],
+          [
+            "mailbox.relabeled",
+            {
+              _tag: "mailbox.relabeled",
+              accountId: mailbox.accountId,
+              count: 1,
+              threadIds: [mailbox.threadOf("Bad batch")],
+            },
+          ],
         ]);
         expect((yield* accountState(mailbox.accountId))?.status).toBe("Live");
       })

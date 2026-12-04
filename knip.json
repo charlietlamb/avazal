@@ -24,6 +24,20 @@
       "project": ["src/**", "e2e/**"],
       "ignore": ["src/routeTree.gen.ts"]
     },
+    "apps/ledger-web": {
+      "entry": [
+        "src/main.tsx",
+        "src/routes/**/*.tsx",
+        "vite.config.ts",
+        "scripts/*.ts",
+        "e2e/playwright.config.ts",
+        "e2e/specs/**/*.spec.ts",
+        "e2e/reference/main.tsx",
+        "e2e/paper/*.tsx"
+      ],
+      "project": ["src/**", "e2e/**", "scripts/**"],
+      "ignore": ["src/routeTree.gen.ts"]
+    },
     "apps/desktop": {
       "entry": [
         "src/main/index.ts",

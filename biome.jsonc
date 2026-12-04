@@ -9,6 +9,8 @@
       "!packages/ui/src/components/blocks",
       "!packages/ui/src/hooks",
       "!packages/db/drizzle/meta",
+      "!apps/ledger-web/e2e/paper",
+      "!apps/ledger-web/src/routeTree.gen.ts",
       "!.agents",
       "!.hoplite/runtime",
       "!context",
@@ -72,7 +74,7 @@
     {
       // TanStack Start file-based routes use reserved filenames ($ splat,
       // __root, etc.) that aren't kebab-case by design.
-      "includes": ["apps/web/src/routes/**"],
+      "includes": ["apps/web/src/routes/**", "apps/ledger-web/src/routes/**"],
       "linter": {
         "rules": {
           "style": {

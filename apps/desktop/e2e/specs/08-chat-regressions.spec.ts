@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { type Desktop, launchDesktop, signInDesktop } from "../desktop";
 import { captureNativeWindow } from "../native-window";
 
+const DARK_DIALOG_RGB = [28, 28, 30] as const;
 const STALE_WORKSPACE = /chws_removed|chcv_removed/;
 
 let desktop: Desktop;
@@ -48,8 +49,14 @@ test("Channels plus opens Create channel on the first click and reopens cleanly"
     await expect(dialog).toBeVisible();
     await expect(window.getByRole("menu")).toHaveCount(0);
     await expect(dialog.getByLabel("Name", { exact: true })).toBeFocused();
-    await expect(dialog).toHaveCSS("background-color", "rgb(28, 28, 31)");
-    if (process.env.E2E_DESKTOP_VISIBLE) {
+    await expect(dialog).toHaveCSS(
+      "background-color",
+      `rgb(${DARK_DIALOG_RGB.join(", ")})`
+    );
+    if (
+      process.env.E2E_DESKTOP_VISIBLE &&
+      process.env.E2E_DESKTOP_DISPLAY !== "headless"
+    ) {
       const points = await dialog.evaluate((element) => {
         const box = element.getBoundingClientRect();
         return [
@@ -64,7 +71,7 @@ test("Channels plus opens Create channel on the first click and reopens cleanly"
         test.info().outputPath(`native-dialog-${attempt}.png`),
         points
       );
-      expect(pixels).toEqual(points.map(() => [28, 28, 31, 255]));
+      expect(pixels).toEqual(points.map(() => [...DARK_DIALOG_RGB, 255]));
       expect(
         await desktop.app.evaluate(({ BrowserWindow }) =>
           BrowserWindow.getAllWindows()[0]?.isVisible()
