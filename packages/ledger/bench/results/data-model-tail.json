@@ -1,0 +1,37 @@
+{
+  "channel": "ledger_dm_tail",
+  "cases": [
+    {
+      "order": "replay-then-listen",
+      "committed": [1, 2],
+      "seenLive": [1],
+      "lostUntilNextNotify": [2],
+      "lostAfterDurableDrain": [],
+      "notifications": 0
+    },
+    {
+      "order": "listen-then-replay",
+      "committed": [1, 2],
+      "seenLive": [1, 2],
+      "lostUntilNextNotify": [],
+      "lostAfterDurableDrain": [],
+      "notifications": 1
+    }
+  ],
+  "concurrent": [
+    {
+      "order": "listen-then-replay",
+      "writers": 4,
+      "commitOrderLock": false,
+      "commits": 2000,
+      "lost": 4
+    },
+    {
+      "order": "listen-then-replay",
+      "writers": 4,
+      "commitOrderLock": true,
+      "commits": 2000,
+      "lost": 0
+    }
+  ]
+}

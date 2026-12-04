@@ -1,0 +1,942 @@
+{
+  "events": 1000000,
+  "hotOrgEvents": 448962,
+  "postgres": "18.3",
+  "sharedBuffers": "128MB",
+  "fixture": "bench/fixtures seed, LEDGER_SEARCH_KEY=ledger-synthetic-fixtures-only, synthetic only",
+  "build": {
+    "totalMs": 21404,
+    "steps": [
+      {
+        "step": "DROP SCHEMA IF EXISTS ledger_dm CASCADE;",
+        "ms": 735
+      },
+      {
+        "step": "WITH refs AS (",
+        "ms": 4300
+      },
+      {
+        "step": "WITH prs AS (",
+        "ms": 2223
+      },
+      {
+        "step": "WITH prs AS (",
+        "ms": 7074
+      },
+      {
+        "step": "INSERT INTO ledger_dm.link_log",
+        "ms": 19
+      },
+      {
+        "step": "INSERT INTO ledger_dm.edges",
+        "ms": 605
+      },
+      {
+        "step": "INSERT INTO ledger_dm.identity_log (org_id, actor, person_id, op, tier, confiden",
+        "ms": 22
+      },
+      {
+        "step": "INSERT INTO ledger_dm.identities",
+        "ms": 23
+      },
+      {
+        "step": "CREATE TABLE ledger_dm.anchors AS",
+        "ms": 447
+      },
+      {
+        "step": "CREATE TABLE ledger_dm.subject_edges AS",
+        "ms": 616
+      },
+      {
+        "step": "CREATE TABLE ledger_dm.pr_ticket AS",
+        "ms": 68
+      },
+      {
+        "step": "INSERT INTO ledger_dm.work_items",
+        "ms": 434
+      },
+      {
+        "step": "UPDATE ledger_dm.work_items w SET state = 'closed', last_at = greatest(w.last_at",
+        "ms": 27
+      },
+      {
+        "step": "INSERT INTO ledger_dm.work_members",
+        "ms": 815
+      },
+      {
+        "step": "INSERT INTO ledger_dm.work_members",
+        "ms": 1995
+      },
+      {
+        "step": "INSERT INTO ledger_dm.work_members",
+        "ms": 1283
+      },
+      {
+        "step": "INSERT INTO ledger_dm.work_members",
+        "ms": 77
+      },
+      {
+        "step": "DROP TABLE ledger_dm.anchors, ledger_dm.subject_edges, ledger_dm.pr_ticket",
+        "ms": 11
+      },
+      {
+        "step": "VACUUM ANALYZE ledger_dm.edges",
+        "ms": 163
+      },
+      {
+        "step": "VACUUM ANALYZE ledger_dm.link_log",
+        "ms": 241
+      },
+      {
+        "step": "VACUUM ANALYZE ledger_dm.work_items",
+        "ms": 107
+      },
+      {
+        "step": "VACUUM ANALYZE ledger_dm.work_members",
+        "ms": 103
+      },
+      {
+        "step": "VACUUM ANALYZE ledger_dm.identities",
+        "ms": 17
+      }
+    ]
+  },
+  "counts": {
+    "edges": 187396,
+    "inferred": 28545,
+    "decided": 601,
+    "bridges": 115440,
+    "linkLog": 35615,
+    "identities": 5400,
+    "appliedIdentities": 2000,
+    "workItems": 123757,
+    "mergedWorkItems": 300,
+    "workMembers": 162175,
+    "edgeBytes": 73572352,
+    "refBytes": 94666752,
+    "linkLogBytes": 20635648,
+    "workMemberBytes": 102686720
+  },
+  "links": [
+    {
+      "name": "append-100-refs",
+      "runs": 50,
+      "p50": 29.87,
+      "p95": 68.25
+    },
+    {
+      "name": "append-100-edges",
+      "runs": 50,
+      "p50": 20.79,
+      "p95": 40.48
+    },
+    {
+      "name": "link-log-append-100",
+      "runs": 50,
+      "p50": 7.9,
+      "p95": 11.17
+    },
+    {
+      "name": "chain-refs",
+      "runs": 50,
+      "p50": 4.94,
+      "p95": 6.22
+    },
+    {
+      "name": "chain-edges",
+      "runs": 50,
+      "p50": 5.16,
+      "p95": 5.9
+    },
+    {
+      "name": "append-100-two-writers",
+      "runs": 100,
+      "p50": 44.22,
+      "p95": 55.82
+    },
+    {
+      "name": "append-100-two-writers-plus-linker",
+      "runs": 100,
+      "p50": 52.09,
+      "p95": 64.71
+    }
+  ],
+  "quality": {
+    "nodes": {
+      "truePositive": 2900,
+      "falsePositive": 30,
+      "falseNegative": 0,
+      "precision": 0.9897610921501706,
+      "recall": 1
+    },
+    "edges": {
+      "truePositive": 4300,
+      "falsePositive": 54,
+      "falseNegative": 0,
+      "precision": 0.9875976113918236,
+      "recall": 1
+    },
+    "triggers": {
+      "truePositive": 100,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "trueNegative": 200,
+      "correctTokenCost": 100,
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  "work": [
+    {
+      "name": "work-read-sampled",
+      "runs": 50,
+      "p50": 2.84,
+      "p95": 4.17
+    },
+    {
+      "name": "work-read-fixture-chain",
+      "runs": 50,
+      "p50": 1.75,
+      "p95": 2.16
+    },
+    {
+      "name": "work-merge-remap",
+      "runs": 50,
+      "p50": 2.19,
+      "p95": 3.59
+    }
+  ],
+  "timelines": [
+    {
+      "window": "today",
+      "groups": [26, 26],
+      "workGroups": 14,
+      "duplicatedAcrossPages": 0,
+      "page1": {
+        "name": "work-timeline-today",
+        "runs": 50,
+        "p50": 8.96,
+        "p95": 9.89
+      },
+      "page2": {
+        "name": "work-timeline-today-page-2",
+        "runs": 50,
+        "p50": 8.8,
+        "p95": 9.7
+      }
+    },
+    {
+      "window": "week",
+      "groups": [26, 26],
+      "workGroups": 14,
+      "duplicatedAcrossPages": 0,
+      "page1": {
+        "name": "work-timeline-week",
+        "runs": 50,
+        "p50": 58.15,
+        "p95": 60.84
+      },
+      "page2": {
+        "name": "work-timeline-week-page-2",
+        "runs": 50,
+        "p50": 57.59,
+        "p95": 61.77
+      }
+    }
+  ],
+  "snapshot": {
+    "checked": true,
+    "remappedWork": "wrk_ca63680030c2e21f47de94e148",
+    "pinnedPageUnchanged": true,
+    "livePageChanged": true
+  },
+  "identity": [
+    {
+      "name": "identity-hard-map",
+      "runs": 50,
+      "p50": 6.25,
+      "p95": 7.04
+    },
+    {
+      "name": "identity-projection",
+      "runs": 50,
+      "p50": 6.2,
+      "p95": 7.66
+    },
+    {
+      "name": "identity-log-as-of",
+      "runs": 50,
+      "p50": 6.31,
+      "p95": 7.62
+    },
+    {
+      "name": "identity-suggestions",
+      "runs": 50,
+      "p50": 0.25,
+      "p95": 0.29
+    }
+  ],
+  "trigger": {
+    "outcome": {
+      "fired": ["trg_dm_p0_a", "trg_dm_p0_b", "trg_dm_p0_c"],
+      "replayed": []
+    },
+    "cases": [
+      {
+        "name": "late-extracted-link-reevaluate",
+        "runs": 50,
+        "p50": 10.33,
+        "p95": 13.83
+      },
+      {
+        "name": "late-inferred-link-no-eval",
+        "runs": 50,
+        "p50": 2.17,
+        "p95": 7
+      }
+    ]
+  },
+  "search": {
+    "readers": 2,
+    "writers": "2 x append-100 rolled back every 100 ms",
+    "scanCap": 2000,
+    "frequencies": [
+      {
+        "word": "scheduler",
+        "df": 24113
+      },
+      {
+        "word": "billing",
+        "df": 24284
+      },
+      {
+        "word": "notifications",
+        "df": 42238
+      },
+      {
+        "word": "analytics",
+        "df": 42173
+      },
+      {
+        "word": "auth",
+        "df": 24181
+      },
+      {
+        "word": "search",
+        "df": 42218
+      },
+      {
+        "word": "retry",
+        "df": 40170
+      },
+      {
+        "word": "lease",
+        "df": 20255
+      },
+      {
+        "word": "rollup",
+        "df": 0
+      },
+      {
+        "word": "invoice",
+        "df": 29731
+      },
+      {
+        "word": "deploy",
+        "df": 6
+      },
+      {
+        "word": "flaky",
+        "df": 3
+      },
+      {
+        "word": "staging",
+        "df": 137964
+      },
+      {
+        "word": "canary",
+        "df": 13556
+      },
+      {
+        "word": "regression",
+        "df": 127870
+      }
+    ],
+    "idle": [
+      {
+        "name": "baseline/common",
+        "runs": 50,
+        "p50": 165.67,
+        "p95": 178.3,
+        "max": 180.51,
+        "hits": 26
+      },
+      {
+        "name": "baseline/broad",
+        "runs": 50,
+        "p50": 4.72,
+        "p95": 6.07,
+        "max": 6.82,
+        "hits": 26
+      },
+      {
+        "name": "baseline/medium",
+        "runs": 50,
+        "p50": 1.72,
+        "p95": 2.87,
+        "max": 2.89,
+        "hits": 6
+      },
+      {
+        "name": "baseline/rare",
+        "runs": 50,
+        "p50": 1.51,
+        "p95": 2.23,
+        "max": 2.56,
+        "hits": 4
+      },
+      {
+        "name": "baseline/no-match",
+        "runs": 50,
+        "p50": 1.29,
+        "p95": 1.56,
+        "max": 2.9,
+        "hits": 0
+      },
+      {
+        "name": "window-30d/common",
+        "runs": 50,
+        "p50": 140.41,
+        "p95": 152.97,
+        "max": 153.34,
+        "hits": 26
+      },
+      {
+        "name": "window-30d/broad",
+        "runs": 50,
+        "p50": 4.55,
+        "p95": 5.79,
+        "max": 5.99,
+        "hits": 26
+      },
+      {
+        "name": "window-30d/medium",
+        "runs": 50,
+        "p50": 1.78,
+        "p95": 2.2,
+        "max": 2.73,
+        "hits": 6
+      },
+      {
+        "name": "window-30d/rare",
+        "runs": 50,
+        "p50": 1.6,
+        "p95": 3.16,
+        "max": 3.62,
+        "hits": 4
+      },
+      {
+        "name": "window-30d/no-match",
+        "runs": 50,
+        "p50": 1.3,
+        "p95": 1.67,
+        "max": 1.92,
+        "hits": 0
+      },
+      {
+        "name": "two-phase/common",
+        "runs": 50,
+        "p50": 30.12,
+        "p95": 31.66,
+        "max": 32.84,
+        "hits": 26
+      },
+      {
+        "name": "two-phase/broad",
+        "runs": 50,
+        "p50": 21.35,
+        "p95": 22.52,
+        "max": 23.97,
+        "hits": 26
+      },
+      {
+        "name": "two-phase/medium",
+        "runs": 50,
+        "p50": 76.79,
+        "p95": 80.58,
+        "max": 80.6,
+        "hits": 6
+      },
+      {
+        "name": "two-phase/rare",
+        "runs": 50,
+        "p50": 21.88,
+        "p95": 22.87,
+        "max": 24.78,
+        "hits": 4
+      },
+      {
+        "name": "two-phase/no-match",
+        "runs": 50,
+        "p50": 20.43,
+        "p95": 22.39,
+        "max": 24.69,
+        "hits": 0
+      },
+      {
+        "name": "two-phase-forced-tail/common",
+        "runs": 50,
+        "p50": 185.43,
+        "p95": 199.99,
+        "max": 202.06,
+        "hits": 26
+      },
+      {
+        "name": "two-phase-forced-tail/broad",
+        "runs": 50,
+        "p50": 272.63,
+        "p95": 290.03,
+        "max": 291.45,
+        "hits": 26
+      },
+      {
+        "name": "two-phase-forced-tail/medium",
+        "runs": 50,
+        "p50": 81.17,
+        "p95": 83.29,
+        "max": 84.1,
+        "hits": 6
+      },
+      {
+        "name": "two-phase-forced-tail/rare",
+        "runs": 50,
+        "p50": 21.68,
+        "p95": 22.77,
+        "max": 28.2,
+        "hits": 4
+      },
+      {
+        "name": "two-phase-forced-tail/no-match",
+        "runs": 50,
+        "p50": 20.42,
+        "p95": 22.27,
+        "max": 22.45,
+        "hits": 0
+      },
+      {
+        "name": "expanding-windows/common",
+        "runs": 50,
+        "p50": 170.92,
+        "p95": 181.39,
+        "max": 182.25,
+        "hits": 26
+      },
+      {
+        "name": "expanding-windows/broad",
+        "runs": 50,
+        "p50": 4.34,
+        "p95": 5.06,
+        "max": 6.34,
+        "hits": 26
+      },
+      {
+        "name": "expanding-windows/medium",
+        "runs": 50,
+        "p50": 128.41,
+        "p95": 131.97,
+        "max": 133.24,
+        "hits": 6
+      },
+      {
+        "name": "expanding-windows/rare",
+        "runs": 50,
+        "p50": 2.11,
+        "p95": 2.62,
+        "max": 2.69,
+        "hits": 4
+      },
+      {
+        "name": "expanding-windows/no-match",
+        "runs": 50,
+        "p50": 1.76,
+        "p95": 2.17,
+        "max": 2.19,
+        "hits": 0
+      }
+    ],
+    "loaded": [
+      {
+        "name": "baseline/common",
+        "runs": 50,
+        "p50": 190.47,
+        "p95": 207.56,
+        "max": 213.64,
+        "hits": 26
+      },
+      {
+        "name": "baseline/broad",
+        "runs": 50,
+        "p50": 4.76,
+        "p95": 8.04,
+        "max": 9.58,
+        "hits": 26
+      },
+      {
+        "name": "baseline/medium",
+        "runs": 50,
+        "p50": 3.59,
+        "p95": 6.34,
+        "max": 6.8,
+        "hits": 6
+      },
+      {
+        "name": "baseline/rare",
+        "runs": 50,
+        "p50": 2.49,
+        "p95": 5.7,
+        "max": 7.63,
+        "hits": 4
+      },
+      {
+        "name": "baseline/no-match",
+        "runs": 50,
+        "p50": 1.79,
+        "p95": 3.3,
+        "max": 5.3,
+        "hits": 0
+      },
+      {
+        "name": "window-30d/common",
+        "runs": 50,
+        "p50": 165.51,
+        "p95": 173.25,
+        "max": 177.56,
+        "hits": 26
+      },
+      {
+        "name": "window-30d/broad",
+        "runs": 50,
+        "p50": 4.72,
+        "p95": 5.47,
+        "max": 9.18,
+        "hits": 26
+      },
+      {
+        "name": "window-30d/medium",
+        "runs": 50,
+        "p50": 2.54,
+        "p95": 5.04,
+        "max": 8.91,
+        "hits": 6
+      },
+      {
+        "name": "window-30d/rare",
+        "runs": 50,
+        "p50": 2.33,
+        "p95": 3.79,
+        "max": 4.28,
+        "hits": 4
+      },
+      {
+        "name": "window-30d/no-match",
+        "runs": 50,
+        "p50": 1.93,
+        "p95": 2.55,
+        "max": 2.84,
+        "hits": 0
+      },
+      {
+        "name": "two-phase/common",
+        "runs": 50,
+        "p50": 30.91,
+        "p95": 32.92,
+        "max": 33.5,
+        "hits": 26
+      },
+      {
+        "name": "two-phase/broad",
+        "runs": 50,
+        "p50": 22.47,
+        "p95": 27.12,
+        "max": 33.67,
+        "hits": 26
+      },
+      {
+        "name": "two-phase/medium",
+        "runs": 50,
+        "p50": 23.19,
+        "p95": 84.88,
+        "max": 85.91,
+        "hits": 6
+      },
+      {
+        "name": "two-phase/rare",
+        "runs": 50,
+        "p50": 22.61,
+        "p95": 25.85,
+        "max": 26.96,
+        "hits": 4
+      },
+      {
+        "name": "two-phase/no-match",
+        "runs": 50,
+        "p50": 23.33,
+        "p95": 57.08,
+        "max": 75.62,
+        "hits": 0
+      },
+      {
+        "name": "two-phase-forced-tail/common",
+        "runs": 50,
+        "p50": 177.3,
+        "p95": 222.97,
+        "max": 230.76,
+        "hits": 26
+      },
+      {
+        "name": "two-phase-forced-tail/broad",
+        "runs": 50,
+        "p50": 306.98,
+        "p95": 332.17,
+        "max": 336.18,
+        "hits": 26
+      },
+      {
+        "name": "two-phase-forced-tail/medium",
+        "runs": 50,
+        "p50": 33.17,
+        "p95": 88.19,
+        "max": 88.5,
+        "hits": 6
+      },
+      {
+        "name": "two-phase-forced-tail/rare",
+        "runs": 50,
+        "p50": 22.47,
+        "p95": 26.46,
+        "max": 28.26,
+        "hits": 4
+      },
+      {
+        "name": "two-phase-forced-tail/no-match",
+        "runs": 50,
+        "p50": 22.79,
+        "p95": 67.34,
+        "max": 73.15,
+        "hits": 0
+      },
+      {
+        "name": "expanding-windows/common",
+        "runs": 50,
+        "p50": 11.71,
+        "p95": 15.14,
+        "max": 16.15,
+        "hits": 26
+      },
+      {
+        "name": "expanding-windows/broad",
+        "runs": 50,
+        "p50": 3.2,
+        "p95": 6.42,
+        "max": 7.5,
+        "hits": 26
+      },
+      {
+        "name": "expanding-windows/medium",
+        "runs": 50,
+        "p50": 4.44,
+        "p95": 109.99,
+        "max": 112.14,
+        "hits": 6
+      },
+      {
+        "name": "expanding-windows/rare",
+        "runs": 50,
+        "p50": 3.37,
+        "p95": 5.01,
+        "max": 6.63,
+        "hits": 4
+      },
+      {
+        "name": "expanding-windows/no-match",
+        "runs": 50,
+        "p50": 3.71,
+        "p95": 88.88,
+        "max": 90.74,
+        "hits": 0
+      }
+    ],
+    "worst": {
+      "idle": [
+        {
+          "option": "baseline",
+          "worstP95": 178.297126,
+          "worstMax": 180.511563
+        },
+        {
+          "option": "window-30d",
+          "worstP95": 152.97309,
+          "worstMax": 153.337815
+        },
+        {
+          "option": "two-phase",
+          "worstP95": 80.577967,
+          "worstMax": 80.602171
+        },
+        {
+          "option": "two-phase-forced-tail",
+          "worstP95": 290.033178,
+          "worstMax": 291.446627
+        },
+        {
+          "option": "expanding-windows",
+          "worstP95": 181.392323,
+          "worstMax": 182.252915
+        }
+      ],
+      "loaded": [
+        {
+          "option": "baseline",
+          "worstP95": 207.555451,
+          "worstMax": 213.641661
+        },
+        {
+          "option": "window-30d",
+          "worstP95": 173.254882,
+          "worstMax": 177.564351
+        },
+        {
+          "option": "two-phase",
+          "worstP95": 84.878403,
+          "worstMax": 85.913557
+        },
+        {
+          "option": "two-phase-forced-tail",
+          "worstP95": 332.170953,
+          "worstMax": 336.180397
+        },
+        {
+          "option": "expanding-windows",
+          "worstP95": 109.98642,
+          "worstMax": 112.142206
+        }
+      ]
+    },
+    "appends": {
+      "name": "append-100-rolled-back",
+      "runs": 868,
+      "p50": 22.58,
+      "p95": 35.71
+    },
+    "ginFastupdate": {
+      "off": {
+        "worst": {
+          "idle": [
+            {
+              "option": "baseline",
+              "worstP95": 177.243846,
+              "worstMax": 183.301348
+            },
+            {
+              "option": "window-30d",
+              "worstP95": 147.944555,
+              "worstMax": 150.87179
+            },
+            {
+              "option": "ordered-two-phase",
+              "worstP95": 83.307417,
+              "worstMax": 84.719703
+            },
+            {
+              "option": "expanding-windows",
+              "worstP95": 175.362991,
+              "worstMax": 179.78737
+            }
+          ],
+          "loaded": [
+            {
+              "option": "baseline",
+              "worstP95": 204.298129,
+              "worstMax": 211.694364
+            },
+            {
+              "option": "window-30d",
+              "worstP95": 168.67594,
+              "worstMax": 170.422169
+            },
+            {
+              "option": "ordered-two-phase",
+              "worstP95": 86.978742,
+              "worstMax": 87.705068
+            },
+            {
+              "option": "expanding-windows",
+              "worstP95": 190.003891,
+              "worstMax": 195.031825
+            }
+          ]
+        },
+        "appends": {
+          "name": "append-100-rolled-back",
+          "runs": 598,
+          "p50": 36.2,
+          "p95": 56.11
+        }
+      },
+      "on": {
+        "worst": {
+          "idle": [
+            {
+              "option": "baseline",
+              "worstP95": 179.322286,
+              "worstMax": 179.590998
+            },
+            {
+              "option": "window-30d",
+              "worstP95": 148.097387,
+              "worstMax": 148.499414
+            },
+            {
+              "option": "ordered-two-phase",
+              "worstP95": 83.349676,
+              "worstMax": 85.232703
+            },
+            {
+              "option": "expanding-windows",
+              "worstP95": 169.523793,
+              "worstMax": 171.843557
+            }
+          ],
+          "loaded": [
+            {
+              "option": "baseline",
+              "worstP95": 195.096995,
+              "worstMax": 195.335215
+            },
+            {
+              "option": "window-30d",
+              "worstP95": 160.177429,
+              "worstMax": 165.439056
+            },
+            {
+              "option": "ordered-two-phase",
+              "worstP95": 82.474674,
+              "worstMax": 87.732326
+            },
+            {
+              "option": "expanding-windows",
+              "worstP95": 96.056556,
+              "worstMax": 148.193049
+            }
+          ]
+        },
+        "appends": {
+          "name": "append-100-rolled-back",
+          "runs": 446,
+          "p50": 24.19,
+          "p95": 37.93
+        }
+      }
+    }
+  }
+}

@@ -17,6 +17,9 @@
     "seed": "bun bench/seed.ts",
     "bench": "bun bench/run.ts",
     "bench:search": "bun bench/search-ingest.ts",
+    "bench:data-model": "bun bench/data-model-run.ts",
+    "bench:data-model-tail": "bun bench/data-model-tail.ts",
+    "seed:stream": "bun bench/data-model-seed.ts",
     "test:postgres": "LEDGER_TEST_POSTGRES=1 bun test tests/store.test.ts"
   },
   "dependencies": {
