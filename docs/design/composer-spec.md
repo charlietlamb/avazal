@@ -7,7 +7,7 @@ Decisions the boards carry:
 - Approved typography: Paper "Charlie 2" → "avazal chat" → "03 · Approved · Native system composer · 14 / 20" (`2EME-0`). Composer text inherits the shared native system font (`font-sans`); editor and placeholder are 14 / 20 regular (`text-sm`), matching Codex desktop’s default size and line height. Cursor’s conversation scale also defaults to 14px. File pills and Send retain their 12 / 16 sizing.
 - Every composer popover is the ⌘K menu (`MENU_SURFACE`, `MENU_ITEM` 32px, `MENU_LABEL`, `MENU_HINT`, `<Kbd>`): the @ menu, # and : menus, + menu, schedule. `COMPOSER_POPOVER`, `COMPOSER_ROW` (28px), `COMPOSER_ROW_NOTE` and `COMPOSER_HEADING` go away.
 - No formatting bar. The composer is the editor plus one row of buttons (+, emoji, More, Send). Bold, italic, lists and code come from the keyboard only, or from Slack markup: typing `*bold*`, `_italic_`, `~strike~`, `` `code` `` or `[label](url)` formats the span as it closes, `- `, `1. `, `> ` and ```` ``` ```` at the start of a line start a list, quote or code block, and pasted text in the same markup (including `**bold**`, `~~strike~~` and fenced blocks) lands formatted. One grammar (`chat/composer/markup*.ts`) serves typing and paste. The Aa button, `FormattingBar`, its link field and `CodeLanguageMenu` go away (board 78 is on the superseded page).
-- Mentions follow Slack, the same in the composer and the stream (section 5, board 50): `@Name` and `@group` are `InlineRef` with `tone="mention"` (`mention` on `mention-surface`), no icon, the same height, radius, sides and weight as channel and link references. Channels and links are `InlineRef` references (DESIGN.md, Inline text): a quiet `chip` tile with a muted `#` before the name. Anything that includes you (`@you`, a group you're in, `@here`, `@channel`, `@everyone`) uses `tone="attention"` (`attention` on `attention-surface`). The message row itself doesn't change. New tokens: `mention` (dark `#1D9BD1`, light `#1264A3`) and `mention-surface` (`#1D9BD1` at 13% dark, 10% light).
+- Mentions follow Slack, the same in the composer and the stream (section 5, board 50): `@Name` and `@group` are `InlineRef` with `tone="mention"` (`mention` on `mention-surface`), no icon, the same height, radius, sides and weight as channel and link references. Channels and links are `InlineRef` references ([shared InlineRef](system-reference.md#actions-inline-content-and-forms)): a quiet `chip` tile with a muted `#` before the name. Anything that includes you (`@you`, a group you're in, `@here`, `@channel`, `@everyone`) uses `tone="attention"` (`attention` on `attention-surface`). The message row itself doesn't change. New tokens: `mention` (dark `#1D9BD1`, light `#1264A3`) and `mention-surface` (`#1D9BD1` at 13% dark, 10% light).
 - @ opens one menu for everything: people, groups, channels, mail threads and events (parked), then here / channel.
 - Text carets are `ink` (foreground), never `brand`.
 - Brand appears once: the send button when there's something to send (and its dialogs' confirm buttons).
@@ -30,7 +30,7 @@ The composer is the `Composer` compound (`apps/web/src/components/chat/composer/
 | Frame and card | `Composer.Frame`, `Composer.Card`, `Composer.Body`, `Composer.EditCard` | Frame: the `section`, the drop target (`ComposerDropOverlay`) and hidden file input when `capabilities.attach`. Card: `COMPOSER_CARD` (`composer-card-class.ts`), the C6 outlined card below, shared with the Agents run editor (see agents spec) and the run reply. Body: 12 / 8 / 8 padding, 6px gap. EditCard: `alpha-4`, edge ring. | 77, 84, 86 |
 | `Composer.Header`, `Composer.HeaderAction`, `Composer.Scheduled` | `composer-header*.tsx`, `composer-scheduled.tsx` | 36px strip inside the top of the card, `border-subtle` rule; Scheduled renders it only when something is scheduled. | 83 |
 | `Composer.Input` | `composer-input.tsx` | 14 / 20 native-system `ink-body` editor, `ink` caret, placeholder (or "Add a message, if you like" with files), 40vh max; forwarding uses the same typography. | all |
-| `Composer.Attachments` | `composer-attachments.tsx`, `composer-file.tsx` | Wrapping row of `ComposerFile` on the shared `FileChip` (`packages/ui`): remove ×, percent and bar while uploading, "Upload failed · Retry". | 81 |
+| `Composer.Attachments` | [attachments](../../apps/web/src/components/chat/composer/attachments) | One horizontal strip of 48px tiles with removal, progress, retry and preview. See below; the 24px sent-message `FileChip` is not used here. | CA2, supersedes 81 geometry |
 | `Composer.Toolbar`, `Plus`, `Emoji`, `More`, `Spacer` | `composer-toolbar.tsx`, `composer-plus.tsx`, … | 28px row; + is the 24px round `chip` opening `PlusMenu` (`DropdownMenuContent`, 280px, `KbdChord`s); tools are `ComposerTool` (24px, `ink-faint`). | 77, 80 |
 | `Composer.Waiting`, `Composer.Submit`, `Composer.Schedule` | `composer-waiting.tsx`, `composer-submit.tsx`, `composer-schedule.tsx` | "Waiting for N uploads"; the 24px split button (`Kbd variant="brand-tile"`); the caret and `SendLaterMenu` (renders nothing without `scheduleSend`). | 81, 82 |
 | `Composer.Suggestions` | `composer-suggestions.tsx`, `suggestions/*` | `SuggestionMenu` (`packages/ui`): @ is 380px with People, Groups, Channels, then here / channel / everyone; # and : 280px; nothing matches line; ↑↓ ↵ Esc footer. Rows per kind through a registry. | 79 |
@@ -46,12 +46,20 @@ The composer is the `Composer` compound (`apps/web/src/components/chat/composer/
 | Element | Value |
 |---|---|
 | Card | C6 Outlined (below): `raised` fill, 12px `rounded-panel`, `shadow-composer`; focused `shadow-composer-focus`. Padding 12 / 8 / 8, 6px gap; toolbar 2px from the left. No drop shadow. |
-| Editor | 15 / 22 `ink`, `px-2`; placeholder `ink-subtle`. Grows to 40% of the panel, then scrolls inside. |
+| Editor | 14 / 20 native system, `px-2`; placeholder `ink-subtle`. Grows to 40% of the panel, then scrolls inside. |
 | Placeholder | Message #channel · Message Maya Chen · Message Jonas Weber (Northwind) · Message Maya, Daniel, Priya · Jot something down (self) · Reply… (thread). |
 | Tokens | As in the stream: Slack mentions (`mention` on `mention-surface` for others, `attention` on `attention-surface` when it includes you) for people and groups; `InlineRef` for channels and link tokens. Inline code `alpha-8` mono. |
 | Toolbar | Only buttons: +, emoji, More, then Send. `COMPOSER_TOOL` 24px, 16px glyphs in a 24×24 viewBox with 1.75 stroke, `ink-muted`, hover `alpha-4`, open `alpha-8` + `ink-secondary`. |
 | Keys | ↵ or ⌘↵ sends, ⇧↵ new line, ↑ in an empty composer edits your last message, ⌘U upload, ⇧⌘↵ snippet. Formatting: ⌘B, ⌘I, ⇧⌘X, ⇧⌘8, ⇧⌘7, ⇧⌘9, ⇧⌘C, ⌥⇧⌘C. |
 | Drop | Whole composer is the target: 1.5px dashed `brand/60` ring over a 92% `panel` wash, "Drop files to attach" 13 / 20 medium `ink-secondary`. |
+
+## Attachment tiles
+
+Paper “Charlie 2” → “Composer attachments” → CA2, Option B “48 slim”. Keep order editor → attachments → toolbar, with the thread broadcast checkbox before the toolbar. A single padded row scrolls sideways, never wraps, and shows a 40px fade only when there is content offscreen. Keep 6px between tiles.
+
+- Use 48px image/video thumbnails from the local preview; the uploaded video tile shows a small play and duration badge. Files with no decodable preview (including restored drafts) use a 176 × 48 card, narrowed to 152px at the 352px container breakpoint. Keep the type glyph, truncated filename and metadata visible without reflow.
+- Pending tiles show progress and a 2px bar; failed tiles stay put, show Retry and have a destructive ring. Sending is blocked until pending/failed files are resolved or removed. The adjacent live status says “Waiting for N uploads” or “Retry or remove N files”.
+- Hover and focus reveal removal without moving the tile. Arrow keys move among attachments, Backspace/Delete removes and Enter opens the preview. Keep removal accessible to keyboard and touch. See [attachment styles](../../apps/web/src/components/chat/composer/attachments/attachment-styles.ts) and [keyboard handling](../../apps/web/src/components/chat/composer/attachments/attachment-cover.tsx).
 
 ## @ menu and mentions (79)
 
@@ -125,7 +133,7 @@ Gaps: Canvas, List, Workflows and Apps are Slack link-outs (no write routes). Ma
 ## Phase B plan (one agent, in order; done)
 
 1. Menus: move `PlusMenu` and `ComposerSuggestions` onto the `MENU_*` look (the @ menu with groups and the keycap footer); delete `COMPOSER_POPOVER`, `COMPOSER_ROW`, `COMPOSER_ROW_NOTE`, `COMPOSER_HEADING`.
-2. Card and editor: 15 / 22 editor, focused `edge` ring, drop overlay ring. Mentions: add `mention` and `mention-surface` tokens, restyle member, group, channel and broadcast mentions in `rich-inline.tsx` to the Slack look, and use the same component in the composer. Message rows don't change. Update DESIGN.md.
+2. Card and editor: focused `edge` ring and drop overlay ring. The approved editor size is 14 / 20 (see above). Mentions: add `mention` and `mention-surface` tokens, restyle member, group, channel and broadcast mentions in `rich-inline.tsx` to the Slack look, and use the same component in the composer. Message rows don't change. Update DESIGN.md.
 3. Remove the Aa button, `FormattingBar` and `CodeLanguageMenu`; keep the keyboard formatting shortcuts.
 4. Attachments: render composer files with `FileChip` (remove ×, uploading and failed states) instead of the 212 × 44 `AttachmentChip`; "Waiting for N uploads" beside a disabled Send.
 5. Scheduled strip as the surface `header`; check the schedule menu and dialog against the board.
@@ -138,9 +146,11 @@ Gaps: Canvas, List, Workflows and Apps are Slack link-outs (no write routes). Ma
 
 `/dev/chat?state=design` in light and dark at 1440 and in the thread pane: idle, focused, typing with pills, the @ menu (empty, filtered, nothing matches), # and : menus, + menu, uploads (uploading, ready, failed), schedule menu and Pick a time, scheduled strip, editing, snippet dialog, each notice. The stream must not move when the composer switches to a notice or the formatting row opens.
 
+The [C6 browser spec](../../apps/web/e2e/specs/57-composer-outline.spec.ts) covers the current card. The [October validation](composer-refinement-validation.md) records the native font measurement and the previous 24px file pills; its [focused composer spec](../../apps/web/e2e/design-specs/composer-refinement.spec.ts) is under the separate [design Playwright config](../../apps/web/e2e/design.config.ts) and still asserts superseded pill/card geometry. Its cases are useful as a checklist (removal, send gating, and typed @), not proof of current geometry.
+
 ## Approved composer refinement · 28 October
 
-Paper Charlie 2 → avazal chat → “01 · Exact Avazal run · icon cleanup” (`2DXL-0`), file variant `2E3B-0`, is the approved refinement. Preserve the Avazal run card, spacing, file chips and split send control. Use consistent 16px plus, smile and ellipsis glyphs in the existing 24px buttons. Order channel and thread composers as editor → attachments → toolbar (thread broadcast checkbox remains before the toolbar).
+Paper Charlie 2 → avazal chat → “01 · Exact Avazal run · icon cleanup” (`2DXL-0`), file variant `2E3B-0`, is the approved refinement. The card and 24px file-pill geometry were later replaced by C6 and CA2 above. Preserve the split send control and editor → attachments → toolbar ordering. Use consistent 16px plus, smile and ellipsis glyphs in the existing 24px buttons. Order channel and thread composers as editor → attachments → toolbar (thread broadcast checkbox remains before the toolbar).
 
 The @ toolbar button is removed. Typing @ still opens mention suggestions.
 
