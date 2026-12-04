@@ -9,7 +9,16 @@
     "./trigger": "./src/trigger.ts",
     "./store": "./src/store.ts",
     "./postgres/store": "./src/postgres/store.ts",
-    "./postgres/local": "./src/postgres/local.ts"
+    "./postgres/local": "./src/postgres/local.ts",
+    "./links": "./src/links/linker.ts",
+    "./links/input": "./src/links/link-input.ts",
+    "./links/link": "./src/links/link.ts",
+    "./links/policy": "./src/links/policy.ts",
+    "./links/judge": "./src/links/judge.ts",
+    "./links/fake-judge": "./src/links/fake-judge.ts",
+    "./links/jev-judge": "./src/links/jev-judge.ts",
+    "./links/budget": "./src/links/budget.ts",
+    "./links/revise": "./src/links/revise.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
