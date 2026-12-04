@@ -56,7 +56,7 @@ export const inferredRow = (
       op: "assert",
       from: decision.source,
       to: decision.target,
-      rel: decision.sourceKind === "thread" ? "discusses" : "implements",
+      rel: decision.rel,
       tier: "inferred",
       confidence: rounded(decision.final),
       method: decision.judge === undefined ? "score" : "judge",
@@ -93,6 +93,28 @@ export const identityRow = (
       tier: "inferred",
       confidence: rounded(decision.p),
       method: "judge",
+      linkerVersion: version,
+      evidence: [],
+    },
+    afterSeq
+  );
+
+export const mergedRow = (
+  orgId: string,
+  merge: { readonly from: string; readonly into: string },
+  afterSeq: number,
+  version: string
+) =>
+  row(
+    {
+      organizationId: orgId,
+      op: "assert",
+      from: merge.from,
+      to: merge.into,
+      rel: "merged_into",
+      tier: "extracted",
+      confidence: 1,
+      method: "work-cluster",
       linkerVersion: version,
       evidence: [],
     },

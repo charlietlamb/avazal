@@ -1,7 +1,11 @@
 import type { FixtureEvent } from "../fixture-event";
 import { hardActorTruths, hardPeople } from "./hard-actors";
+import type { Built } from "./hard-built";
 import { buildItem } from "./hard-item";
+import { planOf } from "./hard-plan";
+import { buildShared } from "./hard-shared";
 import { buildShowcase } from "./hard-showcase";
+import { factsOf } from "./shared-facts";
 
 export type HardCategory =
   | "explicit-url"
@@ -60,6 +64,17 @@ export interface HardPerson {
   readonly verifiedEmails: readonly string[];
 }
 
+export type SharedKind = "standup" | "multi-thread" | "deploy";
+
+export interface HardShared {
+  readonly events: readonly string[];
+  readonly items: readonly string[];
+  readonly kind: SharedKind;
+  readonly orgId: string;
+  readonly split: "dev" | "test" | "showcase";
+  readonly subject: string;
+}
+
 export interface HardActorTruth {
   readonly actor: string;
   readonly hints: {
@@ -78,19 +93,25 @@ const byTime = (a: FixtureEvent, b: FixtureEvent) =>
   a.input.idempotencyKey.localeCompare(b.input.idempotencyKey);
 
 export const makeHardSet = (options: { workItems?: number } = {}) => {
-  const built = [
-    ...Array.from({ length: options.workItems ?? DEFAULT_WORK_ITEMS }, (_, n) =>
-      buildItem(n)
-    ).flat(),
-    ...buildShowcase(),
-  ];
-  const events = built.flatMap((item) => item.events).sort(byTime);
+  const items = Array.from(
+    { length: options.workItems ?? DEFAULT_WORK_ITEMS },
+    (_, n) => ({ plan: planOf(n), built: buildItem(n) })
+  );
+  const built = [...items.flatMap((item) => item.built), ...buildShowcase()];
+  const shared = buildShared(
+    items.map(({ plan, built: [real] }) => factsOf(plan, real as Built))
+  );
+  const events = [
+    ...built.flatMap((item) => item.events),
+    ...shared.flatMap((item) => item.events),
+  ].sort(byTime);
   const actors = new Set(
     events.flatMap(({ input }) => (input.actor ? [input.actor] : []))
   );
   return {
     events,
     workItems: built.map((item) => item.workItem),
+    shared: shared.map((item) => item.shared),
     links: built.flatMap((item) => item.links),
     people: hardPeople(),
     actors: hardActorTruths(actors),

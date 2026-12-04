@@ -24,6 +24,7 @@ export interface OrgRun {
   lastSeq: number;
   readonly orgId: string;
   readonly primary: Set<string>;
+  readonly primaryActors: Set<string>;
   readonly produced: Produced[];
   readonly requests: Map<string, ScoreRequest[]>;
   readonly state: OrgState;
@@ -71,6 +72,7 @@ const orgRun = (orgId: string, options: ExtractOptions): OrgRun => ({
   envelope: [],
   eventSubjects: new Map(),
   primary: new Set(),
+  primaryActors: new Set(),
   lastSeq: 0,
 });
 
@@ -88,6 +90,9 @@ export const extract = (
     if (options.isPrimary(input)) {
       run.primary.add(input.subject);
       run.primary.add(threadRootOf(input));
+      if (input.actor) {
+        run.primaryActors.add(input.actor);
+      }
     }
     const found = observe(run.state, input);
     for (const proposal of found.proposals) {

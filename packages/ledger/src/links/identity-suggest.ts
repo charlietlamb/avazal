@@ -1,16 +1,15 @@
 import { Effect, Either } from "effect";
-import type { CallRecord } from "./cascade";
+import { type CallRecord, failedCall } from "./cascade";
 import type { Clusters } from "./clusters";
 import type { ActorHint, Member } from "./identity";
 import { LinkJudge } from "./judge";
 import type { OrgState } from "./observe";
-import { identityPack } from "./prompts";
+import { type IdentityCandidate, identityPack } from "./prompts";
 
 export interface IdentityCase {
+  readonly candidates: readonly IdentityCandidate[];
   readonly hint: ActorHint;
-  readonly members: readonly Member[];
   readonly orgId: string;
-  readonly shared: readonly number[];
 }
 
 export interface IdentityDecision {
@@ -49,11 +48,8 @@ const holdsAccountIn = (member: Member, actor: string) => {
   );
 };
 
-const evidenceRank = (entry: {
-  readonly emailed: boolean;
-  readonly named: boolean;
-  readonly shared: number;
-}) => Number(entry.emailed) * 1000 + Number(entry.named) * 100 + entry.shared;
+const evidenceRank = (entry: IdentityCandidate) =>
+  Number(entry.emailed) * 1000 + Number(entry.named) * 100 + entry.shared;
 
 const rootsByPerson = (state: OrgState, clusters: Clusters) => {
   const roots = new Map<string, Set<string>>();
@@ -73,45 +69,88 @@ const overlap = (
   b: ReadonlySet<string> | undefined
 ) => (a && b ? [...a].filter((value) => b.has(value)).length : 0);
 
+const candidatesFor = (
+  hint: ActorHint,
+  members: Iterable<Member>,
+  roots: ReadonlyMap<string, ReadonlySet<string>>
+) => {
+  const displayed = new Set([...hint.names].map(normal));
+  const spelled = new Set(
+    [...hint.claimedEmails, ...hint.verifiedEmails].map(emailName)
+  );
+  return [...members]
+    .filter((member) => !holdsAccountIn(member, hint.actor))
+    .map((member): IdentityCandidate => {
+      const name = normal(member.displayName);
+      return {
+        member,
+        shared: overlap(roots.get(hint.actor), roots.get(member.personId)),
+        named: displayed.has(name) || spelled.has(name),
+        emailNamed: spelled.has(name),
+        emailed: member.verifiedEmails.some((email) =>
+          hint.claimedEmails.has(normal(email))
+        ),
+      };
+    })
+    .filter(({ shared, named, emailed }) => named || emailed || shared >= 2)
+    .sort((a, b) => evidenceRank(b) - evidenceRank(a))
+    .slice(0, 4);
+};
+
 export const identityCases = (
   orgId: string,
   state: OrgState,
-  clusters: Clusters
+  clusters: Clusters,
+  wanted: (actor: string) => boolean
 ) => {
   const { directory } = state;
   const roots = rootsByPerson(state, clusters);
   const cases: IdentityCase[] = [];
   for (const hint of directory.hints.values()) {
-    if (directory.person(hint.actor) || hint.actor.includes(":bot:")) {
+    if (
+      directory.person(hint.actor) ||
+      hint.actor.includes(":bot:") ||
+      !wanted(hint.actor)
+    ) {
       continue;
     }
-    const names = new Set([
-      ...[...hint.names].map(normal),
-      ...[...hint.claimedEmails, ...hint.verifiedEmails].map(emailName),
-    ]);
-    const scored = [...directory.members.values()]
-      .filter((member) => !holdsAccountIn(member, hint.actor))
-      .map((member) => ({
-        member,
-        shared: overlap(roots.get(hint.actor), roots.get(member.personId)),
-        named: names.has(normal(member.displayName)),
-        emailed: member.verifiedEmails.some((email) =>
-          hint.claimedEmails.has(normal(email))
-        ),
-      }))
-      .filter(({ shared, named, emailed }) => named || emailed || shared >= 2)
-      .sort((a, b) => evidenceRank(b) - evidenceRank(a))
-      .slice(0, 4);
-    if (scored.length > 0) {
-      cases.push({
-        orgId,
-        hint,
-        members: scored.map(({ member }) => member),
-        shared: scored.map(({ shared }) => shared),
-      });
+    const candidates = candidatesFor(hint, directory.members.values(), roots);
+    if (candidates.length > 0) {
+      cases.push({ orgId, hint, candidates });
     }
   }
   return cases;
+};
+
+const decisionsOf = (
+  item: IdentityCase,
+  answers: Readonly<Record<string, number>>,
+  suggestAbove: number
+) => {
+  const ps = item.candidates.map((_, i) => {
+    const answer = answers[`candidate_${i + 1}`];
+    return typeof answer === "number" && answer >= 0 && answer <= 1
+      ? answer
+      : undefined;
+  });
+  const complete = ps.every((p) => p !== undefined);
+  const scores = ps.map((p) => p ?? 0);
+  const best = scores.indexOf(Math.max(...scores));
+  const runnerUp = Math.max(0, ...scores.filter((_, i) => i !== best));
+  return item.candidates.map(
+    ({ member }, i): IdentityDecision => ({
+      orgId: item.orgId,
+      actor: item.hint.actor,
+      personId: member.personId,
+      p: scores[i] ?? 0,
+      chosen:
+        complete &&
+        i === best &&
+        (scores[i] ?? 0) >= suggestAbove &&
+        runnerUp < suggestAbove,
+      failed: !complete,
+    })
+  );
 };
 
 export const judgeIdentities = (
@@ -125,60 +164,31 @@ export const judgeIdentities = (
     const decisions = yield* Effect.forEach(
       cases,
       (item) => {
-        const packed = identityPack(item.hint, item.members, item.shared);
+        const packed = identityPack(item.hint, item.candidates);
+        const base = {
+          purpose: "identity" as const,
+          orgId: item.orgId,
+          groups: 1,
+          questions: packed.questions.length,
+        };
         return judge.decide(packed.state, packed.questions).pipe(
           Effect.either,
           Effect.map((result): IdentityDecision[] => {
-            const base = {
-              purpose: "identity" as const,
-              orgId: item.orgId,
-              groups: 1,
-              questions: packed.questions.length,
-            };
             if (Either.isLeft(result)) {
-              calls.push({
-                ...base,
-                model: judge.model,
-                inputTokens: 0,
-                outputTokens: 0,
-                costUsd: 0,
-                ms: 0,
-                failure: result.left.reason,
-              });
-              return item.members.map((member) => ({
-                orgId: item.orgId,
-                actor: item.hint.actor,
-                personId: member.personId,
-                p: 0,
-                chosen: false,
-                failed: true,
-              }));
+              calls.push(failedCall(base, judge.model, result.left.reason));
+              return decisionsOf(item, {}, suggestAbove);
             }
-            const { answers, usage, costUsd, ms, model } = result.right;
+            const { answers, usage, costUsd, ms, model, cached } = result.right;
             calls.push({
               ...base,
               model,
               ...usage,
+              cached: cached === true,
               costUsd,
               ms,
               failure: undefined,
             });
-            const ps = item.members.map(
-              (_, i) => answers[`candidate_${i + 1}`] ?? 0
-            );
-            const best = ps.indexOf(Math.max(...ps));
-            const runnerUp = Math.max(0, ...ps.filter((_, i) => i !== best));
-            return item.members.map((member, i) => ({
-              orgId: item.orgId,
-              actor: item.hint.actor,
-              personId: member.personId,
-              p: ps[i] ?? 0,
-              chosen:
-                i === best &&
-                (ps[i] ?? 0) >= suggestAbove &&
-                runnerUp < suggestAbove,
-              failed: false,
-            }));
+            return decisionsOf(item, answers, suggestAbove);
           })
         );
       },

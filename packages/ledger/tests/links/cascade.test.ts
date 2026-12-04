@@ -86,11 +86,13 @@ describe("cascade", () => {
       { weights: { ...priorWeights, bias: -1.5 } },
       lastOnly
     );
-    const unanswered = partial.decisions.filter(
-      (d) => d.stage === "judged" && d.judge === undefined
+    const incomplete = partial.decisions.filter(
+      (d) => d.stage === "judge-failed"
     );
-    expect(unanswered.some((d) => d.feature >= 0.5)).toBe(true);
+    expect(incomplete.some((d) => d.feature >= 0.5)).toBe(true);
+    expect(incomplete.every((d) => d.judge === undefined)).toBe(true);
     expect(partial.decisions.filter((d) => d.chosen)).toEqual([]);
+    expect(partial.refuted.size).toBe(0);
     const invalid = judgeLayer("invalid", (_, questions) =>
       Effect.succeed(
         decision(Object.fromEntries(questions.map((q) => [q.name, 1.7])))

@@ -23,6 +23,11 @@ const relClass = (rel: string) => {
   return sharedRels.has(rel as never) ? "shared" : "context";
 };
 
+const isCorrect = (truth: Truth, from: string, to: string, cls: string) =>
+  truth.sameItem(from, to) ||
+  truth.sameShared(from, to) ||
+  (cls !== "bridge" && truth.touches(from, to));
+
 const clustersOver = (edges: Iterable<Edge>) => {
   const clusters = new Clusters();
   for (const edge of edges) {
@@ -126,9 +131,10 @@ export const evaluate = (
     if (!inSplit(from)) {
       continue;
     }
-    const ok = truth.sameItem(from, to);
-    bump(edges, `${tier}/${relClass(rel)}`, ok);
-    const key = `${tier}/${method}/${relClass(rel)}`;
+    const cls = relClass(rel);
+    const ok = isCorrect(truth, from, to, cls);
+    bump(edges, `${tier}/${cls}`, ok);
+    const key = `${tier}/${method}/${cls}`;
     bump(methods, key, ok);
     const sample = mistakes.get(key) ?? [];
     if (!ok && sample.length < 3) {

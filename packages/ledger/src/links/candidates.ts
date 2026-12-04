@@ -1,162 +1,33 @@
+import {
+  blocking,
+  byPeople,
+  type Candidate,
+  candidateOf,
+  lexical,
+  type Source,
+  stronger,
+  type TargetKind,
+} from "./blocking";
 import type { Clusters } from "./clusters";
 import type { OrgIndex, SubjectInfo } from "./org-index";
 import type { MentionSignal, ScoreRequest } from "./proposal";
-import { type SubjectKind, subjectKind } from "./subject-kind";
-import { tokens } from "./text-tokens";
+import { isAnchor, type SubjectKind, subjectKind } from "./subject-kind";
 
-export type TargetKind = "pr" | "ticket";
-
-interface Source {
-  readonly author: string | undefined;
-  readonly first: number;
-  readonly kind: "thread" | "pr";
-  readonly last: number;
-  readonly people: ReadonlySet<string>;
-  readonly subject: string;
-  readonly terms: ReadonlySet<string>;
-  readonly text: string;
-}
-
-export interface Candidate {
-  readonly blocked: "lexical" | "people" | "mention";
-  readonly bodyCover: number;
-  readonly mention: MentionSignal | undefined;
-  readonly target: SubjectInfo;
-  readonly titleCover: number;
-}
+export type { Candidate, TargetKind } from "./blocking";
 
 export interface Group {
   readonly candidates: readonly Candidate[];
   readonly kind: TargetKind;
+  readonly multi: boolean;
   readonly orgId: string;
   readonly source: Source;
 }
 
-const blocking = {
-  maxCandidates: 6,
-  peopleCandidates: 3,
-  minCover: 0.2,
-  maxDfShare: 0.02,
-  minMaxDf: 40,
-  lookbackDays: 60,
-  leadDays: 2,
-  closedGraceDays: 14,
-};
-
-const DAY = 86_400_000;
-
-const cover = (
+const mentionsOf = (
   index: OrgIndex,
-  terms: readonly string[],
-  seen: ReadonlySet<string>
-) => {
-  let total = 0;
-  let hit = 0;
-  for (const term of terms) {
-    const weight = index.idf(term);
-    total += weight;
-    hit += seen.has(term) ? weight : 0;
-  }
-  return total === 0 ? 0 : hit / total;
-};
-
-const inWindow = (source: Source, target: SubjectInfo) =>
-  target.first <= source.last + blocking.leadDays * DAY &&
-  target.first >= source.first - blocking.lookbackDays * DAY &&
-  !(
-    target.terminalAt !== undefined &&
-    target.terminalAt < source.first - blocking.closedGraceDays * DAY
-  );
-
-const lexical = (index: OrgIndex, source: Source, kind: TargetKind) => {
-  const maxDf = Math.max(
-    blocking.minMaxDf,
-    index.anchors * blocking.maxDfShare
-  );
-  const hits = new Map<string, number>();
-  for (const term of source.terms) {
-    const postings = index.postings.get(term);
-    if (!postings || postings.size > maxDf) {
-      continue;
-    }
-    const weight = index.idf(term);
-    for (const subject of postings) {
-      hits.set(subject, (hits.get(subject) ?? 0) + weight);
-    }
-  }
-  return [...hits.keys()]
-    .map((subject) => index.subjects.get(subject))
-    .filter(
-      (info): info is SubjectInfo =>
-        info !== undefined && info.kind === kind && inWindow(source, info)
-    );
-};
-
-const openAt = (source: Source, target: SubjectInfo) =>
-  target.terminalAt === undefined || target.terminalAt >= source.first;
-
-const byPeople = (
-  index: OrgIndex,
-  source: Source,
-  kind: TargetKind,
-  taken: ReadonlySet<string>
-) => {
-  const subjects = new Set<string>();
-  for (const person of source.people) {
-    for (const subject of index.anchorsByPerson.get(person) ?? []) {
-      subjects.add(subject);
-    }
-  }
-  return [...subjects]
-    .map((subject) => index.subjects.get(subject))
-    .filter(
-      (info): info is SubjectInfo =>
-        info !== undefined &&
-        info.kind === kind &&
-        info.subject !== source.subject &&
-        !taken.has(info.subject) &&
-        inWindow(source, info) &&
-        openAt(source, info)
-    )
-    .sort(
-      (a, b) =>
-        Math.abs(a.first - source.first) - Math.abs(b.first - source.first)
-    )
-    .slice(0, blocking.peopleCandidates);
-};
-
-const candidateOf = (
-  index: OrgIndex,
-  source: Source,
-  target: SubjectInfo,
-  mention: MentionSignal | undefined,
-  blocked: Candidate["blocked"]
-): Candidate => {
-  const title = tokens(target.title);
-  const titleSet = new Set(title);
-  return {
-    blocked,
-    target,
-    titleCover: cover(index, title, source.terms),
-    bodyCover: cover(
-      index,
-      target.terms.filter((term) => !titleSet.has(term)),
-      source.terms
-    ),
-    mention,
-  };
-};
-
-const stronger = (a: MentionSignal | undefined, b: MentionSignal) =>
-  a && !a.hedged && (b.hedged || a.inFile) ? a : b;
-
-const groupFor = (
-  orgId: string,
-  index: OrgIndex,
-  source: Source,
   kind: TargetKind,
   requests: readonly ScoreRequest[]
-): Group | undefined => {
+) => {
   const mentions = new Map<string, MentionSignal | undefined>();
   for (const request of requests) {
     const target = index.subjects.get(request.target);
@@ -167,6 +38,18 @@ const groupFor = (
       );
     }
   }
+  return mentions;
+};
+
+const groupFor = (
+  orgId: string,
+  index: OrgIndex,
+  source: Source,
+  kind: TargetKind,
+  requests: readonly ScoreRequest[],
+  multi: boolean
+): Group | undefined => {
+  const mentions = mentionsOf(index, kind, requests);
   const lexicalHits = lexical(index, source, kind)
     .map((target) =>
       candidateOf(
@@ -202,7 +85,7 @@ const groupFor = (
   );
   const candidates = [...lexicalHits, ...mentioned, ...nearby];
   return candidates.length > 0
-    ? { orgId, source, kind, candidates }
+    ? { orgId, source, kind, candidates, multi }
     : undefined;
 };
 
@@ -210,6 +93,38 @@ const missing = (
   kinds: ReadonlySet<SubjectKind> | undefined,
   kind: TargetKind
 ) => !kinds?.has(kind);
+
+const mentionsSeveral = (
+  clusters: Clusters,
+  index: OrgIndex,
+  requests: readonly ScoreRequest[]
+) => {
+  const roots = new Set<string>();
+  for (const request of requests) {
+    const { mention } = request;
+    if (
+      mention &&
+      mention.kind !== "pr-number" &&
+      !mention.hedged &&
+      mention.ambiguity === 1 &&
+      isAnchor(index.subjects.get(request.target)?.kind ?? "other")
+    ) {
+      roots.add(clusters.find(request.target));
+    }
+  }
+  return roots.size >= 2;
+};
+
+const pullSource = (info: SubjectInfo): Source => ({
+  subject: info.subject,
+  kind: "pr",
+  text: `${info.title}\n${info.body}`,
+  terms: new Set(info.terms),
+  people: info.people,
+  author: info.author,
+  first: info.first,
+  last: info.last,
+});
 
 export const groupsFor = (
   orgId: string,
@@ -221,8 +136,15 @@ export const groupsFor = (
   const kindsOf = (subject: string) =>
     kinds.get(clusters.find(subject)) ?? new Set([subjectKind(subject)]);
   const groups: Group[] = [];
+  const push = (group: Group | undefined) => {
+    if (group) {
+      groups.push(group);
+    }
+  };
   for (const thread of index.threads.values()) {
     const has = kindsOf(thread.root);
+    const asked = requests.get(thread.root) ?? [];
+    const multi = mentionsSeveral(clusters, index, asked);
     const source: Source = {
       subject: thread.root,
       kind: "thread",
@@ -234,11 +156,8 @@ export const groupsFor = (
       last: thread.last,
     };
     for (const kind of ["pr", "ticket"] as const) {
-      const group = missing(has, kind)
-        ? groupFor(orgId, index, source, kind, requests.get(thread.root) ?? [])
-        : undefined;
-      if (group) {
-        groups.push(group);
+      if (multi || missing(has, kind)) {
+        push(groupFor(orgId, index, source, kind, asked, multi));
       }
     }
   }
@@ -246,25 +165,17 @@ export const groupsFor = (
     if (info.kind !== "pr" || !missing(kindsOf(info.subject), "ticket")) {
       continue;
     }
-    const group = groupFor(
-      orgId,
-      index,
-      {
-        subject: info.subject,
-        kind: "pr",
-        text: `${info.title}\n${info.body}`,
-        terms: new Set(info.terms),
-        people: info.people,
-        author: info.author,
-        first: info.first,
-        last: info.last,
-      },
-      "ticket",
-      requests.get(info.subject) ?? []
+    const asked = requests.get(info.subject) ?? [];
+    push(
+      groupFor(
+        orgId,
+        index,
+        pullSource(info),
+        "ticket",
+        asked,
+        mentionsSeveral(clusters, index, asked)
+      )
     );
-    if (group) {
-      groups.push(group);
-    }
   }
   return groups;
 };

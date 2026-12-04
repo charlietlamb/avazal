@@ -18,7 +18,8 @@
     "./links/fake-judge": "./src/links/fake-judge.ts",
     "./links/jev-judge": "./src/links/jev-judge.ts",
     "./links/budget": "./src/links/budget.ts",
-    "./links/revise": "./src/links/revise.ts"
+    "./links/revise": "./src/links/revise.ts",
+    "./links/judge-cache": "./src/links/judge-cache.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -27,7 +28,9 @@
     "bench": "bun bench/run.ts",
     "bench:search": "bun bench/search-ingest.ts",
     "test:postgres": "LEDGER_TEST_POSTGRES=1 bun test tests/store.test.ts",
-    "eval:linking": "bun bench/linking/eval.ts"
+    "eval:linking": "bun bench/linking/eval.ts",
+    "audit:linking": "bun bench/linking/audit.ts",
+    "eval:jev": "bun bench/linking/jev-sample.ts"
   },
   "dependencies": {
     "@effect/platform": "catalog:",

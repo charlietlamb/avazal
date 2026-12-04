@@ -1,5 +1,6 @@
 import { Effect, Layer } from "effect";
 import { LinkJudge } from "./judge";
+import { hedgeCue } from "./mention-patterns";
 
 const trigrams = (value: string) => {
   const text = value.toLowerCase().replaceAll(/[^a-z0-9]+/gu, " ");
@@ -18,10 +19,8 @@ const jaccard = (a: ReadonlySet<string>, b: ReadonlySet<string>) => {
   return both / Math.max(1, Math.min(a.size, b.size));
 };
 
-const hedge = /\b(?:unrelated|separate|ignore me|not related|different)\b/iu;
 const pullNumber = /\/pull\/(\d+)$/u;
 const groupName = /^(g\d+)_/u;
-const nameSeparators = /[._-]+/gu;
 
 const record = (value: unknown) =>
   value && typeof value === "object" ? (value as Record<string, unknown>) : {};
@@ -40,7 +39,7 @@ const linkAnswer = (source: string, candidate: Record<string, unknown>) => {
     0.04 +
     1.6 * similar +
     (numbered ? 0.45 : 0) -
-    (hedge.test(source) ? 0.4 : 0);
+    (hedgeCue.test(source) ? 0.4 : 0);
   return Math.min(0.97, Math.max(0.03, score));
 };
 
@@ -48,21 +47,14 @@ const identityAnswer = (
   actor: Record<string, unknown>,
   candidate: Record<string, unknown>
 ) => {
-  const list = (value: unknown) =>
-    Array.isArray(value)
-      ? value.map((entry) => String(entry).trim().toLowerCase())
-      : [];
+  const displayed = Array.isArray(actor.names)
+    ? actor.names.map((entry) => String(entry).trim().toLowerCase())
+    : [];
   const target = String(candidate.name).toLowerCase();
-  const displayed = list(actor.names);
-  const emailed = [
-    ...list(actor.claimedEmails),
-    ...list(actor.verifiedEmails),
-  ].map((email) => email.split("@")[0]?.replaceAll(nameSeparators, " "));
+  const spelled = candidate.commitEmailSpellsTheirName === true;
   const conflicted =
-    displayed.length > 0 &&
-    !displayed.includes(target) &&
-    emailed.includes(target);
-  const named = displayed.includes(target) || emailed.includes(target);
+    displayed.length > 0 && !displayed.includes(target) && spelled;
+  const named = displayed.includes(target) || spelled;
   const shared = Number(candidate.sharedWorkItems ?? 0);
   if (conflicted) {
     return 0.2;

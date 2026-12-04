@@ -1,16 +1,8 @@
-import { Clusters, type Edge } from "./clusters";
-import type { OrgRun } from "./extract";
-import { type EdgeTier, linkKey } from "./link";
-import { clusterRels, priorOf } from "./policy";
-import type { LogRow } from "./revise";
+import type { Clusters } from "./clusters";
+import { clustersFrom, type Effective, type KeyedEdge } from "./effective";
+import type { EdgeTier } from "./link";
 import { isAnchor, subjectKind } from "./subject-kind";
-import { workId } from "./work-items";
-
-export interface KeyedEdge extends Edge {
-  readonly confidence: number;
-  readonly key: string;
-  readonly tier: EdgeTier;
-}
+import { assignIds, type PreviousWork } from "./work-items";
 
 interface Membership {
   readonly confidence: number;
@@ -19,91 +11,40 @@ interface Membership {
   readonly via: readonly string[];
 }
 
+interface Touch {
+  readonly confidence: number;
+  readonly key: string;
+  readonly subject: string;
+  readonly tier: EdgeTier;
+}
+
 export interface WorkItem {
   readonly anchor: string;
+  readonly anchors: number;
   readonly id: string;
   readonly members: readonly Membership[];
   readonly orgId: string;
   readonly subjects: readonly string[];
+  readonly touches: readonly Touch[];
+}
+
+export interface WorkState {
+  readonly items: readonly WorkItem[];
+  readonly merged: readonly { readonly from: string; readonly into: string }[];
+  readonly refused: number;
+  readonly stale: readonly string[];
+}
+
+export interface WorkInput {
+  readonly effective: Effective;
+  readonly firstSeen: (subject: string) => number;
+  readonly orgId: string;
+  readonly previous: PreviousWork;
+  readonly salt: number;
+  readonly universe: readonly string[];
 }
 
 const VIA_LIMIT = 8;
-
-const humanDecisions = (
-  orgId: string,
-  prior: ReadonlyMap<string, LogRow>,
-  subjectOf: (ref: string) => string
-) => {
-  const rejected = new Set<string>();
-  const confirmed: KeyedEdge[] = [];
-  for (const row of prior.values()) {
-    const { assertion } = row;
-    if (assertion.organizationId !== orgId) {
-      continue;
-    }
-    if (assertion.tier === "rejected") {
-      rejected.add(row.key);
-    } else if (assertion.tier === "confirmed" && assertion.op === "assert") {
-      confirmed.push({
-        from: subjectOf(assertion.from),
-        to: subjectOf(assertion.to),
-        rel: assertion.rel,
-        key: row.key,
-        tier: "confirmed",
-        confidence: 1,
-      });
-    }
-  }
-  return { rejected, confirmed };
-};
-
-export const effectiveEdges = (
-  run: OrgRun,
-  prior: ReadonlyMap<string, LogRow>,
-  inferred: readonly KeyedEdge[]
-): KeyedEdge[] => {
-  const subjectOf = (ref: string) => run.eventSubjects.get(ref) ?? ref;
-  const { rejected, confirmed } = humanDecisions(run.orgId, prior, subjectOf);
-  const extracted = run.produced
-    .filter(({ proposal }) => proposal.rel !== "same_person")
-    .map(
-      ({ proposal }): KeyedEdge => ({
-        from: proposal.fromSubject,
-        to: subjectOf(proposal.to),
-        rel: proposal.rel,
-        key: linkKey(proposal),
-        tier: "extracted",
-        confidence: priorOf(proposal.method, proposal.rel),
-      })
-    );
-  const envelope = run.envelope.map(
-    (edge): KeyedEdge => ({
-      from: edge.from,
-      to: subjectOf(edge.to),
-      rel: edge.rel,
-      key: linkKey({ from: edge.eventId, to: edge.to, rel: edge.rel }),
-      tier: "asserted",
-      confidence: 1,
-    })
-  );
-  return [...extracted, ...envelope, ...inferred, ...confirmed].filter(
-    (edge) => !rejected.has(edge.key)
-  );
-};
-
-export const clustersFrom = (
-  subjects: Iterable<string>,
-  edges: readonly Edge[]
-) => {
-  const clusters = new Clusters();
-  for (const subject of subjects) {
-    clusters.find(subject);
-  }
-  for (const edge of edges) {
-    clusters.add(edge);
-  }
-  return clusters;
-};
 
 const viaOf = (edges: readonly KeyedEdge[]) => {
   const via = new Map<string, string[]>();
@@ -119,59 +60,88 @@ const viaOf = (edges: readonly KeyedEdge[]) => {
   return via;
 };
 
-export const workItemsFrom = (
-  orgId: string,
-  subjects: Iterable<string>,
-  edges: readonly KeyedEdge[],
-  firstSeen: (subject: string) => number
-): WorkItem[] => {
-  const bridging = edges.filter((edge) => clusterRels.has(edge.rel));
-  const all = [...subjects];
-  const full = clustersFrom(all, bridging);
-  const strong = clustersFrom(
-    all,
-    bridging.filter((edge) => edge.tier !== "inferred")
-  );
+const weakestInferred = (full: Clusters, edges: readonly KeyedEdge[]) => {
   const weakest = new Map<string, number>();
-  for (const edge of bridging) {
+  for (const edge of edges) {
     if (edge.tier === "inferred") {
       const root = full.find(edge.from);
       weakest.set(root, Math.min(weakest.get(root) ?? 1, edge.confidence));
     }
   }
-  const via = viaOf(bridging);
-  return [...full.groups()].flatMap(([root, members]) => {
-    const anchor = members
-      .filter((subject) => isAnchor(subjectKind(subject)))
-      .sort((a, b) => firstSeen(a) - firstSeen(b) || a.localeCompare(b))[0];
-    if (!anchor) {
-      return [];
-    }
-    const anchorRoot = strong.find(anchor);
-    const sorted = members.sort();
-    return [
-      {
-        id: workId(orgId, anchor),
-        orgId,
-        anchor,
-        subjects: sorted,
-        members: sorted.map(
-          (subject): Membership =>
-            strong.find(subject) === anchorRoot
-              ? {
-                  subject,
-                  tier: "extracted",
-                  confidence: 1,
-                  via: via.get(subject) ?? [],
-                }
-              : {
-                  subject,
-                  tier: "inferred",
-                  confidence: weakest.get(root) ?? 0,
-                  via: via.get(subject) ?? [],
-                }
-        ),
-      },
-    ];
+  return weakest;
+};
+
+export const workItemsFrom = (input: WorkInput): WorkState => {
+  const { effective, universe, previous } = input;
+  const full = clustersFrom(universe, effective);
+  const strong = clustersFrom(universe, {
+    apart: effective.apart,
+    edges: effective.edges.filter((edge) => edge.tier !== "inferred"),
   });
+  const inUniverse = new Set(universe);
+  const groups = [...full.groups()].flatMap(([root, members]) => {
+    const anchors = members.filter((subject) => isAnchor(subjectKind(subject)));
+    const anchor = anchors.sort(
+      (a, b) => input.firstSeen(a) - input.firstSeen(b) || a.localeCompare(b)
+    )[0];
+    return anchor ? [{ root, anchor, anchors: anchors.length, members }] : [];
+  });
+  const { ids, merged } = assignIds(input.orgId, groups, previous, input.salt);
+  const refOfRoot = new Map(
+    groups.map((group, index) => [group.root, ids.get(index) ?? ""])
+  );
+  const refOf = (subject: string) => refOfRoot.get(full.find(subject));
+  const weakest = weakestInferred(full, effective.edges);
+  const via = viaOf(effective.edges);
+  const touches = new Map<string, Touch[]>();
+  for (const edge of effective.shared) {
+    const target = refOf(edge.to);
+    if (target && inUniverse.has(edge.from) && refOf(edge.from) !== target) {
+      const list = touches.get(target) ?? [];
+      list.push({
+        subject: edge.from,
+        key: edge.key,
+        tier: edge.tier,
+        confidence: edge.confidence,
+      });
+      touches.set(target, list);
+    }
+  }
+  const items = groups.map((group, index): WorkItem => {
+    const ref = ids.get(index) ?? "";
+    const anchorRoot = strong.find(group.anchor);
+    const subjects = group.members
+      .filter((subject) => inUniverse.has(subject))
+      .sort();
+    return {
+      id: ref.slice("work:".length),
+      orgId: input.orgId,
+      anchor: group.anchor,
+      anchors: group.anchors,
+      subjects,
+      touches: touches.get(ref) ?? [],
+      members: subjects.map((subject) =>
+        strong.find(subject) === anchorRoot
+          ? {
+              subject,
+              tier: "extracted",
+              confidence: 1,
+              via: via.get(subject) ?? [],
+            }
+          : {
+              subject,
+              tier: "inferred",
+              confidence: weakest.get(group.root) ?? 0,
+              via: via.get(subject) ?? [],
+            }
+      ),
+    };
+  });
+  const stale = universe.flatMap((subject) => {
+    const held = previous.heldBy.get(subject);
+    return held && !held.human && held.work !== refOf(subject)
+      ? [held.key]
+      : [];
+  });
+  return { items, merged, stale, refused: full.refused };
 };

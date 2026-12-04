@@ -6,11 +6,25 @@ export interface LogRow {
   readonly seq: number;
 }
 
-const isHuman = (row: LogRow) =>
+export const isHuman = (row: LogRow) =>
   row.assertion.tier === "confirmed" || row.assertion.tier === "rejected";
+
+export const pairKey = (a: string, b: string) =>
+  a < b ? `${a}\n${b}` : `${b}\n${a}`;
 
 const later = (a: LogRow | undefined, b: LogRow) =>
   a === undefined || b.seq > a.seq ? b : a;
+
+const rejectedPairs = (human: ReadonlyMap<string, LogRow>) => {
+  const pairs = new Map<string, LogRow>();
+  for (const row of human.values()) {
+    if (row.assertion.tier === "rejected" && row.assertion.op === "assert") {
+      const pair = pairKey(row.assertion.from, row.assertion.to);
+      pairs.set(pair, later(pairs.get(pair), row));
+    }
+  }
+  return pairs;
+};
 
 export const currentView = (
   log: Iterable<LogRow>,
@@ -24,17 +38,25 @@ export const currentView = (
       lane.set(row.key, later(lane.get(row.key), row));
     }
   }
-  const view = new Map(machine);
+  const blocked = rejectedPairs(human);
+  const view = new Map<string, LogRow>();
+  for (const [key, row] of machine) {
+    view.set(
+      key,
+      blocked.get(pairKey(row.assertion.from, row.assertion.to)) ?? row
+    );
+  }
   for (const [key, row] of human) {
     view.set(key, row);
   }
   return view;
 };
 
+export const isLive = (row: LogRow) =>
+  row.assertion.op === "assert" && row.assertion.tier !== "rejected";
+
 export const live = (view: ReadonlyMap<string, LogRow>) =>
-  [...view.values()].filter(
-    (row) => row.assertion.op === "assert" && row.assertion.tier !== "rejected"
-  );
+  [...view.values()].filter(isLive);
 
 const same = (a: LinkAssertion, b: LinkAssertion) =>
   a.op === b.op &&
@@ -62,12 +84,7 @@ export const revise = (
   }
   for (const key of refuted) {
     const prior = previous.get(key);
-    if (
-      prior &&
-      !wanted.has(key) &&
-      !isHuman(prior) &&
-      prior.assertion.op === "assert"
-    ) {
+    if (prior && !wanted.has(key) && !isHuman(prior) && isLive(prior)) {
       changes.push({
         ...prior.assertion,
         op: "retract",

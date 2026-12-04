@@ -2,6 +2,7 @@ import type { LinkInput } from "../../src/links/link-input";
 import type {
   HardActorTruth,
   HardLink,
+  HardShared,
   HardWorkItem,
 } from "../fixtures/linking/hard-set";
 
@@ -13,7 +14,10 @@ export interface Truth {
   readonly itemsOf: (subject: string) => ReadonlySet<string>;
   readonly links: readonly (HardLink & { readonly fromSubject: string })[];
   readonly sameItem: (a: string, b: string) => boolean;
+  readonly sameShared: (a: string, b: string) => boolean;
+  readonly shared: ReadonlyMap<string, HardShared>;
   readonly splitOf: (subject: string) => Split | undefined;
+  readonly touches: (a: string, b: string) => boolean;
 }
 
 const none: ReadonlySet<string> = new Set();
@@ -22,6 +26,7 @@ export const truthOf = (
   set: {
     readonly actors: readonly HardActorTruth[];
     readonly links: readonly HardLink[];
+    readonly shared?: readonly HardShared[];
     readonly workItems: readonly HardWorkItem[];
   },
   byKey: ReadonlyMap<string, LinkInput>
@@ -36,7 +41,18 @@ export const truthOf = (
   }
   const items = new Map(set.workItems.map((item) => [item.id, item]));
   const itemsOf = (subject: string) => membership.get(subject) ?? none;
+  const shared = new Map<string, HardShared>();
+  for (const entry of set.shared ?? []) {
+    shared.set(entry.subject, entry);
+    for (const key of entry.events) {
+      const subject = byKey.get(key)?.subject;
+      if (subject !== undefined) {
+        shared.set(subject, entry);
+      }
+    }
+  }
   return {
+    shared,
     items,
     itemsOf,
     actors: new Map(set.actors.map((actor) => [actor.actor, actor])),
@@ -48,9 +64,23 @@ export const truthOf = (
       const right = itemsOf(b);
       return [...itemsOf(a)].some((item) => right.has(item));
     },
+    sameShared: (a, b) => {
+      const entry = shared.get(a);
+      return entry !== undefined && shared.get(b) === entry;
+    },
+    touches: (a, b) => {
+      const reaches = (from: string, to: string) => {
+        const items = shared.get(from)?.items ?? [];
+        const owners = itemsOf(to);
+        return items.some((item) => owners.has(item));
+      };
+      return reaches(a, b) || reaches(b, a);
+    },
     splitOf: (subject) => {
       const [first] = itemsOf(subject);
-      return first === undefined ? undefined : items.get(first)?.split;
+      return first === undefined
+        ? shared.get(subject)?.split
+        : items.get(first)?.split;
     },
   };
 };

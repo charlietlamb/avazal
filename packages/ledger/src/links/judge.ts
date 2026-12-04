@@ -13,6 +13,7 @@ export interface JudgeUsage {
 
 export interface JudgeDecision {
   readonly answers: Readonly<Record<string, number>>;
+  readonly cached?: boolean;
   readonly costUsd: number;
   readonly model: string;
   readonly ms: number;

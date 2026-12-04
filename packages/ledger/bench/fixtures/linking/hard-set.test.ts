@@ -18,7 +18,7 @@ test("keys are unique, prefixed and every event carries no refs", () => {
   expect(set.events.every(({ input }) => input.refs.length === 0)).toBe(true);
 });
 
-test("every event is in exactly one work item and no subject is shared between items", () => {
+test("every non-shared event is in exactly one work item and no subject is shared between items", () => {
   const owners = new Map<string, string>();
   const subjectOwners = new Map<string, Set<string>>();
   for (const item of set.workItems) {
@@ -33,7 +33,9 @@ test("every event is in exactly one work item and no subject is shared between i
       );
     }
   }
-  expect(owners.size).toBe(set.events.length);
+  const sharedEvents = set.shared.flatMap(({ events }) => events);
+  expect(owners.size + sharedEvents.length).toBe(set.events.length);
+  expect(sharedEvents.some((key) => owners.has(key))).toBe(false);
   expect([...subjectOwners.values()].every((ids) => ids.size === 1)).toBe(true);
   const subjectOf = new Map(
     set.events.map(({ input }) => [input.idempotencyKey, input.subject])

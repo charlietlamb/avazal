@@ -2,6 +2,8 @@ import type { Group } from "./candidates";
 import type { ActorHint, Member } from "./identity";
 import type { JudgeQuestion } from "./judge";
 
+export const PROMPT_VERSION = "prompts@2";
+
 const sourcePrefix = /^[a-z]+:/u;
 
 const day = (at: number) => new Date(at).toISOString().slice(0, 10);
@@ -73,19 +75,36 @@ export const packGroups = (
   return { state, questions, names };
 };
 
+export interface IdentityCandidate {
+  readonly emailed: boolean;
+  readonly emailNamed: boolean;
+  readonly member: Member;
+  readonly named: boolean;
+  readonly shared: number;
+}
+
+const SHARED_CAP = 4;
+
+const activity = (events: number) => {
+  if (events <= 1) {
+    return "once";
+  }
+  return events <= 5 ? "a few times" : "regularly";
+};
+
 export const identityPack = (
   hint: ActorHint,
-  members: readonly Member[],
-  sharedWork: readonly number[]
+  candidates: readonly IdentityCandidate[]
 ): Omit<Packed, "names"> => {
-  const candidates = Object.fromEntries(
-    members.map((member, i) => [
+  const packed = Object.fromEntries(
+    candidates.map((candidate, i) => [
       `candidate_${i + 1}`,
       {
-        name: member.displayName,
-        accounts: member.actorKeys.map((key) => key.split(":")[0]),
-        emailDomains: member.verifiedEmails.map((email) => email.split("@")[1]),
-        sharedWorkItems: sharedWork[i] ?? 0,
+        name: candidate.member.displayName,
+        accounts: candidate.member.actorKeys.map((key) => key.split(":")[0]),
+        sharedWorkItems: Math.min(candidate.shared, SHARED_CAP),
+        commitEmailIsTheirs: candidate.emailed,
+        commitEmailSpellsTheirName: candidate.emailNamed,
       },
     ])
   );
@@ -93,14 +112,12 @@ export const identityPack = (
     state: {
       actor: {
         platform: hint.actor.split(":")[0],
-        names: [...hint.names],
-        claimedEmails: [...hint.claimedEmails],
-        verifiedEmails: [...hint.verifiedEmails],
-        events: hint.events,
+        names: [...hint.names].sort(),
+        activity: activity(hint.events),
       },
-      candidates,
+      candidates: packed,
     },
-    questions: members.map((_, i) => ({
+    questions: candidates.map((_, i) => ({
       name: `candidate_${i + 1}`,
       instructions: `Evaluate only candidate_${i + 1}. Is this account the same human as candidate_${i + 1}?`,
       criteria: {

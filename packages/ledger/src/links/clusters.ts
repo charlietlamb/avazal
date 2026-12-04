@@ -10,6 +10,8 @@ export interface Edge {
 
 export class Clusters {
   private readonly parent = new Map<string, string>();
+  private readonly apart = new Map<string, Set<string>>();
+  refused = 0;
 
   find(subject: string): string {
     if (!this.parent.has(subject)) {
@@ -29,20 +31,61 @@ export class Clusters {
     return root;
   }
 
+  keepApart(a: string, b: string) {
+    for (const [one, other] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const root = this.find(one);
+      const set = this.apart.get(root) ?? new Set<string>();
+      set.add(other);
+      this.apart.set(root, set);
+    }
+  }
+
+  isApart(a: string, b: string) {
+    return this.conflicts(this.find(a), this.find(b));
+  }
+
+  private conflicts(left: string, right: string) {
+    for (const [root, other] of [
+      [left, right],
+      [right, left],
+    ] as const) {
+      for (const subject of this.apart.get(root) ?? []) {
+        if (this.find(subject) === other) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   union(a: string, b: string) {
     const left = this.find(a);
     const right = this.find(b);
-    if (left !== right) {
-      this.parent.set(right, left);
+    if (left === right) {
+      return true;
     }
-    this.parent.set(a, this.find(a));
-    this.parent.set(b, this.find(b));
+    if (this.conflicts(left, right)) {
+      this.refused += 1;
+      return false;
+    }
+    this.parent.set(right, left);
+    const moved = this.apart.get(right);
+    if (moved) {
+      const kept = this.apart.get(left) ?? new Set<string>();
+      for (const subject of moved) {
+        kept.add(subject);
+      }
+      this.apart.set(left, kept);
+      this.apart.delete(right);
+    }
+    return true;
   }
 
   add(edge: Edge) {
-    if (clusterRels.has(edge.rel)) {
-      this.union(edge.from, edge.to);
-    }
+    return clusterRels.has(edge.rel) ? this.union(edge.from, edge.to) : false;
   }
 
   groups() {
