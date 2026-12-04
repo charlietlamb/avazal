@@ -9,7 +9,7 @@ Execution plan for a swarm of 8 concurrent coding agents. Written 2026-11-28. Ba
 | SP | [`shared-pages.md`](shared-pages.md) | P0–P3 (= S9a–S9d) |
 | AI | [`access-implementation.md`](access-implementation.md) | A0.2 (prerequisite of S8 and S9a); A1.1–A3.2 (prerequisite of S9b) |
 
-Also read: `chat-requests.md` (S5 `chat_tracking`), `notification-settings.md` (S4 matrix), `access.md`, `task-queue.md` (TQ-4 skips runs with a `task_id`; not on `main`), `ambient-backend.md` (PR 4 `AgentLoop` for A6), `triggers.md`, `agent-subscriptions.md`.
+Also read: `chat-requests.md` (S5 `chat_tracking`), `notification-settings.md` (S4 matrix), `access.md`, `task-queue.md` (TQ-4 skips runs with a `task_id`; not on `main`), `ambient-backend.md` (PR 4 `AgentLoop` for A6), `triggers.md`.
 
 ## 0. Scope for the night
 

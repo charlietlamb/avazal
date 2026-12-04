@@ -1,0 +1,10 @@
+language js
+
+`$react.forwardRef` as $reference where {
+  $reference <: within js_module() as $module,
+  $module <: contains or {
+    `import $react from "react"`,
+    `import * as $react from "react"`
+  },
+  register_diagnostic(span=$reference, message="Pass ref as a prop in React 19.")
+}
