@@ -114,61 +114,62 @@ describe("revisions", () => {
     expect(revise(human, [], new Set([key]), "v2")).toEqual([]);
   });
 
-  test("work-item membership follows human rejections, not raw proposals", async () => {
-    const accepted = await link(thread, { autoAcceptAbove: 0 });
-    const inferred = accepted.rows.find(
-      (row) =>
-        row.assertion.tier === "inferred" &&
-        row.assertion.from === "slack:T1/C1/100.000"
-    );
-    expect(inferred).toBeDefined();
-    const member = (result: typeof accepted, subject: string) =>
+  test("work-item membership follows human decisions, never raw proposals", async () => {
+    const root = "slack:T1/C1/100.000";
+    const member = (
+      result: Awaited<ReturnType<typeof link>>,
+      subject: string
+    ) =>
       result.rows.some(
         (row) =>
           row.assertion.rel === "part_of" && row.assertion.from === subject
       );
-    expect(member(accepted, "slack:T1/C1/100.000")).toBe(true);
-    const rejection = (key: string, value: LinkAssertion): LogRow => ({
-      seq: 99,
-      key,
-      assertion: {
-        ...value,
-        tier: "rejected",
-        confidence: 0,
-        method: "human",
-        decidedBy: "per_charlie",
-      },
+    const proposed = await link(thread);
+    expect(
+      proposed.rows.some(
+        (row) =>
+          row.assertion.tier === "inferred" && row.assertion.from === root
+      )
+    ).toBe(true);
+    expect(member(proposed, root)).toBe(false);
+    const confirmed = logRow(1, {
+      tier: "confirmed",
+      confidence: 1,
+      method: "human",
+      decidedBy: "per_charlie",
     });
-    const prior = new Map([
-      [
-        inferred?.key ?? "",
-        rejection(inferred?.key ?? "", inferred?.assertion ?? assertion()),
-      ],
-    ]);
-    const after = await link(thread, { autoAcceptAbove: 0, prior });
-    expect(member(after, "slack:T1/C1/100.000")).toBe(false);
-    const reply = after.rows.find((row) => row.assertion.rel === "reply_to");
-    const replyPrior = new Map([
-      [
-        reply?.key ?? "",
-        rejection(reply?.key ?? "", reply?.assertion ?? assertion()),
-      ],
-    ]);
+    const rejected = logRow(2, {
+      tier: "rejected",
+      confidence: 0,
+      method: "human",
+      decidedBy: "per_charlie",
+    });
+    const accepted = await link(thread, { prior: currentView([confirmed]) });
+    expect(member(accepted, root)).toBe(true);
+    expect(member(accepted, "slack:T1/C1/100.001")).toBe(true);
+    const after = await link(thread, {
+      prior: currentView([confirmed, rejected]),
+    });
+    expect(member(after, root)).toBe(false);
+    const reply = accepted.rows.find((row) => row.assertion.rel === "reply_to");
+    expect(reply).toBeDefined();
     const detached = await link(thread, {
-      autoAcceptAbove: 0,
-      prior: replyPrior,
+      prior: currentView([
+        confirmed,
+        {
+          seq: 3,
+          key: reply?.key ?? "",
+          assertion: {
+            ...(reply?.assertion ?? assertion()),
+            tier: "rejected",
+            confidence: 0,
+            method: "human",
+            decidedBy: "per_charlie",
+          },
+        },
+      ]),
     });
     expect(member(detached, "slack:T1/C1/100.001")).toBe(false);
-    const viaRows = accepted.rows.filter(
-      (row) => row.assertion.rel === "part_of"
-    );
-    for (const row of viaRows) {
-      expect(row.assertion.evidence[0]?.links?.length ?? 0).toBeGreaterThan(0);
-    }
-    const weak = viaRows.find(
-      (row) => row.assertion.from === "slack:T1/C1/100.000"
-    );
-    expect(weak?.assertion.tier).toBe("inferred");
   });
 
   test("the budget reserves before each call, so concurrency cannot overspend", async () => {

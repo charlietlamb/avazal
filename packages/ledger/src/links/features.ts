@@ -19,6 +19,8 @@ export const featureNames = [
   "author",
   "ticket",
   "fromPr",
+  "semantic",
+  "semanticMargin",
 ] as const;
 export type FeatureName = (typeof featureNames)[number];
 export type Features = Readonly<Record<FeatureName, number>>;
@@ -46,6 +48,12 @@ export const featuresOf = (group: Group, candidate: Candidate): Features => {
     ...group.candidates.filter((other) => other !== candidate).map(lexicalScore)
   );
   const mention = candidate.mention;
+  const closest = Math.max(
+    0,
+    ...group.candidates
+      .filter((other) => other !== candidate)
+      .map((other) => other.semantic)
+  );
   const number = mention?.kind === "pr-number" ? 1 : 0;
   return {
     bias: 1,
@@ -69,5 +77,7 @@ export const featuresOf = (group: Group, candidate: Candidate): Features => {
     author: source.author && target.people.has(source.author) ? 1 : 0,
     ticket: group.kind === "ticket" ? 1 : 0,
     fromPr: source.kind === "pr" ? 1 : 0,
+    semantic: candidate.semantic,
+    semanticMargin: candidate.semantic > 0 ? candidate.semantic - closest : 0,
   };
 };

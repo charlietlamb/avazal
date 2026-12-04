@@ -22,9 +22,10 @@ export interface Decision {
   readonly orgId: string;
   readonly rel: LinkRel;
   readonly source: string;
-  readonly sourceKind: "thread" | "pr";
+  readonly sourceKind: Group["source"]["kind"];
   readonly stage: Stage;
   readonly target: string;
+  readonly unembedded: boolean;
 }
 
 export interface Row {
@@ -113,7 +114,7 @@ const isExplicit = (candidate: Candidate) =>
   !candidate.mention.hedged;
 
 const relOf = (entry: Routed): LinkRel => {
-  if (entry.group.multi) {
+  if (entry.group.multi || entry.group.source.kind === "deploy") {
     return "touches";
   }
   return entry.group.source.kind === "thread" ? "discusses" : "implements";
@@ -136,10 +137,8 @@ export const settle = (
     undefined
   );
   const conclusive = stage !== "abstain" && stage !== "judge-failed";
-  const picked = (i: number) =>
-    entry.group.multi
-      ? isExplicit(entry.rows[i]?.candidate as Candidate)
-      : i === best;
+  const picked = (row: Row, i: number) =>
+    entry.group.multi ? isExplicit(row.candidate) : i === best;
   return entry.rows.map((row, i) => ({
     orgId: entry.group.orgId,
     source: entry.group.source.subject,
@@ -153,9 +152,10 @@ export const settle = (
     judgeModel: stage === "judged" ? judged?.model : undefined,
     final: finals[i] ?? row.feature,
     stage,
+    unembedded: row.candidate.unembedded,
     chosen:
       conclusive &&
-      picked(i) &&
+      picked(row, i) &&
       (finals[i] ?? 0) >= scoring.policy.suggestAbove,
   }));
 };

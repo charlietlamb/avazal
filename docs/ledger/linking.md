@@ -278,7 +278,7 @@ No dispatched call failed or was retried; the slowest took 119 ms. All text was 
 
 From `packages/ledger`:
 
-- `bun run eval:linking [--fit] [--split dev|test|showcase] [--auto-accept 0.8] [--groups-per-call 4] [--no-judge] [--no-inference]`: hard-set quality, calibration, sweep, usage.
+- `bun run eval:linking [--fit] [--split dev|test|showcase] [--auto-accept 0.8] [--groups-per-call 4] [--no-judge] [--no-inference]`: hard-set graph metrics (same-work clustering by tier and method, reach, B-cubed work items, identity) and usage. Exact-edge precision, calibration and gate curves come from `eval:linking:accuracy`.
 - `bun run audit:linking 400 500`: audit probes (anchors, decode, decoys, outage, paging, drift).
 - `LEDGER_SEARCH_KEY=… bun run eval:linking:fixture 100000 [--refs]`: #1217 fixture run, calls per 1k, node precision and recall.
 - `infisical run --env=dev --path=/ai --recursive -- bun run eval:jev --groups 160 --max-calls 255 --max-usd 1`: real Jev sample with caps enforced in code; writes per-call tokens, cost and latency to `bench/linking/results/jev-sample.json`.

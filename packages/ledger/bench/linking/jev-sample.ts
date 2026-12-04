@@ -27,6 +27,7 @@ const out = "bench/linking/results/jev-sample.json";
 const world = hardWorld(items);
 const groupKey = (d: Pick<Decision, "source" | "kind">) =>
   `${d.source}|${d.kind}`;
+const exact = (d: Decision) => world.truth.edge(d.source, d.rel, d.target);
 
 const run = (judge: Layer.Layer<LinkJudge>, options: HardRunOptions) =>
   runOn(world, options).pipe(
@@ -43,20 +44,18 @@ const quality = (decisions: readonly Decision[]) => {
   let linkable = 0;
   let found = 0;
   for (const list of groups.values()) {
-    const truthy = list.some((d) => world.truth.sameItem(d.source, d.target));
+    const truthy = list.some(exact);
     const pick = list.find((d) => d.chosen);
     linkable += Number(truthy);
     chosen += Number(pick !== undefined);
-    const ok = pick ? world.truth.sameItem(pick.source, pick.target) : false;
+    const ok = pick ? exact(pick) : false;
     right += Number(ok);
     found += Number(ok && truthy);
   }
   const scored = (p: (d: Decision) => number | undefined) =>
     decisions.flatMap((d) => {
       const value = p(d);
-      return value === undefined
-        ? []
-        : [{ p: value, label: world.truth.sameItem(d.source, d.target) }];
+      return value === undefined ? [] : [{ p: value, label: exact(d) }];
     });
   const judged = scored((d) => d.judge);
   const at = (t: number) => {

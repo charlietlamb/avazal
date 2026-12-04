@@ -8,7 +8,7 @@ import {
 import type { OrgRun } from "./extract";
 import { linkKey } from "./link";
 import { workItemsFrom } from "./membership";
-import { type LinkPolicyShape, priorOf } from "./policy";
+import { priorOf } from "./policy";
 import type { LogRow } from "./revise";
 import { previousWork } from "./work-items";
 
@@ -55,7 +55,7 @@ export const inferredEdge = (decision: Decision): KeyedEdge => ({
   confidence: decision.final,
 });
 
-export const orgGraph = (run: OrgRun, view: View, policy: LinkPolicyShape) => {
+export const orgGraph = (run: OrgRun, view: View) => {
   const subjectOf = (ref: string) => run.eventSubjects.get(ref) ?? ref;
   const previous = previousWork(run.orgId, view);
   const ends = { subjectOf, memberOf: previous.memberOf };
@@ -64,15 +64,7 @@ export const orgGraph = (run: OrgRun, view: View, policy: LinkPolicyShape) => {
   const effective = (
     extra: readonly KeyedEdge[],
     refuted?: ReadonlySet<string>
-  ) =>
-    effectiveGraph(
-      run.orgId,
-      view,
-      [...fresh, ...extra],
-      policy,
-      ends,
-      refuted
-    );
+  ) => effectiveGraph(run.orgId, view, [...fresh, ...extra], ends, refuted);
   return {
     run,
     previous,

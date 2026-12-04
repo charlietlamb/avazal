@@ -1,9 +1,10 @@
 import { Context, type Effect, Schema } from "effect";
 
 export interface JudgeQuestion {
-  readonly criteria: { readonly true: string; readonly false: string };
+  readonly criteria: Readonly<Record<string, string>>;
   readonly instructions: string;
   readonly name: string;
+  readonly type?: "choice";
 }
 
 export interface JudgeUsage {

@@ -37,3 +37,4 @@ design-plans/
 .e2e/
 
 apps/desktop/bench/results/
+packages/ledger/bench/linking/.jev-cache/

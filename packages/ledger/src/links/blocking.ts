@@ -1,5 +1,6 @@
 import type { OrgIndex, SubjectInfo } from "./org-index";
 import type { MentionSignal } from "./proposal";
+import { cosine, type Vectors } from "./semantic";
 import { tokens } from "./text-tokens";
 
 export type TargetKind = "pr" | "ticket";
@@ -7,7 +8,7 @@ export type TargetKind = "pr" | "ticket";
 export interface Source {
   readonly author: string | undefined;
   readonly first: number;
-  readonly kind: "thread" | "pr";
+  readonly kind: "thread" | "pr" | "deploy";
   readonly last: number;
   readonly people: ReadonlySet<string>;
   readonly subject: string;
@@ -16,17 +17,23 @@ export interface Source {
 }
 
 export interface Candidate {
-  readonly blocked: "lexical" | "people" | "mention";
+  readonly blocked: "lexical" | "people" | "mention" | "semantic";
   readonly bodyCover: number;
   readonly mention: MentionSignal | undefined;
+  readonly semantic: number;
   readonly target: SubjectInfo;
   readonly titleCover: number;
+  readonly unembedded: boolean;
 }
 
 export const blocking = {
   maxCandidates: 6,
   peopleCandidates: 3,
+  semanticCandidates: 4,
+  minSemantic: 0.6,
   minCover: 0.2,
+  manifestCover: 0.5,
+  manifestCandidates: 2,
   maxDfShare: 0.02,
   minMaxDf: 40,
   lookbackDays: 60,
@@ -116,18 +123,57 @@ export const byPeople = (
     .slice(0, blocking.peopleCandidates);
 };
 
+const similarity = (
+  vectors: Vectors | undefined,
+  source: Source,
+  target: SubjectInfo
+) => {
+  const a = vectors?.of.get(source.subject);
+  const b = vectors?.of.get(target.subject);
+  return a && b ? cosine(a, b) : 0;
+};
+
+export const semantic = (
+  index: OrgIndex,
+  source: Source,
+  kind: TargetKind,
+  vectors: Vectors | undefined,
+  taken: ReadonlySet<string>
+) =>
+  vectors?.of.has(source.subject)
+    ? [...index.subjects.values()]
+        .filter(
+          (info) =>
+            info.kind === kind &&
+            info.subject !== source.subject &&
+            !taken.has(info.subject) &&
+            inWindow(source, info)
+        )
+        .map((info) => ({ info, score: similarity(vectors, source, info) }))
+        .filter(({ score }) => score >= blocking.minSemantic)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, blocking.semanticCandidates)
+        .map(({ info }) => info)
+    : [];
+
 export const candidateOf = (
   index: OrgIndex,
   source: Source,
   target: SubjectInfo,
   mention: MentionSignal | undefined,
-  blocked: Candidate["blocked"]
+  blocked: Candidate["blocked"],
+  vectors?: Vectors
 ): Candidate => {
   const title = tokens(target.title);
   const titleSet = new Set(title);
   return {
     blocked,
     target,
+    semantic: similarity(vectors, source, target),
+    unembedded: Boolean(
+      vectors?.missing.has(source.subject) ||
+        vectors?.missing.has(target.subject)
+    ),
     titleCover: cover(index, title, source.terms),
     bodyCover: cover(
       index,

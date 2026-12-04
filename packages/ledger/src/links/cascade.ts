@@ -1,7 +1,7 @@
 import { Array as Arr, Effect } from "effect";
 import type { Group } from "./candidates";
 import { LinkJudge } from "./judge";
-import { packGroups } from "./prompts";
+import { type JudgeShape, packGroups } from "./link-prompt";
 import {
   type Decision,
   type Routed,
@@ -30,6 +30,7 @@ export interface CascadeOptions extends Scoring {
   readonly batchMargin: number;
   readonly concurrency: number;
   readonly groupsPerCall: number;
+  readonly shape?: JudgeShape;
 }
 
 const isProbability = (value: unknown): value is number =>
@@ -87,7 +88,8 @@ export const cascade = (groups: readonly Group[], options: CascadeOptions) =>
             ...entry.group,
             candidates: entry.rows.map((row) => row.candidate),
           })),
-          options.policy.judgeBatch
+          options.policy.judgeBatch,
+          options.shape
         );
         const base = {
           purpose: "link" as const,
@@ -110,10 +112,11 @@ export const cascade = (groups: readonly Group[], options: CascadeOptions) =>
                 ms,
                 failure: undefined,
               });
-              for (const [g, c, name] of packed.names) {
+              for (const [g, c, keys] of packed.names) {
                 const entry = batch[g];
-                const answer = answers[name];
-                if (entry && isProbability(answer)) {
+                const values = keys.map((key) => answers[key]);
+                const answer = Math.min(...values.map((v) => v ?? 0));
+                if (entry && values.every(isProbability)) {
                   const found = judged.get(entry.group) ?? {
                     answers: new Map(),
                     model,

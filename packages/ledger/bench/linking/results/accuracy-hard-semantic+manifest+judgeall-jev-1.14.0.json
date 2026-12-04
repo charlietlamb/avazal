@@ -1,0 +1,5797 @@
+{
+  "corpus": "hard",
+  "variant": "semantic+manifest+judgeall",
+  "judge": "jev-1.14.0",
+  "events": 4158,
+  "barsFrom": "bench/linking/results/frozen-confirm.json",
+  "bars": {
+    "pr→ticket": {
+      "score": 0.66,
+      "twoKey": {
+        "retrieval": 0.2,
+        "judge": 0.65
+      }
+    },
+    "thread→pr": {
+      "score": 0.67,
+      "twoKey": {
+        "retrieval": 0.2,
+        "judge": 0.5
+      }
+    },
+    "thread→ticket": {
+      "score": 0.63,
+      "twoKey": {
+        "retrieval": 0.2,
+        "judge": 0.55
+      }
+    },
+    "touches": {
+      "score": 0.5,
+      "twoKey": {
+        "retrieval": 0.2,
+        "judge": 0.5
+      }
+    }
+  },
+  "latency": {
+    "linkerMs": 18282,
+    "embedMs": 17678,
+    "linkerMsPer1kEvents": 4397,
+    "unembeddedDecisions": 0,
+    "failedCalls": 0,
+    "failures": {}
+  },
+  "gates": {
+    "commit→pr": null,
+    "pr→ticket": {
+      "bar": 0.66,
+      "n": 65,
+      "correct": 58,
+      "lower": 0.8072,
+      "familyLower": 0.7752,
+      "passes": false
+    },
+    "session→pr": null,
+    "session→ticket": null,
+    "thread→pr": {
+      "bar": 0.67,
+      "n": 190,
+      "correct": 159,
+      "lower": 0.7862,
+      "familyLower": 0.7676,
+      "passes": false
+    },
+    "thread→thread": null,
+    "thread→ticket": {
+      "bar": 0.63,
+      "n": 93,
+      "correct": 40,
+      "lower": 0.3429,
+      "familyLower": 0.3145,
+      "passes": false
+    },
+    "touches": {
+      "bar": 0.5,
+      "n": 167,
+      "correct": 0,
+      "lower": 0,
+      "familyLower": 0,
+      "passes": false
+    }
+  },
+  "twoKeyGates": {
+    "commit→pr": null,
+    "pr→ticket": {
+      "bars": {
+        "retrieval": 0.2,
+        "judge": 0.65
+      },
+      "n": 28,
+      "correct": 27,
+      "lower": 0.8414,
+      "familyLower": 0.7928,
+      "passes": false
+    },
+    "session→pr": null,
+    "session→ticket": null,
+    "thread→pr": {
+      "bars": {
+        "retrieval": 0.2,
+        "judge": 0.5
+      },
+      "n": 123,
+      "correct": 107,
+      "lower": 0.8091,
+      "familyLower": 0.7865,
+      "passes": false
+    },
+    "thread→thread": null,
+    "thread→ticket": {
+      "bars": {
+        "retrieval": 0.2,
+        "judge": 0.55
+      },
+      "n": 69,
+      "correct": 25,
+      "lower": 0.2659,
+      "familyLower": 0.236,
+      "passes": false
+    },
+    "touches": {
+      "bars": {
+        "retrieval": 0.2,
+        "judge": 0.5
+      },
+      "n": 62,
+      "correct": 0,
+      "lower": 0,
+      "familyLower": 0,
+      "passes": false
+    }
+  },
+  "plattEce": {
+    "commit→pr": 0,
+    "pr→ticket": 0.1278,
+    "session→pr": 0,
+    "session→ticket": 0,
+    "thread→pr": 0.0708,
+    "thread→thread": 0,
+    "thread→ticket": 0.0781,
+    "touches": 0.0082
+  },
+  "dev": {
+    "split": "dev",
+    "cost": {
+      "corpus": {
+        "events": 4158,
+        "calls": 1213,
+        "usd": 0.061995318000000015,
+        "freshCalls": 0,
+        "freshUsd": 0,
+        "inputTokens": 1476079,
+        "usdPer1kEvents": 0.014909888888888891,
+        "callsPer1kEvents": 291.7267917267917,
+        "jevCallP95Ms": 128
+      },
+      "split": null
+    },
+    "classes": {
+      "commit→pr": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 30,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 29,
+          "shortlisted": 0,
+          "open": 30,
+          "recall": 0,
+          "endpointRecall": 0.9667,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {
+          "child_of≠implements": 29
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "pr→ticket": {
+        "suggested": 89,
+        "precision": 0.7528,
+        "ci95": [0.654, 0.8307],
+        "unembedded": 0,
+        "links": {
+          "total": 200,
+          "trusted": 0,
+          "found": 67,
+          "endpoints": 197,
+          "shortlisted": 67,
+          "open": 200,
+          "recall": 0.335,
+          "endpointRecall": 0.985,
+          "inferredRecall": 0.335,
+          "shortlistRecall": 0.335
+        },
+        "paraphrase": {
+          "total": 40,
+          "trusted": 0,
+          "found": 37,
+          "endpoints": 37,
+          "shortlisted": 37,
+          "open": 40,
+          "recall": 0.925,
+          "endpointRecall": 0.925,
+          "inferredRecall": 0.925,
+          "shortlistRecall": 0.925
+        },
+        "lost": {},
+        "trustedOtherRel": {
+          "refs≠implements": 45,
+          "fixes≠implements": 85
+        },
+        "calibration": {
+          "n": 116,
+          "brier": 0.1511,
+          "ece": 0.1663
+        },
+        "wrong": [
+          {
+            "source": "github:northwind/platform-core/pull/3026",
+            "target": "linear:BIL-1072",
+            "rel": "implements",
+            "final": 0.8700000000000001,
+            "feature": 0.18408424725652772,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/pull/4244",
+            "target": "linear:BIL-88",
+            "rel": "implements",
+            "final": 0.8700000000000001,
+            "feature": 0.11044859870159025,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/pull/4662",
+            "target": "linear:PLAT-665",
+            "rel": "implements",
+            "final": 0.9100000000000001,
+            "feature": 0.3645087024426183,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/pull/4088",
+            "target": "linear:WEB-1040",
+            "rel": "implements",
+            "final": 0.86,
+            "feature": 0.015275566280370544,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/pull/2688",
+            "target": "linear:WEB-1417",
+            "rel": "implements",
+            "final": 0.9499999999999998,
+            "feature": 0.37734060893410104,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/pull/4368",
+            "target": "linear:WEB-1537",
+            "rel": "implements",
+            "final": 0.55,
+            "feature": 0.10866988399077086,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/pull/2786",
+            "target": "linear:WEB-296",
+            "rel": "implements",
+            "final": 0.9499999999999998,
+            "feature": 0.5666655046334306,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/pull/3528",
+            "target": "linear:PLAT-1392",
+            "rel": "implements",
+            "final": 0.7100000000000001,
+            "feature": 0.20570229627086017,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/pull/2968",
+            "target": "linear:PLAT-1577",
+            "rel": "implements",
+            "final": 0.8200000000000001,
+            "feature": 0.18508237390171478,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/pull/3136",
+            "target": "linear:PLAT-1505",
+            "rel": "implements",
+            "final": 0.65,
+            "feature": 0.09791109887110791,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/pull/3416",
+            "target": "linear:WEB-656",
+            "rel": "implements",
+            "final": 0.9499999999999998,
+            "feature": 0.1666041793033214,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/pull/3066",
+            "target": "linear:PLAT-456",
+            "rel": "implements",
+            "final": 0.9400000000000001,
+            "feature": 0.0578179374568326,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/pull/4746",
+            "target": "linear:PLAT-1416",
+            "rel": "implements",
+            "final": 0.92,
+            "feature": 0.07717119173964783,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/pull/2450",
+            "target": "linear:WEB-1448",
+            "rel": "implements",
+            "final": 0.52,
+            "feature": 0.021962485258568077,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/pull/2856",
+            "target": "linear:PLAT-336",
+            "rel": "implements",
+            "final": 0.8800000000000001,
+            "feature": 0.0423878802893615,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/pull/3570",
+            "target": "linear:PLAT-744",
+            "rel": "implements",
+            "final": 0.9100000000000001,
+            "feature": 0.14211574544151503,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/pull/3684",
+            "target": "linear:WEB-1448",
+            "rel": "implements",
+            "final": 0.7599999999999999,
+            "feature": 0.020150488317372216,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/pull/2296",
+            "target": "linear:PLAT-1025",
+            "rel": "implements",
+            "final": 0.57,
+            "feature": 0.10764543326687614,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/pull/2128",
+            "target": "linear:PLAT-1097",
+            "rel": "implements",
+            "final": 0.85,
+            "feature": 0.012625450960245742,
+            "stage": "judged"
+          },
+          {
+            "source": "github:tessera/core-core/pull/4410",
+            "target": "linear:APP-385",
+            "rel": "implements",
+            "final": 0.9506953475008935,
+            "feature": 0.9506953475008935,
+            "stage": "accept"
+          },
+          {
+            "source": "github:tessera/payments-api/pull/3964",
+            "target": "linear:CORE-1104",
+            "rel": "implements",
+            "final": 0.9516927669901775,
+            "feature": 0.9516927669901775,
+            "stage": "accept"
+          },
+          {
+            "source": "github:marlow/finance-api/pull/2746",
+            "target": "linear:BACK-408",
+            "rel": "implements",
+            "final": 0.9795489595110998,
+            "feature": 0.9795489595110998,
+            "stage": "accept"
+          }
+        ]
+      },
+      "session→pr": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 12,
+          "trusted": 11,
+          "found": 11,
+          "endpoints": 11,
+          "shortlisted": 0,
+          "open": 1,
+          "recall": 0.9167,
+          "endpointRecall": 0.9167,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {},
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "session→ticket": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 8,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 8,
+          "shortlisted": 0,
+          "open": 8,
+          "recall": 0,
+          "endpointRecall": 1,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {
+          "refs≠implements": 8
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "thread→pr": {
+        "suggested": 209,
+        "precision": 0.7895,
+        "ci95": [0.7292, 0.8393],
+        "unembedded": 0,
+        "links": {
+          "total": 174,
+          "trusted": 0,
+          "found": 165,
+          "endpoints": 165,
+          "shortlisted": 172,
+          "open": 174,
+          "recall": 0.9483,
+          "endpointRecall": 0.9483,
+          "inferredRecall": 0.9483,
+          "shortlistRecall": 0.9885
+        },
+        "paraphrase": {
+          "total": 10,
+          "trusted": 0,
+          "found": 1,
+          "endpoints": 1,
+          "shortlisted": 8,
+          "open": 10,
+          "recall": 0.1,
+          "endpointRecall": 0.1,
+          "inferredRecall": 0.1,
+          "shortlistRecall": 0.8
+        },
+        "lost": {
+          "judged:judge-no": 7
+        },
+        "trustedOtherRel": {},
+        "calibration": {
+          "n": 228,
+          "brier": 0.1526,
+          "ece": 0.1388
+        },
+        "wrong": [
+          {
+            "source": "slack:TRS/C0UV47K2/1778073600.009792",
+            "target": "github:northwind/web-app/pull/3724",
+            "rel": "discusses",
+            "final": 0.56,
+            "feature": 0.06035552080906785,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778118360.000064",
+            "target": "github:northwind/platform-core/pull/3404",
+            "rel": "discusses",
+            "final": 0.58,
+            "feature": 0.1430882542925852,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1778205480.008976",
+            "target": "github:northwind/platform-core/pull/2114",
+            "rel": "discusses",
+            "final": 0.67,
+            "feature": 0.061135034729290424,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1778226720.007424",
+            "target": "github:northwind/web-app/pull/3724",
+            "rel": "discusses",
+            "final": 0.9699999999999999,
+            "feature": 0.0612247561524603,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778434080.009984",
+            "target": "github:northwind/billing-api/pull/4284",
+            "rel": "discusses",
+            "final": 0.5,
+            "feature": 0.0774710332685772,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778467680.001536",
+            "target": "github:northwind/billing-api/pull/2436",
+            "rel": "discusses",
+            "final": 0.9499999999999998,
+            "feature": 0.1810693815263988,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778565840.007744",
+            "target": "github:northwind/platform-core/pull/3794",
+            "rel": "discusses",
+            "final": 0.8999999999999999,
+            "feature": 0.40127789597471253,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778651460.007936",
+            "target": "github:northwind/platform-core/pull/3836",
+            "rel": "discusses",
+            "final": 0.93,
+            "feature": 0.3593146205538355,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778694000.005184",
+            "target": "github:northwind/billing-api/pull/3234",
+            "rel": "discusses",
+            "final": 0.8700000000000001,
+            "feature": 0.7771981560089407,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778951220.006144",
+            "target": "github:northwind/billing-api/pull/3444",
+            "rel": "discusses",
+            "final": 0.9699999999999999,
+            "feature": 0.7132280055311737,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1779063300.004672",
+            "target": "github:northwind/web-app/pull/3724",
+            "rel": "discusses",
+            "final": 0.53,
+            "feature": 0.07764802801213384,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1779584820.004864",
+            "target": "github:northwind/platform-core/pull/3164",
+            "rel": "discusses",
+            "final": 0.69,
+            "feature": 0.18971038776572371,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1779802380.010304",
+            "target": "github:northwind/web-app/pull/4354",
+            "rel": "discusses",
+            "final": 0.83,
+            "feature": 0.10888996172964704,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1779839280.012224",
+            "target": "github:northwind/web-app/pull/4774",
+            "rel": "discusses",
+            "final": 0.9100000000000001,
+            "feature": 0.17644274560252324,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1779864780.012240",
+            "target": "github:northwind/web-app/pull/4774",
+            "rel": "discusses",
+            "final": 0.79,
+            "feature": 0.06036153641203959,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1779879120.010496",
+            "target": "github:northwind/web-app/pull/4396",
+            "rel": "discusses",
+            "final": 0.96,
+            "feature": 0.1587665951378422,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1779935760.012560",
+            "target": "github:northwind/billing-api/pull/3136",
+            "rel": "discusses",
+            "final": 0.79,
+            "feature": 0.02221426204157342,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1779948840.006656",
+            "target": "github:northwind/web-app/pull/3556",
+            "rel": "discusses",
+            "final": 0.52,
+            "feature": 0.17652774743566782,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1779985920.011264",
+            "target": "github:northwind/web-app/pull/4564",
+            "rel": "discusses",
+            "final": 0.96,
+            "feature": 0.15202769722178658,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1780113420.005824",
+            "target": "github:northwind/platform-core/pull/3374",
+            "rel": "discusses",
+            "final": 0.9400000000000001,
+            "feature": 0.16209495885925196,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1780331700.000256",
+            "target": "github:northwind/platform-core/pull/2156",
+            "rel": "discusses",
+            "final": 0.52,
+            "feature": 0.5463583721226506,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1780603080.008704",
+            "target": "github:northwind/platform-core/pull/4004",
+            "rel": "discusses",
+            "final": 0.85,
+            "feature": 0.1357296161901299,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1780790520.001024",
+            "target": "github:northwind/platform-core/pull/2324",
+            "rel": "discusses",
+            "final": 0.96,
+            "feature": 0.3519652625443568,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781031360.003904",
+            "target": "github:northwind/platform-core/pull/2954",
+            "rel": "discusses",
+            "final": 0.83,
+            "feature": 0.12492291497706552,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1781083920.002816",
+            "target": "github:northwind/web-app/pull/2716",
+            "rel": "discusses",
+            "final": 0.72,
+            "feature": 0.18339149993435414,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1781089860.001344",
+            "target": "github:northwind/billing-api/pull/2394",
+            "rel": "discusses",
+            "final": 0.9400000000000001,
+            "feature": 0.4850603918082742,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781578140.011776",
+            "target": "github:northwind/platform-core/pull/4676",
+            "rel": "discusses",
+            "final": 0.8200000000000001,
+            "feature": 0.20520715145029925,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1781862420.009024",
+            "target": "github:northwind/billing-api/pull/4074",
+            "rel": "discusses",
+            "final": 0.93,
+            "feature": 0.9039319816897771,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1781886780.010944",
+            "target": "github:northwind/billing-api/pull/4494",
+            "rel": "discusses",
+            "final": 0.9699999999999999,
+            "feature": 0.7598392084270447,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781933640.001984",
+            "target": "github:northwind/platform-core/pull/2534",
+            "rel": "discusses",
+            "final": 0.92,
+            "feature": 0.14762715349360628,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRU/C0UVQ7K2/1781303340.002624",
+            "target": "github:kestrel/growth-app/pull/2674",
+            "rel": "discusses",
+            "final": 0.51,
+            "feature": 0.9180989009648659,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UW87K2/1780453380.002304",
+            "target": "github:orchard/invoicing-api/pull/2604",
+            "rel": "discusses",
+            "final": 0.9924780352650637,
+            "feature": 0.9924780352650637,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRX/C0UWI7K2/1778505840.007104",
+            "target": "github:pylon/checkout-api/pull/3654",
+            "rel": "discusses",
+            "final": 0.9681516245781878,
+            "feature": 0.9681516245781878,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRX/C0UWI7K2/1778565060.007120",
+            "target": "github:pylon/checkout-api/pull/3654",
+            "rel": "discusses",
+            "final": 0.81,
+            "feature": 0.6224058702876069,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWK7K2/1780083060.008384",
+            "target": "github:pylon/runtime-core/pull/3934",
+            "rel": "discusses",
+            "final": 0.93,
+            "feature": 0.6756115264259926,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVG7K2/1778802600.004544",
+            "target": "github:tessera/core-core/pull/3094",
+            "rel": "discusses",
+            "final": 0.9499999999999998,
+            "feature": 0.32952332517324123,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVG7K2/1781028360.006464",
+            "target": "github:tessera/core-core/pull/3514",
+            "rel": "discusses",
+            "final": 0.9699999999999999,
+            "feature": 0.7374966965554328,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS1/C0UXM7K2/1778581320.009216",
+            "target": "github:tidewater/payouts-api/pull/4116",
+            "rel": "discusses",
+            "final": 0.9985233935070122,
+            "feature": 0.9985233935070122,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRZ/C0UX37K2/1780971300.004096",
+            "target": "github:ridgeway/edge-core/pull/2996",
+            "rel": "discusses",
+            "final": 0.9699999999999999,
+            "feature": 0.8313843937523023,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRZ/C0UX27K2/1781066100.005376",
+            "target": "github:ridgeway/plans-api/pull/3276",
+            "rel": "discusses",
+            "final": 0.7299999999999999,
+            "feature": 0.5339227940614321,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UVY7K2/1780654440.003264",
+            "target": "github:marlow/finance-api/pull/2814",
+            "rel": "discusses",
+            "final": 0.84,
+            "feature": 0.13688785818145124,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UVZ7K2/1781634600.011584",
+            "target": "github:marlow/backend-core/pull/4634",
+            "rel": "discusses",
+            "final": 0.86,
+            "feature": 0.3072896049286116,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWT7K2/1781274660.009664",
+            "target": "github:quarry/data-core/pull/4214",
+            "rel": "discusses",
+            "final": 0.9667947176342789,
+            "feature": 0.9667947176342789,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRY/C0UWU7K2/1781988960.003584",
+            "target": "github:quarry/design-app/pull/2884",
+            "rel": "discusses",
+            "final": 0.9499999999999998,
+            "feature": 0.6794739654887598,
+            "stage": "judged"
+          }
+        ]
+      },
+      "thread→thread": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 63,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 63,
+          "shortlisted": 0,
+          "open": 63,
+          "recall": 0,
+          "endpointRecall": 1,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {
+          "reply_to≠discusses": 63
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "thread→ticket": {
+        "suggested": 132,
+        "precision": 0.303,
+        "ci95": [0.2311, 0.3861],
+        "unembedded": 0,
+        "links": {
+          "total": 40,
+          "trusted": 0,
+          "found": 40,
+          "endpoints": 40,
+          "shortlisted": 40,
+          "open": 40,
+          "recall": 1,
+          "endpointRecall": 1,
+          "inferredRecall": 1,
+          "shortlistRecall": 1
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {},
+        "calibration": {
+          "n": 229,
+          "brier": 0.2698,
+          "ece": 0.3978
+        },
+        "wrong": [
+          {
+            "source": "slack:TRS/C0UV47K2/1777896960.011136",
+            "target": "linear:BIL-88",
+            "rel": "discusses",
+            "final": 0.59,
+            "feature": 0.12162645499950078,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778040060.004224",
+            "target": "linear:BIL-232",
+            "rel": "discusses",
+            "final": 0.58,
+            "feature": 0.07667107243973013,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778073600.009792",
+            "target": "linear:WEB-968",
+            "rel": "discusses",
+            "final": 0.67,
+            "feature": 0.1827342325518545,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778079120.008256",
+            "target": "linear:BIL-568",
+            "rel": "discusses",
+            "final": 0.65,
+            "feature": 0.09338426577558112,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778107020.007488",
+            "target": "linear:BIL-976",
+            "rel": "discusses",
+            "final": 0.69,
+            "feature": 0.4866898253265538,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778137740.010240",
+            "target": "linear:PLAT-1320",
+            "rel": "discusses",
+            "final": 0.55,
+            "feature": 0.09464621947093325,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778139780.002560",
+            "target": "linear:PLAT-360",
+            "rel": "discusses",
+            "final": 0.55,
+            "feature": 0.026297272816708506,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1778163180.008960",
+            "target": "linear:WEB-1160",
+            "rel": "discusses",
+            "final": 0.8899999999999999,
+            "feature": 0.3255346640575652,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778191440.005952",
+            "target": "linear:WEB-968",
+            "rel": "discusses",
+            "final": 0.68,
+            "feature": 0.6893433597155979,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1778205480.008976",
+            "target": "linear:PLAT-1392",
+            "rel": "discusses",
+            "final": 0.72,
+            "feature": 0.09641907949687561,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778228460.002496",
+            "target": "linear:BIL-352",
+            "rel": "discusses",
+            "final": 0.9382002728204895,
+            "feature": 0.9382002728204895,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1778325780.009920",
+            "target": "linear:WEB-1280",
+            "rel": "discusses",
+            "final": 0.7599999999999999,
+            "feature": 0.7577947198334968,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778379060.011968",
+            "target": "linear:PLAT-696",
+            "rel": "discusses",
+            "final": 0.75,
+            "feature": 0.08664079039767372,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778379300.010816",
+            "target": "linear:PLAT-1392",
+            "rel": "discusses",
+            "final": 0.7100000000000001,
+            "feature": 0.05959901510627059,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778393400.007360",
+            "target": "linear:PLAT-960",
+            "rel": "discusses",
+            "final": 0.62,
+            "feature": 0.6945722084310508,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778476380.004992",
+            "target": "linear:BIL-1000",
+            "rel": "discusses",
+            "final": 0.55,
+            "feature": 0.24237560258405974,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1778504220.001280",
+            "target": "linear:WEB-1040",
+            "rel": "discusses",
+            "final": 0.61,
+            "feature": 0.019241783588235244,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1778684820.008000",
+            "target": "linear:WEB-1040",
+            "rel": "discusses",
+            "final": 0.7,
+            "feature": 0.7052555615221368,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778707020.010176",
+            "target": "linear:BIL-1312",
+            "rel": "discusses",
+            "final": 0.62,
+            "feature": 0.06625324392853912,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778870820.001792",
+            "target": "linear:PLAT-936",
+            "rel": "discusses",
+            "final": 0.61,
+            "feature": 0.08961259600379567,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1778889960.007808",
+            "target": "linear:WEB-1016",
+            "rel": "discusses",
+            "final": 0.64,
+            "feature": 0.8819449038961323,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1779063300.004672",
+            "target": "linear:WEB-128",
+            "rel": "discusses",
+            "final": 0.55,
+            "feature": 0.30060781466901954,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1779080700.002240",
+            "target": "linear:WEB-1160",
+            "rel": "discusses",
+            "final": 0.6,
+            "feature": 0.04144074508060538,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1779112140.000000",
+            "target": "linear:BIL-40",
+            "rel": "discusses",
+            "final": 0.72,
+            "feature": 0.2570257019560731,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1779116700.007168",
+            "target": "linear:PLAT-936",
+            "rel": "discusses",
+            "final": 0.59,
+            "feature": 0.3280573347115596,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1779179580.006336",
+            "target": "linear:BIL-1504",
+            "rel": "discusses",
+            "final": 0.54,
+            "feature": 0.05004792006143563,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1779309000.002688",
+            "target": "linear:BIL-40",
+            "rel": "discusses",
+            "final": 0.54,
+            "feature": 0.045953748393410286,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1779338640.005888",
+            "target": "linear:WEB-776",
+            "rel": "discusses",
+            "final": 0.62,
+            "feature": 0.1041461321859756,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1779381300.001728",
+            "target": "linear:BIL-256",
+            "rel": "discusses",
+            "final": 0.6,
+            "feature": 0.030772420999730713,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1779499920.010368",
+            "target": "linear:BIL-832",
+            "rel": "discusses",
+            "final": 0.79,
+            "feature": 0.054133846736713745,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1779543060.005504",
+            "target": "linear:WEB-728",
+            "rel": "discusses",
+            "final": 0.66,
+            "feature": 0.11896044419502892,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1779741780.002368",
+            "target": "linear:PLAT-336",
+            "rel": "discusses",
+            "final": 0.6,
+            "feature": 0.1524079945819956,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1779757020.010752",
+            "target": "linear:BIL-1384",
+            "rel": "discusses",
+            "final": 0.83,
+            "feature": 0.06892100244492792,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1779864780.012240",
+            "target": "linear:WEB-1568",
+            "rel": "discusses",
+            "final": 0.64,
+            "feature": 0.04723603288494152,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1779904980.005696",
+            "target": "linear:WEB-752",
+            "rel": "discusses",
+            "final": 0.58,
+            "feature": 0.3930112838474632,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1779935760.012560",
+            "target": "linear:BIL-1336",
+            "rel": "discusses",
+            "final": 0.51,
+            "feature": 0.0276937597149573,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1780044420.006016",
+            "target": "linear:PLAT-792",
+            "rel": "discusses",
+            "final": 0.55,
+            "feature": 0.23094879664944193,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1780172700.004416",
+            "target": "linear:BIL-592",
+            "rel": "discusses",
+            "final": 0.58,
+            "feature": 0.18829386941579648,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1780179780.004928",
+            "target": "linear:WEB-656",
+            "rel": "discusses",
+            "final": 0.86,
+            "feature": 0.1352264198417423,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1780215120.001472",
+            "target": "linear:BIL-225",
+            "rel": "discusses",
+            "final": 0.56,
+            "feature": 0.32265836739006065,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1780247280.007616",
+            "target": "linear:WEB-656",
+            "rel": "discusses",
+            "final": 0.78,
+            "feature": 0.17310538603574188,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1780297260.006080",
+            "target": "linear:WEB-800",
+            "rel": "discusses",
+            "final": 0.6299999999999999,
+            "feature": 0.09030563841552815,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1780434720.001600",
+            "target": "linear:PLAT-240",
+            "rel": "discusses",
+            "final": 0.75,
+            "feature": 0.5159201800150113,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1780528200.003712",
+            "target": "linear:PLAT-504",
+            "rel": "discusses",
+            "final": 0.53,
+            "feature": 0.22236471234217847,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1780579320.001920",
+            "target": "linear:BIL-280",
+            "rel": "discusses",
+            "final": 0.62,
+            "feature": 0.083304849668727,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1780644360.010432",
+            "target": "linear:PLAT-1344",
+            "rel": "discusses",
+            "final": 0.53,
+            "feature": 0.2001752096658436,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781052240.008896",
+            "target": "linear:PLAT-1152",
+            "rel": "discusses",
+            "final": 0.59,
+            "feature": 0.3189656470275826,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1781081460.000896",
+            "target": "linear:WEB-656",
+            "rel": "discusses",
+            "final": 0.7100000000000001,
+            "feature": 0.07629930496470738,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781238720.006208",
+            "target": "linear:PLAT-816",
+            "rel": "discusses",
+            "final": 0.78,
+            "feature": 0.2500814544507843,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781275740.006224",
+            "target": "linear:PLAT-816",
+            "rel": "discusses",
+            "final": 0.7599999999999999,
+            "feature": 0.14627593917327947,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781415720.009472",
+            "target": "linear:PLAT-1224",
+            "rel": "discusses",
+            "final": 0.6,
+            "feature": 0.20809436879894158,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781538300.009856",
+            "target": "linear:PLAT-768",
+            "rel": "discusses",
+            "final": 0.52,
+            "feature": 0.09497464509735165,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781662860.011792",
+            "target": "linear:BIL-1408",
+            "rel": "discusses",
+            "final": 0.56,
+            "feature": 0.03716989717701111,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781853840.005056",
+            "target": "linear:PLAT-1512",
+            "rel": "discusses",
+            "final": 0.57,
+            "feature": 0.09756927090350827,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1782029040.000512",
+            "target": "linear:BIL-777",
+            "rel": "discusses",
+            "final": 0.61,
+            "feature": 0.19287180700598036,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1782083520.003520",
+            "target": "linear:PLAT-480",
+            "rel": "discusses",
+            "final": 0.64,
+            "feature": 0.16289888088014978,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRU/C0UVQ7K2/1779573540.001856",
+            "target": "linear:GRO-272",
+            "rel": "discusses",
+            "final": 0.77,
+            "feature": 0.25450364857722985,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRU/C0UVR7K2/1781027100.000848",
+            "target": "linear:INFRA-144",
+            "rel": "discusses",
+            "final": 0.62,
+            "feature": 0.3393082765788845,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRU/C0UVQ7K2/1781716560.005120",
+            "target": "linear:GRO-680",
+            "rel": "discusses",
+            "final": 0.9646072059421162,
+            "feature": 0.9646072059421162,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRU/C0UVQ7K2/1781733780.012608",
+            "target": "linear:GRO-1616",
+            "rel": "discusses",
+            "final": 0.79,
+            "feature": 0.38187892319210714,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UWA7K2/1777992000.012416",
+            "target": "linear:STORE-1592",
+            "rel": "discusses",
+            "final": 0.9979924579325272,
+            "feature": 0.9979924579325272,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRW/C0UW87K2/1778458740.003648",
+            "target": "linear:INV-496",
+            "rel": "discusses",
+            "final": 0.68,
+            "feature": 0.7878299356023859,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UW97K2/1778694300.010624",
+            "target": "linear:SVC-1368",
+            "rel": "discusses",
+            "final": 0.67,
+            "feature": 0.21848279980627713,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UWA7K2/1779780540.006272",
+            "target": "linear:STORE-824",
+            "rel": "discusses",
+            "final": 0.6299999999999999,
+            "feature": 0.2795200909668291,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UWA7K2/1781451420.004160",
+            "target": "linear:STORE-560",
+            "rel": "discusses",
+            "final": 0.9616435679112403,
+            "feature": 0.9616435679112403,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRX/C0UWJ7K2/1777987080.012160",
+            "target": "linear:RUN-1560",
+            "rel": "discusses",
+            "final": 0.9861699114091395,
+            "feature": 0.9861699114091395,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRX/C0UWI7K2/1778276580.004608",
+            "target": "linear:CHK-616",
+            "rel": "discusses",
+            "final": 0.52,
+            "feature": 0.16774483418119734,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWI7K2/1778567340.008832",
+            "target": "linear:RUN-1145",
+            "rel": "discusses",
+            "final": 0.54,
+            "feature": 0.6495155489549123,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWJ7K2/1780468740.000640",
+            "target": "linear:RUN-120",
+            "rel": "discusses",
+            "final": 0.8700000000000001,
+            "feature": 0.634206974107205,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVE7K2/1780439040.010560",
+            "target": "linear:PAY-1360",
+            "rel": "discusses",
+            "final": 0.9731930426058266,
+            "feature": 0.9731930426058266,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRT/C0UVG7K2/1780575780.003200",
+            "target": "linear:APP-440",
+            "rel": "discusses",
+            "final": 0.9802684055351415,
+            "feature": 0.9802684055351415,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRT/C0UVH7K2/1780818300.008528",
+            "target": "linear:CORE-1104",
+            "rel": "discusses",
+            "final": 0.75,
+            "feature": 0.6732621957958048,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVG7K2/1780911480.001664",
+            "target": "linear:APP-248",
+            "rel": "discusses",
+            "final": 0.68,
+            "feature": 0.8634372141527235,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVF7K2/1781799780.006784",
+            "target": "linear:CORE-888",
+            "rel": "discusses",
+            "final": 0.65,
+            "feature": 0.3080341109575013,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVF7K2/1781926080.012736",
+            "target": "linear:CORE-1632",
+            "rel": "discusses",
+            "final": 0.9967868378783235,
+            "feature": 0.9967868378783235,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TS1/C0UXN7K2/1778196660.005440",
+            "target": "linear:REL-720",
+            "rel": "discusses",
+            "final": 0.9882630278352832,
+            "feature": 0.9882630278352832,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TS1/C0UXM7K2/1781063940.011904",
+            "target": "linear:POUT-1528",
+            "rel": "discusses",
+            "final": 0.9969113426359101,
+            "feature": 0.9969113426359101,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRZ/C0UX47K2/1778549220.009344",
+            "target": "linear:CLI-1208",
+            "rel": "discusses",
+            "final": 0.65,
+            "feature": 0.7829849854326818,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UVY7K2/1778887440.005568",
+            "target": "linear:BACK-737",
+            "rel": "discusses",
+            "final": 0.78,
+            "feature": 0.3390650086942612,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UVZ7K2/1779135540.002944",
+            "target": "linear:BACK-408",
+            "rel": "discusses",
+            "final": 0.9870759189464737,
+            "feature": 0.9870759189464737,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRV/C0UVY7K2/1780162380.000576",
+            "target": "linear:FIN-112",
+            "rel": "discusses",
+            "final": 0.84,
+            "feature": 0.12060663888443138,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UVZ7K2/1781307240.006400",
+            "target": "linear:BACK-840",
+            "rel": "discusses",
+            "final": 0.75,
+            "feature": 0.7274051672334149,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UVZ7K2/1781674560.011600",
+            "target": "linear:BACK-1488",
+            "rel": "discusses",
+            "final": 0.8899999999999999,
+            "feature": 0.16371917643437037,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS0/C0UXE7K2/1778443500.003392",
+            "target": "linear:MOB-464",
+            "rel": "discusses",
+            "final": 0.9865129991541179,
+            "feature": 0.9865129991541179,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TS0/C0UXF7K2/1778960520.002128",
+            "target": "linear:LDG-304",
+            "rel": "discusses",
+            "final": 0.9946054825238841,
+            "feature": 0.9946054825238841,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TS0/C0UXC7K2/1779234780.002880",
+            "target": "linear:LDG-400",
+            "rel": "discusses",
+            "final": 0.59,
+            "feature": 0.3603786786432687,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS0/C0UXC7K2/1781232240.005760",
+            "target": "linear:LDG-760",
+            "rel": "discusses",
+            "final": 0.8999999999999999,
+            "feature": 0.28775534569275796,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS0/C0UXD7K2/1781326440.001408",
+            "target": "linear:SYS-216",
+            "rel": "discusses",
+            "final": 0.9793777893648862,
+            "feature": 0.9793777893648862,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TS0/C0UXF7K2/1782060900.012368",
+            "target": "linear:SYS-1584",
+            "rel": "discusses",
+            "final": 0.52,
+            "feature": 0.8106037976330563,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWU7K2/1778775360.007040",
+            "target": "linear:UX-920",
+            "rel": "discusses",
+            "final": 0.9410910852003747,
+            "feature": 0.9410910852003747,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRY/C0UWU7K2/1781469840.008576",
+            "target": "linear:UX-1112",
+            "rel": "discusses",
+            "final": 0.8700000000000001,
+            "feature": 0.44412293167422345,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWS7K2/1781731800.001152",
+            "target": "linear:DATA-185",
+            "rel": "discusses",
+            "final": 0.55,
+            "feature": 0.2269451498453439,
+            "stage": "judged"
+          }
+        ]
+      },
+      "touches": {
+        "suggested": 159,
+        "precision": 0,
+        "ci95": [0, 0.0236],
+        "unembedded": 0,
+        "links": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {},
+        "calibration": {
+          "n": 71,
+          "brier": 0.671,
+          "ece": 0.7469
+        },
+        "wrong": [
+          {
+            "source": "slack:TRS/C0UV77K2/1778062980.500234",
+            "target": "linear:BIL-976",
+            "rel": "touches",
+            "final": 0.96,
+            "feature": 0.5695033683460546,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778062980.500234",
+            "target": "linear:BIL-568",
+            "rel": "touches",
+            "final": 0.9400000000000001,
+            "feature": 0.2772086146291058,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778062980.500234",
+            "target": "linear:PLAT-360",
+            "rel": "touches",
+            "final": 0.84,
+            "feature": 0.2700197265333438,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778103660.600936",
+            "target": "github:northwind/billing-api/pull/3906",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.5229702257942069,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778103660.600936",
+            "target": "github:northwind/billing-api/pull/3738",
+            "rel": "touches",
+            "final": 0.92,
+            "feature": 0.4467119078064981,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778396400.601496",
+            "target": "github:northwind/platform-core/pull/3710",
+            "rel": "touches",
+            "final": 0.85,
+            "feature": 0.39539639226779655,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778396400.601496",
+            "target": "github:northwind/platform-core/pull/4718",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.20743758363906156,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778492820.500284",
+            "target": "linear:PLAT-1008",
+            "rel": "touches",
+            "final": 0.9400000000000001,
+            "feature": 0.4747866523494218,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778492820.500284",
+            "target": "linear:PLAT-1176",
+            "rel": "touches",
+            "final": 0.84,
+            "feature": 0.3203185223908649,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778492820.500284",
+            "target": "linear:BIL-1000",
+            "rel": "touches",
+            "final": 0.7100000000000001,
+            "feature": 0.2668676348206633,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778752980.500384",
+            "target": "linear:BIL-1576",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.5743232872079865,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778752980.500384",
+            "target": "linear:BIL-1312",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.46312997599904243,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778752980.500384",
+            "target": "linear:PLAT-1032",
+            "rel": "touches",
+            "final": 0.84,
+            "feature": 0.22600412258249994,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779084840.600280",
+            "target": "github:northwind/web-app/pull/2590",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.5294434290567857,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779084840.600280",
+            "target": "github:northwind/billing-api/pull/4578",
+            "rel": "touches",
+            "final": 0.9699999999999999,
+            "feature": 0.2186855420903217,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779186000.500104",
+            "target": "linear:BIL-1456",
+            "rel": "touches",
+            "final": 0.9400000000000001,
+            "feature": 0.23488711397914447,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779186000.500104",
+            "target": "linear:BIL-832",
+            "rel": "touches",
+            "final": 0.96,
+            "feature": 0.20444045668191776,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779186000.500104",
+            "target": "linear:PLAT-456",
+            "rel": "touches",
+            "final": 0.77,
+            "feature": 0.1640609516155302,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779355740.500084",
+            "target": "linear:BIL-376",
+            "rel": "touches",
+            "final": 0.9100000000000001,
+            "feature": 0.7104275385612955,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779355740.500084",
+            "target": "linear:BIL-256",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.2834031877519914,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779355740.500084",
+            "target": "linear:WEB-128",
+            "rel": "touches",
+            "final": 0.9699999999999999,
+            "feature": 0.2539912569744466,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779519960.601456",
+            "target": "github:northwind/web-app/pull/4648",
+            "rel": "touches",
+            "final": 0.96,
+            "feature": 0.7456511816621223,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779519960.601456",
+            "target": "github:northwind/web-app/pull/2548",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.27164328764174345,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780092240.600752",
+            "target": "github:northwind/web-app/pull/4186",
+            "rel": "touches",
+            "final": 0.81,
+            "feature": 0.4466008308166896,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780092240.600752",
+            "target": "github:northwind/platform-core/pull/3416",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.10967420878410611,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780171560.600136",
+            "target": "github:northwind/web-app/pull/2338",
+            "rel": "touches",
+            "final": 0.92,
+            "feature": 0.33905967968348,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780171560.600136",
+            "target": "github:northwind/billing-api/pull/3066",
+            "rel": "touches",
+            "final": 0.9400000000000001,
+            "feature": 0.2593552352746449,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780218420.500228",
+            "target": "linear:BIL-952",
+            "rel": "touches",
+            "final": 0.9100000000000001,
+            "feature": 0.5950476353751771,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780218420.500228",
+            "target": "linear:WEB-224",
+            "rel": "touches",
+            "final": 0.9400000000000001,
+            "feature": 0.5551687267437169,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780218420.500228",
+            "target": "linear:WEB-992",
+            "rel": "touches",
+            "final": 0.9400000000000001,
+            "feature": 0.3294075982752628,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780654980.500326",
+            "target": "linear:PLAT-72",
+            "rel": "touches",
+            "final": 0.86,
+            "feature": 0.3817540675744061,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780654980.500326",
+            "target": "linear:BIL-280",
+            "rel": "touches",
+            "final": 0.92,
+            "feature": 0.32228667303325687,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780654980.500326",
+            "target": "linear:PLAT-1344",
+            "rel": "touches",
+            "final": 0.9400000000000001,
+            "feature": 0.28751250906311954,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780999560.500028",
+            "target": "linear:PLAT-1152",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.3509560349776994,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780999560.500028",
+            "target": "linear:WEB-152",
+            "rel": "touches",
+            "final": 0.75,
+            "feature": 0.316374895271734,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780999560.500028",
+            "target": "linear:PLAT-528",
+            "rel": "touches",
+            "final": 0.9100000000000001,
+            "feature": 0.2736533978710738,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781083980.500122",
+            "target": "linear:PLAT-1296",
+            "rel": "touches",
+            "final": 0.8999999999999999,
+            "feature": 0.38601338833477233,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781083980.500122",
+            "target": "linear:PLAT-1152",
+            "rel": "touches",
+            "final": 0.96,
+            "feature": 0.2228517776214193,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781083980.500122",
+            "target": "linear:PLAT-528",
+            "rel": "touches",
+            "final": 0.9699999999999999,
+            "feature": 0.13197155384353845,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781086500.500140",
+            "target": "linear:WEB-1424",
+            "rel": "touches",
+            "final": 0.7599999999999999,
+            "feature": 0.5238692550309819,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781086500.500140",
+            "target": "linear:PLAT-1296",
+            "rel": "touches",
+            "final": 0.9100000000000001,
+            "feature": 0.40599258499079993,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781086500.500140",
+            "target": "linear:PLAT-600",
+            "rel": "touches",
+            "final": 0.9400000000000001,
+            "feature": 0.367677897679851,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781946720.500264",
+            "target": "linear:PLAT-288",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.28959681509267954,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781946720.500264",
+            "target": "linear:BIL-1096",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.1577858824788552,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781946720.500264",
+            "target": "linear:WEB-1304",
+            "rel": "touches",
+            "final": 0.9699999999999999,
+            "feature": 0.11322903740211387,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1782036420.500376",
+            "target": "linear:WEB-104",
+            "rel": "touches",
+            "final": 0.85,
+            "feature": 0.7945725904593519,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1782036420.500376",
+            "target": "linear:WEB-344",
+            "rel": "touches",
+            "final": 0.65,
+            "feature": 0.7303837689847618,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1782036420.500376",
+            "target": "linear:WEB-1544",
+            "rel": "touches",
+            "final": 0.86,
+            "feature": 0.15607609537397812,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1782121680.500110",
+            "target": "linear:PLAT-1464",
+            "rel": "touches",
+            "final": 0.8200000000000001,
+            "feature": 0.7638561796528037,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1782121680.500110",
+            "target": "linear:PLAT-480",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.2418305134572945,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1782121680.500110",
+            "target": "linear:WEB-1544",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.2193282587888616,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5348",
+            "target": "github:northwind/billing-api/pull/4536",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.1675067707207718,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5348",
+            "target": "github:northwind/billing-api/pull/2184",
+            "rel": "touches",
+            "final": 0.8999999999999999,
+            "feature": 0.18109534751950007,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5348",
+            "target": "github:northwind/billing-api/pull/3024",
+            "rel": "touches",
+            "final": 0.92,
+            "feature": 0.05490112741109194,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5348",
+            "target": "github:northwind/billing-api/pull/3738",
+            "rel": "touches",
+            "final": 0.8200000000000001,
+            "feature": 0.05824591850493594,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5348",
+            "target": "github:northwind/billing-api/pull/3402",
+            "rel": "touches",
+            "final": 0.85,
+            "feature": 0.06544133513937131,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5306",
+            "target": "github:northwind/billing-api/pull/4242",
+            "rel": "touches",
+            "final": 0.85,
+            "feature": 0.0519154045290686,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5306",
+            "target": "github:northwind/billing-api/pull/2646",
+            "rel": "touches",
+            "final": 0.8,
+            "feature": 0.058774489568593956,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5306",
+            "target": "github:northwind/billing-api/pull/4872",
+            "rel": "touches",
+            "final": 0.84,
+            "feature": 0.05799776798975661,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5080",
+            "target": "github:northwind/platform-core/pull/2660",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.05125718977044477,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5080",
+            "target": "github:northwind/platform-core/pull/4340",
+            "rel": "touches",
+            "final": 0.85,
+            "feature": 0.05133645527701705,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5080",
+            "target": "github:northwind/platform-core/pull/4718",
+            "rel": "touches",
+            "final": 0.84,
+            "feature": 0.06375691854063324,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5310",
+            "target": "github:northwind/web-app/pull/4270",
+            "rel": "touches",
+            "final": 0.8899999999999999,
+            "feature": 0.056157880199493714,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5310",
+            "target": "github:northwind/web-app/pull/3724",
+            "rel": "touches",
+            "final": 0.84,
+            "feature": 0.17395595457493504,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5310",
+            "target": "github:northwind/web-app/pull/2758",
+            "rel": "touches",
+            "final": 0.7599999999999999,
+            "feature": 0.0689387278686712,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5048",
+            "target": "github:northwind/billing-api/pull/2436",
+            "rel": "touches",
+            "final": 0.77,
+            "feature": 0.05161316026690411,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5048",
+            "target": "github:northwind/billing-api/pull/3780",
+            "rel": "touches",
+            "final": 0.81,
+            "feature": 0.16962323684141992,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5048",
+            "target": "github:northwind/billing-api/pull/3192",
+            "rel": "touches",
+            "final": 0.85,
+            "feature": 0.16978761334144232,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5048",
+            "target": "github:northwind/billing-api/pull/3990",
+            "rel": "touches",
+            "final": 0.84,
+            "feature": 0.0568920788120869,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5048",
+            "target": "github:northwind/billing-api/pull/4788",
+            "rel": "touches",
+            "final": 0.8200000000000001,
+            "feature": 0.0696761095190983,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5248",
+            "target": "github:northwind/platform-core/pull/3836",
+            "rel": "touches",
+            "final": 0.84,
+            "feature": 0.04814076018974569,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5248",
+            "target": "github:northwind/platform-core/pull/2492",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.05345308855266807,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5248",
+            "target": "github:northwind/platform-core/pull/3626",
+            "rel": "touches",
+            "final": 0.86,
+            "feature": 0.051608014728313376,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5248",
+            "target": "github:northwind/platform-core/pull/2828",
+            "rel": "touches",
+            "final": 0.83,
+            "feature": 0.057895418806532185,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5318",
+            "target": "github:northwind/billing-api/pull/4326",
+            "rel": "touches",
+            "final": 0.8999999999999999,
+            "feature": 0.04519860064695636,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5318",
+            "target": "github:northwind/billing-api/pull/4200",
+            "rel": "touches",
+            "final": 0.86,
+            "feature": 0.04812185721236084,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5318",
+            "target": "github:northwind/billing-api/pull/2100",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.05371519591515765,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5318",
+            "target": "github:northwind/billing-api/pull/3486",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.05654930724220844,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5250",
+            "target": "github:northwind/web-app/pull/3850",
+            "rel": "touches",
+            "final": 0.8,
+            "feature": 0.04292891006567485,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5250",
+            "target": "github:northwind/web-app/pull/3808",
+            "rel": "touches",
+            "final": 0.78,
+            "feature": 0.04500461361431307,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5250",
+            "target": "github:northwind/web-app/pull/3262",
+            "rel": "touches",
+            "final": 0.75,
+            "feature": 0.15186925656588596,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5250",
+            "target": "github:northwind/web-app/pull/3388",
+            "rel": "touches",
+            "final": 0.77,
+            "feature": 0.05475864635678003,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5250",
+            "target": "github:northwind/web-app/pull/4648",
+            "rel": "touches",
+            "final": 0.79,
+            "feature": 0.06983424047562249,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5084",
+            "target": "github:northwind/billing-api/pull/2688",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.052236395310054015,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5084",
+            "target": "github:northwind/billing-api/pull/2478",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.05487847647678249,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5084",
+            "target": "github:northwind/billing-api/pull/4368",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.06214132578891895,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5064",
+            "target": "github:northwind/web-app/pull/2548",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.15929855213038785,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5064",
+            "target": "github:northwind/web-app/pull/2170",
+            "rel": "touches",
+            "final": 0.8200000000000001,
+            "feature": 0.16264464349691432,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5064",
+            "target": "github:northwind/web-app/pull/4396",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.1963830538653062,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5064",
+            "target": "github:northwind/web-app/pull/4102",
+            "rel": "touches",
+            "final": 0.83,
+            "feature": 0.20332114700331788,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5224",
+            "target": "github:northwind/platform-core/pull/3668",
+            "rel": "touches",
+            "final": 0.81,
+            "feature": 0.04203478296218135,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5224",
+            "target": "github:northwind/platform-core/pull/2786",
+            "rel": "touches",
+            "final": 0.7599999999999999,
+            "feature": 0.04486226442829468,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5224",
+            "target": "github:northwind/platform-core/pull/3164",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.04773414394862109,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5224",
+            "target": "github:northwind/platform-core/pull/4844",
+            "rel": "touches",
+            "final": 0.74,
+            "feature": 0.05829708496637282,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5224",
+            "target": "github:northwind/platform-core/pull/3416",
+            "rel": "touches",
+            "final": 0.77,
+            "feature": 0.0689807601784608,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5336",
+            "target": "github:northwind/billing-api/pull/4452",
+            "rel": "touches",
+            "final": 0.85,
+            "feature": 0.04839192534871733,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5336",
+            "target": "github:northwind/billing-api/pull/3612",
+            "rel": "touches",
+            "final": 0.83,
+            "feature": 0.052391253871605786,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5336",
+            "target": "github:northwind/billing-api/pull/4830",
+            "rel": "touches",
+            "final": 0.8,
+            "feature": 0.05223454682963691,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5336",
+            "target": "github:northwind/billing-api/pull/2268",
+            "rel": "touches",
+            "final": 0.78,
+            "feature": 0.05706682332404614,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5336",
+            "target": "github:northwind/billing-api/pull/3150",
+            "rel": "touches",
+            "final": 0.8,
+            "feature": 0.183439004567269,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5124",
+            "target": "github:northwind/web-app/pull/2968",
+            "rel": "touches",
+            "final": 0.92,
+            "feature": 0.053423271455061525,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5124",
+            "target": "github:northwind/web-app/pull/4564",
+            "rel": "touches",
+            "final": 0.8899999999999999,
+            "feature": 0.05502037073562661,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5124",
+            "target": "github:northwind/web-app/pull/3136",
+            "rel": "touches",
+            "final": 0.81,
+            "feature": 0.1848448062248288,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5350",
+            "target": "github:northwind/platform-core/pull/4550",
+            "rel": "touches",
+            "final": 0.79,
+            "feature": 0.04801925453993026,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5350",
+            "target": "github:northwind/platform-core/pull/4130",
+            "rel": "touches",
+            "final": 0.86,
+            "feature": 0.049151991092814006,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5350",
+            "target": "github:northwind/platform-core/pull/3920",
+            "rel": "touches",
+            "final": 0.85,
+            "feature": 0.17069447234448684,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5350",
+            "target": "github:northwind/platform-core/pull/2156",
+            "rel": "touches",
+            "final": 0.79,
+            "feature": 0.055869460599676034,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5350",
+            "target": "github:northwind/platform-core/pull/2450",
+            "rel": "touches",
+            "final": 0.8200000000000001,
+            "feature": 0.19933347963711742,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5246",
+            "target": "github:northwind/billing-api/pull/3822",
+            "rel": "touches",
+            "final": 0.8999999999999999,
+            "feature": 0.048964252893687436,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5246",
+            "target": "github:northwind/billing-api/pull/2940",
+            "rel": "touches",
+            "final": 0.9100000000000001,
+            "feature": 0.050218260161134246,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5246",
+            "target": "github:northwind/billing-api/pull/4746",
+            "rel": "touches",
+            "final": 0.92,
+            "feature": 0.18810760896157375,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5134",
+            "target": "github:northwind/platform-core/pull/3038",
+            "rel": "touches",
+            "final": 0.92,
+            "feature": 0.05926929793821719,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5134",
+            "target": "github:northwind/platform-core/pull/4004",
+            "rel": "touches",
+            "final": 0.92,
+            "feature": 0.06469049301546809,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5134",
+            "target": "github:northwind/platform-core/pull/4382",
+            "rel": "touches",
+            "final": 0.8999999999999999,
+            "feature": 0.0694760653931835,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5190",
+            "target": "github:northwind/web-app/pull/3430",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.04466363961271867,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5190",
+            "target": "github:northwind/web-app/pull/2926",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.0472224170444766,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5190",
+            "target": "github:northwind/web-app/pull/3682",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.17342763464450206,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5190",
+            "target": "github:northwind/web-app/pull/4228",
+            "rel": "touches",
+            "final": 0.79,
+            "feature": 0.07031073512407175,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5176",
+            "target": "github:northwind/platform-core/pull/3332",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.1658413432381951,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5176",
+            "target": "github:northwind/platform-core/pull/3080",
+            "rel": "touches",
+            "final": 0.77,
+            "feature": 0.06085236726650081,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5176",
+            "target": "github:northwind/platform-core/pull/4298",
+            "rel": "touches",
+            "final": 0.75,
+            "feature": 0.06119374887456345,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5176",
+            "target": "github:northwind/platform-core/pull/4046",
+            "rel": "touches",
+            "final": 0.8,
+            "feature": 0.059322276106180453,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5006",
+            "target": "github:northwind/billing-api/pull/2142",
+            "rel": "touches",
+            "final": 0.8,
+            "feature": 0.04785228860687024,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5006",
+            "target": "github:northwind/billing-api/pull/2394",
+            "rel": "touches",
+            "final": 0.85,
+            "feature": 0.17992011050956588,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5006",
+            "target": "github:northwind/billing-api/pull/2772",
+            "rel": "touches",
+            "final": 0.84,
+            "feature": 0.07095845714097875,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5122",
+            "target": "github:northwind/platform-core/pull/2954",
+            "rel": "touches",
+            "final": 0.86,
+            "feature": 0.04593813929870606,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5122",
+            "target": "github:northwind/platform-core/pull/3458",
+            "rel": "touches",
+            "final": 0.8899999999999999,
+            "feature": 0.04921302045284523,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5122",
+            "target": "github:northwind/platform-core/pull/2366",
+            "rel": "touches",
+            "final": 0.78,
+            "feature": 0.05100472149095639,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5122",
+            "target": "github:northwind/platform-core/pull/4172",
+            "rel": "touches",
+            "final": 0.7599999999999999,
+            "feature": 0.05429741050959645,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5122",
+            "target": "github:northwind/platform-core/pull/4676",
+            "rel": "touches",
+            "final": 0.7299999999999999,
+            "feature": 0.06676077782896779,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5264",
+            "target": "github:northwind/billing-api/pull/3948",
+            "rel": "touches",
+            "final": 0.86,
+            "feature": 0.05739335151367728,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5264",
+            "target": "github:northwind/billing-api/pull/4074",
+            "rel": "touches",
+            "final": 0.86,
+            "feature": 0.06222363496824813,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5264",
+            "target": "github:northwind/billing-api/pull/4494",
+            "rel": "touches",
+            "final": 0.8,
+            "feature": 0.06517268014336697,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5316",
+            "target": "github:northwind/web-app/pull/4312",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.0497748452114524,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5316",
+            "target": "github:northwind/web-app/pull/2128",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.048964252893687436,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5316",
+            "target": "github:northwind/web-app/pull/4732",
+            "rel": "touches",
+            "final": 0.8,
+            "feature": 0.2074327181243687,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5316",
+            "target": "github:northwind/web-app/pull/2632",
+            "rel": "touches",
+            "final": 0.77,
+            "feature": 0.20157261499104112,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5158",
+            "target": "github:northwind/platform-core/pull/3206",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.16427479822978894,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5158",
+            "target": "github:northwind/platform-core/pull/2534",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.051688996760849336,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5158",
+            "target": "github:northwind/platform-core/pull/2870",
+            "rel": "touches",
+            "final": 0.8899999999999999,
+            "feature": 0.056798156333617754,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5158",
+            "target": "github:northwind/platform-core/pull/4592",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.05819140712871372,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1780598460.600080",
+            "target": "github:pylon/runtime-core/pull/2240",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.37116005672263463,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1780598460.600080",
+            "target": "github:pylon/runtime-core/pull/3752",
+            "rel": "touches",
+            "final": 0.86,
+            "feature": 0.2536081683583415,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVH7K2/1780827300.500266",
+            "target": "linear:CORE-1104",
+            "rel": "touches",
+            "final": 0.9100000000000001,
+            "feature": 0.6422422601367084,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVH7K2/1780827300.500266",
+            "target": "linear:APP-248",
+            "rel": "touches",
+            "final": 0.77,
+            "feature": 0.3063053587172289,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVH7K2/1780827300.500266",
+            "target": "linear:PAY-1360",
+            "rel": "touches",
+            "final": 0.8999999999999999,
+            "feature": 0.12014289811508547,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVH7K2/1781082480.500052",
+            "target": "linear:APP-848",
+            "rel": "touches",
+            "final": 0.96,
+            "feature": 0.5329653317856345,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVH7K2/1781082480.500052",
+            "target": "linear:APP-248",
+            "rel": "touches",
+            "final": 0.7599999999999999,
+            "feature": 0.15917596664930905,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVH7K2/1781082480.500052",
+            "target": "linear:APP-440",
+            "rel": "touches",
+            "final": 0.9100000000000001,
+            "feature": 0.1120640457602102,
+            "stage": "judged"
+          },
+          {
+            "source": "github:tessera/core-core/deployments/5100",
+            "target": "github:tessera/core-core/pull/2800",
+            "rel": "touches",
+            "final": 0.86,
+            "feature": 0.04707661402417362,
+            "stage": "judged"
+          },
+          {
+            "source": "github:tessera/core-core/deployments/5100",
+            "target": "github:tessera/core-core/pull/3962",
+            "rel": "touches",
+            "final": 0.8200000000000001,
+            "feature": 0.053359724506109124,
+            "stage": "judged"
+          },
+          {
+            "source": "github:tessera/core-core/deployments/5100",
+            "target": "github:tessera/core-core/pull/2464",
+            "rel": "touches",
+            "final": 0.8200000000000001,
+            "feature": 0.056372251923992506,
+            "stage": "judged"
+          },
+          {
+            "source": "github:tessera/core-core/deployments/5100",
+            "target": "github:tessera/core-core/pull/3514",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.06752451734910825,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS1/C0UXP7K2/1778751720.500014",
+            "target": "linear:REL-96",
+            "rel": "touches",
+            "final": 0.9699999999999999,
+            "feature": 0.5477627003544592,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS1/C0UXP7K2/1778751720.500014",
+            "target": "linear:REL-720",
+            "rel": "touches",
+            "final": 0.9100000000000001,
+            "feature": 0.4619011143809711,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS1/C0UXP7K2/1778751720.500014",
+            "target": "linear:POUT-1192",
+            "rel": "touches",
+            "final": 0.9400000000000001,
+            "feature": 0.21622023032879523,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS0/C0UXF7K2/1779268740.500106",
+            "target": "linear:LDG-400",
+            "rel": "touches",
+            "final": 0.92,
+            "feature": 0.6207890854517377,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS0/C0UXF7K2/1779268740.500106",
+            "target": "linear:MOB-464",
+            "rel": "touches",
+            "final": 0.7,
+            "feature": 0.10111030512105523,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS0/C0UXF7K2/1779268740.500106",
+            "target": "linear:LDG-304",
+            "rel": "touches",
+            "final": 0.96,
+            "feature": 0.1008067902223602,
+            "stage": "judged"
+          }
+        ]
+      }
+    }
+  },
+  "test": {
+    "split": "test",
+    "cost": {
+      "corpus": {
+        "events": 4158,
+        "calls": 1213,
+        "usd": 0.061995318000000015,
+        "freshCalls": 0,
+        "freshUsd": 0,
+        "inputTokens": 1476079,
+        "usdPer1kEvents": 0.014909888888888891,
+        "callsPer1kEvents": 291.7267917267917,
+        "jevCallP95Ms": 128
+      },
+      "split": null
+    },
+    "classes": {
+      "commit→pr": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 33,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 31,
+          "shortlisted": 0,
+          "open": 33,
+          "recall": 0,
+          "endpointRecall": 0.9394,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {
+          "child_of≠implements": 31
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "pr→ticket": {
+        "suggested": 69,
+        "precision": 0.8551,
+        "ci95": [0.7534, 0.9193],
+        "unembedded": 0,
+        "links": {
+          "total": 200,
+          "trusted": 0,
+          "found": 59,
+          "endpoints": 189,
+          "shortlisted": 61,
+          "open": 200,
+          "recall": 0.295,
+          "endpointRecall": 0.945,
+          "inferredRecall": 0.295,
+          "shortlistRecall": 0.305
+        },
+        "paraphrase": {
+          "total": 40,
+          "trusted": 0,
+          "found": 29,
+          "endpoints": 29,
+          "shortlisted": 31,
+          "open": 40,
+          "recall": 0.725,
+          "endpointRecall": 0.725,
+          "inferredRecall": 0.725,
+          "shortlistRecall": 0.775
+        },
+        "lost": {
+          "judged:judge-no": 2
+        },
+        "trustedOtherRel": {
+          "fixes≠implements": 88,
+          "refs≠implements": 42
+        },
+        "calibration": {
+          "n": 110,
+          "brier": 0.0753,
+          "ece": 0.1041
+        },
+        "wrong": [
+          {
+            "source": "github:northwind/billing-api/pull/2303",
+            "target": "linear:PLAT-189",
+            "rel": "implements",
+            "final": 0.67,
+            "feature": 0.0962214939189234,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/pull/4193",
+            "target": "linear:BIL-1100",
+            "rel": "implements",
+            "final": 0.7299999999999999,
+            "feature": 0.778548461951644,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/pull/3255",
+            "target": "linear:BIL-229",
+            "rel": "implements",
+            "final": 0.68,
+            "feature": 0.0614311339183343,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/pull/4095",
+            "target": "linear:WEB-1044",
+            "rel": "implements",
+            "final": 0.92,
+            "feature": 0.0548458957708881,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/pull/3759",
+            "target": "linear:WEB-989",
+            "rel": "implements",
+            "final": 0.55,
+            "feature": 0.019306036233633923,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/pull/3857",
+            "target": "linear:BIL-572",
+            "rel": "implements",
+            "final": 0.68,
+            "feature": 0.06811563874155398,
+            "stage": "judged"
+          },
+          {
+            "source": "github:tessera/payments-api/pull/4137",
+            "target": "linear:APP-1068",
+            "rel": "implements",
+            "final": 0.92,
+            "feature": 0.0760872775609098,
+            "stage": "judged"
+          },
+          {
+            "source": "github:marlow/finance-api/pull/4027",
+            "target": "linear:FE-1140",
+            "rel": "implements",
+            "final": 0.51,
+            "feature": 0.7799554630355373,
+            "stage": "judged"
+          },
+          {
+            "source": "github:quarry/pricing-api/pull/4531",
+            "target": "linear:UX-1428",
+            "rel": "implements",
+            "final": 0.61,
+            "feature": 0.0921280531198873,
+            "stage": "judged"
+          },
+          {
+            "source": "github:quarry/data-core/pull/2571",
+            "target": "linear:PRC-308",
+            "rel": "implements",
+            "final": 0.9528552162971223,
+            "feature": 0.9528552162971223,
+            "stage": "accept"
+          }
+        ]
+      },
+      "session→pr": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 16,
+          "trusted": 16,
+          "found": 16,
+          "endpoints": 16,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": 1,
+          "endpointRecall": 1,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {},
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "session→ticket": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 4,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 4,
+          "shortlisted": 0,
+          "open": 4,
+          "recall": 0,
+          "endpointRecall": 1,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {
+          "refs≠implements": 4
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "thread→pr": {
+        "suggested": 202,
+        "precision": 0.797,
+        "ci95": [0.7363, 0.8467],
+        "unembedded": 0,
+        "links": {
+          "total": 176,
+          "trusted": 0,
+          "found": 161,
+          "endpoints": 161,
+          "shortlisted": 167,
+          "open": 176,
+          "recall": 0.9148,
+          "endpointRecall": 0.9148,
+          "inferredRecall": 0.9148,
+          "shortlistRecall": 0.9489
+        },
+        "paraphrase": {
+          "total": 10,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 6,
+          "open": 10,
+          "recall": 0,
+          "endpointRecall": 0,
+          "inferredRecall": 0,
+          "shortlistRecall": 0.6
+        },
+        "lost": {
+          "judged:judge-no": 6
+        },
+        "trustedOtherRel": {},
+        "calibration": {
+          "n": 229,
+          "brier": 0.1526,
+          "ece": 0.1314
+        },
+        "wrong": [
+          {
+            "source": "slack:TRS/C0UV67K2/1777924980.002656",
+            "target": "github:northwind/web-app/pull/2681",
+            "rel": "discusses",
+            "final": 0.86,
+            "feature": 0.7825062449656313,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1777931100.000288",
+            "target": "github:northwind/platform-core/pull/2163",
+            "rel": "discusses",
+            "final": 0.64,
+            "feature": 0.4007275716062376,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778176680.000096",
+            "target": "github:northwind/platform-core/pull/2121",
+            "rel": "discusses",
+            "final": 0.9100000000000001,
+            "feature": 0.1913406727582654,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778224500.007968",
+            "target": "github:northwind/platform-core/pull/3843",
+            "rel": "discusses",
+            "final": 0.9699999999999999,
+            "feature": 0.05354426225125283,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778234880.011808",
+            "target": "github:northwind/platform-core/pull/4683",
+            "rel": "discusses",
+            "final": 0.6299999999999999,
+            "feature": 0.5165416207823721,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778294700.011824",
+            "target": "github:northwind/billing-api/pull/4207",
+            "rel": "discusses",
+            "final": 0.64,
+            "feature": 0.018133687218655773,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778313660.010016",
+            "target": "github:northwind/billing-api/pull/4291",
+            "rel": "discusses",
+            "final": 0.96,
+            "feature": 0.3315174272428382,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1778316660.004768",
+            "target": "github:northwind/billing-api/pull/3143",
+            "rel": "discusses",
+            "final": 0.6,
+            "feature": 0.020166305034539967,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778777280.001568",
+            "target": "github:northwind/billing-api/pull/2443",
+            "rel": "discusses",
+            "final": 0.9699999999999999,
+            "feature": 0.39216705844952415,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1778859120.007456",
+            "target": "github:northwind/web-app/pull/3731",
+            "rel": "discusses",
+            "final": 0.85,
+            "feature": 0.1354866480043796,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1779230940.009056",
+            "target": "github:northwind/billing-api/pull/4081",
+            "rel": "discusses",
+            "final": 0.9499999999999998,
+            "feature": 0.43899706218314977,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1779495300.006688",
+            "target": "github:northwind/web-app/pull/3563",
+            "rel": "discusses",
+            "final": 0.92,
+            "feature": 0.16761490004044144,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1779643020.002336",
+            "target": "github:northwind/billing-api/pull/2611",
+            "rel": "discusses",
+            "final": 0.9699999999999999,
+            "feature": 0.39526030948292473,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1779696840.003296",
+            "target": "github:northwind/billing-api/pull/2821",
+            "rel": "discusses",
+            "final": 0.8800000000000001,
+            "feature": 0.03212304058590812,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1779779220.000608",
+            "target": "github:northwind/billing-api/pull/4823",
+            "rel": "discusses",
+            "final": 0.51,
+            "feature": 0.013351484657176609,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1780321860.009696",
+            "target": "github:northwind/platform-core/pull/4221",
+            "rel": "discusses",
+            "final": 0.9400000000000001,
+            "feature": 0.12533730705947008,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1780472220.011296",
+            "target": "github:northwind/web-app/pull/4571",
+            "rel": "discusses",
+            "final": 0.92,
+            "feature": 0.09149680853633017,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1780529820.012256",
+            "target": "github:northwind/web-app/pull/4781",
+            "rel": "discusses",
+            "final": 0.7100000000000001,
+            "feature": 0.09550657979054457,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1780577460.012272",
+            "target": "github:northwind/platform-core/pull/2247",
+            "rel": "discusses",
+            "final": 0.66,
+            "feature": 0.016096913234377307,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1780697880.002016",
+            "target": "github:northwind/platform-core/pull/2541",
+            "rel": "discusses",
+            "final": 0.9699999999999999,
+            "feature": 0.16504963720277457,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1780849260.010976",
+            "target": "github:northwind/billing-api/pull/4501",
+            "rel": "discusses",
+            "final": 0.81,
+            "feature": 0.8242017439151452,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781570220.012576",
+            "target": "github:northwind/platform-core/pull/4851",
+            "rel": "discusses",
+            "final": 0.6,
+            "feature": 0.1307068506981698,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781634240.001056",
+            "target": "github:northwind/platform-core/pull/2331",
+            "rel": "discusses",
+            "final": 0.9400000000000001,
+            "feature": 0.36302178452594136,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1781691360.005216",
+            "target": "github:northwind/billing-api/pull/3241",
+            "rel": "discusses",
+            "final": 0.8999999999999999,
+            "feature": 0.37577330521099955,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1781723460.005232",
+            "target": "github:northwind/web-app/pull/2177",
+            "rel": "discusses",
+            "final": 0.64,
+            "feature": 0.1270671654432301,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1781798520.007136",
+            "target": "github:northwind/billing-api/pull/3661",
+            "rel": "discusses",
+            "final": 0.84,
+            "feature": 0.5075402045885783,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781863920.003936",
+            "target": "github:northwind/platform-core/pull/2961",
+            "rel": "discusses",
+            "final": 0.8800000000000001,
+            "feature": 0.08537970312516947,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1781943540.008416",
+            "target": "github:northwind/web-app/pull/3941",
+            "rel": "discusses",
+            "final": 0.69,
+            "feature": 0.08766366236155554,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1782001800.004128",
+            "target": "github:northwind/platform-core/pull/3003",
+            "rel": "discusses",
+            "final": 0.64,
+            "feature": 0.06812336058453812,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UW97K2/1779825480.008736",
+            "target": "github:orchard/services-core/pull/4011",
+            "rel": "discusses",
+            "final": 0.83,
+            "feature": 0.6719059654159857,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWK7K2/1778501460.002848",
+            "target": "github:pylon/runtime-core/pull/2723",
+            "rel": "discusses",
+            "final": 0.971154551592264,
+            "feature": 0.971154551592264,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRX/C0UWI7K2/1780570980.001376",
+            "target": "github:pylon/checkout-api/pull/2401",
+            "rel": "discusses",
+            "final": 0.8200000000000001,
+            "feature": 0.7149888365809108,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS1/C0UXN7K2/1778042220.005856",
+            "target": "github:tidewater/reliability-core/pull/3381",
+            "rel": "discusses",
+            "final": 0.9941158383753979,
+            "feature": 0.9941158383753979,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TS1/C0UXO7K2/1779882840.000736",
+            "target": "github:tidewater/reliability-core/pull/2261",
+            "rel": "discusses",
+            "final": 0.53,
+            "feature": 0.12707565892105666,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS1/C0UXO7K2/1781040720.006496",
+            "target": "github:tidewater/reliability-core/pull/3521",
+            "rel": "discusses",
+            "final": 0.93,
+            "feature": 0.8383133411953658,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRZ/C0UX37K2/1780207140.007776",
+            "target": "github:ridgeway/edge-core/pull/3801",
+            "rel": "discusses",
+            "final": 0.93,
+            "feature": 0.8783214955921954,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UW07K2/1780812840.010336",
+            "target": "github:marlow/backend-core/pull/4361",
+            "rel": "discusses",
+            "final": 0.925663533226686,
+            "feature": 0.925663533226686,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TS0/C0UXC7K2/1778214180.009248",
+            "target": "github:saltmarsh/ledger-api/pull/4123",
+            "rel": "discusses",
+            "final": 0.9778698037626077,
+            "feature": 0.9778698037626077,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TS0/C0UXD7K2/1780704420.011616",
+            "target": "github:saltmarsh/systems-core/pull/4641",
+            "rel": "discusses",
+            "final": 0.93,
+            "feature": 0.8814243642852074,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS0/C0UXE7K2/1781827620.010928",
+            "target": "github:saltmarsh/mobile-app/pull/4487",
+            "rel": "discusses",
+            "final": 0.9494638342278222,
+            "feature": 0.9494638342278222,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRY/C0UWU7K2/1778361300.003616",
+            "target": "github:quarry/design-app/pull/2891",
+            "rel": "discusses",
+            "final": 0.9940748218706318,
+            "feature": 0.9940748218706318,
+            "stage": "accept"
+          }
+        ]
+      },
+      "thread→thread": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 69,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 69,
+          "shortlisted": 0,
+          "open": 69,
+          "recall": 0,
+          "endpointRecall": 1,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {
+          "reply_to≠discusses": 69
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "thread→ticket": {
+        "suggested": 127,
+        "precision": 0.315,
+        "ci95": [0.2406, 0.4002],
+        "unembedded": 0,
+        "links": {
+          "total": 40,
+          "trusted": 0,
+          "found": 40,
+          "endpoints": 40,
+          "shortlisted": 40,
+          "open": 40,
+          "recall": 1,
+          "endpointRecall": 1,
+          "inferredRecall": 1,
+          "shortlistRecall": 1
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {},
+        "calibration": {
+          "n": 226,
+          "brier": 0.245,
+          "ece": 0.3657
+        },
+        "wrong": [
+          {
+            "source": "slack:TRS/C0UV47K2/1777913040.011168",
+            "target": "linear:BIL-1436",
+            "rel": "discusses",
+            "final": 0.96,
+            "feature": 0.6442603434483558,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1777940460.010272",
+            "target": "linear:PLAT-1324",
+            "rel": "discusses",
+            "final": 0.67,
+            "feature": 0.6088849784822017,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778105760.003744",
+            "target": "linear:PLAT-508",
+            "rel": "discusses",
+            "final": 0.59,
+            "feature": 0.21491571259406222,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1778108100.011680",
+            "target": "linear:WEB-828",
+            "rel": "discusses",
+            "final": 0.53,
+            "feature": 0.04344774694233492,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1778125440.008608",
+            "target": "linear:WEB-1116",
+            "rel": "discusses",
+            "final": 0.72,
+            "feature": 0.3043258470764286,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778221680.011424",
+            "target": "linear:WEB-1469",
+            "rel": "discusses",
+            "final": 0.55,
+            "feature": 0.13389974076629782,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778257020.000112",
+            "target": "linear:BIL-1292",
+            "rel": "discusses",
+            "final": 0.8899999999999999,
+            "feature": 0.509879817883876,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1778316660.004768",
+            "target": "linear:WEB-636",
+            "rel": "discusses",
+            "final": 0.8800000000000001,
+            "feature": 0.35734821456945104,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1778389320.006880",
+            "target": "linear:WEB-900",
+            "rel": "discusses",
+            "final": 0.57,
+            "feature": 0.40301397717113707,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778390280.010032",
+            "target": "linear:BIL-1292",
+            "rel": "discusses",
+            "final": 0.9850671520035854,
+            "feature": 0.9850671520035854,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778645820.000224",
+            "target": "linear:BIL-236",
+            "rel": "discusses",
+            "final": 0.6,
+            "feature": 0.3195988477462679,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778822280.001584",
+            "target": "linear:WEB-972",
+            "rel": "discusses",
+            "final": 0.68,
+            "feature": 0.3122541620019858,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778980080.001184",
+            "target": "linear:BIL-1364",
+            "rel": "discusses",
+            "final": 0.56,
+            "feature": 0.16006222113968793,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779078360.009840",
+            "target": "linear:BIL-1436",
+            "rel": "discusses",
+            "final": 0.59,
+            "feature": 0.013374587345773974,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1779211080.010400",
+            "target": "linear:BIL-1340",
+            "rel": "discusses",
+            "final": 0.58,
+            "feature": 0.2866550686734647,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1779219660.002400",
+            "target": "linear:PLAT-844",
+            "rel": "discusses",
+            "final": 0.66,
+            "feature": 0.04093133352941857,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1779282660.012640",
+            "target": "linear:WEB-1620",
+            "rel": "discusses",
+            "final": 0.6,
+            "feature": 0.10208141708916586,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1779296220.012448",
+            "target": "linear:WEB-1596",
+            "rel": "discusses",
+            "final": 0.83,
+            "feature": 0.30176250409155414,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1779518520.008928",
+            "target": "linear:PLAT-1156",
+            "rel": "discusses",
+            "final": 0.53,
+            "feature": 0.11779893662919383,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1779546180.008944",
+            "target": "linear:BIL-884",
+            "rel": "discusses",
+            "final": 0.52,
+            "feature": 0.08065844078845698,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1779548460.001440",
+            "target": "linear:PLAT-220",
+            "rel": "discusses",
+            "final": 0.61,
+            "feature": 0.5463430537527675,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1779681420.002352",
+            "target": "linear:WEB-228",
+            "rel": "discusses",
+            "final": 0.78,
+            "feature": 0.20062200604998584,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1779683460.006432",
+            "target": "linear:PLAT-844",
+            "rel": "discusses",
+            "final": 0.85,
+            "feature": 0.6457052262640902,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1779717900.000032",
+            "target": "linear:BIL-44",
+            "rel": "discusses",
+            "final": 0.56,
+            "feature": 0.25258322521869353,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1779741180.000800",
+            "target": "linear:PLAT-141",
+            "rel": "discusses",
+            "final": 0.7,
+            "feature": 0.055554666753918944,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1779812940.001504",
+            "target": "linear:BIL-229",
+            "rel": "discusses",
+            "final": 0.52,
+            "feature": 0.15278020159303857,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1779835500.005344",
+            "target": "linear:WEB-708",
+            "rel": "discusses",
+            "final": 0.8800000000000001,
+            "feature": 0.07832400738616731,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1780294260.011040",
+            "target": "linear:PLAT-1252",
+            "rel": "discusses",
+            "final": 0.68,
+            "feature": 0.1005944122463887,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1780588980.012128",
+            "target": "linear:BIL-1556",
+            "rel": "discusses",
+            "final": 0.52,
+            "feature": 0.6030800251135275,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1780609980.011488",
+            "target": "linear:WEB-1476",
+            "rel": "discusses",
+            "final": 0.55,
+            "feature": 0.30756514699054605,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1780834620.005664",
+            "target": "linear:WEB-1421",
+            "rel": "discusses",
+            "final": 0.52,
+            "feature": 0.055798487191591056,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1780860000.010464",
+            "target": "linear:WEB-1349",
+            "rel": "discusses",
+            "final": 0.56,
+            "feature": 0.30167318588899317,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1780862640.007392",
+            "target": "linear:PLAT-964",
+            "rel": "discusses",
+            "final": 0.51,
+            "feature": 0.23366052079917218,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1780920540.006240",
+            "target": "linear:PLAT-820",
+            "rel": "discusses",
+            "final": 0.69,
+            "feature": 0.5000418819507073,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781016420.006816",
+            "target": "linear:WEB-389",
+            "rel": "discusses",
+            "final": 0.52,
+            "feature": 0.053409570197715486,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1781066700.000992",
+            "target": "linear:BIL-164",
+            "rel": "discusses",
+            "final": 0.56,
+            "feature": 0.18145968797108872,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1781166060.001696",
+            "target": "linear:WEB-252",
+            "rel": "discusses",
+            "final": 0.5,
+            "feature": 0.1359012713048469,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1781394360.009568",
+            "target": "linear:WEB-1236",
+            "rel": "discusses",
+            "final": 0.65,
+            "feature": 0.5449619226911281,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781589900.009120",
+            "target": "linear:PLAT-1180",
+            "rel": "discusses",
+            "final": 0.7299999999999999,
+            "feature": 0.6269993333493997,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1781595420.007520",
+            "target": "linear:BIL-980",
+            "rel": "discusses",
+            "final": 0.72,
+            "feature": 0.17264434318499972,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781608080.007536",
+            "target": "linear:BIL-980",
+            "rel": "discusses",
+            "final": 0.68,
+            "feature": 0.19465504780453596,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1781673060.004256",
+            "target": "linear:BIL-572",
+            "rel": "discusses",
+            "final": 0.7299999999999999,
+            "feature": 0.11882122857133504,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1781723460.005232",
+            "target": "linear:WEB-84",
+            "rel": "discusses",
+            "final": 0.8700000000000001,
+            "feature": 0.4341940618980005,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1781810640.000352",
+            "target": "linear:WEB-84",
+            "rel": "discusses",
+            "final": 0.69,
+            "feature": 0.4031626143862089,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781862540.004912",
+            "target": "linear:BIL-716",
+            "rel": "discusses",
+            "final": 0.8700000000000001,
+            "feature": 0.21876047683414834,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRU/C0UVO7K2/1777996200.007904",
+            "target": "linear:REV-1028",
+            "rel": "discusses",
+            "final": 0.66,
+            "feature": 0.09524209424488195,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRU/C0UVO7K2/1779259080.003488",
+            "target": "linear:REV-476",
+            "rel": "discusses",
+            "final": 0.8899999999999999,
+            "feature": 0.2505838582867528,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRU/C0UVO7K2/1780319820.007328",
+            "target": "linear:REV-956",
+            "rel": "discusses",
+            "final": 0.81,
+            "feature": 0.6533233526846162,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRU/C0UVO7K2/1781723400.002720",
+            "target": "linear:REV-380",
+            "rel": "discusses",
+            "final": 0.64,
+            "feature": 0.6845950603197776,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UWB7K2/1779627060.012400",
+            "target": "linear:SVC-1588",
+            "rel": "discusses",
+            "final": 0.8200000000000001,
+            "feature": 0.6641796345671213,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UW87K2/1780032480.005024",
+            "target": "linear:SVC-669",
+            "rel": "discusses",
+            "final": 0.5,
+            "feature": 0.307176391802301,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UWB7K2/1780263180.000432",
+            "target": "linear:INV-92",
+            "rel": "discusses",
+            "final": 0.81,
+            "feature": 0.7391662920974323,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UW87K2/1780360980.000416",
+            "target": "linear:INV-92",
+            "rel": "discusses",
+            "final": 0.930070506626855,
+            "feature": 0.930070506626855,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRW/C0UWA7K2/1781594580.009760",
+            "target": "linear:STORE-1260",
+            "rel": "discusses",
+            "final": 0.61,
+            "feature": 0.1312956840308664,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWI7K2/1778633340.011360",
+            "target": "linear:CHK-1460",
+            "rel": "discusses",
+            "final": 0.53,
+            "feature": 0.7411194552449986,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWI7K2/1778745420.007712",
+            "target": "linear:CHK-1004",
+            "rel": "discusses",
+            "final": 0.6,
+            "feature": 0.5339992795234078,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWI7K2/1779552420.008288",
+            "target": "linear:CHK-1076",
+            "rel": "discusses",
+            "final": 0.59,
+            "feature": 0.6852181570697251,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWK7K2/1779828180.002080",
+            "target": "linear:CHK-301",
+            "rel": "discusses",
+            "final": 0.68,
+            "feature": 0.3653178868876318,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWJ7K2/1780459080.008160",
+            "target": "linear:RUN-1060",
+            "rel": "discusses",
+            "final": 0.53,
+            "feature": 0.3243308235155814,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWK7K2/1780520340.005536",
+            "target": "linear:SITE-732",
+            "rel": "discusses",
+            "final": 0.68,
+            "feature": 0.7683824310269957,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWJ7K2/1781657940.003168",
+            "target": "linear:RUN-436",
+            "rel": "discusses",
+            "final": 0.67,
+            "feature": 0.1676077629410745,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVG7K2/1778029020.008224",
+            "target": "linear:APP-1068",
+            "rel": "discusses",
+            "final": 0.9816622625125654,
+            "feature": 0.9816622625125654,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRT/C0UVE7K2/1778295000.012512",
+            "target": "linear:PAY-1604",
+            "rel": "discusses",
+            "final": 0.9928107820002804,
+            "feature": 0.9928107820002804,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRT/C0UVF7K2/1778948280.009312",
+            "target": "linear:CORE-1204",
+            "rel": "discusses",
+            "final": 0.62,
+            "feature": 0.06414580517389472,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVH7K2/1780241940.000880",
+            "target": "linear:CORE-148",
+            "rel": "discusses",
+            "final": 0.72,
+            "feature": 0.4170638763157995,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS1/C0UXO7K2/1778608380.005152",
+            "target": "linear:DASH-684",
+            "rel": "discusses",
+            "final": 0.52,
+            "feature": 0.12220407260769348,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS1/C0UXO7K2/1779394860.012064",
+            "target": "linear:DASH-1548",
+            "rel": "discusses",
+            "final": 0.939036972023113,
+            "feature": 0.939036972023113,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TS1/C0UXP7K2/1781774040.011952",
+            "target": "linear:POUT-1532",
+            "rel": "discusses",
+            "final": 0.74,
+            "feature": 0.3799585676282752,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS1/C0UXM7K2/1781853720.011936",
+            "target": "linear:POUT-1532",
+            "rel": "discusses",
+            "final": 0.6299999999999999,
+            "feature": 0.19193064451819572,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRZ/C0UX37K2/1778249400.010080",
+            "target": "linear:EDGE-1300",
+            "rel": "discusses",
+            "final": 0.8200000000000001,
+            "feature": 0.7555096356768853,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRZ/C0UX27K2/1779192660.011552",
+            "target": "linear:PLN-1484",
+            "rel": "discusses",
+            "final": 0.52,
+            "feature": 0.15383671236699836,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRZ/C0UX37K2/1780796760.008352",
+            "target": "linear:EDGE-1084",
+            "rel": "discusses",
+            "final": 0.7100000000000001,
+            "feature": 0.32384831982708445,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UVY7K2/1778240460.004448",
+            "target": "linear:FIN-596",
+            "rel": "discusses",
+            "final": 0.9829655233904968,
+            "feature": 0.9829655233904968,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRV/C0UW07K2/1779132840.004000",
+            "target": "linear:FE-540",
+            "rel": "discusses",
+            "final": 0.51,
+            "feature": 0.2036939470588002,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UVY7K2/1779389520.008096",
+            "target": "linear:FIN-1052",
+            "rel": "discusses",
+            "final": 0.7599999999999999,
+            "feature": 0.7647753608918217,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UW07K2/1781701740.008800",
+            "target": "linear:FE-1140",
+            "rel": "discusses",
+            "final": 0.84,
+            "feature": 0.8403443508471018,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UW17K2/1781711280.008816",
+            "target": "linear:FE-1140",
+            "rel": "discusses",
+            "final": 0.8200000000000001,
+            "feature": 0.7807265078672225,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UW07K2/1781752440.007840",
+            "target": "linear:FE-1020",
+            "rel": "discusses",
+            "final": 0.59,
+            "feature": 0.5405278848106517,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UVY7K2/1781773500.010208",
+            "target": "linear:FIN-1316",
+            "rel": "discusses",
+            "final": 0.92,
+            "feature": 0.6388895849900226,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS0/C0UXD7K2/1781823420.009504",
+            "target": "linear:SYS-1228",
+            "rel": "discusses",
+            "final": 0.8899999999999999,
+            "feature": 0.6505926998754349,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWU7K2/1778373720.003632",
+            "target": "linear:UX-492",
+            "rel": "discusses",
+            "final": 0.9721028443585982,
+            "feature": 0.9721028443585982,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRY/C0UWV7K2/1778664180.011120",
+            "target": "linear:UX-1428",
+            "rel": "discusses",
+            "final": 0.66,
+            "feature": 0.4548589020611058,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWS7K2/1778758440.010784",
+            "target": "linear:PRC-1388",
+            "rel": "discusses",
+            "final": 0.9555839311181692,
+            "feature": 0.9555839311181692,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRY/C0UWV7K2/1779757560.002160",
+            "target": "linear:PRC-308",
+            "rel": "discusses",
+            "final": 0.9815589298622152,
+            "feature": 0.9815589298622152,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRY/C0UWU7K2/1780012200.007072",
+            "target": "linear:UX-924",
+            "rel": "discusses",
+            "final": 0.64,
+            "feature": 0.40187544848208584,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWT7K2/1780120380.003552",
+            "target": "linear:DATA-484",
+            "rel": "discusses",
+            "final": 0.9573672585513379,
+            "feature": 0.9573672585513379,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TRY/C0UWU7K2/1781914020.005728",
+            "target": "linear:UX-756",
+            "rel": "discusses",
+            "final": 0.69,
+            "feature": 0.12296479029673105,
+            "stage": "judged"
+          }
+        ]
+      },
+      "touches": {
+        "suggested": 167,
+        "precision": 0,
+        "ci95": [0, 0.0225],
+        "unembedded": 0,
+        "links": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {},
+        "calibration": {
+          "n": 90,
+          "brier": 0.6306,
+          "ece": 0.6999
+        },
+        "wrong": [
+          {
+            "source": "slack:TRS/C0UV77K2/1777932120.601540",
+            "target": "github:northwind/platform-core/pull/4347",
+            "rel": "touches",
+            "final": 0.7,
+            "feature": 0.8276498606110909,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1777932120.601540",
+            "target": "github:northwind/billing-api/pull/4795",
+            "rel": "touches",
+            "final": 0.96,
+            "feature": 0.19082119518288598,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1777974660.500381",
+            "target": "linear:WEB-1164",
+            "rel": "touches",
+            "final": 0.8999999999999999,
+            "feature": 0.42545099321934193,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1777974660.500381",
+            "target": "linear:PLAT-1564",
+            "rel": "touches",
+            "final": 0.8,
+            "feature": 0.24565632357290837,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1777974660.500381",
+            "target": "linear:WEB-828",
+            "rel": "touches",
+            "final": 0.72,
+            "feature": 0.21845509153038,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778059800.500301",
+            "target": "linear:WEB-324",
+            "rel": "touches",
+            "final": 0.9100000000000001,
+            "feature": 0.27600586947473005,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778059800.500301",
+            "target": "linear:BIL-1244",
+            "rel": "touches",
+            "final": 0.9100000000000001,
+            "feature": 0.22627267949738866,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778059800.500301",
+            "target": "linear:BIL-1436",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.1417980483121509,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778579220.500007",
+            "target": "linear:PLAT-868",
+            "rel": "touches",
+            "final": 0.9400000000000001,
+            "feature": 0.27509720949408384,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778579220.500007",
+            "target": "linear:WEB-900",
+            "rel": "touches",
+            "final": 0.59,
+            "feature": 0.11489570829416088,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778639700.600028",
+            "target": "github:northwind/platform-core/pull/3549",
+            "rel": "touches",
+            "final": 0.83,
+            "feature": 0.2522721457720412,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778639700.600028",
+            "target": "github:northwind/billing-api/pull/2149",
+            "rel": "touches",
+            "final": 0.98,
+            "feature": 0.23080493710786262,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779105600.600908",
+            "target": "github:northwind/web-app/pull/3689",
+            "rel": "touches",
+            "final": 0.96,
+            "feature": 0.7159454978385364,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779105600.600908",
+            "target": "github:northwind/billing-api/pull/4249",
+            "rel": "touches",
+            "final": 0.96,
+            "feature": 0.1297480638386023,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779248400.601132",
+            "target": "github:northwind/billing-api/pull/4081",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.20441170976546877,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779248400.601132",
+            "target": "github:northwind/platform-core/pull/2499",
+            "rel": "touches",
+            "final": 0.8899999999999999,
+            "feature": 0.18748862629342997,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779267780.500035",
+            "target": "linear:WEB-180",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.5618521567134697,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779267780.500035",
+            "target": "linear:BIL-1340",
+            "rel": "touches",
+            "final": 0.98,
+            "feature": 0.36243388089868045,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779267780.500035",
+            "target": "linear:WEB-1620",
+            "rel": "touches",
+            "final": 0.9699999999999999,
+            "feature": 0.12498639885874215,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779267780.500175",
+            "target": "linear:WEB-1596",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.7369046757756728,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779267780.500175",
+            "target": "linear:BIL-1340",
+            "rel": "touches",
+            "final": 0.8200000000000001,
+            "feature": 0.5002404936854353,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779267780.500175",
+            "target": "linear:BIL-740",
+            "rel": "touches",
+            "final": 0.8999999999999999,
+            "feature": 0.24468429753988752,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779268800.500075",
+            "target": "linear:WEB-180",
+            "rel": "touches",
+            "final": 0.96,
+            "feature": 0.33303995510432977,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779268800.500075",
+            "target": "linear:BIL-1172",
+            "rel": "touches",
+            "final": 0.7599999999999999,
+            "feature": 0.2829128590124679,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779268800.500075",
+            "target": "linear:PLAT-340",
+            "rel": "touches",
+            "final": 0.83,
+            "feature": 0.2389708128064004,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779528360.500121",
+            "target": "linear:BIL-884",
+            "rel": "touches",
+            "final": 0.92,
+            "feature": 0.3727687106755107,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779528360.500121",
+            "target": "linear:BIL-524",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.25348605128702784,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779702060.500141",
+            "target": "linear:PLAT-604",
+            "rel": "touches",
+            "final": 0.96,
+            "feature": 0.3288690262691862,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779702060.500141",
+            "target": "linear:BIL-140",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.2762682681471939,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779702060.500141",
+            "target": "linear:BIL-884",
+            "rel": "touches",
+            "final": 0.9400000000000001,
+            "feature": 0.1395413476586546,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779702660.500019",
+            "target": "linear:BIL-116",
+            "rel": "touches",
+            "final": 0.67,
+            "feature": 0.5913298025025194,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779702660.500019",
+            "target": "linear:BIL-332",
+            "rel": "touches",
+            "final": 0.8200000000000001,
+            "feature": 0.1326583253087413,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779783720.600100",
+            "target": "github:northwind/billing-api/pull/2233",
+            "rel": "touches",
+            "final": 0.9400000000000001,
+            "feature": 0.31933992824543866,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779783720.600100",
+            "target": "github:northwind/billing-api/pull/2275",
+            "rel": "touches",
+            "final": 0.9699999999999999,
+            "feature": 0.15924176998999137,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780575840.600796",
+            "target": "github:northwind/billing-api/pull/3493",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.2074588706837903,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780575840.600796",
+            "target": "github:northwind/platform-core/pull/4263",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.13570270145315122,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780827660.500131",
+            "target": "linear:BIL-1148",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.6454342147818573,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780827660.500131",
+            "target": "linear:BIL-1412",
+            "rel": "touches",
+            "final": 0.8999999999999999,
+            "feature": 0.5957565762823742,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780827660.500131",
+            "target": "linear:WEB-564",
+            "rel": "touches",
+            "final": 0.96,
+            "feature": 0.403527388137761,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781166420.600404",
+            "target": "github:northwind/web-app/pull/2471",
+            "rel": "touches",
+            "final": 0.9400000000000001,
+            "feature": 0.6660797192785564,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781166420.600404",
+            "target": "github:northwind/web-app/pull/2807",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.179327269866235,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781398200.601196",
+            "target": "github:northwind/web-app/pull/4193",
+            "rel": "touches",
+            "final": 0.96,
+            "feature": 0.4287035453817962,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781398200.601196",
+            "target": "github:northwind/billing-api/pull/4165",
+            "rel": "touches",
+            "final": 0.9699999999999999,
+            "feature": 0.11587369989166495,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781605260.500093",
+            "target": "linear:PLAT-172",
+            "rel": "touches",
+            "final": 0.98,
+            "feature": 0.36455408646572396,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781605260.500093",
+            "target": "linear:PLAT-700",
+            "rel": "touches",
+            "final": 0.8200000000000001,
+            "feature": 0.2630731225668936,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781605260.500093",
+            "target": "linear:PLAT-412",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.17676596210938286,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781651460.600948",
+            "target": "github:northwind/platform-core/pull/3759",
+            "rel": "touches",
+            "final": 0.85,
+            "feature": 0.40026040748093833,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781651460.600948",
+            "target": "github:northwind/web-app/pull/2513",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.16154924620902464,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781776260.500163",
+            "target": "linear:BIL-692",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.34101570238039547,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781776260.500163",
+            "target": "linear:WEB-660",
+            "rel": "touches",
+            "final": 0.9699999999999999,
+            "feature": 0.17659032384234288,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781776260.500163",
+            "target": "linear:BIL-572",
+            "rel": "touches",
+            "final": 0.9699999999999999,
+            "feature": 0.10277069152263951,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781850900.601004",
+            "target": "github:northwind/billing-api/pull/2653",
+            "rel": "touches",
+            "final": 0.96,
+            "feature": 0.3529420407808998,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781850900.601004",
+            "target": "github:northwind/web-app/pull/3857",
+            "rel": "touches",
+            "final": 0.96,
+            "feature": 0.22095933198077156,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5381",
+            "target": "github:northwind/platform-core/pull/4767",
+            "rel": "touches",
+            "final": 0.8899999999999999,
+            "feature": 0.17849510044857636,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5381",
+            "target": "github:northwind/platform-core/pull/2163",
+            "rel": "touches",
+            "final": 0.8899999999999999,
+            "feature": 0.052784409291027394,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5381",
+            "target": "github:northwind/platform-core/pull/2919",
+            "rel": "touches",
+            "final": 0.8999999999999999,
+            "feature": 0.060987488424356494,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5249",
+            "target": "github:northwind/platform-core/pull/3843",
+            "rel": "touches",
+            "final": 0.83,
+            "feature": 0.182852926922479,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5249",
+            "target": "github:northwind/platform-core/pull/2121",
+            "rel": "touches",
+            "final": 0.79,
+            "feature": 0.05404015297911579,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5249",
+            "target": "github:northwind/platform-core/pull/4599",
+            "rel": "touches",
+            "final": 0.75,
+            "feature": 0.18115404396774323,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5249",
+            "target": "github:northwind/platform-core/pull/3969",
+            "rel": "touches",
+            "final": 0.79,
+            "feature": 0.05757462556848616,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5249",
+            "target": "github:northwind/platform-core/pull/4683",
+            "rel": "touches",
+            "final": 0.78,
+            "feature": 0.056324828541696834,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5269",
+            "target": "github:northwind/web-app/pull/3983",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.050151966264121224,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5269",
+            "target": "github:northwind/web-app/pull/2933",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.056914134066933214,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5269",
+            "target": "github:northwind/web-app/pull/3143",
+            "rel": "touches",
+            "final": 0.9100000000000001,
+            "feature": 0.18560681612233346,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5313",
+            "target": "github:northwind/billing-api/pull/4291",
+            "rel": "touches",
+            "final": 0.84,
+            "feature": 0.04391417440645439,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5313",
+            "target": "github:northwind/billing-api/pull/2149",
+            "rel": "touches",
+            "final": 0.86,
+            "feature": 0.048333504105539625,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5313",
+            "target": "github:northwind/billing-api/pull/2989",
+            "rel": "touches",
+            "final": 0.92,
+            "feature": 0.05192964987880075,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5313",
+            "target": "github:northwind/billing-api/pull/2443",
+            "rel": "touches",
+            "final": 0.81,
+            "feature": 0.17230375947440177,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5313",
+            "target": "github:northwind/billing-api/pull/2905",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.061353874786027364,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5335",
+            "target": "github:northwind/web-app/pull/4445",
+            "rel": "touches",
+            "final": 0.9400000000000001,
+            "feature": 0.04708243157889828,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5335",
+            "target": "github:northwind/web-app/pull/3731",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.0506080730616567,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5335",
+            "target": "github:northwind/web-app/pull/3689",
+            "rel": "touches",
+            "final": 0.92,
+            "feature": 0.060334491381875556,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5051",
+            "target": "github:northwind/platform-core/pull/2457",
+            "rel": "touches",
+            "final": 0.85,
+            "feature": 0.050974495324493024,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5051",
+            "target": "github:northwind/platform-core/pull/2625",
+            "rel": "touches",
+            "final": 0.84,
+            "feature": 0.05372840287109675,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5051",
+            "target": "github:northwind/platform-core/pull/2499",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.05427391988805102,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5051",
+            "target": "github:northwind/platform-core/pull/3633",
+            "rel": "touches",
+            "final": 0.92,
+            "feature": 0.06043954582520893,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5283",
+            "target": "github:northwind/billing-api/pull/4081",
+            "rel": "touches",
+            "final": 0.83,
+            "feature": 0.046217319404597286,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5283",
+            "target": "github:northwind/billing-api/pull/3325",
+            "rel": "touches",
+            "final": 0.83,
+            "feature": 0.04675775778697443,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5283",
+            "target": "github:northwind/billing-api/pull/3577",
+            "rel": "touches",
+            "final": 0.79,
+            "feature": 0.052411992849005544,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5283",
+            "target": "github:northwind/billing-api/pull/2947",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.05074433505104359,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5283",
+            "target": "github:northwind/billing-api/pull/2107",
+            "rel": "touches",
+            "final": 0.84,
+            "feature": 0.06081887822944465,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5035",
+            "target": "github:northwind/web-app/pull/2345",
+            "rel": "touches",
+            "final": 0.81,
+            "feature": 0.04577830601850474,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5035",
+            "target": "github:northwind/web-app/pull/4865",
+            "rel": "touches",
+            "final": 0.8200000000000001,
+            "feature": 0.04582737146837862,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5035",
+            "target": "github:northwind/web-app/pull/4823",
+            "rel": "touches",
+            "final": 0.92,
+            "feature": 0.046030320917099576,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5035",
+            "target": "github:northwind/web-app/pull/3563",
+            "rel": "touches",
+            "final": 0.86,
+            "feature": 0.1662993087985439,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5035",
+            "target": "github:northwind/web-app/pull/3269",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.21411058177631184,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5317",
+            "target": "github:northwind/web-app/pull/4319",
+            "rel": "touches",
+            "final": 0.72,
+            "feature": 0.042753685455392994,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5317",
+            "target": "github:northwind/web-app/pull/4571",
+            "rel": "touches",
+            "final": 0.8200000000000001,
+            "feature": 0.17890976237729653,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5317",
+            "target": "github:northwind/web-app/pull/2387",
+            "rel": "touches",
+            "final": 0.78,
+            "feature": 0.05980854632012345,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5317",
+            "target": "github:northwind/web-app/pull/4613",
+            "rel": "touches",
+            "final": 0.79,
+            "feature": 0.061253489450780095,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5317",
+            "target": "github:northwind/web-app/pull/4781",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.056823107769021976,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5397",
+            "target": "github:northwind/billing-api/pull/4879",
+            "rel": "touches",
+            "final": 0.8999999999999999,
+            "feature": 0.04870272426949038,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5397",
+            "target": "github:northwind/billing-api/pull/3493",
+            "rel": "touches",
+            "final": 0.8899999999999999,
+            "feature": 0.05790946896961446,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5397",
+            "target": "github:northwind/billing-api/pull/4753",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.0596296038363345,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5039",
+            "target": "github:northwind/platform-core/pull/2373",
+            "rel": "touches",
+            "final": 0.79,
+            "feature": 0.05073199326777127,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5039",
+            "target": "github:northwind/platform-core/pull/2835",
+            "rel": "touches",
+            "final": 0.8,
+            "feature": 0.1650901814903148,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5039",
+            "target": "github:northwind/platform-core/pull/4263",
+            "rel": "touches",
+            "final": 0.8899999999999999,
+            "feature": 0.18068088607156252,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5039",
+            "target": "github:northwind/platform-core/pull/2247",
+            "rel": "touches",
+            "final": 0.83,
+            "feature": 0.05845228863287205,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5039",
+            "target": "github:northwind/platform-core/pull/2667",
+            "rel": "touches",
+            "final": 0.8200000000000001,
+            "feature": 0.18462622778464038,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5265",
+            "target": "github:northwind/billing-api/pull/3955",
+            "rel": "touches",
+            "final": 0.83,
+            "feature": 0.05793058421510897,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5265",
+            "target": "github:northwind/billing-api/pull/4501",
+            "rel": "touches",
+            "final": 0.83,
+            "feature": 0.05791650204385771,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5265",
+            "target": "github:northwind/billing-api/pull/2485",
+            "rel": "touches",
+            "final": 0.7100000000000001,
+            "feature": 0.06320118907959053,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5265",
+            "target": "github:northwind/billing-api/pull/3409",
+            "rel": "touches",
+            "final": 0.75,
+            "feature": 0.0644472879217553,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5063",
+            "target": "github:northwind/platform-core/pull/2541",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.05081566443088673,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5063",
+            "target": "github:northwind/platform-core/pull/4389",
+            "rel": "touches",
+            "final": 0.8200000000000001,
+            "feature": 0.05599397152207109,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5063",
+            "target": "github:northwind/platform-core/pull/3717",
+            "rel": "touches",
+            "final": 0.83,
+            "feature": 0.18421084342451233,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5063",
+            "target": "github:northwind/platform-core/pull/3465",
+            "rel": "touches",
+            "final": 0.85,
+            "feature": 0.05992537520325164,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5171",
+            "target": "github:northwind/platform-core/pull/3297",
+            "rel": "touches",
+            "final": 0.79,
+            "feature": 0.048627710549011875,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5171",
+            "target": "github:northwind/platform-core/pull/3255",
+            "rel": "touches",
+            "final": 0.78,
+            "feature": 0.0597357128223153,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5171",
+            "target": "github:northwind/platform-core/pull/2751",
+            "rel": "touches",
+            "final": 0.83,
+            "feature": 0.05961273539076282,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5171",
+            "target": "github:northwind/platform-core/pull/4851",
+            "rel": "touches",
+            "final": 0.79,
+            "feature": 0.06328048291789179,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5137",
+            "target": "github:northwind/web-app/pull/3059",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.04741045528954086,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5137",
+            "target": "github:northwind/web-app/pull/4193",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.050659859801970894,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5137",
+            "target": "github:northwind/web-app/pull/4697",
+            "rel": "touches",
+            "final": 0.9100000000000001,
+            "feature": 0.17806083865862526,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/deployments/5137",
+            "target": "github:northwind/web-app/pull/2513",
+            "rel": "touches",
+            "final": 0.9100000000000001,
+            "feature": 0.18725419035739282,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5031",
+            "target": "github:northwind/billing-api/pull/2317",
+            "rel": "touches",
+            "final": 0.81,
+            "feature": 0.04242976991309529,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5031",
+            "target": "github:northwind/billing-api/pull/3241",
+            "rel": "touches",
+            "final": 0.9100000000000001,
+            "feature": 0.172755817316946,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5031",
+            "target": "github:northwind/billing-api/pull/3283",
+            "rel": "touches",
+            "final": 0.86,
+            "feature": 0.059396122238740676,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/billing-api/deployments/5031",
+            "target": "github:northwind/billing-api/pull/2653",
+            "rel": "touches",
+            "final": 0.84,
+            "feature": 0.191469516708468,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5033",
+            "target": "github:northwind/platform-core/pull/2331",
+            "rel": "touches",
+            "final": 0.83,
+            "feature": 0.16308491691368332,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5033",
+            "target": "github:northwind/platform-core/pull/4095",
+            "rel": "touches",
+            "final": 0.83,
+            "feature": 0.04771726251926408,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5033",
+            "target": "github:northwind/platform-core/pull/3759",
+            "rel": "touches",
+            "final": 0.72,
+            "feature": 0.048835443558386496,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5033",
+            "target": "github:northwind/platform-core/pull/3171",
+            "rel": "touches",
+            "final": 0.7299999999999999,
+            "feature": 0.05389521688988081,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/platform-core/deployments/5033",
+            "target": "github:northwind/platform-core/pull/2961",
+            "rel": "touches",
+            "final": 0.69,
+            "feature": 0.18363996110494912,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRU/C0UVR7K2/1778233440.500185",
+            "target": "linear:GRO-1212",
+            "rel": "touches",
+            "final": 0.9699999999999999,
+            "feature": 0.39211907280502795,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRU/C0UVR7K2/1778233440.500185",
+            "target": "linear:REV-1028",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.28783990386224606,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRU/C0UVR7K2/1778233440.500185",
+            "target": "linear:GRO-780",
+            "rel": "touches",
+            "final": 0.92,
+            "feature": 0.10976452346490333,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRU/C0UVR7K2/1781692020.500229",
+            "target": "linear:REV-380",
+            "rel": "touches",
+            "final": 0.75,
+            "feature": 0.3628994346335206,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRU/C0UVR7K2/1781692020.500229",
+            "target": "linear:REV-956",
+            "rel": "touches",
+            "final": 0.85,
+            "feature": 0.09338328984530439,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRU/C0UVR7K2/1781692020.500229",
+            "target": "linear:REV-476",
+            "rel": "touches",
+            "final": 0.96,
+            "feature": 0.06540182733989161,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UWB7K2/1780047000.500091",
+            "target": "linear:INV-668",
+            "rel": "touches",
+            "final": 0.9699999999999999,
+            "feature": 0.27186830237661097,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UWB7K2/1780047000.500091",
+            "target": "linear:SVC-1588",
+            "rel": "touches",
+            "final": 0.86,
+            "feature": 0.12777358265581185,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UWB7K2/1780047000.500091",
+            "target": "linear:INV-404",
+            "rel": "touches",
+            "final": 0.83,
+            "feature": 0.08201552636541659,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UWB7K2/1781516760.500193",
+            "target": "linear:INV-812",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.4002928551307857,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UWB7K2/1781516760.500193",
+            "target": "linear:STORE-1260",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.21138362440362943,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UWB7K2/1781516760.500193",
+            "target": "linear:INV-92",
+            "rel": "touches",
+            "final": 0.8700000000000001,
+            "feature": 0.15777888030001608,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1778667120.500241",
+            "target": "linear:CHK-1460",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.400462883155154,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1778667120.500241",
+            "target": "linear:SITE-396",
+            "rel": "touches",
+            "final": 0.59,
+            "feature": 0.11427075533597685,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1779786780.500259",
+            "target": "linear:CHK-1076",
+            "rel": "touches",
+            "final": 0.9699999999999999,
+            "feature": 0.23098070708868612,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1779786780.500259",
+            "target": "linear:SITE-300",
+            "rel": "touches",
+            "final": 0.8899999999999999,
+            "feature": 0.21742573325388653,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1779786780.500259",
+            "target": "linear:RUN-1372",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.17626106905694527,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1780391040.500065",
+            "target": "linear:RUN-1060",
+            "rel": "touches",
+            "final": 0.9699999999999999,
+            "feature": 0.1572635171677993,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1780391040.500065",
+            "target": "linear:RUN-1372",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.05357271572930379,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1780391040.500065",
+            "target": "linear:SITE-300",
+            "rel": "touches",
+            "final": 0.98,
+            "feature": 0.031139259703114285,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1780568220.500043",
+            "target": "linear:CHK-212",
+            "rel": "touches",
+            "final": 0.8899999999999999,
+            "feature": 0.515488951177376,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1780568220.500043",
+            "target": "linear:SITE-732",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.1321710121198862,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1780568220.500043",
+            "target": "linear:RUN-1060",
+            "rel": "touches",
+            "final": 0.96,
+            "feature": 0.1168961169955416,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1781653980.601356",
+            "target": "github:pylon/runtime-core/pull/2793",
+            "rel": "touches",
+            "final": 0.77,
+            "feature": 0.5193761985900845,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1781653980.601356",
+            "target": "github:pylon/runtime-core/pull/4473",
+            "rel": "touches",
+            "final": 0.81,
+            "feature": 0.390354263361452,
+            "stage": "judged"
+          },
+          {
+            "source": "github:pylon/runtime-core/deployments/5065",
+            "target": "github:pylon/runtime-core/pull/2555",
+            "rel": "touches",
+            "final": 0.75,
+            "feature": 0.04360890687447383,
+            "stage": "judged"
+          },
+          {
+            "source": "github:pylon/runtime-core/deployments/5065",
+            "target": "github:pylon/runtime-core/pull/3885",
+            "rel": "touches",
+            "final": 0.74,
+            "feature": 0.057144135439558846,
+            "stage": "judged"
+          },
+          {
+            "source": "github:pylon/runtime-core/deployments/5065",
+            "target": "github:pylon/runtime-core/pull/3311",
+            "rel": "touches",
+            "final": 0.8999999999999999,
+            "feature": 0.19900731231745797,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVH7K2/1780305660.500027",
+            "target": "linear:CORE-148",
+            "rel": "touches",
+            "final": 0.9400000000000001,
+            "feature": 0.3158848540100659,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVH7K2/1780305660.500027",
+            "target": "linear:APP-1068",
+            "rel": "touches",
+            "final": 0.83,
+            "feature": 0.2557445430423191,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVH7K2/1780305660.500027",
+            "target": "linear:CORE-1204",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.14538751156956825,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRZ/C0UX57K2/1779614460.500361",
+            "target": "linear:EDGE-316",
+            "rel": "touches",
+            "final": 0.9699999999999999,
+            "feature": 0.3202676623930569,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRZ/C0UX57K2/1779614460.500361",
+            "target": "linear:PLN-1484",
+            "rel": "touches",
+            "final": 0.79,
+            "feature": 0.12388801920437806,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRZ/C0UX57K2/1779614460.500361",
+            "target": "linear:EDGE-940",
+            "rel": "touches",
+            "final": 0.81,
+            "feature": 0.09790988385709208,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UW17K2/1781767860.601276",
+            "target": "github:marlow/finance-api/pull/4333",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.4376082497085274,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UW17K2/1781767860.601276",
+            "target": "github:marlow/backend-core/pull/3815",
+            "rel": "touches",
+            "final": 0.8899999999999999,
+            "feature": 0.4054469947832395,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS0/C0UXF7K2/1781823600.601364",
+            "target": "github:saltmarsh/mobile-app/pull/4487",
+            "rel": "touches",
+            "final": 0.84,
+            "feature": 0.7599523143462156,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS0/C0UXF7K2/1781823600.601364",
+            "target": "github:saltmarsh/systems-core/pull/4179",
+            "rel": "touches",
+            "final": 0.85,
+            "feature": 0.7492783351673505,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWV7K2/1778410200.600452",
+            "target": "github:quarry/design-app/pull/2765",
+            "rel": "touches",
+            "final": 0.8800000000000001,
+            "feature": 0.46560855556449315,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWV7K2/1778410200.600452",
+            "target": "github:quarry/design-app/pull/2891",
+            "rel": "touches",
+            "final": 0.92,
+            "feature": 0.46456408408869837,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWV7K2/1778665140.500347",
+            "target": "linear:PRC-1388",
+            "rel": "touches",
+            "final": 0.9499999999999998,
+            "feature": 0.5248575450080991,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWV7K2/1778665140.500347",
+            "target": "linear:UX-1428",
+            "rel": "touches",
+            "final": 0.9699999999999999,
+            "feature": 0.4911706887809132,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWV7K2/1778665140.500347",
+            "target": "linear:UX-420",
+            "rel": "touches",
+            "final": 0.93,
+            "feature": 0.29529096286719225,
+            "stage": "judged"
+          }
+        ]
+      }
+    }
+  }
+}

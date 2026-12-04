@@ -1,24 +1,25 @@
 import { Effect } from "effect";
 import { type LinkerOptions, runLinker } from "../../src/links/linker";
 import { makeHardSet } from "../fixtures/linking/hard-set";
-import { evaluate } from "./evaluate";
-import { toLinkInputs } from "./link-inputs";
-import { type Split, truthOf } from "./truth";
+import { type Corpus, type World, worldOf } from "./corpus";
+import { graphMetrics } from "./graph-metrics";
+import type { Split } from "./truth";
 
 export interface HardRunOptions {
   readonly linker?: Omit<LinkerOptions, "members">;
   readonly workItems?: number;
 }
 
-export const hardWorld = (workItems?: number) => {
-  const set = makeHardSet(workItems === undefined ? {} : { workItems });
-  const { inputs, byKey } = toLinkInputs(set.events);
-  return { set, inputs, truth: truthOf(set, byKey) };
-};
+export const hardCorpus = (workItems?: number): Corpus => ({
+  name: "hard",
+  ...makeHardSet(workItems === undefined ? {} : { workItems }),
+});
 
-export type HardWorld = ReturnType<typeof hardWorld>;
+export const hardWorld = (workItems?: number) => worldOf(hardCorpus(workItems));
 
-export const runOn = (world: HardWorld, options: HardRunOptions = {}) =>
+export type HardWorld = World;
+
+export const runOn = (world: World, options: HardRunOptions = {}) =>
   Effect.gen(function* () {
     const started = performance.now();
     const result = yield* runLinker(world.inputs, {
@@ -26,7 +27,7 @@ export const runOn = (world: HardWorld, options: HardRunOptions = {}) =>
       members: world.set.people,
     });
     const ms = performance.now() - started;
-    const score = (split?: Split) =>
-      evaluate(result, world.inputs, world.truth, world.set.people, split);
-    return { result, ms, score };
+    const graph = (split?: Split) =>
+      graphMetrics(result, world.inputs, world.truth, world.set.people, split);
+    return { result, ms, graph };
   });

@@ -15,26 +15,26 @@ const run = (options: HardRunOptions = {}) =>
   );
 
 const full = await run();
-const test_ = full.score("test");
+const test_ = full.graph("test");
 
-const precision = (key: string) => test_.edges[key]?.precision ?? 0;
-const recall = (evidence: string, tier: "trustedRecall" | "suggestedRecall") =>
-  test_.recall[evidence]?.[tier] ?? 0;
+const precision = (key: string) => test_.sameWorkByTier[key]?.precision ?? 0;
+const reach = (evidence: string, tier: "trustedReach" | "suggestedReach") =>
+  test_.reach[evidence]?.[tier] ?? 0;
 
 describe("runLinker on the held-out hard set", () => {
   test("trusted links stay precise and explicit evidence is found", () => {
     expect(precision("extracted/bridge")).toBeGreaterThanOrEqual(0.99);
     expect(test_.workItems.trusted.precision ?? 0).toBeGreaterThanOrEqual(0.99);
     for (const evidence of ["closing-word", "thread", "session-payload"]) {
-      expect(recall(evidence, "trustedRecall")).toBeGreaterThanOrEqual(0.95);
+      expect(reach(evidence, "trustedReach")).toBeGreaterThanOrEqual(0.95);
     }
-    expect(recall("branch", "trustedRecall")).toBeGreaterThanOrEqual(0.9);
+    expect(reach("branch", "trustedReach")).toBeGreaterThanOrEqual(0.9);
   });
 
   test("suggestions are precise and recover implicit links", () => {
     expect(precision("inferred/bridge")).toBeGreaterThanOrEqual(0.95);
-    expect(recall("url", "suggestedRecall")).toBeGreaterThanOrEqual(0.85);
-    expect(recall("caption-number", "suggestedRecall")).toBeGreaterThanOrEqual(
+    expect(reach("url", "suggestedReach")).toBeGreaterThanOrEqual(0.85);
+    expect(reach("caption-number", "suggestedReach")).toBeGreaterThanOrEqual(
       0.3
     );
     expect(
@@ -99,15 +99,16 @@ describe("runLinker on the held-out hard set", () => {
       )
     ).toEqual([]);
     expect(
-      noInference.score("test").edges["extracted/bridge"]?.precision ?? 0
+      noInference.graph("test").sameWorkByTier["extracted/bridge"]?.precision ??
+        0
     ).toBeGreaterThanOrEqual(0.99);
     const extract = await run({ linker: { freeText: "extract" } });
-    const extractScore = extract.score("test");
-    expect(extractScore.recall.url?.trustedRecall ?? 0).toBeGreaterThan(
-      recall("url", "trustedRecall")
+    const extractScore = extract.graph("test");
+    expect(extractScore.reach.url?.trustedReach ?? 0).toBeGreaterThan(
+      reach("url", "trustedReach")
     );
-    expect(extractScore.edges["extracted/bridge"]?.precision ?? 1).toBeLessThan(
-      precision("extracted/bridge")
-    );
+    expect(
+      extractScore.sameWorkByTier["extracted/bridge"]?.precision ?? 1
+    ).toBeLessThan(precision("extracted/bridge"));
   });
 });

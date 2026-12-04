@@ -1,4 +1,4 @@
-import { Effect, Layer, Option } from "effect";
+import { Effect, Layer } from "effect";
 import { FakeJudgeLive } from "../../src/links/fake-judge";
 import type { OrgMember } from "../../src/links/identity";
 import {
@@ -8,7 +8,7 @@ import {
 } from "../../src/links/judge";
 import type { LinkInput } from "../../src/links/link-input";
 import { type LinkerOptions, runLinker } from "../../src/links/linker";
-import { defaultPolicy, LinkPolicy } from "../../src/links/policy";
+import { LinkPolicyDefault } from "../../src/links/policy";
 
 type Draft = Pick<LinkInput, "organizationId" | "type" | "subject"> &
   Partial<Omit<LinkInput, "id" | "seq">> & { readonly minute: number };
@@ -24,15 +24,6 @@ export const inputsOf = (drafts: readonly Draft[]): LinkInput[] =>
     refs: [],
     ...draft,
   }));
-
-const policyLayer = (autoAcceptAbove?: number) =>
-  Layer.succeed(LinkPolicy, {
-    ...defaultPolicy,
-    autoAcceptAbove:
-      autoAcceptAbove === undefined
-        ? Option.none()
-        : Option.some(autoAcceptAbove),
-  });
 
 export const judgeLayer = (model: string, decide: LinkJudgeShape["decide"]) =>
   Layer.succeed(LinkJudge, LinkJudge.of({ model, decide }));
@@ -50,11 +41,11 @@ export const decision = (
 
 export const link = (
   inputs: readonly LinkInput[],
-  options: Partial<LinkerOptions> & { readonly autoAcceptAbove?: number } = {},
+  options: Partial<LinkerOptions> = {},
   judge: Layer.Layer<LinkJudge> = FakeJudgeLive
 ) =>
   Effect.runPromise(
     runLinker(inputs, { members: [] as OrgMember[], ...options }).pipe(
-      Effect.provide(Layer.merge(policyLayer(options.autoAcceptAbove), judge))
+      Effect.provide(Layer.merge(LinkPolicyDefault, judge))
     )
   );

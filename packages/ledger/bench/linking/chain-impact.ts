@@ -3,11 +3,7 @@ import { Array as Arr, Config, Effect, Layer, Redacted } from "effect";
 import { FakeJudgeLive } from "../../src/links/fake-judge";
 import type { LinkAssertion } from "../../src/links/link";
 import { runLinker } from "../../src/links/linker";
-import {
-  defaultPolicy,
-  isTrusted,
-  LinkPolicyDefault,
-} from "../../src/links/policy";
+import { isTrusted, LinkPolicyDefault } from "../../src/links/policy";
 import { currentView, type LogRow, live } from "../../src/links/revise";
 import { LocalPostgresLive } from "../../src/postgres/local";
 import { EventStoreLive, searchSecret } from "../../src/postgres/store";
@@ -30,7 +26,7 @@ const basisOf = (assertion: LinkAssertion): RefRow["basis"] => {
   if (assertion.tier === "verified") {
     return "verified";
   }
-  return isTrusted(defaultPolicy, assertion) ? "asserted" : "derived";
+  return isTrusted(assertion) ? "asserted" : "derived";
 };
 
 const program = Effect.gen(function* () {

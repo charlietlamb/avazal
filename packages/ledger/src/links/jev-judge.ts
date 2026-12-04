@@ -9,7 +9,6 @@ import {
   Duration,
   Effect,
   Layer,
-  Record,
   Redacted,
   Schedule,
   Schema,
@@ -24,7 +23,16 @@ const JevResponse = Schema.Struct({
   model: Schema.String,
   answers: Schema.Record({
     key: Schema.String,
-    value: Schema.Struct({ type: Schema.Literal("noul"), noul: Schema.Number }),
+    value: Schema.Union(
+      Schema.Struct({ type: Schema.Literal("noul"), noul: Schema.Number }),
+      Schema.Struct({
+        type: Schema.Literal("choice"),
+        probabilities: Schema.Record({
+          key: Schema.String,
+          value: Schema.Number,
+        }),
+      })
+    ),
   }),
   usage: Schema.Struct({
     input_tokens: Schema.Int,
@@ -43,11 +51,25 @@ export interface JevJudgeConfig {
   readonly url: string;
 }
 
+export const flatAnswers = (
+  answers: (typeof JevResponse.Type)["answers"]
+): Record<string, number> =>
+  Object.fromEntries(
+    Object.entries(answers).flatMap(([name, answer]) =>
+      answer.type === "noul"
+        ? [[name, answer.noul]]
+        : Object.entries(answer.probabilities).map(([option, p]) => [
+            `${name}/${option}`,
+            p,
+          ])
+    )
+  );
+
 const wireQuestions = (questions: readonly JudgeQuestion[]) =>
   Object.fromEntries(
-    questions.map(({ name, instructions, criteria }) => [
+    questions.map(({ name, instructions, criteria, type }) => [
       name,
-      { type: "noul", instructions, criteria },
+      { type: type ?? "noul", instructions, criteria },
     ])
   );
 
@@ -103,7 +125,7 @@ export const makeJevJudge = (config: JevJudgeConfig) =>
         );
         const end = yield* Clock.currentTimeMillis;
         return {
-          answers: Record.map(decoded.answers, (answer) => answer.noul),
+          answers: flatAnswers(decoded.answers),
           model: decoded.model,
           usage: {
             inputTokens: decoded.usage.input_tokens,

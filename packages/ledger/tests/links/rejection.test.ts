@@ -49,6 +49,15 @@ const human = (
   return { seq, key: linkKey(assertion), assertion };
 };
 
+const confirmedIn = (organizationId: string, seq = 500) =>
+  human(seq, {
+    organizationId,
+    from: message,
+    to: pull,
+    tier: "confirmed",
+    confidence: 1,
+  });
+
 const priorOf = (...rows: LogRow[]) =>
   new Map(rows.map((row) => [`${row.seq}`, row]));
 
@@ -77,7 +86,9 @@ describe("human rejection", () => {
   const subjects = new Map(thread.map((input) => [input.id, input.subject]));
 
   test("the unrejected baseline groups the message with the pull request", async () => {
-    const accepted = await link(thread, { autoAcceptAbove: 0 });
+    const accepted = await link(thread, {
+      prior: priorOf(confirmedIn("org_a")),
+    });
     expect(grouped(accepted, message, pull)).toBe(true);
     expect(workOf(accepted, message)).toHaveLength(1);
   });
@@ -94,7 +105,9 @@ describe("human rejection", () => {
             rel,
           })
         );
-        const after = await link(thread, { autoAcceptAbove: 0, prior });
+        const after = await link(thread, {
+          prior: priorOf(confirmedIn("org_a"), ...prior.values()),
+        });
         expect(touchesPair(after, subjects)).toEqual([]);
         expect(grouped(after, message, pull)).toBe(false);
         expect(workOf(after, message)).toEqual([]);
@@ -103,10 +116,13 @@ describe("human rejection", () => {
   }
 
   test("a direct part_of rejection is not regenerated", async () => {
-    const accepted = await link(thread, { autoAcceptAbove: 0 });
+    const accepted = await link(thread, {
+      prior: priorOf(confirmedIn("org_a")),
+    });
     const [work] = workOf(accepted, message);
     expect(work).toBeDefined();
     const prior = priorOf(
+      confirmedIn("org_a"),
       ...accepted.rows.map((row, i) => ({ ...row, seq: i + 1 })),
       human(1000, {
         organizationId: "org_a",
@@ -116,7 +132,7 @@ describe("human rejection", () => {
         op: "retract",
       })
     );
-    const after = await link(thread, { autoAcceptAbove: 0, prior });
+    const after = await link(thread, { prior });
     expect(workOf(after, message)).not.toContain(work);
   });
 
@@ -152,8 +168,11 @@ describe("human rejection", () => {
       seq: i + 1,
     }));
     const after = await link(both, {
-      autoAcceptAbove: 0,
-      prior: priorOf(rejection),
+      prior: priorOf(
+        confirmedIn("org_a"),
+        confirmedIn("org_b", 501),
+        rejection
+      ),
     });
     const orgOf = (org: string) =>
       after.workItems.filter((item) => item.orgId === org);

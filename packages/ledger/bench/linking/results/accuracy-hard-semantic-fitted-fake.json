@@ -1,0 +1,1237 @@
+{
+  "corpus": "hard",
+  "variant": "semantic-fitted",
+  "judge": "fake-judge@1",
+  "events": 4158,
+  "buildMs": 115,
+  "linkerMs": 11221,
+  "fitted": {
+    "devRows": 1299
+  },
+  "dev": {
+    "split": "dev",
+    "cost": {
+      "calls": 1067,
+      "usd": 0,
+      "inputTokens": 749151,
+      "usdPer1kEvents": 0,
+      "callsPer1kEvents": 256.6137566137566,
+      "p95Ms": null
+    },
+    "classes": {
+      "commit→pr": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "links": {
+          "total": 30,
+          "trusted": 29,
+          "found": 29,
+          "shortlisted": 0,
+          "open": 1,
+          "recall": 0.9667,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "gate": null,
+        "curve": [
+          {
+            "bar": 0.5,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          }
+        ]
+      },
+      "pr→ticket": {
+        "suggested": 50,
+        "precision": 0.86,
+        "ci95": [0.7381, 0.9305],
+        "links": {
+          "total": 200,
+          "trusted": 130,
+          "found": 173,
+          "shortlisted": 67,
+          "open": 70,
+          "recall": 0.865,
+          "inferredRecall": 0.6143,
+          "shortlistRecall": 0.9571
+        },
+        "paraphrase": {
+          "total": 40,
+          "trusted": 0,
+          "found": 13,
+          "shortlisted": 37,
+          "open": 40,
+          "recall": 0.325,
+          "inferredRecall": 0.325,
+          "shortlistRecall": 0.925
+        },
+        "calibration": {
+          "n": 103,
+          "brier": 0.1531,
+          "ece": 0.1069
+        },
+        "gate": null,
+        "curve": [
+          {
+            "bar": 0.5,
+            "n": 50,
+            "correct": 43,
+            "lower": 0.7381,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 36,
+            "correct": 35,
+            "lower": 0.8583,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 33,
+            "correct": 32,
+            "lower": 0.8468,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 27,
+            "correct": 27,
+            "lower": 0.8754,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 15,
+            "correct": 15,
+            "lower": 0.7961,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 7,
+            "correct": 7,
+            "lower": 0.6457,
+            "passes": false
+          }
+        ]
+      },
+      "session→pr": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "links": {
+          "total": 12,
+          "trusted": 11,
+          "found": 11,
+          "shortlisted": 0,
+          "open": 1,
+          "recall": 0.9167,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "gate": null,
+        "curve": [
+          {
+            "bar": 0.5,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          }
+        ]
+      },
+      "session→ticket": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "links": {
+          "total": 8,
+          "trusted": 8,
+          "found": 8,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": 1,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "gate": null,
+        "curve": [
+          {
+            "bar": 0.5,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          }
+        ]
+      },
+      "thread→pr": {
+        "suggested": 186,
+        "precision": 0.9946,
+        "ci95": [0.9702, 0.9991],
+        "links": {
+          "total": 174,
+          "trusted": 0,
+          "found": 165,
+          "shortlisted": 172,
+          "open": 174,
+          "recall": 0.9483,
+          "inferredRecall": 0.9483,
+          "shortlistRecall": 0.9885
+        },
+        "paraphrase": {
+          "total": 10,
+          "trusted": 0,
+          "found": 1,
+          "shortlisted": 8,
+          "open": 10,
+          "recall": 0.1,
+          "inferredRecall": 0.1,
+          "shortlistRecall": 0.8
+        },
+        "calibration": {
+          "n": 223,
+          "brier": 0.0721,
+          "ece": 0.1245
+        },
+        "gate": null,
+        "curve": [
+          {
+            "bar": 0.5,
+            "n": 186,
+            "correct": 185,
+            "lower": 0.9702,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 178,
+            "correct": 177,
+            "lower": 0.9689,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 169,
+            "correct": 168,
+            "lower": 0.9672,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 154,
+            "correct": 154,
+            "lower": 0.9757,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 111,
+            "correct": 111,
+            "lower": 0.9665,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 71,
+            "correct": 71,
+            "lower": 0.9487,
+            "passes": false
+          }
+        ]
+      },
+      "thread→thread": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "links": {
+          "total": 63,
+          "trusted": 63,
+          "found": 63,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": 1,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "gate": null,
+        "curve": [
+          {
+            "bar": 0.5,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          }
+        ]
+      },
+      "thread→ticket": {
+        "suggested": 92,
+        "precision": 0.8913,
+        "ci95": [0.8114, 0.9399],
+        "links": {
+          "total": 40,
+          "trusted": 0,
+          "found": 35,
+          "shortlisted": 40,
+          "open": 40,
+          "recall": 0.875,
+          "inferredRecall": 0.875,
+          "shortlistRecall": 1
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "calibration": {
+          "n": 226,
+          "brier": 0.2329,
+          "ece": 0.2098
+        },
+        "gate": null,
+        "curve": [
+          {
+            "bar": 0.5,
+            "n": 92,
+            "correct": 82,
+            "lower": 0.8114,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 61,
+            "correct": 56,
+            "lower": 0.8221,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 45,
+            "correct": 43,
+            "lower": 0.8517,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 31,
+            "correct": 30,
+            "lower": 0.8381,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 15,
+            "correct": 15,
+            "lower": 0.7961,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 5,
+            "correct": 5,
+            "lower": 0.5655,
+            "passes": false
+          }
+        ]
+      },
+      "touches": {
+        "suggested": 11,
+        "precision": 1,
+        "ci95": [0.7412, 1],
+        "links": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "calibration": {
+          "n": 41,
+          "brier": 0.3623,
+          "ece": 0.4491
+        },
+        "gate": null,
+        "curve": [
+          {
+            "bar": 0.5,
+            "n": 11,
+            "correct": 11,
+            "lower": 0.7412,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 6,
+            "correct": 6,
+            "lower": 0.6097,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 3,
+            "correct": 3,
+            "lower": 0.4385,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 1,
+            "correct": 1,
+            "lower": 0.2065,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          }
+        ]
+      }
+    }
+  },
+  "test": {
+    "split": "test",
+    "cost": {
+      "calls": 1067,
+      "usd": 0,
+      "inputTokens": 749151,
+      "usdPer1kEvents": 0,
+      "callsPer1kEvents": 256.6137566137566,
+      "p95Ms": null
+    },
+    "classes": {
+      "commit→pr": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "links": {
+          "total": 33,
+          "trusted": 31,
+          "found": 31,
+          "shortlisted": 0,
+          "open": 2,
+          "recall": 0.9394,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "gate": null,
+        "curve": [
+          {
+            "bar": 0.5,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          }
+        ]
+      },
+      "pr→ticket": {
+        "suggested": 31,
+        "precision": 0.9677,
+        "ci95": [0.8381, 0.9943],
+        "links": {
+          "total": 200,
+          "trusted": 130,
+          "found": 160,
+          "shortlisted": 60,
+          "open": 70,
+          "recall": 0.8,
+          "inferredRecall": 0.4286,
+          "shortlistRecall": 0.8571
+        },
+        "paraphrase": {
+          "total": 40,
+          "trusted": 0,
+          "found": 0,
+          "shortlisted": 30,
+          "open": 40,
+          "recall": 0,
+          "inferredRecall": 0,
+          "shortlistRecall": 0.75
+        },
+        "calibration": {
+          "n": 92,
+          "brier": 0.1489,
+          "ece": 0.1291
+        },
+        "gate": null,
+        "curve": [
+          {
+            "bar": 0.5,
+            "n": 31,
+            "correct": 30,
+            "lower": 0.8381,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 29,
+            "correct": 28,
+            "lower": 0.8282,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 28,
+            "correct": 27,
+            "lower": 0.8229,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 19,
+            "correct": 19,
+            "lower": 0.8318,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 12,
+            "correct": 12,
+            "lower": 0.7575,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 7,
+            "correct": 7,
+            "lower": 0.6457,
+            "passes": false
+          }
+        ]
+      },
+      "session→pr": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "links": {
+          "total": 16,
+          "trusted": 16,
+          "found": 16,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": 1,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "gate": null,
+        "curve": [
+          {
+            "bar": 0.5,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          }
+        ]
+      },
+      "session→ticket": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "links": {
+          "total": 4,
+          "trusted": 4,
+          "found": 4,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": 1,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "gate": null,
+        "curve": [
+          {
+            "bar": 0.5,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          }
+        ]
+      },
+      "thread→pr": {
+        "suggested": 179,
+        "precision": 0.9888,
+        "ci95": [0.9602, 0.9969],
+        "links": {
+          "total": 176,
+          "trusted": 0,
+          "found": 160,
+          "shortlisted": 171,
+          "open": 176,
+          "recall": 0.9091,
+          "inferredRecall": 0.9091,
+          "shortlistRecall": 0.9716
+        },
+        "paraphrase": {
+          "total": 10,
+          "trusted": 0,
+          "found": 0,
+          "shortlisted": 6,
+          "open": 10,
+          "recall": 0,
+          "inferredRecall": 0,
+          "shortlistRecall": 0.6
+        },
+        "calibration": {
+          "n": 222,
+          "brier": 0.0935,
+          "ece": 0.1452
+        },
+        "gate": null,
+        "curve": [
+          {
+            "bar": 0.5,
+            "n": 179,
+            "correct": 177,
+            "lower": 0.9602,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 167,
+            "correct": 165,
+            "lower": 0.9574,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 152,
+            "correct": 151,
+            "lower": 0.9637,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 134,
+            "correct": 134,
+            "lower": 0.9721,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 91,
+            "correct": 91,
+            "lower": 0.9595,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 64,
+            "correct": 64,
+            "lower": 0.9434,
+            "passes": false
+          }
+        ]
+      },
+      "thread→thread": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "links": {
+          "total": 69,
+          "trusted": 69,
+          "found": 69,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": 1,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "gate": null,
+        "curve": [
+          {
+            "bar": 0.5,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          }
+        ]
+      },
+      "thread→ticket": {
+        "suggested": 75,
+        "precision": 0.8133,
+        "ci95": [0.7107, 0.8854],
+        "links": {
+          "total": 40,
+          "trusted": 0,
+          "found": 35,
+          "shortlisted": 40,
+          "open": 40,
+          "recall": 0.875,
+          "inferredRecall": 0.875,
+          "shortlistRecall": 1
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "calibration": {
+          "n": 220,
+          "brier": 0.2608,
+          "ece": 0.2133
+        },
+        "gate": null,
+        "curve": [
+          {
+            "bar": 0.5,
+            "n": 75,
+            "correct": 61,
+            "lower": 0.7107,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 39,
+            "correct": 34,
+            "lower": 0.7329,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 26,
+            "correct": 24,
+            "lower": 0.7586,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 12,
+            "correct": 11,
+            "lower": 0.6461,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 6,
+            "correct": 5,
+            "lower": 0.4365,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 2,
+            "correct": 2,
+            "lower": 0.3424,
+            "passes": false
+          }
+        ]
+      },
+      "touches": {
+        "suggested": 20,
+        "precision": 1,
+        "ci95": [0.8389, 1],
+        "links": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "calibration": {
+          "n": 68,
+          "brier": 0.3126,
+          "ece": 0.3739
+        },
+        "gate": null,
+        "curve": [
+          {
+            "bar": 0.5,
+            "n": 20,
+            "correct": 20,
+            "lower": 0.8389,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 11,
+            "correct": 11,
+            "lower": 0.7412,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 8,
+            "correct": 8,
+            "lower": 0.6756,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 5,
+            "correct": 5,
+            "lower": 0.5655,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 2,
+            "correct": 2,
+            "lower": 0.3424,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 1,
+            "correct": 1,
+            "lower": 0.2065,
+            "passes": false
+          }
+        ]
+      }
+    }
+  }
+}

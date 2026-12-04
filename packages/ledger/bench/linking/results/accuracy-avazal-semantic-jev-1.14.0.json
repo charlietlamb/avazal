@@ -1,0 +1,1049 @@
+{
+  "corpus": "avazal",
+  "variant": "semantic",
+  "judge": "jev-1.14.0",
+  "events": 4610,
+  "buildMs": 256,
+  "linkerMs": 42443,
+  "gates": {
+    "thread→pr": null
+  },
+  "dev": {
+    "split": "dev",
+    "cost": {
+      "calls": 166,
+      "usd": 0.014156309999999995,
+      "freshUsd": 0.012885516,
+      "freshCalls": 149,
+      "inputTokens": 337055,
+      "usdPer1kEvents": 0.0030707830802603024,
+      "callsPer1kEvents": 36.00867678958785,
+      "p95Ms": 119
+    },
+    "classes": {
+      "thread→pr": {
+        "suggested": 34,
+        "precision": 0.6176,
+        "ci95": [0.4504, 0.761],
+        "links": {
+          "total": 111,
+          "trusted": 0,
+          "found": 27,
+          "shortlisted": 75,
+          "open": 111,
+          "recall": 0.2432,
+          "inferredRecall": 0.2432,
+          "shortlistRecall": 0.6757
+        },
+        "paraphrase": {
+          "total": 92,
+          "trusted": 0,
+          "found": 23,
+          "shortlisted": 58,
+          "open": 92,
+          "recall": 0.25,
+          "inferredRecall": 0.25,
+          "shortlistRecall": 0.6304
+        },
+        "calibration": {
+          "n": 89,
+          "brier": 0.2249,
+          "ece": 0.1397
+        },
+        "gate": [
+          {
+            "bar": 0.5,
+            "n": 34,
+            "correct": 21,
+            "lower": 0.4622,
+            "passes": false
+          },
+          {
+            "bar": 0.51,
+            "n": 34,
+            "correct": 21,
+            "lower": 0.4622,
+            "passes": false
+          },
+          {
+            "bar": 0.52,
+            "n": 34,
+            "correct": 21,
+            "lower": 0.4622,
+            "passes": false
+          },
+          {
+            "bar": 0.53,
+            "n": 29,
+            "correct": 17,
+            "lower": 0.4174,
+            "passes": false
+          },
+          {
+            "bar": 0.54,
+            "n": 29,
+            "correct": 17,
+            "lower": 0.4174,
+            "passes": false
+          },
+          {
+            "bar": 0.55,
+            "n": 29,
+            "correct": 17,
+            "lower": 0.4174,
+            "passes": false
+          },
+          {
+            "bar": 0.56,
+            "n": 28,
+            "correct": 16,
+            "lower": 0.4,
+            "passes": false
+          },
+          {
+            "bar": 0.57,
+            "n": 25,
+            "correct": 15,
+            "lower": 0.4168,
+            "passes": false
+          },
+          {
+            "bar": 0.58,
+            "n": 24,
+            "correct": 14,
+            "lower": 0.3967,
+            "passes": false
+          },
+          {
+            "bar": 0.59,
+            "n": 23,
+            "correct": 14,
+            "lower": 0.4168,
+            "passes": false
+          },
+          {
+            "bar": 0.6,
+            "n": 22,
+            "correct": 13,
+            "lower": 0.3951,
+            "passes": false
+          },
+          {
+            "bar": 0.61,
+            "n": 22,
+            "correct": 13,
+            "lower": 0.3951,
+            "passes": false
+          },
+          {
+            "bar": 0.62,
+            "n": 21,
+            "correct": 13,
+            "lower": 0.4171,
+            "passes": false
+          },
+          {
+            "bar": 0.63,
+            "n": 20,
+            "correct": 13,
+            "lower": 0.4419,
+            "passes": false
+          },
+          {
+            "bar": 0.64,
+            "n": 18,
+            "correct": 12,
+            "lower": 0.4459,
+            "passes": false
+          },
+          {
+            "bar": 0.65,
+            "n": 18,
+            "correct": 12,
+            "lower": 0.4459,
+            "passes": false
+          },
+          {
+            "bar": 0.66,
+            "n": 18,
+            "correct": 12,
+            "lower": 0.4459,
+            "passes": false
+          },
+          {
+            "bar": 0.67,
+            "n": 18,
+            "correct": 12,
+            "lower": 0.4459,
+            "passes": false
+          },
+          {
+            "bar": 0.68,
+            "n": 18,
+            "correct": 12,
+            "lower": 0.4459,
+            "passes": false
+          },
+          {
+            "bar": 0.69,
+            "n": 17,
+            "correct": 11,
+            "lower": 0.4197,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 16,
+            "correct": 10,
+            "lower": 0.391,
+            "passes": false
+          },
+          {
+            "bar": 0.71,
+            "n": 15,
+            "correct": 9,
+            "lower": 0.3595,
+            "passes": false
+          },
+          {
+            "bar": 0.72,
+            "n": 15,
+            "correct": 9,
+            "lower": 0.3595,
+            "passes": false
+          },
+          {
+            "bar": 0.73,
+            "n": 14,
+            "correct": 9,
+            "lower": 0.3904,
+            "passes": false
+          },
+          {
+            "bar": 0.74,
+            "n": 14,
+            "correct": 9,
+            "lower": 0.3904,
+            "passes": false
+          },
+          {
+            "bar": 0.75,
+            "n": 14,
+            "correct": 9,
+            "lower": 0.3904,
+            "passes": false
+          },
+          {
+            "bar": 0.76,
+            "n": 12,
+            "correct": 8,
+            "lower": 0.3908,
+            "passes": false
+          },
+          {
+            "bar": 0.77,
+            "n": 12,
+            "correct": 8,
+            "lower": 0.3908,
+            "passes": false
+          },
+          {
+            "bar": 0.78,
+            "n": 12,
+            "correct": 8,
+            "lower": 0.3908,
+            "passes": false
+          },
+          {
+            "bar": 0.79,
+            "n": 12,
+            "correct": 8,
+            "lower": 0.3908,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 10,
+            "correct": 7,
+            "lower": 0.3933,
+            "passes": false
+          },
+          {
+            "bar": 0.81,
+            "n": 9,
+            "correct": 6,
+            "lower": 0.3449,
+            "passes": false
+          },
+          {
+            "bar": 0.82,
+            "n": 9,
+            "correct": 6,
+            "lower": 0.3449,
+            "passes": false
+          },
+          {
+            "bar": 0.83,
+            "n": 8,
+            "correct": 6,
+            "lower": 0.4003,
+            "passes": false
+          },
+          {
+            "bar": 0.84,
+            "n": 8,
+            "correct": 6,
+            "lower": 0.4003,
+            "passes": false
+          },
+          {
+            "bar": 0.85,
+            "n": 8,
+            "correct": 6,
+            "lower": 0.4003,
+            "passes": false
+          },
+          {
+            "bar": 0.86,
+            "n": 7,
+            "correct": 5,
+            "lower": 0.3412,
+            "passes": false
+          },
+          {
+            "bar": 0.87,
+            "n": 7,
+            "correct": 5,
+            "lower": 0.3412,
+            "passes": false
+          },
+          {
+            "bar": 0.88,
+            "n": 7,
+            "correct": 5,
+            "lower": 0.3412,
+            "passes": false
+          },
+          {
+            "bar": 0.89,
+            "n": 6,
+            "correct": 5,
+            "lower": 0.4181,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 6,
+            "correct": 5,
+            "lower": 0.4181,
+            "passes": false
+          },
+          {
+            "bar": 0.91,
+            "n": 6,
+            "correct": 5,
+            "lower": 0.4181,
+            "passes": false
+          },
+          {
+            "bar": 0.92,
+            "n": 6,
+            "correct": 5,
+            "lower": 0.4181,
+            "passes": false
+          },
+          {
+            "bar": 0.93,
+            "n": 6,
+            "correct": 5,
+            "lower": 0.4181,
+            "passes": false
+          },
+          {
+            "bar": 0.94,
+            "n": 5,
+            "correct": 4,
+            "lower": 0.3425,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 4,
+            "correct": 3,
+            "lower": 0.2486,
+            "passes": false
+          },
+          {
+            "bar": 0.96,
+            "n": 4,
+            "correct": 3,
+            "lower": 0.2486,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 3,
+            "correct": 2,
+            "lower": 0.1353,
+            "passes": false
+          },
+          {
+            "bar": 0.98,
+            "n": 1,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          },
+          {
+            "bar": 0.99,
+            "n": 1,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          }
+        ],
+        "wrong": [
+          {
+            "source": "slack:TAVZ/CENG/1792528106.000047",
+            "target": "github:charlietlamb/avazal/pull/45",
+            "final": 0.720649351162013,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1792536944.000051",
+            "target": "github:charlietlamb/avazal/pull/53",
+            "final": 0.9990078195671614,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1794865120.000341",
+            "target": "github:charlietlamb/avazal/pull/336",
+            "final": 0.5807967082492955,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1794920653.000353",
+            "target": "github:charlietlamb/avazal/pull/355",
+            "final": 0.8258654507049447,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1794942334.000387",
+            "target": "github:charlietlamb/avazal/pull/388",
+            "final": 0.8879823182003413,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795006529.000406",
+            "target": "github:charlietlamb/avazal/pull/408",
+            "final": 0.7900942567430667,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795265157.000483",
+            "target": "github:charlietlamb/avazal/pull/541",
+            "final": 0.753051272683303,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795297899.000519",
+            "target": "github:charlietlamb/avazal/pull/493",
+            "final": 0.61148064985196,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795365851.000602",
+            "target": "github:charlietlamb/avazal/pull/615",
+            "final": 0.6211400556593126,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795369223.000618",
+            "target": "github:charlietlamb/avazal/pull/615",
+            "final": 0.5660870338913232,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795370393.000621",
+            "target": "github:charlietlamb/avazal/pull/587",
+            "final": 0.5668031920655433,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795378627.000633",
+            "target": "github:charlietlamb/avazal/pull/644",
+            "final": 0.5296612670397824,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795457565.000679",
+            "target": "github:charlietlamb/avazal/pull/684",
+            "final": 0.6377353919389304,
+            "stage": "judged"
+          }
+        ]
+      }
+    }
+  },
+  "test": {
+    "split": "test",
+    "cost": {
+      "calls": 166,
+      "usd": 0.014156309999999995,
+      "freshUsd": 0.012885516,
+      "freshCalls": 149,
+      "inputTokens": 337055,
+      "usdPer1kEvents": 0.0030707830802603024,
+      "callsPer1kEvents": 36.00867678958785,
+      "p95Ms": 119
+    },
+    "classes": {
+      "thread→pr": {
+        "suggested": 44,
+        "precision": 0.3864,
+        "ci95": [0.2572, 0.5338],
+        "links": {
+          "total": 120,
+          "trusted": 0,
+          "found": 23,
+          "shortlisted": 70,
+          "open": 120,
+          "recall": 0.1917,
+          "inferredRecall": 0.1917,
+          "shortlistRecall": 0.5833
+        },
+        "paraphrase": {
+          "total": 94,
+          "trusted": 0,
+          "found": 15,
+          "shortlisted": 54,
+          "open": 94,
+          "recall": 0.1596,
+          "inferredRecall": 0.1596,
+          "shortlistRecall": 0.5745
+        },
+        "calibration": {
+          "n": 91,
+          "brier": 0.2616,
+          "ece": 0.2047
+        },
+        "gate": [
+          {
+            "bar": 0.5,
+            "n": 44,
+            "correct": 17,
+            "lower": 0.2632,
+            "passes": false
+          },
+          {
+            "bar": 0.51,
+            "n": 43,
+            "correct": 16,
+            "lower": 0.2491,
+            "passes": false
+          },
+          {
+            "bar": 0.52,
+            "n": 40,
+            "correct": 15,
+            "lower": 0.2472,
+            "passes": false
+          },
+          {
+            "bar": 0.53,
+            "n": 40,
+            "correct": 15,
+            "lower": 0.2472,
+            "passes": false
+          },
+          {
+            "bar": 0.54,
+            "n": 40,
+            "correct": 15,
+            "lower": 0.2472,
+            "passes": false
+          },
+          {
+            "bar": 0.55,
+            "n": 40,
+            "correct": 15,
+            "lower": 0.2472,
+            "passes": false
+          },
+          {
+            "bar": 0.56,
+            "n": 40,
+            "correct": 15,
+            "lower": 0.2472,
+            "passes": false
+          },
+          {
+            "bar": 0.57,
+            "n": 36,
+            "correct": 13,
+            "lower": 0.2285,
+            "passes": false
+          },
+          {
+            "bar": 0.58,
+            "n": 35,
+            "correct": 13,
+            "lower": 0.2355,
+            "passes": false
+          },
+          {
+            "bar": 0.59,
+            "n": 34,
+            "correct": 13,
+            "lower": 0.2431,
+            "passes": false
+          },
+          {
+            "bar": 0.6,
+            "n": 33,
+            "correct": 12,
+            "lower": 0.225,
+            "passes": false
+          },
+          {
+            "bar": 0.61,
+            "n": 32,
+            "correct": 12,
+            "lower": 0.2326,
+            "passes": false
+          },
+          {
+            "bar": 0.62,
+            "n": 31,
+            "correct": 12,
+            "lower": 0.2407,
+            "passes": false
+          },
+          {
+            "bar": 0.63,
+            "n": 31,
+            "correct": 12,
+            "lower": 0.2407,
+            "passes": false
+          },
+          {
+            "bar": 0.64,
+            "n": 30,
+            "correct": 12,
+            "lower": 0.2495,
+            "passes": false
+          },
+          {
+            "bar": 0.65,
+            "n": 30,
+            "correct": 12,
+            "lower": 0.2495,
+            "passes": false
+          },
+          {
+            "bar": 0.66,
+            "n": 29,
+            "correct": 11,
+            "lower": 0.2293,
+            "passes": false
+          },
+          {
+            "bar": 0.67,
+            "n": 29,
+            "correct": 11,
+            "lower": 0.2293,
+            "passes": false
+          },
+          {
+            "bar": 0.68,
+            "n": 26,
+            "correct": 10,
+            "lower": 0.2256,
+            "passes": false
+          },
+          {
+            "bar": 0.69,
+            "n": 24,
+            "correct": 9,
+            "lower": 0.2115,
+            "passes": false
+          },
+          {
+            "bar": 0.7,
+            "n": 23,
+            "correct": 8,
+            "lower": 0.1863,
+            "passes": false
+          },
+          {
+            "bar": 0.71,
+            "n": 21,
+            "correct": 8,
+            "lower": 0.2057,
+            "passes": false
+          },
+          {
+            "bar": 0.72,
+            "n": 19,
+            "correct": 8,
+            "lower": 0.2297,
+            "passes": false
+          },
+          {
+            "bar": 0.73,
+            "n": 18,
+            "correct": 8,
+            "lower": 0.2439,
+            "passes": false
+          },
+          {
+            "bar": 0.74,
+            "n": 18,
+            "correct": 8,
+            "lower": 0.2439,
+            "passes": false
+          },
+          {
+            "bar": 0.75,
+            "n": 18,
+            "correct": 8,
+            "lower": 0.2439,
+            "passes": false
+          },
+          {
+            "bar": 0.76,
+            "n": 16,
+            "correct": 7,
+            "lower": 0.2266,
+            "passes": false
+          },
+          {
+            "bar": 0.77,
+            "n": 15,
+            "correct": 6,
+            "lower": 0.1908,
+            "passes": false
+          },
+          {
+            "bar": 0.78,
+            "n": 14,
+            "correct": 6,
+            "lower": 0.206,
+            "passes": false
+          },
+          {
+            "bar": 0.79,
+            "n": 14,
+            "correct": 6,
+            "lower": 0.206,
+            "passes": false
+          },
+          {
+            "bar": 0.8,
+            "n": 14,
+            "correct": 6,
+            "lower": 0.206,
+            "passes": false
+          },
+          {
+            "bar": 0.81,
+            "n": 12,
+            "correct": 6,
+            "lower": 0.2452,
+            "passes": false
+          },
+          {
+            "bar": 0.82,
+            "n": 12,
+            "correct": 6,
+            "lower": 0.2452,
+            "passes": false
+          },
+          {
+            "bar": 0.83,
+            "n": 12,
+            "correct": 6,
+            "lower": 0.2452,
+            "passes": false
+          },
+          {
+            "bar": 0.84,
+            "n": 12,
+            "correct": 6,
+            "lower": 0.2452,
+            "passes": false
+          },
+          {
+            "bar": 0.85,
+            "n": 11,
+            "correct": 6,
+            "lower": 0.2712,
+            "passes": false
+          },
+          {
+            "bar": 0.86,
+            "n": 11,
+            "correct": 6,
+            "lower": 0.2712,
+            "passes": false
+          },
+          {
+            "bar": 0.87,
+            "n": 11,
+            "correct": 6,
+            "lower": 0.2712,
+            "passes": false
+          },
+          {
+            "bar": 0.88,
+            "n": 10,
+            "correct": 6,
+            "lower": 0.3035,
+            "passes": false
+          },
+          {
+            "bar": 0.89,
+            "n": 9,
+            "correct": 6,
+            "lower": 0.3449,
+            "passes": false
+          },
+          {
+            "bar": 0.9,
+            "n": 8,
+            "correct": 6,
+            "lower": 0.4003,
+            "passes": false
+          },
+          {
+            "bar": 0.91,
+            "n": 8,
+            "correct": 6,
+            "lower": 0.4003,
+            "passes": false
+          },
+          {
+            "bar": 0.92,
+            "n": 8,
+            "correct": 6,
+            "lower": 0.4003,
+            "passes": false
+          },
+          {
+            "bar": 0.93,
+            "n": 8,
+            "correct": 6,
+            "lower": 0.4003,
+            "passes": false
+          },
+          {
+            "bar": 0.94,
+            "n": 7,
+            "correct": 5,
+            "lower": 0.3412,
+            "passes": false
+          },
+          {
+            "bar": 0.95,
+            "n": 4,
+            "correct": 2,
+            "lower": 0.0976,
+            "passes": false
+          },
+          {
+            "bar": 0.96,
+            "n": 4,
+            "correct": 2,
+            "lower": 0.0976,
+            "passes": false
+          },
+          {
+            "bar": 0.97,
+            "n": 3,
+            "correct": 2,
+            "lower": 0.1353,
+            "passes": false
+          },
+          {
+            "bar": 0.98,
+            "n": 1,
+            "correct": 1,
+            "lower": 0.05,
+            "passes": false
+          },
+          {
+            "bar": 0.99,
+            "n": 0,
+            "correct": 0,
+            "lower": 0,
+            "passes": false
+          }
+        ],
+        "wrong": [
+          {
+            "source": "slack:TAVZ/CENG/1795912044.000749",
+            "target": "github:charlietlamb/avazal/pull/745",
+            "final": 0.7168452874352925,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795912860.000751",
+            "target": "github:charlietlamb/avazal/pull/765",
+            "final": 0.7709800577566588,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795919587.000773",
+            "target": "github:charlietlamb/avazal/pull/810",
+            "final": 0.6895987904815485,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795920687.000775",
+            "target": "github:charlietlamb/avazal/pull/794",
+            "final": 0.8083153823962785,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795922558.000781",
+            "target": "github:charlietlamb/avazal/pull/826",
+            "final": 0.6745961734097883,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795930870.000788",
+            "target": "github:charlietlamb/avazal/pull/745",
+            "final": 0.6029402600101764,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795973347.000846",
+            "target": "github:charlietlamb/avazal/pull/851",
+            "final": 0.9759247950201984,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795973543.000848",
+            "target": "github:charlietlamb/avazal/pull/723",
+            "final": 0.5184877892791695,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795976195.000867",
+            "target": "github:charlietlamb/avazal/pull/879",
+            "final": 0.5841329906372198,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795980436.000904",
+            "target": "github:charlietlamb/avazal/pull/934",
+            "final": 0.7299816481757891,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796030645.000962",
+            "target": "github:charlietlamb/avazal/pull/995",
+            "final": 0.5666968536197933,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796039616.000985",
+            "target": "github:charlietlamb/avazal/pull/987",
+            "final": 0.8464748155772502,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796047079.000994",
+            "target": "github:charlietlamb/avazal/pull/1024",
+            "final": 0.7124181419991223,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796048959.000997",
+            "target": "github:charlietlamb/avazal/pull/1001",
+            "final": 0.7527716337010677,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796071368.001028",
+            "target": "github:charlietlamb/avazal/pull/503",
+            "final": 0.5648343330112802,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796121167.001039",
+            "target": "github:charlietlamb/avazal/pull/1076",
+            "final": 0.5132546132523227,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796122891.001045",
+            "target": "github:charlietlamb/avazal/pull/1048",
+            "final": 0.8719186279636156,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796137122.001057",
+            "target": "github:charlietlamb/avazal/pull/1096",
+            "final": 0.7075508676336917,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796137682.001058",
+            "target": "github:charlietlamb/avazal/pull/1060",
+            "final": 0.8031476537366313,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796166042.001102",
+            "target": "github:charlietlamb/avazal/pull/1106",
+            "final": 0.8975051393421105,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796167540.001103",
+            "target": "github:charlietlamb/avazal/pull/1154",
+            "final": 0.7048238710115462,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796208492.001117",
+            "target": "github:charlietlamb/avazal/pull/1125",
+            "final": 0.9662771838290065,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796216597.001126",
+            "target": "github:charlietlamb/avazal/pull/1114",
+            "final": 0.6152903200141949,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796223059.001131",
+            "target": "github:charlietlamb/avazal/pull/1114",
+            "final": 0.6327413413131548,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796235060.001139",
+            "target": "github:charlietlamb/avazal/pull/1157",
+            "final": 0.8866721107119014,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796238653.001143",
+            "target": "github:charlietlamb/avazal/pull/1144",
+            "final": 0.6796490477163326,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796310992.001177",
+            "target": "github:charlietlamb/avazal/pull/1114",
+            "final": 0.5712334466919425,
+            "stage": "judged"
+          }
+        ]
+      }
+    }
+  }
+}

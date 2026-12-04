@@ -32,6 +32,9 @@
     "audit:linking": "bun bench/linking/audit.ts",
     "eval:jev": "bun bench/linking/jev-sample.ts",
     "eval:linking:fixture": "bun bench/linking/fixture-run.ts",
+    "eval:linking:accuracy": "bun bench/linking/accuracy.ts",
+    "eval:linking:matrix": "bun bench/linking/matrix.ts",
+    "corpus:avazal": "bun bench/linking/corpora/avazal/build-snapshot.ts",
     "bench:linking:chain": "bun bench/linking/chain-impact.ts"
   },
   "dependencies": {
@@ -41,6 +44,7 @@
     "@effect/sql": "0.52.1"
   },
   "devDependencies": {
+    "@huggingface/transformers": "3",
     "@types/bun": "catalog:",
     "typescript": "catalog:"
   }

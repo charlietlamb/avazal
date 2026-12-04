@@ -1,0 +1,2177 @@
+{
+  "corpus": "hard",
+  "variant": "baseline",
+  "judge": "jev-1.14.0",
+  "events": 4158,
+  "barsFrom": "dev",
+  "bars": {
+    "commit→pr": {},
+    "pr→ticket": {
+      "score": 0.73,
+      "twoKey": {
+        "retrieval": 0.3,
+        "judge": 0.5
+      }
+    },
+    "session→pr": {},
+    "session→ticket": {},
+    "thread→pr": {
+      "score": 0.82,
+      "twoKey": {
+        "retrieval": 0.6,
+        "judge": 0.85
+      }
+    },
+    "thread→thread": {},
+    "thread→ticket": {
+      "score": 0.65,
+      "twoKey": {
+        "retrieval": 0.2,
+        "judge": 0.7
+      }
+    },
+    "touches": {}
+  },
+  "latency": {
+    "linkerMs": 415,
+    "embedMs": 0,
+    "linkerMsPer1kEvents": 100,
+    "unembeddedDecisions": 0,
+    "failedCalls": 0,
+    "failures": {}
+  },
+  "gates": {
+    "commit→pr": null,
+    "pr→ticket": {
+      "bar": 0.73,
+      "n": 27,
+      "correct": 27,
+      "lower": 0.895,
+      "familyLower": 0.8502,
+      "passes": false
+    },
+    "session→pr": null,
+    "session→ticket": null,
+    "thread→pr": {
+      "bar": 0.82,
+      "n": 82,
+      "correct": 82,
+      "lower": 0.9641,
+      "familyLower": 0.948,
+      "passes": false
+    },
+    "thread→thread": null,
+    "thread→ticket": {
+      "bar": 0.65,
+      "n": 30,
+      "correct": 29,
+      "lower": 0.8514,
+      "familyLower": 0.8054,
+      "passes": false
+    },
+    "touches": null
+  },
+  "twoKeyGates": {
+    "commit→pr": null,
+    "pr→ticket": {
+      "bars": {
+        "retrieval": 0.3,
+        "judge": 0.5
+      },
+      "n": 23,
+      "correct": 23,
+      "lower": 0.8779,
+      "familyLower": 0.8265,
+      "passes": false
+    },
+    "session→pr": null,
+    "session→ticket": null,
+    "thread→pr": {
+      "bars": {
+        "retrieval": 0.6,
+        "judge": 0.85
+      },
+      "n": 61,
+      "correct": 61,
+      "lower": 0.9521,
+      "familyLower": 0.9307,
+      "passes": false
+    },
+    "thread→thread": null,
+    "thread→ticket": {
+      "bars": {
+        "retrieval": 0.2,
+        "judge": 0.7
+      },
+      "n": 36,
+      "correct": 29,
+      "lower": 0.6656,
+      "familyLower": 0.6162,
+      "passes": false
+    },
+    "touches": null
+  },
+  "plattEce": {
+    "commit→pr": 0,
+    "pr→ticket": 0.0527,
+    "session→pr": 0,
+    "session→ticket": 0,
+    "thread→pr": 0.0819,
+    "thread→thread": 0,
+    "thread→ticket": 0.0286,
+    "touches": 0.0079
+  },
+  "dev": {
+    "split": "dev",
+    "cost": {
+      "corpus": {
+        "events": 4158,
+        "calls": 893,
+        "usd": 0.026640137999999973,
+        "freshCalls": 0,
+        "freshUsd": 0,
+        "inputTokens": 634289,
+        "usdPer1kEvents": 0.006406959595959589,
+        "callsPer1kEvents": 214.76671476671476,
+        "jevCallP95Ms": 112
+      },
+      "split": null
+    },
+    "classes": {
+      "commit→pr": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 30,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 29,
+          "shortlisted": 0,
+          "open": 30,
+          "recall": 0,
+          "endpointRecall": 0.9667,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {
+          "child_of≠implements": 29
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "pr→ticket": {
+        "suggested": 53,
+        "precision": 0.9623,
+        "ci95": [0.8725, 0.9896],
+        "unembedded": 0,
+        "links": {
+          "total": 200,
+          "trusted": 0,
+          "found": 51,
+          "endpoints": 181,
+          "shortlisted": 51,
+          "open": 200,
+          "recall": 0.255,
+          "endpointRecall": 0.905,
+          "inferredRecall": 0.255,
+          "shortlistRecall": 0.255
+        },
+        "paraphrase": {
+          "total": 40,
+          "trusted": 0,
+          "found": 21,
+          "endpoints": 21,
+          "shortlisted": 21,
+          "open": 40,
+          "recall": 0.525,
+          "endpointRecall": 0.525,
+          "inferredRecall": 0.525,
+          "shortlistRecall": 0.525
+        },
+        "lost": {},
+        "trustedOtherRel": {
+          "refs≠implements": 45,
+          "fixes≠implements": 85
+        },
+        "calibration": {
+          "n": 76,
+          "brier": 0.0552,
+          "ece": 0.1484
+        },
+        "wrong": [
+          {
+            "source": "github:northwind/platform-core/pull/2688",
+            "target": "linear:WEB-1417",
+            "rel": "implements",
+            "final": 0.5064049693096463,
+            "feature": 0.08385354454808258,
+            "stage": "judged"
+          },
+          {
+            "source": "github:northwind/web-app/pull/2786",
+            "target": "linear:WEB-296",
+            "rel": "implements",
+            "final": 0.7245369495038927,
+            "feature": 0.2669249675872704,
+            "stage": "judged"
+          }
+        ]
+      },
+      "session→pr": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 12,
+          "trusted": 11,
+          "found": 11,
+          "endpoints": 11,
+          "shortlisted": 0,
+          "open": 1,
+          "recall": 0.9167,
+          "endpointRecall": 0.9167,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {},
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "session→ticket": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 8,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 8,
+          "shortlisted": 0,
+          "open": 8,
+          "recall": 0,
+          "endpointRecall": 1,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {
+          "refs≠implements": 8
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "thread→pr": {
+        "suggested": 184,
+        "precision": 0.8913,
+        "ci95": [0.8381, 0.9285],
+        "unembedded": 0,
+        "links": {
+          "total": 174,
+          "trusted": 0,
+          "found": 164,
+          "endpoints": 164,
+          "shortlisted": 170,
+          "open": 174,
+          "recall": 0.9425,
+          "endpointRecall": 0.9425,
+          "inferredRecall": 0.9425,
+          "shortlistRecall": 0.977
+        },
+        "paraphrase": {
+          "total": 10,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 6,
+          "open": 10,
+          "recall": 0,
+          "endpointRecall": 0,
+          "inferredRecall": 0,
+          "shortlistRecall": 0.6
+        },
+        "lost": {
+          "abstain": 3,
+          "judged:judge-no": 3
+        },
+        "trustedOtherRel": {},
+        "calibration": {
+          "n": 200,
+          "brier": 0.0783,
+          "ece": 0.1108
+        },
+        "wrong": [
+          {
+            "source": "slack:TRS/C0UV47K2/1778467680.001536",
+            "target": "github:northwind/billing-api/pull/2436",
+            "rel": "discusses",
+            "final": 0.56101349644145,
+            "feature": 0.12435782377186674,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778565840.007744",
+            "target": "github:northwind/platform-core/pull/3794",
+            "rel": "discusses",
+            "final": 0.5211005645670094,
+            "feature": 0.1390113986598196,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1778651460.007936",
+            "target": "github:northwind/platform-core/pull/3836",
+            "rel": "discusses",
+            "final": 0.5478824279903731,
+            "feature": 0.11323545982842995,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778694000.005184",
+            "target": "github:northwind/billing-api/pull/3234",
+            "rel": "discusses",
+            "final": 0.6551292608019527,
+            "feature": 0.4073569837723368,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778951220.006144",
+            "target": "github:northwind/billing-api/pull/3444",
+            "rel": "discusses",
+            "final": 0.717138135606979,
+            "feature": 0.25278392022801044,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV67K2/1779879120.010496",
+            "target": "github:northwind/web-app/pull/4396",
+            "rel": "discusses",
+            "final": 0.6267818182305063,
+            "feature": 0.08022985772843566,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1781089860.001344",
+            "target": "github:northwind/billing-api/pull/2394",
+            "rel": "discusses",
+            "final": 0.7085567924482958,
+            "feature": 0.15455297705367174,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781578140.011776",
+            "target": "github:northwind/platform-core/pull/4676",
+            "rel": "discusses",
+            "final": 0.5040064839038961,
+            "feature": 0.11317739231466298,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1781862420.009024",
+            "target": "github:northwind/billing-api/pull/4074",
+            "rel": "discusses",
+            "final": 0.832679231334233,
+            "feature": 0.5078537719184061,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1781886780.010944",
+            "target": "github:northwind/billing-api/pull/4494",
+            "rel": "discusses",
+            "final": 0.7591875281536887,
+            "feature": 0.3881548938822251,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UW87K2/1780453380.002304",
+            "target": "github:orchard/invoicing-api/pull/2604",
+            "rel": "discusses",
+            "final": 0.5567359419042448,
+            "feature": 0.3079297952204759,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWI7K2/1778505840.007104",
+            "target": "github:pylon/checkout-api/pull/3654",
+            "rel": "discusses",
+            "final": 0.8177036141576658,
+            "feature": 0.6655435148726778,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWK7K2/1780083060.008384",
+            "target": "github:pylon/runtime-core/pull/3934",
+            "rel": "discusses",
+            "final": 0.6539532039928193,
+            "feature": 0.23695920993798336,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVG7K2/1778802600.004544",
+            "target": "github:tessera/core-core/pull/3094",
+            "rel": "discusses",
+            "final": 0.5220821199599668,
+            "feature": 0.09401443100873608,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVG7K2/1781028360.006464",
+            "target": "github:tessera/core-core/pull/3514",
+            "rel": "discusses",
+            "final": 0.6935195869526581,
+            "feature": 0.21228816522792568,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS1/C0UXM7K2/1778581320.009216",
+            "target": "github:tidewater/payouts-api/pull/4116",
+            "rel": "discusses",
+            "final": 0.7568110401934407,
+            "feature": 0.7202343364429645,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRZ/C0UX37K2/1780971300.004096",
+            "target": "github:ridgeway/edge-core/pull/2996",
+            "rel": "discusses",
+            "final": 0.7985133209373041,
+            "feature": 0.395560682863841,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UVZ7K2/1781634600.011584",
+            "target": "github:marlow/backend-core/pull/4634",
+            "rel": "discusses",
+            "final": 0.7018658555596786,
+            "feature": 0.18760373211154902,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWT7K2/1781274660.009664",
+            "target": "github:quarry/data-core/pull/4214",
+            "rel": "discusses",
+            "final": 0.7471060406236766,
+            "feature": 0.6243951234956316,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWU7K2/1781988960.003584",
+            "target": "github:quarry/design-app/pull/2884",
+            "rel": "discusses",
+            "final": 0.6548524278972577,
+            "feature": 0.23840003449364344,
+            "stage": "judged"
+          }
+        ]
+      },
+      "thread→thread": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 63,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 63,
+          "shortlisted": 0,
+          "open": 63,
+          "recall": 0,
+          "endpointRecall": 1,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {
+          "reply_to≠discusses": 63
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "thread→ticket": {
+        "suggested": 44,
+        "precision": 0.8636,
+        "ci95": [0.7329, 0.936],
+        "unembedded": 0,
+        "links": {
+          "total": 40,
+          "trusted": 0,
+          "found": 38,
+          "endpoints": 38,
+          "shortlisted": 40,
+          "open": 40,
+          "recall": 0.95,
+          "endpointRecall": 0.95,
+          "inferredRecall": 0.95,
+          "shortlistRecall": 1
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {
+          "judged:judge-yes": 2
+        },
+        "trustedOtherRel": {},
+        "calibration": {
+          "n": 158,
+          "brier": 0.0851,
+          "ece": 0.2077
+        },
+        "wrong": [
+          {
+            "source": "slack:TRS/C0UV67K2/1778889960.007808",
+            "target": "linear:WEB-1016",
+            "rel": "discusses",
+            "final": 0.5390047991667832,
+            "feature": 0.527971512182425,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRU/C0UVQ7K2/1781716560.005120",
+            "target": "linear:GRO-680",
+            "rel": "discusses",
+            "final": 0.6483518573666298,
+            "feature": 0.6153442558026905,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UWA7K2/1777992000.012416",
+            "target": "linear:STORE-1592",
+            "rel": "discusses",
+            "final": 0.5224444147608458,
+            "feature": 0.5348610290650144,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVE7K2/1780439040.010560",
+            "target": "linear:PAY-1360",
+            "rel": "discusses",
+            "final": 0.553651739167142,
+            "feature": 0.5770630464658941,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVF7K2/1781926080.012736",
+            "target": "linear:CORE-1632",
+            "rel": "discusses",
+            "final": 0.5722151916235847,
+            "feature": 0.46844315885027793,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWS7K2/1781731800.001152",
+            "target": "linear:PRC-184",
+            "rel": "discusses",
+            "final": 0.5062156967263323,
+            "feature": 0.5622746643606814,
+            "stage": "judged"
+          }
+        ]
+      },
+      "touches": {
+        "suggested": 52,
+        "precision": 0,
+        "ci95": [0, 0.0688],
+        "unembedded": 0,
+        "links": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {},
+        "calibration": {
+          "n": 36,
+          "brier": 0.3416,
+          "ece": 0.5141
+        },
+        "wrong": [
+          {
+            "source": "slack:TRS/C0UV77K2/1778062980.500234",
+            "target": "linear:BIL-976",
+            "rel": "touches",
+            "final": 0.8199476879139013,
+            "feature": 0.46354788627840543,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778062980.500234",
+            "target": "linear:PLAT-360",
+            "rel": "touches",
+            "final": 0.5668725903392232,
+            "feature": 0.18935220259378657,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778062980.500234",
+            "target": "linear:BIL-568",
+            "rel": "touches",
+            "final": 0.6759571809357326,
+            "feature": 0.15348232141452187,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778103660.600936",
+            "target": "github:northwind/billing-api/pull/3906",
+            "rel": "touches",
+            "final": 0.6429696469129335,
+            "feature": 0.4777364962474268,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778103660.600936",
+            "target": "github:northwind/billing-api/pull/3738",
+            "rel": "touches",
+            "final": 0.6098587246333467,
+            "feature": 0.31760693905970144,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778396400.601496",
+            "target": "github:northwind/platform-core/pull/3710",
+            "rel": "touches",
+            "final": 0.5259550717093904,
+            "feature": 0.2909478770033542,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778492820.500284",
+            "target": "linear:PLAT-1008",
+            "rel": "touches",
+            "final": 0.6649224582004806,
+            "feature": 0.2008615411966568,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778492820.500284",
+            "target": "linear:PLAT-1176",
+            "rel": "touches",
+            "final": 0.5598618365103802,
+            "feature": 0.16665271018100225,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778752980.500384",
+            "target": "linear:BIL-1576",
+            "rel": "touches",
+            "final": 0.7906129334826452,
+            "feature": 0.47644560811821235,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778752980.500384",
+            "target": "linear:BIL-1312",
+            "rel": "touches",
+            "final": 0.788319003133495,
+            "feature": 0.4219449795287425,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778752980.500384",
+            "target": "linear:PLAT-1032",
+            "rel": "touches",
+            "final": 0.5549301126037895,
+            "feature": 0.14729166140344035,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779084840.600280",
+            "target": "github:northwind/web-app/pull/2590",
+            "rel": "touches",
+            "final": 0.6486857745348267,
+            "feature": 0.3756469396410697,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779084840.600280",
+            "target": "github:northwind/billing-api/pull/4578",
+            "rel": "touches",
+            "final": 0.60459982886201,
+            "feature": 0.10957378653091905,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779186000.500104",
+            "target": "linear:BIL-832",
+            "rel": "touches",
+            "final": 0.650199400586876,
+            "feature": 0.18068644311198562,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779186000.500104",
+            "target": "linear:BIL-1456",
+            "rel": "touches",
+            "final": 0.55553655672704,
+            "feature": 0.13383105950033256,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779355740.500084",
+            "target": "linear:BIL-376",
+            "rel": "touches",
+            "final": 0.7397906990088445,
+            "feature": 0.4442643564882923,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779355740.500084",
+            "target": "linear:BIL-256",
+            "rel": "touches",
+            "final": 0.6485320809886848,
+            "feature": 0.15196741839085257,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779355740.500084",
+            "target": "linear:WEB-128",
+            "rel": "touches",
+            "final": 0.6746015782171149,
+            "feature": 0.11733062888019409,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779519960.601456",
+            "target": "github:northwind/web-app/pull/4648",
+            "rel": "touches",
+            "final": 0.8507058475659255,
+            "feature": 0.6745332007710378,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779519960.601456",
+            "target": "github:northwind/web-app/pull/2548",
+            "rel": "touches",
+            "final": 0.5396467247644363,
+            "feature": 0.19517001592035313,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780092240.600752",
+            "target": "github:northwind/web-app/pull/4186",
+            "rel": "touches",
+            "final": 0.5284788618581145,
+            "feature": 0.2275965584744404,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780092240.600752",
+            "target": "github:northwind/platform-core/pull/3416",
+            "rel": "touches",
+            "final": 0.5945841076571178,
+            "feature": 0.17541329323826368,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780171560.600136",
+            "target": "github:northwind/web-app/pull/2338",
+            "rel": "touches",
+            "final": 0.6908780865851776,
+            "feature": 0.27324232320991254,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780171560.600136",
+            "target": "github:northwind/billing-api/pull/3066",
+            "rel": "touches",
+            "final": 0.5529085899363063,
+            "feature": 0.11737900792769225,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780218420.500228",
+            "target": "linear:BIL-952",
+            "rel": "touches",
+            "final": 0.6676630519009044,
+            "feature": 0.4346363305761394,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780218420.500228",
+            "target": "linear:WEB-224",
+            "rel": "touches",
+            "final": 0.7745470474958146,
+            "feature": 0.4296690592573984,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780218420.500228",
+            "target": "linear:WEB-992",
+            "rel": "touches",
+            "final": 0.6543989804160383,
+            "feature": 0.18623370827714725,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780654980.500326",
+            "target": "linear:PLAT-72",
+            "rel": "touches",
+            "final": 0.5439484202283708,
+            "feature": 0.18804052292898146,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780654980.500326",
+            "target": "linear:PLAT-1344",
+            "rel": "touches",
+            "final": 0.5840585579605779,
+            "feature": 0.14636083812110534,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780654980.500326",
+            "target": "linear:BIL-280",
+            "rel": "touches",
+            "final": 0.57118605248835,
+            "feature": 0.13366172040363272,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780999560.500028",
+            "target": "linear:PLAT-528",
+            "rel": "touches",
+            "final": 0.609687390200354,
+            "feature": 0.1944048953799029,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780999560.500028",
+            "target": "linear:PLAT-1152",
+            "rel": "touches",
+            "final": 0.5719099105975551,
+            "feature": 0.18072467450770813,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781083980.500122",
+            "target": "linear:PLAT-1296",
+            "rel": "touches",
+            "final": 0.5517766590319434,
+            "feature": 0.18463494722615337,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781083980.500122",
+            "target": "linear:PLAT-528",
+            "rel": "touches",
+            "final": 0.6777493427291784,
+            "feature": 0.15562359204952295,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781083980.500122",
+            "target": "linear:PLAT-1152",
+            "rel": "touches",
+            "final": 0.6486020628982306,
+            "feature": 0.15204657264756766,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781086500.500140",
+            "target": "linear:WEB-1424",
+            "rel": "touches",
+            "final": 0.5125044354655476,
+            "feature": 0.25872169977988807,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781086500.500140",
+            "target": "linear:PLAT-1296",
+            "rel": "touches",
+            "final": 0.6133002521453264,
+            "feature": 0.1992126195662324,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781086500.500140",
+            "target": "linear:PLAT-600",
+            "rel": "touches",
+            "final": 0.656321898750108,
+            "feature": 0.18882800861385438,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781946720.500264",
+            "target": "linear:PLAT-288",
+            "rel": "touches",
+            "final": 0.6287489659120541,
+            "feature": 0.17755778177745585,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1782036420.500376",
+            "target": "linear:WEB-344",
+            "rel": "touches",
+            "final": 0.6869741722383691,
+            "feature": 0.7217146427070893,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1782036420.500376",
+            "target": "linear:WEB-104",
+            "rel": "touches",
+            "final": 0.6680290799118043,
+            "feature": 0.4354474331819762,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1782121680.500110",
+            "target": "linear:PLAT-1464",
+            "rel": "touches",
+            "final": 0.6761546005632126,
+            "feature": 0.415086036929488,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1782121680.500110",
+            "target": "linear:WEB-1544",
+            "rel": "touches",
+            "final": 0.6579970509176486,
+            "feature": 0.19111628011950288,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1782121680.500110",
+            "target": "linear:PLAT-480",
+            "rel": "touches",
+            "final": 0.6193640779363366,
+            "feature": 0.1661739787761874,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1780598460.600080",
+            "target": "github:pylon/runtime-core/pull/2240",
+            "rel": "touches",
+            "final": 0.6515418799429961,
+            "feature": 0.2569297902237277,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1780598460.600080",
+            "target": "github:pylon/runtime-core/pull/3752",
+            "rel": "touches",
+            "final": 0.6007684973059054,
+            "feature": 0.2359354999332595,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVH7K2/1780827300.500266",
+            "target": "linear:CORE-1104",
+            "rel": "touches",
+            "final": 0.7264231541885591,
+            "feature": 0.46564402199722116,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVH7K2/1781082480.500052",
+            "target": "linear:APP-848",
+            "rel": "touches",
+            "final": 0.6736270633159644,
+            "feature": 0.42914774199691164,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS1/C0UXP7K2/1778751720.500014",
+            "target": "linear:REL-96",
+            "rel": "touches",
+            "final": 0.8338065415638869,
+            "feature": 0.4377248234309023,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS1/C0UXP7K2/1778751720.500014",
+            "target": "linear:REL-720",
+            "rel": "touches",
+            "final": 0.6517584957873432,
+            "feature": 0.15565972125298358,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS1/C0UXP7K2/1778751720.500014",
+            "target": "linear:POUT-1192",
+            "rel": "touches",
+            "final": 0.5925411217300796,
+            "feature": 0.13732012179091715,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS0/C0UXF7K2/1779268740.500106",
+            "target": "linear:LDG-400",
+            "rel": "touches",
+            "final": 0.6729557219332903,
+            "feature": 0.42765305135561044,
+            "stage": "judged"
+          }
+        ]
+      }
+    }
+  },
+  "test": {
+    "split": "test",
+    "cost": {
+      "corpus": {
+        "events": 4158,
+        "calls": 893,
+        "usd": 0.026640137999999973,
+        "freshCalls": 0,
+        "freshUsd": 0,
+        "inputTokens": 634289,
+        "usdPer1kEvents": 0.006406959595959589,
+        "callsPer1kEvents": 214.76671476671476,
+        "jevCallP95Ms": 112
+      },
+      "split": null
+    },
+    "classes": {
+      "commit→pr": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 33,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 31,
+          "shortlisted": 0,
+          "open": 33,
+          "recall": 0,
+          "endpointRecall": 0.9394,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {
+          "child_of≠implements": 31
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "pr→ticket": {
+        "suggested": 33,
+        "precision": 1,
+        "ci95": [0.8957, 1],
+        "unembedded": 0,
+        "links": {
+          "total": 200,
+          "trusted": 0,
+          "found": 33,
+          "endpoints": 163,
+          "shortlisted": 44,
+          "open": 200,
+          "recall": 0.165,
+          "endpointRecall": 0.815,
+          "inferredRecall": 0.165,
+          "shortlistRecall": 0.22
+        },
+        "paraphrase": {
+          "total": 40,
+          "trusted": 0,
+          "found": 3,
+          "endpoints": 3,
+          "shortlisted": 14,
+          "open": 40,
+          "recall": 0.075,
+          "endpointRecall": 0.075,
+          "inferredRecall": 0.075,
+          "shortlistRecall": 0.35
+        },
+        "lost": {
+          "abstain": 8,
+          "judged:judge-yes": 3
+        },
+        "trustedOtherRel": {
+          "fixes≠implements": 88,
+          "refs≠implements": 42
+        },
+        "calibration": {
+          "n": 57,
+          "brier": 0.0491,
+          "ece": 0.1558
+        },
+        "wrong": []
+      },
+      "session→pr": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 16,
+          "trusted": 16,
+          "found": 16,
+          "endpoints": 16,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": 1,
+          "endpointRecall": 1,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {},
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "session→ticket": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 4,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 4,
+          "shortlisted": 0,
+          "open": 4,
+          "recall": 0,
+          "endpointRecall": 1,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {
+          "refs≠implements": 4
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "thread→pr": {
+        "suggested": 164,
+        "precision": 0.9085,
+        "ci95": [0.8546, 0.9438],
+        "unembedded": 0,
+        "links": {
+          "total": 176,
+          "trusted": 0,
+          "found": 149,
+          "endpoints": 149,
+          "shortlisted": 163,
+          "open": 176,
+          "recall": 0.8466,
+          "endpointRecall": 0.8466,
+          "inferredRecall": 0.8466,
+          "shortlistRecall": 0.9261
+        },
+        "paraphrase": {
+          "total": 10,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 6,
+          "open": 10,
+          "recall": 0,
+          "endpointRecall": 0,
+          "inferredRecall": 0,
+          "shortlistRecall": 0.6
+        },
+        "lost": {
+          "abstain": 7,
+          "judged:judge-yes": 6,
+          "judged:judge-no": 1
+        },
+        "trustedOtherRel": {},
+        "calibration": {
+          "n": 195,
+          "brier": 0.0882,
+          "ece": 0.1072
+        },
+        "wrong": [
+          {
+            "source": "slack:TRS/C0UV47K2/1778313660.010016",
+            "target": "github:northwind/billing-api/pull/4291",
+            "rel": "discusses",
+            "final": 0.5668698166858305,
+            "feature": 0.098557810142721,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1778777280.001568",
+            "target": "github:northwind/billing-api/pull/2443",
+            "rel": "discusses",
+            "final": 0.5531264415124763,
+            "feature": 0.14546739221055363,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1779230940.009056",
+            "target": "github:northwind/billing-api/pull/4081",
+            "rel": "discusses",
+            "final": 0.6003669213901599,
+            "feature": 0.1452067570033451,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1779643020.002336",
+            "target": "github:northwind/billing-api/pull/2611",
+            "rel": "discusses",
+            "final": 0.6656334316274403,
+            "feature": 0.141723126769226,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1780321860.009696",
+            "target": "github:northwind/platform-core/pull/4221",
+            "rel": "discusses",
+            "final": 0.5604352183568886,
+            "feature": 0.16730011616036472,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1780849260.010976",
+            "target": "github:northwind/billing-api/pull/4501",
+            "rel": "discusses",
+            "final": 0.6619406362209704,
+            "feature": 0.5047456867945341,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1781691360.005216",
+            "target": "github:northwind/billing-api/pull/3241",
+            "rel": "discusses",
+            "final": 0.5660180774626224,
+            "feature": 0.11350354356939303,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWI7K2/1780570980.001376",
+            "target": "github:pylon/checkout-api/pull/2401",
+            "rel": "discusses",
+            "final": 0.515024889478659,
+            "feature": 0.2943422251699745,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS1/C0UXN7K2/1778042220.005856",
+            "target": "github:tidewater/reliability-core/pull/3381",
+            "rel": "discusses",
+            "final": 0.8130379121182298,
+            "feature": 0.5469137118856642,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS1/C0UXO7K2/1781040720.006496",
+            "target": "github:tidewater/reliability-core/pull/3521",
+            "rel": "discusses",
+            "final": 0.6561277871973352,
+            "feature": 0.3317547496071945,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRZ/C0UX37K2/1780207140.007776",
+            "target": "github:ridgeway/edge-core/pull/3801",
+            "rel": "discusses",
+            "final": 0.6035587810858005,
+            "feature": 0.3372180770307442,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UW07K2/1780812840.010336",
+            "target": "github:marlow/backend-core/pull/4361",
+            "rel": "discusses",
+            "final": 0.68223246170089,
+            "feature": 0.28613169174628145,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS0/C0UXC7K2/1778214180.009248",
+            "target": "github:saltmarsh/ledger-api/pull/4123",
+            "rel": "discusses",
+            "final": 0.6192372677870384,
+            "feature": 0.18698473811205935,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS0/C0UXD7K2/1780704420.011616",
+            "target": "github:saltmarsh/systems-core/pull/4641",
+            "rel": "discusses",
+            "final": 0.5381627542174038,
+            "feature": 0.09272627056313279,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWU7K2/1778361300.003616",
+            "target": "github:quarry/design-app/pull/2891",
+            "rel": "discusses",
+            "final": 0.570605616914192,
+            "feature": 0.3324729484999532,
+            "stage": "judged"
+          }
+        ]
+      },
+      "thread→thread": {
+        "suggested": 0,
+        "precision": null,
+        "ci95": null,
+        "unembedded": 0,
+        "links": {
+          "total": 69,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 69,
+          "shortlisted": 0,
+          "open": 69,
+          "recall": 0,
+          "endpointRecall": 1,
+          "inferredRecall": 0,
+          "shortlistRecall": 0
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {
+          "reply_to≠discusses": 69
+        },
+        "calibration": {
+          "n": 0,
+          "brier": null,
+          "ece": 0
+        },
+        "wrong": []
+      },
+      "thread→ticket": {
+        "suggested": 46,
+        "precision": 0.8261,
+        "ci95": [0.6928, 0.9091],
+        "unembedded": 0,
+        "links": {
+          "total": 40,
+          "trusted": 0,
+          "found": 38,
+          "endpoints": 38,
+          "shortlisted": 40,
+          "open": 40,
+          "recall": 0.95,
+          "endpointRecall": 0.95,
+          "inferredRecall": 0.95,
+          "shortlistRecall": 1
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {
+          "judged:judge-yes": 2
+        },
+        "trustedOtherRel": {},
+        "calibration": {
+          "n": 151,
+          "brier": 0.0927,
+          "ece": 0.1991
+        },
+        "wrong": [
+          {
+            "source": "slack:TRS/C0UV47K2/1778822280.001584",
+            "target": "linear:WEB-972",
+            "rel": "discusses",
+            "final": 0.6485710815672229,
+            "feature": 0.29625139048044963,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1779681420.002352",
+            "target": "linear:WEB-228",
+            "rel": "discusses",
+            "final": 0.6625130521461766,
+            "feature": 0.2998110608992456,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781589900.009120",
+            "target": "linear:PLAT-1180",
+            "rel": "discusses",
+            "final": 0.613948177440765,
+            "feature": 0.27426683029269433,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV47K2/1781723460.005232",
+            "target": "linear:WEB-84",
+            "rel": "discusses",
+            "final": 0.5638994336050628,
+            "feature": 0.1856655738613231,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV57K2/1781862540.004912",
+            "target": "linear:BIL-716",
+            "rel": "discusses",
+            "final": 0.5615182804565929,
+            "feature": 0.224444925840674,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UW07K2/1781701740.008800",
+            "target": "linear:FE-1140",
+            "rel": "discusses",
+            "final": 0.5035193358860393,
+            "feature": 0.2350241384957012,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS0/C0UXD7K2/1781823420.009504",
+            "target": "linear:SYS-1228",
+            "rel": "discusses",
+            "final": 0.5886750262085196,
+            "feature": 0.3101611351073133,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWV7K2/1779757560.002160",
+            "target": "linear:PRC-308",
+            "rel": "discusses",
+            "final": 0.5296173115268208,
+            "feature": 0.25204989276898027,
+            "stage": "judged"
+          }
+        ]
+      },
+      "touches": {
+        "suggested": 68,
+        "precision": 0,
+        "ci95": [0, 0.0535],
+        "unembedded": 0,
+        "links": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "paraphrase": {
+          "total": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
+          "shortlisted": 0,
+          "open": 0,
+          "recall": null,
+          "endpointRecall": null,
+          "inferredRecall": null,
+          "shortlistRecall": null
+        },
+        "lost": {},
+        "trustedOtherRel": {},
+        "calibration": {
+          "n": 49,
+          "brier": 0.3734,
+          "ece": 0.5687
+        },
+        "wrong": [
+          {
+            "source": "slack:TRS/C0UV77K2/1777932120.601540",
+            "target": "github:northwind/platform-core/pull/4347",
+            "rel": "touches",
+            "final": 0.6766399004473331,
+            "feature": 0.5667084444314231,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1777932120.601540",
+            "target": "github:northwind/billing-api/pull/4795",
+            "rel": "touches",
+            "final": 0.6304896422184338,
+            "feature": 0.1797483401494151,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1777974660.500381",
+            "target": "linear:PLAT-1564",
+            "rel": "touches",
+            "final": 0.530773801072114,
+            "feature": 0.17238924279479917,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1777974660.500381",
+            "target": "linear:WEB-1164",
+            "rel": "touches",
+            "final": 0.5364128979054975,
+            "feature": 0.15438556646787488,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1777974660.500381",
+            "target": "linear:WEB-828",
+            "rel": "touches",
+            "final": 0.5110466664132809,
+            "feature": 0.15098424465595492,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778059800.500301",
+            "target": "linear:BIL-1244",
+            "rel": "touches",
+            "final": 0.5724212442926939,
+            "feature": 0.18134406332147768,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778059800.500301",
+            "target": "linear:WEB-324",
+            "rel": "touches",
+            "final": 0.5947650871552543,
+            "feature": 0.15776561442723822,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778579220.500007",
+            "target": "linear:PLAT-868",
+            "rel": "touches",
+            "final": 0.6635179862683898,
+            "feature": 0.1698886749164785,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1778639700.600028",
+            "target": "github:northwind/billing-api/pull/2149",
+            "rel": "touches",
+            "final": 0.6560722283131345,
+            "feature": 0.1884892163868523,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779105600.600908",
+            "target": "github:northwind/web-app/pull/3689",
+            "rel": "touches",
+            "final": 0.8174103545618355,
+            "feature": 0.601354153032799,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779105600.600908",
+            "target": "github:northwind/billing-api/pull/4249",
+            "rel": "touches",
+            "final": 0.6131320655451163,
+            "feature": 0.1167632368949627,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779248400.601132",
+            "target": "github:northwind/billing-api/pull/4081",
+            "rel": "touches",
+            "final": 0.6319292772268043,
+            "feature": 0.22572141742938154,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779248400.601132",
+            "target": "github:northwind/platform-core/pull/2499",
+            "rel": "touches",
+            "final": 0.6159748998554847,
+            "feature": 0.20283993402261224,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779267780.500035",
+            "target": "linear:WEB-180",
+            "rel": "touches",
+            "final": 0.7330597240805588,
+            "feature": 0.39605200240967525,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779267780.500035",
+            "target": "linear:BIL-1340",
+            "rel": "touches",
+            "final": 0.8169678662844603,
+            "feature": 0.3812555102705283,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779267780.500035",
+            "target": "linear:WEB-1620",
+            "rel": "touches",
+            "final": 0.7590183238883828,
+            "feature": 0.1683718813871123,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779267780.500175",
+            "target": "linear:WEB-1596",
+            "rel": "touches",
+            "final": 0.7332390345024061,
+            "feature": 0.4563645217929496,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779267780.500175",
+            "target": "linear:BIL-1340",
+            "rel": "touches",
+            "final": 0.6874808155386049,
+            "feature": 0.4196470073153417,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779267780.500175",
+            "target": "linear:BIL-740",
+            "rel": "touches",
+            "final": 0.5469551051532716,
+            "feature": 0.1788427401432577,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779268800.500075",
+            "target": "linear:WEB-180",
+            "rel": "touches",
+            "final": 0.6878216556748286,
+            "feature": 0.1682411838460709,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779528360.500121",
+            "target": "linear:BIL-884",
+            "rel": "touches",
+            "final": 0.5491295413257825,
+            "feature": 0.15493177748545053,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779528360.500121",
+            "target": "linear:WEB-876",
+            "rel": "touches",
+            "final": 0.5129873147485996,
+            "feature": 0.15298635459290633,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779528360.500121",
+            "target": "linear:BIL-524",
+            "rel": "touches",
+            "final": 0.5485814271408215,
+            "feature": 0.14095953693773808,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779702060.500141",
+            "target": "linear:BIL-140",
+            "rel": "touches",
+            "final": 0.5393032326389696,
+            "feature": 0.16996393579927194,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779702060.500141",
+            "target": "linear:PLAT-604",
+            "rel": "touches",
+            "final": 0.6835907188115677,
+            "feature": 0.16281803506736428,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779702660.500019",
+            "target": "linear:BIL-116",
+            "rel": "touches",
+            "final": 0.6082765350332197,
+            "feature": 0.47141229956820196,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779783720.600100",
+            "target": "github:northwind/billing-api/pull/2233",
+            "rel": "touches",
+            "final": 0.5497511717913202,
+            "feature": 0.16894827898074644,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1779783720.600100",
+            "target": "github:northwind/billing-api/pull/2275",
+            "rel": "touches",
+            "final": 0.6240520984821525,
+            "feature": 0.12665404841189626,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780575840.600796",
+            "target": "github:northwind/billing-api/pull/3493",
+            "rel": "touches",
+            "final": 0.5010497867643763,
+            "feature": 0.12088969526714229,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780827660.500131",
+            "target": "linear:BIL-1148",
+            "rel": "touches",
+            "final": 0.7871939737391495,
+            "feature": 0.4662145398300921,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780827660.500131",
+            "target": "linear:BIL-1412",
+            "rel": "touches",
+            "final": 0.6931959741348879,
+            "feature": 0.43272257686794324,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1780827660.500131",
+            "target": "linear:WEB-564",
+            "rel": "touches",
+            "final": 0.6400382063426361,
+            "feature": 0.16791518678062828,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781166420.600404",
+            "target": "github:northwind/web-app/pull/2471",
+            "rel": "touches",
+            "final": 0.8645092587291892,
+            "feature": 0.6291246960651365,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781166420.600404",
+            "target": "github:northwind/web-app/pull/2807",
+            "rel": "touches",
+            "final": 0.593836186420589,
+            "feature": 0.08178333038798578,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781398200.601196",
+            "target": "github:northwind/web-app/pull/4193",
+            "rel": "touches",
+            "final": 0.7936648760501035,
+            "feature": 0.3139365090278871,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781398200.601196",
+            "target": "github:northwind/billing-api/pull/4165",
+            "rel": "touches",
+            "final": 0.6385673146322814,
+            "feature": 0.08804070213980503,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781605260.500093",
+            "target": "linear:PLAT-172",
+            "rel": "touches",
+            "final": 0.706117444546927,
+            "feature": 0.19390220865347715,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781605260.500093",
+            "target": "linear:PLAT-412",
+            "rel": "touches",
+            "final": 0.5495491030635618,
+            "feature": 0.1553760768121253,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781605260.500093",
+            "target": "linear:PLAT-700",
+            "rel": "touches",
+            "final": 0.5117716240337701,
+            "feature": 0.15172958643188764,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781651460.600948",
+            "target": "github:northwind/platform-core/pull/3759",
+            "rel": "touches",
+            "final": 0.5892278617429552,
+            "feature": 0.29648790849798845,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781651460.600948",
+            "target": "github:northwind/web-app/pull/2513",
+            "rel": "touches",
+            "final": 0.5131465581110125,
+            "feature": 0.163911976433477,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781776260.500163",
+            "target": "linear:BIL-692",
+            "rel": "touches",
+            "final": 0.7915698133108938,
+            "feature": 0.37537499371462496,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781776260.500163",
+            "target": "linear:WEB-660",
+            "rel": "touches",
+            "final": 0.7010896595549514,
+            "feature": 0.14540379034921397,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781776260.500163",
+            "target": "linear:BIL-572",
+            "rel": "touches",
+            "final": 0.6788889300099151,
+            "feature": 0.12145132258323663,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781850900.601004",
+            "target": "github:northwind/web-app/pull/3857",
+            "rel": "touches",
+            "final": 0.7342462596634356,
+            "feature": 0.24131105928555985,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRS/C0UV77K2/1781850900.601004",
+            "target": "github:northwind/billing-api/pull/2653",
+            "rel": "touches",
+            "final": 0.6878340582189221,
+            "feature": 0.13055354706017253,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRU/C0UVR7K2/1778233440.500185",
+            "target": "linear:GRO-1212",
+            "rel": "touches",
+            "final": 0.856859593805119,
+            "feature": 0.5256767506317133,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UWB7K2/1780047000.500091",
+            "target": "linear:INV-668",
+            "rel": "touches",
+            "final": 0.6491379393179724,
+            "feature": 0.17930972669094425,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UWB7K2/1781516760.500193",
+            "target": "linear:STORE-1260",
+            "rel": "touches",
+            "final": 0.5195035088081122,
+            "feature": 0.1710089055886617,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRW/C0UWB7K2/1781516760.500193",
+            "target": "linear:INV-812",
+            "rel": "touches",
+            "final": 0.564642834899257,
+            "feature": 0.12760599600233724,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1778667120.500241",
+            "target": "linear:CHK-1460",
+            "rel": "touches",
+            "final": 0.6815432755057607,
+            "feature": 0.16025829176662357,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1779786780.500259",
+            "target": "linear:SITE-300",
+            "rel": "touches",
+            "final": 0.5133287401644285,
+            "feature": 0.18558273167657013,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1779786780.500259",
+            "target": "linear:CHK-1076",
+            "rel": "touches",
+            "final": 0.6906177158985994,
+            "feature": 0.1719262933034238,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1780391040.500065",
+            "target": "linear:RUN-1060",
+            "rel": "touches",
+            "final": 0.5803039535500008,
+            "feature": 0.17520443987096712,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1780568220.500043",
+            "target": "linear:CHK-212",
+            "rel": "touches",
+            "final": 0.71226022432961,
+            "feature": 0.4552062826271032,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1780568220.500043",
+            "target": "linear:SITE-732",
+            "rel": "touches",
+            "final": 0.6141708082087295,
+            "feature": 0.1601741735431797,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1780568220.500043",
+            "target": "linear:RUN-1060",
+            "rel": "touches",
+            "final": 0.6651000361732539,
+            "feature": 0.14114132958331002,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRX/C0UWL7K2/1781653980.601356",
+            "target": "github:pylon/runtime-core/pull/2793",
+            "rel": "touches",
+            "final": 0.5528131646349967,
+            "feature": 0.31341023223370906,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRT/C0UVH7K2/1780305660.500027",
+            "target": "linear:CORE-148",
+            "rel": "touches",
+            "final": 0.551107748095655,
+            "feature": 0.15703639533065292,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRZ/C0UX57K2/1779614460.500361",
+            "target": "linear:EDGE-316",
+            "rel": "touches",
+            "final": 0.6574791314817391,
+            "feature": 0.16242722473308996,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRV/C0UW17K2/1781767860.601276",
+            "target": "github:marlow/finance-api/pull/4333",
+            "rel": "touches",
+            "final": 0.6539491194681986,
+            "feature": 0.2369526830519905,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS0/C0UXF7K2/1781823600.601364",
+            "target": "github:saltmarsh/systems-core/pull/4179",
+            "rel": "touches",
+            "final": 0.7454330855494099,
+            "feature": 0.5616458954389703,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TS0/C0UXF7K2/1781823600.601364",
+            "target": "github:saltmarsh/mobile-app/pull/4487",
+            "rel": "touches",
+            "final": 0.760295943587087,
+            "feature": 0.4666143363513498,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWV7K2/1778410200.600452",
+            "target": "github:quarry/design-app/pull/2765",
+            "rel": "touches",
+            "final": 0.6144850490922361,
+            "feature": 0.2573054571669791,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWV7K2/1778410200.600452",
+            "target": "github:quarry/design-app/pull/2891",
+            "rel": "touches",
+            "final": 0.6529401749106133,
+            "feature": 0.23534533633254034,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWV7K2/1778665140.500347",
+            "target": "linear:PRC-1388",
+            "rel": "touches",
+            "final": 0.8116554961248772,
+            "feature": 0.4942921186518134,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWV7K2/1778665140.500347",
+            "target": "linear:UX-1428",
+            "rel": "touches",
+            "final": 0.8139721086946761,
+            "feature": 0.37190809839703215,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TRY/C0UWV7K2/1778665140.500347",
+            "target": "linear:UX-420",
+            "rel": "touches",
+            "final": 0.6064536103675954,
+            "feature": 0.15163549925719838,
+            "stage": "judged"
+          }
+        ]
+      }
+    }
+  }
+}

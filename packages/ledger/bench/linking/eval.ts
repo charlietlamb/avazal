@@ -1,4 +1,4 @@
-import { Effect, Layer, Option } from "effect";
+import { Effect, Layer } from "effect";
 import { FakeJudgeLive } from "../../src/links/fake-judge";
 import { defaultPolicy, LinkPolicy } from "../../src/links/policy";
 import { fitOnDev } from "./fit";
@@ -11,13 +11,9 @@ const arg = (name: string) => {
 
 const items = Number(arg("items") ?? 400);
 const split = (arg("split") ?? "test") as "dev" | "test" | "showcase";
-const autoAccept = arg("auto-accept");
 const freeText = (arg("free-text") ?? "mention") as "extract" | "mention";
 
-const policy = Layer.succeed(LinkPolicy, {
-  ...defaultPolicy,
-  autoAcceptAbove: autoAccept ? Option.some(Number(autoAccept)) : Option.none(),
-});
+const policy = Layer.succeed(LinkPolicy, defaultPolicy);
 
 const program = Effect.gen(function* () {
   const world = hardWorld(items);
@@ -32,7 +28,7 @@ const program = Effect.gen(function* () {
   const fitted = process.argv.includes("--fit")
     ? yield* fitOnDev(world, { linker })
     : undefined;
-  const { result, ms, score } = yield* runOn(world, {
+  const { result, ms, graph } = yield* runOn(world, {
     linker: { ...linker, ...fitted },
   });
   return {
@@ -43,7 +39,7 @@ const program = Effect.gen(function* () {
     usage: result.usage,
     linkerMs: Math.round(ms),
     split,
-    score: score(split),
+    graph: graph(split),
   };
 });
 
