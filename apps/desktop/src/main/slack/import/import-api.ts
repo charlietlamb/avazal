@@ -32,7 +32,7 @@ import {
   SidebarImported,
   SlackSidebarSnapshot,
 } from "@avazal/schema/chat/sidebar/sections";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, type ParseResult, Schema } from "effect";
 import { net } from "electron";
 import { absorbCookies, apiHeaders } from "../../auth/api-session";
 import type { CookieJar } from "../../auth/cookie-jar";
@@ -97,28 +97,15 @@ export interface ImportApiOptions {
   readonly request?: (url: string, init: RequestInit) => Promise<Response>;
 }
 
-const jsonBody = <A, I>(path: string, schema: Schema.Schema<A, I>, value: A) =>
-  Schema.encode(Schema.parseJson(schema))(value).pipe(
-    Effect.mapError(() => new ImportApiMalformed({ path }))
-  );
+const jsonBody = <A, I>(schema: Schema.Schema<A, I>, value: A) =>
+  Schema.encode(Schema.parseJson(schema))(value);
 
-const validJsonBody = <A, I>(
-  path: string,
-  schema: Schema.Schema<A, I>,
-  input: I
-) =>
+const validJsonBody = <A, I>(schema: Schema.Schema<A, I>, input: I) =>
   Schema.decode(schema)(input).pipe(
-    Effect.mapError(() => new ImportApiMalformed({ path })),
-    Effect.flatMap((value) => jsonBody(path, schema, value))
+    Effect.flatMap((value) => jsonBody(schema, value))
   );
 
 const NO_CONTENT = 204;
-
-const send = (method: "POST" | "PUT", body: string): RequestInit => ({
-  method,
-  headers: { "content-type": "application/json" },
-  body,
-});
 
 const GET: RequestInit = { method: "GET" };
 
@@ -127,44 +114,62 @@ export const makeImportApi = ({
   jar,
   request = (url, init) => net.fetch(url, init),
 }: ImportApiOptions): typeof ImportApi.Service => {
-  const call = <A>(
+  const call = <A, E>(
     path: string,
     init: RequestInit,
-    decode: (json: unknown) => Effect.Effect<A, unknown>
+    decode: (json: unknown) => Effect.Effect<A, E>
   ) =>
-    Effect.tryPromise({
-      try: () =>
-        request(new URL(path, apiUrl).href, {
-          ...init,
-          headers: {
-            ...init.headers,
-            ...apiHeaders(jar),
-          },
-        }),
-      catch: () => new ImportApiFailed({ path, status: 0 }),
-    }).pipe(
-      Effect.tap((response) => Effect.sync(() => absorbCookies(jar, response))),
-      Effect.filterOrFail(
-        (response) => response.ok,
-        (response) => new ImportApiFailed({ path, status: response.status })
-      ),
-      Effect.flatMap((response) =>
+    Effect.gen(function* () {
+      const response = yield* Effect.tryPromise({
+        try: () =>
+          request(new URL(path, apiUrl).href, {
+            ...init,
+            headers: { ...init.headers, ...apiHeaders(jar) },
+          }),
+        catch: () => new ImportApiFailed({ path, status: 0 }),
+      });
+      absorbCookies(jar, response);
+      if (!response.ok) {
+        return yield* new ImportApiFailed({ path, status: response.status });
+      }
+      const json =
         response.status === NO_CONTENT
-          ? Effect.succeed<unknown>(null)
-          : Effect.tryPromise({
+          ? null
+          : yield* Effect.tryPromise({
               try: (): Promise<unknown> => response.json(),
               catch: () => new ImportApiMalformed({ path }),
-            })
-      ),
-      Effect.flatMap((json) =>
-        decode(json).pipe(
-          Effect.mapError(() => new ImportApiMalformed({ path }))
-        )
-      )
-    );
+            });
+      return yield* Effect.mapError(
+        decode(json),
+        () => new ImportApiMalformed({ path })
+      );
+    });
 
   const workspacePath = (workspaceId: string, rest: string) =>
     `/v1/chat/workspaces/${workspaceId}/${rest}`;
+
+  const write = <A, E>(
+    path: string,
+    body: Effect.Effect<string, ParseResult.ParseError>,
+    decode: (json: unknown) => Effect.Effect<A, E>,
+    method: "POST" | "PUT" = "PUT"
+  ) => {
+    const headers = { "content-type": "application/json" };
+    return body.pipe(
+      Effect.mapError(() => new ImportApiMalformed({ path })),
+      Effect.flatMap((body) => call(path, { method, headers, body }, decode))
+    );
+  };
+
+  const event =
+    <A, I>(name: string, route: string, schema: Schema.Schema<A, I>) =>
+    (input: I) =>
+      write(
+        `/v1/realtime/${route}`,
+        validJsonBody(schema, input),
+        () => Effect.void,
+        "POST"
+      ).pipe(Effect.withSpan(`ImportApi.${name}`));
 
   return ImportApi.of({
     connections: call("/v1/chat/workspaces", GET, (json) =>
@@ -176,100 +181,50 @@ export const makeImportApi = ({
         GET,
         Schema.decodeUnknown(ImportPlan)
       ).pipe(Effect.withSpan("ImportApi.plan")),
-    importThreads: (workspaceId, snapshot) => {
-      const path = workspacePath(workspaceId, "followed-threads");
-      return validJsonBody(path, FollowedThreadsSnapshot, snapshot).pipe(
-        Effect.flatMap((body) =>
-          call(
-            path,
-            send("PUT", body),
-            Schema.decodeUnknown(FollowedThreadsImported)
-          )
-        ),
-        Effect.withSpan("ImportApi.importThreads")
-      );
-    },
-    importSaved: (workspaceId, snapshot) => {
-      const path = workspacePath(workspaceId, "slack-saved");
-      return jsonBody(path, SlackSavedSnapshot, snapshot).pipe(
-        Effect.flatMap((body) =>
-          call(
-            path,
-            send("PUT", body),
-            Schema.decodeUnknown(SlackSavedImported)
-          )
-        ),
-        Effect.withSpan("ImportApi.importSaved")
-      );
-    },
-    importDrafts: (workspaceId, snapshot) => {
-      const path = workspacePath(workspaceId, "slack-drafts");
-      return jsonBody(path, SlackDraftsSnapshot, snapshot).pipe(
-        Effect.flatMap((body) =>
-          call(
-            path,
-            send("PUT", body),
-            Schema.decodeUnknown(SlackDraftsImported)
-          )
-        ),
-        Effect.withSpan("ImportApi.importDrafts")
-      );
-    },
-    importSidebar: (workspaceId, snapshot) => {
-      const path = workspacePath(workspaceId, "sidebar-import");
-      return validJsonBody(path, SlackSidebarSnapshot, snapshot).pipe(
-        Effect.flatMap((body) =>
-          call(path, send("PUT", body), Schema.decodeUnknown(SidebarImported))
-        ),
-        Effect.withSpan("ImportApi.importSidebar")
-      );
-    },
-    agentStatusSeen: (seen) => {
-      const path = "/v1/realtime/slack-agent-status";
-      return validJsonBody(path, SlackAgentStatusSeen, seen).pipe(
-        Effect.flatMap((body) =>
-          call(path, send("POST", body), () => Effect.void)
-        ),
-        Effect.withSpan("ImportApi.agentStatusSeen")
-      );
-    },
-    typingSeen: (seen) => {
-      const path = "/v1/realtime/slack-typing";
-      return validJsonBody(path, SlackTypingSeen, seen).pipe(
-        Effect.flatMap((body) =>
-          call(path, send("POST", body), () => Effect.void)
-        ),
-        Effect.withSpan("ImportApi.typingSeen")
-      );
-    },
-    readMarked: (marked) => {
-      const path = "/v1/realtime/slack-read-marked";
-      return validJsonBody(path, SlackReadMarked, marked).pipe(
-        Effect.flatMap((body) =>
-          call(path, send("POST", body), () => Effect.void)
-        ),
-        Effect.withSpan("ImportApi.readMarked")
-      );
-    },
-    columnChecks: (workspaceId, listId) => {
-      const path = workspacePath(workspaceId, "dev/slack-column-checks");
-      return validJsonBody(path, SlackColumnCheckRun, { listId }).pipe(
-        Effect.flatMap((body) =>
-          call(
-            path,
-            send("POST", body),
-            Schema.decodeUnknown(Schema.Array(SlackOAuthCheck))
-          )
-        ),
-        Effect.withSpan("ImportApi.columnChecks")
-      );
-    },
-    importBatch: (workspaceId, batch) => {
-      const path = workspacePath(workspaceId, "messages/import");
-      return jsonBody(path, MessageImportBatch, batch).pipe(
-        Effect.flatMap((body) =>
-          call(path, send("PUT", body), Schema.decodeUnknown(MessageImported))
-        ),
+    importThreads: (workspaceId, snapshot) =>
+      write(
+        workspacePath(workspaceId, "followed-threads"),
+        validJsonBody(FollowedThreadsSnapshot, snapshot),
+        Schema.decodeUnknown(FollowedThreadsImported)
+      ).pipe(Effect.withSpan("ImportApi.importThreads")),
+    importSaved: (workspaceId, snapshot) =>
+      write(
+        workspacePath(workspaceId, "slack-saved"),
+        jsonBody(SlackSavedSnapshot, snapshot),
+        Schema.decodeUnknown(SlackSavedImported)
+      ).pipe(Effect.withSpan("ImportApi.importSaved")),
+    importDrafts: (workspaceId, snapshot) =>
+      write(
+        workspacePath(workspaceId, "slack-drafts"),
+        jsonBody(SlackDraftsSnapshot, snapshot),
+        Schema.decodeUnknown(SlackDraftsImported)
+      ).pipe(Effect.withSpan("ImportApi.importDrafts")),
+    importSidebar: (workspaceId, snapshot) =>
+      write(
+        workspacePath(workspaceId, "sidebar-import"),
+        validJsonBody(SlackSidebarSnapshot, snapshot),
+        Schema.decodeUnknown(SidebarImported)
+      ).pipe(Effect.withSpan("ImportApi.importSidebar")),
+    agentStatusSeen: event(
+      "agentStatusSeen",
+      "slack-agent-status",
+      SlackAgentStatusSeen
+    ),
+    typingSeen: event("typingSeen", "slack-typing", SlackTypingSeen),
+    readMarked: event("readMarked", "slack-read-marked", SlackReadMarked),
+    columnChecks: (workspaceId, listId) =>
+      write(
+        workspacePath(workspaceId, "dev/slack-column-checks"),
+        validJsonBody(SlackColumnCheckRun, { listId }),
+        Schema.decodeUnknown(Schema.Array(SlackOAuthCheck)),
+        "POST"
+      ).pipe(Effect.withSpan("ImportApi.columnChecks")),
+    importBatch: (workspaceId, batch) =>
+      write(
+        workspacePath(workspaceId, "messages/import"),
+        jsonBody(MessageImportBatch, batch),
+        Schema.decodeUnknown(MessageImported)
+      ).pipe(
         Effect.catchIf(
           (error) =>
             error._tag === "ImportApiFailed" &&
@@ -277,8 +232,7 @@ export const makeImportApi = ({
           () => Effect.fail(new ImportRejected())
         ),
         Effect.withSpan("ImportApi.importBatch")
-      );
-    },
+      ),
   });
 };
 
