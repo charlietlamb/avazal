@@ -4,7 +4,11 @@ import type { Group } from "../../src/links/candidates";
 import { LinkEmbedder } from "../../src/links/semantic";
 import { makeRegressionCorpus } from "./corpora/synthetic/regression";
 import { worldOf } from "./corpus";
-import { regressionCandidates } from "./regression-candidates";
+import {
+  asOfCandidates,
+  regressionCandidates,
+  sourcesOf,
+} from "./regression-candidates";
 
 const fixture = makeRegressionCorpus("dev");
 const [root] = fixture.exposedAt.keys();
@@ -62,6 +66,66 @@ test("post-merge neighbors do not include later merges or unmerged pulls", async
   expect(new Set(expanded.map(({ target }) => target.subject)).size).toBe(
     expanded.length
   );
+});
+
+test("as-of candidates never see events first recorded after the focal event", async () => {
+  for (const split of ["dev", "test"] as const) {
+    const corpus = makeRegressionCorpus(split);
+    const full = worldOf(corpus);
+    const sources = sourcesOf(full.inputs);
+    const groups = await Effect.runPromise(
+      asOfCandidates(full, sources, { semantic: false })
+    );
+    expect(groups.length).toBeGreaterThan(sources.length / 2);
+    for (const { source, candidates } of groups) {
+      for (const { target } of candidates) {
+        expect(target.first).toBeLessThanOrEqual(source.first);
+      }
+    }
+  }
+});
+
+test("a later PR that paraphrases the report is visible to full history but not as of the report", async () => {
+  const opened = fixture.events.find(
+    ({ input }) => input.subject === report?.to
+  );
+  const focal = worldOf(fixture).inputs.find(({ subject }) => subject === root);
+  if (!(opened && focal)) {
+    throw new Error("Missing regression report or primary pull");
+  }
+  const later = `${opened.input.subject}9`;
+  const leaky = worldOf({
+    ...fixture,
+    events: [
+      ...fixture.events,
+      {
+        ...opened,
+        input: {
+          ...opened.input,
+          idempotencyKey: `${opened.input.idempotencyKey}-later`,
+          subject: later,
+          occurredAt: new Date(
+            Date.parse(focal.occurredAt) + 60_000
+          ).toISOString(),
+          title: focal.text ?? "",
+        },
+      },
+    ],
+  });
+  const has = (groups: readonly Group[]) =>
+    reportPrs(groups).some(({ target }) => target.subject === later);
+  expect(
+    has(
+      await Effect.runPromise(regressionCandidates(leaky, { semantic: false }))
+    )
+  ).toBe(true);
+  expect(
+    has(
+      await Effect.runPromise(
+        asOfCandidates(leaky, [focal], { semantic: false })
+      )
+    )
+  ).toBe(false);
 });
 
 test("providing an embedder adds semantic candidates to the same group port", async () => {

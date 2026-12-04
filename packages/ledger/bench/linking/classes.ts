@@ -5,6 +5,7 @@ import { threadRootOf } from "../../src/links/structural";
 import { calibration, groupBest } from "./calibration";
 import { recall, record, type Tally, tally } from "./class-tally";
 import { costReport } from "./cost";
+import { decisionClass } from "./decision-class";
 import type { KeyPoint, Point } from "./gates";
 import { ratio, wilson } from "./tally";
 import { edgeKey, type Split, type Truth } from "./truth";
@@ -31,9 +32,6 @@ export interface ClassRun {
     readonly assertion: TieredLink & { readonly from: string; to: string };
   }[];
 }
-
-const decisionClass = (d: ClassDecision) =>
-  d.rel === "touches" ? "touches" : `${d.sourceKind}→${d.kind}`;
 
 const implicit = /paraphrase|none|cross-reference|see|related/u;
 

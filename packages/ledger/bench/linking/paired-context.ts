@@ -6,7 +6,7 @@ import { threadRootOf } from "../../src/links/structural";
 import { pullParts } from "../../src/links/subject-kind";
 
 import type { World } from "./corpus";
-import { regressionCandidates } from "./regression-candidates";
+import { asOfCandidates, sourcesOf } from "./regression-candidates";
 
 const DAY = 86_400_000;
 const mentionsIn = (text: string) => findMentions([["text", text]], false);
@@ -25,7 +25,8 @@ const channelOf = ({ subject }: LinkInput) =>
   subject.slice(0, subject.lastIndexOf("/"));
 const timeOf = ({ occurredAt }: LinkInput) => Date.parse(occurredAt);
 
-export const isSlack = ({ subject }: LinkInput) => subject.startsWith("slack:");
+export const isSlack = ({ subject }: Pick<LinkInput, "subject">) =>
+  subject.startsWith("slack:");
 export const identifierBearing = ({ text }: LinkInput) =>
   mentionsIn(text ?? "").length > 0;
 
@@ -72,17 +73,14 @@ const focusGroups = (
     return (byRoot.get(group.source.subject) ?? []).flatMap((input) => {
       const text = input.text ?? "";
       const at = timeOf(input);
-      const candidates = group.candidates.filter(
-        ({ target }) => target.first <= at
-      );
-      if (!candidates.length) {
+      if (!group.candidates.length) {
         return [];
       }
       return [
         {
           ...group,
           related: undefined,
-          candidates: candidates.map((candidate) =>
+          candidates: group.candidates.map((candidate) =>
             candidate.mention && !targets(text, candidate.target.subject)
               ? { ...candidate, mention: undefined }
               : candidate
@@ -106,27 +104,15 @@ export const pairedCandidates = (
   messages: readonly LinkInput[]
 ) =>
   Effect.gen(function* () {
-    const byOrg = Map.groupBy(
-      world.inputs,
-      ({ organizationId }) => organizationId
+    const github = world.inputs.filter((input) => !isSlack(input));
+    const nonSlack = yield* asOfCandidates(
+      { ...world, inputs: github },
+      sourcesOf(github)
     );
-    const nonSlack = yield* regressionCandidates({
-      ...world,
-      inputs: world.inputs.filter((input) => !isSlack(input)),
-    });
-    const focal = yield* Effect.forEach(messages, (input) => {
-      const at = timeOf(input);
-      const snapshot = (byOrg.get(input.organizationId) ?? []).filter(
-        (event) => event === input || timeOf(event) < at
-      );
-      return regressionCandidates({ ...world, inputs: snapshot }).pipe(
-        Effect.map((groups) =>
-          focusGroups(
-            groups.filter(({ source }) => source.kind === "thread"),
-            [input]
-          )
-        )
-      );
-    });
+    const focal = yield* Effect.forEach(messages, (input) =>
+      asOfCandidates(world, [input]).pipe(
+        Effect.map((groups) => focusGroups(groups, [input]))
+      )
+    );
     return [...nonSlack, ...focal.flat()];
   }).pipe(Effect.withSpan("LinkBench.pairedCandidates"));

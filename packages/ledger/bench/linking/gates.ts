@@ -80,6 +80,9 @@ const devPick = <T extends { readonly correct: number; readonly n: number }>(
 export const scoreBar = (dev: readonly Point[]) =>
   devPick(scoreCurve(dev))?.bar;
 
+export const boundBar = (points: readonly Point[]) =>
+  scoreCurve(points).find(({ lower }) => lower >= BOUND) ?? null;
+
 export const twoKeyBars = (dev: readonly KeyPoint[]) =>
   devPick(twoKeyCurve(dev))?.bars;
 

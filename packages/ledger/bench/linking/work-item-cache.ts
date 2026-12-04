@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { Effect, Layer, Schema } from "effect";
 import { LinkJudge } from "../../src/links/judge";
 import { judgeInputHash } from "../../src/links/judge-cache";
@@ -23,6 +23,11 @@ const CacheEntry = Schema.Struct({
 const decodeEntry = Schema.decodeUnknownSync(Schema.parseJson(CacheEntry));
 
 export const workItemCacheJudge = (path: string, model: string) => {
+  if (!existsSync(path)) {
+    throw new Error(
+      `No Jev cache at ${path}. Cache-only replay needs answers recorded by an earlier run with TYPESAFE_API_KEY set; without one, use --receipt-only (work-item rescore) or --dry (arena).`
+    );
+  }
   const entries = readFileSync(path, "utf8")
     .split("\n")
     .filter(Boolean)

@@ -7,6 +7,7 @@ import {
 } from "../../src/links/scorer";
 import { subjectKind } from "../../src/links/subject-kind";
 import { calibration } from "./calibration";
+import { scenarioFamily } from "./corpora/synthetic/scenarios";
 import type { World } from "./corpus";
 import { costReport } from "./cost";
 import { scoreBar, scoreVerdict } from "./gates";
@@ -238,6 +239,9 @@ export const summarizeArm = (
     ]),
   ].sort();
   const all = new Set(world.inputs.map(({ organizationId }) => organizationId));
+  const families = Map.groupBy(world.set.workItems, ({ category }) =>
+    scenarioFamily(category)
+  );
   const idGroups = Map.groupBy(world.inputs.filter(isSlack), (input) =>
     identifierBearing(input) ? "ID-bearing" : "ID-free"
   );
@@ -250,6 +254,12 @@ export const summarizeArm = (
       ])
     ),
     rules: Object.fromEntries(rules.map((rule) => [rule, report(all, rule)])),
+    families: Object.fromEntries(
+      [...families].map(([family, items]) => [
+        family,
+        report(new Set(items.map(({ orgId }) => orgId))),
+      ])
+    ),
     scenarios: Object.fromEntries(
       [...categories].map(([category, items]) => {
         const orgs = new Set(items.map(({ orgId }) => orgId));

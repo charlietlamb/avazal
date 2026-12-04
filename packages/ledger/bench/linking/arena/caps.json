@@ -1,0 +1,8 @@
+{
+  "incrementalCapUsd": 10,
+  "defaultApproachUsd": 1.5,
+  "pool": ["paired-scenarios.jsonl"],
+  "approaches": {
+    "baseline": 2
+  }
+}

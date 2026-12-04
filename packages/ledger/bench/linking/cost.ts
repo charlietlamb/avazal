@@ -2,7 +2,7 @@ import type { CallRecord } from "../../src/links/cascade";
 import type { LinkInput } from "../../src/links/link-input";
 import type { Split, Truth } from "./truth";
 
-const percentile = (values: readonly number[], q: number) => {
+export const percentile = (values: readonly number[], q: number) => {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted.length === 0
     ? null

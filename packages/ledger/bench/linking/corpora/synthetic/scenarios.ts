@@ -17,6 +17,9 @@ const cases = {
   test: { ...testReferences, ...testWorkflow, ...testConversation },
 } satisfies Record<ScenarioSplit, Record<keyof typeof devCases, Scenario>>;
 
+export const scenarioFamily = (category: string) =>
+  category.split("/", 1)[0] ?? category;
+
 export const makeScenarioCorpus = (split: "dev" | "test"): Corpus => {
   const dev = split === "dev";
   const groups = Object.entries(cases[split]).map(

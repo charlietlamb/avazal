@@ -1,8 +1,10 @@
 import { Effect } from "effect";
+import type { LinkInput } from "../../src/links/link-input";
 import { runsOf } from "../../src/links/linker-runs";
 import { candidateGroups } from "../../src/links/linker-steps";
 import { orgGraph } from "../../src/links/org-graph";
 import { embedTexts, semanticTexts } from "../../src/links/semantic";
+import { threadRootOf } from "../../src/links/structural";
 import type { World } from "./corpus";
 import { addRegressionNeighbours } from "./regression-neighbours";
 
@@ -48,3 +50,37 @@ export const regressionCandidates = (
     );
     return byOrg.flat();
   }).pipe(Effect.withSpan("LinkBench.regressionCandidates"));
+
+const timeOf = ({ occurredAt }: LinkInput) => Date.parse(occurredAt);
+
+export const visibleAt = (inputs: readonly LinkInput[], focal: LinkInput) =>
+  inputs.filter(
+    (input) =>
+      input.organizationId === focal.organizationId &&
+      (input.id === focal.id ||
+        (input.seq < focal.seq && timeOf(input) < timeOf(focal)))
+  );
+
+export const sourcesOf = (inputs: readonly LinkInput[]) =>
+  [...Map.groupBy(inputs, ({ subject }) => subject).values()].flatMap(
+    ([first]) => (first && threadRootOf(first) === first.subject ? [first] : [])
+  );
+
+export const asOfCandidates = (
+  world: World,
+  focals: readonly LinkInput[],
+  options?: RegressionCandidateOptions
+) =>
+  Effect.forEach(focals, (focal) =>
+    regressionCandidates(
+      { ...world, inputs: visibleAt(world.inputs, focal) },
+      options
+    ).pipe(
+      Effect.map((groups) =>
+        groups.filter(({ source }) => source.subject === threadRootOf(focal))
+      )
+    )
+  ).pipe(
+    Effect.map((groups) => groups.flat()),
+    Effect.withSpan("LinkBench.asOfCandidates")
+  );
