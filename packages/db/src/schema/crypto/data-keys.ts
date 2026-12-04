@@ -1,4 +1,5 @@
 import { instant } from "@avazal/accounts/tables/columns";
+import { bytea } from "@avazal/db-client/columns";
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -10,7 +11,6 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { bytea } from "./columns";
 
 export const dataKey = pgTable(
   "data_keys",

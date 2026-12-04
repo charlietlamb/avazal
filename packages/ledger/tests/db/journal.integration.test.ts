@@ -1,0 +1,144 @@
+import { expect } from "bun:test";
+import { it } from "@avazal/testing/effect-test";
+import { type SQL, sql } from "drizzle-orm";
+import { Effect } from "effect";
+import { LedgerDatabase } from "../../src/db/ledger-database";
+import { migrateLedger } from "../../src/db/ledger-migrated";
+import { TestLedger } from "../support/test-ledger";
+
+const TABLES = [
+  "batches",
+  "current_versions",
+  "dedupe",
+  "deliveries",
+  "delivery_events",
+  "edges",
+  "erasures",
+  "events",
+  "identities",
+  "identity_log",
+  "keys",
+  "link_jobs",
+  "link_log",
+  "match_queue",
+  "oauth_access_token",
+  "oauth_client",
+  "oauth_consent",
+  "oauth_refresh_token",
+  "source_targets",
+  "sources",
+  "usage",
+  "version_backing",
+  "version_log",
+  "watermarks",
+  "wipe_jobs",
+  "work_items",
+  "work_members",
+];
+
+const SEQ_LOGS = ["events", "identity_log", "link_log", "version_log"];
+
+const execute = (query: SQL) =>
+  Effect.flatMap(LedgerDatabase, (db) =>
+    Effect.promise(() => db.execute(query))
+  );
+
+const rows = <A>(query: SQL) =>
+  Effect.map(execute(query), (result) => result.rows as A[]);
+
+const refusal = (query: SQL) =>
+  Effect.flatMap(LedgerDatabase, (db) =>
+    Effect.tryPromise(() => db.execute(query))
+  ).pipe(
+    Effect.flip,
+    Effect.map(
+      (error) => (error.cause as { cause?: { code?: string } }).cause?.code
+    )
+  );
+
+const tablesIn = (schema: string) =>
+  rows<{ name: string }>(
+    sql`select table_name as name from information_schema.tables where table_schema = ${schema} order by table_name`
+  ).pipe(Effect.map((found) => found.map(({ name }) => name)));
+
+const journalSize = rows<{ count: number }>(
+  sql`select count(*)::int as count from drizzle.__ledger_migrations`
+).pipe(Effect.map(([row]) => row?.count));
+
+const identity = (
+  person: string,
+  applied: boolean,
+  seq: number,
+  until: number | null
+) =>
+  sql`insert into ledger.identities (org_id, actor, person_id, tier, confidence, applied, seq, until_seq) values ('org_1', 'slack:U1', ${person}, 'confirmed', 1, ${applied}, ${seq}, ${until})`;
+
+it.layer(TestLedger)("ledger journal", (test) => {
+  test.effect("creates every ledger table and leaves public to accounts", () =>
+    Effect.gen(function* () {
+      expect(yield* tablesIn("ledger")).toEqual(TABLES);
+      expect(yield* tablesIn("public")).toEqual(["session", "user"]);
+    })
+  );
+
+  test.effect("shares phase 0's journal and reapplies nothing", () =>
+    Effect.gen(function* () {
+      const before = yield* journalSize;
+      yield* migrateLedger;
+      expect(yield* journalSize).toBe(before);
+      expect(before).toBe(3);
+    })
+  );
+
+  test.effect("every log takes its seq from the one ledger sequence", () =>
+    Effect.gen(function* () {
+      const logs = yield* rows<{ table: string }>(
+        sql`select table_name as table from information_schema.columns where table_schema = 'ledger' and column_name = 'seq' and column_default = 'nextval(''ledger.seq''::regclass)' order by table_name`
+      );
+      expect(logs.map(({ table }) => table)).toEqual(SEQ_LOGS);
+    })
+  );
+
+  test.effect("indexes event types for prefix scans", () =>
+    Effect.gen(function* () {
+      const [index] = yield* rows<{ definition: string }>(
+        sql`select indexdef as definition from pg_indexes where schemaname = 'ledger' and indexname = 'events_type_idx'`
+      );
+      expect(index?.definition).toContain("type text_pattern_ops");
+    })
+  );
+
+  test.effect("refuses overlapping identity history", () =>
+    Effect.gen(function* () {
+      yield* execute(identity("per_a", true, 1, 3));
+      yield* execute(identity("per_a", false, 3, null));
+      yield* execute(identity("per_b", true, 3, null));
+      expect(yield* refusal(identity("per_c", true, 2, 4))).toBe("23P01");
+      expect(yield* refusal(identity("per_a", false, 2, 5))).toBe("23P01");
+      expect(yield* refusal(identity("per_d", false, 4, 4))).toBe("23514");
+    })
+  );
+
+  test.effect("a wipe job belongs to an erasure", () =>
+    Effect.gen(function* () {
+      expect(
+        yield* refusal(
+          sql`insert into ledger.wipe_jobs (org_id, scope, key, created_at) values ('org_1', 'message', 'C1:1.0', now())`
+        )
+      ).toBe("23503");
+    })
+  );
+
+  test.effect("link evidence holds at most 20 references", () =>
+    Effect.gen(function* () {
+      const evidence = JSON.stringify(
+        Array.from({ length: 21 }, () => ({ eventId: "evt_1" }))
+      );
+      expect(
+        yield* refusal(
+          sql`insert into ledger.link_log (org_id, key, op, from_ref, to_ref, rel, tier, confidence, method, linker_version, evidence, evidence_hash) values ('org_1', '\\x00', 'assert', 'a:1', 'b:2', 'fixes', 'extracted', 1, 'm', 'v', ${evidence}::jsonb, '\\x00')`
+        )
+      ).toBe("23514");
+    })
+  );
+});

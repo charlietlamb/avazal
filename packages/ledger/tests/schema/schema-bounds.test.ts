@@ -3,7 +3,7 @@ import { Either, Schema } from "effect";
 import { EventInput } from "../../src/schema/envelope";
 import { EventsWriteRequest } from "../../src/schema/events-write";
 import { IdentityAssertion } from "../../src/schema/identity";
-import { LinkAssertion } from "../../src/schema/link";
+import { LinkAssertion, LinkEvidence } from "../../src/schema/link";
 import { relationClass } from "../../src/schema/relation";
 
 const decodes =
@@ -32,6 +32,9 @@ const assertion = {
   linkerVersion: "linker-2026.12.04",
   evidence: [],
 };
+
+const EVENT = `evt_${"a".repeat(26)}`;
+const QUOTE = { start: 0, end: 200 };
 
 const nested = (depth: number): Record<string, unknown> =>
   depth === 0 ? {} : { next: nested(depth - 1) };
@@ -108,11 +111,28 @@ describe("link bounds", () => {
     expect(
       link({
         ...assertion,
-        evidence: Array.from({ length: 21 }, () => ({ field: "title" })),
+        evidence: Array.from({ length: 21 }, () => ({ eventId: EVENT })),
       })
     ).toBe(false);
-    expect(link({ ...assertion, evidence: [{ quote: "q".repeat(201) }] })).toBe(
+  });
+
+  test("keeps evidence as references to a sealed event, never quote text", () => {
+    const evidence = (item: Record<string, unknown>) =>
+      link({ ...assertion, evidence: [item] });
+    expect(evidence({ eventId: EVENT, field: "text", span: QUOTE })).toBe(true);
+    expect(evidence({ field: "text", span: QUOTE })).toBe(false);
+    expect(evidence({ eventId: EVENT, span: { start: 0, end: 201 } })).toBe(
       false
+    );
+    expect(evidence({ eventId: EVENT, span: { start: 5, end: 5 } })).toBe(
+      false
+    );
+    const [stored] = Schema.decodeUnknownSync(LinkAssertion)({
+      ...assertion,
+      evidence: [{ eventId: EVENT, quote: "ship it" }],
+    }).evidence;
+    expect(stored).toEqual(
+      Schema.decodeUnknownSync(LinkEvidence)({ eventId: EVENT })
     );
   });
 

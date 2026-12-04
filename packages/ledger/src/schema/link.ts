@@ -19,10 +19,19 @@ export const LinkerVersion = Text(40).pipe(
 
 export const Confidence = Schema.Number.pipe(Schema.between(0, 1));
 
+const Offset = Schema.Int.pipe(Schema.nonNegative());
+
+export const QuoteSpan = Schema.Struct({ start: Offset, end: Offset }).pipe(
+  Schema.filter(
+    ({ start, end }) =>
+      (end > start && end - start <= 200) || "A quote spans 1 to 200 characters"
+  )
+);
+
 export const LinkEvidence = Schema.Struct({
-  eventId: Schema.optional(EventId),
+  eventId: EventId,
   field: Schema.optional(Text(64)),
-  quote: Schema.optional(Text(200)),
+  span: Schema.optional(QuoteSpan),
 });
 export type LinkEvidence = typeof LinkEvidence.Type;
 
