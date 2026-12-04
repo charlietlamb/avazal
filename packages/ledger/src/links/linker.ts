@@ -177,7 +177,7 @@ export const runLinker = (
     const ablate = options.ablate ?? {};
     const weights = options.weights ?? priorWeights;
     const stacker = options.stacker ?? priorStacker;
-    const version = `linker@1/scorer@${weightsHash(weights, stacker)}/judge:${ablate.judge === false ? "none" : judge.model}`;
+    const version = `linker@1/scorer@${weightsHash(weights, stacker)}/judge:${ablate.judge ? "none" : judge.model}`;
     const primary = new Set<LinkInput>();
     const tagged = function* () {
       for (const input of events) {
@@ -215,12 +215,12 @@ export const runLinker = (
       weights,
       stacker,
       policy,
-      judge: ablate.judge !== false,
+      judge: !ablate.judge,
       groupsPerCall: options.groupsPerCall ?? 1,
       concurrency,
     });
     const identity =
-      ablate.identity || ablate.judge === false
+      ablate.identity || ablate.judge
         ? { decisions: [], calls: [] }
         : yield* judgeIdentities(
             orgs.flatMap((run) =>
