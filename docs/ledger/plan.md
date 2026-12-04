@@ -1,6 +1,6 @@
 # Avazal ledger: plan
 
-**This file is the single source of truth for the ledger.** It holds the design, the evidence behind each decision, and the build plan from today to launch, as of 2026-12-04. The spike docs (`spikes.md`, `linking.md`, `data-model.md`, `scenarios.md`) stay on their unmerged branches as raw evidence. Where they disagree with this plan, this plan wins. Each one is linked by permalink at the exact commit cited, and Appendix A lists what each holds. Where this plan and a Workspace doc disagree about the ledger, this plan also wins.
+**This file is the single source of truth for the ledger.** It holds the design, the evidence behind each decision, and the build plan from today to launch, as of 2026-12-04. The spike docs (`spikes.md`, `linking.md`, `data-model.md`, `scenarios.md`) stay on their branches, closed unmerged, as raw evidence. Where they disagree with this plan, this plan wins. Each one is linked by permalink at the exact commit cited, and Appendix A lists what each holds. Where this plan and a Workspace doc disagree about the ledger, this plan also wins.
 
 How to read the numbers. **M** means measured, and **I** means inferred or extrapolated. Every measurement used synthetic data on a single local Postgres, so none of them is a production SLO. Every source is at its final head: the server spike (#1217 at `a6dd6e7`), the linker (#1221 at `e29036f`, a docs-only change on `d31a54f`), the data model (#1220 at `c03132f`, a docs-only change on `81589c8`), the scenario lab (#1219 at `721b2dc`) and the web app (#1218, merged at `8177c55`). Both auditors passed these heads. Sol verified the linker's figures and reproduced the data model's search, tail, snapshot and trigger results; Opus confirmed the linker's spend and reran search and chain reads. The data model's behaviours were each shown in a single bench run: #1220 adds no Postgres tests (Opus ran the ledger package: 11/11 with Postgres, 6 pass and 5 skip without a DB), so their tests are still to be written (§16, §18.3). At 10M only search was measured; every other 10M read is an estimate. Every dollar figure is a synthetic estimate, not a bound. † marks a data-model number measured by its owner and not yet independently reproduced. The lab ran on the linker pinned at `4a002ae`, so its results apply to that head only and were not rerun on the final linker or data model.
 
@@ -12,20 +12,20 @@ How to read the numbers. **M** means measured, and **I** means inferred or extra
 |---|---|---|---|---|
 | D1 | Postgres behind one swappable `EventStore` port, with compact routing columns and a JSONB body. No ClickHouse for the MVP | At 1M events, every §7 read target held except common-term search. Person timeline p95 was 6.6 ms, chain 4.8 ms and type prefix 2.4 ms | M | [#1217 spikes][spikes] |
 | D2 | Links are an insert-only **assertion log** (`link_log`), projected into a current view (`edges`) with validity ranges. `edges` replaces `refs` | Appending 100 links took 11.1 ms p95 †. A chain over `edges` took 5.9 ms p95, against 6.2 ms over `refs` † | M | [#1220 data model][dm] |
-| D3 | **Trust tiers** decide what bridges in reads and what triggers may follow. `inferred` is only ever a suggestion | Node precision over trusted bridges was 99.08%, against 82.86% when derived links could bridge. With bare mentions as context it was 98.98%, against 90.5% when parsed text could bridge † | M | [spikes], [dm] |
+| D3 | **Trust tiers** decide what bridges in reads and what triggers may follow. `inferred` is only ever a suggestion, and a scored link above a fixed bar is `auto` (§4.1) | Node precision over trusted bridges was 99.08%, against 82.86% when derived links could bridge. With bare mentions as context it was 98.98%, against 90.5% when parsed text could bridge † | M | [spikes], [dm] |
 | D4 | A **human decision wins** over any machine row, whatever the order. A rejection blocks the whole pair, not one relation | At `72cfee6`, the auditors showed order-sensitive replay, and rejected links surviving through derived membership. At `d683049` Sol found three more gaps: a rejection written as `retract` left membership in place, `currentView` ignored the org, and a rejected direct `part_of` was still emitted. At `d31a54f` any rejected row blocks the pair for every relation and for membership, every lookup is keyed by org, and a rejected pair emits no row; `rejection.test.ts` covers each, 4 of its 7 tests fail on `d683049`, and Sol verified all three fixes (exact-form suite 16/16). They are proven on small probes and tests, not at scale. The lab's projection (on `4a002ae`) blocks only the exact relation | M | §5.4, [linking], [lab] |
 | D5 | **Work items are persisted**, with membership ranges and `merged_into`. Timeline groups by work item, and triggers key on `(trigger, work_id)` | A merge remap took 3.5 ms p95, the grouped timeline 9.9 ms p95, and `work.get` 4.1 ms p95. In a single bench run, incremental derivation at three batch sizes and a full rebuild agreed on all 123,757 anchor subjects at 1M, where a deriver that sees only its window moved 468 of them (0.4%) at 500-event windows on that 1M fixture, and 19,734 of 20,000 subjects (about 99%) on a separate long-running fixture whose PR links arrive up to 20,000 events after their tickets. A late trusted link fired its triggers once, a retraction wrote compensation rows, and replays fired none; Sol reproduced this (3 fires, 3 compensation rows, 0 further fires on replay or a same-key re-assert). The `avazal.trigger.compensated` event and a durable trigger cursor are designed but not yet built, and none of this has a Postgres test yet | M, one bench run | [dm] |
 | D6 | **One `ledger.seq`** covers events, link rows, identity rows and membership changes, taken under the per-org watermark lock. Native reads and triggers consume that one versioned state | This is a requirement that phases 3 and 4b must prove, not yet built: #1220 keeps separate sequences (its own `ledger_dm.seq` beside production's event sequence). Its lock evidence is a probe on a scratch `bigserial` table with an advisory lock, plus a throughput run that takes the real watermark row lock but rolls its appends back. With the lock, 4 concurrent writers lost none of 2,000 commits; the owner's unlocked run lost 4, but Sol's rerun lost none, so that is a race, not a deterministic failure. In the spike a cursor pins events, links, identity and membership, and reads and the trigger matcher use the same state †. In the lab, native reads never saw the projection's corrections; this is the candidate fix, but #1219 was not rerun against it | M (lock), I (one seq) | [dm], [lab] |
 | D7 | The linker runs **async, off the tail**, never inside the append transaction. Its stages are explicit refs, then deterministic extraction, blocking, scoring, the Jev judge, and finally abstention or human confirmation | In the lab, scoring added the one useful proposal: case A went from 8/17 to 15/17. The fake judge and Jev added no checks over scoring | M | [lab] |
 | D8 | **Jev is optional**, opt-in by an org admin, and writes suggestions only. The client is thin and workspace-free. Candidate groups are judged one per call near a threshold | Batching saved 24–28% of input tokens, but scores shifted by a mean of 0.04 and up to 0.19, order mattered, and decisions flipped at 0.5, 0.7 and 0.9. The linker's real-Jev sample agrees: 27% saved, 28 of 209 answers flipped at 0.7 | M | §6.6, [linking] |
-| D9 | **Search** scans the newest 2,000 org rows first and, only on a miss, runs a time-boxed exact GIN tail, decided in app code | At 1M, three runs put the worst p95 at 14–35 ms two-step against 158–185 ms for today's query, with ids identical to exact search: the owner's 31.57 against 183.39 ms loaded, Sol's 14.23 against 157.91 ms, and Opus's 35 ms idle and 34 ms loaded against 185 ms. At 10M the worst is 35 ms (idle, rare term) and the loaded worst 33 ms (broad and no-match terms), against 29.3 s, from committed results only, one run per size. A term common in older rows but absent from the newest 2,000 was observed at 150–206 ms (an observed range, not a bound), truncating every forced common or broad run (50 of 50 each; forced medium, rare and no-match runs truncated none); the 80 ms box is an unmeasured default | M | §7.3 |
+| D9 | **Search** scans the newest 2,000 org rows first and, only on a miss, runs a time-boxed exact GIN tail, decided in app code | At 1M, three runs put the worst p95 at 14–35 ms two-step against 158–185 ms for today's query, with ids identical to exact search: the owner's 31.57 against 183.39 ms loaded, Sol's 14.23 against 157.91 ms, and Opus's 35 ms idle and 34 ms loaded against 185 ms. At 10M the worst is 35 ms (idle, rare term) and the loaded worst 33 ms (broad and no-match terms), against 29.3 s, from committed results only, one run per size. A term common in older rows but absent from the newest 2,000 was observed at 150–206 ms (an observed range, not a bound), truncating every forced common or broad run (50 of 50 each; forced medium, rare and no-match runs truncated none); the 80 ms box with "search older" is decided, and its timing is unmeasured | M | §7.3 |
 | D10 | The **live tail** runs `LISTEN`, then catches up from `seq`, re-runs catch-up on each wake, and drains every 30 s | Replaying before `LISTEN` lost the commit that landed in the gap. `LISTEN` first lost none, reproduced by Sol. Both were single bench runs; the Postgres test is still to be written | M | [dm], audit `sc_026f2b701e1f42948b2bd0cb5764ff605ba40dea7a2861d7093934627171cc15` |
 | D11 | **Identity is join assertions.** Verified joins apply automatically, and every other proposal waits for an admin | Identity judging is unproven (§6.4) | — | [dm] |
 | D12 | The **web app** is built and runs on a mock transport. Switching it to the real API means swapping one transport and aligning the contract | 19 of 19 Paper boards pass a 0.002% pixel-difference gate | M | [#1218][web] |
 
 ### Charlie's decisions (2026-12-04)
 
-These are recorded as decided and not reopened: split B (§14); the ledger UI as its own app; keep the "Workspace" name (the ledger calls tenants "organizations"); the agent action from day one; full Slack text; open visibility behind one seam; generic intake first; any write key may create sources. From his "Server migration planning" note: the Workspace moves first, to `work.avazal.com`; Postgres now, behind a swappable store; GitHub and Slack as the first sources, as swappable adapters; the trigger runtime moves out of the Slack app; separate MCPs. On linking: group into work items; deterministic first, with Jev for the rest, around a long-running anchor; Jev proposes identity joins that a dashboard confirms.
+These are recorded as decided and not reopened: split B (§14); the ledger UI as its own app; keep the "Workspace" name (the ledger calls tenants "organizations"); the agent action from day one; full Slack text; open visibility behind one seam; generic intake first; any write key may create sources. From his "Server migration planning" note: the Workspace moves first, to `work.avazal.com`; Postgres now, behind a swappable store; GitHub and Slack as the first sources, as swappable adapters; the trigger runtime moves out of the Slack app; separate MCPs. On linking: group into work items; deterministic first, with Jev for the rest, around a long-running anchor; Jev proposes identity joins that a dashboard confirms. Later the same day he settled the four product questions: Slack is captured by a ledger Slack app in which people choose the channels, with nothing recorded by default (§8, Slack); a guessed link auto-accepts above a fixed bar (§5.3); no plan limits for now, with everything metered and kept (§7.5); and search has an 80 ms box with "search older" (§7.3).
 
 ### What the evidence does not show
 
@@ -62,7 +62,7 @@ As of 2026-12-04, nobody sells this. Every vendor owns one link of the chain, an
 - **Append-only collides with deletion.** Erasure needs per-source forgetting, and Slack's terms may forbid storing message bodies. §7.6 and §8 answer both.
 - **The buyer may be the wrong person.** A CEO wants a digest, and digests sell for $29 a month. The engineers who feed the ledger get nothing back, so expect them to resist.
 
-**What it means for us.** We sell receipts, not a brain. Every answer is a chain of real events with links to the source, and every link carries its tier. A model may *suggest* a link, but a suggestion never joins work and never fires a trigger until a person confirms it (§4). We copy Graphiti's provenance and per-source deletion, and skip LLM entity extraction. Coding-agent sessions are the hero, because they are the one link no incumbent covers across vendors: nobody can answer "which agent session produced this deploy, from which ticket, at what token cost?", and Swarmia's AI-cost reports show there is budget for that question. We build only triggers whose filter spans sources, such as "when a deploy includes a PR from an agent session on a P0 ticket", and don't compete with Zapier's 10,000 apps or Linear Automations. Engineers get their own feed first, and people are never scored or ranked. The agent surface stays tiny: in PostHog's [63M MCP calls](https://posthog.com/blog/how-ai-agents-behave), 32% only ran SQL or read the schema. The research recommended storing Slack as pointers. Charlie decided on full text instead (§8).
+**What it means for us.** We sell receipts, not a brain. Every answer is a chain of real events with links to the source, and every link carries its tier. A model may *suggest* a link, and a suggestion never joins work or fires a trigger until a person confirms it. Only a scored link above a high fixed bar is accepted without a person, labelled as such, and it fires a trigger only when that trigger opts in (§4.1). We copy Graphiti's provenance and per-source deletion, and skip LLM entity extraction. Coding-agent sessions are the hero, because they are the one link no incumbent covers across vendors: nobody can answer "which agent session produced this deploy, from which ticket, at what token cost?", and Swarmia's AI-cost reports show there is budget for that question. We build only triggers whose filter spans sources, such as "when a deploy includes a PR from an agent session on a P0 ticket", and don't compete with Zapier's 10,000 apps or Linear Automations. Engineers get their own feed first, and people are never scored or ranked. The agent surface stays tiny: in PostHog's [63M MCP calls](https://posthog.com/blog/how-ai-agents-behave), 32% only ran SQL or read the schema. The research recommended storing Slack as pointers. Charlie decided on full text instead (§8).
 
 | Product | What it is | Stores data as | Agent / MCP access | Why it doesn't solve this |
 | --- | --- | --- | --- | --- |
@@ -101,12 +101,12 @@ Eight invariants are requirements the build must prove, phase by phase, not prop
 5. **One visibility policy.** Every read builds its SQL from `visible(viewer)`, applied to every graph hop, lookup, count, live update and agent context. The MVP policy is "same org, source enabled, current version" (§8).
 6. **One fire record per trigger, work item, cause and op.** External effects are at least once. Where the provider takes an idempotency key we pass one. Where it doesn't, we reconcile before retrying (§11).
 7. **Every handoff is a row.** Deliveries, link jobs, events awaiting match, fires and runs carry a state and a lease. A queue message only wakes them, and the sweeper moved from `trigger-backlog.ts` re-enqueues expired leases (§13).
-8. **Every link carries a tier.** It is one of `verified | asserted | extracted | inferred | confirmed | rejected` (§4.1), and every read that returns a link returns its tier, plus a confidence for `inferred`.
+8. **Every link carries a tier.** It is one of `verified | asserted | extracted | auto | inferred | confirmed | rejected` (§4.1), and every read that returns a link returns its tier, plus a confidence for `inferred`.
 
 ```mermaid
 flowchart LR
   subgraph In["Writers"]
-    W["POST /v1/events.write<br/>(MCP log)"]; H["POST /webhooks/in/&lt;source&gt;"]; WS["Workspace<br/>(Slack, its own runs)"]
+    W["POST /v1/events.write<br/>(MCP log)"]; H["POST /webhooks/in/&lt;source&gt;"]; SL["Avazal Ledger Slack app<br/>(chosen channels)"]
   end
   subgraph Core["packages/ledger"]
     I[Intake] --> S[("Postgres: events, edges,<br/>link_log, work_*, identity_*")]
@@ -168,13 +168,14 @@ A stored `LedgerEvent` adds `id`, `seq`, `organizationId`, `sourceId`, `received
 | `verified` | Append, from a signed provider payload through a preset (`fixes` in a signed GitHub payload, a merge or deploy sha) | Yes | Yes | Verified |
 | `asserted` | Append, from refs the writer sent | Yes | Yes | Asserted, with the writer |
 | `extracted` | The linker's deterministic rules (§5.2), only with a grouping or shared relation | Yes | Yes | Extracted, with its method |
+| `auto` | The linker, when a scored link clears the auto-accept bar for its relation class (§5.3) | Yes | Only triggers that opt in (`followAuto`, off by default) | Auto-accepted, with its score, evidence and undo |
 | `inferred` | Scoring or Jev | **No**, it is a suggestion with confidence | **No** | Suggestion, with its band and evidence |
 | `confirmed` | A person accepting a link | Yes | Yes | Confirmed by a person |
 | `rejected` | A person rejecting a link | Blocks the pair (§4.3) | Blocks | Hidden, kept for audit |
 
 **Relation classes** come from the linker's contract. `cluster` relations (`fixes`, `refs`, `reply_to`, `child_of`, `merged_as`, `from`, `discusses`, `implements`) merge work items. `shared` relations (`ships`, `contains`) attach without merging, so one deploy touches every work item it ships. `context` relations (`mentions`) never bridge. A bare URL or key in free text is a `mention`, so "was X fixed by <url>?" no longer joins every chain it names.
 
-**Bridge rule.** A bridge is an edge with `rel_class <> 'context'` and a tier in `verified`, `asserted`, `extracted` or `confirmed`, with no human rejection on its pair. The rule is computed at read time, so changing the policy never rewrites rows. A wrong assertion still bridges, which is why every read shows the tier and who asserted it. An auto-accept bar for `inferred` links is built but off until a tenant and relation earn it (§18.2).
+**Bridge rule.** A bridge is an edge with `rel_class <> 'context'` and a tier in `verified`, `asserted`, `extracted`, `auto` or `confirmed`, with no human rejection on its pair. The rule is computed at read time, so changing the policy never rewrites rows. A wrong assertion still bridges, which is why every read shows the tier and who asserted it. An `auto` link joins work and shows in reads like a trusted one, but a trigger follows it only when the trigger opts in, because a trigger's external effect is the costly mistake and the bar is not yet calibrated.
 
 ### 4.2 Assertion log and current view
 
@@ -199,10 +200,10 @@ A person's rejection of A ↔ B blocks **every** machine relation between A and 
 
 - **Order.** Each org's matcher consumes the tail in seq order from a durable cursor row. At seq S a predicate is a pure function of the snapshot at S. Predicates may compare `occurredAt` ("deploy after merge"), but evaluation never runs in `occurredAt` order, so a replay from any cursor produces the same transitions.
 - **Dedupe.** A fire is unique on `(trigger, work_id, cause, op)`. The cause is the link key or event id whose arrival turned `holds` from false to true; event-only matchers use the event's subject as `work_id`. A replay finds the same cause and `on conflict do nothing` drops it. A link that flaps (retract, then re-assert) brings back the same key, so it never fires twice. A different deploy or link is a new cause and fires again, as "every time it ships" intends.
-- **Late links.** A late trusted link re-evaluates the work item it changes, at the link's own seq: 13.6 ms p95 †, firing once, with replay firing none (reproduced by Sol). An `inferred` link re-evaluates nothing.
+- **Late links.** A late trusted link re-evaluates the work item it changes, at the link's own seq: 13.6 ms p95 †, firing once, with replay firing none (reproduced by Sol). An `inferred` link re-evaluates nothing, and an `auto` link re-evaluates only triggers that follow `auto` links.
 - **Retraction and compensation.** Fires are never undone, because their effects are external. When retracting or rejecting a fire's cause turns `holds` false, the matcher writes a `compensate` row for that fire, if it was claimed and its dispatch outcome is `sent`, `unknown` or not yet recorded (a `not_sent` fire needs none, §8), and appends `avazal.trigger.compensated { triggerId, fireSeq, cause }` on the work subject: 18.0 ms p95 †, one compensation per fire, replay none (Sol: 3 fires, 3 compensation rows, 0 further fires on replay or a same-key re-assert). The bench covers only the fire and `compensate` rows; the event and the durable cursor are designed, not yet built or tested. A trigger or the UI may match that event to act (for example "post a correction"). Nothing reverses an external effect automatically (§18.2).
 - **Merges.** The survivor's state is the OR of both items' `holds`, and fires stay keyed by cause, so a merge alone never fires twice for the same cause.
-- **Judge changes and outages** never touch triggers, because triggers never follow `inferred` links (§6.5).
+- **Judge changes and outages** never touch triggers, because triggers never follow `inferred` links (§6.5) and Jev scores never auto-accept until calibrated (§5.3).
 
 ### 4.6 Worked example: missed feedback at close (not v1)
 
@@ -219,22 +220,22 @@ flowchart LR
   B --> S["4 Scoring<br/>method priors + features"]
   S -- "≥ judgeBelow or<br/>&lt; abstainBelow" --> L
   S -- "ambiguous band" --> JQ["link_jobs row<br/>(debounced per root)"]
-  JQ --> J["5 Jev judge<br/>(opt-in, budgeted)"]
+  JQ --> J["5 Jev judge<br/>(opt-in, metered)"]
   J -- "inferred + confidence" --> L
-  L --> H["6 Abstain or<br/>human confirm / reject"]
+  L --> H["6 Abstain, auto-accept<br/>or human confirm / reject"]
   H --> L
 ```
 
 ### 5.1 Stages
 
 1. **Explicit.** Writers' refs and signed provider refs go in at append as `asserted` or `verified`. They're not parsed again.
-2. **Deterministic.** Closing words in signed payloads, ticket keys in PR titles and branches, full URLs, merge and deploy shas, Slack `thread_ts` and agent session payloads produce `extracted` links with a method and a prior (closing word 0.99, title key 0.98, URL 0.97, branch key 0.97, bare key 0.95). A bare PR number is at most a `mention`, because 70–80% of PR-number mentions in the audit fixtures were wrong. A ticket key in a branch name is `extracted` (70/70 at `d31a54f`). A join on the branch name alone is only a candidate within one repo, a commit may join only the PR open on that branch at commit time, and the result is an `inferred` suggestion, never trusted: branch joins were about 50% precise at `72cfee6`, and at `d31a54f` they are 75/79 with 3 wrong links still let through as trusted where a decoy PR reused the branch name. An explicit PR URL in a session payload beats a branch match.
+2. **Deterministic.** Closing words in signed payloads, ticket keys in PR titles and branches, full URLs, merge and deploy shas and agent session payloads produce `extracted` links with a method and a prior (closing word 0.99, title key 0.98, URL 0.97, branch key 0.97, bare key 0.95). A bare PR number is at most a `mention`, because 70–80% of PR-number mentions in the audit fixtures were wrong. A ticket key in a branch name is `extracted` (70/70 at `d31a54f`). A join on the branch name alone is only a candidate within one repo, a commit may join only the PR open on that branch at commit time, and the result is an `inferred` suggestion, never trusted: branch joins were about 50% precise at `72cfee6`, and at `d31a54f` they are 75/79 with 3 wrong links still let through as trusted where a decoy PR reused the branch name. An explicit PR URL in a session payload beats a branch match.
 3. **Blocking.** Candidates come only from the same org and, where the subject has one, the same repo, inside a time window, ranked by shared people and rare shared terms. At most 5 candidates reach the judge. The shortlist decides recall: in the lab, the identifier-free paraphrase never reached a candidate list, so no judge could recover it, and the linker suggested 1 of 40 paraphrased threads. This is the biggest gap against the goal. Recall is measured here before the judge is tuned. A bounded semantic retrieval arm is added only if shortlist recall on labelled data calls for it.
 4. **Scoring.** Method priors and features (shared tokens, actor, time gap, thread position). In the lab, scoring was the only stage that improved an outcome (case A).
 5. **Jev judge.** This runs only for the ambiguous band, only when the org has turned AI linking on, and only within budget (§6). On a noisy stream about a quarter of events still reach the band (251 calls per 1k on #1217's fixture), so the judge is confined to sources whose candidates are open or closing work items. That lever is not yet measured.
-6. **Abstain or ask.** Below the suggestion bar nothing is written. Above it, an `inferred` suggestion appears in reads with its evidence, and a person confirms or rejects it (`links.decide`).
+6. **Abstain, ask or accept.** Below the suggestion bar nothing is written. Above it, an `inferred` suggestion appears in reads with its evidence, and a person confirms or rejects it (`links.decide`). Above the auto-accept bar for its relation class (§5.3), the link is written as `auto`.
 
-**Default policy** (from the linker at `d31a54f`, to be recalibrated as in §5.3): abstain below 0.08; when the top score clears the judge bar and leads the runner-up by 0.6, write the suggestion without Jev; otherwise judge. Suggestions show at 0.5 and above, nothing auto-accepts, and batching is off (§6.6).
+**Default policy** (from the linker at `d31a54f`, to be recalibrated as in §5.3): abstain below 0.08; when the top score clears the judge bar and leads the runner-up by 0.6, write the suggestion without Jev; otherwise judge. Suggestions show at 0.5 and above, scored links above the §5.3 bars auto-accept, and batching is off (§6.6).
 
 **Where the linker stands at `d31a54f`** (fake judge, test split of its hard set, whose dev and test splits share no phrasing): extracted bridges 974/976 precise, `mentions` 91.7%, inferred suggestions 98.5%; trusted work items 99.8% precise with 59.2% recall, or 87.8% counting suggestions. On #1217's 100k fixture with refs stripped it reaches 100% node precision but only 39.1% recall from text and payloads alone; recall reaches 100% (at 98.8% precision, the fixture's own 27 decoy nodes, none added) only when writers supply refs. It runs in memory over the whole org at about 95 µs and 16 KB of process memory per event (3.7 KB of it heap), so production runs incrementally from persisted state.
 
@@ -250,7 +251,22 @@ One row per `(from, to, rel)` key in `link_log`, with the method, the prior or s
 - **Per-tier metrics.** Edge precision and recall for each tier and method, node precision over trusted bridges, false bridges from the decoy suite (same number in another repo, recycled branch, multi-key messages, deploy manifests, hedges), work-item coverage (the share of PRs and tickets with a work item), shortlist recall, and the human rejection rate per linker version.
 - **Calibration.** Confidence is calibrated per judge model id and per workflow (linking, identity, close-time asks), on held-out labels, with reliability bins and their counts reported. Scores are never compared across model versions or batch shapes. Until a workflow is calibrated, its output is review-only.
 - **Hedge cues.** The keyword cues ("maybe", "might be") that the linker used to dampen scores were fitted to the fixtures. They're features to be learned from labels, not hand rules.
-- **Gates** (§17). Proposed defaults for Charlie: trusted-bridge edge precision ≥ 98% on the labelled set, zero cross-org and zero cross-repo joins, zero false merges in the deploy and standup decoys, and a work item for 100% of PRs and tickets. Auto-accept stays off until calibration holds on real traffic and a tenant and relation graduate (§18.2).
+- **Gates** (§17). Proposed defaults for Charlie: trusted-bridge edge precision ≥ 98% on the labelled set, zero cross-org and zero cross-repo joins, zero false merges in the deploy and standup decoys, and a work item for 100% of PRs and tickets.
+- **Auto-accept (decided, Charlie 2026-12-04).** A scored link above a fixed bar is accepted without a person and written as `auto` (§4.1). The bars live in `LinkPolicy`:
+
+  | Relation class | Bar (raw scorer score) | Also required |
+  |---|---|---|
+  | `cluster` (merges work items) | 0.97 | Leads the runner-up by ≥ 0.6, and exactly one candidate anchor remains (§4.4) |
+  | `shared` (`ships`, `contains`) | 0.95 | Leads the runner-up by ≥ 0.6 |
+  | `context` (`mentions`) | Never | — |
+
+  Whatever the score, these never auto-accept: branch-name joins (§5.1), Jev-judged and batched scores, identity joins (§9), and a pair a person has rejected (§4.3).
+
+  **What the bar means until calibration is fitted.** Not a probability. The scorer is uncalibrated, so 0.97 is a raw score near the top of its range. The only precision measured for scored links is 98.5% (202/205) for suggestions at the 0.5 bar, on the linker's synthetic test split. Precision above 0.95 has never been measured, and real Jev calibration isn't fitted. With paraphrase recall at 1 of 40, auto-accept will mostly catch links that share identifiers or phrasing. The bars are set high on purpose, so that few links auto-accept until real labels say otherwise.
+  - **Gate.** The phase 4b eval reports auto-accepted precision per relation class, with counts, on the labelled set. Each class must reach ≥ 98%, the trusted-bridge bar (T3). A class that misses has its bar raised until it passes, or set to never.
+  - **Moving a bar.** Once real-traffic calibration exists, a bar may move to the lowest calibrated score whose lower 95% bound on precision is ≥ 0.97 over ≥ 200 held-out human decisions, per relation class and judge model id. A Jev workflow auto-accepts only after its own calibration report clears the same bound; raw Jev scores never do (76.9% precise at 0.8, §6.4). Each change is a new `LinkPolicy` version, so the linker re-derives and retracts `auto` rows that fall below the new bar.
+  - **Stop.** When people reject more than 2% of a linker version's last 100 decided `auto` links, that version stops writing `auto` (new links become suggestions) and the operator is alerted. An org admin can turn "Auto-accept confident links" off; it is on by default, and existing `auto` rows stay until a person rejects them.
+  - **People still win.** Rejecting an `auto` link blocks the pair (§4.3) and compensates any fire that followed it, once (§4.5). Confirming it upgrades it to `confirmed` under the same key, so it never fires twice.
 
 ### 5.4 Audit blockers and their status
 
@@ -310,7 +326,7 @@ These are synthetic estimates, not bounds. The linker's own stress row is $140 a
 
 Cost doesn't bind; disclosure and precision do (§6.4, §6.6). At 500k events a day the noisy stream is 1.5 calls a second, well inside four concurrent 70 ms calls.
 
-**Budget.** A `links` pool on `ledger.budgets (org, day, pool)` reserves the worst case (the prompt token cap times the price) atomically before each call, and settles the actual cost after it. When the reservation fails, the job becomes `skipped: over_budget`, and deterministic links still land. The default cap is $0.50 per org per day, enough for about 60k noisy events a day; once an org has history, it becomes 2× its trailing daily p95, and hitting it alerts the org admin (§18.2). An identity question is cached per `(org, actor, candidate set)` and asked again only when its evidence changes, not on every batch.
+**Spend.** Each call reserves its worst case (the prompt token cap times the price) on the org's `links` meter in `ledger.usage` atomically, and settles the actual cost after it. Orgs have no linking cap (§7.5). The only stop is the internal spend safeguard (§11): when a reservation would cross it, the job becomes `skipped: safeguard`, and deterministic links still land. An identity question is cached per `(org, actor, candidate set)` and asked again only when its evidence changes, not on every batch.
 
 ### 6.4 Accuracy by tier
 
@@ -332,7 +348,7 @@ An outage means **unknown**, never "no". A job that can't reach Jev keeps its pr
 
 - **What it sees.** The worker decrypts the concise event (title plus the first 1,500 tokens of text) and up to 5 candidate titles in the ledger service, sends them, and drops the plaintext. Actor emails and names are replaced with stable per-request pseudonyms before sending. Raw emails in prompts were an audit blocker. Only sealed quotes are stored.
 - **TypeSafe's terms.** Their docs say inputs are not used for training. Standard retention is unspecified. Zero data retention is available on request, but our account setting is **unverified**.
-- **Disclosure.** `docs/plans/trust.md` already notes that the Workspace's inbox sorting sends email content to typesafe.ai without disclosure, and ledger text would have the same problem. AI linking is therefore an org setting next to the Slack writer, "Use AI to link related work (sends excerpts to typesafe.ai)". It needs an admin, and stays off and unavailable until typesafe.ai is listed as a subprocessor and ZDR is confirmed on the account.
+- **Disclosure.** `docs/plans/trust.md` already notes that the Workspace's inbox sorting sends email content to typesafe.ai without disclosure, and ledger text would have the same problem. AI linking is therefore an org setting next to the Slack channel picker, "Use AI to link related work (sends excerpts to typesafe.ai)". It needs an admin, and stays off and unavailable until typesafe.ai is listed as a subprocessor and ZDR is confirmed on the account.
 - **Spend so far.** Every test used synthetic data, within approved budgets under a total cap of $15. The linker's recorded spend is 270 calls, both files committed: the 250-call sample for $0.009728 and a 20-call probe for $0.000611, both input only. Sol reconciled both, and Opus independently confirmed 270 calls for $0.01034. One earlier run aborted without metering; its calls were capped, but its spend is unknown, so no total including it, and no hard worst-case bound, is claimed.
 - **Batching policy.** One candidate group per call, at concurrency the worker controls, and never mixing orgs. Batching independent groups saved 24–28% of input tokens in both auditors' controlled tests (about 39% in one shared-state variant), but it shifted scores by a mean of 0.04 and up to 0.19, showed order effects, and flipped decisions at 0.5, 0.7 and 0.9. The linker's real-Jev sample of 4-source batches agrees: 26.7% saved, scores moved by 0.064 on average and up to 0.38, and 7, 28 and 20 of 209 answers flipped at 0.5, 0.7 and 0.9. Near a threshold, scores from a batch are not interchangeable with single-call scores. A batched shape may be used only for questions calibrated in that exact shape, and none are yet.
 
@@ -355,7 +371,7 @@ erDiagram
   identities }o--o{ events : "actor"
   work_items ||--o{ trigger_state : "(trigger, work_id)"
   trigger_state ||--o{ fires : "(trigger, work_id, cause, op)"
-  link_jobs }o--|| budgets : "reserve, settle (links pool)"
+  link_jobs }o--|| usage : "reserve, settle (links meter)"
 ```
 
 | Table | Key and indexes | Notes |
@@ -367,7 +383,8 @@ erDiagram
 | `work_members` | PK `(org, subject, work_id, seq)`; unique current `part_of` per subject; `(org, work_id, subject)` | `kind` is `part_of` or `touches`; `via_key`, `until_seq` |
 | `identity_log`, `identities` | Log PK `(org, seq)`; projection PK `(org, actor, person_id)`; unique `(org, actor) where applied` | |
 | `link_jobs` | PK `(org, root, linker_version)`; `(due_at) where state = 'pending'` | States `pending`, `leased`, `done`, `skipped`, `failed`, with a reason |
-| `budgets` | `(org, day, pool)` | Pools `runs`, `fit` and `links`; `cap_usd`, `reserved_usd`, `spent_usd` |
+| `usage` | `(org, day, meter)` | Meters `events`, `bytes`, `runs`, `fit` and `links`; `quantity`, `reserved_usd`, `spent_usd`, and a nullable `cap` that is null for every org (§7.5) |
+| `source_targets` | `(org, source, target)` | What a source records, such as a Slack channel: `state` (`recording`, `paused`, `removed`, `stopped`), backfill depth and batch, who chose it and when (§8, Slack) |
 | `trigger_state`, `trigger_cursors`, `fires` | `(org, trigger, work_id)`; `(org, trigger)`; fires unique `(trigger, work_id, cause, op)`, with `compensate` rows | Fires keep `cause_seq`, the link keys and event versions they were matched on, the claim, and the dispatch outcome (`sent`, `unknown` or `not_sent`) |
 | `watermarks` | `(org)` | Locked by every seq writer |
 | `version_log`, `current_versions` | Log PK `(org, seq)`; projection PK `(org, logical_id, seq)`, unique current `(org, logical_id) where until_seq is null` | The visible version of each logical id, as seq ranges like `edges` (§8) |
@@ -379,7 +396,7 @@ The full DDL sketch is in [`data-model-schema.sql`][dmsql] †. The projections 
 
 ### 7.2 Targets and measurements
 
-Volume budget: about 100 events per person per day, at about 3.5 KB per event with indexes before WAL, backups and sealing (M at 1M: 3.19 GiB). That is about 1.2 TB a year at 100 ten-person orgs. Link evidence adds about 5% †. Each org has a daily event cap and a storage quota. The p95 figures below are local, single-machine measurements with 128 MB shared buffers.
+Volume budget: about 100 events per person per day, at about 3.5 KB per event with indexes before WAL, backups and sealing (M at 1M: 3.19 GiB). That is about 1.2 TB a year at 100 ten-person orgs. Link evidence adds about 5% †. Events and bytes are metered per org per day, with no cap (§7.5). The p95 figures below are local, single-machine measurements with 128 MB shared buffers.
 
 | Query or write | Target p95 | Measured p95 at 1M | Source |
 |---|---|---|---|
@@ -405,7 +422,9 @@ Search uses an org-keyed HMAC per normalised token, with GIN array containment f
 
 **Decided shape: two-step.** First, one statement reads the newest 2,000 org rows by `(occurred_at, id)`, keeps the matches, and returns the oldest scanned row as a boundary. Only if fewer than a page (26) match, and the org has more than 2,000 rows, application code runs a second statement: the exact GIN match, filtered to rows older than the boundary, checked for visibility and sorted, limited to the rest of the page. Results are exactly newest-first. Across common, broad, low-frequency, rare and no-match terms, with 2 readers and 2 writers, the worst p95 at 1M was 31.57 ms loaded, on a medium (low-frequency) term, in the owner's run, 14.23 ms in Sol's independent rerun, and 35 ms idle and 34 ms loaded in Opus's, so the speedup reproduces at 14–35 ms against 158–185 ms exact, but the exact timing varies by run. At 10M the overall worst is 35 ms, idle on a rare term, and the loaded worst is about 33 ms on two terms: 33.047 ms on no-match (verified by Sol) and 33.038 ms on broad, from committed files only. The owner ran each size once. Every complete result returned the same ids as exact search, in all three runs; in Sol's rerun all 250 normal loaded samples returned the same top 25. That disproves the earlier projection of over 1 s at 10M. A one-statement version with the gate inside SQL was rejected: at 10M the planner ran the tail anyway (357 ms p95) and found 0 of 6 old rare terms. Opus measured two variants: newest-2,000 then the index at 4.3 / 19.5 ms, and int8 hashed terms at 90 ms.
 
-**Remaining worst case.** A term common in old rows but absent from the newest 2,000 forces the tail. The tail runs with `SET LOCAL statement_timeout`. On timeout it returns the head hits, `older: "truncated"`, and a cursor bounded by `to`, and the caller narrows by date; a truncated result is always a prefix of the exact one. With a 120 ms box, the forced tail peaked at 155 ms at 1M but 206 ms at 10M on a broad term, because cancelling a multi-million-row GIN bitmap overruns the box by about 75 ms; all 10 of those runs truncated, as disclosed, and Sol verified the figure. In Sol's 1M rerun, forced common and broad queries truncated in 50 of 50 runs, while forced medium, rare and no-match queries truncated none, and Opus measured the forced case at 151–157 ms. So this case was observed at 150–206 ms; that is an observed range, not a bound. The box defaults to 80 ms, which is estimated to hold it under 200 ms but has not been measured by anyone. `fastupdate` stays on, because turning it off left search p95 where it was and raised append p95 from 38 to 56 ms †. Rejected alternatives are listed in [data-model §2][dm].
+**Remaining worst case.** A term common in old rows but absent from the newest 2,000 forces the tail. The tail runs with `SET LOCAL statement_timeout`. On timeout it returns the head hits, `older: "truncated"`, and a cursor bounded by `to`, and the caller narrows by date; a truncated result is always a prefix of the exact one. With a 120 ms box, the forced tail peaked at 155 ms at 1M but 206 ms at 10M on a broad term, because cancelling a multi-million-row GIN bitmap overruns the box by about 75 ms; all 10 of those runs truncated, as disclosed, and Sol verified the figure. In Sol's 1M rerun, forced common and broad queries truncated in 50 of 50 runs, while forced medium, rare and no-match queries truncated none, and Opus measured the forced case at 151–157 ms. So this case was observed at 150–206 ms; that is an observed range, not a bound.
+
+**Decided (Charlie, 2026-12-04): an 80 ms box, and "search older".** A truncated result offers "search older", which sends the cursor back. The server runs the exact tail again, only over rows older than the last boundary and inside one date window (30 days at first, halved after a timeout and doubled after a fast page), under a fresh 80 ms box, and returns the next hits with a new cursor. Every request stays inside the box, results stay exactly newest-first, and a truncated page is always a prefix of the exact result. How far the 80 ms box overruns, and how many "search older" steps a common old term needs at 10M, are unmeasured; the phase 9 load test measures both (T2). `fastupdate` stays on, because turning it off left search p95 where it was and raised append p95 from 38 to 56 ms †. Rejected alternatives are listed in [data-model §2][dm].
 
 **What decides ClickHouse.** If the phase 9 load test shows more than 1% of searches truncated, or a p95 over 200 ms, that is the trigger.
 
@@ -424,11 +443,13 @@ Writers `pg_notify` inside the seq transaction. Replaying before `LISTEN`, as th
 
 ### 7.5 Retention and partitions
 
-Retention is per plan, deleted in batches, and the logs follow event retention. When partitioning comes, dedupe moves to an unpartitioned `ledger.dedupe` table written in the same transaction. Vacuum on the logs is unmeasured.
+**Decided (Charlie, 2026-12-04): no plan limits for now, and everything is kept.** No org has a cap on runs, spend, events or storage, and there is no retention window. Events and logs are deleted only by the deletion contract (§8), forgetting (§7.6) and erasure. Everything a plan could limit is metered per org per day in `ledger.usage`: events appended, bytes appended, runs, and spend on fit checks, Jev and runs. Phase 9 charts the meters. A limit later is a `cap` value plus one check, and a retention window later is a batched delete by `occurred_at`, so neither needs a schema change. What remains are service protections, the same for every org: the intake rate and source quotas (§8), run concurrency and cool-downs, and the internal spend safeguard (§11).
+
+When partitioning comes, dedupe moves to an unpartitioned `ledger.dedupe` table written in the same transaction. Vacuum on the logs is unmeasured.
 
 ### 7.6 Forgetting
 
-Each source's rows, including evidence quotes, are sealed under a `ledger:<sourceId>` key scope, so removing a source crypto-shreds its events, backups included. `KeyScope` (today `chat|mail|org`) and the KMS policy in `infra/server.sh` change in the core phase. Forgetting a person hard-deletes their `identity_log` and `identities` rows and wipes their sealed fields. Link rows hold no names.
+Each source's rows, including evidence quotes, are sealed under a `ledger:<sourceId>` key scope, so removing a source crypto-shreds its events, backups included. A source with targets seals each one under a child scope, `ledger:<sourceId>:<target>`, so one Slack channel can be shredded alone. `KeyScope` (today `chat|mail|org`) and the KMS policy in `infra/server.sh` change in the core phase. Forgetting a person hard-deletes their `identity_log` and `identities` rows and wipes their sealed fields. Link rows hold no names.
 
 ## 8. Intake
 
@@ -441,7 +462,7 @@ Each source's rows, including evidence quotes, are sealed under a `ledger:<sourc
 
 **Sources.** A source (`src_…`) has a name, signing secrets, a scheme, an optional mapping and limits. Any `ledger:write` key may create one by naming it, as decided. Creation is limited atomically per org (50 sources, 10 a day per key), and run credentials cannot create sources.
 
-**Launch sources: GitHub and Slack, as swappable adapters.** A source adapter is one interface, `SourceAdapter { verify, map }`, and each source row names its `kind`. A registry `Layer` built from `Config` picks the implementation per kind, so replacing an adapter is a new `Layer`, not an edit to intake. `generic` is Standard Webhooks plus a mapping. `github` uses GitHub's signature and the payload reader that moves out of the Workspace (§11). `slack` is the Workspace writer below, and a custom Slack app can later replace it under the same kind. Linear comes after launch as a preset.
+**Launch sources: GitHub and Slack, as swappable adapters.** A source adapter is one interface, `SourceAdapter { verify, map }`, and each source row names its `kind`. A registry `Layer` built from `Config` picks the implementation per kind, so replacing an adapter is a new `Layer`, not an edit to intake. `generic` is Standard Webhooks plus a mapping. `github` uses GitHub's signature and the payload reader that moves out of the Workspace (§11). `slack` is the ledger's own Slack app (below), which can later be replaced under the same kind. Linear comes after launch as a preset.
 
 **Signatures.** The default is [Standard Webhooks](https://www.standardwebhooks.com/). A `github` source uses GitHub's scheme instead. Each scheme is a pure function that compares in constant time and applies its own freshness rule: a five-minute timestamp window where the scheme signs one, and delivery-id dedupe for 7 days where it doesn't (GitHub). Rotation keeps two secrets valid for 24 hours.
 
@@ -458,13 +479,58 @@ Each source's rows, including evidence quotes, are sealed under a `ledger:<sourc
 - **Replay is partial.** A replay re-normalises the quarantined batch's stored deliveries under the fixed mapping as a new batch. Paired ids swap to the new version, old ids no output pairs with stay quarantined and non-current, and unpaired outputs get new ids. Versions dedupe on their hash, so retrying the same replay, even with a fresh batch id, adds nothing. No id ends with two current versions, and nothing live is lost.
 - **Derived state follows current versions.** Envelope edges carry the version they came from and close with it. Linker rows record the versions behind their evidence, and the linker retracts machine links whose evidence is no longer current and re-derives from the replacement. Human decisions rule on subject pairs, so they stay, but evidence quotes from closed versions are hidden. Work membership and state are recomputed from the effective edges at that seq, appending `avazal.work.*` as usual.
 - **Triggers.** A cause that leaves visibility turns `holds` false and compensates like a retraction (§4.5). Causes are keyed by logical id, so a replayed version never re-fires a fired cause. A fire records the versions it was matched on, its cause and its evidence. Dispatch claims it in a transaction that takes the org watermark lock and checks that every one of those versions is still current and that its link keys still hold; quarantine, supersession and link retraction take the same lock. So a fire is never claimed on a replaced version; an unclaimed one is `fenced`. The claim is the irrevocable authorisation, because an external send can't be fenced: a fire claimed before a supersession may still send. Its dispatch outcome is recorded as `sent`, `unknown` or `not_sent`, and when its versions are replaced compensation follows that outcome, treating `unknown` as `sent`. A claimed fire with no outcome yet, including one the sweeper resumes after a crash, also counts as `unknown`, so a retraction or replacement in that window compensates it at once. Compensation is unique per fire, so a later outcome never adds a second.
-- **Switches and erasure.** Each source has a generic per-org `enabled` switch that stops its intake at once, separate from the Slack writer switch, which only decides whether the Workspace sends. Nothing above deletes data, so a quarantine is undone by reactivating the batch. Reactivation restores only logical ids with no current version: where a held live delivery was promoted in the meantime, the live version stays current. Crypto-shredding a source (§7.6) is erasure only, never a rollback, and stays behind its own admin approval gate.
+- **Switches and erasure.** Each source has a generic per-org `enabled` switch that stops its intake at once, separate from the source's targets, such as its chosen Slack channels. Nothing above deletes data, so a quarantine is undone by reactivating the batch. Reactivation restores only logical ids with no current version: where a held live delivery was promoted in the meantime, the live version stays current. Crypto-shredding a source (§7.6) is erasure only, never a rollback, and stays behind its own admin approval gate.
 
-**Limits.** 1 MB per delivery, 64 KB of `data`, JSON depth 32, 50 refs per event and 100 events per call. Each org gets 20 events a second with bursts to 500, plus a daily cap and a storage quota by plan (413 or 429 with `Retry-After`).
-
-**Slack comes from the workspace,** which owns the Slack app. It writes with a service credential, under a positive eligibility rule. A message is sent only if `conversations.info` confirms a public channel (`is_channel`, not `is_private`, not `is_ext_shared`) of the installed team, and the org admin has turned the Slack writer on in ledger Settings. Once it is on, full message text is stored by default, as decided. Slack Connect and shared channels stay out, as do DMs and private channels. This supersedes the pointer-only recommendation in the market research (§1). The deletion contract has four parts: an edit appends `slack.message.edited` under its own key `channel:ts:edit:<edited.ts>`, a delete wipes the original's sealed fields, a channel turning private wipes the channel's events, and an uninstall destroys the source key. Model calls see Slack text only inside that org's own fit checks, agent runs and, when AI linking is on, link jobs (§6.6).
+**Limits.** 1 MB per delivery, 64 KB of `data`, JSON depth 32, 50 refs per event and 100 events per call. Each org gets 20 events a second with bursts to 500 (413 or 429 with `Retry-After`). That rate and the source quotas are service protections, the same for every org, not plan limits; there is no daily cap or storage quota (§7.5).
 
 **Egress.** Refs never cause a fetch. Webhook actions go only to `https` URLs that resolve to public addresses, re-checked at connect time, with no redirects followed. They leave through the ledger service's own network path.
+
+### Slack: the ledger's own Slack app
+
+**Decided (Charlie, 2026-12-04): Slack is captured by a Slack app in which people choose the channels to record. Nothing is recorded by default, and recording is per channel.** This replaces the earlier design, in which the Workspace's Slack app wrote every eligible public channel behind one org switch. Once a channel is recorded, full message text is stored, as decided.
+
+**A separate app, "Avazal Ledger", not the Workspace's Slack app.**
+
+- **Boundary.** §14 forbids ledger code from importing Workspace packages, and the Workspace's Slack code is built on `@avazal/chat` (`packages/slack/package.json:70`). A writer inside the Workspace (the previous 4.6) made ledger intake depend on the Workspace server and its event fan-out, the coupling phase 11 removes for triggers. A ledger-owned app is one more `SourceAdapter` behind the ledger's own doors, and nothing in the Workspace changes.
+- **Consent.** The Workspace app asks for 37 user scopes (`packages/slack/src/auth/scopes.ts:1-47`), including `users:write`, `dnd:write` and every DM scope, plus 17 bot scopes with Slack Connect management (`scopes.ts:56-74`). Recording three public channels shouldn't require granting all of that. The ledger app is bot-only, with six scopes.
+- **Review.** Slack reviews scopes per app and asks for "the absolute minimum number of scopes" ([review guide][sl-review]). A narrow app is the one that can pass Marketplace review, which is also what lifts the history rate limit (below).
+- **Cost.** An org that uses both products installs two apps and sees two bot users. Workspace installations made before 2025-05-29 keep Slack's old history limits, which the ledger app doesn't inherit; that matters only for backfilling those few workspaces, since a new install of either app gets the new limits.
+
+**Scopes, bot token only.** `channels:read` (the channel list and the membership, rename and archive events), `channels:history` (`message.channels` and backfill), `channels:join` (joining on select, public channels only, [conversations.join][sl-join]), `chat:write` (the notice when recording starts or stops), and `users:read` with `users:read.email` (names and verified emails for identity, §9). Private channels are not in v1. They would add `groups:history` and `groups:read`, and a member would have to invite the bot, because a bot can't join a private channel.
+
+**Install.** Sources → Add → Slack in the ledger sends the admin to `oauth/v2/authorize` with the bot scopes and a single-use `state` bound to the ledger org and admin; a mismatched `state` is refused as a forgery ([OAuth][sl-oauth]). The callback on `api.avazal.com` exchanges the code with `oauth.v2.access`, seals the bot token under the source's key scope, stores `team.id`, `enterprise.id`, `is_enterprise_install`, `bot_user_id` and the granted scopes, and creates the `slack` source. An install that starts in Slack lands on ledger sign-in and binds to an org the same way. One Slack workspace, or one Enterprise org, maps to one ledger org, and a second ledger org claiming it is refused. Token rotation stays off in v1. An install records nothing.
+
+**Choosing channels.** The chosen channels are the source's targets (`source_targets`, §7.1), edited in two places over one API (`sources.slack.*`, §10):
+
+- **The ledger web app,** Sources → Slack. This is the main surface, beside the org's other sources: every public channel from `conversations.list`, with search, member count, a toggle, the backfill depth and an estimate of how long it will take.
+- **The app's Home tab in Slack** ([App Home][sl-home]). On `app_home_opened` the app publishes a view with `views.publish` that lists the recorded channels and their state, and a "Choose channels" button opens a modal with a `multi_conversations_select` ([menu][sl-multi]). The view is republished after every change, wherever it was made.
+
+Who may choose is an org setting: admins only (the default) or any member. A Slack user acts as their linked ledger account (§9), and one with no link, or without the role, sees the list read-only. Every change appends `avazal.source.target_added` or `avazal.source.target_removed` on `source:<id>` with who and when, so what was recorded, and since when, is itself in the ledger.
+
+**Join on select, not invite.** A bot gets message events only from conversations it belongs to: bot subscriptions are "perspectival to your bot user" ([Events API][sl-events]), and `conversations.history` with a bot token answers `not_in_channel` otherwise ([conversations.history][sl-history]). So selecting a public channel calls `conversations.join` and posts one notice in it: "Recording this channel to Avazal, turned on by @name". Deselecting stops recording at once and posts "Recording stopped". The bot stays in the channel until someone removes it, because leaving needs `channels:manage` ([conversations.leave][sl-leave]), which would also let it create and archive channels; the notice and App Home say how to remove it. **Inviting the bot records nothing.** Membership isn't consent, so events from a channel nobody chose are dropped at the door, before a delivery is stored. If the bot is removed from a chosen channel (`channel_left` ([event][sl-left]), or `not_in_channel` on any call), the channel shows "Removed in Slack" and is not rejoined automatically.
+
+**Delivery.** The app has one Events API request URL, `https://api.avazal.com/webhooks/slack/events`, and one interactivity URL, `/webhooks/slack/interactions`. The door verifies Slack's `v0` signature over the raw bytes with the app's signing secret, in constant time, inside a five-minute window. It answers `url_verification`, routes by `api_app_id`, `enterprise_id` and `team_id` to the source, drops events from unchosen channels and from our own bot, stores the delivery and answers `202` inside Slack's three seconds. Slack retries a failed request up to three times with `x-slack-retry-num` ([Events API][sl-events]), and `event_id` dedupes retries for 7 days. The `v0` scheme moves from `packages/slack/src/auth/signature.ts:13-33` into `packages/crypto`, which both apps may import (§14), so there is one copy.
+
+**Mapping.** Logical ids keep the keys in Mapping above: `channel:ts` for a post and `channel:ts:edit:<edited.ts>` for an edit.
+
+- **Posts** append `slack.message.posted` with the full text, author, channel and permalink. Files appear as names and links; their contents are never fetched (no `files:read`). Bot and integration posts are recorded like any other. Channel-state subtypes such as joins are not recorded, except those below.
+- **Thread replies** carry `thread_ts`, and the adapter writes a `reply_to` edge to `channel:<thread_ts>` as `verified`, because it comes from a signed payload (§4.1). The linker doesn't parse it again.
+- **Edits.** `message_changed` ([event][sl-changed]) appends `slack.message.edited` under its edit key with the new text. The earlier text stays, as an append-only ledger requires.
+- **Deletes.** `message_deleted` ([event][sl-deleted]), which carries only `deleted_ts`, and a thread parent replaced by a tombstone, append `slack.message.deleted` on `channel:ts` and wipe the sealed text of the post and every edit of it (invariant 1). Reads show "Deleted in Slack" with the author and time.
+- **Rename and archive.** `channel_rename` appends `slack.channel.renamed`; events keep the channel id, and reads show the current name. `channel_archive` and `channel_unarchive` append `slack.channel.archived` and `slack.channel.unarchived`. The choice stays, and an unarchived channel resumes once the bot rejoins.
+- **Channel deleted.** `channel_deleted` shreds the channel's key scope (§7.6): Slack deleted the messages, so the ledger does too.
+- **Made private.** Slack posts a `channel_convert_to_private` message in the channel ([event][sl-private]), and older reports describe a `channel_deleted` plus a `member_joined_channel` on a new id instead ([event][sl-joined]). Either signal, or `is_private` in the daily `conversations.info` check of every chosen channel, stops recording and shreds the channel's scope, because its members now expect privacy.
+- **Shared (Slack Connect).** `channel_shared`, or `is_ext_shared_channel` on an event, pauses the channel, and new messages are dropped, because they now carry another organisation's people and text, and Slack's terms limit what an app does with data from organisations other than its installer's ([API terms][sl-terms]). What was recorded before stays. After `channel_unshared` an admin can resume it.
+
+**Enterprise Grid.** An org-wide install isn't added to any workspace until an org admin grants it from the admin dashboard ([organisation-ready apps][sl-org]). The source is keyed by `enterprise_id`, its channels carry their `team_id`, and the picker groups them by workspace. A channel shared between workspaces of the same Enterprise org is one channel id and is recorded once.
+
+**Uninstall and revocation.** `app_uninstalled`, or `tokens_revoked` for the bot token, ends event delivery at once ([Events API][sl-events]). The ledger disables the source, deletes the token and drops anything in flight; `invalid_auth`, `account_inactive` or `token_revoked` on any call does the same. Recorded data stays for 30 days, so reinstalling into the same org undoes an accidental uninstall. After that the source's key scope is shredded (§7.6), and an admin can shred it at once.
+
+**Backfill.** Choosing a channel offers a depth: none, 7 days (the default), 30 or 90. Each channel's backfill is a `batches` row (§8) that reads newest first, top-level posts with `conversations.history`, then each thread with `conversations.replies`. Live events during it dedupe by logical id, and a crash resumes from the cursor on the row. Since 2025-05-29, both methods allow one request a minute and 15 messages a request for commercially distributed apps outside the Marketplace, for every new installation; internal customer-built apps keep the old limits ([change][sl-rate], [clarification][sl-rate-faq]). Limits apply per method, per workspace, and a `429` names its `Retry-After` ([rate limits][sl-limits]). So, until the app is listed, a workspace backfills at most 900 top-level posts an hour and one thread a minute, shared across its channels. Seven days of a channel with 300 posts and 40 threads a day is 140 history calls and 280 replies calls, which run side by side in about 5 hours. The picker shows this estimate from the install's tier before the admin confirms, and progress after. Live capture uses the Events API and isn't affected. A Marketplace listing restores Tier 3 (50+ requests a minute, pages of up to 999, [conversations.history][sl-history]), but it needs 10 or more active workspaces and up to 10 weeks of functional review ([review guide][sl-review]), so launch backfills run at the Tier 1 rate. A `SlackApi` client in the adapter keeps a per-install, per-method budget from `Config` (`tier1` until the listing) and honours `Retry-After`.
+
+**Deletion and Slack's terms.** A message deleted in Slack is wiped (above). Deselecting a channel stops recording and keeps what was recorded, because everything is kept (§7.5); "Delete this channel's history" (admins, with a confirmation) shreds the channel's scope. A channel deleted or made private is shredded at once, an uninstall after 30 days, a source erasure at once, and a person as in §7.6. Slack's API terms ask third-party apps to limit retention of others' data "to the minimum necessary to … operate … your Application's functionality", and forbid training a large language model on it ([API terms][sl-terms]). The ledger stores only chosen channels, uses Slack text only for that org's own reads, fit checks, agent runs and, when AI linking is on, link jobs (§6.6), and never trains on it. The terms' ban on persistent copies and indexes applies to the Data Access and Real-time Search APIs, which the ledger doesn't use. Slack also now says the Marketplace is the only appropriate channel for commercially distributing an app ([recap][sl-recap]), which is a launch risk (§18.1).
+
+**Where it lives.** `packages/ledger/src/sources/slack/*` holds the router, the mapping, the channel lifecycle, the backfill and the `SlackApi` client; `apps/ledger-api` serves the OAuth callback and the two doors; the manifests are in `apps/ledger-api/slack/`. The Workspace's Slack code is the reference for event shapes but isn't imported, because it maps into chat types rather than envelopes and depends on `@avazal/chat`: message subtypes (`packages/slack/src/mapping/events/message-events.ts:110-119`), channel events (`conversation-events.ts:194-226`), uninstall and revocation (`workspace-events.ts:134-135`) and the method tiers (`packages/slack/src/transport/tiers.ts:52`, `:63`, which mark both history methods Tier 3, true only for the Workspace's older installs). The ledger's tests use their own small Events API fake, because `packages/fakes` depends on `@avazal/slack` (`packages/fakes/package.json:22`).
 
 ## 9. Identity
 
@@ -491,8 +557,9 @@ Each source's rows, including evidence quotes, are sealed under a `ledger:<sourc
 | `triggers` | `triggers.list/create/update/delete` | `triggers:write` | write, delete | The trigger as saved |
 | — | `people.list`, `people.suggestions` | `ledger:read` | read | People with linked actors and tier; pending joins with evidence |
 | — | `people.decide`, `people.link`, `people.unlink`, `people.merge` | `people:link` | admin | The decision as a new assertion |
-| — | `links.decide` | `links:decide` | write | Confirm or reject a suggestion |
+| — | `links.decide` | `links:decide` | write | Confirm or reject a suggestion or an `auto` link |
 | — | `sources.*`, `deliveries.list` | `ledger:write` | write | Sources and recent deliveries |
+| — | `sources.slack.install`, `sources.slack.channels.list`, `sources.slack.channels.set` | `ledger:write`, plus the org's channel-choosing role | write | Channels with their state, depth and backfill progress (§8, Slack) |
 
 "What's Charlie working on today?" is `people`, then `timeline`. "Has that shipped?" is `work`. Tools return events and links with their tiers, never rankings of people. The tool previously planned as `chain` is renamed `work` before launch, while nothing depends on it.
 
@@ -521,7 +588,7 @@ Today's trigger runtime is `packages/ambient` (102 source files) plus the run wa
 | Schedule slots, zones, catch-up, spread | `domain/triggers/schedule.ts:3-37`, `day-window.ts:14` | None, `effect` only |
 | Backlog sweeper | `services/trigger-backlog.ts:25-54` over `ports/ambient-queue.ts:5` and `repositories/trigger-backlog.ts:39-49` | Real work: the queue port is typed to `AmbientJob`, and `domain/jobs.ts` imports chat and Slack schemas, so the port becomes generic over a job schema each app supplies. The store port gains a lease token, so fires are leased and fenced |
 | Run lifecycle: claim with a lease, renew, stream frames from the stored cursor, append, release | `agents/src/services/run-watcher.ts:44-184`, `run-sessions.ts:8`, over `RunStore` (`agents/src/repositories/run-store-shape.ts:78-143`) | `RunStore`, `RunWake` and `RunReplies` become ports each app implements. Two Workspace imports are lifted into ports too: connection lookup (`Connections`) and session resolution (`mirrorClient`, `run-sessions.ts:3-5`). `runWhenDue` moves from `@avazal/db/wake` to `db-client` (2a) |
-| Agent start | the `reserve` hook of `startForTodo` (`agents/src/services/run-control.ts:92-96`) | Persists the request id, sends it as the idempotency key, reserves budget through `reserve` |
+| Agent start | the `reserve` hook of `startForTodo` (`agents/src/services/run-control.ts:92-96`) | Persists the request id, sends it as the idempotency key, takes a concurrency slot and reserves spend through `reserve` |
 | GitHub reader and matcher | `domain/triggers/github-event.ts:191`, `github-payloads.ts`, `github-match.ts:28`, and the `effect`-only schemas `github-event`, `github-when`, `selection` in `packages/schema/src/ambient/triggers` | `githubMatches` takes `GithubWhen`, not the Workspace `Trigger` (`github-match.ts:29`). The reader becomes the `github` source's mapper |
 
 **Stays in the Workspace,** because it is bound to chat or Slack: message matching and Slack list items (`domain/triggers/match.ts:113`, `facts.ts:10-42`, `item-match.ts:80`), thread admission and key sharing (`admit.ts:64`), posting to threads and chat drafts (`routes.ts`, `services/dispatch/trigger-routes.ts:133`), billing limits and `startForTrigger` (`services/dispatch/trigger-runs.ts:115`), notices, labels, the assistant home, and the stores over the Workspace `trigger` table (`repositories/trigger-store.ts:83`).
@@ -532,11 +599,11 @@ Today's trigger runtime is `packages/ambient` (102 source files) plus the run wa
 - **Overlap.** A scheduled fire is refused while the same trigger has an unfinished run younger than 6 hours, so a stuck run can't block it for ever.
 - **Admission.** The trigger is read again at fire time. An event from before the trigger was enabled is refused, and so is a repository that has left the installation.
 - **GitHub dedupe** ([`triggers-slack-github.md`](../plans/triggers-slack-github.md)). The delivery GUID makes a redelivery a no-op. Event keys such as `pr:{repo}:{n}:merged:{merge_commit_sha}` collapse two webhooks for one merge into one fire. Inline review comments are ignored, and checks use `check_suite`, so one push fires once. Events from our own GitHub App are dropped before matching. A later event on a PR with a running run is forwarded to that run instead of starting another.
-- **Pause.** A broken key, the daily cap or running out of credits pauses the trigger and tells the owner once per pause. A failed run doesn't pause it.
+- **Pause.** A broken key, running out of provider credits or the internal spend safeguard (below) pauses the trigger and tells the owner once per pause. A failed run doesn't pause it.
 
-**Added on the ledger side:** work predicates keyed by cause, the compensation event and the origin filter, because work items and envelope origins exist only in the ledger. The ledger implements the ports over `ledger.fires`, `ledger.runs` and `ledger.budgets`.
+**Added on the ledger side:** work predicates keyed by cause, the compensation event and the origin filter, because work items and envelope origins exist only in the ledger. The ledger implements the ports over `ledger.fires`, `ledger.runs` and `ledger.usage`.
 
-**Today's Workspace triggers become ledger triggers,** with Slack as their source and the agent action replying in Slack, one kind at a time after launch, each deleting its Workspace path (phase 11). The Slack app then keeps only posting, interactivity, its writer and its ports. Running them through Workspace ports would keep the Slack app as involved as today.
+**Today's Workspace triggers become ledger triggers,** with Slack as their source and the agent action replying in Slack, one kind at a time after launch, each deleting its Workspace path (phase 11). The Workspace's Slack app then keeps only posting, interactivity and its ports. Ledger triggers read Slack through the ledger's own Slack app (§8), so a moved message trigger needs its channel chosen there. Running them through Workspace ports would keep the Workspace's Slack app as involved as today.
 
 ### The agent action
 
@@ -546,7 +613,8 @@ Today's trigger runtime is `packages/ambient` (102 source files) plus the run wa
 - **Context.** The trigger's prompt comes first. Then come the event and its work item in the concise format, capped at 8k tokens, inside a delimited block marked as untrusted data. The agent can read more with its credential.
 - **Reply.** `reply(to, text)` may target only the subjects in the fire's work item, fixed at fire time. Access is checked again when sending. The ledger posts as the trigger's owner only where the owner's linked GitHub, Linear or Slack token proves that identity and scope. Otherwise it saves the reply as a draft on the run for the owner to send. Each reply carries `run id + target` as the provider's idempotency key where the provider accepts one. Where it doesn't, the ledger looks for its own marker on the target before retrying. Three replies per run at most.
 - **Record.** `avazal.run.started`, `avazal.run.replied`, `avazal.run.drafted` and `avazal.run.finished` or `avazal.run.failed` on `avazal:run:<id>`, with a `from` ref to the triggering event. Runs sit in the work item they acted on, with harness, model, duration and cost when the harness reports it.
-- **Budgets.** Reserved durably before every model call or start, in one transaction on the `runs` pool of `ledger.budgets`. The reservation counts running runs (3 per org), the daily run cap, the monthly spend cap, and the 10-minute cool-down per trigger and subject. A failed reservation records `skipped: over_budget` on the fire.
+- **Metering and loop guards.** Before every model call or start, one transaction takes a concurrency slot (3 running runs per org), checks the 10-minute cool-down per trigger and subject, and meters the run on `ledger.usage`. There's no daily run cap or monthly spend cap (§7.5). A failed check records `skipped: concurrency` or `skipped: cooldown` on the fire.
+- **Internal spend safeguard, not a plan limit.** Fit checks and Jev run on Avazal's keys, so a loop could spend without bound. An operator-set ceiling per org per day on those two meters (default $10, about 30× the expected Jev spend at 50k events a day, §6.3) is reserved against atomically. Crossing it pauses that meter for the org until the next day or until the operator lifts it, records `skipped: safeguard` on the job or fire, and pages the operator. Orgs don't see it as a limit, and nothing else stops. A switch per meter in `Config` stops it everywhere. Agent runs spend on the org's own model key, so the loop guards above cover them.
 - **Start.** The request id is persisted on the run row before `start` and sent as the harness's idempotency key. After an ambiguous failure, the runner retries `start` with the same key, at most 3 times, and the provider returns the session it already made. The session id is stored as soon as it comes back, and from then on the run is only polled, never started again. The capability test proves the dedupe on staging: two starts with one key return one session. A harness that fails it is not selectable.
 - **Watch.** The moved run watcher claims a run with a lease, renews it, streams harness frames from the cursor stored on the run row and appends them. If a worker dies, its lease expires, and another worker claims the run and resumes from the cursor. At 30 minutes from start, measured on `Clock`, the runner calls `cancel`.
 
@@ -619,7 +687,7 @@ export const LedgerLive = Layer.mergeAll(IntakeLive, LinkerLive, TriggersLive, A
 | Event store | `EventStore` | `StoreLive` in the API's layer graph |
 | Link store | `LinkStore`: `link_log`, `edges`, `work_*`, `identity_*`, `link_jobs` | `StoreLive` |
 | Link judge | `LinkJudge`: Jev, or the fake in tests | `LinkJudgeLive`, absent when AI linking is off |
-| Link policy | `LinkPolicy`: thresholds, batch size, auto-accept | `LinkPolicyLive` from `Config`, later per org |
+| Link policy | `LinkPolicy`: thresholds, batch size, auto-accept bars per relation class | `LinkPolicyLive` from `Config`, later per org |
 | Sources | `SourceAdapter` | Registry `Layer` from `Config`, keyed by the source's `kind` |
 | Harnesses | `HarnessClient` (`packages/harnesses`) | The harness registry, gated by the capability test |
 | Actions | `Action`, a tagged union of webhook and agent | The trigger's saved action |
@@ -657,7 +725,7 @@ B's cost: two Better Auth issuers on shared tables (phase 0), four app renames, 
 | Host | Serves |
 |---|---|
 | `www.avazal.com`, `avazal.com` | Ledger web app and website. Ledger issuer at `/api/auth`, proxied to the ledger API |
-| `api.avazal.com` | Ledger API `/v1/<resource>.<verb>`, the public MCP at `/mcp`, raw intake at `/webhooks/in/<sourceId>` |
+| `api.avazal.com` | Ledger API `/v1/<resource>.<verb>`, the public MCP at `/mcp`, raw intake at `/webhooks/in/<sourceId>`, and the ledger Slack app's `/webhooks/slack/{events,interactions}` and OAuth callback |
 | `docs.avazal.com` | Ledger docs (Mintlify) |
 | `work.avazal.com` | Workspace web app. Workspace issuer at `/api/auth` |
 | `api.work.avazal.com` | Workspace API, its narrow MCP, and `/webhooks/{slack,github,linear,google}/…`, with unchanged paths |
@@ -698,7 +766,7 @@ The cutover runbook is phase 1, the ledger's own deploy is phase 9, and retiring
 2. **Missing server operations.** The app also calls operations the API spike doesn't have: `members.*`, `invites.*`, `keys.*`, `apps.list`, `deliveries.list`, `sources.*`, workspace settings and usage. They're built in phases 4, 5 and 7 as listed there, or dropped from the app.
 3. **Auth.** The Vercel project proxies `/api/auth` and `/v1` to the ledger API on the same site, so cookies stay host-only (§12). Unauthenticated routes redirect to sign-in.
 4. **Live data.** The Events log moves from mock paging to the tail loop in §7.4 (snapshot paging plus live updates after `seq`), and the chain view becomes the work view with suggestion rows.
-5. **New UI.** A suggestion row (evidence quote, band, confirm, reject), a "linking…" state, the AI linking switch next to the Slack writer, and the search "older results truncated" notice. They're drawn in Paper first, as AGENTS.md requires.
+5. **New UI.** A suggestion row (evidence quote, band, confirm, reject), an auto-accepted link with undo, a "linking…" state, the Slack channel picker, the AI linking and auto-accept switches, and the truncated-search notice with "search older". They're drawn in Paper first, as AGENTS.md requires.
 6. **Proof.** The mock stays as the hermetic fixture. The Paper-parity suite runs against both transports, and a staging e2e covers sign-in, a live event, and a confirm that moves a subject into a work item.
 
 ## 16. Implementation plan
@@ -854,9 +922,9 @@ Rollback: delete the records and unlink the domains. Nothing uses them until ste
 | PR | Owns | Contents |
 |---|---|---|
 | 3.1 | `packages/ledger/src/schema/*` | Envelope, ids, the tier enum, relation classes, link and work schemas, tagged errors, API request and response schemas. Bounded fields. camelCase |
-| 3.2 | `packages/ledger/src/db/*`, `drizzle-ledger/` | `ledger.seq`, `watermarks`, `events` (with `logical_id` and `version_hash`), `version_log`, `current_versions`, `batches`, `version_backing`, `delivery_events`, `edges`, `link_log`, `work_items`, `work_members`, `identity_log`, `identities`, `link_jobs`, `sources` (with `enabled`), `deliveries` (with `batch_id`), `match_queue`, `keys`, `budgets (org, day, pool)`, `dedupe`. Indexes from §7.1 |
+| 3.2 | `packages/ledger/src/db/*`, `drizzle-ledger/` | `ledger.seq`, `watermarks`, `events` (with `logical_id` and `version_hash`), `version_log`, `current_versions`, `batches`, `version_backing`, `delivery_events`, `edges`, `link_log`, `work_items`, `work_members`, `identity_log`, `identities`, `link_jobs`, `sources` (with `enabled`), `deliveries` (with `batch_id`), `match_queue`, `keys`, `usage (org, day, meter)`, `source_targets`, `dedupe`. Indexes from §7.1 |
 | 3.3 | `packages/crypto/src/scopes/scope.ts`, `infra/server.sh` KMS policy | Add the `ledger:` scope. Grant the ledger role in the KMS policy |
-| 3.4 | `packages/ledger/src/store/*` | `EventStore` (append with envelope edges, timeline by work group, `work`, two-step search with the 80 ms time box). `visible(viewer)` builder. Signed keyset cursors with `asOfSeq`. The tail loop of §7.4 |
+| 3.4 | `packages/ledger/src/store/*` | `EventStore` (append with envelope edges, timeline by work group, `work`, two-step search with the 80 ms time box and the "search older" cursor). `visible(viewer)` builder. Signed keyset cursors with `asOfSeq`. The tail loop of §7.4 |
 | 3.5 | `packages/ledger/src/links/store/*`, `identity/*` | `LinkStore`: `link_log` append with the order-independent `currentView` and pair blocking (§4.2, §4.3), `edges` ranges, the identity log and projection, `people.find` with `exact` or `candidates` |
 
 **Tests.**
@@ -881,13 +949,15 @@ None of the store behaviours below has a Postgres test yet: #1220 adds no tests,
 
 | PR | Owns | Contents |
 |---|---|---|
-| 4.1 | `packages/ledger/src/intake/schemes/*` | Standard Webhooks and `github` verifiers over raw bytes, constant time, freshness and replay rules, two-secret rotation |
+| 4.1 | `packages/ledger/src/intake/schemes/*`, `packages/crypto`, `packages/slack/src/auth/signature.ts` | Standard Webhooks and `github` verifiers over raw bytes, constant time, freshness and replay rules, two-secret rotation. Slack's `v0` scheme moves into `packages/crypto`, and the Workspace imports it from there, with no behaviour change |
 | 4.2 | `packages/ledger/src/intake/*` | `events.write` (synchronous, per-event results). Raw door: verify, insert delivery, `202`. Map job with leased claims. Limits and atomic source quotas |
 | 4.3 | `packages/ledger/src/sources/*` | The `SourceAdapter` port and its `Config` registry keyed by source `kind`. `generic`: JSON-path mapping, 100-event expansion with logical ids `<source>:<event key>`, re-normalisation as `replayed` versions that supersede by logical id (§8) |
 | 4.4 | `packages/ledger/src/sources/github/*` | The `github` adapter over the reader and matcher from 2f, with `verified` edges for PRs, merges and commits. Its dedupe keys are the GitHub rules in §11 |
 | 4.5 | `packages/ledger/src/sweeper/*` | The ledger's implementation of the 2f backlog ports over deliveries, link jobs and match rows. DLQ replay tool with triggers off by default, replaying dead fires only as a new fenced claim (§13) |
-| 4.6 | `apps/workspace-server`, `packages/chat-sync` writer | The `slack` adapter, v1: the Workspace's ledger writer with a service credential, positive Slack eligibility, the deletion contract, agent runs, and a 30-day backfill run as a `batches` row. Also the generic per-org source `enabled` switch, batch quarantine and version supersession on append and reads (§8). Links and work follow them in 4b, triggers in 6 |
+| 4.6 | `packages/ledger/src/intake/versions/*` | The generic per-org source `enabled` switch, batch quarantine and version supersession on append and reads (§8). Links and work follow them in 4b, triggers in 6 |
 | 4.7 | `packages/ledger/src/api/*` (sources) | `sources.*` and `deliveries.list`, which the web app already calls |
+| 4.8 | `packages/ledger/src/sources/slack/*`, `apps/ledger-api` (Slack routes), `apps/ledger-api/slack/` | The Slack app (§8, Slack): manifests, OAuth install, the events and interactivity doors, routing and the chosen-channel gate, mapping, the deletion contract, channel lifecycle, uninstall and revocation |
+| 4.9 | `packages/ledger/src/sources/slack/{targets,home,backfill}/*`, `sources.slack.*` | Channel choice with the role setting, join and notices, the App Home view and modal, backfill batches through the tier-aware `SlackApi`, the daily channel check |
 
 **Tests.**
 
@@ -895,25 +965,35 @@ None of the store behaviours below has a Postgres test yet: #1220 adds no tests,
 - [ ] Crash tests that kill the worker between delivery insert, wake, append and match-row insert. The sweeper finishes each row once.
 - [ ] A different payload under the same key becomes a `conflict`.
 - [ ] Quota and rate-limit tests under `TestClock`.
-- [ ] The Slack writer skips private, shared, ext-shared and DM conversations, and an unknown privacy flag is excluded.
-- [ ] The Slack fake e2e covers edit, delete, privacy change and uninstall.
+- [ ] A Slack install stores the sealed token and records nothing. A message in a channel the bot was invited to, but nobody chose, stores no delivery.
+- [ ] Choosing a channel joins it, posts one notice, appends `avazal.source.target_added` and starts its backfill batch. Deselecting stops intake at once, posts the stop notice and appends `avazal.source.target_removed`. A member can choose only when the org allows members.
+- [ ] Slack `v0` vectors (a tampered byte, a stale timestamp, a retry with `x-slack-retry-num`), `url_verification`, and an `event_id` redelivery that adds nothing.
+- [ ] With the Events API fake: a post; a thread reply (one `verified` `reply_to`); an edit (its own event, not a conflict); a delete and a tombstoned thread parent (sealed text wiped on the post and its edits); rename, archive and unarchive; the bot removed (no rejoin); a channel made private, by the message subtype, by `channel_deleted` plus a new id, and by the daily check (recording stops, scope shredded); a shared channel (paused, new messages dropped); Enterprise routing by `enterprise_id` and `team_id`; uninstall and token revocation (intake stops at once, the token is deleted, shredding follows after 30 days under `TestClock`, and a reinstall cancels it).
+- [ ] Backfill under `TestClock` at Tier 1 (one call a minute per method, 15 a page): newest first, `Retry-After` honoured, a kill mid-batch resumes from the stored cursor, live events during it dedupe, and quarantining the batch leaves live events visible.
 - [ ] Versions on append and reads, as Postgres tests. A live event, then a replay of its delivery: one visible version, the corrected one. A live Slack edit lands as its own event, not a conflict. A GitHub merge read by a backfill and by a live webhook is one logical id. A backfill overlapping live intake, then quarantine and replay with a fixed mapping: no duplicates and no losses, including live deliveries that deduped or conflicted against the batch. Retrying the same replay with a fresh batch id adds nothing. A keyless event whose corrected mapping changes its type and payload keeps its logical id through the replay. In a multi-output delivery, a corrected mapping that inserts or reorders outputs pairs them by slot, not position, an unpairable output gets a new id, and an unpaired old id stays quarantined. A replay that corrects a wrong event key converges with the live id, and where a bad batch output on X had deduped with an independent live X, replaying it to Y leaves X visible through its live backing. Two competing superseders leave exactly one current version. A quarantined id with no replay yet has no current version and leaves reads; a read pinned before the quarantine is unchanged, and the tail sees the quarantine at its seq. Reactivating a batch after a held live delivery was promoted keeps the live version.
-- [ ] Disabling a source stops its intake at once without touching the Slack writer switch, and the reverse.
+- [ ] Disabling a source stops its intake at once without changing its chosen channels, and the reverse.
 
 **Rules.** effect: verify raw bytes before `Schema.decode`, `Schedule` for retries, `Effect.annotateLogs` with `deliveryId` and `sourceId` and never secrets or payloads. code-standards: one file per signature scheme as a pure function, presets as data rather than a new `switch` branch, `Config` for limits.
 
-**Exit gate.** Every test above passes, and a GitHub org webhook sent to a test source on staging lands PRs with `verified` edges.
+**Exit gate.** Every test above passes. A GitHub org webhook sent to a test source on staging lands PRs with `verified` edges. The staging Slack app, installed in the Avazal test workspace, records a chosen channel's post, reply, edit and delete, and nothing from an unchosen channel the bot was invited to.
 
-**Migration and rollback.** New columns (deliveries' state, lease, conflict and `held` fields) go in additively through the ledger journal; the version and batch tables come from 3.2. Rolling back means reverting the PR and redeploying the ledger, and stored deliveries stay valid for the next version to re-normalise. The Slack writer (4.6) sits behind a per-org switch, so it is turned off without a deploy. A bad backfill is rolled back with the source's `enabled` switch, which stops intake at once, then by quarantining its batch and replaying from stored deliveries as a superseding batch (§8). Destroying a source's key scope is not a rollback: it crypto-shreds every event of that source, backups included (§7.6), so it is erasure only. Whole-source erasure stays an explicit deletion, approved by an org admin, behind its own gate.
+**Migration and rollback.** New columns (deliveries' state, lease, conflict and `held` fields) go in additively through the ledger journal; the version and batch tables come from 3.2. Rolling back means reverting the PR and redeploying the ledger, and stored deliveries stay valid for the next version to re-normalise. Slack recording is per chosen channel, so an admin stops it without a deploy. A bad backfill is rolled back with the source's `enabled` switch, which stops intake at once, then by quarantining its batch and replaying from stored deliveries as a superseding batch (§8). Destroying a source's key scope is not a rollback: it crypto-shreds every event of that source, backups included (§7.6), so it is erasure only. Whole-source erasure stays an explicit deletion, approved by an org admin, behind its own gate.
 
-**Charlie's manual steps.** None. The Slack writer stays off for real orgs until launch.
+**Charlie's manual steps.** Once 4.8 is on staging:
+
+1. At api.slack.com/apps, create "Avazal Ledger (staging)" from `apps/ledger-api/slack/manifest.staging.json`. It sets the six bot scopes; the bot events `message.channels`, `member_joined_channel`, `channel_left`, `channel_rename`, `channel_archive`, `channel_unarchive`, `channel_deleted`, `channel_shared`, `channel_unshared`, `app_home_opened`, `app_uninstalled` and `tokens_revoked`; the Home tab on and the Messages tab off; interactivity on; and the event, interactivity and redirect URLs on the staging API domain.
+2. Turn on public distribution (Manage Distribution), and leave token rotation off.
+3. Put its client id, client secret and signing secret into the staging `avazal/ledger/*` secrets.
+4. Install it into the Avazal test workspace from staging Sources, and choose one test channel.
+
+The production app is created in phase 10, once `api.avazal.com` points at the ledger.
 
 ### Phase 4b: deterministic linker, work deriver and linking eval
 
 | PR | Owns | Contents |
 |---|---|---|
 | 4b.1 | `packages/ledger/src/links/extract/*` | Stages 1 and 2 of §5.1: methods with priors, mentions for bare numbers and multi-key messages, branch keys as `extracted` and repo-scoped branch-name joins as suggestions only, schema-validated rows |
-| 4b.2 | `packages/ledger/src/links/score/*` | Stages 3 and 4: blocking (same org, same repo, time window, shortlist ≤ 5) and scoring under `LinkPolicy`. Suggestions only, written as `inferred`. Ported from #1221's linker, run incrementally on the tail from persisted indexes rather than over the whole org in memory |
+| 4b.2 | `packages/ledger/src/links/score/*` | Stages 3 and 4: blocking (same org, same repo, time window, shortlist ≤ 5) and scoring under `LinkPolicy`. Suggestions written as `inferred`, and `auto` above the §5.3 bars, with the per-version stop. Ported from #1221's linker, run incrementally on the tail from persisted indexes rather than over the whole org in memory |
 | 4b.3 | `packages/ledger/src/work/*` | The work deriver on the tail: anchor-derived ids, a work item for every PR and ticket, `part_of` and `touches`, merge with `merged_into`, split, the close rule, `avazal.work.*` events |
 | 4b.4 | `packages/ledger/src/links/jobs/*` | `link_jobs` debounce per dirty root, leased workers and the sweeper, with no judge yet: the ambiguous band waits for 5b |
 | 4b.5 | `packages/ledger/eval/*` | The labelled corpus and decoy suite (#1221's hard set with its separate dev and test phrasing, the lab's cases A to H, and the audit probes) as Postgres tests, reporting the §5.3 metrics per tier and method, plus chain p95 over linker rows |
@@ -951,12 +1031,12 @@ None of the store behaviours below has a Postgres test yet: #1220 adds no tests,
 | PR | Owns | Contents |
 |---|---|---|
 | 5b.1 | `packages/ledger/src/links/judge/*`, `packages/jev` | The `LinkJudge` port; `packages/jev` added to the §14 allowlist, and the transitive dependency test, Biome rule and bundle check cover it; the Jev client and price moved out of `packages/ai` into the shared package (thin, `Redacted` key, no transport retries) and used by both, replacing #1221's spike copy in `packages/ledger`; pseudonymised prompts and boolean identity evidence; one candidate group per call; the request cache |
-| 5b.2 | `packages/ledger/src/links/jobs/*` | Judge workers: atomic `links` pool reservation, settle, the circuit breaker (absent at `d31a54f`), outage as unknown, partial answers abstain, the per-org backlog cap, judging confined to open or closing work items |
+| 5b.2 | `packages/ledger/src/links/jobs/*` | Judge workers: atomic `links` reservation against the safeguard, settle, the circuit breaker (absent at `d31a54f`), outage as unknown, partial answers abstain, the per-org backlog cap, judging confined to open or closing work items |
 | 5b.3 | `packages/ledger/src/api/*`, `apps/ledger-web` | The admin-only "Use AI to link related work" setting with its disclosure text, and the per-workflow calibration report |
 
 **Tests.** The fake judge drives an outage (no retractions and no re-fires after recovery), a partial answer, 10 concurrent jobs against a cap, and a version change that supersedes by key. A live calibration run on labelled data, within an approved budget, reports reliability per workflow.
 
-**Exit gate.** All pass, and the calibration report exists. Auto-accept stays off.
+**Exit gate.** All pass, and the calibration report exists. Jev-scored links still never auto-accept; that waits for a calibration report on real labels (§5.3).
 
 **Charlie.** Confirm ZDR with TypeSafe and approve the subprocessor listing (§18.2).
 
@@ -969,7 +1049,7 @@ None of the store behaviours below has a Postgres test yet: #1220 adds no tests,
 | 6.3 | `packages/ledger/src/triggers/fit.ts` | `LanguageModel.LanguageModel` from `@effect/ai-anthropic`, the event as delimited data, a `fit` pool reservation first |
 | 6.4 | `packages/ledger/src/triggers/ports/*`, `actions/webhook/*` | The ledger's implementations of the `packages/triggers` backlog ports over `ledger.fires`, so fires are leased and swept by the moved sweeper. Standard Webhooks with `webhook-id = fire id`, the egress policy, retry schedule, `dead` state, DLQ replay of `not_sent` fires as a new fenced claim |
 
-**Tests.** A cause fires once, a new cause fires again, a flapping link never fires twice, and replay fires nothing. An older deploy appended after a later merge is evaluated once, at its own seq. An `inferred` link never changes `holds`. A retracted cause writes one compensation row and one `avazal.trigger.compensated` event per fire whose dispatch outcome is `sent` or `unknown`, none for `not_sent`, and replays write none (#1220 showed the rows in one bench run, with no test). A matcher restarted mid-tail resumes from its durable cursor, in seq order, without refiring. A merge never fires twice. Quarantining a fired cause writes one compensation, a queued fire whose cause left visibility is `fenced` rather than sent, both orderings of a claim and a replacement hold (claim then supersede: sent and compensated once; supersede then claim: `fenced`), and an `unknown` dispatch outcome is compensated as sent. Nothing is ever claimed on a replaced version, and a replayed version of a fired cause never re-fires. A queued fire whose link cause was retracted with no version change is `fenced` at claim. A cause retracted or replaced between claim and outcome, including across a sweeper resume, yields exactly one compensation. An agent-written event fires no trigger by default, across all triggers. Crash tests at fire insert, at wake, and before and after the send. Replaying a `not_sent` dead fire after its cause was retracted is `fenced`; a replay that sends, followed by a retraction, gives exactly one compensation; `sent` and `unknown` fires are refused by the replay tool. Egress refuses private IPs, redirects and `http`. The fit check uses a fake model under `TestClock`.
+**Tests.** A cause fires once, a new cause fires again, a flapping link never fires twice, and replay fires nothing. An older deploy appended after a later merge is evaluated once, at its own seq. An `inferred` link never changes `holds`. An `auto` link fires only triggers that opt in; rejecting it compensates once, and confirming it fires nothing new. A retracted cause writes one compensation row and one `avazal.trigger.compensated` event per fire whose dispatch outcome is `sent` or `unknown`, none for `not_sent`, and replays write none (#1220 showed the rows in one bench run, with no test). A matcher restarted mid-tail resumes from its durable cursor, in seq order, without refiring. A merge never fires twice. Quarantining a fired cause writes one compensation, a queued fire whose cause left visibility is `fenced` rather than sent, both orderings of a claim and a replacement hold (claim then supersede: sent and compensated once; supersede then claim: `fenced`), and an `unknown` dispatch outcome is compensated as sent. Nothing is ever claimed on a replaced version, and a replayed version of a fired cause never re-fires. A queued fire whose link cause was retracted with no version change is `fenced` at claim. A cause retracted or replaced between claim and outcome, including across a sweeper resume, yields exactly one compensation. An agent-written event fires no trigger by default, across all triggers. Crash tests at fire insert, at wake, and before and after the send. Replaying a `not_sent` dead fire after its cause was retracted is `fenced`; a replay that sends, followed by a retraction, gives exactly one compensation; `sent` and `unknown` fires are refused by the replay tool. Egress refuses private IPs, redirects and `http`. The fit check uses a fake model under `TestClock`.
 
 **Rules.** effect: `LanguageModel.LanguageModel` provided by a `Layer`, faked with `Layer.succeed`; `Schedule.exponential` with `jittered` for webhook retries; `Clock` for cool-downs. code-standards: each action is its own module behind a tagged union, so adding the agent action in phase 7 adds a case rather than editing the webhook action.
 
@@ -986,7 +1066,7 @@ The run lifecycle is the moved run watcher in `packages/triggers` (2f). This pha
 | PR | Owns | Contents |
 |---|---|---|
 | 7.1 | `packages/ledger/src/runs/credential/*` | `avr_` issue, scope, expiry and revoke |
-| 7.2 | `packages/ledger/src/runs/runner/*` | `AgentRunner.start` over the shared start, with the idempotent start in §11. Budgets and concurrency through its `reserve` hook on the `runs` pool |
+| 7.2 | `packages/ledger/src/runs/runner/*` | `AgentRunner.start` over the shared start, with the idempotent start in §11. Concurrency, cool-downs and metering through its `reserve` hook on the `runs` meter |
 | 7.3 | `packages/ledger/src/runs/ports/*` | `RunStore`, `RunWake` and `RunReplies` over `ledger.runs` for the moved watcher in §11, with `cancel` at 30 minutes |
 | 7.4 | `packages/ledger/src/runs/reply/*` | `reply` as in §11 |
 | 7.5 | `packages/harnesses` capability matrix test | Secret injection, model choice, cancel, cursor and idempotent start are asserted per harness, plus a staging check that two starts with one key return one session. Only harnesses that pass can be selected |
@@ -994,7 +1074,7 @@ The run lifecycle is the moved run watcher in `packages/triggers` (2f). This pha
 
 **Rules.** effect: `Effect.retry` with a `Schedule` for start, `Effect.timeout` and `Clock` for the 30-minute cancel, secrets as `Redacted` and never logged. code-standards: credential, runner, run ports and reply are separate modules, and harness capabilities are data the test reads, not `if` branches per harness.
 
-**Tests.** The fake harness drives an ambiguous start timeout, a watcher whose lease expires mid-run (another resumes from the stored cursor) and a cancel at timeout. Budget races run 10 concurrent fires against a cap of 3. A reply retried after a timeout posts once. A revoked credential is refused. A real Codex run on staging replies on a test GitHub PR and in a test Slack thread, and drafts where attribution can't be proven.
+**Tests.** The fake harness drives an ambiguous start timeout, a watcher whose lease expires mid-run (another resumes from the stored cursor) and a cancel at timeout. Concurrency races run 10 concurrent fires against 3 slots. A reply retried after a timeout posts once. A revoked credential is refused. A real Codex run on staging replies on a test GitHub PR and in a test Slack thread, and drafts where attribution can't be proven.
 
 **Exit gate.** All pass, and the real-Codex receipts (run id, session id, comment URLs) are recorded in the PR.
 
@@ -1011,8 +1091,9 @@ The boards are built (§15). This phase is the swap.
 | 8.1 | `apps/ledger-web/src/api/*` | Replace the hand-written contract with the `@avazal/ledger` schemas. Rename chains to work, `basis` to `tier`, identities to `people.*`. The mock moves to the new contract |
 | 8.2 | `apps/ledger-web` Vercel project, auth proxy | The `/api/auth` and `/v1` proxy, sign-in redirects, `VITE_LEDGER_API_URL` per environment |
 | 8.3 | Events log | The tail loop (§7.4), snapshot paging, `older: "truncated"` |
-| 8.4 | Work view and People | Suggestion rows with evidence, confirm and reject, "linking…", people suggestions and decisions |
-| 8.5 | Settings | The AI linking switch beside the Slack writer, keys, budgets |
+| 8.4 | Work view and People | Suggestion rows with evidence, confirm and reject, auto-accepted links with undo, "linking…", people suggestions and decisions |
+| 8.5 | Settings | The AI linking and auto-accept switches, who may choose Slack channels, keys, and usage meters (read-only) |
+| 8.6 | Sources → Slack | The channel picker: search, toggle, backfill depth with its time estimate, progress, channel states, and "Delete this channel's history" |
 
 **Tests.** The Paper-parity suite against the mock, light and dark screenshots of each changed board next to its Paper board, keyboard, empty, loading and error states, the layout-shift check, and a staging e2e against the real API (§15 item 6).
 
@@ -1022,7 +1103,7 @@ The boards are built (§15). This phase is the swap.
 
 **Migration and rollback.** No database change. Each board is a Vercel deployment, rolled back with Vercel's instant rollback or a revert. Until phase 10 the app lives only on its preview and staging domains.
 
-**Charlie's manual steps.** Create the `apps/ledger-web` Vercel project (8.2), and draw the new states (suggestion row, linking state, AI linking switch, truncated search) in Paper.
+**Charlie's manual steps.** Create the `apps/ledger-web` Vercel project (8.2), and draw the new states (suggestion row, auto-accepted link, linking state, AI linking and auto-accept switches, the Slack channel picker, truncated search with "search older") in Paper.
 
 ### Phase 9: ledger deploy, observability and load test
 
@@ -1030,8 +1111,8 @@ The boards are built (§15). This phase is the swap.
 |---|---|---|
 | 9.1 | `infra/ledger/bootstrap.sh`, `infra/ledger/deploy.sh`, `.github/workflows/deploy-ledger.yml` | Creates once the App Runner `avazal-ledger` service, the instance role, SQS queue and DLQ, KMS grant, SSM `avazal/ledger/*` and the DB role (DML on `ledger.*` and auth tables only). The deploy migrates `ledger.*` only, then rolls back the service on failure. The workspace deploy keeps the auth-table migrations |
 | 9.2 | Migration compatibility receipt | "Previous revision" is the revision live in production when the receipt is taken, read from the App Runner service, not an arbitrary earlier commit. Its integration suite runs against the new schema in the agent environment, and the receipt (both revisions, schema hash, pass) is recorded in the phase PR. Ledger migrations are expand-only (phase 3), and every later PR that changes the ledger journal records its own receipt the same way. `deploy.sh` and `deploy-ledger.yml` do not check it, because AGENTS.md says tests never gate deploys |
-| 9.3 | Telemetry | Spans and log annotations with `deliveryId`, `eventId`, `fireId`, `runId` and `linkJobId`, redacted. Metrics: backlog age per stage, expired leases, DLQ depth, quota hits, spend per org and pool, pending judgements, search truncation rate, human rejection rate per linker version |
-| 9.4 | Alerts and runbooks in `docs/runbooks/ledger-*.md` | Alerts on backlog age over 5 minutes, any DLQ row, spend at 80% of cap, a 5xx rate above 1%, an open Jev circuit, and search truncation above 1%. Runbooks: replay, source deletion, person forgetting, linker version rollback, rollback |
+| 9.3 | Telemetry | Spans and log annotations with `deliveryId`, `eventId`, `fireId`, `runId` and `linkJobId`, redacted. Metrics: backlog age per stage, expired leases, DLQ depth, rate-limit hits, usage per org and meter, pending judgements, search truncation rate, human rejection rate per linker version |
+| 9.4 | Alerts and runbooks in `docs/runbooks/ledger-*.md` | Alerts on backlog age over 5 minutes, any DLQ row, an org crossing the internal spend safeguard, a 5xx rate above 1%, an open Jev circuit, and search truncation above 1%. Runbooks: replay, source deletion, person forgetting, linker version rollback, rollback |
 | 9.5 | Load test in `scripts/perf` | 100 orgs of synthetic data at 1M and 10M, with concurrent ingest, linker and reads across many orgs, cold cache and production-like storage. Measures the §7.2 targets, search truncation and vacuum |
 
 **Rules.** effect: `Config` for every setting, spans named `Service.method`, `Effect.annotateLogs` with ids only. code-standards: bootstrap and deploy are separate scripts, and the deploy never creates resources. AGENTS.md: `deploy-ledger.yml` deploys only and runs no lint, test or e2e.
@@ -1049,9 +1130,10 @@ The boards are built (§15). This phase is the swap.
 | 1 | Every launch gate below is green | Agent | Checklist with links | — |
 | 2 | Confirm 14 days without workspace traffic on `api.avazal.com` (App Runner request logs by path) | Agent | Logs Insights query result | Wait |
 | 3 | Move the `api.avazal.com` custom domain to `avazal-ledger`. Ledger answers old workspace operations with `410` and the new URL | Charlie | Ledger discovery and MCP OAuth on `api.avazal.com`, `healthz/deep` | Re-associate with `avazal-server` (certificate validation takes minutes to hours) |
-| 4 | Move `www` and the apex to the ledger Vercel project. Workspace app routes redirect | Charlie | Ledger sign-in on `www`, workspace redirects | Move the domains back |
-| 5 | Make Mintlify ledger-only after inventorying inbound links. Needed guides go next to Scalar, old paths redirect | Agent | A link check over the inventory | Restore the guides |
-| 6 | After 30 days, remove old callback URLs and the old audience | Charlie, then Agent | Provider dashboards show no traffic | Add them back |
+| 4 | Create the production "Avazal Ledger" Slack app from `apps/ledger-api/slack/manifest.json` with its URLs on `api.avazal.com`, turn on public distribution, and add its secrets to `avazal/ledger/*` (as in phase 4) | Charlie | Slack's URL check passes, and an install into the Avazal workspace records a chosen channel | Turn off distribution |
+| 5 | Move `www` and the apex to the ledger Vercel project. Workspace app routes redirect | Charlie | Ledger sign-in on `www`, workspace redirects | Move the domains back |
+| 6 | Make Mintlify ledger-only after inventorying inbound links. Needed guides go next to Scalar, old paths redirect | Agent | A link check over the inventory | Restore the guides |
+| 7 | After 30 days, remove old callback URLs and the old audience | Charlie, then Agent | Provider dashboards show no traffic | Add them back |
 
 **Rules.** effect: the `410` responses for old workspace operations are a schema-defined error, not ad hoc responses. cloud-e2e: validate on `main` with `healthz/deep` after each domain move.
 
@@ -1061,7 +1143,7 @@ The boards are built (§15). This phase is the swap.
 
 | PR | Owns | Contents |
 |---|---|---|
-| 11.1 to 11.4 | One trigger kind each: message, list item, GitHub, schedule | Copy that kind's saved triggers into `ledger.triggers`, switch it per org, then delete its Workspace path: matching, dispatch, starts, try and ticker, GitHub intake, and its `trigger-*` repositories in `packages/ambient` |
+| 11.1 to 11.4 | One trigger kind each: message, list item, GitHub, schedule | For message triggers, the org first chooses each trigger's channel in the ledger Slack app, and a trigger on an unchosen channel stays in the Workspace. Copy that kind's saved triggers into `ledger.triggers`, switch it per org, then delete its Workspace path: matching, dispatch, starts, try and ticker, GitHub intake, and its `trigger-*` repositories in `packages/ambient` |
 | 11.5 | `packages/ambient`, Workspace MCP | Once no kind is left, delete the rest of `ambient`'s trigger code, the Workspace's `packages/triggers` port implementations and its MCP trigger tools |
 | 11.6 | `packages/ledger/src/sources/presets/linear.ts` | The Linear preset, as mapping data on the `generic` adapter |
 
@@ -1081,12 +1163,12 @@ The boards are built (§15). This phase is the swap.
 | B2 | Every matrix row has a receipt, rollbacks are rehearsed, no blanket redirect | 1, 10 | Matrix receipts, `96-mcp-oauth` on both hosts, redirect spec |
 | B3 | Work survives a kill at every boundary, one fire record, no duplicate replies | 4, 6, 7 | Crash suites, reply-retry test |
 | B4 | No cross-org or hidden-intermediate leak | 3 | Policy suite |
-| H1 | Slack eligibility, deletion contract, `ledger:` scope shredding | 3, 4 | Slack writer tests, crypto test |
-| H2 | Run credential scope, attribution or draft, budget races, origin filter, leased watcher resumes from its cursor | 6, 7 | Runner suite, capability test, real-Codex receipts |
+| H1 | Slack records only chosen channels, the deletion contract, `ledger:` scope shredding per source and per channel | 3, 4 | Slack source tests, crypto test |
+| H2 | Run credential scope, attribution or draft, concurrency and safeguard races, origin filter, leased watcher resumes from its cursor | 6, 7 | Runner suite, capability test, real-Codex receipts |
 | H3 | No workspace code in the ledger | 2 | Boundary test, Biome fixture, bundle check |
 | H4 | Ledger bootstraps and migrates on its own, old revision runs on the new schema | 9 | Compatibility receipt against the live production revision, recorded in the phase PR as a hard phase 9 exit-gate item (9.2); staging deploy |
 | H5 | Matrix complete with owners | 1 | Receipts in the phase PR |
-| H6 | Raw verify, replay, conflicts, quotas, egress | 4, 6 | Scheme vectors, quota and egress tests |
+| H6 | Raw verify, replay, conflicts, rate limits and source quotas, egress | 4, 6 | Scheme vectors, rate-limit and egress tests |
 | M1 | Layers wire, schemas are bounded, contracts round-trip | 3, 5 | Typecheck, round-trip suite |
 | M2 | Snapshot cursors, index plans, measured p95 | 3, 9 | Paging test, `EXPLAIN`, load test |
 | M3 | Frames shared, controllers app-local | 2, 8 | Screenshots in both apps |
@@ -1094,12 +1176,12 @@ The boards are built (§15). This phase is the swap.
 | L1 | Link tier shown, `people:link` enforced, camelCase | 3, 5 | Scope matrix, contract tests |
 | L2 | Workspace guides preserved | 10 | Link check |
 | T1 | The tail loses 0 commits under concurrent writers, and snapshots pin event versions, links, membership and identity | 3, 4 | Tail, remap and version Postgres tests |
-| T2 | Two-step search p95 < 200 ms, and truncation ≤ 1% at the load-test scale | 9 | Load test at 1M and 10M |
-| T3 | Linking gate (§5.3): trusted-bridge precision ≥ 98%, no cross-org or cross-repo joins, no decoy merges, 100% work-item coverage, `currentView` order-independent, pair blocking | 4b | Eval suite and §5.4 tests |
-| T4 | Triggers follow bridges only, fire once per cause, compensate on retraction, and never re-fire after a judge outage | 6 | Trigger and outage tests |
+| T2 | Two-step search with the 80 ms box: p95 < 200 ms, truncation ≤ 1% of searches, and "search older" reaches every exact result | 9 | Load test at 1M and 10M |
+| T3 | Linking gate (§5.3): trusted-bridge precision ≥ 98%, no cross-org or cross-repo joins, no decoy merges, 100% work-item coverage, auto-accepted precision ≥ 98% per relation class at its bar, `currentView` order-independent, pair blocking | 4b | Eval suite and §5.4 tests |
+| T4 | Triggers follow bridges only, and `auto` links only when opted in, fire once per cause, compensate on retraction, and never re-fire after a judge outage | 6 | Trigger and outage tests |
 | T5 | Jev stays off until the subprocessor is listed and ZDR confirmed, and prompts carry no raw emails | 5b | Setting test, prompt snapshot test |
 
-## 18. Risks, open decisions and what is unverified
+## 18. Risks, decisions and what is unverified
 
 ### 18.1 Risks
 
@@ -1108,42 +1190,53 @@ The boards are built (§15). This phase is the swap.
 | A Better Auth upgrade changes how the plugin `schema` option maps tables | Agent | Pin the version. `97-two-issuers` runs on every auth upgrade |
 | Codex ignores the idempotency key or changes its API | Agent | The capability test blocks selection. Capy becomes the fallback once 7.6 passes |
 | A provider console step is missed and connections break | Charlie | Matrix receipts, old URLs kept for 30 days |
-| Slack terms or a customer objects to full text | Charlie | The org admin's switch and the deletion contract. Full text is the default once the writer is on. A pointer-only mode would be a new decision, not built for launch |
-| Spend runaway from loops or fan-out | Agent | Origin filter, durable reservations per pool, spend alert at 80% |
+| Slack's terms or a customer objects to full text | Charlie | Per-channel choice with an in-channel notice, the deletion contract, no model training on Slack data (§8, Slack). A pointer-only mode would be a new decision, not built for launch |
+| Slack's 2025 terms call the Marketplace the only appropriate channel for commercially distributing an app, and a listing needs 10 active workspaces and up to 10 weeks of review | Charlie | A narrow bot-only app built to pass review. Submit as soon as 10 workspaces are active. Selling before the listing is Charlie's call |
+| Backfill before the listing is slow (one history call a minute, 15 messages each) | Agent | A 7-day default, the estimate shown before confirming, progress after. Live capture is unaffected |
+| Spend runaway from loops or fan-out | Agent | Origin filter and depth cap, run concurrency and cool-downs, and the internal spend safeguard with its page (§11) |
 | Renames break the desktop release or Vercel builds | Agent | 2e is its own PR, with a preview build and a desktop dry run before merge |
 | Shared auth tables migrate under the ledger | Agent | Only the workspace deploy owns them, plus the compatibility test |
-| Search: an old-but-common term absent from the newest 2,000 rows was observed at 150–206 ms (not a bound), overrunning a 120 ms box, and truncation may grow with history | Agent | Two-step search with an 80 ms box (an unmeasured default), the load test at 10M, and the ClickHouse trigger in §7.3 |
+| Search: an old-but-common term absent from the newest 2,000 rows was observed at 150–206 ms with a 120 ms box (not a bound). How far the decided 80 ms box overruns, and how often it truncates as history grows, is unmeasured | Agent | "Search older" keeps each request inside the box, the load test at 10M (T2), and the ClickHouse trigger in §7.3 |
 | The linker falls behind a saturated hot org (1.0–1.8k link rows/s against 4.6k needed; a backlog of 14,200 events after 10 s with 2 writers, 24,800 with 4) | Agent | One batched write per catch-up; backfills in larger batches; linker lag alerted in the load test |
-| Linking precision on real traffic is unknown, and the lab corpus and the linker's hard set are synthetic | Agent | Suggestions only for `inferred`, the eval gate, human rejection rate per version, auto-accept earned per tenant (§18.2) |
+| Linking precision on real traffic is unknown, and the lab corpus and the linker's hard set are synthetic | Agent | Suggestions for `inferred`; auto-accept only above high fixed bars, behind the eval gate and the per-version stop (§5.3); the human rejection rate per version |
 | Identifier-free threads are almost never linked (paraphrase recall 1 of 40) | Charlie | Shortlist recall measured on real labels; a semantic arm only if it calls for it (§18.2) |
 | Branch names reused in one repo leak false joins (3 trusted in 4,158 events at `d31a54f`) | Agent | Branch-name joins are suggestions only; a commit joins only the PR open on its branch at commit time; reused-branch decoys in the gate |
 | The linker runs in memory over a whole org (about 16 KB of process memory per event), which doesn't scale to 10M | Agent | Phase 4b runs it incrementally from persisted indexes on the tail |
-| Jev adds cost and disclosure without proven gain | Charlie | Opt-in, off until the privacy gate, budget cap, kill switch. The design works without it |
+| Jev adds cost and disclosure without proven gain | Charlie | Opt-in, off until the privacy gate, the internal spend safeguard and its switch. The design works without it |
 | A wrong `extracted` or `asserted` bridge merges unrelated work | Agent | Tier shown on every link, pair rejection splits at once, decoy suite in the gate |
 | Same-org writers serialize on the watermark, capping one hot org's ingest | Agent | Measure in the load test; batch appends; per-org rate limits already sit below the measured rate |
 
-### 18.2 Open decisions, with defaults
+### 18.2 Decisions and defaults
 
-| Decision | Recommended default |
+**Decided by Charlie (2026-12-04).**
+
+| Question | Decision | Where |
+|---|---|---|
+| Slack capture at signup | A ledger Slack app in which people choose channels; nothing is recorded by default | §8, Slack |
+| How guessed links are used | Auto-accept above a fixed, conservative bar per relation class, written as `auto`; triggers follow `auto` only when they opt in | §4.1, §5.3 |
+| First paid plan limits | None for now. Everything is metered, and everything is kept | §7.5, §11 |
+| Search worst case | An 80 ms box plus "search older" | §7.3 |
+
+**Defaults this plan adopts.** Charlie can change any of them, and none blocks a phase.
+
+| Decision | Default |
 |---|---|
 | Who `reply` posts as when the owner can't be proven | Save it as a draft for the owner. An Avazal app identity per provider comes later |
 | Second harness after Codex | Capy, after 7.6 adds model choice and proves its `requestId` dedupes creates |
-| Plan limits: runs per day, spend cap, events per day, retention | 50 runs a day, $50 a month, 50k events a day, 13 months, per org on the first plan |
 | The workspace's Mintlify guides | Keep the connect and MCP guides next to Scalar on `api.work.avazal.com`, and redirect the rest |
 | The Add-source menu and the Chains and People list boards | Drawn in #1218's Paper file. New states for suggestions and AI linking are drawn before phase 8.4 |
-| Whether the Slack writer starts off or on for a new org. Either way, once it is on it stores full message text, as Charlie decided | Off until an admin turns it on, because it sends every public channel's messages to a new product |
-| Confidence use: A (suggestions only, confidence shown), B (auto-accept above a calibrated bar), C (A, with auto-accept earned per tenant and relation). Weighted membership was rejected | C, as the linker owner recommends: everyone starts on A, and a tenant and relation graduate to B when the lower 95% bound of confirms ÷ (confirms + rejects) is ≥ 0.97 over ≥ 200 decisions. B on raw Jev scores is unsafe (76.9% precise at 0.8) |
 | Jev client | Decided: one small workspace-free Jev package, extracted from `packages/ai` in phase 5b.1 and used by both `packages/ai` and `packages/ledger`, with no duplicate. #1221's copy in `packages/ledger` is spike-only, and #1220's proposal to keep it is not adopted |
 | Paraphrase recall (1 of 40) | Don't fund embedding retrieval yet. Measure shortlist recall on labelled real traffic first, and add a bounded semantic arm only if it calls for it; until then identifier-free threads need a person or an agent to link them |
 | The AI linking setting | Off and unavailable until typesafe.ai is listed and ZDR confirmed, then admin opt-in |
 | Identity auto-apply | Verified only |
 | Work close rule | Ticket done, else all `part_of` PRs merged or closed. `settled` follows pending judgements |
-| Search worst case | An 80 ms time box with "search older", rather than always exact (158–185 ms p95 at 1M, 29 s at 10M on a common term). 80 ms is a default nobody has measured |
-| Linking budget (per-org Jev cap) | $0.50 per org per day, then 2× the org's trailing daily p95 once it has history. Hitting the cap alerts the org admin |
 | MCP tool rename | `chain` becomes `work` before launch |
 | What happens when a fire's cause is retracted | For a fire whose dispatch outcome is `sent` or `unknown`, or that is claimed with no outcome yet (counted as `unknown`), write a `compensate` row and append `avazal.trigger.compensated` for a trigger or the UI to act on; a `not_sent` fire needs none. Nothing reverses an external effect automatically |
 | Linking gate bars (§5.3) | As proposed there |
 | Batching Jev | One candidate group per call. Revisit only with per-shape calibration |
+| Slack details | A separate "Avazal Ledger" app; admins choose channels unless the org allows members; 7-day backfill; 30 days from uninstall to shredding; no private, shared or DM conversations in v1 (§8, Slack) |
+| Internal spend safeguard | $10 per org per day on fit checks and Jev, operator-only (§11) |
+| Auto-accept bars | `cluster` 0.97, `shared` 0.95, `context` never, with the org switch on by default (§5.3) |
 
 ### 18.3 Still unverified
 
@@ -1156,9 +1249,10 @@ The boards are built (§15). This phase is the swap.
 - **Not fully recorded.** One aborted linker run's Jev spend is unknown, with no hard bound, so every dollar figure is a synthetic estimate rather than a ceiling. The 209 paired batching scores weren't kept, only their aggregates.
 - **Not independently reproduced.** Opus's search variant timings (4.3 / 19.5 ms and 90 ms) came from one auditor.
 - **Not rerun.** The lab's results apply to linker `4a002ae` only. Its scenario scores, decoy failures, identity holdout, cost estimates, and the live Jev and 1M findings were not rerun on the final linker or data model, so neither the rejection fixes nor the shared seq state is yet shown to close the native-versus-projection gap end to end.
-- **Never exercised by the lab.** Concurrent budget reservation and cross-org batching: the lab's campaign was one org, one group and serialized, so these are a gap of their own, not a rerun to do.
-- **Not measured at all.** The 80 ms search box (a default), checkpoint stalls and GIN maintenance under write load, chain, timeline, work and trigger reads at 10M (estimates; only search was measured there), chain reads over `edges` with linker and membership rows, many-org concurrency, cold cache, retention vacuum, edge as-of ranges on their own, encryption overhead, the cost of sealing, real adapter verification, incremental linking, the open-work-items judge lever, a cheaper-model (Haiku) comparison, Jev latency and quality on real data, real-traffic calibration, extraction and identity quality on real payloads, and the per-1k cost on real traffic.
+- **Never exercised by the lab.** Concurrent spend reservation and cross-org batching: the lab's campaign was one org, one group and serialized, so these are a gap of their own, not a rerun to do.
+- **Not measured at all.** The decided 80 ms search box and "search older", the precision of `auto` links above 0.95 (the §5.3 bars are set without that evidence), checkpoint stalls and GIN maintenance under write load, chain, timeline, work and trigger reads at 10M (estimates; only search was measured there), chain reads over `edges` with linker and membership rows, many-org concurrency, cold cache, retention vacuum, edge as-of ranges on their own, encryption overhead, the cost of sealing, real adapter verification, incremental linking, the open-work-items judge lever, a cheaper-model (Haiku) comparison, Jev latency and quality on real data, real-traffic calibration, extraction and identity quality on real payloads, and the per-1k cost on real traffic.
 - **Not confirmed.** TypeSafe retention and ZDR on our account.
+- **Slack, from docs only.** Nothing in the Slack design has run against Slack; the scopes, events and limits come from Slack's docs (§8, Slack). Unconfirmed: which signal a bot with only `channels:*` scopes gets when a channel goes private (hence the daily check), whether `channel_left` reaches a removed bot (hence the `not_in_channel` handling), whether the app's own development workspace counts as internal and keeps the old history limits, the Enterprise org-wide install and routing, and the backfill time estimate.
 - **Lab-only limits** that the production design must not inherit. The projection uses a looser schema, ignores producer work items, trusts extracted grouping edges (in the decoys each mode emitted three false-positive edges: two non-grouping mentions and one grouping edge from a recycled branch), blocks only the exact relation, pages on a lab-local revision, and finds asks with a regex after the last commit.
 
 ## 19. Audit resolutions
@@ -1171,10 +1265,10 @@ The later cross-model audits (GPT-6.2 Sol and Claude Opus 5.5) of the spikes cha
 
 | PR / branch | Head | What it holds | Status |
 |---|---|---|---|
-| #1217 `hoplite/himera-3243bb3a--ledger-api` | [`a6dd6e7`][spikes] | Standalone Effect ledger on Postgres (`packages/ledger`, `apps/ledger-api`): store port, four reads, append, trigger CRUD, OpenAPI and MCP from one schema. Benches at 100k and 1M: reads, chain strategies, fan-out, index alternatives, writes, concurrent search, trusted traversal precision, the P0 deploy predicate | Final, draft |
-| #1221 `hoplite/ledger-linking` | [`e29036f`][linking] | [`linking.md`][linking]: research, design, confidence options, the Jev cost model, scenarios, the hard-set results and the audit before/after table. The linker in [`packages/ledger/src/links`][linker] (extraction, blocking, scoring, Jev and fake judges, budget and cache, revision, membership, identity), the hard set in `bench/fixtures/linking`, and the eval, audit, 100k-fixture and real-Jev runs in `bench/linking` | Final, draft. `e29036f` is a docs-only cost-basis fix on `d31a54f`. Verified by Sol and passed by Opus. The lab's results are on its earlier head `4a002ae` |
-| #1220 `hoplite/selinous-afc8defe--ledger-data-model` | [`c03132f`][dm] | Data model v2: [DDL][dmsql], the `data-model-*` benches for links, reads, triggers, search and tail at 1M, the scenario rows, and the confidence options. Stacked on #1217 `a6dd6e7` | Final, draft. `c03132f` is a docs-only change on `81589c8` that labels the spike-level and open items, the test count and the 10M worst case. Sol reproduced search, tail, snapshot and triggers, and Opus passed it; the rest is owner-measured. No tests added (ledger package 11/11 with Postgres, 6 pass and 5 skip without a DB). One seq, the compensation event and the trigger cursor are spike-level designs. The lab was not rerun on it |
-| #1219 `hoplite/lilaia-1ddb3f4c` | [`721b2dc`][lab] | Scenario lab: cases A to H at 100k and a 1M sample, four modes on the pinned linker, the identity holdout, metered Jev usage and the cost estimates. Results JSONs in `packages/ledger/scenarios/results` | Final, draft |
+| #1217 `hoplite/himera-3243bb3a--ledger-api` | [`a6dd6e7`][spikes] | Standalone Effect ledger on Postgres (`packages/ledger`, `apps/ledger-api`): store port, four reads, append, trigger CRUD, OpenAPI and MCP from one schema. Benches at 100k and 1M: reads, chain strategies, fan-out, index alternatives, writes, concurrent search, trusted traversal precision, the P0 deploy predicate | Final, closed unmerged (branch kept, so SHA permalinks hold) |
+| #1221 `hoplite/ledger-linking` | [`e29036f`][linking] | [`linking.md`][linking]: research, design, confidence options, the Jev cost model, scenarios, the hard-set results and the audit before/after table. The linker in [`packages/ledger/src/links`][linker] (extraction, blocking, scoring, Jev and fake judges, budget and cache, revision, membership, identity), the hard set in `bench/fixtures/linking`, and the eval, audit, 100k-fixture and real-Jev runs in `bench/linking` | Final, closed unmerged (branch kept, so SHA permalinks hold). `e29036f` is a docs-only cost-basis fix on `d31a54f`. Verified by Sol and passed by Opus. The lab's results are on its earlier head `4a002ae` |
+| #1220 `hoplite/selinous-afc8defe--ledger-data-model` | [`c03132f`][dm] | Data model v2: [DDL][dmsql], the `data-model-*` benches for links, reads, triggers, search and tail at 1M, the scenario rows, and the confidence options. Stacked on #1217 `a6dd6e7` | Final, closed unmerged (branch kept, so SHA permalinks hold). `c03132f` is a docs-only change on `81589c8` that labels the spike-level and open items, the test count and the 10M worst case. Sol reproduced search, tail, snapshot and triggers, and Opus passed it; the rest is owner-measured. No tests added (ledger package 11/11 with Postgres, 6 pass and 5 skip without a DB). One seq, the compensation event and the trigger cursor are spike-level designs. The lab was not rerun on it |
+| #1219 `hoplite/lilaia-1ddb3f4c` | [`721b2dc`][lab] | Scenario lab: cases A to H at 100k and a 1M sample, four modes on the pinned linker, the identity holdout, metered Jev usage and the cost estimates. Results JSONs in `packages/ledger/scenarios/results` | Final, closed unmerged (branch kept, so SHA permalinks hold) |
 | #1218 (merged) | [`8177c55`][web] | `apps/ledger-web` on a mock transport, with the Paper-parity suite | Merged |
 | Shared audit evidence | — | `sc_026f2b701e1f42948b2bd0cb5764ff605ba40dea7a2861d7093934627171cc15` (tail gap), `sc_85956a5b0b6bb4d773442d2fd12d04d1f566aedf15dcd00d7aa9d3034756719c` (1M search rerun), `sc_3467019ee292e810e5a0683ae79e57802df13da9cf2152eaaa6f50090fe3f09d` and `sc_afa886c4c79bd1f27afed8b077715e54e3fb35176a35eba54696b12e3d968e9e` (linker probes at `72cfee6`), `sc_bbf6915a871449425efdc7791e2b8c5eb7f5e0f0fe234bd86a4d612843be7864` (Jev batching), `sc_80b154259c8f72e1fd729f675dae5434f54ab2f8282d1c8b4bf0488614cdc283`, `sc_cac427d6474cfacdc3f452b93f6f5f50d71ec41945468050a01706ebbcfd528a` and `sc_56cdd4e2b61bc61d49f73a86f04278be2b6d46a13efd730500d9ad1cd1678458` (lab reproduction), `sc_087b4438048179c0b8a5f9a58c47dd886679d6249d2031d8d0114207965acdbc` (data-model search and tail), `sc_8f899fd07b4155c772eeb2f2b55718b961b659679bf9cf96a6c04fc25db04437` (lab final), `sc_9aab31bb22f5b128f84360e6ec88e1d17717a9cd2aa301e1ca4e3f1a1609f45e` (linker 100k fixture and real-Jev sample) | Swarm context |
 
@@ -1185,3 +1279,23 @@ The later cross-model audits (GPT-6.2 Sol and Claude Opus 5.5) of the spikes cha
 [dmsql]: https://github.com/charlietlamb/avazal/blob/c03132fad0cd5d880fd519c6d30478d39a0e9395/packages/ledger/bench/data-model-schema.sql
 [lab]: https://github.com/charlietlamb/avazal/blob/721b2dc61ec87262d9b0d2d1c7b25b9374c669bc/docs/ledger/scenarios.md
 [web]: https://github.com/charlietlamb/avazal/tree/8177c55688e1d2364b871a7bf2c03d5a070ed199/apps/ledger-web
+
+[sl-events]: https://docs.slack.dev/apis/events-api/
+[sl-history]: https://docs.slack.dev/reference/methods/conversations.history
+[sl-join]: https://docs.slack.dev/reference/methods/conversations.join
+[sl-leave]: https://docs.slack.dev/reference/methods/conversations.leave
+[sl-oauth]: https://docs.slack.dev/authentication/installing-with-oauth
+[sl-home]: https://docs.slack.dev/surfaces/app-home
+[sl-multi]: https://docs.slack.dev/reference/block-kit/block-elements/multi-select-menu-element
+[sl-changed]: https://docs.slack.dev/reference/events/message/message_changed
+[sl-deleted]: https://docs.slack.dev/reference/events/message/message_deleted
+[sl-private]: https://docs.slack.dev/reference/events/message/channel_convert_to_private
+[sl-joined]: https://docs.slack.dev/reference/events/member_joined_channel
+[sl-left]: https://docs.slack.dev/reference/events/channel_left
+[sl-org]: https://docs.slack.dev/enterprise/organization-ready-apps
+[sl-rate]: https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps
+[sl-rate-faq]: https://docs.slack.dev/changelog/2025/06/03/rate-limits-clarity
+[sl-limits]: https://docs.slack.dev/apis/web-api/rate-limits
+[sl-review]: https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide
+[sl-terms]: https://slack.com/terms-of-service/api
+[sl-recap]: https://slack.dev/changelog-recap-april-june-2025/
