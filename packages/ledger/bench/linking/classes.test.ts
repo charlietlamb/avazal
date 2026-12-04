@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { type ClassDecision, type ClassRun, classReport } from "./classes";
+import { devLabels } from "./fit";
 import { truthOf } from "./truth";
 
 const thread = "slack:T1/C1/1700000000.000001";
@@ -26,6 +27,13 @@ const truth = truthOf(
         to: pr1,
         rel: "discusses",
         evidence: "url",
+        workItem: "w1",
+      },
+      {
+        from: pr2,
+        to: pr1,
+        rel: "refs",
+        evidence: "stacked on",
         workItem: "w1",
       },
     ],
@@ -78,6 +86,54 @@ describe("exact-edge scoring", () => {
     const c = report({ decisions: [pick(pr1, "touches")] });
     expect(c?.links.recall).toBe(0);
     expect(c?.links.endpointRecall).toBe(1);
+  });
+
+  test("a stored refs label is kept, not replaced by the class relation", () => {
+    expect(truth.edge(pr2, "refs", pr1)).toBe(true);
+    expect(truth.edge(pr2, "implements", pr1)).toBe(false);
+    expect(truth.edge(pr2, "discusses", pr1)).toBe(false);
+  });
+
+  test("dev fit labels need the exact direction and relation", () => {
+    const at = (source: string, rel: ClassDecision["rel"], target: string) => ({
+      source,
+      rel,
+      target,
+    });
+    const dev = truthOf(
+      {
+        actors: [],
+        workItems: [
+          {
+            id: "w1",
+            orgId: "org",
+            split: "dev",
+            category: "feature",
+            decoy: false,
+            events: [],
+            subjects: [thread, pr1, pr2],
+          },
+        ],
+        links: [
+          {
+            from: thread,
+            to: pr1,
+            rel: "discusses",
+            evidence: "url",
+            workItem: "w1",
+          },
+        ],
+      },
+      new Map()
+    );
+    expect(
+      devLabels(dev, [
+        at(thread, "discusses", pr1),
+        at(pr1, "discusses", thread),
+        at(thread, "touches", pr1),
+        at(thread, "discusses", pr2),
+      ]).map((d) => d.label)
+    ).toEqual([true, false, false, false]);
   });
 
   test("the labelled edge is a hit", () => {

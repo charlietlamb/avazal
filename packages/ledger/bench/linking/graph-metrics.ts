@@ -4,7 +4,7 @@ import type { OrgMember } from "../../src/links/identity";
 import type { LinkInput } from "../../src/links/link-input";
 import type { LinkRow } from "../../src/links/linker";
 import { clusterRels, sharedRels } from "../../src/links/policy";
-import { calibration, groupBest } from "./calibration";
+
 import { bump, type Count, ratio, summarize } from "./tally";
 import type { Split, Truth } from "./truth";
 
@@ -14,7 +14,6 @@ export interface Evaluated {
 }
 
 const strongTiers = new Set(["verified", "asserted", "extracted", "confirmed"]);
-const thresholds = [0.5, 0.6, 0.7, 0.8, 0.9, 0.95] as const;
 
 const relClass = (rel: string) => {
   if (clusterRels.has(rel as never)) {
@@ -23,7 +22,7 @@ const relClass = (rel: string) => {
   return sharedRels.has(rel as never) ? "shared" : "context";
 };
 
-const isCorrect = (truth: Truth, from: string, to: string, cls: string) =>
+const sameWork = (truth: Truth, from: string, to: string, cls: string) =>
   truth.sameItem(from, to) ||
   truth.sameShared(from, to) ||
   (cls !== "bridge" && truth.touches(from, to));
@@ -91,7 +90,7 @@ const bcubed = (
   };
 };
 
-export const evaluate = (
+export const graphMetrics = (
   result: Evaluated,
   inputs: readonly LinkInput[],
   truth: Truth,
@@ -102,8 +101,8 @@ export const evaluate = (
   const subjectOf = (ref: string) => subjects.get(ref) ?? ref;
   const inSplit = (subject: string) =>
     split === undefined || truth.splitOf(subject) === split;
-  const edges = new Map<string, Count>();
-  const methods = new Map<string, Count>();
+  const byTier = new Map<string, Count>();
+  const byMethod = new Map<string, Count>();
   const identity = new Map<string, Count>();
   const strong: Edge[] = [];
   const weak: Edge[] = [];
@@ -132,10 +131,10 @@ export const evaluate = (
       continue;
     }
     const cls = relClass(rel);
-    const ok = isCorrect(truth, from, to, cls);
-    bump(edges, `${tier}/${cls}`, ok);
+    const ok = sameWork(truth, from, to, cls);
+    bump(byTier, `${tier}/${cls}`, ok);
     const key = `${tier}/${method}/${cls}`;
-    bump(methods, key, ok);
+    bump(byMethod, key, ok);
     const sample = mistakes.get(key) ?? [];
     if (!ok && sample.length < 3) {
       sample.push({
@@ -155,12 +154,12 @@ export const evaluate = (
     roots.add(trusted.find(decision.source));
     considered.set(decision.target, roots);
   }
-  const recall = new Map<
+  const reach = new Map<
     string,
     { total: number; trusted: number; suggested: number; blocked: number }
   >();
   for (const link of links) {
-    const entry = recall.get(link.evidence) ?? {
+    const entry = reach.get(link.evidence) ?? {
       total: 0,
       trusted: 0,
       suggested: 0,
@@ -176,34 +175,9 @@ export const evaluate = (
     entry.suggested += Number(
       suggested.find(link.fromSubject) === suggested.find(link.to)
     );
-    recall.set(link.evidence, entry);
+    reach.set(link.evidence, entry);
   }
   const decisions = result.decisions.filter((d) => inSplit(d.source));
-  const conclusive = decisions.filter(
-    (d) => d.stage !== "abstain" && d.stage !== "judge-failed"
-  );
-  const best = groupBest(conclusive);
-  const sweep = thresholds.map((t) => {
-    const kept = best.filter((d) => d.final >= t);
-    const covered = clustersOver([
-      ...strong,
-      ...kept.map(
-        (d): Edge => ({ from: d.source, to: d.target, rel: "discusses" })
-      ),
-    ]);
-    const found = links.filter(
-      (link) => covered.find(link.fromSubject) === covered.find(link.to)
-    ).length;
-    return {
-      threshold: t,
-      suggestions: kept.length,
-      precision: ratio(
-        kept.filter((d) => truth.edge(d.source, d.rel, d.target)).length,
-        kept.length
-      ),
-      linkRecall: ratio(found, links.length),
-    };
-  });
   const universe = [...new Set(inputs.map((input) => input.subject))].filter(
     (subject) => truth.itemsOf(subject).size > 0 && inSplit(subject)
   );
@@ -212,17 +186,17 @@ export const evaluate = (
     (actor) => actor.personId !== null && !known.has(actor.actor)
   );
   return {
-    edges: summarize(edges),
-    methods: summarize(methods),
-    mistakes: Object.fromEntries(mistakes),
-    recall: Object.fromEntries(
-      [...recall.entries()].map(([evidence, entry]) => [
+    sameWorkByTier: summarize(byTier),
+    sameWorkByMethod: summarize(byMethod),
+    notSameWork: Object.fromEntries(mistakes),
+    reach: Object.fromEntries(
+      [...reach.entries()].map(([evidence, entry]) => [
         evidence,
         {
           ...entry,
-          blockedRecall: ratio(entry.blocked, entry.total),
-          trustedRecall: ratio(entry.trusted, entry.total),
-          suggestedRecall: ratio(entry.suggested, entry.total),
+          blockedReach: ratio(entry.blocked, entry.total),
+          trustedReach: ratio(entry.trusted, entry.total),
+          suggestedReach: ratio(entry.suggested, entry.total),
         },
       ])
     ),
@@ -236,21 +210,6 @@ export const evaluate = (
         ).size,
       ])
     ),
-    calibration: {
-      pairs: calibration(
-        conclusive.map((d) => ({
-          p: d.final,
-          label: truth.edge(d.source, d.rel, d.target),
-        }))
-      ),
-      best: calibration(
-        best.map((d) => ({
-          p: d.final,
-          label: truth.edge(d.source, d.rel, d.target),
-        }))
-      ),
-    },
-    sweep,
     workItems: {
       trusted: bcubed(trusted, universe, truth),
       withSuggestions: bcubed(suggested, universe, truth),

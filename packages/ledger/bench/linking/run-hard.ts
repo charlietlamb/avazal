@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { type LinkerOptions, runLinker } from "../../src/links/linker";
 import { makeHardSet } from "../fixtures/linking/hard-set";
 import { type Corpus, type World, worldOf } from "./corpus";
-import { evaluate } from "./evaluate";
+import { graphMetrics } from "./graph-metrics";
 import type { Split } from "./truth";
 
 export interface HardRunOptions {
@@ -27,7 +27,7 @@ export const runOn = (world: World, options: HardRunOptions = {}) =>
       members: world.set.people,
     });
     const ms = performance.now() - started;
-    const score = (split?: Split) =>
-      evaluate(result, world.inputs, world.truth, world.set.people, split);
-    return { result, ms, score };
+    const graph = (split?: Split) =>
+      graphMetrics(result, world.inputs, world.truth, world.set.people, split);
+    return { result, ms, graph };
   });

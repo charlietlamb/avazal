@@ -8,9 +8,9 @@
     "thread→pr": {}
   },
   "latency": {
-    "linkerMs": 1662,
+    "linkerMs": 1562,
     "embedMs": 0,
-    "linkerMsPer1kEvents": 360,
+    "linkerMsPer1kEvents": 339,
     "unembeddedDecisions": 0,
     "failedCalls": 0,
     "failures": {}
@@ -22,7 +22,7 @@
     "thread→pr": null
   },
   "plattEce": {
-    "thread→pr": 0.112
+    "thread→pr": 0.0074
   },
   "dev": {
     "split": "dev",
@@ -43,44 +43,39 @@
     "classes": {
       "thread→pr": {
         "suggested": 16,
-        "precision": 0.625,
-        "ci95": [0.3864, 0.8152],
+        "precision": 0,
+        "ci95": [0, 0.1936],
         "unembedded": 0,
         "links": {
           "total": 111,
           "trusted": 0,
-          "found": 10,
+          "found": 0,
           "endpoints": 10,
-          "shortlisted": 55,
+          "shortlisted": 0,
           "open": 111,
-          "recall": 0.0901,
+          "recall": 0,
           "endpointRecall": 0.0901,
-          "inferredRecall": 0.0901,
-          "shortlistRecall": 0.4955
+          "inferredRecall": 0,
+          "shortlistRecall": 0
         },
         "paraphrase": {
           "total": 92,
           "trusted": 0,
-          "found": 9,
+          "found": 0,
           "endpoints": 9,
-          "shortlisted": 42,
+          "shortlisted": 0,
           "open": 92,
-          "recall": 0.0978,
+          "recall": 0,
           "endpointRecall": 0.0978,
-          "inferredRecall": 0.0978,
-          "shortlistRecall": 0.4565
+          "inferredRecall": 0,
+          "shortlistRecall": 0
         },
-        "lost": {
-          "judged:judge-no": 40,
-          "judged:judge-yes": 2,
-          "abstain": 2,
-          "accept": 1
-        },
+        "lost": {},
         "trustedOtherRel": {},
         "calibration": {
           "n": 88,
-          "brier": 0.2076,
-          "ece": 0.0872
+          "brier": 0.1395,
+          "ece": 0.3113
         },
         "wrong": [
           {
@@ -100,6 +95,22 @@
             "stage": "accept"
           },
           {
+            "source": "slack:TAVZ/CENG/1793629998.000112",
+            "target": "github:charlietlamb/avazal/pull/79",
+            "rel": "discusses",
+            "final": 0.521264034554362,
+            "feature": 0.21758508188625053,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1794413022.000215",
+            "target": "github:charlietlamb/avazal/pull/214",
+            "rel": "discusses",
+            "final": 0.9083948229511585,
+            "feature": 0.8038178013290043,
+            "stage": "judged"
+          },
+          {
             "source": "slack:TAVZ/CENG/1794920653.000353",
             "target": "github:charlietlamb/avazal/pull/355",
             "rel": "discusses",
@@ -116,6 +127,14 @@
             "stage": "accept"
           },
           {
+            "source": "slack:TAVZ/CENG/1795001020.000405",
+            "target": "github:charlietlamb/avazal/pull/401",
+            "rel": "discusses",
+            "final": 0.5935590363951376,
+            "feature": 0.8054465958031013,
+            "stage": "judged"
+          },
+          {
             "source": "slack:TAVZ/CENG/1795006529.000406",
             "target": "github:charlietlamb/avazal/pull/408",
             "rel": "discusses",
@@ -124,11 +143,67 @@
             "stage": "judged"
           },
           {
+            "source": "slack:TAVZ/CENG/1795086840.000438",
+            "target": "github:charlietlamb/avazal/pull/429",
+            "rel": "discusses",
+            "final": 0.6230575764581756,
+            "feature": 0.48978252354229546,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795104807.000447",
+            "target": "github:charlietlamb/avazal/pull/441",
+            "rel": "discusses",
+            "final": 0.6298508209869226,
+            "feature": 0.6492721862122989,
+            "stage": "judged"
+          },
+          {
             "source": "slack:TAVZ/CENG/1795265157.000483",
             "target": "github:charlietlamb/avazal/pull/541",
             "rel": "discusses",
             "final": 0.5665722724150553,
             "feature": 0.7840677909622353,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795368467.000616",
+            "target": "github:charlietlamb/avazal/pull/613",
+            "rel": "discusses",
+            "final": 0.6523481495318849,
+            "feature": 0.6342675064335925,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795373900.000627",
+            "target": "github:charlietlamb/avazal/pull/607",
+            "rel": "discusses",
+            "final": 0.7463048227162286,
+            "feature": 0.732103626171079,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795437391.000664",
+            "target": "github:charlietlamb/avazal/pull/663",
+            "rel": "discusses",
+            "final": 0.5964932322539157,
+            "feature": 0.68605699939527,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795461523.000686",
+            "target": "github:charlietlamb/avazal/pull/685",
+            "rel": "discusses",
+            "final": 0.5007082088930455,
+            "feature": 0.800904967393223,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795608041.000709",
+            "target": "github:charlietlamb/avazal/pull/704",
+            "rel": "discusses",
+            "final": 0.5170927318141467,
+            "feature": 0.5933803140215281,
             "stage": "judged"
           }
         ]
@@ -154,42 +229,39 @@
     "classes": {
       "thread→pr": {
         "suggested": 18,
-        "precision": 0.3333,
-        "ci95": [0.1628, 0.5625],
+        "precision": 0,
+        "ci95": [0, 0.1759],
         "unembedded": 0,
         "links": {
           "total": 120,
           "trusted": 0,
-          "found": 6,
+          "found": 0,
           "endpoints": 6,
-          "shortlisted": 46,
+          "shortlisted": 0,
           "open": 120,
-          "recall": 0.05,
+          "recall": 0,
           "endpointRecall": 0.05,
-          "inferredRecall": 0.05,
-          "shortlistRecall": 0.3833
+          "inferredRecall": 0,
+          "shortlistRecall": 0
         },
         "paraphrase": {
           "total": 94,
           "trusted": 0,
-          "found": 3,
+          "found": 0,
           "endpoints": 3,
-          "shortlisted": 32,
+          "shortlisted": 0,
           "open": 94,
-          "recall": 0.0319,
+          "recall": 0,
           "endpointRecall": 0.0319,
-          "inferredRecall": 0.0319,
-          "shortlistRecall": 0.3404
+          "inferredRecall": 0,
+          "shortlistRecall": 0
         },
-        "lost": {
-          "judged:judge-no": 39,
-          "judged:judge-yes": 1
-        },
+        "lost": {},
         "trustedOtherRel": {},
         "calibration": {
           "n": 91,
-          "brier": 0.2057,
-          "ece": 0.1478
+          "brier": 0.1513,
+          "ece": 0.3415
         },
         "wrong": [
           {
@@ -198,6 +270,14 @@
             "rel": "discusses",
             "final": 0.5923016070630726,
             "feature": 0.9115415220765353,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1795918317.000770",
+            "target": "github:charlietlamb/avazal/pull/769",
+            "rel": "discusses",
+            "final": 0.6916590585679414,
+            "feature": 0.8342114936285057,
             "stage": "judged"
           },
           {
@@ -249,6 +329,22 @@
             "stage": "judged"
           },
           {
+            "source": "slack:TAVZ/CENG/1796054143.001014",
+            "target": "github:charlietlamb/avazal/pull/1013",
+            "rel": "discusses",
+            "final": 0.5558471037942503,
+            "feature": 0.5616787807452379,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796122339.001043",
+            "target": "github:charlietlamb/avazal/pull/1031",
+            "rel": "discusses",
+            "final": 0.5920469991356914,
+            "feature": 0.6512921358791026,
+            "stage": "judged"
+          },
+          {
             "source": "slack:TAVZ/CENG/1796122891.001045",
             "target": "github:charlietlamb/avazal/pull/1048",
             "rel": "discusses",
@@ -265,6 +361,22 @@
             "stage": "judged"
           },
           {
+            "source": "slack:TAVZ/CENG/1796143331.001077",
+            "target": "github:charlietlamb/avazal/pull/1075",
+            "rel": "discusses",
+            "final": 0.5034594106161303,
+            "feature": 0.8436847102688272,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796144245.001080",
+            "target": "github:charlietlamb/avazal/pull/1078",
+            "rel": "discusses",
+            "final": 0.636894511403986,
+            "feature": 0.5686936913316433,
+            "stage": "judged"
+          },
+          {
             "source": "slack:TAVZ/CENG/1796166042.001102",
             "target": "github:charlietlamb/avazal/pull/1106",
             "rel": "discusses",
@@ -278,6 +390,14 @@
             "rel": "discusses",
             "final": 0.5841460938331454,
             "feature": 0.34405143478302813,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TAVZ/CENG/1796181150.001111",
+            "target": "github:charlietlamb/avazal/pull/1086",
+            "rel": "discusses",
+            "final": 0.5818508047921366,
+            "feature": 0.5426965913780676,
             "stage": "judged"
           },
           {

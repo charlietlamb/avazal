@@ -28,7 +28,7 @@ const program = Effect.gen(function* () {
   const fitted = process.argv.includes("--fit")
     ? yield* fitOnDev(world, { linker })
     : undefined;
-  const { result, ms, score } = yield* runOn(world, {
+  const { result, ms, graph } = yield* runOn(world, {
     linker: { ...linker, ...fitted },
   });
   return {
@@ -39,7 +39,7 @@ const program = Effect.gen(function* () {
     usage: result.usage,
     linkerMs: Math.round(ms),
     split,
-    score: score(split),
+    graph: graph(split),
   };
 });
 

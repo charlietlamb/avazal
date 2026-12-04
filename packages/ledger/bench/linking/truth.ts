@@ -57,7 +57,7 @@ const labelled = (
     ...link,
     cls,
     fromSubject: input?.subject ?? link.from,
-    rel: link.rel && link.rel !== "refs" ? link.rel : impliedRel(cls),
+    rel: link.rel ?? impliedRel(cls),
     source,
   };
 };

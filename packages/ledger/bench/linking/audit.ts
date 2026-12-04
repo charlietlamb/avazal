@@ -56,7 +56,7 @@ const withJudge = <A, E>(
   );
 
 const full = await withJudge(runOn(world), jevShaped);
-const all = full.score();
+const all = full.graph();
 const log: LogRow[] = [];
 appendRun(log, full.result);
 const live = inferredLive(log);
@@ -77,7 +77,7 @@ const cachedPages = await withJudge(
 );
 
 const methods = Object.fromEntries(
-  Object.entries(all.methods).filter(
+  Object.entries(all.sameWorkByMethod).filter(
     ([key]) =>
       key.includes("/branch") ||
       key.includes("/mentions") ||
