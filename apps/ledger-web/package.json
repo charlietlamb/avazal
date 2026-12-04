@@ -1,0 +1,47 @@
+{
+  "name": "@avazal/ledger-web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev --port 3105",
+    "build": "vite build",
+    "preview": "vite preview --port 3105",
+    "routes:generate": "bun scripts/generate-routes.ts",
+    "typecheck": "bun scripts/generate-routes.ts && tsc --noEmit --checkers 1",
+    "test": "bun test --pass-with-no-tests ./src",
+    "test:visual": "playwright test -c e2e/playwright.config.ts"
+  },
+  "dependencies": {
+    "@avazal/ui": "workspace:*",
+    "@base-ui/react": "catalog:",
+    "@fontsource-variable/geist-mono": "catalog:",
+    "@fontsource-variable/inter": "catalog:",
+    "@tanstack/react-form": "catalog:",
+    "@tanstack/react-query": "catalog:",
+    "@tanstack/react-router": "catalog:",
+    "@tanstack/react-virtual": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@babel/core": "catalog:",
+    "@playwright/test": "catalog:",
+    "@rolldown/plugin-babel": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@tanstack/router-generator": "catalog:",
+    "@tanstack/router-plugin": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "babel-plugin-react-compiler": "catalog:",
+    "pixelmatch": "8.0.0",
+    "pngjs": "7.0.0",
+    "@types/pngjs": "6.0.5",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

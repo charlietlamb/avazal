@@ -1,0 +1,59 @@
+import { cn } from "@avazal/ui/lib/utils";
+import type { EventView } from "@/api/contract/event";
+import type { SourceSummary } from "@/api/contract/source";
+import { SourceIcon } from "@/components/source-icon/source-icon";
+import { describeEvent } from "@/features/log/describe-event";
+import { LogActorAvatar } from "@/features/log/log-actor-avatar";
+import { LogRef } from "@/features/log/log-ref";
+import { LogSummary } from "@/features/log/log-summary";
+import { clockTime } from "@/lib/format-time";
+
+export function LogRowHeader({
+  event,
+  source,
+  expanded,
+  onToggle,
+}: {
+  readonly event: EventView;
+  readonly expanded: boolean;
+  readonly onToggle: (id: string) => void;
+  readonly source: SourceSummary;
+}) {
+  const summary = describeEvent(event);
+  const actor = event.person?.name.split(" ")[0] ?? source.name;
+  return (
+    <button
+      aria-expanded={expanded}
+      className="flex h-8.5 w-full shrink-0 cursor-default items-center rounded-[7px] px-2 text-left outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
+      onClick={() => onToggle(event.id)}
+      type="button"
+    >
+      <div
+        className={cn(
+          "w-13 shrink-0 font-mono text-xs/4",
+          expanded ? "text-ink-muted" : "text-ink-faint"
+        )}
+      >
+        {clockTime(event.occurredAt)}
+      </div>
+      <div className="flex w-7 shrink-0 items-center">
+        <SourceIcon className="rounded-[3px]" kind={source.kind} size={14} />
+      </div>
+      <div className="flex min-w-0 grow basis-0 items-center gap-1.5 overflow-clip">
+        <LogActorAvatar person={event.person} />
+        <div className="whitespace-pre font-medium text-ink text-label/4.5">
+          {actor}
+        </div>
+        {summary.verb ? (
+          <div className="whitespace-pre text-ink-muted text-label/4.5">
+            {summary.verb}
+          </div>
+        ) : null}
+        {summary.parts.map((part) => (
+          <LogSummary key={`${part.kind}:${part.text}`} part={part} />
+        ))}
+      </div>
+      <LogRef event={event} />
+    </button>
+  );
+}

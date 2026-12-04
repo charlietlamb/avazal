@@ -1,0 +1,28 @@
+import { IconButton as UiIconButton } from "@avazal/ui/components/buttons/icon-button";
+import { cn } from "@avazal/ui/lib/utils";
+import type { ComponentProps } from "react";
+import type { Glyph } from "@/components/icon/glyph";
+import { Icon } from "@/components/icon/icon";
+
+export function IconButton({
+  glyph,
+  size = 16,
+  className,
+  ...props
+}: Omit<ComponentProps<typeof UiIconButton>, "children" | "size"> & {
+  readonly glyph: Glyph;
+  readonly size?: number;
+}) {
+  return (
+    <UiIconButton
+      className={cn(
+        "size-7 cursor-default rounded-[7px] focus-visible:bg-alpha-4 focus-visible:ring-0",
+        className
+      )}
+      size="md"
+      {...props}
+    >
+      <Icon glyph={glyph} size={size} />
+    </UiIconButton>
+  );
+}
