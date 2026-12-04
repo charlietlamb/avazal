@@ -13,7 +13,7 @@ Decisions the boards carry:
 - Every list row is one line, 36px (`h-9`), no dividers, `alpha-4` hover fill, actions only on hover in a reserved fixed-width slot so nothing moves (`List.Actions`). App buttons and resolved states ("Approved by Sarah Kim · 11:20 AM", "Done · Undo") are content, not hover actions: pass `always`.
 - Times are 12-hour (`chatClock`, `activityTime`: "10:52 AM", "Thu").
 - The list starts 8px under the tabs (`HomeBody` `pt-2`). No heading repeats the tab name. Day groups (Today, Yesterday, Monday) where the board shows them.
-- Unread is a 6px `brand` dot (`List.Mark` → `Badge variant="dot"`) and, where a count shows, a `Badge variant="count"`. Never the `unread` token in these rows.
+- Unread is a 6px `brand` dot (`Badge variant="dot"`) and, where a count shows, a `Badge variant="count"`. Never the `unread` token in these rows. Activity and Threads reserve a 6px slot, even when the row is read.
 
 ## Hex to token additions
 
@@ -50,7 +50,6 @@ Generic primitives live in `packages/ui` (shadcn style, no router); app primitiv
 | `List` | `packages/ui/src/components/list/list.tsx` (parts in `list/`) | root `ul`, `density: "row" \| "compact" \| "comfortable" \| "divided"`; full part table and cursor model in `DESIGN.md` (List) | every home list |
 | `List.Group` | `list/list-group.tsx` | `label`, children, className; `li` with a 28px (`h-7`) label `items-end pb-1.5 px-3`, 12 / 16 medium `ink-subtle`, over a nested `ul`; later groups add 8px (`not-first:pt-2`) so their label row is 36px | Activity, Threads and Sent days, Huddles Live now / Recent, Pins |
 | `List.Row` | `list/list-row.tsx` | li props, `selected`, `value` (cursor id), `render`; `row` density: 36px, `px-3`, 10px gap, `rounded-md`, `group/row relative`, hover / row-link focus / cursor `alpha-4` | every one-line row |
-| `List.Mark` | `list/list-mark.tsx` | children; 6px slot that keeps its width (`<Badge variant="dot" />` when unread) | Activity, Threads |
 | `List.Lane` | `list/list-lane.tsx` | span props, `align: "start" \| "end"`; fixed-width lane (`className="w-30"`), `shrink-0 min-w-0`, 6px gap | names, places, times, counts |
 | `List.Text` | `list/list-text.tsx` | span props; `flex-1 truncate`, 13 / 18 `ink-muted` | previews, message text |
 | `List.Meta` | `list/list-meta.tsx` | span props; 12 / 16 `ink-subtle` tabular, right-aligned, truncates | times, sizes, member counts |
@@ -67,7 +66,7 @@ Generic primitives live in `packages/ui` (shadcn style, no router); app primitiv
 | `FilterOption`, `byText`, `includesText` | `apps/web/src/chat/directory/filter-option.ts` | option type and text helpers | filters, pickers |
 | `EmptyState variant="list"` | `packages/ui/src/components/feedback/empty-state.tsx` | `EmptyState.Icon?`, `.Content`, `.Title`, `.Description`; the pane block (15 / 20 medium `ink` title, 13 / 18 `ink-faint` body) centred with `pt-16 pb-10`, optional 18px `ink-faint` glyph above | Activity, Drafts, Scheduled, Sent, Later, Directory, channel Files (Pins moved to the surface variant, section 4) |
 | `List.Footnote`, `List.FootnoteText` | `packages/ui/src/components/list/list-footnote.tsx`, `list-footnote-text.tsx` | children (the info glyph, the text, the trailing slot), className; 44px (`h-11 pt-2`), `px-3`, 8px gap, 16px info glyph `ink-subtle`, 12 / 16 `ink-faint`, trailing slot (12 / 16 medium `ink-muted` "Open in Slack ↗" via `LinkOutLabel`, or 11 / 14 `ink-subtle` "Only in Avazal") | Drafts, Scheduled, Later, Huddles |
-| `Badge variant="count"`, `Badge variant="dot"` | `packages/ui/src/components/badge/badge.tsx` | unchanged looks | Threads new replies, `List.Mark` |
+| `Badge variant="count"`, `Badge variant="dot"` | `packages/ui/src/components/badge/badge.tsx` | unchanged looks | Threads new-reply counts, unread dots |
 | `ChatAvatar size="xs"` | `chat/chat-avatar.tsx` | 16px tile | row leading avatars |
 | `Kbd` | `packages/ui/src/components/kbd.tsx` | unchanged | search field `/`, dialog ⌘↵ |
 | `BlockButton size="sm"` | `chat/block-button.tsx` | unchanged | Activity app actions |
@@ -130,13 +129,13 @@ Paper "avazal premium", page "Notifications · premium · round 1": N1 (dark, ca
 
 Since 28 November 2026 followed threads with new replies are the Threads group of the Notifications list (19a, thread row); the standalone list, its day groups and the Threads tab are retired. History: from 17 November 2026 this list was the Threads tab of Activity (`?tab=threads`); Paper page "Activity · Threads tab" boards "3 · Activity · Threads tab · loading" and "· loading more". The header is Activity's; the body below is unchanged. Loading shows a full screen of skeleton rows in `SkeletonScope`; the list loads 30 more threads as it nears the end (`ListEnd`).
 
-Owner: `chat/threads/threads-list.tsx`, `chat/thread-*` helpers. Primitives: `List.Group`, `List.Row`, `List.RowLink`, `List.Mark`, `List.Lane`, `List.Text`, `List.Meta`, `Badge variant="count"`, list `EmptyState`.
+Owner: `chat/threads/threads-list.tsx`, `chat/thread-*` helpers. Primitives: `List.Group`, `List.Row`, `List.RowLink`, `List.Lane`, `List.Text`, `List.Meta`, `Badge variant="count"`, list `EmptyState`.
 
 | Element | Value |
 |---|---|
 | Header | Activity's header; the Threads tab count is threads with new replies. |
 | Body | flat rows (no cards) in day groups: Today, Yesterday, Monday. |
-| Row | `List.Row`, `List.RowLink` to the thread. `List.Mark` (unread = new replies); 16px avatar of the latest replier; name `List.Lane w-30` 13 / 18, unread semibold `ink`, else medium `ink-secondary`; place `List.Lane w-32.5` 12px glyph `ink-subtle` + 12 / 16 medium `ink-faint`; preview lane `flex-1` with a 14px comment glyph `ink-subtle` (8px gap) then `List.Text` 13 / 18, `ink-menu` unread else `ink-muted`; replies `List.Lane w-30 align="end"` 8px gap: `Badge variant="count"` (new replies, unread only, 16px) + "4 replies" 12 / 16 `ink-subtle`; time `List.Meta w-16` ("10:31 AM", "Mon"). |
+| Row | `List.Row`, `List.RowLink` to the thread. 6px reserved slot with a 6px `brand` dot for new replies (the slot keeps its width when read); 16px avatar of the latest replier; name `List.Lane w-30` 13 / 18, unread semibold `ink`, else medium `ink-secondary`; place `List.Lane w-32.5` 12px glyph `ink-subtle` + 12 / 16 medium `ink-faint`; preview lane `flex-1` with a 14px comment glyph `ink-subtle` (8px gap) then `List.Text` 13 / 18, `ink-menu` unread else `ink-muted`; replies `List.Lane w-30 align="end"` 8px gap: `Badge variant="count"` (new replies, unread only, 16px) + "4 replies" 12 / 16 `ink-subtle`; time `List.Meta w-16` ("10:31 AM", "Mon"). |
 | Hover | highlighted row `alpha-4`; hover actions (if any, e.g. Unfollow) go in a reserved `List.Actions` slot before the time. |
 | Empty / end | list `EmptyState` "No threads yet"; drop the current "You've seen every thread you follow" card stack. "Following and unfollowing · Only in Avazal" moves to a `List.Footnote`. |
 
