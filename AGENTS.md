@@ -1,27 +1,9 @@
 # Agent notes
 
-## Design source of truth
-
-- Paper is the source of truth for the chat UI: file "Charlie 2", page "Avazal run". When a decision changes, update the board first, then the spec in `docs/design/*-spec.md`, then the code. Specs never override boards.
-- Each section has a spec (`shell-nav`, `sidebar`, `home-screens`, `conversation`, `side-panes`, `composer`, `dialogs`, `preferences`, `states`) with a **Data** table: the API routes each board reads and writes. Anything drawn without an API is marked "Parked" on the board and listed under Gaps.
-- Replaced boards move to the "Avazal run · superseded" page; don't delete them.
-- The "00 · Avazal run · index" board tracks every surface's status (Built ✓, Design ✓ · build, Old design, No design, Not in code).
-- Paper's desktop MCP server runs locally at `http://127.0.0.1:29979/mcp` (streamable HTTP). Read values with `get_jsx` / `get_computed_styles`, never from screenshots.
-
-## Product controls
-
-Use the shared dropdown/menu components for product choices. Do not use native `<select>` menus in application UI.
-
-## Checks
-
-`bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run test`. UI work previews on `/dev/chat` in light and dark.
-
-Checks and tests run in local and cloud agent environments, never on GitHub Actions. Actions only deploys the server and publishes desktop releases (`.github/workflows/deploy-server.yml`, `.github/workflows/desktop-release.yml`). Do not add workflows that lint, typecheck, test, audit or run e2e, and do not gate deploys on them.
-
-## Desktop QA
-
-Do not launch visible Electron QA on Charlie's working desktop. AeroSpace workspace rules and `showInactive()` did not prevent focus disruption. Use headless browser and command-line checks here; run native Electron verification in a separate desktop session or VM. Do not restart the installed app while Charlie is working.
-
-## End-to-end validation
-
-Read `.agents/skills/cloud-e2e/SKILL.md` before running or fixing e2e tests. In a cloud session start with `bash scripts/cloud/setup.sh && bash scripts/cloud/session.sh`; the hermetic tiers (`bun run test:e2e`, `bun run test:e2e:desktop`, `bun run test:integration`) need no Docker and no secrets.
+- For UI decisions, use [the design system and its surface spec index](DESIGN.md#find-the-detailed-rules). Change Paper first, then the affected spec and code. The spec's **Data** table lists each board's API reads and writes. In **Charlie 2 → Avazal run → 00 · Avazal run · index**, track **Built ✓**, **Design ✓ · build**, **Old design**, **No design**, and **Not in code**. Follow the [Paper workflow](DESIGN.md) for Parked work and superseded boards. On the Mac, Paper's desktop MCP uses streamable HTTP at `http://127.0.0.1:29979/mcp`. If Paper is unavailable and the design is settled, use the spec and existing components; record new states under Gaps and name any boards still needed.
+- Read the matching skill before writing code: [Charlie](.agents/skills/charlie/SKILL.md) for frontend, [Effect](.agents/skills/effect/SKILL.md) and [Effect composition](.agents/skills/effect-composition/SKILL.md) for backend Effect work, [motion](.agents/skills/motion/SKILL.md) for animation, and [code standards](.agents/skills/code-standards/SKILL.md) for every TypeScript module. The former `frontend` and `effect-best-practises` skills now live in Charlie and Effect composition, respectively. Reuse nearby patterns before adding layers, helpers, or folders. Use [no-layout-shift](.agents/skills/no-layout-shift/SKILL.md) for loading states, [layout-shifts](.agents/skills/layout-shifts/SKILL.md) for a full sweep with before/after recordings, and [talk-to-customers](.agents/skills/talk-to-customers/SKILL.md) for discovery.
+- Before sign-off, run `bun run fix`, `bun run check`, `bun run typecheck`, `bun run knip`, and `bun run test` in that order, locally or in an agent workspace (see the [pre-commit hook](.husky/pre-commit)). GitHub Actions is only for [server deploys](.github/workflows/deploy-server.yml) and [desktop releases](.github/workflows/desktop-release.yml). Do not add lint, typecheck, audit, test, or E2E workflows or gate deploys on them.
+- Preview UI changes in light and dark with a matching [dev fixture](docs/design/system-reference.md#fixture-entry-points) (chat: `/dev/chat`). Use shared dropdowns and menus for product choices, not native selects.
+- Do not launch visible Electron QA or restart the installed app on Charlie's working desktop. Use headless checks or an isolated desktop session; AeroSpace workspace rules and Electron's `showInactive()` did not prevent focus disruption.
+- For end-to-end work, start with the [cloud E2E skill](.agents/skills/cloud-e2e/SKILL.md). Web, desktop, and integration tests can run without Docker or secrets. Use the smallest hermetic tier that covers the change; report any required check that couldn't run. For authorized landing and deployment, follow the [server runbook](docs/runbooks/deploy-server.md#landing-a-verified-change); [change request](docs/runbooks/change-requests.md#nothing-reaches-main-unreviewed) sessions always stop at a PR.
+- Keep changes focused and let code explain itself. No `//` comments except tool-required directives; a rare block comment may explain why, not what. Do not add AI attribution to commits, PR descriptions, or repository content, including AI co-author trailers and “Generated with” footers.

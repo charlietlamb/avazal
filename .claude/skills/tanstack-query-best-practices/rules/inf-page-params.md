@@ -30,15 +30,12 @@ const {
   queryKey: ['posts'],
   queryFn: ({ pageParam }) => fetchPosts({ page: pageParam, limit: 20 }),
   initialPageParam: 1,
-  getNextPageParam: (lastPage, allPages) => {
-    // Return next page number, or undefined if no more pages
-    if (lastPage.length < 20) {
-      return undefined  // No more pages
-    }
-    return allPages.length + 1
-  },
+  getNextPageParam: (lastPage, _allPages, lastPageParam) =>
+    lastPage.length < 20 ? undefined : lastPageParam + 1,
 })
 ```
+
+Derive the next page from `lastPageParam`, not the number of cached pages: `maxPages` can evict earlier pages.
 
 ## Good Example: Cursor-Based Pagination
 
