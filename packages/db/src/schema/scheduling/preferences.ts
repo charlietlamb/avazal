@@ -1,7 +1,7 @@
+import { instant } from "@avazal/accounts/tables/columns";
+import { user } from "@avazal/accounts/tables/users";
 import type { WeeklyRange } from "@avazal/schema/calendar/scheduling";
 import { integer, jsonb, pgTable, text } from "drizzle-orm/pg-core";
-import { user } from "../auth/users";
-import { instant } from "../columns";
 
 export const schedulingPreferences = pgTable("scheduling_preferences", {
   userId: text("user_id")

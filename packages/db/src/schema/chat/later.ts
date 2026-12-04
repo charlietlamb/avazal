@@ -1,6 +1,7 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import { LaterState, SavedSource } from "@avazal/schema/chat/messages/saved";
 import { index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { instant, oneOf, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { chatAccount } from "./accounts";
 import { chatConversation } from "./conversations";
 

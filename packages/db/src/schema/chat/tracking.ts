@@ -1,5 +1,6 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import { index, integer, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { instant, oneOf, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { chatConversation } from "./conversations";
 import { chatWorkspace } from "./workspaces";
 

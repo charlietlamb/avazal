@@ -1,6 +1,7 @@
+import { instant } from "@avazal/accounts/tables/columns";
+import { member } from "@avazal/accounts/tables/members";
 import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { member } from "../auth/members";
-import { instant, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 
 export const chatTaskView = pgTable(

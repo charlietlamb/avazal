@@ -1,7 +1,7 @@
+import { instant } from "@avazal/accounts/tables/columns";
+import { organization } from "@avazal/accounts/tables/organizations";
+import { user } from "@avazal/accounts/tables/users";
 import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { instant } from "../columns";
-import { organization } from "./organizations";
-import { user } from "./users";
 
 export const memberDeparture = pgTable(
   "member_departures",

@@ -1,3 +1,5 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { user } from "@avazal/accounts/tables/users";
 import {
   type ArtifactId,
   ArtifactKind,
@@ -5,8 +7,7 @@ import {
 } from "@avazal/schema/agents/runs/artifacts";
 import type { UserId } from "@avazal/schema/principal";
 import { index, pgTable, text } from "drizzle-orm/pg-core";
-import { user } from "../auth/users";
-import { instant, oneOf, organizationId } from "../columns";
+import { organizationId } from "../columns";
 import { sealed } from "../crypto/columns";
 import { agentRun } from "./coding-agents";
 
