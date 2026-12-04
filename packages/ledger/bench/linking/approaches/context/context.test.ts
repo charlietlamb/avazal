@@ -44,12 +44,12 @@ const root = event(2, 10, {
 });
 const focus = reply(7, 18, "2", "Esc still does that");
 const anchors = [
-  event(10, 1, {
+  event(0, 1, {
     subject: pr,
     title: "Restore cursor focus",
     text: "Touches src/modal/esc.ts",
   }),
-  event(11, 2, { subject: ticket, title: "Modal keyboard navigation" }),
+  event(1, 2, { subject: ticket, title: "Modal keyboard navigation" }),
 ];
 const inputOf = (
   events: readonly LinkInput[],

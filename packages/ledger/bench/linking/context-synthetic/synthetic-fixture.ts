@@ -1,6 +1,6 @@
-import type { LinkInput } from "../../../../src/links/link-input";
-import type { AsOfView, PriorLink, ViewWorkItem } from "../../arena/contract";
-import { visibleAt } from "../../regression-candidates";
+import type { LinkInput } from "../../../src/links/link-input";
+import type { AsOfView, PriorLink, ViewWorkItem } from "../arena/contract";
+import { visibleAt } from "../regression-candidates";
 import { chainPatterns } from "./synthetic-patterns";
 import { scenarios } from "./synthetic-scenarios";
 import type { SyntheticGold } from "./synthetic-score";
