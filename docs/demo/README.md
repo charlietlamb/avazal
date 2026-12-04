@@ -6,7 +6,7 @@ A persistent, offline Avazal stack for client demos and recordings. One command 
 
 | Command | What it does | Typical time |
 | - | - | - |
-| `bun run demo:up` | Starts Postgres and AWS (shared or private), migrates and seeds `avazal_demo`, snapshots it, starts the Gmail and Slack fakes, server and web. Running it again while up just prints the URLs. | ~12–15 s |
+| `bun run demo:up` | Starts Postgres and AWS (shared or private), migrates and seeds `avazal_demo`, snapshots it, starts the Gmail, Slack and GitHub fakes, server and web. Running it again while up just prints the URLs. | ~12–15 s |
 | `bun run demo:reset` | Restores the post-seed snapshot, purges and recreates the queues (the attachments bucket is kept, so file bodies in the snapshot still open) and restarts the fakes and server. Web keeps running. | ~4–5 s |
 | `bun run demo:reset --reseed` | Same, but first recreates the queues and bucket, runs the seed again and retakes the snapshot. Use it after changing seed data or when relative dates have drifted. | ~15 s |
 | `bun run demo:down` | Stops every process, deletes the queues and bucket, drops both databases and private services, removes `.e2e/demo`. | ~3 s |
@@ -25,13 +25,15 @@ Reset signs the browser out on purpose: the web app caches mail and resume point
 
 `scripts/demo/demo.sh` reuses the e2e harness: `scripts/e2e/services.sh` picks shared Postgres 5433 and LocalStack 4566 when they answer (`bun run db:up` on a Mac) and otherwise starts private ones under `/tmp`, so it also runs headless in a cloud sandbox with no Docker. `scripts/e2e/stack-env.sh` holds the environment and process launchers shared with `apps/web/e2e/stack.sh`: `DEV_SANDBOX=true`, every provider URL pointed at a fake, and the offline guard on (`E2E_OFFLINE=0` turns it off).
 
-State lives in `.e2e/demo`: pid files, `services.env`, `aws.env` and every process log (`server.log`, `web.log`, `gmail.log`, `slack.log`, `seed.log`, `migrate.log`).
+State lives in `.e2e/demo`: pid files, `services.env`, `aws.env` and every process log (`server.log`, `web.log`, `gmail.log`, `slack.log`, `github.log`, `seed.log`, `migrate.log`).
 
-After seeding, `demo:up` copies `avazal_demo` to `avazal_demo_snapshot` with `CREATE DATABASE ... TEMPLATE`. Reset drops `avazal_demo` and recreates it from the snapshot, which is a file copy, and restarts the processes that hold in-memory state (server, Gmail fake, Slack fake).
+After seeding, `demo:up` copies `avazal_demo` to `avazal_demo_snapshot` with `CREATE DATABASE ... TEMPLATE`. Reset drops `avazal_demo` and recreates it from the snapshot, which is a file copy, and restarts the processes that hold in-memory state (server and all three fakes).
 
 ## Seed data
 
-`scripts/demo/seed.sh` is the single seed entry point. It runs the `demo` mail scenario, `seed-chat canonical`, then `bun run db:seed:demo` for every other surface. `DEMO_SCENARIO=<name>` swaps the mail scenario (`canonical`, `edge`, `mixed`, …) and skips the demo surfaces; QA and e2e seeds are unchanged.
+See [Choosing a demo fixture](feature-map.md) if you need provider OAuth or sync rather than the Brindle story.
+
+[`scripts/demo/seed.sh`](../../scripts/demo/seed.sh) is the single seed entry point. It runs the `demo` mail and chat scenarios, then the demo surface seeder. `DEMO_SCENARIO=<name>` swaps the mail scenario (`canonical`, `edge`, `mixed`, …), seeds canonical chat, and skips the demo surfaces; QA and e2e seeds are unchanged.
 
 ## Demo story
 
@@ -56,7 +58,7 @@ The same people, customers and PRs run through every surface:
 | Work items | GitHub installation for `brindle/billing-api` with every story PR and linked issues, attached to the agent runs and the customer requests. |
 | Files | 24 documents in five folders: six PRDs (SSO + SCIM, data residency, bulk export, audit log, spend alerts, hybrid pricing), pricing, a request write-up per big account, the board memo, meeting notes and specs. |
 
-The trigger presets in `apps/server/src/dev/demo-presets.ts` send as the same people, from the same addresses, into the same channels, so a live email from Ben or Nina lands on their existing contact and thread history.
+The trigger presets in `apps/server/src/dev/demo-presets.ts` send as the same people, from the same addresses, into the same channels, so a live email from Ben or Nina appears under the existing contact. The [mail delivery fake](../../apps/server/src/dev/demo-mail.ts) starts a new thread for each fired email.
 
 Every timestamp is relative to the moment the seed ran. `demo:up` seeds once and snapshots; `demo:reset` restores that snapshot byte for byte (checksums are identical), so the data ages in real time: "2 hours ago" becomes "yesterday" the next day and today's calendar slides into the past. It stays convincing for the rest of the day it was seeded. On a later day run `bun run demo:reset --reseed` once, which reseeds against the new "now" and retakes the snapshot; plain `demo:reset` is fine between takes after that.
 
@@ -70,12 +72,13 @@ File bodies live in the LocalStack attachments bucket, not the database, and are
 | `DEMO_SERVER_PORT` | 3041 |
 | `DEMO_GMAIL_PORT`, `DEMO_GMAIL_CONTROL_PORT` | 3042, 3043 |
 | `DEMO_SLACK_PORT`, `DEMO_SLACK_CONTROL_PORT` | 3044, 3045 |
+| `DEMO_GITHUB_PORT` | 3046 |
 | `DEMO_DATABASE` | `avazal_demo` |
 | `DEMO_STATE_DIR` | `.e2e/demo` |
 
 ## Triggers
 
-Fire live events into the open app during a demo: a new email that is classified and drafted, a Slack message, thread reply, DM, reaction, typing indicator or edit. Each goes through the real sync or ingest path, so it appears with no reload. Design and limits: [triggers-design.md](triggers-design.md).
+Fire events into the open app: incoming mail (with classification and an optional scripted draft), chat messages, replies, DMs, reactions, typing or edits, calendar invitations, agent runs, and a GitHub merge. The triggers exercise the normal app pipelines against local providers; a seeded or scripted event is not proof of live provider behavior. See [the trigger paths and their limits](triggers-design.md).
 
 The controls live in the app:
 
@@ -92,7 +95,7 @@ The CLI is a thin wrapper over the same API:
 | `bun run demo:trigger story <name>` | Picks a scenario and plays it, e.g. `investor-follow-up`. |
 | `bun run demo:trigger scenario <name>` / `play` / `stop` / `state` | Steps a scenario by hand. |
 
-Presets and scenarios live in one file, `apps/server/src/dev/demo-presets.ts`. The API is `/api/dev/demo/*` on the demo server, only with `DEV_SANDBOX` on and only from this machine.
+Presets and scenarios live in one file, `apps/server/src/dev/demo-presets.ts`. The API is `/api/dev/demo/*` on the demo server with `DEV_SANDBOX` on. Keep the listener on loopback; the [guard checks request metadata, not the socket peer](triggers-design.md#local-api).
 
 ## Demo app
 
@@ -153,7 +156,7 @@ It never touches the installed Avazal or Avazal Dev:
 - **Its own name, bundle id and data.** The bundle id is `com.avazal.desktop.demo`, so it has its own Dock icon and single-instance lock. Its data lives in `.e2e/demo-desktop/user-data`. The installed app is a renamed Electron whose launcher runs this checkout's build (`apps/desktop/out`), so source changes reach it after the next `demo:install`.
 - **Its own link scheme,** `com.avazal.desktop.demo`, so it never claims the `com.avazal.desktop.dev` links that open Avazal Dev.
 - **A mock keychain,** so it adds no Keychain items.
-- **Test-org sign-in.** It signs in by calling the demo server's `/api/dev/sign-in` itself. Demo mode turns on only when the app runs from source with `AVAZAL_DEMO_ROOT` set, the route only exists with `DEV_SANDBOX` on, and it only answers loopback. Clicking **Sign in** after a sign-out signs in as the test org the same way.
+- **Test-org sign-in.** It signs in by calling the demo server's `/api/dev/sign-in` itself. Demo mode turns on only when the app runs from source with `AVAZAL_DEMO_ROOT` set, the route only exists with `DEV_SANDBOX` on and uses the same [loopback guard](../../apps/server/src/routes/dev/loopback-guard.ts). Keep the server bound to loopback. Clicking **Sign in** after a sign-out signs in as the test org the same way.
 
 ### Terminal fallback
 

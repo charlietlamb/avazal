@@ -1,16 +1,17 @@
 # Demo videos
 
-One command records a polished feature video against the local demo environment: reset, sign in through **Use test org**, play a scripted storyboard with an eased on-screen cursor, click ripples, slow typing and captions, then export an MP4.
+One command records a polished feature video against the local demo environment: reset, sign in through **Use test org**, play a scripted storyboard with an eased on-screen cursor, click ripples, slow typing and captions, then export a video.
 
 ```bash
 bun run demo:up                       # once
 bun run demo:record --list            # storyboards
 bun run demo:record hero              # one video
-bun run demo:record all               # every storyboard
 bun run demo:record ai-draft --dark --no-captions --out ~/Desktop/avazal
 ```
 
-Videos land in `.e2e/demo/videos/` (gitignored) as `<storyboard>.mp4`, or `<storyboard>-dark.mp4` with `--dark`.
+The default Brindle seed cannot record `all`: `canvas-files` needs the Pilot plan tab from canonical chat. For that storyboard, run `DEMO_SCENARIO=canonical bun run demo:up` on a stopped stack. If the demo is already up, use `DEMO_SCENARIO=canonical bun run demo:reset --reseed` instead; `demo:up` leaves the running seed alone. Then run `bun run demo:record canvas-files`. Restore the [default Brindle seed](README.md#seed-data) with `DEMO_SCENARIO=demo bun run demo:reset --reseed` before recording Brindle storyboards. The recorder’s ordinary reset restores the current snapshot; it does not switch scenarios.
+
+With FFmpeg and `libx264` on `PATH`, videos land in `.e2e/demo/videos/` (gitignored) as `<storyboard>.mp4`, or `<storyboard>-dark.mp4` with `--dark`. Use system FFmpeg rather than relying on the [experimental WebM attempt](#how-it-works).
 
 | Flag | Default | What it does |
 | - | - | - |
@@ -33,10 +34,10 @@ Videos land in `.e2e/demo/videos/` (gitignored) as `<storyboard>.mp4`, or `<stor
 | `live-slack` | `slack-design` posts into #design live, then `slack-reply-design` threads under it |
 | `agents` | Start a run on the scripted agent; it streams, asks "Should I open a pull request?", and is answered |
 | `todo-lists` | The Q4 launch tracker list as a todo sheet: tick an item done, open another's details |
-| `canvas-files` | The Pilot plan canvas in #design, then a new Files document typed live |
+| `canvas-files` | The Pilot plan canvas in canonical chat, then a new Files document typed live. The default Brindle #design has no Pilot plan; retarget this storyboard before recording it on Brindle. |
 | `command-menu` | ⌘K across mail and Slack, then a command by name |
 
-Not recorded yet, because the demo org has no data for them on main: **calendar and scheduling** (the test org's calendar is empty and shows "Connect Google Calendar") and **a GitHub merge auto-completing a todo** (the demo stack does not start the GitHub fake or install the GitHub app). Both are one storyboard file each once the demo dataset and `demo.sh` provide them.
+The [Brindle demo](README.md#demo-story) seeds calendar events and starts the GitHub fake for merge-to-Todo. Calendar and scheduling and GitHub merge-to-Todo still need storyboards, not new fixtures.
 
 ## How it works
 
@@ -46,7 +47,7 @@ Everything lives in `apps/web/e2e/demo-videos`.
 - `storyboards/*.ts` are declarative step lists built from `steps.ts` (`caption`, `click`, `hover`, `type`, `press`, `waitFor`, `settle`, `hold`, `fireAndAwait`). A storyboard can also `prepare` the signed-in page before recording starts, as `agents` does to connect the scripted agent key. Feature storyboards export their scenes so `hero.ts` can reuse them. Targets come from `targets.ts` and pick UI by role, `data-design` hooks and state, such as the row marked "Draft ready", rather than seed names.
 - `director.ts` runs the steps. It waits for each target to be visible and still for three reads before acting, scrolls it to the centre if it is near an edge, glides the cursor along a curved, eased path (`glide.ts`, seeded per storyboard so takes repeat), and types with human-like delays.
 - `overlay.ts` draws the cursor, click ripples and captions in a shadow root above the app.
-- `capture.ts` records CDP screencast frames with their timestamps. `encode.ts` cuts them to the first and last step, so there are no dead frames at either end, resamples to a constant frame rate and encodes H.264 (CRF 16, `+faststart`). Without an H.264 ffmpeg it tries `brew` or `apt-get`, then falls back to WebM with Playwright's bundled ffmpeg.
+- `capture.ts` records CDP screencast frames with their timestamps. `encode.ts` cuts them to the first and last step, so there are no dead frames at either end, resamples to a constant frame rate and encodes H.264 (CRF 16, `+faststart`). If FFmpeg with `libx264` is missing, the recorder tries `brew` or `apt-get`, then attempts `.webm` with Playwright's FFmpeg. The bundled Linux binary does not provide the requested `vp8` encoder. If it reports `Unknown encoder 'vp8'`, put a system FFmpeg with `libx264` on `PATH` and rerun.
 - `session.ts` records with a macOS Chrome user agent, so shortcut hints read ⌘, and `system-font.ts` maps the system font stack to Inter on Linux so recordings look like macOS rather than DejaVu.
 
 ## Live moments
