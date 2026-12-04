@@ -61,7 +61,6 @@ const shownMessage = (frame: EphemeralChanged) => {
   return "message" in frame ? frame.message : frame;
 };
 
-/* Some apps, Giphy among them, send previews without their profile; Slack's client looks the bot up. */
 export const unprofiledBot = (frame: EphemeralChanged) => {
   const message = shownMessage(frame);
   return message?.bot_id === undefined || message.bot_profile !== undefined
@@ -100,7 +99,6 @@ const decodeMessage = Schema.decodeSync(SlackMessage);
 
 export const tsAt = (at: number) => (at / MS_PER_SECOND).toFixed(6);
 
-/* Slack's own commands answer inline with mrkdwn; it reads as Slackbot, as it does in Slack. */
 export const slackbotReply = (
   target: EphemeralTarget,
   response: string,

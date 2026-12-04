@@ -9,7 +9,7 @@ import {
   persistedCount,
 } from "../instant";
 
-const ALL_CHANNELS = "/chat?tab=all";
+const ALL_CHANNELS = "/w/chat?tab=all";
 const PERSIST_TIMEOUT_MS = 20_000;
 const PAGES_PATH = /\/v1\/chat\/workspaces\/[^/]+\/pages$/;
 const MESSAGES_PATH = /\/v1\/chat\/conversations\/[^/]+\/messages$/;
@@ -19,7 +19,7 @@ const rowConversation = (href: string) => {
   const url = new URL(href, "http://x");
   const id =
     url.searchParams.get("open") ?? url.searchParams.get("conversation");
-  return url.pathname === "/chat" &&
+  return url.pathname === "/w/chat" &&
     id?.startsWith("chcv_") &&
     [...url.searchParams.keys()].every((key) => ROW_PARAMS.has(key))
     ? id

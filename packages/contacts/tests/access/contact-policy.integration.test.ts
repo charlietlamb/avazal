@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { contact, member } from "@avazal/db/schema";
+import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
-import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { eq, type SQL, sql } from "drizzle-orm";
 import { Effect, Layer, Option, TestContext } from "effect";
 import { contactPolicy } from "../../src/access/contact-policy";
@@ -14,7 +14,7 @@ import { insertContacts } from "../sealed-seed";
 
 const Harness = ContactBookLive.pipe(
   Layer.provideMerge(TestContext.TestContext),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

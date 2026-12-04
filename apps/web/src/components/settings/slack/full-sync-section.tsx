@@ -3,11 +3,11 @@ import { Badge } from "@avazal/ui/components/badge/badge";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { signInToSlack, turnOffFullSync } from "@/chat/connect/slack-sign-in";
 import { useSlackSession } from "@/chat/connect/use-slack-session";
 import { workspacesQuery } from "@/chat/data/chat-queries";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { SettingsNotice } from "@/components/settings/layout/settings-notice";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
@@ -44,7 +44,6 @@ function FullSyncRow({
     <List.Row>
       <List.Content>
         <List.Title>Full sync</List.Title>
-        <List.Description>{view.description}</List.Description>
       </List.Content>
       <SettingsLane kind="status">
         <Badge variant="status">
@@ -74,12 +73,7 @@ export function FullSyncSection() {
   const workspaces = useQuery(workspacesQuery);
   const body = () => {
     if (desktop === null) {
-      return (
-        <SettingsNotice
-          description="Full sync runs in the Avazal desktop app, where you sign in to Slack once."
-          title="Open the desktop app"
-        />
-      );
+      return <SettingsNotice title="Open the desktop app" />;
     }
     return (
       <SettingsQueryState
@@ -94,19 +88,16 @@ export function FullSyncSection() {
       >
         {(slack) =>
           slack.length === 0 ? (
-            <SettingsNotice
-              description="Connect Slack from the chat rail, then turn on Full sync here."
-              title="No Slack workspace"
-            />
+            <SettingsNotice title="No Slack workspace" />
           ) : (
             slack.map((connection) => (
-              <SettingsCard
+              <SettingsFrame.Card
                 key={connection.workspace.id}
                 title={connection.workspace.name}
               >
                 <FullSyncRow connection={connection} />
                 <ResetSidebarRow connection={connection} />
-              </SettingsCard>
+              </SettingsFrame.Card>
             ))
           )
         }
@@ -114,14 +105,11 @@ export function FullSyncSection() {
     );
   };
   return (
-    <SettingsSection
-      description="Choose where Slack opens and what your reactions do. Full sync signs in to Slack on this computer to bring in your history; turning it off stops reading and keeps Slack connected."
-      section="slack"
-    >
+    <SettingsSection section="slack">
       <SlackReactions />
-      <SettingsCard>
+      <SettingsFrame.Card>
         <HomeChannelRow />
-      </SettingsCard>
+      </SettingsFrame.Card>
       {body()}
     </SettingsSection>
   );

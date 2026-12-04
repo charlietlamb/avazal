@@ -142,7 +142,7 @@ function RunLink({
 }) {
   const openRun = useRunLinkClick(run);
   return (
-    <Link className={className} search={{ run }} to="/agents" {...openRun}>
+    <Link className={className} search={{ run }} to="/w/agents" {...openRun}>
       {children}
     </Link>
   );

@@ -5,13 +5,11 @@ import { animateLayout } from "@/panes/pane-motion";
 import { hasPaneGrid, openObjectPane } from "@/panes/pane-store";
 
 const FULL_VIEWS = {
-  mthr: { to: "/", param: "thread" },
-  cevt: { to: "/calendar", param: "event" },
-  doc: { to: "/files", param: "document" },
+  mthr: { to: "/w", param: "thread" },
+  cevt: { to: "/w/calendar", param: "event" },
+  doc: { to: "/w/files", param: "document" },
 } as const;
 
-/* Emails, events and documents open in a split pane beside the card, like any
-   other place. False without a pane grid, so the caller opens its side pane. */
 export function useOpenObjectPane() {
   const router = useRouter();
   return (id: PaneId, origin: Element | null = document.activeElement) => {

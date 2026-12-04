@@ -1,8 +1,8 @@
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { CheckIcon } from "@avazal/ui/components/icons/menu-icons";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { Link } from "@tanstack/react-router";
 import { GoogleMark } from "@/components/brand/google-mark";
-import { WELCOME_PATH } from "@/onboarding/welcome-search";
 
 export function GmailOption({ connected }: { readonly connected: boolean }) {
   return (
@@ -22,7 +22,7 @@ export function GmailOption({ connected }: { readonly connected: boolean }) {
           <Link
             className={buttonVariants({ variant: "line", size: "mail" })}
             search={{ step: "google" }}
-            to={WELCOME_PATH}
+            to={WORKSPACE_PATHS.welcome}
           >
             Add
           </Link>

@@ -1,0 +1,81 @@
+import { indexTerms } from "@avazal/crypto/blind/blind-index";
+import { ledgerScope } from "@avazal/crypto/scopes/scope";
+import { DateTime, Effect, Schema } from "effect";
+import { EventInput } from "../schema/envelope";
+import { type RelationClass, relationClass } from "../schema/relation";
+import type { AppendItem, RefTier } from "./append-request";
+import { sealBody } from "./event-body";
+import { eventIdOf, linkKey, logicalIdOf, versionHash } from "./event-version";
+
+const FUTURE_LIMIT_MS = 86_400_000;
+
+interface PreparedRef {
+  readonly key: Uint8Array;
+  readonly rel: string;
+  readonly relClass: RelationClass;
+  readonly to: string;
+}
+
+export interface PreparedEvent {
+  readonly actor: string | null;
+  readonly basis: string;
+  readonly body: Uint8Array;
+  readonly id: string;
+  readonly keyScope: string;
+  readonly logicalId: string;
+  readonly occurredAt: Date;
+  readonly receivedAt: Date;
+  readonly refs: readonly PreparedRef[];
+  readonly refTier: RefTier;
+  readonly searchTerms: number[];
+  readonly subject: string;
+  readonly timeSource: "occurred" | "received";
+  readonly type: string;
+  readonly versionHash: Uint8Array;
+}
+
+const encodeInput = Schema.encodeSync(EventInput);
+
+export const isFuture = (item: AppendItem, receivedAt: Date) =>
+  item.event.occurredAt !== undefined &&
+  DateTime.toEpochMillis(item.event.occurredAt) >
+    receivedAt.getTime() + FUTURE_LIMIT_MS;
+
+export const prepareEvent = (
+  orgId: string,
+  sourceId: string,
+  item: AppendItem,
+  receivedAt: Date,
+  searchKeys: Parameters<typeof indexTerms>[0]
+) =>
+  Effect.gen(function* () {
+    const { idempotencyKey, ...event } = encodeInput(item.event);
+    const logicalId =
+      item.logicalId ?? logicalIdOf(sourceId, idempotencyKey, event);
+    const version = versionHash(event);
+    const id = eventIdOf(orgId, logicalId, version);
+    const keyScope = ledgerScope(orgId, sourceId, item.target);
+    const { title, text, url, data, occurredAt } = item.event;
+    return {
+      id,
+      logicalId,
+      versionHash: version,
+      keyScope,
+      type: item.event.type,
+      subject: item.event.subject,
+      actor: item.event.actor ?? null,
+      occurredAt: occurredAt ? DateTime.toDateUtc(occurredAt) : receivedAt,
+      receivedAt,
+      timeSource: occurredAt ? "occurred" : "received",
+      body: yield* sealBody(keyScope, orgId, id, { title, text, url, data }),
+      searchTerms: indexTerms(searchKeys, [title, text ?? ""]),
+      refs: item.event.refs.map(({ to, rel }) => ({
+        key: linkKey(id, to, rel),
+        to,
+        rel,
+        relClass: relationClass(rel),
+      })),
+      refTier: item.refTier,
+      basis: item.basis,
+    } satisfies PreparedEvent;
+  });

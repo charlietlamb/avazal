@@ -13,12 +13,13 @@ import {
   shiftReport,
   takeShifts,
 } from "../layout-shift";
+import { pickWhen } from "../trigger-seed";
 
 const NAME_MAX = 60;
 const SHIFT_TOLERANCE = 0.0002;
 const WIDE_ROW = /W{20}/;
 const NAME_HINT = /60|too long|shorter|at most/i;
-const LIST_URL = /\/settings\/triggers$/;
+const LIST_URL = /\/w\/settings\/triggers$/;
 const PREFIX = "ui-fuzz";
 
 const HOSTILE_NAMES = {
@@ -53,8 +54,12 @@ const draftOf = (name: string, connectionId: string) => ({
   name,
   scope: "personal",
   when: {
-    _tag: "Message",
-    conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+    sources: [
+      {
+        _tag: "Message",
+        conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+      },
+    ],
   },
   agent: { _tag: "Connected", connectionId, targetId: "demo" },
   prompt: "Summarise the thread.",
@@ -127,7 +132,7 @@ const plainNames = (count: number) =>
   Array.from({ length: count }, (_, index) => `${NORMAL} ${index}`);
 
 const loadShifts = async (page: Page, expectedRow: string) => {
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   await expect(rowOf(page, expectedRow)).toBeVisible();
   await settle(page);
   return (await takeShifts(page)).filter((shift) => !shift.hadRecentInput);
@@ -144,7 +149,7 @@ const heightOf = async (locator: Locator) => {
 
 test.beforeEach(async ({ page }) => {
   await recordShifts(page);
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   await ensureFakeKey(page);
   await removeAll(page.request);
 });
@@ -174,9 +179,10 @@ test("hostile names save through the API clipped to the cap and never empty", as
 });
 
 const fillNewTrigger = async (page: Page, name: string) => {
-  await page.goto("/settings/triggers/new");
+  await page.goto("/w/settings/triggers/new");
   const editor = page.locator('[data-design="trigger-editor"]');
   await editor.getByLabel("Name").fill(name);
+  await pickWhen(page, ["Slack", "Messages", "Any message"], editor);
   await editor.getByText("+ condition").click();
   await page.getByRole("menuitem", { name: "Type" }).hover();
   await page.getByRole("menuitemcheckbox", { name: "Bug" }).click();
@@ -311,7 +317,7 @@ for (const theme of ["light", "dark"] as const) {
     }, info) => {
       await page.emulateMedia({ colorScheme: theme });
       const [created] = await seed(page, [name]);
-      await page.goto(`/settings/triggers/${created?.id}?detailed=true`);
+      await page.goto(`/w/settings/triggers/${created?.id}?detailed=true`);
       const editor = page.locator('[data-design="trigger-editor"]');
       await expect(editor.getByLabel("Name")).toHaveValue(name);
       await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
@@ -350,7 +356,7 @@ for (const [label, name] of Object.entries(HOSTILE_NAMES)) {
     page,
   }) => {
     const [first] = await seed(page, [NORMAL]);
-    await page.goto(`/settings/triggers/${first?.id}?detailed=true`);
+    await page.goto(`/w/settings/triggers/${first?.id}?detailed=true`);
     const editor = page.locator('[data-design="trigger-editor"]');
     await editor.getByLabel("Name").fill(name);
     await editor.getByRole("button", { name: "Save" }).click();

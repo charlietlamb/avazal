@@ -1,6 +1,6 @@
 import type { Database } from "@avazal/db/client";
 import { chatWorkspace, workDocument, workItem } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import type { DocumentId } from "@avazal/schema/documents/documents";
 import type { WorkItemId } from "@avazal/schema/tasks/work";

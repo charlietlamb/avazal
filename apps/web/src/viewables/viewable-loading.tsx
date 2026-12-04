@@ -2,7 +2,6 @@ import { CanvasSkeleton } from "@/documents/canvas/canvas-skeleton";
 import { ViewableActionsPlaceholder } from "@/viewables/viewable-actions-placeholder";
 import { ViewableBar } from "@/viewables/viewable-bar";
 
-/* Paper L1: the bar, its actions and the reading column at final size from first paint. */
 export function ViewableLoading() {
   return (
     <section

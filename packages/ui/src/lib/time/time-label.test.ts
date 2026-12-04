@@ -10,9 +10,11 @@ import {
   dayRange,
   daysBetween,
   fullDate,
+  hourLabel,
   shortAge,
   shortDate,
   timeUntil,
+  wallClock,
   weekday,
   weekdayClock,
   weekdayDate,
@@ -148,14 +150,6 @@ describe("weekStamp", () => {
       "12 Dec",
     ]);
   });
-
-  test("takes a clock and day pattern for surfaces with their own style", () => {
-    expect(
-      SPREAD.map((moment) =>
-        weekStamp(moment, NOW, LONDON, { clock: "h:mm", day: "MMM d" })
-      )
-    ).toEqual(["9:58", "2:40", "Tue", "Sat", "Oct 13", "Fri", "Thu", "Dec 12"]);
-  });
 });
 
 describe("relative labels", () => {
@@ -232,5 +226,19 @@ describe("dayRange", () => {
       "28th September – 3rd October",
       "6th October",
     ]);
+  });
+});
+
+describe("wall clock labels", () => {
+  test("wallClock reads a stored HH:mm on the 12-hour clock", () => {
+    expect(["09:00", "16:00", "00:30"].map(wallClock)).toEqual([
+      "9:00 AM",
+      "4:00 PM",
+      "12:30 AM",
+    ]);
+  });
+
+  test("hourLabel names the hour", () => {
+    expect([1, 12, 13].map(hourLabel)).toEqual(["1 AM", "12 PM", "1 PM"]);
   });
 });

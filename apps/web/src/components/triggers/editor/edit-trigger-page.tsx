@@ -55,13 +55,7 @@ export function EditTriggerPage({
       <div className={cn(EDITOR_BODY, tab === "runs" && "px-6 pt-3")}>
         {tab === "runs" ? (
           <SettingsQueryState noun="runs" query={runs.query}>
-            {() => (
-              <TriggerRunTable
-                entries={entries}
-                meta={meta}
-                trigger={trigger}
-              />
-            )}
+            {() => <TriggerRunTable entries={entries} meta={meta} />}
           </SettingsQueryState>
         ) : null}
         {tab === "trigger" && detailed ? (

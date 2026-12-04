@@ -15,7 +15,7 @@ import {
   persistedCount,
 } from "../instant";
 
-const ALL_CHANNELS = "/chat?tab=all";
+const ALL_CHANNELS = "/w/chat?tab=all";
 const NEW_THREAD_ROOT = "Call notes attached";
 const PERSIST_TIMEOUT_MS = 20_000;
 const THREADS_PATH = /\/v1\/chat\/workspaces\/[^/]+\/threads$/;

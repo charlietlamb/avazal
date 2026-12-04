@@ -1,0 +1,27 @@
+{
+  "name": "@avazal/triggers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./backlog/*": "./src/backlog/*.ts",
+    "./github/*": "./src/github/*.ts",
+    "./runs/*": "./src/runs/*.ts",
+    "./schedules/*": "./src/schedules/*.ts",
+    "./schema/*": "./src/schema/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+  },
+  "dependencies": {
+    "@avazal/db-client": "workspace:*",
+    "@avazal/harnesses": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

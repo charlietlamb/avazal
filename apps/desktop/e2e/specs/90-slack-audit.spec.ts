@@ -6,12 +6,6 @@ import {
   readSlackState,
 } from "../real-slack/slack-state";
 
-/*
- * Keeps a desktop app connected to the real test workspace open so an audit
- * can drive it over CDP (E2E_DESKTOP_DEBUG_PORT) alongside the Slack web
- * client. Run with E2E_SLACK_AUDIT=<dir>; it writes <dir>/ready.json and
- * exits when <dir>/stop exists.
- */
 const AUDIT_DIR = process.env.E2E_SLACK_AUDIT ?? "";
 const TEAM_ID = process.env.SLACK_TEST_TEAM ?? "T0CB9435L4X";
 const SLACK_TIMEOUT_MS = 120_000;

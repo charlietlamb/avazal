@@ -1,11 +1,11 @@
-import type { RunImage } from "@avazal/schema/agents/runs/image";
+import type { RunImage } from "@avazal/harnesses/schema/image";
 import { MAX_RUN_IMAGES, type RunView } from "@avazal/schema/agents/runs/run";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { failureMessage } from "@/agents/agent-failure";
 import { startRun } from "@/agents/agents-api";
-import { runKeys } from "@/agents/agents-queries";
+import { runKeys, seedRun } from "@/agents/agents-queries";
 import { useAgentPicker } from "@/agents/composer/use-composer-agent";
 import { mentionContext } from "@/agents/mention-context";
 import { runImageOf } from "@/agents/run-image";
@@ -41,6 +41,7 @@ export function useNewRun({
     mutationFn: startRun,
     meta: INLINE_ERRORS,
     onSuccess: (run) => {
+      seedRun(queryClient, run);
       queryClient.invalidateQueries({ queryKey: runKeys.list() }).catch(IGNORE);
       onStarted(run);
     },

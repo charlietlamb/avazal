@@ -1,11 +1,11 @@
-import type { AgentIdentityId } from "@avazal/schema/agents/identity";
-import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { RunState } from "@avazal/schema/agents/runs/events";
 import type {
   CaptainSnapshot,
   HarnessId,
   Target,
-} from "@avazal/schema/agents/runs/harness";
+} from "@avazal/harnesses/schema/harness";
+import type { RunState } from "@avazal/harnesses/schema/run-state";
+import type { AgentIdentityId } from "@avazal/schema/agents/identity";
+import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import {
   type AgentClaim,
@@ -18,6 +18,7 @@ import {
   type ClaimPerson,
   type ClaimSource,
   type InformDelivery,
+  RUN_AGENT_STATES,
   sameAgent,
 } from "@avazal/schema/tasks/agent-claim";
 import {
@@ -47,6 +48,7 @@ export interface ClaimRecord {
   readonly heartbeatAt: Date | null;
   readonly informDelivery?: InformDelivery;
   readonly informedAt?: Date;
+  readonly instructions?: string;
   readonly linkedFrom: ClaimSource;
   readonly links: readonly ClaimLink[];
   readonly mode?: AgentHandoffMode;
@@ -78,17 +80,6 @@ export interface AgentNames {
   >;
 }
 
-const RUN_STATES: Readonly<Record<RunState, AgentState>> = {
-  queued: "pending",
-  working: "working",
-  needs_input: "needs_you",
-  review: "done",
-  done: "done",
-  failed: "failed",
-  cancelled: "failed",
-  undone: "failed",
-};
-
 const LAPSES: ReadonlySet<AgentState> = new Set(["pending", "working"]);
 const SHIPPED: ReadonlySet<AgentState> = new Set(["done", "stale"]);
 
@@ -101,7 +92,7 @@ const lastSeen = (claim: ClaimRecord) =>
 
 const ownState = (claim: ClaimRecord, done: boolean): AgentState => {
   if (claim.run !== null) {
-    return RUN_STATES[claim.run.state];
+    return RUN_AGENT_STATES[claim.run.state];
   }
   if (done) {
     return "done";
@@ -187,6 +178,7 @@ export const claimOf = (
     runId: active.runId,
     state: claimState(active, progress, now),
     mode: active.mode,
+    instructions: active.instructions,
     informDelivery: active.informDelivery,
     informedAt: active.informedAt && at(active.informedAt),
     via: active.via,

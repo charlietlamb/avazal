@@ -41,7 +41,7 @@ export function TaskDocumentLink({
         onPointerEnter?.(event);
       }}
       search={{ document: id }}
-      to="/files"
+      to="/w/files"
     />
   );
 }

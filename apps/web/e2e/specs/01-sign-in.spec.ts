@@ -12,6 +12,6 @@ test("Use test org signs in and lands on the inbox", async ({ page }) => {
   await expect(page.locator("[data-design=sidebar]")).toBeVisible({
     timeout: 120_000,
   });
-  await expect(page).toHaveURL((url) => url.pathname === "/");
+  await expect(page).toHaveURL((url) => url.pathname === "/w");
   await expect(page.locator("[data-thread]").first()).toBeVisible();
 });

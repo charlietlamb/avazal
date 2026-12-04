@@ -2,7 +2,6 @@ import { RunSettled } from "@avazal/agents/ports/run-settled";
 import { ConnectionsLive } from "@avazal/agents/repositories/connections";
 import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
-import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { Rejected } from "@avazal/chat/domain/errors";
 import {
   SlackSurfaces,
@@ -17,10 +16,12 @@ import { ChatStore, ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import { ChatLaterLive } from "@avazal/chat/repositories/messages/chat-later";
 import { ReminderChangesLive } from "@avazal/chat/services/reminder-changes";
 import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTablesLive } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { chatConversation } from "@avazal/db/schema";
+import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { JobQueueError } from "@avazal/jobs";
 import {
   type ChatProviderId,
@@ -36,8 +37,7 @@ import type {
   DmRef,
 } from "@avazal/schema/slack/messages";
 import type { FieldValue, TaskValueUpdate } from "@avazal/schema/tasks/tasks";
-import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
+import { RunWakeLive } from "@avazal/triggers/runs/run-wake";
 import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer, Option } from "effect";
@@ -276,7 +276,7 @@ export const EffectsTestLive = Layer.mergeAll(
   ),
   Layer.provideMerge(ReminderChangesLive),
   Layer.provideMerge(SealedTablesLive),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
   Layer.provide(
     Layer.setConfigProvider(

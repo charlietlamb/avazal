@@ -17,7 +17,6 @@ import {
 } from "@/components/chat/details/details-member-controls";
 import { MemberRow } from "@/components/chat/details/member-row";
 
-/* Slack only tells the desktop session which bots it shows as agents, so the web leaves the tag off. */
 const tagOf = (agents: ReadonlySet<string> | null, member: Member) => {
   if (agents === null) {
     return;
@@ -85,9 +84,6 @@ export function AppsTab({
             </EmptyState.Art>
             <EmptyState.Content>
               <EmptyState.Title>No agents or apps yet</EmptyState.Title>
-              <EmptyState.Description>
-                Add one to let it read and reply in this channel.
-              </EmptyState.Description>
             </EmptyState.Content>
           </List.Empty>
         ) : null}

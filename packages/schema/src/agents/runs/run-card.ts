@@ -1,6 +1,6 @@
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import type { RichText } from "../../chat/messages/rich-text";
 import { HARNESS_INFO } from "./catalog";
-import type { HarnessId } from "./harness";
 
 export const runStarted = (harness: HarnessId, url: string): RichText => ({
   blocks: [

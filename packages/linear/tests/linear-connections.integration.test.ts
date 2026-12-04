@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { linearConnection } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { LinearFake } from "@avazal/fakes/linear/linear-fake";
 import { it } from "@avazal/testing/effect-test";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Option, Redacted } from "effect";
 import {
@@ -16,7 +16,7 @@ import { linearTestLayer } from "./linear-test-layer";
 
 const ConnectionsTestLive = LinearConnectionsLive.pipe(
   Layer.provideMerge(linearTestLayer({ expiresIn: 60 })),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

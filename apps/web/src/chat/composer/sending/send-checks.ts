@@ -34,8 +34,16 @@ export const widestBroadcast = (
 export const broadcastConfirmTitle = (
   range: BroadcastRange,
   memberCount: number | null,
-  place: string
-) =>
-  memberCount === null
-    ? `Send @${range} to everyone in ${place}?`
-    : `Send @${range} to ${plural(memberCount, "person", "people")}?`;
+  place: string,
+  thread: boolean
+) => {
+  if (thread) {
+    return `Send reply with @${range}?`;
+  }
+  if (range === "here") {
+    return `Send @here to active members in ${place}?`;
+  }
+  return memberCount === null
+    ? `Send @${range} in ${place}?`
+    : `Send @${range} to up to ${plural(memberCount, "person", "people")}?`;
+};

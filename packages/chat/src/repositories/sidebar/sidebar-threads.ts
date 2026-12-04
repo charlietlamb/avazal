@@ -9,12 +9,13 @@ import {
   NO_SIDEBAR_THREADS,
   type SidebarThreads,
 } from "@avazal/schema/chat/api/read";
-import type { ConversationId } from "@avazal/schema/chat/ids";
-import { and, eq, gt, inArray, isNull, ne, type SQL, sql } from "drizzle-orm";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import { and, eq, gt, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "../db/tx";
-import type { Viewer } from "../db/viewer";
+import { personalTargets, type Viewer } from "../db/viewer";
 import { heldBy, joinedMembership } from "../members/membership";
+import { threadCandidates } from "./thread-candidates";
 
 const reply = alias(chatMessage, "reply");
 const mine = alias(chatMessage, "mine");
@@ -23,14 +24,12 @@ const source = (name: string) => sql`${chatMessage} ${sql.identifier(name)}`;
 
 const inThread = (row: typeof reply | typeof mine | typeof fresh) =>
   and(
-    eq(row.conversationId, chatThreadState.conversationId),
-    eq(row.threadRootId, chatThreadState.rootMessageId)
+    eq(row.conversationId, chatMessage.conversationId),
+    eq(row.threadRootId, chatMessage.externalId)
   );
 
-export const threadAccount = eq(chatAccount.id, chatThreadState.accountId);
-
-const connectedAt = sql`case when ${chatThreadState.source} = 'avazal'
-  then ${chatAccount.createdAt} else '-infinity'::timestamptz end`;
+const connectedAt = sql`case when ${chatThreadState.source} = 'provider'
+  then '-infinity'::timestamptz else ${chatAccount.createdAt} end`;
 
 const replyPosition = (row: typeof reply | typeof mine | typeof fresh) =>
   sql`(${row.sentAt}, ${row.externalId})`;
@@ -50,33 +49,11 @@ const afterOwnReply = (viewer: Viewer) =>
       and ${replyPosition(mine)} >= ${replyPosition(reply)}
   ))`;
 
-export const repliedSinceRead = sql`exists (
+const repliedSinceRead = sql`exists (
   select 1 from ${source("fresh")}
   where ${inThread(fresh)}
     and ${afterRead(fresh)}
 )`;
-
-export const unreadCount = sql<number>`count(*)::int`;
-
-export const unreadReplies = <Fields extends Record<string, SQL.Aliased>>(
-  db: Db,
-  viewer: Viewer,
-  fields: Fields
-) =>
-  db
-    .select(fields)
-    .from(reply)
-    .where(
-      and(
-        inThread(reply),
-        ne(reply.externalId, chatThreadState.rootMessageId),
-        isNull(reply.deletedAt),
-        sql`${reply.authorExternalId} is distinct from ${viewer.memberId}`,
-        afterRead(reply),
-        afterOwnReply(viewer)
-      )
-    )
-    .as("unread_replies");
 
 const mentioning = (targets: readonly string[]) => sql`exists (
   select 1 from ${chatMention}
@@ -85,19 +62,88 @@ const mentioning = (targets: readonly string[]) => sql`exists (
     and ${inArray(chatMention.target, [...targets])}
 )`;
 
-/* Slack's badge counts unread thread mentions, plus followed threads with other unread replies. */
+const unreadReplies = (db: Db, viewer: Viewer, targets: readonly string[]) =>
+  db
+    .select({
+      count: sql<number>`count(*)::int`.as("count"),
+      mentions:
+        sql<number>`(count(*) filter (where ${mentioning(targets)}))::int`.as(
+          "mentions"
+        ),
+    })
+    .from(reply)
+    .where(
+      and(
+        inThread(reply),
+        ne(reply.externalId, chatMessage.externalId),
+        isNull(reply.deletedAt),
+        sql`${reply.authorExternalId} is distinct from ${viewer.memberId}`,
+        afterRead(reply),
+        afterOwnReply(viewer)
+      )
+    )
+    .as("unread_replies");
+
+export const unreadThreads = (
+  db: Db,
+  viewer: Viewer,
+  followAll: readonly ExternalId[],
+  targets: readonly string[] = []
+) => {
+  const candidates = threadCandidates(db, viewer, followAll);
+  const unread = unreadReplies(db, viewer, targets);
+  return db
+    .select({
+      conversationId: chatMessage.conversationId,
+      rootId: chatMessage.externalId,
+      count: unread.count,
+      mentions: unread.mentions,
+    })
+    .from(candidates)
+    .innerJoin(chatAccount, eq(chatAccount.id, viewer.accountId))
+    .innerJoin(
+      chatMembership,
+      and(
+        eq(chatMembership.conversationId, candidates.conversationId),
+        heldBy(viewer.accountId),
+        joinedMembership
+      )
+    )
+    .innerJoin(
+      chatMessage,
+      and(
+        eq(chatMessage.conversationId, candidates.conversationId),
+        eq(chatMessage.externalId, candidates.rootId)
+      )
+    )
+    .leftJoin(
+      chatThreadState,
+      and(
+        eq(chatThreadState.accountId, viewer.accountId),
+        eq(chatThreadState.conversationId, candidates.conversationId),
+        eq(chatThreadState.rootMessageId, candidates.rootId)
+      )
+    )
+    .crossJoinLateral(unread)
+    .where(
+      and(
+        sql`(${chatThreadState.source} = 'provider' and not ${chatThreadState.following}) is not true`,
+        repliedSinceRead,
+        gt(unread.count, 0),
+        gt(chatMessage.replyCount, 0),
+        isNotNull(chatMessage.latestReplyAt)
+      )
+    )
+    .as("unread_threads");
+};
+
 export const sidebarThreads = async (
   db: Db,
   viewer: Viewer,
-  targets: readonly string[]
+  targets: readonly string[],
+  followAll: readonly ExternalId[]
 ): Promise<SidebarThreads> => {
-  const unread = unreadReplies(db, viewer, {
-    count: unreadCount.as("count"),
-    mentions:
-      sql<number>`(count(*) filter (where ${mentioning(targets)}))::int`.as(
-        "mentions"
-      ),
-  });
+  const unread = unreadThreads(db, viewer, followAll, personalTargets(targets));
   const [row] = await db
     .select({
       mentions: sql<number>`coalesce(sum(${unread.mentions}), 0)::int`,
@@ -105,26 +151,8 @@ export const sidebarThreads = async (
       withReplies: sql<number>`count(*)::int`,
       conversations: sql<
         ConversationId[]
-      >`coalesce(array_agg(distinct ${chatThreadState.conversationId}), '{}')`,
+      >`coalesce(array_agg(distinct ${unread.conversationId}), '{}')`,
     })
-    .from(chatThreadState)
-    .innerJoin(chatAccount, threadAccount)
-    .innerJoin(
-      chatMembership,
-      and(
-        eq(chatMembership.conversationId, chatThreadState.conversationId),
-        heldBy(chatThreadState.accountId),
-        joinedMembership
-      )
-    )
-    .crossJoinLateral(unread)
-    .where(
-      and(
-        eq(chatThreadState.accountId, viewer.accountId),
-        eq(chatThreadState.following, true),
-        repliedSinceRead,
-        gt(unread.count, 0)
-      )
-    );
+    .from(unread);
   return row ?? NO_SIDEBAR_THREADS;
 };

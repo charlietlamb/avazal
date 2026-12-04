@@ -147,6 +147,8 @@ Charlie 2 → avazal chat, board `2G6F-0` direction 01 and context board `2GH7-0
 
 ## Compact density · 4 November 2026
 
+Muted DMs and group DMs keep their numbered unread badges. Muted channels keep a numbered badge for personal mentions only, not ordinary messages or broadcasts; hiding muted channels or collapsing a section does not suppress these badges.
+
 Chat sidebar rows are 28px (`h-7`) with no gap, section labels 28px and sections 12px apart, the same height as mail, calendar and settings. Text stays 13 / 18 medium with `tracking-control` (−0.006em). Counts are 12 / 16 medium tabular, `ink-muted` for unread and the neutral `Badge variant="count"` (`ink` fill, `background` text) for mentions. Source: avazal premium → "Target · best in class", T1 (`LC-1`).
 
 ## DM company marker · Option A built, 4 November 2026

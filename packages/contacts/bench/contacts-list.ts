@@ -1,5 +1,5 @@
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import { TestDatabase } from "@avazal/testing/test-database";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { Effect, Layer } from "effect";
 import { ContactBook, ContactBookLive } from "../src/services/contact-book";
 import { seedBenchContacts } from "./contacts-search";
@@ -24,7 +24,7 @@ export const contactsList = Effect.gen(function* () {
 }).pipe(
   Effect.provide(
     ContactBookLive.pipe(
-      Layer.provideMerge(CryptoMemoryKmsLive),
+      Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
       Layer.provideMerge(TestDatabase)
     )
   ),

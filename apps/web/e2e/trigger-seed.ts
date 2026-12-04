@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { stackQuery } from "./support";
 
 const BUG_TRIAGE = "Bug triage";
@@ -22,23 +22,39 @@ interface Seeded {
 export const triggerRow = (page: Page, name: string | RegExp) =>
   page.locator('[data-design="trigger-row"]').filter({ hasText: name });
 
+const startsWith = (label: string) =>
+  new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+
+export const pickWhen = async (
+  page: Page,
+  path: readonly [string, ...string[]],
+  root: Page | Locator = page
+) => {
+  const last = path.at(-1) ?? path[0];
+  await root.locator('[data-design="when-chip"]').click();
+  for (const label of path.slice(0, -1)) {
+    await page.getByRole("menuitem", { name: startsWith(label) }).click();
+  }
+  await page
+    .getByRole("menuitemcheckbox", { name: startsWith(last) })
+    .last()
+    .click();
+  while ((await page.getByRole("menu").count()) > 0) {
+    await page.keyboard.press("Escape");
+  }
+};
+
 export const triggerPane = (page: Page) =>
   page.locator('[data-design="trigger-pane"]');
 
-export const clearTriggers = (page: Page) =>
-  page.evaluate(async () => {
-    const list = (await (
-      await fetch("/v1/triggers", { credentials: "include" })
-    ).json()) as { id: string }[];
-    await Promise.all(
-      list.map(({ id }) =>
-        fetch(`/v1/triggers/${id}`, {
-          method: "DELETE",
-          credentials: "include",
-        })
-      )
-    );
-  });
+export const clearTriggers = async (page: Page) => {
+  const list: { id: string }[] = await (
+    await page.request.get("/v1/triggers")
+  ).json();
+  await Promise.all(
+    list.map(({ id }) => page.request.delete(`/v1/triggers/${id}`))
+  );
+};
 
 const channelMessages = async () => {
   const rows = await stackQuery<Channel>(
@@ -55,7 +71,7 @@ const channelMessages = async () => {
 };
 
 export const seedTriggers = async (page: Page) => {
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   const sources = await channelMessages();
   const seeded = (await page.evaluate(
     async ({ sources, messages, names }) => {
@@ -101,8 +117,7 @@ export const seedTriggers = async (page: Page) => {
           ...body,
         });
       const message = (conditions: unknown[]) => ({
-        _tag: "Message",
-        conditions,
+        sources: [{ _tag: "Message", conditions }],
       });
       const bug = await create({
         name: names.bug,
@@ -131,10 +146,14 @@ export const seedTriggers = async (page: Page) => {
         name: names.catchUp,
         scope: "personal",
         when: {
-          _tag: "Schedule",
-          at: "09:00",
-          days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
-          reads: [channel.conversation_id],
+          sources: [
+            {
+              _tag: "Schedule",
+              at: "09:00",
+              days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
+              reads: [channel.conversation_id],
+            },
+          ],
         },
         routes: [],
         prompt: "Tell me what I missed.",

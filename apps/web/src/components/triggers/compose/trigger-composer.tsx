@@ -1,22 +1,20 @@
 import { canRunTriggers } from "@avazal/schema/ambient/triggers/trigger";
+import { ComposerFrame } from "@avazal/ui/components/composer-frame/composer-frame";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@avazal/ui/components/overlays/tooltip";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { PlugIcon } from "@phosphor-icons/react";
-import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
 import { SendButton } from "@/components/chat/composer/toolbar/send-button";
 import { PromptInput } from "@/components/prompt/prompt-input";
-import { ComposeChip } from "@/components/triggers/compose/compose-chip";
 import { ComposeNotes } from "@/components/triggers/compose/compose-notes";
-import { ComposePlus } from "@/components/triggers/compose/compose-plus";
-import { ScopeMenu } from "@/components/triggers/compose/scope-menu";
-import { SensitivityChip } from "@/components/triggers/compose/sensitivity-chip";
 import { TimePicker } from "@/components/triggers/compose/time-picker";
 import { AgentPicker } from "@/components/triggers/editor/agent-picker";
 import { AgentIcon, agentName } from "@/components/triggers/pills/agent-icon";
+import { WhenMenu } from "@/components/triggers/when/when-menu";
 import { shownModel } from "@/triggers/agent-menu";
 import type { TriggerCompose } from "@/triggers/use-trigger-compose";
 import { useTriggerMeta } from "@/triggers/use-trigger-meta";
@@ -30,63 +28,53 @@ export function TriggerComposer({
 }) {
   const { actions, meta, prompt, state } = compose;
   const { harnessOf, shownOf } = useTriggerMeta();
-  const runnable = canRunTriggers(state.values.agent);
-  const harness = shownOf(state.values.agent);
-  const model = shownModel(harnessOf(state.values.agent), state.values.agent);
+  const { agent } = state.values;
+  const runnable = canRunTriggers(agent);
+  const harness = shownOf(agent);
+  const model = shownModel(harnessOf(agent), agent);
   const hint = state.clarify;
   return (
     <div className={cn("flex w-full flex-col", className)}>
-      <section
-        className={cn(COMPOSER_CARD, "w-full rounded-window")}
-        data-design="trigger-composer"
-      >
-        <div className="flex min-h-15 px-4 pt-3.5 pb-2">
+      <ComposerFrame className="w-full" data-design="trigger-composer">
+        <ComposerFrame.Field label="When">
+          <WhenMenu
+            onChange={actions.when}
+            scope={state.scope}
+            when={state.values.when}
+          />
+        </ComposerFrame.Field>
+        <ComposerFrame.Prompt>
           <PromptInput className="text-title leading-5.5" prompt={prompt} />
-        </div>
+        </ComposerFrame.Prompt>
         <ComposeNotes compose={compose} />
-        <div
-          className="flex min-w-0 items-center gap-1 px-2 pb-2"
-          data-design="compose-bar"
-        >
-          <ComposePlus prompt={prompt} />
+        <ComposerFrame.Bar data-design="compose-bar">
           <AgentPicker
             onChange={actions.pinAgent}
             options={meta.agents}
             scope={state.scope}
             trigger={
-              <ComposeChip
-                aria-label="Agent"
-                empty={!runnable}
-                icon={
-                  runnable ? (
-                    <AgentIcon harness={harness} size={12} />
-                  ) : (
-                    <PlugIcon />
-                  )
-                }
-              >
-                {runnable ? agentName(harness) : "Connect an agent"}
-                {model === null ? null : (
-                  <span className="text-ink-faint"> · {model}</span>
+              <ComposerFrame.Chip aria-label="Model">
+                {runnable ? (
+                  <AgentIcon harness={harness} size={12} />
+                ) : (
+                  <PlugIcon className="size-3 text-icon" />
                 )}
-              </ComposeChip>
+                <ComposerFrame.ChipLabel>
+                  {runnable
+                    ? (model ?? agentName(harness))
+                    : "Connect an agent"}
+                </ComposerFrame.ChipLabel>
+                <ComposerFrame.Caret />
+              </ComposerFrame.Chip>
             }
-            value={state.values.agent}
+            value={agent}
           />
-          {state.values.kind === "message" ? (
-            <SensitivityChip compose={compose} />
-          ) : null}
-          <span className="flex-1" />
-          <ScopeMenu
-            admin={meta.admin}
-            onChange={actions.scope}
-            scope={state.scope}
-          />
+          <ComposerFrame.Spacer />
           <Tooltip disabled={hint === null}>
             <TooltipTrigger
               render={
                 <span
-                  className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40 [&_button:disabled]:pointer-events-none"
+                  className={`rounded-sm outline-none ${FOCUS_RING} [&_button:disabled]:pointer-events-none`}
                   data-design="create-hint"
                   tabIndex={hint === null ? undefined : 0}
                 />
@@ -101,8 +89,8 @@ export function TriggerComposer({
             </TooltipTrigger>
             <TooltipContent data-design="create-tooltip">{hint}</TooltipContent>
           </Tooltip>
-        </div>
-      </section>
+        </ComposerFrame.Bar>
+      </ComposerFrame>
       <TimePicker prompt={prompt} zone={meta.zone} />
     </div>
   );

@@ -1,4 +1,3 @@
-import { Filter, isComplete } from "@avazal/schema/filters/filter";
 import { matchesFilter } from "@avazal/schema/filters/matches-filter";
 import {
   fieldWithRole,
@@ -7,6 +6,7 @@ import {
   type TaskSource,
   type TaskView,
 } from "@avazal/schema/tasks/tasks";
+import { Filter, isComplete } from "@avazal/search/filters/filter";
 import { Schema } from "effect";
 import {
   groupFieldOf,
@@ -134,7 +134,6 @@ export function applyView(input: ApplyInput): AppliedView {
     fields.some((field) =>
       keys(task, field).some((key) => key.label.toLowerCase().includes(needle))
     );
-  /* The open view carries its Slack filters as chips; other tabs count with their own Slack filters plus what was added here. */
   const added = view.filters.filter(
     (filter) =>
       !(tab.slack?.filters ?? []).some((own) => sameFilter(own, filter))

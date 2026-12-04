@@ -38,7 +38,7 @@ const plain = (value: unknown) => JSON.parse(JSON.stringify(value) ?? "null");
 const storedConversation = async (
   context: ApplyContext,
   conversationId: ConversationId
-): Promise<Record<string, unknown> | undefined> => {
+) => {
   const prefetched = takeStored(context.stored.conversations, conversationId);
   if (prefetched !== undefined) {
     return prefetched;
@@ -53,21 +53,7 @@ const storedConversation = async (
   const [opened] = await context.run(
     context.sealed.open(ChatConversations, [stored])
   );
-  return { ...opened };
-};
-
-const unchanged = async (
-  context: ApplyContext,
-  conversationId: ConversationId,
-  incoming: Record<string, unknown>
-) => {
-  const current = await storedConversation(context, conversationId);
-  if (current === undefined) {
-    return false;
-  }
-  return Object.entries(incoming).every(([key, value]) =>
-    isDeepStrictEqual(plain(current[key]), plain(value))
-  );
+  return opened;
 };
 
 export const upsertConversation = async (
@@ -75,6 +61,10 @@ export const upsertConversation = async (
   change: ChatChangeOf<"ConversationUpserted">
 ) => {
   const fields = change.conversation;
+  const known = context.conversations.get(fields.externalId);
+  const current =
+    known === undefined ? undefined : await storedConversation(context, known);
+  const isGeneral = fields.isGeneral ?? current?.properties.isGeneral;
   const values = {
     workspaceId: context.workspaceId,
     externalId: fields.externalId,
@@ -83,6 +73,7 @@ export const upsertConversation = async (
     topic: fields.topic,
     purpose: fields.purpose,
     properties: {
+      ...(isGeneral === undefined ? {} : { isGeneral }),
       postingRestricted: fields.postingRestricted,
       threadsRestricted: fields.threadsRestricted,
       tabs: fields.tabs,
@@ -97,8 +88,12 @@ export const upsertConversation = async (
       ? {}
       : { remoteCreatedAt: fields.createdAt }),
   };
-  const known = context.conversations.get(fields.externalId);
-  if (known !== undefined && (await unchanged(context, known, values))) {
+  if (
+    current !== undefined &&
+    (Object.keys(values) as (keyof typeof values)[]).every((key) =>
+      isDeepStrictEqual(plain(current[key]), plain(values[key]))
+    )
+  ) {
     return;
   }
   const [columns] = await context.run(
@@ -354,7 +349,6 @@ export const setMembership = async (
   );
 };
 
-/* The change lists every muted conversation, so memberships it leaves out are unmuted. */
 export const setMuted = async (
   context: ApplyContext,
   change: ChatChangeOf<"MutedSet">
@@ -447,12 +441,12 @@ export const setThreadState = async (
     : sql`(excluded.last_read_at, excluded.last_read_message_id) >
       (coalesce(${chatThreadState.lastReadAt}, '-infinity'::timestamptz),
        coalesce(${chatThreadState.lastReadMessageId}, ''))`;
+  const readOnly = change.following === undefined;
   const next = {
-    following: sql`excluded.following`,
+    following: readOnly ? chatThreadState.following : sql`excluded.following`,
     lastReadMessageId: sql`case when ${moves} then excluded.last_read_message_id else ${chatThreadState.lastReadMessageId} end`,
     lastReadAt: sql`case when ${moves} then excluded.last_read_at else ${chatThreadState.lastReadAt} end`,
-    /* Source records who set the follow; a read alone keeps it, and Slack claims every follow it confirms so it can still unfollow. */
-    source: sql`case when excluded.source = 'avazal' and ${chatThreadState.following} = excluded.following then ${chatThreadState.source} else excluded.source end`,
+    source: readOnly ? chatThreadState.source : sql`excluded.source`,
   };
   let changed = false;
   for (const accountId of accountsOf(context, change.memberId)) {
@@ -463,10 +457,10 @@ export const setThreadState = async (
         conversationId,
         rootMessageId: change.rootId,
         organizationId: context.organizationId,
-        following: change.following,
+        following: change.following ?? false,
         lastReadMessageId: change.lastRead?.messageId ?? null,
         lastReadAt: change.lastRead?.at ?? null,
-        source: change.source,
+        source: readOnly ? "avazal" : change.source,
       })
       .onConflictDoUpdate({
         target: [

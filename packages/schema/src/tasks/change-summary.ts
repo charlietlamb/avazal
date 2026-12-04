@@ -1,11 +1,10 @@
 import { plainText } from "../chat/messages/rich-text";
 import {
-  EMPTY_VALUE,
   type FieldValue,
-  fieldWithRole,
   optionsOf,
   type Task,
   type TaskField,
+  taskTitle,
 } from "./tasks";
 
 export interface FieldChange {
@@ -40,13 +39,6 @@ const valueLabel = (field: TaskField, value: FieldValue): string => {
   }
 };
 
-const titleOf = (fields: readonly TaskField[], task: Task) => {
-  const title = fieldWithRole(fields, "title");
-  const value =
-    title === undefined ? EMPTY_VALUE : (task.values[title.id] ?? EMPTY_VALUE);
-  return value._tag === "Text" ? plainText(value.rich) : "";
-};
-
 export const changeSummary = (
   fields: readonly TaskField[],
   task: Task,
@@ -58,5 +50,5 @@ export const changeSummary = (
       ? "changed"
       : `${valueLabel(field, previous)} → ${valueLabel(field, value)}`;
   });
-  return `${titleOf(fields, task)}: ${moves.join(", ")}`;
+  return `${taskTitle(fields, task)}: ${moves.join(", ")}`;
 };

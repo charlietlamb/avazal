@@ -132,8 +132,6 @@ export const hydrateQueries = (
     applied.map((query) => query.queryHash)
   );
   const restored = new Set(queries.map((query) => query.queryHash));
-  /* A fetch already in flight reverts to its pre-restore state when its last
-     observer leaves; a manual write makes the restored data its revert point. */
   for (const query of queryClient.getQueryCache().getAll()) {
     if (
       restored.has(query.queryHash) &&
@@ -160,8 +158,6 @@ const openEntry = async (key: CryptoKey, userId: string, hash: string) => {
     : [decodeData(await openText(key, sealed, at)) as Dehydrated];
 };
 
-/* Every hash in the manifest is written as unknown, so the first save deletes
-   whatever was not restored and re-seals nothing that was. */
 export const restoreDeviceCache = async (
   queryClient: QueryClient,
   userId: string

@@ -1,8 +1,9 @@
 import { expect } from "bun:test";
-import { DatabaseActivityLive } from "@avazal/db/activity";
 import { Database } from "@avazal/db/client";
-import { DatabaseConfig } from "@avazal/db/config";
-import { ListenerLive } from "@avazal/db/listen";
+import { TestDatabase } from "@avazal/db/testing/test-database";
+import { DatabaseActivityLive } from "@avazal/db-client/database-activity";
+import { DatabaseConfig } from "@avazal/db-client/database-config";
+import { ListenerLive } from "@avazal/db-client/listener-live";
 import {
   ChatWorkspaceId,
   ConversationId,
@@ -10,7 +11,6 @@ import {
 } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { refusingProxy } from "@avazal/testing/refusing-proxy";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { sql } from "drizzle-orm";
 import {
   Chunk,

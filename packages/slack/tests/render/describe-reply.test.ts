@@ -27,11 +27,15 @@ const DRAFT = Schema.decodeUnknownSync(TriggerDraft)({
   name: "Customer bug acks",
   scope: "personal",
   when: {
-    _tag: "Message",
-    conditions: [
-      { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
-      { fieldId: "from", op: { _tag: "Is", values: ["external"] } },
-      { fieldId: "where", op: { _tag: "Is", values: ["chcv_support"] } },
+    sources: [
+      {
+        _tag: "Message",
+        conditions: [
+          { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+          { fieldId: "from", op: { _tag: "Is", values: ["external"] } },
+          { fieldId: "where", op: { _tag: "Is", values: ["chcv_support"] } },
+        ],
+      },
     ],
   },
   agent: { _tag: "Avazal" },
@@ -110,7 +114,7 @@ describe("renderDescribed", () => {
       })
     );
     expect(edit?.url).toBe(
-      `https://avazal.com/settings/triggers?describe=${encodeURIComponent(WORDS)}`
+      `https://avazal.com/w/settings/triggers?describe=${encodeURIComponent(WORDS)}`
     );
     expect(cancel).toEqual({
       type: "button",

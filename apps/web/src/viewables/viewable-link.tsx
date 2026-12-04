@@ -2,7 +2,6 @@ import type { ComponentProps } from "react";
 import { isPlainClick } from "@/lib/input/plain-click";
 import { useOpenViewable } from "@/viewables/use-open-viewable";
 
-/* Click opens the side panel; ⌘-click and middle-click follow the web link. */
 export function ViewableLink({
   href,
   ...props

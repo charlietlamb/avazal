@@ -1,8 +1,9 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { user } from "@avazal/accounts/tables/users";
 import { OutboxSource, OutboxStatus } from "@avazal/schema/mail/sending/outbox";
 import { sql } from "drizzle-orm";
 import { index, integer, pgTable, text } from "drizzle-orm/pg-core";
-import { user } from "../auth/users";
-import { instant, oneOf, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 import { mailAccount } from "./accounts";
 

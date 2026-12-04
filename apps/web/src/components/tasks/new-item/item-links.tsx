@@ -1,4 +1,5 @@
 import { FileChip } from "@avazal/ui/components/file-chip/file-chip";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { FileTextIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
@@ -64,7 +65,7 @@ export function ItemLinks({
             }
           >
             <TaskDocumentLink
-              className="flex min-w-0 items-center gap-1.5 rounded-sm outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+              className={`flex min-w-0 items-center gap-1.5 rounded-sm outline-none hover:text-ink ${FOCUS_RING}`}
               id={id}
               onOpen={onDocumentOpen}
             >

@@ -2,12 +2,12 @@ import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { format, promisify } from "node:util";
 import { TestAiQueueResources } from "@avazal/ai/services/queue/test-ai-queue";
-import { DatabaseConfig } from "@avazal/db/config";
+import { DatabaseConfig } from "@avazal/db-client/database-config";
 import { TestAttachmentBucket } from "@avazal/mail/services/attachments/test-attachment-store";
 import { TestOutboxQueueResources } from "@avazal/mail/services/outbox/test-outbox-queue";
 import { localstackUrl } from "@avazal/testing/aws/localstack";
 import { TestQueue, type TestQueueShape } from "@avazal/testing/aws/test-queue";
-import { adminQuery } from "@avazal/testing/test-database";
+import { adminQuery } from "@avazal/testing/test-database-config";
 import { ReceiveMessageCommand } from "@aws-sdk/client-sqs";
 import { Config, Effect, Redacted } from "effect";
 

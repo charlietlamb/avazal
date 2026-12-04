@@ -51,14 +51,14 @@ export function TabContextMenu({
       <DropdownMenuContent className="w-60" data-design="tab-context-menu">
         <DropdownMenuItem onClick={() => actions.close(tab.id)}>
           Close tab
-          <DropdownMenuShortcut>⌘W</DropdownMenuShortcut>
+          <DropdownMenuShortcut keys="mod+w" />
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={tabs.length < 2}
           onClick={() => actions.closeOthers(tab.id)}
         >
           Close other tabs
-          <DropdownMenuShortcut>⌥⌘W</DropdownMenuShortcut>
+          <DropdownMenuShortcut keys="alt+mod+w" />
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={last}
@@ -72,7 +72,7 @@ export function TabContextMenu({
           onClick={() => animateLayout(() => openTabInPane(tab.id, href(tab)))}
         >
           {active ? "Open in a new pane" : "Move to a new pane"}
-          <DropdownMenuShortcut>⌥Click</DropdownMenuShortcut>
+          <DropdownMenuShortcut keys="alt+click" />
         </DropdownMenuItem>
         <SplitItems
           onSplit={(side) =>

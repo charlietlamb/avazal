@@ -8,14 +8,16 @@ import {
   type SharedState,
 } from "@avazal/chat/domain/rosters";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import type {
-  ListRoute,
-  ReportRoute,
-  Trigger,
-  TriggerAgent,
-  TriggerWhen,
+import {
+  type ListRoute,
+  type ReportRoute,
+  type Trigger,
+  type TriggerAgent,
+  type TriggerWhen,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { Schema } from "effect";
 import {
   approvalsFor,
@@ -68,17 +70,20 @@ const CONNECTED: TriggerAgent = {
   targetId: null,
 };
 
-const messageWhen = (): TriggerWhen => ({
-  _tag: "Message",
-  conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-});
+const messageWhen = (): TriggerWhen =>
+  whenOf({
+    _tag: "Message",
+    events: ANY,
+    conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+  });
 
-const scheduleWhen = (...reads: string[]): TriggerWhen => ({
-  _tag: "Schedule",
-  at: "09:00",
-  days: ["monday"],
-  reads: reads.map((name) => toConversationId(cid(name))),
-});
+const scheduleWhen = (...reads: string[]): TriggerWhen =>
+  whenOf({
+    _tag: "Schedule",
+    at: "09:00",
+    days: ["monday"],
+    reads: reads.map((name) => toConversationId(cid(name))),
+  });
 
 const thread = (mode: "draft" | "post"): ReportRoute => ({
   _tag: "Thread",

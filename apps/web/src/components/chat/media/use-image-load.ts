@@ -27,7 +27,6 @@ const shownPhase = (phase: ImagePhase) =>
 
 const HIDDEN: CSSProperties = { visibility: "hidden" };
 
-/* Keeps checking a failed image in the background, so it returns on its own once the file serves again. */
 const watchForRecovery = (
   source: string,
   attempt: number,

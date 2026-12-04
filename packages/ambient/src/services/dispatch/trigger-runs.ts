@@ -6,8 +6,8 @@ import type {
 import { RunControl } from "@avazal/agents/services/run-control";
 import { Billing } from "@avazal/billing/ports/billing";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
+import type { AgentRejected } from "@avazal/harnesses/schema/agent-rejected";
 import type {
-  AgentRejected,
   ConnectionNotFound,
   RunFinished,
   RunNotFound,
@@ -26,6 +26,7 @@ import type {
 } from "@avazal/schema/ambient/triggers/fired";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { Member } from "@avazal/schema/principal";
+import { dayWindow } from "@avazal/triggers/schedules/day-window";
 import {
   Clock,
   Config,
@@ -40,10 +41,8 @@ import {
   type AdmitContext,
   type Admitted,
   admit,
-  type MatchedThread,
   offRefusal,
 } from "../../domain/triggers/admit";
-import { dayWindow } from "../../domain/triggers/day-window";
 import {
   draftedRoutes,
   hasPost,
@@ -57,7 +56,6 @@ import {
 } from "../../repositories/trigger-rosters";
 import type { StoredTrigger } from "../../repositories/trigger-store";
 import type { Matched } from "../trigger-matches";
-import { followUpText } from "./trigger-packet";
 import { TriggerPauses } from "./trigger-pauses";
 
 const TriggerHourlyRuns = Config.integer("TRIGGER_HOURLY_RUNS").pipe(
@@ -68,10 +66,16 @@ const TriggerDailyRuns = Config.integer("TRIGGER_DAILY_RUNS").pipe(
   Config.withDefault(20)
 );
 
+export interface FollowUp {
+  readonly key: string;
+  readonly text: string;
+}
+
 export interface TriggerStart {
   readonly cause: TriggerCause;
   readonly draft: RunDraft;
   readonly fire: ThreadFire;
+  readonly followUp?: FollowUp;
   readonly overlap: boolean;
   readonly runId: AgentRunId;
   readonly score?: FiredAt;
@@ -93,7 +97,7 @@ export interface TriggerRunsShape {
   readonly forward: (
     member: Member,
     runId: AgentRunId,
-    thread: MatchedThread
+    followUp: FollowUp
   ) => Effect.Effect<void, RunNotFound | RunFinished | AgentRejected>;
   readonly launch: (
     trigger: Trigger,
@@ -254,13 +258,8 @@ export const TriggerRunsLive = Layer.effect(
       });
 
     const forward = Effect.fn("TriggerRuns.forward")(
-      (member: Member, runId: AgentRunId, { page, message }: MatchedThread) =>
-        control.send(
-          member,
-          runId,
-          { text: followUpText(page, message), delivery: "queue" },
-          `${message.conversationId}:${message.id}`
-        )
+      (member: Member, runId: AgentRunId, { text, key }: FollowUp) =>
+        control.send(member, runId, { text, delivery: "queue" }, key)
     );
 
     return TriggerRuns.of({ admit: admitted, forward, launch });

@@ -1,11 +1,9 @@
-import {
-  isFinal,
-  type PullRequestState,
-} from "@avazal/schema/agents/runs/events";
+import type { PullRequestState } from "@avazal/harnesses/schema/harness-event";
+import { isFinal } from "@avazal/harnesses/schema/run-state";
 import { routeOf } from "@avazal/schema/agents/runs/routes";
 import type { LinkedSession } from "@avazal/schema/agents/runs/session-links";
+import { RunReplies } from "@avazal/triggers/runs/run-replies";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
-import { RunReplies } from "../ports/run-replies";
 import {
   accessOf,
   harnessOf,

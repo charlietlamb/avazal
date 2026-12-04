@@ -1,3 +1,4 @@
+import { WORKSPACE_ROOT } from "../public/workspace-path";
 import { isObjectId } from "./object-id";
 import type { ObjectRef } from "./object-ref";
 import type { ObjectSummary, SummaryOf } from "./object-summary";
@@ -44,6 +45,9 @@ export const viewableRef = (id: string): ObjectRef | null => {
     : null;
 };
 
+export const todoViewableId = (fileId: string, item: string): ViewableId =>
+  `todo${SEPARATOR}${fileId}${SEPARATOR}${item}`;
+
 export const viewableIdOf = (summary: ObjectSummary): ViewableId | null => {
   if (summary._tag === "Artifact") {
     return summary.id;
@@ -56,10 +60,10 @@ export const viewableIdOf = (summary: ObjectSummary): ViewableId | null => {
   }
   return summary.item === null
     ? `list${SEPARATOR}${summary.fileId}`
-    : `todo${SEPARATOR}${summary.fileId}${SEPARATOR}${summary.item}`;
+    : todoViewableId(summary.fileId, summary.item);
 };
 
 export const viewablePath = (workspace: string, id: string) =>
-  `/${encodeURIComponent(workspace)}/v/${id}`;
+  `${WORKSPACE_ROOT}/${encodeURIComponent(workspace)}/v/${id}`;
 
-export const VIEWABLE_PATH = /^\/([^/]+)\/v\/([^/]+)$/;
+export const VIEWABLE_PATH = /^(?:\/w)?\/([^/]+)\/v\/([^/]+)$/;

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://www.avazal.com/sitemap.xml
+schemamap: https://www.avazal.com/schemamap.xml

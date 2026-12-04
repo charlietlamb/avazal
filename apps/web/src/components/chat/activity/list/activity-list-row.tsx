@@ -12,6 +12,7 @@ import {
   conversationTitle,
   isDirect,
 } from "@/chat/directory/chat-directory";
+import { sidebarAttention } from "@/chat/sidebar/sidebar-unread";
 import { useChatDisplay } from "@/chat/view/chat-display";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ChannelRowCount } from "@/components/chat/channels/channel-row-count";
@@ -51,7 +52,6 @@ export const ActivityListRow = memo(function ActivityListRow({
         render={
           <ChatLink
             to={
-              /* A pane has no room for the preview, so a row opens the conversation there. */
               inPane
                 ? {
                     kind: "conversation",
@@ -73,7 +73,7 @@ export const ActivityListRow = memo(function ActivityListRow({
           {conversationTitle(conversation, members)}
         </SidebarItem.Label>
         <ChannelRowCount
-          attention={row.mentions || (direct ? row.unread : 0)}
+          attention={sidebarAttention(row)}
           idle={row.unread > 0 ? row.unread : null}
           row={row}
           syncing={false}

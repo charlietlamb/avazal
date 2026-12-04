@@ -49,7 +49,6 @@ const plainFile = (form: FormData) => {
 const rejected = (reason: string) =>
   Response.json({ _tag: "ChatRejected", reason }, { status: 400 });
 
-/* Sends the file straight to Slack so the bytes never pass through the API server; null means use the API's own upload. */
 export const directUpload = async ({
   api,
   body,

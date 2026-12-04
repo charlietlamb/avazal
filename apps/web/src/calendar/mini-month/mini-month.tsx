@@ -1,4 +1,5 @@
 import { type LocalDate, localDateKey } from "@avazal/schema/time/zoned-time";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { formatLocalDay } from "@avazal/ui/lib/time/format-date";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
@@ -11,8 +12,7 @@ import {
 } from "@/calendar/mini-month/mini-month-grid";
 import { useMiniMonth } from "@/calendar/mini-month/use-mini-month";
 
-const STEP_BUTTON =
-  "flex size-5 shrink-0 items-center justify-center rounded-sm text-ink-faint outline-hidden hover:bg-alpha-4 hover:text-ink-muted focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3";
+const STEP_BUTTON = `flex size-5 shrink-0 items-center justify-center rounded-sm text-ink-faint outline-hidden hover:bg-alpha-4 hover:text-ink-muted ${FOCUS_RING} [&_svg]:size-3`;
 
 export function MiniMonth({
   date,

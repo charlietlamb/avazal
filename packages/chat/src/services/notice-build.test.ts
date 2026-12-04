@@ -82,7 +82,7 @@ describe("messageNotice", () => {
         deleted: false,
         direct: false,
         edited: false,
-        followedReply: false,
+        threadFollowing: null,
         mention: "direct",
         muted: false,
         reply: false,
@@ -130,6 +130,23 @@ describe("messageNotice", () => {
       thread: "1.1",
       message: "2.2",
     });
+  });
+
+  test.each([
+    ["active on Slack", true, false, null, "mention"],
+    ["away on Slack", false, false, null, undefined],
+    ["unknown", undefined, false, null, undefined],
+    ["a reply", true, true, null, undefined],
+    ["paused", true, false, new Date(60_000), undefined],
+  ] as const)("@here with %s", (_, slackActive, reply, dndUntil, expected) => {
+    const item = found({});
+    expect(
+      messageNotice(
+        "chws_a",
+        { ...item, facts: { ...item.facts, mention: "here", reply } },
+        { ...rules, slackActive, dndUntil }
+      )?.reason
+    ).toBe(expected);
   });
 });
 

@@ -1,14 +1,16 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { member } from "@avazal/accounts/tables/members";
+import {
+  type CaptainSnapshot,
+  HarnessId,
+} from "@avazal/harnesses/schema/harness";
+import { RunState } from "@avazal/harnesses/schema/run-state";
 import {
   ConnectionAccessKind,
   PERSONAL_ONLY,
   Provider,
   RunAccess,
 } from "@avazal/schema/agents/connections/access";
-import { RunState } from "@avazal/schema/agents/runs/events";
-import {
-  type CaptainSnapshot,
-  HarnessId,
-} from "@avazal/schema/agents/runs/harness";
 import { TriggerCause } from "@avazal/schema/agents/runs/run";
 import {
   DEFAULT_SENSITIVITY,
@@ -16,8 +18,8 @@ import {
 } from "@avazal/schema/ambient/policy";
 import {
   PauseReason,
+  SourceKind,
   TriggerScope,
-  WhenKind,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { sql } from "drizzle-orm";
 import {
@@ -32,8 +34,7 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { member } from "../auth/members";
-import { instant, oneOf, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 import { agentDevice } from "./devices";
 
@@ -131,9 +132,16 @@ export const trigger = pgTable(
     ownerUserId: text("owner_user_id").notNull(),
     scope: text("scope").notNull(),
     name: sealed("name").notNull(),
-    kind: text("kind").notNull().default("message"),
+    kind: text("kind").default("message"),
+    sources: text("sources")
+      .array()
+      .notNull()
+      .default(sql`array['message']::text[]`),
     when: sealed("when"),
+    events: jsonb("events").$type<unknown>(),
     schedule: jsonb("schedule").$type<unknown>(),
+    github: jsonb("github").$type<unknown>(),
+    fitsPrompt: boolean("fits_prompt").notNull().default(false),
     nextRunAt: instant("next_run_at"),
     leaseUntil: instant("lease_until"),
     agentKind: text("agent_kind"),
@@ -159,9 +167,13 @@ export const trigger = pgTable(
     index("triggers_enabled_idx").on(table.organizationId, table.enabled),
     index("triggers_due_idx")
       .on(table.nextRunAt)
-      .where(sql`${table.enabled} and ${table.kind} = 'schedule'`),
+      .where(sql`${table.enabled} and 'schedule' = any(${table.sources})`),
+    index("triggers_sources_idx").using("gin", table.sources),
     oneOf("triggers_scope_check", table.scope, TriggerScope.literals),
-    oneOf("triggers_kind_check", table.kind, WhenKind.literals),
+    check(
+      "triggers_sources_check",
+      sql`cardinality(${table.sources}) > 0 and ${table.sources} <@ array[${sql.raw(SourceKind.literals.map((kind) => `'${kind}'`).join(", "))}]::text[]`
+    ),
     oneOf(
       "triggers_sensitivity_check",
       table.sensitivity,

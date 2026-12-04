@@ -1,3 +1,6 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { organization } from "@avazal/accounts/tables/organizations";
+import { user } from "@avazal/accounts/tables/users";
 import {
   DocumentOperationState,
   DocumentRevisionOrigin,
@@ -15,11 +18,8 @@ import {
   text,
   unique,
 } from "drizzle-orm/pg-core";
-import { organization } from "../auth/organizations";
-import { user } from "../auth/users";
 import { chatConversation } from "../chat/conversations";
 import { chatWorkspace } from "../chat/workspaces";
-import { instant, oneOf } from "../columns";
 import { sealed } from "../crypto/columns";
 
 export const fileNode = pgTable(
@@ -150,7 +150,6 @@ export const documentBinding = pgTable(
     actorId: text("actor_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    /* Operations only: when sync last found the source gone; the API never exposes it. */
     unavailableAt: instant("unavailable_at"),
     baseRevisionId: text("base_revision_id"),
     refreshedAt: instant("refreshed_at"),

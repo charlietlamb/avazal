@@ -51,8 +51,6 @@ export const sameCursor = (
   stored.windowStart.getTime() === next.windowStart.getTime() &&
   stored.windowEnd.getTime() === next.windowEnd.getTime();
 
-/* A sync may only replace the cursor it started from; a clear or a newer
-   cursor written meanwhile wins. */
 export const cursorUnchanged = (cursor: CalendarCursor | undefined) =>
   cursor
     ? eq(calendarCalendar.syncToken, cursor.syncToken)

@@ -31,7 +31,6 @@ export const documentRef = (id: string) =>
           })
         )
   );
-/* Opening a canvas brings it into Avazal's documents, as opening it in the app does. */
 export const openDocument = (api: InternalClient, ref: DocumentRef) =>
   ref._tag === "Canvas"
     ? api.documents.connectSlack({

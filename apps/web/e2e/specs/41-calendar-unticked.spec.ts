@@ -60,13 +60,13 @@ test.afterAll(async () => {
 test("unticking Calendar on consent still gives a working inbox", async () => {
   await gmailControl("/sign-in-as", { email: GMAIL });
   await gmailControl("/deny-scopes", { scopes: CALENDAR_SCOPES });
-  await page.goto("/");
+  await page.goto("/w");
   const returned = googleReturned(page);
   await page.getByRole("button", { name: "Connect Gmail" }).click();
   await returned;
   await page.waitForLoadState("load");
   await expect(async () => {
-    await page.goto("/");
+    await page.goto("/w");
     await expect(threadRow(page, FIRST_THREAD)).toBeVisible({
       timeout: PAGE_LOAD_MS,
     });
@@ -74,13 +74,13 @@ test("unticking Calendar on consent still gives a working inbox", async () => {
 });
 
 test("Settings offers Calendar on the connected mailbox", async () => {
-  await page.goto("/settings/mailboxes");
+  await page.goto("/w/settings/mailboxes");
   await expect(page.getByText("Contacts", { exact: true })).toHaveCount(0);
   await expect(connectRow(page)).toBeVisible();
 });
 
 test("the Calendar page connects Calendar afterwards", async () => {
-  await page.goto("/calendar");
+  await page.goto("/w/calendar");
   const consent = page.waitForRequest((request) =>
     request.url().includes("/o/oauth2/v2/auth")
   );
@@ -91,7 +91,7 @@ test("the Calendar page connects Calendar afterwards", async () => {
   await returned;
   await page.waitForLoadState("load");
   await expect(async () => {
-    await page.goto("/settings/mailboxes");
+    await page.goto("/w/settings/mailboxes");
     await expect(page.getByText("Suggest meeting times")).toBeVisible({
       timeout: PAGE_LOAD_MS,
     });

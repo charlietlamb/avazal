@@ -61,8 +61,12 @@ export const usersMethods: MethodFamily = {
     const userId = textParam(params, "user") ?? caller.userId;
     const online = liveTokenHolders(state.workspace).has(userId);
     const { away, clients } = presenceOf(state.workspace, userId);
+    const presence = online && !away ? "active" : "away";
+    if (userId !== caller.userId) {
+      return { presence };
+    }
     return {
-      presence: online && !away ? "active" : "away",
+      presence,
       online,
       auto_away: false,
       manual_away: away,

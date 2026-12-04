@@ -65,6 +65,9 @@ export const conversationFields = (
   archived: conversation.is_archived ?? false,
   readOnly: conversation.is_read_only ?? false,
   ...conversationProperties(conversation.properties),
+  ...(conversation.is_general === undefined
+    ? {}
+    : { isGeneral: conversation.is_general }),
   ...creatorOf(conversation),
 });
 

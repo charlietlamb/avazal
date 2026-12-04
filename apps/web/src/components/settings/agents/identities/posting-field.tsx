@@ -49,17 +49,13 @@ export function PostingField({
         value={values.posting._tag}
       >
         <RadioOption
-          description="Its name and picture on the Avazal app. Nothing to install."
+          description={null}
           selected={values.posting._tag === "SharedBot"}
           title="Shared Avazal bot"
           value="SharedBot"
         />
         <RadioOption
-          description={
-            canOwner
-              ? `Messages go out under your name, marked as sent via ${values.name.trim() || "this identity"}.`
-              : "Only for personal identities. Org identities never post as a person."
-          }
+          description={null}
           disabled={!canOwner}
           selected={values.posting._tag === "AsOwner"}
           title="Post as me"

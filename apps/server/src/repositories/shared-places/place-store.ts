@@ -1,6 +1,6 @@
 import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import type { Database } from "@avazal/db/client";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import { Array as Arr, type Context, Effect } from "effect";
 
 export interface PlaceStore {

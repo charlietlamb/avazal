@@ -1,9 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 import { expectHydrated } from "../hydration";
 
-const PROFILE_LINK = /agent=captain/;
-const CHECKOUT_RUN = /run=arun_checkout/;
-const FAILED_RUN = /run=arun_keys/;
+const PROFILE_LINK = /^\/w\/agents\?agent=captain/;
+const CHECKOUT_RUN = /\/w\/agents\?run=arun_checkout$/;
+const FAILED_RUN = /\/w\/agents\?run=arun_keys$/;
 const CARD_METADATA =
   /Captain|Capy|acme\/web|crew|Priya|linked from run|History/;
 const DELIVERY_METADATA = /ago|Picked by hand/;

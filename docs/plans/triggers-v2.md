@@ -1,5 +1,7 @@
 # Triggers v2: message rules and schedules
 
+> Workspace doc. The schedule rules here move into `packages/triggers` for the ledger too, as the [ledger plan](../ledger/plan.md) §11 describes.
+
 Final, 2026-11-28. Revised after the architecture audit and a third and fourth review, all 2026-11-28. Checked against `main` at `b6a90775c`; anything marked "new" isn't there yet. This extends [`triggers.md`](triggers.md) (built) and replaces S7 of [`slack-app-implementation.md`](slack-app-implementation.md) (SA). SA owns the shared plumbing used here and this plan only references it: `AmbientJob` and `FeatureAccess` (SA S0), `SlackSurfaces` (S1), `askFirst`, `settings_update` and the catalog's `AssistantIntent` calls (S2), `owed_list` (S3), Notify routing, `slackDm`, the requester run notice, the trigger pause notice and `RunSettled` (S4), and the model plumbing (S6). J1 below runs the other way: SA S3 and S6 depend on it. SA is 12 PRs; this plan is 8 more steps (A0–A6 and J1). The page stays **Triggers**.
 
 ## Scope
@@ -8,7 +10,7 @@ A member can set up any rule of this shape, in the editor or in plain words, and
 
 > **When** a Jev-classified message matches, or **at** a time on chosen days → **agent** does **prompt** → result goes to these **routes**, and the owner is told through the one run notice (SA)
 
-There are two event sources: Jev labels and the clock. Out of scope for v2: GitHub and Linear events, "still unanswered after N hours", webhooks, multi-step flows, and conditions on schedules. Each would be one new `TriggerWhen` tag and one `WHEN_SOURCES` entry. There is deliberately no `Reaction` tag: a reaction is a person-started verb (`RunControl.start` with `PERSON_TOOLS`, SA), and a rule would let anyone's emoji start a run under the owner's key.
+There are two event sources: Jev labels and the clock. GitHub events and multi-source triggers are planned in [`triggers-slack-github.md`](triggers-slack-github.md). Out of scope for v2: Linear events, "still unanswered after N hours", webhooks, multi-step flows, and conditions on schedules. Each would be one new `TriggerWhen` tag and one `WHEN_SOURCES` entry. There is deliberately no `Reaction` tag: a reaction is a person-started verb (`RunControl.start` with `PERSON_TOOLS`, SA), and a rule would let anyone's emoji start a run under the owner's key.
 
 **Owner decisions (2026-11-28):**
 - Avazal's own agent runs on Avazal credits through Autumn by default; a member's own key or subscription is an option.

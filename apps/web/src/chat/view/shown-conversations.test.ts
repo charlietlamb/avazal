@@ -5,10 +5,10 @@ describe("shownConversations", () => {
   test("takes the main conversation and every pane showing a stream", () => {
     expect(
       shownConversations("chcv_main", [
-        "/chat?conversation=chcv_side",
-        "/chat?conversation=chcv_root&thread=1731.0001",
-        "/inbox?conversation=chcv_mail",
-        "/chat?view=later",
+        "/w/chat?conversation=chcv_side",
+        "/w/chat?conversation=chcv_root&thread=1731.0001",
+        "/w/inbox?conversation=chcv_mail",
+        "/w/chat?view=later",
       ])
     ).toEqual(new Set(["chcv_main", "chcv_side"]));
   });

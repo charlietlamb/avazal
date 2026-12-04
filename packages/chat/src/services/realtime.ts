@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { chatAccount, chatMembership } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import type {
   HeartbeatRequest,
   SlackAgentStatusSeen,

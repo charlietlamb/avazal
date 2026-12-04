@@ -33,7 +33,7 @@ export function SlackBinding({ run }: { readonly run: RunView }) {
               ? {}
               : { message: source.messageId }),
           }}
-          to="/chat"
+          to="/w/chat"
         >
           {source.label}
         </Link>

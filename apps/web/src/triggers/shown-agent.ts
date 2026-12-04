@@ -1,4 +1,4 @@
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import type { TriggerAgent } from "@avazal/schema/ambient/triggers/trigger";
 
 export type ShownAgent = HarnessId | "avazal" | null;

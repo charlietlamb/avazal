@@ -1,10 +1,13 @@
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { ensureFakeKey } from "../agents";
+import { pickWhen } from "../trigger-seed";
 
 const BOARD_SHOTS = join(import.meta.dirname, "../test-results/brain");
 
 const editor = (page: Page) => page.locator('[data-design="trigger-editor"]');
+
+const SLACK_ROW = /^Slack/;
 
 const OPEN_MENU = '[role="menu"]:not([data-closed])';
 
@@ -30,9 +33,10 @@ for (const theme of ["light", "dark"] as const) {
     page,
   }) => {
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto("/settings/triggers/new");
+    await page.goto("/w/settings/triggers/new");
     const form = editor(page);
     await form.getByLabel("Name").fill("Bugs to the team");
+    await pickWhen(page, ["Slack", "Messages", "Any message"], form);
     await expect(
       form.getByRole("button", { name: "Remove Drafts in the thread" })
     ).toBeVisible();
@@ -72,11 +76,11 @@ for (const theme of ["light", "dark"] as const) {
     await expect(form.getByText(`Drafts in #${channel}`)).toHaveCount(0);
   });
 
-  test(`SC-27 a schedule offers no thread and saves no Thread route · ${theme}`, async ({
+  test(`SC-27 a schedule alone offers no thread and saves no Thread route · ${theme}`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto("/settings/triggers/new");
+    await page.goto("/w/settings/triggers/new");
     await ensureFakeKey(page);
     await page.reload();
     const form = editor(page);
@@ -84,12 +88,20 @@ for (const theme of ["light", "dark"] as const) {
     await form.getByLabel("Prompt").fill("Summarise this week's bugs.");
     await form.getByRole("button", { name: "Agent" }).click();
     await page.getByRole("menuitem", { name: "Scripted" }).first().click();
+    await pickWhen(page, ["Slack", "Messages", "Any message"], form);
     const channel = await firstChannel(page);
     await (await openRoutes(page))
       .getByRole("menuitem", { name: `Post in #${channel}` })
       .click();
+    await expect(form.getByText("Drafts in the thread")).toBeVisible();
 
-    await form.getByRole("button", { name: "On a schedule" }).click();
+    await pickWhen(page, ["Schedule", "Time", "9:00"], form);
+    await form.locator('[data-design="when-chip"]').click();
+    await page.getByRole("menuitem", { name: SLACK_ROW }).click();
+    await page.getByRole("menuitem", { name: "Remove Slack trigger" }).click();
+    while ((await page.getByRole("menu").count()) > 0) {
+      await page.keyboard.press("Escape");
+    }
     await expect(form.getByText("Drafts in the thread")).toHaveCount(0);
     const menu = await openRoutes(page);
     await expect(

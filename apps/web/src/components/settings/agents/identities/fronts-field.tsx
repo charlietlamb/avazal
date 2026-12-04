@@ -1,7 +1,7 @@
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import type { Connection } from "@avazal/schema/agents/connections/connection";
 import type { Fronts } from "@avazal/schema/agents/identity";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { CONNECTABLE } from "@avazal/schema/agents/runs/routes";
 import {
   DropdownMenu,
@@ -136,7 +136,7 @@ export function FrontsField({
                 {option(
                   KEYS,
                   "Any key",
-                  "Scripts, bots, the desktop app",
+                  undefined,
                   <KeyIcon aria-hidden="true" />
                 )}
                 <DropdownMenuSeparator />

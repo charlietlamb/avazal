@@ -24,7 +24,11 @@ import {
   cursorUnchanged,
   type StoredCalendar,
 } from "./calendars";
-import { storedEventTime, storedEventTimeColumns } from "./event-time-columns";
+import {
+  storedEventTime,
+  storedEventTimeColumns,
+  storedEventTimeFields,
+} from "./event-time-columns";
 import { CalendarCalendars, CalendarEventsTable } from "./sealed-calendar";
 
 export type EventBatch = SyncBatch<
@@ -83,16 +87,26 @@ export class CalendarEvents extends Context.Tag(
   "@avazal/calendar/CalendarEvents"
 )<CalendarEvents, CalendarEventsShape>() {}
 
-interface EventRow
-  extends Omit<
-    typeof calendarEvent.$inferSelect,
-    "attendees" | "description" | "meetingLink" | "organizer" | "title"
-  > {
-  readonly meetingLink: string | null;
-  readonly title: string;
-}
+const eventViewFields = {
+  id: calendarEvent.id,
+  organizationId: calendarEvent.organizationId,
+  googleId: calendarEvent.googleId,
+  calendarId: calendarEvent.calendarId,
+  title: calendarEvent.title,
+  kind: calendarEvent.kind,
+  availability: calendarEvent.availability,
+  status: calendarEvent.status,
+  meetingLink: calendarEvent.meetingLink,
+  ...storedEventTimeFields,
+};
 
-const toView = (row: EventRow): CalendarEventView[] => {
+type OpenEventViewRow = Pick<
+  typeof calendarEvent.$inferSelect,
+  Exclude<keyof typeof eventViewFields, "title" | "meetingLink">
+> &
+  Pick<CalendarEventView, "title" | "meetingLink">;
+
+const toView = (row: OpenEventViewRow): CalendarEventView[] => {
   const time = storedEventTime(row);
   return time
     ? [
@@ -110,8 +124,6 @@ const toView = (row: EventRow): CalendarEventView[] => {
     : [];
 };
 
-/* A full window listing can hold thousands of events, and Postgres caps
-   one statement at 65535 bind parameters. */
 const INSERT_CHUNK = 1000;
 
 const writeCursor = async (
@@ -266,9 +278,19 @@ export const CalendarEventsLive = Layer.effect(
             db.transaction(async (tx) => {
               const scoped = eq(calendarEvent.calendarId, calendar.id);
               if (batch.reset) {
-                await tx.delete(calendarEvent).where(scoped);
-              }
-              if (removed.length > 0) {
+                const present = sql.param(
+                  upserts.map(({ googleId }) => googleId)
+                );
+                await tx.delete(calendarEvent).where(
+                  and(
+                    scoped,
+                    sql`not exists (
+                        select 1 from unnest(${present}::text[]) as listed(google_id)
+                        where listed.google_id = ${calendarEvent.googleId}
+                      )`
+                  )
+                );
+              } else if (removed.length > 0) {
                 await tx
                   .delete(calendarEvent)
                   .where(and(scoped, inArray(calendarEvent.googleId, removed)));
@@ -311,7 +333,7 @@ export const CalendarEventsLive = Layer.effect(
       between: (viewer, window) =>
         Effect.promise(() =>
           db
-            .select({ event: calendarEvent })
+            .select(eventViewFields)
             .from(calendarEvent)
             .innerJoin(
               calendarCalendar,
@@ -339,12 +361,7 @@ export const CalendarEventsLive = Layer.effect(
               )
             )
         ).pipe(
-          Effect.flatMap((rows) =>
-            sealed.open(
-              CalendarEventsTable,
-              rows.map(({ event }) => event)
-            )
-          ),
+          Effect.flatMap((rows) => sealed.open(CalendarEventsTable, rows)),
           Effect.map((rows) => rows.flatMap(toView)),
           Effect.withSpan("CalendarEvents.between")
         ),

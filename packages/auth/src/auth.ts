@@ -1,3 +1,6 @@
+import { AccountsConfig } from "@avazal/accounts/accounts-config";
+import { createAccounts } from "@avazal/accounts/create-accounts";
+import { existingMember } from "@avazal/accounts/organizations/member-rows";
 import { Billing } from "@avazal/billing/ports/billing";
 import { Database } from "@avazal/db/client";
 import { schema } from "@avazal/db/schema";
@@ -9,10 +12,10 @@ import {
 } from "@avazal/schema/desktop/bridge";
 import { SIGN_IN_RESULT_PATH } from "@avazal/schema/errors";
 import { scopesFor } from "@avazal/schema/providers/capability";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { apiKey } from "@better-auth/api-key";
-import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { electron } from "@better-auth/electron";
-import { type BetterAuthOptions, betterAuth } from "better-auth";
+import type { BetterAuthOptions } from "better-auth";
 import { APIError } from "better-auth/api";
 import {
   genericOAuth,
@@ -31,13 +34,13 @@ import {
   Schema,
 } from "effect";
 import { AccountHooks, LinkRejected } from "./account-hooks";
-import {
-  AGENT_KEY_PATHS,
-  agentKeyOptions,
-  DAY_SECONDS,
-} from "./agents/agent-key-options";
+import { AGENT_KEY_PATHS, agentKeyOptions } from "./agents/agent-key-options";
 import { deleteSessionKeys } from "./agents/agent-key-rows";
-import { AuthConfig, type GmailOAuthConfig } from "./config";
+import {
+  AuthConfig,
+  type AuthConfigShape,
+  type GmailOAuthConfig,
+} from "./config";
 import {
   CHAT_PROVIDER_IDS,
   chatLinkOrigins,
@@ -52,13 +55,10 @@ import { desktopLink } from "./desktop-link";
 import { rememberDeviceSession } from "./device-session";
 import { makeMemberResolver } from "./membership/ensure-membership";
 import { MemberLifecycle } from "./membership/member-lifecycle";
-import {
-  existingMember,
-  sessionOrganizationId,
-} from "./membership/member-queries";
+import { sessionOrganizationId } from "./membership/member-queries";
 import { membershipHooks } from "./membership/membership-hooks";
 import { membershipPlugin } from "./membership/membership-plugin";
-import { mcpProvider, OAUTH_CLOSED_PATHS } from "./oauth/mcp-provider";
+import { mcpIssuer } from "./oauth/mcp-provider";
 import { OrganizationBrand } from "./organizations/organization-brand";
 import { OrganizationDeletion } from "./organizations/organization-deletion";
 import { makeBrandWorkspace } from "./organizations/workspace-branding";
@@ -66,13 +66,8 @@ import { runUnwrapped } from "./run-unwrapped";
 
 export const GMAIL_PROVIDER_ID = "gmail";
 const GMAIL_SCOPES = [...scopesFor(["mail"])];
-const MEMBERSHIP_LIMIT = 1000;
 const HANDOFF_SECONDS = 600;
-const SESSION_DAYS = 30;
-const SESSION_CACHE_SECONDS = 60;
-
-const cachedOnlyWithOrganization = (session: Record<string, unknown>) =>
-  session.activeOrganizationId ? "1" : crypto.randomUUID();
+const MEMBERSHIP_LIMIT = 1000;
 
 const gmailProvider = (gmail: GmailOAuthConfig) => ({
   providerId: GMAIL_PROVIDER_ID,
@@ -90,6 +85,27 @@ const gmailProvider = (gmail: GmailOAuthConfig) => ({
   mapProfileToUser: (profile: Record<string, unknown>) => ({
     name: String(profile.name ?? profile.email ?? ""),
   }),
+});
+
+const socialSignIn = ({ github, google }: AuthConfigShape) => ({
+  ...(google
+    ? {
+        google: {
+          clientId: google.clientId,
+          clientSecret: Redacted.value(google.clientSecret),
+          prompt: "select_account" as const,
+          ...(google.redirectUri ? { redirectURI: google.redirectUri } : {}),
+        },
+      }
+    : {}),
+  ...(github
+    ? {
+        github: {
+          clientId: github.clientId,
+          clientSecret: Redacted.value(github.clientSecret),
+        },
+      }
+    : {}),
 });
 
 type HookContext = Parameters<
@@ -127,21 +143,6 @@ const makeAuth = Effect.gen(function* () {
   const run = Runtime.runPromise(runtime);
   const clock = yield* Effect.clock;
 
-  const socialProviders: NonNullable<BetterAuthOptions["socialProviders"]> = {};
-  if (config.github) {
-    socialProviders.github = {
-      clientId: config.github.clientId,
-      clientSecret: Redacted.value(config.github.clientSecret),
-    };
-  }
-  if (config.google) {
-    socialProviders.google = {
-      clientId: config.google.clientId,
-      clientSecret: Redacted.value(config.google.clientSecret),
-      prompt: "select_account",
-    };
-  }
-
   const resolveMember = makeMemberResolver(db, () => auth.api);
   const linkOrganization = async (userId: string, context: HookContext) => {
     const token = await context?.getSignedCookie(
@@ -177,109 +178,137 @@ const makeAuth = Effect.gen(function* () {
         }
       : {}),
   };
-  const auth = betterAuth({
-    baseURL: config.url,
-    trustedOrigins: [
-      ...config.trustedOrigins,
-      ...Object.values(linkOrigins),
-      `${DESKTOP_SCHEME}:/`,
-      `${DEV_DESKTOP_SCHEME}:/`,
-    ],
-    disabledPaths: [...AGENT_KEY_PATHS, ...OAUTH_CLOSED_PATHS],
-    hooks: { before: githubLinkOnly },
-    onAPIError: { errorURL: new URL(SIGN_IN_RESULT_PATH, config.url).href },
-    advanced: {
-      cookiePrefix: "avazal",
-    },
-    session: {
-      expiresIn: SESSION_DAYS * DAY_SECONDS,
-      updateAge: DAY_SECONDS,
-      cookieCache: {
-        enabled: true,
-        maxAge: SESSION_CACHE_SECONDS,
-        version: cachedOnlyWithOrganization,
-      },
-    },
-    account: {
-      encryptOAuthTokens: true,
-      accountLinking: {
-        allowDifferentEmails: true,
-        updateUserInfoOnLink: true,
-      },
-    },
-    databaseHooks: {
-      user: {
-        update: {
-          before: (_user, context) =>
-            Promise.resolve(
-              context?.path === "/oauth2/callback/:providerId" &&
-                context.params?.providerId === GITHUB_CONNECT_PROVIDER_ID
-                ? false
-                : undefined
-            ),
+  const organizations = organization({
+    allowUserToCreateOrganization: false,
+    disableOrganizationDeletion: true,
+    membershipLimit: MEMBERSHIP_LIMIT,
+    requireEmailVerificationOnInvitation: true,
+    cancelPendingInvitationsOnReInvite: true,
+    ac,
+    roles,
+    schema: {
+      organization: {
+        additionalFields: {
+          autoJoinDomain: { type: "string", required: false, input: false },
         },
       },
-      account: {
-        create: {
-          after: (linked, context) =>
-            runUnwrapped(
-              attemptLink(() =>
-                accountHooks.onLinked(linked, () =>
-                  linkOrganization(linked.userId, context)
-                )
-              ).pipe(
-                Effect.tapError((error) =>
-                  isWrongAccount(error)
-                    ? Effect.promise(() =>
-                        db
-                          .delete(schema.account)
-                          .where(eq(schema.account.id, linked.id))
-                      )
-                    : Effect.void
-                ),
-                Effect.mapError(rejectLink)
+    },
+    sendInvitationEmail: ({ id, email: to, organization: org, inviter }) =>
+      run(
+        email.sendInvitation({
+          email: to,
+          inviterName: inviter.user.name || inviter.user.email,
+          organizationName: org.name,
+          url: `${config.url}${WORKSPACE_PATHS.acceptInvite}/${id}`,
+        })
+      ),
+    organizationHooks: {
+      ...membershipHooks(memberLifecycle),
+      beforeCreateInvitation: async ({ organization: org }) => {
+        if (!(await run(billing.hasAccess({ id: org.id })))) {
+          throw new APIError("FORBIDDEN", {
+            code: "ACCESS_PENDING",
+            message: "Invites open once your workspace is approved",
+          });
+        }
+      },
+      afterCreateOrganization: async ({ organization: org, user }) => {
+        await run(
+          billing.register({
+            id: org.id,
+            name: org.name,
+            email: user.email,
+          })
+        );
+        Runtime.runFork(runtime)(brandWorkspace(org, user.email));
+      },
+      beforeDeleteOrganization: ({ organization: org }) =>
+        organizationDeletion.beforeDelete(org.id),
+    },
+  });
+  const auth = yield* createAccounts({
+    database: db,
+    schema,
+    issuer: mcpIssuer(config),
+    options: {
+      trustedOrigins: [
+        ...Object.values(linkOrigins),
+        `${DESKTOP_SCHEME}:/`,
+        `${DEV_DESKTOP_SCHEME}:/`,
+      ],
+      disabledPaths: [...AGENT_KEY_PATHS],
+      hooks: { before: githubLinkOnly },
+      onAPIError: { errorURL: new URL(SIGN_IN_RESULT_PATH, config.url).href },
+      emailAndPassword: { enabled: true },
+      socialProviders: socialSignIn(config),
+      databaseHooks: {
+        user: {
+          update: {
+            before: (_user, context) =>
+              Promise.resolve(
+                context?.path === "/oauth2/callback/:providerId" &&
+                  context.params?.providerId === GITHUB_CONNECT_PROVIDER_ID
+                  ? false
+                  : undefined
               ),
-              runtime
-            ),
+          },
         },
-        update: {
-          after: (account, context) =>
-            runUnwrapped(
-              attemptLink(() =>
-                accountHooks.onUpdated(account, () =>
-                  linkOrganization(account.userId, context)
-                )
-              ).pipe(Effect.mapError(rejectLink)),
-              runtime
-            ),
+        account: {
+          create: {
+            after: (linked, context) =>
+              runUnwrapped(
+                attemptLink(() =>
+                  accountHooks.onLinked(linked, () =>
+                    linkOrganization(linked.userId, context)
+                  )
+                ).pipe(
+                  Effect.tapError((error) =>
+                    isWrongAccount(error)
+                      ? Effect.promise(() =>
+                          db
+                            .delete(schema.account)
+                            .where(eq(schema.account.id, linked.id))
+                        )
+                      : Effect.void
+                  ),
+                  Effect.mapError(rejectLink)
+                ),
+                runtime
+              ),
+          },
+          update: {
+            after: (account, context) =>
+              runUnwrapped(
+                attemptLink(() =>
+                  accountHooks.onUpdated(account, () =>
+                    linkOrganization(account.userId, context)
+                  )
+                ).pipe(Effect.mapError(rejectLink)),
+                runtime
+              ),
+          },
+          delete: { before: (account) => accountHooks.onUnlinking(account) },
         },
-        delete: { before: (account) => accountHooks.onUnlinking(account) },
-      },
-      session: {
-        delete: {
-          after: (ended) => deleteSessionKeys(db, ended.userId, ended.id),
-        },
-        create: {
-          before: async (session) => ({
-            data: {
-              ...session,
-              activeOrganizationId:
-                (await existingMember(db, session.userId))?.organizationId ??
-                null,
-            },
-          }),
+        session: {
+          create: {
+            before: async (session) => ({
+              data: {
+                ...session,
+                activeOrganizationId:
+                  (await existingMember(db, session.userId))?.organizationId ??
+                  null,
+              },
+            }),
+          },
+          delete: {
+            after: (ended) => deleteSessionKeys(db, ended.userId, ended.id),
+          },
         },
       },
     },
-    database: drizzleAdapter(db, {
-      provider: "pg",
-      schema,
-    }),
-    emailAndPassword: {
-      enabled: true,
-    },
-    socialProviders,
     plugins: [
+      organizations,
+      magicLink({ sendMagicLink: (link) => run(email.sendMagicLink(link)) }),
       genericOAuth({
         config: [
           ...(config.gmail ? [gmailProvider(config.gmail)] : []),
@@ -289,62 +318,9 @@ const makeAuth = Effect.gen(function* () {
           ...chatProviders(config, run),
         ],
       }),
-      organization({
-        ac,
-        roles,
-        allowUserToCreateOrganization: false,
-        disableOrganizationDeletion: true,
-        membershipLimit: MEMBERSHIP_LIMIT,
-        requireEmailVerificationOnInvitation: true,
-        cancelPendingInvitationsOnReInvite: true,
-        schema: {
-          organization: {
-            additionalFields: {
-              autoJoinDomain: { type: "string", required: false, input: false },
-            },
-          },
-        },
-        sendInvitationEmail: ({ id, email: to, organization: org, inviter }) =>
-          run(
-            email.sendInvitation({
-              email: to,
-              inviterName: inviter.user.name || inviter.user.email,
-              organizationName: org.name,
-              url: `${config.url}/accept-invite/${id}`,
-            })
-          ),
-        organizationHooks: {
-          ...membershipHooks(memberLifecycle),
-          beforeCreateInvitation: async ({ organization: org }) => {
-            if (!(await run(billing.hasAccess({ id: org.id })))) {
-              throw new APIError("FORBIDDEN", {
-                code: "ACCESS_PENDING",
-                message: "Invites open once your workspace is approved",
-              });
-            }
-          },
-          afterCreateOrganization: async ({ organization: org, user }) => {
-            await run(
-              billing.register({
-                id: org.id,
-                name: org.name,
-                email: user.email,
-              })
-            );
-            Runtime.runFork(runtime)(brandWorkspace(org, user.email));
-          },
-          beforeDeleteOrganization: ({ organization: org }) =>
-            organizationDeletion.beforeDelete(org.id),
-        },
-      }),
-      magicLink({
-        sendMagicLink: ({ email: to, url }) =>
-          run(email.sendMagicLink({ email: to, url })),
-      }),
       membershipPlugin(memberLifecycle),
       multiSession(),
       apiKey(agentKeyOptions),
-      mcpProvider(config.url),
       rememberDeviceSession(),
       electron({
         cookiePrefix: "avazal",
@@ -361,8 +337,7 @@ const makeAuth = Effect.gen(function* () {
         ],
       }),
     ],
-    secret: Redacted.value(config.secret),
-  });
+  }).pipe(Effect.provideService(AccountsConfig, config));
   return auth;
 });
 

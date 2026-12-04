@@ -31,7 +31,7 @@ export function AgentCard({ claim }: { readonly claim: AgentClaim }) {
           className={`flex min-h-8 items-center gap-2 rounded-sm outline-none hover:bg-alpha-4 ${FOCUS_RING_INSET}`}
           search={{ agent: agentKey(claim.agent) }}
           title={detail ? `${name} · ${detail}` : name}
-          to="/agents"
+          to="/w/agents"
         >
           <span aria-hidden className="flex shrink-0">
             <AgentAvatar profile={{ ...claim.profile, name }} size={24} />
@@ -44,7 +44,11 @@ export function AgentCard({ claim }: { readonly claim: AgentClaim }) {
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-subtle border-t px-3 py-0.5">
         <AgentStateMark claim={claim} />
         {claim.runId === null ? null : (
-          <Link className={RUN_LINK} search={{ run: claim.runId }} to="/agents">
+          <Link
+            className={RUN_LINK}
+            search={{ run: claim.runId }}
+            to="/w/agents"
+          >
             Open run
             <ArrowRightIcon aria-hidden className="size-3 shrink-0" />
           </Link>

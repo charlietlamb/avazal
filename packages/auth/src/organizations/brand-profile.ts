@@ -75,8 +75,6 @@ const tone = (hex: string): Tone => {
 
 type Monochrome = "dark" | "light";
 
-/* A one-colour black or white glyph vanishes on a matching theme, so the
-   client inverts it there. Logos without known colours often adapt themselves. */
 const monochrome = (colors: readonly BrandColor[]): Monochrome | null => {
   const tones = new Set(colors.map(({ hex }) => tone(hex)));
   const [only] = tones;

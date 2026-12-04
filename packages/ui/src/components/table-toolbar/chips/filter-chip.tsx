@@ -1,4 +1,4 @@
-import type { Filter, FilterOp } from "@avazal/schema/filters/filter";
+import type { Filter, FilterOp } from "@avazal/search/filters/filter";
 import {
   DropdownMenu,
   DropdownMenuContent,

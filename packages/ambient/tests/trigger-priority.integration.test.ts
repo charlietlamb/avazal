@@ -1,7 +1,9 @@
 import { expect } from "bun:test";
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
+import { whenOf } from "@avazal/schema/ambient/triggers/trigger";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { Context, Effect, Layer, Logger } from "effect";
 import { TriggerBacklogStoreLive } from "../src/repositories/trigger-backlog";
 import {
@@ -29,12 +31,13 @@ const urgentRule = (owner: Member) =>
       {
         name: "Urgent for me",
         scope: "personal",
-        when: {
+        when: whenOf({
           _tag: "Message",
+          events: ANY,
           conditions: [
             { fieldId: "priority", op: { _tag: "Is", values: ["urgent"] } },
           ],
-        },
+        }),
         agent: { _tag: "Avazal" },
         prompt: "Look into it.",
       },
@@ -68,6 +71,8 @@ const urgentAsk = (slug: string) =>
         threadId: null,
         candidates: { triggers: [mine, theirs], topics: [], prompts: [] },
         facts: {
+          events: ["message"],
+          mentioned: [],
           where: [{ id: said.ref.conversationId, label: "eng" }],
           from: [],
         },

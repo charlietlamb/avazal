@@ -10,10 +10,12 @@ import {
   type ItemVerdict,
   itemListKey,
 } from "@avazal/schema/ambient/triggers/item-list";
+import { whenOf } from "@avazal/schema/ambient/triggers/trigger";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import type { ItemMove } from "@avazal/schema/tasks/item-move";
 import { it } from "@avazal/testing/effect-test";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { Effect, Layer, Option } from "effect";
 import type { Shortlisted } from "../src/domain/triggers/item-match";
 import { TriggerBacklogStoreLive } from "../src/repositories/trigger-backlog";
@@ -99,8 +101,9 @@ const watching = (owner: Member, conversationId: ConversationId) =>
       {
         name: "Keep todos current",
         scope: "personal",
-        when: {
+        when: whenOf({
           _tag: "Message",
+          events: ANY,
           conditions: [
             {
               fieldId: "item",
@@ -110,7 +113,7 @@ const watching = (owner: Member, conversationId: ConversationId) =>
               },
             },
           ],
-        },
+        }),
         routes: [
           { _tag: "List", conversationId, listId: TODO, action: "update" },
         ],
@@ -191,7 +194,12 @@ const world = (slug: string) =>
           text,
           threadId: null,
           candidates: { triggers: [trigger], topics: [], prompts: [] },
-          facts: { where: [{ id: conversationId, label: "team" }], from: [] },
+          facts: {
+            events: ["message"],
+            mentioned: [],
+            where: [{ id: conversationId, label: "team" }],
+            from: [],
+          },
         });
         return {
           fired: fired.map(({ id }) => id),

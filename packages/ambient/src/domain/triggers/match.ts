@@ -15,31 +15,48 @@ import type { FiredAt } from "@avazal/schema/ambient/triggers/fired";
 import type { MatchedItem } from "@avazal/schema/ambient/triggers/item-list";
 import {
   conditionsOf,
-  fitsPrompt,
   isPrivatePlace,
+  type SlackEvent,
+  sourceOf,
   type Trigger,
   type TriggerCondition,
   type TriggerField,
 } from "@avazal/schema/ambient/triggers/trigger";
-import { type FilterOp, isBlankText } from "@avazal/schema/filters/filter";
 import {
   type FilterKey,
   matchesFilter,
 } from "@avazal/schema/filters/matches-filter";
-import { Array as Arr, Number as Num } from "effect";
+import { type FilterOp, isBlankText } from "@avazal/search/filters/filter";
+import { selectsSome } from "@avazal/triggers/schema/selection";
+import { Array as Arr, Number as Num, Option } from "effect";
 import { itemP, settled } from "./item-match";
 
-export type TriggerSubject = {
-  readonly [Field in Exclude<
-    TriggerField,
-    "item" | "prompt"
-  >]: readonly FilterKey[];
-} & {
-  readonly item?: readonly FilterKey[];
-  readonly prompt?: readonly FilterKey[];
+type RuleField = TriggerField | "prompt";
+
+type Rule = Omit<TriggerCondition, "fieldId"> & {
+  readonly fieldId: RuleField;
 };
 
-export type TriggerFacts = Pick<TriggerSubject, "where" | "from">;
+const FITS_PROMPT: Rule = { fieldId: "prompt", op: { _tag: "NotEmpty" } };
+
+export const rulesOf = (
+  conditions: readonly TriggerCondition[],
+  fitsPrompt: boolean
+): readonly Rule[] => (fitsPrompt ? [...conditions, FITS_PROMPT] : conditions);
+
+const rulesOfTrigger = ({ when }: Trigger) =>
+  rulesOf(conditionsOf(when), when.fitsPrompt);
+
+export type TriggerSubject = {
+  readonly [Field in Exclude<TriggerField, "item">]: readonly FilterKey[];
+} & {
+  readonly item?: readonly FilterKey[];
+};
+
+export interface TriggerFacts extends Pick<TriggerSubject, "where" | "from"> {
+  readonly events: readonly SlackEvent[];
+  readonly mentioned: readonly string[];
+}
 
 export interface TriggerScores {
   readonly about?: Probability;
@@ -53,22 +70,34 @@ const noItem: ItemOf = () => [];
 
 const holds =
   (subject: Partial<TriggerSubject>) =>
-  ({ fieldId, op }: TriggerCondition) => {
-    const keys = subject[fieldId];
+  ({ fieldId, op }: Rule) => {
+    const keys = fieldId === "prompt" ? undefined : subject[fieldId];
     return keys === undefined || matchesFilter(op, keys);
   };
 
 const isLive = (trigger: Trigger) =>
-  trigger.when._tag === "Message" &&
-  trigger.enabled &&
-  trigger.paused === null &&
-  trigger.agent !== null;
+  trigger.enabled && trigger.paused === null && trigger.agent !== null;
 
 const isPrivate = ({ where }: Pick<TriggerFacts, "where">) =>
   where.some(({ id }) => isPrivatePlace(id));
 
-const reaches = (trigger: Trigger, facts: Pick<TriggerFacts, "where">) =>
-  isLive(trigger) && (trigger.scope === "personal" || !isPrivate(facts));
+const eventsFor = (
+  trigger: Trigger,
+  { events, mentioned }: Pick<TriggerFacts, "events" | "mentioned">
+): readonly SlackEvent[] =>
+  mentioned.includes(trigger.ownerId) ? [...events, "mention"] : events;
+
+const listens = (trigger: Trigger, facts: TriggerFacts) =>
+  Option.exists(sourceOf(trigger.when, "Message"), ({ events }) =>
+    events._tag === "Any"
+      ? !facts.events.includes("reaction")
+      : selectsSome(events, eventsFor(trigger, facts))
+  );
+
+const reaches = (trigger: Trigger, facts: TriggerFacts) =>
+  isLive(trigger) &&
+  listens(trigger, facts) &&
+  (trigger.scope === "personal" || !isPrivate(facts));
 
 const keyOf = (id: string): FilterKey => ({ id, label: id });
 
@@ -81,7 +110,10 @@ export const prefilter = (
       reaches(trigger, facts) && conditionsOf(trigger.when).every(holds(facts))
   );
 
-export const matchTrigger = (trigger: Trigger, subject: TriggerSubject) =>
+export const matchTrigger = (
+  trigger: Trigger,
+  subject: TriggerSubject & Omit<TriggerFacts, keyof TriggerSubject>
+) =>
   reaches(trigger, subject) && conditionsOf(trigger.when).every(holds(subject));
 
 export const topicsOf = (when: readonly TriggerCondition[]) =>
@@ -98,13 +130,15 @@ export const aboutTopics = (triggers: readonly Trigger[]): readonly string[] =>
   Arr.dedupe(triggers.flatMap(aboutOf));
 
 export const promptOf = (trigger: Trigger): readonly string[] =>
-  fitsPrompt(conditionsOf(trigger.when)) ? [trigger.prompt] : [];
+  trigger.when.fitsPrompt ? [trigger.prompt] : [];
 
 export const promptTexts = (triggers: readonly Trigger[]): readonly string[] =>
   Arr.dedupe(triggers.flatMap(promptOf));
 
-export const judgesAbout = (when: readonly TriggerCondition[]) =>
-  fitsPrompt(when) || topicsOf(when).length > 0;
+export const judgesAbout = (
+  conditions: readonly TriggerCondition[],
+  fitsPrompt: boolean
+) => fitsPrompt || topicsOf(conditions).length > 0;
 
 type LabelFacts = Pick<Classification, "type" | "typeP" | "source">;
 
@@ -161,7 +195,7 @@ const typeJudged = (
 
 const judge =
   (scores: TriggerScores, level: SensitivityLevel) =>
-  ({ fieldId, op }: TriggerCondition): Judged | undefined => {
+  ({ fieldId, op }: Rule): Judged | undefined => {
     if (fieldId === "type") {
       return typeJudged(op, scores, level);
     }
@@ -180,14 +214,14 @@ const judge =
 
 const clears = (ai: Judged) => ai.p >= ai.bar;
 
-const isJudged = ({ fieldId, op }: TriggerCondition) =>
+const isJudged = ({ fieldId, op }: Rule) =>
   fieldId === "type" ||
   fieldId === "item" ||
   fieldId === "prompt" ||
   (fieldId === "about" && op._tag === "Contains");
 
 const passes = (
-  when: readonly TriggerCondition[],
+  when: readonly Rule[],
   scores: TriggerScores,
   facts: TriggerFacts,
   sensitivity: TriggerSensitivity,
@@ -207,7 +241,7 @@ const passes = (
 };
 
 export const matchesWhen = (
-  when: readonly TriggerCondition[],
+  when: readonly Rule[],
   label: Pick<LabelFacts, "source">,
   scores: TriggerScores,
   facts: TriggerFacts,
@@ -229,7 +263,7 @@ export const matchLabel = (
     (trigger) =>
       reaches(trigger, facts) &&
       matchesWhen(
-        conditionsOf(trigger.when),
+        rulesOfTrigger(trigger),
         label,
         scoresOf(label, answers, trigger.id, itemOf(trigger)),
         facts,
@@ -249,7 +283,7 @@ export const firedAt = (
   const kept = settled(found, level.about);
   const items = kept.length > 0 ? kept : found.slice(0, 1);
   const judged = judge(scoresOf(label, answers, trigger.id, found), level);
-  const scored = conditionsOf(trigger.when).flatMap(
+  const scored = rulesOfTrigger(trigger).flatMap(
     (condition) => judged(condition) ?? []
   );
   const lowest = (field: Judged["field"]) =>
@@ -286,7 +320,7 @@ export const nearMisses = (
   label.source === "fallback"
     ? []
     : triggers.flatMap((trigger) => {
-        const when = conditionsOf(trigger.when);
+        const when = rulesOfTrigger(trigger);
         const scores = scoresOf(label, answers, trigger.id, itemOf(trigger));
         const holdsAt = (
           level: TriggerSensitivity,

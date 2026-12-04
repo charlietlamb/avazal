@@ -23,7 +23,7 @@ export function useTriggerForm({
       await save.mutateAsync(draft).then(
         () => {
           formApi.reset(value);
-          return navigate({ to: "/settings/triggers" });
+          return navigate({ to: "/w/settings/triggers" });
         },
         () => undefined
       );

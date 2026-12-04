@@ -1,6 +1,7 @@
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { GlobeSimpleIcon } from "@phosphor-icons/react";
-import { ProviderMark } from "@/components/chat/sources/provider-mark";
-import { continueWithSlack } from "@/components/shared/shared-session";
+import { GoogleMark } from "@/components/brand/google-mark";
+import { continueWithGoogle } from "@/components/shared/shared-session";
 
 export function SharedLinkBar({
   action,
@@ -25,12 +26,12 @@ export function SharedLinkBar({
       )}
       <span className="flex-1" />
       <button
-        className="flex h-7.5 shrink-0 items-center gap-1.5 rounded-item bg-ink px-3 font-medium text-label text-panel outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/40"
-        onClick={continueWithSlack}
+        className={`flex h-7.5 shrink-0 items-center gap-1.5 rounded-item bg-ink px-3 font-medium text-label text-panel outline-none transition-opacity hover:opacity-90 ${FOCUS_RING}`}
+        onClick={continueWithGoogle}
         type="button"
       >
-        <ProviderMark className="size-3.5" provider="slack" />
-        Continue with Slack to {action}
+        <GoogleMark />
+        Sign in to {action}
       </button>
     </div>
   );

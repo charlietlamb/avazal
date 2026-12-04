@@ -1,3 +1,6 @@
+import { Filter } from "@avazal/search/filters/filter";
+import { ChoiceGroup } from "@avazal/search/tasks/choice-group";
+import { IsoDay } from "@avazal/search/time/iso-day";
 import { Schema } from "effect";
 import { Member } from "../chat/chat";
 import {
@@ -10,11 +13,10 @@ import {
 import {
   BroadcastRange,
   mentionTargets,
+  plainText,
   RichText,
 } from "../chat/messages/rich-text";
-import { Filter } from "../filters/filter";
 import { ProviderLink } from "../providers/link";
-import { IsoDay } from "../time/iso-day";
 import { AgentClaim } from "./agent-claim";
 import { WorkItem } from "./work";
 
@@ -40,15 +42,6 @@ export const FieldRole = Schema.Literal(
   "status"
 );
 export type FieldRole = typeof FieldRole.Type;
-
-export const ChoiceGroup = Schema.Literal(
-  "backlog",
-  "todo",
-  "doing",
-  "done",
-  "canceled"
-);
-export type ChoiceGroup = typeof ChoiceGroup.Type;
 
 export const ChoiceOption = Schema.Struct({
   id: Schema.String.annotations({
@@ -252,7 +245,6 @@ export const TaskSort = Schema.Struct({
 });
 export type TaskSort = typeof TaskSort.Type;
 
-/* A filter value naming whoever is looking at the list, as Slack's "viewer". */
 export const VIEWER = "@viewer";
 
 export const ListViewPreset = Schema.Literal("all", "open", "completed");
@@ -345,6 +337,15 @@ export const fieldWithRole = (
   role: FieldRole
 ): TaskField | undefined => fields.find((field) => field.role === role);
 
+export const taskTitle = (
+  fields: readonly TaskField[],
+  task: Pick<Task, "values">
+) => {
+  const title = fieldWithRole(fields, "title");
+  const value = title === undefined ? undefined : task.values[title.id];
+  return value?._tag === "Text" ? plainText(value.rich) : "";
+};
+
 export const optionsOf = (field: TaskField): readonly ChoiceOption[] =>
   field.type._tag === "Choice" ? field.type.options : [];
 
@@ -365,6 +366,31 @@ export const taskDone = (
         (id) =>
           optionsOf(status).find((option) => option.id === id)?.group === "done"
       );
+};
+
+const NOT_STARTED: ReadonlySet<ChoiceGroup | null> = new Set([
+  "backlog",
+  "todo",
+]);
+
+export const startedUpdate = (
+  fields: readonly TaskField[],
+  task: Pick<Task, "values">
+): TaskValueUpdate | undefined => {
+  const status = fieldWithRole(fields, "status");
+  if (status === undefined || !status.editable) {
+    return;
+  }
+  const options = optionsOf(status);
+  const doing = options.find(({ group }) => group === "doing");
+  const value = task.values[status.id];
+  const chosen = value?._tag === "Choices" ? value.ids : [];
+  const notStarted = chosen.every((id) =>
+    NOT_STARTED.has(options.find((option) => option.id === id)?.group ?? null)
+  );
+  return doing === undefined || !notStarted
+    ? undefined
+    : { fieldId: status.id, value: { _tag: "Choices", ids: [doing.id] } };
 };
 
 const VALUE_FOR: Readonly<Record<FieldKind, FieldValue["_tag"]>> = {

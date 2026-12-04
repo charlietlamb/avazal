@@ -1,3 +1,8 @@
+import {
+  existingMember,
+  findMember,
+  type MemberRow,
+} from "@avazal/accounts/organizations/member-rows";
 import { advisoryXactLock } from "@avazal/db/advisory-lock";
 import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { Effect, Runtime } from "effect";
@@ -6,10 +11,7 @@ import {
   accessApproved,
   autoJoinOrganizationId,
   type Db,
-  existingMember,
-  findMember,
   findUser,
-  type MemberRow,
   type Reader,
   signsInOnlyWith,
   teamOrganizationId,
@@ -43,8 +45,6 @@ interface MembershipApi {
 
 const SLUG_SUFFIX_LENGTH = 6;
 
-/* Each lock holder keeps a pooled connection while it needs more, so the
-   holders must stay well below DATABASE_POOL_MAX (30 by default). */
 const LOCK_HOLDERS = Effect.unsafeMakeSemaphore(3);
 
 const withLockSlot = <A>(work: () => Promise<A>): Promise<A> =>

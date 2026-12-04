@@ -1,8 +1,7 @@
+import { PanelFrame } from "@avazal/ui/components/panel-frame/panel-frame";
 import { PaneScopeContext } from "@avazal/ui/lib/state/pane-scope";
-import { cn } from "@avazal/ui/lib/utils";
 import { Matches, RouterContextProvider } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
-import { PANEL_SURFACE } from "@/components/shell/app-sidebar-style";
 import { UnclaimedPaneHeader } from "@/panes/frame/pane-header";
 import {
   PaneHeaderContext,
@@ -13,7 +12,6 @@ import { paneRouterFor } from "@/panes/pane-routers";
 import { paneScope } from "@/panes/pane-scopes";
 import { setPaneHref } from "@/panes/pane-store";
 
-/* One card: the pane header over the app's own routes on the pane's private history. */
 export function PaneSurface({
   href,
   id,
@@ -32,11 +30,12 @@ export function PaneSurface({
     [router, id]
   );
   return (
-    <section
+    <PanelFrame
       aria-label="Split pane"
-      className={cn(PANEL_SURFACE, "min-w-0 flex-col")}
+      className="min-w-0 flex-col"
       data-card-surface=""
       data-pane-surface={id}
+      render={<section />}
     >
       <PaneScopeContext value={scope}>
         <PaneIdContext value={id}>
@@ -50,6 +49,6 @@ export function PaneSurface({
           </PaneHeaderContext>
         </PaneIdContext>
       </PaneScopeContext>
-    </section>
+    </PanelFrame>
   );
 }

@@ -36,7 +36,7 @@ export function ConversationTabSwitcher({
           render={
             <button
               aria-label={`Conversation tab: ${current?.label ?? ""}`}
-              className="flex h-6 min-w-0 shrink items-center gap-1 rounded-[5px] bg-alpha-4 pr-1.5 pl-2 font-medium text-ink-secondary text-label leading-4 outline-none transition-surface hover:text-ink focus-visible:ring-1 focus-visible:ring-ink-muted data-popup-open:text-ink"
+              className="flex h-6 min-w-0 shrink items-center gap-1 rounded-item bg-alpha-4 pr-1.5 pl-2 font-medium text-ink-secondary text-label leading-4 outline-none transition-surface hover:text-ink focus-visible:ring-1 focus-visible:ring-ink-muted data-popup-open:text-ink"
               data-tab-switcher=""
               type="button"
             />

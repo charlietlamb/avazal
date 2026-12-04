@@ -5130,7 +5130,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### DB-13: Exports with no importer outside their own file
 - Severity: low
-- Files: packages/schema/src/api/api.ts:7, packages/db/src/config.ts:3, packages/schema/src/principal.ts:18-23, packages/schema/src/refs/object-id.ts:3, packages/schema/src/refs/parsers/gmail.ts:7, packages/schema/src/refs/parsers/avazal.ts:4, packages/schema/src/errors.ts:59, packages/schema/src/chat/chat.ts:43, packages/schema/src/chat/messages/import.ts:4, packages/schema/src/chat/sidebar/sections.ts:63, packages/schema/src/chat/profile-photo.ts:22, packages/schema/src/match.ts:4, packages/schema/src/search/query.ts:11, packages/schema/src/time/zoned-time.ts:9
+- Files: packages/schema/src/api/api.ts:7, packages/db/src/config.ts:3, packages/schema/src/principal.ts:18-23, packages/schema/src/refs/object-id.ts:3, packages/schema/src/refs/parsers/gmail.ts:7, packages/schema/src/refs/parsers/avazal.ts:4, packages/schema/src/errors.ts:59, packages/schema/src/chat/chat.ts:43, packages/schema/src/chat/messages/import.ts:4, packages/schema/src/chat/sidebar/sections.ts:63, packages/schema/src/chat/profile-photo.ts:22, packages/schema/src/match.ts:4, packages/search/src/search/query.ts:11, packages/schema/src/time/zoned-time.ts:9
 - Problem: knip cannot flag these because every package.json `exports` file counts as an entry. A repo-wide `rg -w` finds no importer for: `HealthResponse` (not even used in-file), `DatabaseConfigShape`, `OBJECT_PREFIXES`, `bracketed`, `APP_ORIGIN`, `PERMISSIONS_RESULT_PATH`, `HISTORY_DAYS`, `MESSAGE_IMPORT_MAX`, `SIDEBAR_SNAPSHOT_MAX_SECTIONS`, `profilePhotoDimensions`, `MatchSpan`, `Phrase`, `LocalDateTime`. Separately, `Owner` is exported only so it can be aliased as `type Session = Owner`, which 100+ files import, so there are two names for one shape.
 - Fix: delete `HealthResponse`. Drop the `export` keyword from the others, which are still used inside their files. Rename the `Owner` schema to `Session` (`export const Session = Schema.Struct(...)`, `export type Session = typeof Session.Type`) and delete the alias.
 - Crosses areas: no
@@ -5142,7 +5142,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### SEC-1: A single DB defect permanently kills the Keyring's background sweep and flush fiber
 - Severity: high
-- Files: packages/crypto/src/keys/keyring.ts:87-118, packages/crypto/src/keys/data-keys/data-key-store-live.ts:20-25, packages/crypto/src/keys/data-keys/data-key-store-live.ts:77-86
+- Files: packages/crypto/src/keys/keyring.ts:87-118, packages/db/src/keys/data-key-store-live.ts:20-25, packages/db/src/keys/data-key-store-live.ts:77-86
 - Problem: `flushAll` only uses `Effect.catchAll`, which catches typed errors. `store.reserveSeals` is `Effect.promise` and `store.rotate` ends in `Effect.orDie`, so any transient Postgres error becomes a defect. That defect ends `Effect.all([cache.sweep, flushAll]).pipe(Effect.repeat(...), Effect.forkScoped)` silently, and from then on nothing periodically wipes expired or retired key material from memory or flushes seal counts. One defective id also stops the flush for every other id in that `forEach`.
 - Fix: In `flushAll`, replace `Effect.catchAll` with `Effect.catchAllCause` and log `summarizeCause(cause)` from `./log-redaction` under the existing "seal count flush failed" message. Also wrap the repeated body (`Effect.all([cache.sweep, flushAll])`) in `Effect.catchAllCause(log)` before `Effect.repeat`, so the sweeper outlives any failure.
 - Crosses areas: no
@@ -5162,7 +5162,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Severity: high
 - Files: packages/auth/src/organizations/organization-settings.ts:79-119, packages/db/src/schema/auth/organizations.ts:18
 - Problem: `setAutoJoin` checks `claimedElsewhere` and then calls `writeDomain`. `organization_auto_join_domain_idx` is unique, so when two workspaces claim the same domain at the same time, the second `UPDATE` throws inside `Effect.promise`. The caller gets a defect (a 500) instead of the typed `DomainTaken` the API declares. The impact is low and only shows when claims race.
-- Fix: Make `writeDomain` an `Effect.tryPromise` and map Postgres code `23505` (walk `cause` the way `isUniqueViolation` does in packages/crypto/src/keys/data-keys/data-key-store-live.ts:10-18) to `new DomainTaken()`. Other errors stay `orDie`. Keep the pre-check so the common path is unchanged.
+- Fix: Make `writeDomain` an `Effect.tryPromise` and map Postgres code `23505` (walk `cause` the way `isUniqueViolation` does in packages/db/src/keys/data-key-store-live.ts:10-18) to `new DomainTaken()`. Other errors stay `orDie`. Keep the pre-check so the common path is unchanged.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test
 - Status: fixed eb071d8f. writeDomain maps unique violation to DomainTaken (isUniqueViolation moved to @avazal/db/unique-violation); integration test holding a rival claim open returned 500 before, 409 now
@@ -5308,7 +5308,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Problem: `send` retries every rejection three times with backoff, including `AccessDeniedException`, `InvalidCiphertextException`, `IncorrectKeyException` and `NotFoundException`. That makes four KMS calls and adds latency before `KeyUnavailable` surfaces, on paths such as `Cipher.open` and the healthz probe.
 - Fix: Use `Effect.retry({ schedule: RETRY, while: (error) => isTransient(error.cause) })`, where `isTransient` checks the SDK error `name` against throttling, `KMSInternalException`, `DependencyTimeoutException` and network errors (`$retryable`).
 - Crosses areas: no
-- Risk: low ; Test: packages/crypto/tests/keys/kms.integration.test.ts
+- Risk: low ; Test: packages/db/tests/keys/kms.integration.test.ts
 - Status: fixed 21b6b534. KMS send retries only while the SDK error name is not a permanent one (access denied, invalid ciphertext, wrong/missing/disabled key, invalid state); unit test added
 
 
@@ -5983,7 +5983,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 ### INF-21: apps/docs documents an API and product that the code does not have
 - Severity: low
 - Files: apps/docs/openapi.json, apps/docs/introduction.mdx:1-25, apps/docs/api.mdx, apps/docs/mcp.mdx, apps/docs/docs.json:4
-- Problem: The docs site describes "extracting records from legacy software" and publishes an OpenAPI spec for `/v1/sources.{list,get,create,delete}` and `/v1/auth.whoami`. None of these routes exist in `apps/server` or `packages/*`. `docs/plans/brain-v1-implementation.md:604` already notes that `mcp.mdx` describes a product "not found in runtime code". `knip.json` ignores `apps/docs/**`, so nothing flags it.
+- Problem: The docs site describes "extracting records from legacy software" and publishes an OpenAPI spec for `/v1/sources.{list,get,create,delete}` and `/v1/auth.whoami`. None of these routes exist in `apps/server` or `packages/*`. The since-deleted Brain v1 implementation plan already noted that `mcp.mdx` describes a product "not found in runtime code". `knip.json` ignores `apps/docs/**`, so nothing flags it.
 - Fix: Local follow-up, because it changes public copy. Either delete `openapi.json` and the API/MCP pages until a real `/v1` contract exists, or generate `openapi.json` from the server's HttpApi definitions. The owner decides which.
 - Crosses areas: yes (product copy)
 - Risk: low ; Test: `bun --cwd apps/docs check:links`
@@ -6120,12 +6120,12 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 ### X-15: Date formatting in a time zone duplicated between @avazal/schema and @avazal/ui
 - Severity: low
-- Files: packages/schema/src/time/format-date.ts:4-13, packages/ui/src/lib/time/format-date.ts:11-19, apps/web/src/mail/sending/schedule/schedule-label.ts:3,25
+- Files: packages/search/src/time/format-date.ts:4-13, packages/ui/src/lib/time/format-date.ts:11-19, apps/web/src/mail/sending/schedule/schedule-label.ts:3,25
 - Problem: `formatInZone` in schema and `formatIn` in ui are the same `format(at, pattern, { in: tz(zone) })`. They differ only in whether the zone is optional. `zoneAbbreviation` exists in schema, but web's `schedule-label.ts` calls `tzName(timeZone, at, "short")` directly.
 - Fix: Use `zoneAbbreviation` from `@avazal/schema/format-date` in `schedule-label.ts`. Then either make the schema `formatInZone` zone optional and re-export it as `formatIn` from ui, or leave ui as the browser home and keep schema for server code, with a one-line rule in each file pointing to the other. The re-export is preferred because it removes the second `@date-fns/tz` call site.
 - Crosses areas: yes (schema, ui, web)
-- Risk: low ; Test: packages/schema/src/time/format-date.test.ts
-- Status: fixed 1a441ea9. schema formatInZone zone optional; ui formatIn is that function (ui depends on @avazal/schema); table test vs date-fns for every pattern; schedule-label tzName part already gone on main
+- Risk: low ; Test: packages/search/src/time/format-date.test.ts
+- Status: fixed 1a441ea9. schema formatInZone zone optional; ui uses that function directly through @avazal/search; table test vs date-fns for every pattern; schedule-label tzName part already gone on main
 
 ### X-16: Profile-photo input limits duplicated between web and schema as magic numbers
 - Severity: low

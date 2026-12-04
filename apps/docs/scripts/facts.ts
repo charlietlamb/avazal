@@ -1,3 +1,4 @@
+import { RISK_LEVELS, type Risk, toolHints } from "@avazal/agent-api/risk";
 import { KEY_EXPIRY_OPTIONS } from "@avazal/schema/agents/agent-keys";
 import {
   AGENT_SCOPES,
@@ -31,7 +32,6 @@ import {
   operationPath,
 } from "@avazal/schema/public/endpoints";
 import { bearer, remoteMcpUrl } from "@avazal/schema/public/mcp-config";
-import { RISK_LEVELS, type Risk, toolHints } from "@avazal/schema/public/risk";
 import { code, fence, listOf, snippet, table } from "./markdown";
 import type { Spec } from "./spec";
 

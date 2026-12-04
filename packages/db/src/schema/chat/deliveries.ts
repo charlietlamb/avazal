@@ -1,5 +1,13 @@
-import { index, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
-import { instant } from "../columns";
+import { instant } from "@avazal/accounts/tables/columns";
+import {
+  boolean,
+  index,
+  pgTable,
+  primaryKey,
+  text,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { sealed } from "../crypto/columns";
 
 export const chatDelivery = pgTable(
   "chat_deliveries",
@@ -7,6 +15,11 @@ export const chatDelivery = pgTable(
     provider: text("provider").notNull(),
     deliveryId: text("delivery_id").notNull(),
     noticeFeedId: uuid("notice_feed_id"),
+    noticeMention: boolean("notice_mention"),
+    noticeLeaseUntil: instant("notice_lease_until"),
+    noticeOrganizationId: text("notice_organization_id"),
+    noticeUserId: text("notice_user_id"),
+    noticePayload: sealed("notice_payload"),
     receivedAt: instant("received_at").notNull(),
   },
   (table) => [

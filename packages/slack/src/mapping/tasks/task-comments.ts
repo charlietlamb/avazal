@@ -11,7 +11,6 @@ const FILE_ID = /^F[A-Z0-9]+$/;
 export const commentChannel = (fileId: string): ExternalId | null =>
   FILE_ID.test(fileId) ? ExternalId.make(`C${fileId.slice(1)}`) : null;
 
-/* List records thread under "<fileId>-<recordId>"; a canvas section's thread is its Slackbot root, so the item is that root's ts. */
 export const commentThread = (fileId: string, itemId: string) =>
   ExternalId.make(isTs(itemId) ? itemId : `${fileId}-${itemId}`);
 

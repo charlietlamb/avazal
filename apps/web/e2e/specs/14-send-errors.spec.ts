@@ -19,9 +19,9 @@ const expectOneToast = async (
   description: string
 ) => {
   await expect(toasts(page)).toHaveCount(1);
-  const toast = toasts(page).first();
-  await expect(toast.locator("[data-title]")).toHaveText(title);
-  await expect(toast.locator("[data-description]")).toHaveText(description);
+  const toast = toasts(page).getByRole("alert");
+  await expect(toast.getByText(title, { exact: true })).toBeVisible();
+  await expect(toast.getByText(description, { exact: true })).toBeVisible();
   return toast;
 };
 

@@ -9,7 +9,6 @@ export function TasksUnavailable({ to }: { readonly to: ConversationId }) {
       <TableFrame>
         <TableMessage
           action={<SurfaceLinkOut to={to} />}
-          description="You may not have access to it in Slack."
           title="This list isn't available here"
         />
       </TableFrame>

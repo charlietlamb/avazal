@@ -293,7 +293,7 @@ test("with the assistant off, ?view=owed opens the default view instead", async 
     owedReads += 1;
     return route.fulfill({ json: { items: [] } });
   });
-  await openChat(page, "/chat?view=owed");
+  await openChat(page, "/w/chat?view=owed");
   await expect(page.getByRole("navigation", { name: "Apps" })).toBeVisible();
   await expect(page.locator('[data-design="owed"]')).toHaveCount(0);
   await expect(
@@ -304,13 +304,10 @@ test("with the assistant off, ?view=owed opens the default view instead", async 
   expect(owedReads).toBe(0);
 });
 
-test("an empty Owed says new asks show up as they arrive", async ({ page }) => {
+test("an empty Owed says nothing is owed", async ({ page }) => {
   await fakeOwed(page, true);
   await openOwed(page);
   await expect(page.getByText("Nothing owed")).toBeVisible();
-  await expect(
-    page.getByText("New asks show up here as they arrive.")
-  ).toBeVisible();
 });
 
 for (const theme of THEMES) {

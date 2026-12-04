@@ -1,4 +1,4 @@
-import type { Captain } from "@avazal/schema/agents/runs/harness";
+import type { Captain } from "@avazal/harnesses/schema/harness";
 import { Avatar } from "@avazal/ui/components/avatar/avatar";
 import {
   type AvatarSize,
@@ -28,7 +28,7 @@ export function CaptainAvatar({
     >
       {picture === null ? null : <Avatar.Image alt="" src={picture} />}
       <Avatar.Fallback style={fill} tone={avatarToneFor(captain.id)}>
-        {emoji ?? initials(captain.name, captain.id, 1)}
+        {emoji ?? initials(captain.name, captain.id)}
       </Avatar.Fallback>
     </Avatar>
   );

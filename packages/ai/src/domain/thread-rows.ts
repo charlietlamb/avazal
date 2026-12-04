@@ -87,7 +87,6 @@ const inView = (view: InboxView) => (facts: ThreadFacts) => {
 const inMailbox = (view: InboxView) => (facts: ThreadFacts) =>
   view.mailbox === undefined || facts.accountId === view.mailbox;
 
-/* Rows arrive ordered by lastMessageAt descending, then id: the keyset `after` walks that order. */
 const isAfter = (key: ThreadKey) => (row: ThreadRow) => {
   const at = row.lastMessageAt.getTime();
   const keyAt = key.lastMessageAt.getTime();

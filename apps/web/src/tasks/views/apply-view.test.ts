@@ -76,7 +76,6 @@ const taskOf = (row: Row): Task => ({
   viewPositions: row.views ?? {},
 });
 
-/* API order as Slack's Bug tracker returned it: 472, 475, 471, 470, 474, 473. */
 const ROWS: readonly Row[] = [
   {
     id: "r472",

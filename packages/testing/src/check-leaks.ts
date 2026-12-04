@@ -8,7 +8,7 @@ import {
   adminDatabaseUrl,
   adminQuery,
   TEST_DATABASE_PREFIX,
-} from "./test-database";
+} from "./test-database-config";
 
 const leakedDatabases = Effect.gen(function* () {
   const rows = yield* adminQuery(

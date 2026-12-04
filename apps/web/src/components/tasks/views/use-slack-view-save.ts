@@ -19,7 +19,6 @@ interface SaveVars {
   readonly target: SlackListViewTarget;
 }
 
-/* Saves the filters and sorts on screen into a Slack view, the way Slack's own Save and Save as new view do. */
 export function useSlackViewSave({
   key,
   onCreated,

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { openChat } from "../chat";
 
 const GENERAL = /^general(?: \d+)?$/;
-const CALENDAR = /\/calendar/;
+const CALENDAR = /\/w\/calendar/;
 const sidebar = '[data-design="chat-sidebar"]';
 
 test("a slow conversation commits immediately and cannot trap navigation", async ({
@@ -75,7 +75,7 @@ test("leaving a loading conversation aborts its request without an error toast",
     await route.continue().catch(() => undefined);
   });
   try {
-    await openChat(page, "/chat?view=later");
+    await openChat(page, "/w/chat?view=later");
     const general = page.locator(sidebar).getByRole("link", { name: GENERAL });
     const href = await general.getAttribute("href");
     const id = new URL(href ?? "", page.url()).searchParams.get("conversation");
@@ -104,7 +104,7 @@ test("leaving a loading conversation aborts its request without an error toast",
 test("entering chat from another app never waits for workspace metadata", async ({
   page,
 }) => {
-  await page.goto("/calendar");
+  await page.goto("/w/calendar");
   let release: () => void = () => undefined;
   const held = new Promise<void>((resolve) => {
     release = resolve;
@@ -118,7 +118,7 @@ test("entering chat from another app never waits for workspace metadata", async 
     await rail.getByRole("link", { name: "Home", exact: true }).click();
     await expect
       .poll(() => new URL(page.url()).pathname, { timeout: 1500 })
-      .toBe("/chat");
+      .toBe("/w/chat");
     await rail.getByRole("link", { name: "Calendar", exact: true }).click();
     await expect(page).toHaveURL(CALENDAR);
   } finally {

@@ -1,4 +1,4 @@
-import type { RunImage } from "@avazal/schema/agents/runs/image";
+import type { RunImage } from "@avazal/harnesses/schema/image";
 import { formatSize } from "@avazal/schema/mail/content/attachment";
 import { Lightbox } from "@avazal/ui/components/lightbox/lightbox";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";

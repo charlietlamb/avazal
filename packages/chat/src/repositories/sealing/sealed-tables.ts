@@ -2,6 +2,7 @@ import { chatScope, orgScope } from "@avazal/crypto/scopes/scope";
 import { sealedTable } from "@avazal/crypto/sealing/sealed-table";
 import {
   chatConversation,
+  chatDelivery,
   chatDraft,
   chatFile,
   chatMember,
@@ -16,8 +17,10 @@ import {
   chatUsergroup,
   chatWorkspace,
   memberSettings,
+  todoActivity,
   todoField,
   todoFieldValue,
+  workItemAgentClaim,
 } from "@avazal/db/schema";
 import { ScheduleMessageRequest } from "@avazal/schema/chat/api/write";
 import {
@@ -33,9 +36,11 @@ import {
 } from "@avazal/schema/chat/messages/message";
 import { plainText, RichText } from "@avazal/schema/chat/messages/rich-text";
 import { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
+import { Notice } from "@avazal/schema/chat/notices/notice";
 import { OperationOutcome } from "@avazal/schema/chat/operations/operation-result";
 import { SlackSidebarSnapshot } from "@avazal/schema/chat/sidebar/sections";
 import { FieldType, FieldValueInput } from "@avazal/schema/tasks/tasks";
+import { FieldChange } from "@avazal/schema/tasks/todo-activity";
 import { Schema } from "effect";
 import { linkTags } from "../../domain/messages/link-tags";
 
@@ -55,6 +60,12 @@ export const ChatMessages = sealedTable(chatMessage, {
     text: (cells) => [plainText(cells.content)],
     tags: (cells) => linkTags(cells.content),
   },
+});
+
+export const NoticeDeliveries = sealedTable(chatDelivery, {
+  scope: ["noticeOrganizationId", orgScope],
+  rowId: ["provider", "deliveryId"],
+  cells: { noticePayload: Notice },
 });
 
 export const ChatConversations = sealedTable(chatConversation, {
@@ -180,6 +191,18 @@ export const TodoFieldValueRows = sealedTable(todoFieldValue, {
   scope: ["organizationId", orgScope],
   rowId: ["fieldId", "workItemId"],
   cells: { value: FieldValueInput },
+});
+
+export const AgentClaimRows = sealedTable(workItemAgentClaim, {
+  scope: ["organizationId", orgScope],
+  rowId: ["id"],
+  cells: { instructions: Schema.String },
+});
+
+export const TodoActivityRows = sealedTable(todoActivity, {
+  scope: ["organizationId", orgScope],
+  rowId: ["id"],
+  cells: { change: FieldChange },
 });
 
 export const OperationRecord = Schema.Struct({

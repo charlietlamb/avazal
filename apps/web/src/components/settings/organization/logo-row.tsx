@@ -6,15 +6,6 @@ import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { OrganizationLogo } from "@/components/shell/account/organization-logo";
 import { useBrandRefresh } from "@/settings/brand/use-brand-refresh";
 
-const logoNote = (logo: string | null, domain: string | null) => {
-  if (logo) {
-    return "Found on your company's website.";
-  }
-  return domain
-    ? `Refetch to look for a logo on ${domain}.`
-    : "Workspaces on a company domain get its logo.";
-};
-
 export function LogoRow({
   domain,
   logo,
@@ -34,14 +25,11 @@ export function LogoRow({
     <List.Row>
       <List.Content>
         <List.Title>Logo</List.Title>
-        <List.Description>
-          {logoNote(logo, refetchable ? domain : null)}
-          {error ? (
-            <span className="mt-1 block text-destructive" role="alert">
-              {error}
-            </span>
-          ) : null}
-        </List.Description>
+        {error ? (
+          <List.Description className="text-destructive" role="alert">
+            {error}
+          </List.Description>
+        ) : null}
       </List.Content>
       <SettingsLane kind="control">
         <div className="flex items-center gap-2.5">

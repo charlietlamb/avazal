@@ -1,5 +1,5 @@
+import type { Captain } from "@avazal/harnesses/schema/harness";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { Captain } from "@avazal/schema/agents/runs/harness";
 import { useQuery } from "@tanstack/react-query";
 import { type CaptainScope, captainsQuery } from "@/agents/agents-queries";
 import type { AgentChoice } from "@/agents/composer/agent-choices";

@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { googleSyncState, mailAccount } from "@avazal/db/schema";
+import { seedMember } from "@avazal/db/testing/fixtures";
 import { MailStore } from "@avazal/mail/repositories/mail-store";
 import { MailAccountId } from "@avazal/schema/mail/events";
 import { it } from "@avazal/testing/effect-test";
-import { seedMember } from "@avazal/testing/fixtures";
 import { Effect } from "effect";
 import { Inbox } from "../../src/services/inbox";
 import { ClassifyHarness } from "../classification/classify-harness";

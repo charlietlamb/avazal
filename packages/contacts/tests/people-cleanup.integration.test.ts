@@ -1,13 +1,13 @@
 import { expect } from "bun:test";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   contactEmail,
   googleSyncState,
   peopleProfile,
 } from "@avazal/db/schema";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, TestClock, TestContext } from "effect";
 import type { ContactJob } from "../src/domain/jobs";
@@ -49,7 +49,7 @@ const Harness = PeopleCleanupLive.pipe(
     )
   ),
   Layer.provideMerge(TestContext.TestContext),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

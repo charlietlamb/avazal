@@ -21,6 +21,7 @@ import {
 } from "./calendar-harness";
 
 const NOW = Date.parse("2026-04-15T12:00:00Z");
+const STANDUP_LINK = "https://meet.google.com/abc-defg-hij";
 
 const rows = (accountId: string) =>
   Effect.flatMap(Database, (db) =>
@@ -64,6 +65,7 @@ const seed = Effect.gen(function* () {
   const calendarId = fake.emailAddress;
   const standup = yield* fake.calendar.addEvent(calendarId, {
     summary: "Standup",
+    hangoutLink: STANDUP_LINK,
     start: { dateTime: "2026-04-16T09:00:00Z", timeZone: "Europe/London" },
     end: { dateTime: "2026-04-16T09:30:00Z", timeZone: "Europe/London" },
   });
@@ -82,7 +84,6 @@ const seed = Effect.gen(function* () {
   return { calendarId, standup };
 });
 
-/* A fresh fake per test: every account shares the fake's one calendar. */
 const test = (
   name: string,
   body: Effect.Effect<
@@ -219,15 +220,27 @@ describe("CalendarSync over the Google fake", () => {
   );
 
   test(
-    "an expired sync token rebuilds only that calendar",
+    "an expired sync token reconciles events without replacing retained IDs",
     Effect.gen(function* () {
-      const { accountId } = yield* connectAccount("cal-expired");
+      const { accountId, organizationId, userId } =
+        yield* connectAccount("cal-expired");
       const { calendarId } = yield* seed;
       const sync = yield* CalendarSync;
       const fake = yield* GmailFake;
       yield* sync.backfill(accountId);
       const before = yield* (yield* Calendars).list(accountId);
+      const original = yield* rows(accountId);
+      const standupRow = original.find(({ title }) => title === "Standup");
+      const holiday = original.find(({ title }) => title === "Holiday");
+      if (!(standupRow && holiday)) {
+        return yield* Effect.dieMessage("expected seeded events");
+      }
 
+      yield* fake.calendar.moveEvent(calendarId, standupRow.googleId, {
+        start: { dateTime: "2026-04-16T10:00:00Z" },
+        end: { dateTime: "2026-04-16T10:30:00Z" },
+      });
+      yield* fake.calendar.cancelEvent(calendarId, holiday.googleId);
       yield* fake.calendar.invalidateTokens();
       yield* fake.calendar.addEvent(calendarId, {
         summary: "Added after reset",
@@ -237,12 +250,31 @@ describe("CalendarSync over the Google fake", () => {
       yield* sync.sync(accountId, calendarId, "push");
       const after = yield* (yield* Calendars).list(accountId);
 
-      expect((yield* rows(accountId)).map((row) => row.title)).toEqual([
+      const reconciled = yield* rows(accountId);
+      expect(reconciled.map((row) => row.title)).toEqual([
         "Added after reset",
         "Clocks change",
-        "Holiday",
         "Standup",
       ]);
+      expect(reconciled.find(({ title }) => title === "Standup")).toMatchObject(
+        {
+          id: standupRow.id,
+          startsAt: new Date("2026-04-16T10:00:00Z"),
+        }
+      );
+      const events = yield* CalendarEvents;
+      const viewer = { organizationId, userId };
+      const listed = (yield* events.between(viewer, APRIL)).find(
+        ({ id }) => id === standupRow.id
+      );
+      expect(listed).toMatchObject({
+        title: "Standup",
+        meetingLink: STANDUP_LINK,
+        time: { _tag: "Timed", start: new Date("2026-04-16T10:00:00Z") },
+      });
+      expect((yield* events.detail(viewer, standupRow.id))?.view).toEqual(
+        listed
+      );
       expect(after[0]?.cursor?.syncToken).not.toEqual(
         before[0]?.cursor?.syncToken
       );
@@ -265,6 +297,29 @@ describe("CalendarSync over the Google fake", () => {
       expect(enqueued).toEqual([
         { _tag: "CalendarSync", accountId, calendarId },
         { _tag: "RenewCalendarWatch", accountId, calendarId },
+      ]);
+    })
+  );
+
+  test(
+    "renewing a watch replaces the channel and queues a catch-up sync",
+    Effect.gen(function* () {
+      const { accountId } = yield* connectAccount("cal-handover");
+      const { calendarId } = yield* seed;
+      const sync = yield* CalendarSync;
+      const calendars = yield* Calendars;
+      yield* sync.backfill(accountId);
+      const [before] = yield* calendars.list(accountId);
+      enqueued.length = 0;
+
+      yield* sync.renewWatch(accountId, calendarId);
+      const [after] = yield* calendars.list(accountId);
+
+      expect(after?.channelId).toStartWith(`${accountId}-`);
+      expect(after?.channelId).not.toBe(before?.channelId);
+      expect(after?.channelResourceId).not.toBe(before?.channelResourceId);
+      expect(enqueued).toEqual([
+        { _tag: "CalendarSync", accountId, calendarId },
       ]);
     })
   );

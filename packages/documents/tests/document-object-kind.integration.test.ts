@@ -1,20 +1,20 @@
 import { expect, test } from "bun:test";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   chatAccount,
   chatConversation,
   documentBinding,
 } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import {
   type DocumentId,
   DocumentNotFound,
 } from "@avazal/schema/documents/documents";
 import type { Member } from "@avazal/schema/principal";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Either, Layer } from "effect";
 import { Documents } from "../src/documents";
 import { DocumentsLive } from "../src/documents-live";
@@ -46,7 +46,9 @@ const run = <A, E>(
           Layer.provideMerge(ProviderAccess)
         )
       ),
-      Effect.provide(CryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase)))
+      Effect.provide(
+        WorkspaceCryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase))
+      )
     )
   );
 

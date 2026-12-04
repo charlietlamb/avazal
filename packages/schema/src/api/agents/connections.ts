@@ -1,3 +1,5 @@
+import { AgentRejected } from "@avazal/harnesses/schema/agent-rejected";
+import { Captain } from "@avazal/harnesses/schema/harness";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 import {
@@ -13,12 +15,10 @@ import {
   OAUTH_PATH,
 } from "../../agents/connections/connections-api";
 import {
-  AgentRejected,
   ConnectionNotFound,
   KeyNotRecognised,
   OAuthUnsupported,
 } from "../../agents/runs/errors";
-import { Captain } from "../../agents/runs/harness";
 import { AgentConnectionId } from "../../agents/runs/ids";
 import { AgentChoice } from "../../tasks/agent-claim";
 import { Authentication } from "../authentication";

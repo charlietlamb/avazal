@@ -37,6 +37,14 @@ const SCENARIOS = [
   "elsewhere",
 ] as const;
 type Scenario = (typeof SCENARIOS)[number];
+const BACKGROUND_STATE = { visible: true, minimized: false, focused: false };
+const WINDOW_STATES = {
+  unfocused: BACKGROUND_STATE,
+  hidden: { visible: false },
+  minimized: { minimized: true },
+  woken: BACKGROUND_STATE,
+  elsewhere: { visible: true, minimized: false, focused: true },
+};
 
 let desktop: Desktop;
 let workspaceId = "";
@@ -54,10 +62,23 @@ const enterScenario = (scenario: Scenario) =>
     if (mode === "minimized") {
       window.minimize();
     }
-    if (mode !== "hidden" && mode !== "minimized") {
+    if (mode === "elsewhere") {
+      window.focus();
+    }
+    if (mode === "unfocused" || mode === "woken") {
       window.blur();
     }
   }, scenario);
+
+const windowState = () =>
+  desktop.app.evaluate(({ BrowserWindow }) => {
+    const [window] = BrowserWindow.getAllWindows();
+    return {
+      focused: window?.isFocused(),
+      minimized: window?.isMinimized(),
+      visible: window?.isVisible(),
+    };
+  });
 
 const sleepAndWake = () =>
   desktop.app.evaluate(({ powerMonitor }) => {
@@ -160,6 +181,12 @@ test.beforeAll(async ({ browser }) => {
   await importEverything(page);
   await context.close();
   desktop = await launchDesktop();
+  expect(
+    await desktop.app.evaluate(({ Notification }) =>
+      Notification.isSupported()
+    ),
+    "Electron native notifications must be available; on Linux use Xvfb and libnotify"
+  ).toBe(true);
   await signInDesktop(desktop, browser);
   hops = await recordHops(desktop);
 });
@@ -183,7 +210,7 @@ const openScreen = async (scenario: Scenario) => {
   }
   await window.waitForTimeout(2000);
   await enterScenario(scenario);
-  await window.waitForTimeout(1000);
+  await expect.poll(windowState).toMatchObject(WINDOW_STATES[scenario]);
 };
 
 for (const scenario of SCENARIOS) {

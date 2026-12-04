@@ -1,16 +1,16 @@
 import { expect } from "bun:test";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   googleSyncState,
   mailAccount,
   mailMessage,
   mailThread,
 } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { MailAccountId, MailMessageId } from "@avazal/schema/mail/events";
 import { it } from "@avazal/testing/effect-test";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { asc, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import type { ProviderMessage } from "../src/ports/mail-provider";
@@ -136,7 +136,7 @@ const factsConsistent = Effect.gen(function* () {
 });
 
 const Harness = MailStoreLive.pipe(
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

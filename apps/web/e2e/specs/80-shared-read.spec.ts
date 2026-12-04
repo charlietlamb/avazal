@@ -6,8 +6,8 @@ import { SHOTS, shot, THEMES, themed } from "./75-shared-seed";
 const DOC_ID = "doc_F0CANVAS";
 const RUN_ID = "arun_R0EXPORT";
 const SIGNED_OUT = { cookies: [], origins: [] };
-const FILES_URL = /\/files\?.*document=doc_F0CANVAS/;
-const AGENTS_URL = /\/agents\?.*run=arun_R0EXPORT/;
+const FILES_URL = /\/w\/files\?.*document=doc_F0CANVAS/;
+const AGENTS_URL = /\/w\/agents\?.*run=arun_R0EXPORT/;
 const FROM_DOC = /from=doc_F0CANVAS/;
 const RUN_META = /^Run by Priya Raman · .+ · 2m$/;
 const DOC_META =
@@ -139,7 +139,7 @@ test.describe("signed out, anyone with the link", () => {
     const bar = page.locator('[data-design="shared-link-bar"]');
     await expect(bar).toContainText("Shared by Charlie Lamb");
     await expect(
-      bar.getByRole("button", { name: "Continue with Slack to edit" })
+      bar.getByRole("button", { name: "Sign in to edit" })
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Open in Avazal" })
@@ -207,7 +207,7 @@ test.describe("signed out, anyone with the link", () => {
       await expect(run.getByText(paragraph)).toBeVisible();
     }
     await expect(
-      page.getByRole("button", { name: "Continue with Slack to follow up" })
+      page.getByRole("button", { name: "Sign in to follow up" })
     ).toBeVisible();
   });
 

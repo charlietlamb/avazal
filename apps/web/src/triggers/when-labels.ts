@@ -1,0 +1,99 @@
+import {
+  type EventWords,
+  ISSUE_WORDS,
+  PULL_REQUEST_WORDS,
+  pickedShort,
+  SLACK_EVENT_WORDS,
+} from "@avazal/schema/ambient/triggers/event-words";
+import type {
+  MessageWhen,
+  TriggerSource,
+  WhenSources,
+} from "@avazal/schema/ambient/triggers/trigger";
+import type { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
+import { picked, type Selection } from "@avazal/triggers/schema/selection";
+import { wallClock } from "@avazal/ui/lib/time/time-label";
+import { daysLabel } from "@/triggers/schedule-days";
+import { picksOf } from "@/triggers/when-values";
+
+export interface WhenNames {
+  readonly channel: (id: string) => string;
+  readonly person: (value: string) => string;
+  readonly repository: (id: GithubRepositoryId) => string;
+}
+
+const placed = (names: readonly string[], noun: string) => {
+  if (names.length === 0) {
+    return "";
+  }
+  return names.length === 1 ? ` in ${names[0]}` : ` in ${names.length} ${noun}`;
+};
+
+const family = <A extends string>(
+  selection: Selection<A> | undefined,
+  words: Readonly<Record<A, EventWords>>,
+  all: string,
+  noun: string
+) => {
+  if (selection === undefined) {
+    return [];
+  }
+  return selection._tag === "Any"
+    ? [all]
+    : [`${pickedShort(selection, words)} ${noun}`];
+};
+
+export const channelsOf = (message: MessageWhen, names: WhenNames) =>
+  picksOf(message.conditions, "where").map((id) => `#${names.channel(id)}`);
+
+export const repositoriesOf = (
+  repositories: Selection<GithubRepositoryId>,
+  names: WhenNames
+) => picked(repositories).map(names.repository);
+
+const sourceLabel = (source: TriggerSource, names: WhenNames) => {
+  switch (source._tag) {
+    case "Message":
+      return `${
+        source.events._tag === "Any"
+          ? "Messages"
+          : pickedShort(source.events, SLACK_EVENT_WORDS)
+      }${placed(channelsOf(source, names), "channels")}`;
+    case "Github":
+      return `${[
+        ...family(
+          source.pullRequests,
+          PULL_REQUEST_WORDS,
+          "Pull requests",
+          "PRs"
+        ),
+        ...family(source.issues, ISSUE_WORDS, "Issues", "issues"),
+      ].join(
+        ", "
+      )}${placed(repositoriesOf(source.repositories, names), "repos")}`;
+    case "Schedule":
+      return `${daysLabel(source.days)} at ${wallClock(source.at)}`;
+    default:
+      return source satisfies never;
+  }
+};
+
+export const whenLabel = (when: WhenSources, names: WhenNames) => {
+  const [only] = when.sources;
+  return when.sources.length === 1 && only !== undefined
+    ? sourceLabel(only, names)
+    : `${when.sources.length} triggers`;
+};
+
+export const eventsHint = <A extends string>(
+  selection: Selection<A> | undefined,
+  words: Readonly<Record<A, EventWords>>
+) => {
+  if (selection === undefined) {
+    return "";
+  }
+  return selection._tag === "Any" ? "Any" : pickedShort(selection, words);
+};
+
+export const listHint = (names: readonly string[], none: string) =>
+  names.length === 0 ? none : names.join(", ");

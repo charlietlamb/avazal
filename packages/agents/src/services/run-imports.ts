@@ -1,9 +1,9 @@
 import { Database } from "@avazal/db/client";
-import { isFinal } from "@avazal/schema/agents/runs/events";
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
+import type { ExternalSession, Requester } from "@avazal/harnesses/harness";
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
+import { isFinal } from "@avazal/harnesses/schema/run-state";
 import type { Member } from "@avazal/schema/principal";
 import { Clock, Context, Duration, Effect, Layer, Option, Ref } from "effect";
-import type { ExternalSession, Requester } from "../harness/harness";
 import { Connections, type Resolved } from "../repositories/connections";
 import { requesterOf } from "../repositories/requesters";
 import { type RunRow, stateOf } from "../repositories/run-rows";
@@ -90,6 +90,10 @@ export const RunImportsLive = Layer.effect(
               harness,
               title: titleFrom(session.title),
               source: { _tag: "Direct" },
+              target:
+                key.connection.targets.find(
+                  ({ id }) => id === session.targetId
+                ) ?? null,
             },
             {
               id,

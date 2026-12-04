@@ -1,8 +1,8 @@
 import type { AiSettings } from "@avazal/schema/mail/ai";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { DRAFT_SETTINGS_FORM } from "@/components/drafts/draft-settings-frame";
 import { DraftsToggle } from "@/components/drafts/drafts-toggle";
 import { InstructionsForm } from "@/components/drafts/instructions-form";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import type { DraftSettingsActions } from "@/drafts/draft-settings-state";
 
 export function DraftSettingsCard({
@@ -21,7 +21,7 @@ export function DraftSettingsCard({
   readonly update: DraftSettingsActions["update"];
 }) {
   return (
-    <SettingsCard>
+    <SettingsFrame.Card>
       <DraftsToggle settings={settings} update={update} />
       <InstructionsForm
         failed={failed}
@@ -30,6 +30,6 @@ export function DraftSettingsCard({
         onSubmit={onSubmit}
         value={instructions}
       />
-    </SettingsCard>
+    </SettingsFrame.Card>
   );
 }

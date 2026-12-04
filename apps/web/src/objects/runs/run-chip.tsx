@@ -1,4 +1,4 @@
-import { isFinal } from "@avazal/schema/agents/runs/events";
+import { isFinal } from "@avazal/harnesses/schema/run-state";
 import type { SummaryOf } from "@avazal/schema/refs/object-summary";
 import { InlineRef } from "@avazal/ui/components/inline-ref/inline-ref";
 import { HoverPreview } from "@avazal/ui/components/overlays/preview-card";
@@ -26,7 +26,7 @@ export function RunChip({ summary }: { readonly summary: SummaryOf<"Run"> }) {
           data-object={summary._tag}
           data-run-state={summary.state}
           search={{ run: summary.id }}
-          to="/agents"
+          to="/w/agents"
           {...openRun}
         />
       }

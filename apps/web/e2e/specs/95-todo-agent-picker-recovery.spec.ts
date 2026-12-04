@@ -25,13 +25,13 @@ let listId = "";
 
 const open = async (page: Page) => {
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${conversationId}&panel=list:${listId}`
+    `/w/chat?workspace=${workspaceId}&conversation=${conversationId}&panel=list:${listId}`
   );
   await page.getByRole("button", { name: TITLE, exact: true }).click();
   await page
     .getByRole("button", { name: "Pick an agent", exact: true })
     .click();
-  await page.getByRole("button", { name: "Choose agent", exact: true }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
   return page.getByRole("textbox", { name: "Agent, captain or project…" });
 };
 
@@ -135,7 +135,7 @@ test("an older API uses only the active list's choices and retries without closi
     menu.getByRole("menuitemcheckbox", { name: CAPTAIN })
   ).toBeVisible();
   await search.fill("unmatched");
-  await expect(menu.getByRole("status")).toHaveText("No matches");
+  await expect(menu.getByRole("status")).toHaveText("No results");
   await search.press("Enter");
   await expect(menu).toBeVisible();
   await page.keyboard.press("Escape");

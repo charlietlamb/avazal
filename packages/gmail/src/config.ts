@@ -18,7 +18,9 @@ export const GmailConfigLive = Layer.effect(
     gmailApiUrl: Config.string("GMAIL_API_URL").pipe(
       Config.withDefault("https://gmail.googleapis.com")
     ),
-    pubsubTopic: Config.string("GMAIL_PUBSUB_TOPIC"),
+    pubsubTopic: Config.string("GMAIL_PUBSUB_TOPIC").pipe(
+      Config.withDefault("")
+    ),
     requestTimeout: Config.duration("GMAIL_REQUEST_TIMEOUT").pipe(
       Config.withDefault(Duration.seconds(30))
     ),

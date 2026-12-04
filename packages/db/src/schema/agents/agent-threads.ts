@@ -1,7 +1,8 @@
+import { instant } from "@avazal/accounts/tables/columns";
 import { index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { agentIdentity } from "../auth/agent-identities";
 import { chatConversation } from "../chat/conversations";
-import { instant, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 
 export const agentThread = pgTable(
   "agent_threads",

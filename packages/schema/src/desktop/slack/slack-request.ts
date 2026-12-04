@@ -60,7 +60,6 @@ export const SlackRequest = Schema.Union(
 export type SlackRequest = typeof SlackRequest.Type;
 export type SlackRequestTag = SlackRequest["_tag"];
 
-/* Each member carries its own result schemas; this widens one so the exit can be (de)serialized generically. */
 export const resultOf = (request: SlackRequest) =>
   request as unknown as Schema.WithResult<
     unknown,

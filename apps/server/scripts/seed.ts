@@ -1,9 +1,9 @@
 import { AiStoreLive } from "@avazal/ai/repositories/ai-store";
 import { ComposeStoreLive } from "@avazal/ai/repositories/compose/compose-store";
 import { DraftStoreLive } from "@avazal/ai/repositories/drafts/draft-store";
-import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfigLive } from "@avazal/db/config";
+import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto";
+import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { MailAccountsLive } from "@avazal/mail/repositories/accounts/mail-accounts";
 import { MailStoreLive } from "@avazal/mail/repositories/mail-store";
 import { BunRuntime } from "@effect/platform-bun";
@@ -19,7 +19,7 @@ const SeedLive = Layer.mergeAll(
   DraftStoreLive
 ).pipe(
   Layer.provideMerge(MailStoreLive),
-  Layer.provideMerge(CryptoLive),
+  Layer.provideMerge(WorkspaceCryptoLive),
   Layer.provideMerge(DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)))
 );
 

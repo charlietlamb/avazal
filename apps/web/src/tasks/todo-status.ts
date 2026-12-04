@@ -1,11 +1,12 @@
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
+import { agentRunning } from "@avazal/schema/tasks/agent-claim";
 import {
-  type ChoiceGroup,
   fieldWithRole,
   optionsOf,
   type Task,
   type TaskField,
 } from "@avazal/schema/tasks/tasks";
+import type { ChoiceGroup } from "@avazal/search/tasks/choice-group";
 import { isTaskDone } from "@/tasks/task-done";
 
 interface TodoStatus {
@@ -15,6 +16,16 @@ interface TodoStatus {
 
 export const completionStatus = (done: boolean): TodoStatus =>
   done ? { group: "done", label: "Done" } : { group: "todo", label: "Open" };
+
+const IN_PROGRESS: TodoStatus = { group: "doing", label: "In progress" };
+
+const running = (task: Task) =>
+  Object.values(task.values).some(
+    (value) => value._tag === "Agent" && agentRunning(value.claim)
+  );
+
+const openStatus = (task: Task, done: boolean) =>
+  !done && running(task) ? IN_PROGRESS : completionStatus(done);
 
 export const referenceStatus = (summary: ObjectSummary): TodoStatus | null =>
   summary._tag === "List" &&
@@ -46,10 +57,10 @@ export const taskStatus = (
     }
   }
   if (completed !== undefined) {
-    return completionStatus(completed);
+    return openStatus(task, completed);
   }
   const doneField = fieldWithRole(fields, "done");
   return doneField === undefined
     ? null
-    : completionStatus(isTaskDone(task, doneField));
+    : openStatus(task, isTaskDone(task, doneField));
 };

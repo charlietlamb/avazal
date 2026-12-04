@@ -15,14 +15,14 @@ import { usePaneBar } from "@/panes/frame/pane-header";
 
 const BUTTON = "size-7 rounded-sm disabled:opacity-35";
 
-/* Paper 05: "Todo in # design", the item's place in the view, then stepping.
-   In its own split pane the bar also carries back, forward and the pane controls. */
 export function TaskPaneHeader({
+  className,
   onClose,
   onStep,
   position,
   task,
 }: {
+  readonly className?: string;
   readonly onClose: () => void;
   readonly onStep: (delta: number) => void;
   readonly position: TaskPanePosition;
@@ -38,6 +38,7 @@ export function TaskPaneHeader({
     <div
       className={cn(
         "flex h-11 shrink-0 items-center gap-0.5 border-border border-b pr-2.5 pl-4",
+        className,
         bar.className
       )}
       data-design="todo-pane-header"

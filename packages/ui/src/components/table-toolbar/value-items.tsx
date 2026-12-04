@@ -1,4 +1,4 @@
-import type { Filter, FilterOp } from "@avazal/schema/filters/filter";
+import type { Filter, FilterOp } from "@avazal/search/filters/filter";
 import { DropdownMenuCheckboxItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_COUNT } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
 import type {

@@ -1,8 +1,8 @@
 import { Button } from "@avazal/ui/components/buttons/button";
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { desktop } from "@/lib/desktop/desktop";
@@ -28,16 +28,13 @@ export function GithubCard() {
   }
   const connected = status.data.installations > 0;
   const failed = connect.isError || new URLSearchParams(search).has("error");
-  const description = connected
-    ? "Installed for this workspace."
-    : "Connect GitHub repositories to this workspace.";
   return (
-    <SettingsCard title="GitHub">
+    <SettingsFrame.Card title="GitHub">
       <List.Row>
         <List.Content>
           <List.Title>GitHub App</List.Title>
-          <List.Description aria-live="polite">
-            {failed ? "Couldn’t connect GitHub. Try again." : description}
+          <List.Description aria-live="polite" className="empty:hidden">
+            {failed ? "Couldn’t connect GitHub" : null}
           </List.Description>
         </List.Content>
         <SettingsLane kind="action">
@@ -51,6 +48,6 @@ export function GithubCard() {
           </Button>
         </SettingsLane>
       </List.Row>
-    </SettingsCard>
+    </SettingsFrame.Card>
   );
 }

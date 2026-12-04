@@ -41,15 +41,16 @@ Under the prompt, in the channel and on the thread root.
 
 | Part | Value |
 |---|---|
-| Card | Up to 576px wide, 6px radius, `fill-card`, 1px inset `border` ring, 8px above |
-| Header | 36px, 12px sides, 6px gap: mark, name (medium `ink-secondary`), repo in `ink-subtle`, status and elapsed time on the right. Shared by live and settled cards |
+| Card | Up to 576px wide, 6px radius, `fill-card`, 1px inset `border` ring, 8px above. Every state is the same card, so nothing jumps when a run settles |
+| Row | One 36px row, 12px sides, 8px gap: mark, name (medium `ink-secondary`), repo in `ink-subtle`, one line, status and elapsed time, then Stop (ghost) while live |
+| Line | Live: the shimmering activity (Thinking… or the text being written), else the current step in `ink-muted`. Settled: the result (or failure reason) in `ink-body`, one line, full text on hover. Empty while starting, since the status says Starting |
+| Opens | The whole card opens the run in a side pane (hover lifts the fill and ring; one focus ring around the card). Stop, answers and the PR row sit above it as their own controls |
+| Below the row | Only when there is something to act on, indented to the name: the open question in medium `ink` (three lines at most) with up to three numbered soft answers; the pull request as a 38px row (state-tinted icon, title, mono number, Review); the run's outputs |
 | Slack | One reply, posted once and never edited: "<agent> thread started in Avazal", linking to the prompt message in Avazal (v3 · 3) |
-| Steps | Every step is named: the agent's summary, else the tool name; the committed transcript entry replaces a blank live title |
-| Live body | 60px reserved: the last steps, each 16px with 6px gaps, then a shimmering activity line (Starting…, Thinking…, or the text being written) whenever no step is running; or, while the run needs you, the open question in medium `ink`, three lines at most |
-| Starting | The card appears the moment the prompt is sent, before the server answers: status "Starting" with the elapsed time and a disabled Open run |
-| Footer | 32px, top `border`: Stop, Open run |
-| Settled (v3 · 2 · A, reply-shaped) | Once a run settles the footer goes and the header stays as on the live card (mark, name, repo, status and elapsed time on the right), so nothing jumps. Under it, 12px sides: the result (or failure reason) in regular `sm` `ink-body`, two lines at most; the pull request, when there is one, as a 38px row (state-tinted icon, title, mono number, Review as the one bright button). States use the agent's own words: Idle, Needs you, Failed, Archived. The whole card opens the run (hover lifts the fill and ring; one focus ring around the card); the PR row stays its own link |
-| Needs you (G 6) | The footer leads with up to three answers as soft buttons, numbered 1–3; Open run drops to ghost. Answering shows Thinking… at once; the first answer, here or in the run, wins |
+| Steps | Every step is named: the agent's summary, else the tool name; the full step list lives in the run pane |
+| Starting | The card appears the moment the prompt is sent, before the server answers: status "Starting" with the elapsed time, not yet clickable |
+| Send to agent | Starting a run from a message's "Send to agent…" closes the dialog and leaves you in the conversation; the run appears under the message like a trigger's run. The dialog leads with "From ⟨author, preview, place⟩" in the trigger composer's "When" style |
+| Needs you (G 6) | Answering shows Thinking… at once; the first answer, here or in the run, wins |
 | Notification | When a run you started needs you, finishes or fails, one notification (native, else in-app) titled "<agent> needs you / finished / failed" with the run title. Skipped while you are looking at its thread; opens the run |
 | Couldn't start | The same card position: "Couldn't start", the reason and Retry, which uses the same draft |
 

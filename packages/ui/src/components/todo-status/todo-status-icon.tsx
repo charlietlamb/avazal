@@ -1,4 +1,4 @@
-import type { ChoiceGroup } from "@avazal/schema/tasks/tasks";
+import type { ChoiceGroup } from "@avazal/search/tasks/choice-group";
 import { cn } from "@avazal/ui/lib/utils";
 
 const TONE = {

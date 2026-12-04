@@ -7,7 +7,6 @@ const ThreadSource = Schema.Struct({
 
 export type ThreadSource = typeof ThreadSource.Type;
 
-/* `size` is a flex weight: siblings share space in proportion to it. */
 export const Pane = Schema.Struct({
   id: Schema.String,
   href: Schema.String,
@@ -24,8 +23,6 @@ export const PaneColumn = Schema.Struct({
 });
 export type PaneColumn = typeof PaneColumn.Type;
 
-/* `main` is the weight layouts gave the main surface before it became a card
-   in its own column; withMain moves it there. */
 export const PaneLayout = Schema.Struct({
   columns: Schema.Array(PaneColumn),
   main: Schema.optional(Schema.Number),
@@ -35,19 +32,14 @@ export type PaneLayout = typeof PaneLayout.Type;
 
 export const EMPTY_LAYOUT: PaneLayout = { columns: [] };
 
-/* Main plus three panes; the grid's width can allow fewer (see roomFor). */
 export const MAX_PANES = 3;
 
 export const MAIN_PANE = "main";
 
-/* The main card's column until the card is moved into another. */
 export const MAIN_COLUMN = "main-column";
 
-/* The main surface starts wider than the panes beside it (Paper MP1: 460 vs 330). */
 const MAIN_WEIGHT = 1.4;
 
-/* `column` adds a new full-height column before `index`, counting the main
-   card's column (see withMain); `stack` splits a column. */
 export type PaneDrop =
   | { readonly kind: "column"; readonly index: number }
   | { readonly kind: "stack"; readonly column: string; readonly index: number };
@@ -61,8 +53,6 @@ const MAIN_CARD: Pane = { id: MAIN_PANE, href: "" };
 export const holdsMain = (column: PaneColumn) =>
   column.panes.some((pane) => pane.id === MAIN_PANE);
 
-/* The layout with the main card placed: a leading column of its own unless
-   panes were already put around it. */
 export const withMain = (layout: PaneLayout): PaneLayout => {
   if (layout.columns.some(holdsMain)) {
     return layout;
@@ -77,13 +67,11 @@ export const withMain = (layout: PaneLayout): PaneLayout => {
   };
 };
 
-/* The split panes, never the main card. */
 export const panesOf = (layout: PaneLayout): readonly Pane[] =>
   layout.columns
     .flatMap((column) => column.panes)
     .filter((pane) => pane.id !== MAIN_PANE);
 
-/* Columns beside the main card's column. */
 export const sideColumns = (layout: PaneLayout) =>
   layout.columns.filter((column) => !holdsMain(column)).length;
 
@@ -97,8 +85,6 @@ export const appendDrop = (layout: PaneLayout): PaneDrop => ({
 
 export type SplitSide = "right" | "down";
 
-/* Paper MP6 Split right / Split down: a new column just right of the card, or
-   a new card just under it in its column. */
 export const splitDrop = (
   given: PaneLayout,
   id: string,
@@ -167,8 +153,6 @@ export const insertPane = (
   };
 };
 
-/* Flex only hands out all the free space when the weights add up to at least
-   one, so the survivors of a close are scaled back up to fill it. */
 const filled = <T extends { readonly size?: number }>(
   items: readonly T[],
   weight: (item: T) => number
@@ -179,7 +163,6 @@ const filled = <T extends { readonly size?: number }>(
     : items.map((item) => ({ ...item, size: weight(item) / total }));
 };
 
-/* The layout without `id`, the main card's column kept, the rest filling the gap. */
 const takeOut = (layout: PaneLayout, id: string): PaneLayout => ({
   ...layout,
   columns: filled(
@@ -196,7 +179,6 @@ const takeOut = (layout: PaneLayout, id: string): PaneLayout => ({
   ),
 });
 
-/* Taking out the last pane leaves no split at all. */
 export const removePane = (layout: PaneLayout, id: string): PaneLayout => {
   if (id === MAIN_PANE) {
     return layout;
@@ -218,7 +200,6 @@ export const locatePane = (layout: PaneLayout, id: string) => {
   return null;
 };
 
-/* Indices in `drop` refer to the layout (with main placed) before the move. */
 export const movePane = (
   given: PaneLayout,
   id: string,
@@ -299,7 +280,6 @@ export const setPaneHref = (
   );
 };
 
-/* Weights keyed by column or pane id; anything missing keeps its weight. */
 export const setWeights = (
   layout: PaneLayout,
   weights: Readonly<Record<string, number>>
@@ -326,19 +306,14 @@ export const evenOut = (layout: PaneLayout): PaneLayout => ({
 export const columnWeight = (column: PaneColumn) =>
   column.size ?? (column.id === MAIN_COLUMN ? MAIN_WEIGHT : 1);
 
-/* Narrowest a surface may be squeezed by resizing or by opening another pane. */
 export const MIN_MAIN_WIDTH = 360;
 export const MIN_PANE_WIDTH = 280;
 export const MIN_PANE_HEIGHT = 160;
-/* The gap between cards, where the resizers sit. */
 export const PANE_GAP = 8;
 
-/* Whether main and `columns` pane columns all fit at their minimums in `width`. */
 export const fitsSideBySide = (columns: number, width: number) =>
   MIN_MAIN_WIDTH + columns * (MIN_PANE_WIDTH + PANE_GAP) <= width;
 
-/* Why another pane can or can't open: the pane cap, or no width for another column.
-   A narrow window shows one pane at a time, so width never blocks it there. */
 export type PaneRoom = "open" | "full" | "tight";
 
 export const roomFor = (
@@ -372,7 +347,6 @@ export const weightOf = (layout: PaneLayout, key: string): number => {
   return 1;
 };
 
-/* Reading order for focus moves: columns left to right, top to bottom. */
 export const focusOrder = (layout: PaneLayout): readonly string[] =>
   withMain(layout).columns.flatMap((column) =>
     column.panes.map((pane) => pane.id)

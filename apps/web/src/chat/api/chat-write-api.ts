@@ -1,4 +1,7 @@
-import type { ReadRequest } from "@avazal/schema/chat/api/realtime";
+import {
+  ReadAllResponse,
+  type ReadRequest,
+} from "@avazal/schema/chat/api/realtime";
 import {
   type MessageActionRequest,
   type RecordSentRequest,
@@ -33,7 +36,6 @@ export type SendBody = Partial<SendMessageRequest> & {
 
 const encodeSchedule = Schema.encodeSync(ScheduleMessageRequest);
 
-/* Browsers cap in-flight keepalive bodies at 64 KB; larger sends stay ordinary. */
 const KEEPALIVE_LIMIT_BYTES = 60_000;
 
 const surviveUnload = (init: RequestInit): RequestInit =>
@@ -163,6 +165,13 @@ export const runMessageAction = async (
 export const markRead = async (body: ReadRequest) => {
   await request("/v1/realtime/read", jsonBody("POST", body));
 };
+
+export const markWorkspaceRead = (workspaceId: ChatWorkspaceId) =>
+  requestJson(
+    ReadAllResponse,
+    "/v1/realtime/read-all",
+    jsonBody("POST", { workspaceId })
+  );
 
 export interface UploadOptions {
   readonly onProgress?: (fraction: number) => void;

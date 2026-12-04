@@ -8,6 +8,7 @@ import { Schema } from "effect";
 import { ChatRejected } from "../../chat/api/chat";
 import { AgentPick } from "../../tasks/agent-claim";
 import { Task, TaskField } from "../../tasks/tasks";
+import { TodoActivityPage, TodoActivityQuery } from "../../tasks/todo-activity";
 import {
   AgentFieldExists,
   ClaimHeld,
@@ -93,6 +94,12 @@ export class ChatListFieldsApi extends HttpApiGroup.make("chatListFields")
       .addError(FieldReadOnly)
       .addError(ClaimHeld)
       .addError(IdentityRequired)
+  )
+  .add(
+    HttpApiEndpoint.get("todoActivity", `${LIST}/items/:itemId/activity`)
+      .setPath(ListItemPath)
+      .setUrlParams(TodoActivityQuery)
+      .addSuccess(TodoActivityPage)
   )
   .add(
     HttpApiEndpoint.post(

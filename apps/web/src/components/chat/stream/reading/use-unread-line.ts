@@ -82,7 +82,6 @@ const unreadFit = (
   return rows.length === count - line ? "fits" : "unknown";
 };
 
-/* A message counts as seen once its bottom edge has been on screen. */
 const newestSeen = (
   virtualizer: StreamVirtualizer,
   items: readonly StreamItem[]

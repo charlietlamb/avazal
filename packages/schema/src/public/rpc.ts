@@ -1,4 +1,14 @@
 import {
+  AskFirst,
+  AskFirstWhen,
+  InAppWhen,
+  Paginated,
+  PersonOnly,
+  RequiredRisk,
+  ResourceKind,
+} from "@avazal/agent-api/operation-annotations";
+import type { Risk } from "@avazal/agent-api/risk";
+import {
   HttpApiEndpoint as Endpoint,
   type HttpApiEndpoint,
   type HttpApiGroup,
@@ -9,47 +19,10 @@ import { isTargetScope, type ScopeRule } from "../agents/agent-scopes";
 import { ScopeRequired } from "./agent-authentication";
 import { InvalidId, Unsupported } from "./errors";
 import { InvalidCursor, PageRequest, pageFields } from "./page";
-import type { Risk } from "./risk";
 
 export class RequiredScope extends Context.Tag("@avazal/schema/RequiredScope")<
   RequiredScope,
   ScopeRule
->() {}
-
-export class RequiredRisk extends Context.Tag("@avazal/schema/RequiredRisk")<
-  RequiredRisk,
-  Risk
->() {}
-
-export class AskFirst extends Context.Tag("@avazal/schema/AskFirst")<
-  AskFirst,
-  boolean
->() {}
-
-export class AskFirstWhen extends Context.Tag("@avazal/schema/AskFirstWhen")<
-  AskFirstWhen,
-  string | null
->() {}
-
-/* The boolean input field that, when true, keeps an outward operation inside Avazal, such as messages.create with draft. */
-export class InAppWhen extends Context.Tag("@avazal/schema/InAppWhen")<
-  InAppWhen,
-  string | null
->() {}
-
-export class PersonOnly extends Context.Tag("@avazal/schema/PersonOnly")<
-  PersonOnly,
-  boolean
->() {}
-
-export class ResourceKind extends Context.Tag("@avazal/schema/ResourceKind")<
-  ResourceKind,
-  string | null
->() {}
-
-export class Paginated extends Context.Tag("@avazal/schema/Paginated")<
-  Paginated,
-  boolean
 >() {}
 
 export const rpcPath = <R extends string, A extends string>(

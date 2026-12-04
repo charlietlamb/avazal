@@ -1,12 +1,12 @@
 import { Switch } from "@avazal/ui/components/inputs/switch";
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { themeById } from "@avazal/ui/lib/theme/themes";
 import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import { ChatAppearanceCard } from "@/components/settings/appearance/chat-appearance-card";
 import { ThemeSelect } from "@/components/settings/appearance/theme-select";
 import { useThemeChoice } from "@/components/settings/appearance/use-theme-choice";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { SettingsSection } from "@/components/settings/layout/settings-section";
 import { tabsAvailable } from "@/tabs/bar/use-show-tabs";
@@ -14,18 +14,14 @@ import { tabsAvailable } from "@/tabs/bar/use-show-tabs";
 export function AppearanceSection() {
   const { loaded, preferences, set } = useChatPreferences();
   const { choice } = useThemeChoice();
+  const credit = themeById(choice)?.credit;
   return (
-    <SettingsSection
-      description="Choose your theme and how conversations are displayed. Changes save as you make them."
-      section="appearance"
-    >
-      <SettingsCard>
+    <SettingsSection section="appearance">
+      <SettingsFrame.Card>
         <List.Row>
           <List.Content>
             <List.Title>Theme</List.Title>
-            <List.Description>
-              {themeById(choice)?.credit ?? "Applies everywhere in Avazal."}
-            </List.Description>
+            {credit ? <List.Description>{credit}</List.Description> : null}
           </List.Content>
           <SettingsLane kind="control">
             <ThemeSelect />
@@ -35,9 +31,6 @@ export function AppearanceSection() {
           <List.Row>
             <List.Content>
               <List.Title>Show tabs</List.Title>
-              <List.Description>
-                Open tabs appear in the bar at the top of the window.
-              </List.Description>
             </List.Content>
             <SettingsLane kind="control">
               <Switch
@@ -49,7 +42,7 @@ export function AppearanceSection() {
             </SettingsLane>
           </List.Row>
         ) : null}
-      </SettingsCard>
+      </SettingsFrame.Card>
       <SkeletonScope loading={!loaded}>
         <ChatAppearanceCard onChange={set} preferences={preferences} />
       </SkeletonScope>

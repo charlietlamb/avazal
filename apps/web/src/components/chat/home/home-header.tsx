@@ -4,7 +4,6 @@ import type { Icon } from "@phosphor-icons/react";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { usePaneBar } from "@/panes/frame/pane-header";
 
-/* In a split pane this bar is the pane's header: one title row, not two. */
 export function HomeHeader({
   icon: Glyph,
   title,

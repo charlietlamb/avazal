@@ -7,11 +7,14 @@ import {
 } from "@avazal/chat/domain/rosters";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import {
+  hasSource,
   isPlaced,
   type ReportRoute,
+  readsOf,
   type Trigger,
   type TriggerAgent,
   type TriggerWhen,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
@@ -31,6 +34,7 @@ import {
   isGraphemePrefix,
   oversizedText,
 } from "@avazal/testing/property/strings";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { FastCheck, Schema } from "effect";
 import { approvalsFor, listRowTitle } from "../src/domain/triggers/routes";
 
@@ -200,17 +204,19 @@ const route = FastCheck.oneof(
   FastCheck.constant<ReportRoute>({ _tag: "Me" })
 );
 
-const messageWhen: TriggerWhen = {
+const messageWhen: TriggerWhen = whenOf({
   _tag: "Message",
+  events: ANY,
   conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-};
-
-const scheduleWhen = (reads: readonly string[]): TriggerWhen => ({
-  _tag: "Schedule",
-  at: "09:00",
-  days: ["monday"],
-  reads: reads.map((name) => toConversationId(cid(name))),
 });
+
+const scheduleWhen = (reads: readonly string[]): TriggerWhen =>
+  whenOf({
+    _tag: "Schedule",
+    at: "09:00",
+    days: ["monday"],
+    reads: reads.map((name) => toConversationId(cid(name))),
+  });
 
 const firing = FastCheck.oneof(
   FastCheck.record({
@@ -318,10 +324,9 @@ describe("approvalsFor invariants", () => {
             { source },
             rostersOf(placesOf(entries))
           );
-          const declared =
-            fire.when._tag === "Schedule" ? fire.when.reads.map(String) : [];
+          const declared = readsOf(fire.when).map(String);
           const reads = [
-            ...(fire.when._tag === "Message" && source !== null
+            ...(hasSource(fire.when, "Message") && source !== null
               ? [source]
               : []),
             ...declared,
@@ -350,7 +355,7 @@ describe("approvalsFor invariants", () => {
             if (effect === "list") {
               expect(target !== undefined && !sharedOracle(target)).toBe(true);
             }
-            if (entry._tag === "Thread" && fire.when._tag === "Schedule") {
+            if (entry._tag === "Thread" && hasSource(fire.when, "Schedule")) {
               expect(effect).toBe("dropped");
             }
           }

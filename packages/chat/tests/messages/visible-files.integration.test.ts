@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
-import type { DatabaseActivity } from "@avazal/db/activity";
 import { Database } from "@avazal/db/client";
-import type { DatabaseConfig } from "@avazal/db/config";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
+import { TestDatabase } from "@avazal/db/testing/test-database";
+import type { DatabaseActivity } from "@avazal/db-client/database-activity";
+import type { DatabaseConfig } from "@avazal/db-client/database-config";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { Context, Effect, Layer } from "effect";
 import type { ChatChange } from "../../src/domain/changes";
 import { ChatAccountsLive } from "../../src/repositories/accounts/chat-accounts";
@@ -41,7 +41,7 @@ const Live = Layer.mergeAll(
   MemberNamesLive,
   WorkspaceOrgsLive
 ).pipe(
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

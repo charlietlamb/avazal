@@ -1,6 +1,6 @@
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { OptionSelect } from "@/components/settings/forms/option-select";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import {
   BUFFER_OPTIONS,
@@ -15,33 +15,29 @@ const DURATIONS = [
   {
     name: "meetingMinutes",
     title: "Length",
-    description: "How long a suggested meeting runs.",
     options: MEETING_OPTIONS,
   },
   {
     name: "bufferMinutes",
     title: "Buffer",
-    description: "Free time kept before and after each meeting.",
     options: BUFFER_OPTIONS,
   },
   {
     name: "minimumNoticeMinutes",
     title: "Minimum notice",
-    description: "The soonest a meeting can start.",
     options: NOTICE_OPTIONS,
   },
 ] as const;
 
 export function MeetingsCard({ form }: { readonly form: SchedulingForm }) {
   return (
-    <SettingsCard title="Meetings">
+    <SettingsFrame.Card title="Meetings">
       {DURATIONS.map((duration) => (
         <form.Field key={duration.name} name={duration.name}>
           {(field) => (
             <List.Row>
               <List.Content>
                 <List.Title>{duration.title}</List.Title>
-                <List.Description>{duration.description}</List.Description>
               </List.Content>
               <SettingsLane kind="control">
                 <OptionSelect
@@ -56,6 +52,6 @@ export function MeetingsCard({ form }: { readonly form: SchedulingForm }) {
           )}
         </form.Field>
       ))}
-    </SettingsCard>
+    </SettingsFrame.Card>
   );
 }

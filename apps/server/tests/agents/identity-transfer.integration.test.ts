@@ -4,12 +4,12 @@ import {
   AgentIdentitiesLive,
 } from "@avazal/auth/repositories/agent-identities";
 import { transferOrgIdentities } from "@avazal/auth/repositories/identity-transfer";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { agentIdentity, member } from "@avazal/db/schema";
+import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { it } from "@avazal/testing/effect-test";
-import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 
@@ -62,7 +62,7 @@ const transfersOf = (organizationId: string, userId: string) =>
   );
 
 const TestLayer = AgentIdentitiesLive.pipe(
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

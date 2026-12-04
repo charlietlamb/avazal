@@ -1,9 +1,9 @@
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { Transcript } from "@avazal/schema/agents/runs/transcript";
 import { Button } from "@avazal/ui/components/buttons/button";
+import { COMPOSER_CARD } from "@avazal/ui/lib/styles/composer-card-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { useRerun } from "@/agents/use-rerun";
-import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
 
 export function RunEnded({
   onEditPrompt,

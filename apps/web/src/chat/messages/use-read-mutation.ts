@@ -5,7 +5,6 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import { MarkThreadRead } from "@avazal/schema/desktop/slack/slack-personal-requests";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { markRead } from "@/chat/api/chat-write-api";
@@ -17,8 +16,8 @@ import {
   unreadCount,
   unreadTarget,
 } from "@/chat/messages/message-cache";
+import { mirrorThreadRead } from "@/chat/messages/mirror-thread-read";
 import { type ReadVars, readMutation } from "@/chat/messages/read-mutation";
-import { askSlack } from "@/lib/desktop/ask-slack";
 
 export interface ReadTarget {
   readonly conversationId: ConversationId;
@@ -35,8 +34,7 @@ export function useReadMutation(
 ) {
   const queryClient = useQueryClient();
   const session = useSlackSession();
-  /* OAuth can't move Slack's thread read cursor, so the desktop session mirrors it; a miss only leaves Slack's own badge. */
-  const mirrorThreadRead = ({ body }: ReadVars) => {
+  const mirror = ({ body }: ReadVars) => {
     const rootId = body.threadRootId;
     const channel = cachedConversation(
       queryClient,
@@ -51,20 +49,16 @@ export function useReadMutation(
     ) {
       return;
     }
-    askSlack(
-      session.call,
-      new MarkThreadRead({
-        workspaceId: session.workspaceId,
-        conversationId: channel,
-        rootId,
-        messageId: body.messageId,
-      })
-    ).catch(() => undefined);
+    return mirrorThreadRead(session, {
+      conversationId: channel,
+      rootId,
+      messageId: body.messageId,
+    });
   };
   const { mutate, mutateAsync } = useMutation(
     readMutation(queryClient, workspaceId, (vars) =>
       markRead(vars.body).then((result) => {
-        mirrorThreadRead(vars);
+        mirror(vars);
         return result;
       })
     )

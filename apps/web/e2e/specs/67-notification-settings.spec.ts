@@ -2,8 +2,10 @@ import { ChatPreferences } from "@avazal/schema/chat/messages/saved";
 import { expect, type Page, test } from "@playwright/test";
 import { Schema } from "effect";
 import { CHAT_STATE, openChat, prepareChat, sidebarLink } from "../chat";
+import { expectHydrated } from "../hydration";
 
-const PAGE_URL = /\/settings\/notifications$/;
+const NOTIFICATIONS_PATH = "/w/settings/notifications";
+const PAGE_URL = /\/w\/settings\/notifications$/;
 const SHOTS = process.env.NOTIF_SHOTS;
 const THEMES = ["dark", "light"] as const;
 
@@ -20,19 +22,36 @@ test.beforeAll(async ({ browser }) => {
   await prepareChat(browser);
 });
 
+const table = (page: Page) =>
+  page.getByRole("table", { name: "Notifications" });
 const box = (page: Page, name: string) =>
-  page.getByRole("checkbox", { name, exact: true });
+  table(page).getByRole("checkbox", { name, exact: true });
+
+const openNotificationSettings = async (page: Page) => {
+  await page.goto(NOTIFICATIONS_PATH);
+  await expectHydrated(table(page));
+};
+
+const reloadNotifications = async (page: Page) => {
+  await page.reload();
+  await expect(page).toHaveURL(PAGE_URL);
+  await expectHydrated(table(page));
+};
+
+const savedNotices = async (page: Page) => {
+  const saved = await page.request.get("/v1/chat/preferences");
+  return Schema.decodeUnknownSync(ChatPreferences)(await saved.json()).notices;
+};
 
 test("the Notifications table saves each tick and keeps it after a reload", async ({
   page,
 }) => {
-  await page.goto("/settings/notifications");
+  await openNotificationSettings(page);
   await expect(
     page.getByRole("heading", { name: "Notifications", level: 1 })
   ).toBeVisible();
-  const table = page.getByRole("table", { name: "Notifications" });
   for (const group of ["Slack", "Todos", "Avazal"]) {
-    await expect(table.getByText(group, { exact: true })).toBeVisible();
+    await expect(table(page).getByText(group, { exact: true })).toBeVisible();
   }
   await expect(box(page, "Direct messages · Desktop")).toBeChecked();
   await expect(
@@ -47,15 +66,12 @@ test("the Notifications table saves each tick and keeps it after a reload", asyn
 
   await expect
     .poll(async () => {
-      const saved = await page.request.get("/v1/chat/preferences");
-      const { notices } = (await saved.json()) as {
-        notices: Record<string, Record<string, boolean>>;
-      };
-      return [notices.mention?.desktop, notices.todoOther?.inApp];
+      const notices = await savedNotices(page);
+      return [notices.mention.desktop, notices.todoOther.inApp];
     })
     .toEqual([false, true]);
 
-  await page.reload();
+  await reloadNotifications(page);
   await expect(box(page, "Mentions · Desktop")).not.toBeChecked();
   await expect(box(page, "Anything else on my lists · In app")).toBeChecked();
   await expect(box(page, "Direct messages · Desktop")).toBeChecked();
@@ -64,7 +80,7 @@ test("the Notifications table saves each tick and keeps it after a reload", asyn
 test("urgent asks start on Desktop and In app with Slack DM off, and Slack DM saves only where it applies", async ({
   page,
 }) => {
-  await page.goto("/settings/notifications");
+  await openNotificationSettings(page);
   await expect(box(page, "Urgent asks for me · Desktop")).toBeChecked();
   await expect(box(page, "Urgent asks for me · In app")).toBeChecked();
   await expect(box(page, "Urgent asks for me · Slack DM")).not.toBeChecked();
@@ -78,17 +94,16 @@ test("urgent asks start on Desktop and In app with Slack DM off, and Slack DM sa
 
   await box(page, "Urgent asks for me · Slack DM").click();
   await expect
-    .poll(async () => {
-      const saved = await page.request.get("/v1/chat/preferences");
-      return Schema.decodeUnknownSync(ChatPreferences)(await saved.json())
-        .notices.urgent.slackDm;
-    })
+    .poll(async () => (await savedNotices(page)).urgent.slackDm)
     .toBe(true);
 
-  await page.reload();
+  await reloadNotifications(page);
   await expect(box(page, "Urgent asks for me · Slack DM")).toBeChecked();
   await box(page, "Urgent asks for me · Slack DM").click();
   await expect(box(page, "Urgent asks for me · Slack DM")).not.toBeChecked();
+  await expect
+    .poll(async () => (await savedNotices(page)).urgent.slackDm)
+    .toBe(false);
 });
 
 test("the header bell opens Settings → Notifications", async ({ page }) => {
@@ -99,6 +114,7 @@ test("the header bell opens Settings → Notifications", async ({ page }) => {
     .last()
     .click();
   await expect(page).toHaveURL(PAGE_URL);
+  await expectHydrated(table(page));
   await expect(box(page, "Direct messages · Desktop")).toBeVisible();
 });
 
@@ -109,7 +125,7 @@ for (const theme of THEMES) {
     await page.addInitScript((value) => {
       localStorage.setItem("theme", value);
     }, theme);
-    await page.goto("/settings/notifications");
+    await openNotificationSettings(page);
     await expect(box(page, "Direct messages · Desktop")).toBeVisible();
     await page.screenshot({
       fullPage: true,

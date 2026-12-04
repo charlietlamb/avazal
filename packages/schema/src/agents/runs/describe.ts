@@ -1,4 +1,5 @@
-import { isFinal, type RunState, type StepKind } from "./events";
+import type { StepKind } from "@avazal/harnesses/schema/harness-event";
+import { isFinal, type RunState } from "@avazal/harnesses/schema/run-state";
 import type { Step, Transcript, TranscriptPart } from "./transcript";
 
 const STEPS_SHOWN = 3;

@@ -5,13 +5,15 @@ import {
   AMBIENT_POLICY_VERSION,
   type Classification,
 } from "@avazal/schema/ambient/classification";
-import type {
-  Trigger,
-  TriggerCondition,
+import {
+  type Trigger,
+  type TriggerCondition,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { matchesFilter } from "@avazal/schema/filters/matches-filter";
 import { assertProperty } from "@avazal/testing/property/runs";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { FastCheck } from "effect";
 import { chatFacts } from "../src/domain/triggers/facts";
 import {
@@ -63,7 +65,7 @@ const triggerOf = (
   name: "Property",
   scope,
   ownerId: "user_a",
-  when: { _tag: "Message", conditions: when },
+  when: whenOf({ _tag: "Message", events: ANY, conditions: when }),
   routes: [{ _tag: "Thread", mode: "draft" }],
   agent: {
     _tag: "Connected",
@@ -109,7 +111,7 @@ const labelOf = FastCheck.constantFrom(...TYPES).map(
 const subjectOf = (
   label: Classification,
   facts: TriggerFacts
-): TriggerSubject => ({
+): TriggerSubject & TriggerFacts => ({
   ...facts,
   type: [{ id: label.type, label: label.type }],
   priority: [],

@@ -6,11 +6,11 @@ import {
 } from "@avazal/chat/repositories/chat-events";
 import { ChatReads, ChatReadsLive } from "@avazal/chat/repositories/chat-reads";
 import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Option } from "effect";
 import { seedChat } from "../../../src/dev/seed/chat/seed-chat";
 
@@ -20,7 +20,7 @@ const Live = Layer.mergeAll(
   ChatReadsLive,
   ChatEventsLive
 ).pipe(
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

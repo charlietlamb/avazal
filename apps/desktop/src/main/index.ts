@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { DESKTOP_ORIGIN, desktopChannel } from "@avazal/schema/desktop/bridge";
 import type { DesktopEvent, MenuCommand } from "@avazal/schema/desktop/desktop";
 import { LOCAL_MCP_PORT } from "@avazal/schema/desktop/local-mcp";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import {
   app,
   type BrowserWindow,
@@ -86,7 +87,7 @@ let checkSlackColumns: (() => void) | null = null;
 const queuedLinks: string[] = [];
 const resumeFile = join(app.getPath("userData"), "resume-path");
 let resumedPath = takeResumePath(resumeFile);
-let startPath = resumedPath ?? "/";
+let startPath = resumedPath ?? WORKSPACE_PATHS.home;
 
 const send = <K extends keyof DesktopEvent>(
   channel: K,
@@ -122,7 +123,7 @@ const focusWindow = () => {
   }
 };
 
-const openWindow = (path = "/") => {
+const openWindow = (path: string = WORKSPACE_PATHS.home) => {
   window = createMainWindow(path);
   window.on("closed", () => {
     window = null;
@@ -141,7 +142,7 @@ const navigate = (path: string) => {
 
 const reloadHome = () =>
   new Promise<void>((done) => {
-    navigate("/");
+    navigate(WORKSPACE_PATHS.home);
     window?.webContents.once("did-finish-load", () => done());
   });
 
@@ -149,7 +150,7 @@ const completeSignIn = (signingIn: Promise<void>) =>
   signingIn
     .then(() => {
       wakeFeeds?.();
-      navigate("/");
+      navigate(WORKSPACE_PATHS.home);
     })
     .catch((error: unknown) => {
       const reason = error instanceof Error ? error.message : String(error);
@@ -260,14 +261,14 @@ const start = async () => {
   const notices = startNotices({
     apiUrl: config.apiUrl,
     jar,
-    native: !config.hidden,
+    native: !config.hidden && Notification.isSupported(),
     shownFile: join(app.getPath("userData"), "notices-shown.json"),
     window: () => window,
     deliverInApp: (notice) => send("notice", notice),
-    showNative: ({ title, body, path }) => {
+    retractInApp: (id) => send("noticeRetracted", id),
+    createNative: ({ title, body, path }) => {
       const notification = new Notification({ title, body });
       notification.on("click", () => navigate(path));
-      notification.show();
       return notification;
     },
   });

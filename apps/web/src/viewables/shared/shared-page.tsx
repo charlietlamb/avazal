@@ -4,10 +4,10 @@ import type {
   SharedViewable,
   ShareToken,
 } from "@avazal/schema/refs/viewable-share";
+import { PanelFrame } from "@avazal/ui/components/panel-frame/panel-frame";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { PanePlane } from "@/components/shell/pane-plane";
 import { DOCUMENT_BAR, DocumentCrumb } from "@/viewables/document-crumb";
 import { MadeWithAvazal } from "@/viewables/shared/made-with-avazal";
 import { SharedBody } from "@/viewables/shared/shared-body";
@@ -41,7 +41,6 @@ function DocumentBar({ children }: { readonly children: ReactNode }) {
   );
 }
 
-/* Paper E1: the real bar at once, skeleton lines at the column's geometry. */
 function SharedLoading() {
   return (
     <div
@@ -105,12 +104,12 @@ export function SharedPage({ token }: { readonly token: ShareToken }) {
     return <SharedUnavailable />;
   }
   return (
-    <PanePlane design="shared-page">
+    <PanelFrame.Plane data-design="shared-page">
       {query.data === undefined ? (
         <SharedLoading />
       ) : (
         <SharedDocumentPage document={query.data} token={token} />
       )}
-    </PanePlane>
+    </PanelFrame.Plane>
   );
 }

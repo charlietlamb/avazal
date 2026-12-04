@@ -1,3 +1,5 @@
+import type { ObjectSchema } from "@avazal/agent-api/object-schema";
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import {
   AGENT_KEYS_PATH,
   type CreatedAgentKey,
@@ -15,7 +17,6 @@ import {
 import { Device } from "@avazal/schema/agents/devices/device";
 import { DEVICES_PATH } from "@avazal/schema/agents/devices/devices-api";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { routesOf } from "@avazal/schema/agents/runs/routes";
 import { RunView } from "@avazal/schema/agents/runs/run";
@@ -24,7 +25,6 @@ import {
   RunSnapshot,
   runEventsPath,
 } from "@avazal/schema/agents/runs/runs-api";
-import type { ObjectSchema } from "@avazal/schema/public/catalog";
 import {
   operationsListed,
   toolCallFor,
@@ -47,7 +47,7 @@ export const removeAllKeys = (page: Page) =>
   });
 
 export const openConnect = async (page: Page) => {
-  await page.goto("/settings/coding-agents");
+  await page.goto("/w/settings/coding-agents");
   await page.getByRole("button", { name: "Connect an agent" }).click();
   return page.getByRole("dialog");
 };
@@ -69,14 +69,14 @@ export const chooseRoute = async (
 };
 
 export const connectFakeAgent = async (page: Page) => {
-  await page.goto("/agents");
+  await page.goto("/w/agents");
   await removeAllKeys(page);
   await openConnect(page);
   const connect = await chooseRoute(page, "capy");
   await connect.getByLabel("API key").fill("fake_e2e_key_1234");
   await connect.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(connect).toHaveCount(0);
-  await page.goto("/agents");
+  await page.goto("/w/agents");
 };
 
 export const ensureFakeKey = (page: Page) =>
@@ -191,7 +191,6 @@ export const mcp = async <A>(
   return body.result;
 };
 
-/* The operations the key's workflow tools expose, by operation name. */
 export const mcpOperations = async (page: Page, secret: string) => {
   const result = await mcp<{
     tools: { name: string; inputSchema: ObjectSchema }[];
@@ -199,7 +198,6 @@ export const mcpOperations = async (page: Page, secret: string) => {
   return result.tools.flatMap(operationsListed);
 };
 
-/* Runs an operation through the workflow tool and action that reach it. */
 export const operationResult = async (
   page: Page,
   secret: string,

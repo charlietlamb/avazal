@@ -85,7 +85,7 @@ const verifyDelivered = async (fuzz: Fuzz) => {
       ).toHaveLength(1);
     }
     await fuzz.page.goto(
-      appUrl(fuzz.page, `/chat?conversation=${conversation}`)
+      appUrl(fuzz.page, `/w/chat?conversation=${conversation}`)
     );
     await checkInvariants(fuzz);
   }
@@ -128,7 +128,7 @@ export const runFuzz = async (
   await serveRemoteImages(page);
   page.setDefaultTimeout(ACTION_TIMEOUT_MS);
   await recordShifts(page);
-  await page.goto(appUrl(page, "/chat"));
+  await page.goto(appUrl(page, "/w/chat"));
   await expect(chatSidebar(page)).toBeVisible();
   await openConversation(fuzz);
   const { maxHeapGrowthMb } = plan;

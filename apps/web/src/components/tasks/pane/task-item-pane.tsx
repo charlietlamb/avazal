@@ -10,6 +10,7 @@ import type { TaskItem } from "@/chat/surfaces/task-item";
 import { seededTaskPreview } from "@/chat/surfaces/task-preview";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { FieldOverlays } from "@/components/tasks/fields/field-overlays";
+import { TaskPage } from "@/components/tasks/page/task-page";
 import {
   TaskPane,
   type TaskPanePosition,
@@ -46,9 +47,6 @@ function UnavailableItem({ onClose }: { readonly onClose: () => void }) {
           <EmptyState.Title>
             You don’t have access to this todo
           </EmptyState.Title>
-          <EmptyState.Description>
-            It’s in a private channel you’re not in, or it no longer exists.
-          </EmptyState.Description>
           <EmptyState.Actions>
             <Button onClick={onClose} size="sm" variant="line">
               Close
@@ -60,14 +58,16 @@ function UnavailableItem({ onClose }: { readonly onClose: () => void }) {
   );
 }
 
-export function TaskItemPane({
+function TaskItemSurface({
   conversation,
   item,
   pinned = false,
+  surface: Surface,
 }: {
   readonly conversation: Conversation;
   readonly item: TaskItem;
   readonly pinned?: boolean;
+  readonly surface: typeof TaskPane;
 }) {
   const tab = useTasksTab(
     conversation,
@@ -95,7 +95,7 @@ export function TaskItemPane({
           source,
         }}
       >
-        <TaskPane
+        <Surface
           onClose={tab.close}
           onStep={STAY}
           position={UNPLACED}
@@ -108,7 +108,7 @@ export function TaskItemPane({
     return (
       <TasksContext value={tab.context}>
         <SkeletonScope loading>
-          <TaskPane
+          <Surface
             onClose={tab.close}
             onStep={STAY}
             position={UNPLACED}
@@ -124,11 +124,21 @@ export function TaskItemPane({
         {tab.pane === null ? (
           <UnavailableItem onClose={tab.close} />
         ) : (
-          <TaskPane {...tab.pane} />
+          <Surface {...tab.pane} />
         )}
         <TaskDeleteConfirmation deletion={tab.deletion} />
         <FieldOverlays />
       </WithMembers>
     </TasksContext>
   );
+}
+
+type TaskItemProps = Omit<Parameters<typeof TaskItemSurface>[0], "surface">;
+
+export function TaskItemPane(props: TaskItemProps) {
+  return <TaskItemSurface {...props} surface={TaskPane} />;
+}
+
+export function TaskItemPage(props: TaskItemProps) {
+  return <TaskItemSurface {...props} surface={TaskPage} />;
 }

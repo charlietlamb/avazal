@@ -17,7 +17,6 @@ const TASK_PROVIDERS = { ListItem: slack, LinearIssue: linear } as const;
 const LISTS = "a list id from lists_list (a Slack List or a Linear team)";
 const TASKS = "a task id from tasks_list (a Slack List item or a Linear issue)";
 
-/* Both adapters are picked here, once, from the shape of the id. */
 export const listOf = (id: string) =>
   Effect.map(
     expectTarget(id, ["ChatFile", "LinearList"], LISTS),

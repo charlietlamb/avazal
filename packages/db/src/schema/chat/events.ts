@@ -1,3 +1,4 @@
+import { instant } from "@avazal/accounts/tables/columns";
 import type { ChatFeedEvent } from "@avazal/schema/chat/chat";
 import {
   bigint,
@@ -7,7 +8,7 @@ import {
   primaryKey,
   text,
 } from "drizzle-orm/pg-core";
-import { instant, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { chatWorkspace } from "./workspaces";
 
 export const chatEvent = pgTable(

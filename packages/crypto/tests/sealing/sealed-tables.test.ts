@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { bytea } from "@avazal/db/schema/crypto/columns";
-import { parseSearchQuery } from "@avazal/schema/search/query";
+import { bytea } from "@avazal/db-client/columns";
+import { parseSearchQuery } from "@avazal/search/search/query";
 import { integer, pgTable, text } from "drizzle-orm/pg-core";
 import { PgDialect } from "drizzle-orm/pg-core/dialect";
 import { Cause, Effect, Exit, Schema } from "effect";

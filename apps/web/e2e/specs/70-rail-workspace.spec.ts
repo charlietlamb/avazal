@@ -3,12 +3,12 @@ import { expect, test } from "@playwright/test";
 const WORKSPACE = "Avazal Test";
 const MEMBERS = /\d+ members?/;
 const SETTINGS_MENU_ITEM = /^Settings/;
-const ORGANIZATION_SETTINGS = /\/settings\/organization/;
+const ORGANIZATION_SETTINGS = /\/w\/settings\/organization/;
 
 test("the rail opens with the workspace logo and its menu", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/w");
   const rail = page.getByRole("navigation", { name: "Apps" });
   const logo = rail.getByRole("button", { name: `${WORKSPACE} workspace` });
   await expect(logo).toBeVisible();
@@ -26,7 +26,7 @@ test("the rail opens with the workspace logo and its menu", async ({
 });
 
 test("the account menu no longer lists workspaces", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/w");
   await page
     .getByRole("navigation", { name: "Apps" })
     .getByRole("button")
@@ -39,7 +39,7 @@ test("the account menu no longer lists workspaces", async ({ page }) => {
 });
 
 test("the chat account menu opens Profile settings", async ({ page }) => {
-  await page.goto("/chat");
+  await page.goto("/w/chat");
   await page
     .getByRole("navigation", { name: "Apps" })
     .getByRole("button", { name: "Account and status" })

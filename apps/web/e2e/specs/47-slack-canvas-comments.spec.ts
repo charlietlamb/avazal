@@ -55,7 +55,7 @@ const marker = (page: Page, count: number) =>
   });
 
 const openCanvas = async (page: Page) => {
-  await page.goto(`/chat?workspace=${workspaceId}&conversation=${channelId}`);
+  await page.goto(`/w/chat?workspace=${workspaceId}&conversation=${channelId}`);
   await page
     .getByRole("navigation", { name: "Conversation tabs" })
     .getByRole("link", { name: TITLE, exact: true })
@@ -255,7 +255,9 @@ test("the canvas tab and its comments pane open without a blank frame", async ({
     const colorScheme = round % 2 === 0 ? "light" : "dark";
     await page.emulateMedia({ colorScheme });
     const preloaded = preloads(page);
-    await page.goto(`/chat?workspace=${workspaceId}&conversation=${channelId}`);
+    await page.goto(
+      `/w/chat?workspace=${workspaceId}&conversation=${channelId}`
+    );
     const tab = page
       .getByRole("navigation", { name: "Conversation tabs" })
       .getByRole("link", { name: TITLE, exact: true });

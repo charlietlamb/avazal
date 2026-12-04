@@ -19,7 +19,6 @@ export const ChannelPrefs = Schema.Struct({
 });
 export type ChannelPrefs = typeof ChannelPrefs.Type;
 
-/* Slack tags these bot members "Agent"; the OAuth user profile doesn't say which they are. */
 export class ReadAgentMembers extends Schema.TaggedRequest<ReadAgentMembers>()(
   "ReadAgentMembers",
   {

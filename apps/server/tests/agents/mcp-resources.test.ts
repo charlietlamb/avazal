@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { publicOperations } from "@avazal/schema/public/catalog";
 import {
   parseUri,
   resourceTemplates,
   uriOf,
   uriTemplateOf,
-} from "../../src/public/mcp/mcp-resources";
+} from "@avazal/agent-api/mcp-resources";
+import { publicOperations } from "@avazal/schema/public/catalog";
 import { agentTools } from "../../src/public/mcp/mcp-server";
 
 const templates = resourceTemplates(publicOperations());

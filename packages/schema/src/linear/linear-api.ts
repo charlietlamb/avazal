@@ -16,7 +16,6 @@ export const LinearCallbackParams = Schema.Struct({
 
 const Id = Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(64));
 
-/* Neither team nor view lists the viewer's own issues. */
 export const LinearIssuesQuery = Schema.Struct({
   team: Schema.optional(Id),
   view: Schema.optional(Id),

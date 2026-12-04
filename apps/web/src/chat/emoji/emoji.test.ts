@@ -141,6 +141,15 @@ test("search matches aliases and words without duplicate glyphs", () => {
   expect(searchEmojiNames("zzzz-no-such-emoji")).toEqual([]);
 });
 
+test("search matches related words and ranks shortcode matches first", () => {
+  expect(searchEmojiNames("lol")).toContain("joy");
+  expect(searchEmojiNames("happy").slice(0, 10)).toContain("grinning");
+  expect(searchEmojiNames("cat").slice(0, 2)).toEqual(["cat", "smiley_cat"]);
+  const yes = searchEmojiNames("yes");
+  expect(yes.indexOf("+1")).toBeGreaterThan(-1);
+  expect(yes.indexOf("+1")).toBeLessThan(yes.indexOf("eyes"));
+});
+
 test("changing a frequent emoji tone replaces rather than stacks modifiers", () => {
   expect(skinToneName("wave::skin-tone-3", new Map(), 6)).toBe(
     "wave::skin-tone-6"

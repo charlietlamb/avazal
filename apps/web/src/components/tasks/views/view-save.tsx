@@ -1,4 +1,4 @@
-import { isComplete } from "@avazal/schema/filters/filter";
+import { isComplete } from "@avazal/search/filters/filter";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,7 +45,6 @@ function useSuggestedName() {
   return name.length > MAX_NAME ? `${name.slice(0, MAX_NAME - 1)}…` : name;
 }
 
-/* Shown once the view on screen differs from Slack's: saves it into the Slack view, as a new one, or drops the changes. */
 export function ViewSave() {
   const { slackView, tab } = useTasks("slackView", "tab");
   const suggested = useSuggestedName();

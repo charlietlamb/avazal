@@ -64,8 +64,14 @@ const createTrigger = (
     prompt: "Summarise what shipped today.",
     scope,
     when: {
-      _tag: "Message",
-      conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+      sources: [
+        {
+          _tag: "Message",
+          conditions: [
+            { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+          ],
+        },
+      ],
     },
   });
 
@@ -81,14 +87,16 @@ const runNow = (page: Page, id: string) =>
   page.request.post(`/v1/triggers/${id}/run`);
 
 const editPage = (page: Page, id: string, tab?: "runs") =>
-  page.goto(`/settings/triggers/${id}${tab === undefined ? "" : "?tab=runs"}`);
+  page.goto(
+    `/w/settings/triggers/${id}${tab === undefined ? "" : "?tab=runs"}`
+  );
 
 const runRows = (page: Page) => page.locator('[data-design="trigger-run"]');
 
 test.describe.configure({ mode: "serial", timeout: 180_000 });
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   await gmailControl("/anthropic/e2e/reject", { reject: false });
   await clearTriggers(page);
 });
@@ -107,8 +115,8 @@ for (const theme of ["light", "dark"] as const) {
     });
 
     await editPage(page, trigger.id);
-    const chip = page.getByRole("button", { name: "Agent" });
-    await expect(chip).toContainText("Claude Code · Opus 5.5");
+    const chip = page.getByRole("button", { name: "Model" });
+    await expect(chip).toContainText("Opus 5.5");
     await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
     await shot("edit-trigger-tab");
 
@@ -191,7 +199,7 @@ for (const theme of ["light", "dark"] as const) {
     });
 
     await editPage(page, trigger.id);
-    await page.getByRole("button", { name: "Agent" }).click();
+    await page.getByRole("button", { name: "Model" }).click();
     const personal = page
       .locator('[data-design="agent-menu"]')
       .getByRole("menuitem")

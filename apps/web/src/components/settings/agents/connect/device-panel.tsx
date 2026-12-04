@@ -1,8 +1,8 @@
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import { isDeviceCli } from "@avazal/schema/agents/connections/access";
 import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { routeCopy } from "@avazal/schema/agents/connections/route-copy";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { LaptopIcon } from "@phosphor-icons/react";
@@ -88,9 +88,6 @@ export function DevicePanel({
       {failure === null ? null : (
         <DialogFrame.Failure reason={failure} title="Couldn't link your Mac" />
       )}
-      <p className="text-ink-faint text-xs leading-4">
-        Runs start from {name} on your Mac and use your plan.
-      </p>
     </>
   );
 }

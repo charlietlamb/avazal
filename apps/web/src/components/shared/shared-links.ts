@@ -10,16 +10,16 @@ import { validateFilesSearch } from "@/documents/files/files-search";
 
 export const documentLink = (id: string) =>
   linkOptions({
-    to: "/files",
+    to: "/w/files",
     search: validateFilesSearch({ document: id }),
   });
 
 export const runLink = (id: string) =>
-  linkOptions({ to: "/agents", search: validateAgentsSearch({ run: id }) });
+  linkOptions({ to: "/w/agents", search: validateAgentsSearch({ run: id }) });
 
 const listLink = (object: ListObject) =>
   linkOptions({
-    to: "/chat",
+    to: "/w/chat",
     search: validateChatSearch({
       conversation: object.conversationId,
       panel: `list:${object.fileId}`,

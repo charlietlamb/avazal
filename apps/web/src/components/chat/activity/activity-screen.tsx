@@ -1,7 +1,6 @@
 import type { SidebarRow } from "@avazal/schema/chat/api/read";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { BellIcon } from "@phosphor-icons/react";
-import { ACTIVITY_EMPTY } from "@/chat/activity/activity-empty";
 import { type ActivityOpen, openedThread } from "@/chat/activity/activity-open";
 import { activityStops } from "@/chat/activity/activity-stops";
 import { listedThreads } from "@/chat/activity/open-thread";
@@ -19,9 +18,6 @@ import { HomeScreen } from "@/components/chat/home/home-screen";
 import { BellArt } from "@/components/shell/empty-art";
 import { usePaneId } from "@/panes/pane-context";
 
-/* The list lives in the sidebar (Paper "Notifications · sidebar nav · round 2",
-   A); the panel shows the open conversation, with an open thread docked beside
-   it. A split pane has no sidebar, so there it keeps its own list. */
 export function ActivityScreen({
   data,
   requested,
@@ -65,9 +61,6 @@ export function ActivityScreen({
           <BellArt />
         </EmptyState.Icon>
         <EmptyState.Title>You're all caught up</EmptyState.Title>
-        <EmptyState.Description>
-          {ACTIVITY_EMPTY[tab].description}
-        </EmptyState.Description>
       </EmptyState>
     );
   }

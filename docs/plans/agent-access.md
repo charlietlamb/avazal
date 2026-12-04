@@ -1,7 +1,7 @@
 # Agent access: API keys, OAuth, OpenAPI, MCP and CLI
 
 Make everything a member can do in the dashboard available to agents, through one authenticated API, one scope model and one set of domain services.
-This plan supersedes access [A5](access-implementation.md#a5) and owns the delegated-auth and MCP transport half of Brain [B5](brain-v1-implementation.md#expose-the-same-knowledge-service-through-authenticated-mcp-b5). Brain B5 now only registers its knowledge tools on the server built here.
+This plan supersedes access [A5](access-implementation.md#a5) and owns the delegated-auth and MCP transport. The event ledger has its own server and API; this plan now covers the workspace surface ([ledger plan](../ledger/plan.md) §14).
 The plan authorizes no implementation, deployment or merge by itself.
 
 ## How to read this
@@ -29,7 +29,7 @@ E2 and E3 can run in parallel after E1. E4 can start once E0 has proved the prov
 
 - **The API already covers the dashboard.** `AvazalApi` in `packages/schema/src/api/avazal-api.ts` declares about 193 `HttpApiEndpoint`s under `/v1`. Handlers in `apps/server/src/routes/**` are thin and call domain services with the member, e.g. `inbox.page(member, …)` in `apps/server/src/routes/mail/inbox.ts`.
 - **Only browsers can authenticate.** `AuthenticationLive` in `apps/server/src/routes/authentication.ts` reads the Better Auth cookie, calls `Membership.resolve` (which heals the active org) and checks `Billing.hasAccess`. There are no keys, bearer tokens or OAuth clients.
-- **There's no MCP server, OpenAPI document or CLI.** `brain-v1-status.md` lists MCP as not started.
+- **There's no MCP server, OpenAPI document or CLI.**
 - **Some gaps aren't in the API.**
   - Slack actions that need the desktop web session (`slackAction`, `writeSlackListView`, `sendSlackTyping`, the import engine in `packages/schema/src/desktop/desktop.ts`) have no server equivalent.
   - Mail has no search or cursor, only `tab`/`label` plus `limit`.
@@ -534,7 +534,7 @@ Facts already read from pinned packages. E0 confirms them at runtime.
 - Anthropic, "Writing effective tools for agents": consolidation, namespacing, meaningful context, `response_format`, evals. https://www.anthropic.com/engineering/writing-tools-for-agents
 - Anthropic, "Code execution with MCP": present servers as code APIs, 150k → 2k tokens. https://www.anthropic.com/engineering/code-execution-with-mcp
 - Cloudflare, "Code Mode": LLMs call a TypeScript API better than raw tools. https://blog.cloudflare.com/code-mode/
-- Repository: [access.md](access.md), [access-implementation.md](access-implementation.md), [brain-v1-implementation.md](brain-v1-implementation.md), [company-brain.md](company-brain.md), [agents.md](agents.md), `.agents/skills/effect`.
+- Repository: [access.md](access.md), [access-implementation.md](access-implementation.md), [agents.md](agents.md), `.agents/skills/effect`.
 
 ## Appendix E. Capability parity
 

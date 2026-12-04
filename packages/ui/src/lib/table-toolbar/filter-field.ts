@@ -1,4 +1,4 @@
-import type { FilterOpTag } from "@avazal/schema/filters/filter";
+import type { FilterOpTag } from "@avazal/search/filters/filter";
 import type { ReactNode } from "react";
 
 export interface FilterValue {

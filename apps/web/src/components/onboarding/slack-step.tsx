@@ -1,3 +1,4 @@
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { Logo } from "@avazal/ui/components/brand/logo";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { useNavigate, useSearch } from "@tanstack/react-router";
@@ -13,7 +14,6 @@ import {
   startChatConnect,
   startGmailConnectTo,
 } from "@/errors/show-error-toast";
-import { WELCOME_PATH } from "@/onboarding/welcome-search";
 import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
 
 export function SlackStep() {
@@ -22,8 +22,8 @@ export function SlackStep() {
   const clearError = useCallback(() => {
     navigate({ to: ".", search: {}, replace: true });
   }, [navigate]);
-  useChatConnectResult(error, clearError, WELCOME_PATH);
-  const connect = () => startChatConnect(CONNECTABLE, WELCOME_PATH);
+  useChatConnectResult(error, clearError, WORKSPACE_PATHS.welcome);
+  const connect = () => startChatConnect(CONNECTABLE, WORKSPACE_PATHS.welcome);
   const { gmail } = useWorkspaceFeatures();
   return (
     <OnboardingFrame footer={<SignedInAs />}>
@@ -52,7 +52,7 @@ export function SlackStep() {
           <p className="text-ink-faint text-xs">No Slack? Start with Gmail.</p>
           <Button
             className="h-7 px-2.5"
-            onClick={() => startGmailConnectTo("/inbox")}
+            onClick={() => startGmailConnectTo(WORKSPACE_PATHS.inbox)}
             size="mail"
             variant="quiet"
           >

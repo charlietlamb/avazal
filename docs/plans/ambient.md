@@ -88,7 +88,7 @@ A team can add a label in plain words once it needs one, never during setup: a n
 
 ## The brain: connecting related things
 
-Classification says what a message is; the brain says what it belongs to. It is the live link layer that [Brain v1](brain-v1.md) asks for ("store explicit links and dependencies in Postgres"), fed by every labelled message.
+Classification says what a message is; the brain says what it belongs to. It is the live link layer, fed by every labelled message. The event ledger's refs replace it ([ledger plan](../ledger/plan.md)).
 
 ### What it connects
 
@@ -281,7 +281,7 @@ Migration order is in `ambient-backend.md`.
 |---|---|---|
 | `ambient_labels` (built, 0102) | `(message_source, conversation_id, message_id)` PK, `organization_id`, `thread_id`, `type`, `type_p`, `incident_p`, `asks_action_p`, `source`, `model`, `policy_version`, `created_at` | One table for chat and mail. No text. Replaces `chat_triage` from `chat-priority.md`. `mail_classifications` keeps its tab |
 | `trigger_matches` (built, 0102) | `(trigger_id, message_source, conversation_id, message_id)` PK, `organization_id`, `thread_id`, `created_at` | One row per match, written before `onMatch`; past matches (T5) read it |
-| `brain_links` (built, 0103) | `id`, `organization_id`, `from_key`, `to_key` (`RefKey`), `from_ref`, `to_ref` (jsonb `ObjectRef`), `kind`, `basis`, `confidence`, `policy_version`, `created_at`, `undone_at`, `undone_by`; unique `(organization_id, from_key, to_key, kind)`, indexed on `to_key` | No text. The one link table, readable by Brain v1 later |
+| `brain_links` (built, 0103) | `id`, `organization_id`, `from_key`, `to_key` (`RefKey`), `from_ref`, `to_ref` (jsonb `ObjectRef`), `kind`, `basis`, `confidence`, `policy_version`, `created_at`, `undone_at`, `undone_by`; unique `(organization_id, from_key, to_key, kind)`, indexed on `to_key` | No text. The one link table, replaced by ledger refs |
 | `triggers` | As [`triggers.md`](triggers.md) → Storage | The one rule table |
 | `ambient_receipts` (built, 0103) | `id`, `organization_id`, `run_id`, `step_key`, `actor_id`, `recipient_id`, `effect` (jsonb `AmbientEffect`), `subject_key`, `target_ref`, `created_at`, `undone_at`, `undone_by`; unique `(organization_id, step_key)` | Undo, idempotency and Done for you. `subject_key` is the message the effect is about |
 | `ambient_feedback` | `source`, `message_id`, `user_id`, `trigger_id`, `link_id`, `kind` (`corrected`, `undone`, `unlinked`, `notified`, `not_a_match`), `value`, `at` | Budgets, trigger precision and the labelled sets |

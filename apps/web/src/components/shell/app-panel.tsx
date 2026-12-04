@@ -1,3 +1,4 @@
+import { PanelFrame } from "@avazal/ui/components/panel-frame/panel-frame";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { ResizablePanel } from "@avazal/ui/components/ui/resizable";
 import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
@@ -7,7 +8,6 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useSearch } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { NewTabPage } from "@/components/new-tab/new-tab-page";
-import { PANEL_SURFACE } from "@/components/shell/app-sidebar-style";
 import { UnclaimedPaneHeader } from "@/panes/frame/pane-header";
 import { PaneGrid } from "@/panes/grid/pane-grid";
 import { ObjectPane } from "@/panes/lazy-panes";
@@ -43,7 +43,6 @@ export function AppPanel({
       {children}
     </SidePane.Layout>
   );
-  /* Inside a split pane the card, header and tab bar belong to the grid. */
   if (inPane) {
     return <div className="flex min-h-0 min-w-0 flex-1">{content}</div>;
   }
@@ -59,16 +58,15 @@ export function AppPanel({
     >
       {bar}
       <PaneGrid
-        className={open && !isMobile ? undefined : "pl-[7px]"}
+        className={open && !isMobile ? undefined : "pl-1.75"}
         main={
-          <main
+          <PanelFrame
             className={cn(
-              PANEL_SURFACE,
-              "min-w-0 flex-col",
+              "min-w-0 flex-col has-[.shadow-composer]:[--toast-lift:6rem]",
               blank === null && !split && surfaceClassName
             )}
             data-card-surface=""
-            ref={claimToasts}
+            render={<main ref={claimToasts} />}
           >
             <PaneHeaderContext value={split ? header : null}>
               {split && blank === null ? (
@@ -84,7 +82,7 @@ export function AppPanel({
               </div>
             </PaneHeaderContext>
             {blank === null ? null : <NewTabPage key={blank} tab={blank} />}
-          </main>
+          </PanelFrame>
         }
       />
     </ResizablePanel>

@@ -1,6 +1,6 @@
 import type { SealedTablesShape } from "@avazal/crypto/sealing/sealed-tables";
 import { chatFile, chatMessageFile, chatTaskRow } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import type { ConversationProperties } from "@avazal/schema/chat/chat";
 import {
   toConversationId,

@@ -1,21 +1,23 @@
 import { expect } from "bun:test";
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfig } from "@avazal/db/config";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { trigger, user } from "@avazal/db/schema";
+import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
+import { DatabaseConfig } from "@avazal/db-client/database-config";
 import { type Envelope, JobQueueError } from "@avazal/jobs";
 import { dedupHash } from "@avazal/jobs/dedup-hash";
-import type {
-  ScheduleWhen,
-  Trigger,
-  TriggerDraft,
+import {
+  type Trigger,
+  type TriggerDraft,
+  type TriggerWhen,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Weekday } from "@avazal/schema/calendar/scheduling";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
-import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
+import { sendAt, spreadSeconds } from "@avazal/triggers/schedules/schedule";
 import { eq, sql } from "drizzle-orm";
 import {
   Array as Arr,
@@ -40,7 +42,6 @@ import {
   ambientGroupOf,
   FireTrigger,
 } from "../src/domain/jobs";
-import { sendAt, spreadSeconds } from "../src/domain/triggers/schedule";
 import { AmbientQueue } from "../src/ports/ambient-queue";
 import {
   type DueSlot,
@@ -132,7 +133,7 @@ const TickerTestLive = TriggerTickerLive.pipe(
   Layer.provideMerge(FakeBilling),
   Layer.provideMerge(NoResend),
   Layer.provideMerge(NoRequeue),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
   Layer.provide(Layer.setConfigProvider(BUDGET))
 );
@@ -175,18 +176,21 @@ const reset = Effect.sync(() => {
   entitlementChecks.length = 0;
 }).pipe(
   Effect.zipRight(
-    exec((db) => db.delete(trigger).where(eq(trigger.kind, "schedule")))
+    exec((db) =>
+      db.delete(trigger).where(sql`${trigger.sources} @> array['schedule']`)
+    )
   )
 );
 
 const clockAt = (millis: number) => TestClock.setTime(millis);
 
-const schedule = (at = "09:00"): ScheduleWhen => ({
-  _tag: "Schedule",
-  days: WEEKDAYS,
-  at,
-  reads: [],
-});
+const schedule = (at = "09:00"): TriggerWhen =>
+  whenOf({
+    _tag: "Schedule",
+    days: WEEKDAYS,
+    at,
+    reads: [],
+  });
 
 const draftOf = (name: string, at = "09:00"): TriggerDraft => ({
   name,
@@ -263,8 +267,8 @@ const withClock = <A, E, R>(body: Effect.Effect<A, E, R>) =>
 const seedCopies = (seed: Trigger, copies: number) =>
   exec((db) =>
     db.execute(
-      sql`insert into ${trigger} (id, organization_id, owner_user_id, scope, name, kind, "when", schedule, next_run_at, agent_kind, routes, prompt, enabled, enabled_at, created_at, updated_at)
-        select ${seed.id}::text || '_' || n::text, organization_id, owner_user_id, scope, name, kind, "when", schedule, next_run_at, agent_kind, routes, prompt, enabled, enabled_at, created_at, updated_at
+      sql`insert into ${trigger} (id, organization_id, owner_user_id, scope, name, sources, "when", events, schedule, github, fits_prompt, next_run_at, agent_kind, routes, prompt, enabled, enabled_at, created_at, updated_at)
+        select ${seed.id}::text || '_' || n::text, organization_id, owner_user_id, scope, name, sources, "when", events, schedule, github, fits_prompt, next_run_at, agent_kind, routes, prompt, enabled, enabled_at, created_at, updated_at
           from ${trigger}, generate_series(1, ${copies}::int) as n where id = ${seed.id}`
     )
   );
@@ -836,7 +840,7 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
               .select({ due: sql<number>`count(*)::int` })
               .from(trigger)
               .where(
-                sql`${trigger.kind} = 'schedule' and ${trigger.nextRunAt} <= ${new Date(MONDAY_NINE + minutes(16)).toISOString()}::timestamptz`
+                sql`'schedule' = any(${trigger.sources}) and ${trigger.nextRunAt} <= ${new Date(MONDAY_NINE + minutes(16)).toISOString()}::timestamptz`
               )
           );
           expect(left?.due).toBe(0);

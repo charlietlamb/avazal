@@ -64,7 +64,6 @@ const servePhotos = async (page: Page) => {
   });
 };
 
-/* Samples Maya's profile photo every frame so a single frame of initials is caught. */
 const recordProfilePhoto = (page: Page) =>
   page.addInitScript(() => {
     const frames: string[] = [];
@@ -125,7 +124,7 @@ test("a profile with a photo never shows initials while it opens", async ({
 }) => {
   await servePhotos(page);
   await recordProfilePhoto(page);
-  await openChat(page, "/chat");
+  await openChat(page, "/w/chat");
   await page
     .locator("[data-design=chat-sidebar]")
     .getByRole("link", { name: GENERAL })

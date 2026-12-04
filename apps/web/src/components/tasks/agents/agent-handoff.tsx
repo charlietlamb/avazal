@@ -14,6 +14,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import { DateTime } from "effect";
 import { type ReactNode, useRef, useState } from "react";
 import { AgentHandoffIdentity } from "@/components/tasks/agents/agent-handoff-identity";
+import { AgentHandoffInstructions } from "@/components/tasks/agents/agent-handoff-instructions";
 import { AgentHandoffModes } from "@/components/tasks/agents/agent-handoff-modes";
 import { AgentHandoffRun } from "@/components/tasks/agents/agent-handoff-run";
 import { AgentPickMenu } from "@/components/tasks/agents/agent-pick-menu";
@@ -22,11 +23,12 @@ import { choiceId, claimOf, pickValue } from "@/tasks/agents/agent-claim";
 import {
   activeRunOf,
   availableModes,
-  HANDOFF_LABELS,
+  confirmLabel,
   handoffHint,
   preferredMode,
 } from "@/tasks/agents/agent-handoff";
 import { useAgentDirectory } from "@/tasks/agents/use-agent-directory";
+import { useHandoffInstructions } from "@/tasks/agents/use-handoff-instructions";
 import { useViewer } from "@/tasks/agents/use-viewer";
 
 export function AgentHandoff({
@@ -50,7 +52,7 @@ export function AgentHandoff({
   const mod = useMetaKeyLabel();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(opened ?? false);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(open && claim === null);
   const [draft, setDraft] = useState<{
     readonly choice: AgentChoice | null;
     readonly mode: AgentHandoffMode;
@@ -64,6 +66,16 @@ export function AgentHandoff({
   const available = availableModes(choice);
   const valid = choice === null ? claim !== null : available.includes(mode);
   const hint = handoffHint(choice, mode, claim?.informDelivery);
+  const instructions = useHandoffInstructions(
+    claim?.instructions,
+    choice,
+    mode
+  );
+  const reset = () => {
+    setDraft(null);
+    instructions.reset();
+    setPickerOpen(false);
+  };
   const confirm = () => {
     if (activeRun !== null || !valid || pickerOpen) {
       return;
@@ -73,19 +85,27 @@ export function AgentHandoff({
       mode !== "assign" ||
       (claim?.mode ?? "assign") !== "assign"
     ) {
-      save(pickValue(choice ?? undefined, viewer, DateTime.unsafeNow(), mode));
+      save(
+        pickValue(
+          choice ?? undefined,
+          viewer,
+          DateTime.unsafeNow(),
+          mode,
+          instructions.sent
+        )
+      );
     }
     setOpen(false);
-    setDraft(null);
+    reset();
     trigger.current?.focus();
   };
   return (
     <Popover
       onOpenChange={(next) => {
         setOpen(next);
+        setPickerOpen(next && claim === null);
         if (!next) {
-          setDraft(null);
-          setPickerOpen(false);
+          reset();
         }
       }}
       open={open}
@@ -102,7 +122,7 @@ export function AgentHandoff({
       <PopoverContent
         align="end"
         aria-label="Agent handoff"
-        className="w-83 rounded-[10px] border border-line-strong text-xs leading-4 [scrollbar-gutter:auto]"
+        className="w-83 rounded-lg border border-line-strong text-xs leading-4 [scrollbar-gutter:auto]"
         finalFocus={trigger}
         onKeyDown={
           activeRun === null
@@ -131,6 +151,7 @@ export function AgentHandoff({
                 onPick={(next) =>
                   setDraft({ choice: next, mode: preferredMode(next) })
                 }
+                open={pickerOpen}
               >
                 {choice === null ? (
                   <span className="min-w-0 truncate text-ink-muted text-label">
@@ -151,13 +172,12 @@ export function AgentHandoff({
                 onChange={(next) => setDraft({ choice, mode: next })}
                 value={mode}
               />
-              <p
-                aria-live="polite"
-                className="min-h-4.5 truncate px-0.5 text-ink-muted text-xs leading-4.5"
-                title={hint}
-              >
-                {hint}
-              </p>
+              <AgentHandoffInstructions
+                agent={instructions.agent}
+                hint={hint}
+                onChange={instructions.change}
+                value={instructions.value}
+              />
               <Button
                 aria-keyshortcuts={mod === "⌘" ? "Meta+Enter" : "Control+Enter"}
                 className="w-full border-0 bg-ink font-semibold text-panel text-xs tracking-normal shadow-none hover:bg-ink/90"
@@ -165,12 +185,10 @@ export function AgentHandoff({
                 onClick={confirm}
                 size="toolbar"
               >
-                {choice === null && claim !== null
-                  ? "Clear agent"
-                  : HANDOFF_LABELS[mode]}
+                {confirmLabel(choice, claim, mode)}
                 <KbdChord
                   aria-hidden
-                  className="min-w-6.75 rounded-[4px] bg-panel/10 px-1 font-semibold text-[11px] text-panel shadow-none"
+                  className="min-w-6.75 rounded-tile bg-panel/10 px-1 font-semibold text-2xs text-panel shadow-none"
                   keys="mod+enter"
                 />
               </Button>

@@ -14,7 +14,6 @@ const CommentRoot = Schema.Struct({
 const isCommentRoot = Schema.is(CommentRoot);
 const isSentReply = Schema.is(Schema.Struct({ client_msg_id: Schema.String }));
 
-/* Inside the desktop app the thread is read through its Slack session; elsewhere this answers null and the server reads it. */
 export const readTaskCommentThread = (
   workspaceId: ChatWorkspaceId,
   fileId: ExternalId,
@@ -31,7 +30,6 @@ export const readTaskCommentThread = (
   ).catch(() => null);
 };
 
-/* Posts into the record's thread through the desktop's Slack session; false means the server should post instead. */
 export const commentThroughDesktop = async (
   workspaceId: ChatWorkspaceId,
   fileId: ExternalId,

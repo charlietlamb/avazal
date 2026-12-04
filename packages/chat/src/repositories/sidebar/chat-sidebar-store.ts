@@ -17,11 +17,12 @@ import {
   Runtime,
   Schema,
 } from "effect";
-import type { AccountScope } from "../chat-events";
+import { type AccountScope, appendChatEvents } from "../chat-events";
 import type { Db, Tx } from "../db/tx";
 import { ChatSidebarImports } from "../sealing/sealed-tables";
 import { type SectionDraft, sidebarRowsOf } from "./sidebar-rows";
 import { sidebarSectionsOf } from "./sidebar-sections";
+import { followAllThreadsOf } from "./sidebar-slack";
 import { lockSidebar, writeSidebar } from "./sidebar-writes";
 
 export interface ChatSidebarStoreShape {
@@ -58,6 +59,17 @@ export class ChatSidebarStore extends Context.Tag(
 )<ChatSidebarStore, ChatSidebarStoreShape>() {}
 
 const sameSnapshot = Schema.equivalence(SlackSidebarSnapshot);
+
+const followDefaultsChanged = (
+  previous: Option.Option<SlackSidebarSnapshot>,
+  latest: SlackSidebarSnapshot
+) => {
+  const before = followAllThreadsOf(
+    Option.getOrUndefined(previous)?.notifications
+  );
+  const after = followAllThreadsOf(latest.notifications);
+  return before.size !== after.size || [...before].some((id) => !after.has(id));
+};
 
 const storedIds = (db: Db | Tx, accountId: ChatAccountId) =>
   db
@@ -177,6 +189,14 @@ export const ChatSidebarStoreLive = Layer.effect(
           target: chatSidebarImport.accountId,
           set: row,
         });
+        if (followDefaultsChanged(previous, latest)) {
+          await appendChatEvents(
+            tx,
+            owner,
+            [{ _tag: "sidebar.changed", accountId: owner.accountId }],
+            receivedAt
+          );
+        }
         return { previous, changed: true };
       }).pipe(Effect.withSpan("ChatSidebarStore.updateSnapshot"));
 

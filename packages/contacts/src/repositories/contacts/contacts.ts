@@ -207,7 +207,6 @@ export const updateDerived = (
     );
   });
 
-/* Keeps contacts the user pinned, hid or renamed. */
 export const deleteContactsWithoutEvidence = async (
   db: Db,
   contactIds: readonly string[]

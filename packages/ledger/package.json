@@ -1,0 +1,56 @@
+{
+  "name": "@avazal/ledger",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./db/ledger-database": "./src/db/ledger-database.ts",
+    "./db/ledger-migrated": "./src/db/ledger-migrated.ts",
+    "./db/ledger-schema": "./src/db/ledger-schema.ts",
+    "./db/migrations": "./src/db/migrations.ts",
+    "./db/tables/oauth": "./src/db/tables/oauth.ts",
+    "./schema/envelope": "./src/schema/envelope.ts",
+    "./schema/errors": "./src/schema/errors.ts",
+    "./schema/events-search": "./src/schema/events-search.ts",
+    "./schema/events-write": "./src/schema/events-write.ts",
+    "./schema/identity": "./src/schema/identity.ts",
+    "./schema/ids": "./src/schema/ids.ts",
+    "./schema/ledger-event": "./src/schema/ledger-event.ts",
+    "./schema/link": "./src/schema/link.ts",
+    "./schema/oauth-scopes": "./src/schema/oauth-scopes.ts",
+    "./schema/page": "./src/schema/page.ts",
+    "./schema/people-find": "./src/schema/people-find.ts",
+    "./schema/relation": "./src/schema/relation.ts",
+    "./schema/text": "./src/schema/text.ts",
+    "./schema/tier": "./src/schema/tier.ts",
+    "./schema/timeline-get": "./src/schema/timeline-get.ts",
+    "./schema/work": "./src/schema/work.ts",
+    "./schema/work-get": "./src/schema/work-get.ts",
+    "./store/append-request": "./src/store/append-request.ts",
+    "./store/event-store": "./src/store/event-store.ts",
+    "./store/event-store-live": "./src/store/event-store-live.ts",
+    "./store/viewer": "./src/store/viewer.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
+    "db:generate": "drizzle-kit generate --config drizzle.config.ts",
+    "db:migrate": "drizzle-kit migrate --config drizzle.config.ts"
+  },
+  "dependencies": {
+    "@avazal/accounts": "workspace:*",
+    "@avazal/crypto": "workspace:*",
+    "@avazal/db-client": "workspace:*",
+    "@avazal/search": "workspace:*",
+    "@effect/platform": "catalog:",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@avazal/testing": "workspace:*",
+    "@types/bun": "catalog:",
+    "drizzle-kit": "catalog:",
+    "pg": "catalog:",
+    "typescript": "catalog:"
+  }
+}

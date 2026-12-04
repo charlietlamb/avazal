@@ -7,7 +7,6 @@ import {
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
-import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { isPaused } from "@/chat/view/dnd-durations";
 import {
@@ -25,10 +24,7 @@ import { useMyProfile } from "@/components/chat/status/use-my-profile";
 import { useStatusActions } from "@/components/chat/status/use-status-actions";
 import { SendTimeDialog } from "@/components/mail/sending/send-time-dialog";
 import { AccountMenuHeader } from "@/components/shell/account/account-menu-header";
-import {
-  AccountBellIcon,
-  AccountPersonIcon,
-} from "@/components/shell/account/account-menu-icons";
+import { AccountPersonIcon } from "@/components/shell/account/account-menu-icons";
 import {
   AccountMenuItems,
   type SidebarUserInfo,
@@ -44,7 +40,6 @@ export function AccountMenu({
   readonly trigger: ReactNode;
   readonly user: SidebarUserInfo | null;
 }) {
-  const navigate = useNavigate();
   const { now, workspaceName } = useChatDirectory();
   const provider = useServiceLabel();
   const profile = useMyProfile().data ?? null;
@@ -99,17 +94,7 @@ export function AccountMenu({
             <AccountPersonIcon />
             Edit profile
           </DropdownMenuItem>
-          <AccountMenuItems
-            shortcuts={
-              <DropdownMenuItem
-                onClick={() => navigate({ to: "/settings/notifications" })}
-              >
-                <AccountBellIcon />
-                Notifications
-              </DropdownMenuItem>
-            }
-            user={user}
-          />
+          <AccountMenuItems user={user} />
         </DropdownMenuContent>
       </DropdownMenu>
       <SendTimeDialog

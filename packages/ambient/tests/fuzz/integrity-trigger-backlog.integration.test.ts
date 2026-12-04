@@ -3,12 +3,17 @@ import { RunStore } from "@avazal/agents/repositories/run-store";
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { Database } from "@avazal/db/client";
 import { agentRun, triggerMatch } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { retryingEnqueue } from "@avazal/jobs/retry-enqueue";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
-import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
+import {
+  type TriggerDraft,
+  whenOf,
+} from "@avazal/schema/ambient/triggers/trigger";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
-import { seedOrganization } from "@avazal/testing/fixtures";
+import { REQUEUE_CHUNK } from "@avazal/triggers/backlog/trigger-backlog";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { and, eq, isNull } from "drizzle-orm";
 import { Array as Arr, Effect, Exit, Layer, Option, Schema } from "effect";
 import {
@@ -17,12 +22,12 @@ import {
   FireTrigger,
   RouteRun,
 } from "../../src/domain/jobs";
+import type { TriggerFacts } from "../../src/domain/triggers/match";
 import { AmbientQueue } from "../../src/ports/ambient-queue";
 import { TriggerBacklogStoreLive } from "../../src/repositories/trigger-backlog";
 import { TriggerStore } from "../../src/repositories/trigger-store";
 import { AmbientLabels, AmbientLabelsLive } from "../../src/services/labels";
 import {
-  REQUEUE_CHUNK,
   TriggerBacklog,
   TriggerBacklogLive,
 } from "../../src/services/trigger-backlog";
@@ -36,7 +41,12 @@ import { EffectsTestLive, queue, resetFakes } from "../support/effects-harness";
 import { liveScope } from "./integrity-live-scope";
 
 const AGED = new Date(Date.now() - 5 * 60_000);
-const FACTS = { where: [], from: [] };
+const FACTS: TriggerFacts = {
+  events: ["message"],
+  mentioned: [],
+  where: [],
+  from: [],
+};
 
 const Entitled = Layer.succeed(
   Billing,
@@ -80,10 +90,11 @@ const BacklogTestLive = Layer.mergeAll(
 const draft: TriggerDraft = {
   name: "Bugs",
   scope: "personal",
-  when: {
+  when: whenOf({
     _tag: "Message",
+    events: ANY,
     conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-  },
+  }),
   agent: { _tag: "Avazal" },
   prompt: "Find the cause.",
   routes: [],

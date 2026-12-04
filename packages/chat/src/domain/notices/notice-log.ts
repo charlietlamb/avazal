@@ -16,7 +16,6 @@ export const makeNoticeLog = (limit = DEFAULT_LIMIT) => {
       }
       return true;
     },
-    has: (id: string) => seen.has(id),
     take: (id: string) => seen.delete(id),
   };
 };

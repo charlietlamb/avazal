@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { Described } from "@avazal/schema/ambient/triggers/describe";
-import type {
-  MessageWhen,
-  ReportRoute,
+import {
+  type MessageWhen,
+  type ReportRoute,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { toConversationId } from "@avazal/schema/chat/ids";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { Effect, Either, Option } from "effect";
 import { triggerDescribeCases } from "../../evals/suites/trigger-describe";
 import { EVAL_DIRECTORY } from "../../evals/trigger-describe/directory";
@@ -142,16 +144,19 @@ describe("exclusions and strictness", () => {
       },
       "Message me everything, except #general and not from Priya"
     );
-    expect(draft.when).toEqual({
-      _tag: "Message",
-      conditions: [
-        { fieldId: "where", op: { _tag: "IsNot", values: ["chcv_general"] } },
-        {
-          fieldId: "from",
-          op: { _tag: "IsNot", values: ["member:UPRIYA"] },
-        },
-      ],
-    });
+    expect(draft.when).toEqual(
+      whenOf({
+        _tag: "Message",
+        events: ANY,
+        conditions: [
+          { fieldId: "where", op: { _tag: "IsNot", values: ["chcv_general"] } },
+          {
+            fieldId: "from",
+            op: { _tag: "IsNot", values: ["member:UPRIYA"] },
+          },
+        ],
+      })
+    );
   });
 
   test("a picked channel after except is excluded, never watched", () => {
@@ -169,13 +174,21 @@ describe("exclusions and strictness", () => {
         },
       ]
     );
-    expect(draft.when).toEqual({
-      _tag: "Message",
-      conditions: [
-        { fieldId: "where", op: { _tag: "IsNot", values: ["chcv_general"] } },
-        { fieldId: "prompt", op: { _tag: "NotEmpty" } },
-      ],
-    });
+    expect(draft.when).toEqual(
+      whenOf(
+        {
+          _tag: "Message",
+          events: ANY,
+          conditions: [
+            {
+              fieldId: "where",
+              op: { _tag: "IsNot", values: ["chcv_general"] },
+            },
+          ],
+        },
+        true
+      )
+    );
   });
 
   test("be strict sets the rule's sensitivity and survives an edit", () => {
@@ -311,12 +324,14 @@ describe("a person reference to yourself", () => {
         directory: EVAL_DIRECTORY,
       }
     );
-  const everythingInShipped: MessageWhen = {
+  const inShipped: MessageWhen = {
     _tag: "Message",
+    events: ANY,
     conditions: [
       { fieldId: "where", op: { _tag: "Is", values: ["chcv_shipped"] } },
     ],
   };
+  const everythingInShipped = whenOf(inShipped);
 
   test.each([
     ["no route", []],
@@ -336,12 +351,14 @@ describe("a person reference to yourself", () => {
     const { draft } = Either.getOrThrow(
       resolveWith([{ _tag: "Me" }], ["Charlie Lamb"])
     );
-    expect(draft.when).toEqual({
-      _tag: "Message",
-      conditions: [
-        ...everythingInShipped.conditions,
-        { fieldId: "from", op: { _tag: "Is", values: ["member:UCHARLIE"] } },
-      ],
-    });
+    expect(draft.when).toEqual(
+      whenOf({
+        ...inShipped,
+        conditions: [
+          ...inShipped.conditions,
+          { fieldId: "from", op: { _tag: "Is", values: ["member:UCHARLIE"] } },
+        ],
+      })
+    );
   });
 });

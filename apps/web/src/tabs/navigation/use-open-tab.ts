@@ -1,3 +1,4 @@
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { patchChatSearch } from "@/chat/search/chat-search-patches";
@@ -23,7 +24,7 @@ const chatRoute = (
   chatHere: boolean,
   extra: Record<string, unknown> = {}
 ) => ({
-  to: chatHere ? "." : "/chat",
+  to: chatHere ? "." : WORKSPACE_PATHS.chat,
   search: (previous: Record<string, unknown>) => ({
     ...patchChatSearch(view)(chatHere ? previous : {}),
     ...extra,
@@ -36,7 +37,8 @@ export function useOpenTab() {
     select: ({ pathname }) => isChatPath(pathname),
   });
   const mailHere = useLocation({
-    select: ({ pathname }) => pathname === "/" || pathname === "/dev/mail",
+    select: ({ pathname }) =>
+      pathname === WORKSPACE_PATHS.home || pathname === "/dev/mail",
   });
   return useCallback(
     (tab: OpenTab | null) => {

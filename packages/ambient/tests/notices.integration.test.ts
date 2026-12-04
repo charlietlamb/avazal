@@ -6,7 +6,8 @@ import { SentNotices } from "@avazal/chat/ports/sent-notices";
 import { ChatPreferencesStore } from "@avazal/chat/repositories/chat-preferences";
 import { Database } from "@avazal/db/client";
 import { agentRunEvent, ambientReceipt } from "@avazal/db/schema";
-import type { RunEvent, RunState } from "@avazal/schema/agents/runs/events";
+import type { RunState } from "@avazal/harnesses/schema/run-state";
+import type { RunEvent } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import {
@@ -15,6 +16,7 @@ import {
   type ReceiptId,
 } from "@avazal/schema/ambient/effects";
 import { stepKeys } from "@avazal/schema/ambient/step-keys";
+import { whenOf } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { DEFAULT_NOTICE_SETTINGS } from "@avazal/schema/chat/notices/notice-settings";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
@@ -25,6 +27,7 @@ import {
   assertAsyncProperty,
   propertyTimeout,
 } from "@avazal/testing/property/runs";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { and, eq, sql } from "drizzle-orm";
 import {
   Cause,
@@ -236,12 +239,13 @@ const triggerOf = (owner: Member) =>
       triggers.insert(owner, {
         name: "Support bugs",
         scope: "team",
-        when: {
+        when: whenOf({
           _tag: "Message",
+          events: ANY,
           conditions: [
             { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
           ],
-        },
+        }),
         agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
         prompt: "Find the cause",
         routes: [],
@@ -578,13 +582,13 @@ it.live(EffectsTestLive, Math.max(60_000, propertyTimeout(400, BUDGET_RUNS)))(
             {
               title: "Scripted finished · Fix invite links",
               body: "Invite links now survive a refresh",
-              path: `/agents?run=${row.id}`,
+              path: `/w/agents?run=${row.id}`,
               reason: "agent",
             },
             {
               title: "Support bugs paused",
               body: "Key revoked",
-              path: `/settings/triggers?trigger=${trigger.id}`,
+              path: `/w/settings/triggers?trigger=${trigger.id}`,
               reason: "agent",
             },
           ]);

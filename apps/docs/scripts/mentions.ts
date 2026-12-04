@@ -11,7 +11,6 @@ import { FACTS } from "./facts";
 
 const MENTION = /(?<!<)\b([a-z]+)[._]([a-z][a-z_]*)\b/g;
 
-/* The operations a page names, as resource.verb, in the order they first appear. */
 export const operationsMentioned = (text: string) => [
   ...new Set(
     [...text.matchAll(MENTION)].map(

@@ -94,13 +94,11 @@ const labelSnapshot = (accountId: MailAccountId, label: ReconciledLabel) =>
     const store = yield* MailStore;
     const inGmail = new Set(yield* listIds(accountId, { label }));
     const stored = yield* store.labelledProviderIds(accountId, label);
-    const known = yield* store.storedProviderIds(accountId, [...inGmail]);
-    return {
-      label,
-      inGmail,
-      stored,
-      storedWithout: new Set([...known].filter((id) => !stored.has(id))),
-    } satisfies LabelSnapshot;
+    const storedWithout = yield* store.storedProviderIds(
+      accountId,
+      [...inGmail].filter((id) => !stored.has(id))
+    );
+    return { label, inGmail, stored, storedWithout } satisfies LabelSnapshot;
   });
 
 export const reconcileLabels = (account: AccountSyncState) =>
@@ -158,7 +156,6 @@ const syncPage = (
   size: changeCount(changes),
 });
 
-/* Gmail's first sync is the backfill job, so no cursor means still backfilling. */
 const stateOf = (account: AccountSyncState) => {
   if (!isActive(account.status)) {
     return Option.none();

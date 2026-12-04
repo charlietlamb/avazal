@@ -1,5 +1,5 @@
+import type { RunState } from "@avazal/harnesses/schema/run-state";
 import { elapsed } from "@avazal/schema/agents/runs/describe";
-import type { RunState } from "@avazal/schema/agents/runs/events";
 import { dayClock } from "@/chat/saved/saved-time";
 import type { SharedRunObject } from "@/components/shared/shared-api";
 

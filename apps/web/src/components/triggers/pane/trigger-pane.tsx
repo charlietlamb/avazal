@@ -17,6 +17,7 @@ import { AgentIcon } from "@/components/triggers/pills/agent-icon";
 import { RuleSentence } from "@/components/triggers/rule-sentence";
 import { TRIGGER_DETAIL_PLANE } from "@/components/triggers/trigger-plane-style";
 import { TriggerSwitch } from "@/components/triggers/trigger-switch";
+import { matchesQueryOf } from "@/triggers/past-matches";
 import type { RunEntry } from "@/triggers/trigger-runs";
 import { useRunNow } from "@/triggers/triggers-queries";
 import { useSourceNames } from "@/triggers/use-run-entries";
@@ -42,6 +43,7 @@ export function TriggerPane({
   const editable = meta.canEdit(trigger);
   const agent = meta.shownOf(trigger.agent);
   const { when } = trigger;
+  const matches = matchesQueryOf(trigger.id, when);
   return (
     <SidePane
       aria-label={trigger.name}
@@ -54,7 +56,7 @@ export function TriggerPane({
       >
         <PaneNavigation neighbors={neighbors} onSelect={onSelect} />
         <AgentIcon harness={agent} size={16} />
-        <HeaderBar.Title className="min-w-0 flex-1 truncate font-medium text-[15px] tracking-[-0.01em]">
+        <HeaderBar.Title className="min-w-0 flex-1 truncate font-medium text-title tracking-title">
           {trigger.name}
         </HeaderBar.Title>
         <span className="mr-1 flex">
@@ -73,9 +75,9 @@ export function TriggerPane({
           nativeButton={false}
           render={
             <Link
-              from="/settings/triggers"
+              from="/w/settings/triggers"
               search={(prev) => ({ ...prev, trigger: undefined })}
-              to="/settings/triggers"
+              to="/w/settings/triggers"
             />
           }
           size="lg"
@@ -102,13 +104,13 @@ export function TriggerPane({
           entries={entries}
           trigger={trigger}
         />
-        {when._tag === "Message" ? (
+        {matches === null ? null : (
           <PaneSensitivity
-            conditions={when.conditions}
             editable={editable}
+            query={matches}
             trigger={trigger}
           />
-        ) : null}
+        )}
         <PaneRuns
           editable={editable}
           entries={entries}

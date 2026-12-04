@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import {
   todoHandoffReference,
+  todoInformLine,
   todoInformPreface,
   todoStartPrompt,
 } from "./todo-handoff-prompt";
@@ -17,6 +18,20 @@ test("hands off the public MCP item ID and a separate readable link", () => {
   expect(reference).toContain("Todo ID: chcv_12345678/F123/REC456");
   expect(reference).toContain("https://www.avazal.com/o/tsk_F123.REC456");
   expect(todoStartPrompt(todo)).toContain(reference);
+});
+
+test("Start carries the requester's instructions after the Todo reference", () => {
+  expect(todoStartPrompt(todo, "Open a draft PR.\nAsk first.")).toContain(
+    `${todoHandoffReference(todo)}\n\nYour requester's instructions for this Todo:\nOpen a draft PR.\nAsk first.\n\n`
+  );
+  expect(todoStartPrompt(todo)).not.toContain("requester's instructions");
+});
+
+test("Inform nests each Todo's instructions under its line", () => {
+  expect(todoInformLine(todo, "Keep it small.\nNo merges.")).toBe(
+    `- ${todoHandoffReference(todo)}\n  Your requester's instructions for this Todo:\n  Keep it small.\n  No merges.`
+  );
+  expect(todoInformLine(todo, null)).toBe(`- ${todoHandoffReference(todo)}`);
 });
 
 test("Inform permits only authorized reconciliation and does not start work", () => {
@@ -44,6 +59,21 @@ test.each([
   expect(prompt).toContain("task (action: update), and only if authorized");
   expect(prompt).toContain("MCP is unavailable, access is read-only or denied");
   expect(prompt).toContain("report the proposed update");
+});
+
+test.each([
+  todoInformPreface,
+  todoStartPrompt(todo),
+])("links the Todo's pull request without replacing an existing link", (prompt) => {
+  expect(prompt).toContain(
+    "If development is null, call task (action: update, development: the PR URL) once"
+  );
+  expect(prompt).toContain(
+    "If development already points at that PR or its branch, leave it"
+  );
+  expect(prompt).toContain(
+    "Never replace or unlink a different development link"
+  );
 });
 
 test.each([
@@ -100,9 +130,7 @@ test.each([
   expect(prompt).toContain(
     "direct merged PR URL, outcome, and material acceptance or verification details you actually confirmed"
   );
-  expect(prompt).toContain(
-    "Do not change the linked development URL, description, human assignee"
-  );
+  expect(prompt).toContain("Do not change the description, human assignee");
   expect(prompt).toContain("write to linked Linear work");
   expect(prompt).toContain("returned comment ID and markdown or by reading");
   expect(prompt).toContain("do not retry the write blindly");

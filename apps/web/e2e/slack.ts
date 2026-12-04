@@ -2,7 +2,6 @@ import { existsSync } from "node:fs";
 import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { type Browser, expect, type Page } from "@playwright/test";
 import { CHAT_STATE, chatSidebar, composer } from "./chat";
-import { expectHydrated } from "./hydration";
 
 const OPEN_ATTEMPT_MS = 10_000;
 const GENERAL = /^general\b/;
@@ -32,17 +31,24 @@ export const slackControl = async <A>(
   return response.json();
 };
 
-export const linkSlack = async (page: Page, providerId = "slack") => {
-  await page.goto("/");
-  const started = await page.evaluate(async (provider) => {
-    const response = await fetch("/api/auth/oauth2/link", {
-      method: "POST",
-      credentials: "include",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ providerId: provider, callbackURL: "/chat" }),
-    });
-    return { status: response.status, body: await response.text() };
-  }, providerId);
+const followSlackConsent = async (
+  page: Page,
+  endpoint: string,
+  providerId: string,
+  callbackURL: string
+) => {
+  const started = await page.evaluate(
+    async ({ body, path }) => {
+      const response = await fetch(path, {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      return { status: response.status, body: await response.text() };
+    },
+    { body: { providerId, callbackURL }, path: endpoint }
+  );
   expect(started.status, started.body).toBe(200);
   const { url }: { readonly url: string } = JSON.parse(started.body);
   const consent = await fetch(url, { redirect: "manual" });
@@ -51,22 +57,29 @@ export const linkSlack = async (page: Page, providerId = "slack") => {
   await page.goto(callback ?? "");
 };
 
+export const linkSlack = async (page: Page, providerId = "slack") => {
+  await page.goto("/w");
+  await followSlackConsent(
+    page,
+    "/api/auth/oauth2/link",
+    providerId,
+    "/w/chat"
+  );
+};
+
 export const linkSlackSignIn = async (page: Page) => {
   await slackControl("/consent-as", { user: SLACK.alice });
   await linkSlack(page, SLACK_SIGNIN_PROVIDER_ID);
-  await expect(page).toHaveURL((url) => url.pathname === "/chat");
+  await expect(page).toHaveURL((url) => url.pathname === "/w/chat");
 };
 
 export const signInWithSlack = async (page: Page, returnPath: string) => {
-  const button = page.getByRole("button", { name: "Continue with Slack" });
-  await expectHydrated(button);
-  const callback = page.waitForResponse(
-    (response) =>
-      new URL(response.url()).pathname ===
-      `/api/auth/oauth2/callback/${SLACK_SIGNIN_PROVIDER_ID}`
+  await followSlackConsent(
+    page,
+    "/api/auth/sign-in/oauth2",
+    SLACK_SIGNIN_PROVIDER_ID,
+    returnPath
   );
-  await button.click();
-  expect((await callback).headers().location).toBe(returnPath);
   await expect(page).toHaveURL(returnPath);
 };
 
@@ -92,12 +105,12 @@ export const slackWorkspaceId = async (page: Page) => {
 export const openGeneral = async (page: Page, workspaceId: string) => {
   const general = chatSidebar(page).getByRole("link", { name: GENERAL });
   await expect(async () => {
-    await page.goto(`/chat?workspace=${workspaceId}&tab=all`);
+    await page.goto(`/w/chat?workspace=${workspaceId}&tab=all`);
     await expect(general).toBeVisible({ timeout: OPEN_ATTEMPT_MS });
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   const href = new URL((await general.getAttribute("href")) ?? "", page.url());
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${href.searchParams.get("open")}`
+    `/w/chat?workspace=${workspaceId}&conversation=${href.searchParams.get("open")}`
   );
   await expect(page.locator("[data-skeleton]")).toHaveCount(0);
   return composer(page, "Message #general");
@@ -109,7 +122,7 @@ export const disconnectSlack = async (browser: Browser) => {
   }
   const context = await browser.newContext({ storageState: CHAT_STATE });
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto("/w");
   await disconnectSlackOf(page);
   await context.close();
 };

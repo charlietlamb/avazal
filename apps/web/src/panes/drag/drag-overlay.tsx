@@ -44,7 +44,6 @@ function Chip({
   );
 }
 
-/* Paper v3a2 · 13 · G: the card the pane becomes, frosted where it lands. */
 export function DragOverlay({ drag }: { readonly drag: PaneDragState }) {
   const { hit, source } = drag;
   useLifted(source);

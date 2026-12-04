@@ -5,7 +5,6 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 import { type TaskSourceKey, tasksKey } from "@/tasks/api/tasks-queries";
 
 const COMMENTS_STALE_MS = 20_000;
-/* Lives under the file's task key, so canvas activity from Slack refreshes it with the canvas. */
 export const canvasCommentsKey = (key: TaskSourceKey) =>
   [...tasksKey(key), "canvas-comments"] as const;
 

@@ -34,8 +34,8 @@ const DEPLOY_BOT = "U0DEPLOY";
 const LABELLER_TRIGGER_CACHE_MS = 31_000;
 const TOPICS = ["refunds", "checkout", "invoices", "onboarding"] as const;
 const PLAIN_PROMPTS = [
-  ["Plain", "DM me when something breaks"],
-  ["Everything", "DM me everything"],
+  ["Plain", "DM me when something breaks", true],
+  ["Everything", "DM me everything", false],
 ] as const;
 
 const about = (text: string): Condition => ({
@@ -83,13 +83,14 @@ const createTriggers = async (page: Page) => {
     name: string,
     conditions: readonly Condition[],
     prompt: string,
-    routes?: readonly unknown[]
+    routes?: readonly unknown[],
+    fitsPrompt?: boolean
   ) => {
     const response = await page.request.post("/v1/triggers", {
       data: {
         name,
         scope: "personal",
-        when: { _tag: "Message", conditions },
+        when: { sources: [{ _tag: "Message", conditions }], fitsPrompt },
         agent: { _tag: "Connected", connectionId, targetId: "demo" },
         prompt,
         ...(routes === undefined ? {} : { routes }),
@@ -131,20 +132,8 @@ const createTriggers = async (page: Page) => {
   await create("Warehouse", [about("warehouse")], "Should I draft a reply?", [
     { _tag: "Thread", mode: "draft" },
   ]);
-  for (const [name, text] of PLAIN_PROMPTS) {
-    const described = await page.request.post("/v1/triggers/describe", {
-      data: { text },
-    });
-    const reply = (await described.json()) as {
-      readonly _tag: string;
-      readonly draft: Record<string, unknown>;
-    };
-    expect(reply._tag, JSON.stringify(reply)).toBe("Drafted");
-    const saved = await page.request.post("/v1/triggers", {
-      data: { ...reply.draft, name },
-    });
-    expect(saved.status(), await saved.text()).toBe(201);
-    ids[name] = ((await saved.json()) as { readonly id: string }).id;
+  for (const [name, text, fitsPrompt] of PLAIN_PROMPTS) {
+    await create(name, [], text, [{ _tag: "Me" }], fitsPrompt);
   }
 };
 
@@ -239,7 +228,7 @@ test.beforeAll(async ({ browser }) => {
     partnerId = idOf(PARTNER_CHANNEL);
     expect(partnerId).not.toBe("");
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   await clearTriggers(page);
   await ensureFakeKey(page);
   await createTriggers(page);

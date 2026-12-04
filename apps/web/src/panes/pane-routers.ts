@@ -6,7 +6,6 @@ let factory: PaneRouterFactory | null = null;
 let main: AnyRouter | null = null;
 const routers = new Map<string, AnyRouter>();
 
-/* Set by getRouter so this module never imports the route tree (which imports it back). */
 export const registerPaneRouters = (
   window: AnyRouter,
   create: PaneRouterFactory
@@ -17,7 +16,6 @@ export const registerPaneRouters = (
 
 export const mainRouter = () => main;
 
-/* Cached per pane so moving a pane to another column keeps its history. */
 export const paneRouterFor = (id: string, href: string): AnyRouter => {
   const known = routers.get(id);
   if (known !== undefined) {

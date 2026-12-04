@@ -15,7 +15,7 @@ const statusOf = (pending: boolean, failed: boolean) => {
   if (pending) {
     return "Loading documents…";
   }
-  return failed ? "Couldn’t load documents." : "No matching documents.";
+  return failed ? "Couldn’t load documents." : "No results";
 };
 
 export function DocumentItems({

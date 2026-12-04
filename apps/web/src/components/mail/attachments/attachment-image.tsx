@@ -1,3 +1,4 @@
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { FileIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -27,7 +28,7 @@ export function AttachmentImage({
           covered ? `Show ${hiddenCount} more images` : `Download ${filename}`
         }
         className={cn(
-          "relative h-30 w-42 shrink-0 cursor-pointer overflow-hidden rounded-lg bg-alpha-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default",
+          `relative h-30 w-42 shrink-0 cursor-pointer overflow-hidden rounded-lg bg-alpha-4 outline-none ${FOCUS_RING} disabled:cursor-default`,
           image.isPending && "skeleton-block"
         )}
         data-design="attachment-image"

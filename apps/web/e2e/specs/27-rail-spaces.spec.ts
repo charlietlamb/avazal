@@ -15,14 +15,14 @@ const MAIL: Space = {
 
 const CALENDAR: Space = {
   label: "Calendar",
-  path: /\/calendar(\?.*)?$/,
+  path: /\/w\/calendar(\?.*)?$/,
   shown: (page) =>
     expect(page.locator("[data-design=calendar-sidebar]")).toBeVisible(),
 };
 
 const connectedChat: Space = {
   label: "Home",
-  path: /\/chat(\?.*)?$/,
+  path: /\/w\/chat(\?.*)?$/,
   shown: (page) => expect(chatSidebar(page)).toBeVisible(),
 };
 
@@ -34,7 +34,7 @@ const unconnectedChat: Space = {
     ).toBeVisible(),
 };
 
-const APPEARANCE_PATH = /\/settings\/appearance$/;
+const APPEARANCE_PATH = /\/w\/settings\/appearance$/;
 
 const rail = (page: Page) => page.getByRole("navigation", { name: "Apps" });
 
@@ -49,7 +49,7 @@ const expectSpace = async (page: Page, space: Space) => {
 const tour = (chat: Space): readonly Space[] => [chat, CALENDAR, MAIL];
 
 const clickThrough = async (page: Page, chat: Space) => {
-  await page.goto("/");
+  await page.goto("/w");
   await expectSpace(page, MAIL);
   for (const space of tour(chat)) {
     await rail(page).getByRole("link", { name: space.label }).click();
@@ -71,7 +71,7 @@ test.describe("with Slack connected", () => {
   });
 
   test("⌘1 and ⌘2 are left to the browser on web", async ({ page }) => {
-    await page.goto("/settings/appearance");
+    await page.goto("/w/settings/appearance");
     await expect(
       page.getByRole("heading", { name: "Appearance" })
     ).toBeVisible();

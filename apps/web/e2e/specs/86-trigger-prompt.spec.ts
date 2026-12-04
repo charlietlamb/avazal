@@ -13,7 +13,7 @@ import {
   slackWorkspaceId,
 } from "../slack";
 import { stackQuery } from "../support";
-import { clearTriggers, triggerRow } from "../trigger-seed";
+import { clearTriggers, pickWhen, triggerRow } from "../trigger-seed";
 import { tickTriggers } from "../trigger-tick";
 
 interface SidebarPage {
@@ -39,12 +39,15 @@ interface StoredTrigger {
   }[];
   readonly sensitivity: string;
   readonly when: {
-    readonly _tag: string;
-    readonly conditions?: readonly {
-      readonly fieldId: string;
-      readonly op: { readonly _tag: string; readonly values?: string[] };
+    readonly fitsPrompt: boolean;
+    readonly sources: readonly {
+      readonly _tag: string;
+      readonly conditions?: readonly {
+        readonly fieldId: string;
+        readonly op: { readonly _tag: string; readonly values?: string[] };
+      }[];
+      readonly reads?: readonly string[];
     }[];
-    readonly reads?: readonly string[];
   };
 }
 
@@ -71,11 +74,8 @@ const TRIGGERS_PATH = "/v1/triggers";
 const CREATE = /^Create/;
 const BUG = "the export button is broken, throws an error";
 const CHATTER = "morning all, coffee anyone";
-const LEVEL_ROWS = [
-  /^Strict\s*Only runs on unmistakable matches$/,
-  /^Standard\s*Runs on clear matches$/,
-  /^Relaxed\s*Runs on looser matches and posts them as drafts$/,
-];
+const ANY_MESSAGE = ["Slack", "Messages", "Any message"] as const;
+const WEEKDAYS_AT_FIVE = ["Schedule", "Time", "17:00"] as const;
 
 const ids: Record<Channel, string> = {
   shipped: "",
@@ -96,10 +96,18 @@ const input = (page: Page) =>
   page.getByRole("textbox", { name: "Describe a trigger" });
 
 const agentChip = (page: Page) =>
-  composer(page).getByRole("button", { name: "Agent", exact: true });
+  composer(page).getByRole("button", { name: "Model", exact: true });
 
-const sensitivityChip = (page: Page) =>
-  composer(page).getByRole("button", { name: "Sensitivity" });
+const pickChannel = (page: Page, channel: Channel) =>
+  pickWhen(page, ["Slack", "Channels", channel], composer(page));
+
+const fitsPrompt = async (page: Page) => {
+  await composer(page).locator('[data-design="when-chip"]').click();
+  await page
+    .getByRole("menuitemcheckbox", { name: "Only if it fits the prompt" })
+    .click();
+  await page.keyboard.press("Escape");
+};
 
 const timeToken = (page: Page) => input(page).locator('[data-token="Time"]');
 
@@ -160,12 +168,13 @@ const storedTrigger = async (page: Page, id: string) => {
   return found as StoredTrigger;
 };
 
-const whereOf = (trigger: StoredTrigger) =>
-  trigger.when.conditions?.find(({ fieldId }) => fieldId === "where")?.op
-    .values;
+const conditionsOf = (trigger: StoredTrigger) =>
+  trigger.when.sources.find(({ _tag }) => _tag === "Message")?.conditions;
 
-const judges = (trigger: StoredTrigger) =>
-  trigger.when.conditions?.some(({ fieldId }) => fieldId === "prompt") ?? false;
+const whereOf = (trigger: StoredTrigger) =>
+  conditionsOf(trigger)?.find(({ fieldId }) => fieldId === "where")?.op.values;
+
+const judges = (trigger: StoredTrigger) => trigger.when.fitsPrompt;
 
 const runsOf = (triggerId: string) =>
   stackQuery<TriggerRun>(
@@ -193,7 +202,7 @@ const shot = (page: Page, name: string, theme: string) => {
 };
 
 const fresh = async (page: Page) => {
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   await clearTriggers(page);
   await page.reload();
   await expect(input(page)).toBeVisible();
@@ -261,6 +270,7 @@ test("everything new in a picked channel is saved verbatim, fires once and messa
     "Message me a summary of everything new in ",
     { channel: "shipped" },
   ]);
+  await pickChannel(page, "shipped");
   await expect(
     composer(page).getByRole("button", { name: CREATE })
   ).toBeEnabled();
@@ -294,18 +304,18 @@ test("a weekday schedule reads both picked channels and fires on its slot", asyn
     { channel: "launches" },
   ]);
   await expect(timeToken(page)).toHaveText("Every weekday at 5 PM");
+  await pickWhen(page, WEEKDAYS_AT_FIVE, composer(page));
   await expect(
     composer(page).getByRole("button", { name: CREATE })
   ).toBeEnabled();
-  await expect(sensitivityChip(page)).toHaveCount(0);
   const id = await create(page);
 
   const saved = await storedTrigger(page, id);
   expect(saved.prompt).toBe(
     "Every weekday at 5 PM, message me what went out in #shipped and #launches"
   );
-  expect(saved.when._tag).toBe("Schedule");
-  expect(saved.when.reads).toEqual([ids.shipped, ids.launches]);
+  expect(saved.when.sources.map(({ _tag }) => _tag)).toEqual(["Schedule"]);
+  expect(saved.when.sources[0]?.reads).toEqual([ids.shipped, ids.launches]);
   expect(saved.refs?.map(({ id: ref }) => ref)).toEqual([
     ids.shipped,
     ids.launches,
@@ -332,18 +342,14 @@ test("a rule in the owner's words judges each message and drafts in the thread",
     { channel: "support" },
     " reports a bug, draft a fix and reply in the thread",
   ]);
+  await pickChannel(page, "support");
+  await fitsPrompt(page);
   await expect(
     composer(page).getByRole("button", { name: CREATE })
   ).toBeEnabled();
-  await expect(sensitivityChip(page)).toHaveText("Standard");
-  await sensitivityChip(page).click();
-  await page.getByRole("slider").press("ArrowLeft");
-  await expect(sensitivityChip(page)).toHaveText("Strict");
-  await page.keyboard.press("Escape");
   const id = await create(page);
 
   const saved = await storedTrigger(page, id);
-  expect(saved.sensitivity).toBe("strict");
   expect(saved.prompt).toBe(
     "When a customer in #support reports a bug, draft a fix and reply in the thread"
   );
@@ -367,6 +373,7 @@ test("anything posted in one channel is summarised to another", async ({
     ", post a two-line summary to ",
     { channel: "execs" },
   ]);
+  await pickChannel(page, "incidents");
   await expect(
     composer(page).getByRole("button", { name: CREATE })
   ).toBeEnabled();
@@ -405,10 +412,10 @@ test("an ask no route can do shows as a can't-do-yet callout", async ({
 test("a plain prompt naming no channel or time creates", async ({ page }) => {
   await fresh(page);
   await compose(page, ["DM me a short summary of what shipped"]);
+  await pickWhen(page, ANY_MESSAGE, composer(page));
   await expect(
     composer(page).getByRole("button", { name: CREATE })
   ).toBeEnabled();
-  await expect(sensitivityChip(page)).toBeVisible();
   await create(page);
   await expect(triggerRow(page, "DM me a short summary")).toBeVisible();
 });
@@ -428,6 +435,7 @@ test("picking a time in the token's picker rewrites the words", async ({
     "Mondays, Tuesdays, Wednesdays and Thursdays at 5 PM"
   );
   await page.keyboard.press("Escape");
+  await pickWhen(page, WEEKDAYS_AT_FIVE, composer(page));
   const id = await create(page);
   expect((await storedTrigger(page, id)).prompt).toBe(
     "Mondays, Tuesdays, Wednesdays and Thursdays at 5 PM, message me what went out in #shipped"
@@ -450,10 +458,14 @@ test("a legacy trigger without refs still fires on a bug message", async ({
       },
       routes: [],
       when: {
-        _tag: "Message",
-        conditions: [
-          { fieldId: "where", op: { _tag: "Is", values: [ids.shipped] } },
-          { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+        sources: [
+          {
+            _tag: "Message",
+            conditions: [
+              { fieldId: "where", op: { _tag: "Is", values: [ids.shipped] } },
+              { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+            ],
+          },
         ],
       },
     },
@@ -487,17 +499,12 @@ test("updating me in my own DM creates a rule that messages me", async ({
   const me = input(page).locator('[data-kind="person"]');
   await expect(me).toBeVisible();
   await input(page).pressSequentially("dm");
+  await pickChannel(page, "shipped");
   const button = composer(page).getByRole("button", { name: CREATE });
   await expect(button).toBeEnabled({ timeout: SYNC_TIMEOUT_MS });
   for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await shot(page, "self-mention", theme);
-    await sensitivityChip(page).click();
-    await expect(
-      page.locator('[data-design="sensitivity-levels"] li')
-    ).toHaveText(LEVEL_ROWS);
-    await shot(page, "sensitivity-popover", theme);
-    await page.keyboard.press("Escape");
   }
   const label = (await me.getAttribute("data-label")) ?? "";
   const id = await create(page);
@@ -509,7 +516,7 @@ test("updating me in my own DM creates a rule that messages me", async ({
   expect(saved.routes).toEqual([{ _tag: "Me" }]);
   expect(whereOf(saved)).toEqual([ids.shipped]);
   expect(
-    saved.when.conditions?.filter(({ fieldId }) => fieldId === "from")
+    conditionsOf(saved)?.filter(({ fieldId }) => fieldId === "from")
   ).toEqual([]);
 });
 
@@ -526,16 +533,11 @@ for (const theme of ["light", "dark"] as const) {
     );
     await shot(page, "menu", theme);
     await option.click();
+    await pickChannel(page, "shipped");
     await expect(
       composer(page).getByRole("button", { name: CREATE })
     ).toBeEnabled();
     await shot(page, "filled", theme);
-    await sensitivityChip(page).click();
-    await expect(
-      page.locator('[data-design="sensitivity-popover"]')
-    ).toBeVisible();
-    await shot(page, "sensitivity", theme);
-    await page.keyboard.press("Escape");
     await create(page);
     const row = triggerRow(page, "Message me a summary");
     await expect(row).toBeVisible();
@@ -550,10 +552,10 @@ for (const theme of ["light", "dark"] as const) {
     await input(page).press("Backspace");
 
     await compose(page, ["DM me a short summary of what shipped"]);
+    await pickWhen(page, ANY_MESSAGE, composer(page));
     await expect(
       composer(page).getByRole("button", { name: CREATE })
     ).toBeEnabled();
-    await expect(sensitivityChip(page)).toBeVisible();
     await shot(page, "plain-prompt", theme);
     await input(page).press("ControlOrMeta+a");
     await input(page).press("Backspace");

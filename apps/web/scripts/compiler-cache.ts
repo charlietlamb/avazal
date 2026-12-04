@@ -46,8 +46,6 @@ const prune = async (dir: string) => {
   );
 };
 
-/* The React Compiler pass is most of a production build. Its output depends only on
-   the source and the compiler, so a rebuild reuses it for every unchanged file. */
 export const compilerCache = async <P>(
   pending: Promise<P>,
   { dir, salt }: { dir: string; salt: string }

@@ -14,6 +14,7 @@ import {
   type Members,
 } from "@/chat/directory/chat-directory";
 import { sidebarGroups } from "@/chat/sidebar/sidebar-groups";
+import { hasSidebarUnread } from "@/chat/sidebar/sidebar-unread";
 import { chatStripTab } from "@/chat/tabs/chat-strip-tab";
 import { commandItem } from "@/command-menu/command-item";
 import type { CommandMenuGroup } from "@/command-menu/command-menu-types";
@@ -100,7 +101,7 @@ export const conversationGroup = ({
         }),
         demoted: speaker?.isApp === true,
         tab,
-        unread: !row.muted && (row.unread > 0 || row.mentions > 0),
+        unread: hasSidebarUnread(row),
       };
     }),
   };
@@ -123,7 +124,6 @@ const commandGroup = (
   ),
 });
 
-/* Registered globally so Slack's views are reachable from any screen. */
 export const chatViewsGroup = (
   run: (id: ChatCommandId) => void
 ): CommandMenuGroup => ({

@@ -1,3 +1,4 @@
+import { asksFirst } from "@avazal/agent-api/asks-first";
 import { stateOf } from "@avazal/agents/repositories/run-rows";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import {
@@ -8,6 +9,7 @@ import { AgentRefinement } from "@avazal/auth/agents/agent-refinement";
 import { OAuthGrants } from "@avazal/auth/agents/oauth-grants";
 import { Membership } from "@avazal/auth/membership/membership";
 import { Billing } from "@avazal/billing/ports/billing";
+import { isFinal } from "@avazal/harnesses/schema/run-state";
 import {
   type AgentScope,
   conceptScope,
@@ -15,7 +17,7 @@ import {
   isTargetScope,
   type ScopeRule,
 } from "@avazal/schema/agents/agent-scopes";
-import { isFinal, ToolInput } from "@avazal/schema/agents/runs/events";
+import { ToolInput } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { AccessPending } from "@avazal/schema/errors";
 import type { Agent, Member } from "@avazal/schema/principal";
@@ -30,7 +32,6 @@ import {
   ToolNotGranted,
 } from "@avazal/schema/public/agent-authentication";
 import {
-  asksFirst,
   operationName,
   operationNamed,
   requiredScopes,
@@ -66,7 +67,6 @@ const decodeInput = Schema.decodeUnknown(Schema.parseJson(ToolInput));
 
 const decodeRunId = Schema.decodeUnknown(AgentRunId);
 
-/* A target-scoped operation with no readable target still needs some scope it could use; the handler then rejects the input. */
 const scopeFor = (
   rule: ScopeRule,
   input: ToolInput
@@ -140,7 +140,10 @@ export const AgentAuthenticationLive = Layer.effect(
       );
       const verified = yield* (
         isOAuthAccessToken(secret) ? oauth.verify : credentials.verify
-      )(secret).pipe(Effect.flatten, Effect.mapError(unauthorized));
+      )(secret).pipe(
+        Effect.flatten,
+        Effect.catchTag("NoSuchElementException", () => unauthorized())
+      );
       const member = yield* membership
         .lookup(verified.userId, verified.organizationId)
         .pipe(Effect.flatten, Effect.mapError(unauthorized));

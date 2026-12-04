@@ -111,6 +111,11 @@ export const itemKey = (index: number): ItemKey => `item_${index + 1}`;
 
 const promptKey = (index: number): PromptKey => `prompt_${index + 1}`;
 
+export const promptQuestions = (prompts: readonly string[]) =>
+  Object.fromEntries(
+    prompts.map((prompt, index) => [promptKey(index), fitsRule(prompt)])
+  ) as Readonly<Record<PromptKey, ReturnType<typeof fitsRule>>>;
+
 export const ambientQuestions = (
   topics: readonly string[],
   prompts: readonly string[] = [],
@@ -122,9 +127,7 @@ export const ambientQuestions = (
   ...(Object.fromEntries(
     topics.map((topic, index) => [aboutKey(index), aboutTopic(topic)])
   ) as Readonly<Record<AboutKey, ReturnType<typeof aboutTopic>>>),
-  ...(Object.fromEntries(
-    prompts.map((prompt, index) => [promptKey(index), fitsRule(prompt)])
-  ) as Readonly<Record<PromptKey, ReturnType<typeof fitsRule>>>),
+  ...promptQuestions(prompts),
   ...(Object.fromEntries(
     items.map((_, index) => [itemKey(index), itemMove(itemKey(index))])
   ) as Readonly<Record<ItemKey, ReturnType<typeof itemMove>>>),

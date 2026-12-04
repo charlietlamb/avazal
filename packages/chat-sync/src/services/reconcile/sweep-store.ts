@@ -7,7 +7,7 @@ import {
   chatRateBudget,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import type { ChatProviderId } from "@avazal/schema/chat/ids";
 import {
   and,
@@ -24,6 +24,7 @@ import {
 import { type Cause, Context, Duration, Effect, Layer } from "effect";
 import { backfillPending } from "../backfill/backfill-store";
 import { type Pruned, pruneExpired } from "../backfill/retention-prune";
+import { workspacesDueForDnd } from "./dnd-refresh";
 
 const ACTIVE_WITHIN = Duration.days(1);
 const RECONCILE_CANDIDATES = 500;
@@ -46,6 +47,10 @@ export interface SweepStoreShape {
     providers: Providers
   ) => Effect.Effect<readonly ActiveConversation[]>;
   readonly backedUp: (now: number) => Effect.Effect<ReadonlySet<string>>;
+  readonly dueDnd: (
+    now: number,
+    providers: Providers
+  ) => Effect.Effect<readonly { readonly id: string }[]>;
   readonly prune: (
     now: number
   ) => Effect.Effect<Pruned, Cause.UnknownException>;
@@ -198,6 +203,10 @@ export const SweepStoreLive = Layer.effect(
     return SweepStore.of({
       active,
       backedUp,
+      dueDnd: (now, providers) =>
+        traced("dueDnd")(() =>
+          workspacesDueForDnd(db, new Date(now), providers)
+        ),
       prune,
       stalledBackfills,
       stuckConnecting,

@@ -1,4 +1,3 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
@@ -21,11 +20,6 @@ import type { TriggerMeta } from "@/triggers/use-trigger-meta";
 const HEAD = "h-9 px-3 text-left font-normal text-ink-muted text-xs";
 const CELL = "h-10 truncate px-3 text-label leading-4";
 const NONE = <span className="text-ink-ghost">—</span>;
-
-const EMPTY_NOTE: Readonly<Record<Trigger["when"]["_tag"], string>> = {
-  Message: "It runs the next time a message matches.",
-  Schedule: "It runs at its next scheduled time.",
-};
 
 function AgentCell({ entry }: { readonly entry: RunEntry }) {
   const agent = agentLine(entry);
@@ -55,22 +49,15 @@ function AgentCell({ entry }: { readonly entry: RunEntry }) {
 export function TriggerRunTable({
   entries,
   meta,
-  trigger,
 }: {
   readonly entries: readonly RunEntry[];
   readonly meta: TriggerMeta;
-  readonly trigger: Trigger;
 }) {
   const now = useNow();
   const names = useSourceNames(meta);
   const retry = useRetryRun();
   if (entries.length === 0) {
-    return (
-      <TableMessage
-        description={EMPTY_NOTE[trigger.when._tag]}
-        title="No runs yet"
-      />
-    );
+    return <TableMessage title="No runs yet" />;
   }
   return (
     <table
@@ -114,7 +101,7 @@ export function TriggerRunTable({
                   <Link
                     className="outline-none hover:underline focus-visible:underline"
                     search={{ run: run.id }}
-                    to="/agents"
+                    to="/w/agents"
                   >
                     {sourceLine(entry, names)}
                   </Link>

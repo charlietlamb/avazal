@@ -30,7 +30,7 @@ export function AgentAvatar({
             <Avatar.Image alt="" src={avatar.src} />
           )}
           <Avatar.Fallback tone={avatarToneFor(profile.name)}>
-            {initials(profile.name, profile.name, 1)}
+            {initials(profile.name, profile.name)}
           </Avatar.Fallback>
         </Avatar>
       );

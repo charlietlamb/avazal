@@ -1,3 +1,4 @@
+import { instant } from "@avazal/accounts/tables/columns";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type {
@@ -13,7 +14,7 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
-import { instant, sameTenant } from "./columns";
+import { sameTenant } from "./columns";
 import { workItem } from "./work-items";
 
 export const workCompletion = pgTable(

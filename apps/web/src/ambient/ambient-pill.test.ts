@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { RunState } from "@avazal/schema/agents/runs/events";
+import type { RunState } from "@avazal/harnesses/schema/run-state";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { Transcript } from "@avazal/schema/agents/runs/transcript";
 import { pillRun, runPhase, runResult } from "@/ambient/ambient-pill";

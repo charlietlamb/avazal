@@ -1,4 +1,4 @@
-import type { Filter } from "@avazal/schema/filters/filter";
+import type { Filter } from "@avazal/search/filters/filter";
 import { DropdownMenuSeparator } from "@avazal/ui/components/overlays/dropdown-menu";
 import { FilterFieldItem } from "@avazal/ui/components/table-toolbar/filter-field-item";
 import { ValueItems } from "@avazal/ui/components/table-toolbar/value-items";
@@ -28,7 +28,7 @@ export function FilterFields({
           return options.length === 0 ? [] : [{ field, options }];
         });
   if (named.length === 0 && values.length === 0) {
-    return <p className={MENU_NOTE}>No matching fields or values</p>;
+    return <p className={MENU_NOTE}>No results</p>;
   }
   return (
     <>

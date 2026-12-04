@@ -1,3 +1,4 @@
+import { GithubEvent } from "@avazal/triggers/schema/github-event";
 import { Schema } from "effect";
 import { Probability } from "../../ai/probability";
 import { ConversationId, ExternalId, SlackMessageId } from "../../chat/ids";
@@ -25,7 +26,8 @@ export const Fired = Schema.Union(
     threadId: Schema.optional(ExternalId),
     score: Schema.optional(FiredAt),
   }),
-  Schema.TaggedStruct("Due", { slot: Schema.Date })
+  Schema.TaggedStruct("Due", { slot: Schema.Date }),
+  Schema.TaggedStruct("Github", { event: GithubEvent })
 );
 export type Fired = typeof Fired.Type;
 

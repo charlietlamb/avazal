@@ -136,6 +136,7 @@ export const Huddle = Schema.Struct({
 export type Huddle = typeof Huddle.Type;
 
 export const ConversationProperties = Schema.Struct({
+  isGeneral: Schema.optional(Schema.Boolean),
   postingRestricted: Schema.Boolean,
   threadsRestricted: Schema.Boolean,
   tabs: Schema.Array(ConversationTab),

@@ -1,7 +1,7 @@
 import { Input } from "@avazal/ui/components/inputs/input";
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { InlineTextRow } from "@/components/settings/forms/inline-text-row";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { LogoRow } from "@/components/settings/organization/logo-row";
 import type {
@@ -32,13 +32,8 @@ export function WorkspaceCard({
   readonly workspace: WorkspaceDetails;
 }) {
   return (
-    <SettingsCard>
+    <SettingsFrame.Card>
       <InlineTextRow
-        description={
-          manager
-            ? "Shown to everyone in the workspace."
-            : "Only owners and admins can rename the workspace."
-        }
         disabled={!manager}
         form={form}
         id="organization-name"
@@ -58,9 +53,6 @@ export function WorkspaceCard({
           <List.Title>
             <label htmlFor={SLUG_ID}>Slug</label>
           </List.Title>
-          <List.Description>
-            The workspace's permanent identifier.
-          </List.Description>
         </List.Content>
         <SettingsLane kind="control">
           <Input
@@ -71,6 +63,6 @@ export function WorkspaceCard({
           />
         </SettingsLane>
       </List.Row>
-    </SettingsCard>
+    </SettingsFrame.Card>
   );
 }

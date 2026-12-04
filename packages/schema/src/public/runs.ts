@@ -1,4 +1,6 @@
-import { HttpApiGroup } from "@effect/platform";
+import { RequiredRisk } from "@avazal/agent-api/operation-annotations";
+import { RunState } from "@avazal/harnesses/schema/run-state";
+import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "@effect/platform";
 import { Schema } from "effect";
 import {
   AskAnswer,
@@ -6,17 +8,19 @@ import {
   AskNotFound,
   NotApprover,
 } from "../agents/runs/decisions-api";
-import { QuestionClosed } from "../agents/runs/errors";
+import { QuestionClosed, RunNotFound } from "../agents/runs/errors";
 import { AskDecision, ReportFields, ToolInput } from "../agents/runs/events";
-import { AskId } from "../agents/runs/ids";
+import { AgentRunId, AskId } from "../agents/runs/ids";
 import { AgentUnavailable } from "../ambient/triggers/errors";
 import { TrackingNotFound } from "../assistant/tracking";
 import { DefaultAgent } from "../chat/messages/saved";
+import { describedId } from "../ids/prefixed-id";
 import { FeatureOff } from "../workspace-features";
 import { AgentAuthentication, OutsideRun } from "./agent-authentication";
 import { AskTracking } from "./asks";
+import { RUN_STATUS_PATH } from "./endpoints";
 import { publicId } from "./ids";
-import { rpc } from "./rpc";
+import { RequiredScope, rpc } from "./rpc";
 import { AskInput } from "./run-ask";
 
 export const AskResult = Schema.Union(
@@ -44,20 +48,87 @@ export const RunAnswerInput = Schema.extend(
 );
 export type RunAnswerInput = typeof RunAnswerInput.Type;
 
+const RUN_SCOPE = "automations:write";
+
+const RunId = describedId(AgentRunId, "The run id returned by runs.create.");
+
+export const RunAccepted = Schema.extend(
+  AskTracking.pipe(Schema.omit("runId")),
+  Schema.Struct({ runId: RunId })
+).annotations({ identifier: "RunAccepted", description: "Run accepted" });
+
+export const RunStatus = Schema.Struct({
+  runId: RunId,
+  state: RunState,
+  terminal: Schema.Boolean.annotations({
+    description:
+      "True when the run is done, failed, cancelled or undone. Stop polling.",
+  }),
+  updatedAt: Schema.Date,
+});
+
+const runStatus = HttpApiEndpoint.get("status", RUN_STATUS_PATH)
+  .annotate(RequiredScope, RUN_SCOPE)
+  .annotate(RequiredRisk, "read")
+  .annotate(OpenApi.Summary, "Get run status")
+  .annotate(
+    OpenApi.Description,
+    "Poll the run with the same credential used to create it. Only the run's requester in its workspace can see its status. Requires the `automations:write` scope."
+  )
+  .setUrlParams(Schema.Struct({ runId: RunId }))
+  .addSuccess(RunStatus)
+  .addError(RunNotFound);
+
+const describeAccepted = (operation: Record<string, unknown>) => {
+  const { responses } = operation as unknown as OpenApi.OpenAPISpecOperation;
+  return {
+    ...operation,
+    responses: {
+      ...responses,
+      202: {
+        ...responses[202],
+        headers: {
+          Location: {
+            description:
+              "Public URL to poll with GET using the same credentials.",
+            schema: { type: "string", format: "uri-reference" },
+          },
+          "Preference-Applied": {
+            description:
+              "Confirms that the async response preference was honored.",
+            schema: { type: "string", const: "respond-async" },
+          },
+        },
+      },
+    },
+  };
+};
+
 export class PublicRunsApi extends HttpApiGroup.make("runs")
   .add(
     rpc("runs", "create", {
-      scope: "automations:write",
+      scope: RUN_SCOPE,
       risk: "inApp",
       summary: "Start an agent on an ask",
       description:
-        "Claim an ask and start a run on it with the agent you pick. The pick becomes your default agent for the robot reaction.",
+        "Claim an ask and start a run on it with the agent you pick. The pick becomes your default agent for the robot reaction.\n\nFor REST polling, send `Prefer: respond-async`. A `202 Accepted` response includes a `Location` header. Poll that URL with GET until `terminal` is true. Without the preference, the response stays `200 OK`.",
     })
       .setPayload(RunCreateInput)
+      .setHeaders(
+        Schema.Struct({
+          prefer: Schema.optional(Schema.String).annotations({
+            description:
+              "Set to respond-async to receive a 202 with a polling URL.",
+          }),
+        })
+      )
       .addSuccess(AskTracking)
+      .addSuccess(RunAccepted, { status: 202 })
+      .annotate(OpenApi.Transform, describeAccepted)
       .addError(TrackingNotFound)
       .addError(AgentUnavailable)
   )
+  .add(runStatus)
   .add(
     rpc("runs", "update", {
       scope: null,

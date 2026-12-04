@@ -8,8 +8,17 @@ import {
   chatWorkspace,
   member,
 } from "@avazal/db/schema";
-import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
-import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import {
+  type ChatWorkspaceId,
+  type ExternalId,
+  SlackMemberId,
+  toWorkspaceId,
+} from "@avazal/schema/chat/ids";
+import type {
+  BroadcastRange,
+  RichText,
+} from "@avazal/schema/chat/messages/rich-text";
 import {
   isRetraction,
   type Notice,
@@ -17,7 +26,6 @@ import {
 } from "@avazal/schema/chat/notices/notice";
 import { noticeSettingsWith } from "@avazal/schema/chat/notices/notice-settings";
 import { it } from "@avazal/testing/effect-test";
-import { seedOrganization } from "@avazal/testing/fixtures";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   Chunk,
@@ -26,7 +34,9 @@ import {
   Fiber,
   Layer,
   Option,
+  Queue,
   Ref,
+  Schedule,
   type Scope,
   Stream,
 } from "effect";
@@ -38,7 +48,12 @@ import {
 import { SlackClientPresence } from "../src/ports/slack-client-presence";
 import { ChatEvents, ChatEventsLive } from "../src/repositories/chat-events";
 import { ChatPreferencesStore } from "../src/repositories/chat-preferences";
+import { markSeen } from "../src/repositories/members/presence";
 import { NoticeReadsLive } from "../src/repositories/notices/notice-reads";
+import {
+  ChatSidebarStore,
+  ChatSidebarStoreLive,
+} from "../src/repositories/sidebar/chat-sidebar-store";
 import { replaceTaskRows } from "../src/repositories/tasks/task-rows";
 import { ChatHintsLive } from "../src/services/chat-hints";
 import {
@@ -62,6 +77,7 @@ import {
 } from "./chat-fixtures";
 
 const slackOpen = Ref.unsafeMake(false);
+const slackActive = Ref.unsafeMake(new Set<ChatWorkspaceId>());
 
 const listedAfter = Ref.unsafeMake<readonly number[]>([]);
 
@@ -96,11 +112,21 @@ const Harness = NoticesLive.pipe(
       ChatHintsLive,
       NoticeReadsLive,
       Layer.succeed(SlackClientPresence, {
+        isActive: (viewer) =>
+          Effect.map(Ref.get(slackActive), (active) =>
+            active.has(toWorkspaceId(viewer.workspace.id))
+          ),
         isOpen: () => Ref.get(slackOpen),
       })
     )
   ),
-  Layer.provideMerge(Layer.merge(ChatTestLive, ReminderChangesLive))
+  Layer.provideMerge(
+    Layer.mergeAll(
+      ChatTestLive,
+      ReminderChangesLive,
+      ChatSidebarStoreLive.pipe(Layer.provide(ChatTestLive))
+    )
+  )
 );
 
 const DM = x("D0MAYA");
@@ -465,6 +491,14 @@ it.live(Harness, 60_000)("Notices", (it) => {
           Option.none()
         );
         const seen = yield* Ref.make<readonly (Notice | NoticeRetracted)[]>([]);
+        const waitForDelivery = (count: number) =>
+          Ref.get(seen).pipe(
+            Effect.repeat({
+              schedule: Schedule.spaced("10 millis"),
+              until: (received) => received.length >= count,
+            }),
+            Effect.timeout("4 seconds")
+          );
         yield* Effect.forkScoped(
           Stream.runForEach(Stream.filter(stream, isEnvelope), ({ notice }) =>
             Ref.update(seen, (all) => [...all, notice])
@@ -473,7 +507,7 @@ it.live(Harness, 60_000)("Notices", (it) => {
         yield* Effect.sleep("200 millis");
         const sent = yield* fresh("oops, wrong chat");
         yield* setup.apply([upsert(sent, DM)]);
-        yield* Effect.sleep("200 millis");
+        yield* waitForDelivery(1);
         const deleted = (at: number): ChatChange => ({
           _tag: "MessageDeleted",
           conversationId: DM,
@@ -498,7 +532,7 @@ it.live(Harness, 60_000)("Notices", (it) => {
         yield* setup.apply([
           upsert({ ...pinged, content: mentioning("can you look?") }, GENERAL),
         ]);
-        yield* Effect.sleep("200 millis");
+        yield* waitForDelivery(3);
         yield* edit(mentioning("can you look now?"), 1000);
         yield* Effect.sleep("200 millis");
         yield* edit(plain("never mind"), 2000);
@@ -518,34 +552,46 @@ it.live(Harness, 60_000)("Notices", (it) => {
       }).pipe(Effect.scoped)
   );
 
-  it.effect("my own messages, muted chatter and edits never notify", () =>
-    Effect.gen(function* () {
-      const setup = yield* workspace("notices_quiet");
-      const prefs = yield* ChatPreferencesStore;
-      yield* prefs.set(setup.owner, { notifyAbout: "all" });
-      const stream = yield* (yield* Notices).stream(setup.owner, Option.none());
-      const received = yield* collect(stream, 2);
-      yield* Effect.sleep("200 millis");
-      const first = yield* fresh("standup in 5");
-      yield* setup.apply([
-        upsert(
-          yield* fresh("mine", { author: { _tag: "Member", memberId: ME } }),
-          DM
-        ),
-        upsert(yield* fresh("muted chatter"), QUIET),
-        upsert(first, GENERAL),
-      ]);
-      yield* setup.apply([
-        upsert(
-          { ...first, editedAt: new Date(), content: first.content },
-          GENERAL
-        ),
-      ]);
-      yield* setup.apply([upsert(yield* fresh("second"), GENERAL)]);
-      expect(
-        notices(yield* Fiber.join(received)).map((notice) => notice.body)
-      ).toEqual(["standup in 5", "second"]);
-    }).pipe(Effect.scoped)
+  it.effect(
+    "my own messages, muted chatter and mentions, and edits never notify",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_quiet");
+        const prefs = yield* ChatPreferencesStore;
+        yield* prefs.set(setup.owner, { notifyAbout: "all" });
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        const received = yield* collect(stream, 2);
+        yield* Effect.sleep("200 millis");
+        const first = yield* fresh("standup in 5");
+        yield* setup.apply([
+          upsert(
+            yield* fresh("mine", { author: { _tag: "Member", memberId: ME } }),
+            DM
+          ),
+          upsert(yield* fresh("muted chatter"), QUIET),
+          upsert(
+            {
+              ...(yield* fresh("muted mention")),
+              content: mentioning("muted mention"),
+            },
+            QUIET
+          ),
+          upsert(first, GENERAL),
+        ]);
+        yield* setup.apply([
+          upsert(
+            { ...first, editedAt: new Date(), content: first.content },
+            GENERAL
+          ),
+        ]);
+        yield* setup.apply([upsert(yield* fresh("second"), GENERAL)]);
+        expect(
+          notices(yield* Fiber.join(received)).map((notice) => notice.body)
+        ).toEqual(["standup in 5", "second"]);
+      }).pipe(Effect.scoped)
   );
 
   it.effect("several messages arrive in the order they were sent", () =>
@@ -652,6 +698,409 @@ it.live(Harness, 60_000)("Notices", (it) => {
         expect(shown[0]).toMatchObject({
           reason: "reply",
           title: "Maya Chen replied in #c0general",
+        });
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "DM replies notify by default unless unfollowed, and group DM replies need a follow or mention",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_dm_threads");
+        const group = x("G0DMS");
+        const dmRoot = yield* fresh("direct thread");
+        const groupRoot = yield* fresh("group thread");
+        const unfollowed = yield* fresh("unfollowed direct thread");
+        yield* setup.apply([
+          {
+            _tag: "MemberUpserted",
+            member: { ...maya.member, externalId: ME, name: "Charlie Lamb" },
+          },
+          conversation(group, { kind: "group" }),
+          joined(group),
+          upsert({ ...dmRoot, sentAt: new Date(0) }, DM),
+          upsert({ ...groupRoot, sentAt: new Date(0) }, group),
+          upsert({ ...unfollowed, sentAt: new Date(0) }, DM),
+          {
+            _tag: "ThreadStateSet",
+            conversationId: DM,
+            rootId: unfollowed.id,
+            memberId: ME,
+            following: false,
+            lastRead: null,
+            rewind: false,
+            source: "provider",
+          },
+        ]);
+        expect(
+          yield* silentDuring(
+            setup.owner,
+            Effect.gen(function* () {
+              yield* setup.apply([
+                upsert(
+                  yield* fresh("quiet reply", inThread(groupRoot.id)),
+                  group
+                ),
+              ]);
+            })
+          )
+        ).toBe(true);
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        const received = yield* collect(stream, 2);
+        yield* Effect.sleep("200 millis");
+        const mention = yield* fresh("group mention", inThread(groupRoot.id));
+        yield* setup.apply([
+          upsert(yield* fresh("unfollowed reply", inThread(unfollowed.id)), DM),
+          upsert(yield* fresh("direct reply", inThread(dmRoot.id)), DM),
+          upsert({ ...mention, content: mentioning("group mention") }, group),
+        ]);
+        expect(
+          notices(yield* Fiber.join(received)).map(({ body, reason }) => [
+            body,
+            reason,
+          ])
+        ).toEqual([
+          ["direct reply", "reply"],
+          ["@Charlie Lamb group mention", "mention"],
+        ]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "imported follow-all enables keyword alerts except on explicitly unfollowed threads",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_follow_all_keywords");
+        const other = x("C0OTHER");
+        const followed = yield* fresh("default follow");
+        const unfollowed = yield* fresh("explicit unfollow");
+        const unrelated = yield* fresh("another channel");
+        yield* setup.apply([
+          conversation(other),
+          joined(other),
+          upsert({ ...followed, sentAt: new Date(0) }, GENERAL),
+          upsert({ ...unfollowed, sentAt: new Date(0) }, GENERAL),
+          upsert({ ...unrelated, sentAt: new Date(0) }, other),
+          {
+            _tag: "ThreadStateSet",
+            conversationId: GENERAL,
+            rootId: unfollowed.id,
+            memberId: ME,
+            following: false,
+            lastRead: null,
+            rewind: false,
+            source: "provider",
+          },
+        ]);
+        const settings = yield* ChatSidebarStore;
+        yield* settings.updateSnapshot(
+          {
+            accountId: setup.accountId,
+            workspaceId: setup.workspaceId,
+            organizationId: setup.owner.organizationId,
+          },
+          () => ({
+            memberId: SlackMemberId.make(ME),
+            lastUpdated: 1,
+            sections: [],
+            notifications: {
+              channels: [{ conversationId: GENERAL, followAllThreads: true }],
+              keywords: ["outage"],
+              threadReplies: false,
+            },
+          })
+        );
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        const received = yield* collect(stream, 2);
+        yield* Effect.sleep("200 millis");
+        yield* setup.apply([
+          upsert(
+            yield* fresh("outage in unfollowed", inThread(unfollowed.id)),
+            GENERAL
+          ),
+          upsert(
+            yield* fresh("outage elsewhere", inThread(unrelated.id)),
+            other
+          ),
+          upsert(
+            yield* fresh("no keyword here", inThread(followed.id)),
+            GENERAL
+          ),
+          upsert(
+            yield* fresh("OUTAGE in followed thread", inThread(followed.id)),
+            GENERAL
+          ),
+          upsert(yield* fresh("outage in channel"), other),
+        ]);
+        expect(
+          notices(yield* Fiber.join(received)).map(({ body, reason }) => [
+            body,
+            reason,
+          ])
+        ).toEqual([
+          ["OUTAGE in followed thread", "keyword"],
+          ["outage in channel", "keyword"],
+        ]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "broadcast notices respect presence, channel membership, thread suppression, and DND",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_broadcasts");
+        const other = x("C0OTHER");
+        const unjoined = x("C0UNJOINED");
+        yield* setup.apply([
+          conversation(GENERAL, { isGeneral: true }),
+          conversation(GENERAL, { name: "announcements" }),
+          conversation(other, { name: "general", isGeneral: false }),
+          conversation(unjoined),
+          joined(other),
+        ]);
+        const now = yield* Clock.currentTimeMillis;
+        const presence = (state: "away" | "active", at = now): ChatChange => ({
+          _tag: "PresenceSeen",
+          memberId: ME,
+          state,
+          at: new Date(at),
+        });
+        const broadcast = (
+          text: string,
+          ...ranges: readonly BroadcastRange[]
+        ): RichText => ({
+          blocks: [
+            {
+              _tag: "Section",
+              inlines: [
+                ...ranges.map((range) => ({
+                  _tag: "Broadcast" as const,
+                  range,
+                })),
+                { _tag: "Text", text: ` ${text}` },
+              ],
+            },
+          ],
+        });
+        const post = (
+          range: BroadcastRange,
+          text: string,
+          root?: ExternalId,
+          channel = GENERAL
+        ) =>
+          Effect.map(
+            fresh(text, root === undefined ? {} : inThread(root)),
+            (item) =>
+              upsert({ ...item, content: broadcast(text, range) }, channel)
+          );
+        const root = yield* fresh("unfollowed channel thread");
+        yield* setup.apply([upsert({ ...root, sentAt: new Date(0) }, GENERAL)]);
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        const received = yield* Queue.unbounded<Notice | NoticeRetracted>();
+        yield* Effect.forkScoped(
+          Stream.runForEach(Stream.filter(stream, isEnvelope), ({ notice }) =>
+            Queue.offer(received, notice)
+          )
+        );
+        yield* setup.apply([
+          yield* post("channel", "not a channel member", undefined, unjoined),
+          yield* post("here", "unknown"),
+          yield* post("channel", "unknown availability"),
+        ]);
+        expect(yield* Queue.take(received)).toMatchObject({
+          body: "@channel unknown availability",
+          reason: "mention",
+        });
+
+        yield* setup.apply([
+          presence("active", now - 6 * 60_000),
+          yield* post("here", "stale activity"),
+          yield* post("channel", "stale availability"),
+        ]);
+        expect(yield* Queue.take(received)).toMatchObject({
+          body: "@channel stale availability",
+          reason: "mention",
+        });
+
+        yield* Effect.acquireRelease(
+          Ref.update(
+            slackActive,
+            (active) => new Set([...active, setup.workspaceId])
+          ),
+          () =>
+            Ref.update(
+              slackActive,
+              (active) =>
+                new Set([...active].filter((id) => id !== setup.workspaceId))
+            )
+        );
+        yield* setup.apply([
+          presence("away"),
+          yield* post("here", "active in Slack despite cached away"),
+        ]);
+        expect(yield* Queue.take(received)).toMatchObject({
+          body: "@here active in Slack despite cached away",
+          reason: "mention",
+        });
+        yield* Ref.update(
+          slackActive,
+          (active) =>
+            new Set([...active].filter((id) => id !== setup.workspaceId))
+        );
+
+        const mixed = yield* fresh("both");
+        yield* setup.apply([
+          presence("active"),
+          yield* post("here", "away in Slack despite cached active"),
+          upsert(
+            { ...mixed, content: broadcast("both", "here", "channel") },
+            GENERAL
+          ),
+        ]);
+        expect(yield* Queue.take(received)).toMatchObject({
+          body: "@here@channel both",
+          reason: "mention",
+        });
+
+        yield* setup.apply([
+          yield* post("everyone", "incorrect channel", undefined, other),
+          yield* post("everyone", "renamed general"),
+        ]);
+        expect(yield* Queue.take(received)).toMatchObject({
+          body: "@everyone renamed general",
+          reason: "mention",
+        });
+
+        const item = yield* fresh("active");
+        yield* Ref.update(
+          slackActive,
+          (active) => new Set([...active, setup.workspaceId])
+        );
+        yield* setup.apply([
+          presence("active"),
+          yield* post("here", "quiet thread", root.id),
+          yield* post("channel", "quiet thread", root.id),
+          yield* post("everyone", "quiet thread", root.id),
+          upsert({ ...item, content: broadcast("active", "here") }, GENERAL),
+        ]);
+        const active = yield* Queue.take(received);
+        expect(active).toMatchObject({
+          body: "@here active",
+          reason: "mention",
+        });
+
+        yield* Ref.update(
+          slackActive,
+          (active) =>
+            new Set([...active].filter((id) => id !== setup.workspaceId))
+        );
+        const edit = (content: RichText, after: number) =>
+          upsert(
+            {
+              ...item,
+              content,
+              editedAt: new Date(item.sentAt.getTime() + after),
+            },
+            GENERAL
+          );
+        yield* setup.apply([
+          presence("away"),
+          edit(broadcast("still a mention", "here"), 1000),
+          yield* post("channel", "sentinel"),
+        ]);
+        expect(yield* Queue.take(received)).toMatchObject({
+          body: "@channel sentinel",
+          reason: "mention",
+        });
+        const db = yield* Database;
+        const seen = (at: number) =>
+          Effect.promise(() =>
+            markSeen(
+              db,
+              {
+                organizationId: setup.owner.organizationId,
+                workspaceId: setup.workspaceId,
+              },
+              ME,
+              new Date(at)
+            )
+          );
+        yield* seen(now - 61_000);
+        yield* setup.apply([
+          yield* post("here", "stale Avazal activity"),
+          yield* post("channel", "away in both clients"),
+        ]);
+        expect(yield* Queue.take(received)).toMatchObject({
+          body: "@channel away in both clients",
+          reason: "mention",
+        });
+        yield* seen(now);
+        yield* setup.apply([
+          yield* post("here", "active only in Avazal"),
+          yield* post("channel", "still away on Slack"),
+        ]);
+        expect(yield* Queue.take(received)).toMatchObject({
+          body: "@channel still away on Slack",
+          reason: "mention",
+        });
+        yield* setup.apply([edit(plain("mention removed"), 2000)]);
+        expect(yield* Queue.take(received)).toEqual({
+          _tag: "NoticeRetracted",
+          id: active.id,
+        });
+        const pausedAt = yield* Clock.currentTimeMillis;
+        yield* Ref.update(
+          slackActive,
+          (active) => new Set([...active, setup.workspaceId])
+        );
+        yield* setup.apply([
+          {
+            _tag: "PresenceSeen",
+            memberId: ME,
+            dndUntil: new Date(pausedAt + 60_000),
+            at: new Date(pausedAt),
+          },
+        ]);
+        yield* setup.apply([
+          yield* post("here", "paused active member"),
+          yield* post("channel", "paused channel member"),
+          yield* post("everyone", "paused general member"),
+        ]);
+        expect(
+          yield* Effect.timeoutOption(Queue.take(received), QUIET_WINDOW)
+        ).toEqual(Option.none());
+        yield* setup.apply([
+          {
+            _tag: "PresenceSeen",
+            memberId: ME,
+            dndUntil: null,
+            at: new Date(yield* Clock.currentTimeMillis),
+          },
+        ]);
+        yield* setup.apply([
+          {
+            ...maya,
+            member: { ...maya.member, externalId: ME, guest: true },
+          },
+          yield* post("everyone", "guest explicitly in general"),
+          yield* post("channel", "guest included"),
+        ]);
+        expect(yield* Queue.take(received)).toMatchObject({
+          body: "@everyone guest explicitly in general",
+          reason: "mention",
+        });
+        expect(yield* Queue.take(received)).toMatchObject({
+          body: "@channel guest included",
+          reason: "mention",
         });
       }).pipe(Effect.scoped)
   );

@@ -1,4 +1,4 @@
-import type { SearchQuery } from "@avazal/schema/search/query";
+import type { SearchQuery } from "@avazal/search/search/query";
 import { type SQL, sql, type Table } from "drizzle-orm";
 import { Context, Effect, Layer, Predicate, type Schema } from "effect";
 import { lookupMatch, termsMatch } from "../blind/blind-sql";

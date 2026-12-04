@@ -8,7 +8,6 @@ const box = (left: number, top: number, right: number, bottom: number) => ({
   bottom,
 });
 
-/* Main 0–460, column a 466–796 split in two, column b 802–1132. */
 const geometry: GridGeometry = {
   grid: box(0, 0, 1132, 840),
   columns: [

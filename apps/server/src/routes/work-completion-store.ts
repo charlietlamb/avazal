@@ -1,6 +1,6 @@
 import type { Database } from "@avazal/db/client";
 import { workCompletion, workItem } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkCompletion } from "@avazal/schema/tasks/work-completion";
 import { and, eq } from "drizzle-orm";

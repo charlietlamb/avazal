@@ -8,16 +8,16 @@ import {
   ChatPreferencesStore,
   ChatPreferencesStoreLive,
 } from "@avazal/chat/repositories/chat-preferences";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTablesLive } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { chatAccount } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { DEFAULT_REACTION_TRIGGERS } from "@avazal/schema/assistant/reactions";
 import { ExternalId, toConversationId } from "@avazal/schema/chat/ids";
 import { EmojiName } from "@avazal/schema/slack/ids";
 import { it } from "@avazal/testing/effect-test";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import {
   Duration,
@@ -39,7 +39,7 @@ const GateTestLive = Layer.mergeAll(
   ChatPreferencesStoreLive
 ).pipe(
   Layer.provideMerge(SealedTablesLive),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

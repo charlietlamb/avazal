@@ -1,8 +1,8 @@
 import type { OrganizationSettings } from "@avazal/schema/organization";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { InlineError } from "@/components/errors/inline-error";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { DomainJoinRow } from "@/components/settings/organization/domain-join-row";
 
 const PLACEHOLDER_SETTINGS: OrganizationSettings = {
@@ -48,8 +48,8 @@ export function JoiningCard({
   readonly settings: UseQueryResult<OrganizationSettings>;
 }) {
   return (
-    <SettingsCard title="Joining">
+    <SettingsFrame.Card title="Joining">
       <JoiningBody settings={settings} />
-    </SettingsCard>
+    </SettingsFrame.Card>
   );
 }

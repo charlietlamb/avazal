@@ -1,6 +1,6 @@
 {
   "name": "@avazal/web",
-  "version": "0.0.3",
+  "version": "0.0.12",
   "private": true,
   "type": "module",
   "scripts": {
@@ -37,9 +37,13 @@
     "perf:composer": "bun scripts/perf/composer.ts"
   },
   "dependencies": {
+    "@avazal/harnesses": "workspace:*",
+    "@avazal/ledger": "workspace:*",
     "@avazal/scheduling": "workspace:*",
     "@avazal/schema": "workspace:*",
+    "@avazal/search": "workspace:*",
     "@avazal/slack": "workspace:*",
+    "@avazal/triggers": "workspace:*",
     "@avazal/ui": "workspace:*",
     "@base-ui/react": "catalog:",
     "@better-auth/electron": "catalog:",
@@ -75,8 +79,10 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@avazal/agent-api": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
+    "@avazal/db-client": "workspace:*",
     "@avazal/fixtures": "workspace:*",
     "@avazal/mail": "workspace:*",
     "@avazal/testing": "workspace:*",
@@ -96,6 +102,7 @@
     "babel-plugin-react-compiler": "catalog:",
     "drizzle-orm": "catalog:",
     "emoji-datasource": "16.0.0",
+    "emojibase-data": "18.0.0",
     "fast-check": "4.5.3",
     "happy-dom": "catalog:",
     "jsdom": "catalog:",

@@ -10,7 +10,6 @@ import { askSlack } from "@/lib/desktop/ask-slack";
 
 const SLACK_READ_STALE_MS = 60_000;
 
-/* Reads Slack-only state through the desktop session, keyed by the request itself. */
 const slackQuery = <R extends SlackRequest>(
   session: SlackSession,
   request: R
@@ -51,7 +50,6 @@ type WorkspaceRead<R extends SlackRequest> = (new (target: {
   readonly workspaceId: string;
 }) => R) & { readonly _tag: R["_tag"] };
 
-/* Workspace-wide reads only the desktop session can answer; elsewhere they stay idle. */
 const workspaceSlackQuery = <R extends SlackRequest>(
   session: SlackSession | null,
   Read: WorkspaceRead<R>
@@ -71,7 +69,6 @@ const workspaceSlackQuery = <R extends SlackRequest>(
     meta: { inlineErrors: true },
   });
 
-/* Slack only says which bots it shows as agents to the desktop session. */
 export const agentMembersQuery = (session: SlackSession | null) =>
   workspaceSlackQuery(session, ReadAgentMembers);
 

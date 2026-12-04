@@ -39,7 +39,6 @@ export type OperationAvailability = typeof OperationAvailability.Type;
 
 const unsupported = (): OperationAvailability => ({ _tag: "Unsupported" });
 
-/* Operations an older API doesn't list yet decode as Unsupported, so a newer web build keeps working. */
 export const ChatOperations = Schema.Struct(
   Object.fromEntries(
     ChatOperation.literals.map((operation) => [

@@ -10,8 +10,6 @@ import { layoutSettled } from "../plane-frames";
 
 test.use({ actionTimeout: 15_000 });
 
-/* PANE_FUZZ_SEED=<n> replays one run; PANE_FUZZ_RUNS=<n> widens it;
-   PANE_FUZZ_SHOTS=1 keeps a screenshot of every run. */
 const SHOTS = Boolean(process.env.PANE_FUZZ_SHOTS);
 const SEED = Number(process.env.PANE_FUZZ_SEED ?? 20_261_121);
 const RUNS = Number(process.env.PANE_FUZZ_RUNS ?? 10);
@@ -77,7 +75,6 @@ const linkOf = (page: Page, surface: Surface) =>
         .first()
     : railLink(page, surface.name).first();
 
-/* Beside an app the chat sidebar is gone, so a chat pane comes from Home. */
 const paneLinkOf = (page: Page, surface: Surface, main: Surface) =>
   surface.kind === "chat" && main.kind === "app"
     ? railLink(page, "Home").first()
@@ -98,9 +95,6 @@ const showChatSidebar = async (page: Page) => {
   await expect(sidebarLink(page, "design").first()).toBeVisible();
 };
 
-/* Every visible card: its bar (one header, or a surface's and its thread's
-   side by side) sits at the top, fits its width, carries Back and Close pane
-   exactly once, and has no second title row stacked under it. */
 const cardProblems = (page: Page) =>
   page.locator("[data-pane-card] > *").evaluateAll((cards) => {
     const problems: string[] = [];

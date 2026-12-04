@@ -41,7 +41,7 @@ function OpenInAvazal({ viewable }: { readonly viewable: Viewable }) {
         className={ICON_BUTTON_LOOKS.header}
         search={{ run: summary.runId }}
         title="Open run"
-        to="/agents"
+        to="/w/agents"
       >
         <ArrowSquareInIcon aria-hidden="true" />
       </Link>
@@ -54,15 +54,13 @@ function OpenInAvazal({ viewable }: { readonly viewable: Viewable }) {
       className={ICON_BUTTON_LOOKS.header}
       search={search}
       title="Open in Avazal"
-      to="/chat"
+      to="/w/chat"
     >
       <ArrowSquareInIcon aria-hidden="true" />
     </Link>
   );
 }
 
-/* Paper V1 and V2: one header for every viewable kind over the kind's own body,
-   as a split pane's bar or full width on the object's own page. */
 export function ViewableFrame({
   children,
   source,

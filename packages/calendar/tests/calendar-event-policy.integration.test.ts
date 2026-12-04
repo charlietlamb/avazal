@@ -2,15 +2,21 @@ import { expect } from "bun:test";
 import { Access, AccessLive } from "@avazal/access/access";
 import { NoGrantsLive } from "@avazal/access/grant-levels";
 import { ObjectPolicies, type ObjectPolicy } from "@avazal/access/policy";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   calendarCalendar,
   calendarEvent,
   mailAccount,
   member,
 } from "@avazal/db/schema";
+import {
+  seedMailAccount,
+  seedMember,
+  seedOrganization,
+} from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import type {
   Availability,
   EventKind,
@@ -19,12 +25,6 @@ import type {
 } from "@avazal/schema/calendar/calendar";
 import type { CalendarEventId } from "@avazal/schema/refs/object-summary";
 import { it } from "@avazal/testing/effect-test";
-import {
-  seedMailAccount,
-  seedMember,
-  seedOrganization,
-} from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Effect, Layer, Option } from "effect";
 import { calendarEventPolicy } from "../src/access/calendar-event-policy";
@@ -54,7 +54,7 @@ const PoliciesLive = Layer.effect(
 const layer = AccessLive.pipe(
   Layer.provide(PoliciesLive),
   Layer.provide(NoGrantsLive),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

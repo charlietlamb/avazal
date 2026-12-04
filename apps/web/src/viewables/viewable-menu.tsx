@@ -28,7 +28,7 @@ function SourceItem({ viewable }: { readonly viewable: Viewable }) {
   return (
     <DropdownMenuItem
       onClick={() =>
-        navigate({ to: "/agents", search: { run: summary.runId } }).catch(
+        navigate({ to: "/w/agents", search: { run: summary.runId } }).catch(
           () => undefined
         )
       }

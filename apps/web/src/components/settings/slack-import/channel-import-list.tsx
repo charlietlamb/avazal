@@ -3,12 +3,12 @@ import type { ConversationId } from "@avazal/schema/chat/ids";
 import { Switch } from "@avazal/ui/components/inputs/switch";
 import { List } from "@avazal/ui/components/list/list";
 import { SearchField } from "@avazal/ui/components/search-field/search-field";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useState } from "react";
 import { SearchIcon } from "@/components/chat/chat-icons";
 import { JoinButton } from "@/components/chat/directory/channels/join-button";
 import { OptionSelect } from "@/components/settings/forms/option-select";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import {
   CHANNEL_FILTER_LABELS,
@@ -66,7 +66,7 @@ export function ChannelImportList({
   );
   const on = rows.filter(isOn).length;
   return (
-    <SettingsCard
+    <SettingsFrame.Card
       title="Channels"
       trailing={loading ? "Loading from Slack…" : `${on} of ${rows.length} on`}
     >
@@ -123,6 +123,6 @@ export function ChannelImportList({
           </List.Content>
         </List.Row>
       ) : null}
-    </SettingsCard>
+    </SettingsFrame.Card>
   );
 }

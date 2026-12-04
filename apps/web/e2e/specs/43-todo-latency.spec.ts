@@ -87,7 +87,7 @@ const rowOf = (index: number) =>
 
 const openList = async (page: Page) => {
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${generalId}&panel=list:${list.id}`
+    `/w/chat?workspace=${workspaceId}&conversation=${generalId}&panel=list:${list.id}`
   );
   await expect(page.locator(TITLES).first()).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,

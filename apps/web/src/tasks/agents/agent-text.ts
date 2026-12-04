@@ -1,5 +1,5 @@
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import type { AgentClaim } from "@avazal/schema/tasks/agent-claim";
 
 const PR_LABEL = /^#\d+/;

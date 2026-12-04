@@ -4,7 +4,7 @@ import { chatAccount, chatMembership } from "@avazal/db/schema";
 import { SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq, isNull } from "drizzle-orm";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { ChatApiHarness } from "./chat-read-harness";
 import { connectSlack, json, SLACK } from "./chat-write-harness";
 
@@ -392,9 +392,10 @@ it.live(ChatApiHarness, 180_000)(
             json("PUT", { until: until.toISOString() })
           );
           expect(paused.status).toBe(200);
-          expect(paused.body.presence.dndUntil).toBe(until.toISOString());
-          expect((yield* fake.presence(memberId)).snoozeUntil).toBeGreaterThan(
-            0
+          const snoozeUntil = (yield* fake.presence(memberId)).snoozeUntil;
+          expect(snoozeUntil).toBeGreaterThan(0);
+          expect(snoozeUntil).toBe(
+            Date.parse(paused.body.presence.dndUntil) / 1000
           );
           const resumed = yield* call(
             `/v1/chat/workspaces/${workspaceId}/me/dnd`,
@@ -417,6 +418,75 @@ it.live(ChatApiHarness, 180_000)(
             pronouns: edited.body.member.pronouns,
           }).toEqual({ title: "Design engineer", pronouns: "they/them" });
         }).pipe(Effect.scoped)
+    );
+
+    it.effect(
+      "snooze overlap and resume respect the active Slack schedule",
+      () =>
+        Effect.gen(function* () {
+          const fake = yield* SlackFake;
+          const { call, workspaceId, memberId } =
+            yield* connectSlack("dir-dnd");
+          const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
+          const presence = yield* fake.presence(memberId);
+          const dnd = `/v1/chat/workspaces/${workspaceId}/me/dnd`;
+
+          presence.schedule = { start: now - 3600, end: now + 3600 };
+          const paused = yield* call(
+            dnd,
+            json("PUT", { until: new Date((now + 1800) * 1000).toISOString() })
+          );
+          expect(paused.status).toBe(200);
+          expect(paused.body.presence.dndUntil).toBe(
+            new Date((now + 3600) * 1000).toISOString()
+          );
+          expect(presence.snoozeUntil ?? 0).toBeGreaterThan(now);
+
+          const scheduled = yield* call(dnd, json("PUT", { until: null }));
+          expect(scheduled.status).toBe(200);
+          expect(scheduled.body.presence.dndUntil).toBeNull();
+          expect(presence.schedule).toBeUndefined();
+          expect(presence.snoozeUntil).toBeUndefined();
+
+          presence.schedule = { start: now - 3600, end: now + 3600 };
+          const scheduleOnly = yield* call(dnd, json("PUT", { until: null }));
+          expect(scheduleOnly.status).toBe(200);
+          expect(scheduleOnly.body.presence.dndUntil).toBeNull();
+          expect(presence.schedule).toBeUndefined();
+
+          const future = { start: now + 3600, end: now + 7200 };
+          presence.schedule = future;
+          presence.snoozeUntil = now + 1800;
+          const snoozed = yield* call(dnd, json("PUT", { until: null }));
+          expect(snoozed.status).toBe(200);
+          expect(snoozed.body.presence.dndUntil).toBeNull();
+          expect(presence.snoozeUntil).toBeUndefined();
+          expect(presence.schedule).toEqual(future);
+
+          const alreadyResumed = yield* call(dnd, json("PUT", { until: null }));
+          expect(alreadyResumed.status).toBe(200);
+          expect(alreadyResumed.body.presence.dndUntil).toBeNull();
+          expect(presence.schedule).toEqual(future);
+          presence.schedule = undefined;
+        }).pipe(Effect.scoped)
+    );
+
+    it.effect("distinguishes a saved snooze from failed read-back", () =>
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const { call, workspaceId, memberId } =
+          yield* connectSlack("dir-dnd-readback");
+        const now = yield* Clock.currentTimeMillis;
+        yield* fake.refuseNext("dnd.info", "missing_scope");
+        const response = yield* call(
+          `/v1/chat/workspaces/${workspaceId}/me/dnd`,
+          json("PUT", { until: new Date(now + 3_600_000).toISOString() })
+        );
+        expect(response.body.outcome).toBe("delivered");
+        const presence = yield* fake.presence(memberId);
+        expect(presence.snoozeUntil ?? 0).toBeGreaterThan(now / 1000);
+        presence.snoozeUntil = undefined;
+      }).pipe(Effect.scoped)
     );
 
     it.effect(

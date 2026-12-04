@@ -15,6 +15,13 @@ type ToasterTheme = NonNullable<ToasterProps["theme"]>;
 const toasterTheme = (theme: string | undefined): ToasterTheme =>
   theme === undefined || theme === "system" ? "system" : themeMode(theme);
 
+const PANEL_OFFSET = {
+  top: 12,
+  right: 12,
+  bottom: "calc(12px + var(--toast-lift, 0px))",
+  left: 12,
+};
+
 const createContents = () => {
   const element = document.createElement("div");
   element.className = "contents";
@@ -57,7 +64,8 @@ function PanelSonner({ theme }: { readonly theme: string | undefined }) {
       expand={false}
       gap={8}
       id={PANEL_TOASTER}
-      offset={12}
+      mobileOffset={PANEL_OFFSET}
+      offset={PANEL_OFFSET}
       position="bottom-center"
       style={{ position: "absolute", "--width": "480px" }}
       theme={toasterTheme(theme)}

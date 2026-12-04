@@ -16,7 +16,7 @@ const SESSION_URL = "https://agents.avazal.test/runs";
 const LINK_TIMEOUT_MS = 60_000;
 const SHOTS = process.env.E2E_SHOTS_DIR;
 const EARLY_STATE = /Running|Queued|Idle/;
-const CHAT_URL = /\/chat\?.*conversation=/;
+const CHAT_URL = /\/w\/chat\?.*conversation=/;
 const SCRIPTED_ANSWER = "Everything checks out.";
 const CLAUDE_ID = "U0CLAUDE";
 const CLAUDE_SESSION = `https://claude.ai/code/session_${RUN}`;
@@ -134,7 +134,7 @@ test("an @mention the agent answers in Slack shows its run under the message and
   await page.emulateMedia({ colorScheme: "light" });
 
   const runId = await card.getAttribute("data-run-card");
-  await page.goto(`/agents?run=${runId}`);
+  await page.goto(`/w/agents?run=${runId}`);
   await expect(
     page.getByText("Started from this thread. Scripted replies there itself.")
   ).toBeVisible();
@@ -223,7 +223,7 @@ test("a keyless agent's Slack thread is mirrored and follow-ups go back to Slack
   await shot(page, "7-mirrored-run-card");
 
   const runId = await card.getAttribute("data-run-card");
-  await page.goto(`/agents?run=${runId}`);
+  await page.goto(`/w/agents?run=${runId}`);
   await expect(
     page.getByText(
       "Mirrored from this thread. Messages you send here are posted there as you, mentioning Claude."

@@ -1,3 +1,4 @@
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import type { Block } from "@avazal/schema/slack/blocks";
 import type { BotMessage } from "@avazal/schema/slack/messages";
 import { markup, name, plain } from "./text";
@@ -48,7 +49,7 @@ export const renderWelcome = (
           type: "button",
           action_id: "link:notifications",
           text: plain("Choose what I DM you", 75),
-          url: `${links.web}/settings/notifications`,
+          url: `${links.web}${WORKSPACE_PATHS.notifications}`,
         },
       ],
     },

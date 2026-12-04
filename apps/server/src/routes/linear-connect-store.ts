@@ -1,6 +1,6 @@
 import type { Database } from "@avazal/db/client";
 import { linearConnectIntent } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import { and, eq, gt } from "drizzle-orm";
 import type { ConnectionActor } from "./connection-actor";
 

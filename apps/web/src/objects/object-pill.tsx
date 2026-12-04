@@ -110,7 +110,7 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
         data-object={summary._tag}
         search={search}
         title={label}
-        to="/chat"
+        to="/w/chat"
       >
         {body}
       </Link>

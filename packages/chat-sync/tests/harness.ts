@@ -12,9 +12,11 @@ import {
   type RateBudgets,
   RateBudgetsLive,
 } from "@avazal/chat/repositories/rate-budgets";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { account, chatWorkspace } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import {
   makeSlackFake,
   SlackFake,
@@ -25,8 +27,6 @@ import { signBody } from "@avazal/slack/auth/signature";
 import { SlackConfig } from "@avazal/slack/config";
 import { makeSlackProvider } from "@avazal/slack/provider/slack-provider";
 import { SLACK_PROVIDER_ID, SlackWireLive } from "@avazal/slack/transport/wire";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { Clock, Duration, Effect, Layer, Option, Redacted, Ref } from "effect";
@@ -128,7 +128,7 @@ export const harness = <S = never>(
     ),
     Layer.provideMerge(
       Layer.mergeAll(
-        CryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase)),
+        WorkspaceCryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase)),
         fakeLayer(fake),
         FetchHttpClient.layer,
         memory.layer

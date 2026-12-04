@@ -3,12 +3,12 @@ import {
   ErrorResponseSchema,
   HealthResponseSchema,
 } from "@avazal/schema/api/api";
-import { API_PATH, MCP_PATH } from "@avazal/schema/public/endpoints";
+import { API_PATH, ICON_URL, MCP_PATH } from "@avazal/schema/public/endpoints";
 import { AUTH_BASE_PATH, DISCOVERY_PATHS } from "@avazal/schema/public/oauth";
 import { withOpenCors } from "../http/cors";
 import { json } from "../http/json";
 import type { ApiHandler } from "./api";
-import { discovery } from "./auth/discovery";
+import type { Discovery } from "./auth/discovery";
 import { type ErrorUrlOf, handleAuth } from "./auth/handler";
 
 const isAuthPath = (pathname: string) =>
@@ -30,6 +30,7 @@ export type DevRoutes = Readonly<Record<string, DevRoute>>;
 export const route = (
   request: Request,
   auth: AuthInstance,
+  discovery: Discovery,
   api: ApiHandler,
   devRoutes: DevRoutes,
   deepHealth: () => Promise<Response>,
@@ -46,12 +47,16 @@ export const route = (
     return json(HealthResponseSchema, { ok: true });
   }
 
+  if (pathname === "/favicon.ico") {
+    return Response.redirect(ICON_URL, 308);
+  }
+
   if (pathname === "/healthz/deep") {
     return deepHealth();
   }
 
   if (DISCOVERY_PATHS.includes(pathname)) {
-    return withOpenCors(request, (open) => discovery(open, auth));
+    return withOpenCors(request, discovery);
   }
 
   if (OAUTH_CLIENT_PATHS.includes(pathname)) {

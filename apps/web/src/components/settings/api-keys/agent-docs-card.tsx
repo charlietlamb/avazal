@@ -2,20 +2,18 @@ import { DOCS_URL } from "@avazal/schema/public/docs";
 import { API_PATH, MCP_PATH } from "@avazal/schema/public/endpoints";
 import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { useRouter } from "@tanstack/react-router";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 
 const ENDPOINTS = [
   {
     title: "MCP server",
-    description: "Streamable HTTP. Tools follow the key's scopes.",
     path: MCP_PATH,
   },
   {
     title: "RPC API",
-    description: `POST ${API_PATH}/<resource>.<action> with a JSON body.`,
     path: API_PATH,
   },
 ] as const;
@@ -23,14 +21,13 @@ const ENDPOINTS = [
 export function AgentDocsCard() {
   const { origin } = useRouter();
   return (
-    <SettingsCard title="Connect an agent">
-      {ENDPOINTS.map(({ description, path, title }) => (
+    <SettingsFrame.Card title="Connect an agent">
+      {ENDPOINTS.map(({ path, title }) => (
         <List.Row key={path}>
           <List.Content>
             <List.Title>{title}</List.Title>
             <List.Description>
-              <code className="font-mono">{`${origin}${path}`}</code> ·{" "}
-              {description}
+              <code className="font-mono">{`${origin}${path}`}</code>
             </List.Description>
           </List.Content>
           <SettingsLane kind="action">
@@ -44,13 +41,10 @@ export function AgentDocsCard() {
       <List.Row>
         <List.Content>
           <List.Title>Docs</List.Title>
-          <List.Description>
-            Guides, scopes, MCP setup and every operation.
-          </List.Description>
         </List.Content>
         <SettingsLane kind="action">
           <a
-            className="inline-flex items-center gap-1 font-medium text-[13px] text-ink-secondary hover:text-ink"
+            className="inline-flex items-center gap-1 font-medium text-ink-secondary text-label hover:text-ink"
             href={DOCS_URL}
             rel="noopener"
             target="_blank"
@@ -60,6 +54,6 @@ export function AgentDocsCard() {
           </a>
         </SettingsLane>
       </List.Row>
-    </SettingsCard>
+    </SettingsFrame.Card>
   );
 }

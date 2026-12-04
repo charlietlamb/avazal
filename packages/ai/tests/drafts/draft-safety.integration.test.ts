@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { seedMember } from "@avazal/db/testing/fixtures";
 import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
 import { ReadyMessagesNoop } from "@avazal/mail/ports/ready-messages";
 import { OutboxRepository } from "@avazal/mail/repositories/outbox/outbox";
@@ -8,7 +9,6 @@ import type { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import type { Session } from "@avazal/schema/principal";
 import { Transient } from "@avazal/schema/providers/errors";
 import { it } from "@avazal/testing/effect-test";
-import { seedMember } from "@avazal/testing/fixtures";
 import { Clock, Effect, Either, Layer, Option } from "effect";
 import { ReplySender } from "../../src/services/compose/send-reply";
 import {

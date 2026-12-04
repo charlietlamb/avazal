@@ -31,7 +31,7 @@ export function AgentsNav({
       <SidebarItem>
         <SidebarItem.Button
           className="h-7"
-          render={<Link to="/settings/coding-agents" />}
+          render={<Link to="/w/settings/coding-agents" />}
         >
           <SidebarItem.Icon>
             <PlugsConnectedIcon />

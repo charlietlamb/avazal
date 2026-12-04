@@ -110,7 +110,7 @@ for (const theme of ["light", "dark"] as const) {
       localStorage.setItem("theme", value);
     }, theme);
     await page.goto(
-      `/chat?workspace=${workspaceId}&conversation=${generalId}&panel=list:${list.id}`
+      `/w/chat?workspace=${workspaceId}&conversation=${generalId}&panel=list:${list.id}`
     );
     await expect(head(page, "Todo")).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
     const sidebar = page.locator('[data-slot="sidebar"][data-state]');
@@ -165,9 +165,6 @@ for (const theme of ["light", "dark"] as const) {
     await expect(agent).toBeInViewport({ ratio: 1 });
     await capture(page, info, `shell-agent-reached-${theme}`);
     await agent.click();
-    await page
-      .getByRole("button", { name: "Choose agent", exact: true })
-      .click();
     await expect(
       page.getByRole("menu").getByRole("menuitemcheckbox", {
         name: "Automatic No agent",

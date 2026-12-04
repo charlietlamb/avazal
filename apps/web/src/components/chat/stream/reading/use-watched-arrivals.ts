@@ -46,7 +46,6 @@ const advance = (
   };
 };
 
-/* Messages that arrive while you watch the bottom are read as they land; a New line would flash in and drop out under you. */
 export function useWatchedArrivals({
   atBottom,
   conversationId,

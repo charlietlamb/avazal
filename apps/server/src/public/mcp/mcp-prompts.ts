@@ -1,21 +1,11 @@
+import type { McpPrompt } from "@avazal/agent-api/mcp-prompt";
 import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
 
-interface PromptArgument {
-  readonly description: string;
-  readonly name: string;
-  readonly required: boolean;
-}
-
-export interface McpPrompt {
-  readonly arguments: readonly PromptArgument[];
-  readonly description: string;
-  readonly name: string;
+interface WorkspacePrompt extends McpPrompt {
   readonly scope: AgentScope;
-  readonly text: (args: Readonly<Record<string, string | undefined>>) => string;
-  readonly title: string;
 }
 
-export const MCP_PROMPTS: readonly McpPrompt[] = [
+export const MCP_PROMPTS: readonly WorkspacePrompt[] = [
   {
     name: "triage_inbox",
     title: "Triage my inbox",

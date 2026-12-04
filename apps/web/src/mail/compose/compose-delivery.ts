@@ -16,9 +16,6 @@ export const composeDelivery = async (
   if (id === null) {
     throw new Error("The draft was not saved");
   }
-  /* A send that finishes deletes its draft, so a retry after a lost
-     response gets 404: treat that as sent rather than "This draft is
-     gone." while the first send goes out. */
   const accepted = await sendComposeDraft(id, {
     ...(sendAt === undefined ? {} : { sendAt }),
   }).catch((error: unknown) => {

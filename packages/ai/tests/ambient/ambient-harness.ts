@@ -22,10 +22,15 @@ import {
   ChatAccountsLive,
 } from "@avazal/chat/repositories/accounts/chat-accounts";
 import { ChatStore, ChatStoreLive } from "@avazal/chat/repositories/chat-store";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { chatConversation } from "@avazal/db/schema";
-import type { TriggerCondition } from "@avazal/schema/ambient/triggers/trigger";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
+import {
+  type TriggerCondition,
+  whenOf,
+} from "@avazal/schema/ambient/triggers/trigger";
 import {
   ChatWorkspaceId,
   type ConversationId,
@@ -35,8 +40,7 @@ import type { Member } from "@avazal/schema/principal";
 import { type RefKey, refKey } from "@avazal/schema/refs/object-ref";
 import { ObjectRefs } from "@avazal/schema/refs/object-refs";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { ConfigProvider, Duration, Effect, Layer } from "effect";
@@ -90,7 +94,7 @@ export const AmbientHarness = AmbientAiLive.pipe(
       jev.layer
     )
   ),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
   Layer.provide(
     Layer.setConfigProvider(
@@ -282,7 +286,7 @@ export const addTrigger = (
     const created = yield* store.insert(admin, {
       name: "Checkout bugs",
       scope: "team",
-      when: { _tag: "Message", conditions: when },
+      when: whenOf({ _tag: "Message", events: ANY, conditions: when }),
       agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
       prompt: "Find the cause.",
     });

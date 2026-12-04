@@ -1,10 +1,10 @@
-import { WHEN_SOURCES } from "@avazal/schema/ambient/triggers/sources";
 import {
   type ListRoute,
   type ReportRoute,
+  routeAllowed,
   type TriggerScope,
   updatesItem,
-  type WhenKind,
+  type WhenSources,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { CanvasEntry } from "@avazal/schema/chat/surfaces";
@@ -120,11 +120,10 @@ export const routeLabel = (route: ReportRoute, names: RouteNames) => {
   }
 };
 
-export const allows = (kind: WhenKind, route: ReportRoute) =>
-  WHEN_SOURCES[kind].allowedRoutes.includes(route._tag);
-
-export const routesAllowed = (kind: WhenKind, routes: readonly ReportRoute[]) =>
-  routes.filter((route) => allows(kind, route));
+export const routesAllowed = (
+  when: WhenSources,
+  routes: readonly ReportRoute[]
+) => routes.filter((route) => routeAllowed(when, route));
 
 export const channelMode = (
   routes: readonly ReportRoute[],

@@ -6,7 +6,6 @@ const WORKSPACE_MOVES = {
   disconnected: ["connecting"],
 } as const satisfies Record<WorkspaceStatus, readonly WorkspaceStatus[]>;
 
-/* Relinking through OAuth is the only way back to active, including from revoked. */
 const ACCOUNT_MOVES = {
   active: ["reauth", "revoked"],
   reauth: ["active", "revoked"],

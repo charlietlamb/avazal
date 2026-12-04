@@ -78,7 +78,6 @@ export const accountOf = (
     plan: active ? { id: active.id, name: active.name } : null,
     usage: USAGE_FEATURES.map((feature) => {
       const balance = customer.features[feature];
-      /* Autumn keeps no running balance for unlimited features. */
       return balance === undefined || balance.unlimited
         ? { feature, used: total[feature]?.sum ?? 0, limit: null }
         : { feature, used: balance.usage, limit: balance.included_usage };

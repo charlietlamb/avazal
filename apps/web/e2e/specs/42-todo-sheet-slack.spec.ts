@@ -155,7 +155,7 @@ const cellsOf = (itemId: string, listId = list.id) =>
 
 const openList = async (page: Page, listId = list.id) => {
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${generalId}&panel=list:${listId}`
+    `/w/chat?workspace=${workspaceId}&conversation=${generalId}&panel=list:${listId}`
   );
   await expect(page.locator(TITLES).first()).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
@@ -594,7 +594,9 @@ test("links a library document to a Slack todo and shows an authorized backlink"
   const linked = documents.getByRole("link", { name });
   await expect(linked).toBeVisible();
   await linked.click();
-  await expect(page).toHaveURL(new RegExp(`/files\\?document=${document.id}`));
+  await expect(page).toHaveURL(
+    new RegExp(`/w/files\\?document=${document.id}`)
+  );
   const related = page
     .getByRole("region", { name: "Related todos" })
     .getByRole("link", { name: "Book the parity run" });
@@ -606,7 +608,9 @@ test("links a library document to a Slack todo and shows an authorized backlink"
       .getByRole("complementary", { name: "Item details" })
       .locator('[data-design="todo-pane-title"]')
   ).toContainText("Book the parity run");
-  await expect(page).toHaveURL(new RegExp(`/files\\?document=${document.id}`));
+  await expect(page).toHaveURL(
+    new RegExp(`/w/files\\?document=${document.id}`)
+  );
   await split.getByRole("button", { name: "Close pane" }).click();
   await expect(split).toHaveCount(0);
   await page
@@ -1238,7 +1242,7 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
   );
   await expect(pane.getByText(SLACK_COMMENT_LINK_OUT)).toHaveCount(0);
   const more = pane
-    .getByRole("region", { name: "Comments" })
+    .getByRole("region", { name: "Activity" })
     .getByRole("button", { name: "Load older" });
   await expect(more).toBeVisible();
   const screenshots = process.env.WORK_COMPLETION_SCREENSHOTS;
@@ -1411,7 +1415,7 @@ test("F filters through three-part chips and ⇧D shows or hides properties", as
   const search = page.getByRole("textbox", { name: "Filter…" });
   await expect(search).toBeFocused();
   await page.keyboard.type("zzz");
-  await expect(page.getByText("No matching fields or values")).toBeVisible();
+  await expect(page.getByText("No results")).toBeVisible();
   await search.fill("due");
   await expect(
     page.locator('[data-design="todo-filter-menu"] [role^="menuitem"]')
@@ -1823,7 +1827,7 @@ test("Create item on a message prefills its text and link", async ({
   page,
 }) => {
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${generalId}&message=${message.ts}`
+    `/w/chat?workspace=${workspaceId}&conversation=${generalId}&message=${message.ts}`
   );
   const card = page
     .locator('[data-design="message"], article, li')
@@ -1904,7 +1908,7 @@ test("message emoji survive Todo creation, title editing and reload", async ({
     user: SLACK.alice,
   });
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${generalId}&message=${posted.ts}`
+    `/w/chat?workspace=${workspaceId}&conversation=${generalId}&message=${posted.ts}`
   );
   const card = page
     .locator("article")
@@ -2127,7 +2131,7 @@ test("Go to message opens a message far above the latest window in view, without
       user: SLACK.alice,
     });
   }
-  await page.goto("/");
+  await page.goto("/w");
   await expect(async () => {
     const ids = await latestIds(page);
     expect(ids).toContain(newest.ts);
@@ -2279,7 +2283,7 @@ test("a shared item and its chip open the item in a split pane, and its message 
     await route.continue().catch(() => undefined);
   });
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${generalId}&message=${shared.ts}`
+    `/w/chat?workspace=${workspaceId}&conversation=${generalId}&message=${shared.ts}`
   );
   const card = page
     .locator('[data-design="message"], article, li')
@@ -2577,7 +2581,6 @@ const refused = (reason: string) => ({
   cause: { _tag: "Fail", error: { _tag: "SlackNotDone", reason } },
 });
 
-/* Stands in for the desktop app's bridge: its Slack session is the fake, reached from the test process. */
 const desktopThroughFake = async (
   page: Page,
   asked: DesktopAsk[],

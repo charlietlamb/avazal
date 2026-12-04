@@ -10,7 +10,6 @@ export class Relayed extends Data.TaggedError("Relayed")<{
 const isRelayed = (error: unknown): error is Relayed =>
   error instanceof Relayed;
 
-/* Runs one dashboard call as the member; an error response from the dashboard ends the flow and is handed back by `relayed`. */
 export const call = <A, E>(
   request: (client: InternalClient) => Effect.Effect<A, E>
 ) =>
@@ -20,7 +19,6 @@ export const call = <A, E>(
       : Effect.succeed(result)
   );
 
-/* Replaces a relayed dashboard error with `recover`; every other failure stays. */
 const recovered = <A, B, E, R>(
   flow: Effect.Effect<A, E, R>,
   recover: (relayed: Relayed) => B

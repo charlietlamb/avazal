@@ -5,22 +5,24 @@ import {
 } from "@avazal/agents/repositories/connections";
 import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
-import { RunWakeLive } from "@avazal/agents/services/run-wake";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { trigger } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import {
   pickOf,
   type Trigger,
   type TriggerDraft,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
-import { seedOrganization } from "@avazal/testing/fixtures";
 import { forgedId } from "@avazal/testing/property/identity";
-import { TestDatabase } from "@avazal/testing/test-database";
+import { RunWakeLive } from "@avazal/triggers/runs/run-wake";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { FetchHttpClient } from "@effect/platform";
 import {
   ConfigProvider,
@@ -43,7 +45,7 @@ const TriggersFuzzLive = TriggersLive.pipe(
   Layer.provideMerge(ConnectionsLive),
   Layer.provide(HarnessesLive),
   Layer.provide(FetchHttpClient.layer),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
   Layer.provide(
     Layer.setConfigProvider(
@@ -62,10 +64,11 @@ const decodeId = Schema.decodeUnknownEither(TriggerId);
 const draftFor = (connectionId: AgentConnectionId): TriggerDraft => ({
   name: "Support bugs",
   scope: "team",
-  when: {
+  when: whenOf({
     _tag: "Message",
+    events: ANY,
     conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-  },
+  }),
   agent: { _tag: "Connected", connectionId, targetId: "demo" },
   prompt: "Find the cause and open a draft PR.",
 });

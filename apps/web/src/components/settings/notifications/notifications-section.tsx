@@ -1,5 +1,5 @@
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsSection } from "@/components/settings/layout/settings-section";
 import { DesktopNotificationsRow } from "@/components/settings/notifications/desktop-notifications-row";
 import { NoticesTable } from "@/components/settings/notifications/notices-table";
@@ -15,10 +15,10 @@ function NotificationsBody() {
     <SkeletonScope loading={!meta.loaded}>
       <NotificationsBlocked />
       <SlackDefaultsRow />
-      <SettingsCard>
+      <SettingsFrame.Card>
         <DesktopNotificationsRow />
         <ReminderTimeRow />
-      </SettingsCard>
+      </SettingsFrame.Card>
       <NoticesTable />
       <p className="text-ink-faint text-xs leading-4">
         Slack DM comes from the Avazal bot and only applies to urgent asks and
@@ -30,10 +30,7 @@ function NotificationsBody() {
 
 export function NotificationsSection() {
   return (
-    <SettingsSection
-      description="Choose what Avazal notifies you about. Changes save as you make them."
-      section="notifications"
-    >
+    <SettingsSection section="notifications">
       <NotificationPrefsProvider>
         <NotificationsBody />
       </NotificationPrefsProvider>

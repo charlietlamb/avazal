@@ -9,14 +9,14 @@ import {
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { ChatAccountsLive } from "@avazal/chat/repositories/accounts/chat-accounts";
 import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { ambientLabel } from "@avazal/db/schema";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import type { UsageFeature } from "@avazal/schema/billing";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { WorkspaceFeature } from "@avazal/schema/workspace-features";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer } from "effect";
@@ -82,7 +82,7 @@ const FeatureOffHarness = AmbientAiLive.pipe(
       jev.layer
     )
   ),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
   Layer.provide(
     Layer.setConfigProvider(

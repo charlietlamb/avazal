@@ -44,7 +44,6 @@ const PROPERTIES = [
   "margin-left",
 ];
 
-/* Runs in the page, so every helper it needs is declared inside it. */
 const collect = ({
   names,
   properties,

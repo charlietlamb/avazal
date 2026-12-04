@@ -1,6 +1,6 @@
+import { RunImageType } from "@avazal/harnesses/schema/image";
 import { Schema } from "effect";
 import { PrefixedId } from "../../ids/prefixed-id";
-import { RunImageType } from "./image";
 
 export const ArtifactId = PrefixedId(
   "aart_",

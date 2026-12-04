@@ -5,14 +5,17 @@ import {
 } from "@avazal/agents/repositories/connections";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { TriggerStore } from "@avazal/ambient/repositories/trigger-store";
+import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
+import {
+  type TriggerDraft,
+  whenOf,
+} from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { AssistantIntent } from "@avazal/schema/assistant/intent";
 import type { Member } from "@avazal/schema/principal";
 import { renderTurnOn } from "@avazal/slack/render/turn-on";
 import { it } from "@avazal/testing/effect-test";
-import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { FetchHttpClient, HttpServerResponse } from "@effect/platform";
 import { ConfigProvider, Effect, Either, Layer, Option, Schema } from "effect";
 import { makePersonCalls } from "../../src/public/public-api";
@@ -47,7 +50,7 @@ const sharedKey = (owner: Member) =>
 const draftFor = (connectionId: AgentConnectionId): TriggerDraft => ({
   name: "Monday digest",
   scope: "team",
-  when: { _tag: "Schedule", days: ["monday"], at: "08:00", reads: [] },
+  when: whenOf({ _tag: "Schedule", days: ["monday"], at: "08:00", reads: [] }),
   agent: { _tag: "Connected", connectionId, targetId: "demo" },
   prompt: "Summarise last week.",
 });

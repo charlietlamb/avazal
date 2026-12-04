@@ -1,7 +1,6 @@
 import { Button } from "@avazal/ui/components/buttons/button";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
-import { Kbd } from "@avazal/ui/components/kbd";
-import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
+import { KbdChord } from "@avazal/ui/components/kbd";
 import { useShortcut } from "@avazal/ui/hooks/keyboard/use-shortcut";
 import { CONNECTABLE, PROVIDER_LABEL } from "@/chat/connect/provider-display";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -11,7 +10,6 @@ import { startChatConnect } from "@/errors/show-error-toast";
 const connect = () => startChatConnect(CONNECTABLE);
 
 export function ConnectCard() {
-  const mod = useMetaKeyLabel();
   const { connectable } = useChatDirectory();
   const label = PROVIDER_LABEL[CONNECTABLE];
   const available = connectable.includes(CONNECTABLE);
@@ -27,8 +25,7 @@ export function ConnectCard() {
           <ChatArt />
         </EmptyState.Icon>
         <EmptyState.Content>
-          <EmptyState.Title>Chat</EmptyState.Title>
-          <EmptyState.Description>{`Connecting a ${label} workspace isn't switched on yet. Email and Calendar work as usual.`}</EmptyState.Description>
+          <EmptyState.Title>{`${label} isn't switched on yet`}</EmptyState.Title>
         </EmptyState.Content>
       </EmptyState>
     );
@@ -40,7 +37,6 @@ export function ConnectCard() {
       </EmptyState.Icon>
       <EmptyState.Content>
         <EmptyState.Title>Chat</EmptyState.Title>
-        <EmptyState.Description>{`Connect ${label} to read, reply and triage every channel and DM here. Avazal acts as you; ${label} stays the source of truth.`}</EmptyState.Description>
       </EmptyState.Content>
       <EmptyState.Actions>
         <Button
@@ -51,9 +47,7 @@ export function ConnectCard() {
           variant="brand"
         >
           Connect {label}
-          <Kbd className="w-auto px-1" variant="brand">
-            {mod}↵
-          </Kbd>
+          <KbdChord className="w-auto px-1" keys="mod+enter" variant="brand" />
         </Button>
       </EmptyState.Actions>
     </EmptyState>

@@ -20,9 +20,6 @@ export function TriggersOff() {
           <EmptyState.Title className="font-medium text-message leading-5">
             Triggers aren’t on for {workspace} yet.
           </EmptyState.Title>
-          <EmptyState.Description className="text-ink-muted leading-4.5">
-            We’ll let you know when they are.
-          </EmptyState.Description>
         </EmptyState>
       </div>
     </TriggersFrame>

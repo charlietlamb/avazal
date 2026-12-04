@@ -25,7 +25,7 @@ const saveHomeChannel = (page: Page, homeChannel: string) =>
 test("launching chat opens the first channel instead of Notifications", async ({
   page,
 }) => {
-  await page.goto("/chat");
+  await page.goto("/w/chat");
   await expect.poll(() => conversationOf(page)).not.toBeNull();
   await expect(
     page.getByRole("textbox", { name: MESSAGE_CHANNEL })
@@ -37,7 +37,7 @@ test("launching chat opens the channel chosen in Open Slack to", async ({
   page,
 }) => {
   await saveHomeChannel(page, "#design");
-  await page.goto("/chat");
+  await page.goto("/w/chat");
   await expect(
     page.getByRole("textbox", { name: "Message #design", exact: true })
   ).toBeVisible();
@@ -45,7 +45,7 @@ test("launching chat opens the channel chosen in Open Slack to", async ({
 });
 
 test("the Notifications tile still opens Notifications", async ({ page }) => {
-  await page.goto("/chat");
+  await page.goto("/w/chat");
   await expect(chatSidebar(page)).toBeVisible();
   await expect.poll(() => conversationOf(page)).not.toBeNull();
   await page
@@ -53,6 +53,6 @@ test("the Notifications tile still opens Notifications", async ({ page }) => {
     .getByRole("link", { name: NOTIFICATIONS })
     .click();
   await expect.poll(() => conversationOf(page)).toBeNull();
-  await expect(page).toHaveURL((url) => url.pathname === "/chat");
+  await expect(page).toHaveURL((url) => url.pathname === "/w/chat");
   await page.screenshot({ path: test.info().outputPath("notifications.png") });
 });

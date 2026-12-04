@@ -119,7 +119,6 @@ export const makeGoogleCalendar = Effect.gen(function* () {
             })
           )
         );
-        /* A retry after Google took the invite but we lost the reply. */
         if (response.status !== 409) {
           return yield* readCalendarResponse(Written, response);
         }

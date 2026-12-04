@@ -3,6 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 RUN="${E2E_RUN:-e2e$$}"
+export NODE_OPTIONS="--import file://$ROOT/scripts/e2e/loopback-hosts.mjs ${NODE_OPTIONS:-}"
 source "$ROOT/scripts/e2e/services.sh"
 source "$ROOT/scripts/e2e/harness.sh"
 source "$ROOT/scripts/e2e/stack-env.sh"
@@ -13,17 +14,20 @@ WEB_PORT="${E2E_WEB_PORT:-$(free_port)}"
 GMAIL_PORT="${E2E_GMAIL_PORT:-$(free_port)}"
 GMAIL_CONTROL_PORT="${E2E_GMAIL_CONTROL_PORT:-$(free_port)}"
 AUTUMN_PORT="${E2E_AUTUMN_PORT:-$(free_port)}"
+LEDGER_PORT="${E2E_LEDGER_PORT:-$(free_port)}"
 SLACK_PORT="${E2E_SLACK_PORT:-}"
 GITHUB_PORT="${E2E_GITHUB_PORT:-}"
 SLACK_CONTROL_PORT="${E2E_SLACK_CONTROL_PORT:-$((${SLACK_PORT:-0} + 1))}"
-WEB_HOST="${E2E_WEB_HOST:-127.0.0.1}"
+WEB_HOST="${E2E_WEB_HOST:-www.localhost}"
+API_HOST=api.localhost
+LEDGER_HOST=ledger.localhost
 WORK="$(mktemp -d)"
 PIDS=()
 
 cleanup() {
   local code=$?
   if [ "$code" -ne 0 ]; then
-    tail_logs "$WORK" 40 migrate autumn seed-chat gmail slack github server web
+    tail_logs "$WORK" 40 migrate autumn seed-chat gmail slack github server ledger-api web
   fi
   stop_pids ${PIDS[@]+"${PIDS[@]}"}
   if [ -n "${LOCALSTACK_URL:-}" ]; then
@@ -40,7 +44,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-ports_free "$SERVER_PORT" "$WEB_PORT" "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" "$AUTUMN_PORT" \
+ports_free "$SERVER_PORT" "$WEB_PORT" "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" "$AUTUMN_PORT" "$LEDGER_PORT" \
   ${SLACK_PORT:+"$SLACK_PORT" "$SLACK_CONTROL_PORT"} ${GITHUB_PORT:+"$GITHUB_PORT"}
 
 cd "$ROOT"
@@ -54,9 +58,11 @@ if [ -z "$(psql "$ADMIN_URL" -qAtc "SELECT 1 FROM pg_database WHERE datname = '$
   psql "$ADMIN_URL" -qc "CREATE DATABASE $DATABASE"
 fi
 DATABASE_URL="$DB_URL" bun run db:migrate >"$WORK/migrate.log" 2>&1
+DATABASE_URL="$DB_URL" bun --cwd packages/ledger db:migrate >>"$WORK/migrate.log" 2>&1
 
 eval "$(bun "$ROOT/packages/testing/scripts/aws-resources.ts" create "$QUEUE_PREFIX")"
 stack_env
+stack_ledger_env
 stack_autumn_env
 start_autumn_fake "$WORK"
 PIDS+=($!)
@@ -88,9 +94,13 @@ start_server "$WORK"
 PIDS+=($!)
 wait_server
 
+start_ledger_api "$WORK"
+PIDS+=($!)
+wait_ledger_api
+
 start_web "$WORK"
 PIDS+=($!)
 wait_web
 
-echo "stack ready web=$E2E_WEB_URL server=$AUTH_SERVER_URL db=$DATABASE"
+echo "stack ready web=$E2E_WEB_URL server=$AUTH_SERVER_URL ledger=$LEDGER_API_ORIGIN db=$DATABASE"
 "$@"

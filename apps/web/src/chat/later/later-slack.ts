@@ -26,7 +26,6 @@ const patchChanges = (patch: LaterPatch): SlackSavedChange[] => [
     : [{ _tag: "Remind" as const, at: patch.remindAt }]),
 ];
 
-/* New saves go to Slack too; edits only touch Slack when Slack owns the item. */
 export const slackSavedChanges = (
   request: LaterRequest
 ): readonly SlackSavedChange[] => {

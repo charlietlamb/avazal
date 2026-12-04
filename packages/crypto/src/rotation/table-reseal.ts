@@ -1,4 +1,3 @@
-import type { Database } from "@avazal/db/client";
 import {
   and,
   eq,
@@ -22,8 +21,9 @@ import { ENVELOPE_KEY_ID_OFFSET } from "../sealing/envelope";
 import { scopeIdOf } from "../sealing/sealed-registry";
 import { openRow, sealRow } from "../sealing/sealed-row";
 import { type AnySealedTable, columnOf } from "../sealing/sealed-table";
+import type { SealedDatabase } from "./sealed-database";
 
-type Db = Database["Type"];
+type Db = SealedDatabase["Type"];
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type Row = Record<string, unknown>;
 

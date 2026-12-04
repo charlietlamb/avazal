@@ -7,8 +7,12 @@ import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { TriggerStore } from "@avazal/ambient/repositories/trigger-store";
 import { Database } from "@avazal/db/client";
 import { member, memberDeparture, session } from "@avazal/db/schema";
-import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
+import {
+  type TriggerDraft,
+  whenOf,
+} from "@avazal/schema/ambient/triggers/trigger";
 import { it } from "@avazal/testing/effect-test";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { FetchHttpClient } from "@effect/platform";
 import { and, eq } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer, Option, Schema } from "effect";
@@ -97,10 +101,11 @@ const teamTrigger = (slug: string) =>
     const draft: TriggerDraft = {
       name: "Team bugs",
       scope: "team",
-      when: {
+      when: whenOf({
         _tag: "Message",
+        events: ANY,
         conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-      },
+      }),
       agent: {
         _tag: "Connected",
         connectionId: connected.id,

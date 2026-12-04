@@ -83,14 +83,7 @@ export function ChannelsTab() {
       </Toolbar>
       <HomeBody
         className="px-3 pt-0 pb-6"
-        empty={
-          <ListEmpty
-            description="Try another name or clear a filter."
-            glyph={HashIcon}
-            title="No channels match"
-            tone="missing"
-          />
-        }
+        empty={<ListEmpty glyph={HashIcon} title="No results" tone="missing" />}
         failure={queryFailure(directory)}
         isEmpty={shown.length === 0}
         loading={loaded === null}

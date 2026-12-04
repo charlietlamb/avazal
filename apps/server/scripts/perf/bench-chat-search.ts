@@ -10,15 +10,16 @@ import {
   ChatDirectoryLive,
   type ChatDirectoryShape,
 } from "@avazal/chat/repositories/members/chat-directory";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfig } from "@avazal/db/config";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { migrationsFolder } from "@avazal/db/migrations";
 import {
   chatAccount,
   chatConversation,
   chatWorkspace,
 } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { DatabaseConfig } from "@avazal/db-client/database-config";
 import { SEARCH_PAGE } from "@avazal/schema/chat/api/search";
 import {
   type ConversationId,
@@ -26,8 +27,7 @@ import {
   toAccountId,
   toConversationId,
 } from "@avazal/schema/chat/ids";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { adminQuery } from "@avazal/testing/test-database";
+import { adminQuery } from "@avazal/testing/test-database-config";
 import { BunRuntime } from "@effect/platform-bun";
 import { eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -340,7 +340,7 @@ const Live = Layer.mergeAll(
   ChatAccountsLive,
   ChatDirectoryLive
 ).pipe(
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(DatabaseLive),
   Layer.provide(BenchDatabase)
 );

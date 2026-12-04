@@ -1,20 +1,17 @@
 import { agentRun, agentRunEvent } from "@avazal/db/schema";
-import { RunAccess } from "@avazal/schema/agents/connections/access";
-import {
-  nextRunState,
-  type RunEvent,
-  RunState,
-} from "@avazal/schema/agents/runs/events";
 import {
   CaptainSnapshot,
   HarnessId,
   Target,
-} from "@avazal/schema/agents/runs/harness";
+} from "@avazal/harnesses/schema/harness";
+import type { RunModel } from "@avazal/harnesses/schema/models";
+import { nextRunState, RunState } from "@avazal/harnesses/schema/run-state";
+import { RunAccess } from "@avazal/schema/agents/connections/access";
+import type { RunEvent } from "@avazal/schema/agents/runs/events";
 import type {
   AgentConnectionId,
   AgentRunId,
 } from "@avazal/schema/agents/runs/ids";
-import type { RunModel } from "@avazal/schema/agents/runs/models";
 import {
   RouteDelivery,
   type RunOutcome,
@@ -25,8 +22,8 @@ import {
 } from "@avazal/schema/agents/runs/run";
 import { RunMatch } from "@avazal/schema/ambient/triggers/fired";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { ThreadReply } from "@avazal/triggers/runs/run-replies";
 import { Option, Schema } from "effect";
-import { ThreadReply } from "../ports/run-replies";
 
 export type RunRow = Omit<
   typeof agentRun.$inferSelect,

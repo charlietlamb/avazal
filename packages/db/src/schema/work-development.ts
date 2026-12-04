@@ -1,3 +1,4 @@
+import { instant } from "@avazal/accounts/tables/columns";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
@@ -9,7 +10,7 @@ import {
   text,
   uuid,
 } from "drizzle-orm/pg-core";
-import { instant, sameTenant } from "./columns";
+import { sameTenant } from "./columns";
 import { githubInstallation } from "./github-work";
 import { workItem } from "./work-items";
 

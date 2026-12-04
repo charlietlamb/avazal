@@ -6,6 +6,7 @@
     "apps/web": {
       "entry": [
         "src/router.tsx",
+        "src/server.ts",
         "src/routes/**/*.ts",
         "src/routes/**/*.tsx",
         "vite.config.ts",
@@ -21,6 +22,20 @@
         "e2e/design/{run,report,export-specs,tag-layers}.ts"
       ],
       "project": ["src/**", "e2e/**"],
+      "ignore": ["src/routeTree.gen.ts"]
+    },
+    "apps/ledger-web": {
+      "entry": [
+        "src/main.tsx",
+        "src/routes/**/*.tsx",
+        "vite.config.ts",
+        "scripts/*.ts",
+        "e2e/playwright.config.ts",
+        "e2e/specs/**/*.spec.ts",
+        "e2e/reference/main.tsx",
+        "e2e/paper/*.tsx"
+      ],
+      "project": ["src/**", "e2e/**", "scripts/**"],
       "ignore": ["src/routeTree.gen.ts"]
     },
     "apps/desktop": {
@@ -48,7 +63,8 @@
       "entry": [
         "scripts/codemods/*.ts",
         "scripts/e2e/*.ts",
-        "scripts/cloud/*.ts"
+        "scripts/cloud/*.ts",
+        "scripts/comments/check.ts"
       ],
       "project": ["infra/**/*.ts", "scripts/**/*.ts"]
     },
@@ -60,6 +76,9 @@
     },
     "packages/testing": {
       "entry": ["scripts/*.ts"]
+    },
+    "packages/ledger": {
+      "entry": ["src/db/tables/*.ts"]
     }
   },
   "ignoreDependencies": [

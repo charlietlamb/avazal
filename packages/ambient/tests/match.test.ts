@@ -11,12 +11,12 @@ import {
   TRIGGER_SENSITIVITY,
   TriggerSensitivity,
 } from "@avazal/schema/ambient/policy";
-import {
-  FITS_PROMPT,
-  type Trigger,
-  type TriggerCondition,
+import type {
+  Trigger,
+  TriggerCondition,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { chatFacts, MAIL_FACTS } from "../src/domain/triggers/facts";
 import {
   aboutTopics,
@@ -26,6 +26,7 @@ import {
   nearMisses,
   prefilter,
   promptTexts,
+  type TriggerFacts,
   type TriggerSubject,
 } from "../src/domain/triggers/match";
 
@@ -46,13 +47,19 @@ const about = (text: string): TriggerCondition => ({
 
 const makeTrigger = (
   when: readonly [TriggerCondition, ...TriggerCondition[]],
-  overrides: Partial<Trigger> = {}
+  {
+    fitsPrompt = false,
+    ...overrides
+  }: Partial<Trigger> & { fitsPrompt?: boolean } = {}
 ): Trigger => ({
   id: "trg_test" as TriggerId,
   name: "Bugs",
   scope: "team",
   ownerId: "user_a",
-  when: { _tag: "Message", conditions: when },
+  when: {
+    sources: [{ _tag: "Message", events: ANY, conditions: when }],
+    fitsPrompt,
+  },
   routes: [{ _tag: "Thread", mode: "draft" }],
   agent: {
     _tag: "Connected",
@@ -70,11 +77,15 @@ const makeTrigger = (
 
 const key = (id: string) => ({ id, label: id });
 
-const subject = (parts: Partial<TriggerSubject> = {}): TriggerSubject => ({
+type Subject = TriggerSubject & Pick<TriggerFacts, "events" | "mentioned">;
+
+const subject = (parts: Partial<Subject> = {}): Subject => ({
   type: [key("bug")],
   priority: [key("urgent")],
 
   about: [],
+  events: ["message"],
+  mentioned: [],
   where: [key("C_support")],
   from: [key("member:U_priya"), key("team:S_eng")],
   ...parts,
@@ -132,7 +143,8 @@ describe("prefilter", () => {
     ]);
     const random = makeTrigger([is("where", "C_random")]);
     const off = makeTrigger([is("where", "C_support")], { enabled: false });
-    const facts = { where: subject().where, from: subject().from };
+    const { where, from, events, mentioned } = subject();
+    const facts = { where, from, events, mentioned };
     expect(prefilter([support, random, off], facts)).toEqual([support]);
   });
 });
@@ -207,7 +219,7 @@ describe("matchLabel", () => {
     const judged = [
       makeTrigger([is("type", "other")]),
       makeTrigger([about("checkout")]),
-      makeTrigger([is("where", "chcv_support"), FITS_PROMPT]),
+      makeTrigger([is("where", "chcv_support")], { fitsPrompt: true }),
     ];
     expect(matchLabel([where, ...judged], fallback, answers, facts)).toEqual([
       where,
@@ -488,7 +500,7 @@ describe("a trigger's own words", () => {
     policyVersion: DEFAULT_AMBIENT_POLICY.version,
   };
   const words = "when someone reports a bug, draft a reply in the thread";
-  const whenFits = [is("where", "chcv_support"), FITS_PROMPT] as const;
+  const whenFits = [is("where", "chcv_support")] as const;
   const between = (low: number, high: number) =>
     Probability.make((low + high) / 2);
   const { strict, standard, relaxed } = TRIGGER_SENSITIVITY;
@@ -500,7 +512,13 @@ describe("a trigger's own words", () => {
     TriggerSensitivity.literals.filter(
       (sensitivity) =>
         matchLabel(
-          [makeTrigger(whenFits, { prompt: words, sensitivity })],
+          [
+            makeTrigger(whenFits, {
+              fitsPrompt: true,
+              prompt: words,
+              sensitivity,
+            }),
+          ],
           label,
           scored(fit),
           facts
@@ -525,7 +543,7 @@ describe("a trigger's own words", () => {
   });
 
   test("it never passes on known facts or without a score", () => {
-    const trigger = makeTrigger(whenFits, { prompt: words });
+    const trigger = makeTrigger(whenFits, { fitsPrompt: true, prompt: words });
     expect(matchLabel([trigger], label, undefined, facts)).toEqual([]);
     expect(
       matchLabel([trigger], label, { messageType: {}, about: {} }, facts)
@@ -533,8 +551,9 @@ describe("a trigger's own words", () => {
   });
 
   test("the where prefilter drops other channels before anything is asked", () => {
-    const here = makeTrigger(whenFits, { prompt: words });
-    const elsewhere = makeTrigger([is("where", "chcv_random"), FITS_PROMPT], {
+    const here = makeTrigger(whenFits, { fitsPrompt: true, prompt: words });
+    const elsewhere = makeTrigger([is("where", "chcv_random")], {
+      fitsPrompt: true,
       prompt: "anything about launches",
     });
     const kept = prefilter([here, elsewhere], facts);
@@ -545,9 +564,12 @@ describe("a trigger's own words", () => {
 
   test("only triggers that judge their words are asked, each text once", () => {
     const triggers = [
-      makeTrigger(whenFits, { prompt: words }),
-      makeTrigger(whenFits, { prompt: words }),
-      makeTrigger(whenFits, { prompt: "ping me about launches" }),
+      makeTrigger(whenFits, { fitsPrompt: true, prompt: words }),
+      makeTrigger(whenFits, { fitsPrompt: true, prompt: words }),
+      makeTrigger(whenFits, {
+        fitsPrompt: true,
+        prompt: "ping me about launches",
+      }),
       makeTrigger([is("where", "chcv_support")], { prompt: "never asked" }),
     ];
     expect(promptTexts(triggers)).toEqual([words, "ping me about launches"]);
@@ -555,7 +577,11 @@ describe("a trigger's own words", () => {
 
   test("firedAt reports the fit as the about score", () => {
     expect(
-      firedAt(makeTrigger(whenFits, { prompt: words }), label, scored(0.93))
+      firedAt(
+        makeTrigger(whenFits, { fitsPrompt: true, prompt: words }),
+        label,
+        scored(0.93)
+      )
     ).toEqual({
       sensitivity: "standard",
       typeP: null,
@@ -567,7 +593,13 @@ describe("a trigger's own words", () => {
     const fit = between(relaxed.about, standard.about);
     expect(
       nearMisses(
-        [makeTrigger(whenFits, { prompt: words, sensitivity: "strict" })],
+        [
+          makeTrigger(whenFits, {
+            fitsPrompt: true,
+            prompt: words,
+            sensitivity: "strict",
+          }),
+        ],
         label,
         scored(fit),
         facts

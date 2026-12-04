@@ -106,8 +106,14 @@ const startTriggerRun = async (page: Page, spot: Spot, messageId: string) => {
     name: "Export bugs",
     scope: "personal",
     when: {
-      _tag: "Message",
-      conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+      sources: [
+        {
+          _tag: "Message",
+          conditions: [
+            { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+          ],
+        },
+      ],
     },
     agent: { _tag: "Connected", ...agent },
     prompt: "Find the cause.",
@@ -183,6 +189,6 @@ test("a trigger run shows a pill that moves running → done → failed live", a
 
   await expect(pill(message).getByRole("link")).toHaveAttribute(
     "href",
-    new RegExp(`/agents\\?run=${runId}`)
+    new RegExp(`/w/agents\\?run=${runId}`)
   );
 });

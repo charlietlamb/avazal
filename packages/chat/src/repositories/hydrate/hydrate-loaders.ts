@@ -5,9 +5,8 @@ import {
   chatMessage,
   chatMessageFile,
   chatReaction,
-  chatThreadState,
 } from "@avazal/db/schema";
-import { type ChatAccountId, ExternalId } from "@avazal/schema/chat/ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import type {
   AppAuthor,
   ChatFile,
@@ -128,41 +127,6 @@ export const loadFiles = (
     }
     return files;
   });
-
-export const loadFollowing = async (
-  db: Db,
-  accountId: ChatAccountId,
-  rows: readonly MessageRow[]
-) => {
-  const roots = rows.flatMap((row) =>
-    row.threadRootId === null
-      ? []
-      : [{ conversationId: row.conversationId, externalId: row.threadRootId }]
-  );
-  if (roots.length === 0) {
-    return new Set<string>();
-  }
-  const found = await db
-    .select({
-      conversationId: chatThreadState.conversationId,
-      rootMessageId: chatThreadState.rootMessageId,
-    })
-    .from(chatThreadState)
-    .where(
-      and(
-        eq(chatThreadState.accountId, accountId),
-        eq(chatThreadState.following, true),
-        keyedMessages(
-          chatThreadState.conversationId,
-          chatThreadState.rootMessageId,
-          roots
-        )
-      )
-    );
-  return new Set(
-    found.map((row) => messageKey(row.conversationId, row.rootMessageId))
-  );
-};
 
 export const loadReplyApps = (
   db: Db,

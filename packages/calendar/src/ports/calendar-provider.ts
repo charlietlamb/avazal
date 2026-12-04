@@ -21,7 +21,6 @@ export type CalendarError = AuthRevoked | RateLimited | Transient;
 
 export type EventResponse = "accepted" | "declined" | "tentative";
 
-/* Inserted with a Meet link and invites sent to every attendee. */
 export interface MeetingInput {
   readonly attendees: readonly string[];
   readonly end: Date;

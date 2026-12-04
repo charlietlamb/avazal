@@ -1,23 +1,22 @@
 import { Database } from "@avazal/db/client";
+import type { HarnessClient } from "@avazal/harnesses/harness";
+import { isRetryable, rejected } from "@avazal/harnesses/harness-error";
+import { AgentRejected } from "@avazal/harnesses/schema/agent-rejected";
+import type {
+  CaptainSnapshot,
+  HarnessId,
+} from "@avazal/harnesses/schema/harness";
+import { resolveModel } from "@avazal/harnesses/schema/models";
+import { isFinal } from "@avazal/harnesses/schema/run-state";
 import { accessKindOf } from "@avazal/schema/agents/connections/access";
 import {
-  AgentRejected,
   type ConnectionNotFound,
   QuestionClosed,
   RunFinished,
   RunNotFound,
 } from "@avazal/schema/agents/runs/errors";
-import {
-  type Envelope,
-  isFinal,
-  type RunEvent,
-} from "@avazal/schema/agents/runs/events";
-import type {
-  CaptainSnapshot,
-  HarnessId,
-} from "@avazal/schema/agents/runs/harness";
+import type { Envelope, RunEvent } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
-import { resolveModel } from "@avazal/schema/agents/runs/models";
 import { routeOf } from "@avazal/schema/agents/runs/routes";
 import type {
   FollowUp,
@@ -29,9 +28,8 @@ import type {
 import type { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
 import { makeBrandedId, makeId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
+import { startOnce } from "@avazal/triggers/runs/start-once";
 import { Array as Arr, Context, Effect, Layer, Match, Option } from "effect";
-import type { HarnessClient } from "../harness/harness";
-import { isRetryable, rejected } from "../harness/harness-error";
 import { RepoAccess, usesRepos } from "../ports/repo-access";
 import { RunTodoContext } from "../ports/run-todo-context";
 import { Connections } from "../repositories/connections";
@@ -296,9 +294,12 @@ export const RunControlLive = Layer.effect(
     const requireTodoDestination = (
       harness: HarnessId,
       targetId: string | undefined,
+      captainId: string | undefined,
       captain: CaptainSnapshot | null
     ) =>
-      harness === "capy" && targetId !== undefined && captain !== null
+      harness === "capy" &&
+      targetId !== undefined &&
+      (captainId === undefined || captain !== null)
         ? Effect.void
         : Effect.fail(
             new AgentRejected({
@@ -324,7 +325,7 @@ export const RunControlLive = Layer.effect(
           noRoute
         );
         const requester = yield* requesterOf(db, member);
-        const title = draft.title?.trim() || titleFrom(draft.prompt);
+        const title = titleFrom(draft.title?.trim() || draft.prompt);
         const target =
           connection.targets.find(
             (candidate) => candidate.id === draft.targetId
@@ -335,120 +336,120 @@ export const RunControlLive = Layer.effect(
           yield* requireTodoDestination(
             connection.harness,
             target?.id,
+            draft.captainId,
             captain
           );
         }
-        const allocate = Effect.gen(function* () {
-          const id = yield* reserve;
-          const created = yield* insert({
-            id,
-            organizationId: member.organizationId,
-            requesterUserId: member.userId,
-            connectionId: connection.id,
-            access: accessKindOf(connection.access),
-            harness: connection.harness,
-            model: model?.id ?? null,
-            modelFallback: model?.fallbackFrom ?? null,
-            title,
-            target,
-            captain,
-            state: "queued",
-            externalId: null,
-            externalUrl: null,
-            source: draft.source,
-            bound: draft.bound,
-            cursor: null,
-          });
-          return { id, created };
-        });
-        const { id, created } = yield* intent === "todo"
-          ? Effect.uninterruptible(allocate)
-          : allocate;
-        if (Option.isNone(created)) {
-          return yield* store.find(member, id).pipe(
-            Effect.flatMap(
-              Option.match({
-                onNone: () => Effect.die(new Error("run id collided")),
-                onSome: (existing) => Effect.succeed(viewOf(existing)),
-              })
-            )
-          );
-        }
-        const row = created.value;
-        const { prompt, delivered, notAccepted } = yield* todoInbox(
-          intent,
-          member,
-          id,
-          row,
-          draft
-        );
-        yield* store.append(row, [
-          {
-            event: {
-              _tag: "UserMessage",
-              messageId: yield* makeId("arev"),
-              text: prompt,
-              images: draft.images,
-              by: requester.name,
-              via: "avazal",
-            },
-            key: "prompt",
-          },
-        ]);
-        const external = yield* client
-          .start({
-            requestId: id,
-            prompt,
-            images: draft.images ?? [],
-            title,
-            targetId: draft.targetId,
-            captainId: draft.captainId ?? null,
-            model: model?.id ?? null,
-            requester,
-            secrets: yield* secretsFor(
-              member,
-              connection.harness,
-              draft.targetId
-            ),
-          })
-          .pipe(
-            Effect.tapError((error) =>
-              error.startNotAccepted ? notAccepted : Effect.void
-            ),
-            Effect.tapError((error) =>
-              Effect.zipRight(
-                store.append(row, [
-                  {
-                    event: {
-                      _tag: "StateChanged",
-                      state: "failed",
-                      detail: error.message,
-                    },
-                    key: "start-failed",
-                  },
-                ]),
-                store.stop(id)
+        return yield* startOnce({
+          holdReservation: intent === "todo",
+          reserve,
+          insert: (id) =>
+            insert({
+              id,
+              organizationId: member.organizationId,
+              requesterUserId: member.userId,
+              connectionId: connection.id,
+              access: accessKindOf(connection.access),
+              harness: connection.harness,
+              model: model?.id ?? null,
+              modelFallback: model?.fallbackFrom ?? null,
+              title,
+              target,
+              captain,
+              state: "queued",
+              externalId: null,
+              externalUrl: null,
+              source: draft.source,
+              bound: draft.bound,
+              cursor: null,
+            }),
+          replay: (id) =>
+            store.find(member, id).pipe(
+              Effect.flatMap(
+                Option.match({
+                  onNone: () => Effect.die(new Error("run id collided")),
+                  onSome: (existing) => Effect.succeed(viewOf(existing)),
+                })
               )
             ),
-            Effect.mapError(rejected)
-          );
-        yield* store.attach(id, external);
-        yield* delivered;
-        const attached = {
-          ...row,
-          externalId: external.id,
-          externalUrl: external.url,
-        };
-        yield* Match.value(route.transport).pipe(
-          Match.whenOr("stream", "poll", () => store.wake(id)),
-          Match.when("push", () => store.stop(id)),
-          Match.when("link", () => sessionLinks.expect(attached)),
-          Match.exhaustive
-        );
-        if (connection.status === "broken") {
-          yield* connections.mark(connection.id, "ok");
-        }
-        return viewOf(attached);
+          start: (row, id) =>
+            Effect.gen(function* () {
+              const { prompt, delivered, notAccepted } = yield* todoInbox(
+                intent,
+                member,
+                id,
+                row,
+                draft
+              );
+              yield* store.append(row, [
+                {
+                  event: {
+                    _tag: "UserMessage",
+                    messageId: yield* makeId("arev"),
+                    text: prompt,
+                    images: draft.images,
+                    by: requester.name,
+                    via: "avazal",
+                  },
+                  key: "prompt",
+                },
+              ]);
+              const external = yield* client
+                .start({
+                  requestId: id,
+                  prompt,
+                  images: draft.images ?? [],
+                  title,
+                  targetId: draft.targetId,
+                  captainId: draft.captainId ?? null,
+                  model: model?.id ?? null,
+                  requester,
+                  secrets: yield* secretsFor(
+                    member,
+                    connection.harness,
+                    draft.targetId
+                  ),
+                })
+                .pipe(
+                  Effect.tapError((error) =>
+                    error.startNotAccepted ? notAccepted : Effect.void
+                  ),
+                  Effect.tapError((error) =>
+                    Effect.zipRight(
+                      store.append(row, [
+                        {
+                          event: {
+                            _tag: "StateChanged",
+                            state: "failed",
+                            detail: error.message,
+                          },
+                          key: "start-failed",
+                        },
+                      ]),
+                      store.stop(id)
+                    )
+                  ),
+                  Effect.mapError(rejected)
+                );
+              yield* store.attach(id, external);
+              yield* delivered;
+              const attached = {
+                ...row,
+                externalId: external.id,
+                externalUrl: external.url,
+              };
+              yield* Match.value(route.transport).pipe(
+                Match.whenOr("stream", "poll", () => store.wake(id)),
+                Match.when("push", () => store.stop(id)),
+                Match.when("link", () => sessionLinks.expect(attached)),
+                Match.exhaustive
+              );
+              if (connection.status === "broken") {
+                yield* connections.mark(connection.id, "ok");
+              }
+              return viewOf(attached);
+            }),
+        });
       });
 
     const start = Effect.fn("RunControl.start")(function* (

@@ -9,10 +9,10 @@ import {
 import { OrganizationBrand } from "@avazal/auth/organizations/organization-brand";
 import { OrganizationDeletion } from "@avazal/auth/organizations/organization-deletion";
 import { BillingOff } from "@avazal/billing/ports/billing";
-import { CryptoLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfigLive } from "@avazal/db/config";
+import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto";
 import { mailAccount } from "@avazal/db/schema";
+import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { EmailLive } from "@avazal/email";
 import { EmailConfigLive } from "@avazal/email/config";
 import { MailProvider } from "@avazal/mail/ports/mail-provider";
@@ -65,7 +65,7 @@ const ProbeLive = GmailProviderLive.pipe(
   Layer.provideMerge(
     Layer.mergeAll(GmailConfigLive, GmailQuotaLive, FetchHttpClient.layer)
   ),
-  Layer.provideMerge(CryptoLive),
+  Layer.provideMerge(WorkspaceCryptoLive),
   Layer.provideMerge(DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)))
 );
 

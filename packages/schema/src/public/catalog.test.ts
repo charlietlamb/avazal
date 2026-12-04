@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { asksFirst } from "@avazal/agent-api/asks-first";
 import { HttpApi } from "@effect/platform";
 import { Option } from "effect";
 import { isTargetScope } from "../agents/agent-scopes";
 import {
   agentOperations,
-  asksFirst,
   operationName,
   operationNamed,
   type PublicOperation,
@@ -14,6 +14,7 @@ import {
 } from "./catalog";
 import { PublicConversation } from "./conversations";
 import { PublicDocument } from "./documents";
+import { RUN_STATUS_PATH } from "./endpoints";
 import { PublicEvent } from "./events";
 import { PublicList } from "./lists";
 import { PublicMessage } from "./messages";
@@ -284,9 +285,16 @@ describe("public catalog", () => {
   });
 
   test("every endpoint has its own operation name", () => {
-    const names = endpointPaths().map(operationName);
+    const paths = endpointPaths();
+    const names = paths.map(operationName);
     expect(new Set(names).size).toBe(names.length);
-    expect(namesOf(publicOperations())).toEqual(names.toSorted());
+    expect(paths).toContain(RUN_STATUS_PATH);
+    expect(namesOf(publicOperations())).toEqual(
+      paths
+        .filter((path) => path !== RUN_STATUS_PATH)
+        .map(operationName)
+        .toSorted()
+    );
   });
 
   test("operations from the provider-shaped surface are gone, with no aliases", () => {

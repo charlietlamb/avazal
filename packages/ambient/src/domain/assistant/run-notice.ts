@@ -6,6 +6,7 @@ import type {
   TranscriptPart,
 } from "@avazal/schema/agents/runs/transcript";
 import type { RunNoticeOutcome } from "@avazal/schema/ambient/effects";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 
 const HEADLINE: Readonly<Record<RunNoticeOutcome, string>> = {
   asks: "needs you",
@@ -64,11 +65,15 @@ export const reportText = (transcript: Transcript | null) => {
   const summary =
     transcript === null
       ? undefined
-      : latest(transcript.parts, "Report")?.summary.trim();
+      : (
+          latest(transcript.parts, "Report")?.summary ??
+          latest(transcript.parts, "Text")?.text
+        )?.trim();
   return summary === undefined || summary === "" ? null : summary;
 };
 
-export const runNoticePath = (runId: AgentRunId) => `/agents?run=${runId}`;
+export const runNoticePath = (runId: AgentRunId) =>
+  `${WORKSPACE_PATHS.agents}?run=${runId}`;
 
 export const runNoticeText = (
   run: Pick<RunView, "harness" | "title">,

@@ -24,9 +24,6 @@ const splitPaneOf = (href: string, fileId: ExternalId) => {
     : null;
 };
 
-/* Canvas comments live in the `comments` param. With a pane grid they open in
-   their own split pane beside the canvas; inside that pane, views navigate it
-   and closing closes it. Without a grid they sit in the card's side pane. */
 export function useCommentsPane(fileId: ExternalId) {
   const navigate = useNavigate();
   const router = useRouter();

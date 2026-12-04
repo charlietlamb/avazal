@@ -1,13 +1,13 @@
 import { Button } from "@avazal/ui/components/buttons/button";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { AgentDocsCard } from "@/components/settings/api-keys/agent-docs-card";
 import { ApiKeyRow } from "@/components/settings/api-keys/api-key-row";
 import { ConnectedAppsCard } from "@/components/settings/api-keys/connected-apps-card";
 import { CreateKeyDialog } from "@/components/settings/api-keys/create-key-dialog";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
 import { SettingsSection } from "@/components/settings/layout/settings-section";
 import { useAgentKeys } from "@/settings/api-keys/use-agent-keys";
@@ -28,21 +28,17 @@ export function ApiKeysSection() {
           Create key
         </Button>
       }
-      description="Let agents, scripts and MCP clients work in Avazal as you."
       section="api-keys"
     >
       <SettingsQueryState noun="API keys" query={query}>
         {(keys) => (
-          <SettingsCard
+          <SettingsFrame.Card
             title="Your keys"
             trailing={keys.length === 0 ? undefined : `${keys.length}`}
           >
             {keys.length === 0 ? (
               <List.Empty variant="inline">
                 <EmptyState.Title>No keys yet</EmptyState.Title>
-                <EmptyState.Description>
-                  Create one to connect Claude, Cursor or your own scripts.
-                </EmptyState.Description>
               </List.Empty>
             ) : (
               keys.map((key) => (
@@ -53,7 +49,7 @@ export function ApiKeysSection() {
                 />
               ))
             )}
-          </SettingsCard>
+          </SettingsFrame.Card>
         )}
       </SettingsQueryState>
       <ConnectedAppsCard />

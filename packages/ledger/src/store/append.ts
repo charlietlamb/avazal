@@ -1,0 +1,99 @@
+import { Clock, Effect, Schema } from "effect";
+import type { WriteItem } from "../schema/events-write";
+import { LedgerEvent } from "../schema/ledger-event";
+import type { Outcome, Stored } from "./append-outcomes";
+import { type Appended, appendEvents } from "./append-repository";
+import type { AppendItem, AppendRequest } from "./append-request";
+import type { LedgerDb } from "./ledger-db";
+import { isFuture, type PreparedEvent, prepareEvent } from "./prepare-event";
+import { searchKeys } from "./search-keys";
+import { storeCall } from "./store-call";
+
+const decodeEvent = Schema.decodeUnknown(LedgerEvent);
+
+const storedEvent = (
+  orgId: string,
+  sourceId: string,
+  item: AppendItem,
+  prepared: PreparedEvent,
+  stored: Stored,
+  unseen: ReadonlySet<string>
+) =>
+  decodeEvent({
+    id: prepared.id,
+    seq: stored.seq,
+    organizationId: orgId,
+    sourceId,
+    logicalId: prepared.logicalId,
+    type: item.event.type,
+    subject: item.event.subject,
+    title: item.event.title,
+    occurredAt: stored.occurredAt.toISOString(),
+    receivedAt: stored.receivedAt.toISOString(),
+    timeSource: stored.timeSource,
+    actor: item.event.actor,
+    refs: prepared.refs
+      .filter((ref) => !unseen.has(ref.to))
+      .map((ref) => ({
+        from: prepared.id,
+        to: ref.to,
+        rel: ref.rel,
+        tier: item.refTier,
+        basis: item.basis,
+      })),
+    text: item.event.text,
+    url: item.event.url,
+    data: item.event.data,
+  }).pipe(Effect.orDie);
+
+const writeItemOf = (
+  orgId: string,
+  sourceId: string,
+  item: AppendItem,
+  prepared: PreparedEvent,
+  outcome: Outcome,
+  appended: Appended
+): Effect.Effect<WriteItem> => {
+  if (outcome._tag === "rejected") {
+    return Effect.succeed({ _tag: "rejected", reason: outcome.reason });
+  }
+  const stored = (outcome._tag === "duplicate" && outcome.stored) || {
+    ...prepared,
+    seq: appended.seqs.get(prepared.id) ?? 0,
+  };
+  return Effect.map(
+    storedEvent(orgId, sourceId, item, prepared, stored, appended.unseen),
+    (event) => ({ _tag: outcome._tag, event })
+  );
+};
+
+export const makeAppend =
+  (db: LedgerDb) => (orgId: string, request: AppendRequest) =>
+    Effect.gen(function* () {
+      const receivedAt = new Date(yield* Clock.currentTimeMillis);
+      const keys = yield* searchKeys(orgId);
+      const prepared = yield* Effect.forEach(request.items, (item) =>
+        isFuture(item, receivedAt)
+          ? Effect.succeed(undefined)
+          : prepareEvent(orgId, request.sourceId, item, receivedAt, keys)
+      );
+      const timely = prepared.filter((event) => event !== undefined);
+      const appended = yield* storeCall(() =>
+        appendEvents(db, orgId, request.sourceId, request.mode, timely)
+      );
+      const outcomes = appended.outcomes.values();
+      return yield* Effect.forEach(request.items, (item, index) => {
+        const event = prepared[index];
+        const outcome = event && outcomes.next().value;
+        return event === undefined || outcome === undefined
+          ? Effect.succeed<WriteItem>({ _tag: "rejected", reason: "future" })
+          : writeItemOf(
+              orgId,
+              request.sourceId,
+              item,
+              event,
+              outcome,
+              appended
+            );
+      });
+    });

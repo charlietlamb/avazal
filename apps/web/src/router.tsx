@@ -8,7 +8,6 @@ import { syncMainThreads } from "@/panes/pane-store";
 import { queryClient } from "@/query-client";
 import { routeTree } from "./routeTree.gen";
 
-/* Each split pane runs the app's own routes on a private in-memory history. */
 const createPaneRouter = (href: string) =>
   createRouter({
     routeTree,

@@ -8,12 +8,6 @@ import { SetDraft } from "@avazal/schema/desktop/slack/slack-personal-requests";
 import type { SlackSession } from "@/chat/channels/use-slack-mutation";
 import { askSlack } from "@/lib/desktop/ask-slack";
 
-/*
- * Mirrors a draft's text into Slack through the desktop session. The draft only becomes
- * Slack-owned once Slack confirms, so a failed write never lets an import remove it.
- * Attachments stay in Avazal, so a draft with files but no text clears Slack's copy and
- * stays Avazal-owned.
- */
 export const writeSlackDraft = async (
   session: SlackSession | null,
   conversation: Conversation | undefined,

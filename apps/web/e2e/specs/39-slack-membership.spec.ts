@@ -85,7 +85,7 @@ const directoryId = async (page: Page, externalId: string) => {
 };
 
 const openChat = async (page: Page) => {
-  await page.goto(`/chat?workspace=${workspaceId}`);
+  await page.goto(`/w/chat?workspace=${workspaceId}`);
   await expect(sidebarRow(page, "general")).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
   });
@@ -167,7 +167,7 @@ test("an unjoined public channel opens as a read-only preview and joining adds i
     { enabled: true }
   );
   expect(enabled.status, enabled.text).toBeLessThan(300);
-  await page.goto(`/chat?workspace=${workspaceId}&conversation=${randomId}`);
+  await page.goto(`/w/chat?workspace=${workspaceId}&conversation=${randomId}`);
   await expect(page.getByText("You haven't joined #random")).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
   });

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { matchesQuery, parseSearchQuery } from "@avazal/schema/search/query";
-import { normalise } from "@avazal/schema/search/text";
+import { matchesQuery, parseSearchQuery } from "@avazal/search/search/query";
+import { normalise } from "@avazal/search/search/text";
 import { Effect } from "effect";
 import {
   indexTerms,

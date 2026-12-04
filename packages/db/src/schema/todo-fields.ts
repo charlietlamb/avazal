@@ -1,7 +1,6 @@
-import type {
-  CaptainSnapshot,
-  Target,
-} from "@avazal/schema/agents/runs/harness";
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { organization } from "@avazal/accounts/tables/organizations";
+import type { CaptainSnapshot, Target } from "@avazal/harnesses/schema/harness";
 import {
   AgentHandoffMode,
   type AgentRef,
@@ -24,8 +23,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { agentRun } from "./agents/coding-agents";
-import { organization } from "./auth/organizations";
-import { instant, oneOf, organizationId, sameTenant } from "./columns";
+import { organizationId, sameTenant } from "./columns";
 import { sealed } from "./crypto/columns";
 import { workItem } from "./work-items";
 
@@ -94,6 +92,32 @@ export const todoFieldValue = pgTable(
   ]
 );
 
+export const todoActivity = pgTable(
+  "todo_activity",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: organizationId(),
+    workItemId: uuid("work_item_id").$type<WorkItemId>().notNull(),
+    fieldId: uuid("field_id").notNull(),
+    actorUserId: text("actor_user_id").notNull(),
+    change: sealed("change").notNull(),
+    at: instant("at").notNull(),
+  },
+  (table) => [
+    index("todo_activity_item_idx").on(table.workItemId, table.at, table.id),
+    sameTenant(
+      "todo_activity_field_fk",
+      [table.fieldId, table.organizationId],
+      [todoField.id, todoField.organizationId]
+    ),
+    sameTenant(
+      "todo_activity_item_fk",
+      [table.workItemId, table.organizationId],
+      [workItem.id, workItem.organizationId]
+    ),
+  ]
+);
+
 export const todoViewField = pgTable(
   "todo_view_field",
   {
@@ -127,6 +151,7 @@ export const workItemAgentClaim = pgTable(
     conversationId: text("conversation_id"),
     informedAt: instant("informed_at"),
     deliveryRunId: text("delivery_run_id"),
+    instructions: sealed("instructions"),
     linkedFrom: text("linked_from").notNull(),
     viaUserId: text("via_user_id"),
     links: jsonb("links").$type<readonly ClaimLink[]>().notNull(),

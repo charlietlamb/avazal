@@ -13,8 +13,6 @@ const formBody = (params: Params) =>
     ])
   ).toString();
 
-/* The live scripts post JSON except for the methods Slack only reads as a
-   form; `send` hands back non-ok bodies so a seed can carry on past them. */
 export const slackWebApi = ({
   token,
   apiUrl = "https://slack.com/api",

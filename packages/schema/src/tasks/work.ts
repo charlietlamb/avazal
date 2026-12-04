@@ -1,3 +1,4 @@
+import { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
 import { Schema } from "effect";
 import { ConversationId } from "../chat/ids";
 import { describedId } from "../ids/prefixed-id";
@@ -63,6 +64,12 @@ export const GithubCandidate = Schema.Struct({
   url: Schema.String,
 });
 export type GithubCandidate = typeof GithubCandidate.Type;
+
+export const GithubRepositoryChoice = Schema.Struct({
+  id: GithubRepositoryId,
+  name: Schema.String,
+});
+export type GithubRepositoryChoice = typeof GithubRepositoryChoice.Type;
 
 export const GithubInstallState = Schema.Struct({ state: Schema.UUID });
 

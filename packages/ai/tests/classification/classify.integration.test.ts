@@ -1,13 +1,13 @@
 import { expect } from "bun:test";
 import { BillingOff } from "@avazal/billing/ports/billing";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { mailAccount, mailEvent } from "@avazal/db/schema";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { MailStoreLive } from "@avazal/mail/repositories/mail-store";
 import { SendAs } from "@avazal/mail/services/outbox/send-as";
 import type { MailAccountId } from "@avazal/schema/mail/events";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { AiStore, AiStoreLive } from "../../src/repositories/ai-store";
@@ -70,7 +70,7 @@ const Harness = ClassifierLive.pipe(
       jev.layer
     )
   ),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

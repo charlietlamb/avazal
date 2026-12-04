@@ -1,8 +1,8 @@
 import { ChatReads, ChatReadsLive } from "@avazal/chat/repositories/chat-reads";
-import { CryptoLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfigLive } from "@avazal/db/config";
+import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto";
 import { chatAccount, chatConversation, user } from "@avazal/db/schema";
+import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import {
   ChatWorkspaceId,
   ConversationId,
@@ -19,7 +19,7 @@ const BUDGET_MS = 20;
 const RUNS = 5;
 
 const ReadsLive = ChatReadsLive.pipe(
-  Layer.provideMerge(CryptoLive),
+  Layer.provideMerge(WorkspaceCryptoLive),
   Layer.provideMerge(DatabaseLive),
   Layer.provideMerge(DatabaseConfigLive)
 );

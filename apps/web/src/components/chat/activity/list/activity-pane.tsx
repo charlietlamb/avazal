@@ -5,7 +5,6 @@ import { ActivityPaneHeader } from "@/components/chat/activity/list/activity-pan
 import type { ConversationContent } from "@/components/chat/conversation/conversation-screen";
 import { ConversationStream } from "@/components/chat/conversation/conversation-stream";
 
-// Reads like the conversation screen: scrolling to the newest message marks it read.
 export function ActivityPane({
   content,
   conversation,

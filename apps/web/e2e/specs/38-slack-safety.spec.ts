@@ -1,3 +1,4 @@
+import type { SidebarPage } from "@avazal/schema/chat/api/read";
 import { expect, type Page, test } from "@playwright/test";
 import {
   CHAT_STATE,
@@ -19,11 +20,12 @@ import { toasts } from "../support";
 
 const SETTLE_MS = 1500;
 const SLASH_TOAST = "Slash commands aren't supported in Avazal yet";
-const BROADCAST_TITLE = /^Send @channel to/;
+const BROADCAST_TITLE = /^Send @channel/;
 const LOCKED_TOOLTIP = "Open in Slack to change this";
-const SCHEDULED_SUMMARY = /scheduled/;
+const SCHEDULED_SUMMARY = /^1 message scheduled for /;
 const THUMBS_UP = /^👍 \d+$/;
-const BROADCAST_OPTION = /channel/i;
+const CHANNEL_OPTION = /channel/i;
+const EVERYONE_OPTION = /everyone/i;
 
 interface FakeRequest {
   readonly method: string;
@@ -45,12 +47,13 @@ const settle = (page: Page) => page.waitForTimeout(SETTLE_MS);
 
 let workspaceId = "";
 
-const openSlackChannel = async (page: Page, name: string) => {
-  await expect(async () => {
-    await page.goto(`/chat?workspace=${workspaceId}`);
-    await expect(sidebarLink(page, name)).toBeVisible({ timeout: 3000 });
-  }).toPass({ timeout: SYNC_TIMEOUT_MS });
-  await sidebarLink(page, name).click();
+let generalId = "";
+
+const openSlackGeneral = async (page: Page) => {
+  await page.goto(
+    `/w/chat?workspace=${workspaceId}&conversation=${generalId}&tab=all`
+  );
+  await expect(generalComposer(page)).toBeVisible();
   await expect(page.locator("[data-skeleton]")).toHaveCount(0);
 };
 
@@ -77,6 +80,22 @@ test.beforeAll(async ({ browser }) => {
   const page = await context.newPage();
   await linkSlack(page);
   workspaceId = await slackWorkspaceId(page);
+  const imported = await page.request.put(
+    `/v1/chat/workspaces/${workspaceId}/import`,
+    { data: { mode: "all" } }
+  );
+  expect(imported.ok()).toBe(true);
+  await expect(async () => {
+    const response = await page.request.get("/v1/chat/sidebar", {
+      params: { workspaceId, scope: "imported" },
+    });
+    expect(response.ok()).toBe(true);
+    const { rows }: SidebarPage = await response.json();
+    generalId =
+      rows.find(({ conversation }) => conversation.externalId === SLACK.general)
+        ?.conversation.id ?? "";
+    expect(generalId).not.toBe("");
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await context.close();
 });
 
@@ -89,7 +108,7 @@ test.afterAll(async ({ browser }) => {
 test("e with nothing under the pointer reacts to nothing in Slack", async ({
   page,
 }) => {
-  await openSlackChannel(page, "general");
+  await openSlackGeneral(page);
   await expect(message(page, "Morning all! Standup in 10.")).toBeVisible();
   const mark = await markSlack();
   await page.mouse.move(2, 2);
@@ -130,7 +149,7 @@ test("e with nothing under the pointer reacts to nothing in Slack", async ({
 test("picking an emoji you already reacted with keeps the reaction", async ({
   page,
 }) => {
-  await openSlackChannel(page, "general");
+  await openSlackGeneral(page);
   const target = message(page, "On my way");
   const pill = target.getByRole("button", { name: THUMBS_UP });
   await expect(pill).toHaveAttribute("aria-pressed", "true");
@@ -151,7 +170,7 @@ test("picking an emoji you already reacted with keeps the reaction", async ({
 test("a slash command is refused and keeps the draft, a leading space sends it as text", async ({
   page,
 }) => {
-  await openSlackChannel(page, "general");
+  await openSlackGeneral(page);
   const box = generalComposer(page);
   const mark = await markSlack();
   await box.click();
@@ -178,15 +197,20 @@ test("a slash command is refused and keeps the draft, a leading space sends it a
 test("@channel is only offered in full and asks before notifying everyone", async ({
   page,
 }) => {
-  await openSlackChannel(page, "general");
+  await openSlackGeneral(page);
   const box = generalComposer(page);
+  await clearComposer(page);
+  const list = page.getByRole("listbox");
+  await box.pressSequentially("@everyone");
+  await expect(
+    list.getByRole("option").filter({ hasText: EVERYONE_OPTION })
+  ).toBeVisible();
   await clearComposer(page);
   await box.pressSequentially("@ch");
   await expect(box).toContainText("@ch");
-  const list = page.getByRole("listbox");
   const broadcastOption = list
     .getByRole("option")
-    .filter({ hasText: BROADCAST_OPTION });
+    .filter({ hasText: CHANNEL_OPTION });
   await settle(page);
   await expect(broadcastOption).toHaveCount(0);
   await box.pressSequentially("annel");
@@ -200,6 +224,14 @@ test("@channel is only offered in full and asks before notifying everyone", asyn
   await box.press("Enter");
   const confirm = page.getByRole("dialog").filter({ hasText: BROADCAST_TITLE });
   await expect(confirm).toBeVisible();
+  await expect(
+    confirm.getByText(
+      "Muted conversations and notification pauses still apply."
+    )
+  ).toBeVisible();
+  await confirm.screenshot({
+    path: test.info().outputPath("broadcast-confirm.png"),
+  });
   await confirm.getByRole("button", { name: "Cancel" }).click();
   await expect(confirm).toHaveCount(0);
   await settle(page);
@@ -229,7 +261,7 @@ const browseChannels = async (page: Page) => {
 test("clicking or entering an unjoined channel never joins it, Join does", async ({
   page,
 }) => {
-  await openSlackChannel(page, "general");
+  await openSlackGeneral(page);
   expect(await members(SLACK.random)).not.toContain(SLACK.alice);
   const mark = await markSlack();
   const dialog = await browseChannels(page);
@@ -279,7 +311,7 @@ test("a message scheduled in Slack with an unknown thread can't be edited or sen
   ).then((response) => response.json());
   expect(scheduled.ok, JSON.stringify(scheduled)).toBe(true);
 
-  await openSlackChannel(page, "general");
+  await openSlackGeneral(page);
   const summary = page.getByText(SCHEDULED_SUMMARY);
   await expect(summary).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
   const edit = page.getByRole("button", { name: "Edit", exact: true });

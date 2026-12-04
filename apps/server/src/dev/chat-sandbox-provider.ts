@@ -3,7 +3,7 @@ import type { ChatProviderShape } from "@avazal/chat/ports/chat-provider";
 import { plain } from "@avazal/fixtures/chat-board-builders";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { Transient } from "@avazal/schema/providers/errors";
-import { serverClock } from "@avazal/schema/time/format-date";
+import { serverClock } from "@avazal/search/time/format-date";
 import { importedHistory } from "@avazal/slack/mapping/history/imported-history";
 import { resolveAppAction } from "@avazal/slack/mapping/messages/app-actions";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";

@@ -5,11 +5,13 @@ import {
   AMBIENT_POLICY_VERSION,
   type Classification,
 } from "@avazal/schema/ambient/classification";
-import type {
-  Trigger,
-  TriggerCondition,
+import {
+  type Trigger,
+  type TriggerCondition,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { chatFacts } from "../../src/domain/triggers/facts";
 import {
   aboutTopics,
@@ -35,7 +37,7 @@ const trigger = (
   name: "Bugs",
   scope,
   ownerId: "user_admin",
-  when: { _tag: "Message", conditions },
+  when: whenOf({ _tag: "Message", events: ANY, conditions }),
   routes: [{ _tag: "Thread", mode: "draft" }],
   agent: {
     _tag: "Connected",

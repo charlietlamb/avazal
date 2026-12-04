@@ -1,4 +1,4 @@
-import type { Filter } from "@avazal/schema/filters/filter";
+import type { Filter } from "@avazal/search/filters/filter";
 import type {
   FilterDates,
   FilterField,

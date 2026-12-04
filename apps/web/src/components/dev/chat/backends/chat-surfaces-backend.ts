@@ -17,11 +17,13 @@ import {
 import { draftBookmark } from "@/chat/saved/bookmark-cache";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";
+import { fixtureActivity } from "@/components/dev/chat/backends/fixture-activity";
 import { fixtureAgents } from "@/components/dev/chat/backends/fixture-agents";
 import { fixtureFields } from "@/components/dev/chat/backends/fixture-fields";
 import { FIXTURE_TAB_TITLES } from "@/components/dev/chat/chat-surface-tabs";
 import { audioFixtureHref } from "@/components/dev/chat/fixtures/chat-audio-fixtures";
 import { FIXTURE_MEMBERS } from "@/components/dev/chat/fixtures/chat-fixture-store";
+import { CHAT_FIXTURE_NOW } from "@/components/dev/chat/fixtures/chat-fixtures";
 import {
   FIXTURE_BOOKMARKS,
   FIXTURE_CANVAS,
@@ -36,6 +38,7 @@ import {
   fixtureTaskComments,
   taskComment,
 } from "@/components/dev/chat/fixtures/chat-task-comments-fixture";
+import { FIXTURE_TODO_HISTORY } from "@/components/dev/chat/fixtures/chat-todo-history-fixture";
 import {
   SNIPPET_FILE,
   SNIPPET_HREF,
@@ -97,6 +100,11 @@ export const fixtureSurfacesBackend = (
     [FIXTURE_CANVAS.fileId, FIXTURE_CANVAS_COMMENTS.threads],
   ]);
   let comments = new Map<string, readonly ChatMessage[]>();
+  const started = Date.now();
+  const activity = fixtureActivity(
+    FIXTURE_TODO_HISTORY,
+    () => new Date(CHAT_FIXTURE_NOW.getTime() + Date.now() - started)
+  );
   const commentsOn = (conversationId: ConversationId, itemId: string) =>
     comments.get(itemId) ??
     fixtureTaskComments(conversationId).get(itemId) ??
@@ -275,6 +283,8 @@ export const fixtureSurfacesBackend = (
         hasMore: false,
         nextCursor: null,
       })),
+    fetchTodoActivity: (_conversationId, _fileId, itemId) =>
+      reply(() => activity.read(itemId)),
     fetchTaskComments: (conversationId, _fileId, itemId) =>
       reply(() => ({
         messages: commentsOn(conversationId, itemId),
@@ -367,6 +377,7 @@ export const fixtureSurfacesBackend = (
         if (current === undefined) {
           throw rejected("lists", "That item is gone.");
         }
+        activity.record(current, update);
         return replaceTask({
           ...current,
           values: { ...current.values, [update.fieldId]: update.value },

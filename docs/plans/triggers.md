@@ -1,5 +1,7 @@
 # Triggers
 
+> Workspace doc. The ledger side, and how these triggers move to it, is in the [ledger plan](../ledger/plan.md) §11 and phase 11.
+
 Status: in progress. T1 (shared toolbar), T2 (model, storage, matcher, CRUD API), T2b (label hook) and T3 (dispatch and guardrails) are built; past matches are next. This is the ship plan for **Triggers**, the one kind of rule a person writes in Avazal. Product context, the taxonomy and classification are in [`ambient.md`](ambient.md); the run contract, connections, `RunGate` and runs history are in [`ambient-backend.md`](ambient-backend.md). Design: Paper "avazal premium", page [Final · triggers](https://app.paper.design/file/01M7XEESM8A9PB8AWEJ3SSPFKJ/p-Q-1) (boards 1 · List, 2 · Editor, 3 · History, 4 · In chat, 5 · Empty, 6 · Paused).
 
 ## What a trigger is
@@ -53,7 +55,7 @@ Everything below was checked in code at `93b0a73`. The plan is built on it.
 |---|---|---|
 | Classified input | The ambient label (`Classification` in `packages/schema/src/ambient/`, written by `AmbientClassifier`, `ambient.md`) and the mail `Classifier` | Nothing new classifies. *About* and custom-label conditions compile to `noul` questions that join the **same** `jev.decide` call as the label (below) |
 | Hook point | The `MessageArrivals` port that `ambient.md` adds next to `AppReplies` in `ingest.ts`; for mail, the end of `Classifier.classify` | The matcher runs inside the classify job, right after the label is written. No new port, no second job type for matching |
-| Conditions | `FilterOp` and `TaskFilter`, moved to `packages/schema/src/filters/filter.ts` as `Filter`, with `matchesFilter` moved beside it | `TaskFilter` is deleted in favour of `Filter`; Todo imports the new path. `TriggerCondition` is `Filter` over a closed set of trigger fields |
+| Conditions | `FilterOp` and `TaskFilter`, moved to `packages/search/src/filters/filter.ts` as `Filter`, with `matchesFilter` moved beside it | `TaskFilter` is deleted in favour of `Filter`; Todo imports the new path. `TriggerCondition` is `Filter` over a closed set of trigger fields |
 | Run | `agent_runs`, `RunControl.start`, `RunFeed`, `run-watcher.ts`, `RunCard` thread UI | `agent_runs.trigger_id` (plaintext, indexed) and `RunView.triggerId`. Source stays `ChatThread` (chat) or `Object` (mail thread). No new run table, state or event |
 | Packet | `ambient-backend.md` `MessageRuns.start` and `RunPacket`; `threadQuote` from `message-quote.ts` | `message-quote.ts` moves to `packages/schema/src/agents/runs/message-quote.ts` so web and server build the same quote. `MessageRuns.start` is built in PR T3 for vendor harnesses; `ambient-backend.md` PR 4 adds the hosted branch to the same function |
 | One run per thread | `hashedRunId` + `store.create` `onConflictDoNothing` (`run-ids.ts`, `run-control.ts`) | `triggerRunId(org, triggerId, threadKey)` |
@@ -76,7 +78,7 @@ Everything below was checked in code at `93b0a73`. The plan is built on it.
 | Two search inputs | `TasksSearch` (`components/tasks/tasks-search.tsx`) re-implements `packages/ui/src/components/search-field` | T1: the toolbar's search is `SearchField` with the expand-on-click behaviour; `TasksSearch` is deleted |
 | Two tab rows with counts | `ViewTabs` + `view-tab-button.tsx` beside `packages/ui/src/components/tabs` (`tabs-count.tsx`) | T1: ui `Tabs` gains the overflow fold from `ViewTabs` (`useTabFit`); `ViewTabs` is deleted |
 | Two filter menus | `components/chat/home/filter-menu.tsx` (single choice over `FilterOption`) and `components/tasks/menus/filter-*` | T1: both live in the shared toolbar, as `TableToolbar.Filter` (fields → values → chips) and `TableToolbar.Choice` (single value). The home screen keeps its look |
-| Filter model under tasks | `FilterOp`/`TaskFilter` in `tasks.ts`, matcher in `apps/web` | Landed in T1: one `Filter` in `packages/schema/src/filters/filter.ts`, evaluated by the same pure `matchesFilter` (`filters/matches-filter.ts`) in web and server; `TaskFilter` is deleted |
+| Filter model under tasks | `FilterOp`/`TaskFilter` in `tasks.ts`, matcher in `apps/web` | Landed in T1: one `Filter` in `packages/search/src/filters/filter.ts`, evaluated by the same pure `matchesFilter` (`filters/matches-filter.ts`) in web and server; `TaskFilter` is deleted |
 | Repeated literal lists | `HARNESSES` and `RUN_STATES` in `coding-agents.ts` copy `HarnessId` and `RunState` | T3: the DB checks read `HarnessId.literals` and `RunState.literals`. No trigger list copies them a third time: the agent picker reads `KEY_HARNESSES` |
 | Thread quote on the client only | `message-quote.ts` | T3: moved to `packages/schema`, shared |
 | A second rule model | `ambient.md` planned `ambient_rules` with suggest/auto and one Avazal effect, beside triggers | Removed. Triggers are the one rule model (`ambient.md` → Triggers) |

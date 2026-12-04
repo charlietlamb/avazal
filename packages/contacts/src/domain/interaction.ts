@@ -13,8 +13,6 @@ export interface ThreadMessage {
 
 const MINUTE_MS = 60_000;
 
-/* Messages arrive oldest first. A Replied pairs a counterpart's first
-   message after the user last wrote to them. */
 export const threadInteractions = (
   thread: readonly ThreadMessage[],
   ownerAddresses: readonly string[]
@@ -82,8 +80,6 @@ const accepted = (meeting: Meeting, owners: ReadonlySet<string>) => {
     : owners.has(normalizeAddress(meeting.organizer ?? ""));
 };
 
-/* Attendees of meetings the user accepted. Private events, rooms and
-   meetings with more than 20 attendees add nothing. */
 export const meetingInteractions = (
   meetings: readonly Meeting[],
   ownerAddresses: readonly string[]

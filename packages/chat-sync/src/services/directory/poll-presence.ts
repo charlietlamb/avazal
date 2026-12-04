@@ -2,12 +2,13 @@ import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { dueForPoll } from "@avazal/chat/repositories/members/presence";
 import { RateBudgets } from "@avazal/chat/repositories/rate-budgets";
 import { Database } from "@avazal/db/client";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { ChatJobs } from "../chat-jobs";
 import { ProviderAccess, type SyncError } from "../connections/provider-access";
-import { SyncStore } from "../sync-store";
+import { refreshDnd } from "../reconcile/dnd-refresh";
+import { SyncStore, type SyncWorkspace } from "../sync-store";
 
 const POLL_SLOT = Duration.seconds(20);
 const PER_SLOT = 8;
@@ -69,11 +70,11 @@ export const PresencePollLive = Layer.effect(
         Effect.withSpan("PresencePoll.request")
       );
 
-    const poll = (workspaceId: ChatWorkspaceId) =>
+    const pollWatched = (workspace: SyncWorkspace) =>
       Effect.gen(function* () {
-        const workspace = yield* store.workspace(workspaceId);
+        const workspaceId = workspace.id;
         const [account] = yield* store.activeAccounts(workspaceId);
-        if (Option.isNone(workspace) || account === undefined) {
+        if (account === undefined) {
           return;
         }
         const now = new Date(yield* Clock.currentTimeMillis);
@@ -83,10 +84,8 @@ export const PresencePollLive = Layer.effect(
         if (due.length === 0) {
           return;
         }
-        const page = yield* access.asAccount(
-          workspace.value,
-          account.id,
-          (session) => session.presence(due)
+        const page = yield* access.asAccount(workspace, account.id, (session) =>
+          session.presence(due)
         );
         yield* Option.match(page, {
           onNone: () => Effect.void,
@@ -103,7 +102,18 @@ export const PresencePollLive = Layer.effect(
             Effect.logWarning("presence poll skipped").pipe(
               Effect.annotateLogs({ reason: error.reason })
             ),
-        }),
+        })
+      );
+
+    const poll = (workspaceId: ChatWorkspaceId) =>
+      Effect.gen(function* () {
+        const workspace = yield* store.workspace(workspaceId);
+        if (Option.isNone(workspace)) {
+          return;
+        }
+        yield* refreshDnd(db, access, chatStore, workspace.value);
+        yield* pollWatched(workspace.value);
+      }).pipe(
         Effect.withSpan("PresencePoll.poll"),
         Effect.annotateLogs({ workspaceId })
       );

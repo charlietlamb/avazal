@@ -1,13 +1,14 @@
 import type {
   ReportRoute,
   TriggerScope,
-  TriggerWhen,
+  WhenSources,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { cn } from "@avazal/ui/lib/utils";
 import { agentName } from "@/components/triggers/pills/agent-icon";
 import { ruleParts } from "@/triggers/rule-sentence";
 import type { ShownAgent } from "@/triggers/shown-agent";
 import { useTriggerFields } from "@/triggers/use-trigger-meta";
+import { useWhenOptions } from "@/triggers/use-when-options";
 
 export function RuleSentence({
   agent,
@@ -20,13 +21,15 @@ export function RuleSentence({
   readonly className?: string;
   readonly routes?: readonly ReportRoute[];
   readonly scope: TriggerScope;
-  readonly when: TriggerWhen;
+  readonly when: WhenSources;
 }) {
   const { byId, names } = useTriggerFields(scope);
+  const { repository } = useWhenOptions(scope).names;
   const parts = ruleParts({
     agent: agentName(agent),
     fields: byId,
     names,
+    repository,
     routes,
     when,
   });

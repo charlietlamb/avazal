@@ -112,7 +112,7 @@ for (const theme of ["light", "dark"] as const) {
   test.describe(theme, () => {
     test.beforeEach(async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme });
-      await page.goto("/agents");
+      await page.goto("/w/agents");
       await removeAllKeys(page);
     });
 
@@ -255,7 +255,7 @@ for (const theme of ["light", "dark"] as const) {
     }, info) => {
       await serveConnections(page, () => []);
       await serveDevices(page, []);
-      await page.goto("/settings/coding-agents");
+      await page.goto("/w/settings/coding-agents");
       await expect(page.getByText("No agents connected yet.")).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Connect an agent" })
@@ -276,7 +276,7 @@ for (const theme of ["light", "dark"] as const) {
       );
       await serveConnections(page, () => [expired]);
       await serveSignIn(page);
-      await page.goto("/settings/coding-agents");
+      await page.goto("/w/settings/coding-agents");
       const row = page.locator(`[data-credential="${expired.id}"]`);
       await expect(row.getByText("Sign-in expired")).toBeVisible();
       await page.screenshot({
@@ -308,7 +308,7 @@ for (const theme of ["light", "dark"] as const) {
     }, info) => {
       await serveConnections(page, () => [connection("claude", device(false))]);
       await serveDevices(page, [mac(false)]);
-      await page.goto("/settings/coding-agents");
+      await page.goto("/w/settings/coding-agents");
       const computer = page.locator("[data-device=adev_e2e]");
       await expect(computer).toContainText("Offline");
       await expect(page.locator("[data-device-cli=claude]")).toContainText(
@@ -350,7 +350,7 @@ for (const theme of ["light", "dark"] as const) {
         }),
       ]);
       await serveDevices(page, [mac(true, LONG_MAC_NAME)]);
-      await page.goto("/settings/coding-agents");
+      await page.goto("/w/settings/coding-agents");
       await expect(page.locator("[data-credential]")).toHaveCount(7);
       const name = page
         .locator("[data-device=adev_e2e]")
@@ -371,7 +371,7 @@ for (const theme of ["light", "dark"] as const) {
       const capy = connection("capy", { _tag: "Key", hint: "••••b7e1" });
       const linked = connection("claude", device(false));
       await serveConnections(page, () => [linked, capy]);
-      await page.goto("/agents");
+      await page.goto("/w/agents");
       const prompt = page.locator("#prompt");
       await prompt.fill("fix invite links");
       const picker = page.getByRole("button", {
@@ -451,7 +451,7 @@ for (const theme of ["light", "dark"] as const) {
       await serveRuns(page, LIVE_ROUTES.map(liveRun));
       for (const route of LIVE_ROUTES) {
         const run = liveRun(route);
-        await page.goto(`/agents?run=${run.id}`);
+        await page.goto(`/w/agents?run=${run.id}`);
         await expect(
           page.getByRole("heading", { name: run.title })
         ).toBeVisible();

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   chatAccount,
   documentBinding,
@@ -8,12 +8,12 @@ import {
   documentRevision,
   fileNode,
 } from "@avazal/db/schema";
+import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import {
   DocumentId,
   DocumentNotFound,
 } from "@avazal/schema/documents/documents";
-import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Stream } from "effect";
 import { Documents } from "../src/documents";
@@ -186,7 +186,7 @@ test(
         );
       }).pipe(
         Effect.provide(
-          CryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase))
+          WorkspaceCryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase))
         )
       )
     ),

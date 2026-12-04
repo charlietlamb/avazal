@@ -113,7 +113,7 @@ export function TriggerEditFrame({
                 <Link
                   params={{ triggerId: trigger.id }}
                   search={id === "runs" ? { tab: "runs" } : {}}
-                  to="/settings/triggers/$triggerId"
+                  to="/w/settings/triggers/$triggerId"
                 />
               }
               role="tab"
@@ -141,7 +141,7 @@ export function TriggerEditFrame({
       {children}
       <DeleteTriggerDialog
         onClose={() => setRemoving(null)}
-        onDeleted={() => navigate({ to: "/settings/triggers" })}
+        onDeleted={() => navigate({ to: "/w/settings/triggers" })}
         trigger={removing}
       />
     </TriggersFrame>

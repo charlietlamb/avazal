@@ -65,7 +65,6 @@ const emojiHeading = (
   };
 };
 
-/* Rows and offsets are read here, outside the compiled components, so the React Compiler cannot cache a stale window. */
 export function useEmojiPicker(onPick: (name: string) => void) {
   const { capabilities, emoji, workspaceName } = useChatDirectory();
   const open = useOpenLink();

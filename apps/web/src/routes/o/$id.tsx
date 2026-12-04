@@ -36,16 +36,16 @@ const fullView = async (
 ) => {
   switch (destination._tag) {
     case "Home":
-      return redirect({ to: "/", replace: true });
+      return redirect({ to: "/w", replace: true });
     case "Thread":
       return redirect({
-        to: "/",
+        to: "/w",
         search: { thread: destination.id },
         replace: true,
       });
     case "Event":
       return redirect({
-        to: "/calendar",
+        to: "/w/calendar",
         search: { event: destination.id },
         replace: true,
       });
@@ -56,12 +56,12 @@ const fullView = async (
     case "Issue": {
       const href = await issueUrl(objectUrl(destination.id)).catch(() => null);
       return href === null
-        ? redirect({ to: "/", replace: true })
+        ? redirect({ to: "/w", replace: true })
         : redirect({ href, replace: true });
     }
     default:
       return redirect({
-        to: "/chat",
+        to: "/w/chat",
         search: validateChatSearch({
           conversation: destination.id,
           message,

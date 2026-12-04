@@ -29,6 +29,28 @@ describe("isLoopbackRequest", () => {
     );
   });
 
+  test("accepts RFC 6761 .localhost names such as the e2e product hosts", () => {
+    expect(
+      isLoopbackRequest(
+        devRequest(`http://api.localhost:3003${SIGN_IN}`, {
+          origin: "http://www.localhost:3005",
+          "x-forwarded-host": "www.localhost:3005",
+        })
+      )
+    ).toBe(true);
+  });
+
+  test("rejects a public host that only contains localhost", () => {
+    expect(
+      isLoopbackRequest(
+        devRequest(`http://127.0.0.1:3003${SIGN_IN}`, {
+          origin: "http://www.localhost.evil.test",
+          "x-forwarded-host": "evillocalhost:3005",
+        })
+      )
+    ).toBe(false);
+  });
+
   test("rejects a tunnel host forwarded by the web proxy", () => {
     expect(
       isLoopbackRequest(

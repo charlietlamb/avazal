@@ -8,6 +8,7 @@ import {
   LINK_TICKET_PATH,
 } from "@avazal/schema/desktop/bridge";
 import type { LinkRequest, SignInFlow } from "@avazal/schema/desktop/desktop";
+import { desktopWorkspaceHref } from "@avazal/schema/public/workspace-path";
 import { Either, Option, Schema } from "effect";
 import { net, shell } from "electron";
 import { absorbCookies, apiHeaders } from "./api-session";
@@ -63,7 +64,7 @@ export const parseDeepLink = (
   }
   const path = url.searchParams.get("path");
   if (route === DESKTOP_OPEN_PATH && path !== null && APP_PATH.test(path)) {
-    return { kind: "open", path };
+    return { kind: "open", path: desktopWorkspaceHref(path) };
   }
   return UNKNOWN;
 };

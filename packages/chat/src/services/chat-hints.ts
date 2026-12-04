@@ -1,4 +1,4 @@
-import { Listener } from "@avazal/db/listen";
+import { Listener } from "@avazal/db-client/listener";
 import type { ChatHint } from "@avazal/schema/chat/chat";
 import {
   Context,
@@ -18,6 +18,10 @@ import {
   type RealtimeSignal,
 } from "../domain/realtime";
 import { CHAT_EVENTS_CHANNEL } from "../repositories/chat-events";
+import {
+  NOTICE_RELEASE_CHANNEL,
+  NoticeRelease,
+} from "../repositories/notices/notice-claims";
 
 export type ChatHintSignal =
   | Extract<ChatHint, { _tag: "Changed" | "Resync" }>
@@ -43,9 +47,14 @@ const decodeFrom = (
         _tag: "Notification" as const,
         ...notification,
       }));
+const decodeRelease = Schema.decodeUnknownOption(NoticeRelease);
 const HINT_BUFFER = 1024;
 
 export interface ChatHintsShape {
+  readonly noticeReleases: (
+    organizationId: string,
+    userId: string
+  ) => Effect.Effect<Stream.Stream<string>, never, Scope.Scope>;
   readonly subscribe: (
     organizationId: string
   ) => Effect.Effect<Stream.Stream<ChatHintSignal>, never, Scope.Scope>;
@@ -88,15 +97,27 @@ export const ChatHintsLive = Layer.scoped(
   Effect.gen(function* () {
     const listener = yield* Listener;
     const hub = yield* PubSub.sliding<Published>(HINT_BUFFER);
+    const releases =
+      yield* PubSub.sliding<typeof NoticeRelease.Type>(HINT_BUFFER);
     const runtime = yield* Effect.runtime<never>();
-    const publish = (channel: string, payload: string | undefined) =>
-      Option.match(decodeFrom(channel, payload), {
-        onNone: () => undefined,
-        onSome: (hint) => Runtime.runFork(runtime)(PubSub.publish(hub, hint)),
-      });
+    const publish = (channel: string, payload: string | undefined) => {
+      if (channel === NOTICE_RELEASE_CHANNEL) {
+        Option.map(decodeRelease(payload), (release) =>
+          Runtime.runFork(runtime)(PubSub.publish(releases, release))
+        );
+        return;
+      }
+      Option.map(decodeFrom(channel, payload), (hint) =>
+        Runtime.runFork(runtime)(PubSub.publish(hub, hint))
+      );
+    };
 
     yield* listener.listen({
-      channels: [CHAT_EVENTS_CHANNEL, CHAT_REALTIME_CHANNEL],
+      channels: [
+        CHAT_EVENTS_CHANNEL,
+        CHAT_REALTIME_CHANNEL,
+        NOTICE_RELEASE_CHANNEL,
+      ],
       onNotification: publish,
       onReconnect: PubSub.publish(hub, RESYNC),
     });
@@ -108,6 +129,24 @@ export const ChatHintsLive = Layer.scoped(
         )
       );
 
-    return ChatHints.of({ subscribe, subscribeAll: subscribe() });
+    const noticeReleases: ChatHintsShape["noticeReleases"] = (
+      organizationId,
+      userId
+    ) =>
+      Effect.map(PubSub.subscribe(releases), (queue) =>
+        Stream.fromQueue(queue).pipe(
+          Stream.filter(
+            (release) =>
+              release.organizationId === organizationId &&
+              release.userId === userId
+          ),
+          Stream.map((release) => release.noticeId)
+        )
+      );
+    return ChatHints.of({
+      noticeReleases,
+      subscribe,
+      subscribeAll: subscribe(),
+    });
   })
 );

@@ -33,7 +33,6 @@ import { useOpenTab } from "@/tabs/navigation/use-open-tab";
 const hasDirectory = (capabilities: ChatCapabilities) =>
   capabilities.canvases || capabilities.lists;
 
-/* Waits for the first load's own requests so the directory never competes with them. */
 const whenQuiet = (queryClient: QueryClient, run: () => void) => {
   let cancel = whenIdle(function check() {
     if (queryClient.isFetching() === 0) {
@@ -124,7 +123,9 @@ const placeGroups = ({
   chatViewsGroup((id) => {
     const view = chatCommandView(id);
     if (view !== null) {
-      navigate({ to: "/chat", search: searchFor(view) }).catch(() => undefined);
+      navigate({ to: "/w/chat", search: searchFor(view) }).catch(
+        () => undefined
+      );
     }
   }),
   ...connections.flatMap((connection, index) => {
@@ -155,7 +156,7 @@ const placeGroups = ({
               ])
             ),
             directory,
-            open: (search) => navigate({ to: "/chat", search }),
+            open: (search) => navigate({ to: "/w/chat", search }),
             titleOf: (conversation) => conversationTitle(conversation, members),
             workspaceId: connection.workspace.id,
           })),

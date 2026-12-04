@@ -1,13 +1,13 @@
-import { Database } from "@avazal/db/client";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import type { KeyDestroyed, KeyUnavailable } from "../errors";
 import { DataKeyId } from "../keys/data-keys/data-key-id";
 import { Keyring } from "../keys/keyring";
-import { KeyScope } from "../scopes/scope";
+import { isLedgerScope, KeyScope } from "../scopes/scope";
 import type { ScopeKeys } from "../scopes/scope-keys";
 import { holdsScope, type SealedRegistry } from "../sealing/sealed-registry";
 import type { AnySealedTable } from "../sealing/sealed-table";
 import { type OldKey, planRotation, RotationStep } from "./rotation-plan";
+import { SealedDatabase } from "./sealed-database";
 import { referencesKey, resealBatch } from "./table-reseal";
 
 export const RotationTicket = Schema.Struct({
@@ -39,7 +39,7 @@ export const KeyRotationLive = (registry: SealedRegistry) =>
     KeyRotation,
     Effect.gen(function* () {
       const keyring = yield* Keyring;
-      const db = yield* Database;
+      const db = yield* SealedDatabase;
 
       const tablesOf = (scope: KeyScope) =>
         registry.tables.filter((spec) => holdsScope(spec.scope[1], scope));
@@ -116,9 +116,11 @@ export const KeyRotationLive = (registry: SealedRegistry) =>
             now,
             resealed,
             referenced: resealed === 0 && (yield* referenced(ticket)),
-            retained: registry.blobs.some((blob) =>
-              holdsScope(blob.scope, ticket.scope)
-            ),
+            retained:
+              isLedgerScope(ticket.scope) ||
+              registry.blobs.some((blob) =>
+                holdsScope(blob.scope, ticket.scope)
+              ),
           });
           if (plan._tag === "Report") {
             return plan.step;

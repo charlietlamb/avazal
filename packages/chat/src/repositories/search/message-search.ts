@@ -12,12 +12,12 @@ import {
   isBlankQuery,
   parseSearchQuery,
   type SearchQuery,
-} from "@avazal/schema/search/query";
+} from "@avazal/search/search/query";
 import {
   indexedPrefix,
   isIndexedWord,
   normalise,
-} from "@avazal/schema/search/text";
+} from "@avazal/search/search/text";
 import {
   and,
   count,

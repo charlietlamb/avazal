@@ -9,11 +9,12 @@ import { Probability } from "@avazal/schema/ai/probability";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import {
-  FITS_PROMPT,
   type Trigger,
   type TriggerCondition,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { reachesJev } from "../../src/domain/ambient/chat-input";
 import {
   asksModel,
@@ -72,13 +73,17 @@ describe("decided labels", () => {
 
   const trigger = (
     id: string,
-    when: readonly [TriggerCondition, ...TriggerCondition[]]
+    when: readonly [TriggerCondition, ...TriggerCondition[]],
+    fitsPrompt = false
   ): Trigger => ({
     id: TriggerId.make(`trg_${id}`),
     name: id,
     scope: "team",
     ownerId: "user_a",
-    when: { _tag: "Message", conditions: when },
+    when: whenOf(
+      { _tag: "Message", events: ANY, conditions: when },
+      fitsPrompt
+    ),
     routes: [{ _tag: "Thread", mode: "draft" }],
     agent: null,
     prompt: "Look into it",
@@ -151,13 +156,17 @@ describe("a trigger's own words", () => {
   };
   const trigger = (
     id: string,
-    when: readonly [TriggerCondition, ...TriggerCondition[]]
+    when: readonly [TriggerCondition, ...TriggerCondition[]],
+    fitsPrompt = false
   ): Trigger => ({
     id: TriggerId.make(`trg_${id}`),
     name: id,
     scope: "team",
     ownerId: "user_a",
-    when: { _tag: "Message", conditions: when },
+    when: whenOf(
+      { _tag: "Message", events: ANY, conditions: when },
+      fitsPrompt
+    ),
     routes: [{ _tag: "Thread", mode: "draft" }],
     agent: { _tag: "Avazal" },
     prompt: words,
@@ -179,8 +188,8 @@ describe("a trigger's own words", () => {
     prompts: [words],
     topics: ["checkout"],
     triggers: [
-      trigger("words", [where, FITS_PROMPT]),
-      trigger("both", [where, topic, FITS_PROMPT]),
+      trigger("words", [where], true),
+      trigger("both", [where, topic], true),
       trigger("topic", [where, topic]),
       trigger("place", [where]),
     ],
@@ -234,6 +243,8 @@ describe("a trigger's own words", () => {
   const arrival = (text: string, ownApp = false): ChatArrival => ({
     author: { memberId: "U_a", groupIds: [], orgId: null, kind: "teammate" },
     edited: false,
+    files: false,
+    mentioned: [],
     ownApp,
     place: {
       conversationId: "chcv_a",
@@ -275,7 +286,7 @@ describe("a trigger's own words", () => {
   });
 
   test("a trigger judging its words does not fire on a fallback label", () => {
-    const fits = trigger("fits", [where, FITS_PROMPT]);
+    const fits = trigger("fits", [where], true);
     expect(matchLabel([fits], fallbackLabel(ref), undefined, facts)).toEqual(
       []
     );

@@ -20,8 +20,9 @@ import {
   Calendars,
   type StoredCalendar,
 } from "../repositories/calendars";
+import { hashChannelToken } from "./calendar-channels";
 import { CalendarJobs } from "./calendar-jobs";
-import { hashChannelToken, makeCalendarResources } from "./calendar-resource";
+import { makeCalendarResources } from "./calendar-resource";
 
 export interface CalendarPush {
   readonly channelId: string;
@@ -39,7 +40,6 @@ const sameHash = (token: string | undefined, hash: string | null) =>
 
 type JobResult = Effect.Effect<void, RateLimited | Transient>;
 
-/* One day after a window listing, its far edge is a day short of 180 days. */
 const EXTEND_BEFORE = Duration.days(179);
 
 export interface CalendarSyncShape {

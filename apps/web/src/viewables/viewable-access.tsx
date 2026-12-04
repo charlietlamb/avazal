@@ -34,7 +34,7 @@ function AccessState({
     >
       <AccessCard className="items-center text-center shadow-none">
         <SharedMarkTile>{mark}</SharedMarkTile>
-        <h1 className="pt-5 font-semibold text-ink text-subject tracking-[-0.01em]">
+        <h1 className="pt-5 font-semibold text-ink text-subject tracking-title">
           {title}
         </h1>
         <p className="max-w-80 pt-1.5 text-ink-muted text-message">{body}</p>
@@ -45,7 +45,6 @@ function AccessState({
   );
 }
 
-/* Paper A1: signed in without access. One ask, then a quiet confirmation; never the title. */
 export function ViewableNoAccess({ id }: { readonly id: string }) {
   const user = useSessionUser();
   const send = useSendAccessRequest();
@@ -56,7 +55,7 @@ export function ViewableNoAccess({ id }: { readonly id: string }) {
         action={
           <Link
             className={cn(buttonVariants({ variant: "line" }), FULL)}
-            to="/"
+            to="/w"
           >
             Go to Avazal
           </Link>

@@ -5,16 +5,17 @@ import {
 } from "@avazal/agents/repositories/connections";
 import { RunStore, RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
-import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import type { ChatChange } from "@avazal/chat/domain/changes";
 import {
   ChatAccounts,
   ChatAccountsLive,
 } from "@avazal/chat/repositories/accounts/chat-accounts";
 import { ChatStore, ChatStoreLive } from "@avazal/chat/repositories/chat-store";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { ambientFeedback, chatConversation } from "@avazal/db/schema";
+import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { Probability } from "@avazal/schema/ai/probability";
 import type {
@@ -33,12 +34,13 @@ import {
   type Trigger,
   type TriggerConditions,
   type TriggerScope,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
-import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
+import { RunWakeLive } from "@avazal/triggers/runs/run-wake";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { FetchHttpClient } from "@effect/platform";
 import { and, eq } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer } from "effect";
@@ -69,7 +71,7 @@ const PastMatchesTestLive = Layer.mergeAll(
       )
     )
   ),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
   Layer.provide(
     Layer.setConfigProvider(
@@ -257,7 +259,7 @@ const addTrigger = (owner: Member, scope: TriggerScope, when = BUGS) =>
     return yield* (yield* Triggers).create(owner, {
       name: "Bugs",
       scope,
-      when: { _tag: "Message", conditions: when },
+      when: whenOf({ _tag: "Message", events: ANY, conditions: when }),
       agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
       prompt: "Find the cause.",
     });
@@ -272,6 +274,7 @@ const matchesFor = (
   Effect.flatMap(PastMatches, (matches) =>
     matches.list(viewer, {
       when,
+      fitsPrompt: false,
       ...(triggerId === undefined ? {} : { triggerId }),
       ...(sensitivity === undefined ? {} : { sensitivity }),
     })
@@ -302,7 +305,7 @@ it.live(PastMatchesTestLive, 60_000)("past matches", (it) => {
         ).toEqual(["1.1"]);
 
         const [first] = yield* Effect.flatMap(PastMatches, (matches) =>
-          matches.list(member, { when: BUGS })
+          matches.list(member, { when: BUGS, fitsPrompt: false })
         );
         expect(first).toMatchObject({
           excerpt: "Checkout fails for EU cards",
@@ -397,7 +400,9 @@ it.live(PastMatchesTestLive, 60_000)("past matches", (it) => {
         yield* scored("4.4", 0.5);
         const matches = yield* PastMatches;
 
-        expect(yield* matches.levels(admin, { when: BUGS })).toEqual({
+        expect(
+          yield* matches.levels(admin, { when: BUGS, fitsPrompt: false })
+        ).toEqual({
           strict: 1,
           standard: 3,
           relaxed: 3,
@@ -431,6 +436,7 @@ it.live(PastMatchesTestLive, 60_000)("past matches", (it) => {
         const levels = (when: TriggerConditions, triggerId?: Trigger["id"]) =>
           matches.levels(admin, {
             when,
+            fitsPrompt: false,
             ...(triggerId === undefined ? {} : { triggerId }),
           });
 

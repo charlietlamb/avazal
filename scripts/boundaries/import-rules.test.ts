@@ -1,0 +1,99 @@
+import { describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { escapingImports } from "./escaping-imports";
+import { lintFixtures } from "./lint-fixtures";
+import { workspace } from "./workspace";
+
+const { denied, ledger, root } = workspace;
+
+const deniedImports = [
+  "@avazal/db",
+  "@avazal/db/schema/chat/x",
+  "@avazal/schema/public/catalog",
+  "@avazal/workspace-auth/server",
+  "../../../packages/db/src/schema",
+  "../../../../apps/web/src/main",
+  ...denied.map(({ name }) => `${name}/x`),
+];
+const allowedImports = [
+  "@avazal/db-client/make-database",
+  "@avazal/ui/lib/utils",
+  "@avazal/crypto/scopes/scope",
+  "@avazal/agent-api/mcp-handler",
+  "effect",
+  "./sibling",
+  "../src/sibling",
+];
+
+const source = (specifier: string) =>
+  `import { x } from "${specifier}";\n\nexport const y = x;\n`;
+const deniedFile = (index: number) => `packages/ledger/src/denied-${index}.ts`;
+const allowedFile = (index: number) =>
+  `packages/ledger/src/allowed-${index}.ts`;
+
+const result = lintFixtures({
+  ...Object.fromEntries(
+    deniedImports.map((specifier, i) => [deniedFile(i), source(specifier)])
+  ),
+  ...Object.fromEntries(
+    allowedImports.map((specifier, i) => [allowedFile(i), source(specifier)])
+  ),
+  "apps/ledger-web/src/denied.ts": source("@avazal/db/schema/chat/x"),
+  "apps/web/src/workspace.ts": source("@avazal/db/schema/chat/x"),
+  "packages/db/src/workspace.ts": source("@avazal/schema/x"),
+});
+
+describe("ledger import rules", () => {
+  test("a ledger file importing @avazal/db/schema/chat/x fails", () => {
+    expect(result.exitCode).not.toBe(0);
+    expect(result.output).toContain("lint/style/noRestrictedImports");
+    expect(result.flagged).toContain(deniedFile(1));
+  });
+
+  test("denies every workspace package and every relative escape", () => {
+    const missed = deniedImports.filter(
+      (_, i) => !result.flagged.includes(deniedFile(i))
+    );
+    expect(missed).toEqual([]);
+  });
+
+  test("allows allowlisted packages, externals and local imports", () => {
+    const wrong = allowedImports.filter((_, i) =>
+      result.flagged.includes(allowedFile(i))
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  test("applies to apps/ledger-* and only to the ledger trees", () => {
+    expect(result.flagged).toContain("apps/ledger-web/src/denied.ts");
+    expect(result.flagged).not.toContain("apps/web/src/workspace.ts");
+    expect(result.flagged).not.toContain("packages/db/src/workspace.ts");
+  });
+});
+
+describe("ledger relative imports", () => {
+  test("ledger sources import nothing outside the ledger trees", () => {
+    expect(
+      escapingImports(
+        root,
+        ledger.map(({ dir }) => dir)
+      )
+    ).toEqual([]);
+  });
+
+  test("detects relative imports that leave the ledger trees", () => {
+    const dir = mkdtempSync(join(tmpdir(), "escaping-imports-"));
+    mkdirSync(join(dir, "packages/ledger/src"), { recursive: true });
+    writeFileSync(
+      join(dir, "packages/ledger/src/a.ts"),
+      'import { a } from "./b";\nimport { c } from "../../db/src/c";\n'
+    );
+    const escaping = escapingImports(dir, ["packages/ledger"]);
+    rmSync(dir, { force: true, recursive: true });
+    expect(escaping).toEqual([
+      "packages/ledger/src/a.ts imports ../../db/src/c",
+    ]);
+  });
+});

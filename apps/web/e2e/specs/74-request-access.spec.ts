@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { PRODUCT_TITLE } from "../../src/lib/site/public-site";
 import { stackQuery } from "../support";
 
 const SHOTS = process.env.REQUEST_ACCESS_SHOTS;
@@ -70,7 +71,7 @@ test("E-13 RA-06: a waitlisted user requests access, and approval flips the page
   browser,
 }) => {
   const { email, page } = await waitlisted(browser, "ra-06");
-  await page.goto("/");
+  await page.goto("/w");
   await expect(
     page.getByRole("heading", { name: "Request access" })
   ).toBeVisible();
@@ -110,7 +111,7 @@ test("RA-03: ?via and ?from survive sign-in and are stored on the request", asyn
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "The agentic workspace for engineering teams.",
+      name: PRODUCT_TITLE,
     })
   ).toBeVisible();
   const email = await signUp(page, "ra-03");
@@ -130,7 +131,7 @@ test("a second request with a different email updates the same request", async (
 }) => {
   const { email, page } = await waitlisted(browser, "ra-01");
   const other = `lena.${STAMP}@mintlify.test`;
-  await page.goto("/");
+  await page.goto("/w");
   await submit(page).click();
   await page.getByRole("button", { name: "Use a different email" }).click();
   await expect(emailField(page)).toHaveValue("");
@@ -156,7 +157,7 @@ for (const theme of THEMES) {
       page.screenshot({
         path: `${SHOTS}/request-access-${state}-${theme}.png`,
       });
-    await page.goto("/");
+    await page.goto("/w");
     await expect(emailField(page)).toHaveValue(email);
     await shot("filled");
     await emailField(page).fill("");

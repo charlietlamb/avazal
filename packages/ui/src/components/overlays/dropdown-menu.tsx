@@ -1,4 +1,4 @@
-import { Kbd } from "@avazal/ui/components/kbd";
+import { Kbd, KbdChord } from "@avazal/ui/components/kbd";
 import {
   BESIDE_MENU_OFFSET,
   MENU_CARET,
@@ -284,7 +284,7 @@ export function DropdownMenuCheckboxItem({
     >
       {children}
       <MenuPrimitive.CheckboxItemIndicator
-        className="ml-auto text-icon data-unchecked:invisible [&_svg]:size-3"
+        className="ml-auto text-ink data-unchecked:invisible [&_svg]:size-3"
         keepMounted
       >
         <CheckIcon aria-hidden="true" weight="bold" />
@@ -307,12 +307,16 @@ export function DropdownMenuSeparator({
 
 export function DropdownMenuShortcut({
   className,
+  keys,
   ...props
-}: ComponentProps<typeof Kbd>) {
-  return (
-    <Kbd
-      className={cn("ml-auto bg-chip text-ink-subtle shadow-none", className)}
-      {...props}
-    />
+}: ComponentProps<typeof Kbd> & { readonly keys?: string }) {
+  const shortcutClassName = cn(
+    "ml-auto bg-chip text-ink-subtle shadow-none",
+    className
+  );
+  return keys === undefined ? (
+    <Kbd className={shortcutClassName} {...props} />
+  ) : (
+    <KbdChord className={shortcutClassName} keys={keys} {...props} />
   );
 }

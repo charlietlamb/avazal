@@ -23,8 +23,12 @@ export const itemOpen = (item: ActivityItem): ActivityOpen =>
     ? item.row.thread
     : { conversationId: item.row.conversation.id };
 
-export const openKey = (open: ActivityOpen | null) =>
-  open?.threadId ?? open?.conversationId ?? null;
+export const openKey = ({ conversationId, threadId }: ActivityOpen): string =>
+  threadId === undefined
+    ? conversationId
+    : JSON.stringify([conversationId, threadId]);
+
+export const itemKey = (item: ActivityItem): string => openKey(itemOpen(item));
 
 export const openedThread = (open: ActivityOpen | null): OpenThread | null =>
   open?.threadId === undefined
@@ -69,7 +73,6 @@ export const activityOpen = (
   );
 };
 
-// What the panel loads: the open conversation and thread, on any view.
 export const viewTarget = (
   view: ChatView,
   sidebar: Pick<SidebarPage, "members" | "rows"> | null | undefined,

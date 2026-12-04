@@ -59,7 +59,7 @@ export function RunHoverCard({
               conversation: source.conversationId,
               thread: source.threadRootId,
             })}
-            to="/chat"
+            to="/w/chat"
           >
             Open thread
           </Link>
@@ -68,7 +68,7 @@ export function RunHoverCard({
           className={buttonVariants({ variant: "default", size: "sm" })}
           {...openRun}
           search={{ run: summary.id }}
-          to="/agents"
+          to="/w/agents"
         >
           Open run
         </Link>

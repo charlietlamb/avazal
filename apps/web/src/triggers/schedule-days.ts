@@ -69,6 +69,8 @@ export const clockTimes = (current: string): readonly string[] =>
     ? HALF_HOURS
     : [...HALF_HOURS, current].toSorted();
 
-const LEADING_ZERO = /^0(?=\d:)/;
-
-export const clockLabel = (time: string) => time.replace(LEADING_ZERO, "");
+export interface ScheduleValues {
+  readonly at: string;
+  readonly days: readonly Weekday[];
+  readonly reads: readonly string[];
+}

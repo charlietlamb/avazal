@@ -22,7 +22,7 @@ import {
   withMain,
 } from "@/panes/pane-layout";
 
-const pane = (id: string): Pane => ({ id, href: `/chat?c=${id}` });
+const pane = (id: string): Pane => ({ id, href: `/w/chat?c=${id}` });
 
 const shape = (layout: PaneLayout) =>
   withMain(layout).columns.map((column) => column.panes.map(({ id }) => id));
@@ -46,7 +46,6 @@ describe("pane layout", () => {
 
   test("another column needs room at every surface's minimum width", () => {
     const two = build(["a"], ["b"]);
-    /* 360 main + 3 × (280 + 8) */
     expect(roomFor(two, 1224, false)).toBe("open");
     expect(roomFor(two, 1223, false)).toBe("tight");
     expect(roomFor(two, 1223, true)).toBe("open");
@@ -234,10 +233,10 @@ describe("pane layout", () => {
 
   test("href updates keep the same layout when unchanged", () => {
     const layout = build(["a"]);
-    expect(setPaneHref(layout, "a", "/chat?c=a")).toBe(layout);
-    expect(setPaneHref(layout, "a", "/files").columns[0]?.panes[0]?.href).toBe(
-      "/files"
-    );
+    expect(setPaneHref(layout, "a", "/w/chat?c=a")).toBe(layout);
+    expect(
+      setPaneHref(layout, "a", "/w/files").columns[0]?.panes[0]?.href
+    ).toBe("/w/files");
   });
 
   test("focus steps through main then panes and wraps", () => {

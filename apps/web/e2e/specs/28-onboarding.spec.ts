@@ -17,7 +17,6 @@ test.describe.configure({ mode: "serial" });
 
 let page: Page;
 
-/* Routing turns off the browser cache, so the dev server serves every module again on each load. */
 const routeProviders = async (connectable: readonly string[]) => {
   await page.unroute(PROVIDERS);
   await page.route(PROVIDERS, (route) =>
@@ -59,7 +58,7 @@ test.afterAll(async () => {
 });
 
 test("a fresh account opens on mail home with one way forward: Connect Gmail", async () => {
-  await page.goto("/");
+  await page.goto("/w");
   await expect(page.locator("[data-design=sidebar]")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible();
   await expect(page.getByText("Connect your email")).toBeVisible();
@@ -82,12 +81,12 @@ test("Connect Gmail runs the Google consent, returns home and the first thread a
     [...scopesFor(["mail", "calendar"])].toSorted()
   );
   await returned;
-  await page.waitForURL((url) => url.pathname === "/");
+  await page.waitForURL((url) => url.pathname === "/w");
   await expect(page.getByRole("button", { name: "Connect Gmail" })).toHaveCount(
     0
   );
   await expect(async () => {
-    await page.goto("/");
+    await page.goto("/w");
     await expect(threadRow(page, FIRST_THREAD)).toBeVisible({
       timeout: PAGE_LOAD_MS,
     });
@@ -96,7 +95,7 @@ test("Connect Gmail runs the Google consent, returns home and the first thread a
 });
 
 test("without Slack configured, chat says Slack isn't available and offers no connect action", async () => {
-  await page.goto("/chat");
+  await page.goto("/w/chat");
   await expect(
     page.getByRole("heading", { name: "Chat", exact: true })
   ).toBeVisible();
@@ -118,7 +117,7 @@ test.describe("with Slack configured", () => {
   });
 
   test("chat asks to connect Slack, lists what it can do and has no dead switches", async () => {
-    await page.goto("/chat");
+    await page.goto("/w/chat");
     await expect(
       page.getByRole("heading", { name: "Chat", exact: true })
     ).toBeVisible({ timeout: ROUTED_LOAD_MS });
@@ -134,7 +133,7 @@ test.describe("with Slack configured", () => {
   });
 
   test("a refused Slack consent returns to chat with Slack copy and a retry", async () => {
-    await page.goto("/chat?error=access_denied");
+    await page.goto("/w/chat?error=access_denied");
     const toast = toasts(page).filter({
       hasText: "Slack access wasn't granted",
     });
@@ -142,7 +141,7 @@ test.describe("with Slack configured", () => {
     await expect(toast.getByRole("button", { name: "Retry" })).toBeVisible();
     await expect(toasts(page).filter({ hasText: "Gmail" })).toHaveCount(0);
     await expect(page).toHaveURL(
-      (url) => url.pathname === "/chat" && url.search === ""
+      (url) => url.pathname === "/w/chat" && url.search === ""
     );
     await expect(
       page.getByRole("heading", { name: "Chat", exact: true })
@@ -151,7 +150,7 @@ test.describe("with Slack configured", () => {
 });
 
 test("Connected accounts lists the new mailbox", async () => {
-  await page.goto("/settings/mailboxes");
+  await page.goto("/w/settings/mailboxes");
   await expect(page.getByText(GMAIL)).toBeVisible();
   await expect(page.getByText("No mailboxes yet")).toHaveCount(0);
 });

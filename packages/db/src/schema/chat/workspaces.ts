@@ -1,3 +1,5 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { organization } from "@avazal/accounts/tables/organizations";
 import {
   DEFAULT_HISTORY_DAYS,
   ImportMode,
@@ -14,8 +16,6 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { organization } from "../auth/organizations";
-import { instant, oneOf } from "../columns";
 import { sealed } from "../crypto/columns";
 
 export const chatWorkspace = pgTable(

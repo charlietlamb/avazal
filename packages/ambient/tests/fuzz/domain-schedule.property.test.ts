@@ -14,6 +14,13 @@ import {
   weekdays,
 } from "@avazal/testing/property/zones";
 import {
+  CATCH_UP_WINDOW,
+  scheduleZone,
+  sendAt,
+  slotDecision,
+  spreadSeconds,
+} from "@avazal/triggers/schedules/schedule";
+import {
   DateTime,
   Duration,
   Effect,
@@ -23,13 +30,6 @@ import {
   LogLevel,
   Schema,
 } from "effect";
-import {
-  CATCH_UP_WINDOW,
-  scheduleZone,
-  sendAt,
-  slotDecision,
-  spreadSeconds,
-} from "../../src/domain/triggers/schedule";
 
 const ZONE_NAMES = Intl.supportedValuesOf("timeZone");
 

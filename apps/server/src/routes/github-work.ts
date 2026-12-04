@@ -4,6 +4,7 @@ import { GITHUB_CONNECT_PROVIDER_ID } from "@avazal/auth/connections/github-prov
 import { Database } from "@avazal/db/client";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Clock, Effect, Option } from "effect";
 import { connectionActor, noStoreRedirect, now } from "./connection-actor";
@@ -12,7 +13,7 @@ import {
   githubAppConfig,
   verifyGithubInstallation,
 } from "./github-app";
-import { githubCandidates } from "./github-candidates";
+import { githubCandidates, githubRepositories } from "./github-candidates";
 import { githubInstallStore } from "./github-install-store";
 import { workDevelopmentStore } from "./work-development-store";
 
@@ -66,6 +67,19 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
               yield* developments.listGrants(organizationId)
             );
           }).pipe(Effect.withSpan("GitHubWork.candidates"))
+        )
+        .handle("repositories", () =>
+          Effect.gen(function* () {
+            const { organizationId } = yield* CurrentMember;
+            if (Option.isNone(app)) {
+              return [];
+            }
+            return yield* githubRepositories(
+              app.value,
+              githubOrigin,
+              yield* developments.listGrants(organizationId)
+            );
+          }).pipe(Effect.withSpan("GitHubWork.repositories"))
         )
         .handle("begin", () =>
           Effect.gen(function* () {
@@ -151,7 +165,7 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
                 return yield* new HttpApiError.Conflict();
               }
               return noStoreRedirect(
-                new URL("/settings/organization", authConfig.url).href
+                new URL(WORKSPACE_PATHS.organization, authConfig.url).href
               );
             }).pipe(Effect.withSpan("GitHubWork.setup"))
         );

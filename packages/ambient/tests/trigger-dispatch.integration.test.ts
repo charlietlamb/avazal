@@ -1,5 +1,4 @@
 import { expect } from "bun:test";
-import { RunReplies } from "@avazal/agents/ports/run-replies";
 import {
   Connections,
   ConnectionsLive,
@@ -8,11 +7,10 @@ import { RunStore, RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunControlLive } from "@avazal/agents/services/run-control";
 import { scheduleRunId } from "@avazal/agents/services/run-ids";
-import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   agentConnection,
   agentRun,
@@ -28,6 +26,8 @@ import {
   triggerMatch,
   triggerSkip,
 } from "@avazal/db/schema";
+import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import type {
   AgentConnectionId,
   AgentRunId,
@@ -40,6 +40,7 @@ import {
   type Trigger,
   type TriggerDraft,
   type TriggerScope,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { ThreadPage } from "@avazal/schema/chat/api/read";
 import type { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
@@ -49,8 +50,9 @@ import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import { AgentId, type Member } from "@avazal/schema/principal";
 import { decodeSlackDelivery } from "@avazal/slack/provider/slack-provider";
 import { it } from "@avazal/testing/effect-test";
-import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
+import { RunReplies } from "@avazal/triggers/runs/run-replies";
+import { RunWakeLive } from "@avazal/triggers/runs/run-wake";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { FetchHttpClient } from "@effect/platform";
 import { and, asc, eq, sql } from "drizzle-orm";
 import {
@@ -102,6 +104,8 @@ import { StoredNoticesLive } from "./support/stored-notices";
 const SKIP_ID = /^tskp_/;
 const SUPPORT = ConversationId.make("chcv_support");
 const CHANNEL_FACTS: TriggerFacts = {
+  events: ["message"],
+  mentioned: [],
   where: [{ id: SUPPORT, label: "support" }],
   from: [],
 };
@@ -327,7 +331,7 @@ const DispatchTestLive = Layer.mergeAll(
   Layer.provideMerge(CountedKeys),
   Layer.provide(HarnessesLive),
   Layer.provide(FetchHttpClient.layer),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
   Layer.provide(
     Layer.setConfigProvider(
@@ -370,10 +374,11 @@ const bugDraft = (
 ): TriggerDraft => ({
   name: "Support bugs",
   scope,
-  when: {
+  when: whenOf({
     _tag: "Message",
+    events: ANY,
     conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-  },
+  }),
   agent: { _tag: "Connected", connectionId: key, targetId: "demo" },
   prompt: "Find the cause and open a draft PR.",
 });
@@ -507,12 +512,12 @@ const scheduled = (slug: string) =>
       triggers.create(admin, {
         name: "Morning digest",
         scope: "team",
-        when: {
+        when: whenOf({
           _tag: "Schedule",
           days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
           at: "09:00",
           reads: [],
-        },
+        }),
         agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
         prompt: "Summarise what I missed.",
         routes: [],
@@ -621,10 +626,11 @@ const routedTrigger = (
     triggers.create(admin, {
       name: "Support bugs",
       scope: "team",
-      when: {
+      when: whenOf({
         _tag: "Message",
+        events: ANY,
         conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-      },
+      }),
       agent: { _tag: "Connected", connectionId: key, targetId: "demo" },
       prompt: "Find the cause and open a draft PR.",
       routes,
@@ -642,6 +648,8 @@ const judged = (
     post(id);
     const labels = yield* AmbientLabels;
     const facts: TriggerFacts = {
+      events: ["message"],
+      mentioned: [],
       where: [{ id: conversationId, label: "support" }],
       from: [],
     };
@@ -849,7 +857,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
           db
             .update(trigger)
             .set({
-              kind: sql`default`,
+              sources: sql`default`,
               routes: sql`default`,
               schedule: null,
               nextRunAt: null,
@@ -866,12 +874,13 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         expect(candidates.triggers).toEqual([
           {
             ...target,
-            when: {
+            when: whenOf({
               _tag: "Message",
+              events: ANY,
               conditions: [
                 { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
               ],
-            },
+            }),
             routes: [{ _tag: "Thread", mode: "draft" }],
           },
         ]);
@@ -1055,15 +1064,16 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
               triggers.create(admin, {
                 name: "Checkout",
                 scope: "team",
-                when: {
+                when: whenOf({
                   _tag: "Message",
+                  events: ANY,
                   conditions: [
                     {
                       fieldId: "about",
                       op: { _tag: "Contains", text: "checkout" },
                     },
                   ],
-                },
+                }),
                 agent: {
                   _tag: "Connected",
                   connectionId: key,
@@ -1271,7 +1281,9 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         const enabled = yield* Effect.flatMap(TriggerStore, (store) =>
           store.enabledFor(admin.organizationId, "message")
         );
-        const subject: TriggerSubject = {
+        const subject: TriggerSubject & TriggerFacts = {
+          events: ["message"],
+          mentioned: [],
           type: [{ id: "bug", label: "Bug" }],
           priority: [],
           about: [],
@@ -1308,12 +1320,13 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         triggers.create(person, {
           name: "Mine",
           scope: "personal",
-          when: {
+          when: whenOf({
             _tag: "Message",
+            events: ANY,
             conditions: [
               { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
             ],
-          },
+          }),
           agent: {
             _tag: "Connected",
             connectionId: key.id,

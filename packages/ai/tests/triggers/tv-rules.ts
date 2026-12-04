@@ -5,8 +5,6 @@ export const is = (fieldId: string, ...values: string[]) => ({
   op: { _tag: "Is", values },
 });
 
-export const FITS = { fieldId: "prompt", op: { _tag: "NotEmpty" } };
-
 const CAPY = {
   _tag: "Connected",
   connectionId: "acred_capy",
@@ -20,8 +18,18 @@ const CLAUDE = {
 const WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday"];
 
 export const message = (...conditions: object[]) => ({
-  _tag: "Message",
-  conditions,
+  sources: [{ _tag: "Message", events: { _tag: "Any" }, conditions }],
+  fitsPrompt: false,
+});
+
+const fitting = (...conditions: object[]) => ({
+  ...message(...conditions),
+  fitsPrompt: true,
+});
+
+const schedule = (fields: object) => ({
+  sources: [{ _tag: "Schedule", ...fields }],
+  fitsPrompt: false,
 });
 
 const drafted = (
@@ -51,51 +59,42 @@ export const verbatim = (
 });
 
 export const TV_RULES = [
-  ["tv-1", drafted(CAPY, message(FITS), [{ _tag: "Thread", mode: "draft" }])],
+  ["tv-1", drafted(CAPY, fitting(), [{ _tag: "Thread", mode: "draft" }])],
   [
     "tv-2",
     drafted(
       CAPY,
-      message(is("where", "chcv_support"), is("from", "external"), FITS),
+      fitting(is("where", "chcv_support"), is("from", "external")),
       [{ _tag: "Thread", mode: "post" }],
       ["Capy will ask first before it posts in a shared channel."]
     ),
   ],
-  ["tv-3", drafted(CAPY, message(is("from", "org:acme"), FITS), [])],
-  ["tv-4", drafted(CAPY, message(FITS), [{ _tag: "Thread", mode: "draft" }])],
+  ["tv-3", drafted(CAPY, fitting(is("from", "org:acme")), [])],
+  ["tv-4", drafted(CAPY, fitting(), [{ _tag: "Thread", mode: "draft" }])],
   [
     "tv-5",
-    drafted(CAPY, message(is("where", "@slack-connect"), FITS), [
+    drafted(CAPY, fitting(is("where", "@slack-connect")), [
       { _tag: "List", conversationId: "chcv_product", listId: "F0FEATURES" },
     ]),
   ],
   [
     "tv-6",
-    drafted(
-      CAPY,
-      { _tag: "Schedule", days: WEEKDAYS, at: "09:00", reads: [] },
-      []
-    ),
+    drafted(CAPY, schedule({ days: WEEKDAYS, at: "09:00", reads: [] }), []),
   ],
   [
     "tv-7",
     drafted(
       CAPY,
-      {
-        _tag: "Schedule",
+      schedule({
         days: ["friday"],
         at: "16:00",
         reads: ["chcv_triage"],
-      },
+      }),
       [{ _tag: "Channel", conversationId: "chcv_eng", mode: "post" }]
     ),
   ],
   [
     "tv-8",
-    drafted(
-      CLAUDE,
-      { _tag: "Schedule", days: ["monday"], at: "08:00", reads: [] },
-      []
-    ),
+    drafted(CLAUDE, schedule({ days: ["monday"], at: "08:00", reads: [] }), []),
   ],
 ] as const;

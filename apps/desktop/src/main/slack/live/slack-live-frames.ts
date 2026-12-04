@@ -34,20 +34,13 @@ export type AiAssistantStatus = typeof AiAssistantStatus.Type;
 
 const Goodbye = Schema.Struct({ type: Schema.Literal("goodbye") });
 
-/* Mute, follow and saved changes made anywhere refresh the snapshots straight away. */
 const StateChanged = Schema.Union(
   Schema.Struct({
     type: Schema.Literal("pref_change"),
     name: Schema.Literal("all_notifications_prefs"),
   }),
   Schema.Struct({
-    type: Schema.Literal(
-      "thread_subscribed",
-      "thread_unsubscribed",
-      "saved_added",
-      "saved_updated",
-      "saved_deleted"
-    ),
+    type: Schema.Literal("saved_added", "saved_updated", "saved_deleted"),
   })
 );
 
@@ -60,7 +53,6 @@ const EphemeralMessage = Schema.Struct({
   is_ephemeral: Schema.Literal(true),
 });
 
-/* Ephemeral messages never reach history; the live socket is the only place they arrive, change and go. */
 export const EphemeralChanged = Schema.Union(
   Schema.Struct({
     ...EphemeralMessage.fields,

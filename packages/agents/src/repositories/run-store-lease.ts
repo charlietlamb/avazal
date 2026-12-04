@@ -1,5 +1,6 @@
 import { agentRun } from "@avazal/db/schema";
-import { FINAL_STATES } from "@avazal/schema/agents/runs/events";
+import { FINAL_STATES } from "@avazal/harnesses/schema/run-state";
+import type { RunWake } from "@avazal/triggers/runs/run-wake";
 import {
   and,
   asc,
@@ -12,7 +13,6 @@ import {
   sql,
 } from "drizzle-orm";
 import { Array as Arr, type Duration, Effect, Option } from "effect";
-import type { RunWake } from "../services/run-wake";
 import type { StoreContext } from "./run-store-context";
 import { SealedRuns } from "./sealed-rows";
 

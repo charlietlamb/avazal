@@ -52,18 +52,18 @@ export const POPOVER_SURFACE = `${SURFACE} rounded-lg bg-menu text-ink-menu shad
 export const MENU_SURFACE = `${POPOVER_SURFACE} p-1`;
 
 export const MENU_ITEM =
-  "relative flex h-7.5 w-full min-w-0 cursor-default select-none items-center gap-2.25 rounded-control px-2 text-left text-ink-menu text-label outline-hidden data-highlighted:bg-menu-selected data-popup-open:bg-menu-selected data-selected:bg-menu-selected data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-3.5 [&_svg:not([class*='text-'])]:text-icon [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "relative flex h-7.5 w-full min-w-0 cursor-default select-none items-center gap-2.25 rounded-control px-2 text-left text-ink-menu text-label leading-4.5 outline-hidden data-highlighted:bg-menu-selected data-popup-open:bg-menu-selected data-selected:bg-menu-selected data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-3.5 [&_svg:not([class*='text-'])]:text-icon [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 export const MENU_LABEL =
   "flex h-6 items-center px-2 font-medium text-ink-subtle text-xs leading-4";
 
 export const MENU_NOTE = "px-2 py-1.5 text-ink-faint text-xs leading-4";
 
-export const MENU_FOOTNOTE =
-  "px-2 pt-1 pb-1.5 text-ink-subtle text-xs leading-4";
-
 export const MENU_FIELD =
   "mx-0.5 mb-1 flex h-8.5 shrink-0 items-center gap-2 rounded-md bg-fill-fold pr-2 pl-2.5 text-ink text-label ring-1 ring-border ring-inset [&_svg]:shrink-0 [&_svg]:text-ink-faint";
+
+export const MENU_SEARCH =
+  "flex h-7.5 shrink-0 items-center gap-2 px-2 text-ink text-label leading-4 [&_svg]:shrink-0 [&_svg]:text-icon";
 
 export const MENU_HINT =
   "ml-auto shrink-0 truncate text-ink-subtle text-xs leading-4";

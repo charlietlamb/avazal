@@ -5,8 +5,8 @@ import { DraftStoreLive } from "@avazal/ai/repositories/drafts/draft-store";
 import { Calendars } from "@avazal/calendar/repositories/calendars";
 import { ChatAccountsLive } from "@avazal/chat/repositories/accounts/chat-accounts";
 import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   agentConnection,
   agentRun,
@@ -21,6 +21,7 @@ import {
   mailThread,
   workItem,
 } from "@avazal/db/schema";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import {
   DocumentContentStore,
   makeDocumentContentStore,
@@ -39,7 +40,6 @@ import { MailStoreLive } from "@avazal/mail/repositories/mail-store";
 import { scopesFor } from "@avazal/schema/providers/capability";
 import { scopeList } from "@avazal/schema/providers/oauth-scope";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { seedChat } from "../src/dev/seed/chat/seed-chat";
@@ -71,7 +71,7 @@ const Live = Layer.mergeAll(
   NativeDocumentsLive.pipe(Layer.provideMerge(LocalstackContentLive))
 ).pipe(
   Layer.provideMerge(MailStoreLive),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

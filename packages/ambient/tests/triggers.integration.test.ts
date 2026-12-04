@@ -5,9 +5,8 @@ import {
 } from "@avazal/agents/repositories/connections";
 import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
-import { RunWakeLive } from "@avazal/agents/services/run-wake";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   chatAccount,
   chatConversation,
@@ -15,19 +14,22 @@ import {
   chatWorkspace,
   trigger,
 } from "@avazal/db/schema";
+import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import {
   conditionsOf,
-  FITS_PROMPT,
+  readsOf,
   type TriggerDraft,
   type TriggerScope,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
 import { ConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
-import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
+import { RunWakeLive } from "@avazal/triggers/runs/run-wake";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { FetchHttpClient } from "@effect/platform";
 import { eq, sql } from "drizzle-orm";
 import { Array as Arr, ConfigProvider, Effect, Layer } from "effect";
@@ -51,7 +53,7 @@ const TriggersTestLive = TriggersLive.pipe(
   Layer.provideMerge(ConnectionsLive),
   Layer.provide(HarnessesLive),
   Layer.provide(FetchHttpClient.layer),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
   Layer.provide(
     Layer.setConfigProvider(
@@ -85,13 +87,14 @@ const draftFor = (
 ): TriggerDraft => ({
   name: "Support bugs",
   scope,
-  when: {
+  when: whenOf({
     _tag: "Message",
+    events: ANY,
     conditions: [
       { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
       { fieldId: "where", op: { _tag: "Is", values: ["C_support"] } },
     ],
-  },
+  }),
   agent: { _tag: "Connected", connectionId, targetId: "demo" },
   prompt: "Find the cause and open a draft PR.",
 });
@@ -192,12 +195,13 @@ it.live(TriggersTestLive)("triggers", (it) => {
       const edited = yield* triggers.update(admin, created.id, {
         ...draft,
         name: "Billing bugs",
-        when: {
+        when: whenOf({
           _tag: "Message",
+          events: ANY,
           conditions: [
             { fieldId: "about", op: { _tag: "Contains", text: "billing" } },
           ],
-        },
+        }),
       });
       expect(edited.name).toBe("Billing bugs");
       expect(conditionsOf(edited.when)).toEqual([
@@ -323,7 +327,7 @@ it.live(TriggersTestLive)("triggers", (it) => {
           db
             .update(trigger)
             .set({
-              kind: sql`default`,
+              sources: sql`default`,
               routes: sql`default`,
               agentKind: null,
               schedule: null,
@@ -346,17 +350,22 @@ it.live(TriggersTestLive)("triggers", (it) => {
         const saved = yield* store.insert(admin, {
           name: "Monday digest",
           scope: "team",
-          when: {
+          when: whenOf({
             _tag: "Schedule",
             days: ["monday"],
             at: "08:00",
             reads: [],
-          },
+          }),
           agent: { _tag: "Avazal" },
           prompt: "Summarise last week.",
         });
         expect(saved).toMatchObject({
-          when: { _tag: "Schedule", days: ["monday"], at: "08:00", reads: [] },
+          when: whenOf({
+            _tag: "Schedule",
+            days: ["monday"],
+            at: "08:00",
+            reads: [],
+          }),
           routes: [],
           agent: { _tag: "Avazal" },
         });
@@ -366,7 +375,7 @@ it.live(TriggersTestLive)("triggers", (it) => {
           )
         );
         expect(raw).toMatchObject({
-          kind: "schedule",
+          sources: ["schedule"],
           when: null,
           routes: [],
           agentKind: "avazal",
@@ -393,7 +402,12 @@ it.live(TriggersTestLive)("triggers", (it) => {
         );
         const schedule: TriggerDraft = {
           ...draftFor(key.id, "team"),
-          when: { _tag: "Schedule", days: ["monday"], at: "08:00", reads },
+          when: whenOf({
+            _tag: "Schedule",
+            days: ["monday"],
+            at: "08:00",
+            reads,
+          }),
           routes: [],
         };
         const saved = yield* triggers.create(admin, schedule);
@@ -403,7 +417,7 @@ it.live(TriggersTestLive)("triggers", (it) => {
           )
         );
         expect(saved.when).toEqual(schedule.when);
-        expect(raw?.kind).toBe("schedule");
+        expect(raw?.sources).toEqual(["schedule"]);
         expect(raw?.nextRunAt?.getUTCDay()).toBe(1);
         expect(raw?.nextRunAt?.getTime()).toBeGreaterThan(Date.now());
         expect(
@@ -563,7 +577,12 @@ it.live(TriggersTestLive)("triggers", (it) => {
         const reading = (...reads: ConversationId[]): TriggerDraft => ({
           name: "Morning digest",
           scope: "team",
-          when: { _tag: "Schedule", days: ["monday"], at: "09:00", reads },
+          when: whenOf({
+            _tag: "Schedule",
+            days: ["monday"],
+            at: "09:00",
+            reads,
+          }),
           agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
           prompt: "Summarise the day.",
         });
@@ -581,9 +600,10 @@ it.live(TriggersTestLive)("triggers", (it) => {
         expect(
           yield* tagOf(triggers.update(admin, saved.id, reading(hidden)))
         ).toBe("Forbidden");
-        expect((yield* triggers.get(admin, saved.id)).when).toMatchObject({
-          reads: [seated, open],
-        });
+        expect(readsOf((yield* triggers.get(admin, saved.id)).when)).toEqual([
+          seated,
+          open,
+        ]);
         expect(yield* triggers.list(admin)).toHaveLength(1);
       })
   );
@@ -645,14 +665,15 @@ it.live(TriggersTestLive)("triggers", (it) => {
         ] as const;
         const draft: TriggerDraft = {
           ...draftFor(key.id, "personal"),
-          when: { _tag: "Message", conditions: [FITS_PROMPT] },
+          when: whenOf({ _tag: "Message", events: ANY, conditions: [] }, true),
           prompt,
           refs,
         };
 
         const created = yield* triggers.create(admin, draft);
         expect(created).toMatchObject({ prompt, refs });
-        expect(conditionsOf(created.when)).toEqual([FITS_PROMPT]);
+        expect(created.when.fitsPrompt).toBe(true);
+        expect(conditionsOf(created.when)).toEqual([]);
         expect(yield* triggers.get(admin, created.id)).toEqual(created);
         expect(yield* triggers.list(admin)).toEqual([created]);
 

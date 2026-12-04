@@ -1,13 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import type {
-  ScheduleWhen,
-  Trigger,
+import {
+  type ScheduleWhen,
+  type Trigger,
+  whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
+import { ANY } from "@avazal/triggers/schema/selection";
 import {
   scheduleDraft,
   triggerDraft,
@@ -22,10 +24,11 @@ const trigger: Trigger = {
   id: TriggerId.make("trg_a"),
   name: "Support bugs",
   scope: "team",
-  when: {
+  when: whenOf({
     _tag: "Message",
+    events: ANY,
     conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-  },
+  }),
   routes: [],
   agent: { _tag: "Connected", ...agent },
   prompt: "Find the cause and open a draft PR.",
@@ -77,7 +80,7 @@ describe("triggerDraft", () => {
 
   test("leads with the plain prompt, then the read-only note and the thread", () => {
     expect(draft.prompt.startsWith(trigger.prompt)).toBe(true);
-    expect(draft.prompt).toContain("Read only");
+    expect(draft.prompt).toContain("nobody is watching it live");
     expect(draft.prompt).toContain("Sentry:\nCheckout fails for EU cards");
     expect(draft.prompt).toContain("Bot:\nStarted after the deploy");
     expect(draft.prompt).not.toContain("gone");
@@ -98,6 +101,24 @@ describe("triggerDraft", () => {
     });
   });
 
+  test("a Message me trigger tells the agent its reply is sent, not drafted", () => {
+    const prompt = triggerDraft(
+      { ...trigger, routes: [{ _tag: "Me" }] },
+      agent,
+      { root, replies: [reply], members: [] },
+      reply
+    ).prompt;
+    expect(prompt).toContain(
+      "Avazal delivers your final reply for you: it is sent to the trigger's owner as a direct message."
+    );
+    expect(prompt).toContain("not a draft, and don't ask whether to send it");
+    expect(prompt).not.toContain("draft replies instead of sending them");
+  });
+
+  test("a trigger with no routes promises no delivery", () => {
+    expect(draft.prompt).not.toContain("Avazal delivers");
+  });
+
   test("falls back to the trigger name for a message with no text", () => {
     const blank = said("r3", " ");
     expect(
@@ -116,7 +137,7 @@ describe("SC-24: scheduleDraft", () => {
     since: new Date("2026-11-27T09:00:00Z"),
     until: new Date("2026-11-30T09:00:00Z"),
   };
-  const when = (count: number): ScheduleWhen => ({
+  const schedule = (count: number): ScheduleWhen => ({
     _tag: "Schedule",
     days: ["monday"],
     at: "09:00",
@@ -124,11 +145,12 @@ describe("SC-24: scheduleDraft", () => {
       ConversationId.make(`chcv_${index}`)
     ),
   });
+  const when = (count: number) => whenOf(schedule(count));
 
   test("with no reads it names no channels and covers the slot window", () => {
     const draft = scheduleDraft({ ...trigger, when: when(0) }, agent, window);
     expect(draft.prompt.startsWith(trigger.prompt)).toBe(true);
-    expect(draft.prompt).toContain("Read only");
+    expect(draft.prompt).toContain("nobody is watching it live");
     expect(draft.prompt).toContain(
       "2026-11-27T09:00:00.000Z to 2026-11-30T09:00:00.000Z"
     );
@@ -156,8 +178,12 @@ describe("SC-24: scheduleDraft", () => {
   });
 
   test("with 50 reads it lists exactly those channels", () => {
-    const reads = when(50);
-    const draft = scheduleDraft({ ...trigger, when: reads }, agent, window);
+    const reads = schedule(50);
+    const draft = scheduleDraft(
+      { ...trigger, when: whenOf(reads) },
+      agent,
+      window
+    );
     expect(draft.prompt).toContain(
       `Read only these channels: ${reads.reads.join(", ")}.`
     );

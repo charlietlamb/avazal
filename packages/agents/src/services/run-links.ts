@@ -1,11 +1,12 @@
-import { isFinal, type RunEvent } from "@avazal/schema/agents/runs/events";
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
+import type { ExternalRun } from "@avazal/harnesses/harness";
+import { isRetryable } from "@avazal/harnesses/harness-error";
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
+import { isFinal } from "@avazal/harnesses/schema/run-state";
+import type { RunEvent } from "@avazal/schema/agents/runs/events";
 import type { RunSource, RunView } from "@avazal/schema/agents/runs/run";
 import { makeId } from "@avazal/schema/ids/make-id";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";
-import type { ExternalRun } from "../harness/harness";
-import { isRetryable } from "../harness/harness-error";
 import { Connections, type Resolved } from "../repositories/connections";
 import { type RunRow, stateOf, viewOf } from "../repositories/run-rows";
 import { RunStore } from "../repositories/run-store";
@@ -65,7 +66,8 @@ export const linkedRunId = (
 
 export const externalRun = (
   holder: Session,
-  spec: Pick<NewRun, "harness" | "title" | "source">,
+  spec: Pick<NewRun, "harness" | "title" | "source"> &
+    Partial<Pick<NewRun, "target">>,
   fields: Pick<
     NewRun,
     "id" | "connectionId" | "access" | "externalId" | "externalUrl"
@@ -75,7 +77,7 @@ export const externalRun = (
   ...fields,
   organizationId: holder.organizationId,
   requesterUserId: holder.userId,
-  target: null,
+  target: spec.target ?? null,
   state: "queued",
   bound: false,
   cursor: null,

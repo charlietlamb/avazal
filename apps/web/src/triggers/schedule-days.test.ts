@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-  clockLabel,
   clockTimes,
   daysLabel,
   toggleDay,
@@ -48,11 +47,5 @@ describe("clock times", () => {
     const times = clockTimes("09:15");
     expect(times).toHaveLength(49);
     expect(times[19]).toBe("09:15");
-  });
-
-  test("labels drop the leading zero of the hour", () => {
-    expect(clockLabel("09:00")).toBe("9:00");
-    expect(clockLabel("16:00")).toBe("16:00");
-    expect(clockLabel("00:30")).toBe("0:30");
   });
 });

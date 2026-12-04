@@ -73,7 +73,7 @@ There is no incident response plan, severity levels, on-call, status page, breac
 ### 6. Availability, backups and DR (A1): Gap
 
 - The only backup in the repo is `infra/backup-data-loss.sh`: CSV exports of tables a risky migration drops, written to a laptop. Neon point-in-time recovery and retention are unverified.
-- The restore drill exists (`packages/crypto/src/rotation/restore-drill.ts`), but its log in the runbook is empty.
+- The restore drill exists (`packages/db/src/keys/restore-drill.ts`), but its log in the runbook is empty.
 - RPO and RTO are not defined. KMS is single-region (us-east-2).
 - **Met:** every SQS queue has a DLQ, health checks gate deploys, and S3 has public access blocked with SSE-S3.
 

@@ -24,7 +24,6 @@ const singleChoices = (fields: readonly TaskField[]) =>
     (field) => field.type._tag === "Choice" && field.type.variant !== "priority"
   );
 
-/* A board lanes by the view's grouping when it can, else by status, a select or done, as Slack's boards do. */
 export const boardFieldOf = (
   fields: readonly TaskField[],
   groupBy: string | null
@@ -44,7 +43,6 @@ export const boardView = (
     ? view
     : { ...view, groupBy: field.id, collapsed: [] };
 
-/* Every option of a select gets a lane, empty or not, in the option order. */
 export const boardLanes = (
   groups: readonly BoardLane[],
   field: TaskField | undefined

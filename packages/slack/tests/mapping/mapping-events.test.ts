@@ -504,7 +504,7 @@ describe("conversation events", () => {
             channel: "C0CBU6N0XKK",
             thread_ts: "1700000000.000100",
             last_read: "1700000000.000200",
-            active: true,
+            active: false,
             unread_count: 0,
           },
           event_ts: "1700000001.000000",
@@ -518,7 +518,6 @@ describe("conversation events", () => {
           conversationId: PARITY,
           rootId: id("1700000000.000100"),
           memberId: SELF,
-          following: true,
           lastRead: {
             messageId: id("1700000000.000200"),
             at: at(1_700_000_000.0002),
@@ -529,6 +528,38 @@ describe("conversation events", () => {
       ],
       followUps: [],
     });
+  });
+
+  test("thread subscribe and unsubscribe set follow without moving the read cursor", () => {
+    const types = ["thread_subscribed", "thread_unsubscribed"];
+    expect(
+      types.map(
+        (type) =>
+          eventChanges(
+            {
+              type,
+              subscription: {
+                channel: PARITY,
+                thread_ts: "1700000000.000100",
+              },
+            },
+            context
+          ).changes
+      )
+    ).toEqual(
+      [true, false].map((following) => [
+        {
+          _tag: "ThreadStateSet",
+          conversationId: PARITY,
+          rootId: id("1700000000.000100"),
+          memberId: SELF,
+          following,
+          lastRead: null,
+          rewind: false,
+          source: "provider",
+        },
+      ])
+    );
   });
 
   test("channel_id_changed moves to the new id", () => {
@@ -813,7 +844,7 @@ describe("workspace events", () => {
       "dndUpdatedUser",
       "U0CBQ8M13UN",
       1_792_910_046.0001,
-      at(1_792_920_000),
+      undefined,
       { start: at(1_792_900_000), end: at(1_792_920_000) },
     ],
     [
@@ -823,15 +854,50 @@ describe("workspace events", () => {
       at(1_792_911_000),
       { start: at(1_792_950_000), end: at(1_792_980_000) },
     ],
-    ["dndOff", "U0CBQ8M13UN", 1_792_910_048.0001, null, null],
-  ] as const)("%s sets dndUntil and the schedule", (name, memberId, seconds, dndUntil, dndSchedule) => {
+    ["dndOff", "U0CBQ8M13UN", 1_792_910_048.0001, undefined, null],
+  ] as const)("%s changes only the DND fields Slack supplies", (name, memberId, seconds, dndUntil, dndSchedule) => {
     expect(mapped(name).changes).toEqual([
       {
         _tag: "PresenceSeen",
         memberId: id(memberId),
-        dndUntil,
+        ...(dndUntil === undefined ? {} : { dndUntil }),
         dndSchedule,
         at: at(seconds),
+      },
+    ]);
+  });
+
+  test("a partial enabled flag without a window does not clear a schedule", () => {
+    const event = events.dndUpdatedSnoozed;
+    expect(
+      eventChanges(
+        {
+          ...event,
+          dnd_status: { dnd_enabled: true, snooze_enabled: false },
+        },
+        context
+      ).changes
+    ).toEqual([
+      {
+        _tag: "PresenceSeen",
+        memberId: SELF,
+        dndUntil: null,
+        at: at(1_792_910_047.0001),
+      },
+    ]);
+  });
+
+  test("a snooze-only end update clears the snooze without replacing a schedule", () => {
+    const event = events.dndUpdatedSnoozed;
+    expect(
+      eventChanges({ ...event, dnd_status: { snooze_enabled: false } }, context)
+        .changes
+    ).toEqual([
+      {
+        _tag: "PresenceSeen",
+        memberId: SELF,
+        dndUntil: null,
+        at: at(1_792_910_047.0001),
       },
     ]);
   });

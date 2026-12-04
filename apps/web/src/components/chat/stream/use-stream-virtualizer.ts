@@ -16,7 +16,6 @@ import { whenIdle } from "@/lib/when-idle";
 
 const ESTIMATED_ROW_PX = 56;
 const OVERSCAN = 8;
-/* The list's own height leaves out the history edge and composer around it, so the virtualizer's "at end" check fires near the bottom and fights useStickToBottom, which owns the bottom. */
 const NEVER_AT_END = -1;
 
 export type StreamVirtualizer = Virtualizer<HTMLDivElement, Element>;
@@ -30,7 +29,6 @@ export interface StreamWindow {
   readonly virtualizer: StreamVirtualizer;
 }
 
-/* Rows and size are read here, outside the compiled components, so the React Compiler cannot cache a stale window. */
 export function useStreamVirtualizer({
   anchorTo,
   keys,
@@ -97,7 +95,6 @@ function useRowsAtScrollTop(
   });
 }
 
-/* Mid-scroll the virtualizer leaves new rows to its ResizeObserver, which corrects their size a frame late, so a row taller than its estimate shoves the reader's view before the correction lands. */
 export function useMeasureMountedRows(
   virtualizer: StreamVirtualizer,
   list: RefObject<HTMLElement | null>

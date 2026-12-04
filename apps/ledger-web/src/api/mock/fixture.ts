@@ -1,0 +1,14 @@
+export interface MockFixture {
+  readonly bulk?: boolean;
+  readonly events?: readonly string[];
+  readonly suggestions?: readonly string[];
+}
+
+declare global {
+  interface Window {
+    __LEDGER_FIXTURE__?: MockFixture;
+  }
+}
+
+export const readFixture = (): MockFixture =>
+  typeof window === "undefined" ? {} : (window.__LEDGER_FIXTURE__ ?? {});

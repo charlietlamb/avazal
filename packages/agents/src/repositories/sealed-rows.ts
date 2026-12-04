@@ -12,7 +12,7 @@ import {
   agentRun,
   agentRunEvent,
 } from "@avazal/db/schema";
-import { SealedSecret } from "@avazal/schema/agents/connections/secret";
+import { SealedSecret } from "@avazal/harnesses/schema/secret";
 import { DeviceCommandPayload } from "@avazal/schema/agents/devices/device-command";
 import { ArtifactItem } from "@avazal/schema/agents/runs/artifacts";
 import { AskAnswer } from "@avazal/schema/agents/runs/decisions-api";

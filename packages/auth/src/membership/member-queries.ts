@@ -4,7 +4,6 @@ import {
   account,
   chatMember,
   chatWorkspace,
-  member,
   memberDeparture,
   organization,
   session,
@@ -12,57 +11,12 @@ import {
 } from "@avazal/db/schema";
 import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
-import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
+import { and, asc, eq, isNull, or } from "drizzle-orm";
 import { Option } from "effect";
 import { slackSigninOf } from "../connections/slack-signin-claims";
 
 export type Db = typeof Database.Service;
 export type Reader = Pick<Db, "select">;
-
-export interface MemberRow {
-  readonly id: string;
-  readonly organizationId: string;
-  readonly role: string;
-}
-
-const memberColumns = {
-  id: member.id,
-  organizationId: member.organizationId,
-  role: member.role,
-};
-
-const firstMember = async (
-  db: Reader,
-  userId: string
-): Promise<MemberRow | undefined> => {
-  const [row] = await db
-    .select(memberColumns)
-    .from(member)
-    .where(eq(member.userId, userId))
-    .orderBy(asc(member.createdAt))
-    .limit(1);
-  return row;
-};
-
-const lastActiveMember = async (
-  db: Reader,
-  userId: string
-): Promise<MemberRow | undefined> => {
-  const [row] = await db
-    .select(memberColumns)
-    .from(session)
-    .innerJoin(
-      member,
-      and(
-        eq(member.organizationId, session.activeOrganizationId),
-        eq(member.userId, userId)
-      )
-    )
-    .where(eq(session.userId, userId))
-    .orderBy(desc(session.updatedAt))
-    .limit(1);
-  return row;
-};
 
 export const autoJoinOrganizationId = async (
   db: Reader,
@@ -185,24 +139,6 @@ export const signsInOnlyWith = async (
     .where(eq(account.userId, userId));
   return rows.length > 0 && rows.every((row) => row.providerId === providerId);
 };
-
-export const findMember = async (
-  db: Reader,
-  userId: string,
-  organizationId: string
-): Promise<MemberRow | undefined> => {
-  const [row] = await db
-    .select(memberColumns)
-    .from(member)
-    .where(
-      and(eq(member.userId, userId), eq(member.organizationId, organizationId))
-    )
-    .limit(1);
-  return row;
-};
-
-export const existingMember = async (db: Reader, userId: string) =>
-  (await lastActiveMember(db, userId)) ?? (await firstMember(db, userId));
 
 export const sessionOrganizationId = async (
   db: Reader,

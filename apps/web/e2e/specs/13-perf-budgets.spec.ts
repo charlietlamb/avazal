@@ -63,7 +63,7 @@ const tabLink = (page: Page, label: string) =>
 test("a warm tab switch renders from cache within the budget", async ({
   page,
 }) => {
-  await page.goto("/inbox?tab=needs_reply");
+  await page.goto("/w/inbox?tab=needs_reply");
   await expect(page.locator("ul[data-view='tab:needs_reply']")).toBeVisible();
   await syntheticClick(tabLink(page, "Updates"));
   await expect(page.locator("ul[data-view='tab:updates']")).toBeVisible();
@@ -94,7 +94,7 @@ test("Enter on a prefetched thread paints its header within the budget", async (
   page,
 }) => {
   const requestsSettled = trackRequests(page);
-  await page.goto("/inbox?tab=updates");
+  await page.goto("/w/inbox?tab=updates");
   await expect(page.locator("ul[data-view='tab:updates']")).toBeVisible();
   const samples: number[] = [];
   for (let sample = 0; sample < SAMPLES; sample++) {
@@ -122,7 +122,7 @@ test("a j/k cursor move re-renders two rows and costs little script", async ({
 }) => {
   await recordRenders(page);
   const requestsSettled = trackRequests(page);
-  await page.goto("/inbox?tab=updates");
+  await page.goto("/w/inbox?tab=updates");
   await expect(page.locator("ul[data-view='tab:updates']")).toBeVisible();
   await syntheticKey(page, "j");
   await requestsSettled();
@@ -152,7 +152,7 @@ test("a j/k cursor move re-renders two rows and costs little script", async ({
 test("switching tab warms that list so a thread body paints from cache", async ({
   page,
 }) => {
-  await page.goto("/inbox?tab=needs_reply");
+  await page.goto("/w/inbox?tab=needs_reply");
   await expect(page.locator("ul[data-view='tab:needs_reply']")).toBeVisible();
   await settle(page);
   const warmed = page.waitForRequest(
@@ -164,7 +164,6 @@ test("switching tab warms that list so a thread body paints from cache", async (
   await expect(page.locator("ul[data-view='tab:updates']")).toBeVisible();
   await warmed;
   await settle(page);
-  /* Clicking marks the thread read and refetches it, so thread reads are held to prove the body paints from the warmed cache. */
   await page.route(
     (url) => THREAD_DETAIL.test(url.pathname),
     () => new Promise<void>(() => undefined)

@@ -1,4 +1,5 @@
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
@@ -101,7 +102,7 @@ export function CalendarScreen({
   useEnsureTab(CALENDAR_TAB);
   useDesktopAttention(page?.counts.needs_reply);
   return (
-    <MailHomeContext value="/">
+    <MailHomeContext value={WORKSPACE_PATHS.home}>
       <MailUiProvider>
         <AppSidebarProvider>
           <SettingsCommands

@@ -11,12 +11,13 @@ import {
 import { dndSeen } from "../dnd";
 import { memberChanges } from "../member";
 import { chatEmoji } from "../rich-text/emoji";
-import { tsToDate } from "../ts";
+import { epochSecondsToDate, tsToDate } from "../ts";
 import {
   changesOnly,
   decoded,
   type EventHandler,
   followUpsOnly,
+  UNDECODABLE,
 } from "./event-handler";
 
 const IN_A_HUDDLE = "in_a_huddle";
@@ -60,9 +61,18 @@ const huddleChanged = decoded(HuddleEvent, (event) =>
   ])
 );
 
-const dndChanged = decoded(DndEvent, (event) =>
-  changesOnly([dndSeen(event.user, event.dnd_status, tsToDate(event.event_ts))])
-);
+const dndChanged = decoded(DndEvent, (event, { eventTime }) => {
+  if (event.event_ts !== undefined) {
+    return changesOnly([
+      dndSeen(event.user, event.dnd_status, tsToDate(event.event_ts)),
+    ]);
+  }
+  return eventTime === undefined
+    ? UNDECODABLE
+    : changesOnly([
+        dndSeen(event.user, event.dnd_status, epochSecondsToDate(eventTime)),
+      ]);
+});
 
 const emojiChange = (event: typeof EmojiChangedEvent.Type): ChatChange => {
   switch (event.subtype) {

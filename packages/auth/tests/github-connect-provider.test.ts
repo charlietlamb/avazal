@@ -52,7 +52,7 @@ test("the App provider is PKCE-enabled and cannot start a sign-in flow", async (
   });
   const link = await send("/oauth2/link", {
     providerId: "github-connect",
-    callbackURL: "/settings/organization",
+    callbackURL: "/w/settings/organization",
   });
   expect(link.status).toBe(401);
 
@@ -68,7 +68,7 @@ test("the App provider is PKCE-enabled and cannot start a sign-in flow", async (
     .join("; ");
   const started = await send(
     "/oauth2/link",
-    { providerId: "github-connect", callbackURL: "/settings/organization" },
+    { providerId: "github-connect", callbackURL: "/w/settings/organization" },
     cookie
   );
   expect(started.status).toBe(200);

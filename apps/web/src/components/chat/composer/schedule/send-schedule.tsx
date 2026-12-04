@@ -1,3 +1,4 @@
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretDownIcon } from "@/components/chat/composer/frame/composer-icons";
 import type { SendSize } from "@/components/chat/composer/toolbar/send-button";
@@ -48,7 +49,7 @@ export function SendSchedule({
           <button
             aria-label="Schedule message"
             className={cn(
-              "flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default aria-expanded:bg-primary-foreground/12",
+              `flex items-center justify-center outline-none ${FOCUS_RING} disabled:cursor-default aria-expanded:bg-primary-foreground/12`,
               CHEVRON[size]
             )}
             onMouseDown={(event) => event.preventDefault()}

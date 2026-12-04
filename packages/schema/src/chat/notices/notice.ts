@@ -1,4 +1,5 @@
 import { Option, Schema } from "effect";
+import { WORKSPACE_PATHS } from "../../public/workspace-path";
 import { ConversationId, ExternalId, SlackThreadRootId } from "../ids";
 
 export const NoticeReason = Schema.Literal(
@@ -33,6 +34,7 @@ export const Notice = Schema.Struct({
   place: Schema.NullOr(NoticePlace),
   delivery: NoticeDelivery,
   inApp: Schema.optional(Schema.Boolean),
+  offered: Schema.optional(Schema.Literal(true)),
   at: Schema.Date,
 });
 export type Notice = typeof Notice.Type;
@@ -94,7 +96,7 @@ export const noticePath = (
   if (place.messageId !== undefined) {
     search.set("message", place.messageId);
   }
-  return `/chat?${search}`;
+  return `${WORKSPACE_PATHS.chat}?${search}`;
 };
 
 export type NoticeAction = "skip" | "native" | "inApp";

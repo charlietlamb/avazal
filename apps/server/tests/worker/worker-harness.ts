@@ -13,14 +13,15 @@ import { CalendarConfig } from "@avazal/calendar/services/calendar-config";
 import { CalendarSync } from "@avazal/calendar/services/calendar-sync";
 import { ContactJobsLive } from "@avazal/contacts/services/contact-jobs";
 import { ContactReadyMessages } from "@avazal/contacts/services/contact-ready-messages";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   gmailSyncRow,
   googleSyncState,
   mailAccount,
   user,
 } from "@avazal/db/schema";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { TestDocumentContentStore } from "@avazal/documents/testing/testing";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
@@ -42,6 +43,7 @@ import {
 } from "@avazal/schema/mail/events";
 import { UserId } from "@avazal/schema/principal";
 import { scopesFor } from "@avazal/schema/providers/capability";
+import { loopbackOrigins } from "@avazal/schema/public/loopback-origins";
 import { SlackConfig } from "@avazal/slack/config";
 import {
   browserSession,
@@ -49,7 +51,6 @@ import {
   type Session,
   signUp,
 } from "@avazal/testing/auth-session";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Option, Redacted } from "effect";
@@ -58,6 +59,7 @@ import { OrganizationDeletionLive } from "@/keys/repositories/organization-delet
 import { AssistantCallsNoop } from "../../src/assistant/run-assistant-call";
 import { DemoContactProjectionLive } from "../../src/dev/demo-contacts";
 import { DevSandbox, type DevSandboxShape } from "../../src/dev/dev-sandbox";
+import { AccountConnectionsLive } from "../../src/layers/account-connections";
 import { AgentsLive, withRunControl } from "../../src/layers/agents";
 import { AiServicesLive } from "../../src/layers/ai";
 import {
@@ -68,7 +70,6 @@ import {
   withTriggerTry,
 } from "../../src/layers/ambient";
 import { FeaturesLive } from "../../src/layers/features";
-import { MailProviderLive } from "../../src/layers/mail";
 import { triggerDescribeWith } from "../../src/layers/trigger-describe";
 import { AiWorkerLive } from "../../src/worker/ai-worker-live";
 import { DueWakesLive } from "../../src/worker/due-wakes";
@@ -142,7 +143,11 @@ const FakeConfigs = Layer.effectContext(
       }),
       Layer.succeed(AuthConfig, {
         github: undefined,
-        google: undefined,
+        google: {
+          clientId: "fake-google-client",
+          clientSecret: Redacted.make("fake-google-secret"),
+          redirectUri: undefined,
+        },
         gmail: {
           clientId: "test-client",
           clientSecret: Redacted.make("test-secret"),
@@ -161,6 +166,7 @@ const FakeConfigs = Layer.effectContext(
         secret: Redacted.make("test-secret-at-least-32-characters-long"),
         trustedOrigins: [WEB_URL],
         url: API_ORIGIN,
+        origins: loopbackOrigins(API_ORIGIN),
       })
     )
   ).pipe(Effect.flatMap(Layer.build), Effect.scoped)
@@ -196,7 +202,7 @@ const Infrastructure = Layer.mergeAll(
   DemoContactProjectionLive,
   DueWakesLive
 ).pipe(
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(
     Layer.mergeAll(
       TestDatabase,
@@ -262,7 +268,7 @@ const domainHarness = (
         Layer.provideMerge(AmbientLive),
         Layer.provideMerge(triggerDescribeWith(draftModel.layer)),
         Layer.provideMerge(AgentsLive),
-        Layer.provideMerge(MailProviderLive),
+        Layer.provideMerge(AccountConnectionsLive),
         withRunControl,
         withTriggerDispatch,
         withTriggerTry,

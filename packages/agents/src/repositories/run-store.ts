@@ -1,8 +1,8 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { RunWake } from "@avazal/triggers/runs/run-wake";
 import { Config, Context, Duration, Effect, Layer } from "effect";
 import { RunSettled } from "../ports/run-settled";
-import { RunWake } from "../services/run-wake";
 import { makeAppend } from "./run-store-append";
 import { makeStoreContext } from "./run-store-context";
 import { makeRunCreate } from "./run-store-create";

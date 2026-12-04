@@ -12,12 +12,12 @@ import {
   member,
   memberDeparture,
 } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
 import { Authentication } from "@avazal/schema/api/authentication";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
-import { seedOrganization } from "@avazal/testing/fixtures";
 import { HttpApi } from "@effect/platform";
 import { and, eq, like } from "drizzle-orm";
 import { Effect } from "effect";

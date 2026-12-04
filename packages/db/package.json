@@ -4,18 +4,19 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./activity": "./src/activity.ts",
     "./advisory-lock": "./src/advisory-lock.ts",
     "./client": "./src/client.ts",
-    "./config": "./src/config.ts",
-    "./listen": "./src/listen.ts",
+    "./keys/data-key-store-live": "./src/keys/data-key-store-live.ts",
+    "./keys/restore-drill": "./src/keys/restore-drill.ts",
+    "./keys/workspace-crypto": "./src/keys/workspace-crypto.ts",
+    "./keys/workspace-key-rotation-live": "./src/keys/workspace-key-rotation-live.ts",
     "./migrations": "./src/migrations.ts",
     "./pg-error": "./src/pg-error.ts",
     "./schema": "./src/schema.ts",
     "./schema/crypto/columns": "./src/schema/crypto/columns.ts",
-    "./traced-query": "./src/traced-query.ts",
-    "./unique-violation": "./src/unique-violation.ts",
-    "./wake": "./src/wake.ts"
+    "./testing/fixtures": "./src/testing/fixtures.ts",
+    "./testing/test-database": "./src/testing/test-database.ts",
+    "./unique-violation": "./src/unique-violation.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
@@ -25,12 +26,19 @@
     "db:studio": "drizzle-kit studio --config drizzle.config.ts"
   },
   "dependencies": {
+    "@avazal/accounts": "workspace:*",
+    "@avazal/crypto": "workspace:*",
+    "@avazal/db-client": "workspace:*",
+    "@avazal/harnesses": "workspace:*",
     "@avazal/schema": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
     "pg": "catalog:"
   },
   "devDependencies": {
+    "@avazal/search": "workspace:*",
+    "@avazal/testing": "workspace:*",
+    "@aws-sdk/client-kms": "catalog:",
     "@types/pg": "catalog:",
     "drizzle-kit": "catalog:",
     "typescript": "catalog:"
