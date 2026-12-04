@@ -7,7 +7,7 @@ export function OAuthScopeList({
   readonly labels: Readonly<Record<string, string>>;
   readonly requested: readonly string[];
 }) {
-  const shown = requested.flatMap((scope) => labels[scope] ?? []);
+  const shown = requested.map((scope) => labels[scope] ?? scope);
   return (
     <fieldset className="flex min-w-0 flex-col gap-2">
       <legend className="mb-2 font-medium text-ink text-label">Access</legend>

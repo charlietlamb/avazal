@@ -104,16 +104,35 @@ test("the ledger issuer runs on www by path, shares the Workspace sign-in and ne
   await expectHydrated(google);
   await shoot(page, "ledger-oauth-sign-in");
 
+  const ledgerPage = new URL(page.url());
+  const current = `${ledgerPage.pathname}${ledgerPage.search}`;
+  const socialBodies: unknown[] = [];
+  await page.route("**/api/auth/sign-in/social", (route) => {
+    socialBodies.push(route.request().postDataJSON());
+    return route.fulfill({
+      json: { redirect: true, url: `${ledgerPage.href}#google` },
+    });
+  });
+  await google.click();
+  await expect.poll(() => socialBodies.length).toBe(1);
+  expect(socialBodies[0]).toEqual({
+    provider: "google",
+    callbackURL: current,
+    errorCallbackURL: expect.any(String),
+  });
+  await expect(page).toHaveURL(`${ledgerPage.href}#google`);
+  await page.unroute("**/api/auth/sign-in/social");
+
   await signInWithTestOrg(page);
   await page.goto(authorize.href);
   await expect(
     page.getByRole("heading", { name: `${CLIENT} wants to access Avazal` })
   ).toBeVisible();
-  await expect(
-    page
-      .getByRole("group", { name: "Access" })
-      .getByText("Read events and chains")
-  ).toBeVisible();
+  const access = page.getByRole("group", { name: "Access" });
+  await expect(access.getByRole("listitem")).toHaveText([
+    "Read events and chains",
+    "Stay connected when you're away",
+  ]);
   await shoot(page, "ledger-oauth-consent");
 
   await page.route(`${REDIRECT}**`, (route) =>

@@ -17,6 +17,7 @@
     "./schema/ids": "./src/schema/ids.ts",
     "./schema/ledger-event": "./src/schema/ledger-event.ts",
     "./schema/link": "./src/schema/link.ts",
+    "./schema/oauth-scopes": "./src/schema/oauth-scopes.ts",
     "./schema/page": "./src/schema/page.ts",
     "./schema/people-find": "./src/schema/people-find.ts",
     "./schema/relation": "./src/schema/relation.ts",

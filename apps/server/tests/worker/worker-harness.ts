@@ -143,7 +143,11 @@ const FakeConfigs = Layer.effectContext(
       }),
       Layer.succeed(AuthConfig, {
         github: undefined,
-        google: undefined,
+        google: {
+          clientId: "fake-google-client",
+          clientSecret: Redacted.make("fake-google-secret"),
+          redirectUri: undefined,
+        },
         gmail: {
           clientId: "test-client",
           clientSecret: Redacted.make("test-secret"),
