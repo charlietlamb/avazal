@@ -1,4 +1,4 @@
-import { signBody } from "@avazal/slack/auth/signature";
+import { signBody } from "@avazal/crypto/webhooks/slack-v0";
 import type { FakeState } from "../fake-state";
 import { issueTrigger } from "../views/views-state";
 import { type JsonObject, nextSequence } from "../workspace/workspace-state";

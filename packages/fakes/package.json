@@ -19,6 +19,7 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
+    "@avazal/crypto": "workspace:*",
     "@avazal/slack": "workspace:*",
     "effect": "catalog:"
   },

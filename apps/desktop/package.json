@@ -17,6 +17,7 @@
     "perf:chat": "bash bench/run.sh chat.bench.ts"
   },
   "devDependencies": {
+    "@avazal/crypto": "workspace:*",
     "@avazal/harnesses": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@avazal/slack": "workspace:*",

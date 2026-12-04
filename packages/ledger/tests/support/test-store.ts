@@ -13,16 +13,12 @@ import {
   makeEventStore,
 } from "../../src/store/event-store-live";
 import { Viewer } from "../../src/store/viewer";
-import {
-  lockWatermark,
-  notifyTail,
-  raiseWatermark,
-} from "../../src/store/watermark";
+import { seqWrite } from "../../src/store/watermark";
 import { live, type note } from "./notes";
 import { ScriptedListener } from "./scripted-listener";
 import { TestLedger } from "./test-ledger";
 
-const withStore = <A, E, R>(store: Layer.Layer<A, E, R>) =>
+export const withStore = <A, E, R>(store: Layer.Layer<A, E, R>) =>
   store.pipe(
     Layer.provideMerge(CryptoMemoryLive),
     Layer.provideMerge(TestLedger),
@@ -54,7 +50,7 @@ export const rows = <A>(query: SQL) =>
 
 export const seedSource = (org: string, source: string) =>
   execute(
-    sql`insert into ledger.sources (org_id, id, kind, granted_at, created_at) values (${org}, ${source}, 'generic', now(), now()) on conflict do nothing`
+    sql`insert into ledger.sources (org_id, id, kind, name, created_by, granted_at, created_at) values (${org}, ${source}, 'generic', ${source}, 'test', now(), now()) on conflict do nothing`
   );
 
 export const setSourceEnabled = (
@@ -68,8 +64,7 @@ export const setSourceEnabled = (
 
 export const atNextSeq = (org: string, write: (seq: SQL) => readonly SQL[]) =>
   withDb((db) =>
-    db.transaction(async (tx) => {
-      await lockWatermark(tx, org);
+    seqWrite(db, org, async (tx) => {
       const { rows: taken } = await tx.execute(
         sql`select nextval('ledger.seq')::int as seq`
       );
@@ -77,8 +72,7 @@ export const atNextSeq = (org: string, write: (seq: SQL) => readonly SQL[]) =>
       for (const statement of write(sql.raw(String(seq)))) {
         await tx.execute(statement);
       }
-      await raiseWatermark(tx, org, seq);
-      await notifyTail(tx, org);
+      return { seq, result: seq };
     })
   );
 

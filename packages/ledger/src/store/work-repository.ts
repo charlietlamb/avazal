@@ -6,6 +6,7 @@ import type { LedgerDb } from "./ledger-db";
 import { textArray } from "./pg-array";
 import { select, selectOne } from "./store-call";
 import {
+  effectiveEdge,
   liveAt,
   visible,
   visibleAnchor,
@@ -131,7 +132,7 @@ export const workLinks = (
     sql`
     select g.from_ref as from, g.to_ref as to, g.rel, g.tier, g.basis, g.confidence
     from ledger.edges g
-    where g.org_id = ${orgId} and ${liveAt("g", asOfSeq)} and g.tier <> 'rejected'
+    where g.org_id = ${orgId} and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)}
       and (g.from_ref = any(${textArray(subjects)}) or exists (
         select 1 from ledger.events e where e.id = g.from_ref and e.subject = any(${textArray(subjects)}) and ${visible(orgId, asOfSeq)}))
       and ${visibleRef(orgId, asOfSeq, sql`g.to_ref`)}

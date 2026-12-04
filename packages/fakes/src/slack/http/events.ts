@@ -1,4 +1,4 @@
-import { signBody } from "@avazal/slack/auth/signature";
+import { signBody } from "@avazal/crypto/webhooks/slack-v0";
 import type { EventCallback } from "@avazal/slack/schemas/events/events";
 import { eventFate, pickEarlier } from "../chaos/chaos";
 import type { DeliveryTarget, FakeState } from "../fake-state";

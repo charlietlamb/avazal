@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { isValidSignature } from "@avazal/slack/auth/signature";
+import { isValidSignature } from "@avazal/crypto/webhooks/slack-v0";
 import { Clock, Effect, TestClock } from "effect";
 import { SlackFake } from "../../src/slack/slack-fake";
 import { call, run } from "./support";

@@ -4,14 +4,15 @@ import { resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "../../..");
 const CRYPTO_IMPORT =
-  /from "@avazal\/crypto\/(?!(log-redaction|constant-time)")/;
+  /from "@avazal\/crypto\/(?!(log-redaction|constant-time|webhooks\/slack-v0)")/;
 const SOURCE = /\.tsx?$/;
 const TEST = /\.test\.tsx?$/;
 const ALLOWED = [
   /^packages\/[^/]+\/src\/repositories\//,
   /^packages\/crypto\//,
   /^packages\/db\/src\/keys\//,
-  /^packages\/ledger\/src\/store\/(event-body|event-store-live|prepare-event|search-keys)\.ts$/,
+  /^packages\/ledger\/src\/store\/(event-body|prepare-event|search-keys|store-methods)\.ts$/,
+  /^packages\/ledger\/src\/intake\/store\/(delivery-payload|source-repository)\.ts$/,
   /^apps\/server\/src\/(app\.ts|layers\/|keys\/repositories\/|repositories\/)/,
 ];
 
@@ -43,7 +44,7 @@ const sourceFiles = () =>
     );
 
 describe("crypto stays behind repositories", () => {
-  test("only repositories, the crypto package and the server composition root import @avazal/crypto beyond log redaction and constant-time compare", () => {
+  test("only repositories, the crypto package and the server composition root import @avazal/crypto beyond log redaction, constant-time compare and webhook signatures", () => {
     const offenders = sourceFiles().filter(
       (path) =>
         !allowed(path) &&

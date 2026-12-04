@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 import type { IngestRequest } from "@avazal/chat/ports/chat-provider-types";
+import { signBody } from "@avazal/crypto/webhooks/slack-v0";
 import { Database } from "@avazal/db/client";
 import { chatMessage, chatReaction, chatWorkspace } from "@avazal/db/schema";
 import { type Envelope, SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
 import { toWorkspaceId } from "@avazal/schema/chat/ids";
-import { signBody } from "@avazal/slack/auth/signature";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { and, eq } from "drizzle-orm";
 import { Array as Arr, Clock, Duration, Effect } from "effect";

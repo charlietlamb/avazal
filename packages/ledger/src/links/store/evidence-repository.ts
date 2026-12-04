@@ -1,0 +1,79 @@
+import { sql } from "drizzle-orm";
+import { Effect, Option, Schema } from "effect";
+import {
+  type EvidenceQuote,
+  LinkEvidence,
+  type LinkRef,
+} from "../../schema/link";
+import type { EventBody } from "../../store/event-body";
+import { EventRow, eventColumns } from "../../store/event-columns";
+import { openEvent } from "../../store/event-reader";
+import { linkKey } from "../../store/event-version";
+import type { LedgerDb } from "../../store/ledger-db";
+import { textArray } from "../../store/pg-array";
+import { select } from "../../store/store-call";
+import { visible } from "../../store/visible";
+
+interface Scope {
+  readonly asOfSeq: number;
+  readonly orgId: string;
+}
+
+const Cited = Schema.Struct({ evidence: Schema.Array(LinkEvidence) });
+
+const citedOf = (db: LedgerDb, { orgId, asOfSeq }: Scope, link: LinkRef) =>
+  select(
+    db,
+    Cited,
+    sql`select evidence from ledger.link_log
+      where org_id = ${orgId} and key = ${linkKey(link.from, link.to, link.rel)}
+        and op = 'assert' and seq <= ${asOfSeq}
+      order by seq desc limit 1`
+  ).pipe(Effect.map((rows) => rows[0]?.evidence ?? []));
+
+const readable = (db: LedgerDb, { orgId, asOfSeq }: Scope, ids: string[]) =>
+  select(
+    db,
+    EventRow,
+    sql`select ${eventColumns(orgId, asOfSeq)} from ledger.events e
+      where e.id = any(${textArray(ids)}) and ${visible(orgId, asOfSeq)}`
+  );
+
+const quoteOf = (body: EventBody, item: LinkEvidence) => {
+  const quote =
+    item.span &&
+    (item.field === "text" ? body.text : body.title)?.slice(
+      item.span.start,
+      item.span.end
+    );
+  return quote ? { quote } : {};
+};
+
+export const readEvidence = (db: LedgerDb, scope: Scope, link: LinkRef) =>
+  Effect.gen(function* () {
+    const cited = yield* citedOf(db, scope, link);
+    const rows = yield* readable(db, scope, [
+      ...new Set(cited.map((item) => item.eventId)),
+    ]);
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return yield* Effect.forEach(cited, (item) => {
+      const row = byId.get(item.eventId);
+      const unavailable = {
+        _tag: "unavailable",
+        eventId: item.eventId,
+      } as const;
+      return row === undefined
+        ? Effect.succeed<EvidenceQuote>(unavailable)
+        : Effect.map(openEvent(row, "detailed"), (opened) =>
+            Option.match(opened, {
+              onNone: (): EvidenceQuote => unavailable,
+              onSome: ({ body }): EvidenceQuote => ({
+                _tag: "quoted",
+                eventId: item.eventId,
+                ...(item.field ? { field: item.field } : {}),
+                ...quoteOf(body, item),
+              }),
+            })
+          );
+    });
+  });

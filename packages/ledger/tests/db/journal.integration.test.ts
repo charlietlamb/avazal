@@ -97,28 +97,26 @@ const FABRICATED = `evt_${"b".repeat(26)}`;
 
 const seedEvent = (org: string) =>
   execute(
-    sql`with source as (insert into ledger.sources (org_id, id, kind, granted_at, created_at) values (${org}, 'src_evidence', 'generic', now(), now()) on conflict do nothing) insert into ledger.events (org_id, id, logical_id, version_hash, source_id, key_scope, type, subject, occurred_at, received_at, time_source, body) values (${org}, ${EVENT}, 'src_evidence:1', '\\x01', 'src_evidence', ${ledgerScope(org, "src_evidence")}, 'note.added', 'note:1', now(), now(), 'received', '\\x00') on conflict do nothing`
+    sql`with source as (insert into ledger.sources (org_id, id, kind, name, created_by, granted_at, created_at) values (${org}, 'src_evidence', 'generic', 'Evidence', 'test', now(), now()) on conflict do nothing) insert into ledger.events (org_id, id, logical_id, version_hash, source_id, key_scope, type, subject, occurred_at, received_at, time_source, body) values (${org}, ${EVENT}, 'src_evidence:1', '\\x01', 'src_evidence', ${ledgerScope(org, "src_evidence")}, 'note.added', 'note:1', now(), now(), 'received', '\\x00') on conflict do nothing`
   );
 
 const linkWithEvidence = (evidence: unknown[], org = "org_1") =>
   sql`insert into ledger.link_log (org_id, key, op, from_ref, to_ref, rel, tier, confidence, method, linker_version, evidence, evidence_hash) values (${org}, '\\x00', 'assert', 'a:1', 'b:2', 'fixes', 'extracted', 1, 'm', 'v', ${JSON.stringify(evidence)}::jsonb, '\\x00')`;
 
-const JOURNAL_SIZE = 6;
+const journal: { entries: { idx: number; tag: string }[] } = JSON.parse(
+  await readFile(join(migrationsFolder, "meta/_journal.json"), "utf8")
+);
+const JOURNAL_SIZE = journal.entries.length;
+const upToVerification = journal.entries.filter((entry) => entry.idx <= 3);
 
 const throughVerification = Effect.promise(async () => {
   const folder = await mkdtemp(join(tmpdir(), "ledger-0003-"));
   await mkdir(join(folder, "meta"));
-  const journal = JSON.parse(
-    await readFile(join(migrationsFolder, "meta/_journal.json"), "utf8")
-  );
-  const kept = journal.entries.filter(
-    (entry: { idx: number }) => entry.idx <= 3
-  );
   await writeFile(
     join(folder, "meta/_journal.json"),
-    JSON.stringify({ ...journal, entries: kept })
+    JSON.stringify({ ...journal, entries: upToVerification })
   );
-  for (const { tag } of kept) {
+  for (const { tag } of upToVerification) {
     await copyFile(
       join(migrationsFolder, `${tag}.sql`),
       join(folder, `${tag}.sql`)
@@ -197,7 +195,7 @@ it.layer(TestLedger)("ledger journal", (test) => {
   test.effect("a channel chosen again can be shredded again", () =>
     Effect.gen(function* () {
       yield* execute(
-        sql`insert into ledger.sources (org_id, id, kind, granted_at, created_at) values ('org_1', 'src_1', 'slack', now(), now())`
+        sql`insert into ledger.sources (org_id, id, kind, name, created_by, granted_at, created_at) values ('org_1', 'src_1', 'slack', 'Slack', 'test', now(), now())`
       );
       yield* execute(
         sql`insert into ledger.source_targets (org_id, source_id, target, state, chosen_by, chosen_at) values ('org_1', 'src_1', 'C9', 'recording', 'per_a', now())`
@@ -317,7 +315,7 @@ it.layer(TestLedger)("ledger journal", (test) => {
   test.effect("keeps the hand-written range constraints", () =>
     Effect.gen(function* () {
       const found = yield* rows<{ name: string }>(
-        sql`select conname as name from pg_constraint where connamespace = 'ledger'::regnamespace and (contype = 'x' or pg_get_constraintdef(oid) like '%until_seq > seq%') order by conname`
+        sql`select conname as name from pg_constraint where connamespace = 'ledger'::regnamespace and (contype = 'x' or pg_get_constraintdef(oid) ~ 'until_seq >=? seq') order by conname`
       );
       expect(found.map(({ name }) => name)).toEqual([
         "current_versions_range_check",
@@ -347,7 +345,7 @@ it.layer(TestLedger)("ledger journal", (test) => {
       yield* execute(sql`drop schema ledger cascade`);
       yield* execute(sql`drop table drizzle.__ledger_migrations`);
       yield* migrateFrom(yield* throughVerification);
-      expect(yield* journalSize).toBe(4);
+      expect(yield* journalSize).toBe(upToVerification.length);
       expect(yield* evidenceTriggers).toEqual([]);
       yield* execute(linkWithEvidence([{ eventId: FABRICATED }]));
       yield* migrateLedger;

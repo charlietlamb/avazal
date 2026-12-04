@@ -25,7 +25,7 @@ const sha256 = (...parts: readonly unknown[]) =>
 
 export const versionHash = (event: unknown): Buffer => sha256(event);
 
-const hashedId = (prefix: string, ...parts: readonly unknown[]) =>
+export const hashedId = (prefix: string, ...parts: readonly unknown[]) =>
   `${prefix}_${BigInt(`0x${sha256(...parts).toString("hex")}`)
     .toString(36)
     .padStart(HASHED_ID_LENGTH, "0")
@@ -43,3 +43,5 @@ export const logicalIdOf = (
 
 export const linkKey = (from: string, to: string, rel: string): Buffer =>
   sha256(from, to, rel).subarray(0, LINK_KEY_BYTES);
+
+export const evidenceHash = (evidence: unknown): Buffer => sha256(evidence);

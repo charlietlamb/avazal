@@ -28,6 +28,12 @@ export const isNull = (column: PgColumn): SQL => sql`${column} is null`;
 export const forwardRange = (name: string, from: PgColumn, until: PgColumn) =>
   check(name, sql`${until} is null or ${until} > ${from}`);
 
+export const supersedableRange = (
+  name: string,
+  from: PgColumn,
+  until: PgColumn
+) => check(name, sql`${until} is null or ${until} >= ${from}`);
+
 export const isPending = (column: PgColumn): SQL => sql`${column} = 'pending'`;
 
 export const unitInterval = (column: PgColumn): SQL =>

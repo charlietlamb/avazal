@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { RefTarget } from "./envelope";
-import { EventId, PersonId } from "./ids";
+import { EventId, PersonId, Seq } from "./ids";
 import { Rel } from "./relation";
 import { Text } from "./text";
 import { type IdentityTier, isHumanTier, LinkTier, LogTier } from "./tier";
@@ -65,6 +65,38 @@ export const LinkAssertion = Schema.Struct({
   decidedBy: Schema.optional(PersonId),
 }).pipe(Schema.filter(decidedByHumansOnly));
 export type LinkAssertion = typeof LinkAssertion.Type;
+
+const Logged = Schema.TaggedStruct("logged", { seq: Seq });
+const Skipped = Schema.TaggedStruct("skipped", {});
+
+export const LogWritten = Schema.Union(Logged, Skipped);
+export type LogWritten = typeof LogWritten.Type;
+
+export const LinkWritten = Schema.Union(
+  Logged,
+  Skipped,
+  Schema.TaggedStruct("rejected", {
+    reason: Schema.Literal("evidence_missing"),
+  })
+);
+export type LinkWritten = typeof LinkWritten.Type;
+
+export const EvidenceQuote = Schema.Union(
+  Schema.TaggedStruct("quoted", {
+    eventId: EventId,
+    field: Schema.optional(EvidenceField),
+    quote: Schema.optional(Text(MAX_QUOTE)),
+  }),
+  Schema.TaggedStruct("unavailable", { eventId: EventId })
+);
+export type EvidenceQuote = typeof EvidenceQuote.Type;
+
+export const LinkRef = Schema.Struct({
+  from: RefTarget,
+  to: RefTarget,
+  rel: Rel,
+});
+export type LinkRef = typeof LinkRef.Type;
 
 export const Link = Schema.Struct({
   from: RefTarget,

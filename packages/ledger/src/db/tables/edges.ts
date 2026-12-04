@@ -12,10 +12,10 @@ import {
 import { RelationClass } from "../../schema/relation";
 import { LinkTier } from "../../schema/tier";
 import {
-  forwardRange,
   isNull,
   orgId,
   seq,
+  supersedableRange,
   unitInterval,
   untilSeq,
 } from "../columns";
@@ -40,7 +40,7 @@ export const edges = ledger.table(
   },
   (table) => [
     primaryKey({ columns: [table.orgId, table.key, table.seq] }),
-    forwardRange("edges_range_check", table.seq, table.untilSeq),
+    supersedableRange("edges_range_check", table.seq, table.untilSeq),
     oneOf("edges_rel_class_check", table.relClass, RelationClass.literals),
     oneOf("edges_tier_check", table.tier, LinkTier.literals),
     oneOf("edges_origin_check", table.origin, ["envelope", "log"]),
@@ -60,5 +60,8 @@ export const edges = ledger.table(
     index("edges_to_closed_idx")
       .on(table.orgId, table.toRef, table.seq)
       .where(sql`${table.untilSeq} is not null`),
+    index("edges_rejected_pair_idx")
+      .on(table.orgId, table.fromRef, table.toRef)
+      .where(sql`${table.tier} = 'rejected'`),
   ]
 );

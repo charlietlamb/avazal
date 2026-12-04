@@ -1,8 +1,11 @@
 import { instant } from "@avazal/accounts/tables/columns";
+import { bytea } from "@avazal/db-client/columns";
 import {
   boolean,
   foreignKey,
+  index,
   integer,
+  jsonb,
   type PgColumn,
   primaryKey,
   text,
@@ -16,12 +19,24 @@ export const sources = ledger.table(
     orgId: orgId(),
     id: text("id").notNull(),
     kind: text("kind").notNull(),
+    name: text("name").notNull(),
+    secrets: bytea("secrets"),
+    mapping: jsonb("mapping"),
+    createdBy: text("created_by").notNull(),
     enabled: boolean("enabled").notNull().default(true),
     generation: integer("generation").notNull().default(1),
     grantedAt: instant("granted_at").notNull(),
     createdAt: instant("created_at").notNull(),
   },
-  (table) => [primaryKey({ columns: [table.orgId, table.id] })]
+  (table) => [
+    primaryKey({ columns: [table.orgId, table.id] }),
+    index("sources_id_idx").on(table.id),
+    index("sources_creator_idx").on(
+      table.orgId,
+      table.createdBy,
+      table.createdAt
+    ),
+  ]
 );
 
 export const ofSource = (name: string, org: PgColumn, source: PgColumn) =>
