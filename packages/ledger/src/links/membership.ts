@@ -1,6 +1,7 @@
 import type { Clusters } from "./clusters";
 import { clustersFrom, type Effective, type KeyedEdge } from "./effective";
 import type { EdgeTier } from "./link";
+import { viewKey } from "./revise";
 import { isAnchor, subjectKind } from "./subject-kind";
 import { assignIds, type PreviousWork } from "./work-items";
 
@@ -140,7 +141,7 @@ export const workItemsFrom = (input: WorkInput): WorkState => {
   const stale = universe.flatMap((subject) => {
     const held = previous.heldBy.get(subject);
     return held && !held.human && held.work !== refOf(subject)
-      ? [held.key]
+      ? [viewKey(input.orgId, held.key)]
       : [];
   });
   return { items, merged, stale, refused: full.refused };

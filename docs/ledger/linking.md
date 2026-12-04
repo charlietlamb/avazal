@@ -12,7 +12,7 @@ Every number is labelled **measured** (produced by a command in [Reproduce](#rep
 4. **Work items are first-class.** Trusted links accumulate into a long-lived work item (Charlie's "one long running link"). It opens, merges (keeping the older ID), splits, closes and reopens as ledger events. A deploy `ships` many work items without merging them.
 5. **Unsure links are suggestions** until Charlie decides otherwise (options in [Confidence](#confidence-options-for-charlie)). Triggers never follow them. Raw Jev scores are not probabilities: at a 0.8 bar real Jev was 77% precise on hard cases.
 6. **People join automatically only on hard proof** (verified email or sign-in). Jev proposals go to an admin in the people view; real Jev got 3 of 4 proposals right with badly calibrated confidence, so none apply automatically.
-7. **Cost is not the constraint; precision and disclosure are.** Measured Jev cost is about $0.008 per 1k events, roughly $120 per org-month at 500k events a day. The binding issues are that about a quarter of events in a noisy stream reach the judge, and that zero data retention with TypeSafe is unverified.
+7. **Cost is not the constraint; precision and disclosure are.** Synthetic Jev cost is about $0.004–$0.008 per 1k events (this branch's noisy fixture at the top, the #1219 scenario lab at the bottom), at most about $120 per org-month at 500k events a day. The binding issues are that about a quarter of events in a noisy stream reach the judge, and that zero data retention with TypeSafe is unverified.
 
 ## Pipeline
 
@@ -108,7 +108,7 @@ Default traversal and every trigger follow `verified`, `asserted`, `extracted` a
 | Link, 4 sources batched | 40 | 2,120 (530 per source) | 108.5 | $0.0000890 | 53 / 68 |
 | Identity | 50 | 621.3 | 38.6 | $0.0000261 | 48 / 85 |
 
-Jev reports $0.042 per million input tokens; no output rate is published. 0 of 250 calls failed, and none was retried (slowest call 119 ms, under the 200 ms first backoff).
+Jev reports $0.042 per million input tokens, and [TypeSafe's pricing page](https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost) (cited by #1219) lists output as free. The $/call column and every dollar figure below charge output tokens at the input rate, so they overstate cost by about 4%. 0 of 250 calls failed, and none was retried (slowest call 119 ms, under the 200 ms first backoff).
 
 **Calls per 1k events** (measured, routing doesn't depend on judge answers):
 
@@ -126,13 +126,15 @@ Jev reports $0.042 per million input tokens; no output rate is published. 0 of 2
 | 50k | 12,550 | $0.0079 | $11.90 | $14.10 |
 | 500k | 125,500 | $0.0079 | $119 | $141 |
 
+**Reconciled with the scenario lab.** #1219 measured $0.0036–$0.0060 per 1k events on its 100k and 1M fixtures, so the synthetic range is about $0.004–$0.008 per 1k events. Against the lab's 100k raw-event estimate, this branch sits at the top because its noisy fixture sends about 1.8× more calls per 1k events to Jev, and each call costs about 1.2× more ($0.0000315 vs $0.0000249: 724 input tokens per link call vs the lab's 592, plus output charged at the input rate here). Neither figure comes from real Slack or GitHub text.
+
 At 500k events a day that is 1.5 calls a second on average. At a 70 ms p95, four concurrent calls give about 57 calls a second of headroom. **Cost isn't binding; disclosure is.** About a quarter of a noisy stream's events (about 720 tokens of title and snippets each) leave Avazal, which is why ZDR is a prerequisite.
 
 **Levers** (each with its precision cost):
 
 | Lever | Saving | Precision cost | Verdict |
 |---|---|---|---|
-| Batch 4 sources per call | 26.7% input tokens (measured) | Scores moved by 0.064 on average and up to 0.38. Of 209 answers, 7 flipped at 0.5, 28 at 0.7 and 20 at 0.9. Chosen precision 85.9% vs 86.8% single (CIs overlap). Order-dependent answers per the auditors. | **Off.** If ever used, only for clear-margin sources and with its own calibration per batch shape |
+| Batch 4 sources per call | 26.7% input tokens (measured) | Scores moved by 0.064 on average and up to 0.38. Of 209 answers, 7 flipped at 0.5, 28 at 0.7 and 20 at 0.9. Chosen precision 85.9% vs 86.8% single (CIs overlap). Order-dependent answers per the auditors. Only these aggregates are stored (`batchDrift` in `jev-sample.json`); the 209 paired scores were not kept. | **Off.** If ever used, only for clear-margin sources and with its own calibration per batch shape |
 | Cache by (prompt version, model, input hash) | Identity calls 264 → 124 under paging; link calls 965 → 964 because inputs grow with context | None; same answer | **On** |
 | Re-judge only on new evidence | Prior decisions carried forward; 943 failed calls retracted 0 links (measured outage probe) | None | **On** |
 | Cheaper first pass | The scorer is the first pass: 45,064 of 99,044 routed noisy-stream decisions abstain without a call | Measured in the eval | **On.** Jev is already the cheapest model available; a Haiku comparison wasn't run |
@@ -176,7 +178,7 @@ Measured on the hard set's test split with the fake judge unless stated.
 
 **Work items** (test split, B-cubed style over subjects): trusted 99.8% precision, 59.2% recall; counting suggestions 99.5% / 87.8%; with the scorer fitted on dev 98.4% / 90.0%.
 
-**Calibration:** stacked scores, fake judge: Brier 0.147, ECE 0.107 unfitted; fitted on dev, scored on test: Brier 0.102, ECE 0.019. Real Jev raw answers on 209 questions: Brier 0.161, ECE 0.080.
+**Calibration is not solved.** Stacked scores with the fake judge: ECE 0.107 (Brier 0.147) unfitted, and ECE 0.019 (Brier 0.102) after fitting on dev and scoring on test. Those two numbers are not a before and after: they cover different pair sets (592 vs 1,212 pairs, the larger set mostly easy pairs) and both use the fake judge, so they say nothing about calibrating Jev. Real Jev's raw answers on 209 questions: Brier 0.161, ECE 0.080, unfitted.
 
 **Real Jev vs fake** on the same 160 judged test-split sources (the hard ones that reach the judge):
 
@@ -194,9 +196,21 @@ Measured on the hard set's test split with the fake judge unless stated.
 | Linker from raw text and payloads, refs stripped | 100% (99.6–100), 0 false nodes | 39.1% (37.2–41.1) | Misses are commits, Slack messages and replies, check runs, tickets and sessions whose only evidence in this fixture is the ref |
 | Linker plus writer refs (text-derived refs dropped) | 98.8% (98.3–99.2), 27 false nodes | 100% | The 27 false nodes are #1217's own asserted-ref decoys; the linker added none |
 
-**Linker cost in memory:** 95 µs and about 3.7 KB of heap per event (100k events: 9.5 s, 363 MB, fake judge). Production must run incrementally from persisted indexes; whole-org in-memory runs don't scale to a 10M-event org.
+**Linker cost at 100k** (fake judge, whole fixture in one run): 9.55 s wall, 95 µs per event, 41,955 assertion rows (0.42 per event). Memory: heap grew 363 MB (about 3.7 KB per event), but process memory was about 1.62 GB (about 16 KB per event). Heap growth alone understates the footprint, and neither is a real improvement on the earlier ~12 KB per event. Production must run incrementally from persisted indexes; whole-org in-memory runs don't scale to a 10M-event org.
 
-**Chain read p95: not measured with linker rows in Postgres.** The linker writes 0.48 rows per event at 100k; `mentions` and `inferred` rows stay out of default traversal, so trusted fan-out grows only with extracted bridges. #1217 measured a 500-node fan-out at 15.34 ms p95 at 100k, and the data-model thread's link-table bench is the canonical number.
+**Chain reads with linker rows in Postgres** (#1217's 100k fixture loaded with its `schema.sql`; #1217's own chain, around-a-PR and fan-out queries, 50 runs each after a discarded warm-up; `bench:linking:chain`, [result](../../packages/ledger/bench/linking/results/chain-impact-100k.json)). The linker's rows go into #1217's `ledger.refs`: rule-extracted links as `asserted`, which default traversal follows, and `mentions` and `inferred` rows as `derived`, which it skips. That added 7,375 traversed and 9,952 untraversed refs (0.17 per event; 300 already existed as writer refs). #1217's tables have no confidence column and no work-item table, so the 24,328 `part_of` membership rows are not loaded; this measures links on #1217's read path, not the data-model thread's link table. "Removed" reruns the same queries after deleting the rows.
+
+| Read (100k) | Without linker rows p50 / p95 (ms) | With linker rows p50 / p95 (ms) | Removed again p50 / p95 (ms) |
+|---|---|---|---|
+| Deploy chain, recursive | 3.04 / 3.51 | 3.34 / 3.86 | 3.32 / 3.90 |
+| Deploy chain, depth 2 | 2.95 / 3.24 | 3.24 / 3.47 | 3.25 / 3.70 |
+| Deploy chain, limit 5 | 2.75 / 3.15 | 3.00 / 3.47 | 3.06 / 3.79 |
+| Around a PR | 2.99 / 3.28 | 3.33 / 3.56 | 3.26 / 3.81 |
+| Deploy trigger match | 3.65 / 4.01 | 4.07 / 4.29 | 4.05 / 4.25 |
+| 551-node fan-out, cap 50 | 3.53 / 3.72 | 3.65 / 3.91 | 3.66 / 4.04 |
+| 551-node fan-out, cap 500 | 12.75 / 14.71 | 12.67 / 15.09 | 12.52 / 14.42 |
+
+The linker's rows cost nothing measurable: every "with" figure is within 0.4 ms of the nearer run without them, which is the run-to-run noise here, and the cap-500 fan-out p95 stays close to #1217's 15.34 ms. Both sampled chains return the same 10 nodes with and without the rows. The first, cold pass ran 3–5× slower (cap-500 p95 77 ms in an unwarmed run), which is why the harness discards a warm-up pass. These are warm, single-client local timings, like #1217's.
 
 ### Audit findings at 72cfee6: before and after
 
@@ -212,20 +226,36 @@ Measured on the hard set's test split with the fake judge unless stated.
 | H6 outage retracts | 77 of 79 inferred retracted, then re-asserted | 943 failed calls: 0 retracted, 0 re-asserted | "never retracts on silence" |
 | H7 missed-ask threshold | No threshold separates right from wrong PR | Still open by design; flag only over trusted or confirmed membership | Design rule above |
 | M1 mentions trusted | `isTrusted` ignored relation | `mentions` never trusted or bridging | policy |
-| M2 calibration not fitted | Unfitted | Dev fit: ECE 0.107 → 0.019 (test); real Jev ECE 0.080 raw | `eval:linking --fit` |
+| M2 calibration not fitted | Unfitted | Still open. A dev fit exists, but its ECE 0.019 and the unfitted 0.107 cover different pair sets with the fake judge; real Jev ECE 0.080 raw | `eval:linking --fit` |
 | M4 identity reruns, raw emails | 429 calls paged vs 63 | 124 paged with cache vs 50; booleans, not emails | `audit:linking` |
 | M6 budget overshoot | $0.14 spent on a $0.10 cap | Atomic reservation; timeout and 429/529 backoff. No circuit breaker yet | "the budget reserves before each call" |
-| M7 memory | ~12 KB/event | ~3.7 KB/event; incremental runs still open | `eval:linking:fixture` |
+| M7 memory | ~12 KB/event | Still open: 3.7 KB/event of heap growth, but about 16 KB/event of process memory (1.62 GB at 100k); incremental runs needed | `eval:linking:fixture` |
 | Org isolation | Batches mixed orgs; rows lacked org | Never mixed; every row carries `organizationId` | "judge batches never mix organizations" |
 | Partial judge answer | Picked the omitted candidate | Missing answers abstain | "a partial judge answer never chooses an unanswered candidate" |
 | Human order | Rejection lost in reverse order | Sticky in any order | "a human decision is sticky whatever order the log arrives in" |
-| Rejection blocks the pair | Another relation slipped through | Rejection blocks the endpoint pair for every relation, including membership | "work-item membership follows human rejections, not raw proposals" |
+| Rejection blocks the pair | Another relation slipped through | Rejection blocks the endpoint pair for every relation, including membership | "work-item membership follows human rejections, not raw proposals"; `rejection.test.ts` covers a `refs` rejection blocking `discusses` and membership |
 | Large-margin judging | Judge ran at 0.972 vs 0.086 | Clear wins accepted without Jev (the showcase thread). 114 low-score, large-margin sources still go to Jev by design | `audit:linking` |
 | Duplicate Jev client | Second client with its own price | Still duplicated; extraction recommended | Open |
 
+### Audit findings at d683049: before and after
+
+Each regression test reproduces the auditor's exact form and fails on d683049 (4 of 7 tests in `rejection.test.ts` fail there; all pass now).
+
+| Finding | Before (d683049) | After (this branch) | Test |
+|---|---|---|---|
+| Rejection carried as `tier: rejected, op: retract` (the shape #1219 emits) | Only `op: assert` counted as a rejection; the inferred membership and the work grouping stayed live | Any `rejected` row blocks the pair for every relation and membership, whatever its op | "a rejected discusses / refs with op retract blocks every relation and membership on the pair" |
+| Direct `part_of` rejection | The fold hid the row, but `runLinker` still emitted it | `runLinker` never emits a row whose endpoint pair (resolved to subjects, per org) a human rejected | "a direct part_of rejection is not regenerated" |
+| Mixed-org prior state | `currentView`, rejection pairs and refuted keys ignored org; a rejection in org A suppressed org B's identical endpoints | Every lookup is keyed by org | "a rejection in one org leaves identical endpoints in another org alone" |
+
 ## Jev spend in this work
 
-Two runs left complete records: a 20-call probe and the 250-call sample. Together: 270 calls, 246,180 input and 11,992 output tokens, $0.0103 at the input rate. No recorded call was retried: the slowest took 119 ms, under the 200 ms first backoff. One earlier attempt exited without writing results. Its spend is unknown, but by construction it made at most 425 judge calls (≤ about $0.013), plus any 429/529 retries, none of which occurred in the recorded runs. The worst-case total is therefore about 695 calls and $0.024, within the authorized 700 calls and $5. All text was synthetic fixture text. The key came from Infisical (`--path=/ai --recursive`) into process env only.
+Recorded spend is 270 calls: 250 in the sample and 20 in an earlier probe, both now committed. The aborted run below is not included.
+
+- **The sample** ([`jev-sample.json`](../../packages/ledger/bench/linking/results/jev-sample.json)): 250 calls, 231,627 input and 11,088 output tokens, $0.009728 at the input rate.
+- **The probe** ([`jev-probe.json`](../../packages/ledger/bench/linking/results/jev-probe.json), committed with this revision from the run's saved output): 20 calls that reached Jev, 14,553 input and 904 output tokens, $0.000611. It reports 57 attempts because its 20-call cap refused the other 37 before dispatch.
+- **An earlier, aborted run** exited without writing results and was not metered. Its call count was bounded by its cap, but its spend is unknown, so no total including it is claimed.
+
+No dispatched call failed or was retried; the slowest took 119 ms. All text was synthetic fixture text. The key came from Infisical (`--path=/ai --recursive`) into process env only.
 
 ## Risks
 
@@ -252,6 +282,7 @@ From `packages/ledger`:
 - `bun run audit:linking 400 500`: audit probes (anchors, decode, decoys, outage, paging, drift).
 - `LEDGER_SEARCH_KEY=… bun run eval:linking:fixture 100000 [--refs]`: #1217 fixture run, calls per 1k, node precision and recall.
 - `infisical run --env=dev --path=/ai --recursive -- bun run eval:jev --groups 160 --max-calls 255 --max-usd 1`: real Jev sample with caps enforced in code; writes per-call tokens, cost and latency to `bench/linking/results/jev-sample.json`.
+- `LEDGER_SEARCH_KEY=… bun run bench:linking:chain` on a freshly seeded 100k database: chain, around-a-PR and fan-out p50/p95 without, with and again without the linker's rows in `ledger.refs`; removes the rows it added.
 - `bun test`: includes the `runLinker` quality floors, ablations, identity, showcase and every audit regression.
 
 ## Research

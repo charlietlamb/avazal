@@ -4,7 +4,13 @@ import { budgetedJudge } from "../../src/links/budget";
 import { fakeAnswers } from "../../src/links/fake-judge";
 import { LinkJudge } from "../../src/links/judge";
 import { type LinkAssertion, linkKey } from "../../src/links/link";
-import { currentView, type LogRow, live, revise } from "../../src/links/revise";
+import {
+  currentView,
+  type LogRow,
+  live,
+  revise,
+  viewKey,
+} from "../../src/links/revise";
 import { decision, inputsOf, judgeLayer, link } from "./inputs";
 
 const org = "org_a";
@@ -68,15 +74,19 @@ describe("revisions", () => {
     ];
     for (const order of [rows, [...rows].reverse()]) {
       const view = currentView(order);
-      expect(view.get(rows[0]?.key ?? "")?.assertion.tier).toBe("rejected");
+      expect(view.get(viewKey(org, rows[0]?.key ?? ""))?.assertion.tier).toBe(
+        "rejected"
+      );
       expect(live(view)).toEqual([]);
-      expect(currentView(order, 4).get(rows[0]?.key ?? "")?.seq).toBe(3);
+      expect(
+        currentView(order, 4).get(viewKey(org, rows[0]?.key ?? ""))?.seq
+      ).toBe(3);
     }
   });
 
   test("revise records changed evidence and versions, and never retracts on silence", () => {
     const previous = currentView([logRow(1)]);
-    const key = logRow(1).key;
+    const key = viewKey(org, logRow(1).key);
     expect(revise(previous, [assertion()], new Set(), "v2")).toEqual([]);
     expect(
       revise(

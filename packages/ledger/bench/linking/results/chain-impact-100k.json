@@ -1,0 +1,192 @@
+{
+  "events": 100000,
+  "runs": 50,
+  "linker": {
+    "wallMs": 9548,
+    "usPerEvent": 95.4806,
+    "assertionRows": 41955,
+    "rowsPerEvent": 0.4196,
+    "liveRows": 41955
+  },
+  "refsAdded": {
+    "total": 17327,
+    "perEvent": 0.1733,
+    "duplicatesOfWriterRefs": 300,
+    "byBasis": {
+      "asserted": 7375,
+      "derived": 9952
+    },
+    "skipped": {
+      "membership": 24328,
+      "unresolved": 0
+    }
+  },
+  "before": {
+    "rootNodes": 10,
+    "prNodes": 10,
+    "cases": [
+      {
+        "name": "chain-recursive",
+        "p50": 3.044068,
+        "p95": 3.506801
+      },
+      {
+        "name": "chain-depth-2",
+        "p50": 2.947843,
+        "p95": 3.235875
+      },
+      {
+        "name": "chain-limit-5",
+        "p50": 2.749896,
+        "p95": 3.149746
+      },
+      {
+        "name": "chain-pr-subject",
+        "p50": 2.990977,
+        "p95": 3.282745
+      },
+      {
+        "name": "chain-iterative",
+        "p50": 7.140904,
+        "p95": 8.326413
+      },
+      {
+        "name": "chain-materialized",
+        "p50": 2.552951,
+        "p95": 3.071098
+      },
+      {
+        "name": "deploy-trigger",
+        "p50": 3.653882,
+        "p95": 4.014053
+      },
+      {
+        "name": "trigger-other-type",
+        "p50": 0.015463,
+        "p95": 0.040761
+      },
+      {
+        "name": "chain-fanout-limit-50",
+        "p50": 3.52598,
+        "p95": 3.724548
+      },
+      {
+        "name": "chain-fanout-limit-500",
+        "p50": 12.746885,
+        "p95": 14.714016
+      }
+    ]
+  },
+  "after": {
+    "rootNodes": 10,
+    "prNodes": 10,
+    "cases": [
+      {
+        "name": "chain-recursive",
+        "p50": 3.343947,
+        "p95": 3.863427
+      },
+      {
+        "name": "chain-depth-2",
+        "p50": 3.241834,
+        "p95": 3.4661
+      },
+      {
+        "name": "chain-limit-5",
+        "p50": 2.999771,
+        "p95": 3.470527
+      },
+      {
+        "name": "chain-pr-subject",
+        "p50": 3.32584,
+        "p95": 3.561052
+      },
+      {
+        "name": "chain-iterative",
+        "p50": 8.008124,
+        "p95": 8.718791
+      },
+      {
+        "name": "chain-materialized",
+        "p50": 2.662334,
+        "p95": 2.800632
+      },
+      {
+        "name": "deploy-trigger",
+        "p50": 4.06531,
+        "p95": 4.28539
+      },
+      {
+        "name": "trigger-other-type",
+        "p50": 0.016625,
+        "p95": 0.038587
+      },
+      {
+        "name": "chain-fanout-limit-50",
+        "p50": 3.647693,
+        "p95": 3.913612
+      },
+      {
+        "name": "chain-fanout-limit-500",
+        "p50": 12.667786,
+        "p95": 15.085053
+      }
+    ]
+  },
+  "restored": {
+    "rootNodes": 10,
+    "prNodes": 10,
+    "cases": [
+      {
+        "name": "chain-recursive",
+        "p50": 3.316866,
+        "p95": 3.898309
+      },
+      {
+        "name": "chain-depth-2",
+        "p50": 3.248503,
+        "p95": 3.703577
+      },
+      {
+        "name": "chain-limit-5",
+        "p50": 3.059079,
+        "p95": 3.78538
+      },
+      {
+        "name": "chain-pr-subject",
+        "p50": 3.261202,
+        "p95": 3.806992
+      },
+      {
+        "name": "chain-iterative",
+        "p50": 8.037949,
+        "p95": 9.679102
+      },
+      {
+        "name": "chain-materialized",
+        "p50": 2.610105,
+        "p95": 3.042755
+      },
+      {
+        "name": "deploy-trigger",
+        "p50": 4.054483,
+        "p95": 4.249446
+      },
+      {
+        "name": "trigger-other-type",
+        "p50": 0.016495,
+        "p95": 0.031067
+      },
+      {
+        "name": "chain-fanout-limit-50",
+        "p50": 3.661303,
+        "p95": 4.041673
+      },
+      {
+        "name": "chain-fanout-limit-500",
+        "p50": 12.523179,
+        "p95": 14.421928
+      }
+    ]
+  }
+}

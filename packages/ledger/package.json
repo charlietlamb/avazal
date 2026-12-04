@@ -31,7 +31,8 @@
     "eval:linking": "bun bench/linking/eval.ts",
     "audit:linking": "bun bench/linking/audit.ts",
     "eval:jev": "bun bench/linking/jev-sample.ts",
-    "eval:linking:fixture": "bun bench/linking/fixture-run.ts"
+    "eval:linking:fixture": "bun bench/linking/fixture-run.ts",
+    "bench:linking:chain": "bun bench/linking/chain-impact.ts"
   },
   "dependencies": {
     "@effect/platform": "catalog:",

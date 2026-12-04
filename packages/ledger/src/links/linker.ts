@@ -16,6 +16,7 @@ import {
 } from "./org-graph";
 import { LinkPolicy } from "./policy";
 import { PROMPT_VERSION } from "./prompts";
+import { isBlocked, viewKey } from "./revise";
 import {
   extractedRows,
   identityRow,
@@ -108,7 +109,7 @@ const refutedKeys = (decisions: readonly Decision[]) =>
           (decision.stage === "accept" ||
             (decision.stage === "judged" && decision.judge !== undefined))
       )
-      .map((decision) => inferredEdge(decision).key)
+      .map((decision) => viewKey(decision.orgId, inferredEdge(decision).key))
   );
 
 const candidateGroups = (
@@ -192,6 +193,10 @@ export const runLinker = (
       state: workOf(graph, chosen, refuted),
     }));
     const lastSeq = (orgId: string) => runs.get(orgId)?.lastSeq ?? 0;
+    const blocked = isBlocked(
+      view,
+      (orgId, ref) => runs.get(orgId)?.eventSubjects.get(ref) ?? ref
+    );
     const rows = [
       ...graphs.flatMap(({ run }) => extractedRows(run, version)),
       ...chosen.map((d) => inferredRow(d, lastSeq(d.orgId), version)),
@@ -204,7 +209,7 @@ export const runLinker = (
           mergedRow(run.orgId, merge, run.lastSeq, version)
         ),
       ]),
-    ];
+    ].filter((row) => !blocked(row.assertion));
     const workItems = work.flatMap(({ state }) => state.items);
     const calls = [...links.calls, ...identity.calls];
     return {

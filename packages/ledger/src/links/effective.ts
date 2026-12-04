@@ -1,7 +1,14 @@
 import { Clusters, type Edge } from "./clusters";
 import type { EdgeTier, LinkRel } from "./link";
 import { bridges, follows, type LinkPolicyShape } from "./policy";
-import { isHuman, isLive, type LogRow, pairKey } from "./revise";
+import {
+  isHuman,
+  isLive,
+  isRejection,
+  type LogRow,
+  pairKey,
+  viewKey,
+} from "./revise";
 
 export interface KeyedEdge extends Edge {
   readonly confidence: number;
@@ -55,9 +62,9 @@ export const effectiveGraph = (
     if (assertion.organizationId !== orgId || !from || !to || from === to) {
       continue;
     }
-    if (assertion.tier === "rejected" && assertion.op === "assert") {
+    if (isRejection(assertion)) {
       apart.set(pairKey(from, to), [from, to]);
-    } else if (isLive(row) && !refuted.has(row.key)) {
+    } else if (isLive(row) && !refuted.has(viewKey(orgId, row.key))) {
       candidates.set(row.key, {
         from,
         to,
@@ -69,7 +76,7 @@ export const effectiveGraph = (
     }
   }
   for (const edge of fresh) {
-    if (!(refuted.has(edge.key) || candidates.has(edge.key))) {
+    if (!(refuted.has(viewKey(orgId, edge.key)) || candidates.has(edge.key))) {
       candidates.set(edge.key, edge);
     }
   }
