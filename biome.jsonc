@@ -40,6 +40,30 @@
   },
   "overrides": [
     {
+      "includes": ["apps/web/src/**", "packages/ui/src/**"],
+      "plugins": [
+        "./scripts/lint/no-native-select.grit",
+        "./scripts/lint/no-react-forward-ref.grit"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": {
+                    "importNames": ["forwardRef"],
+                    "message": "Pass ref as a prop in React 19."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["apps/web/e2e/specs/**"],
       "plugins": ["./apps/web/e2e/lint/no-networkidle.grit"]
     },
