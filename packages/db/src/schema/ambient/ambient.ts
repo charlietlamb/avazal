@@ -1,5 +1,6 @@
 import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import { organization } from "@avazal/accounts/tables/organizations";
+import { bytea } from "@avazal/db-client/columns";
 import {
   FeedbackKind,
   LabelSource,
@@ -24,7 +25,6 @@ import {
 } from "drizzle-orm/pg-core";
 import { trigger } from "../agents/coding-agents";
 import { organizationId } from "../columns";
-import { bytea } from "../crypto/columns";
 
 const inOrganization = (name: string, column: PgColumn) =>
   foreignKey({
