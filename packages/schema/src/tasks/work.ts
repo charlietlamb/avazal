@@ -9,6 +9,9 @@ export const WorkItemId = describedId(
 );
 export type WorkItemId = typeof WorkItemId.Type;
 
+export const WorkItemPath = Schema.Struct({ id: WorkItemId });
+export const WorkItemScope = Schema.Struct({ conversationId: ConversationId });
+
 export const MergeRule = Schema.Struct({
   enabled: Schema.Boolean,
   revision: Schema.NonNegativeInt,
@@ -32,7 +35,7 @@ export const WorkItem = Schema.Struct({
 export type WorkItem = typeof WorkItem.Type;
 
 export const MergeRuleUpdate = Schema.Struct({
-  conversationId: ConversationId,
+  ...WorkItemScope.fields,
   enabled: Schema.Boolean,
 });
 export type MergeRuleUpdate = typeof MergeRuleUpdate.Type;
@@ -42,7 +45,7 @@ export type WorkArchive = typeof WorkArchive.Type;
 
 export const WorkArchiveUpdate = Schema.Struct({
   ...WorkArchive.fields,
-  conversationId: ConversationId,
+  ...WorkItemScope.fields,
 });
 export type WorkArchiveUpdate = typeof WorkArchiveUpdate.Type;
 

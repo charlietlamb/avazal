@@ -1,6 +1,6 @@
 import { Schema } from "effect";
-import { ConversationId } from "../chat/ids";
 import { describedId } from "../ids/prefixed-id";
+import { WorkItemScope } from "./work";
 
 export const WorkCompletionState = Schema.Literal(
   "queued",
@@ -51,12 +51,8 @@ export const WorkMergeBaseline = Schema.Struct({
 });
 export type WorkMergeBaseline = typeof WorkMergeBaseline.Type;
 
-export const WorkCompletionScope = Schema.Struct({
-  conversationId: ConversationId,
-});
-
 export const WorkCompletionRequest = Schema.Struct({
-  ...WorkCompletionScope.fields,
+  ...WorkItemScope.fields,
   requestId: Schema.UUID,
   desired: Schema.Boolean,
   expectedVersion: Schema.NonNegativeInt,

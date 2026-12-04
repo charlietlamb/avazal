@@ -17,13 +17,13 @@ import {
   MergeRuleUpdate,
   WorkArchive,
   WorkArchiveUpdate,
-  WorkItemId,
+  WorkItemPath,
+  WorkItemScope,
 } from "../../tasks/work";
 import {
   AutomaticWorkCompletion,
   WorkCompletion,
   WorkCompletionRequest,
-  WorkCompletionScope,
   WorkCompletionStatus,
 } from "../../tasks/work-completion";
 import { WorkItemDetail } from "../../tasks/work-detail";
@@ -77,8 +77,8 @@ export class GithubWorkApi extends HttpApiGroup.make("githubWork")
 export class WorkApi extends HttpApiGroup.make("work")
   .add(
     HttpApiEndpoint.get("detail", "/v1/work/items/:id")
-      .setPath(Schema.Struct({ id: WorkItemId }))
-      .setUrlParams(WorkCompletionScope)
+      .setPath(WorkItemPath)
+      .setUrlParams(WorkItemScope)
       .addSuccess(WorkItemDetail)
       .addError(HttpApiError.NotFound)
       .addError(HttpApiError.ServiceUnavailable)
@@ -86,7 +86,7 @@ export class WorkApi extends HttpApiGroup.make("work")
   )
   .add(
     HttpApiEndpoint.put("setMergeRule", "/v1/work/items/:id/merge-rule")
-      .setPath(Schema.Struct({ id: WorkItemId }))
+      .setPath(WorkItemPath)
       .setPayload(MergeRuleUpdate)
       .addSuccess(MergeRule)
       .addError(HttpApiError.NotFound)
@@ -94,7 +94,7 @@ export class WorkApi extends HttpApiGroup.make("work")
   )
   .add(
     HttpApiEndpoint.put("setArchived", "/v1/work/items/:id/archive")
-      .setPath(Schema.Struct({ id: WorkItemId }))
+      .setPath(WorkItemPath)
       .setPayload(WorkArchiveUpdate)
       .addSuccess(WorkArchive)
       .addError(HttpApiError.NotFound)
@@ -102,15 +102,15 @@ export class WorkApi extends HttpApiGroup.make("work")
   )
   .add(
     HttpApiEndpoint.get("completion", "/v1/work/items/:id/completion")
-      .setPath(Schema.Struct({ id: WorkItemId }))
-      .setUrlParams(WorkCompletionScope)
+      .setPath(WorkItemPath)
+      .setUrlParams(WorkItemScope)
       .addSuccess(WorkCompletionStatus)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )
   .add(
     HttpApiEndpoint.put("complete", "/v1/work/items/:id/completion")
-      .setPath(Schema.Struct({ id: WorkItemId }))
+      .setPath(WorkItemPath)
       .setPayload(WorkCompletionRequest)
       .addSuccess(WorkCompletion, { status: 202 })
       .addError(HttpApiError.NotFound)
