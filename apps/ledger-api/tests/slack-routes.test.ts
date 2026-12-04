@@ -17,12 +17,21 @@ import {
   SlackOAuth,
   StateRejected,
 } from "@avazal/ledger/sources/slack/install/slack-oauth";
+import {
+  ChooseForbidden,
+  SlackActors,
+} from "@avazal/ledger/sources/slack/targets/choice";
+import { SlackTargets } from "@avazal/ledger/sources/slack/targets/slack-targets";
 import { HttpApp } from "@effect/platform";
 import { Effect, Layer, Option } from "effect";
 import production from "../slack/manifest.json";
 import staging from "../slack/manifest.staging.json";
 import { LedgerGrants } from "../src/auth/ledger-grants";
 import { slackRoutes } from "../src/routes/slack";
+import {
+  CHANNELS_LIST_PATH,
+  CHANNELS_SET_PATH,
+} from "../src/routes/slack-channels";
 
 const challenge = Effect.succeed({
   _tag: "challenge",
@@ -60,6 +69,29 @@ const handlerOf = (doorLayer: ReturnType<typeof door>) => {
               })
             : Option.none()
         ),
+    }),
+    Layer.succeed(SlackActors, {
+      fromSlack: () => Effect.succeed(Option.none()),
+      fromUser: (_org, user) =>
+        Effect.succeed(
+          user === "usr_1"
+            ? Option.some({
+                userId: "usr_1",
+                label: "@one",
+                role: "member" as const,
+              })
+            : Option.none()
+        ),
+    }),
+    Layer.succeed(SlackTargets, {
+      list: () =>
+        Effect.succeed({ items: [], estimates: {}, nextCursor: undefined }),
+      choose: (_org, _source, actor) =>
+        actor.role === "admin"
+          ? Effect.void
+          : Effect.fail(new ChooseForbidden({ hint: "admins only" })),
+      deselect: () => Effect.void,
+      setMembersMayChoose: () => Effect.void,
     })
   );
   return HttpApp.toWebHandlerLayer(slackRoutes, layer).handler;
@@ -109,7 +141,7 @@ test("the Slack doors answer the challenge, 202, 401 and 503", async () => {
         body: "payload=%7B%7D",
       })
     )[0]
-  ).toBe(202);
+  ).toBe(200);
 });
 
 test("the install start needs a ledger:write token and the callback refuses a forged state", async () => {
@@ -152,4 +184,26 @@ test.each([
     `${origin}${CALLBACK_PATH}`,
   ]);
   expect(manifest.settings.token_rotation_enabled).toBe(false);
+});
+
+test("the channel routes need ledger:write and refuse a member when only admins may choose", async () => {
+  const handler = handlerOf(door(accepted));
+  const headers = { authorization: "Bearer avl_at_good" };
+  const body = (selected: boolean) =>
+    JSON.stringify({ sourceId: "src_1", channel: "C1", selected });
+  expect((await call(handler, CHANNELS_LIST_PATH, { body: "{}" }))[0]).toBe(
+    401
+  );
+  expect(
+    await call(handler, CHANNELS_LIST_PATH, {
+      headers,
+      body: JSON.stringify({ sourceId: "src_1" }),
+    })
+  ).toEqual([200, { items: [], estimates: {} }]);
+  expect(
+    (await call(handler, CHANNELS_SET_PATH, { headers, body: body(true) }))[0]
+  ).toBe(403);
+  expect(
+    await call(handler, CHANNELS_SET_PATH, { headers, body: body(false) })
+  ).toEqual([200, {}]);
 });

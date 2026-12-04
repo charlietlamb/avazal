@@ -26,6 +26,11 @@ import {
   SlackEnvelope,
 } from "../events/slack-events";
 import { type ChannelRecord, StoredSlackJson } from "../events/stored-slack";
+import { HomePublisher } from "../home/home-publisher";
+import {
+  decodeInteraction,
+  SlackInteractions,
+} from "../home/slack-interactions";
 import { SlackLifecycle } from "../lifecycle/slack-lifecycle";
 import { SlackApp } from "../slack-app";
 import type { InstallRoute } from "../store/install-repository";
@@ -77,6 +82,8 @@ export const SlackDoorLive = Layer.effect(
     const installs = yield* SlackInstalls;
     const channels = yield* SlackChannels;
     const lifecycle = yield* SlackLifecycle;
+    const home = yield* HomePublisher;
+    const interactions = yield* SlackInteractions;
     const store = yield* IntakeStore;
     const rate = yield* IntakeRate;
     const { deliveryBytes } = yield* IntakeLimits;
@@ -139,6 +146,8 @@ export const SlackDoorLive = Layer.effect(
               step.user
             )
           );
+        case "homeOpened":
+          return home.opened(install.orgId, install.sourceId, step.user);
         case "uninstall":
           return lifecycle.uninstalled(install, callback.event_time);
         default:
@@ -259,10 +268,23 @@ export const SlackDoorLive = Layer.effect(
         }).pipe(Effect.withSpan("SlackDoor.events")),
 
       interactions: (delivery) =>
-        verify(delivery).pipe(
-          Effect.as({ _tag: "ack", outcome: "handled" } as const),
-          Effect.withSpan("SlackDoor.interactions")
-        ),
+        Effect.gen(function* () {
+          yield* verify(delivery);
+          const interaction = decodeInteraction(decoder.decode(delivery.body));
+          if (Option.isNone(interaction)) {
+            return { _tag: "ack", outcome: "ignored" } as const;
+          }
+          const route = yield* installs.route({
+            apiAppId: interaction.value.api_app_id,
+            teamId: interaction.value.team?.id,
+            enterpriseId: interaction.value.enterprise?.id,
+          });
+          if (Option.isNone(route) || !route.value.enabled) {
+            return { _tag: "ack", outcome: "dropped" } as const;
+          }
+          yield* interactions.handle(route.value, interaction.value);
+          return { _tag: "ack", outcome: "handled" } as const;
+        }).pipe(Effect.withSpan("SlackDoor.interactions")),
     });
   })
 );

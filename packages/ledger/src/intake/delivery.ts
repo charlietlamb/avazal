@@ -36,6 +36,7 @@ export const StoredPayload = Schema.Struct({
 export type StoredPayload = typeof StoredPayload.Type;
 
 export interface NewDelivery {
+  readonly batchId?: string;
   readonly deliveryKey: string;
   readonly messageKeys?: readonly string[];
   readonly payload: StoredPayload;

@@ -50,10 +50,11 @@ export const InstallRow = Schema.Struct({
   bot_token: Schema.NullOr(Schema.Uint8ArrayFromSelf),
   disabled_at: Schema.NullOr(Stamp),
   shredded_at: Schema.NullOr(Stamp),
+  members_may_choose: Schema.Boolean,
 });
 export type InstallRow = typeof InstallRow.Type;
 
-const columns = sql`org_id, source_id, workspace_key, api_app_id, team_id, enterprise_id, is_enterprise_install, bot_user_id, scopes, bot_token, disabled_at, shredded_at`;
+const columns = sql`org_id, source_id, workspace_key, api_app_id, team_id, enterprise_id, is_enterprise_install, bot_user_id, scopes, bot_token, disabled_at, shredded_at, members_may_choose`;
 
 export const readInstall = (db: LedgerDb, orgId: string, sourceId: string) =>
   selectOne(

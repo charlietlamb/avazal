@@ -14,6 +14,8 @@
     "./sources/slack/app-manifest": "./src/sources/slack/app-manifest.ts",
     "./sources/slack/door/slack-door": "./src/sources/slack/door/slack-door.ts",
     "./sources/slack/install/slack-oauth": "./src/sources/slack/install/slack-oauth.ts",
+    "./sources/slack/targets/choice": "./src/sources/slack/targets/choice.ts",
+    "./sources/slack/targets/slack-targets": "./src/sources/slack/targets/slack-targets.ts",
     "./links/store/link-store": "./src/links/store/link-store.ts",
     "./links/store/link-store-live": "./src/links/store/link-store-live.ts",
     "./schema/envelope": "./src/schema/envelope.ts",

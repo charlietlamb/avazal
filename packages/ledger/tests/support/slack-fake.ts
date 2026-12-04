@@ -1,5 +1,5 @@
 import { HttpClient, HttpClientResponse } from "@effect/platform";
-import { Effect, Layer } from "effect";
+import { Clock, Effect, Layer } from "effect";
 
 interface FakeChannel {
   readonly id: string;
@@ -25,6 +25,8 @@ export interface Reply {
 }
 
 export interface Call {
+  readonly at: number;
+  readonly json: unknown;
   readonly method: string;
   readonly params: URLSearchParams;
   readonly token: string | undefined;
@@ -91,6 +93,32 @@ const answer = (fake: FakeSlack, call: Call): Reply => {
           },
         };
   }
+  if (
+    [
+      "conversations.join",
+      "chat.postMessage",
+      "views.publish",
+      "views.open",
+    ].includes(call.method)
+  ) {
+    return { body: { ok: true } };
+  }
+  if (call.method === "conversations.list") {
+    return {
+      body: {
+        ok: true,
+        channels: [...fake.channels.values()].map((channel) => ({
+          id: channel.id,
+          name: channel.name,
+          is_private: channel.isPrivate,
+          is_shared: channel.isShared,
+          num_members: 3,
+          topic: { value: channel.topic },
+        })),
+        response_metadata: { next_cursor: "" },
+      },
+    };
+  }
   return { body: { ok: false, error: "unknown_method" } };
 };
 
@@ -106,11 +134,13 @@ export const FakeSlackHttp = (fake: FakeSlack) =>
   Layer.succeed(
     HttpClient.HttpClient,
     HttpClient.make((request) =>
-      Effect.sync(() => {
+      Effect.map(Clock.currentTimeMillis, (at) => {
         const method = new URL(request.url).pathname.replace("/api/", "");
         const text = paramsOf(request.body);
         const call: Call = {
+          at,
           method,
+          json: text.startsWith("{") ? JSON.parse(text) : undefined,
           token: bearer(request.headers.authorization),
           params:
             text.startsWith("{") || text === ""
