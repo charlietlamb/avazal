@@ -4,9 +4,15 @@ Source: Paper Charlie 2 → Avazal run → `00 · Approved native typography · 
 
 - `--font-system` is the native platform stack: `-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`. Both `--font-sans` and `--font-heading` resolve to it. macOS renders San Francisco.
 - Shell, chat, mail, calendar, preferences, dialogs and authentication inherit the same family. Composers need no local override.
-- Editor and placeholder: 14px / 20px regular. Message text: 14px / 20px (compact Option B, `conversation-spec.md`). Navigation: 13px / 20px. Pills and captions: 12px / 16px. Larger heading roles retain the scale in `DESIGN.md`.
+- Editor and placeholder: 14px / 20px regular. Message text: 14px / 20px (compact Option B, `conversation-spec.md`). Navigation: 13px / 20px. Pills and captions: 12px / 16px. Find the full type scale in [theme.css](../../packages/ui/src/styles/theme.css). Add new custom text sizes to the [merge configuration](../../packages/ui/src/lib/utils.ts) so `cn` distinguishes sizes from color classes.
 - Simplified email bodies inherit the application family across the iframe boundary. Original HTML email preserves sender typography.
 - Code retains Geist Mono; marketing headlines retain Inter. The application no longer downloads or preloads Geist sans.
+
+## Choosing a role
+
+Use a paired size and line-height token from the scale; if a surface uses a different line height, use the spacing scale. No arbitrary pixel text sizes, weights or tracking. The custom weight and tracking tokens keep controls and headings adjustable in one place.
+
+Use `text-heading` (23/28 semibold with heading tracking) for a standalone title such as an invitation; use `text-page` (20/28 semibold) for settings. Use `text-title` (15/20) for subheadings and pane titles, `text-label` (13/20) for small titles and controls, and `text-xs` (12/16) for measured evidence, metadata and mono values. Follow the [mail reader](mail-spec.md#m1--thread) for the reading scale and subject header rather than applying chat body sizes to mail. Very small text tokens are for specific existing roles such as the initials on compact tiles, key stamps and badges, not copy people need to read.
 
 ## Approved message comparison — 28 October 2026
 
