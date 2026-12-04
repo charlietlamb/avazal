@@ -32,7 +32,6 @@
     "@avazal/fakes": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
-    "@types/node": "catalog:",
     "typescript": "catalog:"
   }
 }

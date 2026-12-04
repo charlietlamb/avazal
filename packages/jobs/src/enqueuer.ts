@@ -1,7 +1,7 @@
 import { Clock, Effect } from "effect";
 import type { JobQueueShape } from "./job-queue";
 
-export interface EnqueuerOptions<Job> {
+interface EnqueuerOptions<Job> {
   readonly annotations: (job: Job) => Record<string, unknown>;
   readonly deduplicationId: (job: Job, nowMillis: number) => string;
   readonly encode: (job: Job) => string;

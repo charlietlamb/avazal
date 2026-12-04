@@ -26,8 +26,7 @@ export const StoredFile = Schema.Struct({
   size: Schema.Number,
 });
 
-export const senderEmail = (fromAddress: string) =>
-  parseAddress(fromAddress).email;
+const senderEmail = (fromAddress: string) => parseAddress(fromAddress).email;
 
 export const addressTag = (email: string) => `addr:${email.toLowerCase()}`;
 

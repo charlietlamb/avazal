@@ -53,7 +53,7 @@ export interface ObjectStorage {
   readonly objects: ObjectBackend;
 }
 
-export interface UploadedFile {
+interface UploadedFile {
   readonly bytes: Uint8Array;
   readonly contentType: string;
 }

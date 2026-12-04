@@ -12,7 +12,6 @@ import { MemberId } from "@avazal/schema/principal";
 import { Either, Option, Schema } from "effect";
 import {
   advance,
-  NO_SIGNALS,
   type SignalState,
   signalStateOf,
   signalsFor,
@@ -21,6 +20,14 @@ import {
   verbOf,
   viewOf,
 } from "../../src/domain/assistant/tracking";
+
+const NO_SIGNALS: SignalState = {
+  claimed: false,
+  working: false,
+  shipped: false,
+  failed: false,
+  watching: false,
+};
 
 const ada = Schema.decodeSync(MemberId)("mem_ada");
 const sam = Schema.decodeSync(MemberId)("mem_sam");
