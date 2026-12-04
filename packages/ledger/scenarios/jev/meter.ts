@@ -1,0 +1,137 @@
+import { Clock, Effect, Ref, Schema } from "effect";
+import {
+  JEV_MAX_INPUT_TOKENS,
+  SCENARIO_JEV_MODEL,
+  scenarioJevCostUsd,
+} from "./pricing";
+
+const TokenCount = Schema.NonNegativeInt.pipe(
+  Schema.lessThanOrEqualTo(Number.MAX_SAFE_INTEGER)
+);
+
+const Limits = Schema.Struct({
+  maxCalls: TokenCount,
+  maxUsd: Schema.NonNegative.pipe(Schema.finite()),
+});
+
+const Usage = Schema.Struct({
+  inputTokens: TokenCount.pipe(Schema.lessThanOrEqualTo(JEV_MAX_INPUT_TOKENS)),
+  outputTokens: TokenCount,
+});
+
+const MeteredDecision = Schema.Struct({
+  model: Schema.Literal(SCENARIO_JEV_MODEL),
+  usage: Usage,
+});
+
+export class JevMeterStopped extends Schema.TaggedError<JevMeterStopped>()(
+  "JevMeterStopped",
+  {
+    reason: Schema.Literal(
+      "invalid-limits",
+      "call-limit",
+      "cost-limit",
+      "unmetered-attempt",
+      "invalid-decision"
+    ),
+  }
+) {}
+
+type Attempt =
+  | { readonly status: "unmetered"; readonly stage: string }
+  | (typeof MeteredDecision.Type & {
+      readonly status: "measured";
+      readonly stage: string;
+      readonly costUsd: number;
+      readonly ms: number;
+    });
+
+const emptyMeter = {
+  attempts: [] as readonly Attempt[],
+  inputTokens: 0,
+  outputTokens: 0,
+};
+
+export const makeJevMeter = (limits: typeof Limits.Type) =>
+  Effect.gen(function* () {
+    const { maxCalls, maxUsd } = yield* Schema.decodeUnknown(Limits)(
+      limits
+    ).pipe(
+      Effect.mapError(() => new JevMeterStopped({ reason: "invalid-limits" }))
+    );
+    const state = yield* Ref.make(emptyMeter);
+    const semaphore = yield* Effect.makeSemaphore(1);
+
+    const measure = <A, E, R>(
+      stage: string,
+      dispatch: Effect.Effect<A, E, R>
+    ) =>
+      Effect.uninterruptibleMask((restore) =>
+        Effect.gen(function* () {
+          const previous = yield* Ref.get(state);
+          if (previous.attempts.at(-1)?.status === "unmetered") {
+            return yield* new JevMeterStopped({ reason: "unmetered-attempt" });
+          }
+          if (previous.attempts.length >= maxCalls) {
+            return yield* new JevMeterStopped({ reason: "call-limit" });
+          }
+          if (
+            scenarioJevCostUsd(previous.inputTokens + JEV_MAX_INPUT_TOKENS) >
+            maxUsd
+          ) {
+            return yield* new JevMeterStopped({ reason: "cost-limit" });
+          }
+
+          yield* Ref.set(state, {
+            ...previous,
+            attempts: [...previous.attempts, { status: "unmetered", stage }],
+          });
+          const started = yield* Clock.currentTimeMillis;
+          const decision = yield* restore(dispatch);
+          const { model, usage } = yield* Schema.decodeUnknown(MeteredDecision)(
+            decision
+          ).pipe(
+            Effect.mapError(
+              () => new JevMeterStopped({ reason: "invalid-decision" })
+            )
+          );
+          const finished = yield* Clock.currentTimeMillis;
+          yield* Ref.set(state, {
+            attempts: [
+              ...previous.attempts,
+              {
+                status: "measured",
+                stage,
+                model,
+                usage,
+                costUsd: scenarioJevCostUsd(usage.inputTokens),
+                ms: finished - started,
+              },
+            ],
+            inputTokens: previous.inputTokens + usage.inputTokens,
+            outputTokens: previous.outputTokens + usage.outputTokens,
+          });
+          return decision;
+        })
+      ).pipe(semaphore.withPermits(1), Effect.withSpan("JevMeter.measure"));
+
+    const snapshot = Ref.get(state).pipe(
+      Effect.map((observed) => {
+        const unmeteredCalls = Number(
+          observed.attempts.at(-1)?.status === "unmetered"
+        );
+        return {
+          ...observed,
+          calls: observed.attempts.length,
+          unmeteredCalls,
+          costUsd: scenarioJevCostUsd(observed.inputTokens),
+          reservedUsd: scenarioJevCostUsd(
+            observed.inputTokens + unmeteredCalls * JEV_MAX_INPUT_TOKENS
+          ),
+        };
+      }),
+      Effect.withSpan("JevMeter.snapshot")
+    );
+
+    return { measure, snapshot };
+  });
