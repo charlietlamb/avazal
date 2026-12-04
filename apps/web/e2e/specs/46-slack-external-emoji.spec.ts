@@ -1,19 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
-import {
-  CHAT_STATE,
-  chatSidebar,
-  message,
-  prepareChat,
-  threadPane,
-} from "../chat";
+import { CHAT_STATE, chatSidebar, message, threadPane } from "../chat";
 import {
   disconnectSlack,
-  linkSlack,
+  importAllSlackViaRequest,
+  prepareSlackChat,
   SLACK,
   SLACK_CONTROL,
   SYNC_TIMEOUT_MS,
   slackControl,
-  slackWorkspaceId,
 } from "../slack";
 
 const PARTNER_CHANNEL = "C0PARTNER";
@@ -74,16 +68,9 @@ test.beforeAll(async ({ browser }) => {
   );
   await post(SHORTCODE);
   await post(`${LEAD} ${SHORTCODE}`, LEAD);
-  await disconnectSlack(browser);
-  await prepareChat(browser);
-  const context = await browser.newContext({ storageState: CHAT_STATE });
-  const page = await context.newPage();
-  await linkSlack(page);
-  workspaceId = await slackWorkspaceId(page);
-  await page.request.put(`/v1/chat/workspaces/${workspaceId}/import`, {
-    data: { mode: "all" },
+  workspaceId = await prepareSlackChat(browser, {
+    importAll: importAllSlackViaRequest,
   });
-  await context.close();
 });
 
 test.afterAll(async ({ browser }) => {
