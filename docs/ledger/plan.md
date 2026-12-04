@@ -2,7 +2,7 @@
 
 **This file is the single source of truth for the ledger.** It holds the design, the evidence behind each decision, and the build plan from today to launch, as of 2026-12-04. The spike docs (`spikes.md`, `linking.md`, `data-model.md`, `scenarios.md`) stay on their unmerged branches as raw evidence. Where they disagree with this plan, this plan wins. Each one is linked by permalink at the exact commit cited, and Appendix A lists what each holds. Where this plan and a Workspace doc disagree about the ledger, this plan also wins.
 
-How to read the numbers. **M** means measured, and **I** means inferred or extrapolated. Every measurement used synthetic data on a single local Postgres, so none of them is a production SLO. ⚠ marks a number from a head that is not final yet: the linker (#1221 at `d683049`), whose report Opus mostly reproduced but where Sol found three bugs that are being fixed (§5.4), with a newer head to follow; and the data model at `919d571`, whose audit-fix head is still to come. The server spike (#1217 at `a6dd6e7`), the scenario lab (#1219 at `721b2dc`) and the web app (#1218, merged at `8177c55`) are final. The lab ran on the linker pinned at `4a002ae`, so its results apply to that head only and were not rerun at `d683049`.
+How to read the numbers. **M** means measured, and **I** means inferred or extrapolated. Every measurement used synthetic data on a single local Postgres, so none of them is a production SLO. Every source is at its final head: the server spike (#1217 at `a6dd6e7`), the linker (#1221 at `d31a54f`), the data model (#1220 at `81589c8`), the scenario lab (#1219 at `721b2dc`) and the web app (#1218, merged at `8177c55`). † marks a number measured by the linker or data-model owner at that final head, with the auditors' spot-check still pending. The lab ran on the linker pinned at `4a002ae`, so its results apply to that head only and were not rerun on the final linker or data model.
 
 ## 0. Decisions
 
@@ -11,15 +11,15 @@ How to read the numbers. **M** means measured, and **I** means inferred or extra
 | # | Decision | Evidence | Kind | Source |
 |---|---|---|---|---|
 | D1 | Postgres behind one swappable `EventStore` port, with compact routing columns and a JSONB body. No ClickHouse for the MVP | At 1M events, every §7 read target held except common-term search. Person timeline p95 was 6.6 ms, chain 4.8 ms and type prefix 2.4 ms | M | [#1217 spikes][spikes] |
-| D2 | Links are an insert-only **assertion log** (`link_log`), projected into a current view (`edges`) with validity ranges. `edges` replaces `refs` | Appending 100 links took 11.1 ms p95 ⚠. A chain over `edges` took 5.9 ms p95, against 6.2 ms over `refs` ⚠ | M | [#1220 data model][dm] |
-| D3 | **Trust tiers** decide what bridges in reads and what triggers may follow. `inferred` is only ever a suggestion | Node precision over trusted bridges was 99.08%, against 82.86% when derived links could bridge. With bare mentions as context it was 98.98%, against 90.5% when parsed text could bridge ⚠ | M | [spikes], [dm] |
-| D4 | A **human decision wins** over any machine row, whatever the order. A rejection blocks the whole pair, not one relation | At `72cfee6`, the auditors showed order-sensitive replay, and rejected links surviving through derived membership. The linker at `d683049` keeps human decisions sticky in any order, but the audit found three gaps it is fixing: a rejection written as `retract` leaves membership in place, `currentView` ignores the org, and a rejected direct `part_of` is still generated before being suppressed ⚠. The lab's projection (on `4a002ae`) blocks only the exact relation | M | §5.4, [linking], [lab] |
-| D5 | **Work items are persisted**, with membership ranges and `merged_into`. Timeline groups by work item, and triggers key on `(trigger, work_id)` | A merge remap took 3.5 ms p95, the grouped timeline 9.9 ms p95, and `work.get` 4.1 ms p95 ⚠. A late trusted link fired its triggers once, and a replay fired none ⚠ | M | [dm] |
-| D6 | **One `ledger.seq`** covers events, link rows, identity rows and membership changes, taken under the per-org watermark lock. Native reads and triggers consume that one versioned state | With 4 concurrent writers, the tail lost 4 of 2,000 commits without the lock and none with it ⚠. In the lab, native reads never saw the projection's corrections | M | [dm], [lab] |
+| D2 | Links are an insert-only **assertion log** (`link_log`), projected into a current view (`edges`) with validity ranges. `edges` replaces `refs` | Appending 100 links took 11.1 ms p95 †. A chain over `edges` took 5.9 ms p95, against 6.2 ms over `refs` † | M | [#1220 data model][dm] |
+| D3 | **Trust tiers** decide what bridges in reads and what triggers may follow. `inferred` is only ever a suggestion | Node precision over trusted bridges was 99.08%, against 82.86% when derived links could bridge. With bare mentions as context it was 98.98%, against 90.5% when parsed text could bridge † | M | [spikes], [dm] |
+| D4 | A **human decision wins** over any machine row, whatever the order. A rejection blocks the whole pair, not one relation | At `72cfee6`, the auditors showed order-sensitive replay, and rejected links surviving through derived membership. At `d683049` Sol found three more gaps: a rejection written as `retract` left membership in place, `currentView` ignored the org, and a rejected direct `part_of` was still emitted. At `d31a54f` any rejected row blocks the pair for every relation and for membership, every lookup is keyed by org, and a rejected pair emits no row; `rejection.test.ts` covers each, and 4 of its 7 tests fail on `d683049` †. The lab's projection (on `4a002ae`) blocks only the exact relation | M | §5.4, [linking], [lab] |
+| D5 | **Work items are persisted**, with membership ranges and `merged_into`. Timeline groups by work item, and triggers key on `(trigger, work_id)` | A merge remap took 3.5 ms p95, the grouped timeline 9.9 ms p95, and `work.get` 4.1 ms p95. Incremental derivation at three batch sizes and a full rebuild agreed on all 123,757 anchor subjects at 1M, where a deriver that sees only its window moved 0.4–99% of them. A late trusted link fired its triggers once, a retraction wrote compensations, and replays fired none † | M | [dm] |
+| D6 | **One `ledger.seq`** covers events, link rows, identity rows and membership changes, taken under the per-org watermark lock. Native reads and triggers consume that one versioned state | With 4 concurrent writers, the tail lost 4 of 2,000 commits without the lock and none with it †. A cursor pins events, links, identity and membership, and reads and the trigger matcher use the same state. In the lab, native reads never saw the projection's corrections; this is the candidate fix, but #1219 was not rerun against it | M | [dm], [lab] |
 | D7 | The linker runs **async, off the tail**, never inside the append transaction. Its stages are explicit refs, then deterministic extraction, blocking, scoring, the Jev judge, and finally abstention or human confirmation | In the lab, scoring added the one useful proposal: case A went from 8/17 to 15/17. The fake judge and Jev added no checks over scoring | M | [lab] |
-| D8 | **Jev is optional**, opt-in by an org admin, and writes suggestions only. The client is thin and workspace-free. Candidate groups are judged one per call near a threshold | Batching saved 24–28% of input tokens, but scores shifted by a mean of 0.04 and up to 0.19, order mattered, and decisions flipped at 0.5, 0.7 and 0.9. The linker's real-Jev sample agrees: 27% saved, 28 of 209 answers flipped at 0.7 ⚠ | M | §6.6, [linking] |
-| D9 | **Search** scans the newest 2,000 org rows first, then runs an exact GIN tail inside a 150 ms time box | Two-phase search had a worst p95 of 85 ms under load ⚠, against a baseline of 177–222 ms for a common term. The time box itself is unmeasured | M, I | §7.3 |
-| D10 | The **live tail** runs `LISTEN`, then catches up from `seq`, re-runs catch-up on each wake, and drains every 30 s | Replaying before `LISTEN` lost the commit that landed in the gap. `LISTEN` first lost none ⚠ | M | [dm], audit `sc_026f2b701e1f42948b2bd0cb5764ff605ba40dea7a2861d7093934627171cc15` |
+| D8 | **Jev is optional**, opt-in by an org admin, and writes suggestions only. The client is thin and workspace-free. Candidate groups are judged one per call near a threshold | Batching saved 24–28% of input tokens, but scores shifted by a mean of 0.04 and up to 0.19, order mattered, and decisions flipped at 0.5, 0.7 and 0.9. The linker's real-Jev sample agrees: 27% saved, 28 of 209 answers flipped at 0.7 † | M | §6.6, [linking] |
+| D9 | **Search** scans the newest 2,000 org rows first and, only on a miss, runs a time-boxed exact GIN tail, decided in app code | Worst p95 31 ms at 1M and 33 ms at 10M under load, against 183 ms and 29.3 s for today's query, with the same ids as exact search †. A term absent from the newest rows but common in older ones still reaches 206 ms at 10M with a 120 ms box | M | §7.3 |
+| D10 | The **live tail** runs `LISTEN`, then catches up from `seq`, re-runs catch-up on each wake, and drains every 30 s | Replaying before `LISTEN` lost the commit that landed in the gap. `LISTEN` first lost none † | M | [dm], audit `sc_026f2b701e1f42948b2bd0cb5764ff605ba40dea7a2861d7093934627171cc15` |
 | D11 | **Identity is join assertions.** Verified joins apply automatically, and every other proposal waits for an admin | Identity judging is unproven (§6.4) | — | [dm] |
 | D12 | The **web app** is built and runs on a mock transport. Switching it to the real API means swapping one transport and aligning the contract | 19 of 19 Paper boards pass a 0.002% pixel-difference gate | M | [#1218][web] |
 
@@ -95,11 +95,11 @@ The core is one package, `packages/ledger`, with six parts:
 Eight invariants hold everywhere:
 
 1. **Append-only.** Events, `link_log` and `identity_log` are insert-only. Projections (`edges`, `work_members`, `identities`, `trigger_state`) are derived, and keep their history as closed seq ranges rather than overwrites. There are two exceptions: forgetting a person or a deleted source message wipes sealed fields, and removing a source destroys its key.
-2. **Idempotent.** `(org, source, dedupe_key)` is unique, and append is `insert … on conflict do nothing`. A machine link row is unique on `(key, linker_version, op, evidence_hash)`. Replays are safe.
+2. **Idempotent.** `(org, source, dedupe_key)` is unique, and append is `insert … on conflict do nothing`. A link write is skipped when it equals the key's latest row from the same author class (machine or human) on op, tier, confidence, version and evidence hash, so a rerun logs nothing, while a retracted link can come back and a confidence change is recorded. Replays are safe.
 3. **Two orders.** Reads sort by `occurred_at, id`, the sender's time. One `ledger.seq` orders events, link rows, identity rows and membership changes. Every writer locks the org watermark before taking a seq, so within an org seq order is commit order. Live tails, catch-up, snapshots and triggers use seq.
 4. **Refs can point at things not yet seen.** An edge stores a subject key, not a row id, and joins when the target arrives.
 5. **One visibility policy.** Every read builds its SQL from `visible(viewer)`, applied to every graph hop, lookup, count, live update and agent context. The MVP policy is "same org, source enabled".
-6. **One fire record per trigger and event, or per work-item transition.** External effects are at least once. Where the provider takes an idempotency key we pass one. Where it doesn't, we reconcile before retrying (§11).
+6. **One fire record per trigger, work item, cause and op.** External effects are at least once. Where the provider takes an idempotency key we pass one. Where it doesn't, we reconcile before retrying (§11).
 7. **Every handoff is a row.** Deliveries, link jobs, events awaiting match, fires and runs carry a state and a lease. A queue message only wakes them, and the sweeper moved from `trigger-backlog.ts` re-enqueues expired leases (§13).
 8. **Every link carries a tier.** It is one of `verified | asserted | extracted | inferred | confirmed | rejected` (§4.1), and every read that returns a link returns its tier, plus a confidence for `inferred`.
 
@@ -198,10 +198,10 @@ A person's rejection of A ↔ B blocks **every** machine relation between A and 
 ### 4.5 Triggers over links: dedupe and compensation
 
 - **Order.** Each org's matcher consumes the tail in seq order from a durable cursor row. At seq S a predicate is a pure function of the snapshot at S. Predicates may compare `occurredAt` ("deploy after merge"), but evaluation never runs in `occurredAt` order, so a replay from any cursor produces the same transitions.
-- **Dedupe.** Fires are unique on `(trigger, event)` for event matchers and on `(trigger, work_id, transition)` for work predicates. `transition` counts false→true flips in seq order, so a replay re-derives the same number and `on conflict do nothing` drops it.
-- **Late links.** A late trusted link re-evaluates the work item it changes, at the link's own seq. That took 13.8 ms p95 ⚠. An `inferred` link re-evaluates nothing.
-- **Retraction and compensation.** Fires are never undone, because their effects are external. The fire row keeps the seq it was evaluated at and the link keys it relied on. When a later retraction or rejection turns `holds` false, the trigger re-arms, and the ledger appends `avazal.fire.contradicted` on the fire's subject, naming the fire and the link. A trigger may match that event to compensate (for example "post a correction"). Nothing compensates automatically (§18.2).
-- **Merges.** The survivor's state is the OR of both items' `holds`, with the larger transition count, so a merge alone never fires twice.
+- **Dedupe.** A fire is unique on `(trigger, work_id, cause, op)`. The cause is the link key or event id whose arrival turned `holds` from false to true; event-only matchers use the event's subject as `work_id`. A replay finds the same cause and `on conflict do nothing` drops it. A link that flaps (retract, then re-assert) brings back the same key, so it never fires twice. A different deploy or link is a new cause and fires again, as "every time it ships" intends.
+- **Late links.** A late trusted link re-evaluates the work item it changes, at the link's own seq: 13.6 ms p95, firing once, with replay firing none †. An `inferred` link re-evaluates nothing.
+- **Retraction and compensation.** Fires are never undone, because their effects are external. When retracting or rejecting a fire's cause turns `holds` false, the matcher writes a `compensate` row for that fire and appends `avazal.trigger.compensated { triggerId, fireSeq, cause }` on the work subject: 18.0 ms p95, one compensation per fire, replay none †. A trigger or the UI may match that event to act (for example "post a correction"). Nothing reverses an external effect automatically (§18.2).
+- **Merges.** The survivor's state is the OR of both items' `holds`, and fires stay keyed by cause, so a merge alone never fires twice for the same cause.
 - **Judge changes and outages** never touch triggers, because triggers never follow `inferred` links (§6.5).
 
 ### 4.6 Worked example: missed feedback at close (not v1)
@@ -228,15 +228,15 @@ flowchart LR
 ### 5.1 Stages
 
 1. **Explicit.** Writers' refs and signed provider refs go in at append as `asserted` or `verified`. They're not parsed again.
-2. **Deterministic.** Closing words in signed payloads, ticket keys in PR titles and branches, full URLs, merge and deploy shas, Slack `thread_ts` and agent session payloads produce `extracted` links with a method and a prior (closing word 0.99, title key 0.98, URL 0.97, branch key 0.97, bare key 0.95). A bare PR number is at most a `mention`, because 70–80% of PR-number mentions in the audit fixtures were wrong. A ticket key in a branch name is `extracted` (70/70 at `d683049` ⚠). A join on the branch name alone is only a candidate within one repo, a commit may join only the PR open on that branch at commit time, and the result is an `inferred` suggestion, never trusted: branch joins were about 50% precise at `72cfee6`, and at `d683049` they are 75/79 with 3 wrong links still let through as trusted where a decoy PR reused the branch name ⚠. An explicit PR URL in a session payload beats a branch match.
-3. **Blocking.** Candidates come only from the same org and, where the subject has one, the same repo, inside a time window, ranked by shared people and rare shared terms. At most 5 candidates reach the judge. The shortlist decides recall: in the lab, the identifier-free paraphrase never reached a candidate list, so no judge could recover it, and the linker suggested 1 of 40 paraphrased threads ⚠. This is the biggest gap against the goal. Recall is measured here before the judge is tuned. A bounded semantic retrieval arm is added only if shortlist recall on labelled data calls for it.
+2. **Deterministic.** Closing words in signed payloads, ticket keys in PR titles and branches, full URLs, merge and deploy shas, Slack `thread_ts` and agent session payloads produce `extracted` links with a method and a prior (closing word 0.99, title key 0.98, URL 0.97, branch key 0.97, bare key 0.95). A bare PR number is at most a `mention`, because 70–80% of PR-number mentions in the audit fixtures were wrong. A ticket key in a branch name is `extracted` (70/70 at `d31a54f` †). A join on the branch name alone is only a candidate within one repo, a commit may join only the PR open on that branch at commit time, and the result is an `inferred` suggestion, never trusted: branch joins were about 50% precise at `72cfee6`, and at `d31a54f` they are 75/79 with 3 wrong links still let through as trusted where a decoy PR reused the branch name †. An explicit PR URL in a session payload beats a branch match.
+3. **Blocking.** Candidates come only from the same org and, where the subject has one, the same repo, inside a time window, ranked by shared people and rare shared terms. At most 5 candidates reach the judge. The shortlist decides recall: in the lab, the identifier-free paraphrase never reached a candidate list, so no judge could recover it, and the linker suggested 1 of 40 paraphrased threads †. This is the biggest gap against the goal. Recall is measured here before the judge is tuned. A bounded semantic retrieval arm is added only if shortlist recall on labelled data calls for it.
 4. **Scoring.** Method priors and features (shared tokens, actor, time gap, thread position). In the lab, scoring was the only stage that improved an outcome (case A).
-5. **Jev judge.** This runs only for the ambiguous band, only when the org has turned AI linking on, and only within budget (§6). On a noisy stream about a quarter of events still reach the band (251 calls per 1k on #1217's fixture ⚠), so the judge is confined to sources whose candidates are open or closing work items. That lever is not yet measured.
+5. **Jev judge.** This runs only for the ambiguous band, only when the org has turned AI linking on, and only within budget (§6). On a noisy stream about a quarter of events still reach the band (251 calls per 1k on #1217's fixture †), so the judge is confined to sources whose candidates are open or closing work items. That lever is not yet measured.
 6. **Abstain or ask.** Below the suggestion bar nothing is written. Above it, an `inferred` suggestion appears in reads with its evidence, and a person confirms or rejects it (`links.decide`).
 
-**Default policy** (from the linker at `d683049` ⚠, to be recalibrated as in §5.3): abstain below 0.08; when the top score clears the judge bar and leads the runner-up by 0.6, write the suggestion without Jev; otherwise judge. Suggestions show at 0.5 and above, nothing auto-accepts, and batching is off (§6.6).
+**Default policy** (from the linker at `d31a54f` †, to be recalibrated as in §5.3): abstain below 0.08; when the top score clears the judge bar and leads the runner-up by 0.6, write the suggestion without Jev; otherwise judge. Suggestions show at 0.5 and above, nothing auto-accepts, and batching is off (§6.6).
 
-**Where the linker stands at `d683049`** ⚠ (fake judge, test split of its hard set, whose dev and test splits share no phrasing): extracted bridges 974/976 precise, `mentions` 91.7%, inferred suggestions 98.5%; trusted work items 99.8% precise with 59.2% recall, or 87.8% counting suggestions. On #1217's 100k fixture with refs stripped it reaches 100% node precision but only 39.1% recall from text and payloads alone; recall reaches 100% (at 98.8% precision, the fixture's own 27 decoy nodes, none added) only when writers supply refs. It runs in memory over the whole org at about 95 µs and 16 KB of process memory per event (3.7 KB of it heap), so production runs incrementally from persisted state.
+**Where the linker stands at `d31a54f`** † (fake judge, test split of its hard set, whose dev and test splits share no phrasing): extracted bridges 974/976 precise, `mentions` 91.7%, inferred suggestions 98.5%; trusted work items 99.8% precise with 59.2% recall, or 87.8% counting suggestions. On #1217's 100k fixture with refs stripped it reaches 100% node precision but only 39.1% recall from text and payloads alone; recall reaches 100% (at 98.8% precision, the fixture's own 27 decoy nodes, none added) only when writers supply refs. It runs in memory over the whole org at about 95 µs and 16 KB of process memory per event (3.7 KB of it heap), so production runs incrementally from persisted state.
 
 **Debounce.** Each dirty thread root, or event, upserts one `link_jobs` row per linker version, and `due_at` moves 2 minutes later each time. A thread with 40 replies is judged once per quiet period. A reply marks its root dirty. At `72cfee6`, a reply-only run produced no groups.
 
@@ -254,15 +254,15 @@ One row per `(from, to, rel)` key in `link_log`, with the method, the prior or s
 
 ### 5.4 Audit blockers and their status
 
-The two independent auditors (GPT-6.2 Sol and Claude Opus 5.5) found these at linker `72cfee6`. The status is the linker's report at `d683049` ⚠, each fix backed by a regression test or an `audit:linking` probe ([linking §"Audit findings"][linking]), as checked by the auditors: Opus reproduced almost every claim, and Sol found the three gaps marked "being fixed". The lab's projection, pinned at `4a002ae`, was not rerun on these fixes.
+The two independent auditors (GPT-6.2 Sol and Claude Opus 5.5) found these at linker `72cfee6`. The status is the linker's report at `d31a54f` †, each fix backed by a regression test or an `audit:linking` probe ([linking §"Audit findings"][linking]). At the previous head `d683049` Opus reproduced almost every claim and Sol found three rejection and org-scoping gaps; `d31a54f` fixes them with `rejection.test.ts`, whose spot-check is pending. The lab's projection, pinned at `4a002ae`, was not rerun on these fixes.
 
-| Blocker found at `72cfee6` | Plan rule | Status at `d683049` ⚠ |
+| Blocker found at `72cfee6` | Plan rule | Status at `d31a54f` † |
 |---|---|---|
 | Linker version labels of 41 characters failed the schema | §3 bounds, §5.2 | Fixed: fixed-length version, 0 of 4,508 rows undecodable |
-| Cross-repo joins and cross-tenant judge batches | §5.1 stage 3, §5.2 | Batches never mix orgs, every row carries its org, branches are repo-scoped. **Being fixed:** `currentView` ignores the org, so a rejection in one org can suppress another org's row on shared endpoints |
+| Cross-repo joins and cross-tenant judge batches | §5.1 stage 3, §5.2 | Fixed: batches never mix orgs, every row carries its org, branches are repo-scoped, and every `currentView`, rejection and refuted-key lookup is keyed by org, so a rejection in one org leaves identical endpoints in another alone |
 | Human rejection didn't take precedence, and `currentView` depended on order | §4.2, §4.3 | Fixed: sticky in any arrival order |
-| A rejection blocked one relation, not the pair | §4.3 | Blocks the pair for every relation in the `assert` form. **Being fixed:** a rejection written as `tier: rejected, op: retract` leaves membership in place |
-| Derived work-item membership survived a rejection | §4.3 | Membership is derived from the effective view. **Being fixed:** a rejected direct `part_of` is still generated before being suppressed |
+| A rejection blocked one relation, not the pair | §4.3 | Fixed: any `rejected` row, `op: retract` included, blocks the pair for every relation and for membership; a `refs` rejection also blocks `discusses` |
+| Derived work-item membership survived a rejection | §4.3 | Fixed: membership is derived from the effective view, and a pair a person rejected, `part_of` included, is never emitted again |
 | `Clusters.find` didn't register roots, so 23% of PRs and tickets, PR 6812 among them, had no work item | §4.4 | Fixed: 231 of 993 anchors without a work item, now 0 |
 | Deploy envelope refs merged unrelated work | §4.4 | Fixed: `ships` is shared; 0 deploys in work items at 100k |
 | Standup messages with several keys merged work | §4.4 | Fixed: shared `touches`, 18/18 extracted and 15/15 inferred shared links correct |
@@ -289,14 +289,14 @@ Two kinds: link (does this event belong to candidate X) and identity (is this ac
 
 ### 6.3 Cost
 
-**Measured per call.** [TypeSafe pricing](https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost) is $0.042 per million input tokens, with output free and no charge for failed requests. The linker's 250-call real-Jev sample ⚠ averaged 723.5 input tokens ($0.0000304) for a single-source link call, 621 for an identity call, with p50 49 ms and p95 70 ms; none failed. The lab's 69 dispatches used 40,849 input and 1,780 output tokens, for $0.001715658, with zero unmetered attempts. Seven identity dispatches of exactly 469 tokens in its 100k replay may be repeats, worth about $0.0001.
+**Measured per call.** [TypeSafe pricing](https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost) is $0.042 per million input tokens, with output free and no charge for failed requests. The linker's 250-call real-Jev sample † averaged 723.5 input tokens ($0.0000304) for a single-source link call, 621 for an identity call, with p50 49 ms and p95 70 ms; none failed. The lab's 69 dispatches used 40,849 input and 1,780 output tokens, for $0.001715658, with zero unmetered attempts. Seven identity dispatches of exactly 469 tokens in its 100k replay may be repeats, worth about $0.0001.
 
 **Per 1k raw events (I): about $0.004–0.008 on synthetic data.** Both ends use the same price, and neither is a bound, includes infrastructure, or applies the open-work-items lever in §5.1:
 
 - **Low end, hot-org scenario mix: $0.00361 (100k-based) to $0.00411 (1M-based)**, extrapolated from the lab's measured dispatch rates on `4a002ae`, excluding the identity holdout.
-- **High end, noisy stream: about $0.0079.** #1217's 100k fixture with refs stripped sends 251 judge calls per 1k events to Jev (at `d683049` ⚠). It is higher because it makes about 1.8× as many calls at about 1.2× the cost per call, and it charges output tokens at the input rate.
+- **High end, noisy stream: about $0.0079.** #1217's 100k fixture with refs stripped sends 251 judge calls per 1k events to Jev (at `d31a54f` †). It is higher because it makes about 1.8× as many calls at about 1.2× the cost per call, and it charges output tokens at the input rate.
 
-Superseded: the "about 10× when every event is eligible" came from re-judging growing prefixes, which the request cache and debounce prevent; the $0.001–0.002 per 1k was never measured; and the data model's assumed $0.0105 (10% of events judged at 2,500 tokens each) ⚠ is now only a conservative ceiling.
+Superseded: the "about 10× when every event is eligible" came from re-judging growing prefixes, which the request cache and debounce prevent; the $0.001–0.002 per 1k was never measured; and the data model's assumed $0.0105 (10% of events judged at 2,500 tokens each) † is now only a conservative ceiling.
 
 **Per org-month (I),** over 30 days, about $5–12 at 50k events a day:
 
@@ -315,24 +315,24 @@ Cost doesn't bind; disclosure and precision do (§6.4, §6.6). At 500k events a 
 | Tier | What the evidence shows | Kind | Source |
 |---|---|---|---|
 | `verified`, `asserted` | Trusted traversal: node precision 99.08% and recall 100% on fixture truth, where writers supply every ref (from text and payloads alone the linker reaches 39.1%, §5.1). The remaining errors were deliberately wrong assertions | M, synthetic | [spikes] |
-| `extracted` | Bridges 974/976 (99.8%, CI 99.3–99.9) on the linker's test split ⚠; node precision 98.98% with mentions as context ⚠. PR-number mentions were 70–80% wrong at `72cfee6`, so they are demoted. Branch-name joins still leaked 3 trusted links at `d683049` ⚠, and the lab saw one wrong recycled-branch grouping edge per mode on `4a002ae`, so branch-name joins are demoted to suggestions | M, synthetic | [linking], [dm], [lab] |
-| `inferred` from scoring | Suggestions 202/205 (98.5%), or 94.4% with the scorer fitted on dev ⚠. In the lab it found the caption link in case A, the only scenario gain. Paraphrase recall is 1 of 40 ⚠, and the lab's paraphrase was never shortlisted | M, synthetic | [linking], [lab] |
-| `inferred` from Jev, links | **No measured gain over the fake judge.** On the 160 hard sources that reach the judge, single-call Jev chose correctly 86.8% of the time (CI 77.8–92.4) against the fake judge's 94.4%, and its answers were 76.9% precise at a 0.8 bar and 88.5% at 0.9 ⚠, so raw Jev scores must not auto-accept. In the lab the fake judge and Jev add zero checks over scoring at both scales. On missed-ask questions at ≥ 0.8, single and batched calls each found 2 of 3 positives with 0 of 13 false alerts, but missed different cases | M, synthetic | [linking], [lab], §6.6 |
-| `inferred` from Jev, identity | **Unproven.** In the linker's sample Jev proposed 4 joins and 3 were right (CI 30–95%), with ECE 0.36 ⚠. The lab's pairwise "8/10 against 4/10" compares the fake judge (8/10, mostly by abstaining at a flat 0.35) with Jev (4/10, scoring 8 of 10 pairs above 0.5, so over-matching decoys). Neither supports identity judging. It needs a larger labelled evaluation. Verified-email joins were 41/41 correct but cover only 38% of resolvable actors ⚠ | M, not quality evidence | [linking], [lab] |
+| `extracted` | Bridges 974/976 (99.8%, CI 99.3–99.9) on the linker's test split †; node precision 98.98% with mentions as context †. PR-number mentions were 70–80% wrong at `72cfee6`, so they are demoted. Branch-name joins still leaked 3 trusted links at `d31a54f` †, and the lab saw one wrong recycled-branch grouping edge per mode on `4a002ae`, so branch-name joins are demoted to suggestions | M, synthetic | [linking], [dm], [lab] |
+| `inferred` from scoring | Suggestions 202/205 (98.5%), or 94.4% with the scorer fitted on dev †. In the lab it found the caption link in case A, the only scenario gain. Paraphrase recall is 1 of 40 †, and the lab's paraphrase was never shortlisted | M, synthetic | [linking], [lab] |
+| `inferred` from Jev, links | **No measured gain over the fake judge.** On the 160 hard sources that reach the judge, single-call Jev chose correctly 86.8% of the time (CI 77.8–92.4) against the fake judge's 94.4%, and its answers were 76.9% precise at a 0.8 bar and 88.5% at 0.9 †, so raw Jev scores must not auto-accept. In the lab the fake judge and Jev add zero checks over scoring at both scales. On missed-ask questions at ≥ 0.8, single and batched calls each found 2 of 3 positives with 0 of 13 false alerts, but missed different cases | M, synthetic | [linking], [lab], §6.6 |
+| `inferred` from Jev, identity | **Unproven.** In the linker's sample Jev proposed 4 joins and 3 were right (CI 30–95%), with ECE 0.36 †. The lab's pairwise "8/10 against 4/10" compares the fake judge (8/10, mostly by abstaining at a flat 0.35) with Jev (4/10, scoring 8 of 10 pairs above 0.5, so over-matching decoys). Neither supports identity judging. It needs a larger labelled evaluation. Verified-email joins were 41/41 correct but cover only 38% of resolvable actors † | M, not quality evidence | [linking], [lab] |
 
 So Jev's value is a hypothesis to test on labelled real traffic, behind the opt-in. The design doesn't depend on it.
 
 ### 6.5 Availability
 
-An outage means **unknown**, never "no". A job that can't reach Jev keeps its prior decision: existing `inferred` rows stay as they were, and nothing is retracted for lack of an answer. A partial answer abstains on the candidates it didn't score. Jobs retry with backoff up to 5 attempts, then become `skipped: judge_down`, and the sweeper retries them later. A global circuit breaker stops claiming for a minute after repeated 5xx responses or timeouts; the linker at `d683049` has backoff for timeouts and 429/529 but no breaker yet, so phase 5b adds it. Successful requests are cached by `(org, model, prompt hash, evidence hash)`, so a recovery replays only what changed, and the machine-row unique index makes a rerun a no-op. Deterministic linking, reads and triggers carry on without Jev, and each org has at most 5,000 pending jobs (the oldest become `skipped: backlog`). Reads show `pendingJudgements` and "linking…".
+An outage means **unknown**, never "no". A job that can't reach Jev keeps its prior decision: existing `inferred` rows stay as they were, and nothing is retracted for lack of an answer. A partial answer abstains on the candidates it didn't score. Jobs retry with backoff up to 5 attempts, then become `skipped: judge_down`, and the sweeper retries them later. A global circuit breaker stops claiming for a minute after repeated 5xx responses or timeouts; the linker at `d31a54f` has backoff for timeouts and 429/529 but no breaker yet, so phase 5b adds it. Successful requests are cached by `(org, model, prompt hash, evidence hash)`, so a recovery replays only what changed, and the machine-row unique index makes a rerun a no-op. Deterministic linking, reads and triggers carry on without Jev, and each org has at most 5,000 pending jobs (the oldest become `skipped: backlog`). Reads show `pendingJudgements` and "linking…".
 
 ### 6.6 Privacy, disclosure and batching
 
 - **What it sees.** The worker decrypts the concise event (title plus the first 1,500 tokens of text) and up to 5 candidate titles in the ledger service, sends them, and drops the plaintext. Actor emails and names are replaced with stable per-request pseudonyms before sending. Raw emails in prompts were an audit blocker. Only sealed quotes are stored.
 - **TypeSafe's terms.** Their docs say inputs are not used for training. Standard retention is unspecified. Zero data retention is available on request, but our account setting is **unverified**.
 - **Disclosure.** `docs/plans/trust.md` already notes that the Workspace's inbox sorting sends email content to typesafe.ai without disclosure, and ledger text would have the same problem. AI linking is therefore an org setting next to the Slack writer, "Use AI to link related work (sends excerpts to typesafe.ai)". It needs an admin, and stays off and unavailable until typesafe.ai is listed as a subprocessor and ZDR is confirmed on the account.
-- **Spend so far.** Every test used synthetic data, within approved budgets under a total cap of $15. The linker's 250-call sample cost $0.009728, recounted by the auditors from its committed results file; a further 20 calls came from an uncommitted probe, and one aborted run is bounded at about $0.013 with its actual spend unknown. Together that stays inside its 700-call, $5 authorization ⚠.
-- **Batching policy.** One candidate group per call, at concurrency the worker controls, and never mixing orgs. Batching independent groups saved 24–28% of input tokens in both auditors' controlled tests (about 39% in one shared-state variant), but it shifted scores by a mean of 0.04 and up to 0.19, showed order effects, and flipped decisions at 0.5, 0.7 and 0.9. The linker's real-Jev sample of 4-source batches agrees ⚠: 26.7% saved, scores moved by 0.064 on average and up to 0.38, and 7, 28 and 20 of 209 answers flipped at 0.5, 0.7 and 0.9. Near a threshold, scores from a batch are not interchangeable with single-call scores. A batched shape may be used only for questions calibrated in that exact shape, and none are yet.
+- **Spend so far.** Every test used synthetic data, within approved budgets under a total cap of $15. The linker's recorded spend is 270 calls, both files committed: the 250-call sample for $0.009728 and a 20-call probe for $0.000611 †. One earlier run aborted without metering; its calls were capped, but its spend is unknown, so no total including it, and no hard worst-case bound, is claimed.
+- **Batching policy.** One candidate group per call, at concurrency the worker controls, and never mixing orgs. Batching independent groups saved 24–28% of input tokens in both auditors' controlled tests (about 39% in one shared-state variant), but it shifted scores by a mean of 0.04 and up to 0.19, showed order effects, and flipped decisions at 0.5, 0.7 and 0.9. The linker's real-Jev sample of 4-source batches agrees †: 26.7% saved, scores moved by 0.064 on average and up to 0.38, and 7, 28 and 20 of 209 answers flipped at 0.5, 0.7 and 0.9. Near a threshold, scores from a batch are not interchangeable with single-call scores. A batched shape may be used only for questions calibrated in that exact shape, and none are yet.
 
 ## 7. Store: Postgres
 
@@ -352,53 +352,57 @@ erDiagram
   identity_log ||--|| identities : "projects"
   identities }o--o{ events : "actor"
   work_items ||--o{ trigger_state : "(trigger, work_id)"
-  trigger_state ||--o{ fires : "(trigger, work_id, transition)"
+  trigger_state ||--o{ fires : "(trigger, work_id, cause, op)"
   link_jobs }o--|| budgets : "reserve, settle (links pool)"
 ```
 
 | Table | Key and indexes | Notes |
 |---|---|---|
 | `events` | `(org, source, dedupe_key)` unique; `seq` from `ledger.seq`; B-trees `(org, actor, occurred_at)`, `(org, type text_pattern_ops, occurred_at)`, `(org, occurred_at, id)`; GIN on `search_terms` | JSONB body, sealed fields |
-| `link_log` | PK `(org, seq)`; unique `(org, key, linker_version, op, evidence_hash) where decided_by is null`; `(org, key, seq desc)` | `key` is 16 bytes of sha256 over `(from, to, rel)`, shared with the linker |
+| `link_log` | PK `(org, seq)`, with no other unique index: the writer skips a row equal to the key's latest (invariant 2); `(org, key, seq desc)` | `key` is 16 bytes of sha256 over `(from, to, rel)`, shared with the linker |
 | `edges` | PK `(org, key, seq)`; unique current `(org, key) where until_seq is null`; `(org, from_ref)` and `(org, to_ref)` where current | Replaces `refs`. `rel_class`, `tier`, `confidence`, `origin` (`envelope` or `log`) |
 | `work_items` | PK `(org, id)` | `state` is `open`, `closed` or `merged`; also `anchor`, `merged_into`, `opened_at`, `last_at`, `seq` |
 | `work_members` | PK `(org, subject, work_id, seq)`; unique current `part_of` per subject; `(org, work_id, subject)` | `kind` is `part_of` or `touches`; `via_key`, `until_seq` |
 | `identity_log`, `identities` | Log PK `(org, seq)`; projection PK `(org, actor, person_id)`; unique `(org, actor) where applied` | |
 | `link_jobs` | PK `(org, root, linker_version)`; `(due_at) where state = 'pending'` | States `pending`, `leased`, `done`, `skipped`, `failed`, with a reason |
 | `budgets` | `(org, day, pool)` | Pools `runs`, `fit` and `links`; `cap_usd`, `reserved_usd`, `spent_usd` |
-| `trigger_state`, `trigger_cursors`, `fires` | `(org, trigger, work_id)`; `(org, trigger)`; fires unique `(trigger, event)` or `(trigger, work_id, transition)` | Fires keep `cause_seq` and the link keys they relied on |
+| `trigger_state`, `trigger_cursors`, `fires` | `(org, trigger, work_id)`; `(org, trigger)`; fires unique `(trigger, work_id, cause, op)`, with `compensate` rows | Fires keep `cause_seq` and the link keys they relied on |
 | `watermarks` | `(org)` | Locked by every seq writer |
 | Also | `sources`, `deliveries`, `match_queue`, `keys`, `dedupe` | As in §8 and §12 |
 
-The full DDL sketch is in [`data-model-schema.sql`][dmsql] ⚠. The projections can be rebuilt from `events.body`, `link_log` and `identity_log`, in about 11 s at 1M ⚠.
+The full DDL sketch is in [`data-model-schema.sql`][dmsql] †. The projections can be rebuilt from `events.body`, `link_log` and `identity_log`, in about 11 s at 1M †.
 
 ### 7.2 Targets and measurements
 
-Volume budget: about 100 events per person per day, at about 3.5 KB per event with indexes before WAL, backups and sealing (M at 1M: 3.19 GiB). That is about 1.2 TB a year at 100 ten-person orgs. Link evidence adds about 5% ⚠. Each org has a daily event cap and a storage quota. The p95 figures below are local, single-machine measurements with 128 MB shared buffers.
+Volume budget: about 100 events per person per day, at about 3.5 KB per event with indexes before WAL, backups and sealing (M at 1M: 3.19 GiB). That is about 1.2 TB a year at 100 ten-person orgs. Link evidence adds about 5% †. Each org has a daily event cap and a storage quota. The p95 figures below are local, single-machine measurements with 128 MB shared buffers.
 
 | Query or write | Target p95 | Measured p95 at 1M | Source |
 |---|---|---|---|
-| Person timeline, today, grouped by work item | < 20 ms | 9.9 ms (page 2: 9.7) ⚠. A week: 62 ms | [dm] |
+| Person timeline, today, grouped by work item | < 20 ms | 9.9 ms (page 2: 9.7) †. A week: 62 ms | [dm] |
 | Type or type prefix | < 20 ms | 2.4 ms | [spikes] |
-| `work.get` / chain over `edges`, depth 6, 500 rows | < 50 ms | 4.1 / 5.9 ms ⚠. A 551-node fan-out at cap 500: 18.4 ms | [dm], [spikes] |
-| Search, common term, 2 readers + 2 writers | < 200 ms | Two-phase worst case 85 ms ⚠ (§7.3) | [dm] |
-| Append 100 events | — | 40.4 ms ⚠; 55.8 ms with 2 writers, 64.7 ms with the linker writing too | [dm] |
-| Link log append 100 | — | 11.1 ms ⚠ | [dm] |
-| Late trusted link → trigger | — | 13.8 ms, fires once, replay 0 ⚠ | [dm] |
+| `work.get` / chain over `edges`, depth 6, 500 rows | < 50 ms | 4.1 / 5.9 ms †. A 551-node fan-out at cap 500: 18.4 ms | [dm], [spikes] |
+| Search, worst of 5 term classes, 2 readers + 2 writers | < 200 ms | Two-step 31 ms; 33 ms at 10M † (§7.3) | [dm] |
+| Append 100 events | — | 40.4 ms †; 55.8 ms with 2 writers, 64.7 ms with the linker writing too | [dm] |
+| Link log append 100 | — | 11.1 ms † | [dm] |
+| Late trusted link → trigger | — | 13.6 ms, fires once, replay 0 † | [dm] |
+| Retracted cause → compensation | — | 18.0 ms, one per fire, replay 0 † | [dm] |
+| Chain reads with linker rows (100k, #1217's refs path) | < 50 ms | Deploy chain 3.86, around a PR 3.56, deploy trigger 4.29, fan-out 3.91 (cap 50) and 15.09 (cap 500), each within 0.4 ms of the run without linker rows † | [linking] |
 
-**Throughput (M).** One hot-org writer sustained about 5,700–5,900 events/s in 100-event batches. Two same-org writers committed about 1,327 events/s while readers ran. Same-org writers serialize on the watermark by design, so the per-org write ceiling is one writer's rate. Many-org concurrency, checkpoint stalls and GIN maintenance under write load are not characterized.
+Non-search reads were measured at 1M only. They are bounded by work-item or person size rather than table size, so 10M should not change them, but that is inferred. The chain-read check ran on #1217's refs read path, not on `edges`, and without the 24,328 membership rows.
+
+**Throughput (M) †.** Every seq writer takes the org lock, so one hot org tops out at about 3.6k events/s on this box, whatever the writer count. Saturated with 100-event batches, a batched linker cut ingest from 3,620 to 2,825 events/s with 2 writers (−22%) and from 3,606 to 3,254 with 4 (−10%). A linker that commits once per event starves behind the ingest batches, so the linker writes one batch per catch-up, sized to its backlog. Under sustained saturation even the batched linker writes only 1.0–1.8k link rows/s against the 4.6k needed, so it lags (§18.1). The plan's volume budget sits orders of magnitude below saturation, so in practice the lag shows during bulk backfills (I). Many-org concurrency, checkpoint stalls and GIN maintenance under write load are not characterized.
 
 ### 7.3 Search and the 10M risk
 
 Search uses an org-keyed HMAC per normalised token, with GIN array containment for exact all-word matching. There's no stemming, substring, typo tolerance or ranking, because plaintext indexes would break sealing. The blind index still leaks token frequencies and access patterns.
 
-**The unbounded plan misses at 1M.** The common term "checkout timeout" read 29,695 bitmap candidates. Its p95 was 222 ms idle in the spike (PostgreSQL 18.3), 203 ms in Sol's rerun (PostgreSQL 16.15) and 177 ms in Opus's (±3 ms repeat noise), and 178 ms idle and 208 ms loaded in the data model's baseline ⚠. The spread is hardware and configuration, and a difference in method is not ruled out. The 200 ms budget fails either way. Opus projects over 1 s at 10M.
+**The unbounded plan misses at 1M.** The common term "checkout timeout" read 29,695 bitmap candidates. Its p95 was 222 ms idle in the spike (PostgreSQL 18.3), 203 ms in Sol's rerun (PostgreSQL 16.15) and 177 ms in Opus's (±3 ms repeat noise), and 173 ms idle and 183 ms loaded in the data model's baseline †. The spread is hardware and configuration, and a difference in method is not ruled out. The 200 ms budget fails either way, and at 10M the same query took 29.3 s loaded †.
 
-**Decided shape: two-phase.** First read the newest 2,000 org rows by `(occurred_at, id)` and keep the matches. If fewer than a page (26) match, run the exact GIN tail over older rows, sorted on `occurred_at + interval '0'` so the planner can't pick the ordered index walk that cost 2.76 s on a no-match term. Results are exactly newest-first. The data model measured a worst p95 of 85 ms loaded across common, broad, low-frequency, rare and no-match terms ⚠. That isn't independently verified yet. Opus measured two variants: newest-2,000 then the index at 4.3 / 19.5 ms, and int8 hashed terms at 90 ms.
+**Decided shape: two-step.** First, one statement reads the newest 2,000 org rows by `(occurred_at, id)`, keeps the matches, and returns the oldest scanned row as a boundary. Only if fewer than a page (26) match, and the org has more than 2,000 rows, application code runs a second statement: the exact GIN match, filtered to rows older than the boundary, checked for visibility and sorted, limited to the rest of the page. Results are exactly newest-first. Across common, broad, low-frequency, rare and no-match terms, with 2 readers and 2 writers, the worst p95 was 31 ms at 1M and 33 ms at 10M, and every complete result returned the same ids as exact search †. That disproves the earlier projection of over 1 s at 10M. A one-statement version with the gate inside SQL was rejected: at 10M the planner ran the tail anyway (357 ms p95) and found 0 of 6 old rare terms. Opus measured two variants: newest-2,000 then the index at 4.3 / 19.5 ms, and int8 hashed terms at 90 ms.
 
-**Remaining worst case.** A term common in old rows but absent from the newest 2,000 forces the tail: 223 ms common and 332 ms broad ⚠. The tail therefore runs in a savepoint with `SET LOCAL statement_timeout = '150ms'`. On timeout it returns the head hits, `older: "truncated"`, and a cursor bounded by `to`, and the caller narrows by date. That bounds latency by construction, but the time box itself is unmeasured. `fastupdate` stays on, because turning it off left search p95 where it was and raised append p95 from 38 to 56 ms ⚠. Rejected alternatives are listed in [data-model §2][dm].
+**Remaining worst case.** A term common in old rows but absent from the newest 2,000 forces the tail. The tail runs with `SET LOCAL statement_timeout`. On timeout it returns the head hits, `older: "truncated"`, and a cursor bounded by `to`, and the caller narrows by date; a truncated result is always a prefix of the exact one. With a 120 ms box, the forced tail peaked at 155 ms at 1M but 206 ms at 10M on a broad term, because cancelling a multi-million-row GIN bitmap overruns the box by about 75 ms †. The box is therefore 80 ms, which is estimated to hold that case under 200 ms but not yet measured. `fastupdate` stays on, because turning it off left search p95 where it was and raised append p95 from 38 to 56 ms †. Rejected alternatives are listed in [data-model §2][dm].
 
-**10M is unmeasured.** The data model's 10M seed did not finish. The head phase is bounded at 2,000 rows whatever the size, but the tail and the truncation rate grow with history. The load test (phase 9) runs at 10M, and its truncation rate decides the ClickHouse trigger above.
+**What decides ClickHouse.** If the phase 9 load test shows more than 1% of searches truncated, or a p95 over 200 ms, that is the trigger.
 
 ### 7.4 Live tail and snapshots
 
@@ -409,9 +413,9 @@ Every subscriber, including the linker, the work deriver and the trigger matcher
 3. On any notification for the org, catch up again. The payload is only a wake.
 4. Every 30 seconds, and on reconnect, catch up regardless.
 
-Writers `pg_notify` inside the seq transaction. Replaying before `LISTEN`, as the previous plan said, lost the commit that landed in the gap until the drain. `LISTEN` first lost none. Without the per-org commit-order lock, 4 concurrent writers lost 4 of 2,000 commits ⚠.
+Writers `pg_notify` inside the seq transaction. Replaying before `LISTEN`, as the previous plan said, lost the commit that landed in the gap until the drain. `LISTEN` first lost none. Without the per-org commit-order lock, 4 concurrent writers lost 4 of 2,000 commits †.
 
-**Snapshots.** A cursor carries `asOfSeq = S`. Events filter on `seq <= S`. Edges and membership use `seq <= S and (until_seq is null or until_seq > S)`, and identities fold the log at S. Remapping a work item and an identity between pages left the pinned page 2 unchanged ⚠. Edge ranges follow the same pattern but weren't measured on their own. Cursors are signed and bound to the filter and principal; the spike's cursors were not.
+**Snapshots.** A cursor carries `asOfSeq = S`. Events filter on `seq <= S`. Edges and membership use `seq <= S and (until_seq is null or until_seq > S)`, and identities fold the log at S. Remapping a work item and an identity between pages left the pinned page 2 unchanged †. Edge ranges follow the same pattern but weren't measured on their own. Cursors are signed and bound to the filter and principal; the spike's cursors were not.
 
 ### 7.5 Retention and partitions
 
@@ -455,7 +459,7 @@ Each source's rows, including evidence quotes, are sealed under a `ledger:<sourc
 - **Decided, sticky.** An admin's `confirmed` or `rejected` row wins over every machine row, whatever the order, until a later human decision. A rejection blocks that actor–person pair for every proposer (§4.3).
 - **Never from display names alone.** Two people with one name stay apart unless a verified or confirmed join says otherwise.
 
-`people.find` returns `match: "exact"` only for an applied mapping or the caller's own `me`. Anything else is `candidates`, and the agent asks. Normal reads cost 7.7 ms p95 through the projection, and as-of reads 7.6 ms through the log ⚠.
+`people.find` returns `match: "exact"` only for an applied mapping or the caller's own `me`. Anything else is `candidates`, and the agent asks. Normal reads cost 7.7 ms p95 through the projection, and as-of reads 7.6 ms through the log †.
 
 ## 10. Reads: the public contract
 
@@ -478,7 +482,7 @@ Each source's rows, including evidence quotes, are sealed under a `ledger:<sourc
 
 **Shape.** RPC-style `POST` with JSON, as in the Workspace API today ([`public-api-model.md`](../design/public-api-model.md)). Lists return `{ items, nextCursor }`, 25 by default and 100 at most. Errors carry a `hint` that names the fix. Versioning waits for the first breaking change.
 
-**Cursors.** A history cursor encodes `(last_at or occurred_at, id)` and an `asOfSeq` watermark from the first page, so a page set is one snapshot of events, links, membership and identity (§7.4). Timeline pages by `(last_at, group_id)`, so a work item never splits across pages: at 1M, 26 groups a page with no duplicates across pages ⚠. The live log follows the tail loop in §7.4.
+**Cursors.** A history cursor encodes `(last_at or occurred_at, id)` and an `asOfSeq` watermark from the first page, so a page set is one snapshot of events, links, membership and identity (§7.4). Timeline pages by `(last_at, group_id)`, so a work item never splits across pages: at 1M, 26 groups a page with no duplicates across pages †. The live log follows the tail loop in §7.4.
 
 **Small answers.** Events are concise by default, and `format: "detailed"` adds links with tier and confidence and a trimmed body. Responses stop near 8k tokens with a hint to narrow, as [Anthropic's guide to agent tools](https://www.anthropic.com/engineering/writing-tools-for-agents) advises.
 
@@ -487,7 +491,7 @@ Each source's rows, including evidence quotes, are sealed under a `ledger:<sourc
 **Decided: triggers match, check fit and fire. Their actions are "run an agent", built in from day one, and a signed webhook. They run on the trigger runtime that moves out of the Workspace (below).**
 
 - **Match** filters on source, type or prefix, subject, person, links and `avazal.work.*` lifecycle events.
-- **Work predicates** ("the deploy touches a work item with a P0 ticket and an agent-session PR") are evaluated per work item, over its `part_of` and `touches` members, in seq order (§4.5). They fire on the transition from false to true, recorded in `ledger.trigger_state (trigger, work_id)`, and fire again only after a false. "Tell the customer when their ticket ships" therefore fires once, with no long wait. Only bridges count, never `inferred` links. The spike's trusted deploy predicate (verified deploy → commit ← merged PR, asserted or verified PR → session, verified PR → ticket) found all 100 positives and excluded all 200 controls.
+- **Work predicates** ("the deploy touches a work item with a P0 ticket and an agent-session PR") are evaluated per work item, over its `part_of` and `touches` members, in seq order (§4.5). They fire when a cause turns `holds` from false to true, recorded in `ledger.trigger_state (trigger, work_id)`, and fire again only for a new cause. "Tell the customer when their ticket ships" therefore fires once, with no long wait. Only bridges count, never `inferred` links. The spike's trusted deploy predicate (verified deploy → commit ← merged PR, asserted or verified PR → session, verified PR → ticket) found all 100 positives and excluded all 200 controls.
 - **Origin filter.** By default, triggers ignore events written by any ledger agent run, backfills and `replayed` events, across all triggers, not only the one that started the run. A trigger can opt in to run output, with a causal depth cap of 2. Work lifecycle events are not filtered.
 - **Fit.** A trigger with a prompt runs one `LanguageModel.generateObject` call with a Schema verdict. The event goes in a delimited block, as data. The fit check sees the concise event, never full text. Its cost is reserved from the org's `fit` pool first.
 - **Fire** inserts `ledger.fires` in state `pending`, unique as in §4.5, then wakes the action job. The webhook action is a Standard Webhooks POST under the egress rule (§8). It sends `webhook-id = fire id`, so receivers can dedupe.
@@ -514,7 +518,7 @@ Today's trigger runtime is `packages/ambient` (102 source files) plus the run wa
 - **GitHub dedupe** ([`triggers-slack-github.md`](../plans/triggers-slack-github.md)). The delivery GUID makes a redelivery a no-op. Event keys such as `pr:{repo}:{n}:merged:{merge_commit_sha}` collapse two webhooks for one merge into one fire. Inline review comments are ignored, and checks use `check_suite`, so one push fires once. Events from our own GitHub App are dropped before matching. A later event on a PR with a running run is forwarded to that run instead of starting another.
 - **Pause.** A broken key, the daily cap or running out of credits pauses the trigger and tells the owner once per pause. A failed run doesn't pause it.
 
-**Added on the ledger side:** work predicates with transitions, the contradiction event and the origin filter, because work items and envelope origins exist only in the ledger. The ledger implements the ports over `ledger.fires`, `ledger.runs` and `ledger.budgets`.
+**Added on the ledger side:** work predicates keyed by cause, the compensation event and the origin filter, because work items and envelope origins exist only in the ledger. The ledger implements the ports over `ledger.fires`, `ledger.runs` and `ledger.budgets`.
 
 **Today's Workspace triggers become ledger triggers,** with Slack as their source and the agent action replying in Slack, one kind at a time after launch, each deleting its Workspace path (phase 11). The Slack app then keeps only posting, interactivity, its writer and its ports. Running them through Workspace ports would keep the Slack app as involved as today.
 
@@ -715,7 +719,7 @@ Every PR runs the four checks. A PR that touches UI adds light and dark screensh
 | 4b | Deterministic linker, work deriver and linking eval | 3 | 4, 5 |
 | 5 | Reads, API, MCP, CLI and docs | 3 | 4, 4b |
 | 5b | AI linking with Jev, behind the org setting | 4b, 5, privacy gate | 6 to 8 |
-| 6 | Triggers on `packages/triggers`: match, work transitions, fit, webhook action | 4, 4b, 2f | 5b, 8 |
+| 6 | Triggers on `packages/triggers`: match, work predicates by cause, fit, webhook action | 4, 4b, 2f | 5b, 8 |
 | 7 | Agent action on Codex, on the moved run lifecycle | 6, 2c, 2f | 8 |
 | 8 | Ledger web app: swap the mock for the API | 5, 2d | 5b, 6, 7 |
 | 9 | Ledger deploy, observability and load test | 3 | 4 to 8 |
@@ -836,7 +840,7 @@ Rollback: delete the records and unlink the domains. Nothing uses them until ste
 | 3.1 | `packages/ledger/src/schema/*` | Envelope, ids, the tier enum, relation classes, link and work schemas, tagged errors, API request and response schemas. Bounded fields. camelCase |
 | 3.2 | `packages/ledger/src/db/*`, `drizzle-ledger/` | `ledger.seq`, `watermarks`, `events`, `edges`, `link_log`, `work_items`, `work_members`, `identity_log`, `identities`, `link_jobs`, `sources`, `deliveries`, `match_queue`, `keys`, `budgets (org, day, pool)`, `dedupe`. Indexes from §7.1 |
 | 3.3 | `packages/crypto/src/scopes/scope.ts`, `infra/server.sh` KMS policy | Add the `ledger:` scope. Grant the ledger role in the KMS policy |
-| 3.4 | `packages/ledger/src/store/*` | `EventStore` (append with envelope edges, timeline by work group, `work`, two-phase search with the time box). `visible(viewer)` builder. Signed keyset cursors with `asOfSeq`. The tail loop of §7.4 |
+| 3.4 | `packages/ledger/src/store/*` | `EventStore` (append with envelope edges, timeline by work group, `work`, two-step search with the 80 ms time box). `visible(viewer)` builder. Signed keyset cursors with `asOfSeq`. The tail loop of §7.4 |
 | 3.5 | `packages/ledger/src/links/store/*`, `identity/*` | `LinkStore`: `link_log` append with the order-independent `currentView` and pair blocking (§4.2, §4.3), `edges` ranges, the identity log and projection, `people.find` with `exact` or `candidates` |
 
 **Tests.**
@@ -925,7 +929,7 @@ Rollback: delete the records and unlink the domains. Nothing uses them until ste
 | PR | Owns | Contents |
 |---|---|---|
 | 5b.1 | `packages/ledger/src/links/judge/*`, a shared workspace-free Jev package | The `LinkJudge` port; the Jev client and price moved out of `packages/ai` into the shared package (thin, `Redacted` key, no transport retries) and used by both; pseudonymised prompts and boolean identity evidence; one candidate group per call; the request cache |
-| 5b.2 | `packages/ledger/src/links/jobs/*` | Judge workers: atomic `links` pool reservation, settle, the circuit breaker (absent at `d683049`), outage as unknown, partial answers abstain, the per-org backlog cap, judging confined to open or closing work items |
+| 5b.2 | `packages/ledger/src/links/jobs/*` | Judge workers: atomic `links` pool reservation, settle, the circuit breaker (absent at `d31a54f`), outage as unknown, partial answers abstain, the per-org backlog cap, judging confined to open or closing work items |
 | 5b.3 | `packages/ledger/src/api/*`, `apps/ledger-web` | The admin-only "Use AI to link related work" setting with its disclosure text, and the per-workflow calibration report |
 
 **Tests.** The fake judge drives an outage (no retractions and no re-fires after recovery), a partial answer, 10 concurrent jobs against a cap, and a version change that supersedes by key. A live calibration run on labelled data, within an approved budget, reports reliability per workflow.
@@ -939,11 +943,11 @@ Rollback: delete the records and unlink the domains. Nothing uses them until ste
 | PR | Owns | Contents |
 |---|---|---|
 | 6.1 | `packages/ledger/src/triggers/match.ts` | Envelope filters and the ledger-only origin filter (runs, backfill, replay) with the causal depth cap. GitHub triggers reuse `githubMatches` from `packages/triggers`, and schedules reuse its slot logic |
-| 6.2 | `packages/ledger/src/triggers/work.ts` | Work predicates over bridges only, `trigger_state (trigger, work_id)`, seq-ordered evaluation from `trigger_cursors`, transitions, merge OR, `avazal.fire.contradicted` |
+| 6.2 | `packages/ledger/src/triggers/work.ts` | Work predicates over bridges only, `trigger_state (trigger, work_id)`, seq-ordered evaluation from `trigger_cursors`, fires keyed by cause, merge OR, `compensate` rows and `avazal.trigger.compensated` |
 | 6.3 | `packages/ledger/src/triggers/fit.ts` | `LanguageModel.LanguageModel` from `@effect/ai-anthropic`, the event as delimited data, a `fit` pool reservation first |
 | 6.4 | `packages/ledger/src/triggers/ports/*`, `actions/webhook/*` | The ledger's implementations of the `packages/triggers` backlog ports over `ledger.fires`, so fires are leased and swept by the moved sweeper. Standard Webhooks with `webhook-id = fire id`, the egress policy, retry schedule, `dead` state |
 
-**Tests.** A transition fires once, again only after a false, and never on replay. An older deploy appended after a later merge is evaluated once, at its own seq. An `inferred` link never changes `holds`. A retraction re-arms and appends one contradiction event. A merge never fires twice. An agent-written event fires no trigger by default, across all triggers. Crash tests at fire insert, wake and send. Egress refuses private IPs, redirects and `http`. The fit check uses a fake model under `TestClock`.
+**Tests.** A cause fires once, a new cause fires again, a flapping link never fires twice, and replay fires nothing. An older deploy appended after a later merge is evaluated once, at its own seq. An `inferred` link never changes `holds`. A retracted cause writes one compensation per fire and replays write none. A merge never fires twice. An agent-written event fires no trigger by default, across all triggers. Crash tests at fire insert, wake and send. Egress refuses private IPs, redirects and `http`. The fit check uses a fake model under `TestClock`.
 
 **Rules.** effect: `LanguageModel.LanguageModel` provided by a `Layer`, faked with `Layer.succeed`; `Schedule.exponential` with `jittered` for webhook retries; `Clock` for cool-downs. code-standards: each action is its own module behind a tagged union, so adding the agent action in phase 7 adds a case rather than editing the webhook action.
 
@@ -1068,9 +1072,9 @@ The boards are built (§15). This phase is the swap.
 | L1 | Link tier shown, `people:link` enforced, camelCase | 3, 5 | Scope matrix, contract tests |
 | L2 | Workspace guides preserved | 10 | Link check |
 | T1 | The tail loses 0 commits under concurrent writers, and snapshots pin links, membership and identity | 3 | Tail and remap Postgres tests |
-| T2 | Two-phase search p95 < 200 ms, and truncation ≤ 1% at the load-test scale | 9 | Load test at 1M and 10M |
+| T2 | Two-step search p95 < 200 ms, and truncation ≤ 1% at the load-test scale | 9 | Load test at 1M and 10M |
 | T3 | Linking gate (§5.3): trusted-bridge precision ≥ 98%, no cross-org or cross-repo joins, no decoy merges, 100% work-item coverage, `currentView` order-independent, pair blocking | 4b | Eval suite and §5.4 tests |
-| T4 | Triggers follow bridges only, fire once per transition, and never re-fire after a judge outage | 6 | Trigger and outage tests |
+| T4 | Triggers follow bridges only, fire once per cause, compensate on retraction,, and never re-fire after a judge outage | 6 | Trigger and outage tests |
 | T5 | Jev stays off until the subprocessor is listed and ZDR confirmed, and prompts carry no raw emails | 5b | Setting test, prompt snapshot test |
 
 ## 18. Risks, open decisions and what is unverified
@@ -1086,10 +1090,11 @@ The boards are built (§15). This phase is the swap.
 | Spend runaway from loops or fan-out | Agent | Origin filter, durable reservations per pool, spend alert at 80% |
 | Renames break the desktop release or Vercel builds | Agent | 2e is its own PR, with a preview build and a desktop dry run before merge |
 | Shared auth tables migrate under the ledger | Agent | Only the workspace deploy owns them, plus the compatibility test |
-| Search at 10M: the unbounded plan is projected over 1 s, and truncation may grow | Agent | Two-phase search with a time box, the load test at 10M, and the ClickHouse trigger in §7 |
+| Search: an old-but-common term overran a 120 ms box to 206 ms at 10M, and truncation may grow with history | Agent | Two-step search with an 80 ms box (unmeasured), the load test at 10M, and the ClickHouse trigger in §7.3 |
+| The linker falls behind a saturated hot org (1.0–1.8k link rows/s against 4.6k needed) | Agent | One batched write per catch-up; backfills in larger batches; linker lag alerted in the load test |
 | Linking precision on real traffic is unknown, and the lab corpus and the linker's hard set are synthetic | Agent | Suggestions only for `inferred`, the eval gate, human rejection rate per version, auto-accept earned per tenant (§18.2) |
 | Identifier-free threads are almost never linked (paraphrase recall 1 of 40) | Charlie | Shortlist recall measured on real labels; a semantic arm only if it calls for it (§18.2) |
-| Branch names reused in one repo leak false joins (3 trusted in 4,158 events at `d683049`) | Agent | Branch-name joins are suggestions only; a commit joins only the PR open on its branch at commit time; reused-branch decoys in the gate |
+| Branch names reused in one repo leak false joins (3 trusted in 4,158 events at `d31a54f`) | Agent | Branch-name joins are suggestions only; a commit joins only the PR open on its branch at commit time; reused-branch decoys in the gate |
 | The linker runs in memory over a whole org (about 16 KB of process memory per event), which doesn't scale to 10M | Agent | Phase 4b runs it incrementally from persisted indexes on the tail |
 | Jev adds cost and disclosure without proven gain | Charlie | Opt-in, off until the privacy gate, budget cap, kill switch. The design works without it |
 | A wrong `extracted` or `asserted` bridge merges unrelated work | Agent | Tier shown on every link, pair rejection splits at once, decoy suite in the gate |
@@ -1111,21 +1116,20 @@ The boards are built (§15). This phase is the swap.
 | The AI linking setting | Off and unavailable until typesafe.ai is listed and ZDR confirmed, then admin opt-in |
 | Identity auto-apply | Verified only |
 | Work close rule | Ticket done, else all `part_of` PRs merged or closed. `settled` follows pending judgements |
-| Search worst case | A 150 ms time box with "search older", rather than always exact (up to about 330 ms) |
+| Search worst case | An 80 ms time box with "search older", rather than always exact (183 ms p95 at 1M, 29 s at 10M on a common term) |
 | Linking budget (per-org Jev cap) | $0.50 per org per day, then 2× the org's trailing daily p95 once it has history. Hitting the cap alerts the org admin |
 | MCP tool rename | `chain` becomes `work` before launch |
-| What a contradicted fire does | Append `avazal.fire.contradicted` for a trigger to match. No automatic compensation |
+| What happens when a fire's cause is retracted | Write a `compensate` row and append `avazal.trigger.compensated` for a trigger or the UI to act on. Nothing reverses an external effect automatically |
 | Linking gate bars (§5.3) | As proposed there |
 | Batching Jev | One candidate group per call. Revisit only with per-shape calibration |
 
 ### 18.3 Still unverified
 
-- **From a non-final head ⚠.** Every data-model number (`919d571`): the 85 ms two-phase search, the 9.9 ms timeline, the 3.5 ms merge, the 13.8 ms late link, the tail and snapshot tests, the 11 s rebuild and the $0.0105 ceiling.
-- **From a non-final linker head ⚠.** Every linker number at `d683049`: the §5.4 statuses, the per-tier precision and work-item recall in §5.1 and §6.4, the real-Jev sample (precision, latency, tokens, batching flips, spend), and 251 calls per 1k with the $0.0079 per 1k derived from it. Opus reproduced almost all of them; the three rejection and org-scoping fixes, and chain p95 over linker rows, come with the next head.
-- **Spend not fully recorded.** The linker's 20-call probe is uncommitted, and one aborted run's spend is unknown (bounded at about $0.013).
-- **Not independently reproduced.** The data model's 85 ms two-phase p95. Opus's variant timings (4.3 / 19.5 ms and 90 ms) came from one auditor.
-- **Not rerun.** The lab's results apply to linker `4a002ae` only. Its scenario scores, decoy failures, identity holdout, cost estimates, and the live Jev, 1M, cross-org and concurrency findings were not rerun on `d683049`, so the linker's rejection and membership fixes are not yet shown end to end through reads and triggers.
-- **Not measured at all.** The search time box, 10M, many-org concurrency, cold cache, retention vacuum, edge as-of ranges on their own, encryption overhead, the cost of sealing, real adapter verification, chain p95 over linker rows in Postgres, incremental linking, the open-work-items judge lever, a cheaper-model (Haiku) comparison, Jev latency and quality on real data, real-traffic calibration, identity judging, and the per-1k cost on real traffic.
+- **Owner-measured, audit pending †.** Every data-model number at `81589c8`: the two-step search (31 ms at 1M, 33 ms at 10M, 206 ms forced tail), the 9.9 ms timeline, 3.5 ms merge, 13.6 ms late link and 18.0 ms compensation, work-id agreement on 123,757 subjects, ingest under the lock (3.6k events/s, −10–22% with the linker), the tail and snapshot tests, the 11 s rebuild and the $0.0105 ceiling. Every linker number at `d31a54f`: the §5.4 statuses including the three `rejection.test.ts` fixes, per-tier precision and work-item recall (§5.1, §6.4), chain reads with linker rows, the real-Jev sample (precision, latency, tokens, batching flips, spend), and 251 calls per 1k with the $0.0079 per 1k derived from it. Opus had reproduced almost all of the linker's earlier `d683049` numbers.
+- **Not fully recorded.** One aborted linker run's Jev spend is unknown, with no hard bound. The 209 paired batching scores weren't kept, only their aggregates.
+- **Not independently reproduced.** Opus's search variant timings (4.3 / 19.5 ms and 90 ms) came from one auditor.
+- **Not rerun.** The lab's results apply to linker `4a002ae` only. Its scenario scores, decoy failures, identity holdout, cost estimates, and the live Jev, 1M, cross-org and concurrency findings were not rerun on the final linker or data model, so neither the rejection fixes nor the shared seq state is yet shown to close the native-versus-projection gap end to end.
+- **Not measured at all.** The 80 ms search box, non-search reads at 10M, chain reads over `edges` with linker and membership rows, many-org concurrency, cold cache, retention vacuum, edge as-of ranges on their own, encryption overhead, the cost of sealing, real adapter verification, incremental linking, the open-work-items judge lever, a cheaper-model (Haiku) comparison, Jev latency and quality on real data, real-traffic calibration, extraction and identity quality on real payloads, and the per-1k cost on real traffic.
 - **Not confirmed.** TypeSafe retention and ZDR on our account.
 - **Lab-only limits** that the production design must not inherit. The projection uses a looser schema, ignores producer work items, trusts extracted grouping edges (3 false-positive edges per mode in the decoys), blocks only the exact relation, pages on a lab-local revision, and finds asks with a regex after the last commit.
 
@@ -1140,16 +1144,16 @@ The later cross-model audits (GPT-6.2 Sol and Claude Opus 5.5) of the spikes cha
 | PR / branch | Head | What it holds | Status |
 |---|---|---|---|
 | #1217 `hoplite/himera-3243bb3a--ledger-api` | [`a6dd6e7`][spikes] | Standalone Effect ledger on Postgres (`packages/ledger`, `apps/ledger-api`): store port, four reads, append, trigger CRUD, OpenAPI and MCP from one schema. Benches at 100k and 1M: reads, chain strategies, fan-out, index alternatives, writes, concurrent search, trusted traversal precision, the P0 deploy predicate | Final, draft |
-| #1221 `hoplite/ledger-linking` | [`d683049`][linking] ⚠ | [`linking.md`][linking]: research, design, confidence options, the Jev cost model, scenarios, the hard-set results and the audit before/after table. The linker in [`packages/ledger/src/links`][linker] (extraction, blocking, scoring, Jev and fake judges, budget and cache, revision, membership, identity), the hard set in `bench/fixtures/linking`, and the eval, audit, 100k-fixture and real-Jev runs in `bench/linking` | Not final: a newer head with three rejection and org-scoping fixes and chain p95 is coming. The lab's results are on its earlier head `4a002ae` |
-| #1220 `hoplite/selinous-afc8defe--ledger-data-model` | [`919d571`][dm] ⚠ | Data model v2: [DDL][dmsql], the `data-model-*` benches for links, reads, triggers, search and tail at 1M, the scenario rows, and the confidence options | Audit-fix head to come |
+| #1221 `hoplite/ledger-linking` | [`d31a54f`][linking] † | [`linking.md`][linking]: research, design, confidence options, the Jev cost model, scenarios, the hard-set results and the audit before/after table. The linker in [`packages/ledger/src/links`][linker] (extraction, blocking, scoring, Jev and fake judges, budget and cache, revision, membership, identity), the hard set in `bench/fixtures/linking`, and the eval, audit, 100k-fixture and real-Jev runs in `bench/linking` | Final, draft. Owner-measured, audit pending. The lab's results are on its earlier head `4a002ae` |
+| #1220 `hoplite/selinous-afc8defe--ledger-data-model` | [`81589c8`][dm] † | Data model v2: [DDL][dmsql], the `data-model-*` benches for links, reads, triggers, search and tail at 1M, the scenario rows, and the confidence options. Stacked on #1217 `a6dd6e7` | Final, draft. Owner-measured, audit pending. The lab was not rerun on it |
 | #1219 `hoplite/lilaia-1ddb3f4c` | [`721b2dc`][lab] | Scenario lab: cases A to H at 100k and a 1M sample, four modes on the pinned linker, the identity holdout, metered Jev usage and the cost estimates. Results JSONs in `packages/ledger/scenarios/results` | Final, draft |
 | #1218 (merged) | [`8177c55`][web] | `apps/ledger-web` on a mock transport, with the Paper-parity suite | Merged |
 | Shared audit evidence | — | `sc_026f2b701e1f42948b2bd0cb5764ff605ba40dea7a2861d7093934627171cc15` (tail gap), `sc_85956a5b0b6bb4d773442d2fd12d04d1f566aedf15dcd00d7aa9d3034756719c` (1M search rerun), `sc_3467019ee292e810e5a0683ae79e57802df13da9cf2152eaaa6f50090fe3f09d` and `sc_afa886c4c79bd1f27afed8b077715e54e3fb35176a35eba54696b12e3d968e9e` (linker probes at `72cfee6`), `sc_bbf6915a871449425efdc7791e2b8c5eb7f5e0f0fe234bd86a4d612843be7864` (Jev batching), `sc_80b154259c8f72e1fd729f675dae5434f54ab2f8282d1c8b4bf0488614cdc283`, `sc_cac427d6474cfacdc3f452b93f6f5f50d71ec41945468050a01706ebbcfd528a` and `sc_56cdd4e2b61bc61d49f73a86f04278be2b6d46a13efd730500d9ad1cd1678458` (lab reproduction), `sc_087b4438048179c0b8a5f9a58c47dd886679d6249d2031d8d0114207965acdbc` (data-model search and tail), `sc_8f899fd07b4155c772eeb2f2b55718b961b659679bf9cf96a6c04fc25db04437` (lab final), `sc_9aab31bb22f5b128f84360e6ec88e1d17717a9cd2aa301e1ca4e3f1a1609f45e` (linker 100k fixture and real-Jev sample) | Swarm context |
 
 [spikes]: https://github.com/charlietlamb/avazal/blob/a6dd6e7c648e358f484467c7081d8d5ff5c3c1c1/docs/ledger/spikes.md
-[linking]: https://github.com/charlietlamb/avazal/blob/d6830495b7ea7aa2f18372fd4b918dbdddd713ed/docs/ledger/linking.md
-[linker]: https://github.com/charlietlamb/avazal/tree/d6830495b7ea7aa2f18372fd4b918dbdddd713ed/packages/ledger/src/links
-[dm]: https://github.com/charlietlamb/avazal/blob/919d571d64775dffe7815f04e662fd84d53ee750/docs/ledger/data-model.md
-[dmsql]: https://github.com/charlietlamb/avazal/blob/919d571d64775dffe7815f04e662fd84d53ee750/packages/ledger/bench/data-model-schema.sql
+[linking]: https://github.com/charlietlamb/avazal/blob/d31a54f2cfebc183d4a17684389668bf2f248f42/docs/ledger/linking.md
+[linker]: https://github.com/charlietlamb/avazal/tree/d31a54f2cfebc183d4a17684389668bf2f248f42/packages/ledger/src/links
+[dm]: https://github.com/charlietlamb/avazal/blob/81589c85de2e948a6d559d3a6bdd17e63e7d433e/docs/ledger/data-model.md
+[dmsql]: https://github.com/charlietlamb/avazal/blob/81589c85de2e948a6d559d3a6bdd17e63e7d433e/packages/ledger/bench/data-model-schema.sql
 [lab]: https://github.com/charlietlamb/avazal/blob/721b2dc61ec87262d9b0d2d1c7b25b9374c669bc/docs/ledger/scenarios.md
 [web]: https://github.com/charlietlamb/avazal/tree/8177c55688e1d2364b871a7bf2c03d5a070ed199/apps/ledger-web
