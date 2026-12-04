@@ -11,6 +11,7 @@ import { levels, type Variant } from "./packed-questions";
 
 interface FocalRow {
   readonly decisions: readonly LinkDecision[];
+  readonly failed?: boolean;
   readonly focal: LinkInput;
 }
 
@@ -20,7 +21,7 @@ const key = (target: string, relation: string) =>
 
 const keySets = (
   { world, familyOf }: Arena,
-  { focal, decisions }: FocalRow
+  { focal, decisions, failed }: FocalRow
 ) => {
   const links = world.truth.links.filter(
     ({ fromSubject }) => fromSubject === focal.subject
@@ -33,6 +34,7 @@ const keySets = (
       : [...exact].filter((item) => item === key(target, relation));
   return {
     exact,
+    failed,
     work,
     hits,
     labelled: decisions.map((decision) => ({
@@ -48,6 +50,7 @@ const keySets = (
 const atBar = (
   rows: readonly {
     readonly gold: number;
+    readonly failed?: boolean;
     readonly picks: readonly {
       readonly p: number;
       readonly hits: readonly string[];
@@ -61,14 +64,14 @@ const atBar = (
   let totalGold = 0;
   let negatives = 0;
   let abstained = 0;
-  for (const { gold, picks } of rows) {
+  for (const { gold, picks, failed } of rows) {
     const kept = picks.filter(({ p }) => p >= bar);
     n += kept.length;
     correct += kept.filter(({ hits }) => hits.length > 0).length;
     found += new Set(kept.flatMap(({ hits }) => hits)).size;
     totalGold += gold;
     negatives += Number(gold === 0);
-    abstained += Number(gold === 0 && kept.length === 0);
+    abstained += Number(!failed && gold === 0 && kept.length === 0);
   }
   return {
     bar,
@@ -131,6 +134,7 @@ export const scoreDev = (
                       }));
                       return {
                         gold: input[level].size,
+                        failed: input.failed,
                         picks,
                         candidates: answers.length,
                       };
@@ -149,6 +153,8 @@ export const scoreDev = (
                         eceN: reliability.n,
                         reliability: reliability.bins.filter(({ n }) => n > 0),
                         focals: scoredRows.length,
+                        failedFocals: scoredRows.filter(({ failed }) => failed)
+                          .length,
                         gold: scoredRows.reduce(
                           (sum, row) => sum + row.gold,
                           0

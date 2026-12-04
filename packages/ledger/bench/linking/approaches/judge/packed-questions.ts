@@ -16,6 +16,9 @@ export const variants = [
   "ensemble",
   "decomposed",
   "relation-card",
+  "pair-rich",
+  "prompt-ensemble",
+  "self-consistency",
 ] as const;
 export type Variant = (typeof variants)[number];
 export const levels = ["work", "exact"] as const;

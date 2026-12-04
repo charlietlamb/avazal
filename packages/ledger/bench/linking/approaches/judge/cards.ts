@@ -1,7 +1,7 @@
 import type { Group } from "../../../../src/links/candidates";
 import type { earlierMessages } from "../../paired-context";
 
-export type CardView = "lean" | "balanced" | "expanded" | "timeline";
+export type CardView = "lean" | "balanced" | "expanded" | "timeline" | "rich";
 
 export const candidateKey = (index: number) => `g1_candidate_${index + 1}`;
 
@@ -12,6 +12,15 @@ const bounds = {
   balanced: [1100, 480],
   expanded: [2200, 900],
   timeline: [350, 180],
+  rich: [4000, 2000],
+} as const;
+
+const historyLimit = {
+  lean: 0,
+  balanced: 0,
+  expanded: 8,
+  timeline: 4,
+  rich: 16,
 } as const;
 
 export const evidenceCard = (
@@ -26,6 +35,15 @@ export const evidenceCard = (
     kind: target.kind,
     title: clip(target.title, 140),
     description: clip(target.body, targetLimit),
+    ...(view === "rich"
+      ? {
+          hoursSinceLastActivity: (source.last - target.last) / 3_600_000,
+          hoursSinceClosed:
+            target.terminalAt === undefined
+              ? null
+              : (source.last - target.terminalAt) / 3_600_000,
+        }
+      : {}),
     ...(view === "lean"
       ? {}
       : {
@@ -42,8 +60,10 @@ export const evidenceCard = (
   }));
   return {
     g1: {
-      ...(view === "timeline" || view === "expanded"
-        ? { history: history.slice(view === "timeline" ? -4 : -8) }
+      ...(historyLimit[view] > 0
+        ? {
+            history: history.slice(-historyLimit[view]),
+          }
         : {}),
       source: {
         kind: source.kind,

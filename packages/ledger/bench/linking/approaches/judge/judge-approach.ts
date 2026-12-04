@@ -15,14 +15,15 @@ export const collectDecisions = (
   focal: LinkInput,
   view: JudgeView,
   jev: LinkJudgeShape,
-  variant: Variant
+  variant: Variant,
+  replicate?: number
 ) =>
   Effect.gen(function* () {
     const groups = yield* shortlist(focal, view);
     const history = earlierMessages(focal, view.events);
     const judged = yield* Effect.forEach(groups, (group) =>
       Effect.map(
-        judgeGroupShape(group, jev, variant, history),
+        judgeGroupShape(group, jev, variant, history, replicate),
         (observations) =>
           observations.map(
             ({
