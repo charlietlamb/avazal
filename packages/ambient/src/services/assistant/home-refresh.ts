@@ -2,7 +2,7 @@ import type { UserId } from "@avazal/schema/principal";
 import { Effect } from "effect";
 import { AmbientQueue } from "../../ports/ambient-queue";
 
-export const refreshHomes = (userIds: readonly UserId[]) =>
+const refreshHomes = (userIds: readonly UserId[]) =>
   userIds.length === 0
     ? Effect.void
     : Effect.flatMap(AmbientQueue, (queue) =>

@@ -1,10 +1,10 @@
-import type { UploadInput } from "@avazal/chat-sync/services/writes/chat-writes";
+import type { UploadRequest } from "@avazal/chat/ports/chat-provider-types";
 import { ChatRejected } from "@avazal/schema/chat/api/chat";
 import type { Multipart } from "@effect/platform";
 import { Chunk, Effect, Stream } from "effect";
 
 interface UploadParts {
-  readonly file?: Omit<UploadInput, "title" | "snippetType">;
+  readonly file?: Omit<UploadRequest, "title" | "snippetType">;
   readonly snippetType?: string;
   readonly title?: string;
 }
@@ -64,7 +64,7 @@ export const readUpload = (
     if (collected.file === undefined || collected.file.bytes.byteLength === 0) {
       return yield* new ChatRejected({ reason: "Choose a file to upload" });
     }
-    const input: UploadInput = {
+    const input: UploadRequest = {
       ...collected.file,
       ...(collected.title === undefined ? {} : { title: collected.title }),
       ...(collected.snippetType === undefined

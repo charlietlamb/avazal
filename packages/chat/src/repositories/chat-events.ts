@@ -106,7 +106,7 @@ const ownMembershipChange = (accountId: string) =>
     sql`${chatEvent.payload}->>'accountId' = ${accountId}`
   );
 
-export interface ChatEventBatch {
+interface ChatEventBatch {
   readonly events: readonly StoredChatEvent[];
   readonly through: number;
 }

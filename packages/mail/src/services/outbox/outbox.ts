@@ -38,7 +38,7 @@ import { makeDelivery } from "./outbox-delivery";
 import { OutboxQueue } from "./outbox-queue";
 import { makeSettle } from "./outbox-settle";
 
-export interface OutboxRequest {
+interface OutboxRequest {
   readonly accountId: MailAccountId;
   readonly attach: (outboxId: OutboxId) => Effect.Effect<boolean>;
   readonly email: OutgoingEmail;

@@ -7,7 +7,7 @@ import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 
 const WHITESPACE = /\s+/g;
 
-export type SearchScope = "all" | "direct";
+type SearchScope = "all" | "direct";
 
 export interface SearchPlan {
   readonly after: Date | null;

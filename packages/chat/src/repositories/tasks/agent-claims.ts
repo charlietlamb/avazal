@@ -121,7 +121,7 @@ export interface RunAgent {
   readonly target: Target | null;
 }
 
-export interface ClaimsRead {
+interface ClaimsRead {
   readonly claims: ReadonlyMap<WorkItemId, ItemClaims>;
   readonly names: AgentNames;
 }

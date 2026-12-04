@@ -116,4 +116,3 @@ export const chatGroupOf = (job: ChatJob) => {
 };
 
 export const encodeChatJob = Schema.encodeSync(Schema.parseJson(ChatJob));
-export const decodeChatJob = Schema.decodeUnknown(Schema.parseJson(ChatJob));

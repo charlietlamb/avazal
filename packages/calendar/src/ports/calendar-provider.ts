@@ -1,3 +1,4 @@
+import type { EventResponse } from "@avazal/schema/calendar/api";
 import type { MailAccountId } from "@avazal/schema/mail/events";
 import type {
   AuthRevoked,
@@ -19,9 +20,7 @@ export class EventChanged extends Schema.TaggedError<EventChanged>()(
 
 export type CalendarError = AuthRevoked | RateLimited | Transient;
 
-export type EventResponse = "accepted" | "declined" | "tentative";
-
-export interface MeetingInput {
+interface MeetingInput {
   readonly attendees: readonly string[];
   readonly end: Date;
   readonly id: string;
@@ -29,7 +28,7 @@ export interface MeetingInput {
   readonly summary: string;
 }
 
-export interface WrittenEvent {
+interface WrittenEvent {
   readonly etag: string;
   readonly id: string;
 }
@@ -53,19 +52,19 @@ export interface EventsPage {
   readonly nextSyncToken: Option.Option<string>;
 }
 
-export interface ChannelRequest {
+interface ChannelRequest {
   readonly address: string;
   readonly id: string;
   readonly token: string;
 }
 
-export interface CalendarChannel {
+interface CalendarChannel {
   readonly expiresAt: Date;
   readonly id: string;
   readonly resourceId: string;
 }
 
-export interface BusyWindow {
+interface BusyWindow {
   readonly timeMax: Date;
   readonly timeMin: Date;
 }

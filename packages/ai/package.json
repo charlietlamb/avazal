@@ -5,10 +5,7 @@
   "type": "module",
   "exports": {
     "./domain/drafts/check-draft": "./src/domain/drafts/check-draft.ts",
-    "./domain/jobs": "./src/domain/jobs.ts",
-    "./evals/suite": "./evals/suite.ts",
     "./repositories/ai-store": "./src/repositories/ai-store.ts",
-    "./repositories/ambient/chat-arrivals": "./src/repositories/ambient/chat-arrivals.ts",
     "./repositories/compose/compose-store": "./src/repositories/compose/compose-store.ts",
     "./repositories/drafts/draft-store": "./src/repositories/drafts/draft-store.ts",
     "./repositories/tracking/tracking-messages": "./src/repositories/tracking/tracking-messages.ts",
@@ -27,7 +24,6 @@
     "./services/drafts/draft-model-scripted": "./src/services/drafts/draft-model-scripted.ts",
     "./services/drafts/draft-reply": "./src/services/drafts/draft-reply.ts",
     "./services/drafts/draft-trigger": "./src/services/drafts/draft-trigger.ts",
-    "./services/drafts/draft-verdicts": "./src/services/drafts/draft-verdicts.ts",
     "./services/drafts/drafts": "./src/services/drafts/drafts.ts",
     "./services/inbox": "./src/services/inbox.ts",
     "./services/jev/jev": "./src/services/jev/jev.ts",
@@ -58,7 +54,6 @@
   "dependencies": {
     "@avazal/agents": "workspace:*",
     "@avazal/ambient": "workspace:*",
-    "@avazal/auth": "workspace:*",
     "@avazal/billing": "workspace:*",
     "@avazal/chat": "workspace:*",
     "@avazal/config": "workspace:*",
@@ -66,7 +61,6 @@
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/db-client": "workspace:*",
-    "@avazal/harnesses": "workspace:*",
     "@avazal/jobs": "workspace:*",
     "@avazal/mail": "workspace:*",
     "@avazal/scheduling": "workspace:*",
@@ -81,9 +75,11 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@avazal/auth": "workspace:*",
     "@avazal/calendar": "workspace:*",
     "@avazal/fakes": "workspace:*",
     "@avazal/gmail": "workspace:*",
+    "@avazal/harnesses": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@aws-sdk/client-sqs": "catalog:",
     "@types/bun": "catalog:",

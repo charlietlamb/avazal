@@ -84,7 +84,7 @@ const field = (
   sync: null,
 });
 
-export const CUSTOMER_REQUEST_FIELDS: readonly TaskField[] = [
+const CUSTOMER_REQUEST_FIELDS: readonly TaskField[] = [
   field("ColRequest", "Request", { _tag: "Text" }, "title"),
   field("ColDone", "Completed", { _tag: "Checkbox" }, "done"),
   field("ColStatus", "Status", choice("select", Object.values(STATUSES))),

@@ -67,7 +67,7 @@ export const slackTokenIdentity = (raw: string): string => {
     : `${target}|${label}`;
 };
 
-export const isMentionToken = (raw: string): boolean =>
+const isMentionToken = (raw: string): boolean =>
   MENTION.test(slackTokenParts(raw).target);
 
 const SLACK_DATE = /^slack_date:/;

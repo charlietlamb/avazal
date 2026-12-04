@@ -89,7 +89,7 @@ interface LevelRow extends Record<string, unknown> {
   readonly native: string | null;
 }
 
-export const makeAccess = Effect.gen(function* () {
+const makeAccess = Effect.gen(function* () {
   const db = yield* Database;
   const policies = yield* ObjectPolicies;
   const grants = yield* GrantLevels;

@@ -31,7 +31,7 @@ export interface LinearAccess {
   readonly workspace: LinearWorkspace;
 }
 
-export interface LinearConnectInput {
+interface LinearConnectInput {
   readonly code: string;
   readonly organizationId: string;
   readonly redirectUri: string;

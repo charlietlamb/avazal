@@ -62,7 +62,7 @@ const COMPARATORS: Readonly<
     ),
 };
 
-export const matches = (value: unknown, filter: unknown): boolean =>
+const matches = (value: unknown, filter: unknown): boolean =>
   Object.entries((filter ?? {}) as Wire).every(([key, operand]) => {
     if (key === "or") {
       return (operand as unknown[]).some((part) => matches(value, part));

@@ -107,10 +107,10 @@ export const exchange = <A, I>(
 export const exchangeCode = (input: CodeExchange) =>
   exchange(input, OAuthAccess);
 
-export const connectionIdOf = (teamId: string, userId: string) =>
+const connectionIdOf = (teamId: string, userId: string) =>
   `${teamId}:${userId}`;
 
-export interface SlackIdentity {
+interface SlackIdentity {
   readonly email: string | undefined;
   readonly guest: boolean;
   readonly id: string;

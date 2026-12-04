@@ -61,7 +61,7 @@ const rateLimitedRetry = Schedule.exponential("500 millis").pipe(
 
 const decodeConversationId = Schema.decodeUnknownOption(ConversationId);
 
-export const noticeMessage = (
+const noticeMessage = (
   view: Pick<NoticeView, "title" | "body" | "path">,
   origin: string
 ): BotMessage => ({

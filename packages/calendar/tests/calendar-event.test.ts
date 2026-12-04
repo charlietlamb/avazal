@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { changeOf, decodeGoogleEvent } from "../src/domain/calendar-event";
+import { Schema } from "effect";
+import { changeOf, GoogleEvent } from "../src/domain/calendar-event";
+
+const decodeGoogleEvent = Schema.decodeUnknownSync(GoogleEvent);
 
 const timed = {
   start: { dateTime: "2026-04-14T09:00:00Z" },

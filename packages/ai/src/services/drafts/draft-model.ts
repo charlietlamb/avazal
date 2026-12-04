@@ -53,7 +53,7 @@ const TASK_MODEL_KEYS: Readonly<Record<ModelTask, string>> = {
   tracking_reply: "AI_MODEL_TRACKING_REPLY",
 };
 
-export interface ObjectRequest<A, I extends Record<string, unknown>> {
+interface ObjectRequest<A, I extends Record<string, unknown>> {
   readonly name: string;
   readonly prompt: DraftPrompt;
   readonly schema: Schema.Schema<A, I>;

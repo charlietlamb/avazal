@@ -29,7 +29,7 @@ import {
 } from "effect";
 import { FireTrigger, RouteRun } from "../domain/jobs";
 
-export type MatchedFire = FireTrigger & {
+type MatchedFire = FireTrigger & {
   readonly fired: Extract<FireTrigger["fired"], { readonly _tag: "Matched" }>;
 };
 

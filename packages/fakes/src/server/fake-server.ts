@@ -3,13 +3,13 @@ import { Clock, Effect, Runtime } from "effect";
 
 const HOSTNAME = "127.0.0.1";
 
-export interface FakeServerOptions {
+interface FakeServerOptions {
   readonly fetch: (request: Request) => Response | Promise<Response>;
   readonly latencyMs?: (request: Request) => number;
   readonly port: number;
 }
 
-export interface SocketServerOptions<SocketData> {
+interface SocketServerOptions<SocketData> {
   readonly fetch: (
     request: Request,
     server: Server<SocketData>

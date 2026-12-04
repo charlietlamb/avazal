@@ -5,13 +5,10 @@ import {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat/ids";
-import { Effect } from "effect";
-import {
-  type ChatJob,
-  chatGroupOf,
-  decodeChatJob,
-  encodeChatJob,
-} from "../src/domain/jobs";
+import { Effect, Schema } from "effect";
+import { ChatJob, chatGroupOf, encodeChatJob } from "../src/domain/jobs";
+
+const decodeChatJob = Schema.decodeUnknown(Schema.parseJson(ChatJob));
 
 const workspaceId = ChatWorkspaceId.make("chws_autumn");
 const accountId = ChatAccountId.make("chac_charlie");

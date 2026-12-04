@@ -136,7 +136,7 @@ const incremental = <Cursor, Change, E extends Tagged, Expired extends Tagged>(
 const nowPlus = (offsetMillis: number) =>
   Effect.map(Clock.currentTimeMillis, (now) => new Date(now + offsetMillis));
 
-export interface SyncRunnerShape {
+interface SyncRunnerShape {
   readonly renewDue: <Key, E>(
     fleet: SyncFleet<Key, E>
   ) => Effect.Effect<number, E>;

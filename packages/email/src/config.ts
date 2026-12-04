@@ -1,7 +1,7 @@
 import { optionalRedacted } from "@avazal/config";
 import { Config, Context, Layer, type Option, type Redacted } from "effect";
 
-export interface EmailConfigShape {
+interface EmailConfigShape {
   readonly apiKey: Option.Option<Redacted.Redacted<string>>;
   readonly appName: string;
   readonly from: string;

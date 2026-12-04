@@ -19,7 +19,7 @@ type TokenLookup<Id> = (
   accountId: Id
 ) => Effect.Effect<Redacted.Redacted<string>, AuthRevoked | Transient>;
 
-export interface GoogleTokens<Id> {
+interface GoogleTokens<Id> {
   readonly accessToken: TokenLookup<Id>;
   readonly refreshAccessToken: TokenLookup<Id>;
 }

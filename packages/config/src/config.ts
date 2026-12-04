@@ -31,13 +31,13 @@ export const providerOrigin = (name: string, production: string) =>
     })
   );
 
-export const awsRegion = Config.string("AWS_REGION").pipe(
+const awsRegion = Config.string("AWS_REGION").pipe(
   Config.withDefault("us-east-2")
 );
 
-export type AwsService = "KMS" | "S3" | "SQS";
+type AwsService = "KMS" | "S3" | "SQS";
 
-export interface AwsClientOptions {
+interface AwsClientOptions {
   readonly endpoint?: string;
   readonly forcePathStyle?: boolean;
   readonly region: string;

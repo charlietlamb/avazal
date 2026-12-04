@@ -10,7 +10,7 @@ import type { TaskComments } from "@avazal/schema/tasks/comments";
 import { Array as Arr, Order } from "effect";
 import { linearMember } from "./linear-task-source";
 
-export const LINEAR_APP_ID = ExternalId.make("linear-app");
+const LINEAR_APP_ID = ExternalId.make("linear-app");
 
 const authorOf = ({ author }: LinearComment): ChatMessage["author"] =>
   author.userId === null

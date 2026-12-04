@@ -1,6 +1,3 @@
-import { fromMarkdown } from "mdast-util-from-markdown";
-import { gfmFromMarkdown } from "mdast-util-gfm";
-import { gfm } from "micromark-extension-gfm";
 import {
   type FencedSegment,
   fencedDivClass,
@@ -19,6 +16,7 @@ import {
   slackEditToken,
   slackTokenIdentity,
 } from "./canvas-tokens";
+import { parseCanvasMarkdown } from "./parse-canvas-markdown";
 
 const MAX_CANVAS_CONTENT = 1_048_576;
 const MAX_TABLE_CELLS = 300;
@@ -62,12 +60,6 @@ interface Analysis {
   readonly tokens: readonly string[];
 }
 
-const parse = (markdown: string) =>
-  fromMarkdown(markdown, {
-    extensions: [gfm()],
-    mdastExtensions: [gfmFromMarkdown()],
-  });
-
 const blocksOf = (masked: string): Block[] | undefined => {
   const { segments, stray } = splitFencedDivs(masked);
   if (stray) {
@@ -86,7 +78,7 @@ const blocksOf = (masked: string): Block[] | undefined => {
 
 const blockOf = (segment: FencedSegment): Block | undefined => {
   if (segment.kind === "markdown") {
-    return { kind: "markdown", root: parse(segment.markdown) };
+    return { kind: "markdown", root: parseCanvasMarkdown(segment.markdown) };
   }
   const blocks = blocksOf(segment.body);
   return blocks === undefined
@@ -345,7 +337,7 @@ const richIssue = (markdown: string): string | undefined => {
 };
 
 const decodedEntity = (entity: string) => {
-  const paragraph: Node | undefined = parse(entity).children[0];
+  const paragraph: Node | undefined = parseCanvasMarkdown(entity).children[0];
   return paragraph?.children?.[0]?.value ?? entity;
 };
 
@@ -444,7 +436,7 @@ export const canvasStructure = (markdown: string): string | undefined => {
 };
 
 const withHardBreaks = (markdown: string) => {
-  const root: Node = parse(markdown);
+  const root: Node = parseCanvasMarkdown(markdown);
   let result = markdown;
   const ranges = [...nodesOf(root)]
     .filter((node) => node.type === "text" && (node.value ?? "").includes("\n"))

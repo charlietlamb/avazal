@@ -1,8 +1,6 @@
-import { fromMarkdown } from "mdast-util-from-markdown";
-import { gfmFromMarkdown } from "mdast-util-gfm";
-import { gfm } from "micromark-extension-gfm";
 import { splitFencedDivs } from "./canvas-fences";
 import type { CanvasBlockKind } from "./canvas-html-blocks";
+import { parseCanvasMarkdown } from "./parse-canvas-markdown";
 
 export interface CanvasMarkdownBlock {
   readonly end: number;
@@ -44,10 +42,7 @@ export const canvasMarkdownBlocks = (
   if (splitFencedDivs(markdown).segments.some(({ kind }) => kind === "div")) {
     return;
   }
-  const root = fromMarkdown(markdown, {
-    extensions: [gfm()],
-    mdastExtensions: [gfmFromMarkdown()],
-  });
+  const root = parseCanvasMarkdown(markdown);
   const blocks: CanvasMarkdownBlock[] = [];
   for (const node of root.children as readonly TopNode[]) {
     const start = node.position?.start.offset;

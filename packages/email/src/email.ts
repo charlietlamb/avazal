@@ -3,12 +3,12 @@ import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { Resend } from "resend";
 import { EmailConfig } from "./config";
 
-export interface MagicLinkEmail {
+interface MagicLinkEmail {
   readonly email: string;
   readonly url: string;
 }
 
-export interface InvitationEmail {
+interface InvitationEmail {
   readonly email: string;
   readonly inviterName: string;
   readonly organizationName: string;
@@ -20,7 +20,7 @@ export class EmailSendFailed extends Schema.TaggedError<EmailSendFailed>()(
   { kind: Schema.String, reason: Schema.String }
 ) {}
 
-export interface EmailShape {
+interface EmailShape {
   readonly sendInvitation: (
     input: InvitationEmail
   ) => Effect.Effect<void, EmailSendFailed>;

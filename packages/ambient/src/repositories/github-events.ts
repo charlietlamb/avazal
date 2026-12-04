@@ -4,7 +4,7 @@ import { GithubEvent } from "@avazal/triggers/schema/github-event";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
-export interface DeliveredEvent {
+interface DeliveredEvent {
   readonly event: GithubEvent;
   readonly organizationId: string;
 }

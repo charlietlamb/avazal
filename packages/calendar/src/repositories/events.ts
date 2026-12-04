@@ -31,10 +31,7 @@ import {
 } from "./event-time-columns";
 import { CalendarCalendars, CalendarEventsTable } from "./sealed-calendar";
 
-export type EventBatch = SyncBatch<
-  CalendarCursor,
-  readonly CalendarEventChange[]
->;
+type EventBatch = SyncBatch<CalendarCursor, readonly CalendarEventChange[]>;
 
 export interface ViewerWindow {
   readonly endDate: string;

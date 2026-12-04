@@ -23,7 +23,7 @@ const RecipientsMax = Config.integer("AMBIENT_RECIPIENTS_MAX").pipe(
   Config.withDefault(200)
 );
 
-export const RECIPIENT_BATCH = 50;
+const RECIPIENT_BATCH = 50;
 
 export const LabelArrivalsLive = Layer.effect(
   LabelArrivals,

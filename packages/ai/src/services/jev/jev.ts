@@ -43,7 +43,7 @@ interface AnyQuestion {
 
 export type Questions = Readonly<Record<string, AnyQuestion>>;
 
-export type AnswersOf<Q extends Questions> = {
+type AnswersOf<Q extends Questions> = {
   readonly [K in keyof Q]: Schema.Schema.Type<Q[K]["answer"]>;
 };
 

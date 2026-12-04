@@ -10,7 +10,7 @@ export class AccountsConfig extends Context.Tag(
   "@avazal/accounts/AccountsConfig"
 )<AccountsConfig, AccountsConfigShape>() {}
 
-export interface AccountsDefaults {
+interface AccountsDefaults {
   readonly trustedOrigins: readonly string[];
   readonly url: string;
 }

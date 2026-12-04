@@ -9,7 +9,7 @@ import { makeMailAccountLifecycle } from "./mail-account-lifecycle";
 import { makeMailAccountPermissions } from "./mail-account-permissions";
 import { makeMailAccountTokens } from "./mail-account-tokens";
 
-export interface NewMailbox {
+interface NewMailbox {
   readonly authAccountId: string | null;
   readonly email: string | null;
   readonly id: MailAccountId;
@@ -30,7 +30,7 @@ export interface TokenSubject {
   readonly userId: string;
 }
 
-export interface SendingMailbox {
+interface SendingMailbox {
   readonly createdAt: Date;
   readonly email: string;
   readonly id: MailAccountId;
@@ -40,7 +40,7 @@ export interface SendingMailbox {
   readonly userId: string;
 }
 
-export interface MailboxScope {
+interface MailboxScope {
   readonly organizationId: string;
   readonly userId?: string;
 }

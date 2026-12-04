@@ -27,7 +27,7 @@ export interface TaskTitle {
   readonly title: string;
 }
 
-export interface TaskRowsWrite {
+interface TaskRowsWrite {
   readonly change: TaskRowsChange;
   readonly events: readonly ChatFeedEvent[];
 }

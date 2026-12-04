@@ -57,7 +57,7 @@ export type IssueScope =
 
 type Reply<A> = Effect.Effect<A, LinearError>;
 
-export interface LinearActor {
+interface LinearActor {
   readonly avatarUrl: string | null;
   readonly name: string;
 }

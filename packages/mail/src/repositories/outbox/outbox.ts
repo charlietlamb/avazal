@@ -14,7 +14,7 @@ import type { SentMessage } from "../../ports/mail-provider";
 import { makeOutboxQueries } from "./outbox-queries";
 import { makeOutboxTransitions } from "./outbox-transitions";
 
-export interface NewOutboxEntry {
+interface NewOutboxEntry {
   readonly accountId: MailAccountId;
   readonly id: OutboxId;
   readonly message: OutgoingEmail;
@@ -33,9 +33,6 @@ export interface Lease {
 }
 
 export interface OutboxRepositoryShape {
-  readonly byMessageId: (
-    messageId: string
-  ) => Effect.Effect<Option.Option<OutboxEntry>>;
   readonly cancel: (
     owner: Session,
     id: OutboxId,
@@ -65,18 +62,11 @@ export interface OutboxRepositoryShape {
     sent: SentMessage,
     now: Date
   ) => Effect.Effect<Option.Option<OutboxEntry>>;
-  readonly firstCreatedAt: (
-    accountId: MailAccountId
-  ) => Effect.Effect<Option.Option<Date>>;
   readonly get: (id: OutboxId) => Effect.Effect<Option.Option<OutboxEntry>>;
 
   readonly insert: (entry: NewOutboxEntry) => Effect.Effect<OutboxEntry>;
   readonly listScheduled: (
     owner: Session
-  ) => Effect.Effect<readonly OutboxEntry[]>;
-  readonly liveSince: (
-    accountId: MailAccountId,
-    since: Date
   ) => Effect.Effect<readonly OutboxEntry[]>;
   readonly markSettled: (id: OutboxId, now: Date) => Effect.Effect<void>;
   readonly release: (

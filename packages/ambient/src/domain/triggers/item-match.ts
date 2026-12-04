@@ -141,7 +141,7 @@ export const matchedItems = (
   );
 };
 
-export const surest = (items: readonly MatchedItem[]) =>
+const surest = (items: readonly MatchedItem[]) =>
   Option.match(Arr.head(items), {
     onNone: () => Probability.make(0),
     onSome: ({ p }) => p,

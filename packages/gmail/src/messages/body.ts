@@ -178,31 +178,29 @@ const referencedIds = (html: string) =>
     )
   );
 
-const referencedImages = (message: Message) => {
-  const html = render(message.payload).html;
+const referencedImages = (payload: MessagePart, html: string | undefined) => {
   if (html === undefined) {
     return [];
   }
   const wanted = referencedIds(html);
-  return inlineImages(message.payload).filter((image) =>
-    wanted.has(image.contentId)
-  );
+  return inlineImages(payload).filter((image) => wanted.has(image.contentId));
 };
 
 export const missingInlineImages = (message: Message) =>
-  referencedImages(message).flatMap((image) =>
-    image.data === undefined && image.attachmentId !== undefined
-      ? [image.attachmentId]
-      : []
+  referencedImages(message.payload, render(message.payload).html).flatMap(
+    (image) =>
+      image.data === undefined && image.attachmentId !== undefined
+        ? [image.attachmentId]
+        : []
   );
 
 const dataUris = (
-  message: Message,
+  images: readonly InlineImage[],
   attachments: ReadonlyMap<string, string>
 ) => {
   const uris = new Map<string, string>();
   let budget = MAX_INLINE_BYTES;
-  for (const image of referencedImages(message)) {
+  for (const image of images) {
     const data =
       image.data ??
       (image.attachmentId === undefined
@@ -226,7 +224,7 @@ const resolveInlineImages = (
   message: Message,
   attachments: ReadonlyMap<string, string>
 ) => {
-  const uris = dataUris(message, attachments);
+  const uris = dataUris(referencedImages(message.payload, html), attachments);
   return html.replace(
     CID_REFERENCE,
     (reference, id: string) =>

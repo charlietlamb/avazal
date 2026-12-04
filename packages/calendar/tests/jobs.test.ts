@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { toMailAccountId } from "@avazal/schema/mail/events";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import {
-  CALENDAR_SCHEDULE_GROUP,
-  type CalendarJob,
-  decodeCalendarJob,
+  CalendarJob,
   deduplicationId,
   encodeCalendarJob,
   groupOf,
 } from "../src/domain/jobs";
+
+const decodeCalendarJob = Schema.decodeUnknown(Schema.parseJson(CalendarJob));
 
 const ACCOUNT = toMailAccountId("macc_1");
 
@@ -33,7 +33,7 @@ describe("CalendarJob", () => {
       "macc_1:calendar",
       "macc_1:calendar",
       "macc_1:calendar",
-      CALENDAR_SCHEDULE_GROUP,
+      "calendar-schedules",
     ]);
   });
 

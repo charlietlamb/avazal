@@ -31,7 +31,6 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
-    "@avazal/access": "workspace:*",
     "@avazal/config": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
@@ -44,6 +43,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@avazal/access": "workspace:*",
     "@avazal/auth": "workspace:*",
     "@avazal/fakes": "workspace:*",
     "@avazal/testing": "workspace:*",

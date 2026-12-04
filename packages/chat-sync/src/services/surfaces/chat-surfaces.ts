@@ -71,7 +71,7 @@ type WithSourceWorkspace<A> = A & { readonly sourceWorkspaceId?: string };
 
 type Gated = "bookmarks" | "canvases" | "huddles" | "lists" | "pins";
 
-export type SurfaceFileQuery = Omit<FileQuery, "conversationId">;
+type SurfaceFileQuery = Omit<FileQuery, "conversationId">;
 
 export interface ChatSurfacesShape {
   readonly addBookmark: (

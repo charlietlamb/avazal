@@ -53,8 +53,8 @@ const NoticesPerPerson = Config.integer("AMBIENT_NOTICES_PER_PERSON").pipe(
   Config.withDefault(10)
 );
 const NOTICE_WINDOW = Duration.hours(24);
-export const RESEND_GRACE = Duration.minutes(2);
-export const RESEND_CHUNK = 100;
+const RESEND_GRACE = Duration.minutes(2);
+const RESEND_CHUNK = 100;
 
 export const budgetExceeded = Metric.counter("notice_budget_exceeded");
 

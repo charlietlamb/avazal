@@ -28,7 +28,7 @@ type ProductOptions = Omit<
   | "trustedOrigins"
 > & { readonly trustedOrigins?: string[] };
 
-export interface AccountsSpec<Plugins extends BetterAuthPlugin[]> {
+interface AccountsSpec<Plugins extends BetterAuthPlugin[]> {
   readonly database: NodePgDatabase<Record<string, unknown>>;
   readonly issuer: OAuthIssuer;
   readonly options?: ProductOptions;

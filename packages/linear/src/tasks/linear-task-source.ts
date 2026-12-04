@@ -210,7 +210,7 @@ const linkPath = (ref: LinearSourceRef, teams: readonly LinearTeam[]) => {
   }
 };
 
-export interface LinearSourceInput {
+interface LinearSourceInput {
   readonly issues: readonly LinearIssue[];
   readonly ref: LinearSourceRef;
   readonly teams: readonly LinearTeam[];

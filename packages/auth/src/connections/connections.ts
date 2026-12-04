@@ -10,7 +10,7 @@ import {
 } from "effect";
 import { Auth, type AuthInstance } from "../auth";
 
-export class ConnectionNotFound extends Schema.TaggedError<ConnectionNotFound>()(
+class ConnectionNotFound extends Schema.TaggedError<ConnectionNotFound>()(
   "ConnectionNotFound",
   {}
 ) {}

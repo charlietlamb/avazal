@@ -36,7 +36,7 @@ const NO_OBJECT: ScriptedOutput = {
   reason: "no object scripted",
 };
 
-export interface ScriptedObjectRequest {
+interface ScriptedObjectRequest {
   readonly name: string;
   readonly prompt: DraftPrompt;
   readonly task: ModelTask;

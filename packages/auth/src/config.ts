@@ -22,7 +22,7 @@ const oauthProvider = (prefix: string) =>
     clientSecret: optionalRedacted(`${prefix}_CLIENT_SECRET`),
   }).pipe(Config.map(Option.all));
 
-export interface OAuthProviderCredentials {
+interface OAuthProviderCredentials {
   readonly clientId: string;
   readonly clientSecret: Redacted.Redacted<string>;
 }
@@ -31,7 +31,7 @@ export interface GithubConnectConfig extends OAuthProviderCredentials {
   readonly redirectUrl?: string | undefined;
 }
 
-export interface GoogleSignInConfig extends OAuthProviderCredentials {
+interface GoogleSignInConfig extends OAuthProviderCredentials {
   readonly redirectUri?: string | undefined;
 }
 

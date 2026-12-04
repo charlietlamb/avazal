@@ -24,14 +24,14 @@ import { hashChannelToken } from "./calendar-channels";
 import { CalendarJobs } from "./calendar-jobs";
 import { makeCalendarResources } from "./calendar-resource";
 
-export interface CalendarPush {
+interface CalendarPush {
   readonly channelId: string;
   readonly resourceId: string;
   readonly state: string;
   readonly token: string | undefined;
 }
 
-export type CalendarPushOutcome = "enqueued" | "handshake" | "rejected";
+type CalendarPushOutcome = "enqueued" | "handshake" | "rejected";
 
 const sameHash = (token: string | undefined, hash: string | null) =>
   token !== undefined &&
