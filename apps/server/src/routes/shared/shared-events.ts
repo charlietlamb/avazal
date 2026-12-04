@@ -61,8 +61,7 @@ export const sharedEventStream = (
               : Effect.succeedNone
           )
         ),
-        Stream.takeWhile(Option.isSome),
-        Stream.filterMap(identity),
+        Stream.filterMapWhile(identity),
         Stream.filterMap(identity)
       );
       return liveStream(lines, Effect.succeed("valid"));
