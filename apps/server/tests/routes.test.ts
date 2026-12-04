@@ -22,7 +22,7 @@ const status = async (path: string) => {
 describe("route", () => {
   test("sends every /v1 group and webhooks to the API", async () => {
     for (const path of [
-      "/v1/billing",
+      "/v1/access",
       "/v1/mail/threads",
       "/v1/org/settings",
       "/webhooks/gmail",

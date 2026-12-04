@@ -16,9 +16,7 @@ export const LinearCallbackParams = Schema.Struct({
 
 const Id = Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(64));
 
-export const LinearIssuesQuery = Schema.Struct({
+export const LinearSourceQuery = Schema.Struct({
   team: Schema.optional(Id),
   view: Schema.optional(Id),
-  cursor: Schema.optional(Schema.String.pipe(Schema.maxLength(256))),
 });
-export type LinearIssuesQuery = typeof LinearIssuesQuery.Type;

@@ -31,12 +31,6 @@ export const LINEAR_FIELD = {
   description: "description",
 } as const;
 
-export const LinearSourceSummary = Schema.Struct({
-  ref: LinearSourceRef,
-  title: Schema.String,
-});
-export type LinearSourceSummary = typeof LinearSourceSummary.Type;
-
 export const LinearTaskSource = Schema.Struct({
   ...TaskSource.fields,
   ref: LinearSourceRef,

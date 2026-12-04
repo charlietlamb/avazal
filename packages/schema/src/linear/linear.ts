@@ -192,8 +192,3 @@ export const LinearCommentPage = Schema.Struct({
   nextCursor: Schema.NullOr(Schema.String),
 });
 export type LinearCommentPage = typeof LinearCommentPage.Type;
-
-export const LinearCommentCreate = Schema.Struct({
-  body: Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(10_000)),
-});
-export type LinearCommentCreate = typeof LinearCommentCreate.Type;

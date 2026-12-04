@@ -41,7 +41,7 @@ describe("documents_context", () => {
   });
 });
 
-describe("linear_issues paging", () => {
+describe("provider cursor paging", () => {
   const UPSTREAM: Record<string, { items: string[]; next: string | null }> = {
     "": { items: ["a", "b", "c"], next: "page2" },
     page2: { items: ["d", "e"], next: null },
@@ -49,21 +49,19 @@ describe("linear_issues paging", () => {
   const asked: (string | undefined)[] = [];
 
   const client = {
-    linear: {
-      issues: (cursor: string | undefined) => {
-        asked.push(cursor);
-        const page = UPSTREAM[cursor ?? ""];
-        return Effect.succeed({
-          items: page?.items ?? [],
-          nextCursor: page?.next ?? null,
-        });
-      },
+    fetchPage: (cursor: string | undefined) => {
+      asked.push(cursor);
+      const page = UPSTREAM[cursor ?? ""];
+      return Effect.succeed({
+        items: page?.items ?? [],
+        nextCursor: page?.next ?? null,
+      });
     },
   };
 
   const page = (limit: number, cursor?: string) =>
-    paginateCursor("linear.issues", { limit, cursor }, (api, upstream) =>
-      (api as unknown as typeof client).linear.issues(upstream)
+    paginateCursor("test.provider", { limit, cursor }, (api, upstream) =>
+      (api as unknown as typeof client).fetchPage(upstream)
     ).pipe(
       Effect.provideService(InternalApi, client as unknown as InternalClient),
       Effect.provideService(CurrentMember, {} as Member),
@@ -92,7 +90,7 @@ describe("linear_issues paging", () => {
     }
   });
 
-  test("passes Linear's own cursor upstream and starts with none", () => {
+  test("passes the provider's cursor upstream and starts with none", () => {
     asked.length = 0;
     walk(50);
     expect(asked).toEqual([undefined, "page2"]);

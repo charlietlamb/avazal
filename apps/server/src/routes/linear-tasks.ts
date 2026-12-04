@@ -101,26 +101,6 @@ export const LinearTasksApiLive = HttpApiBuilder.group(
         });
 
       return handlers
-        .handle("sources", () =>
-          connected("sources", ({ token }) =>
-            Effect.map(
-              Effect.all([provider.teams(token), provider.views(token)], {
-                concurrency: 2,
-              }),
-              ([teams, views]) => [
-                { ref: { _tag: "LinearMine" as const }, title: MY_ISSUES },
-                ...teams.map(({ id, name }) => ({
-                  ref: { _tag: "LinearTeam" as const, teamId: id },
-                  title: name,
-                })),
-                ...views.map(({ id, name }) => ({
-                  ref: { _tag: "LinearView" as const, viewId: id },
-                  title: name,
-                })),
-              ]
-            )
-          )
-        )
         .handle("source", ({ urlParams }) =>
           connected("source", (access, member) =>
             Effect.gen(function* () {
