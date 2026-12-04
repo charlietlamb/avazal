@@ -5,7 +5,7 @@ import type { Card, Example, Judge } from "./cards";
 import { batchClusters, onlineClusters } from "./clusters";
 import { conversationOf } from "./conversation";
 import { anchors, type Profile, profile, visible } from "./profile";
-import { pick, rankWork, workCard } from "./ranking";
+import { pick, type RankedWork, rankWork, workCard } from "./ranking";
 import { eventWords, references } from "./signals";
 import type { Variant } from "./variants";
 
@@ -51,6 +51,9 @@ export const chooseWork = <E, R>(
     return shortlist.filter(({ label }) => selected === label);
   });
 
+export const workTarget = ({ cluster, label }: RankedWork, focal: LinkInput) =>
+  cluster.target === focal.subject ? label : cluster.target;
+
 export const prepare = (
   variant: Variant,
   focal: LinkInput,
@@ -80,7 +83,10 @@ export const prepare = (
       references(focal, candidate).some(({ hedged }) => !hedged)
     ).length > 1;
   const sources = (
-    (variant === "collective" || variant === "collective-review") && !manifest
+    (variant === "collective" ||
+      variant === "collective-review" ||
+      variant === "collective-always-review") &&
+    !manifest
       ? conversationOf(focal, history, cues)
       : [focal]
   ).map(profile);

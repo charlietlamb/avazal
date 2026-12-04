@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 test("structure CLI repeats only the selected variant on L1 dev without spend", async () => {
   const replay = fileURLToPath(new URL("./replay.ts", import.meta.url));
   const child = Bun.spawn(
-    [process.execPath, replay, "--variant", "hierarchy", "--repeats"],
+    [process.execPath, replay, "--variant", "hierarchy", "--repeat-count", "3"],
     { stdout: "pipe", stderr: "inherit" }
   );
   const { comparisons, mode, receipt, split, tier } = await new Response(

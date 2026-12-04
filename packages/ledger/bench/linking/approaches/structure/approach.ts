@@ -3,16 +3,17 @@ import type { LinkInput } from "../../../../src/links/link-input";
 import { subjectKind } from "../../../../src/links/subject-kind";
 import type { LinkDecision } from "../../arena/contract";
 import type { CorpusRel } from "../../corpus";
-import { conflictExact, jointChoice } from "./alternatives";
+import { jointChoice, reviewExact } from "./alternatives";
 import type { Judge } from "./cards";
 import { exact, fullExact } from "./exact";
 import { type FeedbackConfig, selectExamples } from "./feedback";
 import type { Variant } from "./variants";
-import { chooseWork, prepare } from "./work";
+import { chooseWork, prepare, workTarget } from "./work";
 
 const exactStrategies = {
   "full-exact": fullExact,
-  "collective-review": conflictExact,
+  "collective-review": reviewExact(false),
+  "collective-always-review": reviewExact(true),
 };
 
 const relation = (
@@ -31,7 +32,7 @@ const relation = (
     : "refs";
 };
 
-const linkDecision = (
+export const linkDecision = (
   level: LinkDecision["level"],
   target: string,
   focal: LinkInput,
@@ -43,6 +44,18 @@ const linkDecision = (
   relation: relation(focal, target, manifest),
   confidence: 0.5,
   evidence,
+});
+
+export const abstention = (
+  focal: LinkInput,
+  manifest: boolean
+): LinkDecision => ({
+  level: "exact",
+  target: "",
+  relation: relation(focal, "", manifest),
+  confidence: 0,
+  abstain: true,
+  evidence: ["no independently supported exact target"],
 });
 
 export const decide = <E, R>(
@@ -69,7 +82,9 @@ export const decide = <E, R>(
               variant === "flat" ? "exact" : "work"
             );
             const decideExact =
-              variant === "full-exact" || variant === "collective-review"
+              variant === "full-exact" ||
+              variant === "collective-review" ||
+              variant === "collective-always-review"
                 ? exactStrategies[variant]
                 : exact;
             return yield* Effect.forEach(items, (item) =>
@@ -87,10 +102,7 @@ export const decide = <E, R>(
       if (!top) {
         continue;
       }
-      const target =
-        item.cluster.target === focal.subject
-          ? item.label
-          : item.cluster.target;
+      const target = workTarget(item, focal);
       decisions.push(
         linkDecision("work", target, focal, manifest, top.evidence)
       );
@@ -111,14 +123,7 @@ export const decide = <E, R>(
       );
     }
     if (!decisions.some(({ level }) => level === "exact")) {
-      decisions.push({
-        level: "exact",
-        target: "",
-        relation: relation(focal, "", manifest),
-        confidence: 0,
-        abstain: true,
-        evidence: ["no independently supported exact target"],
-      });
+      decisions.push(abstention(focal, manifest));
     }
     return decisions;
   });

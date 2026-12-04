@@ -71,13 +71,15 @@ export const fullExact = <E, R>(
   sources: readonly Profile[],
   item: RankedWork,
   manifest: boolean,
-  competingLeads?: ReadonlySet<string>
+  competingLeads?: ReadonlySet<string>,
+  reconsider?: string
 ) =>
   Effect.gen(function* () {
     const context = workCard(item, item.ranked.length).text;
-    const full = competingLeads
-      ? `Conversation members favor different exact targets: ${[...competingLeads].join(", ")}. Judge the final activity in its own right; do not borrow an earlier exact target without evidence.\n${context}`
-      : context;
+    const conflict = competingLeads
+      ? `Conversation members favor different exact targets: ${[...competingLeads].join(", ")}. Judge the final activity in its own right; do not borrow an earlier exact target without evidence.`
+      : undefined;
+    const full = [reconsider, conflict, context].filter(Boolean).join("\n");
     const select = (candidates: RankedWork["ranked"]) =>
       Effect.map(
         pick(
