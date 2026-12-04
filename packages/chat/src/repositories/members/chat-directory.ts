@@ -12,7 +12,7 @@ import {
   chatUsergroup,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import type { UsergroupPage } from "@avazal/schema/chat/api/people";
 import type { MemberProfile } from "@avazal/schema/chat/api/read";
 import type { FileHit, SearchCounts } from "@avazal/schema/chat/api/search";

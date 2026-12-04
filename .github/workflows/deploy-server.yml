@@ -24,6 +24,7 @@ on:
       - "packages/contacts/**"
       - "packages/crypto/**"
       - "packages/db/**"
+      - "packages/db-client/**"
       - "packages/documents/**"
       - "packages/email/**"
       - "packages/fixtures/**"

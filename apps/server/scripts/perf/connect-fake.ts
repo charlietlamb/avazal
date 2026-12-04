@@ -1,6 +1,6 @@
 import { Database, DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfigLive } from "@avazal/db/config";
 import { mailAccount, user } from "@avazal/db/schema";
+import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import {
   browserSession,
   linkGmail,

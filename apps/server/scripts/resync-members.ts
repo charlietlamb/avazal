@@ -1,7 +1,7 @@
 import { ChatJobs, ChatJobsLive } from "@avazal/chat-sync/services/chat-jobs";
 import { Database, DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfigLive } from "@avazal/db/config";
 import { chatMember, chatWorkspace } from "@avazal/db/schema";
+import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { JobQueueLive } from "@avazal/jobs";
 import { SqsClientLive } from "@avazal/jobs/sqs-client";
 import { toWorkspaceId } from "@avazal/schema/chat/ids";

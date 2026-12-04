@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfigLive } from "@avazal/db/config";
+import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { FetchHttpClient } from "@effect/platform";
 import { Effect, Layer, Schema } from "effect";
 import { ChatArrivalsLive } from "../src/repositories/ambient/chat-arrivals";

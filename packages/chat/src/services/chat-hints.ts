@@ -1,4 +1,4 @@
-import { Listener } from "@avazal/db/listen";
+import { Listener } from "@avazal/db-client/listener";
 import type { ChatHint } from "@avazal/schema/chat/chat";
 import {
   Context,

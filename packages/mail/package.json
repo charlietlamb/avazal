@@ -73,6 +73,7 @@
     "@avazal/config": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
+    "@avazal/db-client": "workspace:*",
     "@avazal/google-sync": "workspace:*",
     "@avazal/jobs": "workspace:*",
     "@avazal/schema": "workspace:*",

@@ -52,6 +52,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@avazal/db-client": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@types/node": "catalog:",
     "@types/pngjs": "6.0.5",

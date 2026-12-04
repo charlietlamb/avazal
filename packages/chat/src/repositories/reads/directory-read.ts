@@ -1,7 +1,7 @@
 import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { chatEmoji } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import type { MemberProfile } from "@avazal/schema/chat/api/read";
 import type { ChatEmoji } from "@avazal/schema/chat/chat";
 import type {

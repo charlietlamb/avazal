@@ -1,7 +1,7 @@
 import { CryptoLive } from "@avazal/crypto/layers";
 import { restoreDrill } from "@avazal/crypto/rotation/restore-drill";
 import { DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfigLive } from "@avazal/db/config";
+import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { BunRuntime } from "@effect/platform-bun";
 import { Clock, Console, Effect, Layer } from "effect";
 import { SealedTablesRegistry } from "@/keys/repositories/sealed-registry";

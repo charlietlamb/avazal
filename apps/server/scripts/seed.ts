@@ -3,7 +3,7 @@ import { ComposeStoreLive } from "@avazal/ai/repositories/compose/compose-store"
 import { DraftStoreLive } from "@avazal/ai/repositories/drafts/draft-store";
 import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfigLive } from "@avazal/db/config";
+import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { MailAccountsLive } from "@avazal/mail/repositories/accounts/mail-accounts";
 import { MailStoreLive } from "@avazal/mail/repositories/mail-store";
 import { BunRuntime } from "@effect/platform-bun";

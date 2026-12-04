@@ -58,6 +58,7 @@
     "@avazal/chat": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
+    "@avazal/db-client": "workspace:*",
     "@avazal/jobs": "workspace:*",
     "@avazal/schema": "workspace:*",
     "drizzle-orm": "catalog:",

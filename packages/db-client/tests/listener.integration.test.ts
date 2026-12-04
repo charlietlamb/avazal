@@ -11,9 +11,13 @@ import {
   TestContext,
 } from "effect";
 import { Client } from "pg";
-import { DatabaseActivity, DatabaseActivityLive } from "../src/activity";
-import { DatabaseConfig } from "../src/config";
-import { Listener, ListenerLive } from "../src/listen";
+import {
+  DatabaseActivity,
+  DatabaseActivityLive,
+} from "../src/database-activity";
+import { DatabaseConfig } from "../src/database-config";
+import { Listener } from "../src/listener";
+import { ListenerLive } from "../src/listener-live";
 
 const url =
   process.env.TEST_DATABASE_URL ??
