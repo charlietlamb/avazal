@@ -1,6 +1,6 @@
 # Linking any event to its work: research and plan
 
-**Status: proposal for Charlie's approval, with [the link model](link-model.md).** This answers his direction of 2026-12-04: "I think we can just link these with high confidence if jev is confident - need to let jev steer here - we can do a bunch of testing with different scenarios here ... come up with a plan to really do this in detail and make sure that we are able to link all these events", and then: "obviously deterministic links are great but we should really assume this is unlikely at points and focus more on semantics, previous messages and things like this - what's all the information we have here to link different bits". The link model says what is data and what is code. This document lists every signal we hold, says how they combine for an event that names nothing, what the frontier does, and the plan, scenarios, cost and rollout. No Jev call was made for it. Bench results from the linking-accuracy bench thread are cited only once they are committed; none are yet.
+**Status: proposal for Charlie's approval, with [the link model](link-model.md).** This answers his direction of 2026-12-04: "I think we can just link these with high confidence if jev is confident - need to let jev steer here - we can do a bunch of testing with different scenarios here ... come up with a plan to really do this in detail and make sure that we are able to link all these events", and then: "obviously deterministic links are great but we should really assume this is unlikely at points and focus more on semantics, previous messages and things like this - what's all the information we have here to link different bits". The link model says what is data and what is code. This document lists every signal we hold, says how they combine for an event that names nothing, what the frontier does, and the plan, scenarios, cost and rollout. No Jev call was made for it. Bench results are cited only from committed bench docs (#1271 at `22be883`), and only where the bench marks them as measured or receipt-derived.
 
 ## What changes from Charlie's answers
 
@@ -193,7 +193,7 @@ Cue rules should get there first (*inferred*). PR→ticket cues are frequent, an
 
 ### Scenario catalogue
 
-Each scenario has a dev and a test variant with different wording, at least one decoy, and two success measures: the **work-item** link (is the event attached to the right piece of work) and the **exact** link (the right PR or ticket under the right relation). Most are ID-free on purpose. The bench thread is building these slices; numbers will be added when committed.
+Each scenario has a dev and a test variant with different wording, at least one decoy, and two success measures: the **work-item** link (is the event attached to the right piece of work) and the **exact** link (the right PR or ticket under the right relation). Most are ID-free on purpose. The bench thread's [catalogue][scenarios] turns these into concrete dev and test cases (R1–R7, C1–C10, S1–S13); its first results are under [Bench results so far](#bench-results-so-far).
 
 | # | Scenario | What happens | Work-item answer | Exact answer | Trap |
 |---|---|---|---|---|---|
@@ -215,6 +215,16 @@ Each scenario has a dev and a test variant with different wording, at least one 
 | 16 | Decoys | Unrelated chatter with shared words, people or times | None | None | Every signal fires |
 
 **Measures per scenario and rule.** Shortlist recall (was the right candidate in the top 5, and which signal found it), work-level precision and recall, exact precision and recall, abstain rate, and decoys let through above each bar. Each is reported per rule, producer and model version, with exact one-sided Clopper–Pearson bounds, as plan §5.3 does. A signal that never contributes a right candidate that the others missed is a candidate for removal.
+
+### Bench results so far
+
+The bench thread's draft [#1271](https://github.com/charlietlamb/avazal/pull/1271) committed its first results at `22be883` ([paired attempt ledger][bench], [scenario catalogue][scenarios]). None are new Jev results: no sanctioned key was available, so no judge arm, calibration or gate ran. Fixtures are synthetic and small.
+
+- **ID-free regressions need semantics and the graph.** On post-deploy regressions with no identifier, hybrid retrieval plus graph neighbours put the exact PR on the shortlist for 3/4 dev and 4/4 test cases, against 2/4 and 0/4 for lexical and people signals alone. Test recall was 1/1 at each of +1h, +8h, +28h and +72h after deploy (*measured, shortlist only*). This supports scenario 1 and the worked example's candidate step; it says nothing yet about the judge.
+- **Cues alone fail on ID-free Slack.** On held-out Slack scenarios, the as-of shortlist recovered 15/19 ID-free targets and cues recovered none. Cues recovered all 8 ID-bearing targets with one false pick (*measured, shortlist and cues only*). This is the evidence behind treating cues as one signal, not the main path.
+- **Work-item vs exact, from old receipts.** Re-scoring #1240's stored receipts onto work items gives bounds, not point estimates, because the correct-pick identities are missing: two-key work-item precision 96.63–97.44% on the confirm split against 72.70% exact-target, and 90.48–92.67% against 68.75% on the hard split (*receipt-derived*). The work-item lower bounds (95.54–96.60% confirm, 85.51–88.77% hard) all sit below the 0.97 bar, which matches "nothing auto-accepts at launch".
+
+Still unmeasured: the generic Nouls and relation Choice against the per-pair judge, the raw-history judge arm, contextual summaries and HyDE.
 
 ### Cost model
 
@@ -243,9 +253,11 @@ These are estimates from #1240's measured per-call tokens and TypeSafe's price, 
 - Linear tickets before phase 11: until the preset ships, a Linear key resolves only if a writer has sent the ticket, so most Linear cues stay pending. Bringing the preset forward is a scope question for the plan, not for this model.
 - The Slack reactions scope, which Slack's review sees.
 - Which reasoning model the cascade uses, and its vendor's terms, before §6.6 can list it.
-- The bench thread's results. None are cited until committed.
+- The judge comparison on the bench (generic shape against per-pair), which needs a sanctioned Jev key.
 
 [link-model]: link-model.md
+[bench]: https://github.com/charlietlamb/avazal/blob/22be883cb487ba68e896aaba7ea5c9d5a1534a9c/docs/ledger/linking-accuracy.md#paired-generic-judge-benchmark
+[scenarios]: https://github.com/charlietlamb/avazal/blob/22be883cb487ba68e896aaba7ea5c9d5a1534a9c/packages/ledger/bench/linking/scenarios.md
 [accuracy]: https://github.com/charlietlamb/avazal/blob/bd60dba0789d042ad350bae2c301d658fad38793/docs/ledger/linking-accuracy.md
 [noul]: https://docs.typesafe.ai/primitives/noul
 [confidence]: https://docs.typesafe.ai/confidence

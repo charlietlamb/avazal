@@ -524,10 +524,10 @@ Reciprocal-rank fusion gives #884, ENG-401, #881, ENG-377 and #870. #884 and ENG
 - **Choice was tried before, in another form.** #1240 tested a listwise Choice over *candidates* with a companion Noul on the hard set, and thread→ticket precision fell from 89% to 85% because the Choice over-picks. A Choice over *relations* for one pair is untested. That is why the fallbacks stay until it is measured.
 - **Decomposed Nouls.** #1240 tested one extra scope Noul and did not adopt it. The six-Noul set is untested.
 - **Platt per rule.** #1240's Platt per class brought thread→PR ECE from 0.210 to 0.037 on confirm without changing any verdict: calibration makes confidence honest, but it doesn't make links more separable.
-- **Retrieval.** #1240 adopted a union of lexical and local-embedding candidates. The conversation, history, people, time and graph signals and reciprocal-rank fusion are untested.
+- **Retrieval.** #1240 adopted a union of lexical and local-embedding candidates. On the bench's small synthetic regression slice, hybrid retrieval plus graph neighbours shortlisted 4/4 held-out exact PRs against 0/4 for lexical and people alone ([#1271 at `22be883`][bench]). The conversation, history and time signals and reciprocal-rank fusion are not yet measured.
 - **Untested levers that send text to a new model:** contextual summaries per event and per work item ([Anthropic][contextual]), HyDE ([HyDE][hyde]), and a cascade that escalates Jev's middle band to a reasoning model ([SDE cascade][cascade]). Each needs its own disclosure entry and subprocessor listing under §6.6 before any use, and runs as its own producer with its own rule, calibration and receipt.
 
-The linking-accuracy bench thread is measuring the generic shape, work-level against exact scoring, a regression slice and ID-free scenarios on the cached corpora. This document will cite those results only once they are committed.
+The bench's first committed results ([#1271 at `22be883`][bench]) are shortlist, cue and receipt-derived only, with no new Jev calls; they are summarised in [the research doc](linking-research.md#bench-results-so-far). The generic shape against the per-pair judge is not yet measured, because no sanctioned Jev key was available.
 
 ## Evaluation
 
@@ -621,3 +621,4 @@ The script runs the deterministic stages only, with scoring, judging, embedding 
 [contextual]: https://www.anthropic.com/news/contextual-retrieval
 [hyde]: https://arxiv.org/abs/2212.10496
 [cascade]: https://docs.typesafe.ai/cookbooks/sde_cascade
+[bench]: https://github.com/charlietlamb/avazal/blob/22be883cb487ba68e896aaba7ea5c9d5a1534a9c/docs/ledger/linking-accuracy.md#paired-generic-judge-benchmark
