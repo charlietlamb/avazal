@@ -12,7 +12,7 @@ import {
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { rowsOf } from "../../store/store-call";
-import { currentView, type ViewEdge } from "../current-view";
+import { type ViewEdge, viewsAt } from "../current-view";
 import { LogRow } from "../log-row";
 import { pairOf } from "./log-append";
 
@@ -91,21 +91,19 @@ export const projectPairs = async (
   const transitions = [
     ...Map.groupBy(logRows, ({ from, to }) => pairOf(from, to)),
   ].flatMap(([pair, rows]) =>
-    (seqsByPair.get(pair) ?? [])
-      .map(({ seq }) => seq)
-      .toSorted((left, right) => left - right)
-      .flatMap((at) =>
-        [...currentView(rows.filter((row) => row.seq <= at))].flatMap(
-          ([key, view]): Transition[] => {
-            const edge = winner(view && logEdge(view), claims.get(key));
-            if (sameEdge(edge, state.get(key))) {
-              return [];
-            }
-            state.set(key, edge);
-            return [{ key, at, edge }];
-          }
-        )
-      )
+    viewsAt(
+      rows,
+      (seqsByPair.get(pair) ?? []).map(({ seq }) => seq)
+    ).flatMap(({ at, view }) =>
+      [...view].flatMap(([key, edgeView]): Transition[] => {
+        const edge = winner(edgeView && logEdge(edgeView), claims.get(key));
+        if (sameEdge(edge, state.get(key))) {
+          return [];
+        }
+        state.set(key, edge);
+        return [{ key, at, edge }];
+      })
+    )
   );
   const { closes, opens } = rangesOf(transitions, current);
   await writeRanges(tx, orgId, closes, opens);

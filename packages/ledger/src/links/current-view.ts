@@ -50,6 +50,14 @@ const edgeOf = (row: LogRow | undefined): ViewEdge | undefined =>
       }
     : undefined;
 
+const slotOf = (row: LogRow) =>
+  `${row.key}:${isHumanTier(row.tier) ? "decision" : "machine"}`;
+
+const supersedes = (row: LogRow, held: LogRow | undefined) =>
+  held === undefined ||
+  isHumanTier(row.tier) ||
+  byVersion(row.linkerVersion, held.linkerVersion) >= 0;
+
 export const currentView = (
   rows: readonly LogRow[]
 ): ReadonlyMap<string, ViewEdge | undefined> => {
@@ -63,4 +71,23 @@ export const currentView = (
       edgeOf(decisionOf(keyRows) ?? (blocked ? undefined : machineOf(keyRows))),
     ])
   );
+};
+
+export const viewsAt = (rows: readonly LogRow[], seqs: readonly number[]) => {
+  const ordered = rows.toSorted((left, right) => left.seq - right.seq);
+  const held = new Map<string, LogRow>();
+  let next = 0;
+  return seqs
+    .toSorted((left, right) => left - right)
+    .map((at) => {
+      let row = ordered[next];
+      while (row && row.seq <= at) {
+        if (supersedes(row, held.get(slotOf(row)))) {
+          held.set(slotOf(row), row);
+        }
+        next += 1;
+        row = ordered[next];
+      }
+      return { at, view: currentView([...held.values()]) };
+    });
 };

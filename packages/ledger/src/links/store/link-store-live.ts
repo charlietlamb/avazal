@@ -1,12 +1,13 @@
 import { Effect, Layer } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
+import { BatchTooLarge } from "../../schema/errors";
 import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import { readWatermark } from "../../store/watermark";
 import { readEvidence } from "./evidence-repository";
 import { appendIdentities } from "./identity-repository";
 import { appendLinks } from "./link-repository";
-import { LinkStore } from "./link-store";
+import { LinkStore, MAX_LINK_BATCH } from "./link-store";
 import { findPeople } from "./people-repository";
 
 export const LinkStoreLive = Layer.effect(
@@ -20,7 +21,18 @@ export const LinkStoreLive = Layer.effect(
         forOrg(
           "assert",
           orgId
-        )(storeCall(() => appendLinks(db, orgId, assertions))),
+        )(
+          Effect.if(assertions.length > MAX_LINK_BATCH, {
+            onTrue: () =>
+              Effect.fail(
+                new BatchTooLarge({
+                  max: MAX_LINK_BATCH,
+                  hint: `Send at most ${MAX_LINK_BATCH} links per call`,
+                })
+              ),
+            onFalse: () => storeCall(() => appendLinks(db, orgId, assertions)),
+          })
+        ),
 
       identify: (orgId, assertions) =>
         forOrg(
