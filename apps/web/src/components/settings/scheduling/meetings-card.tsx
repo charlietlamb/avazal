@@ -1,6 +1,6 @@
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { OptionSelect } from "@/components/settings/forms/option-select";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import {
   BUFFER_OPTIONS,
@@ -31,7 +31,7 @@ const DURATIONS = [
 
 export function MeetingsCard({ form }: { readonly form: SchedulingForm }) {
   return (
-    <SettingsCard title="Meetings">
+    <SettingsFrame.Card title="Meetings">
       {DURATIONS.map((duration) => (
         <form.Field key={duration.name} name={duration.name}>
           {(field) => (
@@ -52,6 +52,6 @@ export function MeetingsCard({ form }: { readonly form: SchedulingForm }) {
           )}
         </form.Field>
       ))}
-    </SettingsCard>
+    </SettingsFrame.Card>
   );
 }

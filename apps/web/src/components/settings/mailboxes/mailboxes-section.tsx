@@ -1,9 +1,9 @@
 import type { ConnectedMailbox } from "@avazal/schema/mail/settings";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
 import { SettingsSection } from "@/components/settings/layout/settings-section";
 import { MailboxRow } from "@/components/settings/mailboxes/mailbox-row";
@@ -34,7 +34,10 @@ function MailboxesCard({
   readonly reimporting: ReadonlySet<string>;
 }) {
   return (
-    <SettingsCard title="Mailboxes" trailing={`${mailboxes.length} connected`}>
+    <SettingsFrame.Card
+      title="Mailboxes"
+      trailing={`${mailboxes.length} connected`}
+    >
       {mailboxes.map((mailbox) => (
         <MailboxRow
           key={mailbox.id}
@@ -45,7 +48,7 @@ function MailboxesCard({
           reimporting={reimporting.has(mailbox.id)}
         />
       ))}
-    </SettingsCard>
+    </SettingsFrame.Card>
   );
 }
 

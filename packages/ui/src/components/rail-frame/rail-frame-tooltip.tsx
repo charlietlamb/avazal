@@ -15,7 +15,7 @@ const offsetPastRail = ({
   readonly anchor: { readonly width: number };
 }) => (RAIL_WIDTH - anchor.width) / 2 + GAP_PAST_RAIL;
 
-export function RailTooltip({
+export function RailFrameTooltip({
   content,
   trigger,
 }: {

@@ -1,6 +1,6 @@
 import type { RunView } from "@avazal/schema/agents/runs/run";
+import { PanelFrame } from "@avazal/ui/components/panel-frame/panel-frame";
 import { SearchField } from "@avazal/ui/components/search-field/search-field";
-import { cn } from "@avazal/ui/lib/utils";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
@@ -10,7 +10,6 @@ import { AgentsNav } from "@/components/agents/sidebar/agents-nav";
 import { AgentsSidebarHead } from "@/components/agents/sidebar/agents-sidebar-head";
 import { RunList, RunListSkeleton } from "@/components/agents/sidebar/run-list";
 import { InlineError } from "@/components/errors/inline-error";
-import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 import { agentIdentitiesQuery } from "@/settings/api/settings-queries";
 
 export function AgentsSidebar({
@@ -69,7 +68,11 @@ export function AgentsSidebar({
     );
   };
   return (
-    <aside aria-label="Agents navigation" className={cn(SIDEBAR_PANEL, "pt-0")}>
+    <PanelFrame.Sidebar
+      aria-label="Agents navigation"
+      className="pt-0"
+      render={<aside />}
+    >
       <AgentsSidebarHead
         filtering={filtering}
         onToggleFilter={() => form.setFieldValue("filtering", !filtering)}
@@ -105,6 +108,6 @@ export function AgentsSidebar({
           {list()}
         </div>
       </div>
-    </aside>
+    </PanelFrame.Sidebar>
   );
 }

@@ -1,18 +1,11 @@
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
-import type { ComponentProps, ReactNode } from "react";
-import { CaretGlyph } from "@/components/triggers/when/when-icons";
+import type { ComponentProps } from "react";
 
-export function ComposeChip({
-  caret = true,
-  children,
+export function ComposerFrameChip({
   className,
-  icon,
   ...props
-}: ComponentProps<"button"> & {
-  readonly caret?: boolean;
-  readonly icon: ReactNode;
-}) {
+}: ComponentProps<"button">) {
   return (
     <button
       className={cn(
@@ -24,10 +17,6 @@ export function ComposeChip({
       onMouseDown={(event) => event.preventDefault()}
       type="button"
       {...props}
-    >
-      {icon}
-      <span className="min-w-0 truncate whitespace-nowrap">{children}</span>
-      {caret ? <CaretGlyph className="text-icon" /> : null}
-    </button>
+    />
   );
 }

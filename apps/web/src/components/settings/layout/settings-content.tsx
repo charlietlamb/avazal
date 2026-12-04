@@ -1,3 +1,4 @@
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { SettingsSectionSelect } from "@/components/settings/layout/settings-section-select";
@@ -15,20 +16,12 @@ export function SettingsContent({
   });
   useEnsureTab(section === null ? null : settingsTab(section.id));
   if (section !== null && "wide" in section) {
-    return (
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
-    );
+    return <SettingsFrame.Wide>{children}</SettingsFrame.Wide>;
   }
   return (
-    <div className="@container min-w-0 flex-1 overflow-y-auto">
-      <div className="@xl:px-18 px-4 @xl:py-14 py-8">
-        <div className="mx-auto max-w-170">
-          <div className="max-w-160">
-            <SettingsSectionSelect current={section} />
-            {children}
-          </div>
-        </div>
-      </div>
-    </div>
+    <SettingsFrame>
+      <SettingsSectionSelect current={section} />
+      {children}
+    </SettingsFrame>
   );
 }

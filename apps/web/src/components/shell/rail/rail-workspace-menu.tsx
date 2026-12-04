@@ -6,6 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { RailFrame } from "@avazal/ui/components/rail-frame/rail-frame";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import {
@@ -15,7 +16,6 @@ import {
 import { OrganizationLogo } from "@/components/shell/account/organization-logo";
 import { useWorkspaces } from "@/components/shell/account/use-workspaces";
 import { WorkspaceSwitcher } from "@/components/shell/account/workspace-switcher";
-import { RailTooltip } from "@/components/shell/rail/rail-tooltip";
 import { WorkspaceMenuHeader } from "@/components/shell/rail/workspace-menu-header";
 import { useOpenTab } from "@/tabs/navigation/use-open-tab";
 import { settingsTab } from "@/tabs/store/tab-schema";
@@ -31,7 +31,7 @@ export function RailWorkspaceMenu() {
   }
   return (
     <DropdownMenu>
-      <RailTooltip
+      <RailFrame.Tooltip
         content={active.name}
         trigger={
           <DropdownMenuTrigger

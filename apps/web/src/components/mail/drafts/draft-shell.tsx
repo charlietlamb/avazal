@@ -1,7 +1,7 @@
 import type { ThreadDetail } from "@avazal/schema/mail/ai";
+import { COMPOSER_CARD } from "@avazal/ui/lib/styles/composer-card-styles";
 import { ArrowBendUpLeftIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
 import { ComposerSpacer } from "@/components/chat/composer/frame/composer-spacer";
 import { ComposerToolbar } from "@/components/chat/composer/toolbar/composer-toolbar";
 import { MailSend } from "@/components/mail/compose/mail-send";
