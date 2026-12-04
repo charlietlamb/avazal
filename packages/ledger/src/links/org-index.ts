@@ -1,0 +1,144 @@
+import type { LinkInput } from "./link-input";
+import { isAnchor, pullParts, type SubjectKind, subjectKind } from "./subject-kind";
+import { tokens } from "./text-tokens";
+
+export interface SubjectInfo {
+  readonly subject: string;
+  readonly kind: SubjectKind;
+  title: string;
+  body: string;
+  readonly people: Set<string>;
+  first: number;
+  last: number;
+  terminal: boolean;
+  terms: readonly string[];
+}
+
+export interface ThreadInfo {
+  readonly root: string;
+  text: string;
+  readonly people: Set<string>;
+  readonly terms: Set<string>;
+  first: number;
+  last: number;
+}
+
+const BODY_LIMIT = 2000;
+const terminalState =
+  /^(?:done|completed?|closed|cancel+ed|merged|shipped|released)$/iu;
+
+const stateOf = (data: LinkInput["data"]) =>
+  String(data?.state ?? data?.status ?? "");
+
+const isTerminal = (input: LinkInput) =>
+  input.type.endsWith(".merged") ||
+  input.type.endsWith(".closed") ||
+  terminalState.test(stateOf(input.data));
+
+const add = <K, V>(map: Map<K, Set<V>>, key: K, value: V) => {
+  const set = map.get(key) ?? new Set<V>();
+  set.add(value);
+  map.set(key, set);
+};
+
+export class OrgIndex {
+  readonly subjects = new Map<string, SubjectInfo>();
+  readonly threads = new Map<string, ThreadInfo>();
+  readonly prNumbers = new Map<number, Set<string>>();
+  readonly postings = new Map<string, Set<string>>();
+  readonly shaOwners = new Map<string, string>();
+  readonly branchOwners = new Map<string, Set<string>>();
+  anchors = 0;
+
+  observe(input: LinkInput, person: string | undefined, at: number) {
+    const existing = this.subjects.get(input.subject);
+    const info = existing ?? this.create(input, at);
+    if (person) {
+      info.people.add(person);
+    }
+    info.first = Math.min(info.first, at);
+    info.last = Math.max(info.last, at);
+    info.terminal = info.terminal || isTerminal(input);
+    if (input.text && info.body.length < BODY_LIMIT && !info.body.includes(input.text)) {
+      info.body = `${info.body} ${input.text}`.slice(0, BODY_LIMIT);
+    }
+    if (isAnchor(info.kind) && info.terms.length === 0) {
+      info.terms = tokens(`${info.title} ${info.body}`);
+      this.anchors += 1;
+      for (const term of info.terms) {
+        add(this.postings, term, info.subject);
+      }
+    }
+    return { info, isNew: existing === undefined };
+  }
+
+  thread(root: string, input: LinkInput, person: string | undefined, at: number) {
+    const thread = this.threads.get(root) ?? {
+      root,
+      text: "",
+      people: new Set<string>(),
+      terms: new Set<string>(),
+      first: at,
+      last: at,
+    };
+    this.threads.set(root, thread);
+    const line = [input.title, input.text ?? "", fileTitles(input.data)].join(" ");
+    thread.text = `${thread.text}\n${line}`.slice(-BODY_LIMIT * 2);
+    for (const term of tokens(line)) {
+      thread.terms.add(term);
+    }
+    if (person) {
+      thread.people.add(person);
+    }
+    thread.first = Math.min(thread.first, at);
+    thread.last = Math.max(thread.last, at);
+    return thread;
+  }
+
+  ownSha(sha: string, subject: string) {
+    if (!this.shaOwners.has(sha) || subjectKind(subject) === "pr") {
+      this.shaOwners.set(sha, subject);
+    }
+  }
+
+  ownBranch(branch: string, subject: string) {
+    add(this.branchOwners, branch.toLowerCase(), subject);
+  }
+
+  idf(term: string) {
+    return Math.log((this.anchors + 1) / ((this.postings.get(term)?.size ?? 0) + 1)) + 1;
+  }
+
+  private create(input: LinkInput, at: number): SubjectInfo {
+    const kind = subjectKind(input.subject);
+    const info: SubjectInfo = {
+      subject: input.subject,
+      kind,
+      title: anchorTitle(input),
+      body: "",
+      people: new Set(),
+      first: at,
+      last: at,
+      terminal: false,
+      terms: [],
+    };
+    this.subjects.set(input.subject, info);
+    const pull = pullParts(input.subject);
+    if (pull) {
+      add(this.prNumbers, pull.number, input.subject);
+    }
+    return info;
+  }
+}
+
+const anchorTitle = (input: LinkInput) =>
+  typeof input.data?.title === "string" ? input.data.title : input.title;
+
+export const fileTitles = (data: LinkInput["data"]) =>
+  Array.isArray(data?.files)
+    ? data.files
+        .map((file: unknown) =>
+          file && typeof file === "object" && "title" in file ? String(file.title) : ""
+        )
+        .join(" ")
+    : "";
