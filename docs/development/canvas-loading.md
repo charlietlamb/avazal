@@ -1,33 +1,25 @@
 # Canvas loading
 
-Opening an already-connected canvas reads Avazal's saved revision. It does not import Slack content before rendering. First connection still imports the source.
+A [first connection](../../packages/documents/src/sync/document-sync-live.ts) imports Slack content. Reopening a connected canvas reads the saved revision and the current user's draft without invoking the importer or creating a draft. Refreshing remote content is a separate path, not a prerequisite to showing the saved revision.
 
-## Storage and freshness
+## Storage and access
 
-- Markdown revisions are encrypted objects in the existing files-sdk object store (S3-compatible). The database holds revision pointers, source bindings, and draft generations.
-- Reads go through the authenticated API to authorize and decrypt. Direct public S3 reads would bypass this boundary.
-- The document worker checks for stale bindings every 30 seconds; bindings become stale after 30 seconds. Refresh is therefore eventual, roughly 30–60 seconds before provider processing and browser refresh, rather than real-time.
-- The editor polls the saved document every 15 seconds. Canvas discovery no longer has a second polling loop. Query results remain fresh for 15 seconds, avoiding an immediate duplicate read after discovery.
-- Local drafts and outbound autosync retain their existing conflict checks and verified writes.
+- [Markdown revisions](../../packages/documents/src/repositories/content-store.ts) are encrypted objects in the S3-compatible files store, scoped to the organization with associated data `document_content:<key>`. Postgres holds revision pointers, source bindings, and author-specific draft generations. Read through the authenticated API so it can authorize the caller and decrypt; do not serve the bucket publicly.
+- A saved body is not proof of Slack access. The [access adapter](../../apps/server/src/adapters/document-sources.ts) authorizes the caller and checks Slack with `files.info`, not a canvas content fetch. [Recent confirmations](../../apps/server/src/adapters/access-confirmations.ts) are keyed by user, workspace, and file and are fresh for five minutes by default. Where a read requests revalidation, a previous confirmation can support background rechecking; on a busy provider, there is a bounded seven-day fallback for a prior confirmation. Known revocation invalidates access rather than treating cached content as permission. A first or uncached check can still wait on Slack.
 
-## Remaining latency and next step
+## Freshness
 
-Reads still perform the existing live Slack access check. This currently fetches canvas content to establish access, so opening is not independent of Slack availability. Removing that gate requires a deliberate permission-revocation policy; caching content alone is not permission to serve it.
+- Slack `file_change` [refreshes matching bindings](../../apps/server/src/adapters/canvas-changes.ts) with `DocumentSync.refreshSource` before emitting the canvas activity hint for open clients. The [worker](../../apps/server/src/worker/document-worker.ts) still refreshes due bindings independently to repair missed events. Neither belongs on the opening path.
+- [Canvas discovery](../../apps/web/src/documents/canvas/canvas-document-query.ts) seeds the saved-document query with its response, keeping it fresh for 15 seconds to avoid an immediate duplicate read. Discovery retries errors, but does not poll after success. The [saved-document query](../../apps/web/src/documents/api/documents-queries.ts) polls every 15 seconds and is also invalidated by canvas activity. Local drafts and outbound sync keep their conflict checks and verified writes.
 
-The next architectural improvement is to wire Slack file-change events into `DocumentSync.refreshSource`, with deduplication and the periodic worker retained for missed events. At present, browser event invalidation does not itself import remote content. After an import, notifying document subscribers would replace browser polling. Neither change should put a remote refresh back on the opening path.
+## Validation evidence
 
-## Validation — 29 October 2026
-
-Sequential live service measurements against the same Avazal canvas:
+The 29 October 2026 before/after live check used the same canvas. These are individual historical samples, not current measurements or percentiles. The [benchmark script](../../.audit/files-sync/canvas-open-benchmark.ts.txt) is tracked; the original raw timing logs are not.
 
 | Operation | Before | After |
-| --- | ---: | ---: |
+| - | -: | -: |
 | Open existing canvas | 6,665 ms | 613 ms |
 | Read saved document | 1,139 ms | 1,173 ms |
 | Reopen | 3,667 ms | 1,209 ms |
 
-These are individual samples, not percentile benchmarks. Logs are under `.audit/files-sync/canvas-open-{before,after}.log`.
-
-The integration regression checks that reopening does not invoke the source importer, returns the stored revision and local draft, sees a subsequent background source refresh, and rejects revoked access. Existing sync tests cover conflicts, lost acknowledgements, concurrent edits, recovery, and refresh scheduling.
-
-Validation passed: 13 sync integration scenarios, 14 autosave browser scenarios, and a browser request-count regression proving the initial response is reused while only saved-document polling continues. Repository lint, typecheck, unused-code checks, and the full test command passed.
+That pass reported 13 sync integration and 14 autosave browser scenarios, plus a request-count regression for reusing the initial response and polling only the saved document. For current coverage, see the [sync API tests](../../apps/server/tests/documents/document-sync-api.integration.test.ts) (import/refresh, Slack change hints, cached content after access revocation, conflicts and verified writes), [worker tests](../../apps/server/tests/documents/document-worker.test.ts), and [canvas browser spec](../../apps/web/e2e/specs/47-slack-canvases.spec.ts).

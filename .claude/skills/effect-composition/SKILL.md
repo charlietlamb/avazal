@@ -18,6 +18,7 @@ Use `Effect.gen` for:
 
 - injecting or retrieving dependencies
 - conditional logic
+- loops that yield effects
 - sequential operations
 - multi-step workflows
 - code that would become a wall of `map`, `flatMap`, or `andThen`
@@ -32,9 +33,11 @@ Use `.pipe` for:
 - shaping an already-defined effect from the outside
 - structured log annotations
 
+Keep provisioning outside the business block. Compose concrete layers declaratively with `Layer.mergeAll` and `.pipe(Layer.provide(...))`. For a single transform, use `users.pipe(Effect.map((users) => users.map((user) => user.name)))` rather than a generator.
+
 ## Pattern
 
-Keep business logic inside the generator and apply cross-cutting concerns outside.
+Keep the happy path readable top to bottom. Apply cross-cutting concerns outside the generator; attach retries only to operations that are safe to repeat, not the whole business flow by default. For bounded backoff on a repeat-safe read, see [the polling loop](../../../packages/agents/src/harness/polled.ts): it retries transient failures with an exponential schedule and a fixed retry limit.
 
 ```ts
 const createCredential = (input: CreateCredentialInput) =>
@@ -52,10 +55,7 @@ const createCredential = (input: CreateCredentialInput) =>
       ...input,
       createdAt: new Date(now),
     });
-  }).pipe(
-    Effect.withSpan("CredentialService.create"),
-    Effect.retry(Schedule.exponential("100 millis").pipe(Schedule.compose(Schedule.recurs(2)))),
-  );
+  }).pipe(Effect.withSpan("CredentialService.create"));
 ```
 
 ## Spans And Logs
@@ -77,7 +77,7 @@ Add log annotations outside the business block with `.pipe(...)`. Include identi
 - `runId`
 - `method`
 - `host`
-- `path`
+- route template, not a raw URL or query string
 - `decision`
 - `statusCode`
 - `latencyMs`
