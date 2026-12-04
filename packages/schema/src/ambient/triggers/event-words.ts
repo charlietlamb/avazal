@@ -100,11 +100,6 @@ export const listed = (words: readonly string[], joiner = "and") =>
     ? (words[0] ?? "")
     : `${words.slice(0, -1).join(", ")} ${joiner} ${words.at(-1)}`;
 
-export const pickedLabels = <A extends string>(
-  selection: Selection<A>,
-  words: Readonly<Record<A, EventWords>>
-) => picked(selection).map((value) => words[value].label);
-
 const familyClause = <A extends string>(
   noun: string,
   selection: Selection<A> | undefined,

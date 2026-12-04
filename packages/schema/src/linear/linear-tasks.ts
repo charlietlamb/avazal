@@ -8,17 +8,6 @@ export const LinearSourceRef = Schema.Union(
 );
 export type LinearSourceRef = typeof LinearSourceRef.Type;
 
-export const linearSourceKey = (ref: LinearSourceRef) => {
-  switch (ref._tag) {
-    case "LinearTeam":
-      return `linear-team:${ref.teamId}`;
-    case "LinearView":
-      return `linear-view:${ref.viewId}`;
-    default:
-      return "linear-mine";
-  }
-};
-
 export const LINEAR_FIELD = {
   title: "title",
   identifier: "identifier",
