@@ -1,5 +1,5 @@
 {
-  "id": "9952d89a-dadd-4d0f-9144-4dd831c21cd3",
+  "id": "07f68e8f-3add-452d-b693-742d3527e1ee",
   "prevId": "f383f992-41cb-4b96-b3f2-180df742069d",
   "version": "7",
   "dialect": "postgresql",
@@ -679,6 +679,34 @@
           ],
           "isUnique": false,
           "where": "\"ledger\".\"edges\".\"until_seq\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "edges_rejected_pair_idx": {
+          "name": "edges_rejected_pair_idx",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "from_ref",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "to_ref",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"ledger\".\"edges\".\"tier\" = 'rejected'",
           "concurrently": false,
           "method": "btree",
           "with": {}

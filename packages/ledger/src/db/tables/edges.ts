@@ -60,5 +60,8 @@ export const edges = ledger.table(
     index("edges_to_closed_idx")
       .on(table.orgId, table.toRef, table.seq)
       .where(sql`${table.untilSeq} is not null`),
+    index("edges_rejected_pair_idx")
+      .on(table.orgId, table.fromRef, table.toRef)
+      .where(sql`${table.tier} = 'rejected'`),
   ]
 );

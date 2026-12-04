@@ -37,14 +37,15 @@ const pairRows = async (
   orgId: string,
   logged: readonly Logged[]
 ) => {
+  const pairs = [
+    ...new Map(logged.map((row) => [pairOf(row.from, row.to), row])).values(),
+  ];
   const { rows } = await tx.execute(sql`
     select ${LOG_COLUMNS}
-    from unnest(${textArray(logged.map(({ from }) => from))}, ${textArray(logged.map(({ to }) => to))}) as p(a, b)
+    from unnest(${textArray(pairs.map(({ from }) => from))}, ${textArray(pairs.map(({ to }) => to))}) as p(a, b)
     join ledger.link_log l on l.org_id = ${orgId}
       and ((l.from_ref = p.a and l.to_ref = p.b) or (l.from_ref = p.b and l.to_ref = p.a))`);
-  return [
-    ...new Map(rowsOf(LogRow)(rows).map((row) => [row.seq, row])).values(),
-  ];
+  return rowsOf(LogRow)(rows);
 };
 
 const logEdge = (view: ViewEdge): EdgeRow => ({

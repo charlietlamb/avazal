@@ -4,12 +4,14 @@ import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
+import { LedgerDatabase } from "../../src/db/ledger-database";
 import { LinkStore } from "../../src/links/store/link-store";
 import { IdentityAssertion } from "../../src/schema/identity";
 import { OrganizationId } from "../../src/schema/ids";
 import { LinkAssertion } from "../../src/schema/link";
 import { AppendItem } from "../../src/store/append-request";
 import { identityOf } from "../../src/store/prepare-event";
+import { workEvents, workLinks } from "../../src/store/work-repository";
 import { openWork, workId } from "../support/graph";
 import { live, type NoteOptions, note } from "../support/notes";
 import {
@@ -74,9 +76,21 @@ const ranges = (org: string) =>
     sql`select origin, tier, until_seq is null as open from ledger.edges where org_id = ${org} order by seq`
   );
 
-const liveAt = (org: string, seq: number) =>
-  rows<{ origin: string; tier: string }>(
-    sql`select origin, tier from ledger.edges where org_id = ${org} and seq <= ${seq} and (until_seq is null or until_seq > ${seq}) order by origin`
+const readsAt = (org: string, asOfSeq: number, subjects = [SUBJECT]) =>
+  Effect.flatMap(LedgerDatabase, (db) => {
+    const scope = { orgId: org, asOfSeq };
+    return Effect.all({
+      links: workLinks(db, scope, subjects),
+      events: workEvents(db, scope, subjects),
+    });
+  }).pipe(
+    Effect.map(({ links, events }) => ({
+      links: links.map((link) => `${link.rel}:${link.tier}`),
+      refs: events.rows.flatMap((event) =>
+        event.refs.map((ref) => `${ref.rel}:${ref.tier}`)
+      ),
+    })),
+    Effect.orDie
   );
 
 const pending = (org: string) =>
@@ -92,7 +106,7 @@ const pending = (org: string) =>
     const arrive = Effect.gen(function* () {
       yield* append(org, live(SOURCE, [item]));
       const [event] = yield* rows<{ seq: number }>(
-        sql`select seq::int as seq from ledger.events where id = ${id}`
+        sql`select seq::int as seq from ledger.current_versions where event_id = ${id} and until_seq is null`
       );
       return event?.seq ?? 0;
     });
@@ -261,7 +275,7 @@ it.live(linkLayer)("link store", (test) => {
       Effect.gen(function* () {
         const org = "org_links_late_event";
         const { id, arrive } = yield* pending(org);
-        yield* assertLinks(org, [{ from: id, to: TICKET }]);
+        const [machine] = yield* assertLinks(org, [{ from: id, to: TICKET }]);
         expect(yield* ranges(org)).toEqual([
           { origin: "log", tier: "extracted", open: true },
         ]);
@@ -271,15 +285,17 @@ it.live(linkLayer)("link store", (test) => {
           { origin: "log", tier: "extracted", open: false },
           { ...ENVELOPE, open: true },
         ]);
-        expect(yield* liveAt(org, at)).toEqual([ENVELOPE]);
-        expect(yield* liveAt(org, at - 1)).toEqual([
-          { origin: "log", tier: "extracted" },
-        ]);
+        const before = machine?._tag === "logged" ? machine.seq : 0;
+        expect(yield* readsAt(org, before, [id])).toEqual({
+          links: ["fixes:extracted"],
+          refs: [],
+        });
+        expect(yield* readsAt(org, at)).toEqual(shown("asserted"));
         expect(yield* reads(org)).toEqual(shown("asserted"));
 
         yield* assertLinks(org, [{ from: id, to: TICKET, op: "retract" }]);
         expect(yield* reads(org)).toEqual(shown("asserted"));
-        expect(yield* liveAt(org, at)).toEqual([ENVELOPE]);
+        expect(yield* readsAt(org, at)).toEqual(shown("asserted"));
       })
   );
 
@@ -297,9 +313,7 @@ it.live(linkLayer)("link store", (test) => {
           { origin: "log", tier: "confirmed", open: true },
           { ...ENVELOPE, open: false },
         ]);
-        expect(yield* liveAt(org, at)).toEqual([
-          { origin: "log", tier: "confirmed" },
-        ]);
+        expect(yield* readsAt(org, at)).toEqual(shown("confirmed"));
         expect(yield* reads(org)).toEqual(shown("confirmed"));
 
         yield* assertLinks(org, [
@@ -310,24 +324,50 @@ it.live(linkLayer)("link store", (test) => {
   );
 
   test.effect(
-    "each row in one batch opens and closes its edge at its own seq",
+    "each row in one batch opens and closes its edge at its own seq, on both read paths",
     () =>
       Effect.gen(function* () {
         const org = "org_links_batch_ranges";
-        const human = { decidedBy: "per_ana", tier: "confirmed" } as const;
+        const id = yield* cite(org, "Fix", FIXES);
+        yield* openWork(org, workId("e"), [SUBJECT]);
+        const human = {
+          from: id,
+          to: TICKET,
+          decidedBy: "per_ana",
+          tier: "confirmed",
+        } as const;
         const written = yield* assertLinks(org, [
-          {},
+          { from: id, to: TICKET },
           human,
           { ...human, op: "retract" },
         ]);
-        const seqs = written.map((item) =>
-          item._tag === "logged" ? item.seq : 0
-        );
         expect(
-          yield* Effect.forEach(seqs, (seq) =>
-            Effect.map(liveAt(org, seq), (live) => live.map(({ tier }) => tier))
+          yield* Effect.forEach(written, (item) =>
+            readsAt(org, item._tag === "logged" ? item.seq : 0)
           )
-        ).toEqual([["extracted"], ["confirmed"], ["extracted"]]);
+        ).toEqual([shown("asserted"), shown("confirmed"), shown("asserted")]);
+      })
+  );
+
+  test.effect(
+    "a large batch on one pair projects once per pair and keeps one current edge",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_links_same_pair";
+        const batch = (offset: number) =>
+          Array.from({ length: 250 }, (_, index) => ({
+            confidence: (offset + index + 1) / 1000,
+          }));
+        yield* assertLinks(org, batch(0));
+        const written = yield* assertLinks(org, batch(250));
+        expect(new Set(tags(written))).toEqual(new Set(["logged"]));
+        expect(yield* openEdges(org)).toEqual([
+          { rel: "fixes", tier: "extracted" },
+        ]);
+        const [open] = yield* rows<{ confidence: number }>(
+          sql`select confidence from ledger.edges where org_id = ${org} and until_seq is null`
+        );
+        expect(open?.confidence).toBeCloseTo(0.5);
       })
   );
 
