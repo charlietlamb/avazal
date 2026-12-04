@@ -1,0 +1,1 @@
+CREATE INDEX "link_log_pair_idx" ON "ledger"."link_log" USING btree ("org_id","from_ref","to_ref");

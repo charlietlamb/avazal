@@ -14,13 +14,12 @@ import type { AppendMode } from "./append-request";
 import type { LedgerDb, LedgerTx } from "./ledger-db";
 import { int8Array, textArray } from "./pg-array";
 import type { PreparedEvent } from "./prepare-event";
-import { lockWatermark, notifyTail, raiseWatermark } from "./watermark";
+import { seqWrite } from "./watermark";
 
 export interface Appended {
   readonly outcomes: readonly Outcome[];
   readonly seqs: ReadonlyMap<string, number>;
   readonly unseen: ReadonlySet<string>;
-  readonly watermark: number;
 }
 
 const swapVersions = async (
@@ -123,22 +122,29 @@ export const appendEvents = (
   mode: AppendMode,
   items: readonly PreparedEvent[]
 ) =>
-  db.transaction(async (tx): Promise<Appended> => {
-    const watermark = await lockWatermark(tx, orgId);
+  seqWrite<Appended>(db, orgId, async (tx, floor) => {
     if (!(await sourceEnabled(tx, orgId, sourceId))) {
       const outcomes = items.map(() => rejected("source_disabled"));
-      return { unseen: new Set(), outcomes, seqs: new Map(), watermark };
+      return {
+        seq: 0,
+        result: { unseen: new Set(), outcomes, seqs: new Map() },
+      };
     }
     const outcomes = await classify(tx, orgId, sourceId, mode, items);
     const fresh = items.filter(
       (_, index) => outcomes[index]?._tag === "created"
     );
     if (fresh.length === 0) {
-      const { unseen } = await unresolvedRefs(tx, orgId, watermark, items);
-      return { unseen, outcomes, seqs: new Map(), watermark };
+      const { unseen } = await unresolvedRefs(tx, orgId, floor, items);
+      return { seq: 0, result: { unseen, outcomes, seqs: new Map() } };
     }
-    const inserted = await insertFresh(tx, orgId, sourceId, mode, fresh, items);
-    await raiseWatermark(tx, orgId, inserted.watermark);
-    await notifyTail(tx, orgId);
-    return { outcomes, ...inserted };
+    const { watermark, ...inserted } = await insertFresh(
+      tx,
+      orgId,
+      sourceId,
+      mode,
+      fresh,
+      items
+    );
+    return { seq: watermark, result: { outcomes, ...inserted } };
   });

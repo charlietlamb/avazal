@@ -9,6 +9,8 @@
     "./db/ledger-schema": "./src/db/ledger-schema.ts",
     "./db/migrations": "./src/db/migrations.ts",
     "./db/tables/oauth": "./src/db/tables/oauth.ts",
+    "./links/store/link-store": "./src/links/store/link-store.ts",
+    "./links/store/link-store-live": "./src/links/store/link-store-live.ts",
     "./schema/envelope": "./src/schema/envelope.ts",
     "./schema/errors": "./src/schema/errors.ts",
     "./schema/events-search": "./src/schema/events-search.ts",
