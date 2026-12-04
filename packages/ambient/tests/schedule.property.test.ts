@@ -16,6 +16,11 @@ import {
   zone,
 } from "@avazal/testing/property/zones";
 import {
+  scheduleZone,
+  sendAt,
+  spreadSeconds,
+} from "@avazal/triggers/schedules/schedule";
+import {
   DateTime,
   Duration,
   Effect,
@@ -25,11 +30,6 @@ import {
   LogLevel,
   Schema,
 } from "effect";
-import {
-  scheduleZone,
-  sendAt,
-  spreadSeconds,
-} from "../src/domain/triggers/schedule";
 
 const LOOKBACK = Duration.toMillis(Duration.hours(3));
 

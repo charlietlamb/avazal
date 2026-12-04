@@ -6,7 +6,6 @@ import {
   type Rosters,
 } from "@avazal/chat/domain/rosters";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   hasSource,
   isPlaced,
@@ -17,7 +16,6 @@ import {
   type TriggerWhen,
   whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
-
 import { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import {
@@ -36,6 +34,7 @@ import {
   isGraphemePrefix,
   oversizedText,
 } from "@avazal/testing/property/strings";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { FastCheck, Schema } from "effect";
 import { approvalsFor, listRowTitle } from "../src/domain/triggers/routes";
 

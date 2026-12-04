@@ -11,12 +11,12 @@ import {
   TRIGGER_SENSITIVITY,
   TriggerSensitivity,
 } from "@avazal/schema/ambient/policy";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import type {
   Trigger,
   TriggerCondition,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { chatFacts, MAIL_FACTS } from "../src/domain/triggers/facts";
 import {
   aboutTopics,

@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { JobQueueError } from "@avazal/jobs";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import { type Trigger, whenOf } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { Cause, Effect, Exit, Layer, Logger, Ref } from "effect";
 import type { AmbientJob } from "../src/domain/jobs";
 import { AmbientQueue } from "../src/ports/ambient-queue";

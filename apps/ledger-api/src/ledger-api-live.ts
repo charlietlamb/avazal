@@ -4,15 +4,11 @@ import { Layer } from "effect";
 import { AuthDatabaseLive } from "./auth/auth-database";
 import { LedgerAuthLive } from "./auth/ledger-auth";
 import { LedgerGrantsLive } from "./auth/ledger-grants";
-import { MagicLinksLive } from "./auth/magic-links";
 import { LedgerAccountsConfigLive, LedgerApiConfigLive } from "./config";
 
-export const ledgerAuthLayer = <R, E>(
-  database: Layer.Layer<R, E>,
-  magicLinks = MagicLinksLive
-) =>
+export const ledgerAuthLayer = <R, E, RIn>(database: Layer.Layer<R, E, RIn>) =>
   Layer.mergeAll(LedgerAuthLive, LedgerGrantsLive).pipe(
-    Layer.provide(Layer.merge(magicLinks, LedgerAccountsConfigLive)),
+    Layer.provide(LedgerAccountsConfigLive),
     Layer.provideMerge(AuthDatabaseLive),
     Layer.provideMerge(LedgerApiConfigLive),
     Layer.provide(database)

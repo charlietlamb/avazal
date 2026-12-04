@@ -31,6 +31,10 @@ export interface GithubConnectConfig extends OAuthProviderCredentials {
   readonly redirectUrl?: string | undefined;
 }
 
+export interface GoogleSignInConfig extends OAuthProviderCredentials {
+  readonly redirectUri?: string | undefined;
+}
+
 export interface GmailOAuthConfig extends OAuthProviderCredentials {
   readonly authorizationUrl: string;
   readonly tokenUrl: string;
@@ -49,6 +53,7 @@ export interface AuthConfigShape extends AccountsConfigShape {
   readonly github: OAuthProviderCredentials | undefined;
   readonly githubConnect?: GithubConnectConfig | undefined;
   readonly gmail: GmailOAuthConfig | undefined;
+  readonly google: GoogleSignInConfig | undefined;
   readonly origins: PublicOrigins;
   readonly slack?: SlackOAuthConfig | undefined;
 }
@@ -105,6 +110,19 @@ export const AuthConfigLive = Layer.effect(
       )
     ),
     origins: PublicOriginsConfig,
+    google: Config.all({
+      credentials: oauthProvider("GOOGLE"),
+      redirectUri: optionalString("GOOGLE_REDIRECT_URI"),
+    }).pipe(
+      Config.map(({ credentials, redirectUri }) =>
+        Option.getOrUndefined(
+          Option.map(credentials, (value) => ({
+            ...value,
+            redirectUri: Option.getOrUndefined(redirectUri),
+          }))
+        )
+      )
+    ),
     gmail: Config.all({
       credentials: oauthProvider("GOOGLE"),
       endpoints: gmailEndpoints,

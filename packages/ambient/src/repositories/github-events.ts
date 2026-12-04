@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { githubDelivery, githubInstallation } from "@avazal/db/schema";
-import { GithubEvent } from "@avazal/schema/ambient/triggers/github-event";
+import { GithubEvent } from "@avazal/triggers/schema/github-event";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 

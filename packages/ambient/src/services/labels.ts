@@ -52,10 +52,7 @@ import {
   type LabelStoreShape,
 } from "../repositories/label-store";
 import { ListItems, ListItemsLive } from "../repositories/list-items";
-import {
-  TriggerBacklogStore,
-  type TriggerBacklogStoreShape,
-} from "../repositories/trigger-backlog";
+import { TriggerBacklogStore } from "../repositories/trigger-backlog";
 import { TriggerSkips, TriggerSkipsLive } from "../repositories/trigger-skips";
 import { TriggerStore } from "../repositories/trigger-store";
 import { AmbientState } from "./ambient-state";
@@ -142,7 +139,7 @@ const annotated = <A, E, R>(
 const announce = (
   input: LabelInput,
   matched: readonly Scored[],
-  queued: TriggerBacklogStoreShape["queued"]
+  queued: (typeof TriggerBacklogStore)["Service"]["queued"]
 ) => {
   const fired = firedOf(input);
   if (Option.isNone(fired) || matched.length === 0) {

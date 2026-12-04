@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 import { SentNotices } from "@avazal/chat/ports/sent-notices";
 import { PAUSE_LABEL } from "@avazal/schema/ambient/triggers/pause-notice";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import { PauseReason, whenOf } from "@avazal/schema/ambient/triggers/trigger";
 import type { Member } from "@avazal/schema/principal";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { Effect } from "effect";
 import { TriggerStore } from "../../src/repositories/trigger-store";
 import { AmbientNotices } from "../../src/services/notices/notices";

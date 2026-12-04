@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { dayWindow } from "../src/domain/triggers/day-window";
+import { dayWindow } from "../src/schedules/day-window";
 
 describe("dayWindow", () => {
   test("runs from the owner's local midnight to the next one", () => {

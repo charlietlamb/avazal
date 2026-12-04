@@ -1,5 +1,1 @@
-[
-  "@avazal/ui -> @avazal/schema",
-  "@avazal/crypto -> @avazal/db",
-  "@avazal/crypto -> @avazal/schema"
-]
+["@avazal/crypto -> @avazal/db", "@avazal/crypto -> @avazal/schema"]

@@ -1,10 +1,10 @@
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import type {
   SourceTag,
   TriggerSource,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { toConversationId } from "@avazal/schema/chat/ids";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { PromptText } from "@/components/prompt/prompt-text";
 import { CARD, CARD_ROW } from "@/components/triggers/trigger-card";
 import { SourceMark } from "@/components/triggers/when/source-mark";

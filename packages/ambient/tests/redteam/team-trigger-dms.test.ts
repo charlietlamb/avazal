@@ -5,13 +5,13 @@ import {
   AMBIENT_POLICY_VERSION,
   type Classification,
 } from "@avazal/schema/ambient/classification";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   type Trigger,
   type TriggerCondition,
   whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { chatFacts } from "../../src/domain/triggers/facts";
 import {
   aboutTopics,

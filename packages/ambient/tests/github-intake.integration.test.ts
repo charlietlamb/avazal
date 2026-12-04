@@ -11,19 +11,19 @@ import { Database } from "@avazal/db/client";
 import { githubDelivery, githubInstallation } from "@avazal/db/schema";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";
-import { GithubEvent } from "@avazal/schema/ambient/triggers/github-event";
-import {
-  type GithubRepositoryId,
-  type GithubWhen,
-  NEW_GITHUB,
-} from "@avazal/schema/ambient/triggers/github-when";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   type TriggerSource,
   whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
+import { GithubEvent } from "@avazal/triggers/schema/github-event";
+import {
+  type GithubRepositoryId,
+  type GithubWhen,
+  NEW_GITHUB,
+} from "@avazal/triggers/schema/github-when";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { FetchHttpClient } from "@effect/platform";
 import { ConfigProvider, Effect, Layer, Schema } from "effect";
 import { ambientDedupOf } from "../src/domain/jobs";

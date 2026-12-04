@@ -1,8 +1,8 @@
+import { GithubEvent } from "@avazal/triggers/schema/github-event";
 import { Schema } from "effect";
 import { Probability } from "../../ai/probability";
 import { ConversationId, ExternalId, SlackMessageId } from "../../chat/ids";
 import { TriggerSensitivity } from "../policy";
-import { GithubEvent } from "./github-event";
 import { MatchedItem } from "./item-list";
 
 export const FiredAt = Schema.Struct({

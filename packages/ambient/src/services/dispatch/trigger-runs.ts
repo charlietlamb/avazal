@@ -26,6 +26,7 @@ import type {
 } from "@avazal/schema/ambient/triggers/fired";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { Member } from "@avazal/schema/principal";
+import { dayWindow } from "@avazal/triggers/schedules/day-window";
 import {
   Clock,
   Config,
@@ -42,7 +43,6 @@ import {
   admit,
   offRefusal,
 } from "../../domain/triggers/admit";
-import { dayWindow } from "../../domain/triggers/day-window";
 import {
   draftedRoutes,
   hasPost,

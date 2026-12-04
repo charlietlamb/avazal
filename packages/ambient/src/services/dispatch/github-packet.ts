@@ -4,8 +4,8 @@ import {
   ISSUE_WORDS,
   PULL_REQUEST_WORDS,
 } from "@avazal/schema/ambient/triggers/event-words";
-import type { GithubEvent } from "@avazal/schema/ambient/triggers/github-event";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import type { GithubEvent } from "@avazal/triggers/schema/github-event";
 import { directDraft } from "./trigger-packet";
 
 const UNTRUSTED_NOTE =
