@@ -1,0 +1,55 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { SearchBox } from "@/components/controls/search-box";
+import { Panel } from "@/components/panel/panel";
+import { Settings } from "@/features/settings/layout/settings";
+import { InviteDialog } from "@/features/settings/members/invite-dialog";
+import { InviteRow } from "@/features/settings/members/invite-row";
+import { MemberRow } from "@/features/settings/members/member-row";
+import { invitesOptions, membersOptions } from "@/queries/settings-queries";
+
+export function MembersPage() {
+  const { data: members } = useSuspenseQuery(membersOptions());
+  const { data: invites } = useSuspenseQuery(invitesOptions());
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const visibleMembers = members.items.filter(
+    (member) =>
+      member.person.name.toLowerCase().includes(needle) ||
+      member.email.toLowerCase().includes(needle)
+  );
+  const visibleInvites = invites.items.filter((invite) =>
+    invite.email.toLowerCase().includes(needle)
+  );
+
+  return (
+    <Panel>
+      <Panel.Header>
+        <Panel.Title>Members</Panel.Title>
+      </Panel.Header>
+      <Settings>
+        <Settings.Toolbar>
+          <SearchBox
+            className="w-65"
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search members"
+            value={query}
+          />
+          <InviteDialog />
+        </Settings.Toolbar>
+        <Settings.Section title="Members">
+          {visibleMembers.map((member) => (
+            <MemberRow key={member.person.id} member={member} />
+          ))}
+        </Settings.Section>
+        {visibleInvites.length > 0 && (
+          <Settings.Section title="Invited">
+            {visibleInvites.map((invite) => (
+              <InviteRow invite={invite} key={invite.id} />
+            ))}
+          </Settings.Section>
+        )}
+      </Settings>
+    </Panel>
+  );
+}

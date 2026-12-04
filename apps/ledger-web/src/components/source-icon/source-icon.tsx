@@ -1,0 +1,65 @@
+import { cn } from "@avazal/ui/lib/utils";
+import type { SourceKind } from "@/api/contract/source";
+import type { Glyph } from "@/components/icon/glyph";
+import {
+  githubGlyph,
+  intercomGlyph,
+  linearGlyph,
+  notionGlyph,
+  pagerdutyGlyph,
+  sentryGlyph,
+  slackGlyph,
+  stripeGlyph,
+  vercelGlyph,
+  webhookGlyph,
+  zendeskGlyph,
+} from "@/components/icon/glyphs/source-glyphs";
+import { Icon } from "@/components/icon/icon";
+
+const CAPY_LOGO = "/sources/capy.png";
+
+const BRAND_GLYPH: Readonly<Record<Exclude<SourceKind, "capy">, Glyph>> = {
+  slack: slackGlyph,
+  github: githubGlyph,
+  linear: linearGlyph,
+  vercel: vercelGlyph,
+  webhook: webhookGlyph,
+  sentry: sentryGlyph,
+  notion: notionGlyph,
+  stripe: stripeGlyph,
+  intercom: intercomGlyph,
+  pagerduty: pagerdutyGlyph,
+  zendesk: zendeskGlyph,
+};
+
+const webhookStroke = (size: number) => (size > 14 ? 1.3 : 1.4);
+
+export function SourceIcon({
+  kind,
+  size = 16,
+  className,
+}: {
+  readonly kind: SourceKind;
+  readonly size?: number;
+  readonly className?: string;
+}) {
+  if (kind === "capy") {
+    return (
+      <img
+        alt=""
+        className={cn("shrink-0 object-cover", className)}
+        height={size}
+        src={CAPY_LOGO}
+        width={size}
+      />
+    );
+  }
+  return (
+    <Icon
+      className={className}
+      glyph={BRAND_GLYPH[kind]}
+      size={size}
+      strokeWidth={webhookStroke(size)}
+    />
+  );
+}

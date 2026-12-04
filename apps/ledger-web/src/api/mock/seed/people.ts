@@ -1,0 +1,109 @@
+import type { Person, PersonRef } from "@/api/contract/person";
+import { at } from "@/api/mock/clock";
+
+const CAPY_IMAGE = "/sources/capy.png";
+
+export const charlie: PersonRef = { id: "per_charlie", name: "Charlie Lamb" };
+export const priya: PersonRef = { id: "per_priya5", name: "Priya Raman" };
+export const dan: PersonRef = { id: "per_dan6", name: "Dan Okafor" };
+export const maya: PersonRef = { id: "per_maya", name: "Maya Chen" };
+export const sam: PersonRef = { id: "per_sam3", name: "Sam Patel" };
+export const capy: PersonRef = {
+  id: "per_capy",
+  name: "Capy",
+  image: CAPY_IMAGE,
+};
+const jo: PersonRef = { id: "per_jo", name: "Jo Park" };
+const samReid: PersonRef = { id: "per_samreid3", name: "Sam Reid" };
+
+export const seedPeople = (): Person[] => [
+  {
+    ...charlie,
+    team: true,
+    email: "charlie@autumn.dev",
+    lastSeenAt: at(0, "10:42"),
+    accounts: [
+      { kind: "slack", handle: "Charlie", key: "slack:user:T01:U01" },
+      {
+        kind: "github",
+        handle: "charlietlamb",
+        key: "github:user:charlietlamb",
+      },
+      { kind: "linear", handle: "charlie", key: "linear:user:charlie" },
+    ],
+  },
+  {
+    ...priya,
+    team: true,
+    email: "priya@autumn.dev",
+    lastSeenAt: at(0, "10:37"),
+    accounts: [
+      { kind: "slack", handle: "@priya", key: "slack:user:T01:U02" },
+      { kind: "github", handle: "priyar", key: "github:user:priyar" },
+      { kind: "linear", handle: "Priya Raman", key: "linear:user:priya" },
+    ],
+  },
+  {
+    ...dan,
+    team: true,
+    email: "dan@autumn.dev",
+    lastSeenAt: at(0, "10:20"),
+    accounts: [
+      { kind: "slack", handle: "Dan", key: "slack:user:T01:U03" },
+      { kind: "github", handle: "danokafor", key: "github:user:danokafor" },
+      { kind: "linear", handle: "dan", key: "linear:user:dan" },
+    ],
+  },
+  {
+    ...maya,
+    team: true,
+    email: "maya@autumn.dev",
+    lastSeenAt: at(0, "10:48"),
+    accounts: [
+      { kind: "slack", handle: "Maya", key: "slack:user:T01:U04" },
+      { kind: "linear", handle: "maya", key: "linear:user:maya" },
+    ],
+  },
+  {
+    ...capy,
+    team: true,
+    lastSeenAt: at(0, "10:04"),
+    accounts: [
+      { kind: "github", handle: "capy-agent", key: "github:bot:capy" },
+      { kind: "linear", handle: "Capy", key: "linear:app:capy" },
+    ],
+  },
+  {
+    ...jo,
+    team: false,
+    email: "jo@acme.com",
+    lastSeenAt: at(1, "16:10"),
+    accounts: [
+      { kind: "slack", handle: "Jo Park", key: "slack:user:T02:U11" },
+      {
+        kind: "webhook",
+        handle: "jo@acme.com",
+        key: "webhook:email:jo@acme.com",
+      },
+    ],
+  },
+  {
+    ...samReid,
+    team: false,
+    email: "sam@globex.io",
+    lastSeenAt: at(3, "12:40"),
+    accounts: [
+      {
+        kind: "webhook",
+        handle: "sam@globex.io",
+        key: "webhook:email:sam@globex.io",
+      },
+    ],
+  },
+  {
+    ...sam,
+    team: true,
+    email: "sam@autumn.dev",
+    accounts: [],
+  },
+];
