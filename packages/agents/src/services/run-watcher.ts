@@ -1,4 +1,4 @@
-import { runWhenDue } from "@avazal/db/wake";
+import { runWhenDue } from "@avazal/db-client/wake";
 import type { Framed } from "@avazal/harnesses/harness";
 import type { HarnessError } from "@avazal/harnesses/harness-error";
 import type { RunEvent } from "@avazal/schema/agents/runs/events";

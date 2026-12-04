@@ -1,4 +1,4 @@
-import { runWhenDue } from "@avazal/db/wake";
+import { runWhenDue } from "@avazal/db-client/wake";
 import { DocumentSync } from "@avazal/documents/sync/document-sync";
 import { DocumentWake } from "@avazal/documents/sync/document-wake";
 import { Config, Duration, Effect, Layer, Option, Schedule } from "effect";
