@@ -25,7 +25,7 @@ export type DoorResult = typeof DoorResult.Type;
 
 export const DeliveryReason = Schema.Union(
   RejectReason,
-  Schema.Literal("invalid_json", "mapping", "stale_generation")
+  Schema.Literal("invalid_json", "mapping", "stale_generation", "attempts")
 );
 export type DeliveryReason = typeof DeliveryReason.Type;
 

@@ -12,6 +12,7 @@ import {
 import type { StoreUnavailable } from "../schema/errors";
 import { SourceAdapters, SourceKind } from "../sources/source-adapters";
 import { EventStore } from "../store/event-store";
+import { IntakeRate } from "./intake-rate";
 import { mapDelivery } from "./map-delivery";
 import { DELIVERY_CHANNEL } from "./store/delivery-repository";
 import { type Claimed, IntakeStore } from "./store/intake-store";
@@ -35,6 +36,7 @@ export const MapJobLive = Layer.effect(
     const events = yield* EventStore;
     const adapters = yield* SourceAdapters;
     const listener = yield* Listener;
+    const rate = yield* IntakeRate;
 
     const process = (claimed: Claimed) =>
       store.source(claimed.row.org_id, claimed.row.source_id).pipe(
@@ -49,7 +51,13 @@ export const MapJobLive = Layer.effect(
             onSome: (source) =>
               isKind(source.kind)
                 ? mapDelivery(
-                    { adapter: adapters[source.kind], events, source, store },
+                    {
+                      adapter: adapters[source.kind],
+                      events,
+                      rate,
+                      source,
+                      store,
+                    },
                     claimed
                   )
                 : Effect.succeed({
@@ -60,6 +68,9 @@ export const MapJobLive = Layer.effect(
           })
         ),
         Effect.flatMap((finished) => store.finish(claimed, finished)),
+        Effect.catchTag("RateLimited", (limited) =>
+          store.defer(claimed, Duration.seconds(limited.retryAfterSeconds))
+        ),
         Effect.annotateLogs({
           deliveryId: claimed.row.id,
           sourceId: claimed.row.source_id,

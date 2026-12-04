@@ -37,7 +37,6 @@ export const patchSource = (
       SourceSummaryRow,
       sql`update ledger.sources
         set name = coalesce(${patch.name ?? null}, name),
-          mapping = coalesce(${patch.mapping === undefined ? null : JSON.stringify(patch.mapping)}::jsonb, mapping),
           enabled = coalesce(${patch.enabled ?? null}, enabled)
         where org_id = ${orgId} and id = ${sourceId}
         returning id, kind, name, enabled, mapping`

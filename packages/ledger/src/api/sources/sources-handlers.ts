@@ -78,9 +78,12 @@ export const SourcesLive = HttpApiBuilder.group(
             );
           })
         )
-        .handle("update", ({ payload: { id, ...patch } }) =>
+        .handle("update", ({ payload: { id, mapping, ...patch } }) =>
           Effect.gen(function* () {
             const caller = yield* writer;
+            if (mapping !== undefined) {
+              yield* found(yield* store.remap(caller.orgId, id, mapping));
+            }
             return viewOf(
               yield* found(yield* store.updateSource(caller.orgId, id, patch))
             );

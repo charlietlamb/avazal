@@ -1,10 +1,12 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
+import { sql } from "drizzle-orm";
 import { Effect, TestClock, TestContext } from "effect";
 import { Door } from "../../src/intake/door";
 import { MapJob } from "../../src/intake/map-job";
 import { intakeLayer, nowMillis, signed } from "../support/test-intake";
 import { sourcesApi } from "../support/test-sources-api";
+import { rows } from "../support/test-store";
 
 const RUN = Date.now().toString(36);
 const SECRET_SHAPE = /^whsec_/;
@@ -152,6 +154,31 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
         });
         expect(missing.status).toBe(404);
       })
+  );
+
+  test.effect("a mapping change re-normalises stored deliveries", () =>
+    Effect.gen(function* () {
+      const api = yield* sourcesApi;
+      const drain = Effect.flatMap(MapJob, (job) => job.runOnce);
+      const org = { org: `org_api_remap_${RUN}` };
+      const created = yield* api("sources.create", org, {
+        name: "Remap",
+        kind: "generic",
+      });
+      const id = String(created.body.id);
+      yield* receive(id, secretOf(created.body), "msg_remap", {
+        service: "api",
+        sha: "aaa",
+      });
+      yield* drain;
+      yield* api("sources.update", org, { id, mapping });
+      yield* drain;
+      expect(
+        yield* rows<{ type: string }>(
+          sql`select type from ledger.events where org_id = ${org.org} order by seq`
+        )
+      ).toEqual([{ type: "generic.received" }, { type: "deploy.finished" }]);
+    })
   );
 
   test.effect(

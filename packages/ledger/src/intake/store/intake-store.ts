@@ -1,6 +1,13 @@
-import { Context, type Effect, type Option, type Redacted } from "effect";
+import {
+  Context,
+  type Duration,
+  type Effect,
+  type Option,
+  type Redacted,
+} from "effect";
 import type { StoreUnavailable } from "../../schema/errors";
 import type { OrganizationId, SourceId } from "../../schema/ids";
+import type { Mapping } from "../../sources/generic/mapping";
 import type { DoorResult, NewDelivery, StoredPayload } from "../delivery";
 import type { SourceQuotaReached } from "../intake-errors";
 import type { ClaimedRow, Finished, Output } from "./delivery-claims";
@@ -61,10 +68,19 @@ export class IntakeStore extends Context.Tag("@avazal/ledger/IntakeStore")<
       claimed: Claimed,
       finished: Finished
     ) => Effect.Effect<void, StoreUnavailable>;
+    readonly defer: (
+      claimed: Claimed,
+      wait: Duration.Duration
+    ) => Effect.Effect<void, StoreUnavailable>;
     readonly slots: (
       orgId: string,
       deliveryId: string
     ) => Effect.Effect<ReadonlyMap<string, string>, StoreUnavailable>;
+    readonly remap: (
+      orgId: string,
+      sourceId: string,
+      mapping: Mapping | undefined
+    ) => Effect.Effect<Option.Option<string>, StoreUnavailable>;
     readonly record: (
       orgId: string,
       deliveryId: string,

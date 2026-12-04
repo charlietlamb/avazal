@@ -31,7 +31,6 @@ export interface SourceRecord extends SourceSummary {
 
 export interface SourcePatch {
   readonly enabled?: boolean;
-  readonly mapping?: Mapping;
   readonly name?: string;
 }
 
