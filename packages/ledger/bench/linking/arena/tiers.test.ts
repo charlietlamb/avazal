@@ -15,6 +15,15 @@ test("L4 is withdrawn until its corpus is built split-first", () => {
   ).toBe(false);
 });
 
+test("L2 dev is built split-first with at least 500 focals across families", () => {
+  const { world, focals, familyOf } = arenaTier("L2", "dev");
+  expect(focals.length).toBeGreaterThanOrEqual(500);
+  expect(new Set(world.set.workItems.map(({ split }) => split))).toEqual(
+    new Set(["dev"])
+  );
+  expect(new Set(focals.map(familyOf)).size).toBeGreaterThanOrEqual(10);
+});
+
 test("the frozen confirm config is only ever loaded lazily", () => {
   for (const file of ["run.ts", "baseline.ts", "jev.ts"]) {
     expect(
