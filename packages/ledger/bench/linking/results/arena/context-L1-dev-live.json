@@ -1,0 +1,649 @@
+{
+ "approach": "context-conversation",
+ "version": "1",
+ "tier": "L1",
+ "split": "dev",
+ "mode": "live",
+ "score": {
+  "focals": 93,
+  "failed": 0,
+  "jevCalls": 75,
+  "cachedCalls": 0,
+  "costUsd": 0.006077694000000001,
+  "costPer1kEvents": 0.0654,
+  "p95Ms": 99,
+  "slices": {
+   "all": {
+    "focals": 93,
+    "negativeControls": 51,
+    "abstainAccuracy": 0.9216,
+    "work": {
+     "picks": 14,
+     "precision": 0.4286,
+     "recall": 0.1364,
+     "gold": 44,
+     "ece": 0.3914,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 8,
+     "precision": 0.375,
+     "recall": 0.0625,
+     "gold": 48,
+     "ece": 0.4588,
+     "boundBar": null
+    }
+   },
+   "bare-number|id-bearing": {
+    "focals": 2,
+    "negativeControls": 1,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 1,
+     "ece": 0,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 1,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "bare-number|id-free": {
+    "focals": 2,
+    "negativeControls": 2,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 0,
+     "precision": null,
+     "recall": null,
+     "gold": 0,
+     "ece": 0,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": null,
+     "gold": 0,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "fixes-no-linear|id-bearing": {
+    "focals": 2,
+    "negativeControls": 1,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 1,
+     "ece": 0,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 1,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "fixes-no-linear|id-free": {
+    "focals": 1,
+    "negativeControls": 1,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 0,
+     "precision": null,
+     "recall": null,
+     "gold": 0,
+     "ece": 0,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": null,
+     "gold": 0,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "follow-up-duplicate|id-bearing": {
+    "focals": 2,
+    "negativeControls": 0,
+    "abstainAccuracy": null,
+    "work": {
+     "picks": 1,
+     "precision": 1,
+     "recall": 0.5,
+     "gold": 2,
+     "ece": 0.28,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 2,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "follow-up-duplicate|id-free": {
+    "focals": 3,
+    "negativeControls": 1,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 2,
+     "ece": 0,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 2,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "handoff|id-free": {
+    "focals": 4,
+    "negativeControls": 2,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 1,
+     "precision": 1,
+     "recall": 0.5,
+     "gold": 2,
+     "ece": 0.23,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 1,
+     "precision": 1,
+     "recall": 0.5,
+     "gold": 2,
+     "ece": 0.28,
+     "boundBar": null
+    }
+   },
+   "id-bearing": {
+    "focals": 12,
+    "negativeControls": 6,
+    "abstainAccuracy": 0.3333,
+    "work": {
+     "picks": 7,
+     "precision": 0.4286,
+     "recall": 0.375,
+     "gold": 8,
+     "ece": 0.6286,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 6,
+     "precision": 0.1667,
+     "recall": 0.125,
+     "gold": 8,
+     "ece": 0.6967,
+     "boundBar": null
+    }
+   },
+   "id-free": {
+    "focals": 81,
+    "negativeControls": 45,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 7,
+     "precision": 0.4286,
+     "recall": 0.0833,
+     "gold": 36,
+     "ece": 0.3686,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 2,
+     "precision": 1,
+     "recall": 0.05,
+     "gold": 40,
+     "ece": 0.275,
+     "boundBar": null
+    }
+   },
+   "incident|id-free": {
+    "focals": 5,
+    "negativeControls": 3,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 2,
+     "ece": 0,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 2,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "multi-pr-deploy|id-bearing": {
+    "focals": 1,
+    "negativeControls": 0,
+    "abstainAccuracy": null,
+    "work": {
+     "picks": 1,
+     "precision": 1,
+     "recall": 0.5,
+     "gold": 2,
+     "ece": 0.26,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 1,
+     "precision": 0,
+     "recall": 0,
+     "gold": 2,
+     "ece": 0.74,
+     "boundBar": null
+    }
+   },
+   "multi-pr-deploy|id-free": {
+    "focals": 4,
+    "negativeControls": 4,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 0,
+     "precision": null,
+     "recall": null,
+     "gold": 0,
+     "ece": 0,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": null,
+     "gold": 0,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "prior-author-posts|id-free": {
+    "focals": 3,
+    "negativeControls": 2,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 1,
+     "ece": 0,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 1,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "prior-channel-root|id-free": {
+    "focals": 3,
+    "negativeControls": 2,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 1,
+     "ece": 0,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 1,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "prior-thread-parent|id-free": {
+    "focals": 3,
+    "negativeControls": 2,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 1,
+     "precision": 1,
+     "recall": 1,
+     "gold": 1,
+     "ece": 0.27,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 1,
+     "precision": 1,
+     "recall": 1,
+     "gold": 1,
+     "ece": 0.27,
+     "boundBar": null
+    }
+   },
+   "regression +1h|id-bearing": {
+    "focals": 1,
+    "negativeControls": 1,
+    "abstainAccuracy": 0,
+    "work": {
+     "picks": 1,
+     "precision": 0,
+     "recall": null,
+     "gold": 0,
+     "ece": 0.88,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 1,
+     "precision": 0,
+     "recall": null,
+     "gold": 0,
+     "ece": 0.88,
+     "boundBar": null
+    }
+   },
+   "regression +1h|id-free": {
+    "focals": 9,
+    "negativeControls": 4,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 1,
+     "precision": 0,
+     "recall": 0,
+     "gold": 5,
+     "ece": 0.75,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 6,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "regression +28h|id-bearing": {
+    "focals": 1,
+    "negativeControls": 1,
+    "abstainAccuracy": 0,
+    "work": {
+     "picks": 1,
+     "precision": 0,
+     "recall": null,
+     "gold": 0,
+     "ece": 0.91,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 1,
+     "precision": 0,
+     "recall": null,
+     "gold": 0,
+     "ece": 0.91,
+     "boundBar": null
+    }
+   },
+   "regression +28h|id-free": {
+    "focals": 9,
+    "negativeControls": 4,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 1,
+     "precision": 0,
+     "recall": 0,
+     "gold": 5,
+     "ece": 0.77,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 6,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "regression +72h|id-bearing": {
+    "focals": 1,
+    "negativeControls": 1,
+    "abstainAccuracy": 0,
+    "work": {
+     "picks": 1,
+     "precision": 0,
+     "recall": null,
+     "gold": 0,
+     "ece": 0.94,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 1,
+     "precision": 0,
+     "recall": null,
+     "gold": 0,
+     "ece": 0.94,
+     "boundBar": null
+    }
+   },
+   "regression +72h|id-free": {
+    "focals": 9,
+    "negativeControls": 4,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 1,
+     "precision": 0,
+     "recall": 0,
+     "gold": 5,
+     "ece": 0.81,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 6,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "regression +8h|id-bearing": {
+    "focals": 1,
+    "negativeControls": 1,
+    "abstainAccuracy": 0,
+    "work": {
+     "picks": 1,
+     "precision": 0,
+     "recall": null,
+     "gold": 0,
+     "ece": 0.92,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 1,
+     "precision": 0,
+     "recall": null,
+     "gold": 0,
+     "ece": 0.92,
+     "boundBar": null
+    }
+   },
+   "regression +8h|id-free": {
+    "focals": 9,
+    "negativeControls": 4,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 1,
+     "precision": 0,
+     "recall": 0,
+     "gold": 5,
+     "ece": 0.88,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 6,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "revert|id-free": {
+    "focals": 3,
+    "negativeControls": 2,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 1,
+     "ece": 0,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 1,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "shared-word-decoys|id-free": {
+    "focals": 4,
+    "negativeControls": 3,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 1,
+     "precision": 1,
+     "recall": 1,
+     "gold": 1,
+     "ece": 0.13,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 1,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "sibling-pr-trap|id-free": {
+    "focals": 4,
+    "negativeControls": 1,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 3,
+     "ece": 0,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 3,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "standup|id-bearing": {
+    "focals": 1,
+    "negativeControls": 0,
+    "abstainAccuracy": null,
+    "work": {
+     "picks": 1,
+     "precision": 1,
+     "recall": 0.5,
+     "gold": 2,
+     "ece": 0.21,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 1,
+     "precision": 1,
+     "recall": 0.5,
+     "gold": 2,
+     "ece": 0.21,
+     "boundBar": null
+    }
+   },
+   "standup|id-free": {
+    "focals": 4,
+    "negativeControls": 3,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 1,
+     "ece": 0,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 1,
+     "ece": 0,
+     "boundBar": null
+    }
+   },
+   "unmentioned-pr|id-free": {
+    "focals": 2,
+    "negativeControls": 1,
+    "abstainAccuracy": 1,
+    "work": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 1,
+     "ece": 0,
+     "boundBar": null
+    },
+    "exact": {
+     "picks": 0,
+     "precision": null,
+     "recall": 0,
+     "gold": 1,
+     "ece": 0,
+     "boundBar": null
+    }
+   }
+  }
+ },
+ "failures": []
+}
