@@ -1,4 +1,4 @@
-import { Chunk, Effect, Either } from "effect";
+import { Array as Arr, Effect } from "effect";
 import type { Candidate, Group, TargetKind } from "./candidates";
 import { type Features, featuresOf } from "./features";
 import { LinkJudge } from "./judge";
@@ -35,6 +35,7 @@ export interface CallRecord {
   readonly inputTokens: number;
   readonly model: string;
   readonly ms: number;
+  readonly orgId: string;
   readonly outputTokens: number;
   readonly purpose: "link" | "identity";
   readonly questions: number;
@@ -61,6 +62,11 @@ interface Routed {
   readonly rows: readonly Row[];
 }
 
+interface Judged {
+  readonly answers: ReadonlyMap<number, number>;
+  readonly model: string;
+}
+
 const route = (
   rows: readonly Row[],
   policy: LinkPolicyShape
@@ -75,52 +81,52 @@ const route = (
     : "judge";
 };
 
-const decision = (
-  group: Group,
-  row: Row,
-  fields: Pick<Decision, "judge" | "final" | "stage" | "chosen" | "judgeModel">
-): Decision => ({
-  orgId: group.orgId,
-  source: group.source.subject,
-  sourceKind: group.source.kind,
-  target: row.candidate.target.subject,
-  kind: group.kind,
-  features: row.features,
-  feature: row.feature,
-  ...fields,
-});
+const stageOf = (
+  entry: Routed,
+  judged: Judged | undefined,
+  options: CascadeOptions
+): Stage => {
+  if (entry.route !== "judge") {
+    return entry.route;
+  }
+  if (judged) {
+    return "judged";
+  }
+  return options.judge ? "judge-failed" : "scored";
+};
 
 const settle = (
   entry: Routed,
-  answers: ReadonlyMap<number, number> | undefined,
-  options: CascadeOptions,
-  model: string | undefined
-): Decision[] => {
-  const { group, rows } = entry;
-  const finals = rows.map((row, i) => {
-    const answer = answers?.get(i);
+  judged: Judged | undefined,
+  options: CascadeOptions
+) => {
+  const stage = stageOf(entry, judged, options);
+  const answered = (i: number) =>
+    stage !== "judged" || judged?.answers.has(i) === true;
+  const finals = entry.rows.map((row, i) => {
+    const answer = judged?.answers.get(i);
     return answer === undefined
       ? row.feature
       : stackOf(options.stacker, row.feature, answer);
   });
-  const best = finals.reduce(
-    (at, value, i) => (value > (finals[at] ?? 0) ? i : at),
-    0
+  const best = finals.reduce<number | undefined>(
+    (at, value, i) =>
+      answered(i) && (at === undefined || value > (finals[at] ?? 0)) ? i : at,
+    undefined
   );
-  const stage: Stage =
-    entry.route === "judge"
-      ? answers
-        ? "judged"
-        : options.judge
-          ? "judge-failed"
-          : "scored"
-      : entry.route;
-  return rows.map((row, i) =>
-    decision(group, row, {
-      judge: answers?.get(i),
+  return entry.rows.map(
+    (row, i): Decision => ({
+      orgId: entry.group.orgId,
+      source: entry.group.source.subject,
+      sourceKind: entry.group.source.kind,
+      target: row.candidate.target.subject,
+      kind: entry.group.kind,
+      features: row.features,
+      feature: row.feature,
+      judge: judged?.answers.get(i),
+      judgeModel: judged?.answers.has(i) ? judged.model : undefined,
       final: finals[i] ?? row.feature,
       stage,
-      judgeModel: answers?.has(i) ? model : undefined,
       chosen:
         entry.route !== "abstain" &&
         stage !== "judge-failed" &&
@@ -130,95 +136,105 @@ const settle = (
   );
 };
 
+const routeAll = (groups: readonly Group[], options: CascadeOptions) =>
+  groups.map((group): Routed => {
+    const rows = group.candidates
+      .map((candidate) => {
+        const features = featuresOf(group, candidate);
+        return {
+          candidate,
+          features,
+          feature: scoreOf(options.weights, features),
+        };
+      })
+      .sort((a, b) => b.feature - a.feature);
+    return { group, rows, route: route(rows, options.policy) };
+  });
+
+const forJudge = (routed: readonly Routed[], options: CascadeOptions) =>
+  options.judge
+    ? routed
+        .filter((entry) => entry.route === "judge")
+        .map((entry) => ({
+          ...entry,
+          rows: entry.rows
+            .filter((row) => row.feature >= options.policy.abstainBelow)
+            .slice(0, options.policy.judgeBatch),
+        }))
+    : [];
+
+export const batchesOf = <A extends { readonly group: Group }>(
+  entries: readonly A[],
+  groupsPerCall: number
+) =>
+  Object.values(Arr.groupBy(entries, (entry) => entry.group.orgId)).flatMap(
+    (list) => Arr.chunksOf(list, Math.max(1, groupsPerCall))
+  );
+
+const isProbability = (value: unknown): value is number =>
+  typeof value === "number" && value >= 0 && value <= 1;
+
 export const cascade = (groups: readonly Group[], options: CascadeOptions) =>
   Effect.gen(function* () {
     const judge = yield* LinkJudge;
-    const { policy } = options;
-    const routed: Routed[] = groups.map((group) => {
-      const rows = group.candidates
-        .map((candidate) => {
-          const features = featuresOf(group, candidate);
-          return {
-            candidate,
-            features,
-            feature: scoreOf(options.weights, features),
-          };
-        })
-        .sort((a, b) => b.feature - a.feature);
-      return { group, rows, route: route(rows, policy) };
-    });
-    const toJudge = options.judge
-      ? routed
-          .filter((entry) => entry.route === "judge")
-          .map((entry) => ({
-            ...entry,
-            rows: entry.rows
-              .filter((row) => row.feature >= policy.abstainBelow)
-              .slice(0, policy.judgeBatch),
-          }))
-      : [];
+    const routed = routeAll(groups, options);
+    const toJudge = forJudge(routed, options);
     const judged = new Map<
       Group,
       { answers: Map<number, number>; model: string }
     >();
     const calls: CallRecord[] = [];
-    const chunks = Chunk.toReadonlyArray(
-      Chunk.chunksOf(
-        Chunk.fromIterable(toJudge),
-        Math.max(1, options.groupsPerCall)
-      )
-    ).map(Chunk.toReadonlyArray);
     yield* Effect.forEach(
-      chunks,
-      (chunk) => {
+      batchesOf(toJudge, options.groupsPerCall),
+      (batch) => {
         const packed = packGroups(
-          chunk.map((entry) => ({
+          batch.map((entry) => ({
             ...entry.group,
             candidates: entry.rows.map((row) => row.candidate),
           })),
-          policy.judgeBatch
+          options.policy.judgeBatch
         );
+        const base = {
+          purpose: "link" as const,
+          orgId: batch[0].group.orgId,
+          groups: batch.length,
+          questions: packed.questions.length,
+        };
         return judge.decide(packed.state, packed.questions).pipe(
-          Effect.either,
-          Effect.map((result) => {
-            const base = {
-              purpose: "link" as const,
-              model: judge.model,
-              groups: chunk.length,
-              questions: packed.questions.length,
-            };
-            if (Either.isLeft(result)) {
+          Effect.match({
+            onFailure: (error) => {
               calls.push({
                 ...base,
+                model: judge.model,
                 inputTokens: 0,
                 outputTokens: 0,
                 costUsd: 0,
                 ms: 0,
-                failure: result.left.reason,
+                failure: error.reason,
               });
-              return;
-            }
-            const { answers, usage, costUsd, ms, model } = result.right;
-            calls.push({
-              ...base,
-              model,
-              ...usage,
-              costUsd,
-              ms,
-              failure: undefined,
-            });
-            for (const [g, c, name] of packed.names) {
-              const entry = chunk[g];
-              const answer = answers[name];
-              if (entry && answer !== undefined) {
-                const found = judged.get(entry.group) ?? {
-                  answers: new Map(),
-                  model,
-                };
-                found.answers.set(c, answer);
-                judged.set(entry.group, found);
+            },
+            onSuccess: ({ answers, usage, costUsd, ms, model }) => {
+              calls.push({
+                ...base,
+                model,
+                ...usage,
+                costUsd,
+                ms,
+                failure: undefined,
+              });
+              for (const [g, c, name] of packed.names) {
+                const entry = batch[g];
+                const answer = answers[name];
+                if (entry && isProbability(answer)) {
+                  const found = judged.get(entry.group) ?? {
+                    answers: new Map(),
+                    model,
+                  };
+                  found.answers.set(c, answer);
+                  judged.set(entry.group, found);
+                }
               }
-            }
+            },
           })
         );
       },
@@ -227,10 +243,12 @@ export const cascade = (groups: readonly Group[], options: CascadeOptions) =>
     const judgedRows = new Map(
       toJudge.map((entry) => [entry.group, entry.rows])
     );
-    const decisions = routed.flatMap((entry) => {
-      const found = judged.get(entry.group);
-      const rows = judgedRows.get(entry.group) ?? entry.rows;
-      return settle({ ...entry, rows }, found?.answers, options, found?.model);
-    });
+    const decisions = routed.flatMap((entry) =>
+      settle(
+        { ...entry, rows: judgedRows.get(entry.group) ?? entry.rows },
+        judged.get(entry.group),
+        options
+      )
+    );
     return { decisions, calls };
   });

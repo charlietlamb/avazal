@@ -19,13 +19,16 @@ const jaccard = (a: ReadonlySet<string>, b: ReadonlySet<string>) => {
 };
 
 const hedge = /\b(?:unrelated|separate|ignore me|not related|different)\b/iu;
+const pullNumber = /\/pull\/(\d+)$/u;
+const groupName = /^(g\d+)_/u;
+const nameSeparators = /[._-]+/gu;
 
 const record = (value: unknown) =>
   value && typeof value === "object" ? (value as Record<string, unknown>) : {};
 
 const linkAnswer = (source: string, candidate: Record<string, unknown>) => {
   const subject = String(candidate.subject ?? "");
-  const number = /\/pull\/(\d+)$/u.exec(subject)?.[1];
+  const number = pullNumber.exec(subject)?.[1];
   const numbered = number
     ? new RegExp(`\\b${number}\\b`, "u").test(source)
     : false;
@@ -45,10 +48,26 @@ const identityAnswer = (
   actor: Record<string, unknown>,
   candidate: Record<string, unknown>
 ) => {
-  const names = Array.isArray(actor.names) ? actor.names.map(String) : [];
-  const named = names.includes(String(candidate.name));
+  const list = (value: unknown) =>
+    Array.isArray(value)
+      ? value.map((entry) => String(entry).trim().toLowerCase())
+      : [];
+  const target = String(candidate.name).toLowerCase();
+  const displayed = list(actor.names);
+  const emailed = [
+    ...list(actor.claimedEmails),
+    ...list(actor.verifiedEmails),
+  ].map((email) => email.split("@")[0]?.replaceAll(nameSeparators, " "));
+  const conflicted =
+    displayed.length > 0 && !displayed.includes(target) && emailed.includes(target);
+  const named = displayed.includes(target) || emailed.includes(target);
   const shared = Number(candidate.sharedWorkItems ?? 0);
-  const score = (named ? 0.35 : 0.05) + Math.min(0.55, shared * 0.12);
+  if (conflicted) {
+    return 0.2;
+  }
+  const score = named
+    ? 0.35 + Math.min(0.55, shared * 0.12)
+    : 0.05 + Math.min(0.3, shared * 0.06);
   return Math.min(0.97, score);
 };
 
@@ -56,7 +75,7 @@ export const fakeAnswers = (state: unknown, names: readonly string[]) => {
   const root = record(state);
   const answers: Record<string, number> = {};
   for (const name of names) {
-    const group = /^(g\d+)_/u.exec(name)?.[1];
+    const group = groupName.exec(name)?.[1];
     if (group) {
       const entry = record(root[group]);
       const source = String(record(entry.source).text ?? "");

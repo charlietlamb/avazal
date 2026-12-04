@@ -68,8 +68,10 @@ export const textFields = (
   return fields;
 };
 
+const sentenceBreak = /(?<=[.!?])\s+|\n+/u;
+
 const sentences = (value: string) =>
-  value.split(/(?<=[.!?])\s+|\n+/u).filter((part) => part.trim().length > 0);
+  value.split(sentenceBreak).filter((part) => part.trim().length > 0);
 
 const cueOf = (cuesApply: boolean, before: string): Mention["cue"] => {
   if (!cuesApply) {

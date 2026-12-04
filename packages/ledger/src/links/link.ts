@@ -12,14 +12,6 @@ export const EdgeTier = Schema.Literal(
 );
 export type EdgeTier = typeof EdgeTier.Type;
 
-export const LinkTier = Schema.Literal(
-  "extracted",
-  "inferred",
-  "confirmed",
-  "rejected"
-);
-export type LinkTier = typeof LinkTier.Type;
-
 export const LinkRel = Schema.Literal(
   "fixes",
   "refs",
@@ -71,18 +63,20 @@ export const LinkEvidence = Schema.Struct({
   judge: Schema.optional(
     Schema.Struct({ model: text(100), answer: Schema.Number })
   ),
+  links: Schema.optional(Schema.Array(text(64)).pipe(Schema.maxItems(8))),
 });
 export type LinkEvidence = typeof LinkEvidence.Type;
 
 export const LinkAssertion = Schema.Struct({
+  organizationId: text(96),
   op: Schema.Literal("assert", "retract"),
   from: RefTarget,
   to: Schema.Union(RefTarget, PersonId),
   rel: LinkRel,
-  tier: LinkTier,
+  tier: EdgeTier,
   confidence: Schema.Number.pipe(Schema.between(0, 1)),
   method: LinkMethod,
-  linkerVersion: text(40),
+  linkerVersion: text(120),
   evidence: Schema.Array(LinkEvidence).pipe(Schema.maxItems(20)),
   decidedBy: Schema.optional(PersonId),
 });

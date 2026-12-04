@@ -26,8 +26,10 @@ export const subjectKind = (subject: string): SubjectKind =>
 export const isAnchor = (kind: SubjectKind) =>
   kind === "pr" || kind === "ticket";
 
+const pullShape = /^github:([^/]+\/[^/]+)\/pull\/(\d+)$/u;
+
 export const pullParts = (subject: string) => {
-  const match = /^github:([^/]+\/[^/]+)\/pull\/(\d+)$/u.exec(subject);
+  const match = pullShape.exec(subject);
   return match?.[1] && match[2]
     ? { repo: match[1], number: Number(match[2]) }
     : undefined;

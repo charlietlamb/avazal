@@ -38,6 +38,14 @@ const verifiedEmailOf = (input: LinkInput) =>
     ? field(input.data, ["actor", "email"])
     : undefined;
 
+export const ownerEmailsOf = (input: LinkInput) =>
+  input.type.startsWith("linear.")
+    ? [
+        field(input.data, ["assigneeEmail"]),
+        field(input.data, ["creatorEmail"]),
+      ].filter((email): email is string => email !== undefined)
+    : [];
+
 const claimedEmailOf = (input: LinkInput) =>
   input.type.startsWith("github.commit")
     ? field(input.data, ["authorEmail"])
@@ -82,6 +90,11 @@ export class Directory {
 
   owners(email: string) {
     return [...(this.byEmail.get(normalize(email)) ?? [])];
+  }
+
+  soleOwner(email: string) {
+    const owners = this.owners(email);
+    return owners.length === 1 ? owners[0] : undefined;
   }
 
   observe(input: LinkInput): Proposal[] {

@@ -36,6 +36,12 @@ export const observe = (state: OrgState, input: LinkInput): Findings => {
   found.proposals.push(...directory.observe(input));
   const person = directory.person(input.actor) ?? input.actor;
   const { info, isNew } = index.observe(input, person, at);
+  for (const email of ownerEmailsOf(input)) {
+    const owner = directory.soleOwner(email);
+    if (owner) {
+      index.attribute(info, owner);
+    }
+  }
   const root = threadRootOf(input);
   if (info.kind === "message") {
     index.thread(root, input, person, at);

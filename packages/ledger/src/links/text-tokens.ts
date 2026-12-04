@@ -20,13 +20,14 @@ const stem = (token: string) => {
   return token;
 };
 
+const url = /https?:\/\/\S+/gu;
+const separator = /[^a-z0-9]+/u;
+const digits = /^\d+$/u;
+
 export const tokens = (value: string): readonly string[] => {
   const out = new Set<string>();
-  for (const raw of value
-    .toLowerCase()
-    .replaceAll(/https?:\/\/\S+/gu, " ")
-    .split(/[^a-z0-9]+/u)) {
-    if (raw.length >= 3 && !stopwords.has(raw) && !/^\d+$/u.test(raw)) {
+  for (const raw of value.toLowerCase().replaceAll(url, " ").split(separator)) {
+    if (raw.length >= 3 && !stopwords.has(raw) && !digits.test(raw)) {
       out.add(stem(raw));
     }
   }
