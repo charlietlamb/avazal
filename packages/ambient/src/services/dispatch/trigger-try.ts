@@ -17,9 +17,9 @@ import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import type { TriggerRunStarted } from "@avazal/schema/public/triggers";
+import { scheduleZone } from "@avazal/triggers/schedules/schedule";
 import { HttpApiError } from "@effect/platform";
 import { Clock, Context, Effect, Either, Layer, Option, Schema } from "effect";
-import { scheduleZone } from "../../domain/triggers/schedule";
 import {
   type StoredTrigger,
   TriggerStore,

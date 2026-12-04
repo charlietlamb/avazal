@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
+import { loopbackOrigins } from "@avazal/schema/public/loopback-origins";
 import { BOT_SCOPES } from "@avazal/slack/auth/scopes";
-import { loopbackOrigins } from "@avazal/testing/public-origins";
 import { Effect, Redacted } from "effect";
 import { chatProviders } from "../src/connections/chat-providers";
 

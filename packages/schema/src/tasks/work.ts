@@ -1,5 +1,5 @@
+import { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
 import { Schema } from "effect";
-import { GithubRepositoryId } from "../ambient/triggers/github-when";
 import { ConversationId } from "../chat/ids";
 import { describedId } from "../ids/prefixed-id";
 

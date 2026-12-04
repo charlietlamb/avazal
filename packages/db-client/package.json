@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./columns": "./src/columns.ts",
     "./connection-options": "./src/connection-options.ts",
     "./database-activity": "./src/database-activity.ts",
     "./database-config": "./src/database-config.ts",

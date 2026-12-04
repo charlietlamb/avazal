@@ -1,8 +1,10 @@
 import { Schema } from "effect";
 import { Text } from "./text";
 
+export const hashedPattern = (prefix: string) => `^${prefix}_[0-9a-z]{26}$`;
+
 const hashed = (prefix: string) =>
-  Schema.String.pipe(Schema.pattern(new RegExp(`^${prefix}_[0-9a-z]{26}$`)));
+  Schema.String.pipe(Schema.pattern(new RegExp(hashedPattern(prefix))));
 
 const named = (prefix: string) =>
   Text(96).pipe(Schema.pattern(new RegExp(`^${prefix}_[a-z0-9_-]+$`)));

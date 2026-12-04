@@ -1,8 +1,8 @@
 import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import type { OrganizationSettings } from "@avazal/schema/organization";
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { plural } from "@avazal/ui/lib/text/plural";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { InvitationRow } from "@/components/settings/members/invitation-row";
 import { MemberRoleSelect } from "@/components/settings/members/member-role-select";
@@ -29,7 +29,7 @@ function NoPendingInvites() {
 export function MemberListsPlaceholder() {
   return (
     <>
-      <SettingsCard title="People" trailing={plural(1, "member")}>
+      <SettingsFrame.Card title="People" trailing={plural(1, "member")}>
         <List.Row>
           <ContactAvatar
             className="size-7.5"
@@ -50,10 +50,10 @@ export function MemberListsPlaceholder() {
             />
           </SettingsLane>
         </List.Row>
-      </SettingsCard>
-      <SettingsCard title="Pending invites" trailing={INVITE_EXPIRY}>
+      </SettingsFrame.Card>
+      <SettingsFrame.Card title="Pending invites" trailing={INVITE_EXPIRY}>
         <NoPendingInvites />
-      </SettingsCard>
+      </SettingsFrame.Card>
     </>
   );
 }
@@ -88,7 +88,10 @@ export function MemberLists({
   );
   return (
     <>
-      <SettingsCard title="People" trailing={plural(members.length, "member")}>
+      <SettingsFrame.Card
+        title="People"
+        trailing={plural(members.length, "member")}
+      >
         {members.map((member) => (
           <MemberRow
             actions={actions}
@@ -99,8 +102,8 @@ export function MemberLists({
             removeLane={removeLane}
           />
         ))}
-      </SettingsCard>
-      <SettingsCard title="Pending invites" trailing={INVITE_EXPIRY}>
+      </SettingsFrame.Card>
+      <SettingsFrame.Card title="Pending invites" trailing={INVITE_EXPIRY}>
         {pending.length === 0 ? <NoPendingInvites /> : null}
         {pending.map((invitation) => (
           <InvitationRow
@@ -112,7 +115,7 @@ export function MemberLists({
             revoking={revoking.has(invitation.id)}
           />
         ))}
-      </SettingsCard>
+      </SettingsFrame.Card>
     </>
   );
 }

@@ -7,14 +7,14 @@ import {
   chatConversation,
   documentBinding,
 } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import {
   type DocumentId,
   DocumentNotFound,
 } from "@avazal/schema/documents/documents";
 import type { Member } from "@avazal/schema/principal";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Either, Layer } from "effect";
 import { Documents } from "../src/documents";
 import { DocumentsLive } from "../src/documents-live";

@@ -13,7 +13,6 @@ import {
 } from "@avazal/schema/ambient/policy";
 import type { FiredAt } from "@avazal/schema/ambient/triggers/fired";
 import type { MatchedItem } from "@avazal/schema/ambient/triggers/item-list";
-import { selectsSome } from "@avazal/schema/ambient/triggers/selection";
 import {
   conditionsOf,
   isPrivatePlace,
@@ -28,6 +27,7 @@ import {
   type FilterKey,
   matchesFilter,
 } from "@avazal/schema/filters/matches-filter";
+import { selectsSome } from "@avazal/triggers/schema/selection";
 import { Array as Arr, Number as Num, Option } from "effect";
 import { itemP, settled } from "./item-match";
 

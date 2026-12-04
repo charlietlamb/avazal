@@ -14,14 +14,14 @@ import {
   organization,
   user,
 } from "@avazal/db/schema";
-import type { GrantId } from "@avazal/schema/access/ids";
-import { it } from "@avazal/testing/effect-test";
 import {
   seedMailAccount,
   seedMember,
   seedOrganization,
-} from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
+} from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
+import type { GrantId } from "@avazal/schema/access/ids";
+import { it } from "@avazal/testing/effect-test";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { Effect } from "effect";
 

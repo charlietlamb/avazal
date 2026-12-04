@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { documentBinding } from "@avazal/db/schema";
+import { seedMember } from "@avazal/db/testing/fixtures";
 import { DocumentRevisionId } from "@avazal/schema/documents/documents";
-import { seedMember } from "@avazal/testing/fixtures";
 import { eq } from "drizzle-orm";
 import { Effect, Ref, Schema } from "effect";
 import { Documents } from "../../src/documents";

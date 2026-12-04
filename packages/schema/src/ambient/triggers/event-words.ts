@@ -3,8 +3,8 @@ import type {
   GithubWhen,
   IssueEvent,
   PullRequestEvent,
-} from "./github-when";
-import { picked, type Selection } from "./selection";
+} from "@avazal/triggers/schema/github-when";
+import { picked, type Selection } from "@avazal/triggers/schema/selection";
 import type { SlackEvent } from "./trigger";
 
 export interface EventWords {

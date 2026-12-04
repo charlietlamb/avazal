@@ -91,12 +91,6 @@ export const BranchGlyph = glyph(
   </>
 );
 
-export const CaretGlyph = (props: GlyphProps) => (
-  <svg aria-hidden="true" height={12} viewBox="0 0 16 16" width={12} {...props}>
-    <path d="M4 6l4 4 4-4" {...ROUND_STROKE} strokeWidth="1.8" />
-  </svg>
-);
-
 export const AddGlyph = (props: GlyphProps) => (
   <svg aria-hidden="true" height={12} viewBox="0 0 16 16" width={12} {...props}>
     <path d="M8 3.5v9M3.5 8h9" {...ROUND_STROKE} strokeWidth="1.6" />

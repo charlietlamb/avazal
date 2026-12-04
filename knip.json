@@ -76,6 +76,9 @@
     },
     "packages/testing": {
       "entry": ["scripts/*.ts"]
+    },
+    "packages/ledger": {
+      "entry": ["src/db/tables/*.ts"]
     }
   },
   "ignoreDependencies": [

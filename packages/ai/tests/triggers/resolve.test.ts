@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { Described } from "@avazal/schema/ambient/triggers/describe";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   type MessageWhen,
   type ReportRoute,
   whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { toConversationId } from "@avazal/schema/chat/ids";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { Effect, Either, Option } from "effect";
 import { triggerDescribeCases } from "../../evals/suites/trigger-describe";
 import { EVAL_DIRECTORY } from "../../evals/trigger-describe/directory";

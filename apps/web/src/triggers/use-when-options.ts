@@ -1,5 +1,5 @@
-import type { GithubRepositoryId } from "@avazal/schema/ambient/triggers/github-when";
 import type { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";
+import type { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
 import { useQuery } from "@tanstack/react-query";
 import { githubRepositoriesQuery } from "@/tasks/api/github-connection";
 import { isPlaceToken, PLACES } from "@/triggers/places";

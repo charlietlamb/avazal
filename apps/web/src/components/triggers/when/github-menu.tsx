@@ -6,8 +6,8 @@ import {
   type GithubWhen,
   IssueEvent,
   PullRequestEvent,
-} from "@avazal/schema/ambient/triggers/github-when";
-import { ANY, picked, toggle } from "@avazal/schema/ambient/triggers/selection";
+} from "@avazal/triggers/schema/github-when";
+import { ANY, picked, toggle } from "@avazal/triggers/schema/selection";
 import { DropdownMenuSeparator } from "@avazal/ui/components/overlays/dropdown-menu";
 import { FamilyMenu } from "@/components/triggers/when/family-menu";
 import { PickList } from "@/components/triggers/when/pick-list";

@@ -4,6 +4,7 @@ import {
   scheduleOf,
   type TriggerWhen,
 } from "@avazal/schema/ambient/triggers/trigger";
+import { scheduleZone } from "@avazal/triggers/schedules/schedule";
 import {
   and,
   asc,
@@ -17,7 +18,6 @@ import {
   sql,
 } from "drizzle-orm";
 import { Array as Arr, Duration, Effect, Either, Option } from "effect";
-import { scheduleZone } from "../domain/triggers/schedule";
 import type { TriggerDb } from "./trigger-reads";
 import { decodeId } from "./trigger-rows";
 import {

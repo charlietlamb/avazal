@@ -5,16 +5,13 @@ import {
   pickedShort,
   SLACK_EVENT_WORDS,
 } from "@avazal/schema/ambient/triggers/event-words";
-import type { GithubRepositoryId } from "@avazal/schema/ambient/triggers/github-when";
-import {
-  picked,
-  type Selection,
-} from "@avazal/schema/ambient/triggers/selection";
 import type {
   MessageWhen,
   TriggerSource,
   WhenSources,
 } from "@avazal/schema/ambient/triggers/trigger";
+import type { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
+import { picked, type Selection } from "@avazal/triggers/schema/selection";
 import { wallClock } from "@avazal/ui/lib/time/time-label";
 import { daysLabel } from "@/triggers/schedule-days";
 import { picksOf } from "@/triggers/when-values";

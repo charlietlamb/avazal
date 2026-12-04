@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Redacted } from "effect";
 import { DataKeyStore } from "../../src/keys/data-keys/data-key-store";
 import { DataKeyStoreLive } from "../../src/keys/data-keys/data-key-store-live";

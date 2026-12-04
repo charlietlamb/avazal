@@ -12,12 +12,12 @@ import {
   chatMembership,
   chatWorkspace,
 } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { DocumentSourceRef } from "@avazal/schema/documents/sync";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Option, Redacted } from "effect";
 import {

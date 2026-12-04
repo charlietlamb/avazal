@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { NEW_GITHUB } from "@avazal/triggers/schema/github-when";
 import { Either, Schema } from "effect";
-import { NEW_GITHUB } from "./github-when";
 import { PAUSE_LABEL } from "./pause-notice";
 import { StoredRule, WHEN_SOURCES } from "./sources";
 import {

@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { member } from "@avazal/db/schema";
+import { seedMember } from "@avazal/db/testing/fixtures";
 import { toConversationId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
-import { seedMember } from "@avazal/testing/fixtures";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Option, Ref, Stream } from "effect";
 import { ChatAccounts } from "../../src/repositories/accounts/chat-accounts";

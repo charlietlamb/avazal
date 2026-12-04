@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { chatAccount, member } from "@avazal/db/schema";
+import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
 import { toConversationId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
-import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { and, eq, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { chatConversationPolicy } from "../../src/access/chat-conversation-policy";

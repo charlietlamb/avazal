@@ -3,14 +3,14 @@ import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatMessage } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import {
   plainText,
   type RichText,
 } from "@avazal/schema/chat/messages/rich-text";
 import { it } from "@avazal/testing/effect-test";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { eq, sql } from "drizzle-orm";
 import { Effect, Layer, Option } from "effect";
 import type { ChatChange, IncomingMessage } from "../src/domain/changes";

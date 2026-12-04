@@ -12,6 +12,7 @@ import {
 } from "@avazal/chat/ports/ingest-announcements";
 import { MessageArrivals } from "@avazal/chat/ports/message-arrivals";
 import { AppReplies } from "@avazal/chat-sync/services/surfaces/app-replies";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { JobQueueError } from "@avazal/jobs";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import {
@@ -21,7 +22,6 @@ import {
 } from "@avazal/schema/chat/ids";
 import { OrganizationId, UserId } from "@avazal/schema/principal";
 import { EmojiName } from "@avazal/schema/slack/ids";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { DateTime, Effect, Exit, Layer, Schema } from "effect";
 import {
   RunSettledLive,
