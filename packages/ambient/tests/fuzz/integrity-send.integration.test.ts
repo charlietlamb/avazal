@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { ambientReceipt } from "@avazal/db/schema";
+import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Array as Arr, Effect, Exit } from "effect";
 import { DraftSend } from "../../src/services/assistant/draft-send";
@@ -13,7 +14,6 @@ import {
   shippingWorld,
 } from "../assistant/support/shipping";
 import { queue } from "../support/effects-harness";
-import { liveScope } from "./integrity-live-scope";
 
 const ROUNDS = 20;
 const CLICKS = 5;
@@ -43,7 +43,7 @@ const receiptCount = (organizationId: string, stepKeyPrefix: string) =>
     )
   );
 
-liveScope(ShippingTestLive, 180_000)("sending a drafted reply", (it) => {
+it.live(ShippingTestLive, 180_000)("sending a drafted reply", (it) => {
   it.effect(
     "RX-10, CC-06: Send clicked five times at the same instant posts once, tells once and updates the DM once, over twenty asks",
     () =>
