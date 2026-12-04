@@ -1,0 +1,3036 @@
+{
+  "approach": "listwise",
+  "version": "1",
+  "tier": "L1",
+  "split": "dev",
+  "mode": "live",
+  "repeat": 3,
+  "score": {
+    "workGold": "work gold = distinct work items of the focal's exact gold edges; fixture memberships without an exact edge are not counted",
+    "focals": 93,
+    "scored": 93,
+    "failed": 0,
+    "failedCalls": 0,
+    "jevCalls": 60,
+    "cachedCalls": 0,
+    "costUsd": 0.002014152000000001,
+    "costPer1kEvents": 0.0217,
+    "p95Ms": 127,
+    "slices": {
+      "all": {
+        "focals": 93,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 43,
+          "precision": 0.6744,
+          "recall": 0.6042,
+          "gold": 48,
+          "negativeControls": 51,
+          "abstainAccuracy": 0.8235,
+          "ece": 0.2086,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 44,
+          "negativeControls": 51,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 37,
+          "precision": 0.7297,
+          "recall": 0.6136,
+          "gold": 44,
+          "negativeControls": 51,
+          "abstainAccuracy": 0.8235,
+          "ece": 0.1835,
+          "boundBar": null
+        }
+      },
+      "bare-number|id-bearing": {
+        "focals": 2,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 1,
+          "precision": 1,
+          "recall": 1,
+          "gold": 1,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0.01,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 1,
+          "precision": 1,
+          "recall": 1,
+          "gold": 1,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0.01,
+          "boundBar": null
+        }
+      },
+      "bare-number|id-free": {
+        "focals": 2,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        }
+      },
+      "fixes-no-linear|id-bearing": {
+        "focals": 2,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        }
+      },
+      "fixes-no-linear|id-free": {
+        "focals": 1,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        }
+      },
+      "follow-up-duplicate|id-bearing": {
+        "focals": 2,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 2,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 2,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 2,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        }
+      },
+      "follow-up-duplicate|id-free": {
+        "focals": 3,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 2,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 2,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 2,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        }
+      },
+      "handoff|id-free": {
+        "focals": 4,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 3,
+          "precision": 0.3333,
+          "recall": 0.5,
+          "gold": 2,
+          "negativeControls": 2,
+          "abstainAccuracy": 0.5,
+          "ece": 0.6233,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 2,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 3,
+          "precision": 0.6667,
+          "recall": 1,
+          "gold": 2,
+          "negativeControls": 2,
+          "abstainAccuracy": 0.5,
+          "ece": 0.29,
+          "boundBar": null
+        }
+      },
+      "id-bearing": {
+        "focals": 12,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 5,
+          "precision": 0.4,
+          "recall": 0.25,
+          "gold": 8,
+          "negativeControls": 6,
+          "abstainAccuracy": 0.5,
+          "ece": 0.616,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 8,
+          "negativeControls": 6,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 5,
+          "precision": 0.4,
+          "recall": 0.25,
+          "gold": 8,
+          "negativeControls": 6,
+          "abstainAccuracy": 0.5,
+          "ece": 0.616,
+          "boundBar": null
+        }
+      },
+      "id-free": {
+        "focals": 81,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 38,
+          "precision": 0.7105,
+          "recall": 0.675,
+          "gold": 40,
+          "negativeControls": 45,
+          "abstainAccuracy": 0.8667,
+          "ece": 0.1913,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 36,
+          "negativeControls": 45,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 32,
+          "precision": 0.7813,
+          "recall": 0.6944,
+          "gold": 36,
+          "negativeControls": 45,
+          "abstainAccuracy": 0.8667,
+          "ece": 0.1591,
+          "boundBar": null
+        }
+      },
+      "incident|id-free": {
+        "focals": 5,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 3,
+          "precision": 0.6667,
+          "recall": 1,
+          "gold": 2,
+          "negativeControls": 3,
+          "abstainAccuracy": 1,
+          "ece": 0.2733,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 2,
+          "negativeControls": 3,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 2,
+          "precision": 1,
+          "recall": 1,
+          "gold": 2,
+          "negativeControls": 3,
+          "abstainAccuracy": 1,
+          "ece": 0.055,
+          "boundBar": null
+        }
+      },
+      "multi-pr-deploy|id-bearing": {
+        "focals": 1,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 2,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 2,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 2,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        }
+      },
+      "multi-pr-deploy|id-free": {
+        "focals": 4,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 4,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 4,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 4,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        }
+      },
+      "prior-author-posts|id-free": {
+        "focals": 3,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        }
+      },
+      "prior-channel-root|id-free": {
+        "focals": 3,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        }
+      },
+      "prior-thread-parent|id-free": {
+        "focals": 3,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 1,
+          "precision": 1,
+          "recall": 1,
+          "gold": 1,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 1,
+          "precision": 1,
+          "recall": 1,
+          "gold": 1,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        }
+      },
+      "regression +1h|id-bearing": {
+        "focals": 1,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        }
+      },
+      "regression +1h|id-free": {
+        "focals": 9,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 5,
+          "precision": 0.8,
+          "recall": 0.6667,
+          "gold": 6,
+          "negativeControls": 4,
+          "abstainAccuracy": 0.75,
+          "ece": 0.278,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 5,
+          "negativeControls": 4,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 4,
+          "precision": 0.75,
+          "recall": 0.6,
+          "gold": 5,
+          "negativeControls": 4,
+          "abstainAccuracy": 0.75,
+          "ece": 0.2225,
+          "boundBar": null
+        }
+      },
+      "regression +28h|id-bearing": {
+        "focals": 1,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 1,
+          "precision": 0,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 1,
+          "abstainAccuracy": 0,
+          "ece": 0.69,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 1,
+          "precision": 0,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 1,
+          "abstainAccuracy": 0,
+          "ece": 0.69,
+          "boundBar": null
+        }
+      },
+      "regression +28h|id-free": {
+        "focals": 9,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 5,
+          "precision": 0.6,
+          "recall": 0.5,
+          "gold": 6,
+          "negativeControls": 4,
+          "abstainAccuracy": 0.75,
+          "ece": 0.182,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 5,
+          "negativeControls": 4,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 5,
+          "precision": 0.6,
+          "recall": 0.6,
+          "gold": 5,
+          "negativeControls": 4,
+          "abstainAccuracy": 0.75,
+          "ece": 0.182,
+          "boundBar": null
+        }
+      },
+      "regression +72h|id-bearing": {
+        "focals": 1,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 1,
+          "precision": 0,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 1,
+          "abstainAccuracy": 0,
+          "ece": 0.92,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 1,
+          "precision": 0,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 1,
+          "abstainAccuracy": 0,
+          "ece": 0.92,
+          "boundBar": null
+        }
+      },
+      "regression +72h|id-free": {
+        "focals": 9,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 7,
+          "precision": 0.8571,
+          "recall": 1,
+          "gold": 6,
+          "negativeControls": 4,
+          "abstainAccuracy": 0.75,
+          "ece": 0.3057,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 5,
+          "negativeControls": 4,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 6,
+          "precision": 0.8333,
+          "recall": 1,
+          "gold": 5,
+          "negativeControls": 4,
+          "abstainAccuracy": 0.75,
+          "ece": 0.2933,
+          "boundBar": null
+        }
+      },
+      "regression +8h|id-bearing": {
+        "focals": 1,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 1,
+          "precision": 0,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 1,
+          "abstainAccuracy": 0,
+          "ece": 0.9,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 1,
+          "precision": 0,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 1,
+          "abstainAccuracy": 0,
+          "ece": 0.9,
+          "boundBar": null
+        }
+      },
+      "regression +8h|id-free": {
+        "focals": 9,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 8,
+          "precision": 0.625,
+          "recall": 0.8333,
+          "gold": 6,
+          "negativeControls": 4,
+          "abstainAccuracy": 0.5,
+          "ece": 0.23,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 5,
+          "negativeControls": 4,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 6,
+          "precision": 0.6667,
+          "recall": 0.8,
+          "gold": 5,
+          "negativeControls": 4,
+          "abstainAccuracy": 0.5,
+          "ece": 0.2433,
+          "boundBar": null
+        }
+      },
+      "revert|id-free": {
+        "focals": 3,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        }
+      },
+      "shared-word-decoys|id-free": {
+        "focals": 4,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 1,
+          "precision": 1,
+          "recall": 1,
+          "gold": 1,
+          "negativeControls": 3,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 3,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 1,
+          "precision": 1,
+          "recall": 1,
+          "gold": 1,
+          "negativeControls": 3,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        }
+      },
+      "sibling-pr-trap|id-free": {
+        "focals": 4,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 4,
+          "precision": 0.75,
+          "recall": 1,
+          "gold": 3,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0.4325,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 3,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 3,
+          "precision": 1,
+          "recall": 1,
+          "gold": 3,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0.2667,
+          "boundBar": null
+        }
+      },
+      "standup|id-bearing": {
+        "focals": 1,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 1,
+          "precision": 1,
+          "recall": 0.5,
+          "gold": 2,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0.58,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 2,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 1,
+          "precision": 1,
+          "recall": 0.5,
+          "gold": 2,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0.58,
+          "boundBar": null
+        }
+      },
+      "standup|id-free": {
+        "focals": 4,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 1,
+          "precision": 1,
+          "recall": 1,
+          "gold": 1,
+          "negativeControls": 3,
+          "abstainAccuracy": 1,
+          "ece": 0.09,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 3,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 1,
+          "precision": 1,
+          "recall": 1,
+          "gold": 1,
+          "negativeControls": 3,
+          "abstainAccuracy": 1,
+          "ece": 0.09,
+          "boundBar": null
+        }
+      },
+      "unmentioned-pr|id-free": {
+        "focals": 2,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 1,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "focal": "slack:T5100/C5100/1776301200.000000",
+      "id": "evt_0000000000000000000000000z",
+      "family": "regression +1h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:regression-5100/checkout/pull/51003",
+          "relation": "discusses",
+          "confidence": 0.08,
+          "abstain": true,
+          "evidence": ["listwise:0.0800", "none:0.4200"]
+        },
+        {
+          "level": "exact",
+          "target": "github:regression-5100/checkout/pull/51004",
+          "relation": "discusses",
+          "confidence": 0.5,
+          "evidence": ["listwise:0.5000", "none:0.4200"]
+        },
+        {
+          "level": "exact",
+          "target": "github:regression-5100/checkout/pull/51001",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.4200"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CHECKOUT-51001",
+          "relation": "discusses",
+          "confidence": 1,
+          "evidence": ["listwise:1.0000", "none:0.0000"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CHECKOUT-51002",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.0000"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0.000080346,
+      "ms": 187
+    },
+    {
+      "focal": "slack:T5100/C5100/1776308400.000000",
+      "id": "evt_00000000000000000000000016",
+      "family": "regression +1h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:regression-5100/checkout/pull/51001",
+          "relation": "discusses",
+          "confidence": 0.36,
+          "abstain": true,
+          "evidence": ["listwise:0.3600", "none:0.6400"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CHECKOUT-51002",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:1.0000"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CHECKOUT-51001",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:1.0000"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0.00006237,
+      "ms": 100
+    },
+    {
+      "focal": "slack:T5101/C5101/1776330000.000000",
+      "id": "evt_00000000000000000000000018",
+      "family": "regression +8h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:regression-5101/calendar/pull/51013",
+          "relation": "discusses",
+          "confidence": 0.07,
+          "abstain": true,
+          "evidence": ["listwise:0.0700", "none:0.2400"]
+        },
+        {
+          "level": "exact",
+          "target": "github:regression-5101/calendar/pull/51014",
+          "relation": "discusses",
+          "confidence": 0.69,
+          "evidence": ["listwise:0.6900", "none:0.2400"]
+        },
+        {
+          "level": "exact",
+          "target": "github:regression-5101/calendar/pull/51012",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.2400"]
+        },
+        {
+          "level": "exact",
+          "target": "github:regression-5101/calendar/pull/51011",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.2400"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CALENDAR-51011",
+          "relation": "discusses",
+          "confidence": 0.97,
+          "evidence": ["listwise:0.9700", "none:0.0300"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CALENDAR-51012",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.0300"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0.00008815800000000002,
+      "ms": 151
+    },
+    {
+      "focal": "slack:T5101/C5101/1776337200.000000",
+      "id": "evt_0000000000000000000000001a",
+      "family": "regression +8h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:regression-5101/calendar/pull/51013",
+          "relation": "discusses",
+          "confidence": 0.02,
+          "abstain": true,
+          "evidence": ["listwise:0.0200", "none:0.2900"]
+        },
+        {
+          "level": "exact",
+          "target": "github:regression-5101/calendar/pull/51014",
+          "relation": "discusses",
+          "confidence": 0.69,
+          "evidence": ["listwise:0.6900", "none:0.2900"]
+        },
+        {
+          "level": "exact",
+          "target": "github:regression-5101/calendar/pull/51011",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.2900"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CALENDAR-51011",
+          "relation": "discusses",
+          "confidence": 0.9,
+          "evidence": ["listwise:0.9000", "none:0.1000"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CALENDAR-51012",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.1000"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0.00007950600000000001,
+      "ms": 89
+    },
+    {
+      "focal": "slack:T5102/C5102/1776405600.000000",
+      "id": "evt_0000000000000000000000001c",
+      "family": "regression +28h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:regression-5102/warehouse/pull/51021",
+          "relation": "discusses",
+          "confidence": 0.06,
+          "abstain": true,
+          "evidence": ["listwise:0.0600", "none:0.9400"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:WAREHOUSE-51022",
+          "relation": "discusses",
+          "confidence": 0.01,
+          "abstain": true,
+          "evidence": ["listwise:0.0100", "none:0.6000"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:WAREHOUSE-51021",
+          "relation": "discusses",
+          "confidence": 0.39,
+          "abstain": true,
+          "evidence": ["listwise:0.3900", "none:0.6000"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0.000062874,
+      "ms": 119
+    },
+    {
+      "focal": "slack:T5102/C5102/1776412800.000000",
+      "id": "evt_0000000000000000000000001e",
+      "family": "regression +28h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:regression-5102/warehouse/pull/51021",
+          "relation": "discusses",
+          "confidence": 0.01,
+          "abstain": true,
+          "evidence": ["listwise:0.0100", "none:0.9900"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:WAREHOUSE-51022",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:1.0000"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:WAREHOUSE-51021",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:1.0000"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0.00006262200000000001,
+      "ms": 101
+    },
+    {
+      "focal": "slack:T5103/C5103/1776567600.000000",
+      "id": "evt_0000000000000000000000001j",
+      "family": "regression +72h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:regression-5103/captions/pull/51031",
+          "relation": "discusses",
+          "confidence": 0.02,
+          "abstain": true,
+          "evidence": ["listwise:0.0200", "none:0.2400"]
+        },
+        {
+          "level": "exact",
+          "target": "github:regression-5103/captions/pull/51033",
+          "relation": "discusses",
+          "confidence": 0.11,
+          "abstain": true,
+          "evidence": ["listwise:0.1100", "none:0.2400"]
+        },
+        {
+          "level": "exact",
+          "target": "github:regression-5103/captions/pull/51034",
+          "relation": "discusses",
+          "confidence": 0.62,
+          "evidence": ["listwise:0.6200", "none:0.2400"]
+        },
+        {
+          "level": "exact",
+          "target": "github:regression-5103/captions/pull/51032",
+          "relation": "discusses",
+          "confidence": 0.01,
+          "abstain": true,
+          "evidence": ["listwise:0.0100", "none:0.2400"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CAPTIONS-51031",
+          "relation": "discusses",
+          "confidence": 0.82,
+          "evidence": ["listwise:0.8200", "none:0.1800"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0.00008169,
+      "ms": 127
+    },
+    {
+      "focal": "slack:T5103/C5103/1776574800.000000",
+      "id": "evt_0000000000000000000000001l",
+      "family": "regression +72h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:regression-5103/captions/pull/51031",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:1.0000"]
+        },
+        {
+          "level": "exact",
+          "target": "github:regression-5103/captions/pull/51033",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:1.0000"]
+        },
+        {
+          "level": "exact",
+          "target": "github:regression-5103/captions/pull/51034",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:1.0000"]
+        },
+        {
+          "level": "exact",
+          "target": "github:regression-5103/captions/pull/51032",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:1.0000"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CAPTIONS-51031",
+          "relation": "discusses",
+          "confidence": 0.01,
+          "abstain": true,
+          "evidence": ["listwise:0.0100", "none:0.9900"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0.00008169,
+      "ms": 119
+    },
+    {
+      "focal": "slack:T7101/C7101-payday/1772409720.000000",
+      "id": "evt_0000000000000000000000001y",
+      "family": "bare-number",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:scenario-7101/payroll/pull/12",
+          "relation": "discusses",
+          "confidence": 0.99,
+          "evidence": ["listwise:0.9900", "none:0.0100"]
+        },
+        {
+          "level": "exact",
+          "target": "github:scenario-7101/payslips/pull/12",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.0100"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000034524000000000004,
+      "ms": 96
+    },
+    {
+      "focal": "slack:T7101/C7101-general/1772409780.000000",
+      "id": "evt_0000000000000000000000001z",
+      "family": "bare-number",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:scenario-7101/payroll/pull/12",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:1.0000"]
+        },
+        {
+          "level": "exact",
+          "target": "github:scenario-7101/payslips/pull/12",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:1.0000"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.00003423,
+      "ms": 92
+    },
+    {
+      "focal": "slack:T7102/C7102-field/1772496060.000000",
+      "id": "evt_00000000000000000000000021",
+      "family": "unmentioned-pr",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 11
+    },
+    {
+      "focal": "slack:T7103/C7103-shop/1772582580.000000",
+      "id": "evt_00000000000000000000000026",
+      "family": "sibling-pr-trap",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:scenario-7103/shop/pull/82",
+          "relation": "discusses",
+          "confidence": 0.01,
+          "abstain": true,
+          "evidence": ["listwise:0.0100", "none:0.0200"]
+        },
+        {
+          "level": "exact",
+          "target": "github:scenario-7103/shop/pull/81",
+          "relation": "discusses",
+          "confidence": 0.97,
+          "evidence": ["listwise:0.9700", "none:0.0200"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CART-79",
+          "relation": "discusses",
+          "confidence": 0.98,
+          "evidence": ["listwise:0.9800", "none:0.0200"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0.00006186600000000001,
+      "ms": 97
+    },
+    {
+      "focal": "slack:T7105/C7105-billing-releases/1772755560.000000",
+      "id": "evt_0000000000000000000000002j",
+      "family": "multi-pr-deploy",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:scenario-7105/billing/pull/302",
+          "relation": "touches",
+          "confidence": 0.04,
+          "abstain": true,
+          "evidence": ["listwise:0.0400", "none:0.9500"]
+        },
+        {
+          "level": "exact",
+          "target": "github:scenario-7105/billing/pull/305",
+          "relation": "touches",
+          "confidence": 0.01,
+          "abstain": true,
+          "evidence": ["listwise:0.0100", "none:0.9500"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000041160000000000006,
+      "ms": 116
+    },
+    {
+      "focal": "slack:T7106/C7106-alerts/1772841660.000000",
+      "id": "evt_0000000000000000000000002n",
+      "family": "incident",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:SEARCH-401",
+          "relation": "discusses",
+          "confidence": 0.97,
+          "evidence": ["listwise:0.9700", "none:0.0300"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000027636000000000004,
+      "ms": 106
+    },
+    {
+      "focal": "slack:T7106/C7106-incident-room/1772841780.000000",
+      "id": "evt_0000000000000000000000002p",
+      "family": "incident",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:scenario-7106/search/pull/407",
+          "relation": "discusses",
+          "confidence": 0.92,
+          "evidence": ["listwise:0.9200", "none:0.0800"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:SEARCH-401",
+          "relation": "discusses",
+          "confidence": 0.71,
+          "evidence": ["listwise:0.7100", "none:0.2900"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0.000055776,
+      "ms": 125
+    },
+    {
+      "focal": "slack:T7106/C7106-training/1772841840.000000",
+      "id": "evt_0000000000000000000000002q",
+      "family": "incident",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:scenario-7106/search/pull/407",
+          "relation": "discusses",
+          "confidence": 0.15,
+          "abstain": true,
+          "evidence": ["listwise:0.1500", "none:0.8500"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000027762,
+      "ms": 67
+    },
+    {
+      "focal": "slack:T7107/C7107-forms/1772928240.000000",
+      "id": "evt_0000000000000000000000002v",
+      "family": "follow-up-duplicate",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:FORM-33",
+          "relation": "discusses",
+          "confidence": 0.43,
+          "abstain": true,
+          "evidence": ["listwise:0.4300", "none:0.4800"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:FORM-36",
+          "relation": "discusses",
+          "confidence": 0.09,
+          "abstain": true,
+          "evidence": ["listwise:0.0900", "none:0.4800"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000033642,
+      "ms": 141
+    },
+    {
+      "focal": "slack:T7108/C7108-team-east/1773014460.000000",
+      "id": "evt_0000000000000000000000002x",
+      "family": "handoff",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:SIGN-28",
+          "relation": "discusses",
+          "confidence": 0.98,
+          "evidence": ["listwise:0.9800", "none:0.0200"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000027132,
+      "ms": 87
+    },
+    {
+      "focal": "slack:T7108/C7108-team-west/1773014520.000000",
+      "id": "evt_0000000000000000000000002y",
+      "family": "handoff",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:SIGN-28",
+          "relation": "discusses",
+          "confidence": 0.94,
+          "evidence": ["listwise:0.9400", "none:0.0600"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000027426,
+      "ms": 110
+    },
+    {
+      "focal": "slack:T7109/C7109-standup/1773101040.000000",
+      "id": "evt_00000000000000000000000034",
+      "family": "standup",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:VAN-55",
+          "relation": "touches",
+          "confidence": 0.42,
+          "evidence": ["listwise:0.4200", "none:0.3100"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:OPS-58",
+          "relation": "touches",
+          "confidence": 0.27,
+          "abstain": true,
+          "evidence": ["listwise:0.2700", "none:0.3100"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:VAN-59",
+          "relation": "touches",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.3100"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000039312000000000006,
+      "ms": 123
+    },
+    {
+      "focal": "slack:T7110/C7110-dock/1773187320.000000",
+      "id": "evt_00000000000000000000000037",
+      "family": "shared-word-decoys",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:scenario-7110/dock/pull/62",
+          "relation": "discusses",
+          "confidence": 1,
+          "evidence": ["listwise:1.0000", "none:0.0000"]
+        },
+        {
+          "level": "exact",
+          "target": "github:scenario-7110/dock/pull/63",
+          "relation": "discusses",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.0000"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.00003549,
+      "ms": 87
+    },
+    {
+      "focal": "slack:T7110/C7110-dock/1773187380.000000",
+      "id": "evt_00000000000000000000000038",
+      "family": "shared-word-decoys",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:scenario-7110/dock/pull/62",
+          "relation": "discusses",
+          "confidence": 0.05,
+          "abstain": true,
+          "evidence": ["listwise:0.0500", "none:0.9500"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000028098,
+      "ms": 82
+    },
+    {
+      "focal": "slack:T7111/C7111-rollout-review/1773273840.000000",
+      "id": "evt_0000000000000000000000003d",
+      "family": "prior-thread-parent",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:scenario-7111/layout/pull/442",
+          "relation": "discusses",
+          "confidence": 1,
+          "evidence": ["listwise:1.0000", "none:0.0000"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000029862000000000003,
+      "ms": 128
+    },
+    {
+      "focal": "slack:T7112/C7112-producer-desk/1773360360.000000",
+      "id": "evt_0000000000000000000000003k",
+      "family": "prior-channel-root",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 24
+    },
+    {
+      "focal": "slack:T7113/C7113-triage/1773446820.000000",
+      "id": "evt_0000000000000000000000003s",
+      "family": "prior-author-posts",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 26
+    },
+    {
+      "focal": "linear:CHECKOUT-51001",
+      "id": "evt_00000000000000000000000001",
+      "family": "regression +1h",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 1
+    },
+    {
+      "focal": "linear:CHECKOUT-51002",
+      "id": "evt_00000000000000000000000002",
+      "family": "regression +1h",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "linear:CALENDAR-51011",
+      "id": "evt_00000000000000000000000003",
+      "family": "regression +8h",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "linear:CALENDAR-51012",
+      "id": "evt_00000000000000000000000004",
+      "family": "regression +8h",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 2
+    },
+    {
+      "focal": "linear:WAREHOUSE-51021",
+      "id": "evt_00000000000000000000000005",
+      "family": "regression +28h",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "linear:WAREHOUSE-51022",
+      "id": "evt_00000000000000000000000006",
+      "family": "regression +28h",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "linear:CAPTIONS-51031",
+      "id": "evt_00000000000000000000000007",
+      "family": "regression +72h",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "linear:CAPTIONS-51032",
+      "id": "evt_00000000000000000000000008",
+      "family": "regression +72h",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:regression-5100/checkout/pull/51001",
+      "id": "evt_00000000000000000000000009",
+      "family": "regression +1h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:CHECKOUT-51002",
+          "relation": "implements",
+          "confidence": 0.31,
+          "abstain": true,
+          "evidence": ["listwise:0.3100", "none:0.5600"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CHECKOUT-51001",
+          "relation": "implements",
+          "confidence": 0.13,
+          "abstain": true,
+          "evidence": ["listwise:0.1300", "none:0.5600"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000033474000000000005,
+      "ms": 94
+    },
+    {
+      "focal": "github:regression-5100/checkout/pull/51002",
+      "id": "evt_0000000000000000000000000a",
+      "family": "regression +1h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:CHECKOUT-51002",
+          "relation": "implements",
+          "confidence": 0.17,
+          "abstain": true,
+          "evidence": ["listwise:0.1700", "none:0.6300"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CHECKOUT-51001",
+          "relation": "implements",
+          "confidence": 0.2,
+          "abstain": true,
+          "evidence": ["listwise:0.2000", "none:0.6300"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000033348,
+      "ms": 98
+    },
+    {
+      "focal": "github:regression-5101/calendar/pull/51011",
+      "id": "evt_0000000000000000000000000b",
+      "family": "regression +8h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:CALENDAR-51012",
+          "relation": "implements",
+          "confidence": 0.87,
+          "evidence": ["listwise:0.8700", "none:0.1100"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CALENDAR-51011",
+          "relation": "implements",
+          "confidence": 0.02,
+          "abstain": true,
+          "evidence": ["listwise:0.0200", "none:0.1100"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000033096,
+      "ms": 83
+    },
+    {
+      "focal": "github:regression-5100/checkout/pull/51003",
+      "id": "evt_0000000000000000000000000c",
+      "family": "regression +1h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:CHECKOUT-51001",
+          "relation": "implements",
+          "confidence": 0.97,
+          "evidence": ["listwise:0.9700", "none:0.0300"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CHECKOUT-51002",
+          "relation": "implements",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.0300"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000033474000000000005,
+      "ms": 90
+    },
+    {
+      "focal": "github:regression-5101/calendar/pull/51012",
+      "id": "evt_0000000000000000000000000d",
+      "family": "regression +8h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:CALENDAR-51011",
+          "relation": "implements",
+          "confidence": 0.08,
+          "abstain": true,
+          "evidence": ["listwise:0.0800", "none:0.8700"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CALENDAR-51012",
+          "relation": "implements",
+          "confidence": 0.05,
+          "abstain": true,
+          "evidence": ["listwise:0.0500", "none:0.8700"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000033012,
+      "ms": 83
+    },
+    {
+      "focal": "github:regression-5102/warehouse/pull/51021",
+      "id": "evt_0000000000000000000000000e",
+      "family": "regression +28h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:WAREHOUSE-51022",
+          "relation": "implements",
+          "confidence": 0.71,
+          "evidence": ["listwise:0.7100", "none:0.1300"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:WAREHOUSE-51021",
+          "relation": "implements",
+          "confidence": 0.16,
+          "abstain": true,
+          "evidence": ["listwise:0.1600", "none:0.1300"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.00003385200000000001,
+      "ms": 70
+    },
+    {
+      "focal": "github:regression-5100/checkout/pull/51004",
+      "id": "evt_0000000000000000000000000f",
+      "family": "regression +1h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:CHECKOUT-51001",
+          "relation": "implements",
+          "confidence": 0.95,
+          "evidence": ["listwise:0.9500", "none:0.0500"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CHECKOUT-51002",
+          "relation": "implements",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.0500"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000033474000000000005,
+      "ms": 80
+    },
+    {
+      "focal": "github:regression-5101/calendar/pull/51013",
+      "id": "evt_0000000000000000000000000g",
+      "family": "regression +8h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:CALENDAR-51011",
+          "relation": "implements",
+          "confidence": 0.86,
+          "evidence": ["listwise:0.8600", "none:0.1400"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CALENDAR-51012",
+          "relation": "implements",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.1400"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.00003313800000000001,
+      "ms": 61
+    },
+    {
+      "focal": "github:regression-5102/warehouse/pull/51022",
+      "id": "evt_0000000000000000000000000h",
+      "family": "regression +28h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:WAREHOUSE-51022",
+          "relation": "implements",
+          "confidence": 0.52,
+          "evidence": ["listwise:0.5200", "none:0.4700"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:WAREHOUSE-51021",
+          "relation": "implements",
+          "confidence": 0.01,
+          "abstain": true,
+          "evidence": ["listwise:0.0100", "none:0.4700"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000033768,
+      "ms": 66
+    },
+    {
+      "focal": "github:regression-5103/captions/pull/51031",
+      "id": "evt_0000000000000000000000000i",
+      "family": "regression +72h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:CAPTIONS-51032",
+          "relation": "implements",
+          "confidence": 0.68,
+          "evidence": ["listwise:0.6800", "none:0.1600"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CAPTIONS-51031",
+          "relation": "implements",
+          "confidence": 0.16,
+          "abstain": true,
+          "evidence": ["listwise:0.1600", "none:0.1600"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.00003292800000000001,
+      "ms": 88
+    },
+    {
+      "focal": "github:regression-5101/calendar/pull/51014",
+      "id": "evt_0000000000000000000000000j",
+      "family": "regression +8h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:CALENDAR-51011",
+          "relation": "implements",
+          "confidence": 0.89,
+          "evidence": ["listwise:0.8900", "none:0.1100"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CALENDAR-51012",
+          "relation": "implements",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.1100"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.00003313800000000001,
+      "ms": 76
+    },
+    {
+      "focal": "github:regression-5102/warehouse/pull/51023",
+      "id": "evt_0000000000000000000000000k",
+      "family": "regression +28h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:WAREHOUSE-51021",
+          "relation": "implements",
+          "confidence": 0.52,
+          "evidence": ["listwise:0.5200", "none:0.4700"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:WAREHOUSE-51022",
+          "relation": "implements",
+          "confidence": 0.01,
+          "abstain": true,
+          "evidence": ["listwise:0.0100", "none:0.4700"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.00003381,
+      "ms": 72
+    },
+    {
+      "focal": "github:regression-5103/captions/pull/51032",
+      "id": "evt_0000000000000000000000000l",
+      "family": "regression +72h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:CAPTIONS-51031",
+          "relation": "implements",
+          "confidence": 0.66,
+          "evidence": ["listwise:0.6600", "none:0.2500"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CAPTIONS-51032",
+          "relation": "implements",
+          "confidence": 0.09,
+          "abstain": true,
+          "evidence": ["listwise:0.0900", "none:0.2500"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.00003292800000000001,
+      "ms": 80
+    },
+    {
+      "focal": "github:regression-5102/warehouse/pull/51024",
+      "id": "evt_0000000000000000000000000m",
+      "family": "regression +28h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:WAREHOUSE-51021",
+          "relation": "implements",
+          "confidence": 0.56,
+          "evidence": ["listwise:0.5600", "none:0.4300"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:WAREHOUSE-51022",
+          "relation": "implements",
+          "confidence": 0.01,
+          "abstain": true,
+          "evidence": ["listwise:0.0100", "none:0.4300"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.00003381,
+      "ms": 79
+    },
+    {
+      "focal": "github:regression-5103/captions/pull/51033",
+      "id": "evt_0000000000000000000000000n",
+      "family": "regression +72h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:CAPTIONS-51031",
+          "relation": "implements",
+          "confidence": 0.73,
+          "evidence": ["listwise:0.7300", "none:0.2700"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CAPTIONS-51032",
+          "relation": "implements",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.2700"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000032886,
+      "ms": 122
+    },
+    {
+      "focal": "github:regression-5103/captions/pull/51034",
+      "id": "evt_0000000000000000000000000o",
+      "family": "regression +72h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:CAPTIONS-51031",
+          "relation": "implements",
+          "confidence": 0.84,
+          "evidence": ["listwise:0.8400", "none:0.1600"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CAPTIONS-51032",
+          "relation": "implements",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.1600"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000032886,
+      "ms": 79
+    },
+    {
+      "focal": "github:regression-5100/checkout/deployments/5100",
+      "id": "evt_0000000000000000000000000v",
+      "family": "regression +1h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:regression-5100/checkout/pull/51004",
+          "relation": "touches",
+          "confidence": 0.97,
+          "evidence": ["listwise:0.9700", "none:0.0300"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000029358,
+      "ms": 81
+    },
+    {
+      "focal": "github:regression-5101/calendar/deployments/5101",
+      "id": "evt_00000000000000000000000010",
+      "family": "regression +8h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:regression-5101/calendar/pull/51014",
+          "relation": "touches",
+          "confidence": 0.97,
+          "evidence": ["listwise:0.9700", "none:0.0300"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.00002919,
+      "ms": 50
+    },
+    {
+      "focal": "github:regression-5102/warehouse/deployments/5102",
+      "id": "evt_00000000000000000000000014",
+      "family": "regression +28h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:regression-5102/warehouse/pull/51024",
+          "relation": "touches",
+          "confidence": 0.98,
+          "evidence": ["listwise:0.9800", "none:0.0200"]
+        },
+        {
+          "level": "exact",
+          "target": "github:regression-5102/warehouse/pull/51022",
+          "relation": "touches",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.0200"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.00003885,
+      "ms": 58
+    },
+    {
+      "focal": "github:regression-5103/captions/deployments/5103",
+      "id": "evt_00000000000000000000000017",
+      "family": "regression +72h",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:regression-5103/captions/pull/51034",
+          "relation": "touches",
+          "confidence": 0.97,
+          "evidence": ["listwise:0.9700", "none:0.0300"]
+        },
+        {
+          "level": "exact",
+          "target": "github:regression-5103/captions/pull/51032",
+          "relation": "touches",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.0300"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000038136,
+      "ms": 91
+    },
+    {
+      "focal": "github:regression-5100/checkout/pull/51005",
+      "id": "evt_0000000000000000000000001b",
+      "family": "regression +1h",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:CHECKOUT-51001",
+          "relation": "implements",
+          "confidence": 0.5,
+          "abstain": true,
+          "evidence": ["listwise:0.5000", "none:0.5000"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CHECKOUT-51002",
+          "relation": "implements",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.5000"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.00003465000000000001,
+      "ms": 89
+    },
+    {
+      "focal": "github:regression-5101/calendar/pull/51015",
+      "id": "evt_0000000000000000000000001f",
+      "family": "regression +8h",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:CALENDAR-51011",
+          "relation": "implements",
+          "confidence": 0.9,
+          "evidence": ["listwise:0.9000", "none:0.1000"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CALENDAR-51012",
+          "relation": "implements",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.1000"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000034104,
+      "ms": 102
+    },
+    {
+      "focal": "github:regression-5102/warehouse/pull/51025",
+      "id": "evt_0000000000000000000000001h",
+      "family": "regression +28h",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:WAREHOUSE-51021",
+          "relation": "implements",
+          "confidence": 0.69,
+          "evidence": ["listwise:0.6900", "none:0.3000"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:WAREHOUSE-51022",
+          "relation": "implements",
+          "confidence": 0.01,
+          "abstain": true,
+          "evidence": ["listwise:0.0100", "none:0.3000"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.00003498600000000001,
+      "ms": 93
+    },
+    {
+      "focal": "github:regression-5103/captions/pull/51035",
+      "id": "evt_0000000000000000000000001r",
+      "family": "regression +72h",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:CAPTIONS-51031",
+          "relation": "implements",
+          "confidence": 0.92,
+          "evidence": ["listwise:0.9200", "none:0.0800"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:CAPTIONS-51032",
+          "relation": "implements",
+          "confidence": 0,
+          "abstain": true,
+          "evidence": ["listwise:0.0000", "none:0.0800"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000034188000000000005,
+      "ms": 89
+    },
+    {
+      "focal": "github:scenario-7100/courier/pull/127",
+      "id": "evt_0000000000000000000000001t",
+      "family": "fixes-no-linear",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 7
+    },
+    {
+      "focal": "github:scenario-7100/courier/pull/130",
+      "id": "evt_0000000000000000000000001u",
+      "family": "fixes-no-linear",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 8
+    },
+    {
+      "focal": "github:scenario-7100/courier/pull/131",
+      "id": "evt_0000000000000000000000001v",
+      "family": "fixes-no-linear",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 5
+    },
+    {
+      "focal": "github:scenario-7101/payroll/pull/12",
+      "id": "evt_0000000000000000000000001w",
+      "family": "bare-number",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7101/payslips/pull/12",
+      "id": "evt_0000000000000000000000001x",
+      "family": "bare-number",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7102/field-map/pull/48",
+      "id": "evt_00000000000000000000000022",
+      "family": "unmentioned-pr",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 4
+    },
+    {
+      "focal": "linear:CART-79",
+      "id": "evt_00000000000000000000000023",
+      "family": "sibling-pr-trap",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7103/shop/pull/81",
+      "id": "evt_00000000000000000000000024",
+      "family": "sibling-pr-trap",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:CART-79",
+          "relation": "implements",
+          "confidence": 0.61,
+          "evidence": ["listwise:0.6100", "none:0.3900"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000026166,
+      "ms": 60
+    },
+    {
+      "focal": "github:scenario-7103/shop/pull/82",
+      "id": "evt_00000000000000000000000025",
+      "family": "sibling-pr-trap",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:CART-79",
+          "relation": "implements",
+          "confidence": 0.61,
+          "evidence": ["listwise:0.6100", "none:0.3900"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000026208,
+      "ms": 75
+    },
+    {
+      "focal": "github:scenario-7104/reader/pull/207",
+      "id": "evt_00000000000000000000000027",
+      "family": "revert",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 7
+    },
+    {
+      "focal": "github:scenario-7104/reader/pull/209",
+      "id": "evt_00000000000000000000000029",
+      "family": "revert",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 4
+    },
+    {
+      "focal": "github:scenario-7104/reader/pull/212",
+      "id": "evt_0000000000000000000000002b",
+      "family": "revert",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 6
+    },
+    {
+      "focal": "github:scenario-7105/billing/pull/302",
+      "id": "evt_0000000000000000000000002d",
+      "family": "multi-pr-deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7105/billing/pull/305",
+      "id": "evt_0000000000000000000000002f",
+      "family": "multi-pr-deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7105/billing/pull/306",
+      "id": "evt_0000000000000000000000002h",
+      "family": "multi-pr-deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7105/billing/pull/308",
+      "id": "evt_0000000000000000000000002k",
+      "family": "multi-pr-deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 4
+    },
+    {
+      "focal": "linear:SEARCH-401",
+      "id": "evt_0000000000000000000000002m",
+      "family": "incident",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7106/search/pull/407",
+      "id": "evt_0000000000000000000000002o",
+      "family": "incident",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "linear:FORM-33",
+      "id": "evt_0000000000000000000000002r",
+      "family": "follow-up-duplicate",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "linear:FORM-36",
+      "id": "evt_0000000000000000000000002s",
+      "family": "follow-up-duplicate",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "linear:FORM-40",
+      "id": "evt_0000000000000000000000002t",
+      "family": "follow-up-duplicate",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7107/forms/pull/705",
+      "id": "evt_0000000000000000000000002u",
+      "family": "follow-up-duplicate",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "linear:SIGN-28",
+      "id": "evt_0000000000000000000000002w",
+      "family": "handoff",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7108/invites/pull/95",
+      "id": "evt_0000000000000000000000002z",
+      "family": "handoff",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:SIGN-28",
+          "relation": "implements",
+          "confidence": 0.95,
+          "evidence": ["listwise:0.9500", "none:0.0500"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000026124000000000003,
+      "ms": 78
+    },
+    {
+      "focal": "linear:VAN-55",
+      "id": "evt_00000000000000000000000030",
+      "family": "standup",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7109/routing/pull/85",
+      "id": "evt_00000000000000000000000031",
+      "family": "standup",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:VAN-55",
+          "relation": "implements",
+          "confidence": 0.91,
+          "evidence": ["listwise:0.9100", "none:0.0900"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0.000025998,
+      "ms": 107
+    },
+    {
+      "focal": "linear:OPS-58",
+      "id": "evt_00000000000000000000000032",
+      "family": "standup",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 1
+    },
+    {
+      "focal": "linear:VAN-59",
+      "id": "evt_00000000000000000000000033",
+      "family": "standup",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7110/dock/pull/62",
+      "id": "evt_00000000000000000000000035",
+      "family": "shared-word-decoys",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7110/dock/pull/63",
+      "id": "evt_00000000000000000000000036",
+      "family": "shared-word-decoys",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7111/layout/pull/442",
+      "id": "evt_00000000000000000000000039",
+      "family": "prior-thread-parent",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7111/layout/pull/443",
+      "id": "evt_0000000000000000000000003a",
+      "family": "prior-thread-parent",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7112/media/pull/310",
+      "id": "evt_0000000000000000000000003e",
+      "family": "prior-channel-root",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7112/media/pull/311",
+      "id": "evt_0000000000000000000000003g",
+      "family": "prior-channel-root",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7113/freezer/pull/64",
+      "id": "evt_0000000000000000000000003l",
+      "family": "prior-author-posts",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    },
+    {
+      "focal": "github:scenario-7113/freezer/pull/65",
+      "id": "evt_0000000000000000000000003n",
+      "family": "prior-author-posts",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 0
+    }
+  ]
+}
