@@ -17,6 +17,8 @@
     "seed": "bun bench/seed.ts",
     "bench": "bun bench/run.ts",
     "bench:search": "bun bench/search-ingest.ts",
+    "scenarios": "bun --no-env-file scenarios/run.ts",
+    "scenarios:jev": "bun --no-env-file scenarios/jev/with-jev-secret.ts -- bun --no-env-file scenarios/run.ts",
     "test:postgres": "LEDGER_TEST_POSTGRES=1 bun test tests/store.test.ts"
   },
   "dependencies": {
