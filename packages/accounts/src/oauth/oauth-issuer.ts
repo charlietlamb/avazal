@@ -49,15 +49,33 @@ const resourceRequired = () =>
     error_description: "The MCP resource is required",
   });
 
+const foreignRefreshToken = () =>
+  new APIError("BAD_REQUEST", {
+    error: "invalid_grant",
+    error_description: "The refresh token was not issued here",
+  });
+
+const field = (body: unknown, name: string) =>
+  typeof body === "object" && body !== null && name in body
+    ? (body as Record<string, unknown>)[name]
+    : undefined;
+
 export const requiredResource = (body: unknown) => {
-  const resource =
-    typeof body === "object" && body !== null && "resource" in body
-      ? body.resource
-      : undefined;
+  const resource = field(body, "resource");
   if (typeof resource !== "string" || resource.length === 0) {
     throw resourceRequired();
   }
   return resource;
+};
+
+const ownRefreshToken = (body: unknown, prefix: string) => {
+  const token = field(body, "refresh_token");
+  if (
+    field(body, "grant_type") === "refresh_token" &&
+    !(typeof token === "string" && token.startsWith(prefix))
+  ) {
+    throw foreignRefreshToken();
+  }
 };
 
 export const oauthIssuer = (issuer: OAuthIssuer) => {
@@ -104,6 +122,7 @@ export const oauthIssuer = (issuer: OAuthIssuer) => {
           matcher: ({ path }) => path === "/oauth2/token",
           handler: createAuthMiddleware((ctx) => {
             requiredResource(ctx.body);
+            ownRefreshToken(ctx.body, issuer.prefix.refresh);
             return Promise.resolve();
           }),
         },

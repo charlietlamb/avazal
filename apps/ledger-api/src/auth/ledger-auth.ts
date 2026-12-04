@@ -1,9 +1,13 @@
 import { AccountsConfig } from "@avazal/accounts/accounts-config";
 import { createAccounts } from "@avazal/accounts/create-accounts";
-import { Context, Effect, Layer, Runtime } from "effect";
-import { LedgerApiConfig } from "../config";
-import { AuthDatabase, authSchema, oauthModels } from "./auth-database";
-import { MagicLinks } from "./magic-links";
+import { Context, Effect, Layer } from "effect";
+import { AUTH_PATH, LedgerApiConfig } from "../config";
+import {
+  AuthDatabase,
+  authSchema,
+  oauthModels,
+  verificationModel,
+} from "./auth-database";
 
 export const LEDGER_SCOPES = [
   "ledger:read",
@@ -15,14 +19,15 @@ export const LEDGER_SCOPES = [
 ];
 export const ACCESS_TOKEN_PREFIX = "avl_at_";
 const REFRESH_TOKEN_PREFIX = "avl_rt_";
-const OAUTH_PAGE_PATH = "/oauth";
+const OAUTH_PAGE_PATH = "/oauth/ledger";
+
+const refuse = { before: () => Promise.resolve(false as const) };
+const readOnly = { create: refuse, update: refuse, delete: refuse };
 
 const makeLedgerAuth = Effect.gen(function* () {
   const database = yield* AuthDatabase;
   const { resource } = yield* LedgerApiConfig;
   const { url } = yield* AccountsConfig;
-  const magicLinks = yield* MagicLinks;
-  const run = Runtime.runPromise(yield* Effect.runtime<never>());
   return yield* createAccounts({
     database,
     schema: authSchema,
@@ -33,9 +38,13 @@ const makeLedgerAuth = Effect.gen(function* () {
       schema: oauthModels,
       scopes: LEDGER_SCOPES,
     },
-    organization: {},
+    options: {
+      basePath: AUTH_PATH,
+      verification: verificationModel,
+      session: { disableSessionRefresh: true, cookieCache: { enabled: false } },
+      databaseHooks: { user: readOnly, session: readOnly },
+    },
     plugins: [],
-    sendMagicLink: (link) => run(magicLinks.send(link)),
   });
 });
 
