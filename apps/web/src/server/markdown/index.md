@@ -1,12 +1,12 @@
 ---
 title: Avazal
-description: What your team knows, your agents know.
+description: The system of record for engineering work.
 canonical: https://www.avazal.com/
 ---
 
 # Avazal
 
-Avazal keeps a live record of what your team is doing, deciding and shipping across Slack and GitHub, so people and agents work from the same context. It also connects Gmail, Linear and Google Calendar. People work in the web or macOS app, and agents read the same record through the API or MCP within the permissions a workspace member grants.
+Avazal is the system of record for engineering work: everything your team decides and ships across Slack and GitHub, kept live for people and their agents. It also connects Gmail, Linear and Google Calendar. People work in the web or macOS app, and agents read the same record through the API or MCP within the permissions a workspace member grants.
 
 ## Get started
 
