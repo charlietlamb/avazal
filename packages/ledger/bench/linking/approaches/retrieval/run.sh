@@ -7,7 +7,8 @@ case "${1:-}" in
   *) printf 'Usage: bash run.sh {shortlist|rerank|judge} [--dry]\n' >&2; exit 2 ;;
 esac
 
-RETRIEVAL_ARM="$arm" bun -e '
+head="$(git rev-parse HEAD)"
+RETRIEVAL_HEAD="$head" RETRIEVAL_ARM="$arm" bun -e '
 import { arenaTier } from "./bench/linking/arena/tiers";
 import { scoreArena } from "./bench/linking/arena/score";
 import { runDev } from "./bench/linking/approaches/retrieval/run-dev";
