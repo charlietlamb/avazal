@@ -1,0 +1,155 @@
+import { expect, test } from "bun:test";
+import { SignatureRejected } from "@avazal/ledger/intake/intake-errors";
+import { StoreUnavailable } from "@avazal/ledger/schema/errors";
+import {
+  BOT_EVENTS,
+  BOT_SCOPES,
+  CALLBACK_PATH,
+  EVENTS_PATH,
+  INSTALL_PATH,
+  INTERACTIONS_PATH,
+} from "@avazal/ledger/sources/slack/app-manifest";
+import {
+  SlackDoor,
+  type SlackReply,
+} from "@avazal/ledger/sources/slack/door/slack-door";
+import {
+  SlackOAuth,
+  StateRejected,
+} from "@avazal/ledger/sources/slack/install/slack-oauth";
+import { HttpApp } from "@effect/platform";
+import { Effect, Layer, Option } from "effect";
+import production from "../slack/manifest.json";
+import staging from "../slack/manifest.staging.json";
+import { LedgerGrants } from "../src/auth/ledger-grants";
+import { slackRoutes } from "../src/routes/slack";
+
+const challenge = Effect.succeed({
+  _tag: "challenge",
+  challenge: "abc",
+} as const);
+const accepted = Effect.succeed({ _tag: "ack", outcome: "accepted" } as const);
+
+const door = (
+  events: Effect.Effect<SlackReply, SignatureRejected | StoreUnavailable>
+) =>
+  Layer.succeed(SlackDoor, {
+    events: () => events,
+    interactions: () =>
+      Effect.succeed({ _tag: "ack", outcome: "handled" } as const),
+  });
+
+const handlerOf = (doorLayer: ReturnType<typeof door>) => {
+  const layer = Layer.mergeAll(
+    doorLayer,
+    Layer.succeed(SlackOAuth, {
+      start: (org, admin) =>
+        Effect.succeed(
+          `https://slack.test/authorize?org=${org}&admin=${admin}`
+        ),
+      callback: () => Effect.fail(new StateRejected({ hint: "again" })),
+    }),
+    Layer.succeed(LedgerGrants, {
+      verify: (token) =>
+        Effect.succeed(
+          token === "avl_at_good"
+            ? Option.some({
+                userId: "usr_1",
+                organizationId: "org_1",
+                scopes: ["ledger:write"],
+              })
+            : Option.none()
+        ),
+    })
+  );
+  return HttpApp.toWebHandlerLayer(slackRoutes, layer).handler;
+};
+
+const call = async (
+  handler: ReturnType<typeof handlerOf>,
+  path: string,
+  init: RequestInit = {}
+) => {
+  const response = await handler(
+    new Request(`http://ledger.test${path}`, { method: "POST", ...init })
+  );
+  return [response.status, await response.json()] as const;
+};
+
+test("the Slack doors answer the challenge, 202, 401 and 503", async () => {
+  expect(
+    await call(handlerOf(door(challenge)), EVENTS_PATH, { body: "{}" })
+  ).toEqual([200, { challenge: "abc" }]);
+  expect(
+    await call(handlerOf(door(accepted)), EVENTS_PATH, { body: "{}" })
+  ).toEqual([202, {}]);
+  expect(
+    (
+      await call(
+        handlerOf(
+          door(Effect.fail(new SignatureRejected({ reason: "signature" })))
+        ),
+        EVENTS_PATH,
+        { body: "{}" }
+      )
+    )[0]
+  ).toBe(401);
+  expect(
+    (
+      await call(
+        handlerOf(door(Effect.fail(new StoreUnavailable({ hint: "retry" })))),
+        EVENTS_PATH,
+        { body: "{}" }
+      )
+    )[0]
+  ).toBe(503);
+  expect(
+    (
+      await call(handlerOf(door(accepted)), INTERACTIONS_PATH, {
+        body: "payload=%7B%7D",
+      })
+    )[0]
+  ).toBe(202);
+});
+
+test("the install start needs a ledger:write token and the callback refuses a forged state", async () => {
+  const handler = handlerOf(door(accepted));
+  expect((await call(handler, INSTALL_PATH))[0]).toBe(401);
+  expect(
+    await call(handler, INSTALL_PATH, {
+      headers: { authorization: "Bearer avl_at_good" },
+    })
+  ).toEqual([
+    200,
+    { url: "https://slack.test/authorize?org=org_1&admin=usr_1" },
+  ]);
+  const callback = await handler(
+    new Request(`http://ledger.test${CALLBACK_PATH}?code=c&state=forged`)
+  );
+  expect(callback.status).toBe(400);
+});
+
+test.each([
+  ["staging", staging, "https://ledger-staging.avazal.com"],
+  ["production", production, "https://ledger.avazal.com"],
+])("the %s manifest sets exactly the six bot scopes and the bot events", (_name, manifest, origin) => {
+  expect(manifest.oauth_config.scopes.bot).toEqual([...BOT_SCOPES]);
+  expect(manifest.settings.event_subscriptions.bot_events).toEqual([
+    ...BOT_EVENTS,
+  ]);
+  expect(manifest.features.app_home).toMatchObject({
+    home_tab_enabled: true,
+    messages_tab_enabled: false,
+  });
+  expect(manifest.settings.interactivity).toEqual({
+    is_enabled: true,
+    request_url: `${origin}${INTERACTIONS_PATH}`,
+  });
+  expect(manifest.settings.event_subscriptions.request_url).toBe(
+    `${origin}${EVENTS_PATH}`
+  );
+  expect(manifest.oauth_config.redirect_urls).toEqual([
+    `${origin}${CALLBACK_PATH}`,
+  ]);
+  expect(manifest.settings.token_rotation_enabled).toBe(false);
+});

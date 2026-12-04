@@ -13,6 +13,7 @@ const ALLOWED = [
   /^packages\/db\/src\/keys\//,
   /^packages\/ledger\/src\/store\/(event-body|prepare-event|search-keys|store-methods)\.ts$/,
   /^packages\/ledger\/src\/intake\/store\/(delivery-payload|source-repository)\.ts$/,
+  /^packages\/ledger\/src\/sources\/slack\/(purge|store)\//,
   /^apps\/server\/src\/(app\.ts|layers\/|keys\/repositories\/|repositories\/)/,
 ];
 

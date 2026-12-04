@@ -10,8 +10,22 @@ export const DOOR_PATH = "/webhooks/in/:sourceId";
 
 const Params = Schema.Struct({ sourceId: Schema.String });
 
-const failure = (status: number, body: object, headers = {}) =>
+export const refusal = (status: number, body: object, headers = {}) =>
   HttpServerResponse.unsafeJson(body, { status, headers });
+
+export const doorRefusals = {
+  RequestError: () => Effect.succeed(refusal(400, { error: "bad_request" })),
+  SignatureRejected: (error: { readonly reason: string }) =>
+    Effect.succeed(refusal(401, error)),
+  DeliveryTooLarge: (error: { readonly limitBytes: number }) =>
+    Effect.succeed(refusal(413, error)),
+  RateLimited: (error: { readonly retryAfterSeconds: number }) =>
+    Effect.succeed(
+      refusal(429, error, { "retry-after": String(error.retryAfterSeconds) })
+    ),
+  StoreUnavailable: (error: { readonly hint: string }) =>
+    Effect.succeed(refusal(503, error)),
+};
 
 export const doorRoute = Effect.gen(function* () {
   const door = yield* Door;
@@ -28,17 +42,8 @@ export const doorRoute = Effect.gen(function* () {
   );
 }).pipe(
   Effect.catchTags({
-    ParseError: () => Effect.succeed(failure(404, { error: "not_found" })),
-    RequestError: () => Effect.succeed(failure(400, { error: "bad_request" })),
-    SourceNotFound: (error) => Effect.succeed(failure(404, error)),
-    SignatureRejected: (error) => Effect.succeed(failure(401, error)),
-    DeliveryTooLarge: (error) => Effect.succeed(failure(413, error)),
-    RateLimited: (error) =>
-      Effect.succeed(
-        failure(429, error, {
-          "retry-after": String(error.retryAfterSeconds),
-        })
-      ),
-    StoreUnavailable: (error) => Effect.succeed(failure(503, error)),
+    ...doorRefusals,
+    ParseError: () => Effect.succeed(refusal(404, { error: "not_found" })),
+    SourceNotFound: (error) => Effect.succeed(refusal(404, error)),
   })
 );

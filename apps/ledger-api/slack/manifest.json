@@ -1,0 +1,53 @@
+{
+  "display_information": {
+    "name": "Avazal Ledger",
+    "description": "Records the Slack channels you choose into your Avazal ledger"
+  },
+  "features": {
+    "app_home": {
+      "home_tab_enabled": true,
+      "messages_tab_enabled": false,
+      "messages_tab_read_only_enabled": false
+    },
+    "bot_user": { "display_name": "Avazal Ledger", "always_online": false }
+  },
+  "oauth_config": {
+    "redirect_urls": ["https://ledger.avazal.com/slack/oauth/callback"],
+    "scopes": {
+      "bot": [
+        "channels:read",
+        "channels:history",
+        "channels:join",
+        "chat:write",
+        "users:read",
+        "users:read.email"
+      ]
+    }
+  },
+  "settings": {
+    "event_subscriptions": {
+      "request_url": "https://ledger.avazal.com/webhooks/slack/events",
+      "bot_events": [
+        "message.channels",
+        "member_joined_channel",
+        "channel_left",
+        "channel_rename",
+        "channel_archive",
+        "channel_unarchive",
+        "channel_deleted",
+        "channel_shared",
+        "channel_unshared",
+        "app_home_opened",
+        "app_uninstalled",
+        "tokens_revoked"
+      ]
+    },
+    "interactivity": {
+      "is_enabled": true,
+      "request_url": "https://ledger.avazal.com/webhooks/slack/interactions"
+    },
+    "org_deploy_enabled": true,
+    "socket_mode_enabled": false,
+    "token_rotation_enabled": false
+  }
+}

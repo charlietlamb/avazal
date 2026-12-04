@@ -57,6 +57,13 @@
       "when": 1796423718956,
       "tag": "0007_intake",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796424744409,
+      "tag": "0008_slack_app",
+      "breakpoints": true
     }
   ]
 }

@@ -17,6 +17,7 @@ export const deliveries = ledger.table(
     payload: bytea("payload"),
     reason: text("reason"),
     eventIds: text("event_ids").array(),
+    messageKeys: text("message_keys").array(),
     receivedAt: instant("received_at").notNull(),
     ...lease(),
   },
@@ -33,6 +34,7 @@ export const deliveries = ledger.table(
     index("deliveries_pending_idx")
       .on(table.receivedAt)
       .where(isPending(table.state)),
+    index("deliveries_message_keys_idx").using("gin", table.messageKeys),
     index("deliveries_source_idx").on(
       table.orgId,
       table.sourceId,
