@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { PRODUCT_TITLE } from "../../src/lib/site/public-site";
 import { stackQuery } from "../support";
 
 const SHOTS = process.env.REQUEST_ACCESS_SHOTS;
@@ -110,7 +111,7 @@ test("RA-03: ?via and ?from survive sign-in and are stored on the request", asyn
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "The agentic workspace for engineering teams.",
+      name: PRODUCT_TITLE,
     })
   ).toBeVisible();
   const email = await signUp(page, "ra-03");

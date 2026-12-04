@@ -23,7 +23,7 @@ import {
 } from "@avazal/chat-sync/services/connections/chat-tokens";
 import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfigLive } from "@avazal/db/config";
+import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { EmailLive } from "@avazal/email";
 import { EmailConfigLive } from "@avazal/email/config";
 import { ChatAccountId } from "@avazal/schema/chat/ids";

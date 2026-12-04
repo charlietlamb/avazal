@@ -83,6 +83,7 @@ describe("memory gate", () => {
         request,
         new Proxy({} as AuthInstance, { get: unreachable }),
         unreachable,
+        unreachable,
         {},
         unreachable,
         unreachable

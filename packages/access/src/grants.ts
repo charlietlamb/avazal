@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { accessGrant, chatConversation, member } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import type { NotPermitted } from "@avazal/schema/access/errors";
 import { GrantId } from "@avazal/schema/access/ids";
 import type { Level } from "@avazal/schema/access/level";

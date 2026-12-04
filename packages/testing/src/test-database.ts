@@ -1,6 +1,6 @@
 import { Database, DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfig } from "@avazal/db/config";
 import { migrationsFolder } from "@avazal/db/migrations";
+import { DatabaseConfig } from "@avazal/db-client/database-config";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Config, Effect, Layer, Redacted } from "effect";
 import { Client } from "pg";

@@ -7,7 +7,7 @@ import {
   member,
   session,
 } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import {
   parseOrganizationRole,
   permits,

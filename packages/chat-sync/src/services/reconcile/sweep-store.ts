@@ -7,7 +7,7 @@ import {
   chatRateBudget,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import type { ChatProviderId } from "@avazal/schema/chat/ids";
 import {
   and,

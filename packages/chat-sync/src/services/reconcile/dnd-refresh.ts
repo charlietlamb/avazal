@@ -1,7 +1,7 @@
 import type { ChatStore } from "@avazal/chat/repositories/chat-store";
 import type { Database } from "@avazal/db/client";
 import { chatAccount, chatPresence, chatWorkspace } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import {
   type ChatProviderId,
   toAccountId,

@@ -19,6 +19,7 @@ import { EmailConfig } from "@avazal/email/config";
 import { GmailFake, GmailFakeLive } from "@avazal/fakes/gmail/gmail-fake";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
 import { browserSession, startLink } from "@avazal/testing/auth-session";
+import { loopbackOrigins } from "@avazal/testing/public-origins";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Option, Redacted } from "effect";
 import { makeMailAccountHooks } from "../../src/adapters/mail-account-hooks";
@@ -51,6 +52,7 @@ const AuthConfigFromFake = Layer.effect(
     secret: Redacted.make("test-secret-at-least-32-characters-long"),
     trustedOrigins: [WEB_URL],
     url: API_ORIGIN,
+    origins: loopbackOrigins(API_ORIGIN),
   }))
 );
 

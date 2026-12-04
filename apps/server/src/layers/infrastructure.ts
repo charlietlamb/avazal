@@ -3,7 +3,7 @@ import { OrganizationBrandLive } from "@avazal/auth/organizations/organization-b
 import { CalendarConfigLive } from "@avazal/calendar/services/calendar-config";
 import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfigLive } from "@avazal/db/config";
+import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { EmailLive } from "@avazal/email";
 import { EmailConfigLive } from "@avazal/email/config";
 import { GmailConfigLive } from "@avazal/gmail/config";

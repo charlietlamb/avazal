@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Redacted } from "effect";
-import { listenUrl } from "../src/config";
+import { listenUrl } from "../src/listen-url";
 
 const listen = (url: string) => Redacted.value(listenUrl(Redacted.make(url)));
 

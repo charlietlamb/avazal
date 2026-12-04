@@ -10,14 +10,15 @@ import { Membership, MembershipLive } from "@avazal/auth/membership/membership";
 import { OrganizationBrand } from "@avazal/auth/organizations/organization-brand";
 import { OrganizationDeletion } from "@avazal/auth/organizations/organization-deletion";
 import { BillingOff } from "@avazal/billing/ports/billing";
-import { queriesSoFar } from "@avazal/db/activity";
 import { Database } from "@avazal/db/client";
 import { session as sessionTable } from "@avazal/db/schema";
+import { queriesSoFar } from "@avazal/db-client/database-activity";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
 import { OrganizationId, UserId } from "@avazal/schema/principal";
 import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
+import { loopbackOrigins } from "@avazal/testing/public-origins";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Option, Redacted, Schema } from "effect";
 
@@ -36,6 +37,7 @@ const AuthTest = AuthLive.pipe(
         secret: Redacted.make("test-secret-at-least-32-characters-long"),
         trustedOrigins: [WEB_ORIGIN],
         url: API_ORIGIN,
+        origins: loopbackOrigins(API_ORIGIN),
       }),
       Layer.succeed(EmailConfig, {
         apiKey: Option.none(),

@@ -1,6 +1,6 @@
+import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import { developerResources } from "../lib/site/developer-resources";
 import { homeEntities } from "../lib/site/home-entities";
-import { SITE_ORIGIN } from "../lib/site/public-site";
 
 const FEED_PATH = "/schema-feed.jsonl";
 

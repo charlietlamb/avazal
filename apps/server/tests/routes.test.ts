@@ -9,6 +9,7 @@ const send = (path: string) =>
     new Request(`http://localhost${path}`),
     {} as AuthInstance,
     api,
+    api,
     {},
     deepHealth,
     async () => undefined

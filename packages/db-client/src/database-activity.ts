@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Stream, SubscriptionRef } from "effect";
 
 export class DatabaseActivity extends Context.Tag(
-  "@avazal/db/DatabaseActivity"
+  "@avazal/db-client/DatabaseActivity"
 )<DatabaseActivity, SubscriptionRef.SubscriptionRef<number>>() {}
 
 export const DatabaseActivityLive = Layer.effect(

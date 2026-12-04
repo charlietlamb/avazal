@@ -4,8 +4,8 @@ import {
 } from "@avazal/contacts/services/contact-projection";
 import { CryptoLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfigLive } from "@avazal/db/config";
 import { mailAccount, user } from "@avazal/db/schema";
+import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { BunRuntime } from "@effect/platform-bun";
 import { eq } from "drizzle-orm";
 import { Console, Effect, Layer } from "effect";

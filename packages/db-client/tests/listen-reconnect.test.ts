@@ -7,8 +7,11 @@ import {
   TestClock,
   TestContext,
 } from "effect";
-import { DatabaseActivity, DatabaseActivityLive } from "../src/activity";
-import { reconnectOnActivity } from "../src/listen";
+import {
+  DatabaseActivity,
+  DatabaseActivityLive,
+} from "../src/database-activity";
+import { reconnectOnActivity } from "../src/reconnect-on-activity";
 
 const run = <A>(effect: Effect.Effect<A, never, DatabaseActivity>) =>
   Effect.runPromise(

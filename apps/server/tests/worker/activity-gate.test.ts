@@ -3,7 +3,7 @@ import {
   DatabaseActivity,
   DatabaseActivityLive,
   queriesSoFar,
-} from "@avazal/db/activity";
+} from "@avazal/db-client/database-activity";
 import { it } from "@avazal/testing/effect-test";
 import {
   Duration,

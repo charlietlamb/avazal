@@ -5,7 +5,7 @@ import {
   chatMember,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import { and, eq, inArray, notInArray } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
