@@ -12,7 +12,7 @@ const task: Record<Card["level"], string> = {
 };
 
 export const choiceJudge =
-  (jev: LinkJudgeShape): Judge<JudgeError> =>
+  (jev: LinkJudgeShape, minimumMargin = 0): Judge<JudgeError> =>
   (card) => {
     const options = card.candidateCards.map(({ label, text }, i) => ({
       label,
@@ -63,9 +63,8 @@ export const choiceJudge =
           return;
         }
         const [best, second] = ranked.sort((a, b) => (b.p ?? 0) - (a.p ?? 0));
-        return best && (best.p ?? 0) > (second?.p ?? 0)
-          ? best.label
-          : undefined;
+        const margin = (best?.p ?? 0) - (second?.p ?? 0);
+        return margin > 0 && margin >= minimumMargin ? best?.label : undefined;
       }
     );
   };
