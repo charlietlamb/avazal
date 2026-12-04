@@ -179,9 +179,44 @@ it.layer(TestLedger)("ledger journal", (test) => {
         [{ eventId: "evt_1", quote: "secret plaintext" }],
         [{ eventId: 1 }],
         ["evt_1"],
+        [{ eventId: "evt_1", field: "secret plaintext" }],
+        [{ eventId: "evt_1", span: { start: 0, end: 201 } }],
+        [{ eventId: "evt_1", span: { start: 5, end: 5 } }],
+        [{ eventId: "evt_1", span: { start: -1, end: 5 } }],
+        [{ eventId: "evt_1", span: { start: 0.5, end: 5 } }],
+        [{ eventId: "evt_1", span: { start: "0", end: 5 } }],
+        [{ eventId: "evt_1", span: { start: 0, end: 5, quote: "secret" } }],
       ]) {
         expect(yield* refusal(linkWithEvidence(evidence))).toBe("23514");
       }
+    })
+  );
+
+  test.effect("keeps the hand-written range constraints", () =>
+    Effect.gen(function* () {
+      const found = yield* rows<{ name: string }>(
+        sql`select conname as name from pg_constraint where connamespace = 'ledger'::regnamespace and (contype = 'x' or pg_get_constraintdef(oid) like '%until_seq > seq%') order by conname`
+      );
+      expect(found.map(({ name }) => name)).toEqual([
+        "current_versions_range_check",
+        "edges_range_check",
+        "identities_applied_excl",
+        "identities_range_check",
+        "identities_range_excl",
+        "work_members_range_check",
+      ]);
+    })
+  );
+
+  test.effect("a staging reset clears the schema and its journal rows", () =>
+    Effect.gen(function* () {
+      yield* execute(sql`drop schema ledger cascade`);
+      yield* migrateLedger;
+      expect(yield* tablesIn("ledger")).toEqual([]);
+      yield* execute(sql`drop table drizzle.__ledger_migrations`);
+      yield* migrateLedger;
+      expect(yield* tablesIn("ledger")).toEqual(TABLES);
+      expect(yield* journalSize).toBe(3);
     })
   );
 });

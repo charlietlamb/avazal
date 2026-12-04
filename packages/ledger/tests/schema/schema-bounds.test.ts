@@ -121,6 +121,7 @@ describe("link bounds", () => {
       link({ ...assertion, evidence: [item] });
     expect(evidence({ eventId: EVENT, field: "text", span: QUOTE })).toBe(true);
     expect(evidence({ field: "text", span: QUOTE })).toBe(false);
+    expect(evidence({ eventId: EVENT, field: "secret plaintext" })).toBe(false);
     expect(evidence({ eventId: EVENT, span: { start: 0, end: 201 } })).toBe(
       false
     );
