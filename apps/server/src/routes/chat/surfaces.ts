@@ -14,7 +14,8 @@ import { type Task, taskViewKey } from "@avazal/schema/tasks/tasks";
 import { todoFieldIdOf } from "@avazal/schema/tasks/todo-fields";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
-import { answered, stored } from "./chat-errors";
+import { stored } from "./chat-errors";
+import { answerForMember } from "./member-answer";
 import { type ListPath, makeTodoLists } from "./todo-lists";
 
 const fileQuery = (urlParams: {
@@ -57,6 +58,8 @@ const untitledByConversation = (directory: CanvasDirectory) => {
   }
   return [...groups];
 };
+
+const answer = answerForMember("ChatSurfacesApi");
 
 export const ChatSurfacesApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -142,113 +145,86 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
           )
         )
         .handle("pins", ({ path }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("pins", path, (member) =>
             surfaces.pins(member, path.conversationId)
-          ).pipe(answered("ChatSurfacesApi.pins"), Effect.annotateLogs(path))
+          )
         )
         .handle("bookmarks", ({ path }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("bookmarks", path, (member) =>
             surfaces.bookmarks(member, path.conversationId)
-          ).pipe(
-            answered("ChatSurfacesApi.bookmarks"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("addBookmark", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("addBookmark", path, (member) =>
             surfaces.addBookmark(member, path.conversationId, payload)
-          ).pipe(
-            answered("ChatSurfacesApi.addBookmark"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("editBookmark", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("editBookmark", path, (member) =>
             surfaces.editBookmark(
               member,
               path.conversationId,
               path.bookmarkId,
               payload
             )
-          ).pipe(
-            answered("ChatSurfacesApi.editBookmark"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("removeBookmark", ({ path }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("removeBookmark", path, (member) =>
             surfaces.removeBookmark(
               member,
               path.conversationId,
               path.bookmarkId
             )
-          ).pipe(
-            answered("ChatSurfacesApi.removeBookmark"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("canvas", ({ path }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("canvas", path, (member) =>
             surfaces.canvas(member, path.conversationId, path.fileId)
-          ).pipe(answered("ChatSurfacesApi.canvas"), Effect.annotateLogs(path))
+          )
         )
         .handle("canvasComments", ({ path }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("canvasComments", path, (member) =>
             comments.canvasThreads(member, path.conversationId, path.fileId)
-          ).pipe(
-            answered("ChatSurfacesApi.canvasComments"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("startCanvasComment", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("startCanvasComment", path, (member) =>
             comments.startCanvasThread(
               member,
               path.conversationId,
               path.fileId,
               payload
             )
-          ).pipe(
-            answered("ChatSurfacesApi.startCanvasComment"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("createSurface", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("createSurface", path, (member) =>
             surfaces.createSurface(member, path.conversationId, payload)
-          ).pipe(
-            answered("ChatSurfacesApi.createSurface"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("tabTitles", ({ path, urlParams }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("tabTitles", path, (member) =>
             tabTitles.titles(member, path.conversationId, urlParams.fileIds)
-          ).pipe(
-            answered("ChatSurfacesApi.tabTitles"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("tasks", ({ path }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("tasks", path, (member) =>
             Effect.flatMap(
               surfaces.tasks(member, path.conversationId, path.fileId),
               (source) => lists.merged(member, path, source)
             )
-          ).pipe(answered("ChatSurfacesApi.tasks"), Effect.annotateLogs(path))
+          )
         )
         .handle("createTask", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("createTask", path, (member) =>
             surfaces
               .createTask(member, path.conversationId, path.fileId, payload)
               .pipe(Effect.flatMap(valuedTask(member, path)))
-          ).pipe(
-            answered("ChatSurfacesApi.createTask"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("updateTask", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) => {
+          answer("updateTask", path, (member) => {
             const fieldId = todoFieldIdOf(payload.fieldId);
             return fieldId === undefined
               ? surfaces
@@ -261,26 +237,20 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
                   )
                   .pipe(Effect.flatMap(valuedTask(member, path)))
               : lists.writeValue(member, path, fieldId, payload.value);
-          }).pipe(
-            answered("ChatSurfacesApi.updateTask"),
-            Effect.annotateLogs(path)
-          )
+          })
         )
         .handle("deleteTask", ({ path }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("deleteTask", path, (member) =>
             surfaces.deleteTask(
               member,
               path.conversationId,
               path.fileId,
               path.itemId
             )
-          ).pipe(
-            answered("ChatSurfacesApi.deleteTask"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("attachTaskFiles", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("attachTaskFiles", path, (member) =>
             surfaces
               .attachTaskFiles(
                 member,
@@ -290,13 +260,10 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
                 payload
               )
               .pipe(Effect.flatMap(valuedTask(member, path)))
-          ).pipe(
-            answered("ChatSurfacesApi.attachTaskFiles"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("taskComments", ({ path, urlParams }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("taskComments", path, (member) =>
             comments.comments(
               member,
               path.conversationId,
@@ -304,13 +271,10 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
               path.itemId,
               urlParams.cursor
             )
-          ).pipe(
-            answered("ChatSurfacesApi.taskComments"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("taskCommentThread", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("taskCommentThread", path, (member) =>
             comments.thread(
               member,
               path.conversationId,
@@ -318,13 +282,10 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
               path.itemId,
               payload
             )
-          ).pipe(
-            answered("ChatSurfacesApi.taskCommentThread"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("commentOnTask", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          answer("commentOnTask", path, (member) =>
             comments.comment(
               member,
               path.conversationId,
@@ -332,9 +293,6 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
               path.itemId,
               payload
             )
-          ).pipe(
-            answered("ChatSurfacesApi.commentOnTask"),
-            Effect.annotateLogs(path)
           )
         )
         .handle("taskView", ({ path, urlParams }) =>
