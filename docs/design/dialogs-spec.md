@@ -27,6 +27,8 @@ Decisions the boards carry:
 | `MessageQuote` | `chat/message-quote.tsx` (existing) | 20px avatar, name, time, text on `fill-card` with `border-subtle` ring | 88, 89 |
 | `SettingsCard` rows | `chat/details/*` | bordered card, rows 12px 14px with `border-subtle` rules: label 12 / 16 medium `ink-faint`, value 13 / 20 `ink`, trailing action 13 / 16 medium `ink-menu` | 96 |
 
+For state-driven dialogs, use [DialogPresence](../../packages/ui/src/components/ui/dialog/dialog-presence.tsx): render with the last value during the exit, then unmount so a newly opened form starts fresh. Keep secondary dialogs in the parent popup rather than stacking separate modal trees. Use the footer's pending and failure slots instead of replacing the frame. For form dialogs with a non-submit footer action, keep a real submit path so Enter works from the inputs.
+
 ## Confirms (88, 95, 99)
 
 | Dialog | Title | Description | Primary |
