@@ -1,6 +1,6 @@
 # Cloud end-to-end validation
 
-End-to-end checks run from cloud agent sessions (Claude Code on the web, Cursor cloud agents, Codex cloud, Devin) or locally, with nothing on a developer's Mac and no Claude in Chrome. This page is the runbook and the record of what was built and verified.
+End-to-end checks run from cloud agent sessions (Claude Code on the web, Cursor cloud agents, Codex cloud, Devin) or locally, with nothing on a developer's Mac and no Claude in Chrome. This is the runbook for environment setup and recovery.
 
 ## Tiers
 
@@ -9,15 +9,15 @@ End-to-end checks run from cloud agent sessions (Claude Code on the web, Cursor 
 | T0 static | `check`, `typecheck`, unit tests | `bun run check`, `bun run typecheck`, `bun run test` | Anywhere | None | Registry only |
 | T1 hermetic | Web specs, Electron specs, integration tests on a private Postgres and moto | `bun run test:e2e`, `bun run test:e2e:desktop`, `bun run test:integration` | Any Linux or macOS box | None | Loopback only, enforced |
 | T2 contract | Gmail, Calendar and Slack fakes compared with the real APIs, decoded with the app's schemas | `bun run test:contract` | Claude Code cloud | `dev/e2e` | googleapis.com, slack.com |
-| T3 real Slack | Avazal QA against `avazal.slack.com` | Not built yet, see Blockers | | `dev/e2e` | slack.com |
+| T3 real Slack | Avazal QA against `avazal.slack.com` | `bun run test:real-slack` | Isolated test session | `dev/e2e` | slack.com |
 | T4 macOS | Visible Electron on a Namespace macOS Devbox | `node scripts/e2e/mac.ts [specs]` | Any box with the `dev/e2e` secrets | `dev/e2e` | Namespace APIs |
 
 ## Starting a session
 
 1. `bash scripts/cloud/setup.sh` installs Bun 1.3.14, Node 22, uv, `nsc`, Postgres, xvfb, Electron's system libraries and Playwright Chromium. It is idempotent and needs no secrets. On macOS it installs Postgres with Homebrew when missing.
-2. `bash scripts/cloud/session.sh` runs when `INFISICAL_E2E_CLIENT_ID`, `INFISICAL_E2E_CLIENT_SECRET` and `INFISICAL_E2E_PROJECT_ID` are set. It writes `.e2e/e2e.env` (ignored, mode 600) and logs `nsc` in through Google federation. Without them it prints that only the hermetic tiers are available.
+2. For live checks, `bash scripts/cloud/session.sh` needs `INFISICAL_E2E_PROJECT_ID` and proxy auth (`INFISICAL_E2E_PROXY_AUTH=1`), `INFISICAL_E2E_TOKEN`, or the `INFISICAL_E2E_CLIENT_ID` / `INFISICAL_E2E_CLIENT_SECRET` pair. It writes the ignored `.e2e/e2e.env` with mode 600 and logs `nsc` in through Google federation. Hermetic checks need none of this. If setup installed commands not yet on your PATH, run `export PATH="$HOME/.bun/bin:$HOME/.local/bin:$PATH"`.
 
-Provider wiring:
+Provider wiring (select repository `charlietlamb/avazal` explicitly for cloud sessions; a local checkout path is not a cloud repository):
 
 - Claude Code cloud: environment setup script `bash scripts/cloud/setup.sh`; `.claude/settings.json` runs both scripts on `SessionStart` when `CLAUDE_CODE_REMOTE=true`. Put the three Infisical variables in the environment only for environments that should reach real providers, and add the allowlist above.
 - Cursor: `.cursor/environment.json`; secrets in the Cursor dashboard.
@@ -36,7 +36,9 @@ Provider wiring:
 - `scripts/e2e/offline-guard.mjs` is preloaded into the server, fakes and web when `E2E_OFFLINE` is not `0`. It rejects `fetch` and sockets to anything but loopback and logs `offline guard blocked …`.
 - Electron on Linux runs under `xvfb-run`; `E2E_DESKTOP_VISIBLE` is allowed there because the display is private. `@macos` specs are skipped off macOS.
 - `bun run test:integration` runs each package's integration tests in its own process against the same services. Files listed in `scripts/e2e/quarantine.txt` are excluded; `bun run test:quarantine` runs only them.
-- Playwright tags: `@quarantine` and `@real-slack` are excluded by default (`E2E_QUARANTINE=only`, `E2E_REAL_SLACK=1`); with `CI` set, specs get one retry and flaky ones fail.
+- Web E2E uses [its own quarantine list](../../apps/web/e2e/quarantine.txt). Playwright tags: `@quarantine` and `@real-slack` are excluded by default (`E2E_QUARANTINE=only`, `E2E_REAL_SLACK=1`); with `CI` set, specs get one retry and flaky ones fail.
+
+The [mail comparison spec](../../apps/web/e2e/specs/03-comparison.spec.ts) checks visible lines measured from the rendered layout, not `innerText`, against [text goldens](../../apps/web/e2e/golden). The separate [visual spec](../../apps/web/e2e/specs/05-visual.spec.ts) uses macOS light and dark [screenshots](../../apps/web/e2e/visual), is quarantined, and requires `E2E_VISUAL=1` off macOS. Use `--update-snapshots` only for intended rendering changes and review the baseline diff.
 
 ## Secrets
 
@@ -59,37 +61,13 @@ Revocable tokens (`nsc token create`, `nsrt_…`) can list and start Devboxes bu
 3. `scripts/e2e/namespace-login.ts` signs a Google ID token for that audience and runs `nsc auth exchange-oidc-token` (default 6 hours, 24 hours maximum).
 4. `scripts/e2e/mac.ts` uses `@namespacelabs/sdk` under Node (the SDK's WebSocket gateway fails under Bun). It bundles `HEAD`, runs `scripts/cloud/setup.sh` and the selected specs on the Devbox, saves a desktop screenshot and downloads `test-results` to `apps/desktop/e2e/test-results/mac`. Migrations need Postgres 15 or later (`UNIQUE NULLS NOT DISTINCT`), so `setup.sh` installs `postgresql@17` on a Mac that only has an older one, and `mac.ts` puts it first on the Devbox `PATH`.
 
-Devboxes are private to their creator unless created with workspace access, and the workspace allows one Devbox per user. `avazal-e2e-mac` was created by the federated identity with workspace access, so both CI and Charlie can use it. The `devbox` CLI ignores token files; use the SDK or `nsc`.
-
-## Verified on 3 November 2026
-
-- Sign-in spec on this Mac with private Postgres 17 and moto, random ports, guard on: pass.
-- Bare Ubuntu 24.04 container, running as root with no Docker inside: `setup.sh` from scratch, then the web sign-in spec: pass.
-- Whole web suite on private services: 409 passed, 82 failed, 6 skipped. The 33 failures in `18-tab-overflow`, `03-comparison` and `22-message-types` fail identically on Postgres 18.3 and LocalStack 4.9 with the guard off; see Known failures.
-- Contract tier against the real Gmail and Calendar APIs: pass. Reported shape differences depend on the data (the real mailbox has multipart messages).
-- From an empty `HOME` with only the three Infisical variables: session bootstrap, Namespace federation, then `mac.ts` on the new `avazal-e2e-mac`. Fresh macOS setup, stack and visible Electron ran end to end and returned screenshots and traces.
-- Linux Electron needed two product fixes: `app.setActivationPolicy` is now called only on macOS, and the web build's preview server binds `127.0.0.1` so the desktop SPA prerender works where `localhost` resolves to IPv6.
-
-- Devin (3 November 2026, blueprint runs `setup.sh` and `session.sh`, `INFISICAL_E2E_TOKEN` secret): setup, secrets, Namespace login, web subset (8 passed), integration (18 passed, no leaks), contract tier (Gmail, Calendar, Slack) and the macOS tier (3 passed on `avazal-e2e-mac`) all pass; desktop under xvfb 43 passed, 2 failed. No Docker.
-- Claude Code cloud (environment `avazal-e2e`: Full network, setup script, Infisical bearer token injected by the network-secret proxy): setup, secrets, Namespace login and contract tier pass. The full web suite is slow there (about 2 tests a minute).
-- Cloud egress proxies drop long-lived and silent Devbox exec streams, so `mac.ts` drives the Devbox only with short `box.shell` calls that print output, runs each step under `nohup` and polls for an exit file. Never stop the shared Devbox from a run.
-
-## Known failures (not caused by this work)
-
-- `15-navigation-cancellation` is intermittent on Linux (the stalled read sometimes never starts before the patch is installed).
-- Fixed: desktop sign-in and web `26-desktop-handoff` failed because the specs sent `com.avazal.desktop://` links while source builds and the Vite dev web app use `com.avazal.desktop.dev` (since c2867cae). Specs now build links with the scheme the stack runs with.
-- Hidden desktop suite after that fix: 40 passed, 3 failed, 3 skipped. Failing: `13-tab-navigation` (closing the last tabs leaves 1 to 2 tabs) and `15-navigation-cancellation` (leaving a stalled conversation does not cancel the native API request).
-- 66 pre-existing web failures (tab overflow 28, visual snapshots 14, picker alignment 4, chat fuzz/load/history, message types, comparison, perf budgets, landing) are listed in `apps/web/e2e/quarantine.txt` and excluded from default runs; `E2E_QUARANTINE=only bun run test:e2e` runs them. Fix one, delete its line.
+Devboxes are private unless created with workspace access. Do not stop or delete the shared `avazal-e2e-mac`; use the SDK or `nsc`, not the `devbox` CLI. For an expired login, rerun `bash scripts/cloud/session.sh`. If the gateway drops long silent streams, use short commands with output as `mac.ts` does.
 
 ## Real-Slack tier
 
-Built 3 November 2026. A person signs in once per test user with `bun apps/desktop/e2e/real-slack/capture.ts parity`; the script saves cookies, user agent and the Slack web client token, refuses any account other than the test user, and the state is stored in Infisical as `SLACK_PARITY_STATE`. The session was accepted from a Mac and from Devin's data-center IP without revocation.
+Run `bun run test:slack-session` before `bun run test:real-slack`. The real tier requires `SLACK_DEV_APP_CLIENT_ID` and `SLACK_DEV_APP_CLIENT_SECRET` from `dev/e2e`. It uses the Avazal Dev Slack app's registered callback on port 3015, connects with the saved test session, and exchanges messages in `#parity`. Keep the port free and use only the test workspace and accounts.
 
-`bun run test:real-slack` (spec `apps/desktop/e2e/specs/20-real-slack.spec.ts`, tag `@real-slack`) checks the session, starts the stack on `localhost:3015` with the Avazal Dev Slack app (`SLACK_DEV_APP_CLIENT_ID`/`SECRET`), signs the QA desktop app in, loads the session into `persist:slack`, connects the workspace through Slack OAuth in a browser holding the session (one "Allow" click), sets the workspace import mode to all channels (owner connects default to selected channels), waits for `#parity` to sync, has Jim Bob post through the API and waits for it in Avazal, sends a reply from Avazal's composer and reads it back through the API, then deletes both messages. Four consecutive local runs passed in 27-40 seconds.
-
-## Blockers
-
-1. Cursor is not set up.
+If the session expired, a person signs in with an email code using `bun apps/desktop/e2e/real-slack/capture.ts parity`, puts the captured state into Infisical as `SLACK_PARITY_STATE`, and deletes the local state file. Capture `jimbob` into `SLACK_JIMBOB_STATE` when verifying typing; without it the spec skips that step. Never automate around a sign-in challenge.
 
 ## Risks
 
