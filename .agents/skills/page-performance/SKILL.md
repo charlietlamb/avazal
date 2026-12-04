@@ -5,30 +5,33 @@ description: How to benchmark and speed up page loads and page changes in the Av
 
 # Page performance
 
-Measure first, change one thing, measure again with the same command. Report numbers you saw, not numbers you expect. Pair this with the `no-layout-shift` skill, which holds the UI rules; this skill holds the method and the tooling.
+Measure first, change one thing, measure again with the same command. Report numbers you saw, not numbers you expect. Pair this with [no layout shift](../no-layout-shift/SKILL.md) for UI rules, or [layout shifts](../layout-shifts/SKILL.md) for a full browser sweep.
+
+For React performance, start independent requests together and preload on user intent. Avoid subscribing a whole component to state only needed in a callback; keep transient values that don't affect rendering in refs. Defer expensive, non-urgent renders, not the input update itself. See [Vercel's React performance reference](../../../.claude/skills/vercel-react-best-practices/SKILL.md) for examples; use Avazal's TanStack Start router and [TanStack Query](../../../.claude/skills/tanstack-query-best-practices/SKILL.md), not the reference's Next.js or SWR equivalents.
 
 ## Benchmark
 
-`bun run perf:pages` (from `apps/web`) does the whole loop:
+`E2E_WEB_PORT=3075 PERF_BASE_URL=http://127.0.0.1:3075 bun run perf:pages` (from `apps/web`, on a free port) does the whole loop. The [hermetic stack setup](../../../docs/development/cloud-e2e.md#hermetic-stack) owns the local services; no production account is needed.
 
-- builds for production and serves it on the e2e stack (`E2E_WEB_MODE=production bash apps/web/e2e/stack.sh …`, served with `bun .output/server/index.mjs`; there is no `node` on the Devin VM);
+- builds for production and serves it on the [e2e stack](../../../apps/web/e2e/stack.sh) (`E2E_WEB_MODE=production`; uses Node for `.output/server/index.mjs` when present, Bun as a fallback);
 - signs in with `POST /api/dev/sign-in` from inside the page;
-- runs `apps/web/scripts/perf/pages.ts` in Playwright Chromium and prints two tables:
-  - cold and warm loads of `/inbox`, `/inbox?tab=waiting`, `/settings/profile`, `/settings/members`: TTFB, FCP, LCP, ready time, CLS, JS kB transferred, request count;
-  - in-app navigations (tab switches, opening a thread, settings sections, settings → inbox): median and max time to ready, CLS.
+- runs [the page probe](../../../apps/web/scripts/perf/pages.ts) in Playwright Chromium and prints two tables:
+  - cold and warm loads of inbox (`/`), inbox Updates (`/?tab=updates`), `/chat`, `/settings/profile`, and `/settings/members`: TTFB, FCP, LCP, ready time, CLS, JS kB transferred, request count;
+  - in-app interactions (tab switches, opening a thread, settings sections, settings → inbox, plus area-specific scenarios): median and max input→paint, median work, renders, skeleton frames and requests, max CLS, and successful runs. Report timed-out or unseeded scenarios, not just the median.
 
 Every CLS entry records the shifted elements and their rectangles, so a non-zero score names its culprit.
 
 Knobs:
 
-- `PERF_RUNS=9` (default 5), `PERF_OUT=path.json` to keep raw runs, `PERF_BASE_URL` to point at another server.
+- `PERF_RUNS=9` (default 5), `PERF_OUT=path.json` to keep raw runs. For an already-running test stack with dev sign-in, run `PERF_BASE_URL=http://127.0.0.1:<port> bun scripts/perf/pages.ts` from `apps/web` instead of launching a second stack.
 - `PERF_ONLY="regex"` runs only the loads and interactions whose name matches.
 - `PERF_PROFILE=1` takes a CPU profile of the last run of each interaction and prints the top self-time functions, with the caller stacks of the top five.
 - `AVAZAL_READABLE_BUILD=1` builds without minifying so profiles show real function names. Use it for profiling only; time with the normal build.
+- `PERF_CLIENT_RTT_MS` adds browser latency (default 0); `PERF_STEP_TIMEOUT_MS` controls per-step readiness waits (default 15000).
 - `PERF_API_MS` delays thread reads and `PERF_IMAGE_MS` delays proxied email images (`scripts/perf/latency-stub.ts`); the stack answers from loopback, so production-like waits only show with these set. Thread warming also preloads images, so stub `/v1/mail/thread-details` to `[]` to measure a truly cold open.
 - Parallel stacks need their own ports: `E2E_SERVER_PORT`, `E2E_WEB_PORT`, `E2E_GMAIL_PORT`, `E2E_GMAIL_CONTROL_PORT`, plus `PERF_BASE_URL=http://127.0.0.1:$E2E_WEB_PORT`.
 
-Scenarios: shared helpers and the original list live in `scripts/perf/scenarios.ts`; each product area adds its own list in `scripts/perf/areas/<area>.ts`. "Ready" means the target is shown and no element matching `[data-skeleton], [aria-busy=true], .animate-pulse` is left. Slack canvas reads are stubbed with an 800 ms delay (`scripts/perf/slack-canvas-stub.ts`), since the e2e stack has no Slack.
+Scenarios: shared helpers and the original list live in [scenarios.ts](../../../apps/web/scripts/perf/scenarios.ts); each product area adds its own list in [areas](../../../apps/web/scripts/perf/areas). "Ready" means the target is shown and no element matching `[data-skeleton], [aria-busy=true], .animate-pulse` is left. Slack canvas reads are stubbed with an 800 ms delay ([stub](../../../apps/web/scripts/perf/slack-canvas-stub.ts)), since this benchmark does not start the Slack fake.
 
 Each interaction reports two times:
 
@@ -137,4 +140,4 @@ timeout 1200 bun run test:e2e -- --reporter=line specs/10-layout-shift.spec.ts
 timeout 1500 bun run test:e2e -- --reporter=line specs/11-skeleton-parity.spec.ts specs/12-transitions.spec.ts specs/13-perf-budgets.spec.ts
 ```
 
-`bun run test:e2e` lives at the repo root. Free ports 3073, 3075, 3077 and 3078 first if an old stack is still running.
+`bun run test:e2e` lives at the repo root. The stack chooses unused ports by default. If you explicitly reuse ports (historically 3073, 3075, 3077, 3078), check that they are free or choose new ones; follow the hermetic setup's isolation guidance for parallel runs.
