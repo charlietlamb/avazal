@@ -1,7 +1,7 @@
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { calendarEvent } from "@avazal/db/schema";
-import { TestDatabase } from "@avazal/testing/test-database";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import {

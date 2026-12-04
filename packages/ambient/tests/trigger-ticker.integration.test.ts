@@ -3,6 +3,8 @@ import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { trigger, user } from "@avazal/db/schema";
+import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { DatabaseConfig } from "@avazal/db-client/database-config";
 import { type Envelope, JobQueueError } from "@avazal/jobs";
 import { dedupHash } from "@avazal/jobs/dedup-hash";
@@ -15,8 +17,6 @@ import {
 import type { Weekday } from "@avazal/schema/calendar/scheduling";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
-import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { eq, sql } from "drizzle-orm";
 import {
   Array as Arr,

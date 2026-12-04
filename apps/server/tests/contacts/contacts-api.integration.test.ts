@@ -8,9 +8,9 @@ import {
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { contact, mailThread } from "@avazal/db/schema";
+import { seedMailAccount } from "@avazal/db/testing/fixtures";
 import type { Strength } from "@avazal/schema/contacts/contacts";
 import { it } from "@avazal/testing/effect-test";
-import { seedMailAccount } from "@avazal/testing/fixtures";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "../api-client";

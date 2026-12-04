@@ -1,5 +1,5 @@
-import { DOCS_URL } from "@avazal/schema/public/docs";
-import type { PublicOrigins } from "@avazal/schema/public/origins";
+import { DOCS_URL } from "./docs";
+import type { PublicOrigins } from "./origins";
 
 export const loopbackOrigins = (api: string): PublicOrigins => ({
   api,

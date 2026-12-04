@@ -1,9 +1,9 @@
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import type { ConversationFields } from "@avazal/schema/chat/chat";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer } from "effect";
 import type { ChatChange, IncomingMessage } from "../src/domain/changes";
 import {

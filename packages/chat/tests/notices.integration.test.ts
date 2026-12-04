@@ -8,6 +8,7 @@ import {
   chatWorkspace,
   member,
 } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
 import {
   type ChatWorkspaceId,
   type ExternalId,
@@ -25,7 +26,6 @@ import {
 } from "@avazal/schema/chat/notices/notice";
 import { noticeSettingsWith } from "@avazal/schema/chat/notices/notice-settings";
 import { it } from "@avazal/testing/effect-test";
-import { seedOrganization } from "@avazal/testing/fixtures";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   Chunk,

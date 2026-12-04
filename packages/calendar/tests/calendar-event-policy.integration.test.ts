@@ -11,6 +11,12 @@ import {
   mailAccount,
   member,
 } from "@avazal/db/schema";
+import {
+  seedMailAccount,
+  seedMember,
+  seedOrganization,
+} from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import type {
   Availability,
   EventKind,
@@ -19,12 +25,6 @@ import type {
 } from "@avazal/schema/calendar/calendar";
 import type { CalendarEventId } from "@avazal/schema/refs/object-summary";
 import { it } from "@avazal/testing/effect-test";
-import {
-  seedMailAccount,
-  seedMember,
-  seedOrganization,
-} from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Effect, Layer, Option } from "effect";
 import { calendarEventPolicy } from "../src/access/calendar-event-policy";

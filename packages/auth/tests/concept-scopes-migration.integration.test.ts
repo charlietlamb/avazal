@@ -2,8 +2,8 @@ import { expect } from "bun:test";
 import { readFileSync } from "node:fs";
 import { Database } from "@avazal/db/client";
 import { migrationsFolder } from "@avazal/db/migrations";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { sql, TransactionRollbackError } from "drizzle-orm";
 import { Effect } from "effect";
 

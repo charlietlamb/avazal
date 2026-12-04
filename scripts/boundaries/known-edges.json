@@ -1,7 +1,5 @@
 [
   "@avazal/ui -> @avazal/schema",
   "@avazal/crypto -> @avazal/db",
-  "@avazal/crypto -> @avazal/schema",
-  "@avazal/testing -> @avazal/db",
-  "@avazal/testing -> @avazal/schema"
+  "@avazal/crypto -> @avazal/schema"
 ]

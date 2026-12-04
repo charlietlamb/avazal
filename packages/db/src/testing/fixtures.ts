@@ -1,5 +1,3 @@
-import { Database } from "@avazal/db/client";
-import { mailAccount, member, organization, user } from "@avazal/db/schema";
 import type { OrganizationRole } from "@avazal/schema/access/org-permissions";
 import {
   Member,
@@ -8,6 +6,8 @@ import {
   UserId,
 } from "@avazal/schema/principal";
 import { Effect } from "effect";
+import { Database } from "../client";
+import { mailAccount, member, organization, user } from "../schema";
 
 const seeded = (
   organizationId: string,

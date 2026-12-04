@@ -8,8 +8,8 @@ import {
   chatScheduledMetadata,
   chatWorkspace,
 } from "@avazal/db/schema";
+import { seedMember } from "@avazal/db/testing/fixtures";
 import { it } from "@avazal/testing/effect-test";
-import { seedMember } from "@avazal/testing/fixtures";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Option } from "effect";
 import { ChatAccounts } from "../../src/repositories/accounts/chat-accounts";

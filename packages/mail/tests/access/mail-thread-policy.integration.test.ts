@@ -6,14 +6,14 @@ import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailThread, member } from "@avazal/db/schema";
-import type { MailThreadId } from "@avazal/schema/refs/object-summary";
-import { it } from "@avazal/testing/effect-test";
 import {
   seedMailAccount,
   seedMember,
   seedOrganization,
-} from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
+} from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
+import type { MailThreadId } from "@avazal/schema/refs/object-summary";
+import { it } from "@avazal/testing/effect-test";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Effect, Layer, Option } from "effect";
 import { mailThreadPolicy } from "../../src/access/mail-thread-policy";

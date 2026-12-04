@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { it } from "@avazal/testing/effect-test";
-import { seedOrganization } from "@avazal/testing/fixtures";
 import { Effect } from "effect";
 import { ChatPreferencesStore } from "../src/repositories/chat-preferences";
 import { ChatTestLive } from "./chat-fixtures";
