@@ -28,8 +28,16 @@ const rootTokens = () => {
   return [...declarations(block).keys()].filter((name) => name !== "--radius");
 };
 
-const themeTokens = (id: string) =>
-  declarations(stylesheet(`themes/${id}.css`));
+const namedThemes = stylesheet("themes.css");
+const namedThemeDefaults = stylesheet("themes/named-theme-defaults.css");
+const defaultTokens = declarations(namedThemeDefaults);
+
+const themeTokens = (id: string) => {
+  const palette = declarations(stylesheet(`themes/${id}.css`));
+  return namedThemeDefaults.includes(`:root[data-theme="${id}"]`)
+    ? new Map([...defaultTokens, ...palette])
+    : palette;
+};
 
 const colour = (value: string): Rgba => {
   const hex = HEX.exec(value)?.[1];
@@ -191,9 +199,11 @@ describe.each(
   });
 });
 
-test("every custom theme is imported and booted before paint", () => {
+test("every custom theme is imported after the defaults and booted before paint", () => {
+  const defaults = namedThemes.indexOf("./themes/named-theme-defaults.css");
+  expect(defaults).toBeGreaterThanOrEqual(0);
   for (const { id } of CUSTOM_THEMES) {
-    expect(stylesheet("themes.css")).toContain(`./themes/${id}.css`);
+    expect(namedThemes.indexOf(`./themes/${id}.css`)).toBeGreaterThan(defaults);
     expect(THEME_BOOT_SCRIPT).toContain(`"${id}"`);
   }
 });
