@@ -1,5 +1,7 @@
 # Shared pages: any object at a link, usable after one Slack sign-in
 
+> Historical Workspace design. The Slack sign-in and growth assumptions below are not current Ledger requirements. See the [Ledger plan](../ledger/plan.md) for current product scope.
+
 Draft 1, 2026-11-28. Revised after architecture audit 2026-11-28. Builds on `object-refs.md`, `access.md` and `access-implementation.md` (AI). The growth reasoning is in `docs/strategy/avazal-plan.html`. Checked against `main` at `b6a90775c`; anything marked "new" isn't there yet. Sharing is not built twice: every grant, level and view record here is `access.md`'s. Phases P0–P3 are built as `slack-app-implementation.md` S9a–S9d.
 
 ## Goal

@@ -34,9 +34,13 @@ export const AgentNoticeTemplate = Schema.Literal(
 });
 export type AgentNoticeTemplate = typeof AgentNoticeTemplate.Type;
 
-export const NoticeTemplate = Schema.Literal(
+export const BUDGETED_TEMPLATES = [
   ...AgentNoticeTemplate.literals,
   "urgent",
+] as const;
+
+export const NoticeTemplate = Schema.Literal(
+  ...BUDGETED_TEMPLATES,
   "draft_ready",
   "agent_report",
   "welcome",
@@ -56,13 +60,6 @@ export const NOTICE_TITLE: Readonly<Record<NoticeTemplate, string>> = {
   trigger_paused: "Trigger paused",
   trigger_turn_on: "Turn on trigger",
 };
-
-export const BUDGETED_TEMPLATES = [
-  "needs_you",
-  "fyi",
-  "done",
-  "urgent",
-] as const satisfies readonly NoticeTemplate[];
 
 export const isBudgeted = (template: NoticeTemplate) =>
   BUDGETED_TEMPLATES.some((budgeted) => budgeted === template);

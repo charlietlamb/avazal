@@ -77,7 +77,7 @@ Re-run it after the service is recreated, since the App Runner alarms use the se
 
 With Neon scale-to-zero set to five minutes, a query every five minutes or less can keep the compute active around the clock.
 
-- `infra/server.sh` defines these EventBridge schedules (verify their live targets separately): `sweep-stale` and `chat-sweep` every 5 minutes, `renew-watches`, `extend-calendar-window` and `sweep-keys` daily. Re-running it updates the rate of an existing schedule.
+- `infra/server.sh` defines these EventBridge schedules (verify their live targets separately): `trigger-tick` every minute; `sweep-stale` and `chat-sweep` every 5 minutes; `renew-watches`, `extend-calendar-window`, `sweep-keys` and `prune-access-events` daily. Re-running it updates the rate of an existing schedule.
 - The two 5 minute sweeps are safety nets for stuck work, so the worker skips them without touching the database unless some other query ran since the last sweep settled, or an hour passed. A skipped sweep still deletes its queue message.
 - Scheduled sends and undo windows do not depend on the sweeps: each one is a delayed queue message.
 

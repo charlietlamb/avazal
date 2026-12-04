@@ -1,6 +1,6 @@
-# Avazal core
+# Avazal
 
-A clean Avazal platform scaffold. It contains the shared database, authentication, organizations, email, typed API boundary, dashboard shell, and landing page.
+This repository contains Avazal Workspace (web, desktop, and API) and the Ledger MVP. The current Workspace web app owns the signed-in root, and Ledger has a separate web app in this checkout. The [Ledger plan](docs/ledger/plan.md) moves both surfaces into one web app, with Ledger at `/` and Workspace at `/w`. The Workspace and Ledger APIs remain separate.
 
 ## Setup
 
@@ -45,9 +45,9 @@ The API and MCP docs live in `apps/docs` and are served at https://docs.avazal.c
 
 ## Tests
 
-`bun run test` runs unit tests. `bun run test:integration` starts Postgres and LocalStack from `docker-compose.yml`, runs every `*.integration.test.ts` file, and fails if any test database or queue is left behind.
+`bun run test` runs unit tests. `bun run test:integration` runs the integration tests against isolated databases and queues and checks for leaks. The test helpers can start private Postgres and moto; a Compose stack is also supported. See the [cloud E2E runbook](docs/development/cloud-e2e.md) for tooling and setup.
 
-`bun run test:e2e` runs the Playwright suite in `apps/web/e2e` against a throwaway stack. `stack.sh` creates its own database and queues, starts the server on 127.0.0.1:3073 and the web app on 127.0.0.1:3075 with the dev sandbox on, signs in with "Use test org", and tears everything down afterwards. It needs Postgres and LocalStack running (`bun run db:up`) plus `psql` and the AWS CLI. Override the ports with `E2E_SERVER_PORT` and `E2E_WEB_PORT`, and keep the database with `E2E_KEEP_DB=1 E2E_RUN=<name>`. Pass Playwright flags after `--`, for example `bun run test:e2e -- specs/03-comparison.spec.ts`.
+`bun run test:e2e` runs the Playwright suite against a throwaway Workspace stack. The stack chooses free ports for the API and web app, enables the dev sandbox, and tears down after the run. Override the ports with `E2E_SERVER_PORT` and `E2E_WEB_PORT`, or keep the test database with `E2E_KEEP_DB=1 E2E_RUN=<name>`. Pass Playwright arguments directly, for example `bun run test:e2e 01-sign-in.spec.ts --workers=1`.
 
 The layout specs (`10-layout-shift` to `13-perf-budgets`) guard against layout shift and slow transitions. They record `layout-shift` entries and fail on any score above 0, hold API responses so skeletons can be compared box for box with the loaded page, track element positions every animation frame through thread open and message expand, and check render budgets. The budgets are 1.5 times the baselines measured against `vite dev`, which runs about three times slower than a production build.
 

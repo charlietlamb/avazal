@@ -11,13 +11,6 @@ const strict = { parseOptions: { onExcessProperty: "error" } } as const;
 
 const SlackDm = Schema.Struct({ slackDm: Schema.Boolean }).annotations(strict);
 
-export const SETTING_SECTIONS = [
-  "drafting",
-  "availability",
-  "calendars",
-  "assistant",
-] as const;
-
 const Assistant = Schema.Struct({
   reactionSignals: ReactionSignals,
   defaultAgent: Schema.NullOr(DefaultAgent),

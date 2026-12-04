@@ -6,7 +6,6 @@
     // not hand-authored app code — exclude from lint/format.
     "includes": [
       "!packages/ui/src/components/ui",
-      "!packages/ui/src/components/blocks",
       "!packages/ui/src/hooks",
       "!packages/db/drizzle/meta",
       "!packages/ledger/drizzle-ledger/meta",

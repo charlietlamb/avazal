@@ -11,7 +11,10 @@ The pull-request icon in the tab bar sends a teammate's request to `POST /v1/cha
    - `HOPLITE_CHANGE_REQUESTS_KEY`: the service-account key.
    - `HOPLITE_CHANGE_REQUESTS_PROJECT_ID`: the id of the project from step 1 (`proj_29fa6b6f4dd84cc9898bbf6ef7075ed5`).
 5. Branch protection on `main`: one required review.
-6. After this deploys, remove the old Claude routine "Avazal change requests" at claude.ai/code/routines and delete `CLAUDE_ROUTINE_TOKEN` and `CLAUDE_ROUTINE_ID` from Infisical. `infra/deploy-server.sh` keeps every secret reference the App Runner service already has, so remove both from the service's runtime secrets before deleting them from Parameter Store or Secrets Manager.
+
+### Historical Claude routine migration
+
+The old "Avazal change requests" routine and its `CLAUDE_ROUTINE_TOKEN` and `CLAUDE_ROUTINE_ID` keys are no longer used by the app. If a legacy installation still holds these keys, remove their App Runner runtime secret references before deleting the old secret entries: `infra/deploy-server.sh` preserves existing references. Fresh setups do not need this step.
 
 New parameters under `/avazal/server/core/` are attached on the next deploy, so create them before deploying.
 

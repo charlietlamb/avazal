@@ -4,7 +4,7 @@
 
 ## Skills
 
-Read the matching skill in `.claude/skills` before writing code:
+Read the matching skill in `.agents/skills` or `.claude/skills` before writing code:
 
 - `effect` and `effect-composition` for anything Effect: services, layers, schemas, config, HTTP, tests.
 - `code-standards` for file structure, size and naming in every TypeScript file.
@@ -35,4 +35,4 @@ bun run knip
 bun run test
 ```
 
-Integration tests (`*.integration.test.ts`) need Docker; skip them only when Docker isn't available, and say so in the PR.
+Run integration tests with `bun run test:integration`. The harness can start private PostgreSQL and moto without Docker.

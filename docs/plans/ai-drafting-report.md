@@ -1,5 +1,7 @@
 # AI classification, labels, and drafting report
 
+> Historical Workspace rollout evidence, not an active roadmap. See the [Ledger plan](../ledger/plan.md) for current product scope.
+
 Evidence for AI-1, AI-2, and AI-3 from `docs/plans/ai-drafting.md`. The three changes landed as commits on top of the Gmail sync stack instead of pull requests, then merged into `main`. Every requirement below names the test, eval row, or screenshot that proves it. Screenshots live in `docs/plans/media/ai/`.
 
 ## Scorecards
@@ -128,7 +130,7 @@ The real server and web app ran locally against the Gmail fake, with live Jev an
 - A reply always names its draft. The server claims the draft before sending, never retries a Gmail send, and refuses a Stale draft until Update draft or Keep.
 - Reply-all excludes only the owner's primary address. Send-as aliases are not excluded yet, which is in `TODO.md`.
 - Temperature cannot be lowered for `claude-haiku-5-5`, which rejects the parameter, so draft variance is handled in the prompt and the check.
-- The UI was built on the live inbox from the mail stack in the Paper visual language, borrowing structure and copy from the unmerged `feat/mail-ui` branch. The two still need reconciling, which is in `TODO.md`.
+- The UI was built on the live inbox from the mail stack in the Paper visual language, borrowing structure and copy from the unmerged `feat/mail-ui` branch. That unmerged branch is historical reference only.
 
 ## What could not run
 

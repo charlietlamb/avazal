@@ -1,6 +1,8 @@
 # Mail sending plan
 
-Every email Avazal sends leaves through one outbox, exactly once, with a five-second undo, typed recipients, and errors the user can act on. Compose and AI reply drafts stop sending inline from the HTTP request and enqueue instead. The PRs land in order as SEND-0 to SEND-6 on `feat/mail-send`. Deferred work goes to `TODO.md`.
+> Historical Workspace implementation plan. See the [Ledger plan](../ledger/plan.md) for current product scope.
+
+Every email Avazal sends leaves through one outbox, exactly once, with a five-second undo, typed recipients, and errors the user can act on. Compose and AI reply drafts stop sending inline from the HTTP request and enqueue instead. The PRs land in order as SEND-0 to SEND-6 on `feat/mail-send`.
 
 ## How to read this
 
@@ -80,7 +82,7 @@ No behaviour change. The new types and encoder replace the old ones under the ex
 - [x] Storage is an S3 bucket behind an `AttachmentStore` service with a LocalStack bucket for dev and tests. Uploads use presigned PUT URLs scoped to the organization, with a 25 MB per-message cap enforced on enqueue.
 - [x] `OutgoingEmail.attachments` is `{ key, filename, contentType, size }`. `mime.ts` emits `multipart/mixed` with base64 parts and RFC 2231 filenames.
 - [x] Gmail sends over 5 MB use the `upload/gmail/v1/users/me/messages/send?uploadType=multipart` endpoint. Evidence, adapter test against `gmail-fake` with a 10 MB file.
-- [x] Forwarding includes the original attachments by reference without re-uploading when the provider supports it, otherwise copies them through the store. The app has no forward UI yet, so this ships as `ForwardAttachments.collect` with tests; the UI is in `TODO.md`.
+- [x] Forwarding includes the original attachments by reference without re-uploading when the provider supports it, otherwise copies them through the store. At the time this shipped as `ForwardAttachments.collect` with tests, before the forward UI.
 - [x] Compose gets drag and drop and an attach button with progress, removal, and size errors. The Paper-first step is dropped, per the user; the From picker and attachments are built straight in the app.
 
 ## Workspace domain check (SEND-6)

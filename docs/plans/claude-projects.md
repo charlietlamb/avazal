@@ -1,5 +1,7 @@
 # Claude captains: design
 
+> Unshipped Workspace proposal. This is not part of the Ledger MVP. See the [Ledger plan](../ledger/plan.md) for current product scope.
+
 Status: design only, written 2026-12-02 (round 3). Nothing is built. The owner picks before anything ships. Rounds 1 and 2 ([#1152](https://github.com/charlietlamb/avazal/pull/1152), [#1155](https://github.com/charlietlamb/avazal/pull/1155)) asked how to list or reach claude.ai Projects. This round starts again from the need, and replaces both. Their evidence is kept, in short, under [Evidence](#evidence).
 
 Every claim is marked **[V]** (verified in code or in a vendor's own docs, fetched 2026-12-02) or **[I]** (inferred, not checked).

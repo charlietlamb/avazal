@@ -59,7 +59,7 @@
       "outputs": []
     },
     "//#typecheck:scripts": {
-      "inputs": ["scripts/**/*.ts", "infra/**/*.ts", "tsconfig*.json"],
+      "inputs": ["scripts/**/*.ts", "tsconfig*.json"],
       "outputs": []
     },
     "@avazal/web#typecheck": {

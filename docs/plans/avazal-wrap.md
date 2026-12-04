@@ -1,5 +1,7 @@
 # Avazal wrap: build plan
 
+> Superseded as the product roadmap. Keep this for the original Workspace design and rollout; it does not define Ledger scope. See the [Ledger plan](../ledger/plan.md) for current product scope.
+
 How we get from today's app to the 67 boards on the Paper page "Avazal wrap" (Charlie 2): Slack, Email and Calendar in one shell, with Slack at the parity the public API allows. Feature-level coverage lives in `slack-parity.md`; the Slack sync engine, schema and v1 build order live in `slack-v1.md`, `slack-surface.md` and `slack-validation.md`. This doc orders the work and settles the live layer (presence, typing, read state).
 
 ## 1. The live layer

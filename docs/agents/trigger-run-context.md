@@ -1,8 +1,8 @@
-# What a trigger run's agent is told
+# What a Workspace trigger run's agent is told
 
-> Workspace doc. What a ledger run is told is in the [ledger plan](../ledger/plan.md) §11 "The agent action".
+> For Ledger runs, see [Ledger plan §11, “The agent action”](../ledger/plan.md).
 
-Everything Avazal passes to a coding agent when a trigger starts a run, in the order the agent sees it. Keep this page in step with the source files named in each section.
+Everything Avazal passes to a coding agent when a Workspace trigger starts a run, in the order the agent sees it. Keep this page in step with the source files named in each section.
 
 ## 1. System prompt (set once per agent, not per run)
 

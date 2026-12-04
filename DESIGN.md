@@ -1,8 +1,8 @@
 # Avazal design system
 
-The web app's visual rules. Every rule names the file that implements it. Change the file and this document together.
+The web app's visual rules. Every rule names the file that implements it. Change the file and this document together. The Paper references below describe Workspace surfaces. For the Ledger dashboard, use Paper’s “Avazal · Ledger” boards and the [one-site plan](docs/ledger/plan.md#15-the-web-app-status-and-the-api-swap).
 
-Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Screen 15, "Settings · Sending health", is the reference for settings. "Contact chips · 5 iterations" holds the chip decision. The mail app's v1 screens live on page "Avazal layout" and are matched pixel for pixel by `bun run --cwd apps/web design:parity` (see `docs/plans/pixel-perfect.md`). Their data comes from one dataset (`docs/plans/pixel-perfect-dataset.md`), rendered at `/dev/mail?state=design`. The shell and navigation (rail, account and pause menus, tab bar and tab menus, titlebar, ⌘K, toasts) follow Paper file "Charlie 2", page "Avazal run", R01–R09, specified value by value in `docs/design/shell-nav-spec.md`. The chat sidebar (section 2) is in `docs/design/sidebar-spec.md`, the chat home screens (section 3: Activity, Threads, Drafts & sent, Channel files, Huddles, Later, Search, Directory) in `docs/design/home-screens-spec.md`, and the conversation (section 4: header, tabs, stream) in `docs/design/conversation-spec.md`.
+Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Workspace preferences follow the [preferences spec](docs/design/preferences-spec.md). "Contact chips · 5 iterations" holds the chip decision. The mail app's v1 screens live on page "Avazal layout" and are matched pixel for pixel by `bun run --cwd apps/web design:parity` (see `docs/plans/pixel-perfect.md`). Their data comes from one dataset (`docs/plans/pixel-perfect-dataset.md`), rendered at `/dev/mail?state=design`. The shell and navigation (rail, account and pause menus, tab bar and tab menus, titlebar, ⌘K, toasts) follow Paper file "Charlie 2", page "Avazal run", R01–R09, specified value by value in `docs/design/shell-nav-spec.md`. The chat sidebar (section 2) is in `docs/design/sidebar-spec.md`, the chat home screens (section 3: Activity, Threads, Drafts & sent, Channel files, Huddles, Later, Search, Directory) in `docs/design/home-screens-spec.md`, and the conversation (section 4: header, tabs, stream) in `docs/design/conversation-spec.md`.
 
 ## Principles
 
@@ -426,25 +426,15 @@ Avatars show one initial at every size (`packages/ui/src/lib/text/initials.ts`),
 
 ### People
 
-The sidebar's People section is described under App shell. Clicking an avatar there opens the contact card.
-
-Right side panels use `SidePanel` (`packages/ui/src/components/side-panel/side-panel.tsx`, parts in `components/side-panel/`): `SidePanel` (`open`, `onClose`, `initialFocus`) is the 360px `raised` right sheet with `shadow-menu`, `rounded-panel` and the scrim backdrop; `SidePanel.Header` is the 48px `border` header, `SidePanel.Title` the 13px medium `ink` title, `SidePanel.Close label` the `<Kbd>esc</Kbd>` close button and `SidePanel.Description` the screen-reader description. `SheetContent` draws no close button of its own. The contact card (`apps/web/src/contacts/contact-card.tsx`) and the shortcuts sheet are side panels. The contact card has a 40px avatar beside the name, "Title · Company" and the address, then 13px fact lines (reply speed, last met, next meeting), `line` Pin and `quiet` Hide buttons at `mail-sm`, and 30px recent-thread rows that open the thread. While loading it renders placeholder data inside `SkeletonScope`.
-
-### Record strip
-
-`apps/web/src/components/settings/sending-health/record-strip.tsx`. One DNS record on one line: `rounded-control` bordered strip, monospace type (32px, faint), host and value, and a copy button for the value (`packages/ui/src/components/buttons/copy-button.tsx`, `inline` size). It wraps on narrow screens.
-
-A fix (`apps/web/src/components/settings/sending-health/health-fix.tsx`) is a 12px instruction above its record strip. Rows with a fix open in place behind a caret; the first row that needs action starts open.
+Workspace detail panes use the frame for their surface (for example, the conversation profile pane in chat). Match the corresponding Paper board and [side-panes spec](docs/design/side-panes-spec.md) rather than treating the panes as one generic sheet.
 
 ### Disclosure
 
-`packages/ui/src/components/disclosure.tsx` on Base UI Collapsible. `DisclosurePanel` animates its height over `reveal` (200ms, none under reduced motion); carets rotate with it on `reveal`. An `in_progress` task status spins (`SPIN`). Lane toggles such as "1 suppressed" use `DisclosureTrigger` with their own text (`health-item-row.tsx`).
+`packages/ui/src/components/disclosure.tsx` on Base UI Collapsible. `DisclosurePanel` animates its height over `reveal` (200ms, none under reduced motion); carets rotate with it on `reveal`. An `in_progress` task status spins (`SPIN`).
 
 ### Progress
 
-The warm-up meter (`apps/web/src/components/settings/sending-health/warm-up-row.tsx`) is a 248px block: a caption and an "N of M" count above a 4px `selected` track with an `ink-secondary` fill, drawn with `scaleX` so it never reflows.
-
-Every thin progress bar is `ProgressTrack` (`packages/ui/src/components/media/progress-track.tsx`): it takes a 0–1 `value`, clamps it, and draws the fill with `scaleX` so it never reflows. Callers pass the track's height, radius and colour as `className` and the fill's colour and transition as `fillClassName`: the chat sync bar, the compose attachment upload bar and the warm-up meter use it. A bar with no track, such as the file chip's bottom edge, uses `progressScale` from `packages/ui/src/lib/progress-scale.ts` directly.
+Every thin progress bar is `ProgressTrack` (`packages/ui/src/components/media/progress-track.tsx`): it takes a 0–1 `value`, clamps it, and draws the fill with `scaleX` so it never reflows. Callers pass the track's height, radius and colour as `className` and the fill's colour and transition as `fillClassName`: the chat sync bar and compose attachment upload bar use it. A bar with no track, such as the file chip's bottom edge, uses `progressScale` from `packages/ui/src/lib/progress-scale.ts` directly.
 
 ### Empty states
 

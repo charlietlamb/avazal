@@ -1,10 +1,10 @@
 # Canvas live sync
 
-Status: PR 1 built on 5 November 2026: block-level auto-sync, live Slack refresh, sync status, Slack people, Editing in Slack and Restore. PR 2 (Yjs, Avazal carets and presence) is next. The original research follows.
+Status: PR 1 built on 5 November 2026: block-level auto-sync, live Slack refresh, sync status, Slack people, Editing in Slack and Restore. PR 2 (Yjs, Avazal carets and presence) is next. The original research follows. For current refresh behavior, see [Canvas loading](../development/canvas-loading.md).
 
 Goal: remove "Publish to Slack". Edits in Avazal reach Slack on their own, edits in Slack reach Avazal within seconds, and people can see who else is working in a canvas.
 
-## How it works today
+## Baseline before PR 1
 
 | Piece | Where | Behaviour |
 | - | - | - |

@@ -9,7 +9,7 @@ End-to-end checks run from cloud agent sessions (Claude Code on the web, Cursor 
 | T0 static | `check`, `typecheck`, unit tests | `bun run check`, `bun run typecheck`, `bun run test` | Anywhere | None | Registry only |
 | T1 hermetic | Web specs, Electron specs, integration tests on a private Postgres and moto | `bun run test:e2e`, `bun run test:e2e:desktop`, `bun run test:integration` | Any Linux or macOS box | None | Loopback only, enforced |
 | T2 contract | Gmail, Calendar and Slack fakes compared with the real APIs, decoded with the app's schemas | `bun run test:contract` | Claude Code cloud | `dev/e2e` | googleapis.com, slack.com |
-| T3 real Slack | Avazal QA against `avazal.slack.com` | Not built yet, see Blockers | | `dev/e2e` | slack.com |
+| T3 real Slack | Avazal QA against `avazal.slack.com` | `bun run test:real-slack` | Local desktop QA or supported cloud runner | `dev/e2e` | slack.com |
 | T4 macOS | Visible Electron on a Namespace macOS Devbox | `node scripts/e2e/mac.ts [specs]` | Any box with the `dev/e2e` secrets | `dev/e2e` | Namespace APIs |
 
 ## Starting a session

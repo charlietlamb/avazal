@@ -1,8 +1,10 @@
 # Gmail sync engine plan
 
+> Historical Workspace rollout plan. See the [Ledger plan](../ledger/plan.md) for current product scope.
+
 Avazal users connect Gmail and see their inbox update within seconds of mail arriving. This plan builds that engine. Every Gmail change becomes an event in Postgres that the app, AI triage, and later lifecycle marketing consume. The rule the program enforces is that Gmail's history cursor is the only source of truth. Push notifications only wake the engine. The PRs land in order as MAIL-0, MAIL-1, MAIL-2, MAIL-3, MAIL-4, MAIL-5, MAIL-6, MAIL-7.
 
-> Status, 2026-10-20: MAIL-0 to MAIL-6 are on `main`. MAIL-7 (ECS Fargate) is not done and is tracked under Infra in `TODO.md`. The checkboxes below were never ticked during the build; treat them as the original brief, not as progress.
+> Status, 2026-10-20: MAIL-0 to MAIL-6 are on `main`. MAIL-7 proposed ECS Fargate; the Workspace now runs on App Runner. The checkboxes below were never ticked during the build; treat them as the original brief, not as progress.
 
 ## How to read this
 
