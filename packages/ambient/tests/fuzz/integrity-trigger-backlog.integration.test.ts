@@ -3,6 +3,7 @@ import { RunStore } from "@avazal/agents/repositories/run-store";
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { Database } from "@avazal/db/client";
 import { agentRun, triggerMatch } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { retryingEnqueue } from "@avazal/jobs/retry-enqueue";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { ANY } from "@avazal/schema/ambient/triggers/selection";
@@ -12,7 +13,6 @@ import {
 } from "@avazal/schema/ambient/triggers/trigger";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
-import { seedOrganization } from "@avazal/testing/fixtures";
 import { and, eq, isNull } from "drizzle-orm";
 import { Array as Arr, Effect, Exit, Layer, Option, Schema } from "effect";
 import {

@@ -7,13 +7,13 @@ import {
   mailMessage,
   mailThread,
 } from "@avazal/db/schema";
+import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
 import {
   isAutoSubmitted,
   MailMessages,
   MailThreads,
 } from "@avazal/mail/repositories/sealing/sealed-tables";
 import type { Attendee } from "@avazal/schema/calendar/calendar";
-import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { Contacts } from "../src/repositories/sealing/sealed-tables";

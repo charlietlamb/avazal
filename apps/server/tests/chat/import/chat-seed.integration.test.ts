@@ -7,10 +7,10 @@ import {
 import { ChatReads, ChatReadsLive } from "@avazal/chat/repositories/chat-reads";
 import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Option } from "effect";
 import { seedChat } from "../../../src/dev/seed/chat/seed-chat";
 

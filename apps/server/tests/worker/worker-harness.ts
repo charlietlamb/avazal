@@ -21,6 +21,7 @@ import {
   mailAccount,
   user,
 } from "@avazal/db/schema";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { TestDocumentContentStore } from "@avazal/documents/testing/testing";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
@@ -42,6 +43,7 @@ import {
 } from "@avazal/schema/mail/events";
 import { UserId } from "@avazal/schema/principal";
 import { scopesFor } from "@avazal/schema/providers/capability";
+import { loopbackOrigins } from "@avazal/schema/public/loopback-origins";
 import { SlackConfig } from "@avazal/slack/config";
 import {
   browserSession,
@@ -49,8 +51,6 @@ import {
   type Session,
   signUp,
 } from "@avazal/testing/auth-session";
-import { loopbackOrigins } from "@avazal/testing/public-origins";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Option, Redacted } from "effect";

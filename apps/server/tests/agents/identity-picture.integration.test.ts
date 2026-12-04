@@ -4,11 +4,11 @@ import {
   AgentIdentitiesLive,
 } from "@avazal/auth/repositories/agent-identities";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { personaOf, picturePath } from "@avazal/schema/agents/identity";
 import { DEFAULT_IDENTITY_SCOPES } from "@avazal/schema/agents/pick-identity";
 import { it } from "@avazal/testing/effect-test";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Option } from "effect";
 
 const TestLayer = AgentIdentitiesLive.pipe(

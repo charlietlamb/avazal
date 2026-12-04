@@ -1,9 +1,9 @@
 import { Database } from "@avazal/db/client";
 import { account, mailEvent } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { issueFakeToken } from "@avazal/fakes/gmail/auth/issue-token";
 import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
 import { MailAccountId } from "@avazal/schema/mail/events";
-import { seedOrganization } from "@avazal/testing/fixtures";
 import { asc, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { MailAccounts } from "../../src/repositories/accounts/mail-accounts";

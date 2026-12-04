@@ -7,7 +7,7 @@ import { TestAttachmentBucket } from "@avazal/mail/services/attachments/test-att
 import { TestOutboxQueueResources } from "@avazal/mail/services/outbox/test-outbox-queue";
 import { localstackUrl } from "@avazal/testing/aws/localstack";
 import { TestQueue, type TestQueueShape } from "@avazal/testing/aws/test-queue";
-import { adminQuery } from "@avazal/testing/test-database";
+import { adminQuery } from "@avazal/testing/test-database-config";
 import { ReceiveMessageCommand } from "@aws-sdk/client-sqs";
 import { Config, Effect, Redacted } from "effect";
 

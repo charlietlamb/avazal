@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
+import { seedMember } from "@avazal/db/testing/fixtures";
 import {
   type DocumentOperationId,
   DocumentRevisionId,
 } from "@avazal/schema/documents/documents";
 import type { PublishDocument } from "@avazal/schema/documents/sync";
-import { seedMember } from "@avazal/testing/fixtures";
 import { Effect, Either, Ref, Schema } from "effect";
 import { Documents } from "../../src/documents";
 import { DocumentSync } from "../../src/sync/document-sync";

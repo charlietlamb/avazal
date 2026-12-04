@@ -21,6 +21,7 @@
   "devDependencies": {
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
+    "drizzle-kit": "catalog:",
     "typescript": "catalog:"
   }
 }

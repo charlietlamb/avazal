@@ -7,10 +7,10 @@ import {
   session as sessionTable,
   user,
 } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { type Session, signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
-import { seedOrganization } from "@avazal/testing/fixtures";
 import { eq } from "drizzle-orm";
 import { Clock, Effect } from "effect";
 import { ApiHarness, apiClient } from "../api-client";

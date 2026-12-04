@@ -1,7 +1,4 @@
-import { Database, DatabaseLive } from "@avazal/db/client";
-import { migrationsFolder } from "@avazal/db/migrations";
 import { DatabaseConfig } from "@avazal/db-client/database-config";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Config, Effect, Layer, Redacted } from "effect";
 import { Client } from "pg";
 import { randomSuffix } from "./aws/localstack";
@@ -29,7 +26,7 @@ const databaseUrl = (adminUrl: string, name: string) => {
   return url.toString();
 };
 
-const TestDatabaseConfig = Layer.scoped(
+export const TestDatabaseConfig = Layer.scoped(
   DatabaseConfig,
   Effect.gen(function* () {
     const adminUrl = yield* adminDatabaseUrl;
@@ -41,15 +38,4 @@ const TestDatabaseConfig = Layer.scoped(
     );
     return { url: Redacted.make(databaseUrl(adminUrl, name)) };
   })
-);
-
-const Migrated = Layer.effectDiscard(
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(() => migrate(db, { migrationsFolder }))
-  )
-);
-
-export const TestDatabase = Migrated.pipe(
-  Layer.provideMerge(DatabaseLive),
-  Layer.provideMerge(TestDatabaseConfig)
 );

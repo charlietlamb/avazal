@@ -12,14 +12,14 @@ import { OrganizationDeletion } from "@avazal/auth/organizations/organization-de
 import { BillingOff } from "@avazal/billing/ports/billing";
 import { Database } from "@avazal/db/client";
 import { session as sessionTable } from "@avazal/db/schema";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { queriesSoFar } from "@avazal/db-client/database-activity";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
 import { OrganizationId, UserId } from "@avazal/schema/principal";
+import { loopbackOrigins } from "@avazal/schema/public/loopback-origins";
 import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
-import { loopbackOrigins } from "@avazal/testing/public-origins";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Option, Redacted, Schema } from "effect";
 
 const API_ORIGIN = "http://127.0.0.1:3003";

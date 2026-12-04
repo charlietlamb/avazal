@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import type { Level } from "@avazal/schema/access/level";
 import type { GuardedKind } from "@avazal/schema/access/object-ref";
 import { toConversationId } from "@avazal/schema/chat/ids";
 import type { Principal } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { type SQLWrapper, sql } from "drizzle-orm";
 import { Effect, Either, Layer, Option } from "effect";
 import { Access, AccessLive } from "../src/access";
