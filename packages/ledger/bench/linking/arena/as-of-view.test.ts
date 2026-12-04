@@ -42,8 +42,16 @@ test("a planted future event and a foreign-org event never reach the view, its l
     occurredAt: new Date(at(focal.occurredAt) + 3_600_000).toISOString(),
     text: focal.text,
   };
+  const backdated = {
+    ...sibling,
+    id: "evt_backdated",
+    subject: `${sibling.subject}-backdated`,
+    seq: focal.seq + 1,
+    occurredAt: new Date(at(focal.occurredAt) - 3_600_000).toISOString(),
+    text: focal.text,
+  };
   const view = asOfView(
-    [...world.inputs, future, { ...foreign, text: focal.text }],
+    [...world.inputs, future, backdated, { ...foreign, text: focal.text }],
     world.set.people,
     focal
   );
@@ -53,6 +61,7 @@ test("a planted future event and a foreign-org event never reach the view, its l
     ...view.workItems().flatMap(({ subjects }) => subjects),
   ]);
   expect(seen.has(future.subject)).toBe(false);
+  expect(seen.has(backdated.subject)).toBe(false);
   expect(seen.has(foreign.subject)).toBe(false);
   expect(
     view.links().every(({ at: linked }) => at(linked) <= at(view.at))

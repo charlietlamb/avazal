@@ -16,25 +16,31 @@ export interface ArenaRow {
   readonly ms: number;
 }
 
-const LEVELS = ["work", "exact"] as const;
+const LEVELS = ["exact", "work", "workFromExact"] as const;
 type Level = (typeof LEVELS)[number];
 
+interface LevelJudged {
+  readonly hit: number;
+  readonly n: number;
+  readonly points: readonly Point[];
+}
+
 interface Judged {
-  readonly abstained: boolean;
-  readonly gold: Record<Level, { readonly hit: number; readonly n: number }>;
-  readonly points: Record<Level, readonly Point[]>;
+  readonly levels: Record<Level, LevelJudged>;
   readonly slices: readonly string[];
 }
 
-const strongest = (decisions: readonly LinkDecision[]) =>
-  [
-    ...Map.groupBy(
-      decisions.filter(({ abstain }) => !abstain),
-      ({ level, target, relation }) => `${level}\n${target}\n${relation}`
-    ).values(),
-  ].flatMap((same) =>
-    same.sort((a, b) => b.confidence - a.confidence).slice(0, 1)
-  );
+const live = (decisions: readonly LinkDecision[], level: "work" | "exact") =>
+  decisions.filter((decision) => decision.level === level && !decision.abstain);
+
+const byKey = (
+  picks: readonly LinkDecision[],
+  keyOf: (pick: LinkDecision) => string
+) =>
+  [...Map.groupBy(picks, keyOf)].map(([key, same]) => ({
+    key,
+    p: Math.max(...same.map(({ confidence }) => confidence)),
+  }));
 
 const judge = (
   world: World,
@@ -46,72 +52,60 @@ const judge = (
     ({ fromSubject }) => fromSubject === focal.subject
   );
   const goldItems = new Set(gold.map(({ workItem }) => workItem));
-  const picks = strongest(decisions);
-  const exact = picks.filter(({ level }) => level === "exact");
-  const exactOk = (pick: LinkDecision) =>
-    gold.some(({ to, rel }) => to === pick.target && rel === pick.relation);
-  const sameWork = (target: string) =>
-    [...itemsOf(target)].some((item) => goldItems.has(item));
-  const workTargets = [...new Set(picks.map(({ target }) => target))];
+  const goldEdges = new Set(gold.map(({ to, rel }) => `${to}\n${rel}`));
+  const itemOf = ({ target }: LinkDecision) =>
+    [...itemsOf(target)].find((item) => goldItems.has(item)) ??
+    [...itemsOf(target)][0] ??
+    target;
+  const work = (picks: readonly LinkDecision[]): LevelJudged => {
+    const keys = byKey(picks, itemOf);
+    return {
+      n: goldItems.size,
+      hit: keys.filter(({ key }) => goldItems.has(key)).length,
+      points: keys.map(({ key, p }) => ({ p, ok: goldItems.has(key) })),
+    };
+  };
+  const exact = live(decisions, "exact");
+  const exactKeys = byKey(
+    exact,
+    ({ target, relation }) => `${target}\n${relation}`
+  );
   const id = identifierBearing(focal) ? "id-bearing" : "id-free";
   return {
-    abstained: picks.length === 0,
     slices: ["all", id, `${familyOf(focal)}|${id}`],
-    points: {
-      exact: exact.map((pick) => ({ p: pick.confidence, ok: exactOk(pick) })),
-      work: workTargets.map((target) => ({
-        p: Math.max(
-          ...picks
-            .filter((pick) => pick.target === target)
-            .map(({ confidence }) => confidence)
-        ),
-        ok: sameWork(target),
-      })),
-    },
-    gold: {
+    levels: {
       exact: {
-        n: gold.length,
-        hit: gold.filter(({ to, rel }) =>
-          exact.some((pick) => pick.target === to && pick.relation === rel)
-        ).length,
+        n: goldEdges.size,
+        hit: exactKeys.filter(({ key }) => goldEdges.has(key)).length,
+        points: exactKeys.map(({ key, p }) => ({ p, ok: goldEdges.has(key) })),
       },
-      work: {
-        n: goldItems.size,
-        hit: [...goldItems].filter((item) =>
-          workTargets.some((target) => itemsOf(target).has(item))
-        ).length,
-      },
+      work: work(live(decisions, "work")),
+      workFromExact: work(exact),
     },
   };
 };
 
 const levelReport = (judged: readonly Judged[], level: Level) => {
-  const points = judged.flatMap((row) => row.points[level]);
-  const gold = judged.reduce((sum, row) => sum + row.gold[level].n, 0);
-  const hit = judged.reduce((sum, row) => sum + row.gold[level].hit, 0);
+  const rows = judged.map((row) => row.levels[level]);
+  const points = rows.flatMap((row) => row.points);
+  const gold = rows.reduce((sum, row) => sum + row.n, 0);
+  const controls = rows.filter((row) => row.n === 0);
   const bar = boundBar(points);
   return {
     picks: points.length,
     precision: ratio(points.filter(({ ok }) => ok).length, points.length),
-    recall: ratio(hit, gold),
+    recall: ratio(
+      rows.reduce((sum, row) => sum + row.hit, 0),
+      gold
+    ),
     gold,
+    negativeControls: controls.length,
+    abstainAccuracy: ratio(
+      controls.filter((row) => row.points.length === 0).length,
+      controls.length
+    ),
     ece: calibration(points.map(({ p, ok }) => ({ p, label: ok }))).ece,
     boundBar: bar && { bar: bar.bar, n: bar.n, lower: bar.lower },
-  };
-};
-
-const sliceReport = (judged: readonly Judged[]) => {
-  const negatives = judged.filter(({ gold }) => gold.exact.n === 0);
-  return {
-    focals: judged.length,
-    negativeControls: negatives.length,
-    abstainAccuracy: ratio(
-      negatives.filter(({ abstained }) => abstained).length,
-      negatives.length
-    ),
-    ...Object.fromEntries(
-      LEVELS.map((level) => [level, levelReport(judged, level)])
-    ),
   };
 };
 
@@ -143,7 +137,18 @@ export const scoreArena = (
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([slice, entries]) => [
           slice,
-          sliceReport(entries.map(([, row]) => row)),
+          {
+            focals: entries.length,
+            ...Object.fromEntries(
+              LEVELS.map((level) => [
+                level,
+                levelReport(
+                  entries.map(([, row]) => row),
+                  level
+                ),
+              ])
+            ),
+          },
         ])
     ),
   };

@@ -64,7 +64,7 @@ export const asOfView = (
   return Object.freeze({
     at: focal.occurredAt,
     orgId: focal.organizationId,
-    focal: events.find(({ subject }) => subject === focal.subject) ?? focal,
+    focal: events.find(({ id }) => id === focal.id) ?? focal,
     events,
     members: orgMembers,
     links: () => structured().links,

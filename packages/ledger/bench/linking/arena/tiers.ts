@@ -1,4 +1,5 @@
 import type { LinkInput } from "../../../src/links/link-input";
+
 import { scenarioFamily } from "../corpora/synthetic/scenarios";
 import { type World, worldOf } from "../corpus";
 import { isSlack } from "../paired-context";
@@ -40,19 +41,28 @@ const loaders: Partial<Record<Tier, (split: ArenaSplit) => Promise<Arena>>> = {
     });
   },
   L4: async (split) => {
-    const world = worldOf(
+    const full = worldOf(
       await (await import("../corpora/avazal/corpus")).avazalCorpus()
     );
-    const slack = world.inputs.filter(
-      (input) => isSlack(input) && world.truth.splitOf(input.subject) === split
-    );
+    const inSplit = (subject: string) => {
+      const of = full.truth.splitOf(subject);
+      return of === undefined || of === split;
+    };
+    const world = {
+      ...full,
+      inputs: full.inputs.filter(({ subject }) => inSplit(subject)),
+      truth: {
+        ...full.truth,
+        links: full.truth.links.filter(({ source }) => inSplit(source)),
+      },
+    };
+    const labelled = ({ subject }: LinkInput) =>
+      world.truth.splitOf(subject) === split;
     return {
       world,
       focals: [
-        ...slack,
-        ...githubSources(world).filter(
-          ({ subject }) => world.truth.splitOf(subject) === split
-        ),
+        ...world.inputs.filter((input) => isSlack(input) && labelled(input)),
+        ...githubSources(world).filter(labelled),
       ],
       familyOf: () => "avazal-history",
     };

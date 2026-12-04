@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { Duration, Effect, Schema } from "effect";
 import { type JudgeDecision, LinkJudge } from "../../../src/links/judge";
+import { identifierBearing } from "../paired-context";
 import { asOfView } from "./as-of-view";
-import { baseline } from "./baseline";
 import type { JevClient, LinkApproach } from "./contract";
 import { memoEmbedder } from "./embedder";
 import {
@@ -24,29 +24,40 @@ const arg = (name: string) => {
   const at = process.argv.indexOf(`--${name}`);
   return at === -1 ? undefined : process.argv[at + 1];
 };
+const Slug = Schema.String.pipe(Schema.pattern(/^[a-z0-9-]+$/u));
 const {
   approach: slug,
+  variant,
   tier,
   split,
 } = Schema.decodeUnknownSync(
   Schema.Struct({
-    approach: Schema.String.pipe(Schema.pattern(/^[a-z0-9-]+$/u)),
+    approach: Slug,
+    variant: Schema.optional(Slug),
     tier: Schema.Literal(...TIERS),
     split: Schema.Literal(...SPLITS),
   })
-)({ approach: arg("approach"), tier: arg("tier"), split: arg("split") });
+)({
+  approach: arg("approach"),
+  variant: arg("variant"),
+  tier: arg("tier"),
+  split: arg("split"),
+});
 const dry = process.argv.includes("--dry");
+const run = variant ? `${slug}.${variant}` : slug;
 
 const loadApproach = async (): Promise<LinkApproach> => {
-  if (slug === "baseline") {
-    return baseline;
-  }
-  const loaded: Partial<LinkApproach> = (
-    await import(`../approaches/${slug}/index.ts`)
-  ).default;
+  const module: {
+    readonly default?: Partial<LinkApproach>;
+    readonly variants?: Readonly<Record<string, Partial<LinkApproach>>>;
+  } =
+    slug === "baseline"
+      ? { default: (await import("./baseline")).baseline }
+      : await import(`../approaches/${slug}/index.ts`);
+  const loaded = variant ? module.variants?.[variant] : module.default;
   if (typeof loaded?.decide !== "function") {
     throw new Error(
-      `bench/linking/approaches/${slug}/index.ts must default-export a LinkApproach`
+      `bench/linking/approaches/${slug}/index.ts must export ${variant ? `variants["${variant}"]` : "a default"} LinkApproach`
     );
   }
   return loaded as LinkApproach;
@@ -107,12 +118,19 @@ const result = {
   split,
   mode,
   score: scoreArena(world, familyOf, rows),
-  failures: rows.flatMap(({ focal, failure }) =>
-    failure ? [{ focal: focal.subject, failure }] : []
-  ),
+  rows: rows.map(({ focal, decisions, calls, ms, failure }) => ({
+    focal: focal.subject,
+    id: focal.id,
+    family: familyOf(focal),
+    idBearing: identifierBearing(focal),
+    decisions,
+    jevCalls: calls.length,
+    ms,
+    ...(failure ? { failure } : {}),
+  })),
 };
 const text = `${JSON.stringify(result, null, 1)}\n`;
-const path = `${RESULTS}/${slug}-${tier}-${split}-${mode}.json`;
+const path = `${RESULTS}/${run}-${tier}-${split}-${mode}.json`;
 mkdirSync(RESULTS, { recursive: true });
 writeFileSync(path, text);
 await Effect.runPromise(
@@ -121,6 +139,7 @@ await Effect.runPromise(
     corpus: `arena-${tier}`,
     split,
     approach: slug,
+    ...(variant ? { variant } : {}),
     version: approach.version,
     mode,
     head: execFileSync("git", ["rev-parse", "HEAD"], {
