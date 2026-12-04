@@ -118,8 +118,11 @@ export const appendLinks = (
       await projectPairs(
         tx,
         orgId,
-        fresh.map(({ assertion }) => [assertion.from, assertion.to] as const),
-        seq
+        fresh.map(({ assertion: { from, to } }, index) => ({
+          from,
+          to,
+          seq: seqs[index] ?? seq,
+        }))
       );
     }
     const written = writtenOf(isFresh, seqs);

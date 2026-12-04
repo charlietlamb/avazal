@@ -315,7 +315,7 @@ it.layer(TestLedger)("ledger journal", (test) => {
   test.effect("keeps the hand-written range constraints", () =>
     Effect.gen(function* () {
       const found = yield* rows<{ name: string }>(
-        sql`select conname as name from pg_constraint where connamespace = 'ledger'::regnamespace and (contype = 'x' or pg_get_constraintdef(oid) like '%until_seq > seq%') order by conname`
+        sql`select conname as name from pg_constraint where connamespace = 'ledger'::regnamespace and (contype = 'x' or pg_get_constraintdef(oid) ~ 'until_seq >=? seq') order by conname`
       );
       expect(found.map(({ name }) => name)).toEqual([
         "current_versions_range_check",

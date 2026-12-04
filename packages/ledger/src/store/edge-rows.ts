@@ -1,10 +1,11 @@
 import { sql } from "drizzle-orm";
 import { Schema } from "effect";
-import { Nullable } from "../../store/event-columns";
-import type { LedgerTx } from "../../store/ledger-db";
-import { byteaArray } from "../../store/pg-array";
-import { rowsOf } from "../../store/store-call";
-import type { ViewEdge } from "../current-view";
+import { edges } from "../db/tables/edges";
+import { isHumanTier, LinkTier } from "../schema/tier";
+import { Nullable } from "./event-columns";
+import type { LedgerTx } from "./ledger-db";
+import { byteaArray, int8Array } from "./pg-array";
+import { rowsOf } from "./store-call";
 
 export const EdgeRow = Schema.Struct({
   key: Schema.String,
@@ -12,7 +13,7 @@ export const EdgeRow = Schema.Struct({
   to: Schema.String,
   rel: Schema.String,
   relClass: Schema.String,
-  tier: Schema.String,
+  tier: LinkTier,
   confidence: Nullable(Schema.Number),
   origin: Schema.Literal("envelope", "log"),
   basis: Schema.String,
@@ -20,14 +21,26 @@ export const EdgeRow = Schema.Struct({
 });
 export type EdgeRow = typeof EdgeRow.Type;
 
+export interface EdgeRange {
+  readonly edge: EdgeRow;
+  readonly seq: number;
+  readonly untilSeq?: number;
+}
+
+export interface EdgeClose {
+  readonly at: number;
+  readonly key: string;
+}
+
 const EDGE_COLUMNS = sql`encode(g.key, 'hex') as key, g.from_ref as "from", g.to_ref as "to",
   g.rel, g.rel_class as "relClass", g.tier, g.confidence, g.origin, g.basis, g.event_id as "eventId"`;
 
+const hexBytes = (key: string) => Buffer.from(key, "hex");
+
+const keysOf = (keys: readonly string[]) => byteaArray(keys.map(hexBytes));
+
 const byKey = (rows: readonly EdgeRow[]) =>
   new Map(rows.map((row) => [row.key, row]));
-
-export const keysOf = (keys: readonly string[]) =>
-  byteaArray(keys.map((key) => Buffer.from(key, "hex")));
 
 export const currentEdges = async (
   tx: LedgerTx,
@@ -53,24 +66,19 @@ export const envelopeClaims = async (
   return byKey(rowsOf(EdgeRow)(rows));
 };
 
-const logEdge = (view: ViewEdge): EdgeRow => ({
-  key: view.key,
-  from: view.from,
-  to: view.to,
-  rel: view.rel,
-  relClass: view.relClass,
-  tier: view.tier,
-  confidence: view.confidence,
-  origin: "log",
-  basis: view.basis,
-  eventId: undefined,
-});
+const rank = (edge: EdgeRow) => {
+  if (isHumanTier(edge.tier)) {
+    return 2;
+  }
+  return edge.origin === "envelope" ? 1 : 0;
+};
 
-export const winner = (
-  view: ViewEdge | undefined,
-  claim: EdgeRow | undefined
-): EdgeRow | undefined =>
-  view?.decided ? logEdge(view) : (claim ?? (view && logEdge(view)));
+export const winner = (...candidates: readonly (EdgeRow | undefined)[]) =>
+  candidates.reduce<EdgeRow | undefined>(
+    (best, edge) =>
+      edge && (best === undefined || rank(edge) > rank(best)) ? edge : best,
+    undefined
+  );
 
 export const sameEdge = (left?: EdgeRow, right?: EdgeRow) =>
   left?.origin === right?.origin &&
@@ -78,3 +86,30 @@ export const sameEdge = (left?: EdgeRow, right?: EdgeRow) =>
   left?.confidence === right?.confidence &&
   left?.basis === right?.basis &&
   left?.eventId === right?.eventId;
+
+export const writeRanges = async (
+  tx: LedgerTx,
+  orgId: string,
+  closes: readonly EdgeClose[],
+  opens: readonly EdgeRange[]
+) => {
+  if (closes.length > 0) {
+    await tx.execute(sql`
+      update ledger.edges g set until_seq = c.at
+      from unnest(${keysOf(closes.map(({ key }) => key))}, ${int8Array(closes.map(({ at }) => at))}) as c(key, at)
+      where g.org_id = ${orgId} and g.key = c.key and g.until_seq is null`);
+  }
+  if (opens.length > 0) {
+    await tx.insert(edges).values(
+      opens.map(({ edge: { key, from, to, ...edge }, seq, untilSeq }) => ({
+        ...edge,
+        orgId,
+        key: hexBytes(key),
+        fromRef: from,
+        toRef: to,
+        seq,
+        untilSeq,
+      }))
+    );
+  }
+};
