@@ -1,5 +1,6 @@
 import type { ChainRef, RefBasis } from "@/api/contract/chain";
 import { found, type Handlers } from "@/api/mock/handler";
+import { CHAIN_PARTICIPANTS } from "@/api/mock/seed/chains";
 
 const BASIS: Readonly<Record<string, RefBasis>> = {
   fixes: "verified",
@@ -40,6 +41,12 @@ export const chainHandlers = {
           basis: BASIS[ref.rel] ?? "asserted",
         }))
     );
-    return { ...summary, items, refs, truncated: false };
+    return {
+      ...summary,
+      people: CHAIN_PARTICIPANTS[summary.id] ?? summary.people,
+      items,
+      refs,
+      truncated: false,
+    };
   },
 } satisfies Partial<Handlers>;

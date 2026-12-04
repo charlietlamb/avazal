@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Panel } from "@/components/panel/panel";
+import { MembersPage } from "@/features/settings/members/members-page";
+import { invitesOptions, membersOptions } from "@/queries/settings-queries";
 
 export const Route = createFileRoute("/settings/members")({
-  component: () => (
-    <Panel>
-      <Panel.Header>
-        <Panel.Title>members</Panel.Title>
-      </Panel.Header>
-    </Panel>
-  ),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(membersOptions()),
+      context.queryClient.ensureQueryData(invitesOptions()),
+    ]),
+  component: MembersPage,
 });

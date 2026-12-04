@@ -1,6 +1,6 @@
 import type { SourceKind } from "@/api/contract/source";
 
-export type PersonId = `per_${string}`;
+type PersonId = `per_${string}`;
 
 export interface PersonRef {
   readonly id: PersonId;

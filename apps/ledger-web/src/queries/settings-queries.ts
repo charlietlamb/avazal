@@ -2,7 +2,7 @@ import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import type { InputOf } from "@/api/contract/operations";
 import { ledger } from "@/api/ledger";
 
-export const settingsKeys = {
+const settingsKeys = {
   session: ["session"] as const,
   workspace: ["workspace"] as const,
   members: ["members"] as const,

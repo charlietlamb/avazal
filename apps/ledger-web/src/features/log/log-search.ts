@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { EventsSearchInput } from "@/api/contract/operations";
 
 const SOURCE_KINDS = [
   "slack",
@@ -24,3 +25,12 @@ export const logSearchSchema = z.object({
 });
 
 export type LogSearch = z.infer<typeof logSearchSchema>;
+
+export const DEFAULT_RANGE = "week";
+
+export const toEventsInput = (search: LogSearch): EventsSearchInput => ({
+  q: search.q,
+  sources: search.sources,
+  people: search.people,
+  range: search.range ?? DEFAULT_RANGE,
+});

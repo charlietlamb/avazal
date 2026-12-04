@@ -2,7 +2,7 @@ import type { Source, SourceKind, SourceSummary } from "@/api/contract/source";
 import { at } from "@/api/mock/clock";
 import { charlie } from "@/api/mock/seed/people";
 
-export const SOURCE_ID: Readonly<Partial<Record<SourceKind, string>>> = {
+const SOURCE_ID: Readonly<Partial<Record<SourceKind, string>>> = {
   slack: "src_slack",
   github: "src_github",
   linear: "src_linear",
@@ -34,6 +34,7 @@ export const seedSources = (): Source[] => [
   connected("github", "GitHub", "live", {
     at: at(0, "10:42"),
     title: "Charlie merged #1184 Ledger ingest for Linear",
+    brief: "Charlie merged #1184",
   }),
   connected("linear", "Linear", "live", {
     at: at(0, "10:20"),
@@ -46,6 +47,7 @@ export const seedSources = (): Source[] => [
   connected("capy", "Capy", "live", {
     at: at(1, "14:30"),
     title: "Capy finished a session on ENG-398",
+    brief: "Finished a session on ENG-398",
   }),
   {
     id: "src_support_desk",

@@ -210,7 +210,8 @@ export const seedRuns = (): TriggerRun[] => [
     chain: "ENG-418",
     failure: {
       reason: "Slack disconnected for Autumn",
-      waitingSince: at(1, "09:58"),
+      source: "slack",
+      waitingSince: at(2, "09:58"),
     },
   },
   {

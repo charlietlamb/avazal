@@ -49,3 +49,15 @@ export const updateTriggerMutation = () =>
     mutationFn: (input: InputOf<"triggers.update">) =>
       ledger("triggers.update", input),
   });
+
+export const runTriggerMutation = () =>
+  mutationOptions({
+    mutationKey: [...triggerKeys.all, "run"],
+    mutationFn: (id: string) => ledger("triggers.run", { id }),
+  });
+
+export const retryRunMutation = () =>
+  mutationOptions({
+    mutationKey: [...triggerKeys.all, "retry"],
+    mutationFn: (id: string) => ledger("runs.retry", { id }),
+  });

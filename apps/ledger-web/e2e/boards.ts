@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { MockFixture } from "../src/api/mock/fixture";
+import { fillNewTrigger } from "./support/new-trigger";
 
 export interface Board {
   readonly fixture?: MockFixture;
@@ -10,17 +11,62 @@ export interface Board {
   readonly slug: string;
 }
 
+const SOURCE_CHIP = /^Source/;
+
+const LOG_FIXTURE: MockFixture = {
+  bulk: false,
+  events: [
+    "evt_01log1051vercelapiproduction",
+    "evt_01log1048slackmayaeng",
+    "evt_01log1042githubmerged1184",
+    "evt_01log1037githubapproved1184",
+    "evt_01log1020linearmoved418",
+    "evt_01log1004capystarted418",
+    "evt_01log0958githubopened1184",
+    "evt_01log0944slackpriyareleases",
+    "evt_01log0931vercelwebstaging",
+    "evt_01log0920capystarted412",
+    "evt_01log1722linearcreated412",
+    "evt_01log1658slackdaneng",
+    "evt_01log1640linearcreated409",
+    "evt_01log1512githubmerged1176",
+    "evt_01log1430capyfinished398",
+  ],
+};
+
 export const BOARDS: readonly Board[] = [
-  { slug: "01-log", node: "36M-0", name: "01 · Log", path: "/log" },
+  {
+    slug: "01-log",
+    node: "36M-0",
+    name: "01 · Log",
+    path: "/log?open=evt_01log1042githubmerged1184",
+    fixture: LOG_FIXTURE,
+  },
   {
     slug: "01b-log-filter-menu",
     node: "74X-1",
     name: "01b · Log · filter menu",
-    path: "/log",
+    path: "/log?open=evt_01log1042githubmerged1184",
+    fixture: LOG_FIXTURE,
+    prepare: async (page) => {
+      await page.getByRole("button", { name: SOURCE_CHIP }).click();
+      await page.getByRole("menuitemcheckbox", { name: "Vercel" }).click();
+      await page.getByRole("menuitemcheckbox", { name: "GitHub" }).click();
+    },
   },
-  { slug: "02-chain", node: "3T4-0", name: "02 · Chain", path: "/chains" },
+  {
+    slug: "02-chain",
+    node: "3T4-0",
+    name: "02 · Chain",
+    path: "/chains/ENG-412",
+  },
   { slug: "02a-chains", node: "6CO-1", name: "02a · Chains", path: "/chains" },
-  { slug: "03-person", node: "449-0", name: "03 · Person", path: "/people" },
+  {
+    slug: "03-person",
+    node: "449-0",
+    name: "03 · Person",
+    path: "/people/per_priya5",
+  },
   { slug: "03a-people", node: "6JK-1", name: "03a · People", path: "/people" },
   {
     slug: "04-triggers",
@@ -32,32 +78,37 @@ export const BOARDS: readonly Board[] = [
     slug: "05-trigger",
     node: "4QJ-0",
     name: "05 · Trigger",
-    path: "/triggers",
+    path: "/triggers/trg_nudge_reviews",
   },
   {
     slug: "05b-new-trigger",
     node: "6QS-1",
     name: "05b · New trigger",
-    path: "/triggers",
+    path: "/triggers/new",
+    prepare: fillNewTrigger,
   },
   { slug: "06-sources", node: "51O-0", name: "06 · Sources", path: "/sources" },
   {
     slug: "06b-sources-grid",
     node: "6VZ-1",
     name: "06b · Sources · grid",
-    path: "/sources",
+    path: "/sources?view=grid",
   },
   {
     slug: "06c-add-source",
     node: "70G-1",
     name: "06c · Add source",
-    path: "/sources",
+    path: "/sources?add=true",
+    prepare: async (page) => {
+      await page.getByRole("dialog").waitFor();
+      await page.waitForTimeout(500);
+    },
   },
   {
     slug: "07-webhook-source",
     node: "3HZ-0",
     name: "07 · Webhook source",
-    path: "/sources",
+    path: "/sources/src_support_desk",
   },
   {
     slug: "08-settings-general",
@@ -76,6 +127,7 @@ export const BOARDS: readonly Board[] = [
     node: "8Q7-1",
     name: "08b · Settings · People",
     path: "/settings/people",
+    fixture: { bulk: false, suggestions: ["sug_dokafor", "sug_sam"] },
   },
   {
     slug: "08c-settings-api-keys",
@@ -87,7 +139,10 @@ export const BOARDS: readonly Board[] = [
     slug: "08d-settings-new-key",
     node: "8V5-1",
     name: "08d · Settings · New key",
-    path: "/settings/api-keys",
+    path: "/settings/api-keys?create=true",
+    prepare: async (page) => {
+      await page.getByLabel("Name").pressSequentially("Claude Code");
+    },
   },
   {
     slug: "08e-settings-data",

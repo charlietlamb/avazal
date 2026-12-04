@@ -2,19 +2,30 @@ import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
 
 export interface PixelDiff {
+  readonly exact: number;
   readonly image: Buffer;
   readonly ratio: number;
 }
+
+const PERCEPTIBLE = 0.02;
 
 export const pixelDiff = (reference: Buffer, actual: Buffer): PixelDiff => {
   const left = PNG.sync.read(reference);
   const right = PNG.sync.read(actual);
   const { width, height } = left;
+  const area = width * height;
   const diff = new PNG({ width, height });
   const changed = pixelmatch(left.data, right.data, diff.data, width, height, {
+    threshold: PERCEPTIBLE,
+  });
+  const exact = pixelmatch(left.data, right.data, null, width, height, {
     threshold: 0,
   });
-  return { image: PNG.sync.write(diff), ratio: changed / (width * height) };
+  return {
+    exact: exact / area,
+    image: PNG.sync.write(diff),
+    ratio: changed / area,
+  };
 };
 
 export const sideBySide = (reference: Buffer, actual: Buffer): Buffer => {

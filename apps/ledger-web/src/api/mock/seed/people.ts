@@ -1,7 +1,7 @@
 import type { Person, PersonRef } from "@/api/contract/person";
 import { at } from "@/api/mock/clock";
 
-export const CAPY_IMAGE = "/sources/capy.png";
+const CAPY_IMAGE = "/sources/capy.png";
 
 export const charlie: PersonRef = { id: "per_charlie", name: "Charlie Lamb" };
 export const priya: PersonRef = { id: "per_priya5", name: "Priya Raman" };
@@ -13,8 +13,8 @@ export const capy: PersonRef = {
   name: "Capy",
   image: CAPY_IMAGE,
 };
-export const jo: PersonRef = { id: "per_jo", name: "Jo Park" };
-export const samReid: PersonRef = { id: "per_samreid3", name: "Sam Reid" };
+const jo: PersonRef = { id: "per_jo", name: "Jo Park" };
+const samReid: PersonRef = { id: "per_samreid3", name: "Sam Reid" };
 
 export const seedPeople = (): Person[] => [
   {
@@ -23,12 +23,12 @@ export const seedPeople = (): Person[] => [
     email: "charlie@autumn.dev",
     lastSeenAt: at(0, "10:42"),
     accounts: [
+      { kind: "slack", handle: "Charlie", key: "slack:user:T01:U01" },
       {
         kind: "github",
         handle: "charlietlamb",
         key: "github:user:charlietlamb",
       },
-      { kind: "slack", handle: "Charlie", key: "slack:user:T01:U01" },
       { kind: "linear", handle: "charlie", key: "linear:user:charlie" },
     ],
   },

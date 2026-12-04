@@ -4,7 +4,7 @@ import { ledger } from "@/api/ledger";
 
 type ChainsInput = InputOf<"chains.list">;
 
-export const chainKeys = {
+const chainKeys = {
   all: ["chains"] as const,
   list: (input: ChainsInput) => [...chainKeys.all, "list", input] as const,
   detail: (id: string) => [...chainKeys.all, "detail", id] as const,

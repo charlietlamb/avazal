@@ -1,18 +1,19 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import type { InputOf } from "@/api/contract/operations";
 import { ledger } from "@/api/ledger";
+import { eventsSearchOptions } from "@/queries/event-queries";
 
 export const peopleKeys = {
   all: ["people"] as const,
-  list: () => [...peopleKeys.all, "list"] as const,
+  list: (q?: string) => [...peopleKeys.all, "list", q ?? ""] as const,
   detail: (id: string) => [...peopleKeys.all, "detail", id] as const,
   identities: () => [...peopleKeys.all, "identities"] as const,
 };
 
-export const peopleOptions = () =>
+export const peopleOptions = (q?: string) =>
   queryOptions({
-    queryKey: peopleKeys.list(),
-    queryFn: () => ledger("people.list", {}),
+    queryKey: peopleKeys.list(q),
+    queryFn: () => ledger("people.list", { q }),
   });
 
 export const personOptions = (id: string) =>
@@ -20,6 +21,9 @@ export const personOptions = (id: string) =>
     queryKey: peopleKeys.detail(id),
     queryFn: () => ledger("people.get", { id }),
   });
+
+export const personEventsOptions = (personId: string) =>
+  eventsSearchOptions({ people: [personId] });
 
 export const identitiesOptions = () =>
   queryOptions({

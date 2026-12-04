@@ -33,7 +33,7 @@ export interface Page<T> {
   readonly nextCursor: string | null;
 }
 
-export interface Items<T> {
+interface Items<T> {
   readonly items: readonly T[];
 }
 
@@ -58,7 +58,7 @@ interface ById {
 }
 type None = Record<string, never>;
 
-export interface Operations {
+interface Operations {
   "apps.list": Op<None, Items<ConnectedApp>>;
   "chains.get": Op<ById, Chain>;
   "chains.list": Op<
@@ -84,6 +84,7 @@ export interface Operations {
   >;
   "people.list": Op<{ readonly q?: string }, Items<Person>>;
   "runs.list": Op<{ readonly triggerId?: string }, Items<TriggerRun>>;
+  "runs.retry": Op<ById, TriggerRun>;
   "session.get": Op<None, Session>;
   "sources.catalog": Op<None, Items<SourceSummary>>;
   "sources.create": Op<
@@ -97,6 +98,7 @@ export interface Operations {
   "triggers.events": Op<None, Items<TriggerWhen>>;
   "triggers.get": Op<ById, Trigger>;
   "triggers.list": Op<None, Items<Trigger>>;
+  "triggers.run": Op<ById, TriggerRun>;
   "triggers.update": Op<
     ById & Partial<TriggerInput> & { readonly enabled?: boolean },
     Trigger

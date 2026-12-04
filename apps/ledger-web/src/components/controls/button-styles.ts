@@ -3,6 +3,7 @@ export const BUTTON_BASE =
 
 export const BUTTON_VARIANT = {
   primary: "bg-brand text-primary-foreground hover:bg-brand/90",
+  ink: "bg-ink text-background hover:bg-ink/90",
   outline:
     "text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-alpha-4",
   danger:

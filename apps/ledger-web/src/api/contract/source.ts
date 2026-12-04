@@ -27,7 +27,7 @@ export interface WebhookField {
   readonly path: string;
 }
 
-export interface WebhookConfig {
+interface WebhookConfig {
   readonly fields: readonly WebhookField[];
   readonly secretHint: string;
   readonly url: string;
@@ -35,7 +35,11 @@ export interface WebhookConfig {
 
 export interface Source extends SourceSummary {
   readonly createdAt: string;
-  readonly lastEvent?: { readonly at: string; readonly title: string };
+  readonly lastEvent?: {
+    readonly at: string;
+    readonly brief?: string;
+    readonly title: string;
+  };
   readonly owner: PersonRef;
   readonly status: SourceStatus;
   readonly visibility: "workspace" | "private";

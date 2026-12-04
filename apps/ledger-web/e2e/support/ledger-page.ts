@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { MockFixture } from "../../src/api/mock/fixture";
 
-export const FROZEN_NOW = new Date("2026-12-04T10:55:00Z");
+const FROZEN_NOW = new Date("2026-12-03T10:55:00Z");
 
 export const openLedger = async (
   page: Page,

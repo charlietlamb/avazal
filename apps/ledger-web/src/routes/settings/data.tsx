@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Panel } from "@/components/panel/panel";
+import { DataPage } from "@/features/settings/data/data-page";
+import { peopleOptions } from "@/queries/people-queries";
+import { usageOptions } from "@/queries/settings-queries";
 
 export const Route = createFileRoute("/settings/data")({
-  component: () => (
-    <Panel>
-      <Panel.Header>
-        <Panel.Title>data</Panel.Title>
-      </Panel.Header>
-    </Panel>
-  ),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(usageOptions()),
+      context.queryClient.ensureQueryData(peopleOptions()),
+    ]),
+  component: DataPage,
 });

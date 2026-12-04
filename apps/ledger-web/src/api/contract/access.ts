@@ -7,7 +7,7 @@ export const ACCESS_AREAS = [
 
 export type AccessArea = (typeof ACCESS_AREAS)[number];
 
-export const ACCESS_LEVELS = ["none", "read", "write"] as const;
+const ACCESS_LEVELS = ["none", "read", "write"] as const;
 
 export type AccessLevel = (typeof ACCESS_LEVELS)[number];
 

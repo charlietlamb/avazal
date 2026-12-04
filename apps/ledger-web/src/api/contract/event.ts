@@ -2,7 +2,7 @@ import type { PersonRef } from "@/api/contract/person";
 
 export type EventId = `evt_${string}`;
 
-export type TimeSource = "provided" | "received";
+type TimeSource = "provided" | "received";
 
 export interface EventRef {
   readonly rel: string;

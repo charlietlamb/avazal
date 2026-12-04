@@ -31,7 +31,12 @@ for (const board of BOARDS) {
     writeFileSync(`${dir}side-by-side.png`, sideBySide(reference, actual));
     writeFileSync(
       `${dir}result.json`,
-      JSON.stringify({ slug: board.slug, node: board.node, ratio: diff.ratio })
+      JSON.stringify({
+        slug: board.slug,
+        node: board.node,
+        ratio: diff.ratio,
+        exact: diff.exact,
+      })
     );
 
     expect(diff.ratio).toBeLessThanOrEqual(MAX_DIFF);

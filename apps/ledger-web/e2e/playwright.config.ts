@@ -16,7 +16,9 @@ export default defineConfig({
     timezoneId: "UTC",
     locale: "en-GB",
     reducedMotion: "reduce",
-    launchOptions: { args: ["--font-render-hinting=none"] },
+    launchOptions: {
+      args: ["--font-render-hinting=none", "--disable-lcd-text"],
+    },
   },
   webServer: {
     command: `bunx vite --port ${port} --strictPort`,

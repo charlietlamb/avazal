@@ -14,7 +14,7 @@ const pr = (number: number, title: string, key: string) => ({
   data: { repository: REPO, number, key },
 });
 
-export const LOG_EVENT_IDS = [
+const LOG_EVENT_IDS = [
   "evt_01log1051vercelapiproduction",
   "evt_01log1048slackmayaeng",
   "evt_01log1042githubmerged1184",
@@ -49,8 +49,6 @@ const [
   merged1176,
   capy398,
 ] = LOG_EVENT_IDS;
-
-export const MERGED_1184_ID = merged1184;
 
 export const seedEventSpecs = (): EventSpec[] => [
   {

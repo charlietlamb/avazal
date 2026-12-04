@@ -1,6 +1,13 @@
 import type { ChainSummary } from "@/api/contract/chain";
+import type { PersonRef } from "@/api/contract/person";
 import { at } from "@/api/mock/clock";
 import { charlie, dan, maya, priya } from "@/api/mock/seed/people";
+
+const chris: PersonRef = { id: "per_chris", name: "Chris Vega" };
+
+export const CHAIN_PARTICIPANTS: Readonly<
+  Record<string, readonly PersonRef[]>
+> = { "ENG-412": [charlie, chris, priya, maya] };
 
 export const seedChains = (): ChainSummary[] => [
   {

@@ -15,6 +15,7 @@ export function DialogPopup({
             "pointer-events-auto flex w-140 shrink-0 flex-col gap-4 rounded-[14px] bg-menu p-5 shadow-[inset_0_0_0_0.5px_var(--color-edge),0_24px_64px_#00000080] outline-none",
             className
           )}
+          initialFocus={(openType) => openType === "keyboard"}
           {...props}
         />
       </div>

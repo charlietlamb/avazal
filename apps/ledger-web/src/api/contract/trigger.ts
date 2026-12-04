@@ -36,6 +36,7 @@ export type RunAction = "dm" | "reply" | "post" | "nudge" | "plan";
 
 export interface RunFailure {
   readonly reason: string;
+  readonly source?: SourceKind;
   readonly waitingSince: string;
 }
 

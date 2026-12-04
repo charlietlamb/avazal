@@ -101,3 +101,36 @@ export const mailGlyph: Glyph = {
     </>
   ),
 };
+
+export const copyUrlGlyph: Glyph = {
+  body: (
+    <>
+      <rect height="8" rx="1.8" strokeWidth="1.4" width="8" x="5.5" y="5.5" />
+      <path
+        d="M10.5 3.5v-.3A1.7 1.7 0 0 0 8.8 1.5H4.2a1.7 1.7 0 0 0-1.7 1.7v4.6c0 .94.76 1.7 1.7 1.7h.3"
+        strokeWidth="1.4"
+      />
+    </>
+  ),
+};
+
+export const listGlyph: Glyph = {
+  body: (
+    <path
+      d="M3 4.5h10M3 8h10M3 11.5h10"
+      strokeLinecap="round"
+      strokeWidth="1.4"
+    />
+  ),
+};
+
+export const gridGlyph: Glyph = {
+  body: (
+    <>
+      <rect height="4.5" rx="1" strokeWidth="1.3" width="4.5" x="2.5" y="2.5" />
+      <rect height="4.5" rx="1" strokeWidth="1.3" width="4.5" x="9" y="2.5" />
+      <rect height="4.5" rx="1" strokeWidth="1.3" width="4.5" x="2.5" y="9" />
+      <rect height="4.5" rx="1" strokeWidth="1.3" width="4.5" x="9" y="9" />
+    </>
+  ),
+};

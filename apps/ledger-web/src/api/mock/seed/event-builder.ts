@@ -6,7 +6,7 @@ import type {
 } from "@/api/contract/event";
 import type { PersonRef } from "@/api/contract/person";
 
-export const ORGANIZATION_ID = "org_autumn";
+const ORGANIZATION_ID = "org_autumn";
 
 export interface EventSpec {
   readonly actor?: string;
