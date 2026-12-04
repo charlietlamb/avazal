@@ -99,6 +99,73 @@ describe("structure linking", () => {
     expect(exactTargets(distinctive)).toEqual([history[1]?.subject]);
   });
 
+  test("full-exact lets Jev decide between every sibling without a lexical veto", () => {
+    const left = pr(2, 11, "Fixes PAY-123. checkout.ts and recover.ts");
+    const right = pr(3, 12, "Fixes PAY-123. checkout.ts and observe.ts");
+    const cards: Card[] = [];
+    const judge: Judge = (card, fallback) => {
+      cards.push(card);
+      return Effect.succeed(card.level === "exact" ? right.subject : fallback);
+    };
+    const result = Effect.runSync(
+      decide("full-exact", reply(4, "checkout.ts"), [issue, left, right], judge)
+    );
+    expect(exactTargets(result)).toEqual([right.subject]);
+    const card = cards[1];
+    expect(card?.candidateCards.map(({ label }) => label)).toEqual(
+      expect.arrayContaining([left.subject, right.subject, issue.subject])
+    );
+    expect(card?.context).toContain("recover.ts");
+    expect(card?.context).toContain("observe.ts");
+  });
+
+  test("joint emits a consistent work/exact pair or keeps only work in one call", () => {
+    const target = pr(2, 11, "Fixes PAY-123. checkout.ts");
+    for (const allowExact of [true, false]) {
+      const cards: Card[] = [];
+      const judge: Judge = (card) => {
+        cards.push(card);
+        const pick = card.candidateCards.find(({ label }) =>
+          allowExact
+            ? label.endsWith(` + ${target.subject}`)
+            : !label.includes(" + ")
+        );
+        return Effect.succeed(pick?.label);
+      };
+      const result = Effect.runSync(
+        decide("joint", reply(4, "checkout.ts"), [issue, target], judge)
+      );
+      expect(cards.map(({ level }) => level)).toEqual(["joint"]);
+      expect(result.find(({ level }) => level === "work")?.target).toBe(
+        issue.subject
+      );
+      expect(exactTargets(result)).toEqual(allowExact ? [target.subject] : []);
+    }
+  });
+
+  test("collective review asks Jev to adjudicate contradictory sibling leads", () => {
+    const left = pr(2, 11, "Fixes PAY-123. checkout.ts recover.ts");
+    const right = pr(3, 12, "Fixes PAY-123. checkout.ts observe.ts");
+    const root = reply(4, "checkout.ts recover.ts");
+    const focal = reply(5, "checkout.ts observe.ts");
+    const cards: Card[] = [];
+    const judge: Judge = (card, fallback) => {
+      cards.push(card);
+      return Effect.succeed(
+        card.context?.includes("favor different") ? right.subject : fallback
+      );
+    };
+    const result = Effect.runSync(
+      decide("collective-review", focal, [issue, left, right, root], judge)
+    );
+    expect(exactTargets(result)).toEqual([right.subject]);
+    const context = cards.at(-1)?.context;
+    expect(context).toContain(
+      `favor different exact targets: ${left.subject}, ${right.subject}`
+    );
+    expect(cards.at(-1)?.focal).toContain("observe.ts");
+  });
+
   test("can inherit a prior root reference, but not a later edit", () => {
     const anchor = pr(1, 11, "Hydrate a viewport");
     const root = reply(4, "Please check https://github.com/org/repo/pull/11");
