@@ -124,11 +124,17 @@ Reference these guidelines when:
 
 ### 8. Advanced Patterns (LOW)
 
-- `advanced-effect-event-deps` - Don't put `useEffectEvent` results in effect deps
-- `advanced-event-handler-refs` - Store event handlers in refs
+- [Effect Event dependencies](AGENTS.md#81-do-not-put-effect-events-in-dependency-arrays) - Don't put `useEffectEvent` results in effect deps
+- [Stable subscriptions](#effect-events-in-avazal) - Read the latest handler without re-subscribing; use a ref before React 19.2
 - `advanced-init-once` - Initialize app once per app load
-- `advanced-use-latest` - useLatest for stable callback refs
+- [Read latest values](#effect-events-in-avazal) - Use `useEffectEvent` for the non-reactive part of an Effect
+
+## Effect Events in Avazal
+
+First check whether [an Effect is needed at all](../../../.agents/skills/charlie/SKILL.md). In React 19.2+, use [`useEffectEvent`](https://react.dev/reference/react/useEffectEvent) for the non-reactive part of a real Effect: it reads the latest committed props and state without restarting the Effect. Keep all real synchronization dependencies (such as a room ID) in the array, but never add the Effect Event itself: its identity intentionally changes every render, so doing so restarts the Effect and fails the Hooks lint rule. Do not use it to hide dependencies, call it as a UI event handler, or pass it to other components or hooks.
+
+Call the Effect Event inside its owning Effect or from a listener or timer created there. For example, [Avazal’s keymap](../../../packages/ui/src/hooks/keyboard/use-keymap.ts) registers a wrapper and removes the same wrapper on cleanup; it does not pass the Effect Event directly to the subscription. The wrapper keeps the subscription stable as the handler changes. Before React 19.2, use a ref for the latest callback where re-subscribing is not appropriate. The pinned reference's sections 8.3–8.4 describe the motivation and show subscription and debounce examples, but incorrectly call the Effect Event identity stable; follow React’s usage rules above.
 
 ## Full Reference
 
-For the complete guide with all rules expanded, read [AGENTS.md](./AGENTS.md).
+For the complete guide with explanations, impact and examples, read [AGENTS.md](./AGENTS.md), unchanged from the [pinned upstream edition](https://github.com/vercel-labs/agent-skills/blob/5a37a6329fbad3666c3207392a6a7c0110e92efb/skills/react-best-practices/AGENTS.md). For this app use the [Avazal page benchmark](../../../.agents/skills/page-performance/SKILL.md) and [TanStack Query](../tanstack-query-best-practices/SKILL.md), not the guide’s Next.js or SWR examples.
