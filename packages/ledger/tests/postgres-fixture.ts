@@ -1,13 +1,21 @@
 import { randomUUID } from "node:crypto";
 import { PgClient } from "@effect/sql-pg";
-import { Effect, Layer } from "effect";
+import { ConfigProvider, Effect, Layer } from "effect";
 import type { EventInput, LedgerEvent } from "../src/event";
 import { LocalPostgresLive } from "../src/postgres/local";
 import { EventStoreLive } from "../src/postgres/store";
 import type { WriteResult } from "../src/read";
 import { type EventStore, Viewer } from "../src/store";
 
-const live = EventStoreLive.pipe(Layer.provideMerge(LocalPostgresLive));
+const config = ConfigProvider.fromEnv().pipe(
+  ConfigProvider.orElse(() =>
+    ConfigProvider.fromMap(new Map([["LEDGER_SEARCH_KEY", "ledger-test-key"]]))
+  )
+);
+const live = EventStoreLive.pipe(
+  Layer.provideMerge(LocalPostgresLive),
+  Layer.provide(Layer.setConfigProvider(config))
+);
 
 export const newTestOrg = () => `ledger-test-${randomUUID()}`;
 

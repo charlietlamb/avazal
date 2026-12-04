@@ -4,13 +4,17 @@ import { Config, Effect, Layer, Redacted } from "effect";
 import { EventStore, NotFound, StoreError, Viewer } from "../store";
 import { makeAppend } from "./append";
 import { makeChain } from "./chain";
+import { makeDeployMatcher } from "./match";
 import { makePeople } from "./people";
 import { makeSearch } from "./search";
 import { makeTimeline } from "./timeline";
 import { makeTriggers } from "./triggers";
 
 export const searchSecret = Config.redacted("LEDGER_SEARCH_KEY").pipe(
-  Config.withDefault(Redacted.make("ledger-synthetic-fixtures-only"))
+  Config.validate({
+    message: "LEDGER_SEARCH_KEY must not be empty",
+    validation: (key) => Redacted.value(key).trim().length > 0,
+  })
 );
 
 const operation =
@@ -59,6 +63,7 @@ export const EventStoreLive = Layer.effect(
           )
         )
       ),
+      matchDeploy: operation("matchDeploy", makeDeployMatcher(sql)),
       trigger: operation("trigger", makeTriggers(sql)),
     } satisfies typeof EventStore.Service;
   })

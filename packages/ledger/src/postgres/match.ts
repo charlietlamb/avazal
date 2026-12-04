@@ -1,9 +1,9 @@
 import type { PgClient } from "@effect/sql-pg";
 import { Effect } from "effect";
 import type { LedgerEvent } from "../event";
+import { type DeployMatch, deployType } from "../trigger";
 import { visible } from "./visible";
 
-export const deployType = "github.deployment.succeeded";
 
 export const deployMatchStatement = (
   sql: PgClient.PgClient,
@@ -30,11 +30,7 @@ export const deployMatchStatement = (
         AND ${basis ? sql`r.basis = ${basis}` : sql`r.basis IN ('asserted', 'verified')`}
     `;
   };
-  return sql<{
-    readonly sessionId: string;
-    readonly ticketId: string;
-    readonly tokenCostUsd: number | null;
-  }>`
+  return sql<typeof DeployMatch.Type>`
     WITH deploy AS MATERIALIZED (
       SELECT e.id FROM ledger.events e
       WHERE ${visible(sql, org)} AND e.id = ${deployId} AND e.type = ${deployType}
@@ -62,11 +58,9 @@ export const deployMatchStatement = (
   `;
 };
 
-export const matchDeploy = (
-  sql: PgClient.PgClient,
-  org: string,
-  event: Pick<LedgerEvent, "id" | "type">
-) =>
-  event.type === deployType
-    ? deployMatchStatement(sql, org, event.id)
-    : Effect.succeed([]);
+export const makeDeployMatcher =
+  (sql: PgClient.PgClient) =>
+  (org: string, event: Pick<LedgerEvent, "id" | "type">) =>
+    event.type === deployType
+      ? deployMatchStatement(sql, org, event.id)
+      : Effect.succeed([]);
