@@ -65,7 +65,6 @@ export const DocumentDraft = Schema.Struct({
 });
 export type DocumentDraft = typeof DocumentDraft.Type;
 const isChatWorkspaceId = Schema.is(ChatWorkspaceId);
-/* A binding with a malformed workspace id loses the id, not the document. */
 const SourceWorkspaceId = Schema.optionalToOptional(
   Schema.String,
   ChatWorkspaceId,

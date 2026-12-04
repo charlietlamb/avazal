@@ -4,6 +4,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@avazal/ui/components/overlays/tooltip";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { PlugIcon } from "@phosphor-icons/react";
 import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
@@ -82,7 +83,7 @@ export function TriggerComposer({
             <TooltipTrigger
               render={
                 <span
-                  className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40 [&_button:disabled]:pointer-events-none"
+                  className={`rounded-sm outline-none ${FOCUS_RING} [&_button:disabled]:pointer-events-none`}
                   data-design="create-hint"
                   tabIndex={hint === null ? undefined : 0}
                 />

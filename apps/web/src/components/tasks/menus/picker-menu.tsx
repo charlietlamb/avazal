@@ -101,7 +101,7 @@ export function PickerMenu({
         )}
         {shown.length === 0 ? (
           <DropdownMenuItem disabled>
-            {options.length === 0 ? "No options" : "No matches"}
+            {options.length === 0 ? "No options" : "No results"}
           </DropdownMenuItem>
         ) : null}
         {shown.map((option) => (

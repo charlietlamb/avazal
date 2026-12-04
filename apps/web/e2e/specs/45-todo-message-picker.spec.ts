@@ -148,7 +148,7 @@ test("debounces, reuses cached results and supports keyboard selection and paste
     });
   }
   await input.fill("zzunfindablepicker");
-  await expect(page.locator(POPUP)).toContainText("No matching messages");
+  await expect(page.locator(POPUP)).toContainText("No results");
   const beforeWarm = requests;
   const warmStart = performance.now();
   await input.fill(QUERY);

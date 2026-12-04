@@ -48,7 +48,6 @@
     -webkit-app-region: no-drag;
   }
 
-  /* A pane dragged up to the tabs needs the pointer over the whole strip. */
   &:where([data-desktop][data-pane-dragging] *) {
     -webkit-app-region: no-drag;
   }
@@ -113,7 +112,6 @@
   @apply skeleton-paint;
 }
 
-/* Rows the virtualizer has not rendered yet: a 32px avatar, a name bar and a text bar per 56px row, at the message row's offsets. A held scrollbar also paints them behind the opaque rows, so tiles Chrome has not rastered yet during a fast drag show placeholders instead of the panel. */
 @utility skeleton-rows {
   background-image:
     linear-gradient(
@@ -302,7 +300,6 @@
   .overflow-auto {
     scrollbar-gutter: stable;
   }
-  /* Like Slack, only the innermost hovered scroller shows its thumb. Chromium never repaints ::-webkit-scrollbar-thumb on container hover, so this uses scrollbar-color, which also opts these scrollers out of the ::-webkit-scrollbar rules below. */
   :where(.overflow-auto, .overflow-x-auto, .overflow-y-auto) {
     scrollbar-color: transparent transparent;
     scrollbar-width: thin;
@@ -398,7 +395,6 @@
   }
 }
 
-/* A pane drag owns the pointer: no text selection, one cursor everywhere. */
 html[data-pane-dragging],
 html[data-pane-dragging] * {
   cursor: grabbing !important;

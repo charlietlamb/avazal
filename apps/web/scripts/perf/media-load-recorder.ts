@@ -27,7 +27,6 @@ declare global {
   }
 }
 
-/* Runs inside every page: tracks when each named image is on screen, painted, or shown as unavailable. */
 const record = (prefix: string) => {
   const state: Recorder = {
     carded: {},

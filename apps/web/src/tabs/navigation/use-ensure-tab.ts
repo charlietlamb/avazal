@@ -26,7 +26,6 @@ export function useEnsureTab(
     if (tab === null) {
       return;
     }
-    /* Panes never touch the tab bar; the pane header shows the tab instead. */
     if (pane === null) {
       ensureTab(tab, remember);
     }

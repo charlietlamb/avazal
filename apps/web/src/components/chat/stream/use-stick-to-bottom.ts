@@ -110,7 +110,6 @@ export function useStickToBottom({
     onBottomChange?.(true);
   });
 
-  /* Runs before the tab strip adopts this stream, so it sees whether the reader already had it open in a tab. */
   useLayoutEffect(() => {
     tabbed.current =
       tab !== undefined && openTabs().some((open) => open.id === tab);

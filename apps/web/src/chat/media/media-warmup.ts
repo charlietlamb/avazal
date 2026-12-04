@@ -50,7 +50,6 @@ export const warmImage = (source: string) =>
     image.src = source;
   });
 
-/* Loads the images and video posters a conversation opens on into the browser cache, newest first, so they paint with the messages. */
 export const warmMedia = (
   workspaceId: ChatWorkspaceId,
   page: MediaPage,

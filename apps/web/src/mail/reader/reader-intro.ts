@@ -17,7 +17,7 @@ interface ReaderHint {
 
 export interface ReaderIntro {
   readonly hints: readonly ReaderHint[];
-  readonly subtitle: string;
+  readonly subtitle?: string;
   readonly title: string;
 }
 
@@ -73,7 +73,6 @@ const INTROS: Record<Tab, (counts: TabCounts, drafts: number) => ReaderIntro> =
         counts.updates === 0
           ? "No updates"
           : plural(counts.updates, "update", "updates"),
-      subtitle: "None of these need a reply",
       hints: browseWhen(counts.updates),
     }),
     other: (counts) => ({
@@ -81,7 +80,6 @@ const INTROS: Record<Tab, (counts: TabCounts, drafts: number) => ReaderIntro> =
         counts.other === 0
           ? "Nothing else here"
           : plural(counts.other, "other thread", "other threads"),
-      subtitle: "Mail that might not need you",
       hints: browseWhen(counts.other),
     }),
   };
@@ -99,13 +97,11 @@ export const draftsToReview = (threads: readonly ThreadRow[]) =>
 
 const draftsIntro = (count: number): ReaderIntro => ({
   title: count === 0 ? "No drafts" : plural(count, "draft", "drafts"),
-  subtitle: "Replies Avazal wrote and messages you started",
   hints: browseWhen(count),
 });
 
 const sentIntro = (count: number): ReaderIntro => ({
   title: count === 0 ? "Nothing sent yet" : plural(count, "thread", "threads"),
-  subtitle: "Threads where you sent the last message",
   hints: browseWhen(count),
 });
 
@@ -116,7 +112,6 @@ const FOLDER_INTROS: Record<Folder, (count: number) => ReaderIntro> = {
 
 const scheduledIntro = (count: number): ReaderIntro => ({
   title: count === 0 ? "Nothing scheduled" : plural(count, "send", "sends"),
-  subtitle: "Mail you set to send later",
   hints: count > 0 ? BROWSE : ELSEWHERE,
 });
 

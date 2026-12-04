@@ -51,7 +51,6 @@ interface DraftTarget {
   readonly threadTs: string | null;
 }
 
-/* Only live, unscheduled drafts attached to one channel or thread map onto an Avazal draft. */
 const draftTarget = (draft: WireDraft): DraftTarget | null => {
   const [destination, ...rest] = draft.destinations;
   if (
@@ -72,11 +71,9 @@ const draftTarget = (draft: WireDraft): DraftTarget | null => {
 const updatedMs = (draft: WireDraft) =>
   Math.round(Number(draft.last_updated_ts) * 1000);
 
-/* Slack wants the draft's last update in milliseconds; rounding down reads as stale. */
 const clientUpdatedTs = (draft: WireDraft) =>
   String(Math.ceil(Number(draft.last_updated_ts) * 1000));
 
-/* drafts.list has no cursor (deleted drafts stay listed), so one page must be everything. */
 const listDrafts = (teamId: string) =>
   Effect.flatMap(SlackWeb, (web) =>
     web.call(
@@ -142,7 +139,6 @@ export const slackDraftsTask = snapshotTask({
 const failedWith = (codes: ReadonlySet<string>) => (error: SlackWebError) =>
   error._tag === "SlackCallFailed" && codes.has(error.error);
 
-/* Another client can create, edit or delete the same draft between our list and write. */
 const RACED = new Set([
   "attached_draft_exists",
   "draft_has_conflict",
@@ -202,7 +198,6 @@ const writeOnce = (teamId: string, request: SetDraft) =>
       );
       return;
     }
-    /* Keep Slack's destination (including broadcast) and any attached files. */
     yield* web.call(
       teamId,
       "drafts.update",

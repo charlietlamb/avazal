@@ -39,8 +39,6 @@ import {
 
 export interface ContactProjectionShape {
   readonly backfill: (accountId: string) => Effect.Effect<number>;
-  /* Clears what Google People left on the contacts owning `addresses`:
-     addresses it linked without any history, and enriched fields. */
   readonly forgetPeople: (
     accountId: string,
     addresses: readonly string[]

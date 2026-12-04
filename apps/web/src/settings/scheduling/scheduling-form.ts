@@ -21,14 +21,22 @@ export const clockToMinutes = (clock: string) => {
   return hours * HOUR + minutes;
 };
 
-const CLOCK = /^(\d{1,2}):?(\d{2})?$/;
+const CLOCK = /^(\d{1,2}):?(\d{2})?\s*([ap]m?)?$/i;
 
 export const parseClock = (text: string): number | null => {
   const match = CLOCK.exec(text.trim());
   if (!match) {
     return null;
   }
-  const hours = Number(match[1]);
+  const meridiem = match[3]?.toLowerCase();
+  const typed = Number(match[1]);
+  if (meridiem !== undefined && (typed < 1 || typed > 12)) {
+    return null;
+  }
+  const hours =
+    meridiem === undefined
+      ? typed
+      : (typed % 12) + (meridiem.startsWith("p") ? 12 : 0);
   const minutes = Number(match[2] ?? 0);
   const total = hours * HOUR + minutes;
   return minutes < HOUR && total <= DAY_END ? total : null;

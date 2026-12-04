@@ -5,6 +5,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/overlays/popover";
+import { wallClock } from "@avazal/ui/lib/time/time-label";
 import { CalendarBlankIcon, ClockIcon } from "@phosphor-icons/react";
 import { format, isValid, parseISO } from "date-fns";
 import { useState } from "react";
@@ -21,12 +22,15 @@ const pickerLabel = (
     return null;
   }
   const date = parseISO(value);
-  if (control.picker === "time" || !isValid(date)) {
+  if (control.picker === "time") {
+    return wallClock(value);
+  }
+  if (!isValid(date)) {
     return value;
   }
   return format(
     date,
-    control.picker === "datetime" ? "EEE d MMM, HH:mm" : "EEE d MMM"
+    control.picker === "datetime" ? "EEE d MMM, h:mm a" : "EEE d MMM"
   );
 };
 

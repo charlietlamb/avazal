@@ -75,6 +75,7 @@ export function NoticesTable() {
       body={BLOCKS}
       columns={columns}
       label="Notifications"
+      minWidth={560}
       rowKey={(row) => row.kind}
       variant="contained"
     />

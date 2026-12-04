@@ -8,7 +8,6 @@ const SIZES = {
   md: "size-8 rounded-md [&_svg]:size-4",
 } as const;
 
-/* Paper V0: the kind tile every viewable leads with, in headers and cards. */
 export function ViewableTile({
   kind,
   size = "sm",

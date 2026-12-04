@@ -46,7 +46,7 @@ export function OrganizationLogo({
           sizeClass
         )}
       >
-        {initials(name, name, 1)}
+        {initials(name, name)}
       </span>
     );
   }

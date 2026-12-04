@@ -1,5 +1,6 @@
 import type { DirectoryChannel } from "@avazal/schema/chat/api/channels";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { Kbd } from "@avazal/ui/components/kbd";
 import {
   Command,
@@ -34,9 +35,9 @@ import {
 import { MenuSearchGlyph } from "@/components/shell/command-menu/command-menu-glyphs";
 
 const HINTS: readonly CommandMenuHint[] = [
-  { keys: "↑↓", label: "Move" },
-  { keys: "↵", label: "Open" },
-  { keys: "⌘↵", label: "Join" },
+  { keys: "up down", label: "Move" },
+  { keys: "enter", label: "Open" },
+  { keys: "mod+enter", label: "Join" },
 ];
 
 interface ChannelGroup {
@@ -109,7 +110,6 @@ export function BrowseChannelsDialog({
   return (
     <CommandDialog
       className={cn(PALETTE_PANEL, "w-140 sm:max-w-140", SCRIM_BACKDROP)}
-      description="Find a channel to join or open"
       finalFocus={restoreChannelDialogFocus}
       onOpenChange={(next) => {
         if (!next) {
@@ -149,9 +149,9 @@ export function BrowseChannelsDialog({
             </p>
           ) : null}
           {directory.data !== undefined && channels.length === 0 ? (
-            <p className="px-2.5 pt-2.5 pb-2 text-ink-faint text-label">
-              No channels match “{query.trim()}”
-            </p>
+            <EmptyState variant="sidebar">
+              <EmptyState.Title>No results</EmptyState.Title>
+            </EmptyState>
           ) : null}
           {groupsOf(channels).map((group) => (
             <CommandGroup

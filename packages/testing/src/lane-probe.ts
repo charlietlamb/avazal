@@ -24,7 +24,6 @@ export const until = async <A>(
   }
 };
 
-/* Collects failed budget checks so a lane prints every line before it exits. */
 export const makeVerdicts = () => {
   const failures: string[] = [];
   return {

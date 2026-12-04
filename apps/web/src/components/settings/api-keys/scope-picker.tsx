@@ -54,7 +54,7 @@ export function ScopePicker({
     <fieldset className="flex min-w-0 flex-col gap-2">
       <legend
         className={cn(
-          "mb-2 font-medium text-[13px] text-ink",
+          "mb-2 font-medium text-ink text-label",
           legendHidden && "sr-only"
         )}
       >
@@ -69,7 +69,7 @@ export function ScopePicker({
               className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5"
               key={area.area}
             >
-              <span className="flex w-28 shrink-0 items-center gap-2 font-medium text-[13px] text-ink">
+              <span className="flex w-28 shrink-0 items-center gap-2 font-medium text-ink text-label">
                 <AreaIcon className="size-4 shrink-0 text-ink-faint" />
                 {area.label}
               </span>

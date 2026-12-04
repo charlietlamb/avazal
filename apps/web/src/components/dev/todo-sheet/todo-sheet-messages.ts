@@ -10,7 +10,6 @@ import {
 
 const ROW_SIX_MESSAGE = ExternalId.make("1793700000.000060");
 
-/* The message row 6 links to, so board 40's hover card has something to show. */
 export const primeMessagePreview = (queryClient: QueryClient) =>
   queryClient.setQueryData(
     chatKeys.replies(

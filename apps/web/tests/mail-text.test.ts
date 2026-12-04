@@ -54,9 +54,9 @@ test("formats addresses, quoting names that need it", () => {
 
 test("formats list and message times against today", () => {
   const now = new Date("2026-10-19T10:15:00Z");
-  expect(listTime(new Date("2026-10-19T09:58:00Z"), now, UTC)).toBe("9:58");
-  expect(listTime(new Date("2026-10-17T14:30:00Z"), now, UTC)).toBe("Oct 17");
+  expect(listTime(new Date("2026-10-19T09:58:00Z"), now, UTC)).toBe("9:58 AM");
+  expect(listTime(new Date("2026-10-17T14:30:00Z"), now, UTC)).toBe("17 Oct");
   expect(messageTime(new Date("2026-10-19T09:12:00Z"), now, UTC)).toBe(
-    "Today 9:12"
+    "Today 9:12 AM"
   );
 });

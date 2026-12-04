@@ -90,7 +90,6 @@ function ResolvedViewable({
   );
 }
 
-/* Paper H1 · A: an object's own page sits 8px in from the window, like every other pane. */
 function ViewablePlane({ children }: { readonly children: ReactNode }) {
   const { inPane } = usePaneScope();
   return inPane ? (
@@ -100,7 +99,6 @@ function ViewablePlane({ children }: { readonly children: ReactNode }) {
   );
 }
 
-/* One object's own page: the split pane shows it beside the chat, a new tab full width. */
 export function ViewablePage({
   id,
   workspace,

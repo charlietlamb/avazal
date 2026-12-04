@@ -144,8 +144,6 @@ export const makeCalendarResources = Effect.gen(function* () {
         }),
     });
 
-  /* A reset deletes every stored event, so the whole listing is applied in
-     one transaction rather than page by page. */
   const listWindow = (calendar: StoredCalendar, window: SyncWindow) =>
     Stream.paginateChunkEffect(undefined, (pageToken: string | undefined) =>
       provider

@@ -12,7 +12,6 @@ import {
   FIXTURE_WORKSPACE_ID,
 } from "@/components/dev/chat/fixtures/chat-fixture-board";
 
-/* Rows from the Paper generators in docs/design/todo-sheet-v2/source, on the 4 November 2026 clock they were drawn against. */
 export const TODO_SHEET_TODAY = new Date(2026, 10, 4, 12, 0);
 export const TODO_SHEET_FILE = ExternalId.make("F0TODOSHEET");
 export const TODO_SHEET_CONVERSATION = conversationIdOf("C0TEAM");
@@ -184,7 +183,6 @@ const HOUR_MS = 3_600_000;
 export const sheetTaskId = (id: number) =>
   ExternalId.make(`Rec${String(id).padStart(3, "0")}`);
 
-/* Positions follow the board order while the list order is reversed, the way Slack's API returns rows. */
 export const tasksOf = (items: readonly SheetItem[]): readonly Task[] =>
   items
     .map(

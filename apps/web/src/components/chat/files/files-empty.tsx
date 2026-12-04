@@ -17,7 +17,6 @@ export function FilesEmpty({
       </EmptyState.Icon>
       <EmptyState.Content>
         <EmptyState.Title>{copy.title}</EmptyState.Title>
-        <EmptyState.Description>{copy.description}</EmptyState.Description>
       </EmptyState.Content>
     </EmptyState>
   );

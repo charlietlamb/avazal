@@ -140,7 +140,6 @@ const fileOf = (block: Extract<Block, { type: "file" }>): AppFile => {
 const SLACK_PRIVATE_FILE =
   /^https:\/\/files\.slack\.com\/files-(?:pri|tmb)\/[A-Z0-9]+-(F[A-Z0-9]+)\//;
 
-/* files.slack.com needs the Slack token, so the browser can't load it directly; serve it through the file route instead. */
 const slackFileId = (url: string | undefined) =>
   url === undefined ? undefined : SLACK_PRIVATE_FILE.exec(url)?.[1];
 

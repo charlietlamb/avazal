@@ -4,7 +4,6 @@ import { Effect } from "effect";
 import { originOf } from "../public/automations/effect-origin";
 import type { AmbientTool } from "./ambient-tools";
 
-/* Applies an undoable effect as the current member, keyed by the request's idempotency key. */
 export const applyAmbient = <I, E>(tool: AmbientTool<I, E>, input: I) =>
   Effect.gen(function* () {
     const member = yield* CurrentMember;

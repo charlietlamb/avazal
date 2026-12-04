@@ -47,7 +47,7 @@ export function DataTableBlock({
                 className="text-ink-muted"
                 colSpan={state.result.header.length}
               >
-                No matching rows
+                No results
               </td>
             </tr>
           ) : null}

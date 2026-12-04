@@ -191,7 +191,6 @@ export const mcp = async <A>(
   return body.result;
 };
 
-/* The operations the key's workflow tools expose, by operation name. */
 export const mcpOperations = async (page: Page, secret: string) => {
   const result = await mcp<{
     tools: { name: string; inputSchema: ObjectSchema }[];
@@ -199,7 +198,6 @@ export const mcpOperations = async (page: Page, secret: string) => {
   return result.tools.flatMap(operationsListed);
 };
 
-/* Runs an operation through the workflow tool and action that reach it. */
 export const operationResult = async (
   page: Page,
   secret: string,

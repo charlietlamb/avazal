@@ -18,7 +18,6 @@ const sameJump = (before: Jump | null, after: Jump | null) =>
     before.count === after.count &&
     before.since.getTime() === after.since.getTime());
 
-/* The jump pill keeps its row until you leave the conversation, so hiding it never moves the stream. */
 export function useKeptJump(
   conversationId: ConversationId,
   live: Jump | null

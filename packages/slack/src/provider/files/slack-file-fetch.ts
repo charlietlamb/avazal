@@ -20,7 +20,6 @@ const failed = (reason: string) => new Transient({ reason });
 
 const retryable = (status: number) => status === 429 || status >= 500;
 
-/* Slack answers an expired or unauthorised file URL with a redirect to its sign-in page, which arrives as a 200 HTML document. */
 const signInPage = (response: HttpClientResponse, plan: FetchPlan) =>
   !plan.expectHtml &&
   (response.headers["content-type"] ?? "").startsWith("text/html");

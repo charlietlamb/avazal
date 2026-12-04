@@ -53,7 +53,6 @@ export const commandMenuAppLabel = (app: CommandMenuApp) => APP_LABEL[app];
 
 export const commandMenuAppIcon = (app: CommandMenuApp) => APP_ICON[app];
 
-/* "sla" or "email" names an app, so that app's commands lead the results. */
 export const appNamedBy = (query: string): RailSpace | null => {
   const text = query.trim().toLowerCase();
   if (text.length < MIN_APP_QUERY) {

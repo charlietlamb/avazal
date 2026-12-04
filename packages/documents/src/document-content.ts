@@ -156,8 +156,6 @@ export const documentContent = Effect.gen(function* () {
       Effect.map(([source, document]) => ({ ...document, source })),
       Effect.withSpan("Documents.read")
     );
-  /* A write refused with a typed outcome never committed, so nothing will
-     reference the body prepare just uploaded. */
   const discardIfRefused =
     (revision: RevisionKey | null) =>
     <A, E extends { readonly _tag: string }, R>(

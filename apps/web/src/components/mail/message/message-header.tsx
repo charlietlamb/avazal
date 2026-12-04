@@ -22,7 +22,7 @@ export function MessageHeader({
     (isNoReply(message.fromEmail) ? message.fromEmail : senderOrg(message));
   return (
     <header className="flex h-5 shrink-0 items-baseline gap-1.5">
-      <span className="max-w-3/5 shrink-0 truncate font-semibold text-ink text-message tracking-[-0.011em]">
+      <span className="max-w-3/5 shrink-0 truncate font-semibold text-ink text-message tracking-title">
         <MessageSender message={message} owner={owner} />
       </span>
       {context === null ? null : (

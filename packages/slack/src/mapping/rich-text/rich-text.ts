@@ -82,7 +82,6 @@ const isSection = (raw: unknown) =>
     Option.exists((value) => value.type === "rich_text_section")
   );
 
-/* Slack stacks adjacent sections as plain lines; separate Section blocks would render with block spacing. */
 const elements = (raw: readonly unknown[]): readonly RichTextBlock[] =>
   raw.reduce<RichTextBlock[]>((blocks, item, index) => {
     const previous = blocks.at(-1);

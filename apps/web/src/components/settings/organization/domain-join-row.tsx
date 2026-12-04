@@ -18,14 +18,11 @@ export function DomainJoinRow({
         <List.Title>
           <label htmlFor={SWITCH_ID}>{view.title}</label>
         </List.Title>
-        <List.Description>
-          {view.description}
-          {error ? (
-            <span className="mt-1 block text-destructive" role="alert">
-              {error}
-            </span>
-          ) : null}
-        </List.Description>
+        {error ? (
+          <List.Description className="text-destructive" role="alert">
+            {error}
+          </List.Description>
+        ) : null}
       </List.Content>
       <SettingsLane kind="control">
         <Switch

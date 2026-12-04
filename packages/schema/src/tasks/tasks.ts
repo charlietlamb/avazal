@@ -264,7 +264,6 @@ export const TaskSort = Schema.Struct({
 });
 export type TaskSort = typeof TaskSort.Type;
 
-/* A filter value naming whoever is looking at the list, as Slack's "viewer". */
 export const VIEWER = "@viewer";
 
 export const ListViewPreset = Schema.Literal("all", "open", "completed");

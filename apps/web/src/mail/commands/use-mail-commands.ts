@@ -22,7 +22,6 @@ import { stepTab } from "@/tabs/bar/tab-list";
 import { useOpenTab } from "@/tabs/navigation/use-open-tab";
 import { forgetTab, openTabs, replaceTabOnOpen } from "@/tabs/store/tab-store";
 
-/* "menu" when a desktop menu item (⌘W) sent the command rather than a key. */
 export type CommandVia = "menu";
 
 export function useMailCommands({
@@ -45,7 +44,6 @@ export function useMailCommands({
   const doneWithUndo = useDoneToast();
   const openTab = useOpenTab();
   const { compose, threadId } = route;
-  /* Mail inside a split pane keeps to its pane and leaves the tab bar alone. */
   const pane = usePaneId();
   const swapTab = (from: string, to: string | null) => {
     if (pane === null) {
@@ -160,7 +158,6 @@ export function useMailCommands({
   const commands: Record<CommandId, (via?: CommandVia) => void> = {
     ...readerCommands,
     "menu.close": closeCommandMenu,
-    /* Esc goes back to the list in the same tab; ⌘W from the menu closes it. */
     "thread.close": (via) => {
       if (threadId !== null && pane === null) {
         if (via === "menu") {

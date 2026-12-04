@@ -26,7 +26,6 @@ export interface GoogleTokens<Id> {
 
 type GoogleFailure = HttpClientError.HttpClientError | ParseResult.ParseError;
 
-/* Parse issues are logged by path only, so a payload never reaches the log. */
 const failureDetail = (error: GoogleFailure) =>
   ParseResult.isParseError(error)
     ? ParseResult.ArrayFormatter.formatErrorSync(error)
@@ -56,8 +55,6 @@ const unlessUnauthorized =
   (response: HttpClientResponse.HttpClientResponse) =>
     response.status === 401 ? Effect.fail(failure()) : Effect.succeed(response);
 
-/* Sends with the stored token, and once more with a refreshed one when Google
-   answers 401; a second 401 means the grant is gone. */
 export const authorizedClient = <Id>(
   http: HttpClient.HttpClient,
   tokens: GoogleTokens<Id>,
@@ -95,7 +92,5 @@ export const authorizedClient = <Id>(
     );
 };
 
-/* Token refresh failures are counted by the token policy, so retrying them
-   would trip reauth several times faster. */
 export const isRetryableTransient = (error: unknown) =>
   error instanceof Transient && error.reason !== TOKEN_REFRESH_FAILED;

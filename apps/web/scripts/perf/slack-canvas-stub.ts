@@ -46,7 +46,6 @@ const afterSlack = () =>
 
 const BODY = Buffer.from(JSON.stringify(document)).toString("base64");
 
-/* Intercepts over CDP rather than page.route, which turns Chromium's HTTP cache off and makes every warm load refetch its scripts. */
 export const stubSlackCanvas = async (page: Page) => {
   const cdp = await page.context().newCDPSession(page);
   cdp.on("Fetch.requestPaused", ({ requestId }) => {

@@ -18,7 +18,6 @@ export function CommandMenuInput({
   return (
     <CommandInput
       aria-label={label}
-      // Switching pages remounts the input, so it takes focus back itself.
       autoFocus
       className="text-sm placeholder:text-ink-muted"
       icon={<MenuSearchGlyph className="size-4 shrink-0 text-ink-faint" />}

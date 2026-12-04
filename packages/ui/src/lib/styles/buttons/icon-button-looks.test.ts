@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { ICON_BUTTON_LOOKS } from "@avazal/ui/lib/styles/buttons/icon-button-looks";
 import { cn } from "@avazal/ui/lib/utils";
 
-/* The classes each look resolved to as a Button variant and icon size before IconButton took them over. */
 const BEFORE: Record<keyof typeof ICON_BUTTON_LOOKS, string> = {
   bare: "group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-md border-control border-transparent bg-clip-padding font-medium tracking-control outline-none transition-[color,background-color,border-color,box-shadow] duration-control ease-out focus-visible:ring-2 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-4 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 text-muted-foreground hover:text-foreground aria-expanded:text-foreground size-7 [&_svg:not([class*='size-'])]:size-3.5",
   "bare-xs":

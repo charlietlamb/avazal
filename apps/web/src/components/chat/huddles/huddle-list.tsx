@@ -16,7 +16,7 @@ export function HuddleList({ page }: { readonly page: HuddlesPage }) {
       <List.Group label="Recent">
         {page.recent.length === 0 ? (
           <li className="flex h-9 items-center px-3 text-ink-faint text-xs leading-4">
-            Huddles from your channels and DMs will show up here.
+            No recent huddles
           </li>
         ) : (
           page.recent.map((entry) => (

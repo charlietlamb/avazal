@@ -52,7 +52,6 @@ export const ActivityListRow = memo(function ActivityListRow({
         render={
           <ChatLink
             to={
-              /* A pane has no room for the preview, so a row opens the conversation there. */
               inPane
                 ? {
                     kind: "conversation",

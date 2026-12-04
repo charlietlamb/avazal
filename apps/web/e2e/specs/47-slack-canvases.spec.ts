@@ -147,8 +147,6 @@ const expectTabsInstant = async (page: Page) => {
 const channelUrl = (conversationId: string) =>
   `/chat?workspace=${workspaceId}&conversation=${conversationId}`;
 
-/* The device cache saves on a debounce; read the sealed snapshot through the
-   app's own modules so the reload starts from what is really on disk. */
 const persisted = (page: Page, needles: readonly string[]) =>
   expect
     .poll(

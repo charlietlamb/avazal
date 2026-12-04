@@ -26,7 +26,6 @@ const messageWebUrl = (
     : `${url}?${new URLSearchParams({ thread_ts: thread, cid: channel })}`;
 };
 
-/* app.slack.com/client never hands off to the desktop app; app_redirect, archives, docs and lists pages do. */
 export const slackLinkOut = (
   team: string,
   target: ProviderTarget

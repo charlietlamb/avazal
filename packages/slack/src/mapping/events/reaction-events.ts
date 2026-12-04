@@ -7,10 +7,6 @@ import { decoded, type EventHandler } from "./event-handler";
 const isStandard = (emoji: string) =>
   STANDARD_GLYPHS.has(emoji.split("::")[0] ?? emoji);
 
-/* Slack sends no image for a custom emoji in reaction events; partner-only ones
-   resolve only from the message's own reactions, which carry a url.
-   reactions.get reads just that message and isn't throttled like
-   conversations.replies is for unlisted apps. */
 const imageFollowUps = (
   event: typeof ReactionEvent.Type
 ): readonly ChatFollowUp[] =>

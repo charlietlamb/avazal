@@ -24,7 +24,6 @@ import {
   useZoomedPane,
 } from "@/panes/pane-store";
 
-/* Paper MP6: layout actions for one pane, behind the same pane glyph on every header. */
 export function PaneMenu({
   href,
   id,
@@ -55,7 +54,7 @@ export function PaneMenu({
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => toggleZoom(id)}>
           {zoomed ? "Restore layout" : "Zoom pane"}
-          <DropdownMenuShortcut>⌘⇧↵</DropdownMenuShortcut>
+          <DropdownMenuShortcut keys="shift+mod+enter" />
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => animateLayout(evenOutPanes)}>
           Even out sizes

@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { usePaneBar } from "@/panes/frame/pane-header";
 import { DOCUMENT_BAR } from "@/viewables/document-crumb";
 
-/* Paper H1 · A: the one bar over every viewable, title left and every action right. */
 export function ViewableBar({
   actions,
   children,

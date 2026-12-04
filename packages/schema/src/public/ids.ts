@@ -268,7 +268,6 @@ const agree = (places: readonly RunPlace[]) =>
     (key) => new Set(places.flatMap((place) => place[key] ?? [])).size <= 1
   );
 
-/* Where an input reads or writes, from every id it names; none when its ids point at different places. The thread field narrows the place to that thread. */
 export const placeOf = (
   input: Readonly<Record<string, unknown>>
 ): Option.Option<RunPlace> => {

@@ -6,7 +6,6 @@ export interface H2Proxy {
   readonly url: string;
 }
 
-/* Production serves the web app over HTTP/2; the e2e stack speaks HTTP/1.1, whose six connections per host queue images behind API calls. */
 export const startH2Proxy = (origin: string) =>
   new Promise<H2Proxy>((resolve, reject) => {
     const proxy = spawn(
@@ -21,7 +20,6 @@ export const startH2Proxy = (origin: string) =>
     );
   });
 
-/* Trusting the key, rather than ignoring certificate errors, keeps Chromium's HTTP cache on: it skips caching for sites with certificate errors. */
 export const trustArgs = (spki: string) => [
   `--ignore-certificate-errors-spki-list=${spki}`,
 ];

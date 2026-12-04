@@ -104,7 +104,6 @@ const takeFrames = (stream: Locator) =>
 const near = (value: number, target: number) =>
   Math.abs(value - target) <= JUMP_PX;
 
-/* Wheel input and the scroll it causes can land a frame apart; that pair is the probe's timing, not a jump the reader sees. */
 const lateScroll = (frames: readonly Frame[], index: number) => {
   const frame = frames[index];
   const next = frames[index + 1];
@@ -178,7 +177,6 @@ test("scrolling up through history keeps every row steady and older pages arrive
   expect(oldest, "older pages loaded").toBeLessThan(FIRST_PAGE_OLDEST);
 });
 
-/* Headless Chromium ignores thumb drags, so the test presses in the scrollbar gutter and moves the scroll position itself, the way a held thumb does. */
 const holdThumbAt = (stream: Locator, top: number) =>
   stream.evaluate((scroller: HTMLElement, target: number) => {
     Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop")?.set?.call(

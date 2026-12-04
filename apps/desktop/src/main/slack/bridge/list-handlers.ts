@@ -54,7 +54,6 @@ export const listHandlers: SlackHandlers<
         Effect.flatMap((now) => confirmed(now === archived))
       ),
   },
-  /* Slack's own client keeps views with lists.views.*; the public API has no view writes. */
   WriteListView: {
     resync: false,
     run: (teamId, request) =>
@@ -76,7 +75,6 @@ export const listHandlers: SlackHandlers<
             Updated
           ).pipe(Effect.as(request.target.viewId)),
   },
-  /* A list record or canvas section thread, in the comment channel named after the file. */
   ReadListComments: {
     resync: false,
     run: (teamId, request) => {

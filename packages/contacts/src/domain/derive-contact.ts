@@ -8,7 +8,6 @@ export interface ObservedInteraction {
   readonly interaction: Interaction;
 }
 
-/* Someone the user wrote to or met; mail they sent alone is not enough. */
 export const hasEvidence = (history: readonly ObservedInteraction[]) =>
   history.some(
     ({ interaction }) =>
@@ -34,7 +33,6 @@ export const isEligible = (
   ownerAddresses: readonly string[]
 ) => candidate(address, history, ownerAddresses)._tag === "Eligible";
 
-/* History arrives oldest first; the latest display name wins. */
 export const deriveContact = (
   addresses: readonly string[],
   history: readonly ObservedInteraction[],

@@ -25,8 +25,6 @@ interface Probe {
   result: () => Timing | null;
 }
 
-/* Before the app loads: a React DevTools hook that tallies the components
-   each commit rendered, so a timing also says how much React redid. */
 export const installLatencyProbe = (page: Page) =>
   page.addInitScript(() => {
     interface Fiber {
@@ -163,7 +161,6 @@ const probe = (page: Page) =>
     (window as unknown as { __latency: Probe }).__latency.result()
   );
 
-/* Time from the input `act` sends to the first frame showing `until`. */
 export const timeTo = async (
   page: Page,
   until: Until,

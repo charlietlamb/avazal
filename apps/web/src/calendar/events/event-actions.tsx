@@ -1,4 +1,5 @@
 import type { CalendarEventDetail } from "@avazal/schema/calendar/api";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { VideoCameraIcon } from "@phosphor-icons/react";
 import { meetingLinkOf, selfInvitee } from "@/calendar/events/event-details";
 import { EventResponse } from "@/calendar/events/event-response";
@@ -17,7 +18,7 @@ export function EventActions({
     <div className="flex gap-2">
       {meeting === null ? null : (
         <a
-          className="flex h-7 flex-1 items-center justify-center gap-2 rounded-control bg-brand px-3 font-medium text-label text-primary-foreground outline-none hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-ring/40"
+          className={`flex h-7 flex-1 items-center justify-center gap-2 rounded-control bg-brand px-3 font-medium text-label text-primary-foreground outline-none hover:bg-brand/90 ${FOCUS_RING}`}
           href={meeting}
           rel="noopener noreferrer"
           target="_blank"

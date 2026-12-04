@@ -13,7 +13,6 @@ import { paneRouterFor } from "@/panes/pane-routers";
 import { paneScope } from "@/panes/pane-scopes";
 import { setPaneHref } from "@/panes/pane-store";
 
-/* One card: the pane header over the app's own routes on the pane's private history. */
 export function PaneSurface({
   href,
   id,

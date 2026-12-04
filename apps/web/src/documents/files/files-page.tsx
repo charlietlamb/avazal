@@ -60,11 +60,11 @@ export function FilesPage({
             <EmptyState.Title>
               {selected?.name ?? "Your workspace documents"}
             </EmptyState.Title>
-            <EmptyState.Description>
-              {nodes.isError
-                ? "Couldn't load your files. Try again."
-                : "Keep team documents together, ready to read and edit."}
-            </EmptyState.Description>
+            {nodes.isError ? (
+              <EmptyState.Description>
+                Couldn't load your files. Try again.
+              </EmptyState.Description>
+            ) : null}
             <EmptyState.Actions>
               <Button onClick={() => create("file")} size="sm" variant="soft">
                 New document

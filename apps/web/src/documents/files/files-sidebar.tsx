@@ -1,5 +1,6 @@
 import type { DocumentId, FileNode } from "@avazal/schema/documents/documents";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { SearchField } from "@avazal/ui/components/search-field/search-field";
 import {
   FolderPlusIcon,
@@ -81,10 +82,12 @@ export function FilesSidebar({
             />
           ))}
           {roots.length === 0 && !loading ? (
-            <li className="px-2.5 py-4 text-ink-muted text-label">
-              {query === ""
-                ? "Your documents will appear here."
-                : "No matching files."}
+            <li>
+              <EmptyState variant="sidebar">
+                <EmptyState.Title>
+                  {query === "" ? "No documents yet" : "No results"}
+                </EmptyState.Title>
+              </EmptyState>
             </li>
           ) : null}
         </ul>

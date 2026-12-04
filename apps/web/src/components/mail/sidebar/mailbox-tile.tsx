@@ -10,10 +10,7 @@ export function MailboxTile({
 }) {
   return (
     <ContactAvatar
-      className={cn(
-        "rounded-tile font-semibold text-[8px] leading-2.5",
-        className
-      )}
+      className={cn("rounded-tile font-semibold text-5xs", className)}
       email={address}
       name={address}
       size={16}

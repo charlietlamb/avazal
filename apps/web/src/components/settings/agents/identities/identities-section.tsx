@@ -47,7 +47,6 @@ export function IdentitiesSection() {
           New identity
         </Button>
       }
-      description="The names your agents post as in Slack and Avazal."
       section="agents"
     >
       <SettingsQueryState

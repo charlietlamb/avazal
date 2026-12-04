@@ -31,7 +31,7 @@ const TITLE_LOOK = {
     row: "gap-3",
     check: "pt-1.75",
     leading: "leading-7",
-    text: "font-semibold text-subject tracking-[-0.01em]",
+    text: "font-semibold text-subject tracking-title",
   },
 } as const;
 

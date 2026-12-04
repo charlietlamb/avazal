@@ -56,7 +56,6 @@ const bottomGap = (scroller: Locator) =>
     Math.round(element.scrollHeight - element.scrollTop - element.clientHeight)
   );
 
-/* A trackpad moves a few pixels a frame, so a reader leaving the bottom spends several frames inside its margin; a row resizing then used to pin them back down, frame after frame. */
 test("a row resizing while the reader scrolls up from the bottom leaves them where they are", async ({
   page,
 }) => {

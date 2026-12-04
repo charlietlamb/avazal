@@ -2,7 +2,6 @@ import { List } from "@avazal/ui/components/list/list";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 
-/* One row shape for every Slack-backed details list; a null title paints the skeleton in place. */
 export function DetailsRow({
   description,
   leading,

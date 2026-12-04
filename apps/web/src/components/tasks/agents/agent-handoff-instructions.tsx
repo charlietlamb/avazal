@@ -1,5 +1,6 @@
 import { MAX_INSTRUCTIONS } from "@avazal/schema/tasks/agent-claim";
 import { Textarea } from "@avazal/ui/components/inputs/textarea";
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretUpIcon, PlusIcon } from "@phosphor-icons/react";
 
@@ -29,7 +30,7 @@ export function AgentHandoffInstructions({
           <button
             aria-expanded={open}
             className={cn(
-              "flex shrink-0 items-center gap-1 rounded-sm font-medium text-xs leading-4.5 outline-none hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-ring",
+              `flex shrink-0 items-center gap-1 rounded-sm font-medium text-xs leading-4.5 outline-none hover:text-ink-secondary ${FOCUS_RING}`,
               open ? "text-ink-secondary" : "text-ink-faint"
             )}
             onClick={() => onChange(open ? null : "")}

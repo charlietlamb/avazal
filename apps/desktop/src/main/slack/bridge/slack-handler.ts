@@ -13,7 +13,6 @@ type RequestOf<T extends SlackRequestTag> = Extract<
 >;
 
 export interface SlackHandler<R extends SlackRequest> {
-  /* Whether Avazal's imported copy of Slack state must be refreshed once the request lands. */
   readonly resync: boolean;
   readonly run: (
     teamId: string,

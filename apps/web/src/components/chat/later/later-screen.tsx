@@ -17,13 +17,13 @@ import { PLACEHOLDER_LATER } from "@/chat/saved/saved-placeholders";
 import { laterQuery } from "@/chat/saved/saved-queries";
 import { useSavedScene } from "@/chat/saved/saved-scene";
 import { useChatPreferences } from "@/chat/view/use-chat-preferences";
-import { InfoIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
+import { HomeTabNote } from "@/components/chat/home/home-tab-note";
 import { ListEmpty } from "@/components/chat/home/list-empty";
 import { LaterRow } from "@/components/chat/later/later-row";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -49,20 +49,15 @@ const TABS: readonly {
   { state: "completed", label: "Completed", counted: true },
 ];
 
-const EMPTY: Readonly<
-  Record<LaterState, { readonly description: string; readonly title: string }>
-> = {
+const EMPTY: Readonly<Record<LaterState, { readonly title: string }>> = {
   in_progress: {
     title: "Nothing saved for later",
-    description: "Save a message from its menu and it waits here.",
   },
   archived: {
     title: "Nothing archived",
-    description: "Archive an item to keep it without the reminder.",
   },
   completed: {
     title: "Nothing completed yet",
-    description: "Tick an item when you're done with it.",
   },
 };
 
@@ -93,9 +88,9 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
         tabs={
           <HomeTabBar
             aside={
-              <span className="shrink-0 text-2xs text-ink-subtle leading-3.5">
+              <HomeTabNote>
                 {syncsWithSlack ? "Syncs with Slack" : "Only in Avazal"}
-              </span>
+              </HomeTabNote>
             }
             label="Later"
           >
@@ -116,23 +111,9 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
       />
       <HomeBody
         empty={
-          <ListEmpty
-            description={EMPTY[state].description}
-            glyph={TAB_ICONS[state]}
-            title={EMPTY[state].title}
-          />
+          <ListEmpty glyph={TAB_ICONS[state]} title={EMPTY[state].title} />
         }
         failure={queryFailure(query)}
-        footer={
-          <List.Footnote>
-            <InfoIcon />
-            <List.FootnoteText>
-              {syncsWithSlack
-                ? "Saved items and reminders sync with Slack while the desktop app is signed in."
-                : "Saved items and reminders live in Avazal. Things you saved or set reminders on elsewhere won't show up here."}
-            </List.FootnoteText>
-          </List.Footnote>
-        }
         isEmpty={items.length === 0}
         loading={loading}
       >

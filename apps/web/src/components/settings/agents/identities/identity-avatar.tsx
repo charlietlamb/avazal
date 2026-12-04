@@ -4,7 +4,6 @@ import {
 } from "@avazal/schema/agents/identity";
 import { Avatar } from "@avazal/ui/components/avatar/avatar";
 import {
-  AVATAR_SIZE,
   type AvatarSize,
   avatarToneFor,
 } from "@avazal/ui/lib/styles/avatar-styles";
@@ -30,7 +29,7 @@ export function IdentityAvatar({
     <Avatar className={cn("rounded-tile", className)} size={size}>
       <Avatar.Image alt="" src={src ?? picturePath(picture)} />
       <Avatar.Fallback tone={avatarToneFor(handle)}>
-        {initials(name, handle, AVATAR_SIZE[size].letters)}
+        {initials(name, handle)}
       </Avatar.Fallback>
     </Avatar>
   );

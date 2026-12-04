@@ -9,7 +9,6 @@ export const IMAGE_URL_ATTRIBUTES = [
 
 const SIGNED_IMAGE = new RegExp(`^${IMAGE_PROXY_PATH}/[\\w-]+\\?u=[\\w-]+$`);
 
-/* A srcset URL runs to the next whitespace; trailing commas end the candidate. */
 const SRCSET_CANDIDATE = /([^\s,](?:\S*[^\s,])?)(,+|[^,]*)/g;
 
 export const isSignedImage = (value: string) => SIGNED_IMAGE.test(value);

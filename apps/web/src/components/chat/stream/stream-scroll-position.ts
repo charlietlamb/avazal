@@ -16,7 +16,6 @@ export interface ReadingPosition {
   readonly leftAt: number | null;
 }
 
-/* A stream opens at the bottom unless the reader left it moments ago or kept it open in another tab. */
 export const keptAnchor = (
   saved: ReadingPosition | undefined,
   tabbed: boolean,
@@ -38,7 +37,6 @@ const bottomGap = (scroller: HTMLElement) =>
 const isNearBottom = (scroller: HTMLElement) =>
   bottomGap(scroller) <= NEAR_BOTTOM_PX;
 
-/* Scrolling back down within the margin settles at the bottom, but scrolling up out of it lets go at once; otherwise the next row resize pins the reader back and a trackpad's small steps never escape. Shrinking content clamps scrollTop to the end, so it never reads as leaving. */
 export const staysAtBottom = (scroller: HTMLElement, rising: boolean) =>
   isNearBottom(scroller) && !(rising && bottomGap(scroller) > 1);
 
@@ -51,7 +49,6 @@ export const reachTop = (scroller: HTMLElement, onNearTop?: () => void) => {
   }
 };
 
-/* Any scroll write while the scrollbar thumb is held desyncs the browser's drag from the rendered rows and paints a blank viewport. */
 export const watchThumbDrag = (
   scroller: HTMLElement,
   onChange: (held: boolean) => void
@@ -72,7 +69,6 @@ export const watchThumbDrag = (
   };
 };
 
-/* The virtualizer corrects row resizes from its cached offset, which only refreshes on the next scroll event; a stale one, still from the last conversation, would scroll the stream off the reader's place. */
 export const pin = (scroller: HTMLElement, virtualizer: StreamVirtualizer) => {
   scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight;
   virtualizer.scrollOffset = scroller.scrollTop;
@@ -86,7 +82,6 @@ export const toTop = (
   virtualizer.scrollOffset = 0;
 };
 
-/* Row starts count from the virtual list, which sits below the history edge, and the edge changes height as older pages load. */
 const listTop = (virtualizer: StreamVirtualizer, scroller: HTMLElement) => {
   for (const element of virtualizer.elementsCache.values()) {
     const list = element.isConnected ? element.parentElement : null;
@@ -112,7 +107,6 @@ export const anchorOf = (
     : { key: String(row.key), offset: offset - row.start };
 };
 
-/* measurementsCache only catches up with rows resized since the last render when the virtualizer next measures, which getTotalSize forces. */
 const measured = (virtualizer: StreamVirtualizer) => {
   virtualizer.getTotalSize();
   return virtualizer.measurementsCache;
@@ -132,7 +126,6 @@ export const restore = (
   return row !== undefined;
 };
 
-/* While pinned, useStickToBottom owns the scroll position; the virtualizer's own resize correction would read as the user scrolling up. */
 export const adjustsWhileReading =
   (
     pinned: () => boolean

@@ -35,7 +35,6 @@ const fromSlackValue = (value: string) =>
 const toSlackValue = (value: string) =>
   value === VIEWER ? SLACK_VIEWER : value;
 
-/* The operators Slack's views accept, checked against lists.views.update on avazal.slack.com. */
 export const fromSlackFilter = (
   filter: SlackViewFilter,
   textColumns: ReadonlySet<string>

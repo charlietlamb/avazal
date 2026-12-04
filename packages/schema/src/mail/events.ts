@@ -29,8 +29,6 @@ export const MailAccountStatusTag = Schema.Literal(
 );
 export type MailAccountStatusTag = typeof MailAccountStatusTag.Type;
 
-/* Keyed by MailAccountStatusTag in packages/mail transitions, so the two
-   lists cannot drift. */
 export const MailAccountStatus = Schema.Union(
   Schema.TaggedStruct("Connecting", {}),
   Schema.TaggedStruct("Backfilling", {}),

@@ -1,6 +1,5 @@
 import { Avatar } from "@avazal/ui/components/avatar/avatar";
 import {
-  AVATAR_SIZE,
   type AvatarSize,
   avatarToneFor,
 } from "@avazal/ui/lib/styles/avatar-styles";
@@ -24,7 +23,7 @@ export function ContactAvatar({
 }) {
   const fallback = (
     <Avatar.Fallback tone={owner ? "teal" : avatarToneFor(email.toLowerCase())}>
-      {initials(name, email, AVATAR_SIZE[size].letters)}
+      {initials(name, email)}
     </Avatar.Fallback>
   );
   return (

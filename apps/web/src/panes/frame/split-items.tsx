@@ -3,7 +3,6 @@ import type { SplitSide } from "@/panes/pane-layout";
 import { usePaneRoom } from "@/panes/pane-room";
 import { usePaneLayout } from "@/panes/pane-store";
 
-/* Paper MP6: a new column needs width to spare; a stack split only a free slot. */
 export function SplitItems({
   onSplit,
 }: {

@@ -68,7 +68,6 @@ function ShareLink({ path }: { readonly path: string }) {
   );
 }
 
-/* Paper S1 · A: menu rows for who can open it, the link field, one fixed footnote line. */
 export function ViewableShare({
   viewable,
   workspaceName,

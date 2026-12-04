@@ -163,7 +163,6 @@ const inputSchemaOf = (operation: Operation, definitions: Definitions) => {
   return schema === undefined ? EMPTY_INPUT : standalone(schema, definitions);
 };
 
-/* MCP structured results must be objects, so only object responses get an output schema. */
 const outputSchemaOf = (operation: Operation, definitions: Definitions) => {
   const schema =
     operation.responses?.["200"]?.content?.["application/json"]?.schema;
@@ -235,7 +234,6 @@ export const asksFirst = (
   (operation.askFirstWhen !== null &&
     input[operation.askFirstWhen] !== undefined);
 
-/* An operation runs at its declared risk, except that its inAppWhen field, when true, keeps it inside Avazal. */
 export const riskOf = (
   operation: Pick<PublicOperation, "risk" | "inAppWhen">,
   input: Readonly<Record<string, unknown>>

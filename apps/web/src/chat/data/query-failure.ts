@@ -18,7 +18,6 @@ export const queryFailure = (query: FailureSource): LoadFailure | null =>
     ? null
     : failureOf(query, query.error);
 
-/* A query without data goes back to pending on every refetch (a new observer, an invalidation, a reconnect), and its retries keep it pending for seconds, so while the endpoint keeps failing the view would only ever say it is loading. The first failed attempt shows the failure, and it stays for the same scope until data arrives. */
 export function useSettledFailure(
   query: FailureSource,
   scope: string

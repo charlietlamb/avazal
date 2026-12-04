@@ -15,10 +15,6 @@ function SettlingCalendar() {
       </EmptyState.Icon>
       <EmptyState.Content>
         <EmptyState.Title>Getting your calendars</EmptyState.Title>
-        <EmptyState.Description>
-          Google Calendar is connected. Your calendars show here as soon as
-          Avazal has read them from Google.
-        </EmptyState.Description>
       </EmptyState.Content>
     </EmptyState>
   );
@@ -40,10 +36,6 @@ export function ConnectCalendar({
       </EmptyState.Icon>
       <EmptyState.Content>
         <EmptyState.Title>Calendar</EmptyState.Title>
-        <EmptyState.Description>
-          See your week beside your mail. Connect Google Calendar and Avazal
-          shows your meetings and checks free times before it suggests them.
-        </EmptyState.Description>
       </EmptyState.Content>
       <EmptyState.Actions>
         {connect === undefined ? (

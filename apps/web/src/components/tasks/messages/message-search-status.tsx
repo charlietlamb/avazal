@@ -43,9 +43,7 @@ export function MessageSearchStatus({
       !state.search.isError &&
       !state.warning &&
       state.messages.length === 0 ? (
-        <p className={MENU_NOTE}>
-          No matching messages. Try different words or paste a Slack link.
-        </p>
+        <p className={MENU_NOTE}>No results</p>
       ) : null}
       {state.warning ? (
         <p className={MENU_NOTE} role="status">

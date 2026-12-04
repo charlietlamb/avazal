@@ -14,7 +14,6 @@ export interface SlackLiveClient {
   readonly typing: (channel: string) => void;
 }
 
-/* Node's WebSocket takes request headers; the DOM typings only know protocols. */
 const NodeWebSocket = WebSocket as unknown as new (
   url: string,
   init: { readonly headers: Readonly<Record<string, string>> }

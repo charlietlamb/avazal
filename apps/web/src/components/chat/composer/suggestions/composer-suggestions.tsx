@@ -57,9 +57,7 @@ export function ComposerSuggestions() {
       }
       highlighted={highlighted}
       id={SUGGESTIONS_ID}
-      itemClassName={cn(
-        emoji && "rounded-none px-4 text-[15px] leading-[22.4px]"
-      )}
+      itemClassName={cn(emoji && "rounded-none px-4 text-title leading-5.5")}
       keyOf={suggestionKey}
       label={emoji ? "Emoji" : undefined}
       onChoose={actions.choose}

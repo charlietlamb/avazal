@@ -64,7 +64,7 @@ export function ScheduledReader({
           />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <header className="flex h-5 shrink-0 items-baseline gap-1.5">
-              <span className="font-semibold text-ink text-message tracking-[-0.011em]">
+              <span className="font-semibold text-ink text-message tracking-title">
                 You
               </span>
               <span

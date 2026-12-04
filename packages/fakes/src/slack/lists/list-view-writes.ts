@@ -75,7 +75,6 @@ const visibilityOf = (params: Params) => {
     : new Map(columns.map((column) => [column.id, column.visible === true]));
 };
 
-/* What lists.views.create and lists.views.update change, in the shape files.info reads back. */
 export const viewEdit = (list: FakeList, params: Params): JsonObject => {
   const edit: Record<string, unknown> = {};
   const name = textParam(params, "name");

@@ -30,15 +30,15 @@ describe("scheduleZone", () => {
 describe("nextSlotLabels", () => {
   test("Fridays at 16:00 in London list the next three Fridays", () => {
     expect(nextSlotLabels(FRIDAYS_AT_FOUR, "Europe/London", AFTER)).toEqual([
-      "Fri 4 Dec, 16:00",
-      "Fri 11 Dec, 16:00",
-      "Fri 18 Dec, 16:00",
+      "Fri 4 Dec, 4:00 PM",
+      "Fri 11 Dec, 4:00 PM",
+      "Fri 18 Dec, 4:00 PM",
     ]);
   });
 
   test("labels read in the schedule's zone, not UTC", () => {
     expect(nextSlotLabels(FRIDAYS_AT_FOUR, "America/New_York", AFTER)[0]).toBe(
-      "Fri 4 Dec, 16:00"
+      "Fri 4 Dec, 4:00 PM"
     );
   });
 
@@ -52,7 +52,11 @@ describe("nextSlotLabels", () => {
         "UTC",
         AFTER
       )
-    ).toEqual(["Mon 30 Nov, 09:00", "Tue 1 Dec, 09:00", "Wed 2 Dec, 09:00"]);
+    ).toEqual([
+      "Mon 30 Nov, 9:00 AM",
+      "Tue 1 Dec, 9:00 AM",
+      "Wed 2 Dec, 9:00 AM",
+    ]);
   });
 
   test("no days means no slots, never every day", () => {

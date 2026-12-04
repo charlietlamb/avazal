@@ -180,7 +180,6 @@ type CursorPage<A, X> = X & {
 
 const FIRST_PAGE = "";
 
-/* Pages through an upstream that hands out its own cursors, resuming mid-page when limit is smaller than the upstream page. */
 export const paginateCursor = <A, E, X extends object = object>(
   operation: string,
   request: Filtered,

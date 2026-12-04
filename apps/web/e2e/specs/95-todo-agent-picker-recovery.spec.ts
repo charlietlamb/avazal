@@ -135,7 +135,7 @@ test("an older API uses only the active list's choices and retries without closi
     menu.getByRole("menuitemcheckbox", { name: CAPTAIN })
   ).toBeVisible();
   await search.fill("unmatched");
-  await expect(menu.getByRole("status")).toHaveText("No matches");
+  await expect(menu.getByRole("status")).toHaveText("No results");
   await search.press("Enter");
   await expect(menu).toBeVisible();
   await page.keyboard.press("Escape");

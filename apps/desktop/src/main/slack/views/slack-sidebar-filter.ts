@@ -109,7 +109,6 @@ const settingsOf = (
     })
   );
 
-/* Only the web session sees agent_status; Slack keeps agent DMs in Direct messages and other bot DMs under Apps. */
 const agentsOf = (teamId: string) =>
   Effect.gen(function* () {
     const web = yield* SlackWeb;

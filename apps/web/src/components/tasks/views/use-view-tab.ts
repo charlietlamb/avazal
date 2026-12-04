@@ -70,7 +70,6 @@ export function useViewTab({
     view,
   });
   return {
-    /* The open view waits for its saved state, so a saved filter never reflows rows that are already on screen. */
     settled: saved === undefined || saved.data !== undefined || saved.isError,
     edit: (change: ViewEdit) => save(markEdited(change(view))),
     setTab: (tabId: string) => chooseTodoTab(fileId, tabId),

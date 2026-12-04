@@ -14,7 +14,6 @@ export function ConnectingScreen() {
       </EmptyState.Icon>
       <EmptyState.Content>
         <EmptyState.Title>Finish in your browser</EmptyState.Title>
-        <EmptyState.Description>{`Approve Avazal in the ${label} tab we opened. This page carries on by itself once you do.`}</EmptyState.Description>
       </EmptyState.Content>
       <EmptyState.Actions>
         <Button

@@ -38,7 +38,7 @@ export function InField({ form }: { readonly form: IdentityForm }) {
                 onSubmit: ({ fieldApi, value }) =>
                   fieldApi.form.getFieldValue("reach") === "Channels" &&
                   value.length === 0
-                    ? "Pick at least one channel."
+                    ? "Pick at least one channel"
                     : undefined,
               }}
             >

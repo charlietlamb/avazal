@@ -1,4 +1,3 @@
-/* Original colours built on the Avazal brand blue, inspired by the all-blue look of djdave.xyz. */
 :root[data-theme="ultramarine-flood"] {
   --ink: #ffffff;
   --ink-body: #f0f1ff;
@@ -126,13 +125,13 @@
   --destructive: #ffa9b4;
   --border: var(--border-line);
   --input: var(--ring-line);
-  --ring: var(--brand-text);
+  --ring: var(--foreground);
   --sidebar: var(--background);
   --sidebar-foreground: var(--ink-secondary);
   --sidebar-accent: rgb(255 255 255 / 6%);
   --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--border-line);
-  --sidebar-ring: color-mix(in oklch, var(--brand-text) 45%, transparent);
+  --sidebar-ring: color-mix(in oklch, var(--foreground) 45%, transparent);
   --success: var(--category-customers);
   --action-primary: #417e5a;
   --action-danger: #a2626b;

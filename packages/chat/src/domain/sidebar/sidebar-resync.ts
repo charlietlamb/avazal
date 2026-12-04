@@ -9,7 +9,6 @@ export interface ResyncDraft extends SeedSection {
   readonly id: SidebarSectionId | null;
 }
 
-/* Conversations imported since the last seed are known now but were skipped then, so the stored list may be a subsequence of the replayed plan. */
 const keptInOrder = (stored: readonly string[], seeded: readonly string[]) => {
   let next = 0;
   for (const id of seeded) {

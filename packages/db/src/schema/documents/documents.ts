@@ -150,7 +150,6 @@ export const documentBinding = pgTable(
     actorId: text("actor_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    /* Operations only: when sync last found the source gone; the API never exposes it. */
     unavailableAt: instant("unavailable_at"),
     baseRevisionId: text("base_revision_id"),
     refreshedAt: instant("refreshed_at"),

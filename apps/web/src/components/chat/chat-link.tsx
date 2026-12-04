@@ -13,7 +13,6 @@ export function ChatLink({
   ...props
 }: { readonly to: ChatView } & Omit<ComponentProps<"a">, "href">) {
   const openThread = useOpenThread({ motion: animateLayout });
-  /* Threads open in a pane on the click, so they skip press-to-navigate. */
   const thread = opensThread(to);
   return (
     <Link
