@@ -42,10 +42,10 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 - [ ] `git fetch origin feat/gmail-sync && git checkout <head SHA>`.
 - [ ] `bun install && bun run db:setup && bun dev`, then wait for `server listening` and the `worker polling` log line. Locally SQS is LocalStack from `docker-compose.yml`.
 - [ ] Drive the web surface through Claude in Chrome and the API through `curl`. Save screenshots to `/tmp/mail-<pr-id>/`.
-- [ ] Read these before the first PR. `AGENTS.md` skills under `.agents/skills/effect-best-practises`, `~/.agents/skills/effect-service-design/SKILL.md`, `~/.agents/skills/repo-map/SKILL.md`, `~/.agents/skills/code-standards/SKILL.md`, and `reports/Gmail sync architecture.md` in the parent `avazal` folder.
+- [ ] Read these before the first PR. [AGENTS.md](../../AGENTS.md) and the repository [Effect](../../.agents/skills/effect/SKILL.md), [Effect composition](../../.agents/skills/effect-composition/SKILL.md), and [code standards](../../.agents/skills/code-standards/SKILL.md) skills. The original work also used the operator’s external `reports/Gmail sync architecture.md`.
 - [ ] Follow repo conventions over skill defaults. Effect 3.21 with `Context.Tag` and `XLive` layers. Drizzle schema under `packages/db/src/schema/<area>`. No `//` comments.
 - [ ] Follow the repo `effect` skill. Time comes from `Clock`, never `Date.now()`. Every exported service method has one `Effect.withSpan`. Logs use `Effect.annotateLogs` with ids only and never tokens. Environment comes from `Config`. HTTP routes are Effect `HttpApi` groups in `packages/schema`.
-- [ ] Every service has a production layer and an honest test layer per `effect-service-design`. Tests cross the same interface production callers use.
+- [ ] Every service has a production layer and a test layer. Tests cross the same interface production callers use.
 
 ### Local loop, for every live check
 
