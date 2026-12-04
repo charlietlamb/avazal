@@ -1,6 +1,6 @@
 # Motion spec
 
-Every duration and curve in the app is a token in `packages/ui/src/styles/theme.css`. Components use the tokens through four primitives and never write raw milliseconds or `cubic-bezier`. `packages/ui/src/styles/motion-tokens.test.ts` fails the build on anything else. The history behind these rules is in `docs/design/motion-audit.md`. The rules themselves come from `.agents/skills/emil-design-eng`, `review-animations`, `choreograph` and `animation-performance`.
+Every duration and custom curve in the app is a token in `packages/ui/src/styles/theme.css`. Use shared primitives rather than raw milliseconds or `cubic-bezier`. The [motion-token tests](../../packages/ui/src/styles/motion-tokens.test.ts) check raw values, no overshoot, and faster layout exits. The [split-pane browser spec](../../apps/web/e2e/specs/50-split-panes.spec.ts) checks frame budgets, seams, and brightness. See the [motion audit](motion-audit.md) for the history behind these rules. The rules themselves come from `.agents/skills/emil-design-eng`, `review-animations`, `choreograph` and `animation-performance`.
 
 ## Frequency tiers
 
@@ -9,46 +9,23 @@ How often an action happens decides whether it animates at all.
 | Tier | Examples | Motion |
 |---|---|---|
 | Keyboard or 100+ times a day | ⌘K palette, tab and conversation switches, keyboard pane commands, row hover and selection, toggling agent mode | None. The state changes in the same frame. |
-| Pointer feedback | Hover, press, focus, colour and ring changes | `hover` (150ms) on colour, shadow and opacity only. Buttons use `control` (120ms) and never scale on press; they share the one `FOCUS_RING` (Paper "Avazal 2", "Todo · toolbar · round 4"). |
-| Occasional, pointer-triggered | Menus, popovers, tooltips, the sidebar, opening and closing panes, sheets, dialogs | Short motion from the token table: `--ease-out` for popups, `--ease-layout` for every plane, `--ease-sheet` for sheets |
-| Rare and ambient | Dither backdrop, collaborator marks lingering, shimmer, typing dots | Long tokens (`backdrop`, `linger`, `shimmer`, `typing`). These run only while nothing is waiting on them. |
+| Pointer feedback | Hover, press, focus, colour and ring changes | `hover` on colour, shadow and opacity only. Buttons use `control` and never scale on press; they share the one `FOCUS_RING` (Paper "Avazal 2", "Todo · toolbar · round 4"). |
+| Occasional, pointer-triggered | Menus, popovers, tooltips, the sidebar, opening and closing panes, sheets, dialogs | Short motion: `--ease-out` for popups, `--ease-layout` for every plane, `--ease-sheet` for sheets |
+| Rare and ambient | Collaborator marks lingering, shimmer, typing dots | Long tokens (`linger`, `shimmer`, `typing`). These run only while nothing is waiting on them. |
 
 Nothing ever uses `ease-in`, `transition: all`, a bounce, or a stagger on high-frequency UI.
 
 ## Tokens
 
-The `--transition-duration-*` names map straight to Tailwind (`duration-enter`, `duration-exit`…). Use the same names as `var(--transition-duration-*)` in CSS.
+Use [theme.css](../../packages/ui/src/styles/theme.css) for values. The same duration role is exposed as `duration-<role>` in Tailwind and `var(--transition-duration-<role>)` in CSS. Use `--ease-out` for elements that enter, exit or respond, `--ease-sheet` for sheets, and `--ease-in-out` when repositioning something already visible outside a plane. Exits are faster than entrances; tooltips use the same `tooltip` token both ways. Use `reveal` for disclosures, image fades, and skeleton swaps. Use the default `hover` timing and curve for simple color changes; use `control` and `--ease-out` for button feedback.
 
-| Role | Token | Value | Curve |
-|---|---|---|---|
-| Reduced-motion stand-in | `instant` | 1ms | — |
-| Press release, popup and menu exit | `exit` | 100ms | `--ease-out` |
-| Button hover and press fill, colour and focus ring | `control` | 120ms | `--ease-out` |
-| Tooltip in and out | `tooltip` | 125ms | `--ease-out` |
-| Hover, focus, colour (the Tailwind default) | `hover` | 150ms | `ease` |
-| Popup, menu and mounted-element entrance | `enter` | 150ms | `--ease-out` |
-| Reveals: disclosure height, image fade, skeleton swap, new-tab slide | `reveal` | 200ms | `--ease-out` |
-| Dialog in / out | `modal` / `modal-exit` | 200ms / 150ms | `--ease-out` |
-| Sheet in / out | `sheet` / `sheet-exit` | 300ms / 200ms | `--ease-sheet` |
-| Any plane opens: sidebar, split, docked pane, drop, even-out | `layout-open` | 300ms | `--ease-layout` |
-| Any plane closes: sidebar, closing a split or docked pane | `layout-close` | 240ms | `--ease-layout` |
-| Reduced motion: a layout change fading in place | half of `layout-open` / `layout-close` | 150ms / 120ms | `--ease-layout`, opacity only |
-| Media scrub glide | `tick` | 250ms | `linear` |
-| Dither backdrop fade | `backdrop` | 700ms | `--ease-out` |
-| Collaborator edit marks | `linger` | 1200ms | `--ease-out` |
-| Typing dots cycle / step | `typing` / `--typing-dot-stagger` | 1.2s / 160ms | `ease-in-out` |
-| Typing line show delay | `--typing-delay` | 300ms | — |
-| Agent shimmer | `shimmer` | 2s | `linear` |
-| Outbox "stalled" grace | `--send-grace` / `--send-grace-files` | 1s / 4s | — |
+- Use `tick` with a linear curve for media progress between updates, not while actively scrubbing or with reduced motion on.
+- Use `--send-grace` / `--send-grace-files` for when an outbox message starts looking stalled. Attachments get longer; these are waiting thresholds, not entrance durations.
+- On [New tab](shell-nav-spec.md#new-tab-on-launch), the search lifts on `sheet` with `--ease-sheet`; the greeting enters on `reveal` and fades away on `exit`.
 
-| Curve | Value | Use |
-|---|---|---|
-| `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Everything that enters, exits or responds |
-| `--ease-layout` | `linear()` spring with no overshoot (21 stops, `theme.css`) | Every plane that opens, closes or resizes. A critically damped spring: no 60fps frame moves more than 15% of the travel on open or 18% on close, and the edge settles in about 233ms open and 200ms close |
-| `--ease-sheet` | `cubic-bezier(0.32, 0.72, 0, 1)` | Sheets and the new-tab search lift |
-| `--ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | Something already on screen moving to a new place |
+### Plane frame budget
 
-Close is always faster than open, so leaving never holds the user up.
+Use `--ease-layout`, the critically damped, no-overshoot spring. Aim for at most about 15% of total travel in any 60fps frame on open. Closing can move faster, but the [browser test](../../apps/web/e2e/specs/50-split-panes.spec.ts) caps both directions at 18%. That is a regression ceiling, not the opening target. The test samples one 60fps frame at a time and expects the edge to settle at least 40ms before the token's full duration and to remain visibly in motion for at least 150ms on close. The [recorded comparison](motion-audit.md) measured a 14.2% opening step and a 17.4% closing step, settling around 233ms and 200ms respectively.
 
 ## Planes
 
@@ -77,7 +54,7 @@ The quiet line above the composer (`composer-spec.md`, Typing line) is ambient. 
 
 ## Reduced motion and keyboard
 
-- Under `prefers-reduced-motion: reduce`, movement goes and opacity stays. `ENTER_MOTION` drops its translate and scale, popups drop their scale, `animateLayout` shows entering panes in place, fades leaving panes out on top and fades the sidebar in, with no movement, so the main card never dims, and loops (shimmer, typing, spinners) stop or hold still. CSS utilities that must still fire `transitionend` use `instant`.
+- Under `prefers-reduced-motion: reduce`, movement goes and opacity stays. `ENTER_MOTION` drops its translate and scale, and popups drop their scale. `animateLayout` shows entering panes in place, fades leaving panes on top, and fades the sidebar in; layout fades take half their regular open or close duration. The main card never dims. Loops (shimmer, typing, spinners) stop or hold still. CSS utilities that must still fire `transitionend` use `instant`.
 - Keyboard-initiated actions never animate, including pane commands, tab and conversation switches, the palette and agent-mode toggles. `animateLayout` applies the update in one frame whenever the last input was a key, so a Todo item, thread or pane opened or closed from the keyboard is instant. Base UI's keyboard-opened menus keep the `enter` fade but appear where they are, with no travel.
 - Motion never blocks input. Everything is clickable as soon as it is visible, and every transition retargets from its current state when it is interrupted.
 
@@ -98,6 +75,6 @@ Only animate `transform` and `opacity` (and `background-color`, `color` or `box-
 ## Adding motion
 
 1. Find the tier. If it's keyboard or high-frequency, stop.
-2. Pick the primitive from the table above. If none fits, add a role token to `theme.css` and a row to this spec in the same change.
+2. Pick the shared primitive before writing custom keyframes or view transitions. If none fits, add a role token to `theme.css` and document when to use it here in the same change.
 3. Use only tokens. If a value can't be a token, add it to `ALLOWED` in `motion-tokens.test.ts` with the reason.
 4. Check it at 10% speed (DevTools Animations panel or `Animation.setPlaybackRate`) and with reduced motion on.
