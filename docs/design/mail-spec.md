@@ -47,6 +47,12 @@ Colour is the design-system neutrals plus `brand` on Send. No category dots, no 
 
 ## M1 · Thread
 
+Plain email follows the app theme. Designed HTML uses the sender's dark styles only when it declares dark support and the app is in dark mode; otherwise it sits on a white paper card, slightly dimmed in dark, never inverted. Offer Show original / Fit to theme when the body has been adapted. See [the surface selector](../../apps/web/src/mail/email/email-surface.ts) and Paper “Charlie 2” → “Email rendering · images + dark”.
+
+Failed images never paint a browser broken-image icon. [Keep a sized box](../../apps/web/src/mail/email/email-missing-images.ts): below 48px in either direction leave it blank, otherwise show a faint fill and one line of alt text. Remove unsized failures except plain email with alt text, which uses a one-line chip. Re-measure the iframe at the new width after a pane or window resize. [EmailFrame](../../apps/web/src/components/mail/message/content/email-frame.tsx) keeps the previous known frame visible while measuring a replacement; an email that has never been measured reserves an estimate. Do not launch an inline script in that document.
+
+Recipient chips follow Paper “Contact chips · 5 iterations”, option 01 “Outline tag”; read-only people in messages and row labels use option 03 “Inline, no chrome”. Use the [shared compose chip](../../apps/web/src/components/mail/compose/recipients/recipient-chip.tsx) with the removal aid visible on focus or coarse pointers. Accept typed recipients with the same schema the server uses; [recipient parsing](../../apps/web/src/mail/compose/recipients/addresses.ts) preserves single and stray quotes in names. The editable reply To/Cc chips are the actual recipients, not a summary of the prior message.
+
 | Element | Value |
 |---|---|
 | Conversation bar | 44px, 10 / 12 padding, 8px gap, 0.5px `border` rule. 28px back button (chevron, `icon`), subject 15 / 20 semibold `ink` truncating, then 28px Star, Done (check) and More buttons. No subtitle, no counter, no floating back link. |
