@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { asksFirst } from "@avazal/agent-api/asks-first";
 import { HttpApi } from "@effect/platform";
 import { Option } from "effect";
 import { isTargetScope } from "../agents/agent-scopes";
 import {
   agentOperations,
-  asksFirst,
   operationName,
   operationNamed,
   type PublicOperation,

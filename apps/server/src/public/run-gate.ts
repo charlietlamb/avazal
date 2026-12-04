@@ -1,3 +1,5 @@
+import { asksFirst } from "@avazal/agent-api/asks-first";
+import { riskOf } from "@avazal/agent-api/risk-of";
 import type { RunRow } from "@avazal/agents/repositories/run-rows";
 import { Asks } from "@avazal/agents/services/asks";
 import type { ToolInput } from "@avazal/schema/agents/runs/events";
@@ -14,11 +16,9 @@ import {
   ToolNotGranted,
 } from "@avazal/schema/public/agent-authentication";
 import {
-  asksFirst,
   operationNamed,
   type PublicOperation,
   personTools,
-  riskOf,
   triggerTools,
 } from "@avazal/schema/public/catalog";
 import {

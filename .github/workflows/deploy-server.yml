@@ -12,6 +12,7 @@ on:
       - ".dockerignore"
       - "apps/server/**"
       - "packages/access/**"
+      - "packages/agent-api/**"
       - "packages/agents/**"
       - "packages/ai/**"
       - "packages/ambient/**"

@@ -1,9 +1,10 @@
+import type { ObjectSchema } from "@avazal/agent-api/object-schema";
+import { once } from "@avazal/agent-api/once";
+import type { Risk } from "@avazal/agent-api/risk";
 import { Either, Option } from "effect";
 import { type AgentScope, allows } from "../agents/agent-scopes";
 import {
   agentOperations,
-  type ObjectSchema,
-  once,
   operationNamed,
   type PublicOperation,
 } from "./catalog";
@@ -21,7 +22,6 @@ import {
   SUMMARISED_DEFINITIONS,
   type ToolAction,
 } from "./mcp-tools";
-import type { Risk } from "./risk";
 
 export interface ResolvedAction {
   readonly action: ToolAction;

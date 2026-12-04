@@ -1,3 +1,4 @@
+import { RequiredRisk } from "@avazal/agent-api/operation-annotations";
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "@effect/platform";
 import { Schema } from "effect";
 import {
@@ -23,7 +24,7 @@ import { AgentAuthentication, OutsideRun } from "./agent-authentication";
 import { AskTracking } from "./asks";
 import { RUN_STATUS_PATH } from "./endpoints";
 import { publicId } from "./ids";
-import { RequiredRisk, RequiredScope, rpc } from "./rpc";
+import { RequiredScope, rpc } from "./rpc";
 import { AskInput } from "./run-ask";
 
 export const AskResult = Schema.Union(
