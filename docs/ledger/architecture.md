@@ -4,7 +4,7 @@ Draft, 2026-12-04. Replaces Brain v1. Docs only: nothing is built yet. Why this,
 
 ## 1. The ledger
 
-Avazal records everything that happens in a company as one append-only list of events: Slack messages, GitHub PRs, reviews and merges, Linear tickets, coding-agent sessions, deploys, AWS changes, and later budgets and usage. Each event names who it involves, its source, its type, the thing it is about, and the earlier things it points at, so ticket → session → PR → review → merge → deploy forms one chain. There is no graph store and no derived knowledge. Every link comes from a source ID, never an AI guess, so each answer is a receipt that can be checked. Agents query the ledger through MCP and the API, and automations fire on it. The web app is the way in; the desktop and Slack app stays in maintenance, and Slack becomes a later output channel.
+One append-only list of everything that happens in a company: Slack, GitHub, Linear, coding-agent sessions, deploys, AWS, and later budgets. Each event names its person, source, type and subject, plus the earlier things it points at, so ticket → session → PR → merge → deploy forms one chain. There is no graph and no derived knowledge. Links come from source IDs, never AI guesses, so every answer is a checkable receipt. Agents query it through MCP and the API, and automations fire on it. The web app is the way in; Slack becomes a later output channel.
 
 ```mermaid
 flowchart LR
@@ -31,9 +31,9 @@ flowchart LR
 | Sealed payloads queryable | No | No | No |
 | Exactly-once append | `on conflict do nothing` | Deduplicated eventually | Same as ClickHouse |
 
-Sealing settles it. Payloads are encrypted per organization, so no database can filter on them. Queries run on a plaintext envelope of ids, types, times and refs, so ClickHouse's columnar speed buys little at MVP scale. Text search reuses the existing blind index; content matching decrypts in the worker. Admins can still forget by source connection or by person (GDPR erasure, disconnects), and deleting a tenant destroys its key.
+Sealing settles it. Payloads are encrypted per organization, so queries run on a plaintext envelope of ids, types, times and refs, where ClickHouse buys little at MVP scale. Text search reuses the existing blind index. Admins can forget by source or person (GDPR, disconnects).
 
-**Slack stores pointers, not text.** Slack's API terms push AI apps to query Slack live ([landscape](landscape.md)), so Slack events keep channel, timestamps, author and refs, and the text is fetched live when shown. That costs one Slack call per message shown and leaves Slack out of text search.
+**Slack stores pointers, not text.** Slack's API terms push AI apps to query Slack live ([landscape](landscape.md)), so Slack events keep channel, timestamps, author and refs, and text is fetched live when shown.
 
 **When to switch:** add ClickHouse as a read model fed from Postgres once an org passes about 500M events, timeline p95 stays above 500ms after tuning, or usage and budgets need cross-source aggregates.
 
@@ -94,7 +94,7 @@ flowchart LR
 
 **Recommendation: keep the webhooks thin. Store each delivery once, then one job per delivery turns it into events through a pure per-source normalizer.**
 
-GitHub already stores deliveries idempotently; it adds one enqueue. Linear keeps its verified body sealed or refetches the issue in the job. Slack appends from the chat-sync apply step, so imports and backfills produce the same events, with pointers only. Agent sessions append from run events. Deploys (Flight Control) and AWS get new signed webhooks. Idempotency: deliveries dedupe on the provider's delivery ID, and events on `(org, source, dedupeKey)` using the trigger `EventKey` rules, so redeliveries, double webhooks and backfills are always safe to replay.
+GitHub and Linear already store deliveries idempotently and add one enqueue. Slack appends pointers from the chat-sync apply step, so backfills match live events. Agent sessions append from run events; deploys and AWS get new signed webhooks. Events dedupe on `(org, source, dedupeKey)` using the trigger `EventKey` rules, so redeliveries and backfills are safe to replay.
 
 ## 7. Query surface
 
@@ -121,14 +121,13 @@ flowchart LR
   X --> DSP["existing dispatch<br/>admit → start → run"] --> R[routes]
 ```
 
-- Today's separate Slack and GitHub match paths become one ledger match job; schedules, admission, caps and routes are unchanged.
-- Trigger sources gain Linear, agent sessions and deploys, and filters become one plaintext set of ids and literals per source.
-- New **chain predicates**, such as "involves me" or "the chain has a P0 ticket". GitHub and Linear already cover single-app triggers like "my PR merged" and "comment on the ticket when it deploys", so build only triggers that need the chain, such as "a deploy includes an agent-session PR on a P0 ticket". A new route comments on any item in the chain.
-- The trigger code moves out of `packages/ambient` into `packages/automations`. Classification and Owed stay for the Slack app.
+- The Slack and GitHub match paths become one ledger match job. Sources gain Linear, agent sessions and deploys, with plaintext id filters.
+- New **chain predicates** ("involves me", "chain has a P0 ticket"). GitHub and Linear already cover single-app triggers like "comment on the ticket when it deploys", so build only triggers that need the chain, e.g. "a deploy includes an agent-session PR on a P0 ticket".
+- Trigger code moves from `packages/ambient` to `packages/automations`.
 
 ## 9. What gets removed (later, not in this PR)
 
-Brain v1's one live remnant is the `brain_links` link layer: the table and migration `0103`, the `BrainLinks` service, its store and fuzzy "same thing" check, its callers (Related, link and unlink effects, the classifier hook, the unlink route, `withBrain`), and their tests and e2e seeds. Keep the explicit ticket-key parser, which moves to ledger refs. First move Owed's "answered by a later message" check onto `replies` refs, because it reads the `answers` link today. This PR deletes the Brain v1 docs.
+Brain v1's one live remnant is the `brain_links` layer: the table, the `BrainLinks` service and fuzzy "same thing" check, their callers (Related, unlink, the classifier hook, `withBrain`) and tests. Keep the ticket-key parser for ledger refs. First move Owed's "answered" check onto `replies` refs. This PR deletes the Brain v1 docs.
 
 ## 10. Build order
 
