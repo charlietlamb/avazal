@@ -1,4 +1,5 @@
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { taskItemParam } from "@/chat/surfaces/task-item";
 
 export interface ItemLinkTarget {
@@ -18,7 +19,7 @@ export const avazalItemLink = (
     panel: `list:${target.fileId}`,
     item: taskItemParam({ fileId: target.fileId, itemId: target.itemId }),
   });
-  return `${origin}/chat?${params.toString()}`;
+  return `${origin}${WORKSPACE_PATHS.chat}?${params.toString()}`;
 };
 
 export const slackItemLink = (
