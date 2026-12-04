@@ -1,10 +1,7 @@
+import { DOCS_URL } from "@avazal/schema/public/docs";
+import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import { homeEntities } from "./home-entities";
-import {
-  DOCS_ORIGIN,
-  OPENAPI_URL,
-  PRODUCT_DESCRIPTION,
-  SITE_ORIGIN,
-} from "./public-site";
+import { OPENAPI_URL, PRODUCT_DESCRIPTION } from "./public-site";
 
 const homepage = `${SITE_ORIGIN}/`;
 const image = `${SITE_ORIGIN}/og.png`;
@@ -16,7 +13,7 @@ export const discoveryLinks = [
   { rel: "ard", href: "/.well-known/ard.json" },
   { rel: "api-catalog", href: "/.well-known/api-catalog" },
   { rel: "service-desc", href: OPENAPI_URL },
-  { rel: "service-doc", href: DOCS_ORIGIN },
+  { rel: "service-doc", href: DOCS_URL },
 ];
 
 export const homeHead = () => ({

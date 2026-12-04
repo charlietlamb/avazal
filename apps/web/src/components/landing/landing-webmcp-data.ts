@@ -1,13 +1,13 @@
+import { DOCS_URL } from "@avazal/schema/public/docs";
+import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import {
-  DOCS_ORIGIN,
   MCP_GUIDE_URL,
   OPENAPI_URL,
   PRODUCT_DESCRIPTION,
   PRODUCT_TITLE,
-  SITE_ORIGIN,
 } from "@/lib/site/public-site";
 
-const docsPage = (path: string) => new URL(path, DOCS_ORIGIN).href;
+const docsPage = (path: string) => new URL(path, DOCS_URL).href;
 
 const integrationDocs = {
   api: [

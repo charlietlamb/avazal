@@ -27,6 +27,9 @@ import {
   Option,
   Schema,
 } from "effect";
+import { AuthConfig } from "../config";
+import { audienceDigest, audienceTagOf } from "../oauth/audience-tag";
+import { mcpAudiences } from "../oauth/mcp-audiences";
 import { hashToken } from "../oauth/mcp-provider";
 import type { VerifiedKey } from "./agent-credentials";
 
@@ -83,8 +86,16 @@ export const OAuthGrantsLive = Layer.effect(
   OAuthGrants,
   Effect.gen(function* () {
     const db = yield* Database;
+    const accepted = new Set(
+      mcpAudiences(yield* AuthConfig).map(audienceDigest)
+    );
 
     const verify = Effect.fn("OAuthGrants.verify")(function* (token: string) {
+      const secret = token.slice(OAUTH_ACCESS_TOKEN_PREFIX.length);
+      if (!Option.exists(audienceTagOf(secret), (tag) => accepted.has(tag))) {
+        yield* Effect.logInfo("oauth token audience refused");
+        return Option.none<VerifiedKey>();
+      }
       const now = new Date(yield* Clock.currentTimeMillis);
       const [row] = yield* Effect.promise(() =>
         db
@@ -103,10 +114,7 @@ export const OAuthGrantsLive = Layer.effect(
           .innerJoin(oauthConsent, consentMatches)
           .where(
             and(
-              eq(
-                oauthAccessToken.token,
-                hashToken(token.slice(OAUTH_ACCESS_TOKEN_PREFIX.length))
-              ),
+              eq(oauthAccessToken.token, hashToken(secret)),
               gt(oauthAccessToken.expiresAt, now),
               enabled
             )

@@ -1,8 +1,9 @@
+import { DOCS_URL } from "@avazal/schema/public/docs";
+import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LandingFrame } from "@/components/landing/landing-frame";
 import { PRIVACY_EMAIL } from "@/components/legal/legal-meta";
 import { FADE_LINK } from "@/lib/links/link-classes";
-import { DOCS_ORIGIN, SITE_ORIGIN } from "@/lib/site/public-site";
 
 const description =
   "Get in touch about Avazal access, support, privacy or security.";
@@ -39,7 +40,7 @@ function Contact() {
           For a suspected vulnerability, follow the{" "}
           <a
             className={FADE_LINK}
-            href={`${DOCS_ORIGIN}/security#reporting-a-problem`}
+            href={`${DOCS_URL}/security#reporting-a-problem`}
           >
             security reporting instructions
           </a>
