@@ -11,7 +11,15 @@ const send = (path: string) =>
     api,
     {},
     deepHealth,
-    async () => undefined
+    async () => undefined,
+    {
+      api: "https://api.work.avazal.com",
+      site: "https://www.avazal.com",
+      docs: "https://docs.avazal.com",
+      aliases: [],
+      allowLegacyTokens: true,
+    },
+    () => "https://api.work.avazal.com"
   );
 const status = async (path: string) => {
   const response = await send(path);
