@@ -2,7 +2,7 @@ import type { DraftRecipients } from "@avazal/schema/mail/ai";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { cachedSuggestions } from "@/contacts/contacts-queries";
 import { commitTyped, type RecipientPlan } from "@/mail/compose/compose-send";
 import { recipientNames } from "@/mail/compose/recipients/addresses";
@@ -37,10 +37,6 @@ export function useReplyRecipients({
   const queryClient = useQueryClient();
   const [full] = useState(() => listsOf(initial));
   const inputs = useRef<Partial<Record<ReplyRow, HTMLInputElement>>>({});
-  const changed = useRef(onChange);
-  useLayoutEffect(() => {
-    changed.current = onChange;
-  }, [onChange]);
   const defaultValues: ReplyRecipientValues = {
     ...listsOf(initial),
     typed: NO_TYPED,
@@ -50,7 +46,7 @@ export function useReplyRecipients({
     listeners: {
       onChange: ({ fieldApi, formApi }) => {
         if (isListField(fieldApi.name)) {
-          changed.current(listsOf(formApi.state.values));
+          onChange(listsOf(formApi.state.values));
         }
       },
     },
@@ -68,7 +64,7 @@ export function useReplyRecipients({
     for (const row of REPLY_ROWS) {
       form.setFieldValue(row, lists[row]);
     }
-    changed.current(lists);
+    onChange(lists);
   };
 
   const commit = (): RecipientPlan<ReplyRow> => {
