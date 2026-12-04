@@ -9,7 +9,6 @@ import type {
   LinkApproach,
   LinkDecision,
 } from "../../arena/contract";
-import { arenaTier } from "../../arena/tiers";
 
 const BODY = 1500;
 const QUESTION = "pick";
@@ -99,31 +98,20 @@ const choose = (pool: Pool, jev: JevClient) => {
 
 const KINDS = ["pr", "ticket"] as const;
 
-let goldTruth: ReturnType<typeof arenaTier>["world"]["truth"] | undefined;
-const truth = () => {
-  goldTruth ??= arenaTier("L1", "dev").world.truth;
-  return goldTruth;
-};
+export type GoldMembership = (
+  focalSubject: string
+) => ((subject: string) => boolean) | undefined;
 
 const oraclePools = (
-  focalSubject: string,
+  member: (subject: string) => boolean,
   source: Source,
   subjects: ReadonlyMap<string, SubjectInfo>
 ): Pool[] => {
-  const { itemsOf, links } = truth();
-  const items = new Set(
-    links
-      .filter(({ fromSubject }) => fromSubject === focalSubject)
-      .map(({ workItem }) => workItem)
-  );
-  if (items.size === 0) {
-    return [];
-  }
   const members = [...subjects.values()].filter(
     (subject) =>
       subject.subject !== source.subject &&
       subject.first <= source.last &&
-      [...itemsOf(subject.subject)].some((item) => items.has(item))
+      member(subject.subject)
   );
   const context = `This source belongs to a known work item whose visible members are:\n${members.map(cardOf).join("\n---\n")}`;
   return KINDS.flatMap((kind): Pool[] => {
@@ -134,17 +122,22 @@ const oraclePools = (
   });
 };
 
-const decideWith =
-  (oracle: boolean): LinkApproach["decide"] =>
-  (focal, view, jev) =>
+export const listwise = (gold?: GoldMembership): LinkApproach => ({
+  name: gold ? "oracle-work-card" : "listwise",
+  version: "1",
+  decide: (focal, view, jev) =>
     Effect.gen(function* () {
       const { groups, source, run } = yield* baselineGroups(focal, view);
       if (!(source && run)) {
         return [];
       }
       const subjects = run.state.index.subjects;
-      const pools: Pool[] = oracle
-        ? oraclePools(focal.subject, source, subjects)
+      const member = gold?.(focal.subject);
+      if (gold && !member) {
+        return [];
+      }
+      const pools: Pool[] = member
+        ? oraclePools(member, source, subjects)
         : groups.map((group) => ({
             kind: group.kind,
             multi: group.multi,
@@ -157,13 +150,5 @@ const decideWith =
         { concurrency: 4 }
       );
       return decided.flat();
-    });
-
-export const listwise: Readonly<Record<string, LinkApproach>> = {
-  listwise: { name: "listwise", version: "1", decide: decideWith(false) },
-  "oracle-work-card": {
-    name: "oracle-work-card",
-    version: "1",
-    decide: decideWith(true),
-  },
-};
+    }),
+});
