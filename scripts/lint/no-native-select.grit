@@ -1,0 +1,10 @@
+language js
+
+or {
+  `<select $attributes>$_</select>`,
+  `<select $attributes />`,
+  `createElement("select", $...)`,
+  `$namespace.createElement("select", $...)`
+} as $control where {
+  register_diagnostic(span=$control, message="Use a shared dropdown or menu for product choices instead of a native select.")
+}
