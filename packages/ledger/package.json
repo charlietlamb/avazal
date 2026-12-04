@@ -1,0 +1,30 @@
+{
+  "name": "@avazal/ledger",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./event": "./src/event.ts",
+    "./read": "./src/read.ts",
+    "./trigger": "./src/trigger.ts",
+    "./store": "./src/store.ts",
+    "./postgres/store": "./src/postgres/store.ts",
+    "./postgres/local": "./src/postgres/local.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "bun test",
+    "seed": "bun bench/seed.ts",
+    "bench": "bun bench/run.ts",
+    "test:postgres": "LEDGER_TEST_POSTGRES=1 bun test tests/store.test.ts"
+  },
+  "dependencies": {
+    "@effect/platform": "catalog:",
+    "@effect/sql-pg": "0.53.1",
+    "effect": "catalog:",
+    "@effect/sql": "0.52.1"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  }
+}
