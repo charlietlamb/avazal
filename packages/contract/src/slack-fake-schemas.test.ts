@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { SlackFake, SlackFakeLive } from "@avazal/fakes/slack/slack-fake";
 import {
   isValidSignature,
   type SignedRequest,
-} from "@avazal/slack/auth/signature";
+} from "@avazal/crypto/webhooks/slack-v0";
+import { SlackFake, SlackFakeLive } from "@avazal/fakes/slack/slack-fake";
 import { AuthTest } from "@avazal/slack/schemas/auth-test";
 import {
   ConversationInfo,

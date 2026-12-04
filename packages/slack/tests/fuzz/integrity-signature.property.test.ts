@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { isValidSignature, signBody } from "@avazal/crypto/webhooks/slack-v0";
 import { assertProperty, propertyTimeout } from "@avazal/testing/property/runs";
 import {
   ConfigProvider,
@@ -8,7 +9,6 @@ import {
   Option,
   Redacted,
 } from "effect";
-import { isValidSignature, signBody } from "../../src/auth/signature";
 import { SlackConfig, SlackConfigLive } from "../../src/config";
 
 const SECRET = "fuzz-signing-secret";

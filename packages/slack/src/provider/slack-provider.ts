@@ -5,6 +5,7 @@ import type {
   DecodedDelivery,
   IngestRequest,
 } from "@avazal/chat/ports/chat-provider-types";
+import { isValidSignature } from "@avazal/crypto/webhooks/slack-v0";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { slackLinkOut } from "@avazal/schema/chat/slack/deep-link";
 import { Transient } from "@avazal/schema/providers/errors";
@@ -22,7 +23,6 @@ import {
   Schema,
 } from "effect";
 import { inspectBot } from "../auth/oauth-bot";
-import { isValidSignature } from "../auth/signature";
 import { makeSession } from "../auth/slack-session";
 import { SlackConfig } from "../config";
 import { appEventsOf } from "../mapping/events/app-events";

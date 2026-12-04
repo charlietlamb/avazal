@@ -13,6 +13,7 @@ import type { IngestRequest } from "@avazal/chat/ports/chat-provider-types";
 import { SlackSurfaces } from "@avazal/chat/ports/slack-surfaces";
 import { SlackActors } from "@avazal/chat/repositories/accounts/slack-actors";
 import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
+import { isValidSignature, signBody } from "@avazal/crypto/webhooks/slack-v0";
 import {
   toAccountId,
   toConversationId,
@@ -27,7 +28,6 @@ import {
 import { ViewId } from "@avazal/schema/slack/ids";
 import type { BotMessage } from "@avazal/schema/slack/messages";
 import type { ModalView } from "@avazal/schema/slack/views";
-import { isValidSignature, signBody } from "@avazal/slack/auth/signature";
 import { Clock, Duration, Effect, Layer, Option, Ref } from "effect";
 
 import {

@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "../../..");
 const CRYPTO_IMPORT =
-  /from "@avazal\/crypto\/(?!(log-redaction|constant-time)")/;
+  /from "@avazal\/crypto\/(?!(log-redaction|constant-time|webhooks\/slack-v0)")/;
 const SOURCE = /\.tsx?$/;
 const TEST = /\.test\.tsx?$/;
 const ALLOWED = [
@@ -43,7 +43,7 @@ const sourceFiles = () =>
     );
 
 describe("crypto stays behind repositories", () => {
-  test("only repositories, the crypto package and the server composition root import @avazal/crypto beyond log redaction and constant-time compare", () => {
+  test("only repositories, the crypto package and the server composition root import @avazal/crypto beyond log redaction, constant-time compare and webhook signatures", () => {
     const offenders = sourceFiles().filter(
       (path) =>
         !allowed(path) &&

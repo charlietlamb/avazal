@@ -1,4 +1,4 @@
-import { signBody } from "@avazal/slack/auth/signature";
+import { signBody } from "@avazal/crypto/webhooks/slack-v0";
 import { Effect } from "effect";
 import { makeFetch } from "../../src/app";
 import { ChatApiHarness } from "../../tests/chat/chat-read-harness";
