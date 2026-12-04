@@ -24,10 +24,11 @@ function About() {
     <LandingFrame body={PRODUCT_DESCRIPTION} title="About Avazal">
       <div className="flex max-w-140 flex-col gap-4 text-body text-muted-foreground">
         <p>
-          Engineering teams make decisions across Slack, email, issues and
-          documents. Avazal brings that context together so you can find a
-          decision, turn a conversation into a task and follow the work without
-          looking through each tool separately.
+          Teams decide things in Slack threads, ship them in pull requests and
+          hand work to agents that start every session knowing nothing. Avazal
+          follows that work as it happens, so anyone on the team, or any agent
+          they connect, can see who is doing what, what was decided and what
+          shipped.
         </p>
         <p>
           Workspace members choose which accounts to connect and what their API

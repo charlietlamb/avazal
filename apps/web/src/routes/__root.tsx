@@ -6,6 +6,7 @@ import { RouteError } from "@/components/errors/route-error";
 import { RouteNotFound } from "@/components/errors/route-not-found";
 import { RootDocument } from "@/components/layout/root-document";
 import { FONT_FACES, FONT_PRELOADS } from "@/lib/fonts";
+import { PRODUCT_DESCRIPTION } from "@/lib/site/public-site";
 import { reloadOnStaleChunk } from "@/lib/stale-chunk-reload";
 import "../styles/globals.css";
 
@@ -21,10 +22,7 @@ export const Route = createRootRouteWithContext<{
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Avazal" },
-      {
-        name: "description",
-        content: "The agentic workspace for engineering teams.",
-      },
+      { name: "description", content: PRODUCT_DESCRIPTION },
     ],
     links: [
       ...FONT_PRELOADS,

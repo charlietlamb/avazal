@@ -1,7 +1,7 @@
 import { DOCS_URL } from "@avazal/schema/public/docs";
 import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import { homeEntities } from "./home-entities";
-import { OPENAPI_URL, PRODUCT_DESCRIPTION } from "./public-site";
+import { OPENAPI_URL, PRODUCT_DESCRIPTION, PRODUCT_TITLE } from "./public-site";
 
 const homepage = `${SITE_ORIGIN}/`;
 const image = `${SITE_ORIGIN}/og.png`;
@@ -18,7 +18,7 @@ export const discoveryLinks = [
 
 export const homeHead = () => ({
   meta: [
-    { title: "Avazal · The agentic workspace for engineering teams" },
+    { title: `Avazal · ${PRODUCT_TITLE}` },
     { name: "description", content: PRODUCT_DESCRIPTION },
     { property: "og:title", content: "Avazal" },
     { property: "og:description", content: PRODUCT_DESCRIPTION },

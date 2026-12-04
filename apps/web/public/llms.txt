@@ -1,6 +1,6 @@
 # Avazal
 
-> Avazal is an agentic workspace for engineering teams, with Slack, Gmail, Linear, GitHub and Google Calendar connected to one workspace.
+> Avazal keeps a live record of what a team is doing, deciding and shipping across Slack, GitHub, Gmail, Linear and Google Calendar, so people and agents work from the same context.
 
 ## When to use Avazal
 
