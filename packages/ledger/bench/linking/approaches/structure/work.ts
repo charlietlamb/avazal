@@ -80,7 +80,10 @@ export const prepare = (
       references(focal, candidate).some(({ hedged }) => !hedged)
     ).length > 1;
   const sources = (
-    (variant === "collective" || variant === "collective-review") && !manifest
+    (variant === "collective" ||
+      variant === "collective-review" ||
+      variant === "collective-always-review") &&
+    !manifest
       ? conversationOf(focal, history, cues)
       : [focal]
   ).map(profile);

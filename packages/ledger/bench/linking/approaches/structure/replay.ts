@@ -31,9 +31,21 @@ const { values } = parseArgs({
     live: { type: "boolean" },
     cache: { type: "boolean" },
     repeats: { type: "boolean" },
+    "repeat-count": { type: "string" },
     variant: { type: "string", multiple: true },
   },
 });
+const repeatCount = Number(values["repeat-count"] ?? (values.repeats ? 3 : 0));
+if (
+  !Number.isSafeInteger(repeatCount) ||
+  repeatCount < (values["repeat-count"] === undefined ? 0 : 1) ||
+  (values.repeats && values["repeat-count"] !== undefined)
+) {
+  throw new Error("Choose --repeats or supply a positive --repeat-count");
+}
+const repeats = repeatCount
+  ? Array.from({ length: repeatCount }, (_, i) => i + 1)
+  : [0];
 const selected = variants.filter(
   (variant) => !values.variant || values.variant.includes(variant)
 );
@@ -148,7 +160,7 @@ const compare = (approach: LinkApproach, repeat: number) =>
 const before = spendOf(file);
 const comparisons = await Effect.runPromise(
   Effect.forEach(
-    (values.repeats ? [1, 2, 3] : [0]).flatMap((repeat) =>
+    repeats.flatMap((repeat) =>
       selected.map((variant) => ({ repeat, variant }))
     ),
     ({ repeat, variant }) =>

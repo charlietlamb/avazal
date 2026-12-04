@@ -166,6 +166,32 @@ describe("structure linking", () => {
     expect(cards.at(-1)?.focal).toContain("observe.ts");
   });
 
+  test("forced review reconsiders exact abstention without a conflicting reply", () => {
+    const left = pr(2, 11, "Fixes PAY-123. checkout.ts recover.ts");
+    const right = pr(3, 12, "Fixes PAY-123. checkout.ts observe.ts");
+    const cards: Card[] = [];
+    const judge: Judge = (card) => {
+      cards.push(card);
+      if (card.level === "work") {
+        return Effect.succeed(card.candidateCards[0]?.label);
+      }
+      return Effect.succeed(card.context ? right.subject : undefined);
+    };
+    const result = Effect.runSync(
+      decide(
+        "collective-always-review",
+        reply(4, "checkout.ts"),
+        [issue, left, right],
+        judge
+      )
+    );
+    expect(exactTargets(result)).toEqual([right.subject]);
+    expect(cards.at(-1)?.context).toContain(
+      "initial exact pass selected: none"
+    );
+    expect(cards.at(-1)?.context).not.toContain("favor different");
+  });
+
   test("can inherit a prior root reference, but not a later edit", () => {
     const anchor = pr(1, 11, "Hydrate a viewport");
     const root = reply(4, "Please check https://github.com/org/repo/pull/11");

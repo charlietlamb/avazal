@@ -3,7 +3,7 @@ import type { LinkInput } from "../../../../src/links/link-input";
 import { subjectKind } from "../../../../src/links/subject-kind";
 import type { LinkDecision } from "../../arena/contract";
 import type { CorpusRel } from "../../corpus";
-import { conflictExact, jointChoice } from "./alternatives";
+import { jointChoice, reviewExact } from "./alternatives";
 import type { Judge } from "./cards";
 import { exact, fullExact } from "./exact";
 import { type FeedbackConfig, selectExamples } from "./feedback";
@@ -12,7 +12,8 @@ import { chooseWork, prepare } from "./work";
 
 const exactStrategies = {
   "full-exact": fullExact,
-  "collective-review": conflictExact,
+  "collective-review": reviewExact(false),
+  "collective-always-review": reviewExact(true),
 };
 
 const relation = (
@@ -69,7 +70,9 @@ export const decide = <E, R>(
               variant === "flat" ? "exact" : "work"
             );
             const decideExact =
-              variant === "full-exact" || variant === "collective-review"
+              variant === "full-exact" ||
+              variant === "collective-review" ||
+              variant === "collective-always-review"
                 ? exactStrategies[variant]
                 : exact;
             return yield* Effect.forEach(items, (item) =>
