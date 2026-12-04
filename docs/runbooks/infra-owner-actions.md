@@ -9,7 +9,7 @@ DRY_RUN=1 bash infra/server.sh
 bash infra/server.sh
 ```
 
-Reconciles queues, the data key, the attachments bucket, schedules and the instance role's policies. It defaults to `SKIP_COMPUTE=1` and `TASK_ROLE=AppRunnerAvazalInstanceRole`, so it never creates the Fargate stack. The script configures each EventBridge schedule with its own FIFO group so a slow sweep does not delay the others; verify the live targets separately. The script no longer writes any lifecycle rule to `avazal-attachments`. The owner's Nov 30, 2026 check returned `NoSuchLifecycleConfiguration`; recheck with `aws s3api get-bucket-lifecycle-configuration --bucket avazal-attachments` before relying on that result, because this bucket holds document bodies.
+Reconciles queues, the data key, the attachments bucket, schedules and the instance role's policies. The defaults `SKIP_COMPUTE=1` and `TASK_ROLE=AppRunnerAvazalInstanceRole` skip the Fargate stack. The script gives each EventBridge schedule its own FIFO group so a slow sweep does not block other schedules by FIFO ordering; verify the live targets separately. The script neither adds nor removes lifecycle rules on `avazal-attachments`. The owner's Nov 30, 2026 check returned `NoSuchLifecycleConfiguration`; recheck with `aws s3api get-bucket-lifecycle-configuration --bucket avazal-attachments` before relying on that result, because this bucket holds document bodies.
 
 ## 2. Alarms (+$3 to $5 a month)
 
@@ -23,7 +23,7 @@ Creates the `avazal-server-alarms` topic in `us-east-2` and `us-east-1`, the Rou
 | Alarm | Fires when |
 | --- | --- |
 | `avazal-server-container-exit` | the App Runner service log says `Container exit code` (OOM kill 137 or a crash); a log metric filter counts it |
-| `avazal-server-dlq-<queue>` | any message sits in `mail-sync-dlq.fifo`, `mail-ai-dlq`, `mail-ai-backfill-dlq` or `mail-outbox-dlq` |
+| `avazal-server-dlq-<queue>` | at least one message is visible in `mail-sync-dlq.fifo`, `mail-ai-dlq`, `mail-ai-backfill-dlq` or `mail-outbox-dlq` |
 | `avazal-server-mail-sync-backlog` | the oldest `mail-sync.fifo` message is over 30 minutes old for 15 minutes; failing jobs retry after 15 s, 1, 4 and 15 minutes (about 20 minutes) before dead-lettering, so normal backoff stays under it and the DLQ alarm catches real losses |
 
 Check which alarms and subscriptions already exist before reconciling. Confirm any pending subscription emails AWS sends to `charlie@avazal.com`; a pending subscription does not receive alerts. Verify the uptime alarm in `us-east-1`, DLQ alarm state, and watcher delivery separately; the watcher also needs a working SNS publish path. The $2 is the health check and alarms; the checkers also keep App Runner's vCPU billed through the few idle gaps it had, up to about $2 more (see [Alarms](deploy-server.md#alarms)).
@@ -44,19 +44,19 @@ Inspection reads only queue metadata and the [SQS CloudWatch metric](https://doc
 ## 4. Secrets Manager to SSM Parameter Store (−$6 a month)
 
 ```sh
-DRY_RUN=1 bash infra/secrets-to-ssm.sh migrate   # lists the 15 references it would repoint
+DRY_RUN=1 bash infra/secrets-to-ssm.sh migrate   # reads current values and previews reference changes
 bash infra/secrets-to-ssm.sh migrate
 ```
 
-`migrate` adds the `read-parameters` policy to `AppRunnerAvazalInstanceRole` (`ssm:GetParameters` on `/avazal/server/core/*`, `kms:Decrypt` through SSM only), copies each secret the service references into a `SecureString` parameter of the same name under `/avazal/server/core/` (tagged `avazal:source` with the secret's ARN), points the service's runtime secrets at the parameters, and waits for the App Runner deployment and `/healthz/deep`. The image does not change. App Runner keeps the previous configuration if the new one fails to start. Values never leave AWS except through a 700-permission temp directory deleted on exit. Re-running it skips parameters that already match.
+`migrate` adds the `read-parameters` policy to the service's instance role (`ssm:GetParameters` on `/avazal/server/core/*`, `kms:Decrypt` through SSM only), copies its Secrets Manager references to same-named `SecureString` parameters under `/avazal/server/core/` (tagged `avazal:source` with the source ARN), and repoints the runtime secrets. If the references change, it waits for the App Runner deployment and `/healthz/deep`. The image does not change. If the script fails, verify the active configuration: App Runner may roll back a failed rollout, but a failed deep health check after a successful update does not trigger a rollback in this script. Even a dry run attempts to read secret values into an owner-only temp directory deleted on exit. Re-running it does not rewrite matching parameter values.
 
-Rollback, at any point until step 5 has been past its 30 day window:
+Before rolling back, confirm that each current SSM reference has an `avazal:source` tag pointing to a Secrets Manager secret that still exists or is recoverable:
 
 ```sh
 bash infra/secrets-to-ssm.sh rollback
 ```
 
-It points every reference back at its Secrets Manager secret (restoring any scheduled for deletion) and redeploys the configuration. A value changed in SSM after the migration is not copied back; set it in Secrets Manager too before rolling back. Deploys keep reading `DATABASE_URL` from SSM while the parameter exists.
+Rollback restores Secrets Manager secrets scheduled for deletion and repoints the service to them. The script stops on an SSM-only reference without a source tag, so plan those references separately before running it. A value changed in SSM after migration is not copied back; reconcile the source value before repointing traffic. The image deploy script still prefers SSM for the migration `DATABASE_URL` even after the service points to Secrets Manager.
 
 ## 5. Retire the secrets (a week after step 4)
 
