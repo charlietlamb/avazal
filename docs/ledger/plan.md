@@ -497,7 +497,7 @@ Each source's rows, including evidence quotes, are sealed under a `ledger:<sourc
 
 **Shape.** RPC-style `POST` with JSON, as in the Workspace API today ([`public-api-model.md`](../design/public-api-model.md)). Lists return `{ items, nextCursor }`, 25 by default and 100 at most. Errors carry a `hint` that names the fix. Versioning waits for the first breaking change.
 
-**Cursors.** A history cursor encodes `(last_at or occurred_at, id)` and an `asOfSeq` watermark from the first page, so a page set is one snapshot of events, links, membership and identity (§7.4). Timeline pages by `(last_at, group_id)`, so a work item never splits across pages: at 1M, 26 groups a page with no duplicates across pages †. The live log follows the tail loop in §7.4.
+**Cursors.** A history cursor encodes `(last_at or occurred_at, id)` and an `asOfSeq` watermark from the first page, so a page set is one snapshot of event versions, links, membership and identity (§7.4). Timeline pages by `(last_at, group_id)`, so a work item never splits across pages: at 1M, 26 groups a page with no duplicates across pages †. The live log follows the tail loop in §7.4.
 
 **Small answers.** Events are concise by default, and `format: "detailed"` adds links with tier and confidence and a trimmed body. Responses stop near 8k tokens with a hint to narrow, as [Anthropic's guide to agent tools](https://www.anthropic.com/engineering/writing-tools-for-agents) advises.
 
@@ -863,7 +863,7 @@ Rollback: delete the records and unlink the domains. Nothing uses them until ste
 - [ ] Unit: schema bounds (an oversized subject or version label is rejected), URL hashing, `currentView` gives the same result for every permutation of a log, and a human rejection blocks every relation on the pair.
 None of the store behaviours below has a Postgres test yet: #1220 adds no tests, and showed tail interleaving, link re-assertion and snapshot remap pins in single bench runs.
 
-- [ ] Postgres: append dedupe and conflicts; a retracted link re-asserted comes back, and a repeat of the latest row is skipped; one seq across tables, with seq order equal to commit order under 4 concurrent writers; the tail interleaving test (`data-model-tail.ts` as a Postgres test) loses 0; snapshot pages stay stable across a work remap and an identity remap; the type-prefix plan uses the index (`EXPLAIN`); every ref a search returns carries its tier and basis (absent from the spike's `event-row.ts`); a forced common-term tail hits its statement timeout and returns `older: "truncated"` with a prefix of the exact result.
+- [ ] Postgres: append dedupe and conflicts; a retracted link re-asserted comes back, and a repeat of the latest row is skipped; one seq across tables, with seq order equal to commit order under 4 concurrent writers; the tail interleaving test (`data-model-tail.ts` as a Postgres test) loses 0; snapshot pages stay stable across a version swap, a work remap and an identity remap; the type-prefix plan uses the index (`EXPLAIN`); every ref a search returns carries its tier and basis (absent from the spike's `event-row.ts`); a forced common-term tail hits its statement timeout and returns `older: "truncated"` with a prefix of the exact result.
 - [ ] Policy suite: cross-org ids, a hidden intermediate in a work item, counts, the live tail.
 - [ ] Crypto: a destroyed `ledger:` scope cannot be opened, evidence quotes included.
 - [ ] Store ports: a test fails if any file outside the two Postgres layers queries `ledger.*`.
@@ -1092,7 +1092,7 @@ The boards are built (§15). This phase is the swap.
 | M4 | Alerts and runbooks exist and were drilled | 9 | Alert drill |
 | L1 | Link tier shown, `people:link` enforced, camelCase | 3, 5 | Scope matrix, contract tests |
 | L2 | Workspace guides preserved | 10 | Link check |
-| T1 | The tail loses 0 commits under concurrent writers, and snapshots pin links, membership and identity | 3 | Tail and remap Postgres tests |
+| T1 | The tail loses 0 commits under concurrent writers, and snapshots pin event versions, links, membership and identity | 3, 4 | Tail, remap and version Postgres tests |
 | T2 | Two-step search p95 < 200 ms, and truncation ≤ 1% at the load-test scale | 9 | Load test at 1M and 10M |
 | T3 | Linking gate (§5.3): trusted-bridge precision ≥ 98%, no cross-org or cross-repo joins, no decoy merges, 100% work-item coverage, `currentView` order-independent, pair blocking | 4b | Eval suite and §5.4 tests |
 | T4 | Triggers follow bridges only, fire once per cause, compensate on retraction, and never re-fire after a judge outage | 6 | Trigger and outage tests |
