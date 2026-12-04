@@ -225,7 +225,7 @@ Today's trigger runtime is `packages/ambient` (102 source files) plus the run wa
 - **Shared.** Users, sessions, organisations, members and linked accounts stay in today's tables. A new `@avazal/accounts` package builds the Better Auth core, and both servers use it. The workspace adds its connection plugins on top.
 - **OAuth isolation (the B1 fix).** The ledger's Better Auth instance maps the OAuth provider's models to its own tables through the plugin's `schema` option: `ledger.oauth_client`, `ledger.oauth_access_token`, `ledger.oauth_refresh_token` and `ledger.oauth_consent`. Each issuer has exactly one valid audience and requires `resource`. Exchange, refresh, use and revocation read only their own issuer's tables, so a workspace client, code or token is unknown to the ledger. Codes sit in the shared `verification` table, but redeeming one needs its client.
 - **Why.** Better Auth 1.6.33 doesn't persist the requested resource on opaque tokens, so alternatives mean patching it. Separate tables are configuration, proven in phase 0.
-- **Legacy tokens.** The workspace keeps today's tables, so existing tokens stay workspace-only. They stop working when its issuer URL changes, and clients sign in again (an accepted break).
+- **Legacy tokens.** The workspace keeps today's tables, so existing tokens stay workspace-only. During its move it tags each opaque token with a resource digest under the token hash, so `/v1` and `/mcp` refuse a foreign audience (plan PR 1.1).
 - **Discovery.** The ledger issuer is `https://www.avazal.com/api/auth`. Its metadata lives at the path-qualified `https://www.avazal.com/.well-known/oauth-authorization-server/api/auth` (RFC 8414), and protected-resource metadata at `https://api.avazal.com/.well-known/oauth-protected-resource/mcp`. Both name the exact issuer, read from config, never from the forwarded host.
 - **Cookies.** Host-only on each web host, as Better Auth [advises](https://better-auth.com/docs/concepts/cookies) when a subdomain (Mintlify's `docs`) is less trusted.
 - **Keys.** Ledger API keys (`avl_`) and run credentials (`avr_`) live hashed in `ledger.keys`, not in Better Auth's `apikey` table. Workspace `avz_` keys are unchanged. Neither server accepts the other's keys.
@@ -355,12 +355,12 @@ Seven boards in [Paper](https://app.paper.design/file/01M8Z6DZS7FB74MRE855AEDH5M
 
 The matrix and ordered steps are in the plan. The rules:
 
-1. Register new callbacks and redirect URIs before any sign-in on a new host.
+1. Browser OAuth callbacks (on `work`) and signed webhooks (on `api.work`) are separate. New callbacks are added beside the old ones, exactly as registered, and singleton settings flip only after a release accepting both hosts passes.
 2. Each step has its own rollback, and web and API roll back independently.
 3. Only app page routes on `www` redirect (308). OAuth, MCP, signed callbacks and webhooks are never blanket-redirected.
 4. `api.avazal.com` changes owner only after 14 days with no workspace traffic on it in request logs. After that, the ledger answers the old workspace operation names with `410` and the new URL.
 5. Migrations are expand-only, and the previous revision runs against the new schema in a test before each deploy.
-6. Calendar watches pointing at the old URL are re-created, and Gmail's authenticated Pub/Sub push is re-pointed and proven with one delivery.
+6. Calendar persists replacement channels before stopping old ones. Gmail's Pub/Sub push changes endpoint and audience after the server accepts both.
 
 **Deploy.** The ledger gets its own App Runner service, IAM role, SQS queue and DLQ, KMS grant, SSM path, `deploy-ledger.yml` and Vercel project. Its deploy migrates only `ledger.*`, and its database role has DML on `ledger.*` and the shared auth tables only. The workspace deploy owns auth-table migrations.
 

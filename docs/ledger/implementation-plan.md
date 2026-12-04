@@ -67,10 +67,10 @@ Every PR runs the four checks. A PR that touches UI adds light and dark screensh
 
 | PR | Owns | Contents |
 |---|---|---|
-| 1.1 | `packages/schema/src/public/endpoints.ts`, `apps/web/src/lib/site/public-site.ts`, `packages/auth/src/oauth/mcp-provider.ts`, server and web config | Read `API_ORIGIN`, `SITE_ORIGIN` and `DOCS_ORIGIN` through `Config`. Build the resource from config, not from the forwarded host. Allow both audiences while the move runs. Add the audience check that `OAuthGrants.verify` lacks today |
+| 1.1 | `packages/schema/src/public/endpoints.ts`, `apps/web/src/lib/site/public-site.ts`, `packages/auth/src/oauth/mcp-provider.ts`, server and web config | Read `API_ORIGIN`, `SITE_ORIGIN` and `DOCS_ORIGIN` through `Config`. Build the resource from config, not from the forwarded host. Allow both audiences while the move runs. Better Auth validates `resource` but doesn't persist it on opaque tokens, so the server tags each opaque token it mints with a digest of its resource, covered by the existing full-token hash (`mcp-provider.ts` `storeTokens`), and `/v1` and `/mcp` reject a foreign audience |
 | 1.2 | `apps/web/src/lib/server/proxy.ts`, routing | Behind a flag: app page routes on `www` return 308 to `work.avazal.com`. Auth, OAuth, MCP, callbacks and webhooks are never redirected |
-| 1.3 | `apps/desktop` release config, `apps/cli/src/cli-config.ts` | New defaults: `AVAZAL_API_URL` is `https://api.work.avazal.com` and `AVAZAL_WEB_URL` is `https://work.avazal.com` for the desktop, and the CLI defaults to `https://api.work.avazal.com`. Desktop deep links and local MCP forward to the new host. `AVAZAL_API_URL` still overrides the CLI |
-| 1.4 | `packages/calendar` watch renewal, Gmail watch | Re-create Calendar watch channels with the new address, and re-point Gmail watch on the next renewal |
+| 1.3 | `apps/desktop` release config, `apps/cli/src/cli-config.ts` | New defaults: `AVAZAL_API_URL` is `https://api.work.avazal.com` and `AVAZAL_WEB_URL` is `https://work.avazal.com` for the desktop, and the CLI defaults to `https://api.work.avazal.com`. Desktop deep links and local MCP forward to the new host. The CLI override stays `AVAZAL_URL` (`packages/schema/src/public/endpoints.ts:13`) |
+| 1.4 | `packages/calendar` channels, Gmail push auth | Calendar creates and persists replacement channels on the new address before stopping the old ones, then catches up. Gmail push accepts both OIDC audiences, so the Pub/Sub subscription's endpoint and audience can change later. No Gmail watch renewal is involved |
 
 **Step 0: DNS in Vercel. Charlie can do this now.** New records serve the same deployments as today and change nothing else, so this goes ahead of every other step, including callbacks. The `avazal.com` zone is on Vercel DNS (`dig NS avazal.com` returns `ns1` and `ns2.vercel-dns.com`), and `api.avazal.com` is a CNAME to App Runner. Every record below goes in Vercel → Domains → `avazal.com` → DNS Records, with names relative to `avazal.com`. Don't change the nameservers.
 
@@ -87,10 +87,10 @@ Rollback: delete the records and unlink the domains. Nothing uses them until ste
 | Step | Action | Who | Proof | Rollback |
 |---|---|---|---|---|
 | 1 | Merge 1.1 and deploy. Both audiences accepted | Agent | `96-mcp-oauth` against both hosts, `healthz/deep` | Revert 1.1 and redeploy |
-| 2 | Add every new callback and redirect URI next to the old ones (matrix below) | Charlie | Each console shows both URLs | Remove the new ones |
+| 2 | Add every new browser OAuth callback (on `work.avazal.com`) next to the old one, matching each provider's registered URI exactly (matrix below). Signed webhook deliveries are separate and go to `api.work.avazal.com` in step 5 | Charlie | Each console shows both URLs, and the old and new authorize→exchange flows both complete | Remove the new ones |
 | 3 | Confirm step 0: `work` and `api.work` serve the same deployments as `www` and `api` | Agent | `curl /healthz/deep` on both API hosts. TLS valid | Remove the domains |
 | 4 | Sign-in, connect and MCP on the new hosts only, with old settings untouched | Agent with Charlie's account | Matrix rows 1 to 6 pass on the new host | No action: the old host is untouched |
-| 5 | Switch the single-URL settings (Slack events and interactivity, GitHub App webhook, Linear webhooks, Pub/Sub push). Change SSM and Vercel env to the new hosts, then redeploy the API and the web separately | Charlie for settings, Agent for deploys | Matrix rows 7 to 13 receipts | Restore each setting and redeploy only the side that failed |
+| 5 | Only after a release that accepts both hosts passes step 4: switch the singleton settings (Slack events and interactivity, GitHub App webhook and setup URL, Linear webhooks and their secret, the Pub/Sub push endpoint and audience). Before changing the canonical auth URL, prove cached-client refresh on both hosts, or drain and re-enroll clients. Then change SSM and Vercel env, and redeploy the API and the web separately | Charlie for settings, Agent for deploys | Matrix rows 7 to 13 receipts | Restore each setting and redeploy only the side that failed |
 | 6 | Release the desktop build with 1.3. Set the CLI default. Charlie re-adds MCP clients | Agent for release, Charlie to install | Signed update installs, a deep link opens, local MCP forwards, `avazal whoami` works with and without the override | Old builds keep working on the old host |
 | 7 | Turn on the 308 flag from 1.2 | Agent | `www` app routes redirect, and auth and MCP paths on `www` do not | Turn the flag off |
 
@@ -106,12 +106,12 @@ Rollback: delete the records and unlink the domains. Nothing uses them until ste
 | 6 | MCP clients (Claude, Cursor) | Discovery, DCR and a tool call on `api.work.avazal.com/mcp` | Discovery fails |
 | 7 | Slack events request URL | Slack's URL check passes, and a message arrives | Events stop |
 | 8 | Slack interactivity URL | A button click round-trips | 4xx in Slack |
-| 9 | GitHub App webhook URL | A "Recent deliveries" 200 | Non-200 |
-| 10 | Linear webhooks: inventory existing ones per team through the API, then re-create | Webhook delivery 200 | Missing deliveries |
-| 11 | Google Pub/Sub push endpoint and its auth audience | One Gmail push is verified and processed | Push 4xx |
-| 12 | Calendar watch channels | New channels created, old ones stopped | Notifications stop |
-| 13 | SSM `avazal/server/core`: `BETTER_AUTH_URL=https://work.avazal.com`, `AUTH_TRUSTED_ORIGINS` gains `https://work.avazal.com`, and `SLACK_REDIRECT_URL` and `GITHUB_APP_REDIRECT_URL` move to `https://api.work.avazal.com/…`. Vercel: `AUTH_SERVER_URL=https://api.work.avazal.com`, `BETTER_AUTH_URL=https://work.avazal.com` | `healthz/deep`, sign-in | Either fails |
-| 14 | Desktop `AVAZAL_API_URL` and `AVAZAL_WEB_URL`, the CLI default and the `AVAZAL_API_URL` Actions variable, all set to the `work` hosts from 1.3 | Step 6 proofs | Update fails |
+| 9 | GitHub App webhook URL | A "Recent deliveries" 202 (`packages/schema/src/api/chat/webhooks.ts:11`) | Non-202 |
+| 10 | Linear webhooks and secret: inventory existing ones per team through the API, then re-create | Webhook delivery 202 | Missing deliveries |
+| 11 | Pub/Sub push subscription: endpoint and exact OIDC audience, after the server accepts both audiences | One Gmail push verified and answered 204 | Push 4xx |
+| 12 | Calendar watch channels | Replacements persisted before old ones stop, then a catch-up sync | Notifications stop |
+| 13 | SSM `avazal/server/core`: `BETTER_AUTH_URL=https://work.avazal.com`, `AUTH_TRUSTED_ORIGINS` gains `https://work.avazal.com`, and `SLACK_REDIRECT_URL` and `GITHUB_APP_REDIRECT_URL` move to the exact `https://work.avazal.com/api/auth/oauth2/callback/…` URIs registered in step 2. Vercel: `AUTH_SERVER_URL=https://api.work.avazal.com`, `BETTER_AUTH_URL=https://work.avazal.com` | `healthz/deep`, sign-in | Either fails |
+| 14 | Desktop `AVAZAL_API_URL` and `AVAZAL_WEB_URL`, the CLI default (overridden by `AVAZAL_URL`) and the `AVAZAL_API_URL` Actions variable, all set to the `work` hosts from 1.3 | Step 6 proofs | Update fails |
 | 15 | `infra/slack/manifest.prod.yml` | Matches the console | — |
 
 **Rules.** effect: origins read through `Config`, no hard-coded hosts. cloud-e2e: deploy the API by dispatching `deploy-server.yml` and check `healthz/deep`, and keep migrations expand-only. AGENTS.md: no visible Electron QA on Charlie's desktop for the desktop release.
