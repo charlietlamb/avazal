@@ -1,0 +1,60 @@
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { Clock, Effect, Schema } from "effect";
+import {
+  appendReceipt,
+  approachCapUsd,
+  arenaJudge,
+  cacheFile,
+  jevMode,
+  spendOf,
+} from "../../arena/jev";
+import { arenaTier } from "../../arena/tiers";
+import { compare } from "./comparison";
+import { comparisonReport } from "./report";
+
+if (import.meta.main) {
+  const tier = Schema.decodeUnknownSync(Schema.Literal("L1", "L2", "L3"))(
+    process.argv[2]
+  );
+  const resultPath = Schema.decodeUnknownSync(Schema.String)(process.argv[3]);
+  const slug = "agentic";
+  const split = "dev";
+  const arena = await arenaTier(tier, split);
+  const mode = await Effect.runPromise(jevMode(process.argv.includes("--dry")));
+  const before = spendOf(cacheFile(slug));
+  const paired = await Effect.runPromise(
+    compare(arena).pipe(Effect.provide(arenaJudge(mode, slug)))
+  );
+  const after = spendOf(cacheFile(slug));
+  const report = comparisonReport(arena, paired);
+  const output = `${JSON.stringify({ tier, split, mode, report }, null, 2)}\n`;
+  writeFileSync(resultPath, output);
+  const receipt = {
+    at: new Date(
+      await Effect.runPromise(Clock.currentTimeMillis)
+    ).toISOString(),
+    corpus: `arena-${tier}`,
+    split,
+    approach: slug,
+    version: "1",
+    mode,
+    head: execFileSync("git", ["rev-parse", "HEAD"], {
+      encoding: "utf8",
+    }).trim(),
+    result: resultPath,
+    resultSha256: createHash("sha256").update(output).digest("hex"),
+    focals: paired.length,
+    failed: report.reduce((sum, arm) => sum + arm.failed, 0),
+    jevCalls: report.reduce((sum, arm) => sum + arm.jevCalls, 0),
+    spend: {
+      capUsd: approachCapUsd(slug),
+      approachUsd: after.usd,
+      freshUsd: after.usd - before.usd,
+      freshCalls: after.calls - before.calls,
+    },
+  };
+  await Effect.runPromise(appendReceipt(receipt));
+  process.stdout.write(`${JSON.stringify(receipt)}\n`);
+}
