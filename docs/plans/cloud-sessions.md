@@ -1,6 +1,6 @@
 # Cloud sessions: start Claude, Codex, Cursor, Devin, Capy and Hoplite from Avazal
 
-Status: C0 and C1 built, 2026-11-29. This is the one plan for how Avazal connects to coding agents and starts their sessions. It supersedes [agent-subscriptions.md](agent-subscriptions.md) in full, the connections design in [ambient-backend.md](ambient-backend.md#connections), and the Codex sandbox and "This Mac" lanes in [agents.md](agents.md). Those documents now point here.
+Status: C0 and C1 built, 2026-11-29. This is the one plan for how Avazal connects to coding agents and starts their sessions. It supersedes the unshipped agent-subscriptions proposal in full, the connections design in [ambient-backend.md](ambient-backend.md#connections), and the Codex sandbox and "This Mac" lanes in [agents.md](agents.md). Those documents now point here.
 
 ## Goal
 
@@ -189,7 +189,7 @@ That removes both `isMirrored` branches (`run-watcher.ts` `begin`, `run-control.
 
 ### This Mac (`apps/desktop/src/main/agents/`)
 
-The device is shared by two kinds of command. **Cloud** commands start the vendor's cloud session from the user's own CLI, which this plan builds. **Local** commands run ambient's hosted-loop packet through the same CLI on the Mac (ambient-backend PR 6, its `SPAWN` table). Both use the same registration, command queue and detection.
+The device is shared by two kinds of command. **Cloud** commands start the vendor's cloud session from the user's own CLI, which this plan builds. **Local** commands run ambient's hosted-loop packet through the same CLI on the Mac (see `SPAWN` in the [local runtime plan](ambient-backend.md)). Both use the same registration, command queue and detection. The old subscription proposal to run `claude -p` or `codex app-server` in a worktree for coding sessions was superseded and never shipped. Only the separate ambient local lane retains local execution.
 
 | File | Does |
 | --- | --- |
@@ -206,7 +206,7 @@ export const CLOUD_ARGV = {
 
 `claude --cloud` clones the checkout's GitHub remote at its current branch, so dispatch runs it in a throwaway `git worktree add --detach origin/<default>`. The Mac must be online to start and to send, but the session keeps running in the vendor's cloud while it sleeps. Only the user's installed binary is spawned, never the `@anthropic-ai/claude-agent-sdk` copy in `node_modules`.
 
-Server side, from agent-subscriptions D1, unchanged:
+Server-side device contract (carried over from the superseded subscription proposal, D1):
 
 - `agent_devices (id, organization_id, owner_user_id, name, last_seen_at)` and `agent_device_commands (id, device_id, run_id, kind, payload sealed, claimed_at, done_at)`.
 - `DevicesApi` (`packages/schema/src/agents/runs/devices-api.ts`), member-cookie auth, `"internal"` for agent keys: `PUT /v1/agents/devices/:deviceId`, `GET …/commands` (SSE, claims unclaimed commands on connect), `POST …/commands/:commandId/done`, and `POST …/runs/:runId/events`, which checks the run belongs to this device's connection, then `RunStore.append` and `replies.refresh`.
@@ -246,7 +246,7 @@ Each phase is one PR, merged when checks are green.
 | C1 · Model ✓ | `PROVIDERS`, `ROUTES`, `Access`, `Secret`, migration `0107_agent_connections`, `Connections` replacing `HarnessKeys` at every call site, `clientOf` with key and OAuth tokens, `mirrorClient`, `TokenSource` in `vendorHttp`, `RunView.access`. Deletes `isMirrored`, `deliveriesOf`, `MIRRORED`, `KEY_HARNESSES`, `recogniseKey` and `HARNESS_INFO[*].key`. Each later phase adds the columns, errors and copy it first uses: `ROUTE_COPY` and `is_default` in C6, `agent_oauth_states` and the Hoplite provider in C3, the `Routine` secret in C4, and `device_id` with the nullable secret in C5 | Existing rows read as `Key`, and every agents, ambient and web test passes unchanged |
 | C2 · Codex key | `codex.http` on the Agents API | A Codex run from the composer streams steps, takes a follow-up, cancels and opens a PR |
 | C3 · Hoplite ✓ | `hoplite` harness and provider, `OAuthFlows`, `oauth-token.ts` | Connect with OAuth, the token refreshes under `TestClock`, rotation and `invalid_grant` work against a fake server, and a run streams and takes follow-ups |
-| C4 · Claude routine | `routineClient`, `PasteRoutine`, `SessionLinks`. Change requests use `routineClient` | A fire returns a session URL, and the PR it opens fills the run card |
+| C4 · Claude routine | `routineClient`, `PasteRoutine`, `SessionLinks`. This is for personal Claude runs; [change requests](../runbooks/change-requests.md) moved from a Claude routine to a dedicated Hoplite project | A fire returns a session URL, and the PR it opens fills the run card |
 | C5 · This Mac | Devices tables and `DevicesApi`, `deviceClient`, `LinkDevice`, desktop `detect`, `device` and `dispatch` | `claude --cloud` and `codex cloud exec` start from the composer on a linked Mac, and Codex shows status |
 | C6 · UI | A2, A3, A6 and A8 in code | `/dev/agents` screenshots in light and dark, no layout shift |
 
