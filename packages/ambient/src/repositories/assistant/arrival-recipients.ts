@@ -19,6 +19,12 @@ import { Member } from "@avazal/schema/principal";
 import { and, eq, inArray, isNotNull, isNull, or, type SQL } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, Option, Schema } from "effect";
 import { isDirectKind } from "../../domain/triggers/facts";
+import {
+  messageAuthor,
+  messageAuthorColumns,
+  messageConversation,
+  messageWorkspace,
+} from "../message-author";
 
 export interface ArrivalAudience {
   readonly threadRootId: string | null;
@@ -73,31 +79,12 @@ export const ArrivalRecipientsLive = Layer.effect(
           .select({
             workspaceId: chatMessage.workspaceId,
             threadRootId: chatMessage.threadRootId,
-            authorExternalId: chatMessage.authorExternalId,
-            appExternalId: chatMessage.appExternalId,
-            kind: chatConversation.kind,
-            shared: chatConversation.shared,
-            homeOrg: chatWorkspace.externalId,
-            memberKind: chatMember.kind,
-            orgExternalId: chatMember.orgExternalId,
-            isGuest: chatMember.isGuest,
+            ...messageAuthorColumns,
           })
           .from(chatMessage)
-          .innerJoin(
-            chatConversation,
-            eq(chatConversation.id, chatMessage.conversationId)
-          )
-          .innerJoin(
-            chatWorkspace,
-            eq(chatWorkspace.id, chatMessage.workspaceId)
-          )
-          .leftJoin(
-            chatMember,
-            and(
-              eq(chatMember.workspaceId, chatMessage.workspaceId),
-              eq(chatMember.externalId, chatMessage.authorExternalId)
-            )
-          )
+          .innerJoin(chatConversation, messageConversation)
+          .innerJoin(chatWorkspace, messageWorkspace)
+          .leftJoin(chatMember, messageAuthor)
           .where(
             and(
               eq(chatMessage.organizationId, organizationId),
