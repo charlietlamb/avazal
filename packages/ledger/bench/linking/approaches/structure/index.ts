@@ -1,9 +1,8 @@
 import type { LinkApproach } from "../../arena/contract";
-import { decide, type Variant } from "./approach";
+import { decide } from "./approach";
 import type { FeedbackConfig } from "./feedback";
 import { choiceJudge } from "./jev-choice";
-
-export const variants = ["flat", "hierarchy", "collective", "online"] as const;
+import type { Variant } from "./variants";
 
 export const structure = (
   variant: Variant,

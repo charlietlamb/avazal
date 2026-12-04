@@ -10,9 +10,12 @@ The [linking accuracy report](../linking-accuracy.md) found that 530 of 583 wron
 | Hierarchy | Greedily join historical PR/ticket anchors by signed-pair affinity. Jev chooses a work item from descriptions of its strongest members, then can choose an exact member only if it clears the sibling-evidence gate. A work pick can survive an exact abstention. |
 | Collective | Partition the visible Slack thread prefix into topic segments, then give Jev one card for the focal segment rather than independent pairwise cards. Positive edges reward adjacent messages and shared terms; explicit pivots and disjoint work cues block indirect merges as well as direct ones. The consistency constraint applies within each as-of prefix; there is no global assignment across future messages or rewrite of previous decisions. |
 | Online | Replay prior events in chronological order. A PR or ticket joins a clear existing item or opens one; a non-anchor with a clear owner contributes bounded, non-merging support. Uncertain non-anchors abstain, and a shared update never merges the items it touches. The prototype rebuilds the prefix per focal instead of persisting mutable cluster state. |
+| Full-exact | Keep the hierarchical work choice, then show Jev the full work-item card and all siblings. The exact judge can choose none, but there is no lexical veto. |
+| Joint | One Jev choice over consistent work/exact pairs or work only. It emits at most one pair per focal, so it cannot fully cover multi-target messages. |
+| Collective-review | Start with the collective pass. If individual messages in the visible segment have different plausible leads inside the selected work item, ask Jev to re-judge with those competing leads and the full card. |
 | Feedback | Hierarchy with budgeted confirmed/rejected examples on the work card. Examples must be from the same organization and observed strictly before the focal. No arena gold is passed into the linker; the observed-feedback stream is needed before running an exposure curve. |
 
-The flat, hierarchy, collective and online variants share retrieval signals and an explicit Jev Choice “none” option. Unknown, incomplete and tied responses abstain. The exact gate admits a resolved non-hedged reference, a shared path unique among the siblings, or a high lexical score with a sibling margin; rollout wording plus a recent merge can contribute to the score but is insufficient alone. This is an approximation of symptom-vs-diff, not a semantic diff read: it uses only event text and file clues. Candidate eligibility is not auto-acceptance. Multi-target deploy/standup-like messages use focal-only reference evidence and ask about each eligible item independently; sibling clusters are not merged by a shared mention. These choices target the S1/S2 sibling ambiguity and S5/S11 shared-activity cases in the [scenario catalogue](../../../packages/ledger/bench/linking/scenarios.md).
+The flat, hierarchy, collective and online variants share retrieval signals and an explicit Jev Choice “none” option. Unknown, incomplete and tied responses abstain. The exact gate admits a resolved non-hedged reference, a shared path unique among the siblings, or a high lexical score with a sibling margin; rollout wording plus a recent merge can contribute to the score but is insufficient alone. This is an approximation of symptom-vs-diff, not a semantic diff read: it uses only event text and file clues. Candidate eligibility is not auto-acceptance. Multi-target deploy/standup-like messages use focal-only work shortlisting; except for Joint, they ask about eligible items independently; sibling clusters are not merged by a shared mention. These choices target the S1/S2 sibling ambiguity and S5/S11 shared-activity cases in the [scenario catalogue](../../../packages/ledger/bench/linking/scenarios.md).
 
 The arena view scopes inputs to one organization. The adapter passes the arena’s events to a second local past-only filter; the focal row is never supplied as historical evidence. Arena graph links/work items are not passed to these variants: the snapshot builder can include the focal row, and its edge timestamp is derived from subject first-seen times, not necessarily the time an edge was observed. All history in the online variant comes from chronological events, never from label or assessment files. A no-candidate or no-evidence exact pick is explicitly an abstention. The benchmark confidence field is a placeholder, not a probability or a gate.
 
@@ -30,37 +33,56 @@ The arena view scopes inputs to one organization. The adapter passes the arena�
 
 The scoped runner fixes the tier/split to **L1 dev** and uses the shared arena views, model and spend-capped cache. It produces per-variant scores by synthetic family and identifier slice. An identifier is a mention in the focal’s text, not in context. Work precision and recall are micro-averaged over distinct predicted and labelled item IDs per focal, not over exact sibling subjects. Exact scores require both target and relation. Exact abstain accuracy counts abstaining on a no-exact-label focal or emitting an exact pick on an exact-labelled focal, irrespective of whether that pick is correct; negative-only exact abstain recall is reported separately. A failed decision is not an abstention. The shared arena’s prepared synthetic work memberships are used for scoring only. This is not a production estimate.
 
-To reproduce, run the module at `packages/ledger/bench/linking/approaches/structure/replay.ts` with Bun. It defaults to dry and prints a JSON report. For authorized live runs, use the arena credential wrapper and `--live`; run one invocation at a time against the same preserved `structure` cache. No sealed split or L4 was loaded.
+Run `bun packages/ledger/bench/linking/approaches/structure/replay.ts` from the repo root. It defaults to dry and prints JSON. For authorized live runs, use the credential wrapper with `--live --repeats` (three repeats) and run one process at a time against the preserved `structure` cache. Use `--cache --repeats` for a no-spend rescore of those same requests. Use repeated `--variant <name>` flags to select variants.
 
 ### Live Jev results
 
-L1 dev, 93 focals (81 ID-free), 44 work labels and 48 exact labels. Each cell reports **work precision/recall · exact precision/recall · exact abstain accuracy/negative-only abstain recall**, all in percent. A dash means the denominator was zero.
+L1 dev only: 93 unique focals (81 ID-free), 44 work labels and 48 exact labels. Below are **mean ± sample SD** across three live repeats on the same focals, in percentage points. The opaque variant/repeat marker separates cache keys; all calls in the reported repeats were fresh. This measures run-to-run variation, not uncertainty on unseen data.
 
-| Slice | Focals | Flat | Hierarchy | Collective | Online |
-| --- | ---: | --- | --- | --- | --- |
-| All | 93 | 66.0/70.5 · 59.6/58.3 · 77.4/76.5 | 55.9/75.0 · 50.0/25.0 · 65.6/88.2 | 56.7/77.3 · 52.0/27.1 · 66.7/88.2 | 56.5/79.5 · 50.0/25.0 · 65.6/88.2 |
-| ID-free | 81 | 65.7/63.9 · 57.1/50.0 · 79.0/82.2 | 53.2/69.4 · 38.5/12.5 · 66.7/95.6 | 54.2/72.2 · 42.9/15.0 · 67.9/95.6 | 54.0/75.0 · 38.5/12.5 · 66.7/95.6 |
-| ID-bearing | 12 | 66.7/100.0 · 66.7/100.0 · 66.7/33.3 | 66.7/100.0 · 63.6/87.5 · 58.3/33.3 | 66.7/100.0 · 63.6/87.5 · 58.3/33.3 | 66.7/100.0 · 63.6/87.5 · 58.3/33.3 |
-| Regression | 40 | 50.0/65.0 · 50.0/54.2 · 70.0/55.0 | 48.3/70.0 · 28.6/16.7 · 60.0/75.0 | 48.3/70.0 · 28.6/16.7 · 60.0/75.0 | 46.7/70.0 · 28.6/16.7 · 60.0/75.0 |
-| Regression, ID-free | 36 | 59.1/65.0 · 59.1/54.2 · 77.8/68.8 | 56.0/70.0 · 40.0/16.7 · 66.7/93.8 | 56.0/70.0 · 40.0/16.7 · 66.7/93.8 | 53.8/70.0 · 40.0/16.7 · 66.7/93.8 |
-| Regression, ID-bearing | 4 | 0.0/— · 0.0/— · 0.0/0.0 | 0.0/— · 0.0/— · 0.0/0.0 | 0.0/— · 0.0/— · 0.0/0.0 | 0.0/— · 0.0/— · 0.0/0.0 |
-| Scenarios | 53 | 85.7/75.0 · 71.4/62.5 · 83.0/90.3 | 63.3/79.2 · 80.0/33.3 · 69.8/96.8 | 64.5/83.3 · 81.8/37.5 · 71.7/96.8 | 65.6/87.5 · 80.0/33.3 · 69.8/96.8 |
-| Scenarios, ID-free | 45 | 76.9/62.5 · 53.8/43.8 · 80.0/89.7 | 50.0/68.8 · 33.3/6.2 · 66.7/96.5 | 52.2/75.0 · 50.0/12.5 · 68.9/96.5 | 54.2/81.2 · 33.3/6.2 · 66.7/96.5 |
-| Scenarios, ID-bearing | 8 | 100.0/100.0 · 100.0/100.0 · 100.0/100.0 | 100.0/100.0 · 100.0/87.5 · 87.5/100.0 | 100.0/100.0 · 100.0/87.5 · 87.5/100.0 | 100.0/100.0 · 100.0/87.5 · 87.5/100.0 |
+| Variant | Work P | Work R | Exact P | Exact R | Abstain accuracy | Negative abstain recall |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Flat | 63.8 ± 0.8 | 68.2 ± 2.3 | 58.9 ± 1.5 | 57.6 ± 2.4 | 75.3 ± 1.1 | 74.5 ± 0.0 |
+| Hierarchy | 55.6 ± 0.5 | 75.0 ± 0.0 | 52.3 ± 2.3 | 23.6 ± 1.2 | 63.1 ± 2.2 | 88.2 ± 2.0 |
+| Collective | 57.3 ± 0.6 | 77.3 ± 0.0 | 52.8 ± 1.2 | 26.4 ± 1.2 | 63.4 ± 1.1 | 86.3 ± 0.0 |
+| Online | 56.3 ± 0.9 | 78.0 ± 1.3 | 50.8 ± 1.4 | 22.9 ± 0.0 | 62.4 ± 1.1 | 87.6 ± 1.1 |
+| Full-exact | 55.6 ± 0.5 | 75.0 ± 0.0 | 58.2 ± 0.5 | 63.9 ± 1.2 | 74.9 ± 0.6 | 68.6 ± 0.0 |
+| Joint | 52.1 ± 1.4 | 67.4 ± 1.3 | 54.3 ± 9.9 | 6.2 ± 0.0 | 58.1 ± 0.0 | 97.4 ± 1.1 |
+| Collective-review | 57.1 ± 0.5 | 76.5 ± 1.3 | 51.4 ± 1.2 | 25.7 ± 1.2 | 63.4 ± 1.1 | 86.3 ± 0.0 |
 
-The four ID-bearing regression focals are negative controls; all variants made a false positive on each. This is why their recall is undefined, not zero. The arena dry judge completed the same replay with zero spend, but its lexical choices are a harness check, not model evidence. L0/L2/L3 and L4 were not evaluated; PR A only exposed L1 and a mixed-split L4 builder at the time of the run.
+Slice means, with each cell reporting **work P/R · exact P/R · exact abstain accuracy/negative-only abstain recall**, in percent. A dash means the metric is undefined.
 
-| Variant | Choice calls | Cache hits | Fresh spend (USD) | Per-focal p95 (ms) | Failures |
+| Slice | Focals | Flat | Hierarchy | Collective | Online | Full-exact | Joint | Collective-review |
+| --- | ---: | --- | --- | --- | --- | --- | --- | --- |
+| All | 93 | 63.8/68.2 · 58.9/57.6 · 75.3/74.5 | 55.6/75.0 · 52.3/23.6 · 63.1/88.2 | 57.3/77.3 · 52.8/26.4 · 63.4/86.3 | 56.3/78.0 · 50.8/22.9 · 62.4/87.6 | 55.6/75.0 · 58.2/63.9 · 74.9/68.6 | 52.1/67.4 · 54.3/6.2 · 58.1/97.4 | 57.1/76.5 · 51.4/25.7 · 63.4/86.3 |
+| ID-free | 81 | 62.8/61.1 · 56.2/49.2 · 76.5/80.0 | 52.8/69.4 · 44.2/12.5 · 64.6/95.6 | 54.9/72.2 · 45.1/15.0 · 64.6/93.3 | 53.7/73.1 · 42.9/12.5 · 64.2/94.8 | 52.8/69.4 · 55.7/56.7 · 76.1/73.3 | 51.4/68.5 · 70.0/7.5 · 60.9/100.0 | 54.6/71.3 · 44.0/15.0 · 65.0/93.3 |
+| ID-bearing | 12 | 66.7/100.0 · 66.7/100.0 · 66.7/33.3 | 66.7/100.0 · 61.2/79.2 · 52.8/33.3 | 66.7/100.0 · 62.4/83.3 · 55.6/33.3 | 66.7/100.0 · 60.0/75.0 · 50.0/33.3 | 66.7/100.0 · 66.7/100.0 · 66.7/33.3 | 55.6/62.5 · 0.0/0.0 · 38.9/77.8 | 66.7/100.0 · 61.2/79.2 · 52.8/33.3 |
+| Regression | 40 | 48.7/61.7 · 48.7/51.4 · 68.3/55.0 | 50.0/75.0 · 31.6/16.7 · 58.3/76.7 | 50.0/75.0 · 30.8/16.7 · 57.5/75.0 | 48.4/75.0 · 31.6/16.7 · 58.3/76.7 | 50.0/75.0 · 47.0/54.2 · 69.2/50.0 | 47.4/75.0 · 57.8/8.3 · 52.5/93.3 | 50.0/75.0 · 30.8/16.7 · 57.5/75.0 |
+| Regression, ID-free | 36 | 57.8/61.7 · 57.8/51.4 · 75.9/68.8 | 57.7/75.0 · 46.3/16.7 · 64.8/95.8 | 57.7/75.0 · 44.4/16.7 · 63.9/93.8 | 55.6/75.0 · 46.3/16.7 · 64.8/95.8 | 57.7/75.0 · 55.0/54.2 · 76.9/62.5 | 54.2/75.0 · 88.9/8.3 · 50.9/100.0 | 57.7/75.0 · 44.4/16.7 · 63.9/93.8 |
+| Regression, ID-bearing | 4 | 0.0/— · 0.0/— · 0.0/0.0 | 0.0/— · 0.0/— · 0.0/0.0 | 0.0/— · 0.0/— · 0.0/0.0 | 0.0/— · 0.0/— · 0.0/0.0 | 0.0/— · 0.0/— · 0.0/0.0 | 0.0/— · 0.0/— · 66.7/66.7 | 0.0/— · 0.0/— · 0.0/0.0 |
+| Scenarios | 53 | 81.5/73.6 · 70.8/63.9 · 80.5/87.1 | 61.4/75.0 · 81.8/30.6 · 66.7/95.7 | 64.8/79.2 · 78.9/36.1 · 67.9/93.5 | 64.4/80.6 · 78.4/29.2 · 65.4/94.6 | 61.4/75.0 · 70.7/73.6 · 79.2/80.7 | 58.0/61.1 · 50.0/4.2 · 62.3/100.0 | 64.4/77.8 · 75.9/34.7 · 67.9/93.5 |
+| Scenarios, ID-free | 45 | 70.7/60.4 · 53.7/45.8 · 77.0/86.2 | 46.9/62.5 · 38.9/6.2 · 64.4/95.4 | 51.6/68.8 · 46.7/12.5 · 65.2/93.1 | 51.5/70.8 · 36.1/6.2 · 63.7/94.2 | 46.9/62.5 · 56.9/60.4 · 75.6/79.3 | 47.7/60.4 · 50.0/6.2 · 68.9/100.0 | 50.8/66.7 · 43.3/12.5 · 65.9/93.1 |
+| Scenarios, ID-bearing | 8 | 100.0/100.0 · 100.0/100.0 · 100.0/100.0 | 100.0/100.0 · 100.0/79.2 · 79.2/100.0 | 100.0/100.0 · 100.0/83.3 · 83.3/100.0 | 100.0/100.0 · 100.0/75.0 · 75.0/100.0 | 100.0/100.0 · 100.0/100.0 · 100.0/100.0 | 100.0/62.5 · —/0.0 · 25.0/100.0 | 100.0/100.0 · 100.0/79.2 · 79.2/100.0 |
+
+The four ID-bearing regression focals are negative controls with no positive labels. Six variants made a false positive on each in every repeat; Joint abstained on most of them but produced no exact true positives in the overall ID-bearing slice. No L0/L2/L3 or L4 metrics were measured. Feedback lift is unmeasured because the observed-feedback stream was unavailable. The live and cached runs loaded only L1 dev. One earlier broad ledger test command ran existing confirm-corpus tests; no sealed examples, labels or confirm metrics were inspected or used for this spike, and subsequent verification was restricted to the structure and as-of tests.
+
+### Latency and spend
+
+P95 is measured per focal, including local computation and Jev calls, with the range across the three live repeats.
+
+| Variant | Fresh calls | Cache hits | Fresh USD | p95 range (ms) | Failed decisions |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Flat | 76 | 0 | 0.002447676 | 91.6 | 0 |
-| Hierarchy | 105 | 10 | 0.002852178 | 137.4 | 0 |
-| Collective | 106 | 104 | 0.000053634 | 0.6 | 0 |
-| Online | 105 | 89 | 0.000722904 | 60.3 | 0 |
+| Flat | 228 | 0 | 0.007560084 | 79.7–97.9 | 0 |
+| Hierarchy | 316 | 0 | 0.009536016 | 128.5–192.5 | 0 |
+| Collective | 316 | 0 | 0.009571380 | 131.7–140.8 | 0 |
+| Online | 314 | 0 | 0.009676716 | 124.5–164.4 | 0 |
+| Full-exact | 406 | 0 | 0.012381432 | 168.4–180.3 | 0 |
+| Joint | 222 | 0 | 0.013280484 | 76.7–111.6 | 0 |
+| Collective-review | 315 | 0 | 0.009539502 | 135.2–140.1 | 0 |
 
-Spend receipt: structure, L1/dev, jev-1.14.0, 189 fresh calls, **$0.006076392** fresh and cumulative against the **$1.50** cap. The receipt comes from the arena’s spend meter, which prices input tokens using the repo’s rate. Report SHA-256: 884090f9730527a1f3257ac36a9b97ee5d3fc1da8bf497d2fe3197ea72d32d6e. The cache was shared across the four variants with identical requests reused; p95 is observed replay latency in that order, not a cold-cache comparison.
+Arena receipt: `structure`, L1/dev, `jev-1.14.0`, **2,117 fresh calls for $0.071545614**, bringing cumulative input-metered spend to **$0.113663172 of $1.50**. This includes the initial untagged run ($0.006076392) and a superseded early repeat run ($0.036041166); neither is included in the repeat means. The no-spend rescoring on the dedup arena head (`2c06b0e`) matched every original untagged slice (392 cache hits), and the final tagged cache replay matched every live repeat and slice (2,117 cache hits). Live repeat report SHA-256: `73ae66830dac3757ece15a5a5a6bdcda5e83350b594683e2153e79605da7d88e`.
 
 ## Verdict
 
-Do not promote this hierarchy as the default exact linker. Flat had the best overall exact precision, recall and abstain accuracy. The collective variant improved exact precision in the scenario slice (81.8% vs. 71.4%) at the expense of recall (37.5% vs. 62.5%); that trade-off did not hold across slices. The hierarchy was better at abstaining on negative controls but also dropped many exact positives, especially without an ID. Collective recovered one exact link and one work label relative to hierarchy; that is too little to establish a robust conversation effect. Online had the highest work recall but lower work precision than flat. Keep the work/exact separation as a benchmark and product contract, not as proof that a hard hierarchy improves exact linking.
+Carry **Flat** and **Full-exact** forward to L2/L3 dev when authorized. Full-exact recovered 40.3 points of exact recall over the gated hierarchy with the same mean work precision and recall. It also beat Flat on exact recall, including without IDs, at slightly lower overall exact precision, lower negative-only abstain recall and higher p95 latency. This experiment changes both the card context and sibling eligibility, so it cannot attribute the lift to either change on its own. Online had the best work recall but not work precision. Joint rarely emitted a correct exact prediction, and conflict review did not improve aggregate results over Collective; neither should replace Flat.
 
-The next meaningful comparison is to score exact-link recovery with an oracle work shortlist, then ablate the exact eligibility gate at matched coverage. That would separate wrong work selection from a gate that excludes the right sibling. Use observed feedback, if available, at 0/2/4/8 examples on identical chronological dev focals before claiming feedback lift. Do not substitute answer-key labels or use the sealed split for iteration. Nothing auto-accepts at launch; for any future auto-accept rule require a lower 95% Clopper–Pearson bound of at least 0.97 on at least 200 held-out labels.
+The next comparison should hold work selection fixed and vary full card context and exact eligibility independently, preferably at matched coverage. Use observed feedback, if available, at 0/2/4/8 examples on identical chronological dev focals before claiming feedback lift. Do not substitute answer-key labels or use the sealed split for iteration. Nothing auto-accepts at launch; any future auto-accept rule requires a lower 95% Clopper–Pearson bound of at least 0.97 on at least 200 held-out labels.

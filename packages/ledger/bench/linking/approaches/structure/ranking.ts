@@ -59,13 +59,15 @@ export const pick = <E, R>(
   sources: readonly Profile[],
   candidateCards: Card["candidateCards"],
   examples: readonly Example[],
-  fallback?: string
+  fallback?: string,
+  context?: string
 ) =>
   judge(
     {
       level,
       candidateCards,
       examples,
+      context,
       focal: sources
         .map(({ event }) => eventWords(event).slice(0, 420))
         .join("\n"),
@@ -75,3 +77,18 @@ export const pick = <E, R>(
 
 export const candidateText = ({ event, files }: Profile) =>
   `${event.subject} (${event.type} at ${event.occurredAt}): ${eventWords(event).slice(0, 340)}; files: ${[...files].slice(0, 6).join(", ")}`;
+
+export type RankedWork = ReturnType<typeof rankWork>[number];
+
+export const workCard = (
+  { label, cluster, ranked }: RankedWork,
+  limit: number
+) => ({
+  label,
+  text: [
+    ...ranked.slice(0, limit).map(({ member }) => member),
+    ...cluster.support.slice(-1),
+  ]
+    .map(candidateText)
+    .join("\n"),
+});
