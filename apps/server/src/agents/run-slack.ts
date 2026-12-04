@@ -1,4 +1,3 @@
-import { RunReplies, ThreadReply } from "@avazal/agents/ports/run-replies";
 import { type RunRow, viewOf } from "@avazal/agents/repositories/run-rows";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { AuthConfig } from "@avazal/auth/config";
@@ -20,6 +19,7 @@ import { runStarted } from "@avazal/schema/agents/runs/run-card";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { type Agent, AgentId } from "@avazal/schema/principal";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
+import { RunReplies, ThreadReply } from "@avazal/triggers/runs/run-replies";
 import { Effect, Layer, Option, Schema } from "effect";
 
 const decodeReply = Schema.decodeUnknownOption(ThreadReply);
@@ -63,6 +63,12 @@ const agentFor = (
     identity,
   };
 };
+
+const noThread = () =>
+  new AgentRejected({
+    reason: "rejected",
+    message: "This run has no Slack thread to reply in.",
+  });
 
 export const RunSlackLive = Layer.effect(
   RunReplies,
@@ -137,15 +143,10 @@ export const RunSlackLive = Layer.effect(
         Effect.annotateLogs({ runId })
       );
 
-    const ask = (row: RunRow, text: string) => {
+    const askIn = (row: RunRow, text: string) => {
       const source = row.source;
       if (source._tag !== "ChatThread" || source.agentMemberId === undefined) {
-        return Effect.fail(
-          new AgentRejected({
-            reason: "rejected",
-            message: "This run has no Slack thread to reply in.",
-          })
-        );
+        return Effect.fail(noThread());
       }
       return writes
         .send(
@@ -180,6 +181,16 @@ export const RunSlackLive = Layer.effect(
           Effect.withSpan("RunSlack.ask")
         );
     };
+
+    const ask = (runId: string, text: string) =>
+      store.row(runId).pipe(
+        Effect.flatMap(
+          Option.match({
+            onNone: () => Effect.fail(noThread()),
+            onSome: (row) => askIn(row, text),
+          })
+        )
+      );
 
     return RunReplies.of({ ask, refresh });
   })

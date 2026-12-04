@@ -22,8 +22,8 @@ import {
 } from "@avazal/schema/agents/runs/run";
 import { RunMatch } from "@avazal/schema/ambient/triggers/fired";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { ThreadReply } from "@avazal/triggers/runs/run-replies";
 import { Option, Schema } from "effect";
-import { ThreadReply } from "../ports/run-replies";
 
 export type RunRow = Omit<
   typeof agentRun.$inferSelect,

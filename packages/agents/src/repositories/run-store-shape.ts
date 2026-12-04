@@ -12,8 +12,9 @@ import type { ReportRoute } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import type { Member, RunApprovals } from "@avazal/schema/principal";
-import { Data, type Duration, type Effect, type Option } from "effect";
-import type { ThreadReply } from "../ports/run-replies";
+import type { ThreadReply } from "@avazal/triggers/runs/run-replies";
+import type { WatchedRunsShape } from "@avazal/triggers/runs/watched-runs";
+import { Data, type Effect, type Option } from "effect";
 import type { RunRow } from "./run-rows";
 
 export interface Appended {
@@ -74,7 +75,7 @@ export interface RunQuota {
 export class DailyRunLimit extends Data.TaggedError("DailyRunLimit") {}
 export class HourlyRunLimit extends Data.TaggedError("HourlyRunLimit") {}
 
-export interface RunStoreShape {
+export interface RunStoreShape extends WatchedRunsShape {
   readonly append: (
     row: Pick<RunRow, "id" | "organizationId">,
     events: readonly Appended[],
@@ -84,11 +85,6 @@ export interface RunStoreShape {
     runId: string,
     external: { readonly id: string; readonly url: string | null }
   ) => Effect.Effect<void>;
-  readonly claim: (
-    owner: string,
-    limit: number,
-    lease: Duration.Duration
-  ) => Effect.Effect<readonly RunRow[]>;
   readonly create: (run: NewRun) => Effect.Effect<Option.Option<RunRow>>;
   readonly createWithin: (
     run: NewRun,
@@ -124,9 +120,6 @@ export interface RunStoreShape {
     organizationId: string,
     triggerIds: readonly TriggerId[]
   ) => Effect.Effect<readonly RunView[]>;
-  readonly nextClaimable: (
-    held: readonly string[]
-  ) => Effect.Effect<Option.Option<Date>>;
   readonly recentPullRequests: (
     member: Member,
     runId: AgentRunId
@@ -135,16 +128,6 @@ export interface RunStoreShape {
     runId: string,
     deliveries: readonly RouteDelivery[]
   ) => Effect.Effect<void>;
-  readonly release: (
-    runId: string,
-    owner: string,
-    watch: boolean
-  ) => Effect.Effect<void>;
-  readonly renew: (
-    runId: string,
-    owner: string,
-    lease: Duration.Duration
-  ) => Effect.Effect<boolean>;
   readonly reply: (runId: string, reply: ThreadReply) => Effect.Effect<void>;
   readonly row: (runId: string) => Effect.Effect<Option.Option<RunRow>>;
   readonly rowsOf: (

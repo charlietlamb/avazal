@@ -316,6 +316,7 @@
         "@avazal/db-client": "workspace:*",
         "@avazal/harnesses": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@avazal/triggers": "workspace:*",
         "@effect/platform": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
@@ -909,6 +910,8 @@
       "name": "@avazal/triggers",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/db-client": "workspace:*",
+        "@avazal/harnesses": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {

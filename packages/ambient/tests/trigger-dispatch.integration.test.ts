@@ -1,5 +1,4 @@
 import { expect } from "bun:test";
-import { RunReplies } from "@avazal/agents/ports/run-replies";
 import {
   Connections,
   ConnectionsLive,
@@ -8,7 +7,6 @@ import { RunStore, RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunControlLive } from "@avazal/agents/services/run-control";
 import { scheduleRunId } from "@avazal/agents/services/run-ids";
-import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
 import { Database } from "@avazal/db/client";
@@ -52,6 +50,8 @@ import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import { AgentId, type Member } from "@avazal/schema/principal";
 import { decodeSlackDelivery } from "@avazal/slack/provider/slack-provider";
 import { it } from "@avazal/testing/effect-test";
+import { RunReplies } from "@avazal/triggers/runs/run-replies";
+import { RunWakeLive } from "@avazal/triggers/runs/run-wake";
 import { ANY } from "@avazal/triggers/schema/selection";
 import { FetchHttpClient } from "@effect/platform";
 import { and, asc, eq, sql } from "drizzle-orm";

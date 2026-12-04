@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { RunReplies } from "@avazal/triggers/runs/run-replies";
+import { RunWakeLive } from "@avazal/triggers/runs/run-wake";
 import {
   Duration,
   Effect,
@@ -9,10 +11,8 @@ import {
   TestClock,
   TestContext,
 } from "effect";
-import { RunReplies } from "../src/ports/run-replies";
 import { Connections } from "../src/repositories/connections";
 import { RunStore } from "../src/repositories/run-store";
-import { RunWakeLive } from "../src/services/run-wake";
 import { makeRunWatcher } from "../src/services/run-watcher";
 
 const watcherWith = (

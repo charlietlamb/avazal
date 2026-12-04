@@ -1,6 +1,5 @@
 import type { AgentRejected } from "@avazal/harnesses/schema/agent-rejected";
 import { Context, type Effect, Schema } from "effect";
-import type { RunRow } from "../repositories/run-rows";
 
 export const ThreadReply = Schema.Struct({
   messageId: Schema.String,
@@ -10,13 +9,13 @@ export type ThreadReply = typeof ThreadReply.Type;
 
 export interface RunRepliesShape {
   readonly ask: (
-    row: RunRow,
+    runId: string,
     text: string
   ) => Effect.Effect<void, AgentRejected>;
   readonly refresh: (runId: string) => Effect.Effect<void>;
 }
 
-export class RunReplies extends Context.Tag("@avazal/agents/RunReplies")<
+export class RunReplies extends Context.Tag("@avazal/triggers/RunReplies")<
   RunReplies,
   RunRepliesShape
 >() {}
