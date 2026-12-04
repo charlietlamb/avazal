@@ -1,5 +1,5 @@
+import { Risk } from "@avazal/agent-api/risk";
 import { Schema } from "effect";
-import { Risk } from "../../public/risk";
 import { ArtifactId, ArtifactItem, ArtifactKind } from "./artifacts";
 import { Delivery } from "./harness";
 import { AgentRunId } from "./ids";

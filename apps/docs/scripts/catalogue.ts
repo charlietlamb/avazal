@@ -1,3 +1,8 @@
+import {
+  resourceTemplates,
+  uriTemplateOf,
+} from "@avazal/agent-api/mcp-resources";
+import { RISK_LEVELS } from "@avazal/agent-api/risk";
 import { scopeLabel } from "@avazal/schema/agents/agent-scopes";
 import {
   agentOperations,
@@ -13,12 +18,7 @@ import {
   type ToolDefinition,
   toolCallOf,
 } from "@avazal/schema/public/mcp-tool-schema";
-import { RISK_LEVELS } from "@avazal/schema/public/risk";
 import { MCP_PROMPTS } from "@avazal/server/public/mcp/mcp-prompts";
-import {
-  resourceTemplates,
-  uriTemplateOf,
-} from "@avazal/server/public/mcp/mcp-resources";
 import { Option } from "effect";
 import { code, GENERATED, snippet, table } from "./markdown";
 

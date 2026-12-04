@@ -75,6 +75,7 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@avazal/agent-api": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/db-client": "workspace:*",

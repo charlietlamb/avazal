@@ -10,10 +10,8 @@ import {
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { Either } from "effect";
-import {
-  describeWorkflowTool,
-  makeMcpServer,
-} from "../../src/public/mcp/mcp-server";
+import { makeMcpServer } from "../../src/public/mcp/mcp-server";
+import { describeWorkflowTool } from "../../src/public/mcp/workflow-toolset";
 
 const MAX_TOOLS = 20;
 const MAX_LIST_BYTES = 42_500;

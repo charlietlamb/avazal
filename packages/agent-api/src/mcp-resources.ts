@@ -1,4 +1,4 @@
-import type { PublicOperation } from "@avazal/schema/public/catalog";
+import type { ApiOperation } from "./api-operation";
 
 const RESOURCE_SCHEME = "avazal";
 const RESOURCE_URI = new RegExp(`^${RESOURCE_SCHEME}://([a-z-]+)/(.+)$`);
@@ -11,13 +11,13 @@ export interface McpResourceTemplate {
   readonly title: string;
 }
 
-const paramsOf = ({ inputSchema }: PublicOperation) =>
+const paramsOf = ({ inputSchema }: ApiOperation<unknown>) =>
   Object.keys(inputSchema.properties ?? {}).filter((name) =>
     inputSchema.required?.includes(name)
   );
 
 export const resourceTemplates = (
-  operations: readonly PublicOperation[]
+  operations: readonly ApiOperation<unknown>[]
 ): readonly McpResourceTemplate[] =>
   operations.flatMap((operation) =>
     operation.resource === null

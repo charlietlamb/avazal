@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import {
+  AskFirst,
+  RequiredRisk,
+  ResourceKind,
+} from "@avazal/agent-api/operation-annotations";
 import { HttpApi } from "@effect/platform";
 import { Context, Option } from "effect";
-import { AskFirst, RequiredRisk, RequiredScope, ResourceKind } from "./rpc";
+import { RequiredScope } from "./rpc";
 import { PublicTriggersApi } from "./triggers";
 
 class TriggersOnly extends HttpApi.make("triggers").add(PublicTriggersApi) {}
