@@ -8,8 +8,8 @@ export type StackerWeights = readonly [
   bias: number,
 ];
 
-export const sigmoid = (value: number) => 1 / (1 + Math.exp(-value));
-export const logit = (p: number) => {
+const sigmoid = (value: number) => 1 / (1 + Math.exp(-value));
+const logit = (p: number) => {
   const clamped = Math.min(1 - 1e-4, Math.max(1e-4, p));
   return Math.log(clamped / (1 - clamped));
 };

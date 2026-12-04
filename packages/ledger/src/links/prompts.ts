@@ -2,6 +2,8 @@ import type { Group } from "./candidates";
 import type { ActorHint, Member } from "./identity";
 import type { JudgeQuestion } from "./judge";
 
+const sourcePrefix = /^[a-z]+:/u;
+
 const day = (at: number) => new Date(at).toISOString().slice(0, 10);
 const clip = (value: string, max: number) =>
   value.length > max ? `${value.slice(0, max)}…` : value;
@@ -43,7 +45,7 @@ export const packGroups = (
       const target = candidate.target;
       candidates[name] = {
         kind: kindName[group.kind],
-        subject: target.subject.replace(/^[a-z]+:/u, ""),
+        subject: target.subject.replace(sourcePrefix, ""),
         title: clip(target.title, 160),
         description: clip(target.body.trim(), 400),
         opened: day(target.first),

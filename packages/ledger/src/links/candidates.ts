@@ -6,7 +6,7 @@ import { tokens } from "./text-tokens";
 
 export type TargetKind = "pr" | "ticket";
 
-export interface Source {
+interface Source {
   readonly author: string | undefined;
   readonly first: number;
   readonly kind: "thread" | "pr";
@@ -18,6 +18,7 @@ export interface Source {
 }
 
 export interface Candidate {
+  readonly blocked: "lexical" | "people" | "mention";
   readonly bodyCover: number;
   readonly mention: MentionSignal | undefined;
   readonly target: SubjectInfo;
@@ -31,8 +32,9 @@ export interface Group {
   readonly source: Source;
 }
 
-export const blocking = {
+const blocking = {
   maxCandidates: 6,
+  peopleCandidates: 3,
   minCover: 0.2,
   maxDfShare: 0.02,
   minMaxDf: 40,
@@ -90,15 +92,50 @@ const lexical = (index: OrgIndex, source: Source, kind: TargetKind) => {
     );
 };
 
+const openAt = (source: Source, target: SubjectInfo) =>
+  target.terminalAt === undefined || target.terminalAt >= source.first;
+
+const byPeople = (
+  index: OrgIndex,
+  source: Source,
+  kind: TargetKind,
+  taken: ReadonlySet<string>
+) => {
+  const subjects = new Set<string>();
+  for (const person of source.people) {
+    for (const subject of index.anchorsByPerson.get(person) ?? []) {
+      subjects.add(subject);
+    }
+  }
+  return [...subjects]
+    .map((subject) => index.subjects.get(subject))
+    .filter(
+      (info): info is SubjectInfo =>
+        info !== undefined &&
+        info.kind === kind &&
+        info.subject !== source.subject &&
+        !taken.has(info.subject) &&
+        inWindow(source, info) &&
+        openAt(source, info)
+    )
+    .sort(
+      (a, b) =>
+        Math.abs(a.first - source.first) - Math.abs(b.first - source.first)
+    )
+    .slice(0, blocking.peopleCandidates);
+};
+
 const candidateOf = (
   index: OrgIndex,
   source: Source,
   target: SubjectInfo,
-  mention: MentionSignal | undefined
+  mention: MentionSignal | undefined,
+  blocked: Candidate["blocked"]
 ): Candidate => {
   const title = tokens(target.title);
   const titleSet = new Set(title);
   return {
+    blocked,
     target,
     titleCover: cover(index, title, source.terms),
     bodyCover: cover(
@@ -113,7 +150,7 @@ const candidateOf = (
 const stronger = (a: MentionSignal | undefined, b: MentionSignal) =>
   a && !a.hedged && (b.hedged || a.inFile) ? a : b;
 
-export const groupFor = (
+const groupFor = (
   orgId: string,
   index: OrgIndex,
   source: Source,
@@ -132,7 +169,13 @@ export const groupFor = (
   }
   const lexicalHits = lexical(index, source, kind)
     .map((target) =>
-      candidateOf(index, source, target, mentions.get(target.subject))
+      candidateOf(
+        index,
+        source,
+        target,
+        mentions.get(target.subject),
+        "lexical"
+      )
     )
     .filter(
       (c) => (c.titleCover + c.bodyCover) / 2 >= blocking.minCover || c.mention
@@ -147,10 +190,17 @@ export const groupFor = (
         index,
         source,
         index.subjects.get(subject) as SubjectInfo,
-        mention
+        mention,
+        "mention"
       )
     );
-  const candidates = [...lexicalHits, ...mentioned];
+  for (const c of mentioned) {
+    seen.add(c.target.subject);
+  }
+  const nearby = byPeople(index, source, kind, seen).map((target) =>
+    candidateOf(index, source, target, undefined, "people")
+  );
+  const candidates = [...lexicalHits, ...mentioned, ...nearby];
   return candidates.length > 0
     ? { orgId, source, kind, candidates }
     : undefined;

@@ -24,6 +24,37 @@ export interface IdentityDecision {
 
 const normal = (value: string) => value.trim().toLowerCase();
 
+const nameSeparators = /[._-]+/gu;
+
+const emailName = (email: string) =>
+  normal(email.split("@")[0] ?? "").replaceAll(nameSeparators, " ");
+
+const namespaceOf = (actor: string) => {
+  const [source, kind, scope] = actor.split(":");
+  if (source === "git") {
+    return;
+  }
+  return source === "slack"
+    ? `${source}:${kind}:${scope}`
+    : `${source}:${kind}`;
+};
+
+const holdsAccountIn = (member: Member, actor: string) => {
+  const namespace = namespaceOf(actor);
+  return (
+    namespace !== undefined &&
+    member.actorKeys.some(
+      (key) => key !== actor && namespaceOf(key) === namespace
+    )
+  );
+};
+
+const evidenceRank = (entry: {
+  readonly emailed: boolean;
+  readonly named: boolean;
+  readonly shared: number;
+}) => Number(entry.emailed) * 1000 + Number(entry.named) * 100 + entry.shared;
+
 const rootsByPerson = (state: OrgState, clusters: Clusters) => {
   const roots = new Map<string, Set<string>>();
   for (const info of state.index.subjects.values()) {
@@ -54,8 +85,12 @@ export const identityCases = (
     if (directory.person(hint.actor) || hint.actor.includes(":bot:")) {
       continue;
     }
-    const names = new Set([...hint.names].map(normal));
+    const names = new Set([
+      ...[...hint.names].map(normal),
+      ...[...hint.claimedEmails, ...hint.verifiedEmails].map(emailName),
+    ]);
     const scored = [...directory.members.values()]
+      .filter((member) => !holdsAccountIn(member, hint.actor))
       .map((member) => ({
         member,
         shared: overlap(roots.get(hint.actor), roots.get(member.personId)),
@@ -65,7 +100,7 @@ export const identityCases = (
         ),
       }))
       .filter(({ shared, named, emailed }) => named || emailed || shared >= 2)
-      .sort((a, b) => b.shared - a.shared)
+      .sort((a, b) => evidenceRank(b) - evidenceRank(a))
       .slice(0, 4);
     if (scored.length > 0) {
       cases.push({
@@ -96,6 +131,7 @@ export const judgeIdentities = (
           Effect.map((result): IdentityDecision[] => {
             const base = {
               purpose: "identity" as const,
+              orgId: item.orgId,
               groups: 1,
               questions: packed.questions.length,
             };

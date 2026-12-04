@@ -1,5 +1,5 @@
 import { Config, Context, Layer, Option } from "effect";
-import type { LinkMethod, LinkRel, LinkTier } from "./link";
+import type { EdgeTier, LinkMethod, LinkRel } from "./link";
 
 export const clusterRels: ReadonlySet<LinkRel> = new Set([
   "fixes",
@@ -71,19 +71,25 @@ export const LinkPolicyLive = Layer.effect(
   })
 );
 
+const trustedTiers: ReadonlySet<EdgeTier> = new Set([
+  "verified",
+  "asserted",
+  "extracted",
+  "confirmed",
+]);
+
 export const isTrusted = (
   policy: LinkPolicyShape,
-  link: { readonly tier: LinkTier; readonly confidence: number }
+  link: { readonly tier: EdgeTier; readonly confidence: number }
 ) =>
-  link.tier === "extracted" ||
-  link.tier === "confirmed" ||
+  trustedTiers.has(link.tier) ||
   (link.tier === "inferred" &&
     Option.exists(policy.autoAcceptAbove, (bar) => link.confidence >= bar));
 
 export const bridges = (
   policy: LinkPolicyShape,
   link: {
-    readonly tier: LinkTier;
+    readonly tier: EdgeTier;
     readonly rel: LinkRel;
     readonly confidence: number;
   }
