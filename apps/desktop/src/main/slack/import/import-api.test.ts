@@ -116,6 +116,27 @@ describe("import api", () => {
     });
   });
 
+  test("validates realtime POSTs and accepts an empty 204 response", async () => {
+    const seen: { url: string; init: RequestInit }[] = [];
+    const api = apiResponding(() => new Response(null, { status: 204 }), seen);
+    const event = {
+      workspaceId: "chws_T1",
+      channelId: "C1",
+      memberId: "U1",
+    } as const;
+    const invalid = await Effect.runPromise(
+      Effect.either(api.typingSeen({ ...event, channelId: "" }))
+    );
+    expect(Either.isLeft(invalid) && invalid.left._tag).toBe(
+      "ImportApiMalformed"
+    );
+    expect(seen).toHaveLength(0);
+    await Effect.runPromise(api.typingSeen(event));
+    expect(seen[0]?.url).toBe("http://api.test/v1/realtime/slack-typing");
+    expect(seen[0]?.init.method).toBe("POST");
+    expect(JSON.parse(String(seen[0]?.init.body))).toEqual(event);
+  });
+
   test("fails with the status of a non-ok response", async () => {
     const api = apiResponding(() => new Response("no", { status: 401 }));
     const result = await Effect.runPromise(Effect.either(api.connections));
