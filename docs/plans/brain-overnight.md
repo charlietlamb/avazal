@@ -1,6 +1,8 @@
 # Brain overnight: build, break and validate the Slack assistant, Triggers v2 and shared pages
 
-Execution plan for a swarm of 8 concurrent coding agents. Written 2026-11-28. Base: `docs/slack-assistant-plan` rebased onto `main` at `3f726963d` (#743, Notifications as one prioritised inbox with no tabs; web only, no migrations). Every path and line reference below was re-checked on that tree (for example `PLACE_KEYS` is `apps/server/src/public/run-gate.ts:79`, not `principal.ts`); "new" marks a file that doesn't exist yet. This doc schedules work. The specs say what to build:
+> Historical execution plan, written 2026-11-28. See the [overnight report](brain-overnight-report.md) for what landed and the [event ledger draft](../ledger/architecture.md) for the direction that replaces Brain v1. Do not treat this schedule or its merge instructions as current.
+
+Execution plan for a swarm of 8 concurrent coding agents. Base: `docs/slack-assistant-plan` rebased onto `main` at `3f726963d` (#743, Notifications as one prioritised inbox with no tabs; web only, no migrations). Every path and line reference below was re-checked on that tree (for example `PLACE_KEYS` is `apps/server/src/public/run-gate.ts:79`, not `principal.ts`); "new" marks a file that doesn't exist yet. This doc schedules work. The specs say what to build:
 
 | Short | Spec | Units |
 |---|---|---|
@@ -9,7 +11,7 @@ Execution plan for a swarm of 8 concurrent coding agents. Written 2026-11-28. Ba
 | SP | [`shared-pages.md`](shared-pages.md) | P0–P3 (= S9a–S9d) |
 | AI | [`access-implementation.md`](access-implementation.md) | A0.2 (prerequisite of S8 and S9a); A1.1–A3.2 (prerequisite of S9b) |
 
-Also read: `chat-requests.md` (S5 `chat_tracking`), `notification-settings.md` (S4 matrix), `access.md`, `task-queue.md` (TQ-4 skips runs with a `task_id`; not on `main`), `ambient-backend.md` (PR 4 `AgentLoop` for A6), `triggers.md`, `agent-subscriptions.md`.
+Also read: `chat-requests.md` (S5 `chat_tracking`), `notification-settings.md` (S4 matrix), `access.md`, `task-queue.md` (TQ-4 skips runs with a `task_id`; not on `main`), `ambient-backend.md` (PR 4 `AgentLoop` for A6), `triggers.md`. The original subscription-agent brief was superseded by cloud sessions: see [routes and capabilities](cloud-sessions.md#routes-and-capabilities-packagesschemasrcagentsrunsroutests) and [This Mac](cloud-sessions.md#this-mac-appsdesktopsrcmainagents) for the context behind TP-08.
 
 ## 0. Scope for the night
 
@@ -913,7 +915,7 @@ The read-only link bar is captured in W4, with S9d. Slack surfaces are captured 
 ```
 Lane <L#> · Unit <id> · Branch brain-<l#>/<unit> from origin/brain (<sha>)
 Goal: <one line>.  Spec: <doc § and line range>.  This plan: docs/plans/brain-overnight.md §3 row <id>.
-Read first: AGENTS.md; .agents/skills/{effect,effect-composition,effect-best-practises} (backend) or charlie, design-system, no-layout-shift, quality-bar (web); code-standards; no-comments; tdd; principle-sequence-verifiable-units; principle-make-operations-idempotent; cloud-e2e.
+Read first: AGENTS.md; .agents/skills/{effect,effect-composition} (backend) or charlie, design-system, no-layout-shift, quality-bar (web); code-standards; no-comments; tdd; principle-sequence-verifiable-units; principle-make-operations-idempotent; cloud-e2e.
 Owned paths (write only these): <from §3>.  Frozen contracts you consume: <§2 rows>.
 Reuse, don't rebuild: <list>.  Done when: <copied>.  Tests: <case ids + commands>.  Screenshots: <list or none>.
 Rules: PR base is brain, never main. The steward merges; you self-merge only under §1 "How it merges". Stacked on C0/C1? After the parent squash-merges: git rebase --onto origin/brain <checkpoint-sha> <branch>. Schema first; Context.Tag + Layer.effect; Effect.fn spans; Clock; no // comments, no any, no casts; no attribution.
