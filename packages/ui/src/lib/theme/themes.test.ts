@@ -28,8 +28,14 @@ const rootTokens = () => {
   return [...declarations(block).keys()].filter((name) => name !== "--radius");
 };
 
-const themeTokens = (id: string) =>
-  declarations(stylesheet(`themes/${id}.css`));
+const namedThemes = stylesheet("themes.css");
+
+const themeTokens = (id: string) => {
+  const palette = declarations(stylesheet(`themes/${id}.css`));
+  return namedThemes.includes(`:root[data-theme="${id}"]`)
+    ? new Map([...palette, ...declarations(namedThemes)])
+    : palette;
+};
 
 const colour = (value: string): Rgba => {
   const hex = HEX.exec(value)?.[1];
@@ -193,7 +199,7 @@ describe.each(
 
 test("every custom theme is imported and booted before paint", () => {
   for (const { id } of CUSTOM_THEMES) {
-    expect(stylesheet("themes.css")).toContain(`./themes/${id}.css`);
+    expect(namedThemes).toContain(`./themes/${id}.css`);
     expect(THEME_BOOT_SCRIPT).toContain(`"${id}"`);
   }
 });

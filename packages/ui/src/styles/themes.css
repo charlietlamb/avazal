@@ -17,3 +17,45 @@
 @import "./themes/rose-pine-dawn.css";
 @import "./themes/solarized-light.css";
 @import "./themes/ultramarine.css";
+
+:root[data-theme="aubergine"],
+:root[data-theme="dracula"],
+:root[data-theme="github-dark"],
+:root[data-theme="gruvbox-dark"],
+:root[data-theme="kanagawa"],
+:root[data-theme="midnight"],
+:root[data-theme="monokai"],
+:root[data-theme="night-owl"],
+:root[data-theme="nord"],
+:root[data-theme="rose-pine"],
+:root[data-theme="tokyo-night"],
+:root[data-theme="ultramarine-flood"],
+:root[data-theme="ayu-light"],
+:root[data-theme="catppuccin-latte"],
+:root[data-theme="everforest-light"],
+:root[data-theme="github-light"],
+:root[data-theme="rose-pine-dawn"],
+:root[data-theme="solarized-light"],
+:root[data-theme="ultramarine"] {
+  --foreground: var(--ink);
+  --card: var(--panel);
+  --popover: var(--raised);
+  --popover-foreground: var(--ink);
+  --primary: var(--brand);
+  --secondary: var(--selected);
+  --secondary-foreground: var(--ink);
+  --muted: var(--selected);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--selected);
+  --accent-foreground: var(--ink);
+  --border: var(--border-line);
+  --input: var(--ring-line);
+  --ring: var(--foreground);
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--ink-secondary);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--border-line);
+  --sidebar-ring: color-mix(in oklch, var(--foreground) 45%, transparent);
+  --success: var(--category-customers);
+  --warning: var(--category-needs-reply);
+}
