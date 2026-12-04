@@ -2,13 +2,9 @@ import { execFileSync } from "node:child_process";
 import { Duration, Effect, Schema } from "effect";
 import { LinkJudge } from "../../../../src/links/judge";
 import { asOfView } from "../../arena/as-of-view";
+import caps from "../../arena/caps.json";
 import { memoEmbedder } from "../../arena/embedder";
-import {
-  approachCapUsd,
-  arenaJudge,
-  cacheFile,
-  spendOf,
-} from "../../arena/jev";
+import { arenaJudge, spendOf } from "../../arena/jev";
 import { arenaTier, TIERS } from "../../arena/tiers";
 import { percentile } from "../../cost";
 import { scoreDev } from "./dev-score";
@@ -16,13 +12,15 @@ import { collectDecisions } from "./judge-approach";
 import { variants } from "./packed-questions";
 
 const slug = "judge";
+const cacheFile = `arena-${slug}.jsonl`;
+const capsByApproach: Readonly<Record<string, number>> = caps.approaches;
 const [tierArg, modeArg, repeatsArg] = process.argv.slice(2);
 const tier = Schema.decodeUnknownSync(Schema.Literal(...TIERS))(tierArg);
 const mode = Schema.decodeUnknownSync(Schema.Literal("dry", "cache", "live"))(
   modeArg ?? "dry"
 );
-if (mode === "live" && tier !== "L1") {
-  throw new Error("Live judge runs are restricted to L1 dev");
+if (tier !== "L1") {
+  throw new Error("Judge spike runs are restricted to L1 dev");
 }
 const repeats =
   repeatsArg === undefined
@@ -39,7 +37,7 @@ const trials = selected.flatMap((variant) =>
 );
 const arena = await arenaTier(tier, "dev");
 const { world, focals } = arena;
-const before = spendOf(cacheFile(slug));
+const before = spendOf(cacheFile);
 let calls = 0;
 let cached = 0;
 let costUsd = 0;
@@ -114,14 +112,14 @@ const result = await Effect.runPromise(
     Effect.either
   )
 );
-const after = spendOf(cacheFile(slug));
+const after = spendOf(cacheFile);
 const receipt = {
   mode,
   tier,
   split: "dev",
   approach: slug,
   head: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
-  capUsd: approachCapUsd(slug),
+  capUsd: capsByApproach[slug] ?? caps.defaultApproachUsd,
   freshUsd: after.usd - before.usd,
   freshCalls: after.calls - before.calls,
   cumulativeUsd: after.usd,

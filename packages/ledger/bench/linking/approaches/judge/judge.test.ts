@@ -9,7 +9,7 @@ import {
 import { asOfView } from "../../arena/as-of-view";
 import { memoEmbedder } from "../../arena/embedder";
 import { pairedSuite } from "../../paired-suite";
-import { approach } from "./index";
+import { approach, exactJudge, workJudge } from "./index";
 import { collectDecisions } from "./judge-approach";
 import { judgeGroupShape } from "./judge-shape";
 import { variants } from "./packed-questions";
@@ -189,4 +189,43 @@ test("prompt ensemble changes both question wording and evidence view", async ()
   );
   expect(cards.size).toBe(3);
   expect(instructions.size).toBe(3);
+});
+
+test("integration judges pin the measured evidence shape and emit only their level", async () => {
+  const arenaView = asOfView(world.inputs, world.set.people, focal);
+  for (const [judge, variant, level] of [
+    [workJudge, "pair-rich", "work"],
+    [exactJudge, "pair-balanced", "exact"],
+  ] as const) {
+    let rank = 0;
+    const states: unknown[] = [];
+    const control = mock((q) => ({ [q.name]: 1 / ++rank }));
+    const jev: LinkJudgeShape = {
+      ...control,
+      decide: (state, questions) => {
+        states.push(state);
+        return control.decide(state, questions);
+      },
+    };
+    const output = await Effect.runPromise(
+      judge
+        .decide(focal, arenaView, jev)
+        .pipe(
+          Effect.provide(memoEmbedder),
+          Effect.withConfigProvider(
+            ConfigProvider.fromMap(new Map([["JUDGE_VARIANT", "listwise"]]))
+          )
+        )
+    );
+    const exportedStates = states.splice(0);
+    rank = 0;
+    await Effect.runPromise(
+      collectDecisions(focal, arenaView, jev, variant).pipe(
+        Effect.provide(memoEmbedder)
+      )
+    );
+    expect(exportedStates).toEqual(states);
+    expect(output.length).toBeGreaterThan(0);
+    expect(output.every((decision) => decision.level === level)).toBe(true);
+  }
 });
