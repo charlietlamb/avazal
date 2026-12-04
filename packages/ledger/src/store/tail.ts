@@ -37,32 +37,32 @@ export const makeTail =
         const pagesUpTo = (watermark: number) => (after: number) =>
           after >= watermark
             ? Effect.succeedNone
-            : Effect.map(tailPage(db, orgId, after, watermark), (page) =>
-                Option.some([
-                  Chunk.unsafeFromArray(page),
+            : Effect.gen(function* () {
+                const page = yield* tailPage(db, orgId, after, watermark);
+                const next =
                   page.length === TAIL_PAGE
                     ? (page.at(-1)?.seq ?? watermark)
-                    : watermark,
-                ] as const)
-              );
+                    : watermark;
+                const opened = yield* openEvents(page, format);
+                yield* Ref.set(cursor, next);
+                return Option.some([
+                  Chunk.fromIterable(opened.map(({ event }) => event)),
+                  next,
+                ] as const);
+              });
 
-        const catchUp = Effect.gen(function* () {
-          const watermark = yield* readWatermark(db, orgId);
-          const after = yield* Ref.get(cursor);
-          const rows = yield* Stream.runCollect(
-            Stream.unfoldChunkEffect(after, pagesUpTo(watermark))
-          );
-          yield* Ref.set(cursor, Math.max(after, watermark));
-          return yield* openEvents(Chunk.toReadonlyArray(rows), format);
-        });
-
-        return Stream.make(undefined).pipe(
-          Stream.concat(
-            Stream.merge(Stream.fromQueue(wakes), Stream.tick(DRAIN_EVERY))
-          ),
-          Stream.mapEffect(() => catchUp),
-          Stream.flattenIterables,
-          Stream.map(({ event }) => event)
+        const catchUp = Stream.unwrap(
+          Effect.zipWith(
+            readWatermark(db, orgId),
+            Ref.get(cursor),
+            (watermark, after) =>
+              Stream.unfoldChunkEffect(after, pagesUpTo(watermark))
+          )
         );
+
+        return Stream.merge(
+          Stream.tick(DRAIN_EVERY),
+          Stream.fromQueue(wakes)
+        ).pipe(Stream.flatMap(() => catchUp));
       })
     );

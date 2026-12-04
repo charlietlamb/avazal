@@ -97,7 +97,6 @@ it.live(storeLayer())("event store ordering", (test) => {
             { concurrency: "unbounded" }
           )
         );
-        yield* Effect.sleep("5 millis");
         const tail = yield* Effect.fork(
           store.tail(0, "concise").pipe(
             Stream.runForEach((event) =>

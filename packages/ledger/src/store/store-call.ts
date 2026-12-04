@@ -1,24 +1,35 @@
 import type { SQL } from "drizzle-orm";
-import { Effect, Option, Schema } from "effect";
-import type { UnknownException } from "effect/Cause";
+import { Effect, Option, Predicate, Schema } from "effect";
 import { StoreUnavailable } from "../schema/errors";
 import type { LedgerDb } from "./ledger-db";
 
 const STATEMENT_TIMEOUT = "57014";
 
+const fieldOf = (error: unknown, field: "code" | "cause" | "error") =>
+  typeof error === "object" && error !== null
+    ? (error as Record<string, unknown>)[field]
+    : undefined;
+
 const codeOf = (error: unknown): string | undefined => {
-  if (typeof error !== "object" || error === null) {
-    return;
+  const code = fieldOf(error, "code");
+  if (typeof code === "string") {
+    return code;
   }
-  const { code, cause } = error as { code?: unknown; cause?: unknown };
-  return typeof code === "string" ? code : codeOf(cause);
+  const inner = fieldOf(error, "error") ?? fieldOf(error, "cause");
+  return inner === undefined ? undefined : codeOf(inner);
 };
 
-const unavailable = <A>(call: Effect.Effect<A, UnknownException>) =>
+const malformed = (failure: unknown) =>
+  Predicate.isTagged(fieldOf(failure, "error"), "ParseError");
+
+export const unavailable = <A, E, R>(call: Effect.Effect<A, E, R>) =>
   call.pipe(
+    Effect.catchIf(malformed, (failure) =>
+      Effect.die(fieldOf(failure, "error"))
+    ),
     Effect.tapError((failure) =>
       Effect.logError("ledger store call failed").pipe(
-        Effect.annotateLogs({ code: codeOf(failure.error) ?? "unknown" })
+        Effect.annotateLogs({ code: codeOf(failure) ?? "unknown" })
       )
     ),
     Effect.mapError(
@@ -35,7 +46,7 @@ export const boxedCall = <A>(run: () => Promise<A>) =>
     Effect.tryPromise(run).pipe(
       Effect.asSome,
       Effect.catchIf(
-        (failure) => codeOf(failure.error) === STATEMENT_TIMEOUT,
+        (failure) => codeOf(failure) === STATEMENT_TIMEOUT,
         () => Effect.succeedNone
       )
     )
@@ -44,19 +55,11 @@ export const boxedCall = <A>(run: () => Promise<A>) =>
 export const rowsOf = <A, I>(row: Schema.Schema<A, I>) =>
   Schema.decodeUnknownSync(Schema.Array(row));
 
-export const decodeRows =
-  <A, I>(row: Schema.Schema<A, I>) =>
-  (rows: unknown) =>
-    Effect.orDie(Schema.decodeUnknown(Schema.Array(row))(rows));
-
 export const select = <A, I>(
   db: LedgerDb,
   row: Schema.Schema<A, I>,
   query: SQL
-) =>
-  storeCall(() => db.execute(query)).pipe(
-    Effect.flatMap(({ rows }) => decodeRows(row)(rows))
-  );
+) => storeCall(async () => rowsOf(row)((await db.execute(query)).rows));
 
 export const selectOne = <A, I>(
   db: LedgerDb,

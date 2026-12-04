@@ -2,11 +2,19 @@ import { sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { RejectReason } from "../schema/events-write";
 import type { AppendMode } from "./append-request";
+import { erasureCovers } from "./erasure";
 import { Instant } from "./event-columns";
 import type { LedgerTx } from "./ledger-db";
 import { textArray } from "./pg-array";
 import type { PreparedEvent } from "./prepare-event";
 import { rowsOf } from "./store-call";
+
+const sourceGeneration = sql`x.generation = (
+  select s.generation from ledger.sources s where s.org_id = x.org_id and s.id = x.source_id)`;
+
+const targetGeneration = sql`x.generation = (
+  select t.generation from ledger.source_targets t
+  where t.org_id = x.org_id and t.source_id = x.source_id and t.target = x.key)`;
 
 const Stored = Schema.Struct({
   id: Schema.String,
@@ -57,13 +65,10 @@ const erasedIds = async (
     from unnest(${textArray(items.map((item) => item.logicalId))}, ${textArray(items.map((item) => item.keyScope))}) as l(logical_id, key_scope)
     where exists (
       select 1 from ledger.erasures x
-      where x.org_id = ${orgId} and x.source_id = ${sourceId} and (
-        (x.scope = 'message' and (l.logical_id = x.source_id || ':' || x.key or starts_with(l.logical_id, x.source_id || ':' || x.key || ':edit:')))
-        or (x.scope = 'source' and x.generation = (select s.generation from ledger.sources s where s.org_id = x.org_id and s.id = x.source_id))
-        or (x.scope = 'channel' and l.key_scope = 'ledger:' || x.source_id || ':' || x.key and x.generation = (
-          select t.generation from ledger.source_targets t
-          where t.org_id = x.org_id and t.source_id = x.source_id and t.target = x.key))
-      )
+      where x.org_id = ${orgId} and x.source_id = ${sourceId} and ${erasureCovers(
+        { logicalId: sql`l.logical_id`, keyScope: sql`l.key_scope` },
+        { source: sourceGeneration, channel: targetGeneration }
+      )}
     )`);
   return new Set(
     rowsOf(Schema.Struct({ logical_id: Schema.String }))(rows).map(

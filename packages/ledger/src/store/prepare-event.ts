@@ -54,7 +54,7 @@ export const prepareEvent = (
       item.logicalId ?? logicalIdOf(sourceId, idempotencyKey, event);
     const version = versionHash(event);
     const id = eventIdOf(orgId, logicalId, version);
-    const keyScope = ledgerScope(sourceId, item.target);
+    const keyScope = ledgerScope(orgId, sourceId, item.target);
     const { title, text, url, data, occurredAt } = item.event;
     return {
       id,

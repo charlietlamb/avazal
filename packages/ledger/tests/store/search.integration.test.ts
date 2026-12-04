@@ -1,7 +1,11 @@
 import { expect } from "bun:test";
+import { parseSearchQuery } from "@avazal/contracts/search/query";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
+import { SearchQuery } from "../../src/schema/events-search";
+import { searchMatch } from "../../src/store/search-keys";
+import { exactTailQuery } from "../../src/store/search-repository";
 import { live, minutesAgo, note } from "../support/notes";
 import {
   append,
@@ -12,8 +16,10 @@ import {
   seedNotes,
   seedSource,
   storeLayer,
+  timeline,
 } from "../support/test-store";
 
+const ACTOR = "slack:user:micro";
 const ORG = "org_search";
 const SOURCE = "src_search";
 const FRESH = 2000;
@@ -22,6 +28,32 @@ const OLD_MATCHES = 1500;
 
 const ids = (page: { items: ReadonlyArray<{ id: string }> }) =>
   page.items.map((item) => item.id);
+
+interface Page {
+  readonly ids: readonly string[];
+  readonly nextCursor: string | null;
+}
+
+const allPages = <E, R>(
+  most: number,
+  read: (cursor: { cursor?: string }) => Effect.Effect<Page, E, R>
+) =>
+  Effect.iterate(
+    {
+      ids: [] as readonly string[],
+      cursor: {} as { cursor?: string },
+      done: false,
+    },
+    {
+      while: (state) => !state.done && state.ids.length <= most,
+      body: (state) =>
+        Effect.map(read(state.cursor), (page) => ({
+          ids: [...state.ids, ...page.ids],
+          cursor: page.nextCursor === null ? {} : { cursor: page.nextCursor },
+          done: page.nextCursor === null,
+        })),
+    }
+  ).pipe(Effect.map((state) => state.ids));
 
 it.live(storeLayer())("event store search", (test) => {
   test.effect("every returned ref carries its tier and basis", () =>
@@ -68,6 +100,68 @@ it.live(storeLayer())("event store search", (test) => {
       const found = yield* search(ORG, { query: "quartz" });
       expect(ids(found)).toEqual([real ?? ""]);
     })
+  );
+
+  test.effect("the recheck compares whole words past 32 code points", () =>
+    Effect.gen(function* () {
+      const stem = "ж".repeat(32);
+      yield* seedSource(ORG, SOURCE);
+      const [long] = createdIds(
+        yield* append(
+          ORG,
+          live(SOURCE, [note("long", { title: `${stem}alpha` })])
+        )
+      );
+      expect(ids(yield* search(ORG, { query: `${stem}beta` }))).toEqual([]);
+      expect(ids(yield* search(ORG, { query: `${stem}alpha` }))).toEqual([
+        long ?? "",
+      ]);
+    })
+  );
+
+  test.effect(
+    "search and timeline page losslessly across sub-millisecond and millisecond timestamps",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_micros";
+        yield* seedSource(org, SOURCE);
+        yield* append(
+          org,
+          live(
+            SOURCE,
+            [1, 2, 3, 4, 5].map((n) =>
+              note(`m${n}`, { actor: ACTOR, title: `micro ${n}` })
+            )
+          )
+        );
+        yield* execute(sql`
+          update ledger.events set occurred_at = timestamptz '2026-01-01 00:00:00+00'
+            + (case subject when 'note:m4' then 2000 when 'note:m5' then 3000
+               else right(subject, 1)::int * 100 end) * interval '1 microsecond'
+          where org_id = ${org}`);
+        const newest = yield* rows<{ id: string; subject: string }>(sql`
+          select id, subject from ledger.events where org_id = ${org}
+          order by occurred_at desc, id desc`);
+
+        const expected = newest.map((row) => row.id);
+        const found = yield* allPages(expected.length, (cursor) =>
+          Effect.map(
+            search(org, { query: "micro", limit: 1, ...cursor }),
+            (page) => ({ ids: ids(page), nextCursor: page.nextCursor })
+          )
+        );
+        expect(found).toEqual(expected);
+        const grouped = yield* allPages(expected.length, (cursor) =>
+          Effect.map(
+            timeline(org, { actor: ACTOR, limit: 1, ...cursor }),
+            (page) => ({
+              ids: page.items.map((group): string => group.latest.id),
+              nextCursor: page.nextCursor,
+            })
+          )
+        );
+        expect(grouped.toSorted()).toEqual(expected.toSorted());
+      })
   );
 });
 
@@ -130,12 +224,28 @@ it.live(storeLayer(1))("event store search under a forced time box", (test) => {
       })
   );
 
-  test.effect("the type-prefix filter plans on the type index", () =>
+  test.effect("the type-prefix search tail plans on the type index", () =>
     Effect.gen(function* () {
-      const plan = yield* rows<{ "QUERY PLAN": string }>(sql`
-        explain select e.id from ledger.events e
-        where e.org_id = ${ORG} and e.type like ${"pr.%"}
-        order by e.occurred_at desc, e.id desc limit 21`);
+      yield* execute(sql`analyze`);
+      const query = yield* Schema.decodeUnknown(SearchQuery)({
+        query: "common",
+        typePrefix: "pr.",
+      });
+      const terms = parseSearchQuery(query.query);
+      const plan = yield* rows<{ "QUERY PLAN": string }>(
+        sql`explain ${exactTailQuery(
+          {
+            orgId: ORG,
+            asOfSeq: Number.MAX_SAFE_INTEGER,
+            matches: yield* searchMatch(ORG, terms),
+            query,
+            terms,
+          },
+          { micros: Date.now() * 1000, id: "" },
+          undefined,
+          query.limit + 1
+        )}`
+      );
       expect(plan.map((row) => row["QUERY PLAN"]).join("\n")).toContain(
         "events_type_idx"
       );

@@ -1,8 +1,15 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Schema } from "effect";
-import { liveAt, visibleRef } from "./visible";
+import type { Position } from "./cursor";
+import { appliedIdentity, liveAt, visibleRef } from "./visible";
 
 export const Instant = Schema.DateFromString;
+
+export const microsOf = (column: SQL) =>
+  sql`(extract(epoch from ${column}) * 1000000)::int8`;
+
+export const atMicros = (micros: number) =>
+  sql`(timestamptz 'epoch' + ${micros}::int8 * interval '1 microsecond')`;
 
 export const Nullable = <A, I, R>(value: Schema.Schema<A, I, R>) =>
   Schema.optionalWith(value, { nullable: true });
@@ -26,6 +33,7 @@ export const EventRow = Schema.Struct({
   actor: Nullable(Schema.String),
   person: Nullable(Schema.String),
   occurred_at: Instant,
+  occurred_micros: Schema.NumberFromString,
   received_at: Instant,
   time_source: Schema.String,
   body: Schema.Uint8ArrayFromSelf,
@@ -35,7 +43,7 @@ export type EventRow = typeof EventRow.Type;
 
 const person = (asOfSeq: number) => sql`(
   select i.person_id from ledger.identities i
-  where i.org_id = e.org_id and i.actor = e.actor and i.applied and ${liveAt("i", asOfSeq)}
+  where i.org_id = e.org_id and i.actor = e.actor and ${appliedIdentity(asOfSeq)}
 )`;
 
 const refs = (orgId: string, asOfSeq: number) => sql`coalesce((
@@ -47,10 +55,13 @@ const refs = (orgId: string, asOfSeq: number) => sql`coalesce((
 
 export const eventColumns = (orgId: string, asOfSeq: number): SQL =>
   sql`e.id, e.seq, e.org_id, e.source_id, e.logical_id, e.type, e.subject, e.actor,
-    e.occurred_at, e.received_at, e.time_source, e.body,
+    e.occurred_at, ${microsOf(sql`e.occurred_at`)} as occurred_micros, e.received_at, e.time_source, e.body,
     ${person(asOfSeq)} as person, ${refs(orgId, asOfSeq)} as refs`;
 
 export const newestFirst = sql`e.occurred_at desc, e.id desc`;
 
-export const olderThan = (at: number, id: string) =>
-  sql`(e.occurred_at, e.id) < (${new Date(at).toISOString()}::timestamptz, ${id})`;
+export const keysetBefore = (at: SQL, id: SQL, position: Position) =>
+  sql`(${at}, ${id}) < (${atMicros(position.micros)}, ${position.id})`;
+
+export const olderThan = (position: Position) =>
+  keysetBefore(sql`e.occurred_at`, sql`e.id`, position);

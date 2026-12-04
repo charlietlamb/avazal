@@ -1,10 +1,16 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { Position } from "./cursor";
-import { EventRow, eventColumns, Instant, Nullable } from "./event-columns";
+import {
+  EventRow,
+  eventColumns,
+  Instant,
+  keysetBefore,
+  Nullable,
+} from "./event-columns";
 import type { LedgerDb } from "./ledger-db";
 import { select } from "./store-call";
-import { liveAt, visible } from "./visible";
+import { appliedIdentity, liveAt, visible } from "./visible";
 
 export interface TimelineScope {
   readonly actor?: string;
@@ -33,7 +39,7 @@ const actors = (scope: TimelineScope): SQL =>
   scope.person === undefined
     ? sql`select ${scope.actor ?? ""}::text as actor`
     : sql`select i.actor from ledger.identities i
-        where i.org_id = ${scope.orgId} and i.person_id = ${scope.person} and i.applied and ${liveAt("i", scope.asOfSeq)}`;
+        where i.org_id = ${scope.orgId} and i.person_id = ${scope.person} and ${appliedIdentity(scope.asOfSeq)}`;
 
 const inWindow = ({ from, to }: TimelineScope) =>
   sql`${from === undefined ? sql`true` : sql`e.occurred_at >= ${from.toISOString()}::timestamptz`}
@@ -42,7 +48,7 @@ const inWindow = ({ from, to }: TimelineScope) =>
 const after = (position: Position | undefined) =>
   position === undefined
     ? sql`true`
-    : sql`(g.occurred_at, g.group_id) < (${new Date(position.at).toISOString()}::timestamptz, ${position.id})`;
+    : keysetBefore(sql`g.occurred_at`, sql`g.group_id`, position);
 
 export const timelineGroups = (
   db: LedgerDb,

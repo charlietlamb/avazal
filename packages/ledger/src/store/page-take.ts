@@ -8,7 +8,7 @@ export interface Taken {
 }
 
 const positionOf = (row: EventRow): Position => ({
-  at: row.occurred_at.getTime(),
+  micros: row.occurred_micros,
   id: row.id,
 });
 

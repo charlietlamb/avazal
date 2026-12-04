@@ -1,9 +1,13 @@
 import { type SQL, sql } from "drizzle-orm";
+import { erasureCovers } from "./erasure";
 
 export const liveAt = (alias: string, asOfSeq: number): SQL => {
   const row = sql.raw(alias);
   return sql`${row}.seq <= ${asOfSeq} and (${row}.until_seq is null or ${row}.until_seq > ${asOfSeq})`;
 };
+
+export const appliedIdentity = (asOfSeq: number): SQL =>
+  sql`i.applied and ${liveAt("i", asOfSeq)}`;
 
 const sourceEnabled = sql`exists (
   select 1 from ledger.sources s
@@ -16,16 +20,14 @@ const currentAt = (asOfSeq: number) => sql`exists (
     and ${liveAt("v", asOfSeq)}
 )`;
 
+const receivedBefore = sql`e.received_at <= x.erased_at`;
+
 const notErased = sql`not exists (
   select 1 from ledger.erasures x
-  where x.org_id = e.org_id and x.source_id = e.source_id and (
-    (x.scope = 'source' and e.received_at <= x.erased_at)
-    or (x.scope = 'channel' and e.key_scope = 'ledger:' || x.source_id || ':' || x.key and e.received_at <= x.erased_at)
-    or (x.scope = 'message' and (
-      e.logical_id = x.source_id || ':' || x.key
-      or starts_with(e.logical_id, x.source_id || ':' || x.key || ':edit:')
-    ))
-  )
+  where x.org_id = e.org_id and x.source_id = e.source_id and ${erasureCovers(
+    { logicalId: sql`e.logical_id`, keyScope: sql`e.key_scope` },
+    { source: receivedBefore, channel: receivedBefore }
+  )}
 )`;
 
 export const visible = (orgId: string, asOfSeq: number): SQL =>

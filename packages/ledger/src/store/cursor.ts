@@ -6,7 +6,7 @@ import { Seq } from "../schema/ids";
 import type { ViewerShape } from "./viewer";
 
 export const Position = Schema.Struct({
-  at: Schema.Number,
+  micros: Schema.Int,
   id: Schema.String,
 });
 export type Position = typeof Position.Type;

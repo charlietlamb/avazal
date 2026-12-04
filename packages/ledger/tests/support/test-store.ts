@@ -8,7 +8,10 @@ import { TimelineQuery } from "../../src/schema/timeline-get";
 import { WorkQuery } from "../../src/schema/work-get";
 import { AppendRequest } from "../../src/store/append-request";
 import { EventStore } from "../../src/store/event-store";
-import { EventStoreLive } from "../../src/store/event-store-live";
+import {
+  EventStoreLive,
+  makeEventStore,
+} from "../../src/store/event-store-live";
 import { Viewer } from "../../src/store/viewer";
 import {
   lockWatermark,
@@ -16,23 +19,30 @@ import {
   raiseWatermark,
 } from "../../src/store/watermark";
 import { live, type note } from "./notes";
+import { ScriptedListener } from "./scripted-listener";
 import { TestLedger } from "./test-ledger";
 
-export const storeLayer = (searchBoxMs = 80) =>
-  EventStoreLive.pipe(
+const withStore = <A, E, R>(store: Layer.Layer<A, E, R>) =>
+  store.pipe(
     Layer.provideMerge(CryptoMemoryLive),
     Layer.provideMerge(TestLedger),
     Layer.provide(
       Layer.setConfigProvider(
         ConfigProvider.fromMap(
-          new Map([
-            ["LEDGER_CURSOR_KEY", "test-cursor-key"],
-            ["LEDGER_SEARCH_BOX_MS", String(searchBoxMs)],
-          ])
+          new Map([["LEDGER_CURSOR_KEY", "test-cursor-key"]])
         )
       )
     )
   );
+
+export const storeLayer = (searchBoxMs?: number) =>
+  withStore(
+    searchBoxMs === undefined ? EventStoreLive : makeEventStore(searchBoxMs)
+  );
+
+export const scriptedStoreLayer = withStore(
+  EventStoreLive.pipe(Layer.provideMerge(ScriptedListener))
+);
 
 const withDb = <A>(run: (db: typeof LedgerDatabase.Service) => Promise<A>) =>
   Effect.flatMap(LedgerDatabase, (db) => Effect.promise(() => run(db)));

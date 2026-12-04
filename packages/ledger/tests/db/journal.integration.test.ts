@@ -245,6 +245,14 @@ it.layer(TestLedger)("ledger journal", (test) => {
             sql`update ledger.link_log set org_id = 'org_3' where org_id = 'org_1'`
           )
         ).toBe("23503");
+        expect(
+          yield* refusal(
+            sql`delete from ledger.events where org_id = 'org_1' and id = ${EVENT}`
+          )
+        ).toBe("23503");
+        yield* execute(
+          sql`delete from ledger.events where org_id = 'org_2' and id = ${EVENT}`
+        );
       })
   );
 

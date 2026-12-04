@@ -5,7 +5,7 @@
   "type": "module",
   "exports": {
     "./blind/blind-index": "./src/blind/blind-index.ts",
-    "./blind/word-match": "./src/blind/word-match.ts",
+    "./blind/blind-sql": "./src/blind/blind-sql.ts",
     "./constant-time": "./src/constant-time.ts",
     "./errors": "./src/errors.ts",
     "./keys/data-keys/data-key-id": "./src/keys/data-keys/data-key-id.ts",

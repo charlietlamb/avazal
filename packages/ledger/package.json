@@ -39,6 +39,7 @@
   },
   "dependencies": {
     "@avazal/accounts": "workspace:*",
+    "@avazal/contracts": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db-client": "workspace:*",
     "@effect/platform": "catalog:",

@@ -9,6 +9,7 @@ import {
   rejected,
   sourceEnabled,
 } from "./append-outcomes";
+import { foreignRefs } from "./append-refs";
 import type { AppendMode } from "./append-request";
 import type { LedgerDb, LedgerTx } from "./ledger-db";
 import { int8Array, textArray } from "./pg-array";
@@ -16,6 +17,7 @@ import type { PreparedEvent } from "./prepare-event";
 import { lockWatermark, notifyTail, raiseWatermark } from "./watermark";
 
 export interface Appended {
+  readonly foreign: ReadonlySet<string>;
   readonly outcomes: readonly Outcome[];
   readonly seqs: ReadonlyMap<string, number>;
   readonly watermark: number;
@@ -64,22 +66,25 @@ const insertEdges = async (
   tx: LedgerTx,
   orgId: string,
   fresh: readonly PreparedEvent[],
-  seqs: ReadonlyMap<string, number>
+  seqs: ReadonlyMap<string, number>,
+  foreign: ReadonlySet<string>
 ) => {
   const rows = fresh.flatMap((event) =>
-    event.refs.map((ref) => ({
-      orgId,
-      key: ref.key,
-      fromRef: event.id,
-      toRef: ref.to,
-      rel: ref.rel,
-      relClass: ref.relClass,
-      tier: event.refTier,
-      origin: "envelope",
-      basis: event.basis,
-      eventId: event.id,
-      seq: seqs.get(event.id) ?? 0,
-    }))
+    event.refs
+      .filter((ref) => !foreign.has(ref.to))
+      .map((ref) => ({
+        orgId,
+        key: ref.key,
+        fromRef: event.id,
+        toRef: ref.to,
+        rel: ref.rel,
+        relClass: ref.relClass,
+        tier: event.refTier,
+        origin: "envelope",
+        basis: event.basis,
+        eventId: event.id,
+        seq: seqs.get(event.id) ?? 0,
+      }))
   );
   if (rows.length > 0) {
     await tx.insert(edges).values(rows).onConflictDoNothing();
@@ -91,7 +96,8 @@ const insertFresh = async (
   orgId: string,
   sourceId: string,
   mode: AppendMode,
-  fresh: readonly PreparedEvent[]
+  fresh: readonly PreparedEvent[],
+  items: readonly PreparedEvent[]
 ) => {
   const appended = await tx
     .insert(events)
@@ -104,9 +110,10 @@ const insertFresh = async (
     )
     .returning({ id: events.id, seq: events.seq });
   const seqs = new Map(appended.map(({ id, seq }) => [id, seq]));
-  await insertEdges(tx, orgId, fresh, seqs);
+  const foreign = await foreignRefs(tx, orgId, items);
+  await insertEdges(tx, orgId, fresh, seqs, foreign);
   const watermark = await swapVersions(tx, orgId, mode, fresh);
-  return { seqs, watermark };
+  return { foreign, seqs, watermark };
 };
 
 export const appendEvents = (
@@ -120,16 +127,17 @@ export const appendEvents = (
     const watermark = await lockWatermark(tx, orgId);
     if (!(await sourceEnabled(tx, orgId, sourceId))) {
       const outcomes = items.map(() => rejected("source_disabled"));
-      return { outcomes, seqs: new Map(), watermark };
+      return { foreign: new Set(), outcomes, seqs: new Map(), watermark };
     }
     const outcomes = await classify(tx, orgId, sourceId, mode, items);
     const fresh = items.filter(
       (_, index) => outcomes[index]?._tag === "created"
     );
     if (fresh.length === 0) {
-      return { outcomes, seqs: new Map(), watermark };
+      const foreign = await foreignRefs(tx, orgId, items);
+      return { foreign, outcomes, seqs: new Map(), watermark };
     }
-    const inserted = await insertFresh(tx, orgId, sourceId, mode, fresh);
+    const inserted = await insertFresh(tx, orgId, sourceId, mode, fresh, items);
     await raiseWatermark(tx, orgId, inserted.watermark);
     await notifyTail(tx, orgId);
     return { outcomes, ...inserted };

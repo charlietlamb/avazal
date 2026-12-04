@@ -16,7 +16,8 @@ const storedEvent = (
   sourceId: string,
   item: AppendItem,
   prepared: PreparedEvent,
-  stored: Stored
+  stored: Stored,
+  foreign: ReadonlySet<string>
 ) =>
   decodeEvent({
     id: prepared.id,
@@ -31,13 +32,15 @@ const storedEvent = (
     receivedAt: stored.receivedAt.toISOString(),
     timeSource: stored.timeSource,
     actor: item.event.actor,
-    refs: item.event.refs.map((ref) => ({
-      from: prepared.id,
-      to: ref.to,
-      rel: ref.rel,
-      tier: item.refTier,
-      basis: item.basis,
-    })),
+    refs: prepared.refs
+      .filter((ref) => !foreign.has(ref.to))
+      .map((ref) => ({
+        from: prepared.id,
+        to: ref.to,
+        rel: ref.rel,
+        tier: item.refTier,
+        basis: item.basis,
+      })),
     text: item.event.text,
     url: item.event.url,
     data: item.event.data,
@@ -59,7 +62,7 @@ const writeItemOf = (
     seq: appended.seqs.get(prepared.id) ?? 0,
   };
   return Effect.map(
-    storedEvent(orgId, sourceId, item, prepared, stored),
+    storedEvent(orgId, sourceId, item, prepared, stored, appended.foreign),
     (event) => ({ _tag: outcome._tag, event })
   );
 };

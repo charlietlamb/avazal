@@ -68,7 +68,7 @@ export const makeTimeline =
         items: groups.flatMap(Option.toArray),
         next:
           rows.length > q.limit && last
-            ? { at: last.occurred_at.getTime(), id: last.group_id }
+            ? { micros: last.occurred_micros, id: last.group_id }
             : undefined,
       };
     });

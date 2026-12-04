@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { Keyring } from "@avazal/crypto/keys/keyring";
 import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { it } from "@avazal/testing/effect-test";
+import { sql } from "drizzle-orm";
 import { Chunk, Effect, Stream } from "effect";
 import { EventStore } from "../../src/store/event-store";
 import { openWork, workId } from "../support/graph";
@@ -10,6 +11,7 @@ import {
   append,
   asViewer,
   createdIds,
+  execute,
   search,
   seedSource,
   setSourceEnabled,
@@ -19,6 +21,7 @@ import {
 } from "../support/test-store";
 
 const ACTOR = "slack:user:p1";
+const SHUT = "src_shut";
 
 it.live(storeLayer())("event store policy", (test) => {
   test.effect("another org's ids, words and cursors resolve to nothing", () =>
@@ -58,56 +61,122 @@ it.live(storeLayer())("event store policy", (test) => {
     })
   );
 
-  test.effect(
-    "a work item hides members, links and counts behind a hidden intermediate",
-    () =>
-      Effect.gen(function* () {
-        const org = "org_hidden";
-        yield* seedSource(org, "src_open");
-        yield* seedSource(org, "src_shut");
-        const [hidden] = createdIds(
-          yield* append(
-            org,
-            live("src_shut", [note("mid", { subject: "pr:mid" })])
-          )
-        );
-        const shown = createdIds(
-          yield* append(
-            org,
-            live("src_open", [
-              note("a", {
-                subject: "pr:top",
-                occurredAt: minutesAgo(2),
-                refs: [{ to: hidden ?? "", rel: "mentions" }],
-              }),
-              note("b", {
-                subject: "pr:top",
-                occurredAt: minutesAgo(1),
-                refs: [{ to: "pr:mid", rel: "relates" }],
-              }),
-            ])
-          )
-        );
-        yield* openWork(org, workId("h"), ["pr:top", "pr:mid"]);
-        yield* setSourceEnabled(org, "src_shut", false);
+  const hides = [
+    {
+      name: "a disabled source",
+      org: "org_hidden",
+      hide: (org: string) => setSourceEnabled(org, SHUT, false),
+    },
+    {
+      name: "a shredded source, tombstone first",
+      org: "org_shredded",
+      hide: (org: string) =>
+        Effect.gen(function* () {
+          yield* execute(
+            sql`insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at) values (${org}, 'source', ${SHUT}, 1, ${SHUT}, now())`
+          );
+          const keyring = yield* Keyring;
+          yield* keyring.destroy(ledgerScope(org, SHUT));
+        }),
+    },
+  ];
 
-        const view = yield* work(org, "pr:top");
-        expect(view.members.map((member): string => member.subject)).toEqual([
-          "pr:top",
-        ]);
-        expect(view.events.map((event): string => event.id)).toEqual(shown);
-        expect(view.eventCount).toBe(2);
-        expect(view.links.map((link): string => link.to)).toEqual(["pr:mid"]);
-        expect(
-          view.events.flatMap((event) =>
-            event.refs.map((ref): string => ref.to)
-          )
-        ).toEqual(["pr:mid"]);
-        expect(yield* Effect.flip(work(org, hidden ?? ""))).toMatchObject({
-          _tag: "WorkNotFound",
-        });
-      })
-  );
+  for (const { name, org, hide } of hides) {
+    test.effect(
+      `${name} hides members, links, counts, timeline, search and tail, and only in its org`,
+      () =>
+        Effect.gen(function* () {
+          const twin = `${org}_twin`;
+          for (const [owner, source] of [
+            [org, "src_open"],
+            [org, SHUT],
+            [twin, SHUT],
+          ] as const) {
+            yield* seedSource(owner, source);
+          }
+          const [hidden] = createdIds(
+            yield* append(
+              org,
+              live(SHUT, [
+                note("mid", {
+                  subject: "pr:mid",
+                  actor: ACTOR,
+                  title: "ember mid",
+                }),
+              ])
+            )
+          );
+          const twins = createdIds(
+            yield* append(
+              twin,
+              live(SHUT, [note("twin", { title: "ember twin" })])
+            )
+          );
+          const shown = createdIds(
+            yield* append(
+              org,
+              live("src_open", [
+                note("a", {
+                  subject: "pr:top",
+                  actor: ACTOR,
+                  title: "ember a",
+                  occurredAt: minutesAgo(2),
+                  refs: [{ to: hidden ?? "", rel: "mentions" }],
+                }),
+                note("b", {
+                  subject: "pr:top",
+                  actor: ACTOR,
+                  title: "ember b",
+                  occurredAt: minutesAgo(1),
+                  refs: [{ to: "pr:mid", rel: "relates" }],
+                }),
+              ])
+            )
+          );
+          yield* openWork(org, workId("h"), ["pr:top", "pr:mid"]);
+          yield* hide(org);
+
+          const view = yield* work(org, "pr:top");
+          expect(view.members.map((member): string => member.subject)).toEqual([
+            "pr:top",
+          ]);
+          expect(view.events.map((event): string => event.id)).toEqual(shown);
+          expect(view.eventCount).toBe(2);
+          expect(view.links.map((link): string => link.to)).toEqual(["pr:mid"]);
+          expect(
+            view.events.flatMap((event) =>
+              event.refs.map((ref): string => ref.to)
+            )
+          ).toEqual(["pr:mid"]);
+          for (const ref of [hidden ?? "", "pr:mid"]) {
+            expect(yield* Effect.flip(work(org, ref))).toMatchObject({
+              _tag: "WorkNotFound",
+            });
+          }
+          const groups = yield* timeline(org, { actor: ACTOR, limit: 10 });
+          expect(groups.items.map((group): string => group.latest.id)).toEqual([
+            shown[1] ?? "",
+          ]);
+          expect(
+            (yield* search(org, { query: "ember" })).items.map(
+              (event): string => event.id
+            )
+          ).toEqual(shown.toReversed());
+          const store = yield* EventStore;
+          const tailed = yield* store
+            .tail(0, "concise")
+            .pipe(Stream.take(2), Stream.runCollect, asViewer(org));
+          expect(
+            Chunk.toReadonlyArray(tailed).map((event): string => event.id)
+          ).toEqual(shown);
+          expect(
+            (yield* search(twin, { query: "ember" })).items.map(
+              (event): string => event.id
+            )
+          ).toEqual(twins);
+        })
+    );
+  }
 
   test.effect(
     "events sealed under a destroyed ledger scope cannot be opened anywhere",
@@ -131,7 +200,7 @@ it.live(storeLayer())("event store policy", (test) => {
           )
         );
         const keyring = yield* Keyring;
-        yield* keyring.destroy(ledgerScope("src_gone"));
+        yield* keyring.destroy(ledgerScope(org, "src_gone"));
 
         expect(
           (yield* search(org, { query: "ember" })).items.map(

@@ -30,19 +30,25 @@ const run = <A, E>(effect: Effect.Effect<A, E, Keyring>) =>
 const text = (value: string) => new TextEncoder().encode(value);
 
 describe("ledger key scope", () => {
-  test("names a source and one of its targets", () => {
-    expect(ledgerScope("src_1")).toBe(parseKeyScope("ledger:src_1"));
-    expect(ledgerScope("src_1", "C123")).toBe(
-      parseKeyScope("ledger:src_1:C123")
+  test("names an org's source and one of its targets", () => {
+    expect(ledgerScope("org_1", "src_1")).toBe(
+      parseKeyScope("ledger:org_1:src_1")
+    );
+    expect(ledgerScope("org_1", "src_1", "C123")).toBe(
+      parseKeyScope("ledger:org_1:src_1:C123")
+    );
+    expect(ledgerScope("org_1", "src_1")).not.toBe(
+      ledgerScope("org_2", "src_1")
     );
   });
 
   test("rejects empty, deeper or spaced ledger scopes", () => {
     for (const raw of [
       "ledger:",
-      "ledger:src_1:",
-      "ledger:src_1:C1:x",
-      "ledger:src 1",
+      "ledger:src_1",
+      "ledger:org_1:src_1:",
+      "ledger:org_1:src_1:C1:x",
+      "ledger:org_1:src 1",
     ]) {
       expect(() => parseKeyScope(raw)).toThrow();
     }
@@ -61,8 +67,8 @@ describe("ledger key scope", () => {
     const result = await run(
       Effect.gen(function* () {
         const keyring = yield* Keyring;
-        const channel = ledgerScope("src_1", "C1");
-        const sibling = ledgerScope("src_1", "C2");
+        const channel = ledgerScope("org_1", "src_1", "C1");
+        const sibling = ledgerScope("org_1", "src_1", "C2");
         const keys = yield* keyring.forScope(channel);
         const event = sealBytes(keys, "ledger.events.body", text("ship it"));
         const quote = sealBytes(keys, "ledger.link_log.evidence", text("it"));

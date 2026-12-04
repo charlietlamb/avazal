@@ -1,6 +1,6 @@
-import { containsWords } from "@avazal/crypto/blind/word-match";
+import { matchesQuery } from "@avazal/contracts/search/query";
+import { normalise } from "@avazal/contracts/search/text";
 import { Effect, Option } from "effect";
-import type { SearchQuery } from "../schema/events-search";
 import type { Position, Resume } from "./cursor";
 import type { EventRow } from "./event-columns";
 import { openEvents } from "./event-reader";
@@ -16,7 +16,7 @@ import {
 
 const FIRST_WINDOW_DAYS = 30;
 const MAX_WINDOW_DAYS = 3650;
-const DAY_MS = 86_400_000;
+const DAY_MICROS = 86_400_000_000;
 
 export interface Found {
   readonly items: ReturnType<typeof take>["items"];
@@ -24,15 +24,18 @@ export interface Found {
   readonly truncated: boolean;
 }
 
-const recheck = (rows: readonly EventRow[], query: SearchQuery) =>
-  Effect.map(openEvents(rows, query.format), (opened) =>
+const recheck = (rows: readonly EventRow[], scope: Scope) =>
+  Effect.map(openEvents(rows, scope.query.format), (opened) =>
     opened.filter(({ body }) =>
-      containsWords([body.title, body.text ?? ""], query.query)
+      matchesQuery(
+        [body.title, body.text ?? ""].flatMap(normalise),
+        scope.terms
+      )
     )
   );
 
-const takeChecked = (rows: readonly EventRow[], q: SearchQuery, need: number) =>
-  Effect.map(recheck(rows, q), (accepted) => take(rows, accepted, need));
+const takeChecked = (rows: readonly EventRow[], scope: Scope, need: number) =>
+  Effect.map(recheck(rows, scope), (accepted) => take(rows, accepted, need));
 
 export const makeSearch = (db: LedgerDb, boxMs: number) => {
   const found = (
@@ -50,7 +53,7 @@ export const makeSearch = (db: LedgerDb, boxMs: number) => {
     Effect.gen(function* () {
       const { limit } = scope.query;
       const head = yield* headScan(db, scope, from, limit + 1);
-      const taken = yield* takeChecked(head.rows, scope.query, limit);
+      const taken = yield* takeChecked(head.rows, scope, limit);
       const position =
         taken.next ?? (head.scanned < HEAD_ROWS ? undefined : head.boundary);
       return { head, taken, position };
@@ -79,13 +82,13 @@ export const makeSearch = (db: LedgerDb, boxMs: number) => {
           truncated: true,
         });
       }
-      const tail = yield* takeChecked(rows.value, scope.query, need);
+      const tail = yield* takeChecked(rows.value, scope, need);
       return found(scope.asOfSeq, [...taken.items, ...tail.items], tail.next);
     });
 
   const older = (scope: Scope, from: Position, windowDays: number) =>
     Effect.gen(function* () {
-      const since = new Date(from.at - windowDays * DAY_MS);
+      const since = from.micros - windowDays * DAY_MICROS;
       const rows = yield* exactTail(
         db,
         scope,
@@ -107,11 +110,7 @@ export const makeSearch = (db: LedgerDb, boxMs: number) => {
           truncated: true,
         });
       }
-      const taken = yield* takeChecked(
-        rows.value,
-        scope.query,
-        scope.query.limit
-      );
+      const taken = yield* takeChecked(rows.value, scope, scope.query.limit);
       if (taken.next !== undefined) {
         return found(scope.asOfSeq, taken.items, taken.next, { windowDays });
       }
@@ -119,7 +118,7 @@ export const makeSearch = (db: LedgerDb, boxMs: number) => {
       return found(
         scope.asOfSeq,
         taken.items,
-        more ? { at: since.getTime(), id: "" } : undefined,
+        more ? { micros: since, id: "" } : undefined,
         { windowDays: Math.min(windowDays * 2, MAX_WINDOW_DAYS) }
       );
     });

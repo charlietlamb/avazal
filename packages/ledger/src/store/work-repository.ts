@@ -51,7 +51,8 @@ const MAX_MERGE_HOPS = 16;
 
 const workOfSubject = ({ orgId, asOfSeq }: WorkScope, subject: string) =>
   sql`select m.work_id from ledger.work_members m
-    where m.org_id = ${orgId} and m.subject = ${subject} and m.kind = 'part_of' and ${liveAt("m", asOfSeq)}`;
+    where m.org_id = ${orgId} and m.subject = ${subject} and m.kind = 'part_of' and ${liveAt("m", asOfSeq)}
+      and ${visibleSubject(orgId, asOfSeq, sql`m.subject`)}`;
 
 const workOfRef = (scope: WorkScope, ref: string) => {
   if (ref.startsWith("wrk_")) {
