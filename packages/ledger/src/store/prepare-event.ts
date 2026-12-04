@@ -1,8 +1,9 @@
 import { indexTerms } from "@avazal/crypto/blind/blind-index";
 import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { DateTime, Effect, Schema } from "effect";
+import { relationClass } from "../links/model/seed-model";
 import { EventInput } from "../schema/envelope";
-import { type RelationClass, relationClass } from "../schema/relation";
+import type { RelationClass } from "../schema/relation";
 import type { AppendItem, RefTier } from "./append-request";
 import { sealBody } from "./event-body";
 import { eventIdOf, linkKey, logicalIdOf, versionHash } from "./event-version";
