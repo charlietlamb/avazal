@@ -38,6 +38,7 @@ const { experiment, repeat } = Schema.decodeUnknownSync(
 const SYNTHETIC_ARMS: Readonly<Record<string, LinkApproach>> = {
   baseline: variants.baseline as LinkApproach,
   listwise: variants.listwise as LinkApproach,
+  "listwise-companion": variants["listwise-companion"] as LinkApproach,
   "context-plain": contextVariants.plain as LinkApproach,
 };
 
