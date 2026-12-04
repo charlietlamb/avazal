@@ -644,8 +644,8 @@ Today's trigger runtime is `packages/ambient` (102 source files) plus the run wa
 - **Why.** Better Auth 1.6.33 doesn't persist the requested resource on opaque tokens, so alternatives mean patching it. Separate tables are configuration, proven in phase 0.
 - **Legacy tokens.** The workspace keeps today's tables, so existing tokens stay workspace-only. It tags each opaque token with a resource digest under the token hash, so `/v1` and `/mcp` refuse a foreign audience (PR 1.1). Today nothing checks a token's audience: the provider mints every token for the one `/mcp` resource (`mcp-provider.ts` `validAudiences`), and `/v1` and `/mcp` both accept it through `OAuthGrants.verify` (`agent-authentication.ts`). The resource tag from PR 1.1 is the first check that keeps tokens to their own audience.
 - **Same provider rules as the Workspace** ([`mcp-oauth.md`](../design/mcp-oauth.md)). Codes last 10 minutes and are single-use. Access tokens are opaque, last an hour, are stored as SHA-256 hashes and are checked on every call, so revoking one takes effect at once. Refresh tokens last 30 days and rotate, and reusing one revokes the family. Dynamic client registration is open and makes public clients only. PKCE is S256 and required. Redirect URIs match exactly, except that a loopback URI may change port. Consent is stored per client, person and organization. It starts at read-only within what the client asked for, and asking for more shows the screen again. Every call looks up the member, so someone who has left gets `401`. Clients revoke their own tokens at `/oauth2/revoke`, but Better Auth's client and consent management endpoints stay disabled. The ledger instance must disable them too, or its client and consent tables become writable. Agents only ever hold Avazal tokens, and provider tokens are never passed through. Client ID Metadata Documents wait for Better Auth 1.7, as a separate upgrade.
-- **One site, one sign-in.** `www.avazal.com` serves the dashboard and the Workspace (§14), and the browser has one session: the Workspace's, issued at `https://www.avazal.com/api/auth`. The ledger never signs anyone in. Its Better Auth instance disables every sign-in, sign-up and magic-link endpoint and reads the Workspace's session cookie from the shared `session` table (same `BETTER_AUTH_SECRET`, same cookie name), so the dashboard and `/w` share one cookie and signing out ends both.
-- **How the dashboard reaches the ledger.** The browser never calls `ledger.avazal.com`. It calls `https://www.avazal.com/api/ledger/v1/<name>`, which `apps/web` proxies server-side to `https://ledger.avazal.com/v1/<name>` with the session cookie, exactly as it proxies `/api/auth` and `/v1` to the Workspace server today. The ledger API resolves that cookie to a session and an active organization and applies `visible(viewer)`. No CORS, no parent-domain cookie and no second sign-in.
+- **One site, one sign-in.** `www.avazal.com` serves the dashboard and the Workspace (§14), and the browser has one session: the Workspace's, issued at `https://www.avazal.com/api/auth`. The Workspace owns that session, and the ledger is a read-only consumer. Its Better Auth instance disables every sign-in, sign-up and magic-link endpoint, resolves the Workspace's session cookie against the shared `session` table (same `BETTER_AUTH_SECRET`, same cookie name), and never refreshes a session, writes the cookie cache or sets a cookie. The dashboard and `/w` share one cookie, and signing out ends both.
+- **How the dashboard reaches the ledger.** The browser never calls `ledger.avazal.com`. It calls `https://www.avazal.com/api/ledger/v1/<name>`, which `apps/web` proxies server-side to `https://ledger.avazal.com/v1/<name>` with the session cookie, as it proxies `/api/auth` and `/v1` to the Workspace server today. Unlike that proxy, which passes `Set-Cookie` through, every ledger proxy drops `Set-Cookie` from the response. The ledger API resolves the cookie to a session and an active organization and applies `visible(viewer)`. No CORS, no parent-domain cookie and no second sign-in.
 - **Issuers.** Two issuers, two paths, one host:
 
 | | Workspace (unchanged) | Ledger |
@@ -654,11 +654,11 @@ Today's trigger runtime is `packages/ambient` (102 source files) plus the run wa
 | Metadata (RFC 8414) | `/.well-known/oauth-authorization-server/api/auth` | `/.well-known/oauth-authorization-server/api/ledger/auth`, proxied to the ledger API by path |
 | Login and consent page | `/oauth` | `/oauth/ledger` |
 | Resource and MCP | `https://api.avazal.com/mcp` | `https://ledger.avazal.com/mcp` |
-| Protected-resource metadata | `https://api.avazal.com/.well-known/oauth-protected-resource/mcp` | `https://ledger.avazal.com/.well-known/oauth-protected-resource/mcp` |
+| Protected-resource metadata | `https://api.avazal.com/.well-known/oauth-protected-resource`, which the live `/mcp` challenge advertises, plus `…/mcp` and every current alias under that prefix, all unchanged | `https://ledger.avazal.com/.well-known/oauth-protected-resource/mcp` |
 | Token prefixes | `avz_` keys, today's OAuth prefixes | `avl_at_`, `avl_rt_`, `avl_` keys |
 
   Every value is read from config, never from the forwarded host. Only `apps/web` routes `/api/ledger/*` and the ledger's `.well-known` path to the ledger; every other `/api/*`, `/.well-known/*`, `/mcp` and `/v1/*` path still goes to the Workspace server.
-- **Cookies.** Host-only on `www`, as Better Auth [advises](https://better-auth.com/docs/concepts/cookies) when a subdomain (Mintlify's `docs`) is less trusted. The ledger host sets no cookies.
+- **Cookies.** Host-only on `www`, as Better Auth [advises](https://better-auth.com/docs/concepts/cookies) when a subdomain (Mintlify's `docs`) is less trusted. Only the Workspace issuer at `/api/auth` sets or refreshes the session cookie. The ledger reads it and never writes it, and `apps/web` strips `Set-Cookie` from every `/api/ledger/*` response as a second guard.
 - **Keys.** Ledger API keys (`avl_`) and run credentials (`avr_`) live hashed in `ledger.keys`, not in Better Auth's `apikey` table. Workspace `avz_` keys are unchanged. Neither server accepts the other's keys.
 - **Scopes.** `ledger:read`, `ledger:write`, `links:decide`, `triggers:write` and `people:link`. Run credentials hold narrower grants (§11).
 - **Visibility.** Open within the org, through the one `visible(viewer)` seam (§2).
@@ -767,13 +767,15 @@ B's cost: two Better Auth issuers on shared tables (phase 0), three app renames,
 | Path | Serves |
 |---|---|
 | `/` | Signed in: the dashboard's Events log. Signed out: the landing page. In the desktop app: `/w` |
-| `/chains`, `/people`, `/triggers`, `/sources`, `/settings`, `/settings/{general,members,people,api-keys,data,profile}` | Dashboard |
-| `/w`, `/w/{chat,inbox,agents,calendar,files,welcome}`, `/w/settings/…`, `/w/accept-invite/<id>`, `/w/<workspace>/v/<id>` | Workspace, as before under the `/w` prefix. `/w` is the old `/` (mail) |
-| `/chat`, `/inbox`, `/agents`, `/calendar`, `/files`, `/welcome`, `/accept-invite/…`, `/<workspace>/v/<id>`, the Workspace-only `/settings/…` pages, and `/` with mail search params | 308 to the same path under `/w`, query kept. The desktop and in-app navigation apply the same rewrite, so old deep links and saved tabs land there too |
+| `/chains`, `/people`, `/triggers`, `/sources`, `/settings`, `/settings/{general,members,people,api-keys,data,profile}` | Dashboard, from 1.6. Until then they 308 to `/w` like every other old path |
+| `/w`, `/w/{chat,inbox,agents,calendar,files,welcome}`, `/w/settings/*` (every Workspace settings page), `/w/accept-invite/<id>`, `/w/<workspace>/v/<id>` | Workspace, as before under the `/w` prefix. `/w` is the old `/` (mail) |
+| `/chat`, `/inbox`, `/agents`, `/calendar`, `/files`, `/welcome`, `/accept-invite/…`, `/<workspace>/v/<id>`, `/settings/*` outside the dashboard's list, and `/` with mail search params | 308 to the same path under `/w`, query kept. `/w/v/<id>` is an old view link in a workspace with the slug `w`, so it 308s to `/w/w/v/<id>`. The desktop and in-app navigation apply the same rewrite, so old deep links and saved tabs land there too |
+| `/` with `?error=…` | Unchanged: `SIGN_IN_RESULT_PATH` stays `/`, and the root route shows the sign-in error. Only mail search params redirect |
 | `/api/*`, `/v1/*`, `/mcp`, `/.well-known/*`, `/oauth`, `/desktop/*`, `/o/<id>`, `/share/<token>`, `/dev/*`, and the marketing pages | Unchanged. Every OAuth, Slack, GitHub, Google and Linear callback and webhook URL stays as registered |
-| `/api/ledger/*`, `/.well-known/oauth-authorization-server/api/ledger/auth`, `/oauth/ledger` | New: proxied to `ledger.avazal.com`, and the ledger's consent page |
+| `/api/ledger/auth/*`, `/.well-known/oauth-authorization-server/api/ledger/auth`, `/oauth/ledger` | New in 0.4: proxied to the ledger API, and the ledger's consent page as its own route (`oauth_.ledger.tsx`), so the flat `oauth.tsx` doesn't wrap it |
+| `/api/ledger/v1/*` | New in 8.2: the dashboard's data proxy to `ledger.avazal.com/v1` |
 
-Links the servers send (invites, Slack messages, GitHub and Linear connect returns, notifications) are written with `/w` paths, so the redirect is only for links already out there.
+From 1.6 the dashboard's settings paths are the only old Workspace paths that don't redirect. Four collide: the Workspace's settings index and its `members`, `profile` and `api-keys` pages, which move to `/w/settings/*`. The command menu's settings item, desktop saved tabs, `CONNECT_RESULT_PATH` and every Workspace link point at `/w/settings/*` from 1.5, so only old external links to those four open the dashboard's page of the same name. Links the servers send (invites, Slack messages, GitHub and Linear connect returns, notifications) are written with `/w` paths, so the redirect is only for links already out there.
 
 ### Boundary
 
@@ -862,14 +864,16 @@ Every PR runs the four checks. A PR that touches UI adds light and dark screensh
 |---|---|---|
 | 0.1 | `packages/accounts` (new), `packages/auth` | Move the Better Auth core into `createAccounts(config)` (sessions, orgs, magic link, Google, linked accounts, OAuth provider). `packages/auth` composes it. No behaviour change |
 | 0.2 | `apps/ledger-api` (skeleton), `packages/ledger/src/db` | A ledger server that serves only `/api/ledger/auth`, discovery and a `/mcp` stub. The OAuth provider's `schema` maps to `ledger.oauth_*` tables. Own migration journal (`drizzle-ledger`). One `validAudiences` entry, and `resource` required |
+| 0.2b | `apps/ledger-api`, `packages/accounts` (thr_7cc8b946d571431f94bd8f6a68b8d209) | Rework of the merged #1242, which serves `/api/auth`, `/oauth`, magic link and `api.avazal.com/mcp`: `basePath` and issuer `https://www.avazal.com/api/ledger/auth`, consent page `/oauth/ledger`, `API_ORIGIN` and resource `https://ledger.avazal.com` (`/mcp`), every sign-in, sign-up and magic-link endpoint off, and the Workspace session read only, with no refresh, cookie-cache write or `Set-Cookie` |
 | 0.3 | `scripts/e2e/` stack, `apps/web/e2e/specs/97-two-issuers.spec.ts` | The hermetic stack serves the web on `www.localhost` with both issuers by path (`/api/auth` and `/api/ledger/auth`), the Workspace API on `api.localhost` and the ledger API on `ledger.localhost`, so the rehearsal runs with `bun run test:e2e 97-two-issuers` |
+| 0.4 | `apps/web` ledger auth routes (thr_7cc8b946d571431f94bd8f6a68b8d209) | `/api/ledger/auth/*` and `/.well-known/oauth-authorization-server/api/ledger/auth` proxied to the ledger API with `Set-Cookie` stripped, and `/oauth/ledger` as its own route. Rebased around 1.5 |
 
 **Tests.** Integration tests against Postgres for each OAuth table set. The e2e spec covers DCR, PKCE, code exchange, refresh and revocation on each issuer, plus these negative cases:
 
 - [ ] A workspace token is refused by the ledger, and a ledger token by the workspace.
 - [ ] A workspace code or refresh token redeemed at the ledger fails with `invalid_client` or `invalid_grant`.
 - [ ] A token request without `resource`, or with the other product's resource, fails.
-- [ ] One Workspace sign-in on `www` gives the dashboard a session through `/api/ledger/*`, the ledger exposes no sign-in endpoint, and signing out ends both. OAuth tokens on either issuer outlive the browser session and are revoked only on their own issuer.
+- [ ] The ledger exposes no sign-in, sign-up or magic-link endpoint. It resolves a Workspace session without changing the `session` row or sending `Set-Cookie`, and `/api/ledger/auth/*` responses reach the browser with no `Set-Cookie`. OAuth tokens on either issuer outlive the browser session and are revoked only on their own issuer.
 - [ ] Neither issuer answers on the other's path: `/api/auth/oauth2/*` never reaches the ledger and `/api/ledger/auth/*` never reaches the Workspace server.
 - [ ] Each issuer's metadata is at the RFC 8414 path-qualified URL and names its exact issuer.
 
@@ -891,12 +895,12 @@ Every PR runs the four checks. A PR that touches UI adds light and dark screensh
 | 1.2 | Merged (#1227), replaced by 1.5 | The `WORK_REDIRECT` 308 to `work.avazal.com`. 1.5 removes it with its flag, which was never turned on |
 | 1.3 | #1228, closed unmerged | Desktop and CLI keep `https://api.avazal.com` and `https://www.avazal.com` |
 | 1.4 | Merged (#1230) | Calendar channel handover before stop, and Gmail push accepting both audiences. Kept: harmless, and the handover is a fix in its own right |
-| 1.5 | `apps/web` routes and links, server-sent links, desktop | Workspace routes move under `/w` with no behaviour change. Every internal link, redirect and server-sent link (invites, Slack messages, GitHub, Linear and coding-agent connect returns, notifications) uses `/w`. One `legacyWorkspacePath` rule drives the 308 in the server entry and the same rewrite in the router, so old links, desktop deep links and saved tabs land on `/w`. The desktop opens `/w` |
+| 1.5 | `apps/web` routes and links, server-sent links, desktop | Workspace routes move under `/w` with no behaviour change. Every internal link, redirect and server-sent link (invites, Slack messages, GitHub, Linear and coding-agent connect returns, notifications) uses `/w`. Workspace settings, including its index, members, profile and API keys, move to `/w/settings/*`. One `legacyWorkspacePath` rule drives the 308 in the server entry and the same rewrite in the router, so old links, desktop deep links and saved tabs land on `/w`. `/` keeps handling `?error=…` and redirects only mail search params. The desktop opens `/w` |
 | 1.6 | `apps/web/src/ledger`, dashboard routes, workspace config | Fold `apps/ledger-web` into `apps/web`: the dashboard at `/` on the Workspace session, theme, query client and `packages/ui`, behind the one `ledger(name, input)` seam that phase 8 swaps. Delete `apps/ledger-web`, and move its boundary, knip and Paper-parity wiring to the new paths |
 
 **Desktop, CLI and deep links.** The desktop bundles the web build, so the new routes reach it with its next release, and older builds keep their own bundle and hosts. The desktop's home becomes `/w`, and `com.avazal.desktop://open?path=…` links with old paths are rewritten to `/w`. The CLI, local MCP forwarding and desktop API calls keep `api.avazal.com`, so they don't change.
 
-**Tests.** The four checks and the boundary test. Unit tests for the old-path rule. E2E: the Workspace specs on `/w` paths, sign-in, `96-mcp-oauth`, a redirect spec (every old root, query kept, `/api`, `/.well-known`, `/mcp`, `/oauth`, `/o` and `/share` never redirected), and the dashboard at `/` signed in and the landing page signed out. Light and dark, desktop and mobile screenshots of the dashboard and `/w`.
+**Tests.** The four checks and the boundary test. Unit tests for the old-path rule. E2E: the Workspace specs on `/w` paths, sign-in, `96-mcp-oauth`, a redirect spec (every old root, query kept, `/settings/*` to `/w/settings/*`, `/w/v/<id>` to `/w/w/v/<id>`, `/?error=…` shown on `/`, and `/api`, `/.well-known` including the unsuffixed protected-resource URL, `/mcp`, `/oauth`, `/o` and `/share` never redirected), and the dashboard at `/` signed in and the landing page signed out. Light and dark, desktop and mobile screenshots of the dashboard and `/w`.
 
 **Exit gate.** Every touched spec passes, or fails identically in a control run on `main`.
 
@@ -1099,7 +1103,7 @@ The boards are built (§15). This phase is the swap.
 | PR | Owns | Contents |
 |---|---|---|
 | 8.1 | `apps/web/src/ledger/api/*` | Replace the hand-written contract with the `@avazal/ledger` schemas. Rename chains to work, `basis` to `tier`, identities to `people.*`. The mock moves to the new contract |
-| 8.2 | `apps/web` proxy routes | `/api/ledger/*` and the ledger's `.well-known` path proxied to `LEDGER_API_ORIGIN` (§12), the `/oauth/ledger` consent page, and `VITE_LEDGER_API_URL` set per environment to switch the dashboard to the HTTP transport |
+| 8.2 | `apps/web` data proxy | `/api/ledger/v1/*` proxied to `LEDGER_API_ORIGIN` (§12) with the session cookie and `Set-Cookie` stripped, and `VITE_LEDGER_API_URL` set per environment to switch the dashboard to the HTTP transport. Its e2e: one Workspace sign-in gives the dashboard a session through the proxy, no response sets a cookie, and signing out ends the dashboard's session too |
 | 8.3 | Events log | The tail loop (§7.4), snapshot paging, `older: "truncated"` |
 | 8.4 | Work view and People | Suggestion rows with evidence, confirm and reject, auto-accepted links with undo, "linking…", people suggestions and decisions |
 | 8.5 | Settings | The AI linking and auto-accept switches, who may choose Slack channels, keys, and usage meters (read-only) |
@@ -1168,15 +1172,15 @@ No host is retired: the Workspace keeps `www/w` and `api.avazal.com`, so there i
 
 | Finding | Gate | Phase | Test |
 |---|---|---|---|
-| B1 | Tokens, codes and refresh tokens don't cross issuers, sessions are independent, discovery is exact | 0 | `97-two-issuers` and auth integration tests |
-| B2 | Old Workspace links land on `/w`, auth, OAuth, MCP, callbacks and webhooks are never redirected, and one sign-in serves the dashboard and `/w` | 1, 10 | Redirect spec, `96-mcp-oauth`, sign-in and dashboard e2e |
+| B1 | Tokens, codes and refresh tokens don't cross issuers, the Workspace owns the one session and the ledger only reads it, discovery is exact | 0, 8 | `97-two-issuers`, auth integration tests, and the 8.2 proxy e2e |
+| B2 | Old Workspace links land on `/w`, auth, OAuth, MCP, callbacks and webhooks are never redirected, and one sign-in serves the dashboard and `/w` | 1 | Redirect spec, `96-mcp-oauth`, sign-in and dashboard e2e |
 | B3 | Work survives a kill at every boundary, one fire record, no duplicate replies | 4, 6, 7 | Crash suites, reply-retry test |
 | B4 | No cross-org or hidden-intermediate leak | 3 | Policy suite |
 | H1 | Slack records only chosen channels, the deletion contract, `ledger:` scope shredding per source and per channel | 3, 4 | Slack source tests, crypto test |
 | H2 | Run credential scope, attribution or draft, concurrency and safeguard races, origin filter, leased watcher resumes from its cursor | 6, 7 | Runner suite, capability test, real-Codex receipts |
 | H3 | No workspace code in the ledger | 2 | Boundary test, Biome fixture, bundle check |
 | H4 | Ledger bootstraps and migrates on its own, old revision runs on the new schema | 9 | Compatibility receipt against the live production revision, recorded in the phase PR as a hard phase 9 exit-gate item (9.2); staging deploy |
-| H5 | Matrix complete with owners | 1 | Receipts in the phase PR |
+| H5 | Every server-sent link, callback, webhook and discovery URL is listed with its path after the move, and none changes host | 1 | The list in the 1.5 PR and the redirect spec |
 | H6 | Raw verify, replay, conflicts, rate limits and source quotas, egress | 4, 6 | Scheme vectors, rate-limit and egress tests |
 | M1 | Layers wire, schemas are bounded, contracts round-trip | 3, 5 | Typecheck, round-trip suite |
 | M2 | Snapshot cursors, index plans, measured p95 | 3, 9 | Paging test, `EXPLAIN`, load test |
@@ -1200,7 +1204,7 @@ No host is retired: the Workspace keeps `www/w` and `api.avazal.com`, so there i
 |---|---|---|
 | A Better Auth upgrade changes how the plugin `schema` option maps tables | Agent | Pin the version. `97-two-issuers` runs on every auth upgrade |
 | Codex ignores the idempotency key or changes its API | Agent | The capability test blocks selection. Capy becomes the fallback once 7.6 passes |
-| A provider console step is missed and connections break | Charlie | Matrix receipts, old URLs kept for 30 days |
+| A provider console step is missed and connections break | Charlie | No Workspace URL changes host. The only console steps are phase 9's `ledger.avazal.com` and phase 10's ledger Slack app, each with its proof |
 | Slack's terms or a customer objects to full text | Charlie | Per-channel choice with an in-channel notice, the deletion contract, no model training on Slack data (§8, Slack). A pointer-only mode would be a new decision, not built for launch |
 | Slack's API terms forbid commercial distribution (paid, freemium, or free but connected to a paid product) without a Marketplace listing or a partner agreement, and a listing needs 10 active workspaces and up to 10 weeks of review | Charlie | Gate C1 and the rule in §8. A narrow bot-only app built to pass review, submitted as soon as 10 workspaces are active |
 | Backfill before the listing is slow (one history call a minute, 15 messages each) | Agent | A 7-day default, the estimate shown before confirming, progress after. Live capture is unaffected |
@@ -1289,6 +1293,8 @@ The re-audit of `d20c7c9` passed with Opus (`sc_886c66bf056ff0b2b99dddce60a60a11
 The re-audit of `5169150` passed with Opus (`sc_9bff65f27e018733431f1a23d8c3504bb1b07dea80694daa3e751134697fc1b3`) and failed with Sol (`sc_9873dd36e50878082bb6818c36e6b9b430d42331490384c7a615c5e6320d1882`) on one conflict from merging `main` (#1223): Vercel no longer builds branch previews, so the 2e PR deploys its preview by hand with the Vercel CLI for the phase 2 gate (phase 2). Opus's precedence note is stated: on one satisfying event, a `fenced` or `pending` fire with the incoming cause is handled before any compensated-history suppression (§4.5).
 
 The re-audit of `fa03a5a` passed the precedence rule with both auditors and failed the preview receipt with Sol (`sc_136fe401fa5482d3471c76a86bffe2844e86e508214adf50533a48ae5dac847d`) and Opus (`sc_895339ccc092f74979e1de19aae7214553de76647a4f0efb1694d58d448bb43e`): a CLI deploy with the project's settings builds the old Root Directory and skips the ignore script. Charlie, or a scoped token from Charlie, now builds the preview from the repo root with a local-only root override and runs the renamed ignore script, and the first `main` deploy after the dashboard switch proves the project setting (phase 2).
+
+The audit of the one-site plan at `ef4df59` (#1245) failed with Sol (`sc_a9432dc229d0ec8c24b62d63350903a6fc9543a98342fda84b6ef7383aa1c6c7`) and Opus (`sc_12c072e58a2772e8865a5602a9a33dce96144da0d5f5df021cbf8e1f3547f2d8`), and every finding is fixed here. Workspace settings move to `/w/settings/*`, and the dashboard's settings paths are the only old paths that don't redirect. `/?error=…` stays on `/`, the unsuffixed protected-resource URL and its aliases are kept, and `/w/v/<id>` redirects to `/w/w/v/<id>` (§14, phase 1). The Workspace owns the session, the ledger only reads it, and every ledger proxy strips `Set-Cookie` (§12, B1). 0.2b reworks #1242's ledger auth, and 0.4 adds the ledger auth routes in `apps/web` as their own routes. The browser session proof moves to 8.2, B2 is phase 1 only, and H5 is the 1.5 link list (phases 0, 1, 8, §17).
 
 ## Appendix A. Evidence map
 

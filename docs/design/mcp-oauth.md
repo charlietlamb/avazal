@@ -1,6 +1,6 @@
 # MCP sign-in with OAuth
 
-> Workspace doc. The ledger's second issuer is in the [ledger plan](../ledger/plan.md) §12, and the move to `work.avazal.com` is in phase 1.
+> Workspace doc. Its hosts don't change: the issuer stays `https://www.avazal.com/api/auth` and the resource `https://api.avazal.com/mcp`. The ledger's second issuer, at `/api/ledger/auth`, is in the [ledger plan](../ledger/plan.md) §12.
 
 Status: built. Lets an MCP client add `https://api.avazal.com/mcp` by URL alone and sign in through the browser, following the [MCP authorization spec (2025-06-18)](https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization). API keys keep working unchanged and stay the path for scripts and clients without OAuth.
 
