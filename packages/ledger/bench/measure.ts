@@ -9,6 +9,17 @@ export const timed = <A, E, R>(run: Effect.Effect<A, E, R>) =>
     return { value, ms: Number(end - start) / 1e6 };
   });
 
+export const summarize = (name: string, samples: readonly number[]) => {
+  const order = [...samples].sort((a, b) => a - b);
+  const percentile = (p: number) => order[Math.ceil(order.length * p) - 1];
+  return {
+    name,
+    runs: order.length,
+    p50: percentile(0.5),
+    p95: percentile(0.95),
+  };
+};
+
 export const benchmark = <A, E, R>(
   name: string,
   runs: number,
@@ -19,9 +30,10 @@ export const benchmark = <A, E, R>(
       Array.from({ length: runs }, (_, i) => i),
       (i) => timed(run(i))
     );
-    const order = samples.map(({ ms }) => ms).sort((a, b) => a - b);
-    const percentile = (p: number) => order[Math.ceil(order.length * p) - 1];
-    return { name, runs, p50: percentile(0.5), p95: percentile(0.95) };
+    return summarize(
+      name,
+      samples.map(({ ms }) => ms)
+    );
   });
 
 const explain = (

@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { Effect } from "effect";
 import { readCursor } from "../src/postgres/page";
-import { addPeople } from "../src/postgres/spike-data";
+import { addPeople } from "../bench/spike-data";
 import { EventStore, Viewer } from "../src/store";
 import { createdEvent, eventInput } from "./postgres-fixture";
 

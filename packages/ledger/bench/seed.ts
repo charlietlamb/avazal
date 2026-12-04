@@ -1,6 +1,6 @@
 import { Config, Effect, Layer } from "effect";
 import { LocalPostgresLive } from "../src/postgres/local";
-import { addPeople, setupSpike } from "../src/postgres/spike-data";
+import { addPeople, setupSpike } from "./spike-data";
 import { EventStoreLive } from "../src/postgres/store";
 import { EventStore, Viewer } from "../src/store";
 import { makeFixtures } from "./fixtures";
