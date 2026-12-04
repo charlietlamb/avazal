@@ -81,7 +81,7 @@ RunTracker ◀── snapshot poll / vendor webhook / GitHub App webhook (branch
 | Capy | Create thread, send message, stream | `capy_` human or service user | name the member on thread create | thread URL |
 | Codex | Avazal sandbox running `codex exec --json` | OpenAI key (personal or org) | none | Avazal run page (sandbox logs) |
 
-Change requests (`apps/server/src/change-requests`) move onto the same registry as an internal `claude-routine` harness, so there is one way to start an agent run.
+The original plan to move change requests onto an internal `claude-routine` route was superseded. The [change request service](../../apps/server/src/change-requests/change-requests.ts) starts a dedicated Hoplite thread; see the [operator runbook](../runbooks/change-requests.md).
 
 ### Device lane (this Mac)
 
@@ -178,7 +178,7 @@ Each phase leaves `bun run check`, `bun run typecheck` and tests green, and ship
 
 **P3 · GitHub App + Claude**
 - GitHub App install flow, installation tokens, PR and checks webhooks keyed by `avazal/<runId>`.
-- Claude Managed Agents harness using installation tokens. Move change requests onto the registry.
+- Claude Managed Agents harness using installation tokens. The original change-request registry migration was superseded by the Hoplite route above.
 - Done when: a Claude run opens a PR and the card shows checks.
 
 **P4 · Slack links**
