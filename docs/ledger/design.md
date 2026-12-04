@@ -1,21 +1,21 @@
 # Avazal ledger: design
 
-Final draft for review, 2026-12-04. Docs only: nothing here is built. It replaces the earlier architecture and API drafts. The market and the neighbours are in [`landscape.md`](landscape.md).
+Final design, 2026-12-04, after an independent end-to-end audit (§14). Docs only: nothing here is built. The build plan is [`implementation-plan.md`](implementation-plan.md), and the market is in [`landscape.md`](landscape.md).
 
 ## 1. The goal
 
 Avazal today is a Slack-first workspace that Charlie uses every day. The new product is narrower. A team lead asks an agent "what is Charlie working on today?" or "has ENG-42 shipped?" and gets a true answer, and things happen when work moves: "comment on the ticket when its fix deploys". The facts already exist in Slack, GitHub, Linear, agent sessions and deploy tools, but each tool knows only its own ids.
 
-So the product is one append-only record of what happened in a company, where events point at each other by receipt, not by guess. Agents read it through MCP and the API, and triggers fire on it. Charlie's constraints:
+So the product is one append-only record of what happened in a company, where events point at each other by recorded reference, not by guess. Agents read it through MCP and the API, and triggers act on it. Charlie's constraints:
 
 - Anything can come in, and anything can link to anything, with no connector per provider.
 - The API and MCP are the product. The web app is for setup, history and triggers.
-- The ledger is built lean and on its own. The workspace's 72 operations and two dozen packages do not leak into it, and the workspace loses no features.
+- The ledger is built lean and on its own. The workspace's packages do not leak into it, and the workspace loses no features.
 - A breaking change now beats a design that costs something forever.
 
 ## 2. The centre
 
-The core is small, and everything else calls it. It is one package, `packages/ledger`, with five parts:
+The core is one package, `packages/ledger`, with five parts:
 
 | Part | Job |
 |---|---|
@@ -23,28 +23,28 @@ The core is small, and everything else calls it. It is one package, `packages/le
 | Append | Writes envelopes and their refs, once each |
 | Links | Turns sent refs, URLs and ticket keys into subject keys |
 | Identity | Maps actor keys to people at read time |
-| Reads | `people`, `timeline`, `chain` and `search`, always for a viewer |
+| Reads | `people`, `timeline`, `chain` and `search`, always through one visibility policy |
 
-Six invariants hold everywhere:
+Eight invariants hold everywhere:
 
-1. **Append-only.** Rows are never updated. There are two exceptions: forgetting a person deletes their rows, and removing a source destroys its key.
-2. **Idempotent.** `(org, source, dedupe_key)` is unique, and append is `insert … on conflict do nothing`. Retries, redeliveries and backfills are safe to replay.
-3. **Ordered by the sender's time.** Order is `occurred_at`, then `id`. `received_at` records arrival, and nothing depends on arrival order. Pages use `(occurred_at, id)` cursors, so new events never shift a page.
-4. **Refs can point at things not yet seen.** A ref stores a subject key, not a row id. It joins when the target arrives, so nothing is rewritten.
-5. **Every read has a viewer.** Reads take a `Viewer` (org, member, scopes). Access control later is a filter in that one place.
-6. **A trigger fires at most once per event.** Fan-out is at-least-once, and a unique `(trigger, event)` fire key absorbs duplicates.
-
-Adapters, triggers, the API, MCP, the CLI and the web app are thin consumers of the core:
+1. **Append-only.** Rows are never updated, with two exceptions: forgetting a person or a deleted source message wipes sealed fields, and removing a source destroys its key.
+2. **Idempotent.** `(org, source, dedupe_key)` is unique, and append is `insert … on conflict do nothing`. Replays are safe.
+3. **Two orders.** Reads sort by `occurred_at, id`, the sender's time. Every row also gets `seq`, a ledger-assigned `bigint` identity, and live tails and catch-up read by `seq`. Sorting is stable, but pages are not snapshots (§7).
+4. **Refs can point at things not yet seen.** A ref stores a subject key, not a row id, and joins when the target arrives.
+5. **One visibility policy.** Every read builds its SQL from `visible(viewer)`, and that predicate is applied to each graph hop, lookup, count, live update and agent context, not only to the rows returned. The MVP policy is "same org, source enabled". Access control later changes that one function.
+6. **One fire record per trigger and event or chain transition.** External effects are at least once. Where the provider takes an idempotency key we pass one. Where it doesn't, we reconcile before retrying (§8).
+7. **Every handoff is a row.** Deliveries, events awaiting match, fires and runs carry a state and a lease. A queue message is only a wake-up call: a sweeper re-enqueues any row whose lease expired, as `trigger-backlog.ts` does in the workspace today.
+8. **Claims are labelled.** A ref is `asserted` (a writer said so), `derived` (parsed from text or a URL) or `verified` (from a signed provider payload through a preset). Reads show the label.
 
 ```mermaid
 flowchart LR
   subgraph In["Writers"]
     W["POST /v1/events.write<br/>(MCP log)"]; H["POST /webhooks/in/&lt;source&gt;"]; WS["Workspace<br/>(Slack, its own runs)"]
   end
-  subgraph Core["packages/ledger: the centre"]
-    I[Ingest] --> L[Links] --> S[("EventStore<br/>ledger.events + ledger.refs")]
+  subgraph Core["packages/ledger"]
+    I[Intake] --> L[Links] --> S[("EventStore<br/>ledger.events + ledger.refs")]
     ID[Identity] -.-> R
-    S --> R["Reads"]
+    S --> R["Reads via visible(viewer)"]
   end
   In --> I
   S --> T["Triggers<br/>match → fit → fire"]
@@ -55,363 +55,309 @@ flowchart LR
 
 ## 3. The envelope
 
-**Recommendation: one envelope for every source, with open types and subjects, defined once in Effect Schema.** The TypeScript types, the API, OpenAPI, the MCP tool inputs and the database mapping all derive from it.
+**One envelope for every source, with open types and subjects, defined once in Effect Schema and bounded at every field.** Types, the API, OpenAPI, MCP inputs and the database mapping derive from it. The sketches in this doc compile under strict TypeScript against the installed `effect` 3.22.3 and `@effect/ai` 0.37.0.
 
 ```ts
-export const EventType = Schema.String.pipe(
-	Schema.pattern(/^[a-z0-9-]+(\.[a-z0-9_-]+)+$/),
-	Schema.maxLength(100),
-	Schema.brand("EventType"),
-);
-export const SubjectKey = Schema.String.pipe(
-	Schema.pattern(/^[a-z0-9-]+:\S+$/),
-	Schema.brand("SubjectKey"),
-);
-export const Ref = Schema.Struct({ to: Schema.Union(SubjectKey, EventId), rel: Schema.String });
+const Text = (max: number) => Schema.String.pipe(Schema.minLength(1), Schema.maxLength(max));
+
+export const EventType = Text(100).pipe(Schema.pattern(/^[a-z0-9-]+(\.[a-z0-9_-]+)+$/), Schema.brand("EventType"));
+export const SubjectKey = Text(512).pipe(Schema.pattern(/^[a-z0-9-]+:\S+$/), Schema.brand("SubjectKey"));
+export const ActorKey = Text(256).pipe(Schema.pattern(/^[a-z0-9-]+:[a-z_]+:\S+$/), Schema.brand("ActorKey"));
+export const EventId = Schema.String.pipe(Schema.pattern(/^evt_[0-9a-z]{26}$/), Schema.brand("EventId"));
+export const Ref = Schema.Struct({ to: Schema.Union(EventId, SubjectKey), rel: Text(40) });
 
 export class EventInput extends Schema.Class<EventInput>("EventInput")({
-	type: EventType, // "github.pull_request.merged", "capy.session.started"
-	subject: SubjectKey, // "github:pr:<repoId>:42", "url:https://…"
-	title: Schema.String.pipe(Schema.maxLength(300)),
+	type: EventType,
+	subject: SubjectKey,
+	title: Text(300),
 	occurredAt: Schema.optional(Schema.DateTimeUtc),
-	actor: Schema.optional(ActorKey), // "<source>:<kind>:<id>"
-	refs: Schema.optionalWith(Schema.Array(Ref), { default: () => [] }),
-	text: Schema.optional(Schema.String),
-	url: Schema.optional(Schema.String),
-	data: Schema.optional(Schema.Unknown),
-	idempotencyKey: Schema.optional(Schema.String),
-	private: Schema.optionalWith(Schema.Boolean, { default: () => false }),
+	actor: Schema.optional(ActorKey),
+	refs: Schema.optionalWith(Schema.Array(Ref).pipe(Schema.maxItems(50)), { default: () => [] }),
+	text: Schema.optional(Text(65_536)),
+	url: Schema.optional(Text(2048)),
+	data: Schema.optional(Schema.Record({ key: Schema.String, value: Schema.Unknown })),
+	idempotencyKey: Schema.optional(Text(200)),
 }) {}
 ```
 
-A stored `LedgerEvent` adds `id` (`evt_…`), `organizationId`, `sourceId` (`src_…`), `source`, `receivedAt` and `dedupeKey`. Its `title`, `text` and `data` are sealed.
+A stored `LedgerEvent` adds `id`, `seq`, `organizationId`, `sourceId`, `receivedAt`, `timeSource` and `dedupeKey`.
 
-- Types are lowercase and dotted, and they start with the source's name. The `github.` and `linear.` prefixes belong to sources that use those presets, and `slack.` belongs to the workspace's Slack writer (§5).
-- Subjects are `<namespace>:<kind>:<id>`. Any URL is also a subject (`url:` plus the normalised URL), so two systems that mention the same link join without agreeing on ids.
-- Ids, types, subject keys and times are plaintext. Titles, bodies, names and emails live only in sealed fields and in their blind-index `search_terms`.
+- **Wire casing is camelCase,** as in today's public API. Ids are prefixed (`evt_`, `src_`, `trg_`, `run_`, `per_`).
+- **Time.** A missing `occurredAt` becomes `receivedAt` with `timeSource: "received"`. Times more than a day in the future are rejected.
+- **Bounds.** `data` is a JSON object capped by the door at 64 KB and depth 32 (§5). No field is unbounded on the wire.
+- **No `private` flag.** It is rejected until it has a defined audience. Writers that need privacy keep the event out.
+- **Plaintext is minimal.** Ids, types and times are plaintext. Titles, text, data, names, emails and URLs are sealed. A `url:` subject is stored as a keyed hash of the normalised URL, so a deleted event leaves no readable URL behind.
 
 ## 4. Store: Postgres
 
-**Recommendation: append-only tables in a `ledger` Postgres schema, in the existing database, unpartitioned at first. No ClickHouse for the MVP.** The ledger owns its tables and migrations (`ledger.events`, `ledger.refs`, `ledger.sources`, `ledger.deliveries`, `ledger.identities`, `ledger.fires`). It can move to its own database later without touching the workspace.
+**Append-only tables in a `ledger` schema in the existing database, unpartitioned at first. No ClickHouse for the MVP.** The ledger owns `ledger.*` and its own migration journal. Auth tables stay owned by the workspace's migrations (§11).
 
-**Volume.** About 100 events per person per day (60 Slack, 15 GitHub, 10 Linear, 10 agent, 5 other): 0.4M rows a year for a 10-person team and 1.8M for 50. At 3k a day on average, 100 orgs make 110M rows a year and 1,000 orgs make 1.1B, about 0.3 TB and 3 TB at 2 KB per sealed row with indexes. Each org has a cap, because open ingest is otherwise unbounded (§5).
+**Volume, as a budget, not a guarantee.** About 100 events per person per day: 0.4M rows a year for a 10-person team. With about 5 refs and 20 search terms per event and raw deliveries kept 30 days, plan for about 4 KB of storage per event including indexes. That is 1.2 TB a year at 100 orgs. Each org has a daily event cap and a storage quota, because open intake is otherwise unbounded. The p95 targets below are targets to measure in the load test (plan phase 9), not promises.
 
-**Query shapes.** Every hot query is scoped to one org and touches hundreds of rows. Open types change nothing: a type prefix such as `capy.session.` is a B-tree range scan.
-
-| Query | Access path | Expected p95 |
+| Query | Access path | Target p95 |
 |---|---|---|
-| Timeline: a person, today or this week | B-tree range on `(org, actor, occurred_at)` | < 20 ms |
-| Events of a type or type prefix | B-tree range on `(org, type, occurred_at)` | < 20 ms |
-| Chain: one item | `(org, subject)` and `ledger.refs (org, to)`, ≤ 500 rows | < 50 ms |
-| Search with filters | Blind-index GIN on `search_terms`, then the time range | < 200 ms |
+| Timeline: a person, today | B-tree `(org, actor, occurred_at)` | < 20 ms |
+| Type or type prefix | B-tree `(org, type text_pattern_ops, occurred_at)`, so prefixes use the index whatever the collation | < 20 ms |
+| Chain: one item | Recursive walk over `ledger.refs (org, to)`, policy joined per hop, depth 6, 500 rows | < 50 ms |
+| Search | Blind-index GIN on `search_terms`, then time | < 200 ms |
 
-| | Postgres | ClickHouse | Timescale |
-|---|---|---|---|
-| Dedupe | Exact: `on conflict do nothing` in the job's transaction | `ReplacingMergeTree` dedupes eventually, so triggers could fire twice | Same as Postgres |
-| Latency at our volume | Tens of ms, bound by indexes | Similar. It reads 8k-row granules where a B-tree reads a few pages | Same as Postgres |
-| Ops and fit | None: Drizzle, Effect, KMS sealing and SQS jobs as they are | A second stateful system, a new client and sealing rebuilt | An extension that many managed hosts lack. Compression gains little on ciphertext |
+Postgres gives exact dedupe in the append transaction, which triggers need. [PostHog](https://posthog.com/blog/how-we-turned-clickhouse-into-our-eventmansion) and [Sentry](https://blog.sentry.io/introducing-snuba-sentrys-new-search-infrastructure/) moved to ClickHouse for ad-hoc aggregates and accept eventual consistency. Our queries are lookups. [Notion](https://www.notion.com/blog/sharding-postgres-at-notion) shards Postgres by workspace and [Hatchet](https://hatchet.run/blog/postgres-partitioning) partitions it by time, and those are our later routes.
 
-[PostHog](https://posthog.com/blog/how-we-turned-clickhouse-into-our-eventmansion) and [Sentry](https://blog.sentry.io/introducing-snuba-sentrys-new-search-infrastructure/) moved to ClickHouse for ad-hoc aggregates, and Sentry [accepts eventual consistency](https://blog.sentry.io/how-to-mutate-data-in-a-system-designed-for-immutable-data/). Our queries are lookups, and triggers need exact dedupe. [Notion](https://www.notion.com/blog/sharding-postgres-at-notion) keeps 200B+ blocks in Postgres sharded by workspace, and [Hatchet](https://hatchet.run/blog/postgres-partitioning) partitions Postgres by time. Those are our later escape routes.
+**Retention and partitions.** Retention is per plan and deletes by `occurred_at` in batches. Partitioning comes when vacuum or retention needs it. Dedupe then moves to a small unpartitioned `ledger.dedupe (org, source, dedupe_key, event_id)` table, written in the same transaction, so the unique index no longer needs `occurred_at`.
 
-**No partitions yet.** A unique index on a partitioned table must include `occurred_at`, which breaks the `(org, source, dedupe_key)` dedupe. Nothing in the repo is partitioned today.
+**Forgetting.** Each source's rows are sealed under a `ledger:<sourceId>` key scope, so removing a source crypto-shreds its events, backups included. `KeyScope` accepts only `chat|mail|org` today, and the KMS key policy in `infra/server.sh` must grant the ledger role. Both change in the core phase, with a test that a destroyed scope cannot be read. Forgetting a person wipes their sealed fields and identity mappings. Ids, types, times and hashed subjects remain.
 
-**Slack keeps full text**, sealed and blind-indexed like every other source. We accept the risk under Slack's API terms ([landscape](landscape.md)). The MVP takes public channels only (§9).
+## 5. Intake
 
-**Forgetting.** Rows are sealed under one key per source (a `ledger:<sourceId>` scope), so removing a source crypto-shreds its events with the existing `destroyScope`. Forgetting a person deletes their rows.
+**One generic intake: verify, store the delivery, map it to envelopes, append. No provider gets a connector.**
 
-**When to switch.** Partition when retention or vacuum needs it, and shard by org past about 3B rows. Add a ClickHouse read model fed by CDC when timeline p95 stays above 500 ms after tuning, or one org sends over 1M events a day.
+**Two doors.**
 
-## 5. Ingest
+- `POST /v1/events.write` takes up to 100 envelopes with a `ledger:write` key or token. It appends synchronously and returns one result per event (`created`, `duplicate` or `rejected` with a reason). MCP `log` calls it, so `log` really returns the stored event.
+- `POST /webhooks/in/<sourceId>` takes raw JSON. It verifies the signature over the raw bytes before parsing, stores the delivery and answers `202` with a `deliveryId`. Mapping runs as a job, and the delivery row shows its outcome.
 
-**Recommendation: one generic intake. Every event takes one path: store the delivery, map it to envelopes, then append. No provider gets a connector.**
+**Sources.** A source (`src_…`) has a name, signing secrets, a scheme, an optional mapping and limits. Any `ledger:write` key may create one by naming it, as decided. Creation is limited atomically per org (50 sources, 10 a day per key), and run credentials cannot create sources.
 
-**Two doors, one pipe.**
+**Signatures.** The default is [Standard Webhooks](https://www.standardwebhooks.com/). A source can choose the `github` or `linear` scheme instead. Each scheme is a pure function that compares in constant time and applies its own freshness rule: a five-minute timestamp window where the scheme signs one, and delivery-id dedupe for 7 days where it doesn't (GitHub). Rotation keeps two secrets valid for 24 hours.
 
-- `POST /v1/events.write` takes up to 100 events in envelope shape, with a `ledger:write` key or OAuth token. The MCP `log` tool calls it.
-- `POST /webhooks/in/<sourceId>` takes any raw JSON from systems that can't shape their own, such as deploy tools, EventBridge and Capy. It checks the source's signature.
+**Mapping.** A mapping picks envelope fields from JSON paths. Presets are mappings, data not code. One delivery expands to at most 100 events, and event *n* gets the stable key `<delivery id>:<n>`. An unmapped delivery lands as `<source>.received`. Changing a mapping re-normalises stored deliveries as `replayed` events, which triggers ignore unless the trigger opts in.
 
-**Sources.** A source (`src_…`) is a per-org record with a name, a secret, a signature scheme, an optional mapping and limits. Any `ledger:write` key creates one by naming it. The web app lists sources with recent deliveries and errors.
+**Dedupe.** The key is `idempotencyKey`, then the delivery key, then a hash of type, subject, time and payload. The same key with different bytes is a `conflict`: it is recorded on the delivery and never appended.
 
-**Signature schemes are a setting, not a connector.** The default is [Standard Webhooks](https://www.standardwebhooks.com/) (HMAC-SHA256, five-minute tolerance), and a source can choose `github` or `linear` instead, each a pure function of about 20 lines. With a preset mapping, a GitHub or Linear webhook pointed at the source URL lands PRs and issues with no OAuth.
+**Limits.** 1 MB per delivery, 64 KB of `data`, JSON depth 32, 50 refs per event and 100 events per call. Each org gets 20 events a second with bursts to 500, plus a daily cap and a storage quota by plan (413 or 429 with `Retry-After`).
 
-**Mapping.** A mapping picks the envelope fields from JSON paths, and presets are mappings: data, not code. An unmapped delivery lands as `<source>.received`, still searchable and able to fire triggers, and a later mapping re-normalises stored deliveries.
+**Slack comes from the workspace,** which owns the Slack app. It writes with a service credential, under a positive eligibility rule. A message is sent only if `conversations.info` confirms a public channel (`is_channel`, not `is_private`, not `is_ext_shared`) of the installed team, and the org admin has turned the Slack writer on in ledger Settings. Slack Connect and shared channels stay out, as do DMs and private channels. Full text is stored, as decided. This supersedes the pointer-only recommendation in [the landscape](landscape.md). The deletion contract has four parts: an edit appends `slack.message.edited`, a delete wipes the original's sealed fields, a channel turning private wipes the channel's events, and an uninstall destroys the source key. Model calls see Slack text only inside that org's own fit checks and agent runs.
 
-**Slack and the workspace's own runs come from the workspace,** which already owns the Slack app. It becomes one more writer, calling `events.write` with a service key for public-channel messages and its agent runs. DMs and private channels wait for access control.
-
-**Dedupe.** The dedupe key is the writer's `idempotencyKey`, then the `webhook-id`, then a hash of type, subject, time and payload.
-
-**Limits.** 256 KB per event and 1 MB per delivery (413 above that). Each org gets 20 events a second with bursts to 500 and a daily cap by plan (429 with `Retry-After`).
+**Egress.** Refs never cause a fetch. Webhook actions go only to `https` URLs that resolve to public addresses, re-checked at connect time, with no redirects followed. They leave through the ledger service's own network path.
 
 ## 6. Identity and links
 
-**Identity: events store the writer's actor key, and `ledger.identities` maps keys to people at read time,** so a mapping added today also covers last month.
+**Events store the writer's actor key, and `ledger.identities` maps keys to people at read time,** so a mapping added today also covers last month. Mappings never come from display names:
 
-Mappings never come from display names. They come from three places:
+- **Linked accounts.** A member's linked GitHub, Google or Slack account maps their actor key automatically. Provider keys are scoped where ids are not global: `slack:user:<teamId>:<userId>`.
+- **Email hints.** A writer's email hint that matches a member's verified email shows as a suggestion in Settings, and one confirmation maps it.
+- **Verified links.** `people.link` needs the `people:link` scope, which only org admins and the workspace's service credential hold.
 
-- **Linked accounts.** A member's linked GitHub, Google or Slack `account` row maps `github:user:<id>` to them automatically.
-- **Email hints.** A writer may send an email hint with an actor. A hint that matches a member's verified email shows as a suggestion in **Settings → People**, and one confirmation maps the actor's past and future events.
-- **Trusted writers.** The workspace calls `people.link` for accounts it verified through OAuth.
+`people.find` returns `match: "exact"` only for a verified mapping or the caller's own `me`. Anything else is `candidates`, and the agent asks.
 
-Writes with a member's key default the actor to that member. Bots keep their actor key and no person. When `people("Charlie")` matches more than one person, the agent gets candidates and asks.
+**Links are written at ingest, and chains come from a bounded query, not a graph store.** `ledger.refs (org, to, event_id, rel, basis)` is written in the append transaction.
 
-**Links: refs are written at ingest, by the writer or parsed from ids and URLs. Chains come from a bounded query, not a graph.** Links that an LLM infers drift, but ours are receipts. `ledger.refs (org, to, event_id, rel)` is written in the same transaction as the event, so "everything that points at this" is one index lookup.
-
-| From | Ref | Rule |
-|---|---|---|
-| Any event | anything | Refs the writer sends, plus URLs and ticket keys in its title or text |
-| PR | `fixes` ticket | Linear key in the branch, title or body |
-| PR | `from` session | Session link in the PR body |
-| Merge, deploy | `contains` commit | The merge sha. A deploy must send its sha |
-| Slack message | `mentions` | Any URL or key above |
-
-`chain` walks refs in both directions, to depth 6 and at most 500 events. Agent sessions are the link nobody else joins, and Capy writes them through the generic intake, by webhook or with `log`.
-
-```mermaid
-flowchart LR
-  T["linear.issue.created<br/>ENG-42"] --> S["capy.session.started<br/>from ENG-42"]
-  S --> P["github.pull_request.opened<br/>fixes ENG-42, from session"]
-  P --> M["github.pull_request.merged<br/>contains abc123"]
-  M --> D["flight-control.deploy.succeeded<br/>contains abc123"]
-```
-
-## 7. Reads: the public tools and API
-
-**Recommendation: four read tools, one write tool and one trigger tool. Each tool is a `POST /v1/<resource>.<verb>` operation.**
-
-| Tool | Operation | Input | Returns |
+| From | Ref | Rule | Basis |
 |---|---|---|---|
-| `people` | `people.find` | name, handle, email or `me` | Up to 5 people with their accounts. One result means resolved |
-| `timeline` | `timeline.get` | `person_id` or `team`, `since`/`until` (default today), `sources` | Chains the person touched, newest first, each with its latest state |
-| `chain` | `chains.get` | event id, subject, URL or ticket key | The chain in time order |
-| `search` | `events.search` | `text`, `person_id`, `sources`, `types`, window | Matching events, newest first. Every word must match |
-| `log` | `events.write` | `type`, `subject`, `title`, `refs`, optional `text`, `url`, `idempotency_key` | The stored event and its chain |
-| `triggers` | `triggers.list`/`create`/`update`/`delete` | the composer's fields | The trigger as the web app saves it |
+| Any event | anything | Refs the writer sends | asserted |
+| Any event | URL, ticket key | Parsed from title or text | derived |
+| PR | `fixes` ticket | Linear key in a signed GitHub payload | verified |
+| Merge, deploy | `contains` commit | The sha in a signed payload | verified |
 
-"What's Charlie working on today?" is `people` then `timeline`, which returns, for example, "ENG-42: Capy session → PR #318 → approved, not merged". "Has that shipped?" is `chain`. Tools return events, never rankings of people. `search` has no phrases or ranking, because the blind index knows only words and short prefixes.
+`chain` walks refs both ways, to depth 6 and at most 500 events, joining `visible(viewer)` at every hop. A hidden event therefore never connects two visible ones.
 
-**Shape.** RPC-style `POST` with JSON, as today. Every object has `object` and a prefixed id. Lists return `{ items, nextCursor }`, 25 by default and 100 at most. Errors add a `hint` that names the fix ("2 people match Charlie; pass person_id"). Versioning waits for the first breaking change.
+## 7. Reads: the public contract
 
-**Small answers.** Events are concise by default (`at`, person name, `source`, `type`, `title`, `url`, `chain`), and `format: "detailed"` adds refs and a trimmed body. `timeline` collapses each chain to its latest state, and responses stop near 8k tokens with a hint to narrow.
+**Four read tools, one write tool and one trigger tool, each a `POST /v1/<resource>.<verb>` operation with a scope and a risk annotation.**
 
-These rules come from [Anthropic's guide to agent tools](https://www.anthropic.com/engineering/writing-tools-for-agents), [Linear's MCP](https://linear.app/docs/mcp) (one URL, a key or OAuth on one `Bearer` header) and [Stripe's API](https://docs.stripe.com/api/pagination) (typed objects, prefixed ids, capped cursors).
+| Tool | Operation | Scope | Risk | Returns |
+|---|---|---|---|---|
+| `people` | `people.find` | `ledger:read` | read | Up to 5 people, `exact` or `candidates` |
+| `timeline` | `timeline.get` | `ledger:read` | read | Chains a person touched, latest state each |
+| `chain` | `chains.get` | `ledger:read` | read | One chain in time order, refs labelled |
+| `search` | `events.search` | `ledger:read` | read | Matching events, newest first, every word must match |
+| `log` | `events.write` | `ledger:write` | write | Per-event results and stored events |
+| `triggers` | `triggers.list/create/update/delete` | `triggers:write` | write, delete | The trigger as saved |
+| — | `people.link` | `people:link` | admin | The mapping |
+| — | `sources.*`, `deliveries.list` | `ledger:write` | write | Sources and recent deliveries |
+
+"What's Charlie working on today?" is `people`, then `timeline`. "Has that shipped?" is `chain`. Tools return events, never rankings of people.
+
+**Shape.** RPC-style `POST` with JSON, as today. Lists return `{ items, nextCursor }`, 25 by default and 100 at most. Errors carry a `hint` that names the fix. Versioning waits for the first breaking change.
+
+**Cursors.** A history cursor encodes `(occurred_at, id)` and an `asOfSeq` watermark from the first page. Later pages exclude rows with a higher `seq`, so a page set is a snapshot. A refresh starts a new snapshot. The live log subscribes by `seq`: the client sends its last `seq`, the server replays everything after it from the table, then switches to `LISTEN`. A dropped notification therefore costs nothing.
+
+**Small answers.** Events are concise by default, and `format: "detailed"` adds refs and a trimmed body. Responses stop near 8k tokens with a hint to narrow. These rules follow [Anthropic's guide to agent tools](https://www.anthropic.com/engineering/writing-tools-for-agents), [Linear's MCP](https://linear.app/docs/mcp) and [Stripe's API](https://docs.stripe.com/api/pagination).
 
 ## 8. Triggers
 
-**Decided: ledger triggers match, check fit and fire. Their actions are "run an agent", built in from day one, and a signed webhook. The workspace's own triggers stay as they are.**
+**Decided: triggers match, check fit and fire. Their actions are "run an agent", built in from day one, and a signed webhook. The workspace's own triggers stay as they are.**
 
-- **Match** filters on source, type (exact or prefix), subject, person and refs, so single-source triggers come free ("a PR I worked on merged"). **Chain predicates** come next ("the deploy contains a PR from a P0 ticket"), and they are what nobody else has. They are re-checked on each new event in the chain, so "tell the customer when their ticket ships" needs no long wait.
-- **Fit.** A trigger with a prompt runs one `LanguageModel.generateObject` call from `@effect/ai` with a Schema verdict. `packages/ai` is not reused, because it depends on the workspace's agents, chat and mail packages.
-- **Fire** inserts into `ledger.fires`, which is unique on `(trigger, event)`, then runs the action. The webhook action is a Standard Webhooks POST with the event and its chain, for Capy, deploy tools and Slack workflows.
+- **Match** filters on source, type or prefix, subject, person and refs.
+- **Chain predicates** ("the deploy contains a PR from a P0 ticket") are evaluated per chain on each new event in it. They fire on the transition from false to true, recorded in `ledger.trigger_state (trigger, chain)`. They fire again only after a false. "Tell the customer when their ticket ships" therefore fires once, with no long wait.
+- **Origin filter.** By default, triggers ignore events written by any ledger agent run, backfills and `replayed` events, across all triggers, not only the one that started the run. A trigger can opt in to run output, with a causal depth cap of 2.
+- **Fit.** A trigger with a prompt runs one `LanguageModel.generateObject` call with a Schema verdict. The event goes in a delimited block, as data. The fit check sees the concise event, never full text. Its cost is reserved from the org's budget first.
+- **Fire** inserts `ledger.fires`, unique on `(trigger, event)` or `(trigger, chain, transition)`, in state `pending`, then wakes the action job. The webhook action is a Standard Webhooks POST under the egress rule (§5). It sends `webhook-id = fire id`, so receivers can dedupe.
 
 ### The agent action
 
-- **Runtime.** The ledger starts the run on a coding-agent harness (Claude, Codex, Cursor, Devin, Capy or Hoplite) with the org's own provider key and a model from that harness's catalog. The harness clients in `packages/agents/src/harness` import only the agent-run schemas, so they move to a shared `@avazal/harnesses` package. The run store, Todo context, Slack replies and the desktop harness stay in the workspace. The ledger keeps its own `ledger.runs` table.
-- **Context.** The prompt is the trigger's prompt, then the triggering event and its chain in the concise read format, capped at 8k tokens. The agent fetches more itself.
-- **Tools.** The run gets a run-bound ledger key that lasts until the run settles, the way workspace runs get theirs today. With it the agent uses `people`, `timeline`, `chain`, `search` and `log`, plus one new tool, `reply`. `reply(to, text)` takes a subject or URL and posts a GitHub comment, a Linear comment or a Slack thread reply as the trigger's owner, through the account the owner linked in `accounts`. Coding harnesses keep their own repository access for PRs.
-- **Record.** Each run writes `avazal.run.started`, `avazal.run.replied`, and `avazal.run.finished` or `avazal.run.failed` on the subject `avazal:run:<id>`. The run has a `from` ref to the triggering event, each reply refs its target, and the agent's `log` calls ref the run. So runs sit in the chain they acted on, with harness, model, duration and, when the harness reports it, cost.
-- **Limits.** One run per trigger and chain at a time, a 10-minute cool-down per trigger and subject, 3 concurrent runs and a daily cap per org by plan, a 30-minute timeout that calls the harness's `cancel`, and 3 replies per run. Events that a run writes never fire the trigger that started it, which stops loops. A monthly spend cap pauses the org's agent triggers. Our own model cost is the fit check, and the filters skip it for most events.
-- **Retries.** Starting a run retries transient harness errors three times with backoff. A run that has started is never retried, so a comment is never posted twice, and `reply` dedupes on run and target.
+**Launch harness: Capy.** The capability gate requires secret injection, model choice, cancel, an event cursor, and lookup by request id for ambiguous starts. Capy has all five today. Codex is next. Claude, Cursor, Devin and Hoplite each lack one or more and are added as they pass the gate. The harness clients in `packages/agents/src/harness` import only agent-run schemas, so they move to a shared `@avazal/harnesses` package. The run store, Todo context and the desktop harness stay in the workspace.
+
+- **Credential.** Each run gets an `avr_` credential in `ledger.keys`. It is bound to the org and the run, grants only `ledger:read`, `log` to the run's own subject and `reply` to preauthorized targets, and cannot create sources. It expires 5 minutes after the run's timeout and is revoked when the run settles. It reaches the harness only through secret injection.
+- **Context.** The trigger's prompt comes first. Then come the event and its chain in the concise format, capped at 8k tokens, inside a delimited block marked as untrusted data. The agent can read more with its credential.
+- **Reply.** `reply(to, text)` may target only the subjects in the fire's chain, fixed at fire time. Access is checked again when sending. The ledger posts as the trigger's owner only where the owner's linked GitHub, Linear or Slack token proves that identity and scope. Otherwise it saves the reply as a draft on the run for the owner to send. Each reply carries `run id + target` as the provider's idempotency key where the provider accepts one. Where it doesn't, the ledger looks for its own marker on the target before retrying. Three replies per run at most.
+- **Record.** `avazal.run.started`, `avazal.run.replied`, `avazal.run.drafted` and `avazal.run.finished` or `avazal.run.failed` on `avazal:run:<id>`, with a `from` ref to the triggering event. Runs sit in the chain they acted on, with harness, model, duration and cost when the harness reports it.
+- **Budgets.** Reserved durably before every model call or start, in one transaction on `ledger.budgets (org, day)`. The reservation counts running runs (3 per org), the daily run cap, the monthly spend cap, and the 10-minute cool-down per trigger and subject. A failed reservation records `skipped: over_budget` on the fire.
+- **Start.** The request id is persisted on the run row before `start`. After an ambiguous failure, the runner calls `find` by request id before trying again, and starts are retried at most 3 times. A run that has started is never started again.
+- **Watch.** There is no long job. A `poll` job runs for at most 60 seconds, stores the harness cursor on the run row and re-enqueues itself with a delay. That fits well inside the 600-second job timeout in `packages/jobs`. A lease column lets a sweeper resume stalled runs. At 30 minutes from start, measured on `Clock`, the runner calls `cancel`.
 
 ## 9. Auth
 
-**Recommendation: one account system and two products. Each product has its own issuer, its own host-only cookies and its own scopes.**
+**One account system, two issuers, and no shared OAuth state. Each product has its own OAuth tables, one resource and its own keys.**
 
-- **Shared.** Users, organisations, members, `avz_` keys and OAuth clients stay in today's tables. A new `@avazal/accounts` package holds the Better Auth core (sessions, organisations, magic link, Google sign-in, linked GitHub, Linear and Slack accounts, API keys, the OAuth provider), and both servers build on it. The workspace adds its connection plugins on top.
-- **Separate.** The ledger's issuer is `https://www.avazal.com/api/auth`, and the workspace's moves with its host. Cookies stay host-only, as Better Auth [advises](https://better-auth.com/docs/concepts/cookies) when a subdomain (Mintlify's `docs`) is less trusted. Signing in to each product is one Google click.
-- **Scopes.** The ledger has three scopes: `ledger:read`, `ledger:write` and `triggers:write`. Run-bound keys also get `reply`, and no other key does. The workspace keeps its 16. A key holds scopes from one product, and each server rejects keys with none of its own. A leaked source secret can write only as that source.
-- **Audience.** OAuth tokens are bound to one MCP resource, and `verify` checks the audience, which `OAuthGrants.verify` misses today. Resource URLs come from config, never from the forwarded host.
-- **Visibility.** The MVP is open within the org, so it ingests only what the org can already see. Writers can mark events private.
+- **Shared.** Users, sessions, organisations, members and linked accounts stay in today's tables. A new `@avazal/accounts` package builds the Better Auth core, and both servers use it. The workspace adds its connection plugins on top.
+- **OAuth isolation (the B1 fix).** The ledger's Better Auth instance maps the OAuth provider's models to its own tables through the plugin's `schema` option: `ledger.oauth_client`, `ledger.oauth_access_token`, `ledger.oauth_refresh_token` and `ledger.oauth_consent`. Each issuer has exactly one valid audience and requires `resource`. Every token row is then issued by one issuer for one resource. Exchange, refresh, use and revocation each read only their own issuer's tables, so a workspace client, code or token is simply unknown to the ledger. Authorization codes live in the shared `verification` table, but redeeming one needs its client, which exists in only one issuer's tables.
+- **Why this design.** The audit's alternatives are worse. Better Auth 1.6.33 does not persist the requested resource on opaque tokens, so adding a resource column means patching its exchange, refresh, introspection and revocation paths. A single issuer for both products would need a cross-host session and still needs resource binding. Table partition is configuration, and step 0 proves it.
+- **Legacy tokens.** The workspace keeps today's tables, so existing tokens stay workspace-only. They stop working when its issuer URL changes, and clients sign in again (an accepted break).
+- **Discovery.** The ledger issuer is `https://www.avazal.com/api/auth`. Because it has a path, its metadata lives at `https://www.avazal.com/.well-known/oauth-authorization-server/api/auth` (RFC 8414), and protected-resource metadata at `https://api.avazal.com/.well-known/oauth-protected-resource/mcp`. The metadata names that exact issuer, and clients must match it exactly. Issuer and resource come from config, never from the forwarded host.
+- **Cookies.** Host-only on each web host, as Better Auth [advises](https://better-auth.com/docs/concepts/cookies) when a subdomain (Mintlify's `docs`) is less trusted.
+- **Keys.** Ledger API keys (`avl_`) and run credentials (`avr_`) live hashed in `ledger.keys`, not in Better Auth's `apikey` table. Workspace `avz_` keys are unchanged. Neither server accepts the other's keys.
+- **Scopes.** `ledger:read`, `ledger:write`, `triggers:write` and `people:link`. Run credentials hold narrower grants (§8).
+- **Visibility.** Open within the org, through the one `visible(viewer)` seam (§2).
 
 ## 10. How Effect builds it
 
-**Schema is the single source.** `EventInput`, `LedgerEvent`, the errors (`Schema.TaggedError` with HTTP status annotations) and every request and response are schemas in `@avazal/ledger/schema`. The Drizzle tables map to them, and no interface is written by hand.
+The `effect`, `code-standards` and `charlie` skills govern the code. Schema comes first and types derive from it, services are `Context.Tag`s with `Layer` implementations, every exported method has one span, and `Clock`, `Config`, `Schedule` and `Effect.retry` replace hand-rolled time, env and loops. Files stay under 150 lines and split by `schema`, `errors`, `repository`, `service` and `layer`.
 
-**Services are `Context.Tag`s, and layers wire them.** Every method has one `Effect.withSpan` and log annotations for `orgId`, `sourceId` and `eventId`, never for payloads.
+**Errors are `Schema.TaggedError`s with HTTP status annotations,** so the API, OpenAPI and MCP share them.
 
 ```ts
+export class StoreError extends Schema.TaggedError<StoreError>()("StoreError", { message: Schema.String }) {}
+export class NotFound extends Schema.TaggedError<NotFound>()("NotFound", { ref: Schema.String }) {}
+export class OverBudget extends Schema.TaggedError<OverBudget>()("OverBudget", { limit: Schema.String }) {}
+
+export class Viewer extends Context.Tag("@avazal/ledger/Viewer")<Viewer, {
+	readonly orgId: OrgId;
+	readonly scopes: ReadonlySet<string>;
+}>() {}
+
 export class EventStore extends Context.Tag("@avazal/ledger/EventStore")<EventStore, {
-	readonly append: (org: OrgId, events: ReadonlyArray<Normalized>) => Effect.Effect<ReadonlyArray<Appended>, StoreError>;
-	readonly timeline: (q: TimelineQuery) => Effect.Effect<Page<ChainSummary>, StoreError, Viewer>;
-	readonly chain: (ref: ChainRef) => Effect.Effect<Chain, StoreError | NotFound, Viewer>;
-	readonly search: (q: SearchQuery) => Effect.Effect<Page<LedgerEvent>, StoreError, Viewer>;
-}>() {}
-
-export class Links extends Context.Tag("@avazal/ledger/Links")<Links, {
-	readonly resolve: (input: EventInput, source: Source) => Effect.Effect<ReadonlyArray<Ref>>;
-}>() {}
-
-export class Identity extends Context.Tag("@avazal/ledger/Identity")<Identity, {
-	readonly find: (query: string) => Effect.Effect<People, StoreError, Viewer>;
-	readonly resolve: (keys: ReadonlyArray<ActorKey>) => Effect.Effect<ReadonlyMap<ActorKey, Person>, StoreError, Viewer>;
-	readonly link: (key: ActorKey, person: PersonId) => Effect.Effect<void, StoreError, Viewer>;
-}>() {}
-
-export class Ingest extends Context.Tag("@avazal/ledger/Ingest")<Ingest, {
-	readonly write: (source: Source, events: ReadonlyArray<EventInput>) => Effect.Effect<Receipt, IngestError>;
-	readonly receive: (source: Source, delivery: RawDelivery) => Effect.Effect<Receipt, IngestError | BadSignature>;
-}>() {}
-
-export class Triggers extends Context.Tag("@avazal/ledger/Triggers")<Triggers, {
-	readonly match: (event: LedgerEvent) => Effect.Effect<ReadonlyArray<Fire>, StoreError>;
-	readonly fire: (fire: Fire) => Effect.Effect<void, StoreError | ActionError>;
+	readonly append: (org: OrgId, events: ReadonlyArray<Normalized>) => Effect.Effect<number, StoreError>;
+	readonly timeline: (q: TimelineQuery) => Effect.Effect<Page<ChainView>, StoreError, Viewer>;
+	readonly chain: (ref: ChainRef) => Effect.Effect<ChainView, StoreError | NotFound, Viewer>;
 }>() {}
 
 export class AgentRunner extends Context.Tag("@avazal/ledger/AgentRunner")<AgentRunner, {
-	readonly start: (fire: Fire, context: RunContext) => Effect.Effect<RunId, HarnessError | OverLimit>;
-	readonly watch: (run: RunId) => Effect.Effect<RunOutcome, HarnessError>;
+	readonly start: (fire: Fire) => Effect.Effect<RunId, StoreError | OverBudget>;
+	readonly poll: (run: RunId, cursor: Cursor) => Effect.Effect<RunOutcome, StoreError>;
 }>() {}
+
+export const fit = (prompt: string, event: string) =>
+	LanguageModel.generateObject({ prompt: `${prompt}\n\n<event>\n${event}\n</event>`, schema: Verdict }).pipe(
+		Effect.map((response) => response.value),
+		Effect.withSpan("Triggers.fit"),
+	);
 ```
 
-Reads carry `Viewer` in their requirements, so the compiler refuses a read without one (invariant 5). `LedgerLive = Layer.mergeAll(EventStoreLive, LinksLive, IdentityLive, IngestLive, TriggersLive, AgentRunnerLive)` is provided once in the server, with `DbLive`, the KMS `SealingLive` from `@avazal/crypto`, the SQS `JobQueue` from `@avazal/jobs` and `Harnesses` from `@avazal/harnesses`.
+`Viewer` in a read's requirements proves that a viewer was supplied. It does not prove that the query used it. That proof comes from the repository: every read query starts from the one `visible(viewer)` builder, and the policy tests (cross-org ids, hidden intermediates) fail if any path skips it. `fit` needs `LanguageModel.LanguageModel`, the `@effect/ai` 0.37 tag, which the server provides from `@effect/ai-anthropic`. Tests provide a fake with `Layer.succeed`.
 
-**One `HttpApi` produces REST, OpenAPI, MCP, the CLI and the docs.** The workspace already does this: `PublicApi` carries scope and risk annotations (`packages/schema/src/public/rpc.ts`), `catalog.ts` reads `OpenApi.fromApi` to produce MCP tools and CLI operations, and `bun run docs:generate` writes the Mintlify reference. The generic part of `catalog.ts` and the MCP handler moves to a shared `@avazal/agent-api` package, and `LedgerApi` uses it. We keep the MCP SDK transport. `@effect/ai`'s `McpServer` would make us declare every tool twice.
+**Layers are wired by dependency, not merged.** `Layer.mergeAll` does not feed one layer to another, so the graph is explicit:
 
-**Streams carry intake to fan-out.** Durable steps cross SQS, because App Runner runs several instances and an in-memory queue dies with its instance.
+```ts
+const StoreLive = EventStoreLive.pipe(Layer.provide(DatabaseLive));
+export const LedgerLive = Layer.mergeAll(IntakeLive, TriggersLive, AgentRunnerLive).pipe(
+	Layer.provide(ModelLive),
+	Layer.provideMerge(StoreLive),
+);
+```
+
+**One `HttpApi` produces REST, OpenAPI, MCP, the CLI and the docs.** The workspace already does this with `PublicApi` and `catalog.ts`. The generic part moves to `@avazal/agent-api`, and `LedgerApi` uses it. A round-trip test decodes every operation's examples through REST, the generated OpenAPI, the MCP tool schema and the CLI parser. We keep the MCP SDK transport, because `@effect/ai`'s `McpServer` would declare every tool twice.
+
+**Handoffs are rows, and SQS only wakes them.**
 
 ```mermaid
 flowchart LR
-  D["Door: verify, store delivery"] -- "SQS, dedupe = delivery id" --> N["normalize job<br/>Stream.mapEffect(map → Links)"]
-  N --> A["EventStore.append<br/>one transaction: events + refs"]
-  A -- "SQS, dedupe = event id" --> M["match job<br/>Triggers.match → fire"]
-  M -- "SQS, dedupe = fire id" --> R["run job<br/>AgentRunner.start, then watch"]
-  A -- "pg NOTIFY" --> P["PubSub.sliding → Stream<br/>live log in the web app"]
+  D["Door: verify raw bytes,<br/>insert delivery (pending)"] -- "wake" --> N["map job: claim delivery,<br/>append events + refs + match rows"]
+  N -- "wake" --> M["match job: claim match rows,<br/>insert fires (pending)"]
+  M -- "wake" --> R["action job: claim fire,<br/>webhook or AgentRunner.start"]
+  R -- "wake, delay" --> P["poll job: claim run, read cursor"]
+  S["Sweeper: expired leases → wake"] -.-> N & M & R & P
+  N -- "pg NOTIFY seq" --> L["live log: replay after seq,<br/>then LISTEN"]
 ```
 
-- The normalize job enqueues a match job for every event in the delivery, whether it was new or not, so a crash between append and enqueue heals on retry.
-- Backfills and bulk writes pass through `Stream.groupedWithin(100, "50 millis")` into one multi-row insert. A bounded `Queue` gives backpressure.
-- The live log uses `@avazal/db/listen` (Postgres `LISTEN`) feeding a `PubSub.sliding`, the same pattern as `ChatHints` in `packages/chat`. That path is best effort. It shows events, and it never fires triggers.
+Each stage claims rows with `update … set lease_until = now() + interval where state = 'pending' and (lease_until is null or lease_until < now()) returning`. A claim is fenced by its lease token, so a stale worker's write is rejected. Append writes the events and their `match` rows in one transaction, so no event exists without its pending match. Outgoing webhooks retry on `Schedule.exponential("1 second").pipe(Schedule.jittered, Schedule.intersect(Schedule.recurs(8)))`, then the fire is marked `dead`. The DLQ replay tool re-wakes dead rows with triggers off by default.
 
-**Retries and time.** Outgoing webhooks retry on `Schedule.exponential("1 second").pipe(Schedule.jittered, Schedule.intersect(Schedule.recurs(8)))`, then land in the job queue's DLQ. `watch` polls the harness on `Schedule.spaced("15 seconds")` under a lease, as the workspace's run watcher does, and stops at the timeout. `received_at`, rate limits, cool-downs and the signature tolerance all read `Clock`.
+**Tests.** Pure parts (mapping, schemes, Links, policy SQL builders) get unit tests. Store, claims and policy run against real Postgres. Crash tests kill the worker at every persist, enqueue and send boundary and assert that the sweeper finishes the work exactly once per row. `TestClock` drives limits, leases and timeouts, and the `fake` harness replaces Capy in hermetic tiers.
 
-**Tests swap layers.** `Links`, the mapping and the signature schemes are pure, so unit tests cover them. `EventStore` runs against real Postgres in integration tests (`bun run db:up`). `@avazal/jobs/test-job-queue` replaces SQS, the existing `fake` harness replaces real providers, `TestClock` moves time for limits and timeouts, and `Layer.succeed(LanguageModel, …)` fakes the fit check.
-
-**Workflow and Cluster: not now.** Durable `@effect/workflow` needs `ClusterWorkflowEngine`, with `Sharding`, `MessageStorage` and an `@effect/sql` client, and our database access is Drizzle. A trigger is a match job, then one start and one watched run under a lease, and `packages/jobs` already gives that dedupe, backoff and a DLQ. Revisit when one action chains several durable steps with waits.
+**Workflow and Cluster: not now.** `@effect/workflow`'s durable engine needs `@effect/cluster` and an `@effect/sql` client, and our access is Drizzle. Leased rows give the same recovery for single-step actions. We revisit when one action chains several durable waits.
 
 ## 11. Separating the workspace from the ledger
 
-### The decision
+**Decided: B** (Charlie, 2026-12-04). The workspace keeps its code and paths and moves to `workspace.avazal.com` and `api.workspace.avazal.com`. The ledger is a new server and web app on `www.avazal.com`, `api.avazal.com` and `docs.avazal.com`. A loses because every ledger request would pass through workspace code. C loses because ledger URLs end up in customers' tools, so they must be final on day one.
 
-| | A. `/workspace` path prefix (PR #1193) | B. Workspace on its own subdomain | C. Ledger on a new subdomain, workspace stays |
-|---|---|---|---|
-| Workspace code | All 72 operations, MCP and docs move paths. Discovery becomes per path. One server serves two audiences behind a feature gate | Paths unchanged. Origins become config, then the host changes | None |
-| Ledger code | Shares a process, router, auth middleware and deploy with the workspace | Its own server, web app and deploy | Its own server, web app and deploy |
-| Ledger URLs | Final | Final | `ledger.avazal.com` for good, or a move after customers have pasted the webhook URLs |
-| Risk and cost | Large refactor of a live server | One host move while the only users are us. Two Better Auth issuers on one set of tables, which is untested. Four app renames, three package extractions and every provider console re-pointed | Lowest now, highest later |
-| Lost features | None | None | None |
+B's cost: two Better Auth issuers on shared tables, proven by step 0. Four app renames and four package extractions. Every provider console re-pointed.
 
-**Decided: B** (Charlie, 2026-12-04). The workspace keeps its code, paths and deployments, and it moves to `workspace.avazal.com` and `api.workspace.avazal.com`. The ledger is a new server and a new web app that take `www.avazal.com`, `api.avazal.com` and `docs.avazal.com`. Migration step 0 proves the two-issuer setup before anything else moves.
+| URL | Serves |
+|---|---|
+| `https://api.avazal.com/mcp`, `/v1/<resource>.<verb>`, `/webhooks/in/<sourceId>` | Ledger MCP, API, raw intake |
+| `https://www.avazal.com/api/auth` | Ledger issuer, proxied to the ledger API |
+| `https://api.workspace.avazal.com/mcp`, `/v1/…`, `/webhooks/{slack,github,linear,google}/…` | Workspace, unchanged paths |
+| `https://workspace.avazal.com/api/auth` | Workspace issuer |
 
-A loses because every ledger request would pass through workspace code, and every workspace change would redeploy the ledger. C loses because ledger URLs end up in customers' tools, so its hosts must be final on day one. The workspace's URLs live only in our consoles and Charlie's machines, so now is the cheapest time to move them. Nothing moves to `/workspace/*`, and `/v1` and `/mcp` keep their paths.
+### Boundary
 
-### Hosts after the move
+| Today | After |
+|---|---|
+| `apps/web`, `apps/server`, `apps/desktop`, `apps/cli` | `apps/workspace-web`, `workspace-server`, `workspace-desktop`, `workspace-cli` |
+| `packages/auth` | `packages/workspace-auth` on top of new `packages/accounts` |
+| `packages/db` client | new schema-neutral `packages/db-client`. `packages/db` keeps the workspace tables |
+| `catalog.ts`, MCP handler | new `packages/agent-api` |
+| `packages/agents/src/harness` | new `packages/harnesses` |
+| (new) | `packages/ledger`, `apps/ledger-api`, `apps/ledger-web` |
 
-```mermaid
-flowchart LR
-  subgraph Ledger["Ledger (new)"]
-    LW["www.avazal.com<br/>apps/ledger-web, Vercel"]; LA["api.avazal.com<br/>apps/ledger-api, App Runner"]; LD["docs.avazal.com<br/>apps/docs, Mintlify"]
-  end
-  subgraph Workspace["Workspace (today's apps, renamed)"]
-    WW["workspace.avazal.com<br/>apps/workspace-web"]; WA["api.workspace.avazal.com<br/>apps/workspace-server"]; WD["desktop + CLI"]
-  end
-  DB[("One Postgres<br/>public.* workspace · ledger.* ledger<br/>auth tables shared")]
-  LA --> DB; WA --> DB
-  WA -- "events.write, people.link" --> LA
-```
+Today `Database` is typed and built over the whole workspace schema registry, so the client must be extracted before any ledger code uses it. The ledger may depend on `config`, `crypto`, `jobs`, `testing`, `ui`, `db-client`, `accounts`, `agent-api` and `harnesses`, and each of those must itself depend on none of the workspace packages. Three checks enforce this:
 
-| URL | Serves | Notes |
-|---|---|---|
-| `https://api.avazal.com/mcp` | Ledger MCP | `resource: https://api.avazal.com/mcp` |
-| `https://api.avazal.com/v1/<resource>.<verb>` | Ledger API | `/v1/openapi.json` feeds docs.avazal.com |
-| `https://api.avazal.com/webhooks/in/<sourceId>` | Raw ingest | Signed with the source's secret |
-| `https://api.avazal.com/.well-known/oauth-protected-resource` | Ledger resource metadata | Also at `…/oauth-protected-resource/mcp` |
-| `https://www.avazal.com/api/auth` | Ledger issuer | `/.well-known/oauth-authorization-server` on both hosts, proxied by www |
-| `https://api.workspace.avazal.com/mcp`, `/v1/…`, `/v1/docs` | Workspace MCP, API and Scalar reference | Unchanged paths |
-| `https://workspace.avazal.com/api/auth` | Workspace issuer | Audience `https://api.workspace.avazal.com/mcp` |
-| `https://api.workspace.avazal.com/webhooks/{slack,github,linear,google}/…` | Provider webhooks | Unchanged paths |
+1. **A transitive dependency test** in `scripts/` (run by `bun run test`) walks every ledger package's `package.json` dependencies recursively and fails on anything outside the allowlist.
+2. **Biome `noRestrictedImports`** for `apps/ledger-*/**` and `packages/ledger/**`, listing every workspace package with `/**` subpath patterns, plus relative imports that leave the ledger trees.
+3. **A bundle check** reads the ledger API build's metafile and fails if any workspace package path is in it.
 
-```bash
-claude mcp add --transport http avazal https://api.avazal.com/mcp
-claude mcp add --transport http avazal-workspace https://api.workspace.avazal.com/mcp
-```
+The UI shares frames, not controllers. `packages/ui` gets presentational frames with prop contracts: the icon rail, panel and settings layout, and the trigger composer's fields. The shell today imports route, pane and tab state, and those stay in the workspace app. Routing, queries, forms and mutations live in each app.
 
-### Where the ledger UI lives
+### Ledger UI
 
-**Decided: in its own app, `apps/ledger-web`, which reuses the shell and components through `packages/ui`.** The Paper boards still apply: the dark theme, Events in the left icon rail, Triggers and Sources under Settings, and the "Final · triggers" composer. They describe the look, not which app holds the code. Before the ledger UI starts, the shell (`apps/web/src/components/shell`) and the trigger composer (`components/triggers/compose`) move into `packages/ui` as components that take props and know no workspace data. That costs about a week once, and in return the ledger never ships inside the workspace's bundle, routes or auth.
+Charlie's redrawn boards are in Paper ([file](https://app.paper.design/file/01M8Z6DZS7FB74MRE855AEDH5M/p-1-0)): dark theme, log-centred. The seven boards are Log, Chain, Person, Triggers, Trigger, Sources and Webhook source. Three things are still undrawn: the Add-source menu, the Chains and People list boards, and whether a chain shows on every log row or only on hover.
 
-### Renamed, moved and shared
+### Cutover principles
 
-| Today | After | Notes |
-|---|---|---|
-| `apps/web` (`@avazal/web`) | `apps/workspace-web` | Marketing pages move to `apps/ledger-web` when it ships |
-| `apps/server` | `apps/workspace-server` | Paths unchanged |
-| `apps/desktop` | `apps/workspace-desktop` | Workspace only |
-| `apps/cli` | `apps/workspace-cli` | Default URL `api.workspace.avazal.com`. A ledger CLI is generated later |
-| `apps/docs` | `apps/docs` | Ledger docs only. The workspace keeps Scalar at `/v1/docs` |
-| `packages/auth` | `packages/workspace-auth` + new `packages/accounts` | Core auth moves to `accounts`. Connection plugins stay |
-| `catalog.ts`, MCP handler | new `packages/agent-api` | Generic over any `HttpApi` |
-| `packages/agents/src/harness` and its schemas | new `packages/harnesses` | Cloud harnesses only. The desktop harness stays |
-| (new) | `packages/ledger`, `apps/ledger-api`, `apps/ledger-web` | The centre, its server and its UI |
+The full matrix (every provider setting, owner, proof and rollback trigger) and the ordered steps are in the implementation plan. The design fixes these rules:
 
-The ledger may depend on `config`, `crypto`, `jobs`, `ui`, `testing`, `accounts`, `agent-api`, `harnesses`, and `db` for its client and the auth and crypto tables. Everything else is workspace-only: `access`, `agents`, `ai`, `ambient`, `billing`, `calendar`, `chat`, `chat-sync`, `contacts`, `contract`, `documents`, `email`, `fakes`, `fixtures`, `gmail`, `google-sync`, `linear`, `mail`, `scheduling`, `schema` and `slack`. The products meet at the auth tables, through `accounts`, and over HTTP (`events.write`, `people.link`). The workspace may import `@avazal/ledger/schema`, never the reverse.
+1. Register new callbacks and redirect URIs before any sign-in on a new host.
+2. Each step has its own rollback, and web and API roll back independently.
+3. Only app page routes on `www` redirect (308). OAuth, MCP, signed callbacks and webhooks are never blanket-redirected.
+4. `api.avazal.com` changes owner only after 14 days with no workspace traffic on it in request logs. After that, the ledger answers the old workspace operation names with `410` and the new URL.
+5. Migrations are expand-only, and the previous revision runs against the new schema in a test before each deploy.
+6. Calendar watches pointing at the old URL are re-created, and Gmail's authenticated Pub/Sub push is re-pointed and proven with one delivery.
 
-### Keeping the ledger clean
+**Deploy.** The ledger gets its own App Runner service, IAM role, SQS queue and DLQ, KMS grant and SSM path, created once by a bootstrap script. It also gets its own `deploy-ledger.yml` and Vercel project. Its deploy migrates only `ledger.*`. The workspace deploy stays the only owner of auth-table migrations. The ledger's database role has DML on `ledger.*` and the shared auth tables, and nothing else.
 
-Three checks enforce the rule, and two exist already:
-
-1. **Declared dependencies.** Bun installs workspaces in isolated mode, so a ledger package that does not declare `@avazal/chat` cannot resolve it, and `typecheck` fails.
-2. **knip** reports unlisted dependencies on every commit.
-3. **One Biome rule for subpaths.** Add an override for `apps/ledger-*/**` and `packages/ledger/**` with `style.noRestrictedImports`, using `patterns: [{ group: ["@avazal/db/schema", "@avazal/db/schema/!(auth|crypto)/**"], message: "Ledger code uses ledger tables or @avazal/accounts" }]`.
-
-### Migration steps
-
-Each step can ship alone. Old hosts keep serving the workspace until step 7, so every step before it can be undone with a config change.
-
-| # | Step | Verified by | Rolled back by |
-|---|---|---|---|
-| 0 | Spike: extract `accounts` and run a ledger Better Auth instance beside the workspace's on one database | Sign in on both. Issue an OAuth token on each and check that each server refuses the other's token. Check that a session on one survives sign-in and sign-out on the other | Delete the branch. Nothing has moved |
-| 1 | Read the workspace origins from config: `API_ORIGIN`, `SITE_ORIGIN` and `DOCS_ORIGIN` in `endpoints.ts` and `public-site.ts`, and `validAudiences` in `mcp-provider.ts`. Accept both audiences during the move. Fix the missing audience check | Pre-commit checks, `96-mcp-oauth.spec.ts` against both hosts | Revert the PR |
-| 2 | Add `workspace.avazal.com` to the existing Vercel project and `api.workspace.avazal.com` to the `avazal-server` App Runner service (up to [five domains per service](https://docs.aws.amazon.com/apprunner/latest/dg/manage-custom-domains.html)). Both hosts serve the same deployment | `curl /healthz/deep` on both, sign in on the new host | Remove the domains |
-| 3 | Add the new callback and redirect URLs in every provider console, next to the old ones | Nothing changes yet | Remove them |
-| 4 | Change the server's SSM values and Vercel env to the new hosts. Change the single-URL settings: Slack event and interactivity URLs, the GitHub App webhook, Linear webhooks and the Pub/Sub push endpoint. Redeploy. App routes on www return 308 to `workspace.avazal.com` | Sign-in, Slack connect, a GitHub "Recent deliveries" 200, Slack's URL check, a Gmail push, deep health | Restore the old values (still registered) and redeploy |
-| 5 | Release the desktop app with `AVAZAL_API_URL` and `AVAZAL_WEB_URL` set to the new hosts, and set the CLI default. Charlie re-adds the MCP servers | `update-local`, sign in, the local MCP forwards | Old builds still work, because the old hosts still serve |
-| 6 | Rename the apps and `packages/auth`, extract `agent-api` and `harnesses`, and update turbo, knip, the deploy workflow's paths and the Vercel Root Directory | Pre-commit checks, a Vercel preview build, `deploy-server.yml` from the branch | Revert, and set the Root Directory back |
-| 7 | When the ledger is live, move `api.avazal.com` to a new `avazal-ledger` App Runner service and www to the new Vercel project, with its own `deploy-ledger.yml` | Ledger health, MCP OAuth discovery on `api.avazal.com` | Associate the domains with the workspace again (minutes to hours for certificate validation) |
-| 8 | After 30 days, remove the old URLs from the consoles and the old audience from config | Provider dashboards show no traffic to the old URLs | Add them back |
-
-Accepted breaks: Charlie signs in again, re-adds MCP clients and installs one desktop update.
-
-### Settings Charlie changes by hand
-
-- **DNS:** `workspace` and `api.workspace` with their certificate records. In step 7, `www`, the apex and `api`.
-- **Vercel:** the workspace domain, `AUTH_SERVER_URL`, `BETTER_AUTH_URL`, the Root Directory after the rename, and a project for `apps/ledger-web`.
-- **AWS:** the App Runner custom domain, the SSM values under `avazal/server/core` (`BETTER_AUTH_URL`, `AUTH_TRUSTED_ORIGINS`, `SLACK_REDIRECT_URL`, `GITHUB_APP_REDIRECT_URL`), and the `AVAZAL_API_URL` Actions variable.
-- **Slack app:** the three redirect URLs (`/api/auth/oauth2/callback/{slack,slack-connect,slack-signin}`) and the event and interactivity request URLs. Update `infra/slack/manifest.prod.yml` to match.
-- **GitHub App:** the callback URL and the webhook URL.
-- **Google Cloud:** the OAuth client's redirect URIs and JavaScript origins, and the Pub/Sub push subscription endpoint.
-- **Linear OAuth app:** the callback URL and the webhook URL.
+**Workspace docs.** Before Mintlify becomes ledger-only, inbound links to the workspace guides are inventoried. The guides people still need move next to Scalar on `api.workspace.avazal.com`, and Mintlify redirects the old paths there.
 
 ## 12. Build order
 
-1. **Move the workspace:** migration steps 0 to 6.
-2. **The centre:** `packages/ledger` with the tables, sources, both doors, mapping, the `github` and `linear` presets, dedupe, limits and identity.
-3. **Reads:** `apps/ledger-api` with `LedgerApi`, `log` first, then `people`, `timeline`, `chain` and `search`, judged on an eval set of about 30 real questions.
-4. **Writers:** the workspace writes Slack public channels and its agent runs, with a 30-day backfill. Capy and Flight Control are the first outside senders.
-5. **Web app and triggers:** `apps/ledger-web` with sources, People and the event log, then triggers with the agent action, `reply` and webhooks, then chain predicates. Launch is migration step 7.
-6. **Later:** Brain v1's removal in the workspace, private data under access control, partitions or ClickHouse, and running in the customer's cloud.
+[`implementation-plan.md`](implementation-plan.md) holds the phases, PRs, tests, gates and console steps. In short: the OAuth spike, then the Workspace move, the extractions and the boundary, the ledger core, intake, reads, triggers, the agent action, the web app, operations, and launch.
 
 ## 13. Decisions
 
-Decided by Charlie on 2026-12-04:
+Decided by Charlie on 2026-12-04: split B; the ledger UI as its own app; keep the "Workspace" name (the ledger calls tenants "organizations"); the agent action from day one; full Slack text; open visibility with one seam; generic intake first; any write key may create sources.
 
-- **Split:** B. The workspace moves to its own subdomain, and the ledger gets its own apps.
-- **Ledger UI:** its own app, reusing the shell and components through `packages/ui`.
-- **Name:** keep "Workspace" for the old product, though it already calls an org a workspace. The ledger calls tenants "organizations".
-- **Agent action:** built in from day one (§8).
+The decisions still open, with defaults, are listed in the implementation plan.
 
-Still open:
+## 14. Audit resolutions
 
-| Decision | Recommended default |
-|---|---|
-| The workspace's Mintlify guides | Delete them. Scalar at `api.workspace.avazal.com/v1/docs` and the MCP's own instructions cover Charlie |
-| What `api.avazal.com/mcp` serves before the ledger ships | The workspace, as today, until step 7 |
-| Who `reply` posts as | The trigger's owner, through their linked account. An Avazal bot identity per provider comes later if customers ask |
+An independent GPT-6.2 Sol (xhigh) audit of `00df9166b` raised 16 findings. None reversed a decision.
+
+| ID | Finding | Result | Where |
+|---|---|---|---|
+| B1 | OAuth issuer and audience not isolated | Resolved: OAuth tables per issuer, one required resource each, exact path-qualified discovery | §9 |
+| B2 | Cutover strands clients, rollback not independent | Resolved: callbacks first, independent rollbacks, no blanket redirects, traffic gate before `api` changes owner | §11, plan phase 1 |
+| B3 | Handoffs can strand work, one fire is not one effect | Resolved: leased rows at every handoff, sweeper, request ids, reconcile before retry | §2, §8, §10 |
+| B4 | `Viewer` is not a policy, graph hops leak, `private` | Resolved: one `visible(viewer)` builder on every hop, `private` removed | §2, §6, §10 |
+| H1 | Slack eligibility, deletion, `ledger:` key scope | Resolved: positive eligibility, deletion contract, KeyScope and KMS change with a test | §4, §5 |
+| H2 | Agent credential, attribution, budgets, loops, watch | Resolved: Capy first, `avr_` credential, draft fallback, durable reservations, origin filter, polling with cursor | §8 |
+| H3 | Boundary unenforceable | Resolved: `db-client` extraction, transitive dependency test, subpath rules, bundle check | §11 |
+| H4 | Ledger deploy bootstrap and migration authority | Resolved: own service, role and journal; workspace owns auth migrations | §11, plan phase 9 |
+| H5 | Provider and client cutover matrix incomplete | Resolved: full matrix with owner, proof and rollback | plan phase 1 |
+| H6 | Intake acceptance and replay, egress | Resolved: raw-byte constant-time verify, stable keys, conflicts, quotas, egress rule | §5 |
+| M1 | Layer wiring, `@effect/ai` tag, unbounded schemas, `log` | Resolved: explicit graph, `LanguageModel.LanguageModel`, bounded schema, sync `events.write` | §3, §5, §10 |
+| M2 | Sizing, cursors, retention | Resolved: budgets as targets, `asOfSeq` snapshots, retention, dedupe table for partitions | §4, §7 |
+| M3 | Share frames, not controllers | Resolved | §11 |
+| M4 | Tests and ops don't prove launch invariants | Resolved: launch gates mapped to tests | plan launch gates |
+| L1 | Assertion vs receipt, `people.link`, casing | Resolved: ref `basis`, `people:link` scope, camelCase | §2, §6, §7 |
+| L2 | Workspace docs retirement | Resolved: inventory and redirect before Mintlify goes ledger-only | §11 |
+
+The audit's extra points are covered too: path-qualified discovery (§9), the operation and scope matrix (§7), fire on transition (§8), the live-log catch-up cursor (§7), and a runnable branch rehearsal (plan phase 0). All 16 findings are resolved; none is rejected.

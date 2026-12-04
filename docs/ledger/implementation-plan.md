@@ -1,0 +1,295 @@
+# Avazal ledger: implementation plan
+
+From today to launch. The design is [`design.md`](design.md). Every phase ends at a gate that can be checked. Nothing merges past a failed gate.
+
+## Standards every phase is held to
+
+| Source | Rules that bind |
+|---|---|
+| `AGENTS.md` | Checks are `bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run test`, run locally or in cloud sessions. No GitHub Actions workflow lints, tests or gates deploys. Shared dropdowns, never native `<select>`. No visible Electron QA on Charlie's desktop |
+| `effect` skill | Services as `Context.Tag`, implementations as `Layer`. `Config` for env, `Clock` for time, `Schedule` and `Effect.retry` for retries. One `Effect.withSpan` per exported method. `Effect.annotateLogs` with ids, never secrets or payloads. Schema first, types derived. HTTP contracts in a shared package, thin handlers |
+| `code-standards` skill | One responsibility per file (`schema`, `errors`, `repository`, `service`, `layer`). Under 150 lines, split before 200. Extend by adding Layers and tagged-union cases. Effect built-ins over hand-rolled code. No barrels, no `utils.ts`. Kebab-case files. Errors named as facts. Spans read `Service.method`. `/* */` comments of three lines at most, only for why. The repo has no `check:comments` script, so reviewers check this rule by hand |
+| `charlie` skill | Hardly any `useEffect`. TanStack Form for every form and TanStack Query for server state. One component per file. Composition patterns. shadcn primitives. `cn`. No nested ternaries. Generic parts live in `packages/ui`, and apps compose them |
+| `cloud-e2e` skill | Use the smallest tier that covers the change. Migrations are expand-only, and any entry in `data-loss.json` waits for Charlie. Deploy the API by dispatching the workflow, then check `healthz/deep` |
+
+Every PR runs the four checks. A PR that touches UI adds light and dark screenshots from its own app. A PR that touches migrations runs the integration tier against `bun run db:up`.
+
+**Owners.** *Agent* is a cloud session working on a branch. *Charlie* covers consoles, DNS, AWS, Vercel, provider apps and product decisions. *Review* is Charlie reviewing the PR.
+
+## Phase list
+
+| # | Phase | Depends on | Can run beside |
+|---|---|---|---|
+| 0 | Two-issuer OAuth spike and runnable rehearsal | — | 2a |
+| 1 | Workspace move to its own hosts | 0 | 2 |
+| 2 | Extractions, renames and boundary enforcement | 0 (2a), 1 (renames) | 1 |
+| 3 | Ledger core: schema, store, Links, Identity, policy | 2 (`db-client`) | 8a |
+| 4 | Intake, sources and the workspace writer | 3 | 5 |
+| 5 | Reads, API, MCP, CLI and docs | 3 | 4 |
+| 6 | Triggers: match, chain transitions, fit, webhook action | 4 | 8 |
+| 7 | Agent action on Capy | 6, 2 (`harnesses`) | 8 |
+| 8 | Ledger web app | 5, 2 (UI frames) | 6, 7 |
+| 9 | Ledger deploy, observability and load test | 3 | 4 to 8 |
+| 10 | Launch and retirement of old hosts | All | — |
+
+## Phase 0: two-issuer OAuth spike
+
+**Goal.** Prove that two Better Auth issuers on one database are isolated before anything moves (B1). Make that proof a repeatable test.
+
+| PR | Owns | Contents |
+|---|---|---|
+| 0.1 | `packages/accounts` (new), `packages/auth` | Move the Better Auth core into `createAccounts(config)` (sessions, orgs, magic link, Google, linked accounts, OAuth provider). `packages/auth` composes it. No behaviour change |
+| 0.2 | `apps/ledger-api` (skeleton), `packages/ledger/src/db` | A ledger server that serves only `/api/auth`, discovery and a `/mcp` stub. The OAuth provider's `schema` maps to `ledger.oauth_*` tables. Own migration journal (`drizzle-ledger`). One `validAudiences` entry, and `resource` required |
+| 0.3 | `scripts/e2e/` stack, `apps/web/e2e/specs/97-two-issuers.spec.ts` | The hermetic stack starts both servers on separate loopback hosts (`workspace.localhost`, `www.localhost`, `api.localhost`), so the rehearsal runs with `bun run test:e2e 97-two-issuers` |
+
+**Tests.** Integration tests against Postgres for each OAuth table set. The e2e spec covers DCR, PKCE, code exchange, refresh and revocation on each issuer, plus these negative cases:
+
+- [ ] A workspace token is refused by the ledger, and a ledger token by the workspace.
+- [ ] A workspace code or refresh token redeemed at the ledger fails with `invalid_client` or `invalid_grant`.
+- [ ] A token request without `resource`, or with the other product's resource, fails.
+- [ ] Signing out on one host leaves the other host's session alive.
+- [ ] Each issuer's metadata is at the RFC 8414 path-qualified URL and names its exact issuer.
+
+**Exit gate.** Every case above passes twice in a row in the hermetic tier. `97-two-issuers` joins the default e2e set.
+
+**Rollback.** 0.1 is a refactor that reverts cleanly. 0.2 and 0.3 add new code only.
+
+**Charlie.** Nothing.
+
+## Phase 1: Workspace move
+
+**Goal.** The workspace runs on `workspace.avazal.com` and `api.workspace.avazal.com`, every client and provider is moved and proven, and `api.avazal.com` keeps serving the workspace until phase 10.
+
+| PR | Owns | Contents |
+|---|---|---|
+| 1.1 | `packages/schema/src/public/endpoints.ts`, `apps/web/src/lib/site/public-site.ts`, `packages/auth/src/oauth/mcp-provider.ts`, server and web config | Read `API_ORIGIN`, `SITE_ORIGIN` and `DOCS_ORIGIN` through `Config`. Build the resource from config, not from the forwarded host. Allow both audiences while the move runs. Add the audience check that `OAuthGrants.verify` lacks today |
+| 1.2 | `apps/web/src/lib/server/proxy.ts`, routing | Behind a flag: app page routes on `www` return 308 to `workspace.avazal.com`. Auth, OAuth, MCP, callbacks and webhooks are never redirected |
+| 1.3 | `apps/desktop` release config, `apps/cli/src/cli-config.ts` | New default hosts. Desktop deep links and local MCP forward to the new host. The CLI default changes, and `AVAZAL_API_URL` still overrides it |
+| 1.4 | `packages/calendar` watch renewal, Gmail watch | Re-create Calendar watch channels with the new address, and re-point Gmail watch on the next renewal |
+
+**Ordered steps.**
+
+| Step | Action | Who | Proof | Rollback |
+|---|---|---|---|---|
+| 1 | Merge 1.1 and deploy. Both audiences accepted | Agent | `96-mcp-oauth` against both hosts, `healthz/deep` | Revert 1.1 and redeploy |
+| 2 | Add every new callback and redirect URI next to the old ones (matrix below) | Charlie | Each console shows both URLs | Remove the new ones |
+| 3 | DNS and certificates for `workspace` (Vercel) and `api.workspace` (App Runner custom domain). Both hosts serve the same deployment | Charlie | `curl /healthz/deep` on both. TLS valid | Remove the domains |
+| 4 | Sign-in, connect and MCP on the new hosts only, with old settings untouched | Agent with Charlie's account | Matrix rows 1 to 6 pass on the new host | No action: the old host is untouched |
+| 5 | Switch the single-URL settings (Slack events and interactivity, GitHub App webhook, Linear webhooks, Pub/Sub push). Change SSM and Vercel env to the new hosts, then redeploy the API and the web separately | Charlie for settings, Agent for deploys | Matrix rows 7 to 13 receipts | Restore each setting and redeploy only the side that failed |
+| 6 | Release the desktop build with 1.3. Set the CLI default. Charlie re-adds MCP clients | Agent for release, Charlie to install | Signed update installs, a deep link opens, local MCP forwards, `avazal whoami` works with and without the override | Old builds keep working on the old host |
+| 7 | Turn on the 308 flag from 1.2 | Agent | `www` app routes redirect, and auth and MCP paths on `www` do not | Turn the flag off |
+
+**Cutover matrix (H5).** Each row lists the setting, the proof that the new URL works, and when to roll back. Charlie owns every console. The agent runs each proof and records the receipt in the phase PR.
+
+| # | Setting | Proof | Roll back when |
+|---|---|---|---|
+| 1 | Google OAuth client: redirect URI and JS origin | Google sign-in on the new host | Sign-in errors |
+| 2 | Slack app: redirect URLs (`slack`, `slack-connect`, `slack-signin`) | Slack connect completes | `redirect_uri` mismatch |
+| 3 | GitHub OAuth (social login) callback | GitHub sign-in completes | Callback error |
+| 4 | GitHub App: callback and setup URL | Install flow returns to the new host | Install lands on the old host |
+| 5 | Linear OAuth app callback | Linear connect completes | Callback error |
+| 6 | MCP clients (Claude, Cursor) | Discovery, DCR and a tool call on `api.workspace` | Discovery fails |
+| 7 | Slack events request URL | Slack's URL check passes, and a message arrives | Events stop |
+| 8 | Slack interactivity URL | A button click round-trips | 4xx in Slack |
+| 9 | GitHub App webhook URL | A "Recent deliveries" 200 | Non-200 |
+| 10 | Linear webhooks: inventory existing ones per team through the API, then re-create | Webhook delivery 200 | Missing deliveries |
+| 11 | Google Pub/Sub push endpoint and its auth audience | One Gmail push is verified and processed | Push 4xx |
+| 12 | Calendar watch channels | New channels created, old ones stopped | Notifications stop |
+| 13 | SSM `avazal/server/core` (`BETTER_AUTH_URL`, `AUTH_TRUSTED_ORIGINS`, `SLACK_REDIRECT_URL`, `GITHUB_APP_REDIRECT_URL`) and Vercel `AUTH_SERVER_URL`, `BETTER_AUTH_URL` | `healthz/deep`, sign-in | Either fails |
+| 14 | Desktop `AVAZAL_API_URL` and `AVAZAL_WEB_URL`, the CLI default, the `AVAZAL_API_URL` Actions variable | Step 6 proofs | Update fails |
+| 15 | `infra/slack/manifest.prod.yml` | Matches the console | — |
+
+**Exit gate.** Every matrix row has a receipt. `healthz/deep` passes on both API hosts. The cloud e2e specs `96-mcp-oauth` and `73-local-mcp`, plus a Slack fake run, pass against the new hosts.
+
+## Phase 2: extractions, renames and boundary
+
+**Goal.** The ledger can be built without importing the workspace, and the rule is enforced by tests (H3, M3).
+
+| PR | Owns | Contents |
+|---|---|---|
+| 2a | `packages/db-client` (new), `packages/db/src/client.ts` | Generic `makeDatabase(schema)` with the pool, activity, listener and tracing. `packages/db` provides the workspace instance. No behaviour change |
+| 2b | `packages/agent-api` (new), `packages/schema/src/public/catalog.ts`, MCP handler | Catalog and MCP handler made generic over any `HttpApi`. The workspace uses it with `PublicApi` |
+| 2c | `packages/harnesses` (new), `packages/agents/src/harness` | Cloud harness clients and their schemas move. `agents` depends on `harnesses`. The desktop harness stays |
+| 2d | `packages/ui` frames, `apps/web/src/components/shell`, `components/triggers/compose` | Presentational `RailFrame`, `PanelFrame`, `SettingsFrame` and composer field components with prop contracts. Route, pane and tab state stay in the app |
+| 2e | Renames: `apps/*` to `workspace-*`, `packages/auth` to `workspace-auth` | Rewrite imports file by file, never with blanket find and replace (code-standards). Update turbo, knip, Dockerfile paths, `deploy-server.yml` and `desktop-release.yml` paths, and `scripts/vercel/ignore-build.sh` |
+| 2f | `biome.jsonc`, `scripts/boundaries.test.ts` | Ledger import rules with subpath patterns. A transitive dependency allowlist test. A bundle metafile check, wired in once `apps/ledger-api` builds |
+
+**Tests.** The workspace's full checks and the smallest e2e set per PR (shell specs for 2d). A boundary test fixture imports `@avazal/db/schema/chat/x` from a ledger file and must fail. Screenshots of the workspace shell before and after 2d, light and dark, at the same size.
+
+**Exit gate.** Workspace e2e has no new failures beyond the known-failure list in memory and `quarantine.txt`. The boundary fixture fails as intended. The Vercel preview builds from the new Root Directory. `deploy-server.yml` succeeds from the branch.
+
+**Charlie.** Set the Vercel Root Directory to `apps/workspace-web` when 2e merges, and set it back if 2e is reverted.
+
+## Phase 3: ledger core
+
+**Goal.** `packages/ledger` stores and reads events under the eight invariants.
+
+| PR | Owns | Contents |
+|---|---|---|
+| 3.1 | `packages/ledger/src/schema/*` | Envelope, ids, refs with `basis`, tagged errors, API request and response schemas. Bounded fields. camelCase |
+| 3.2 | `packages/ledger/src/db/*`, `drizzle-ledger/` | `ledger.events` (`seq` identity), `refs`, `sources`, `deliveries`, `match_queue`, `identities`, `keys`, `budgets`, `dedupe`. Indexes from design §4 |
+| 3.3 | `packages/crypto/src/scopes/scope.ts`, `infra/server.sh` KMS policy | Add the `ledger:` scope. Grant the ledger role in the KMS policy |
+| 3.4 | `packages/ledger/src/store/*` | `EventStore` (append, timeline, chain, search). `visible(viewer)` builder. Keyset cursors with `asOfSeq` |
+| 3.5 | `packages/ledger/src/links/*`, `identity/*` | Ref parsing and URL hashing. Identity mapping, `people.find` with `exact` or `candidates`, `people.link` |
+
+**Tests.**
+
+- [ ] Unit: schema bounds (an oversized subject is rejected), link parsing, URL hashing.
+- [ ] Postgres: append dedupe and conflicts; `seq` ordering; snapshot pages stay stable while rows are inserted; the type-prefix plan uses the index (`EXPLAIN`).
+- [ ] Policy suite: cross-org ids, a hidden intermediate in a chain, counts, the live tail.
+- [ ] Crypto: a destroyed `ledger:` scope cannot be opened.
+
+**Exit gate.** All of the above pass. Every service file is under 150 lines with one span per exported method.
+
+**Charlie.** Apply the KMS policy change with `infra/server.sh` after 3.3 merges.
+
+## Phase 4: intake, sources and the workspace writer
+
+| PR | Owns | Contents |
+|---|---|---|
+| 4.1 | `packages/ledger/src/intake/schemes/*` | Standard Webhooks, `github` and `linear` verifiers over raw bytes, constant time, freshness and replay rules, two-secret rotation |
+| 4.2 | `packages/ledger/src/intake/*` | `events.write` (synchronous, per-event results). Raw door: verify, insert delivery, `202`. Map job with leased claims. Limits and atomic source quotas |
+| 4.3 | `packages/ledger/src/mapping/*`, presets | JSON-path mapping, 100-event expansion with keys `<delivery id>:<n>`, `github` and `linear` presets, re-normalisation as `replayed` |
+| 4.4 | `packages/ledger/src/sweeper/*` | Sweeper for expired leases. DLQ replay tool with triggers off by default |
+| 4.5 | `apps/workspace-server`, `packages/chat-sync` writer | The workspace's ledger writer: service credential, positive Slack eligibility, the deletion contract, agent runs, and a 30-day backfill marked `backfill` |
+
+**Tests.**
+
+- [ ] Signature test vectors for each scheme, including a tampered byte, a stale timestamp and a replayed id.
+- [ ] Crash tests that kill the worker between delivery insert, wake, append and match-row insert. The sweeper finishes each row once.
+- [ ] A different payload under the same key becomes a `conflict`.
+- [ ] Quota and rate-limit tests under `TestClock`.
+- [ ] The Slack writer skips private, shared, ext-shared and DM conversations, and an unknown privacy flag is excluded.
+- [ ] The Slack fake e2e covers edit, delete, privacy change and uninstall.
+
+**Exit gate.** Every test above passes, and a GitHub org webhook sent to a test source on staging lands PRs with `verified` refs.
+
+## Phase 5: reads, API, MCP, CLI and docs
+
+| PR | Owns | Contents |
+|---|---|---|
+| 5.1 | `packages/ledger/src/api/*` | `LedgerApi` groups with scope and risk annotations (design §7). Thin handlers |
+| 5.2 | `apps/ledger-api` | HTTP server, `ledger.keys` auth (`avl_`, `avr_`), the MCP route through `agent-api`, discovery |
+| 5.3 | `apps/ledger-cli` (generated), `apps/docs` | CLI from the catalog. Mintlify reference from `/v1/openapi.json` |
+| 5.4 | Eval set | About 30 real questions with expected chains, scored on staging data |
+
+**Tests.** Contract round-trip: every operation's examples decode through REST, OpenAPI, the MCP tool schema and the CLI. Each scope is refused at every operation it doesn't grant. Responses stay under 8k tokens. The eval scores at least 90%.
+
+**Exit gate.** The round-trip suite and the scope matrix pass, Claude Code connects to the staging MCP through OAuth, and the eval meets its bar.
+
+## Phase 6: triggers
+
+| PR | Owns | Contents |
+|---|---|---|
+| 6.1 | `packages/ledger/src/triggers/match/*` | Filters, the origin filter (runs, backfill, replay) and the causal depth cap |
+| 6.2 | `packages/ledger/src/triggers/chain/*` | Chain predicates, `trigger_state` and firing on a false-to-true transition |
+| 6.3 | `packages/ledger/src/triggers/fit/*` | `LanguageModel.LanguageModel` from `@effect/ai-anthropic`, the event as delimited data, a budget reservation first |
+| 6.4 | `packages/ledger/src/actions/webhook/*` | Leased fires, Standard Webhooks with `webhook-id = fire id`, the egress policy, retry schedule, `dead` state |
+
+**Tests.** A transition fires once, again only after a false, and never on replay. An agent-written event fires no trigger by default, across all triggers. Crash tests at fire insert, wake and send. Egress refuses private IPs, redirects and `http`. The fit check uses a fake model under `TestClock`.
+
+**Exit gate.** All pass, and a staging trigger fires exactly one webhook to a test receiver across a forced worker kill.
+
+## Phase 7: agent action on Capy
+
+| PR | Owns | Contents |
+|---|---|---|
+| 7.1 | `packages/ledger/src/runs/credential/*` | `avr_` issue, scope, expiry and revoke |
+| 7.2 | `packages/ledger/src/runs/runner/*` | `AgentRunner.start` with a persisted request id, reconciliation through `find`, budgets and concurrency reservation |
+| 7.3 | `packages/ledger/src/runs/poll/*` | 60-second poll job with a stored cursor, leases, and `cancel` at 30 minutes |
+| 7.4 | `packages/ledger/src/runs/reply/*` | `reply` with preauthorized targets, access recheck, owner-proof or draft, idempotency key or marker check, 3 per run |
+| 7.5 | `packages/harnesses` capability matrix test | Secret injection, model, cancel, cursor and find are asserted per harness. Only harnesses that pass can be selected |
+
+**Tests.** The fake harness drives an ambiguous start timeout, a lost poll worker and a cancel at timeout. Budget races run 10 concurrent fires against a cap of 3. A reply retried after a timeout posts once. A revoked credential is refused. A real Capy run on staging replies to a test Linear issue and a test GitHub PR, and drafts where attribution can't be proven.
+
+**Exit gate.** All pass, and the real-Capy receipts (run id, comment URLs) are recorded in the PR.
+
+**Charlie.** Put the org's Capy key into the ledger's staging org. Link a test GitHub and Linear account.
+
+## Phase 8: ledger web app
+
+| PR | Owns | Contents |
+|---|---|---|
+| 8a | `apps/ledger-web` skeleton | Vercel project, auth proxy to the ledger API, theme, `packages/ui` frames |
+| 8.1 | Log board | Live log (replay after `seq`, then `LISTEN`), filters, snapshot paging |
+| 8.2 | Chain and Person boards | Refs show their `basis` labels |
+| 8.3 | Triggers and Trigger boards | Composer through TanStack Form, agent and webhook actions, run history and drafts |
+| 8.4 | Sources and Webhook source boards | Create a source, show and rotate secrets, recent deliveries and conflicts |
+| 8.5 | Settings | Keys, the Slack writer switch, People suggestions, budgets |
+
+**Standards.** `charlie` throughout: TanStack Query for every read and mutation, TanStack Form for every form, one component per file, composition patterns, shared dropdowns. Paper is the source of truth for the seven boards. The undrawn states (the Add-source menu, the Chains and People lists, and chain-on-row) wait for Charlie's boards, or are built from existing components and listed as gaps in the spec.
+
+**Tests.** Playwright specs per board in the hermetic tier, light and dark screenshots of each board next to its Paper board, keyboard and empty, loading and error states, and the layout-shift check.
+
+**Exit gate.** Each board matches Paper in its screenshots, and its specs pass.
+
+## Phase 9: ledger deploy, observability and load test
+
+| PR | Owns | Contents |
+|---|---|---|
+| 9.1 | `infra/ledger/bootstrap.sh`, `infra/ledger/deploy.sh`, `.github/workflows/deploy-ledger.yml` | Creates once the App Runner `avazal-ledger` service, the instance role, SQS queue and DLQ, KMS grant, SSM `avazal/ledger/*` and the DB role (DML on `ledger.*` and auth tables only). The deploy migrates `ledger.*` only, then rolls back the service on failure |
+| 9.2 | Migration compatibility test | The previous revision's integration suite runs against the new schema before each deploy |
+| 9.3 | Telemetry | Spans and log annotations with `deliveryId`, `eventId`, `fireId` and `runId`, redacted. Metrics: backlog age per stage, expired leases, DLQ depth, quota hits, spend per org |
+| 9.4 | Alerts and runbooks in `docs/runbooks/ledger-*.md` | Alerts on backlog age over 5 minutes, any DLQ row, spend at 80% of cap, and a 5xx rate above 1%. Runbooks: replay, source deletion, person forgetting, rollback |
+| 9.5 | Load test in `scripts/perf` | 100 orgs of synthetic data. Measures the p95 targets in design §4 |
+
+**Exit gate.** The staging service is healthy on its App Runner default domain, the alerts fire in a drill, and the p95s are met or the design is updated with the measured numbers.
+
+**Charlie.** Run `bootstrap.sh` once with admin credentials. Add the `avazal/ledger/*` secrets.
+
+## Phase 10: launch and retirement
+
+| Step | Action | Who | Proof | Rollback |
+|---|---|---|---|---|
+| 1 | Every launch gate below is green | Agent | Checklist with links | — |
+| 2 | Confirm 14 days without workspace traffic on `api.avazal.com` (App Runner request logs by path) | Agent | Logs Insights query result | Wait |
+| 3 | Move the `api.avazal.com` custom domain to `avazal-ledger`. Ledger answers old workspace operations with `410` and the new URL | Charlie | Ledger discovery and MCP OAuth on `api.avazal.com`, `healthz/deep` | Re-associate with `avazal-server` (certificate validation takes minutes to hours) |
+| 4 | Move `www` and the apex to the ledger Vercel project. Workspace app routes redirect | Charlie | Ledger sign-in on `www`, workspace redirects | Move the domains back |
+| 5 | Make Mintlify ledger-only after inventorying inbound links. Needed guides go next to Scalar, old paths redirect | Agent | A link check over the inventory | Restore the guides |
+| 6 | After 30 days, remove old callback URLs and the old audience | Charlie, then Agent | Provider dashboards show no traffic | Add them back |
+
+## Launch gates
+
+| Finding | Gate | Phase | Test |
+|---|---|---|---|
+| B1 | Tokens, codes and refresh tokens don't cross issuers, sessions are independent, discovery is exact | 0 | `97-two-issuers` and auth integration tests |
+| B2 | Every matrix row has a receipt, rollbacks are rehearsed, no blanket redirect | 1, 10 | Matrix receipts, `96-mcp-oauth` on both hosts, redirect spec |
+| B3 | Work survives a kill at every boundary, one fire record, no duplicate replies | 4, 6, 7 | Crash suites, reply-retry test |
+| B4 | No cross-org or hidden-intermediate leak | 3 | Policy suite |
+| H1 | Slack eligibility, deletion contract, `ledger:` scope shredding | 3, 4 | Slack writer tests, crypto test |
+| H2 | Run credential scope, attribution or draft, budget races, origin filter, resumable poll | 6, 7 | Runner suite, real-Capy receipts |
+| H3 | No workspace code in the ledger | 2 | Boundary test, Biome fixture, bundle check |
+| H4 | Ledger bootstraps and migrates on its own, old revision runs on the new schema | 9 | Compatibility test, staging deploy |
+| H5 | Matrix complete with owners | 1 | Receipts in the phase PR |
+| H6 | Raw verify, replay, conflicts, quotas, egress | 4, 6 | Scheme vectors, quota and egress tests |
+| M1 | Layers wire, schemas are bounded, contracts round-trip | 3, 5 | Typecheck, round-trip suite |
+| M2 | Snapshot cursors, index plans, measured p95 | 3, 9 | Paging test, `EXPLAIN`, load test |
+| M3 | Frames shared, controllers app-local | 2, 8 | Screenshots in both apps |
+| M4 | Alerts and runbooks exist and were drilled | 9 | Alert drill |
+| L1 | Ref basis shown, `people:link` enforced, camelCase | 3, 5 | Scope matrix, contract tests |
+| L2 | Workspace guides preserved | 10 | Link check |
+
+## Risks
+
+| Risk | Owner | Mitigation |
+|---|---|---|
+| A Better Auth upgrade changes how the plugin `schema` option maps tables | Agent | Pin the version. `97-two-issuers` runs on every auth upgrade |
+| Capy changes its API or capabilities | Agent | The capability test blocks selection, and Codex is the fallback |
+| A provider console step is missed and connections break | Charlie | Matrix receipts, old URLs kept for 30 days |
+| Slack terms or a customer objects to full text | Charlie | Per-org opt-in and the deletion contract. Pointer-only stays possible per source |
+| Spend runaway from loops or fan-out | Agent | Origin filter, durable reservations, spend alert at 80% |
+| Renames break the desktop release or Vercel builds | Agent | 2e is its own PR, with a preview build and a desktop dry run before merge |
+| Shared auth tables migrate under the ledger | Agent | Only the workspace deploy owns them, plus the compatibility test |
+| Postgres targets missed at scale | Agent | Load test in phase 9, then the partition and dedupe-table route |
+
+## Open decisions for Charlie
+
+| Decision | Recommended default |
+|---|---|
+| Who `reply` posts as when the owner can't be proven | Save it as a draft for the owner. An Avazal app identity per provider comes later |
+| Second harness after Capy | Codex, which already passes every capability check |
+| Plan limits: runs per day, spend cap, events per day, retention | 50 runs a day, $50 a month, 50k events a day, 13 months, per org on the first plan |
+| The workspace's Mintlify guides | Keep the connect and MCP guides next to Scalar on `api.workspace.avazal.com`, and redirect the rest |
+| Chain on every log row or on hover (undrawn in Paper) | A one-line chain trail on hover and in the row's detail, so the log stays scannable |
+| The Add-source menu and the Chains and People list boards | Draw them before phase 8.4. Until then they're built from existing components and listed as gaps |
+| The Slack writer default for new orgs | Off until an admin turns it on |
