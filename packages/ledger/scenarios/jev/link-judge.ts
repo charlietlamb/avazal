@@ -43,12 +43,13 @@ const stageOf = (questions: readonly LinkQuestion[]) =>
 
 export const scenarioLinkJudgeLayer = <I, E>(
   meter: Effect.Effect.Success<ReturnType<typeof makeJevMeter>>,
-  { LinkJudge, JudgeError }: LinkJudgeBindings<I, E>
+  { LinkJudge, JudgeError }: LinkJudgeBindings<I, E>,
+  orgId: string
 ) =>
   Layer.effect(
     LinkJudge,
     Effect.map(
-      makeScenarioJev(meter),
+      makeScenarioJev(meter, orgId),
       (jev): LinkJudgeShape<E> => ({
         model: SCENARIO_JEV_MODEL,
         decide: (state, questions) =>

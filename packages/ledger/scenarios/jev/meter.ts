@@ -37,6 +37,11 @@ class JevMeterStopped extends Schema.TaggedError<JevMeterStopped>()(
   }
 ) {}
 
+interface ReplayRequest {
+  readonly key: string;
+  readonly questions: number;
+}
+
 type Attempt =
   | { readonly status: "unmetered"; readonly stage: string }
   | (typeof MeteredDecision.Type & {
@@ -44,12 +49,14 @@ type Attempt =
       readonly stage: string;
       readonly costUsd: number;
       readonly ms: number;
+      readonly questions?: number;
     });
 
 const emptyMeter = {
   attempts: [] as readonly Attempt[],
   inputTokens: 0,
   outputTokens: 0,
+  replayHits: 0,
 };
 
 export const makeJevMeter = (limits: typeof Limits.Type) =>
@@ -61,10 +68,21 @@ export const makeJevMeter = (limits: typeof Limits.Type) =>
     );
     const state = yield* Ref.make(emptyMeter);
     const semaphore = yield* Effect.makeSemaphore(1);
+    const replay = new Map<string, unknown>();
 
-    const measure = <A, E, R>(
+    const remember = (
+      request: ReplayRequest | undefined,
+      decision: unknown
+    ) => {
+      if (request) {
+        replay.set(request.key, decision);
+      }
+    };
+
+    const measureDispatch = <A, E, R>(
       stage: string,
-      dispatch: Effect.Effect<A, E, R>
+      dispatch: Effect.Effect<A, E, R>,
+      request?: ReplayRequest
     ) =>
       Effect.uninterruptibleMask((restore) =>
         Effect.gen(function* () {
@@ -97,6 +115,7 @@ export const makeJevMeter = (limits: typeof Limits.Type) =>
           );
           const finished = yield* Clock.currentTimeMillis;
           yield* Ref.set(state, {
+            ...previous,
             attempts: [
               ...previous.attempts,
               {
@@ -106,14 +125,46 @@ export const makeJevMeter = (limits: typeof Limits.Type) =>
                 usage,
                 costUsd: scenarioJevCostUsd(usage.inputTokens),
                 ms: finished - started,
+                ...(request ? { questions: request.questions } : {}),
               },
             ],
             inputTokens: previous.inputTokens + usage.inputTokens,
             outputTokens: previous.outputTokens + usage.outputTokens,
           });
+          remember(request, decision);
           return decision;
         })
-      ).pipe(semaphore.withPermits(1), Effect.withSpan("JevMeter.measure"));
+      );
+
+    const measure = <A, E, R>(
+      stage: string,
+      dispatch: Effect.Effect<A, E, R>
+    ) =>
+      measureDispatch(stage, dispatch).pipe(
+        semaphore.withPermits(1),
+        Effect.withSpan("JevMeter.measure")
+      );
+
+    const measureReplay = <A, E, R>(
+      stage: string,
+      request: ReplayRequest,
+      dispatch: Effect.Effect<A, E, R>
+    ) =>
+      Effect.gen(function* () {
+        const cached = replay.get(request.key);
+        if (cached !== undefined) {
+          yield* Ref.update(state, (current) => ({
+            ...current,
+            replayHits: current.replayHits + 1,
+          }));
+          return { decision: cached as A, replayed: true };
+        }
+        const decision = yield* measureDispatch(stage, dispatch, request);
+        return { decision, replayed: false };
+      }).pipe(
+        semaphore.withPermits(1),
+        Effect.withSpan("JevMeter.measureReplay")
+      );
 
     const snapshot = Ref.get(state).pipe(
       Effect.map((observed) => {
@@ -133,5 +184,5 @@ export const makeJevMeter = (limits: typeof Limits.Type) =>
       Effect.withSpan("JevMeter.snapshot")
     );
 
-    return { measure, snapshot };
+    return { measure, measureReplay, snapshot };
   });

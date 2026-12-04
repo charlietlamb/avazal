@@ -69,7 +69,7 @@ export const makeRealLinker = (
       Effect.gen(function* () {
         const live = input.mode === "jev";
         const judge = live
-          ? scenarioLinkJudgeLayer(meter, bindings as never)
+          ? scenarioLinkJudgeLayer(meter, bindings as never, input.orgId)
           : FakeJudgeLive;
         const execution = runLinker(input.events, {
           ablate: {
