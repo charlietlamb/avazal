@@ -10,10 +10,14 @@ type FieldTest = (field: string, description: string | undefined) => boolean;
 const isNode = (value: unknown): value is Node =>
   typeof value === "object" && value !== null;
 
-const childrenOf = (node: Node): readonly Node[] =>
-  Object.values(node).flatMap((value) =>
-    (Array.isArray(value) ? value : [value]).filter(isNode)
-  );
+function* schemaNodes(value: unknown, path = ""): Generator<[Node, string]> {
+  if (isNode(value)) {
+    yield [value, path];
+    for (const [key, child] of Object.entries(value)) {
+      yield* schemaNodes(child, path === "" ? key : `${path}.${key}`);
+    }
+  }
+}
 
 const describedBy = (node: Node, components: Node): string | undefined => {
   if (typeof node.description === "string") {
@@ -38,20 +42,16 @@ const fieldsIn = (
   refs: Node,
   where: string,
   failing: FieldTest
-): readonly string[] => {
-  const properties = isNode(node.properties) ? node.properties : {};
-  const own = Object.entries(properties).flatMap(([field, schema]) =>
-    isNode(schema) && failing(field, describedBy(schema, refs))
-      ? [`${where} ${field}`]
+): readonly string[] =>
+  Array.from(schemaNodes(node)).flatMap(([{ properties }]) =>
+    isNode(properties)
+      ? Object.entries(properties).flatMap(([field, schema]) =>
+          isNode(schema) && failing(field, describedBy(schema, refs))
+            ? [`${where} ${field}`]
+            : []
+        )
       : []
   );
-  return [
-    ...own,
-    ...childrenOf(node).flatMap((child) =>
-      fieldsIn(child, refs, where, failing)
-    ),
-  ];
-};
 
 const fieldsWhere = (spec: object, failing: FieldTest) => {
   const { components, paths } = spec as {
@@ -78,34 +78,21 @@ export const undescribedIds = (spec: object) =>
       (description === undefined || CONSTRAINT_ONLY.test(description))
   );
 
-const defaultsIn = (value: unknown, path: string): readonly string[] => {
-  if (!isNode(value)) {
-    return [];
-  }
-  const own =
-    typeof value.description === "string" &&
-    EFFECT_DEFAULT.test(value.description)
-      ? [`${path}: ${value.description}`]
-      : [];
-  return [
-    ...own,
-    ...Object.entries(value).flatMap(([key, child]) =>
-      defaultsIn(child, path === "" ? key : `${path}.${key}`)
-    ),
-  ];
-};
-
-export const effectDefaultDescriptions = (spec: object) => defaultsIn(spec, "");
-
-const descriptionsIn = (value: unknown): readonly string[] =>
-  isNode(value)
-    ? [
-        ...(typeof value.description === "string" ? [value.description] : []),
-        ...childrenOf(value).flatMap(descriptionsIn),
-      ]
-    : [];
+export const effectDefaultDescriptions = (spec: object) =>
+  Array.from(schemaNodes(spec)).flatMap(([{ description }, path]) =>
+    typeof description === "string" && EFFECT_DEFAULT.test(description)
+      ? [`${path}: ${description}`]
+      : []
+  );
 
 export const staleMentions = (
   spec: object,
   unknown: (text: string) => readonly string[]
-) => [...new Set(descriptionsIn(spec).flatMap(unknown))].toSorted();
+) =>
+  [
+    ...new Set(
+      Array.from(schemaNodes(spec)).flatMap(([{ description }]) =>
+        typeof description === "string" ? unknown(description) : []
+      )
+    ),
+  ].toSorted();

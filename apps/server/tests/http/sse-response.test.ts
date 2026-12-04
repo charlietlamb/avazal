@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { HttpServerResponse } from "@effect/platform";
-import { Effect, Stream } from "effect";
-import { type SessionState, sseResponse } from "../../src/http/hint-stream";
+import { Chunk, Effect, Stream } from "effect";
+import {
+  liveStream,
+  type SessionState,
+  sseResponse,
+} from "../../src/http/hint-stream";
 import { withRetryAfter } from "../../src/http/retry-after";
 
 const respond = (state: SessionState) =>
@@ -35,4 +39,21 @@ describe("sseResponse", () => {
     expect(response.status).toBe(503);
     expect(response.headers.get("retry-after")).toBe("5");
   });
+});
+
+test.each([
+  ["valid", ["data: first\n\n", "data: second\n\n"]],
+  ["unavailable", ["data: first\n\n", "data: second\n\n"]],
+  ["invalid", []],
+] as const)("an open %s session emits only permitted frames", async (state, expected) => {
+  const lines = await Effect.runPromise(
+    liveStream(
+      Stream.make("data: first", "data: second"),
+      Effect.succeed(state)
+    ).pipe(
+      Stream.filter((line) => line.startsWith("data:")),
+      Stream.runCollect
+    )
+  );
+  expect(Chunk.toReadonlyArray(lines)).toEqual(expected);
 });

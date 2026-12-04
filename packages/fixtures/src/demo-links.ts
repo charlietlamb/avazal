@@ -1,6 +1,6 @@
 import { makeId } from "@avazal/schema/ids/make-id";
 import { Effect, Random } from "effect";
-import { REQUESTS, type RequestKey } from "./story";
+import type { RequestKey } from "./story";
 
 export const seededBy = (key: string) => Effect.withRandom(Random.make(key));
 
@@ -17,11 +17,3 @@ export const requestThreadPath = (request: RequestKey) =>
   `/o/${firstId("mthr", requestThreadKey(request))}`;
 
 export const prdPath = (slug: string) => `/o/${firstId("doc", prdKey(slug))}`;
-
-export const PRD_SLUGS = [
-  ...new Set(
-    Object.values(REQUESTS).flatMap((request) =>
-      "prd" in request ? [request.prd] : []
-    )
-  ),
-];
