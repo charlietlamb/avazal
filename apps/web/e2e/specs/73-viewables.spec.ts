@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { PRODUCT_TITLE } from "../../src/lib/site/public-site";
 import { CHAT_STATE, chatSidebar, prepareChat } from "../chat";
 import {
   layoutScore,
@@ -659,7 +660,7 @@ for (const { kind, path, theme, title, content } of [
       await expect(page).toHaveURL((url) => url.pathname === "/");
       await expect(
         page.getByRole("heading", {
-          name: "The agentic workspace for engineering teams.",
+          name: PRODUCT_TITLE,
         })
       ).toBeVisible();
       await page.goto("/chat");
