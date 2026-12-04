@@ -1,14 +1,13 @@
-import { Keyring } from "@avazal/crypto/keys/keyring";
-import { Cipher } from "@avazal/crypto/sealing/cipher";
 import { Listener } from "@avazal/db-client/listener";
 import { isBlankQuery, parseSearchQuery } from "@avazal/search/search/query";
-import { Config, Context, Effect, Layer, Stream } from "effect";
+import { Config, Effect, Layer, Stream } from "effect";
 import { LedgerDatabase } from "../db/ledger-database";
 import { makeAppend } from "./append";
 import { filterOf, makeCursors, type Resume } from "./cursor";
 import { EventStore } from "./event-store";
 import { makeSearch } from "./search";
 import { searchMatch } from "./search-keys";
+import { makeStoreMethods } from "./store-methods";
 import { makeTail } from "./tail";
 import { makeTimeline } from "./timeline";
 import { Viewer, type ViewerShape } from "./viewer";
@@ -17,34 +16,19 @@ import { makeWork } from "./work";
 
 const SEARCH_BOX_MS = 80;
 
-const spanOf = (name: string, orgId: string) =>
-  Effect.withSpan(`EventStore.${name}`, { attributes: { orgId } });
-
 export const makeEventStore = (searchBoxMs: number) =>
   Layer.effect(
     EventStore,
     Effect.gen(function* () {
       const cursors = makeCursors(yield* Config.redacted("LEDGER_CURSOR_KEY"));
       const db = yield* LedgerDatabase;
-      const services = Context.make(Cipher, yield* Cipher).pipe(
-        Context.add(Keyring, yield* Keyring)
-      );
+      const { asViewer, forOrg, services } =
+        yield* makeStoreMethods("EventStore");
       const append = makeAppend(db);
       const timeline = makeTimeline(db);
       const work = makeWork(db);
       const search = makeSearch(db, searchBoxMs);
       const tail = makeTail(db, yield* Listener);
-
-      const asViewer = <A, E, R>(
-        name: string,
-        body: (viewer: ViewerShape) => Effect.Effect<A, E, R>
-      ) =>
-        Effect.flatMap(Viewer, (viewer) =>
-          body(viewer).pipe(
-            Effect.provide(services),
-            spanOf(name, viewer.orgId)
-          )
-        );
 
       const resumeOf = (viewer: ViewerShape, query: { cursor?: string }) =>
         query.cursor === undefined
@@ -61,10 +45,7 @@ export const makeEventStore = (searchBoxMs: number) =>
 
       return EventStore.of({
         append: (orgId, request) =>
-          append(orgId, request).pipe(
-            Effect.provide(services),
-            spanOf("append", orgId)
-          ),
+          forOrg("append", orgId)(append(orgId, request)),
 
         timeline: (query) =>
           asViewer("timeline", (viewer) =>

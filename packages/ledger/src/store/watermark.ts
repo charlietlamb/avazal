@@ -7,7 +7,7 @@ export const TAIL_CHANNEL = "ledger_tail";
 
 const SeqRow = Schema.Struct({ seq: Schema.NumberFromString });
 
-export const lockWatermark = async (tx: LedgerTx, orgId: string) => {
+const lockWatermark = async (tx: LedgerTx, orgId: string) => {
   await tx.execute(
     sql`insert into ledger.watermarks (org_id) values (${orgId}) on conflict do nothing`
   );
@@ -17,12 +17,12 @@ export const lockWatermark = async (tx: LedgerTx, orgId: string) => {
   return rowsOf(SeqRow)(rows)[0]?.seq ?? 0;
 };
 
-export const raiseWatermark = (tx: LedgerTx, orgId: string, seq: number) =>
+const raiseWatermark = (tx: LedgerTx, orgId: string, seq: number) =>
   tx.execute(
     sql`update ledger.watermarks set seq = greatest(seq, ${seq}) where org_id = ${orgId}`
   );
 
-export const notifyTail = (tx: LedgerTx, orgId: string) =>
+const notifyTail = (tx: LedgerTx, orgId: string) =>
   tx.execute(sql`select pg_notify(${TAIL_CHANNEL}, ${orgId})`);
 
 export const readWatermark = (db: LedgerDb, orgId: string) =>
@@ -33,3 +33,21 @@ export const readWatermark = (db: LedgerDb, orgId: string) =>
   ).pipe(
     Effect.map(Option.match({ onNone: () => 0, onSome: (row) => row.seq }))
   );
+
+export const seqWrite = <A>(
+  db: LedgerDb,
+  orgId: string,
+  run: (
+    tx: LedgerTx,
+    floor: number
+  ) => Promise<{ readonly seq: number; readonly result: A }>
+) =>
+  db.transaction(async (tx) => {
+    const floor = await lockWatermark(tx, orgId);
+    const { seq, result } = await run(tx, floor);
+    if (seq > floor) {
+      await raiseWatermark(tx, orgId, seq);
+      await notifyTail(tx, orgId);
+    }
+    return result;
+  });

@@ -61,5 +61,6 @@ export const linkLog = ledger.table(
       decidedByHumans(table.tier, table.decidedBy)
     ),
     index("link_log_key_idx").on(table.orgId, table.key, table.seq.desc()),
+    index("link_log_pair_idx").on(table.orgId, table.fromRef, table.toRef),
   ]
 );

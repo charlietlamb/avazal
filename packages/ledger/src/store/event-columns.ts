@@ -1,7 +1,7 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { Position } from "./cursor";
-import { appliedIdentity, liveAt, visibleRef } from "./visible";
+import { appliedIdentity, effectiveEdge, liveAt, visibleRef } from "./visible";
 
 export const Instant = Schema.DateFromString;
 
@@ -49,8 +49,8 @@ const person = (asOfSeq: number) => sql`(
 const refs = (orgId: string, asOfSeq: number) => sql`coalesce((
   select jsonb_agg(jsonb_build_object('to', g.to_ref, 'rel', g.rel, 'tier', g.tier, 'basis', g.basis, 'confidence', g.confidence) order by g.seq, g.to_ref)
   from ledger.edges g
-  where g.org_id = e.org_id and g.from_ref = e.id and g.tier <> 'rejected'
-    and ${liveAt("g", asOfSeq)} and ${visibleRef(orgId, asOfSeq, sql`g.to_ref`)}
+  where g.org_id = e.org_id and g.from_ref = e.id
+    and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)} and ${visibleRef(orgId, asOfSeq, sql`g.to_ref`)}
 ), '[]'::jsonb)`;
 
 export const eventColumns = (orgId: string, asOfSeq: number): SQL =>

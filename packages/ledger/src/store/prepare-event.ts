@@ -41,6 +41,18 @@ export const isFuture = (item: AppendItem, receivedAt: Date) =>
   DateTime.toEpochMillis(item.event.occurredAt) >
     receivedAt.getTime() + FUTURE_LIMIT_MS;
 
+export const identityOf = (
+  orgId: string,
+  sourceId: string,
+  item: AppendItem
+) => {
+  const { idempotencyKey, ...event } = encodeInput(item.event);
+  const logicalId =
+    item.logicalId ?? logicalIdOf(sourceId, idempotencyKey, event);
+  const version = versionHash(event);
+  return { id: eventIdOf(orgId, logicalId, version), logicalId, version };
+};
+
 export const prepareEvent = (
   orgId: string,
   sourceId: string,
@@ -49,11 +61,7 @@ export const prepareEvent = (
   searchKeys: Parameters<typeof indexTerms>[0]
 ) =>
   Effect.gen(function* () {
-    const { idempotencyKey, ...event } = encodeInput(item.event);
-    const logicalId =
-      item.logicalId ?? logicalIdOf(sourceId, idempotencyKey, event);
-    const version = versionHash(event);
-    const id = eventIdOf(orgId, logicalId, version);
+    const { id, logicalId, version } = identityOf(orgId, sourceId, item);
     const keyScope = ledgerScope(orgId, sourceId, item.target);
     const { title, text, url, data, occurredAt } = item.event;
     return {

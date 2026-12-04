@@ -5,3 +5,6 @@ export const textArray = (values: readonly string[]) =>
 
 export const int8Array = (values: readonly number[]) =>
   sql`${sql.param(values)}::int8[]`;
+
+export const byteaArray = (values: readonly Buffer[]) =>
+  sql`${sql.param(values)}::bytea[]`;

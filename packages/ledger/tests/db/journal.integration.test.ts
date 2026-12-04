@@ -103,22 +103,20 @@ const seedEvent = (org: string) =>
 const linkWithEvidence = (evidence: unknown[], org = "org_1") =>
   sql`insert into ledger.link_log (org_id, key, op, from_ref, to_ref, rel, tier, confidence, method, linker_version, evidence, evidence_hash) values (${org}, '\\x00', 'assert', 'a:1', 'b:2', 'fixes', 'extracted', 1, 'm', 'v', ${JSON.stringify(evidence)}::jsonb, '\\x00')`;
 
-const JOURNAL_SIZE = 6;
+const journal: { entries: { idx: number; tag: string }[] } = JSON.parse(
+  await readFile(join(migrationsFolder, "meta/_journal.json"), "utf8")
+);
+const JOURNAL_SIZE = journal.entries.length;
+const upToVerification = journal.entries.filter((entry) => entry.idx <= 3);
 
 const throughVerification = Effect.promise(async () => {
   const folder = await mkdtemp(join(tmpdir(), "ledger-0003-"));
   await mkdir(join(folder, "meta"));
-  const journal = JSON.parse(
-    await readFile(join(migrationsFolder, "meta/_journal.json"), "utf8")
-  );
-  const kept = journal.entries.filter(
-    (entry: { idx: number }) => entry.idx <= 3
-  );
   await writeFile(
     join(folder, "meta/_journal.json"),
-    JSON.stringify({ ...journal, entries: kept })
+    JSON.stringify({ ...journal, entries: upToVerification })
   );
-  for (const { tag } of kept) {
+  for (const { tag } of upToVerification) {
     await copyFile(
       join(migrationsFolder, `${tag}.sql`),
       join(folder, `${tag}.sql`)
@@ -317,7 +315,7 @@ it.layer(TestLedger)("ledger journal", (test) => {
   test.effect("keeps the hand-written range constraints", () =>
     Effect.gen(function* () {
       const found = yield* rows<{ name: string }>(
-        sql`select conname as name from pg_constraint where connamespace = 'ledger'::regnamespace and (contype = 'x' or pg_get_constraintdef(oid) like '%until_seq > seq%') order by conname`
+        sql`select conname as name from pg_constraint where connamespace = 'ledger'::regnamespace and (contype = 'x' or pg_get_constraintdef(oid) ~ 'until_seq >=? seq') order by conname`
       );
       expect(found.map(({ name }) => name)).toEqual([
         "current_versions_range_check",
@@ -347,7 +345,7 @@ it.layer(TestLedger)("ledger journal", (test) => {
       yield* execute(sql`drop schema ledger cascade`);
       yield* execute(sql`drop table drizzle.__ledger_migrations`);
       yield* migrateFrom(yield* throughVerification);
-      expect(yield* journalSize).toBe(4);
+      expect(yield* journalSize).toBe(upToVerification.length);
       expect(yield* evidenceTriggers).toEqual([]);
       yield* execute(linkWithEvidence([{ eventId: FABRICATED }]));
       yield* migrateLedger;

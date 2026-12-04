@@ -43,3 +43,5 @@ export const logicalIdOf = (
 
 export const linkKey = (from: string, to: string, rel: string): Buffer =>
   sha256(from, to, rel).subarray(0, LINK_KEY_BYTES);
+
+export const evidenceHash = (evidence: unknown): Buffer => sha256(evidence);
