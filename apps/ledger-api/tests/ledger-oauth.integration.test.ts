@@ -32,6 +32,7 @@ const SECRET = "test-secret-at-least-32-characters-long";
 const DAY_MS = 86_400_000;
 const RUNTIME_ROLE = "ledger_runtime";
 const RUNTIME_PASSWORD = "ledger-runtime-test";
+const MIGRATOR_ROLE = "ledger_migrator";
 const READABLE = ["member", "organization", "session", "user"];
 const runtimeGrants = readFileSync(
   new URL("../sql/ledger-runtime.sql", import.meta.url),
@@ -51,10 +52,18 @@ const RuntimeRole = Layer.effect(
     const admin = yield* Admin;
     const config = yield* DatabaseConfig;
     yield* Effect.promise(async () => {
+      for (const role of [
+        `${RUNTIME_ROLE} LOGIN PASSWORD '${RUNTIME_PASSWORD}'`,
+        MIGRATOR_ROLE,
+      ]) {
+        await admin.execute(
+          sql.raw(
+            `DO $$ BEGIN CREATE ROLE ${role}; EXCEPTION WHEN duplicate_object THEN NULL; END $$`
+          )
+        );
+      }
       await admin.execute(
-        sql.raw(
-          `DO $$ BEGIN CREATE ROLE ${RUNTIME_ROLE} LOGIN PASSWORD '${RUNTIME_PASSWORD}'; EXCEPTION WHEN duplicate_object THEN NULL; END $$`
-        )
+        sql.raw(`GRANT USAGE, CREATE ON SCHEMA ledger TO ${MIGRATOR_ROLE}`)
       );
       await admin.execute(sql.raw(runtimeGrants));
     });
@@ -505,6 +514,33 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
             )
         );
         expect(refused).toEqual(Option.some("42501"));
+      })
+  );
+
+  it.effect(
+    "ledger_runtime can use a table a later ledger migration adds",
+    () =>
+      Effect.gen(function* () {
+        const admin = yield* Admin;
+        const runtime = yield* AuthDatabase;
+        yield* Effect.promise(() =>
+          admin.execute(
+            sql.raw(
+              `SET ROLE ${MIGRATOR_ROLE}; CREATE TABLE ledger.later (id serial PRIMARY KEY, note text); RESET ROLE`
+            )
+          )
+        );
+        const remaining = yield* Effect.promise(async () => {
+          await runtime.execute(
+            sql`insert into ledger.later (note) values ('a')`
+          );
+          await runtime.execute(sql`update ledger.later set note = 'b'`);
+          const { rows } = await runtime.execute(
+            sql`delete from ledger.later returning note`
+          );
+          return rows;
+        });
+        expect(remaining).toEqual([{ note: "b" }]);
       })
   );
 
