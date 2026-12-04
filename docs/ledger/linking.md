@@ -108,7 +108,7 @@ Default traversal and every trigger follow `verified`, `asserted`, `extracted` a
 | Link, 4 sources batched | 40 | 2,120 (530 per source) | 108.5 | $0.0000890 | 53 / 68 |
 | Identity | 50 | 621.3 | 38.6 | $0.0000261 | 48 / 85 |
 
-Jev reports $0.042 per million input tokens; no output rate is published. 0 of 250 calls failed or retried.
+Jev reports $0.042 per million input tokens; no output rate is published. 0 of 250 calls failed, and none was retried (slowest call 119 ms, under the 200 ms first backoff).
 
 **Calls per 1k events** (measured, routing doesn't depend on judge answers):
 
@@ -225,7 +225,7 @@ Measured on the hard set's test split with the fake judge unless stated.
 
 ## Jev spend in this work
 
-Two runs left complete records: a 20-call probe and the 250-call sample. Together: 270 calls, 246,180 input and 11,992 output tokens, $0.0103 at the input rate. One earlier attempt exited without writing results. Its spend is unknown, but by construction it made at most 425 calls (≤ about $0.013). The worst-case total is therefore ≤ 695 calls and ≤ $0.024, within the authorized 700 calls and $5. All text was synthetic fixture text. The key came from Infisical (`--path=/ai --recursive`) into process env only.
+Two runs left complete records: a 20-call probe and the 250-call sample. Together: 270 calls, 246,180 input and 11,992 output tokens, $0.0103 at the input rate. No recorded call was retried: the slowest took 119 ms, under the 200 ms first backoff. One earlier attempt exited without writing results. Its spend is unknown, but by construction it made at most 425 judge calls (≤ about $0.013), plus any 429/529 retries, none of which occurred in the recorded runs. The worst-case total is therefore about 695 calls and $0.024, within the authorized 700 calls and $5. All text was synthetic fixture text. The key came from Infisical (`--path=/ai --recursive`) into process env only.
 
 ## Risks
 
