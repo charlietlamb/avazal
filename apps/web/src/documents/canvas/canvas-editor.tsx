@@ -1,8 +1,8 @@
-import { useDelayedFlag } from "@avazal/ui/hooks/use-delayed-flag";
 import { cn } from "@avazal/ui/lib/utils";
 import { Suspense, useCallback, useState } from "react";
 import { RichDocumentEditor } from "@/documents/document/document-editors";
 import { DocumentReader } from "@/documents/document/document-reader";
+import { useAfter } from "@/documents/use-after";
 
 const EDITOR_PATIENCE_MS = 3000;
 
@@ -15,7 +15,7 @@ export function CanvasEditor({
 }) {
   const [mounted, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
-  const ready = useDelayedFlag(true, EDITOR_PATIENCE_MS) || mounted;
+  const ready = useAfter(EDITOR_PATIENCE_MS) || mounted;
   return (
     <div className="document-edit-frame relative flex w-full min-w-0 max-w-full flex-col">
       <div

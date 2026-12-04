@@ -12,7 +12,6 @@ import {
 } from "@avazal/schema/ambient/triggers/trigger";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
-import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { and, eq, isNull } from "drizzle-orm";
 import { Array as Arr, Effect, Exit, Layer, Option, Schema } from "effect";
@@ -39,6 +38,7 @@ import {
 } from "../../src/services/trigger-ticker";
 import { label } from "../label-fixture";
 import { EffectsTestLive, queue, resetFakes } from "../support/effects-harness";
+import { liveScope } from "./integrity-live-scope";
 
 const AGED = new Date(Date.now() - 5 * 60_000);
 const FACTS: TriggerFacts = {
@@ -199,7 +199,7 @@ const STANDARD_BUG = {
   aboutP: null,
 } as const;
 
-it.live(BacklogTestLive, 90_000)(
+liveScope(BacklogTestLive, 90_000)(
   "the trigger tick recovers lost jobs",
   (it) => {
     it.effect(

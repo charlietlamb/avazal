@@ -14,13 +14,13 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat/ids";
-import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { TriggerRostersLive } from "../../src/repositories/trigger-rosters";
 import { Triggers, TriggersLive } from "../../src/services/triggers";
 import { EffectsTestLive, team, x } from "../support/effects-harness";
 import { RecordedDescribeLive } from "../support/recorded-describer";
+import { liveScope } from "./integrity-live-scope";
 
 const OWNER = x("U0OWNER");
 const MAYA = x("U0MAYA");
@@ -137,7 +137,7 @@ const world = (slug: string) =>
     return { conversationNamed, owner, readingOn };
   });
 
-it.live(ScheduleReadsLive, 90_000)(
+liveScope(ScheduleReadsLive, 90_000)(
   "a schedule's reads are checked when it is saved",
   (it) => {
     it.effect(

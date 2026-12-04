@@ -1,7 +1,7 @@
 import type { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
 import { WriteNotFound } from "@avazal/chat-sync/services/writes/write-context";
 import { type ConversationId, toExternalId } from "@avazal/schema/chat/ids";
-import { CurrentMember, type Member } from "@avazal/schema/principal";
+import type { Member } from "@avazal/schema/principal";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import { Effect } from "effect";
 import type { workItemsStore } from "./work-items-store";
@@ -32,21 +32,3 @@ export const readWorkItemSource = (
     }
     return { row, source, task };
   }).pipe(Effect.withSpan("WorkItemSource.read"));
-
-export const workItemForCurrentMember =
-  (
-    store: ReturnType<typeof workItemsStore>,
-    surfaces: typeof ChatSurfaces.Service
-  ) =>
-  (id: WorkItemId, conversationId: ConversationId) =>
-    Effect.gen(function* () {
-      const member = yield* CurrentMember;
-      const source = yield* readWorkItemSource(
-        store,
-        surfaces,
-        member,
-        id,
-        conversationId
-      );
-      return { member, ...source };
-    });
