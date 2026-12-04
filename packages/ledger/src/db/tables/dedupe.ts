@@ -9,6 +9,7 @@ export const dedupe = ledger.table(
     orgId: orgId(),
     sourceId: text("source_id").notNull(),
     key: text("key").notNull(),
+    deliveryId: text("delivery_id").notNull(),
     seenAt: instant("seen_at").notNull(),
   },
   (table) => [

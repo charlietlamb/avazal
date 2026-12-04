@@ -1,0 +1,109 @@
+import { Listener } from "@avazal/db-client/listener";
+import {
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Queue,
+  Schedule,
+  Schema,
+} from "effect";
+import type { StoreUnavailable } from "../schema/errors";
+import { SourceAdapters, SourceKind } from "../sources/source-adapters";
+import { EventStore } from "../store/event-store";
+import { mapDelivery } from "./map-delivery";
+import { DELIVERY_CHANNEL } from "./store/delivery-repository";
+import { type Claimed, IntakeStore } from "./store/intake-store";
+
+const CLAIM_BATCH = 25;
+const SWEEP_EVERY = Duration.seconds(30);
+const isKind = Schema.is(SourceKind);
+
+export class MapJob extends Context.Tag("@avazal/ledger/MapJob")<
+  MapJob,
+  {
+    readonly runOnce: Effect.Effect<number, StoreUnavailable>;
+    readonly run: Effect.Effect<never, never, never>;
+  }
+>() {}
+
+export const MapJobLive = Layer.effect(
+  MapJob,
+  Effect.gen(function* () {
+    const store = yield* IntakeStore;
+    const events = yield* EventStore;
+    const adapters = yield* SourceAdapters;
+    const listener = yield* Listener;
+
+    const process = (claimed: Claimed) =>
+      store.source(claimed.row.org_id, claimed.row.source_id).pipe(
+        Effect.flatMap(
+          Option.match({
+            onNone: () =>
+              Effect.succeed({
+                state: "failed" as const,
+                reason: "source_disabled" as const,
+                eventIds: [],
+              }),
+            onSome: (source) =>
+              isKind(source.kind)
+                ? mapDelivery(
+                    { adapter: adapters[source.kind], events, source, store },
+                    claimed
+                  )
+                : Effect.succeed({
+                    state: "failed" as const,
+                    reason: "mapping" as const,
+                    eventIds: [],
+                  }),
+          })
+        ),
+        Effect.flatMap((finished) => store.finish(claimed, finished)),
+        Effect.annotateLogs({
+          deliveryId: claimed.row.id,
+          sourceId: claimed.row.source_id,
+        }),
+        Effect.withSpan("MapJob.process", {
+          attributes: { orgId: claimed.row.org_id },
+        })
+      );
+
+    const runOnce = store.claim(CLAIM_BATCH).pipe(
+      Effect.flatMap((claimed) =>
+        Effect.as(
+          Effect.forEach(claimed, process, { discard: true }),
+          claimed.length
+        )
+      ),
+      Effect.withSpan("MapJob.runOnce")
+    );
+
+    const drain = runOnce.pipe(
+      Effect.repeat({ while: (claimed) => claimed === CLAIM_BATCH }),
+      Effect.catchAll((error) =>
+        Effect.logWarning("map job pass failed", error)
+      )
+    );
+
+    const run = Effect.scoped(
+      Effect.gen(function* () {
+        const wakes = yield* Queue.sliding<void>(1);
+        yield* listener.listen({
+          channels: [DELIVERY_CHANNEL],
+          onNotification: () => Queue.unsafeOffer(wakes, undefined),
+          onReconnect: Queue.offer(wakes, undefined),
+        });
+        yield* Effect.forkScoped(
+          Effect.repeat(
+            Queue.offer(wakes, undefined),
+            Schedule.spaced(SWEEP_EVERY)
+          )
+        );
+        return yield* Effect.forever(Effect.zipRight(Queue.take(wakes), drain));
+      })
+    ).pipe(Effect.withSpan("MapJob.run"));
+
+    return MapJob.of({ runOnce, run });
+  })
+);

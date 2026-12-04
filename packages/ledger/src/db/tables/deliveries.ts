@@ -16,6 +16,7 @@ export const deliveries = ledger.table(
     generation: integer("generation"),
     payload: bytea("payload"),
     reason: text("reason"),
+    eventIds: text("event_ids").array(),
     receivedAt: instant("received_at").notNull(),
     ...lease(),
   },

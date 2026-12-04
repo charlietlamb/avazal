@@ -12,6 +12,7 @@ const ALLOWED = [
   /^packages\/crypto\//,
   /^packages\/db\/src\/keys\//,
   /^packages\/ledger\/src\/store\/(event-body|prepare-event|search-keys|store-methods)\.ts$/,
+  /^packages\/ledger\/src\/intake\/store\/(delivery-payload|source-repository)\.ts$/,
   /^apps\/server\/src\/(app\.ts|layers\/|keys\/repositories\/|repositories\/)/,
 ];
 

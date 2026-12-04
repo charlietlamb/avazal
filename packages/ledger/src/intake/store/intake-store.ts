@@ -1,0 +1,50 @@
+import { Context, type Effect, type Option } from "effect";
+import type { StoreUnavailable } from "../../schema/errors";
+import type { OrganizationId, SourceId } from "../../schema/ids";
+import type { DoorResult, NewDelivery, StoredPayload } from "../delivery";
+import type { SourceQuotaReached } from "../intake-errors";
+import type { ClaimedRow, Finished, Output } from "./delivery-claims";
+import type { NewSource, SourceRecord } from "./source-record";
+
+export interface Claimed {
+  readonly payload: Option.Option<StoredPayload>;
+  readonly row: ClaimedRow;
+  readonly token: string;
+}
+
+export class IntakeStore extends Context.Tag("@avazal/ledger/IntakeStore")<
+  IntakeStore,
+  {
+    readonly locate: (
+      sourceId: string
+    ) => Effect.Effect<Option.Option<OrganizationId>, StoreUnavailable>;
+    readonly source: (
+      orgId: string,
+      sourceId: string
+    ) => Effect.Effect<Option.Option<SourceRecord>, StoreUnavailable>;
+    readonly createSource: (
+      orgId: string,
+      source: NewSource
+    ) => Effect.Effect<SourceId, StoreUnavailable | SourceQuotaReached>;
+    readonly store: (
+      orgId: string,
+      delivery: NewDelivery
+    ) => Effect.Effect<DoorResult, StoreUnavailable>;
+    readonly claim: (
+      limit: number
+    ) => Effect.Effect<readonly Claimed[], StoreUnavailable>;
+    readonly finish: (
+      claimed: Claimed,
+      finished: Finished
+    ) => Effect.Effect<void, StoreUnavailable>;
+    readonly slots: (
+      orgId: string,
+      deliveryId: string
+    ) => Effect.Effect<ReadonlyMap<string, string>, StoreUnavailable>;
+    readonly record: (
+      orgId: string,
+      deliveryId: string,
+      outputs: readonly Output[]
+    ) => Effect.Effect<void, StoreUnavailable>;
+  }
+>() {}
