@@ -1,0 +1,72 @@
+import { threadRootOf } from "../../src/links/structural";
+import { makeRegressionCorpus } from "./corpora/synthetic/regression";
+import { makeScenarioCorpus } from "./corpora/synthetic/scenarios";
+import { worldOf } from "./corpus";
+import { isSlack } from "./paired-context";
+import { edgeKey } from "./truth";
+
+export const pairedSuite = (split: "dev" | "test") => {
+  const regression = makeRegressionCorpus(split);
+  const scenarios = makeScenarioCorpus(split);
+  const regressionOrgs = new Set(regression.events.map(({ orgId }) => orgId));
+  const delayByOrg = new Map(
+    regression.events.flatMap(({ input, orgId }) => {
+      const exposure = regression.exposedAt.get(input.subject);
+      return exposure
+        ? [
+            [
+              orgId,
+              (Date.parse(input.occurredAt) - Date.parse(exposure)) / 3_600_000,
+            ] as const,
+          ]
+        : [];
+    })
+  );
+  const world = worldOf({
+    ...scenarios,
+    events: [...regression.events, ...scenarios.events],
+    links: [...regression.links, ...scenarios.links],
+    shared: [...regression.shared, ...scenarios.shared],
+    people: [...regression.people, ...scenarios.people],
+    workItems: [
+      ...regression.workItems.map((item) => ({
+        ...item,
+        category: `regression +${delayByOrg.get(item.orgId)}h`,
+      })),
+      ...scenarios.workItems,
+    ],
+  });
+  const messages = world.inputs.filter(
+    (input) =>
+      isSlack(input) &&
+      input.data?.benchContextOnly !== true &&
+      (!regressionOrgs.has(input.organizationId) ||
+        threadRootOf(input) === input.subject)
+  );
+  const links = world.truth.links
+    .filter(
+      ({ fromSubject, cls }) =>
+        !(
+          regressionOrgs.has(
+            world.inputs.find(({ subject }) => subject === fromSubject)
+              ?.organizationId ?? ""
+          ) && cls === "pr→pr"
+        )
+    )
+    .map((link) => ({ ...link, source: link.fromSubject }));
+  const edges = new Set(
+    links.map(({ source, rel, to }) => edgeKey(source, rel, to))
+  );
+  return {
+    messages,
+    world: {
+      ...world,
+      truth: {
+        ...world.truth,
+        links,
+        edge: (source: string, rel: string, target: string) =>
+          edges.has(edgeKey(source, rel, target)),
+      },
+    },
+  };
+};

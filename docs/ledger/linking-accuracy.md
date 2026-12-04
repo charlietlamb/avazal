@@ -321,3 +321,56 @@ What this work tested from the list (results in [Attempt ledger](#attempt-ledger
 - No source reports 97%+ precision on a hard linking task. The best published Jev-style numbers are 95.7% at 73% coverage (verification) and 93% at 47% coverage (classification). Expect auto-accept to be reachable only for classes with deterministic evidence, and for the judge to earn "suggest, ranked" status elsewhere.
 - Because the gate needs a lower bound of 0.97, a class at true precision 0.99 needs about 200 links with at most one error. A class at 0.98 needs far more. Size the held-out set from this table, not from convenience.
 - Jev is a screening judge. Rank gains (1, 2, 5) and calibration (3, 12) are likely to matter more than any prompt tweak.
+
+## Paired generic-judge benchmark
+
+This bench tests the retrieval and judge proposals from plan §§5–6 without
+changing production linking or the §17 launch gate. Dev and held-out fixtures
+are separate synthetic organizations, texts, and identifiers. Each judge sees
+the same ordered shortlist. For Slack, retrieval uses the organization's
+events as of the focal message; it can use earlier thread messages, but the
+lone-message judge sees only the focal text. The context arm also sees up to
+eight earlier thread, channel or same-author messages from the last day.
+Context-only messages are never scored as focal messages. This isolates the
+effect of judge input given a shortlist; it does not compare contextual and
+non-contextual retrieval.
+
+Exact targets require the right directed endpoints. Exact edges also require
+the right relation. The work-item score projects targets onto uniquely
+labelled items and counts each source–item pair once; it does not measure
+work-item discovery. The cue baseline accepts unhedged mentions on that
+shortlist; its 0/1 output is not calibrated model confidence. Unsupported
+targets stay in the scenario denominators instead of becoming negatives.
+Synthetic regression follow-up PR references are provenance controls, not
+Slack-link labels. In GitHub history, [#919](https://github.com/charlietlamb/avazal/pull/919)
+explicitly describes a regression introduced by [#890](https://github.com/charlietlamb/avazal/pull/890);
+only that provenance informed the fixture shape. These repository references
+are not a workspace export; no Avazal workspace MCP integration was attached.
+
+### Paired attempt ledger
+
+| Change | Evidence | Result |
+|---|---|---|
+| Score exact work-item projections from historical receipts | Receipt-derived | Confirm two-key work-item precision 96.63–97.44%, recall 50.99–67.50%, and lower bound 95.54–96.60%; exact-target precision 72.70%, recall 50.37%. Hard two-key work-item precision 90.48–92.67%, recall 61.57–81.94%, lower bound 85.51–88.77%; exact-target precision 68.75%, recall 61.11%. Missing correct-pick identities prevent point estimates on these splits. |
+| Compare exact edges to targets on Avazal history | Receipt-derived | Of 26 suggested picks, zero match the stored relation and 12 match the target and reference group (12/91 groups recovered). These reference groups are not membership labels. |
+| Add identifier-free post-deploy regressions and graph expansion | Measured, shortlist only | Hybrid plus neighbors retrieves 3/4 dev and 4/4 test exact PRs, versus 2/4 and 0/4 for lexical/people. Test PR recall is 1/1 in each +1h, +8h, +28h and +72h slice. The 24-hour window controls graph expansion, not the existing lexical/embedding windows. |
+| Add workflow and prior-thread, channel, and author scenarios | Measured, shortlist and cues only | The held-out as-of shortlist recovered 15/19 ID-free Slack targets. Cues recovered none; they recovered all 8 ID-bearing targets with one false pick. These are synthetic, small-sample results. |
+| Compare generic Nouls + relation Choice and per-class pairwise judge | Unmeasured | No sanctioned key in the sandbox and no raw response cache. The configured Infisical E2E login succeeded, but the read-only exact-name lookup for `TYPESAFE_API_KEY` returned HTTP 404. No Jev calls, incremental spend, Platt ECE, p95, or held-out gate attempt. |
+| Append raw conversation history; compare model-written summaries and HyDE | Unmeasured | Raw-history judge arm is wired but not run; summaries and HyDE were skipped because generator keys were absent. |
+| Send ID-free Slack links to review and score the exact event separately | Inferred recommendation | Evaluate work-item suggestions first, abstain on a specific PR/ticket when evidence does not resolve sibling candidates, and keep auto-accept off. Each producer/rule needs at least 200 held-out labels and a one-sided 95% Clopper–Pearson precision lower bound of at least 0.97. |
+
+Run from the repo root:
+
+```sh
+bun packages/ledger/bench/linking/work-item-rescore.ts --receipt-only
+bun --cwd packages/ledger eval:linking:regression test --semantic
+bun --cwd packages/ledger eval:linking:paired cue test
+```
+
+The commands print per-rule and scenario denominators, shortlist recall and
+available metrics. Use `dev` in place of `test` for the offline dev comparison.
+With the sanctioned Jev key, run `eval:linking:paired dev` to freeze bars and
+Platt fits, then `eval:linking:paired gate` once. The gate records its start and
+outcome in the gated-run ledger. A missing dev bar or too few held-out labels
+does not pass. Model call latency and spend are not estimates of full pipeline
+latency or production cost.

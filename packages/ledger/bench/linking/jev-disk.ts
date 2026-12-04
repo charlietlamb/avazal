@@ -21,8 +21,9 @@ const entriesOf = (path: string) =>
     .filter(Boolean)
     .map((line) => JSON.parse(line) as Entry);
 
-export const cacheSpend = (dir: string) =>
+export const cacheSpend = (dir: string, include = (_name: string) => true) =>
   (existsSync(dir) ? readdirSync(dir) : [])
+    .filter(include)
     .flatMap((name) => entriesOf(join(dir, name)))
     .reduce(
       (sum, entry) => ({
