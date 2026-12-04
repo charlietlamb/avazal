@@ -59,7 +59,7 @@ const ASSET = /\.[a-z0-9]+$/i;
 
 const TRAILING_SLASHES = /\/+$/;
 
-const SIGN_IN_ERROR_PARAM = "error";
+export const SIGN_IN_ERROR_PARAM = "error";
 
 const underRoot = (path: string, root: string) =>
   path === root || path.startsWith(`${root}/`);

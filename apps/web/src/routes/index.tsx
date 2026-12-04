@@ -13,7 +13,12 @@ export const Route = createFileRoute("/")({
     }
     const { session } = await currentSession();
     if (desktop !== null || session !== "signedOut") {
-      throw redirect({ to: "/w", replace: true });
+      throw redirect({
+        to: "/w",
+        search: location.search,
+        hash: location.hash,
+        replace: true,
+      });
     }
   },
   component: Landing,

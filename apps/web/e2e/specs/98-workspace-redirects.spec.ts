@@ -114,25 +114,44 @@ test("an old link keeps its query and hash on the way to /w", async ({
   );
 });
 
-const SIGN_IN_ERROR = "/?error=state_mismatch&thread=t1";
-
-const showsSignInError = async (page: Page) => {
-  await page.goto(SIGN_IN_ERROR);
-  await expect(
+const showsSignInError = (page: Page) =>
+  expect(
     toasts(page).filter({ hasText: "Google sign-in didn't finish" })
   ).toBeVisible();
-};
 
-test("a sign-in error at / shows on the landing page whatever else the query carries", async ({
-  page,
-}) => {
-  await showsSignInError(page);
-  await expect(page).toHaveURL(AT_ROOT);
-});
+const settlesAt = (page: Page, pathname: string, search: string, hash = "") =>
+  expect(page).toHaveURL(
+    (url) =>
+      url.pathname === pathname && url.search === search && url.hash === hash
+  );
 
-test("a sign-in error at / still shows for a signed-in visitor", async ({
-  page,
-}) => {
-  await signInWithTestOrg(page);
-  await showsSignInError(page);
-});
+for (const signedIn of [false, true]) {
+  test.describe(signedIn ? "signed in" : "signed out", () => {
+    test.beforeEach(async ({ page }) => {
+      if (signedIn) {
+        await signInWithTestOrg(page);
+      }
+    });
+
+    test("a sign-in error at / shows, then only the error param is dropped", async ({
+      page,
+    }) => {
+      await page.goto("/?error=state_mismatch&thread=t1#day");
+      await showsSignInError(page);
+      await settlesAt(page, "/w", "?thread=t1", "#day");
+    });
+
+    test("a sign-in error with no other state settles on the right home", async ({
+      page,
+    }) => {
+      await page.goto("/?error=state_mismatch");
+      await showsSignInError(page);
+      await settlesAt(page, signedIn ? "/w" : "/", "");
+    });
+
+    test("an old settings link keeps its query and hash", async ({ page }) => {
+      await page.goto("/settings/?x=1#day");
+      await settlesAt(page, "/w/settings/profile", "?x=1", "#day");
+    });
+  });
+}
