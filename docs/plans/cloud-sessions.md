@@ -1,6 +1,6 @@
 # Cloud sessions: start Claude, Codex, Cursor, Devin, Capy and Hoplite from Avazal
 
-Status: C0 and C1 built, 2026-11-29. This is the one plan for how Avazal connects to coding agents and starts their sessions. It supersedes [agent-subscriptions.md](agent-subscriptions.md) in full, the connections design in [ambient-backend.md](ambient-backend.md#connections), and the Codex sandbox and "This Mac" lanes in [agents.md](agents.md). Those documents now point here.
+Status: Original plan and C0 test results dated 2026-11-29. Unless explicitly tied to current source, vendor observations, interfaces and phases below record that plan, not current capabilities or a shipping checklist. Use the [route table](../../packages/schema/src/agents/runs/routes.ts) for current capabilities. This plan superseded the unshipped agent-subscriptions proposal in full on 2026-11-29, the connections design in [ambient-backend.md](ambient-backend.md#connections), and the Codex sandbox and "This Mac" lanes in [agents.md](agents.md). The remaining plans now point here. The unshipped subscription proposal’s details are now in [vendor access](#what-each-vendor-allows-checked-2026-11-29), [routes](#routes-and-capabilities-packagesschemasrcagentsrunsroutests), [connection ownership](#connections-packagesagentssrcrepositoriesconnectionsts), [This Mac](#this-mac-appsdesktopsrcmainagents), [storage](#storage) and [designs](#designs).
 
 ## Goal
 
@@ -15,11 +15,11 @@ A member picks an agent and a repo in the composer and presses Start. A session 
 | Cursor | Cloud Agents API v1 with a user key (built) | Already their plan. Its OAuth apps don't offer "Run Cloud Agents" as a scope ([OAuth](https://cursor.com/docs/security/oauth-applications)) | Key |
 | Devin | v3 with a personal access token (`cog_`), which acts as the user (built) | Already their plan | Key |
 | Capy | API key (built) | Already their plan | Key |
-| Hoplite | New. `POST /api/threads`, `POST /api/threads/{id}/messages` and the event stream, with a `hop_` key or **OAuth** (protected-resource metadata at `api.hoplite.sh/.well-known/oauth-protected-resource/mcp`, refresh tokens) | Already their plan | Key or OAuth tokens |
+| Hoplite | REST and event streaming with a `hop_` key; MCP with event polling for **OAuth** (protected-resource metadata at `api.hoplite.sh/.well-known/oauth-protected-resource/mcp`, refresh tokens) | Already their plan | Key or OAuth tokens |
 
 Anthropic forbids collecting, storing or passing along Claude.ai credentials ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)). The Sign in with ChatGPT terms require plan tokens to stay local and under the user's control ([terms](https://openai.com/policies/sign-in-with-chatgpt-terms/)). So Claude and Codex plans are reached only through a routine or the user's own CLI, and neither gets an OAuth button. Hoplite is the one OAuth connect flow, and Cursor joins it if it adds the scope.
 
-Two rules follow from those terms and hold for every route that uses a plan: we never read a token file (`~/.claude`, `~/.codex`), and only the connection's owner can start a run on it.
+Never read a local CLI token file (`~/.claude`, `~/.codex`). [Routine and linked-device access](../../packages/schema/src/agents/connections/access.ts) are owner-only; API keys and Hoplite OAuth can be shared.
 
 ## The model
 
@@ -73,29 +73,15 @@ export const Connection = Schema.Struct({
 
 ### Routes and capabilities (`packages/schema/src/agents/runs/routes.ts`)
 
-`Capabilities.transport` becomes `stream | poll | push | link`. `push` means events arrive from outside the watcher (the desktop, or Slack for mirrored threads). `link` means we hold only an id and URL, and the PR the session opens is the result. `delivery` may be empty.
+The checked-in [`ROUTES` table](../../packages/schema/src/agents/runs/routes.ts) is authoritative for transport and follow-up delivery. A route may use `stream`, `poll`, `push` (events arrive from outside the watcher), or `link` (the run links out to the vendor session). Transport and delivery are independent: Claude’s device route is link-only for run progress but queues follow-ups through the desktop CLI. The Claude routine can start a run but cannot send a follow-up.
 
-```ts
-export const ROUTES = {
-  claude: { device: link([]), routine: link([]), key: stream(["queue", "interrupt"]), mirror: push(["queue"]) },
-  codex: { device: push([]), key: stream(["steer", "interrupt"]), mirror: push(["queue"]) },
-  hoplite: { oauth: stream(["steer", "queue"]), key: stream(["steer", "queue"]) },
-  cursor: { key: stream(["queue", "steer"]) },
-  devin: { key: poll(["steer"]) },
-  capy: { key: stream(["steer", "queue", "interrupt"]) },
-  fake: { key: stream(["steer", "queue"]) },
-} satisfies Record<HarnessId, Partial<Record<AccessKind, Capabilities>>>;
-
-export const routeOf = (harness: HarnessId, access: AccessKind) => Option.fromNullable(ROUTES[harness][access]);
-export const routesOf = (harness: HarnessId) => Object.keys(ROUTES[harness]).filter((access) => access !== "mirror");
-export const PERSONAL_ONLY: ReadonlySet<AccessKind> = new Set(["routine", "device"]);
-```
-
-Claude's device follow-up (`claude -p … --cloud <id>`) is a desktop command, not a live delivery, so it shows as "Open in Claude" until C0 proves the round trip. Entry order is the order the connect dialog lists routes, best first. `RunView` gains `access: RunAccess`, so the web reads `routeOf(run.harness, run.access)` and no component branches on a vendor or on `credentialId === null`.
+Use `routeOf(run.harness, run.access)` for capabilities and `routesOf(harness)` for connect options in their declared order. Keep provider-specific behavior out of components.
 
 UI copy is keyed by access, not by vendor. `ROUTE_COPY: Record<Exclude<AccessKind, "mirror">, (harness: HarnessInfo, provider: ProviderInfo) => RouteCopy>` gives "Use your {plan} plan on this Mac", "Connect a routine", "Connect with OAuth" and "{provider} API key". The picker badge comes from `Access`: "your plan · {deviceName}" with the device's online dot, "routine", the OAuth principal, and "API key {hint}", prefixed "Shared ·" when shared.
 
 ### Harness port (`packages/agents/src/harness/`)
+
+The original design used the following port sketches. See [the harness types](../../packages/agents/src/harness/harness.ts) and [the current client builder](../../packages/agents/src/harness/client-of.ts) for the implemented interfaces.
 
 A vendor implements one client over a token, and the access kind supplies the token. Key and OAuth routes share it, so a vendor never knows which one it got.
 
@@ -126,11 +112,11 @@ export const clientOf = (harness: Harness, opened: Opened) =>
 | Builder | File | Does |
 | --- | --- | --- |
 | `httpOf` | `harness/client-of.ts` | `harness.http(token)`. Fails `RouteUnsupported` when a harness has no HTTP client |
-| `routineClient` | `harness/routine/routine-client.ts` | `start` fires and returns `claude_code_session_id` and its URL. `probe` checks the URL shape, because firing would start a run. Moves `apps/server/src/change-requests/routine-client.ts` here, and change requests call it |
-| `deviceClient` | `harness/device/device-client.ts` | `start`, `send` and `cancel` insert into `agent_device_commands` and wait for the desktop's `done`. `probe` reads the device row |
-| `mirrorClient` | `harness/mirror/mirror-client.ts` | `send` is `replies.ask`, the Slack @-mention path that `RunControl.live` special-cases today |
+| `routineRoute` | [`harness/claude/routine-route.ts`](../../packages/agents/src/harness/claude/routine-route.ts) | `start` fires and returns `claude_code_session_id` and its URL. `probe` checks the URL shape, because firing would start a run. The original plan reused the old change-request client; [change requests](../runbooks/change-requests.md) now use Hoplite and do not call a routine. |
+| `deviceClient` | [`harness/device/device-client.ts`](../../packages/agents/src/harness/device/device-client.ts) | In the current client, `start` and `send` return after enqueueing. `start` initially returns the command ID with no URL; `send` refuses a session that has not started. `cancel` only withdraws an unclaimed start command, not a running cloud session. `probe` checks the saved CLI sign-in status on the device row. |
+| `mirrorClient` | `harness/mirror/mirror-client.ts` | The original design routed `send` through `replies.ask`, the Slack @-mention path. |
 
-New vendor files are `harness/codex/codex.ts` and `codex-events.ts` (Agents API sessions, `events.stream`, cancel), and `harness/hoplite/hoplite.ts` and `hoplite-events.ts`.
+See [Codex’s Agents API client](../../packages/agents/src/harness/codex/codex-agents.ts) and [Hoplite’s harness](../../packages/agents/src/harness/hoplite/hoplite.ts) for the implemented vendor clients.
 
 ### Connections (`packages/agents/src/repositories/connections.ts`)
 
@@ -189,36 +175,30 @@ That removes both `isMirrored` branches (`run-watcher.ts` `begin`, `run-control.
 
 ### This Mac (`apps/desktop/src/main/agents/`)
 
-The device is shared by two kinds of command. **Cloud** commands start the vendor's cloud session from the user's own CLI, which this plan builds. **Local** commands run ambient's hosted-loop packet through the same CLI on the Mac (ambient-backend PR 6, its `SPAWN` table). Both use the same registration, command queue and detection.
+The implemented **Cloud** commands start the vendor's cloud session from the user's own CLI. The plan also proposed **Local** commands for ambient's hosted-loop packets over the same device registration, queue and detection (see `SPAWN` in the [local runtime plan](ambient-backend.md#runtimes)). That is a separate design, not a capability of the current device coding route. The old subscription proposal to run `claude -p` or `codex app-server` in a worktree for coding sessions was superseded and never shipped.
 
 | File | Does |
 | --- | --- |
-| `detect.ts` | `claude auth status --json` and `codex login status`. Reads nothing under `~/.claude` or `~/.codex`. Lists git checkouts with GitHub remotes as targets |
-| `device.ts` | `PUT /v1/agents/devices/:id`, the commands SSE with backoff, re-detects on focus and every 10 minutes. A CLI that reports signed out marks its connection `broken` |
-| `dispatch.ts` | Turns a command into argv for the user's own binary and parses the session id and URL from its output (golden fixtures) |
-
-```ts
-export const CLOUD_ARGV = {
-  claude: { start: ({ prompt }) => ["--cloud", prompt], send: (id, text) => ["-p", text, "--cloud", id] },
-  codex: { start: ({ prompt, target, branch }) => ["cloud", "exec", "--env", target, "--branch", branch, prompt], status: (id) => ["cloud", "status", id] },
-} satisfies Record<DeviceCli, CloudArgv>;
-```
+| [`detect.ts`](../../apps/desktop/src/main/agents/detect.ts) | Runs `claude auth status --json` and `codex login status` without reading token files. Offers GitHub `owner/repo` names from local checkouts. |
+| [`device.ts`](../../apps/desktop/src/main/agents/device.ts) | Registers with `PUT /v1/agents/devices/:deviceId`, receives queued commands over SSE, and re-detects on focus and every 10 minutes. Reports command results separately from run events. |
+| [`dispatch.ts`](../../apps/desktop/src/main/agents/dispatch.ts) | Runs the user's installed CLI and parses its output. Codex starts with `codex cloud exec --env <owner/repo> --branch <branch> <task>` and polls `codex cloud status`; desktop dispatch passes the detected repository name, not an environment ID pasted by the user. |
 
 `claude --cloud` clones the checkout's GitHub remote at its current branch, so dispatch runs it in a throwaway `git worktree add --detach origin/<default>`. The Mac must be online to start and to send, but the session keeps running in the vendor's cloud while it sleeps. Only the user's installed binary is spawned, never the `@anthropic-ai/claude-agent-sdk` copy in `node_modules`.
 
-Server side, from agent-subscriptions D1, unchanged:
+Current server-side device contract (the equivalent of D1 from the superseded proposal):
 
-- `agent_devices (id, organization_id, owner_user_id, name, last_seen_at)` and `agent_device_commands (id, device_id, run_id, kind, payload sealed, claimed_at, done_at)`.
-- `DevicesApi` (`packages/schema/src/agents/runs/devices-api.ts`), member-cookie auth, `"internal"` for agent keys: `PUT /v1/agents/devices/:deviceId`, `GET …/commands` (SSE, claims unclaimed commands on connect), `POST …/commands/:commandId/done`, and `POST …/runs/:runId/events`, which checks the run belongs to this device's connection, then `RunStore.append` and `replies.refresh`.
-- A command still unclaimed after 24 hours fails the run with "Your Mac didn't come online."
+- [Migration `0109_agent_devices.sql`](../../packages/db/drizzle/0109_agent_devices.sql) adds the device and command tables, with a sealed command payload and separate claim and completion timestamps.
+- [`AgentDevicesApi`](../../packages/schema/src/api/agents/devices.ts) defines list, registration, command SSE, command completion and run-event reporting. The [service](../../packages/agents/src/services/device-runs.ts) checks device ownership and only accepts run events for runs driven by that device.
+- When registration reports that a previously linked CLI is signed out, the [device repository](../../packages/agents/src/repositories/devices.ts) marks its connection broken.
+- The expiry sweep removes commands still unclaimed after 24 hours and fails the associated run, if any, with “Your Mac didn't come online.”
 
 ### Storage
 
-One migration in C1, taking the next free number:
+The original migration plan was:
 
 - `agent_credentials` → `agent_connections`. `harness` → `provider`. New `access_kind`, `is_default` (partial unique per org and provider), and `device_id` (FK to `agent_devices`). `secret` becomes nullable and holds the sealed `Secret`. Checks: `(access_kind = 'device') = (secret IS NULL)`, `(access_kind = 'device') = (device_id IS NOT NULL)`, and `access_kind IN ('routine', 'device')` implies `NOT shared`, so personal-only holds in the database too.
 - On `agent_runs`: `credential_id` → `connection_id`, plus `access` and `connection_label`, indexed `(organization_id, access, created_at)`. Ambient PR 4 adds `identity_id`, `own_tools`, `cost_micros` and `ended_at`.
-- New `agent_oauth_states`. C5 adds `agent_devices` and `agent_device_commands`.
+- New `agent_oauth_states`. C5 proposed `agent_devices` and `agent_device_commands`, which landed in the device migration linked above.
 
 Existing rows migrate as `access_kind = 'key'`, with `provider` from `HARNESS_INFO[harness].provider`.
 
@@ -238,7 +218,7 @@ Paper "Charlie 2", page "Avazal run". Paper first, then `docs/design/agents-spec
 
 ## Phases
 
-Each phase is one PR, merged when checks are green.
+The original proposal split work into the following phases. Verify implementations and test coverage in source rather than inferring status from this table.
 
 | Phase | Builds | Done when |
 | --- | --- | --- |
@@ -246,7 +226,7 @@ Each phase is one PR, merged when checks are green.
 | C1 · Model ✓ | `PROVIDERS`, `ROUTES`, `Access`, `Secret`, migration `0107_agent_connections`, `Connections` replacing `HarnessKeys` at every call site, `clientOf` with key and OAuth tokens, `mirrorClient`, `TokenSource` in `vendorHttp`, `RunView.access`. Deletes `isMirrored`, `deliveriesOf`, `MIRRORED`, `KEY_HARNESSES`, `recogniseKey` and `HARNESS_INFO[*].key`. Each later phase adds the columns, errors and copy it first uses: `ROUTE_COPY` and `is_default` in C6, `agent_oauth_states` and the Hoplite provider in C3, the `Routine` secret in C4, and `device_id` with the nullable secret in C5 | Existing rows read as `Key`, and every agents, ambient and web test passes unchanged |
 | C2 · Codex key | `codex.http` on the Agents API | A Codex run from the composer streams steps, takes a follow-up, cancels and opens a PR |
 | C3 · Hoplite ✓ | `hoplite` harness and provider, `OAuthFlows`, `oauth-token.ts` | Connect with OAuth, the token refreshes under `TestClock`, rotation and `invalid_grant` work against a fake server, and a run streams and takes follow-ups |
-| C4 · Claude routine | `routineClient`, `PasteRoutine`, `SessionLinks`. Change requests use `routineClient` | A fire returns a session URL, and the PR it opens fills the run card |
+| C4 · Claude routine | `routineClient`, `PasteRoutine`, `SessionLinks`. This is for personal Claude runs; [change requests](../runbooks/change-requests.md) moved from a Claude routine to a dedicated Hoplite project | A fire returns a session URL, and the PR it opens fills the run card |
 | C5 · This Mac | Devices tables and `DevicesApi`, `deviceClient`, `LinkDevice`, desktop `detect`, `device` and `dispatch` | `claude --cloud` and `codex cloud exec` start from the composer on a linked Mac, and Codex shows status |
 | C6 · UI | A2, A3, A6 and A8 in code | `/dev/agents` screenshots in light and dark, no layout shift |
 
@@ -281,7 +261,7 @@ Run from a cloud session against the real vendors with the Infisical `prod` secr
 | Item | Default |
 | --- | --- |
 | Hoplite OAuth on REST | Decided in C3: OAuth tokens go through MCP `hoplite_call_api`, keys through REST. Live, DCR at `/oauth2/register` returns a client and authorize redirects to `hoplite.sh/login`, so a consented token needs a person. A non-key bearer on `/api/projects` gets `401 auth_required` with no `WWW-Authenticate`, and the OpenAPI lists only `hop_` keys for REST, while `/mcp` answers `Use an OAuth access token or a Hoplite API key` with `resource_metadata`. Events poll `GET /api/events` on OAuth and stream SSE on a key |
-| Codex environment ids | No CLI lists them yet ([openai/codex#24777](https://github.com/openai/codex/issues/24777)). The user pastes the env id from chatgpt.com/codex once per target |
-| Agents API repo access | Mint a GitHub App installation token per run and clone through the hosted environment's `env`. C0 confirms |
+| Codex environment ids | Historical proposal: paste the environment ID from chatgpt.com/codex once per target ([openai/codex#24777](https://github.com/openai/codex/issues/24777)). The [shipped device path](#this-mac-appsdesktopsrcmainagents) passes the detected GitHub repository instead. |
+| Agents API repo access | Mint a GitHub App installation token per run and clone through the hosted environment's `env`. Not tested in C0. |
 | Routine `/fire` is a research preview | Behind the `experimental-cc-routine-2026-04-01` header, and the key route stays |
 | Anthropic reading desktop dispatch as intermediating | The binary is unmodified, run as the user, with their own sign-in and usage. Get written confirmation before public launch |
