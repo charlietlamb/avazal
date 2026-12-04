@@ -9,7 +9,6 @@ import {
 import { Config, Effect, Schema } from "effect";
 import type { LinkJudge } from "../../src/links/judge";
 import { releaseLock, tryLock } from "./arena/file-lock";
-import { newRunId } from "./arena/run-id";
 import {
   JEV_CACHE as CACHE,
   ARENA_JUDGE as JUDGE,
@@ -17,6 +16,7 @@ import {
   GATED_RUNS as logPath,
   runSpend,
 } from "./arena/jev";
+import { newRunId } from "./arena/run-id";
 import { comparisonArms } from "./paired-judge";
 import type { ArmConfig } from "./paired-results";
 import prior from "./results/jev-spend.json";

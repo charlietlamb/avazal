@@ -1,30 +1,37 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { orgId } from "../../fixtures/fixture-event";
 import { corpusNamed } from "../corpora";
+import { syntheticCorpus } from "../corpora/synthetic/corpus";
 import { makeHoldoutScenarioCorpus } from "../corpora/synthetic/holdout-scenarios";
 import { orgNumber, SPLITS } from "../corpora/synthetic/splits";
 import { buildConfirm, GENERATOR_VERSION } from "./build";
 import { loadConfirm } from "./index";
+import { CONFIRM_OPT_IN, confirmOptedIn } from "./opt-in";
 import { corpusHash, relationCounts } from "./seal";
 import seal from "./seal.json";
 
-const corpus = buildConfirm();
+const SEALED_LITERAL = /["']sealed["']/u;
+const MAIN_RELATIONS = ["discusses", "implements", "touches", "refs"];
 const sealedOrgs = new Set(
   SPLITS.sealed.names.map((_, index) => orgId(orgNumber("sealed", index)))
 );
+const sample = syntheticCorpus({ scale: 0.02 });
+const sampleSha = corpusHash(sample);
 const folders: string[] = [];
 const attemptsDir = () => {
   const folder = mkdtempSync(join(tmpdir(), "confirm-"));
   folders.push(folder);
   return folder;
 };
-const options = (dir: string, reason = "gate run") => ({
+const options = (dir: string) => ({
   unseal: true,
-  reason,
+  reason: "gate run",
   attemptsDir: dir,
+  build: () => sample,
+  sealSha256: sampleSha,
   head: "head",
   now: () => "2026-01-01T00:00:00.000Z",
   who: "tester",
@@ -36,72 +43,77 @@ afterEach(() => {
   }
 });
 
-describe("confirm seal", () => {
-  test("has at least 200 gold links for every main relation", () => {
-    const counts = relationCounts(corpus);
-    for (const rel of ["discusses", "implements", "touches", "refs"]) {
+describe("confirm seal without opening it", () => {
+  test("the committed seal records at least 200 gold links per main relation", () => {
+    expect(seal.generator).toBe(GENERATOR_VERSION);
+    const counts = seal.counts.relations as Record<string, number>;
+    for (const rel of MAIN_RELATIONS) {
       expect(counts[rel] ?? 0).toBeGreaterThanOrEqual(200);
     }
   });
 
-  test("matches the committed seal", () => {
-    expect(corpusHash(corpus)).toBe(seal.sha256);
-    expect(seal.generator).toBe(GENERATOR_VERSION);
-    expect(seal.counts.links).toBe(corpus.links.length);
-    expect(seal.counts.events).toBe(corpus.events.length);
-    expect(seal.counts.relations as Record<string, number>).toEqual(
-      relationCounts(corpus)
-    );
-    expect(buildConfirm()).toEqual(corpus);
-  });
-
   test("the hash covers people and actors", () => {
-    expect(corpusHash({ ...corpus, people: corpus.people.slice(1) })).not.toBe(
-      seal.sha256
+    expect(sample.people.length).toBeGreaterThan(0);
+    expect(sample.actors.length).toBeGreaterThan(0);
+    expect(corpusHash({ ...sample, people: sample.people.slice(1) })).not.toBe(
+      sampleSha
     );
-    expect(corpusHash({ ...corpus, actors: corpus.actors.slice(1) })).not.toBe(
-      seal.sha256
+    expect(corpusHash({ ...sample, actors: sample.actors.slice(1) })).not.toBe(
+      sampleSha
     );
   });
 
-  test("builds only fresh sealed organizations, never spent, dev, test or paired holdout ones", () => {
-    const orgs = new Set(corpus.events.map(({ orgId: id }) => id));
-    expect(orgs).toEqual(sealedOrgs);
+  test("sealed organizations are disjoint from spent, dev, test and paired holdout ones", () => {
     const used = (["dev", "test", "confirm"] as const).flatMap((split) =>
       SPLITS[split].names.map((_, index) => orgId(orgNumber(split, index)))
     );
-    expect(used.filter((id) => orgs.has(id))).toEqual([]);
+    expect(used.filter((id) => sealedOrgs.has(id))).toEqual([]);
     expect(
       makeHoldoutScenarioCorpus().events.filter(({ orgId: id }) =>
-        orgs.has(id)
+        sealedOrgs.has(id)
       )
     ).toEqual([]);
-    expect(corpus.workItems.every(({ orgId: id }) => orgs.has(id))).toBe(true);
   });
 
-  test.each([
-    "synthetic",
-    "confirm-spent",
-  ])("the %s corpus route never yields a sealed organization", async (name) => {
-    const opened = await corpusNamed(name);
+  test("the synthetic corpus route never yields a sealed organization", async () => {
+    const opened = await corpusNamed("synthetic");
     expect(opened.events.filter(({ orgId: id }) => sealedOrgs.has(id))).toEqual(
       []
     );
   });
 
+  test.if(!confirmOptedIn())(
+    `the spent confirm route refuses to load without ${CONFIRM_OPT_IN}=1`,
+    async () => {
+      await expect(corpusNamed("confirm-spent")).rejects.toThrow(
+        CONFIRM_OPT_IN
+      );
+    }
+  );
+
+  test.if(!confirmOptedIn())(
+    `building the sealed split refuses without ${CONFIRM_OPT_IN}=1`,
+    () => {
+      expect(() => buildConfirm()).toThrow(CONFIRM_OPT_IN);
+    }
+  );
+
   test("only confirm/build.ts generates the sealed split", async () => {
     const root = join(import.meta.dir, "..");
-    const allowed = new Set(["confirm/build.ts", "corpora/synthetic/splits.ts"]);
+    const allowed = new Set([
+      "confirm/build.ts",
+      "corpora/synthetic/splits.ts",
+    ]);
     const offenders: string[] = [];
     for await (const file of new Bun.Glob("**/*.ts").scan(root)) {
       if (
         allowed.has(file) ||
         file.endsWith(".test.ts") ||
-        relative(root, join(root, file)).startsWith("results/")
+        file.startsWith("results/")
       ) {
         continue;
       }
-      if (/["']sealed["']/u.test(readFileSync(join(root, file), "utf8"))) {
+      if (SEALED_LITERAL.test(readFileSync(join(root, file), "utf8"))) {
         offenders.push(file);
       }
     }
@@ -118,27 +130,44 @@ describe("confirm seal", () => {
     expect(tracked.exitCode).toBe(0);
   });
 
-  test("refuses without the unseal flag and writes nothing", () => {
+  test("refuses without the unseal flag or a reason and writes nothing", () => {
     const dir = attemptsDir();
-    expect(() => loadConfirm({ ...options(dir), unseal: false })).toThrow();
-    expect(() => loadConfirm({ ...options(dir), reason: " " })).toThrow();
+    let built = 0;
+    const counted = {
+      ...options(dir),
+      build: () => {
+        built += 1;
+        return sample;
+      },
+    };
+    expect(() => loadConfirm({ ...counted, unseal: false })).toThrow();
+    expect(() => loadConfirm({ ...counted, reason: " " })).toThrow();
+    expect(built).toBe(0);
+    expect(readdirSync(dir)).toEqual([]);
+  });
+
+  test("refuses a corpus that does not match the seal and writes nothing", () => {
+    const dir = attemptsDir();
+    expect(() => loadConfirm({ ...options(dir), sealSha256: "other" })).toThrow(
+      "does not match"
+    );
     expect(readdirSync(dir)).toEqual([]);
   });
 
   test("records the attempt before returning data and refuses a second unseal", () => {
     const dir = attemptsDir();
     const opened = loadConfirm(options(dir));
-    expect(readdirSync(dir)).toEqual([`${seal.sha256}.json`]);
+    expect(readdirSync(dir)).toEqual([`${sampleSha}.json`]);
     expect(
-      JSON.parse(readFileSync(join(dir, `${seal.sha256}.json`), "utf8"))
+      JSON.parse(readFileSync(join(dir, `${sampleSha}.json`), "utf8"))
     ).toEqual({
       at: "2026-01-01T00:00:00.000Z",
       head: "head",
       reason: "gate run",
-      sealSha256: seal.sha256,
+      sealSha256: sampleSha,
       who: "tester",
     });
-    expect(opened.links.length).toBe(corpus.links.length);
+    expect(opened).toBe(sample);
     expect(() => loadConfirm(options(dir))).toThrow("already opened");
     expect(readdirSync(dir)).toHaveLength(1);
   });
@@ -163,3 +192,24 @@ describe("confirm seal", () => {
     expect(outcomes.filter((outcome) => outcome === "won")).toHaveLength(1);
   });
 });
+
+describe.if(confirmOptedIn())(
+  "confirm seal integrity (opens the split)",
+  () => {
+    test("the built corpus matches the committed seal on fresh organizations only", () => {
+      const corpus = buildConfirm();
+      expect(corpusHash(corpus)).toBe(seal.sha256);
+      expect(seal.counts.links).toBe(corpus.links.length);
+      expect(seal.counts.events).toBe(corpus.events.length);
+      expect(seal.counts.relations as Record<string, number>).toEqual(
+        relationCounts(corpus)
+      );
+      expect(new Set(corpus.events.map(({ orgId: id }) => id))).toEqual(
+        sealedOrgs
+      );
+      expect(
+        corpus.workItems.every(({ orgId: id }) => sealedOrgs.has(id))
+      ).toBe(true);
+    });
+  }
+);

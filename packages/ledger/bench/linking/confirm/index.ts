@@ -14,9 +14,11 @@ const gitHead = () =>
 
 export interface UnsealOptions {
   readonly attemptsDir?: string;
+  readonly build?: () => Corpus;
   readonly head?: string;
   readonly now?: () => string;
   readonly reason: string;
+  readonly sealSha256?: string;
   readonly unseal: boolean;
   readonly who?: string;
 }
@@ -25,6 +27,8 @@ export const loadConfirm = ({
   unseal,
   reason,
   attemptsDir = ATTEMPTS,
+  build = buildConfirm,
+  sealSha256 = seal.sha256,
   head = gitHead(),
   now = () => new Date().toISOString(),
   who = Bun.env.USER ?? "unknown",
@@ -35,9 +39,9 @@ export const loadConfirm = ({
   if (!reason.trim()) {
     throw new Error("confirm unseal needs a reason");
   }
-  const corpus = buildConfirm();
+  const corpus = build();
   const sha256 = corpusHash(corpus);
-  if (sha256 !== seal.sha256) {
+  if (sha256 !== sealSha256) {
     throw new Error("confirm corpus does not match seal.json");
   }
   claimAttempt(attemptsDir, {
