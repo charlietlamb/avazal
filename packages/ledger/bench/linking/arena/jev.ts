@@ -40,9 +40,6 @@ const CACHE_SUFFIX = /(\.r\d+)?\.jsonl$/u;
 const slugOf = (file: string) =>
   file.replace(ARENA_PREFIX, "").replace(CACHE_SUFFIX, "");
 
-export const spendOf = (file: string) =>
-  cacheSpend(JEV_CACHE, (name) => name === file);
-
 const poolUsd = Math.min(incrementalCapUsd, prior.capUsd - prior.usd);
 
 const approachCapUsd = (slug: string) => approaches[slug] ?? defaultApproachUsd;
