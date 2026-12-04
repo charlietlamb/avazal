@@ -1,10 +1,10 @@
-import type { Filter } from "@avazal/schema/filters/filter";
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSubContent,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { ValueItems } from "@avazal/ui/components/table-toolbar/value-items";
+import type { Filter } from "@avazal/ui/lib/table-toolbar/filter";
 import {
   type FilterField,
   takesValues,

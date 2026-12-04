@@ -907,7 +907,6 @@
       "name": "@avazal/ui",
       "version": "0.0.0",
       "dependencies": {
-        "@avazal/schema": "workspace:*",
         "@base-ui/react": "catalog:",
         "@date-fns/tz": "catalog:",
         "@phosphor-icons/react": "catalog:",
