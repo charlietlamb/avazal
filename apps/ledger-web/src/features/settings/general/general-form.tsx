@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Button } from "@/components/controls/button";
+import { WorkspaceIcon } from "@/components/workspace-icon/workspace-icon";
 import { useUpdateWorkspace } from "@/features/settings/general/use-update-workspace";
 import { Settings } from "@/features/settings/layout/settings";
 import { useLedgerForm } from "@/hooks/form/use-ledger-form";
@@ -36,9 +37,7 @@ export function GeneralForm() {
             </form.AppField>
           </Settings.Row>
           <Settings.Row label="Icon">
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-ink">
-              <div className="size-2.75 shrink-0 rounded-xs shadow-[inset_0_0_0_2.5px_var(--color-background)]" />
-            </div>
+            <WorkspaceIcon logo={workspace.logo} />
             <Button variant="outline">Replace</Button>
           </Settings.Row>
         </Settings.Section>

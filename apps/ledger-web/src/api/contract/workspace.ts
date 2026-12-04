@@ -19,6 +19,7 @@ export interface Workspace {
   readonly id: string;
   readonly joinByDomain: boolean;
   readonly joinDomain: string;
+  readonly logo: string | null;
   readonly name: string;
 }
 

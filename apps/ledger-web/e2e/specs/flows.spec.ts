@@ -10,6 +10,11 @@ const ENG_412 = /ENG-412/;
 const ENG_412_PAGE = /\/chains\/ENG-412$/;
 const SOURCES_PARAM = /sources=/;
 const DEPLOY_TRIAGE = /^Deploy failure triage/;
+const CHECK_EMAIL = /\/sign-in\/check-email\?/;
+const SIGN_IN = /\/sign-in$/;
+const PASSKEY = /\/passkey$/;
+const WORKSPACES = /\/workspaces$/;
+const LOG = /\/log$/;
 
 const nav = (page: Page, name: string) =>
   page.getByRole("navigation").getByRole("link", { name, exact: true });
@@ -99,6 +104,65 @@ test("creates an API key", async ({ page }) => {
   await expect(page.getByText("Release bot")).toBeVisible();
 });
 
+test("signs in with an email link", async ({ page }) => {
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill("charlie@autumn.dev");
+  await page.getByRole("button", { name: "Continue with email" }).click();
+  await expect(page).toHaveURL(CHECK_EMAIL);
+  await expect(
+    page.getByText("Sign-in link sent to charlie@autumn.dev")
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Use a different email" }).click();
+  await expect(page).toHaveURL(SIGN_IN);
+});
+
+test("signs in with Google, adds a passkey and joins a workspace", async ({
+  page,
+}) => {
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(page).toHaveURL(PASSKEY);
+  await page.getByRole("button", { name: "Add passkey" }).click();
+  await expect(page).toHaveURL(WORKSPACES);
+  await page.getByRole("button", { name: "Join", exact: true }).click();
+  await expect(page).toHaveURL(LOG);
+});
+
+test("accepts an invite from the workspace list", async ({ page }) => {
+  await page.goto("/workspaces");
+  await page.getByRole("button", { name: "Accept invite" }).click();
+  await expect(page).toHaveURL(LOG);
+});
+
+test("creates a workspace", async ({ page }) => {
+  await page.goto("/workspaces");
+  await page.getByRole("link", { name: "Create a workspace" }).click();
+  await page.getByLabel("Workspace name").fill("Hatch");
+  await page.getByRole("button", { name: "Create workspace" }).click();
+  await expect(page).toHaveURL(LOG);
+});
+
+test("manages passkeys and sessions in profile", async ({ page }) => {
+  await page.goto("/settings/profile");
+  await page.getByRole("button", { name: "Add passkey" }).click();
+  await expect(page.getByText("Passkey", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "1Password actions" }).click();
+  await page.getByRole("menuitem", { name: "Remove passkey" }).click();
+  await expect(page.getByText("1Password")).toBeHidden();
+  await page.getByRole("button", { name: "Safari on iOS actions" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page.getByText("Safari on iOS")).toBeHidden();
+  await page.getByRole("button", { name: "Sign out other sessions" }).click();
+  await expect(page.getByText("Avazal for Mac")).toBeHidden();
+  await expect(page.getByText("This device")).toBeVisible();
+  const name = page.getByLabel("Name", { exact: true });
+  await name.fill("Charlie L");
+  await name.blur();
+  await expect(
+    page.getByRole("navigation").getByText("Charlie L")
+  ).toBeVisible();
+});
+
 test("walks the settings pages", async ({ page }) => {
   await page.goto("/settings/general");
   const name = page.getByLabel("Workspace name");
@@ -106,6 +170,7 @@ test("walks the settings pages", async ({ page }) => {
   await name.blur();
   await page.getByLabel("Join by domain").click();
   for (const [label, path] of [
+    ["Profile", "/settings/profile"],
     ["Members", "/settings/members"],
     ["People", "/settings/people"],
     ["API keys", "/settings/api-keys"],
