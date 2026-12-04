@@ -1,5 +1,7 @@
 # New tab · premium plan
 
+Historical exploration only. The header and recent cards were removed; the [shell spec](shell-nav-spec.md#new-tab-on-launch) describes the shipped search-first design. The observations, board comparisons and rejected directions below are retained for future design work, not as an implementation plan.
+
 Source: Paper file "avazal premium", page "New tab · premium · round 1" (boards N1–N4). Draft for review, 21 November 2026. Replaces the New tab rows in `multi-pane-spec.md` and `shell-nav-spec.md` once a direction is approved.
 
 Brief: keep the content minimal (search and recent places only); try different amounts of personality.
@@ -19,7 +21,7 @@ Brief: keep the content minimal (search and recent places only); try different a
 | N3 · Cards | Visual memory of where you were. | 720px column: search field, then "Jump back in" as a 3×2 grid of 132px cards (96px preview, 36px footer). |
 | N4 · Palette | The command menu is the page. | The ⌘K palette drawn open in place, 640px: 52px input band, "Recent" as the default rows, keys footer. |
 
-## Decision
+## Decision at the time (superseded)
 
 N3 · Cards, built. The header is the shared `HomeHeader` with its bottom rule, like every other screen; the content stays in the centred 720px column.
 
@@ -53,7 +55,7 @@ N1, with N2's greeting as a preference later if wanted. A new tab exists to get 
 | Recent rows | `useRecentPlaces` plus the queries `recent-place-card.tsx` already uses (messages, thread, document). No new API. |
 | Todo and Calendar context | Parked: no cheap count or next-event query is wired to the new tab yet; rows fall back to the place description. |
 
-## Build order
+## Proposed build order at the time (not current)
 
 1. `new-tab-page.tsx`: replace the card grid with a `RecentPlaceRow` list; fold `recent-card.tsx` and the preview components into one row with a context line.
 2. Keyboard focus row shared with `new-tab-search.tsx`.
