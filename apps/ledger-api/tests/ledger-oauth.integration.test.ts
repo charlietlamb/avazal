@@ -8,6 +8,7 @@ import { user } from "@avazal/accounts/tables/users";
 import { DatabaseActivityLive } from "@avazal/db-client/database-activity";
 import { DatabaseConfig } from "@avazal/db-client/database-config";
 import { it } from "@avazal/testing/effect-test";
+import { resignContinuation } from "@avazal/testing/oauth-continuation";
 import { TestDatabaseConfig } from "@avazal/testing/test-database-config";
 import { HttpApp } from "@effect/platform";
 import { getCookieCache } from "better-auth/cookies";
@@ -15,7 +16,7 @@ import { makeSignature } from "better-auth/crypto";
 import { eq, sql } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer, Option, Redacted } from "effect";
 import { AuthDatabase } from "../src/auth/auth-database";
-import { LedgerAuth } from "../src/auth/ledger-auth";
+import { CLIENT_ID_PREFIX, LedgerAuth } from "../src/auth/ledger-auth";
 import { AUTH_PATH } from "../src/config";
 import { ledgerAuthLayer } from "../src/ledger-api-live";
 import { makeRouter } from "../src/router";
@@ -30,6 +31,12 @@ const REDIRECT_URI = "http://127.0.0.1:33418/callback";
 const SCOPE = "ledger:read offline_access";
 const SECRET = "test-secret-at-least-32-characters-long";
 const DAY_MS = 86_400_000;
+const WORKSPACE_CLIENT_IDS = ["avz_ci_workspace", "LegacyWorkspaceClient"];
+const CONTINUATIONS = [
+  ["/oauth2/consent", { accept: true, scope: SCOPE }],
+  ["/oauth2/consent", { accept: false }],
+  ["/oauth2/continue", { postLogin: true }],
+] as const;
 const RUNTIME_ROLE = "ledger_runtime";
 const RUNTIME_PASSWORD = "ledger-runtime-test";
 const MIGRATOR_ROLE = "ledger_migrator";
@@ -669,6 +676,39 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
         const foreign = yield* refresh(send, clientId, "avz_rt_workspace");
         expect(foreign.status).toBe(400);
         expect(foreign.body.error).toBe("invalid_grant");
+      })
+  );
+
+  it.effect(
+    "refuses a Workspace-signed continuation on every continuation POST",
+    () =>
+      Effect.gen(function* () {
+        const send = yield* client;
+        const { cookie } = yield* workspaceSession("issuer@ledger.test");
+        const clientId = yield* register(send);
+        expect(clientId).toStartWith(CLIENT_ID_PREFIX);
+        const { next } = yield* startAuthorize(send, cookie, clientId);
+        const own = next.search.slice(1);
+        expect(resignContinuation(own, SECRET)).toBe(own);
+
+        for (const workspaceClient of WORKSPACE_CLIENT_IDS) {
+          const oauth_query = resignContinuation(own, SECRET, {
+            client_id: workspaceClient,
+          });
+          for (const [path, body] of CONTINUATIONS) {
+            const refused = yield* send(
+              `${AUTH_PATH}${path}`,
+              json({ ...body, oauth_query }, { origin: SITE }),
+              cookie
+            );
+            expect(refused.status, path).toBe(400);
+            expect(refused.body.error, path).toBe("invalid_issuer");
+          }
+        }
+
+        const allowed = yield* consent(send, cookie, next);
+        expect(allowed.status).toBe(200);
+        expect(new URL(allowed.body.url).searchParams.get("code")).toBeTruthy();
       })
   );
 });

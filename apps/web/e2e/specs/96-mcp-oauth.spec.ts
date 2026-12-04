@@ -1,24 +1,11 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { expectHydrated } from "../hydration";
 import { MCP_CLIENT_NAME, MCP_REDIRECT, mcpOAuthClient } from "../mcp-oauth";
+import { shoot } from "../oauth-shots";
 import { signInWithTestOrg } from "../support";
-
-const THEMES = ["light", "dark"] as const;
-const SHOTS = process.env.MCP_OAUTH_SHOTS;
 
 test.use({ storageState: { cookies: [], origins: [] } });
 test.setTimeout(180_000);
-
-const shoot = async (page: Page, name: string) => {
-  for (const theme of THEMES) {
-    await page.emulateMedia({ colorScheme: theme });
-    await page.screenshot({
-      path: SHOTS
-        ? `${SHOTS}/${name}-${theme}.png`
-        : test.info().outputPath(`${name}-${theme}.png`),
-    });
-  }
-};
 
 test("an MCP client signs in through the browser and calls tools with the approved access", async ({
   page,

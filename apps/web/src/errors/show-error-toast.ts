@@ -23,7 +23,7 @@ import {
 import { connectivity } from "@/lib/network/connectivity";
 import { updatePermissions } from "@/settings/members/update-permissions";
 
-const attempt = (task: () => Promise<unknown>) => {
+export const attempt = (task: () => Promise<unknown>) => {
   const run = () => {
     task().catch((error: unknown) => toastAppError(toAppError(error), run));
   };

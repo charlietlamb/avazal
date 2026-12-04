@@ -1,5 +1,11 @@
 import { type OAuthOptions, oauthProvider } from "@better-auth/oauth-provider";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { generateRandomString } from "better-auth/crypto";
+import {
+  carriesContinuation,
+  type IssuerClients,
+  issuerBinding,
+} from "./issuer-binding";
 import { hashToken } from "./token-hash";
 
 const CODE_SECONDS = 600;
@@ -25,6 +31,7 @@ export const OAUTH_CLOSED_PATHS = [
 
 export interface OAuthIssuer {
   readonly audiences: string[];
+  readonly clients: IssuerClients;
   readonly generateOpaqueAccessToken?: () => Promise<string>;
   readonly page: string;
   readonly prefix: { readonly access: string; readonly refresh: string };
@@ -78,7 +85,10 @@ const ownRefreshToken = (body: unknown, prefix: string) => {
   }
 };
 
+const skipResume = createAuthMiddleware(() => Promise.resolve(undefined));
+
 export const oauthIssuer = (issuer: OAuthIssuer) => {
+  const binding = issuerBinding(issuer.clients);
   const provider = oauthProvider({
     loginPage: issuer.page,
     consentPage: issuer.page,
@@ -93,6 +103,8 @@ export const oauthIssuer = (issuer: OAuthIssuer) => {
     allowPublicClientPrelogin: true,
     disableJwtPlugin: true,
     storeTokens: { hash: hashToken },
+    generateClientId: () =>
+      `${issuer.clients.prefix}${generateRandomString(32, "a-z", "A-Z")}`,
     ...(issuer.generateOpaqueAccessToken
       ? { generateOpaqueAccessToken: issuer.generateOpaqueAccessToken }
       : {}),
@@ -119,6 +131,10 @@ export const oauthIssuer = (issuer: OAuthIssuer) => {
       ...provider.hooks,
       before: [
         {
+          matcher: ({ body }) => carriesContinuation(body),
+          handler: createAuthMiddleware((ctx) => binding.body(ctx.body)),
+        },
+        {
           matcher: ({ path }) => path === "/oauth2/token",
           handler: createAuthMiddleware((ctx) => {
             requiredResource(ctx.body);
@@ -128,6 +144,14 @@ export const oauthIssuer = (issuer: OAuthIssuer) => {
         },
         ...provider.hooks.before,
       ],
+      after: provider.hooks.after.map((hook) => ({
+        ...hook,
+        handler: Object.assign(
+          async (ctx: Parameters<typeof hook.handler>[0]) =>
+            ((await binding.ownsPersisted()) ? hook.handler : skipResume)(ctx),
+          hook.handler
+        ),
+      })),
     },
   } satisfies typeof provider;
 };

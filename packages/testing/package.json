@@ -12,6 +12,7 @@
     "./effect-test": "./src/effect-test.ts",
     "./eventually": "./src/eventually.ts",
     "./lane-probe": "./src/lane-probe.ts",
+    "./oauth-continuation": "./src/oauth-continuation.ts",
     "./property/*": "./src/property/*.ts",
     "./refusing-proxy": "./src/refusing-proxy.ts",
     "./test-database-config": "./src/test-database-config.ts"

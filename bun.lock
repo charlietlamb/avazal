@@ -184,6 +184,7 @@
       "dependencies": {
         "@avazal/contracts": "workspace:*",
         "@avazal/harnesses": "workspace:*",
+        "@avazal/ledger": "workspace:*",
         "@avazal/scheduling": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@avazal/slack": "workspace:*",

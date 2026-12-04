@@ -3,9 +3,8 @@ import { lowestLevels } from "@avazal/schema/agents/scope-levels";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useMutation } from "@tanstack/react-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-import { authClient } from "@/lib/auth/auth-client";
-import { unwrap } from "@/lib/auth/auth-result";
 import { answerConsent } from "@/oauth/oauth-api";
+import type { OAuthIssuer } from "@/oauth/oauth-issuer";
 import {
   keptScopes,
   type OAuthRequest,
@@ -18,6 +17,7 @@ interface Approval {
 }
 
 export function useOAuthConsent(
+  issuer: OAuthIssuer,
   request: OAuthRequest,
   activeId: string | null,
   selectedId: string
@@ -26,9 +26,9 @@ export function useOAuthConsent(
   const approve = useMutation({
     mutationFn: async ({ organizationId, scopes }: Approval) => {
       if (organizationId !== activeId) {
-        await unwrap(authClient.organization.setActive({ organizationId }));
+        await issuer.setActive(organizationId);
       }
-      return answerConsent({
+      return answerConsent(issuer, {
         accept: true,
         scope: [...scopes, ...keptScopes(request)].join(" "),
       });
@@ -36,7 +36,7 @@ export function useOAuthConsent(
     meta: INLINE_ERRORS,
   });
   const deny = useMutation({
-    mutationFn: () => answerConsent({ accept: false }),
+    mutationFn: () => answerConsent(issuer, { accept: false }),
     meta: INLINE_ERRORS,
   });
   const form = useAppForm({

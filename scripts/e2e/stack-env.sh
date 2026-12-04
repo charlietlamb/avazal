@@ -52,6 +52,19 @@ stack_env() {
   export ANTHROPIC_API_URL="$E2E_GMAIL_CONTROL_URL/anthropic"
 }
 
+stack_ledger_env() {
+  export LEDGER_API_ORIGIN="http://127.0.0.1:$LEDGER_PORT"
+}
+
+start_ledger_api() {
+  (exec env ${OFFLINE_ENV[@]+"${OFFLINE_ENV[@]}"} PORT="$LEDGER_PORT" API_ORIGIN="$LEDGER_API_ORIGIN" \
+    bun run "$STACK_ROOT/apps/ledger-api/src/main.ts" </dev/null >"$1/ledger-api.log" 2>&1) &
+}
+
+wait_ledger_api() {
+  wait_for "ledger api" "curl -sf -m 10 $LEDGER_API_ORIGIN/healthz >/dev/null" 60
+}
+
 stack_slack_env() {
   local slack="http://127.0.0.1:$SLACK_PORT"
   export SLACK_SIGNING_SECRET=e2e-slack-signing-secret
