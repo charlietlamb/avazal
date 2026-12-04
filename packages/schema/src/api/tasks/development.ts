@@ -1,9 +1,8 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { ChatRejected } from "../../chat/api/chat";
-import { ConversationId } from "../../chat/ids";
 import { describedId } from "../../ids/prefixed-id";
-import { WorkItemId } from "../../tasks/work";
+import { WorkItemPath, WorkItemScope } from "../../tasks/work";
 import {
   WorkDevelopment,
   WorkDevelopmentDetail,
@@ -11,18 +10,16 @@ import {
 } from "../../tasks/work-development";
 import { Authentication } from "../authentication";
 
-const path = Schema.Struct({ id: WorkItemId });
-const scope = Schema.Struct({ conversationId: ConversationId });
 const development = "/v1/work/items/:id/development";
 
 export const DevelopmentLink = Schema.Struct({
-  ...scope.fields,
+  ...WorkItemScope.fields,
   url: Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(2048)),
   expectedVersion: Schema.NullOr(Schema.NonNegativeInt),
 });
 
 export const PullChoice = Schema.Struct({
-  ...scope.fields,
+  ...WorkItemScope.fields,
   pullId: describedId(
     Schema.NonEmptyTrimmedString,
     "A pull request id from development.pulls in work_get."
@@ -33,28 +30,28 @@ export const PullChoice = Schema.Struct({
 export class WorkDevelopmentApi extends HttpApiGroup.make("workDevelopment")
   .add(
     HttpApiEndpoint.get("read", development)
-      .setPath(path)
-      .setUrlParams(scope)
+      .setPath(WorkItemPath)
+      .setUrlParams(WorkItemScope)
       .addSuccess(WorkDevelopmentDetail)
   )
   .add(
     HttpApiEndpoint.put("link", development)
-      .setPath(path)
+      .setPath(WorkItemPath)
       .setPayload(DevelopmentLink)
       .addSuccess(WorkDevelopment)
   )
   .add(
     HttpApiEndpoint.put("choose", "/v1/work/items/:id/development/pull")
-      .setPath(path)
+      .setPath(WorkItemPath)
       .setPayload(PullChoice)
       .addSuccess(WorkDevelopment)
   )
   .add(
     HttpApiEndpoint.del("unlink", development)
-      .setPath(path)
+      .setPath(WorkItemPath)
       .setUrlParams(
         Schema.Struct({
-          ...scope.fields,
+          ...WorkItemScope.fields,
           expectedVersion: Schema.NumberFromString.pipe(
             Schema.int(),
             Schema.nonNegative()
@@ -64,8 +61,8 @@ export class WorkDevelopmentApi extends HttpApiGroup.make("workDevelopment")
   )
   .add(
     HttpApiEndpoint.post("suggest", "/v1/work/items/:id/development/suggestion")
-      .setPath(path)
-      .setPayload(scope)
+      .setPath(WorkItemPath)
+      .setPayload(WorkItemScope)
       .addSuccess(Schema.NullOr(WorkDevelopmentSuggestion))
   )
   .add(
@@ -73,10 +70,10 @@ export class WorkDevelopmentApi extends HttpApiGroup.make("workDevelopment")
       "decideSuggestion",
       "/v1/work/items/:id/development/suggestion"
     )
-      .setPath(path)
+      .setPath(WorkItemPath)
       .setPayload(
         Schema.Struct({
-          ...scope.fields,
+          ...WorkItemScope.fields,
           id: Schema.UUID,
           accept: Schema.Boolean,
         })
