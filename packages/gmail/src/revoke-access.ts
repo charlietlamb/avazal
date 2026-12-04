@@ -6,7 +6,6 @@ import { type HttpClient, HttpClientRequest } from "@effect/platform";
 import { Effect, Redacted } from "effect";
 import type { GmailConfigShape } from "./config";
 
-/* Google answers 400 invalid_token for a grant that is already gone. */
 const REVOKED_STATUSES = new Set([200, 400]);
 
 export const revokeAccess =

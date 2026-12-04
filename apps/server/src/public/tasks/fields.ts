@@ -174,7 +174,6 @@ const supported = (fields: readonly TaskField[]) =>
     .filter(([, field]) => Option.isSome(field as Option.Option<TaskField>))
     .map(([name]) => name);
 
-/* Maps the common task fields onto this list's field roles; what the list has no field for is Unsupported, naming what it does support. */
 const isSelf = (value: unknown): value is AgentSelf =>
   value === null || value === "me";
 
@@ -287,7 +286,6 @@ const personOf = (
     name: external,
   };
 
-/* The common fields of a task, read through its list's field roles. */
 export const publicTask = (row: TaskRow): Omit<PublicTask, "work" | "undo"> => {
   const { fields, members } = row.list;
   const { values } = row.task;

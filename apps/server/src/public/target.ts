@@ -20,7 +20,6 @@ export const targetOf = (id: string) =>
 export const unsupported = (message: string) =>
   Effect.fail(new Unsupported({ message }));
 
-/* The target behind an id, when it is one of the kinds an operation takes; otherwise Unsupported naming what it takes. */
 export const expectTarget = <const T extends Tag>(
   id: string,
   tags: readonly T[],
@@ -43,7 +42,6 @@ export const expectPrefix = (
       : unsupported(`${id} isn't supported here. This takes ${takes}.`)
   );
 
-/* A key carries only the scopes it was given; a person signed in to the app has them all. */
 export const requireScope = (scope: AgentScope) =>
   Effect.flatMap(CurrentMember, (member) =>
     member.agent === undefined || grants(member.agent.scopes, scope)

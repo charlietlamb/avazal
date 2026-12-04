@@ -19,7 +19,6 @@ const numberOf = (raw: unknown): number | null => {
   return typeof parsed === "number" && Number.isFinite(parsed) ? parsed : null;
 };
 
-/* Slack sends positions as numeric strings; anything else reads as unknown. */
 export const LenientNumber = Schema.transform(
   Schema.Unknown,
   Schema.NullOr(Schema.Number),

@@ -27,7 +27,6 @@ interface FollowVars {
   readonly rootId: ExternalId;
 }
 
-/* Mute and follow write through the desktop app's Slack session; elsewhere they link out. */
 export function useSlackSession(): SlackSession | null {
   const { provider, workspaceId } = useChatDirectory();
   const call = desktop?.call;

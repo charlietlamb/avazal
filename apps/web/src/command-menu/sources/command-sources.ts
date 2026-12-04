@@ -68,7 +68,6 @@ export function useCommandSource({
   readonly search?: CommandSearch;
 }) {
   const id = useId();
-  /* ⌘K acts on the main surface; a split pane's surface adds no commands. */
   const { inPane } = usePaneScope();
   const open = useCommandMenuWanted() && !inPane;
   const built = open ? build() : NO_GROUPS;

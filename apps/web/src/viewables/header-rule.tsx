@@ -1,4 +1,3 @@
-/* Paper H1 · A: splits the document's own tools from the object's actions. */
 export function HeaderRule() {
   return (
     <span

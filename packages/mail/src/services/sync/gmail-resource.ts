@@ -158,7 +158,6 @@ const syncPage = (
   size: changeCount(changes),
 });
 
-/* Gmail's first sync is the backfill job, so no cursor means still backfilling. */
 const stateOf = (account: AccountSyncState) => {
   if (!isActive(account.status)) {
     return Option.none();

@@ -44,7 +44,6 @@ const credentialHeaders = (request: Request) => {
   return headers;
 };
 
-/* Browsers always send Origin; a foreign one means a page is trying to reach the server through the user's network, so it is refused. */
 const isForeignOrigin = (request: Request) => {
   const origin = request.headers.get("origin");
   return origin !== null && origin !== new URL(request.url).origin;
@@ -52,7 +51,6 @@ const isForeignOrigin = (request: Request) => {
 
 const decodeMe = Schema.decodeUnknownPromise(Me);
 
-/* ?tools=operations serves one tool per API operation, for comparing against the workflow tools. */
 const toolsetOf = (url: URL): ToolsetName =>
   TOOLSETS.find((name) => name === url.searchParams.get("tools")) ?? "workflow";
 
@@ -61,7 +59,6 @@ const agentOf = async (me: Response) => {
   return { scopes: body.key.scopes, identity: body.identity };
 };
 
-/* Stateless streamable HTTP: every POST carries the key, so there is no session to resume and no server-initiated stream to open with GET. */
 export const makeMcpHandler =
   (publicApi: WebHandler): WebHandler =>
   async (request) => {

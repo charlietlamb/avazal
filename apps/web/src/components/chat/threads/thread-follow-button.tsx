@@ -40,7 +40,6 @@ function SessionFollowButton({
   );
 }
 
-/* Slack only keeps follows on threads that already have replies. */
 export function ThreadFollowButton({
   conversation,
   root,

@@ -43,8 +43,6 @@ const snapshot = () => {
 type TabMove = (from: string, to: string | null) => void;
 const moveListeners = new Set<TabMove>();
 
-/* Tells state that belongs to a tab (its split panes) when the tab becomes
-   another place in the same slot, or closes (to is null). */
 export const watchTabMoves = (listener: TabMove) => {
   moveListeners.add(listener);
   return () => {
@@ -217,8 +215,6 @@ export const forgetTab = (id: string) => {
   return next;
 };
 
-/* Going back from a tab (an email to its list) turns it into the place it
-   came from, in the same slot, so its split panes stay with it. */
 export const returnTab = (from: string, to: OpenTab) => {
   const tabs = snapshot();
   if (!tabs.some((tab) => tab.id === from)) {

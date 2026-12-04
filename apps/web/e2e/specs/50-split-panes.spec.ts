@@ -29,7 +29,6 @@ import {
   stopFrames,
 } from "../transitions";
 
-/* PANES_VIDEO=1 records each flow at real speed for review. */
 const RECORDING = Boolean(process.env.PANES_VIDEO);
 const VIEWPORT = { width: 1440, height: 900 };
 const CONVERSATION_URL = /conversation=/;
@@ -54,12 +53,10 @@ test.beforeAll(async ({ browser }) => {
   await prepareChat(browser);
 });
 
-/* Videos carry no system pointer, so recordings draw one that follows the mouse. */
 const showPointer = () => {
   const dot = document.createElement("div");
   dot.style.cssText =
     "position:fixed;z-index:2147483647;left:0;top:0;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 2px rgba(0,0,0,.55);pointer-events:none;transition:transform 80ms";
-  /* Attached outside <body> on first use so it never disturbs hydration. */
   const move = (event: MouseEvent) => {
     if (!dot.isConnected) {
       document.documentElement.append(dot);
@@ -112,7 +109,6 @@ const glide = async (page: Page, from: Point, to: Point) => {
   }
 };
 
-/* Presses at `from`, glides to `to` and leaves the drag in flight. */
 const startDrag = async (page: Page, from: Point, to: Point) => {
   await page.mouse.move(from.x, from.y);
   await pause(page, 300);
@@ -763,7 +759,6 @@ test("new panes always open as a new column on the right", async ({ page }) => {
   expect(await titles(page)).toEqual(["eng"]);
   expect(page.url()).toBe(mainUrl);
 
-  /* Dropped over the right half of the last pane, it lands on the far right. */
   const eng = await pane(page, "eng").boundingBox();
   await startDrag(page, await center(sidebarLink(page, "general")), {
     x: (eng?.x ?? 0) + (eng?.width ?? 0) - 30,
@@ -781,7 +776,6 @@ test("new panes always open as a new column on the right", async ({ page }) => {
   expect(page.url()).toBe(mainUrl);
   await landsOn(edge, pane(page, "general"));
 
-  /* With the sidebar open at 1440px a third column would squeeze every card below its minimum. */
   await startDrag(
     page,
     await center(sidebarLink(page, "leadership")),
@@ -792,7 +786,6 @@ test("new panes always open as a new column on the right", async ({ page }) => {
   await finishDrag(page);
   expect(await titles(page)).toEqual(["eng", "general"]);
 
-  /* Hiding the sidebar makes room, and the tab menu opens on the right too. */
   await toggleSidebar(page, "collapsed");
   await page
     .getByRole("navigation", { name: "Open tabs" })
@@ -807,8 +800,6 @@ test("new panes always open as a new column on the right", async ({ page }) => {
   expect(await right(pane(page, "design"))).toBeLessThanOrEqual(viewport);
   await pause(page);
 
-  /* The sidebar coming back shows one pane at a time instead of clipping.
-     The new pane's composer took focus and owns ⌘B for bold, so leave it first. */
   await pane(page, "design").locator("[data-pane-title]").click();
   await toggleSidebar(page, "expanded");
   await expect(page.locator("[data-pane-switcher]")).toBeVisible();
@@ -817,7 +808,6 @@ test("new panes always open as a new column on the right", async ({ page }) => {
   }
   await pause(page);
 
-  /* At the limit a drag explains itself and drops nothing. */
   await startDrag(
     page,
     await center(sidebarLink(page, "leadership")),
@@ -839,7 +829,6 @@ test("dragging a pane header moves it with an insertion line", async ({
   await altOpen(page, "eng");
   await altOpen(page, "general");
 
-  /* Left half of eng: general moves between main and eng. */
   const eng = await pane(page, "eng").boundingBox();
   await startDrag(page, await center(header(page, "general")), {
     x: (eng?.x ?? 0) + 40,
@@ -852,7 +841,6 @@ test("dragging a pane header moves it with an insertion line", async ({
   expect(await titles(page)).toEqual(["general", "eng"]);
   await landsOn(seam, pane(page, "general"));
 
-  /* Escape mid-drag puts everything back. */
   await startDrag(
     page,
     await center(header(page, "eng")),
@@ -865,7 +853,6 @@ test("dragging a pane header moves it with an insertion line", async ({
   expect(await titles(page)).toEqual(["general", "eng"]);
   await pause(page);
 
-  /* The top edge of a pane stacks into its column. */
   const general = await pane(page, "general").boundingBox();
   await startDrag(page, await center(header(page, "eng")), {
     x: (general?.x ?? 0) + (general?.width ?? 0) / 2,
@@ -888,7 +875,6 @@ test("dragging a pane header moves it with an insertion line", async ({
   const bottom = await pane(page, "general").boundingBox();
   expect(top?.y ?? 0).toBeLessThan(bottom?.y ?? 0);
 
-  /* The main view is a target too: its top quarter stacks a pane above it. */
   const main = await mainCard(page).boundingBox();
   await startDrag(page, await center(header(page, "eng")), {
     x: (main?.x ?? 0) + (main?.width ?? 0) / 2,
@@ -903,7 +889,6 @@ test("dragging a pane header moves it with an insertion line", async ({
   expect(engBox?.y ?? 0).toBeLessThan(mainBox?.y ?? 0);
   expect(Math.abs((engBox?.x ?? 0) - (mainBox?.x ?? 0))).toBeLessThan(2);
 
-  /* Its left half opens a column left of it; the main view never moves. */
   const mainNow = await mainCard(page).boundingBox();
   await startDrag(page, await center(header(page, "general")), {
     x: (mainNow?.x ?? 0) + 40,
@@ -920,7 +905,6 @@ test("dragging a pane header moves it with an insertion line", async ({
   );
   await expect(mainCard(page)).toContainText("Message #design");
 
-  /* Up on the tabs, a pane leaves the grid as a tab of its own. */
   const strip = page.getByRole("navigation", { name: "Open tabs" });
   await startDrag(
     page,
@@ -1057,7 +1041,6 @@ test("panes zoom, resize, close and come back after a reload", async ({
   await startDrag(page, handle, { x: handle.x - 120, y: handle.y });
   await finishDrag(page);
   const after = (await pane(page, "general").boundingBox())?.width ?? 0;
-  /* eng gives up width until it reaches its 280px floor, then the drag stops. */
   expect(after - before).toBeGreaterThan(40);
   const floor = (await pane(page, "eng").boundingBox())?.width ?? 0;
   expect(Math.abs(floor - 280)).toBeLessThan(2);
@@ -1254,7 +1237,6 @@ test("a background tab dragged into the grid moves there under one header", asyn
   await expect(tab("eng")).toHaveCount(0);
   await expect(tab("design")).toHaveCount(1);
 
-  /* The conversation's own bar is the pane header: one title row, pane controls on it. */
   const card = pane(page, "eng");
   await expect(card.locator("[data-pane-title]")).toHaveCount(1);
   await expect(card.locator("[data-pane-drag]")).toHaveCount(1);

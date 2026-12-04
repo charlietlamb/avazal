@@ -12,7 +12,6 @@ import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import { showEphemeral } from "@/chat/commands/slack-ephemerals";
 import { askSlack } from "@/lib/desktop/ask-slack";
 
-/* Runs a slash command through the desktop's Slack session; null where there is none. */
 export function useSlackCommand(
   conversation: Conversation,
   threadRootId: ExternalId | null
@@ -52,7 +51,6 @@ const ActionBlocks = Schema.Array(
 );
 const decodeBlocks = Schema.decodeUnknownOption(ActionBlocks);
 
-/* Slack wants the pressed button's label back, so it is read from the message's own blocks. */
 const labelOf = (ephemeral: SlackEphemeral, action: AppAction) =>
   ephemeral.message.attachments
     .flatMap((attachment) =>

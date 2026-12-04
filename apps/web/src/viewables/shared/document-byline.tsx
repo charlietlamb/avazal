@@ -3,7 +3,6 @@ import { avatarToneFor } from "@avazal/ui/lib/styles/avatar-styles";
 import { initials } from "@avazal/ui/lib/text/initials";
 import { monthDay } from "@avazal/ui/lib/time/time-label";
 
-/* Paper P1 · A: who made it and when it last changed, under the title. */
 export function DocumentByline({
   author,
   updatedAt,

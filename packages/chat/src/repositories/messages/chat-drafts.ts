@@ -76,10 +76,6 @@ export interface ChatDraftsShape {
     session: Session,
     key: DraftKey
   ) => Effect.Effect<Option.Option<void>>;
-  /*
-   * Takes Slack's drafts unless the local one was edited later, and drops Slack-owned
-   * drafts Slack no longer lists unless they changed after readAt. Avazal-only drafts stay.
-   */
   readonly replaceSlack: (
     owner: SlackDraftsOwner,
     drafts: readonly SlackDraftRow[],
@@ -266,7 +262,6 @@ export const ChatDraftsLive = Layer.effect(
                         chatDraft.conversationId,
                         chatDraft.threadRootId,
                       ],
-                      /* Slack drafts carry no Avazal uploads, so local files stay. */
                       set: {
                         content: sql`excluded.content`,
                         source: sql`excluded.source`,

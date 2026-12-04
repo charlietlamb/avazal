@@ -16,7 +16,6 @@ interface AudienceCopy {
   readonly title: string;
 }
 
-/* People and apps join a channel the same way in Slack; only who can be picked and the words differ. */
 export const AUDIENCE: Readonly<Record<InviteAudience, AudienceCopy>> = {
   people: {
     invitable: isInvitable,

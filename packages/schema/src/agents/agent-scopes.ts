@@ -74,7 +74,6 @@ export const READ_SCOPES = AGENT_SCOPES.filter((scope) =>
 
 export type Access = "read" | "write";
 
-/* A shared sub-resource such as comments needs the scope of the object it is on. */
 export interface TargetScope {
   readonly access: Access;
   readonly concepts: readonly Concept[];

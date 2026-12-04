@@ -24,7 +24,6 @@ import {
   useZoomedPane,
 } from "@/panes/pane-store";
 
-/* Paper MP6: layout actions for one pane, behind the same pane glyph on every header. */
 export function PaneMenu({
   href,
   id,

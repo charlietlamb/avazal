@@ -196,7 +196,6 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
         draft.channel === channel &&
         draft.thread === thread
     );
-  /* Mirrors Slack as probed: one draft per destination, millisecond conflict stamps, tombstones stay listed. */
   const draftCreate = (params: Record<string, string>) => {
     const [destination] = decodeDestinations(params.destinations ?? "[]");
     if (destination === undefined || !channels.has(destination.channel_id)) {
@@ -284,7 +283,6 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     return ok({});
   };
 
-  /* Like Slack, a follow on a message without replies succeeds but is dropped. */
   const subscribe = (params: Record<string, string>, on: boolean) => {
     const key = `${params.channel}:${params.thread_ts}`;
     if (on && (threadOf(params)?.length ?? 0) > 0) {
@@ -301,7 +299,6 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     }
     return item.completedAt > 0 ? "completed" : "in_progress";
   };
-  /* Mirrors Slack as probed: archived sits on top of completed, and archive sets date_due to 1. */
   const savedWire = (item: FakeSaved) => ({
     item_id: item.channel,
     item_type: item.type ?? "message",

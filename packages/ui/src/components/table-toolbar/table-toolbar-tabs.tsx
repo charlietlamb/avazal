@@ -14,7 +14,6 @@ export interface ToolbarTab {
   readonly label: string;
 }
 
-/* Tabs that don't fit beside the tools fold into More, keeping the open tab in the row. */
 export function TableToolbarTabs({
   active,
   counts,

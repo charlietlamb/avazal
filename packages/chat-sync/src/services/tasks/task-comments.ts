@@ -205,7 +205,6 @@ export const TaskCommentsLive = Layer.effect(
         Effect.annotateLogs({ conversationId, fileId, itemId })
       );
 
-    /* The desktop app reads the thread through its own Slack session, which the unlisted-app throttle doesn't limit. */
     const thread: TaskCommentsShape["thread"] = (
       session,
       conversationId,

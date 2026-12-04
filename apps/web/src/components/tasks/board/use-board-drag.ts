@@ -28,7 +28,6 @@ const leaves = (event: DragEvent<HTMLElement>) =>
     event.currentTarget.contains(event.relatedTarget)
   );
 
-/* Cards move between lanes by setting the lane's value on the board field. */
 export function useBoardDrag(field: TaskField | undefined) {
   const { save } = useTasks("save");
   const [drag, setDrag] = useState<Drag | null>(null);

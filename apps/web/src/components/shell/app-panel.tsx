@@ -43,7 +43,6 @@ export function AppPanel({
       {children}
     </SidePane.Layout>
   );
-  /* Inside a split pane the card, header and tab bar belong to the grid. */
   if (inPane) {
     return <div className="flex min-h-0 min-w-0 flex-1">{content}</div>;
   }

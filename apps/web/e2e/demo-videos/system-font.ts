@@ -14,8 +14,6 @@ const addFace = (url: string) => {
   face.load().catch(() => undefined);
 };
 
-/* Off macOS the app's system font stack falls back to a generic sans;
-   Inter stands in for San Francisco so recordings match what Mac users see. */
 export const useMacSystemFont = async (context: BrowserContext) => {
   if (platform() === "darwin") {
     return;

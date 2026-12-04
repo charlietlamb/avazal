@@ -17,7 +17,6 @@ interface LinkPatch {
   readonly url?: string | undefined;
 }
 
-/* One way objects are linked: a conversation's bookmarks, documents attached to a task, or a relation between two objects. */
 export interface LinkSource {
   readonly create: (
     request: LinkCreateRequest

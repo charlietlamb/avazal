@@ -106,7 +106,6 @@ export const preloadMail = (
       )
       .catch(ignore);
   }
-  /* Every list the reader lands on is warmed, not only the first, so its opens and images paint from cache. */
   if (cause !== "preload") {
     const warm = cause === "enter" ? warmAround : warmList;
     shown

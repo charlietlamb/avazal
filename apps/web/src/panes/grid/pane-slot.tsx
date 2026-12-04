@@ -2,7 +2,6 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 import { focusPane } from "@/panes/pane-store";
 
-/* A flex child of the grid: grows by its weight, never below its minimum. */
 export function PaneSlot({
   axis,
   children,

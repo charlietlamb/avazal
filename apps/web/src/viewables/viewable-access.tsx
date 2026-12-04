@@ -45,7 +45,6 @@ function AccessState({
   );
 }
 
-/* Paper A1: signed in without access. One ask, then a quiet confirmation; never the title. */
 export function ViewableNoAccess({ id }: { readonly id: string }) {
   const user = useSessionUser();
   const send = useSendAccessRequest();

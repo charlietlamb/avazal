@@ -14,7 +14,6 @@ export function ConversationBarRoot({
   readonly children: ReactNode;
   readonly source: HeaderSource;
 }) {
-  /* In a split pane this bar is the pane's header: one title row, not two. */
   const bar = usePaneBar({ compact: true });
   const tabs = useConversationBarTabs();
   if (bar.id === null) {

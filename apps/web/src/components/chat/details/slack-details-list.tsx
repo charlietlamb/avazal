@@ -14,7 +14,6 @@ interface SlackDetailsListProps<Item> {
   readonly query: Pick<UseQueryResult<readonly Item[]>, "data" | "error">;
 }
 
-/* Skeleton rows render the real row with no item, so data arriving never moves anything. */
 export function SlackDetailsList<Item>({
   children,
   empty,

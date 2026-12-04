@@ -29,7 +29,6 @@ export const CanvasSections = Schema.Struct({
   sections: Schema.Array(Schema.Struct({ id: Schema.String })),
 });
 
-/* Slack's canvas editor names a block's comment thread after the block's section id, as `Qpc:t:…`; reading that thread with a snippet starts it. */
 export const sectionThreadTs = (sectionId: string) =>
   `Qpc:${sectionId.replace("temp:", "t:")}`;
 
@@ -42,7 +41,6 @@ const isOpen = (root: CanvasCommentRoot | null): root is CanvasCommentRoot =>
   root.document_comment?.is_visible !== false &&
   (root.reply_count ?? 0) > 0;
 
-/* Slack keeps a canvas's comments in a conversation named after the file: one Slackbot root per commented section, holding that section's text. */
 export const canvasCommentThreads = ({
   messages,
   has_more,

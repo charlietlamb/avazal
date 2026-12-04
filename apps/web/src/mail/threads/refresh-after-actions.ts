@@ -9,9 +9,6 @@ import {
 const acting = (queryClient: QueryClient) =>
   queryClient.isMutating({ mutationKey: THREAD_ACTION_KEY }) > 0;
 
-/* A refetch mid-action would overwrite the optimistic rows, so a change that
-   lands then waits for the actions to settle instead of being dropped, and
-   only refetches what the settled actions did not already refresh. */
 export const mailRefresher = (queryClient: QueryClient) => {
   let waiting: (() => void) | null = null;
   let since = 0;

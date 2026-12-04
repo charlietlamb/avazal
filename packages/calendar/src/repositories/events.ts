@@ -110,8 +110,6 @@ const toView = (row: EventRow): CalendarEventView[] => {
     : [];
 };
 
-/* A full window listing can hold thousands of events, and Postgres caps
-   one statement at 65535 bind parameters. */
 const INSERT_CHUNK = 1000;
 
 const writeCursor = async (

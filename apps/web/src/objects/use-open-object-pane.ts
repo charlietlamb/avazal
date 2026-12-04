@@ -10,8 +10,6 @@ const FULL_VIEWS = {
   doc: { to: "/files", param: "document" },
 } as const;
 
-/* Emails, events and documents open in a split pane beside the card, like any
-   other place. False without a pane grid, so the caller opens its side pane. */
 export function useOpenObjectPane() {
   const router = useRouter();
   return (id: PaneId, origin: Element | null = document.activeElement) => {

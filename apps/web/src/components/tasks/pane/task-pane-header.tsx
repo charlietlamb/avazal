@@ -15,8 +15,6 @@ import { usePaneBar } from "@/panes/frame/pane-header";
 
 const BUTTON = "size-7 rounded-sm disabled:opacity-35";
 
-/* Paper 05: "Todo in # design", the item's place in the view, then stepping.
-   In its own split pane the bar also carries back, forward and the pane controls. */
 export function TaskPaneHeader({
   className,
   onClose,

@@ -82,7 +82,6 @@ export function useDesktopTabKeys() {
         return button !== null;
       }
       case "close":
-        /* ⌘W in a focused split pane closes the pane, not its tab. */
         if (focusedPane() !== MAIN_PANE && closePane(focusedPane())) {
           return true;
         }

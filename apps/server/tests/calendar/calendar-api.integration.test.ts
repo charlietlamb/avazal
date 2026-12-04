@@ -14,13 +14,11 @@ import {
 
 const TEAM = "team@acme.test";
 const LOS_ANGELES = "America/Los_Angeles";
-// Thursday 29 October 2026, midnight to midnight in Los Angeles.
 const RANGE = "from=2026-10-29T07:00:00Z&to=2026-10-30T07:00:00Z";
 const WEEK_EVENTS = 200;
 const SAMPLES = 60;
 const P95_BUDGET_MS = 40;
 const WEEK_MS = 7 * 86_400_000;
-// Monday 9 November 2026, midnight in Los Angeles.
 const WEEK_START = Date.parse("2026-11-09T08:00:00Z");
 const WEEK_RANGE = `from=${new Date(WEEK_START).toISOString()}&to=${new Date(WEEK_START + WEEK_MS).toISOString()}`;
 
@@ -53,13 +51,11 @@ const seed = Effect.gen(function* () {
     start: { date: "2026-10-29" },
     end: { date: "2026-10-30" },
   });
-  // 23:30 on Thursday in Los Angeles, already Friday in UTC.
   yield* fake.calendar.addEvent(owner, {
     summary: "Late call",
     start: { dateTime: "2026-10-30T06:30:00Z" },
     end: { dateTime: "2026-10-30T06:45:00Z" },
   });
-  // Wednesday evening in Los Angeles, Thursday in UTC: outside the range.
   yield* fake.calendar.addEvent(owner, {
     summary: "Wednesday dinner",
     start: { dateTime: "2026-10-29T03:00:00Z" },

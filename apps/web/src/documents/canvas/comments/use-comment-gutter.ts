@@ -79,7 +79,6 @@ const blockAt = (root: Element, y: number): Element | undefined => {
   );
 };
 
-/* Places each thread beside the block Slack anchored it to, and tracks the block under the pointer for "Add comment". */
 export function useCommentGutter(
   container: RefObject<HTMLDivElement | null>,
   markdown: string,

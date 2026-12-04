@@ -134,7 +134,6 @@ export function applyView(input: ApplyInput): AppliedView {
     fields.some((field) =>
       keys(task, field).some((key) => key.label.toLowerCase().includes(needle))
     );
-  /* The open view carries its Slack filters as chips; other tabs count with their own Slack filters plus what was added here. */
   const added = view.filters.filter(
     (filter) =>
       !(tab.slack?.filters ?? []).some((own) => sameFilter(own, filter))

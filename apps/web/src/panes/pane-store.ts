@@ -49,21 +49,17 @@ import {
 import type { OpenTab } from "@/tabs/store/tab-schema";
 import { watchTabMoves } from "@/tabs/store/tab-store";
 
-/* Each tab keeps its own split: switching tabs swaps the grid, coming back restores it. */
 const PaneState = Schema.Struct({
   tab: Schema.String,
   layouts: Schema.Record({ key: Schema.String, value: PaneLayout }),
 });
 type PaneState = typeof PaneState.Type;
 
-/* Before any tab reports itself, panes belong to the window. */
 const NO_TAB = "window";
 const EMPTY_STATE: PaneState = { tab: NO_TAB, layouts: {} };
 
 const stateStore = storedStore("avazal:panes:v2", PaneState, EMPTY_STATE);
 
-/* Cached so a layout saved before the main card had a column reads back as
-   the same object each time. */
 const placedMain = new WeakMap<PaneLayout, PaneLayout>();
 
 const layoutOf = (state: PaneState) => {
@@ -155,7 +151,6 @@ export const focusPane = (id: string, moveFocus = false) => {
   }
 };
 
-/* A surface inside a pane reports the tab it shows; the pane header draws it. */
 export const reportPaneTab = (id: string, tab: OpenTab) => {
   const known = tabsStore.get();
   if (JSON.stringify(known.get(id)) !== JSON.stringify(tab)) {
@@ -187,8 +182,6 @@ interface PaneFocus {
   readonly focus?: boolean;
 }
 
-/* A drag or split drops a pane exactly there and pins it; anything else opens
-   right of the card it came from. Splitting a column needs no extra width. */
 export const openPane = (
   href: string,
   at: PaneDrop | Element | null = null,
@@ -218,14 +211,12 @@ const hrefOf = (id: string) =>
     ? mainRouter()?.state.location.href
     : locatePane(layoutStore.get(), id)?.pane.href;
 
-/* The same place again, beside or under the card it was split from. */
 export const splitPane = (id: string, side: SplitSide) => {
   const href = hrefOf(id);
   const drop = splitDrop(layoutStore.get(), id, side);
   return href === undefined || drop === null ? null : openPane(href, drop);
 };
 
-/* The router behind the focused card, so ⌘[ and ⌘] go back where you are. */
 export const focusedRouter = () => {
   const pane = locatePane(layoutStore.get(), focusedStore.get())?.pane;
   return pane === undefined ? mainRouter() : paneRouterFor(pane.id, pane.href);
@@ -334,7 +325,6 @@ export const toggleZoom = (id: string) => {
   focusPane(id, true);
 };
 
-/* The narrow switcher and the zoomed strip show one pane; this picks which. */
 export const showPane = (id: string) => {
   if (zoomedStore.get() !== null) {
     zoomedStore.set(id);
@@ -365,7 +355,6 @@ const forgetPanes = (layout: PaneLayout | undefined) => {
   }
 };
 
-/* The tab strip calls this with the tab on screen; its split comes back with it. */
 export const showTabPanes = (tab: string) => {
   const state = stateStore.get();
   if (state.tab === tab) {
@@ -380,7 +369,6 @@ export const showTabPanes = (tab: string) => {
   }
 };
 
-/* A tab that navigates in place keeps its split; a closed tab drops it. */
 watchTabMoves((from, to) => {
   const state = stateStore.get();
   const layout = state.layouts[from];
@@ -408,7 +396,6 @@ watchTabMoves((from, to) => {
 const isChat = (url: URL) =>
   url.pathname.endsWith("/chat") || url.pathname.startsWith("/chat/");
 
-/* A chat thread; mail links carry `thread` too, but those are emails. */
 const isThread = (url: URL) => isChat(url) && url.searchParams.has("thread");
 
 const isTaskItem = (url: URL) => isChat(url) && url.searchParams.has("item");
@@ -419,7 +406,6 @@ const isCanvasComments = (url: URL) =>
 const showsCanvasComments = (pane: Pane) =>
   isCanvasComments(new URL(pane.href, "http://pane"));
 
-/* The split pane of this tab that shows canvas comments, if any. */
 export const useCommentsSplit = () =>
   useStore(
     stateStore,
@@ -436,7 +422,6 @@ const itemPaneOf = (state: PaneState) =>
     .map((pane) => itemOf(pane.href))
     .find((item) => item !== null) ?? null;
 
-/* The list item a split pane of this tab shows, as its `item` param. */
 export const useItemPane = () => useStoreLater(stateStore, itemPaneOf);
 
 const threadOf = (href: string) => {

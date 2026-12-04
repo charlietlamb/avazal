@@ -66,7 +66,6 @@ const decodeInput = Schema.decodeUnknown(Schema.parseJson(ToolInput));
 
 const decodeRunId = Schema.decodeUnknown(AgentRunId);
 
-/* A target-scoped operation with no readable target still needs some scope it could use; the handler then rejects the input. */
 const scopeFor = (
   rule: ScopeRule,
   input: ToolInput

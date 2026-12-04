@@ -20,7 +20,6 @@ const visibleInStream = sql`${chatMessage.conversationId} = ${chatConversation.i
   and ${chatMessage.deletedAt} is null
   and ${showsInChannelSql}`;
 
-/* Slack counts neither joins nor leaves as unread or as channel activity; the web's new-messages line skips every system message too. */
 const said = sql`${chatMessage.kind} <> 'system'`;
 
 export const unreadOf = (

@@ -1,8 +1,6 @@
 import { motionTiming } from "@avazal/ui/lib/motion";
 import { type RefObject, useLayoutEffect, useRef } from "react";
 
-/* The new-tab button slides aside for a tab being dropped in, and back if it isn't.
-   Additive, so a slide caught mid-flight carries on from where the button is. */
 export function useNewTabSlide(
   strip: RefObject<HTMLElement | null>,
   incoming: boolean

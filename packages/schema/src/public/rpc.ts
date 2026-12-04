@@ -31,7 +31,6 @@ export class AskFirstWhen extends Context.Tag("@avazal/schema/AskFirstWhen")<
   string | null
 >() {}
 
-/* The boolean input field that, when true, keeps an outward operation inside Avazal, such as messages.create with draft. */
 export class InAppWhen extends Context.Tag("@avazal/schema/InAppWhen")<
   InAppWhen,
   string | null

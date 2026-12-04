@@ -6,7 +6,6 @@ export type ListViewWrite = Pick<
   "filters" | "groupBy" | "hidden" | "sorts"
 >;
 
-/* lists.views.update parameters; an empty group column clears grouping, as Slack's client does. */
 export const slackViewParams = (
   columns: ListView["columns"],
   write: ListViewWrite

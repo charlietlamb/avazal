@@ -22,7 +22,6 @@ interface CommentInput {
   readonly thread?: string | undefined;
 }
 
-/* Reads and writes the comments of one object, whatever holds them. */
 export interface CommentSource {
   readonly create: (
     input: CommentInput
@@ -163,7 +162,6 @@ const untakable = (id: string) =>
     message: `${id} has no comments. This takes ${COMMENTABLE}.`,
   });
 
-/* The one place a target id picks what holds its comments. */
 export const commentSourceOf = (id: string) =>
   Effect.flatMap(
     targetOf(id),

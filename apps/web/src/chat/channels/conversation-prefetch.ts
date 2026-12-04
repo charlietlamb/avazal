@@ -189,7 +189,6 @@ const warmConversation = async (
   );
 };
 
-/* Hovering or focusing a thread link is intent to open it: the read may ask the server to fetch missing replies, and the replies' images warm alongside. */
 export const prefetchThread = (
   queryClient: QueryClient,
   workspaceId: ChatWorkspaceId,

@@ -106,7 +106,6 @@ const operationsByKey = () =>
     ])
   );
 
-/* The MCP tool and action behind each operation a guide names, in the guide's order. */
 export const guideToolsSnippet = (mentioned: readonly string[]) => {
   const operations = operationsByKey();
   return snippet(

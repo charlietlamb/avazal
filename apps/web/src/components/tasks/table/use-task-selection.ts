@@ -24,9 +24,6 @@ import {
 import { useOpenItem } from "@/panes/use-open-item";
 import { isTaskDone } from "@/tasks/task-done";
 
-/* Paper 05: from the table an item opens in its own split pane, beside the
-   card; inside that pane, stepping navigates it and closing closes it. Without
-   a pane grid the item opens in the card's side pane as before. */
 export function useTaskSelection(
   conversation: Conversation,
   fileId: ExternalId,

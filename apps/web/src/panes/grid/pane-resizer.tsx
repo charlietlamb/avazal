@@ -57,7 +57,6 @@ const minOf = (id: string, axis: Axis) => {
   return id === MAIN_COLUMN ? MIN_MAIN_WIDTH : MIN_PANE_WIDTH;
 };
 
-/* Shares the two neighbours' combined weight in proportion to their new pixel sizes. */
 const resizer = (before: string, after: string, axis: Axis) => {
   const a = slotOf(before);
   const b = slotOf(after);

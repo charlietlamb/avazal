@@ -44,7 +44,6 @@ const needsWarming = (queryClient: QueryClient, threadId: string) =>
   !warming.has(threadId) &&
   queryClient.getQueryState(threadQuery(threadId).queryKey)?.data === undefined;
 
-/* An API without the batch endpoint still gets the first few threads warmed, one request each. */
 const fetchOneByOne = (
   queryClient: QueryClient,
   threadIds: readonly string[]
@@ -55,7 +54,6 @@ const fetchOneByOne = (
       .map((threadId) => queryClient.fetchQuery(threadQuery(threadId)))
   );
 
-/* Loads thread bodies a reader is likely to open next in one request, so opening them paints from cache. */
 export const warmThreads = async (
   queryClient: QueryClient,
   threadIds: readonly string[]

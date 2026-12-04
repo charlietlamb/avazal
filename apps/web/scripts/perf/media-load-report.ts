@@ -33,7 +33,6 @@ export const latencies = (sample: PhaseSample) =>
     return painted - from;
   });
 
-/* First visual is whichever paints first: the inline blurred preview or the image itself. */
 export const firstVisuals = (sample: PhaseSample) =>
   Object.entries(sample.record.painted).map(([name, painted]) => {
     const seen = sample.record.seen[name] ?? sample.record.started;
@@ -98,7 +97,6 @@ export const summarize = (samples: readonly PhaseSample[]) => {
 const absolute = (source: string) =>
   new URL(source).pathname + new URL(source).search;
 
-/* Splits each painted image's wait into: on screen to request start, request to first byte, download, and last byte to paint. */
 const breakdown = (sample: PhaseSample) =>
   Object.entries(sample.record.painted).flatMap(([name, painted]) => {
     const source = sample.record.sources?.[name];

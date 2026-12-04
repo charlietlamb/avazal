@@ -75,7 +75,6 @@ export class SetSaved extends Schema.TaggedRequest<SetSaved>()("SetSaved", {
   },
 }) {}
 
-/* Null content deletes the Slack draft for the conversation or thread. */
 export class SetDraft extends Schema.TaggedRequest<SetDraft>()("SetDraft", {
   failure: SlackFailure,
   success: Schema.Void,

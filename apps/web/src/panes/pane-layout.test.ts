@@ -46,7 +46,6 @@ describe("pane layout", () => {
 
   test("another column needs room at every surface's minimum width", () => {
     const two = build(["a"], ["b"]);
-    /* 360 main + 3 × (280 + 8) */
     expect(roomFor(two, 1224, false)).toBe("open");
     expect(roomFor(two, 1223, false)).toBe("tight");
     expect(roomFor(two, 1223, true)).toBe("open");

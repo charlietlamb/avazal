@@ -18,7 +18,6 @@ import { WriteContext, type WriteError } from "../writes/write-context";
 const keyOf = (item: SlackDraftItem) =>
   `${item.conversationId}:${item.threadRootId ?? ""}`;
 
-/* Slack keeps one draft per destination; if a snapshot repeats one, the newest wins. */
 const newestPerKey = (items: readonly SlackDraftItem[]) => {
   const newest = new Map<string, SlackDraftItem>();
   for (const item of items) {

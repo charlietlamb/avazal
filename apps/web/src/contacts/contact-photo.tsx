@@ -1,6 +1,5 @@
 import { type ReactNode, useState } from "react";
 
-/* A real <img> paints a cached photo on the first frame; Base UI's Avatar.Image shows the fallback until its own probe loads. */
 export function ContactPhoto({
   fallback,
   size,

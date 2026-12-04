@@ -3,7 +3,6 @@ import { conversationTitle } from "@/chat/directory/chat-directory";
 import { ConversationMark } from "@/components/chat/conversation/conversation-mark";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
-/* The "in # design" a pane title trails: where the thread or item lives. */
 export function InConversation({
   conversation,
 }: {
