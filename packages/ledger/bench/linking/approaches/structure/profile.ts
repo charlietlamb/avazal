@@ -9,7 +9,7 @@ import {
   tokens,
 } from "./signals";
 
-export const before = (a: LinkInput, b: LinkInput) =>
+const before = (a: LinkInput, b: LinkInput) =>
   timestamp(a) - timestamp(b) || a.seq - b.seq || a.id.localeCompare(b.id);
 
 export const visible = (focal: LinkInput, events: readonly LinkInput[]) =>
