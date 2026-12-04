@@ -3,18 +3,16 @@ import {
   CHAT_STATE,
   composer,
   message,
-  prepareChat,
   sidebarLink,
   threadPane,
 } from "../chat";
 import {
   disconnectSlack,
-  linkSlack,
+  prepareSlackChat,
   SLACK,
   SLACK_CONTROL,
   SYNC_TIMEOUT_MS,
   slackControl,
-  slackWorkspaceId,
 } from "../slack";
 
 const AGENT = { id: "U0AGENT", name: "Devin", reply: "pong from Devin" };
@@ -80,26 +78,7 @@ test.beforeAll(async ({ browser }) => {
     "needs the Slack fake: run with E2E_SLACK_PORT set"
   );
   await slackControl("/agent", AGENT);
-  await disconnectSlack(browser);
-  await prepareChat(browser);
-  const context = await browser.newContext({ storageState: CHAT_STATE });
-  const page = await context.newPage();
-  await linkSlack(page);
-  workspaceId = await slackWorkspaceId(page);
-  const imported = await page.evaluate(
-    async (id) =>
-      (
-        await fetch(`/v1/chat/workspaces/${id}/import`, {
-          method: "PUT",
-          credentials: "include",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ mode: "all" }),
-        })
-      ).status,
-    workspaceId
-  );
-  expect(imported).toBe(204);
-  await context.close();
+  workspaceId = await prepareSlackChat(browser);
 });
 
 test.afterAll(async ({ browser }) => {
