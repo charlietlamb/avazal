@@ -1,8 +1,8 @@
-import { appendFileSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { FetchHttpClient } from "@effect/platform";
 import { Config, Duration, Effect, Layer, Option, Schema } from "effect";
-import { budgetedJudge, charsUpperBoundUsd } from "../../../src/links/budget";
+import { charsUpperBoundUsd } from "../../../src/links/budget";
 import { FakeJudgeLive } from "../../../src/links/fake-judge";
 import {
   JEV_INPUT_USD_PER_MILLION,
@@ -14,9 +14,12 @@ import { cacheSpend, diskCachedJudge } from "../jev-disk";
 import prior from "../results/jev-spend.json";
 import { workItemCacheJudge } from "../work-item-cache";
 import caps from "./caps.json";
+import { ledgerJudge, ledgerSpend, openLedger } from "./spend-ledger";
 
 export const JEV_CACHE = "bench/linking/.jev-cache";
+const SPEND_LEDGER = "bench/linking/.jev-spend/ledger.jsonl";
 export const GATED_RUNS = "bench/linking/results/gated-runs.jsonl";
+export const ARENA_RESULTS = "bench/linking/results/arena";
 export const ARENA_JUDGE = "jev-1.14.0";
 
 const Caps = Schema.Struct({
@@ -30,39 +33,49 @@ const { incrementalCapUsd, defaultApproachUsd, pool, approaches } =
 
 export type JevMode = "live" | "cache" | "dry";
 
-export const cacheFile = (slug: string) => `arena-${slug}.jsonl`;
-const inPool = (name: string) =>
-  name.startsWith("arena-") || pool.includes(name);
+const cacheFile = (slug: string, repeat = 1) =>
+  repeat === 1 ? `arena-${slug}.jsonl` : `arena-${slug}.r${repeat}.jsonl`;
+const ARENA_PREFIX = /^arena-/u;
+const CACHE_SUFFIX = /(\.r\d+)?\.jsonl$/u;
+const slugOf = (file: string) =>
+  file.replace(ARENA_PREFIX, "").replace(CACHE_SUFFIX, "");
 
 export const spendOf = (file: string) =>
   cacheSpend(JEV_CACHE, (name) => name === file);
 
-export const headroomUsd = (file: string, capUsd: number) => {
-  const pooled = cacheSpend(JEV_CACHE, inPool).usd;
-  const all = cacheSpend(JEV_CACHE, (name) => !name.endsWith(".lock.jsonl"));
-  return Math.min(
-    capUsd - spendOf(file).usd,
-    incrementalCapUsd - pooled,
-    prior.capUsd - Math.max(prior.usd + pooled, all.usd)
-  );
-};
+const poolUsd = Math.min(incrementalCapUsd, prior.capUsd - prior.usd);
 
-export const approachCapUsd = (slug: string) =>
-  approaches[slug] ?? defaultApproachUsd;
+const approachCapUsd = (slug: string) => approaches[slug] ?? defaultApproachUsd;
 
-export const liveJevLayer = (file: string, maxUsd: number) =>
+const openings = () =>
+  [
+    ...new Set([
+      ...pool,
+      ...(existsSync(JEV_CACHE) ? readdirSync(JEV_CACHE) : []).filter(
+        (name) => name.startsWith("arena-") && name.endsWith(".jsonl")
+      ),
+    ]),
+  ].map((file) => ({ slug: slugOf(file), usd: spendOf(file).usd }));
+
+export const liveJevLayer = (
+  slug: string,
+  capUsd: number,
+  file = cacheFile(slug)
+) =>
   diskCachedJudge(join(JEV_CACHE, file)).pipe(
     Layer.provide(
-      budgetedJudge({
-        maxCalls: 20_000,
-        maxUsd,
-        estimateUsd: charsUpperBoundUsd(JEV_INPUT_USD_PER_MILLION),
-      })
+      ledgerJudge(
+        SPEND_LEDGER,
+        slug,
+        { slugUsd: capUsd, poolUsd },
+        charsUpperBoundUsd(JEV_INPUT_USD_PER_MILLION)
+      )
     ),
     Layer.provide(
       Layer.effect(
         LinkJudge,
         Effect.gen(function* () {
+          yield* openLedger(SPEND_LEDGER, openings);
           const apiKey = yield* Config.redacted("TYPESAFE_API_KEY");
           return yield* makeJevJudge({
             apiKey,
@@ -85,23 +98,35 @@ export const jevMode = (dry: boolean) =>
     })
   );
 
-export const arenaJudge = (mode: JevMode, slug: string) => {
-  const file = cacheFile(slug);
+export const arenaJudge = (mode: JevMode, slug: string, repeat = 1) => {
+  const file = cacheFile(slug, repeat);
   if (mode === "dry") {
     return FakeJudgeLive;
   }
   if (mode === "cache") {
     return workItemCacheJudge(join(JEV_CACHE, file), ARENA_JUDGE);
   }
-  const maxUsd = headroomUsd(file, approachCapUsd(slug));
-  if (!(maxUsd > 0)) {
-    throw new Error(
-      `No Jev headroom for ${slug}: approach cap ${approachCapUsd(slug)} USD in arena/caps.json, ${incrementalCapUsd} USD pool`
-    );
-  }
-  mkdirSync(JEV_CACHE, { recursive: true });
-  return liveJevLayer(file, maxUsd);
+  return liveJevLayer(slug, approachCapUsd(slug), file);
 };
 
-export const appendReceipt = (receipt: object) =>
-  Effect.sync(() => appendFileSync(GATED_RUNS, `${JSON.stringify(receipt)}\n`));
+export const slugSpend = (slug: string) => {
+  const spend = ledgerSpend(SPEND_LEDGER);
+  return {
+    capUsd: approachCapUsd(slug),
+    usd: spend.slugUsd(slug),
+    attempts: spend.attempts(slug),
+    failed: spend.failed(slug),
+    poolUsd: spend.poolUsd,
+    poolCapUsd: poolUsd,
+  };
+};
+
+const receiptsOf = (slug: string) =>
+  join(ARENA_RESULTS, slug, "receipts.jsonl");
+
+export const appendReceipt = (slug: string, receipt: object) =>
+  Effect.sync(() => {
+    const path = receiptsOf(slug);
+    mkdirSync(dirname(path), { recursive: true });
+    appendFileSync(path, `${JSON.stringify(receipt)}\n`);
+  });

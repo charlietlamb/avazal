@@ -22,6 +22,40 @@ test("the view holds only same-org events strictly before the focal, frozen", ()
   }
 });
 
+test("refs to subjects the view cannot see yield no links or work items, and unseen aliases are dropped", () => {
+  const [focal] = messages;
+  if (!focal) {
+    throw new Error("no focal message");
+  }
+  const absent = "github:acme/ghost/pull/99999";
+  const referring = { ...focal, refs: [{ to: absent, rel: "refs" }] };
+  const unseen = `github:ghost-${focal.organizationId}`;
+  const people = world.set.people.map((person) =>
+    person.orgId === focal.organizationId
+      ? { ...person, actorKeys: [...person.actorKeys, unseen] }
+      : person
+  );
+  const view = asOfView(
+    world.inputs.map((input) => (input.id === focal.id ? referring : input)),
+    people,
+    referring
+  );
+  expect(
+    view.links().some(({ from, to }) => from === absent || to === absent)
+  ).toBe(false);
+  expect(
+    view
+      .workItems()
+      .some(({ anchor, subjects }) => [anchor, ...subjects].includes(absent))
+  ).toBe(false);
+  const actors = new Set(view.events.map(({ actor }) => actor));
+  expect(
+    view.members.every(({ actorKeys }) =>
+      actorKeys.every((key) => actors.has(key))
+    )
+  ).toBe(true);
+});
+
 test("a planted future event and a foreign-org event never reach the view, its links or its work items", () => {
   const [focal] = messages;
   const sibling = world.inputs.find(

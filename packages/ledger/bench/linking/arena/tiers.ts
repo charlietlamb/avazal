@@ -1,7 +1,6 @@
 import type { LinkInput } from "../../../src/links/link-input";
-
 import { scenarioFamily } from "../corpora/synthetic/scenarios";
-import { type World, worldOf } from "../corpus";
+import type { World } from "../corpus";
 import { isSlack } from "../paired-context";
 import { pairedSuite } from "../paired-suite";
 import { sourcesOf } from "../regression-candidates";
@@ -17,9 +16,6 @@ export interface Arena {
   readonly world: World;
 }
 
-const githubSources = (world: World) =>
-  sourcesOf(world.inputs.filter((input) => !isSlack(input)));
-
 const familyByOrg = (world: World, fallback: string) => {
   const families = new Map(
     world.set.workItems.map(({ orgId, category }) => [
@@ -31,40 +27,16 @@ const familyByOrg = (world: World, fallback: string) => {
     families.get(organizationId) ?? fallback;
 };
 
-const loaders: Partial<Record<Tier, (split: ArenaSplit) => Promise<Arena>>> = {
+const loaders: Partial<Record<Tier, (split: ArenaSplit) => Arena>> = {
   L1: (split) => {
     const { world, messages } = pairedSuite(split);
-    return Promise.resolve({
-      world,
-      focals: [...messages, ...githubSources(world)],
-      familyOf: familyByOrg(world, "scenario"),
-    });
-  },
-  L4: async (split) => {
-    const full = worldOf(
-      await (await import("../corpora/avazal/corpus")).avazalCorpus()
-    );
-    const inSplit = (subject: string) => {
-      const of = full.truth.splitOf(subject);
-      return of === undefined || of === split;
-    };
-    const world = {
-      ...full,
-      inputs: full.inputs.filter(({ subject }) => inSplit(subject)),
-      truth: {
-        ...full.truth,
-        links: full.truth.links.filter(({ source }) => inSplit(source)),
-      },
-    };
-    const labelled = ({ subject }: LinkInput) =>
-      world.truth.splitOf(subject) === split;
     return {
       world,
       focals: [
-        ...world.inputs.filter((input) => isSlack(input) && labelled(input)),
-        ...githubSources(world).filter(labelled),
+        ...messages,
+        ...sourcesOf(world.inputs.filter((input) => !isSlack(input))),
       ],
-      familyOf: () => "avazal-history",
+      familyOf: familyByOrg(world, "scenario"),
     };
   },
 };
@@ -73,7 +45,7 @@ export const arenaTier = (tier: Tier, split: ArenaSplit) => {
   const load = loaders[tier];
   if (!load) {
     throw new Error(
-      `Tier ${tier} has no fixtures yet; available: ${Object.keys(loaders).join(", ")}`
+      `Tier ${tier} is not available yet (L0, L2, L3 and the split-first L4 timeline land with the benchmark PR); available: ${Object.keys(loaders).join(", ")}`
     );
   }
   return load(split);

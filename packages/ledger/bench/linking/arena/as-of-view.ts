@@ -14,6 +14,9 @@ const structureOf = (
   events: readonly LinkInput[],
   members: readonly HardPerson[]
 ) => {
+  const visible = new Set(
+    events.flatMap((input) => [input.subject, threadRootOf(input)])
+  );
   const graphs = [...runsOf(events, { members }).values()].map((run) =>
     orgGraph(run, new Map())
   );
@@ -23,7 +26,10 @@ const structureOf = (
       subjects.get(subject)?.first ?? threads.get(subject)?.first ?? 0;
     return graph
       .effective([])
-      .edges.filter(({ tier }) => tier !== "rejected")
+      .edges.filter(
+        ({ tier, from, to }) =>
+          tier !== "rejected" && visible.has(from) && visible.has(to)
+      )
       .map(
         ({ from, to, rel, tier }): PriorLink => ({
           from,
@@ -35,8 +41,11 @@ const structureOf = (
       );
   });
   const workItems = graphs.flatMap((graph) =>
-    workOf(graph, [], new Set()).items.map(
-      ({ anchor, subjects }): ViewWorkItem => ({ anchor, subjects })
+    workOf(graph, [], new Set()).items.flatMap(
+      ({ anchor, subjects }): ViewWorkItem[] =>
+        visible.has(anchor)
+          ? [{ anchor, subjects: subjects.filter((s) => visible.has(s)) }]
+          : []
     )
   );
   return Object.freeze({
@@ -53,8 +62,22 @@ export const asOfView = (
   const events = Object.freeze(
     visibleAt(inputs, focal).map((input) => Object.freeze({ ...input }))
   );
+  const seen = new Set(events.map(({ actor }) => actor));
   const orgMembers = Object.freeze(
-    members.filter(({ orgId }) => orgId === focal.organizationId)
+    members.flatMap((person) => {
+      const actorKeys = person.actorKeys.filter((key) => seen.has(key));
+      return person.orgId === focal.organizationId && actorKeys.length
+        ? [
+            {
+              ...person,
+              actorKeys,
+              verifiedEmails: person.verifiedEmails.filter((email) =>
+                seen.has(email)
+              ),
+            },
+          ]
+        : [];
+    })
   );
   let structure: ReturnType<typeof structureOf> | undefined;
   const structured = () => {

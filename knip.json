@@ -78,7 +78,9 @@
       "entry": ["scripts/*.ts"]
     },
     "packages/ledger": {
-      "entry": ["bench/linking/arena/{contract,as-of-view,baseline,tiers}.ts"]
+      "entry": [
+        "bench/linking/arena/{contract,as-of-view,baseline,tiers,score,spend-ledger.race}.ts"
+      ]
     }
   },
   "ignoreDependencies": [

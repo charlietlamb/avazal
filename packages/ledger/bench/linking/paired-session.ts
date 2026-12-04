@@ -4,14 +4,13 @@ import {
   appendFileSync,
   mkdirSync,
   readFileSync,
-  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { Config, Effect, Schema } from "effect";
 import type { LinkJudge } from "../../src/links/judge";
+import { releaseLock, tryLock } from "./arena/file-lock";
 import {
   JEV_CACHE as CACHE,
-  headroomUsd,
   ARENA_JUDGE as JUDGE,
   liveJevLayer,
   GATED_RUNS as logPath,
@@ -25,6 +24,7 @@ const RESULTS = "bench/linking/results";
 const INCREMENT = 10;
 const RUN = "paired-scenarios";
 const FILE = `${RUN}.jsonl`;
+const LOCK_TTL_MS = 6 * 3_600_000;
 const P = Schema.Number.pipe(Schema.between(0, 1));
 const Rules = Schema.Record({
   key: Schema.String,
@@ -54,11 +54,8 @@ const serialize = (value: unknown) => `${JSON.stringify(value, null, 1)}\n`;
 const log = (value: object) =>
   appendFileSync(logPath, `${JSON.stringify(value)}\n`);
 
-const spend = () => ({
-  paired: spendOf(FILE),
-  maxUsd: headroomUsd(FILE, INCREMENT),
-});
-const layer = (maxUsd: number) => liveJevLayer(FILE, maxUsd);
+const spend = () => ({ paired: spendOf(FILE) });
+const layer = liveJevLayer(RUN, INCREMENT, FILE);
 
 export const pairedSession = async <
   A extends {
@@ -76,40 +73,40 @@ export const pairedSession = async <
   );
   mkdirSync(CACHE, { recursive: true });
   const lock = `${CACHE}/${RUN}.lock.jsonl`;
-  writeFileSync(lock, "", { flag: "wx" });
+  if (!tryLock(lock, LOCK_TTL_MS)) {
+    throw new Error(`Another paired session holds ${lock}`);
+  }
   try {
-    const { paired, maxUsd } = spend();
-    if (maxUsd < 0 || !Number.isFinite(maxUsd)) {
-      throw new Error("Jev spend exceeds the paired or historical cap");
-    }
+    const { paired } = spend();
     const frozenText = mode === "gate" ? readFileSync(path, "utf8") : undefined;
     const frozen =
       frozenText &&
       Schema.decodeUnknownSync(Schema.parseJson(Frozen))(frozenText);
-    const record = frozenText
-      ? {
-          corpus: RUN,
-          split: "holdout",
-          judge: JUDGE,
-          head: execFileSync("git", ["rev-parse", "HEAD"], {
-            encoding: "utf8",
-          }).trim(),
-          configSha256: hash(frozenText),
-        }
-      : undefined;
-    if (record) {
-      if (
-        readFileSync(logPath, "utf8")
-          .split("\n")
-          .filter(Boolean)
-          .some((line) => JSON.parse(line).corpus === RUN)
-      ) {
-        throw new Error("Held-out scenario gate already attempted");
-      }
-      log({ ...record, at: stamp(), status: "started" });
+    const split = frozenText ? "holdout" : "dev";
+    const record = {
+      corpus: RUN,
+      split,
+      judge: JUDGE,
+      head: execFileSync("git", ["rev-parse", "HEAD"], {
+        encoding: "utf8",
+      }).trim(),
+      ...(frozenText ? { configSha256: hash(frozenText) } : {}),
+    };
+    if (
+      frozenText &&
+      readFileSync(logPath, "utf8")
+        .split("\n")
+        .filter(Boolean)
+        .some((line) => {
+          const entry = JSON.parse(line);
+          return entry.corpus === RUN && entry.split !== "dev";
+        })
+    ) {
+      throw new Error("Held-out scenario gate already attempted");
     }
+    log({ ...record, at: stamp(), status: "started" });
     const exit = await Effect.runPromiseExit(
-      run(frozen || undefined).pipe(Effect.provide(layer(maxUsd)))
+      run(frozen || undefined).pipe(Effect.provide(layer))
     );
     const after = spend().paired;
     const spendReceipt = {
@@ -120,15 +117,13 @@ export const pairedSession = async <
       freshUsd: after.usd - paired.usd,
     };
     if (exit._tag === "Failure") {
-      if (record) {
-        log({
-          ...record,
-          at: stamp(),
-          status: "aborted",
-          freshCalls: after.calls - paired.calls,
-          spend: spendReceipt,
-        });
-      }
+      log({
+        ...record,
+        at: stamp(),
+        status: "aborted",
+        freshCalls: after.calls - paired.calls,
+        spend: spendReceipt,
+      });
       throw new Error("Paired Jev run was aborted", { cause: exit.cause });
     }
     const out = exit.value;
@@ -140,18 +135,17 @@ export const pairedSession = async <
       failedCalls: out.failedCalls,
     });
     writeFileSync(result, resultText);
-    if (record) {
-      log({
-        ...record,
-        at: stamp(),
-        status: out.failedCalls ? "incomplete" : "completed",
-        result,
-        resultSha256: hash(resultText),
-        freshCalls: out.freshCalls,
-        failedCalls: out.failedCalls,
-        spend: spendReceipt,
-      });
-    } else if (!out.failedCalls) {
+    log({
+      ...record,
+      at: stamp(),
+      status: out.failedCalls ? "incomplete" : "completed",
+      result,
+      resultSha256: hash(resultText),
+      freshCalls: out.freshCalls,
+      failedCalls: out.failedCalls,
+      spend: spendReceipt,
+    });
+    if (!(frozenText || out.failedCalls)) {
       const config = Schema.decodeUnknownSync(Frozen)({
         judge: JUDGE,
         retrieval: "hybrid-24h",
@@ -166,6 +160,6 @@ export const pairedSession = async <
     }
     return result;
   } finally {
-    unlinkSync(lock);
+    releaseLock(lock);
   }
 };

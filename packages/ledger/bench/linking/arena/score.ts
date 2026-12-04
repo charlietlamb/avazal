@@ -42,7 +42,7 @@ const byKey = (
     p: Math.max(...same.map(({ confidence }) => confidence)),
   }));
 
-const judge = (
+export const scoreRow = (
   world: World,
   familyOf: (focal: LinkInput) => string,
   { focal, decisions }: ArenaRow
@@ -114,7 +114,8 @@ export const scoreArena = (
   familyOf: (focal: LinkInput) => string,
   rows: readonly ArenaRow[]
 ) => {
-  const judged = rows.map((row) => judge(world, familyOf, row));
+  const scored = rows.filter(({ failure }) => failure === undefined);
+  const judged = scored.map((row) => scoreRow(world, familyOf, row));
   const slices = Map.groupBy(
     judged.flatMap((row) => row.slices.map((slice) => [slice, row] as const)),
     ([slice]) => slice
@@ -123,7 +124,8 @@ export const scoreArena = (
   const costUsd = calls.reduce((sum, call) => sum + call.costUsd, 0);
   return {
     focals: rows.length,
-    failed: rows.filter(({ failure }) => failure !== undefined).length,
+    scored: scored.length,
+    failed: rows.length - scored.length,
     jevCalls: calls.length,
     cachedCalls: calls.filter(({ cached }) => cached).length,
     costUsd,
@@ -139,7 +141,7 @@ export const scoreArena = (
           slice,
           {
             focals: entries.length,
-            ...Object.fromEntries(
+            ...(Object.fromEntries(
               LEVELS.map((level) => [
                 level,
                 levelReport(
@@ -147,7 +149,7 @@ export const scoreArena = (
                   level
                 ),
               ])
-            ),
+            ) as Record<Level, ReturnType<typeof levelReport>>),
           },
         ])
     ),
