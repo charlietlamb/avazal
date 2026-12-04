@@ -51,6 +51,8 @@ Why 2 over 3: white text fails on light calendar colours such as gold, and Googl
 
 ## Grid (K3–K5)
 
+The [Calendar header](../../apps/web/src/calendar/layout/calendar-header.tsx) uses `HeaderBar size="lg"` with Today, previous/next, the range title and a segmented Day/Week/Month switch. Switch views without changing the chosen date. The URL uses `view=day|week|month` and `date=YYYY-MM-DD`; [old `week` links still resolve](../../apps/web/src/calendar/layout/calendar-search.test.ts). Day uses a single column of the week grid. The [month grid](../../apps/web/src/calendar/grid/month-view.tsx) has six rows of seven days, up to three events per day and a remaining count; opening a cell goes to that day.
+
 | Element | Value |
 |---|---|
 | Hour line | 1px `border-subtle`. |

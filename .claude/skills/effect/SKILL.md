@@ -1,82 +1,13 @@
 ---
 name: effect
-description: Use when adding or refactoring Effect services, layers, streams, schemas, config, HTTP APIs, database access, or tests in this repo. Requires consulting the local Effect submodule and deriving TypeScript types from Effect Schema definitions.
+description: Avazal's Effect conventions for backend services, layers, streams, schemas, configuration, HTTP, database access, and tests.
 ---
 
 # Effect
 
-Use this skill for Effect-based backend work in this repo.
-
-## Source Of Truth
-
-- Prefer local examples and source from `context/effect`.
-- For official docs, use `https://effect.website/docs/`.
-- Before inventing a pattern, search `context/effect` and existing `apps/server` / `packages/*` code.
-- For `Effect.gen` vs `.pipe` style decisions, also use the `effect-composition` skill.
-
-## Repo Rules
-
-- Use Effect services via `Context.Tag`.
-- Provide concrete implementations with `Layer`.
-- Use `Effect.scoped` for long-lived runtimes and owned resources.
-- Use `Config` for environment variables.
-- Use `Clock` for all current-time/time-of-run logic inside Effect code. Avoid
-  `Date.now()`; get `Clock.currentTimeMillis` or another `Clock` effect and
-  derive timestamps from that value. Constructing `Date` from an existing
-  timestamp/string for parsing or formatting is fine.
-- Use Effect retry/schedule/stream primitives instead of ad hoc loops where practical.
-- Add one clear `Effect.withSpan` to every exported service method and use
-  `Effect.annotateLogs` for non-secret identifiers. Never log raw secrets,
-  tokens, bearer headers, session tokens, or encrypted secret payloads.
-- Keep repository and integration boundaries behind narrow services.
-- For hot ops read models, consume typed event-family streams into a scoped
-  service-owned `Ref`, expose narrow read methods, and keep the read model
-  separate from decision-making services.
-- For package flow services, consume the typed upstream family stream and publish
-  only the next family: `alpha` to `signal`, `signal` to `trade`,
-  `TradePackageCreated` to `risk`, and accepted/adjusted `risk` packages to
-  individual `intent` events. `NoTradePackage` is terminal and should not be
-  forwarded to risk or intent.
-- For hot position tracking, consume only execution facts emitted by dry/sim
-  execution. Prefer a schema-backed execution event substream, decode with
-  Effect Schema before updating `Ref` state, and keep the position reducer
-  pure/testable.
-- Do not make position tracking talk to CLOB, derive state from order intents, or
-  independently expire orders from market data. Execution owns
-  `ExecutionOrderExpired`.
-- Short selling is not modeled in v1; avoid negative inventory, margin, borrow,
-  and short-exposure assumptions.
-
-## Schema Rules
-
-- Use `effect/Schema` for backend boundaries and shared contracts.
-- Define the schema first, then derive TypeScript types from it.
-- Do not duplicate hand-written interfaces for data that is already represented by a schema.
-
-```ts
-import { Schema } from "effect";
-
-export const MarketSchema = Schema.Struct({
-  marketId: Schema.String,
-  active: Schema.Boolean,
-});
-
-export type Market = typeof MarketSchema.Type;
-export type MarketEncoded = typeof MarketSchema.Encoded;
-```
-
-## API Rules
-
-- Prefer Effect HTTP API contracts in `packages/schema`.
-- Keep API response schemas in shared packages so server and clients consume the same contract.
-- Keep handler code thin; domain behavior belongs in services.
-
-## Validation
-
-Run the relevant workspace checks after changes:
-
-```bash
-bun run check
-bun run typecheck
-bun run test
-```
+- Check nearby Avazal code and the installed Effect source (`apps/server/node_modules/effect/src`) before introducing a pattern; see the [official docs](https://effect.website/docs/) for reference. Keep persistence and integrations behind narrow `Context.Tag` services with concrete `Layer` implementations. Test through the same interfaces with test layers.
+- Scope owned clients, pools, servers, and subscriptions with `Effect.scoped` and `Effect.acquireRelease`. Prefer Effect retry, `Schedule`, `Stream`, `Queue`, and `PubSub` to ad hoc loops. Use `Config` instead of reading environment variables directly, and use `Clock.currentTimeMillis` or another Effect `Clock` operation for current time instead of `Date.now()`. Constructing a `Date` from an existing value is fine.
+- Use `effect/Schema`; define schemas first and decode unknown data at the edge, including external input, database or other persisted payloads, and WebSocket messages. Derive types with `typeof Contract.Type` (decoded value) and `typeof Contract.Encoded` (serialized value), not handwritten duplicates. See the [stored trigger schema](../../../packages/schema/src/ambient/triggers/sources.ts) for both forms. Prefer Effect HTTP API contracts in `packages/schema` so server and clients share request and response schemas. Keep handlers thin and domain behavior in services.
+- For live read models, consume a typed stream of the relevant event family, decode before updating state, and apply authoritative facts to a scoped, service-owned `Ref` with a pure, testable reducer. Do not derive completed state from intents or raw upstream hints; the service that owns the lifecycle emits its facts. Expose narrow reads and keep operational projections out of decisions. In event pipelines, publish only the next stage’s events; do not forward terminal outcomes as work. See the [historical event-pipeline example](event-pipeline-example.md) for what these boundaries look like in practice.
+- Give every exported service operation one stable `Service.method` span with `Effect.fn` or `Effect.withSpan`, not both. Use `Effect.annotateLogs` for non-secret identifiers only; never log tokens, authorization headers or secret payloads, even encrypted.
+- Use [Effect composition](../effect-composition/SKILL.md) for generators and pipes, [code standards](../code-standards/SKILL.md) for structure, and the [agent notes](../../../AGENTS.md) for the verification sequence.
