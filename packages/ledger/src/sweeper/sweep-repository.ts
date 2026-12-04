@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Schema } from "effect";
-import { expiredLease, reclaimable } from "../db/lease-sql";
+import { exhausted, reclaimable } from "../db/lease-sql";
 import { OrganizationId } from "../schema/ids";
 import type { LedgerDb } from "../store/ledger-db";
 import { rowsOf } from "../store/store-call";
@@ -20,7 +20,7 @@ export const deadLetter = async (
   const { rows } = await db.execute(sql`
     update ${tableOf(table)}
     set state = 'failed', lease_until = null, lease_token = null
-    where ${expiredLease(now)} and attempts >= ${maxAttempts}
+    where ${exhausted(now, maxAttempts)}
     returning org_id`);
   return orgsOf(rows);
 };

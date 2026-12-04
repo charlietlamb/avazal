@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Schema } from "effect";
-import { reclaimable } from "../../db/lease-sql";
+import { exhausted, reclaimable } from "../../db/lease-sql";
 import { OrganizationId, SourceId } from "../../schema/ids";
 import { Instant } from "../../store/event-columns";
 import type { LedgerDb } from "../../store/ledger-db";
@@ -42,7 +42,7 @@ export const claimDeliveries = async (
   await db.execute(sql`
     update ledger.deliveries
     set state = 'failed', reason = 'attempts', lease_until = null, lease_token = null
-    where state = 'leased' and lease_until < ${lease.now} and attempts >= ${lease.maxAttempts}`);
+    where ${exhausted(lease.now, lease.maxAttempts)}`);
   const { rows } = await db.execute(sql`
     update ledger.deliveries d
     set state = 'leased', lease_until = ${lease.until}, lease_token = ${lease.token}, attempts = d.attempts + 1
