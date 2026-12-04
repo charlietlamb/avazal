@@ -1,4 +1,3 @@
-import type { ChoiceGroup } from "@avazal/contracts/tasks/choice-group";
 import { EMPTY_RICH_TEXT } from "@avazal/schema/chat/messages/rich-text";
 import type {
   ChoiceOption,
@@ -8,6 +7,7 @@ import type {
   FieldValue,
   TaskRefKind,
 } from "@avazal/schema/tasks/tasks";
+import type { ChoiceGroup } from "@avazal/search/tasks/choice-group";
 import type { SlackListColumn, SlackListField } from "../../schemas/surfaces";
 import { toRichTextBlock } from "../rich-text/to-rich-text-block";
 import {

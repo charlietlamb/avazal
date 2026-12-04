@@ -1,4 +1,4 @@
-import { Filter, isBlankText } from "@avazal/contracts/filters/filter";
+import { Filter, isBlankText } from "@avazal/search/filters/filter";
 import { GithubWhen } from "@avazal/triggers/schema/github-when";
 import { ANY, Selection, selectsOnly } from "@avazal/triggers/schema/selection";
 import { Option, Schema } from "effect";

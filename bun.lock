@@ -141,7 +141,6 @@
         "@avazal/chat-sync": "workspace:*",
         "@avazal/config": "workspace:*",
         "@avazal/contacts": "workspace:*",
-        "@avazal/contracts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/db-client": "workspace:*",
@@ -155,6 +154,7 @@
         "@avazal/mail": "workspace:*",
         "@avazal/scheduling": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@avazal/search": "workspace:*",
         "@avazal/slack": "workspace:*",
         "@avazal/triggers": "workspace:*",
         "@better-auth/oauth-provider": "catalog:",
@@ -182,11 +182,11 @@
       "name": "@avazal/web",
       "version": "0.0.12",
       "dependencies": {
-        "@avazal/contracts": "workspace:*",
         "@avazal/harnesses": "workspace:*",
         "@avazal/ledger": "workspace:*",
         "@avazal/scheduling": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@avazal/search": "workspace:*",
         "@avazal/slack": "workspace:*",
         "@avazal/triggers": "workspace:*",
         "@avazal/ui": "workspace:*",
@@ -340,7 +340,6 @@
         "@avazal/chat": "workspace:*",
         "@avazal/config": "workspace:*",
         "@avazal/contacts": "workspace:*",
-        "@avazal/contracts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/db-client": "workspace:*",
@@ -349,6 +348,7 @@
         "@avazal/mail": "workspace:*",
         "@avazal/scheduling": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@avazal/search": "workspace:*",
         "@avazal/triggers": "workspace:*",
         "@effect/ai": "catalog:",
         "@effect/ai-anthropic": "catalog:",
@@ -376,12 +376,12 @@
         "@avazal/billing": "workspace:*",
         "@avazal/chat": "workspace:*",
         "@avazal/chat-sync": "workspace:*",
-        "@avazal/contracts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/harnesses": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@avazal/search": "workspace:*",
         "@avazal/slack": "workspace:*",
         "@avazal/triggers": "workspace:*",
         "@effect/platform": "catalog:",
@@ -471,12 +471,12 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/access": "workspace:*",
-        "@avazal/contracts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/db-client": "workspace:*",
         "@avazal/harnesses": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@avazal/search": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
       },
@@ -565,25 +565,12 @@
         "typescript": "catalog:",
       },
     },
-    "packages/contracts": {
-      "name": "@avazal/contracts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@date-fns/tz": "catalog:",
-        "date-fns": "catalog:",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "packages/crypto": {
       "name": "@avazal/crypto",
       "version": "0.0.0",
       "dependencies": {
         "@avazal/config": "workspace:*",
-        "@avazal/contracts": "workspace:*",
+        "@avazal/search": "workspace:*",
         "@aws-sdk/client-kms": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
@@ -609,7 +596,7 @@
         "pg": "catalog:",
       },
       "devDependencies": {
-        "@avazal/contracts": "workspace:*",
+        "@avazal/search": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@aws-sdk/client-kms": "catalog:",
         "@types/pg": "catalog:",
@@ -789,10 +776,10 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/config": "workspace:*",
-        "@avazal/contracts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@avazal/search": "workspace:*",
         "@effect/platform": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
@@ -812,13 +799,13 @@
         "@avazal/access": "workspace:*",
         "@avazal/auth": "workspace:*",
         "@avazal/config": "workspace:*",
-        "@avazal/contracts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/db-client": "workspace:*",
         "@avazal/google-sync": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@avazal/search": "workspace:*",
         "@aws-sdk/client-s3": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
@@ -839,11 +826,11 @@
       "dependencies": {
         "@avazal/calendar": "workspace:*",
         "@avazal/contacts": "workspace:*",
-        "@avazal/contracts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/mail": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@avazal/search": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
       },
@@ -860,12 +847,25 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/agent-api": "workspace:*",
-        "@avazal/contracts": "workspace:*",
         "@avazal/harnesses": "workspace:*",
+        "@avazal/search": "workspace:*",
         "@avazal/triggers": "workspace:*",
         "@date-fns/tz": "catalog:",
         "@effect/platform": "catalog:",
         "better-auth": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/search": {
+      "name": "@avazal/search",
+      "version": "0.0.0",
+      "dependencies": {
+        "@date-fns/tz": "catalog:",
+        "date-fns": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -879,9 +879,9 @@
       "dependencies": {
         "@avazal/chat": "workspace:*",
         "@avazal/config": "workspace:*",
-        "@avazal/contracts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@avazal/search": "workspace:*",
         "@effect/platform": "catalog:",
         "effect": "catalog:",
         "mdast-util-from-markdown": "2.0.2",
@@ -931,7 +931,7 @@
       "name": "@avazal/ui",
       "version": "0.0.0",
       "dependencies": {
-        "@avazal/contracts": "workspace:*",
+        "@avazal/search": "workspace:*",
         "@base-ui/react": "catalog:",
         "@date-fns/tz": "catalog:",
         "@phosphor-icons/react": "catalog:",
@@ -1124,8 +1124,6 @@
 
     "@avazal/contract": ["@avazal/contract@workspace:packages/contract"],
 
-    "@avazal/contracts": ["@avazal/contracts@workspace:packages/contracts"],
-
     "@avazal/crypto": ["@avazal/crypto@workspace:packages/crypto"],
 
     "@avazal/db": ["@avazal/db@workspace:packages/db"],
@@ -1165,6 +1163,8 @@
     "@avazal/scheduling": ["@avazal/scheduling@workspace:packages/scheduling"],
 
     "@avazal/schema": ["@avazal/schema@workspace:packages/schema"],
+
+    "@avazal/search": ["@avazal/search@workspace:packages/search"],
 
     "@avazal/server": ["@avazal/server@workspace:apps/server"],
 
@@ -4254,8 +4254,6 @@
 
     "@avazal/contract/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
 
-    "@avazal/contracts/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
-
     "@avazal/crypto/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
 
     "@avazal/db/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
@@ -4295,6 +4293,8 @@
     "@avazal/scheduling/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
 
     "@avazal/schema/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
+
+    "@avazal/search/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
 
     "@avazal/server/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
 

@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { isComplete } from "@avazal/contracts/filters/filter";
 import { launchTracker } from "@avazal/fixtures/chat-board-surfaces";
 import { ConversationId } from "@avazal/schema/chat/ids";
 import {
@@ -8,6 +7,7 @@ import {
   type TaskSource,
   VIEWER,
 } from "@avazal/schema/tasks/tasks";
+import { isComplete } from "@avazal/search/filters/filter";
 import { describeFilter } from "@avazal/ui/lib/table-toolbar/filter-labels";
 import { boundChoices } from "@avazal/ui/lib/table-toolbar/filter-ops";
 import { keysOf } from "@/tasks/filters/field-keys";

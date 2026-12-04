@@ -27,11 +27,11 @@
   "dependencies": {
     "@avazal/calendar": "workspace:*",
     "@avazal/contacts": "workspace:*",
-    "@avazal/contracts": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/mail": "workspace:*",
     "@avazal/schema": "workspace:*",
+    "@avazal/search": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },

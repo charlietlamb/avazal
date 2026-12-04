@@ -1,4 +1,3 @@
-import { Filter, isComplete } from "@avazal/contracts/filters/filter";
 import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
 import {
   DEFAULT_TASK_VIEW,
@@ -11,6 +10,7 @@ import {
   TaskView,
 } from "@avazal/schema/tasks/tasks";
 import { isTodoFieldId } from "@avazal/schema/tasks/todo-fields";
+import { Filter, isComplete } from "@avazal/search/filters/filter";
 import { Schema } from "effect";
 import { parseGroupBy } from "@/tasks/agents/agent-group";
 import { DUE_WINDOWS } from "@/tasks/views/due-windows";

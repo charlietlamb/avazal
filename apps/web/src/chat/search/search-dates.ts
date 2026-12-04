@@ -1,4 +1,4 @@
-import { formatInZone } from "@avazal/contracts/time/format-date";
+import { formatInZone } from "@avazal/search/time/format-date";
 
 const DAY_SPAN = /^(\d{4}-\d{2}-\d{2})?\.\.(\d{4}-\d{2}-\d{2})?$/;
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;

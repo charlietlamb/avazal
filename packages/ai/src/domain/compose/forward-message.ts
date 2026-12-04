@@ -1,4 +1,4 @@
-import { formatInZone } from "@avazal/contracts/time/format-date";
+import { formatInZone } from "@avazal/search/time/format-date";
 
 const FORWARD_PREFIX = /^(fwd?|fw):/i;
 

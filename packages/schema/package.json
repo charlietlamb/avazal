@@ -308,8 +308,8 @@
   },
   "dependencies": {
     "@avazal/agent-api": "workspace:*",
-    "@avazal/contracts": "workspace:*",
     "@avazal/harnesses": "workspace:*",
+    "@avazal/search": "workspace:*",
     "@avazal/triggers": "workspace:*",
     "@date-fns/tz": "catalog:",
     "@effect/platform": "catalog:",

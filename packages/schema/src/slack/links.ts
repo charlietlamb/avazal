@@ -1,4 +1,4 @@
-import { IsoDay } from "@avazal/contracts/time/iso-day";
+import { IsoDay } from "@avazal/search/time/iso-day";
 import { Schema } from "effect";
 import { MessageBlocks } from "./blocks";
 

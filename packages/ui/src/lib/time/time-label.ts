@@ -1,4 +1,4 @@
-import { formatInZone } from "@avazal/contracts/time/format-date";
+import { formatInZone } from "@avazal/search/time/format-date";
 import { plural } from "@avazal/ui/lib/text/plural";
 import {
   nearDay,

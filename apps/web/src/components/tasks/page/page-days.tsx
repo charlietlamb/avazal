@@ -1,4 +1,4 @@
-import { formatInZone } from "@avazal/contracts/time/format-date";
+import { formatInZone } from "@avazal/search/time/format-date";
 import { nearDay } from "@avazal/ui/lib/time/format-date";
 import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";

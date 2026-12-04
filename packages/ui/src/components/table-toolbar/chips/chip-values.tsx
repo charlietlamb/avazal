@@ -1,4 +1,4 @@
-import type { FilterOp } from "@avazal/contracts/filters/filter";
+import type { FilterOp } from "@avazal/search/filters/filter";
 import {
   DropdownMenu,
   DropdownMenuContent,

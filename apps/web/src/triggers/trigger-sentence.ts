@@ -1,4 +1,4 @@
-import type { Filter } from "@avazal/contracts/filters/filter";
+import type { Filter } from "@avazal/search/filters/filter";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
 
 export interface Clause {

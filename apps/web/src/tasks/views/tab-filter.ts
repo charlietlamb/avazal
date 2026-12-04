@@ -1,5 +1,5 @@
-import type { Filter } from "@avazal/contracts/filters/filter";
 import { type Task, type TaskField, VIEWER } from "@avazal/schema/tasks/tasks";
+import type { Filter } from "@avazal/search/filters/filter";
 import { type DoneHolds, sectionOf } from "@/tasks/done-holds";
 import { isArchived, type ViewTab } from "@/tasks/views/list-views";
 

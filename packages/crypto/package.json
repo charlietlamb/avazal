@@ -33,7 +33,7 @@
   },
   "dependencies": {
     "@avazal/config": "workspace:*",
-    "@avazal/contracts": "workspace:*",
+    "@avazal/search": "workspace:*",
     "@aws-sdk/client-kms": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"

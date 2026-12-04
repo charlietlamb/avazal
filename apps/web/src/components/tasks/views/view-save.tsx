@@ -1,4 +1,4 @@
-import { isComplete } from "@avazal/contracts/filters/filter";
+import { isComplete } from "@avazal/search/filters/filter";
 import {
   DropdownMenu,
   DropdownMenuContent,

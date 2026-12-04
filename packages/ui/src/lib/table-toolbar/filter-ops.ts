@@ -1,4 +1,4 @@
-import type { FilterOp, FilterOpTag } from "@avazal/contracts/filters/filter";
+import type { FilterOp, FilterOpTag } from "@avazal/search/filters/filter";
 import { toggle } from "@avazal/ui/lib/state/toggle";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
 

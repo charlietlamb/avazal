@@ -1,15 +1,10 @@
-import { formatInZone } from "@avazal/contracts/time/format-date";
-import { tz } from "@date-fns/tz";
+import { formatInZone, inZone } from "@avazal/search/time/format-date";
 import {
   differenceInCalendarDays,
   isSameDay,
   isSameMonth,
   isSameYear,
 } from "date-fns";
-
-const zoned = (timeZone: string | undefined) => ({
-  in: timeZone === undefined ? undefined : tz(timeZone),
-});
 
 export interface LocalDay {
   readonly day: number;
@@ -35,16 +30,16 @@ export const formatLocalDay = (day: LocalDay, pattern: string) => {
 };
 
 export const sameDayIn = (left: Date, right: Date, timeZone?: string) =>
-  isSameDay(left, right, zoned(timeZone));
+  isSameDay(left, right, inZone(timeZone));
 
 export const sameMonthIn = (left: Date, right: Date, timeZone?: string) =>
-  isSameMonth(left, right, zoned(timeZone));
+  isSameMonth(left, right, inZone(timeZone));
 
 export const sameYearIn = (left: Date, right: Date, timeZone?: string) =>
-  isSameYear(left, right, zoned(timeZone));
+  isSameYear(left, right, inZone(timeZone));
 
 export const dayOffset = (at: Date, now: Date, timeZone?: string) =>
-  differenceInCalendarDays(at, now, zoned(timeZone));
+  differenceInCalendarDays(at, now, inZone(timeZone));
 
 const NEAR_DAYS = new Map([
   [-1, "Yesterday"],

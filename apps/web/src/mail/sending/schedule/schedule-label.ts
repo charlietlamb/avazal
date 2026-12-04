@@ -1,4 +1,4 @@
-import { formatInZone } from "@avazal/contracts/time/format-date";
+import { formatInZone } from "@avazal/search/time/format-date";
 import { dayOffset, sameDayIn } from "@avazal/ui/lib/time/format-date";
 import { clock12, weekdayClock } from "@avazal/ui/lib/time/time-label";
 

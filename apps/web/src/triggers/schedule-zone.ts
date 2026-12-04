@@ -1,6 +1,6 @@
-import { formatInZone } from "@avazal/contracts/time/format-date";
 import { nextSlots } from "@avazal/schema/ambient/triggers/schedule-slots";
 import { ScheduleWhen } from "@avazal/schema/ambient/triggers/trigger";
+import { formatInZone } from "@avazal/search/time/format-date";
 import { DateTime, Either, Option, Schema } from "effect";
 import type { ScheduleValues } from "@/triggers/schedule-days";
 

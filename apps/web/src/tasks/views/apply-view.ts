@@ -1,4 +1,3 @@
-import { Filter, isComplete } from "@avazal/contracts/filters/filter";
 import { matchesFilter } from "@avazal/schema/filters/matches-filter";
 import {
   fieldWithRole,
@@ -7,6 +6,7 @@ import {
   type TaskSource,
   type TaskView,
 } from "@avazal/schema/tasks/tasks";
+import { Filter, isComplete } from "@avazal/search/filters/filter";
 import { Schema } from "effect";
 import {
   groupFieldOf,

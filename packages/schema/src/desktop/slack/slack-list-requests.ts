@@ -1,4 +1,4 @@
-import { Filter } from "@avazal/contracts/filters/filter";
+import { Filter } from "@avazal/search/filters/filter";
 import { Schema } from "effect";
 import { TaskCommentThread } from "../../tasks/comments";
 import { ListViewColumn, TaskSort } from "../../tasks/tasks";

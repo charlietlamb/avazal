@@ -36,7 +36,7 @@
     "pg": "catalog:"
   },
   "devDependencies": {
-    "@avazal/contracts": "workspace:*",
+    "@avazal/search": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@aws-sdk/client-kms": "catalog:",
     "@types/pg": "catalog:",

@@ -1,6 +1,6 @@
 export const allowedPackages: readonly string[] = [
   "@avazal/config",
-  "@avazal/contracts",
+  "@avazal/search",
   "@avazal/crypto",
   "@avazal/jobs",
   "@avazal/testing",

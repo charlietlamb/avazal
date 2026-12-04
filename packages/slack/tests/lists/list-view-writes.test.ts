@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { Filter } from "@avazal/contracts/filters/filter";
 import { VIEWER } from "@avazal/schema/tasks/tasks";
+import type { Filter } from "@avazal/search/filters/filter";
 import {
   fromSlackFilter,
   textColumnsOf,

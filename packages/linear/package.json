@@ -20,10 +20,10 @@
   },
   "dependencies": {
     "@avazal/config": "workspace:*",
-    "@avazal/contracts": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/schema": "workspace:*",
+    "@avazal/search": "workspace:*",
     "@effect/platform": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"

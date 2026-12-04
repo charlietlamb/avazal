@@ -1,6 +1,6 @@
-import { Filter } from "@avazal/contracts/filters/filter";
-import { ChoiceGroup } from "@avazal/contracts/tasks/choice-group";
-import { IsoDay } from "@avazal/contracts/time/iso-day";
+import { Filter } from "@avazal/search/filters/filter";
+import { ChoiceGroup } from "@avazal/search/tasks/choice-group";
+import { IsoDay } from "@avazal/search/time/iso-day";
 import { Schema } from "effect";
 import { Member } from "../chat/chat";
 import {

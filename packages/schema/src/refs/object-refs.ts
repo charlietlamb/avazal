@@ -1,4 +1,3 @@
-import { normalise } from "@avazal/contracts/search/text";
 import type { Member } from "@avazal/schema/principal";
 import type { ObjectId } from "@avazal/schema/refs/object-id";
 import {
@@ -8,6 +7,7 @@ import {
 } from "@avazal/schema/refs/object-ref";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { parseRef } from "@avazal/schema/refs/parse-ref";
+import { normalise } from "@avazal/search/search/text";
 import { Array as Arr, Context, Effect, Layer } from "effect";
 import { type ObjectKindShape, ObjectKinds } from "./object-kinds";
 

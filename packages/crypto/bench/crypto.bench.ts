@@ -1,4 +1,4 @@
-import { parseSearchQuery } from "@avazal/contracts/search/query";
+import { parseSearchQuery } from "@avazal/search/search/query";
 import { Effect } from "effect";
 import { indexTerms, queryHashes } from "../src/blind/blind-index";
 import { Keyring } from "../src/keys/keyring";

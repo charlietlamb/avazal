@@ -1,4 +1,3 @@
-import type { ChoiceGroup } from "@avazal/contracts/tasks/choice-group";
 import type { Member } from "@avazal/schema/chat/chat";
 import {
   type ChatWorkspaceId,
@@ -31,6 +30,7 @@ import {
   type Task,
   type TaskField,
 } from "@avazal/schema/tasks/tasks";
+import type { ChoiceGroup } from "@avazal/search/tasks/choice-group";
 import { Array as Arr, Option, Schema } from "effect";
 
 const GROUP: Readonly<Record<LinearStateType, ChoiceGroup>> = {

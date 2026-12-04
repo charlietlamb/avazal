@@ -1,4 +1,3 @@
-import type { ChoiceGroup } from "@avazal/contracts/tasks/choice-group";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { agentRunning } from "@avazal/schema/tasks/agent-claim";
 import {
@@ -7,6 +6,7 @@ import {
   type Task,
   type TaskField,
 } from "@avazal/schema/tasks/tasks";
+import type { ChoiceGroup } from "@avazal/search/tasks/choice-group";
 import { isTaskDone } from "@/tasks/task-done";
 
 interface TodoStatus {

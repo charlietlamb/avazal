@@ -14,7 +14,7 @@
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
-    "@avazal/contracts": "workspace:*",
+    "@avazal/search": "workspace:*",
     "@base-ui/react": "catalog:",
     "@date-fns/tz": "catalog:",
     "@phosphor-icons/react": "catalog:",
