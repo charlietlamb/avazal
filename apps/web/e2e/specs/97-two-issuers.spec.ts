@@ -131,32 +131,62 @@ test("the ledger reads the Workspace session without writing it, and tokens outl
     404
   );
 
-  const sessions = () =>
-    stackQuery("SELECT token, updated_at, expires_at FROM session ORDER BY 1");
+  const sessions = () => stackQuery("SELECT * FROM session ORDER BY id");
   const before = await sessions();
   const ledgerTokens = await connect(browser, api, ledger);
+  const discovered = await browser.get(metadataUrl(ledger));
+  const refreshed = await refresh(
+    api,
+    ledger,
+    ledgerTokens.clientId,
+    ledgerTokens.refresh
+  );
+  expect(refreshed.status).toBe(200);
   expect(await sessions()).toEqual(before);
-  for (const response of ledgerTokens.responses) {
-    expect(setCookies(response.headersArray()), response.url()).toEqual([]);
-  }
-  const workspaceTokens = await connect(browser, api, workspace);
+  const ledgerAccess = refreshed.body.access_token as string;
 
+  const workspaceTokens = await connect(browser, api, workspace);
+  const { cookies } = await browser.storageState();
+  const sessionCookie = cookies.find(({ name }) =>
+    name.endsWith("session_token")
+  );
+  const sessionToken = decodeURIComponent(sessionCookie?.value ?? "").split(
+    "."
+  )[0];
+  const sessionRow = () =>
+    stackQuery("SELECT id FROM session WHERE token = $1", [sessionToken]);
+  expect(await sessionRow()).toHaveLength(1);
   const signedOut = await browser.post(`${WEB}/api/auth/sign-out`, {
     headers: { origin: WEB },
   });
   expect(signedOut.ok()).toBe(true);
+  expect(await sessionRow()).toEqual([]);
+  const stale = await api.get(`${WEB}/api/auth/get-session`, {
+    headers: { cookie: `${sessionCookie?.name}=${sessionCookie?.value}` },
+  });
+  expect(await stale.json()).toBeNull();
 
-  for (const [issuer, tokens, other] of [
-    [ledger, ledgerTokens, workspace],
-    [workspace, workspaceTokens, ledger],
+  const ledgerResponses = [
+    ...ledgerTokens.responses,
+    discovered,
+    refreshed.response,
+  ];
+  for (const [issuer, clientId, access, other] of [
+    [ledger, ledgerTokens.clientId, ledgerAccess, workspace],
+    [workspace, workspaceTokens.clientId, workspaceTokens.access, ledger],
   ] as const) {
-    expect(await mcpStatus(api, issuer, tokens.access)).toBe(200);
-    await revoke(api, other, tokens.clientId, tokens.access);
-    expect(await mcpStatus(api, issuer, tokens.access)).toBe(200);
-    expect(
-      (await revoke(api, issuer, tokens.clientId, tokens.access)).ok()
-    ).toBe(true);
-    expect(await mcpStatus(api, issuer, tokens.access)).toBe(401);
+    expect(await mcpStatus(api, issuer, access)).toBe(200);
+    await revoke(api, other, clientId, access);
+    expect(await mcpStatus(api, issuer, access)).toBe(200);
+    const revoked = await revoke(api, issuer, clientId, access);
+    expect(revoked.ok()).toBe(true);
+    expect(await mcpStatus(api, issuer, access)).toBe(401);
+    if (issuer === ledger) {
+      ledgerResponses.push(revoked);
+    }
+  }
+  for (const response of ledgerResponses) {
+    expect(setCookies(response.headersArray()), response.url()).toEqual([]);
   }
 });
 
