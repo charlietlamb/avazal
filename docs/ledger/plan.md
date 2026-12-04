@@ -642,7 +642,7 @@ flowchart LR
   S["Sweeper: expired leases → wake"] -.-> N & JW & R & P
 ```
 
-Each stage claims rows with `update … set lease_until = now() + interval where state = 'pending' and (lease_until is null or lease_until < now()) returning`. A claim is fenced by its lease token, so a stale worker's write is rejected. A judgement writes its `link_log` rows and marks its job `done` with `done_seq` in one transaction, so a crash never double-writes. Outgoing webhooks retry on `Schedule.exponential("1 second").pipe(Schedule.jittered, Schedule.intersect(Schedule.recurs(8)))`, then the fire is marked `dead`. The DLQ replay tool re-wakes dead rows with triggers off by default.
+Each stage claims rows with `update … set lease_until = now() + interval where state = 'pending' and (lease_until is null or lease_until < now()) returning`. A claim is fenced by its lease token, so a stale worker's write is rejected. A fire is the exception to `pending`: once `claimed` it never returns to `pending` or re-runs the claim fence. The sweeper re-leases a `claimed` fire with no recorded outcome by rotating its lease token, keeping the original authorisation, and the new holder resumes the send. Retrying and `dead` are delivery states, separate from the recorded outcome: a fire that goes `dead` after an attempt that may have reached the receiver records `unknown`, and one whose attempts all failed before sending records `not_sent`. A judgement writes its `link_log` rows and marks its job `done` with `done_seq` in one transaction, so a crash never double-writes. Outgoing webhooks retry on `Schedule.exponential("1 second").pipe(Schedule.jittered, Schedule.intersect(Schedule.recurs(8)))`, then the fire is marked `dead`. The DLQ replay tool re-wakes dead rows with triggers off by default.
 
 **Tests.** Pure parts get unit tests, and store, claims, links and policy run against real Postgres. Crash tests kill the worker at every boundary and assert the sweeper finishes each row once. `TestClock` drives time, and the `fake` harness and fake judge replace Codex and Jev in hermetic tiers.
 
@@ -1141,7 +1141,7 @@ The boards are built (§15). This phase is the swap.
 | Search worst case | An 80 ms time box with "search older", rather than always exact (158–185 ms p95 at 1M, 29 s at 10M on a common term). 80 ms is a default nobody has measured |
 | Linking budget (per-org Jev cap) | $0.50 per org per day, then 2× the org's trailing daily p95 once it has history. Hitting the cap alerts the org admin |
 | MCP tool rename | `chain` becomes `work` before launch |
-| What happens when a fire's cause is retracted | For a fire whose dispatch outcome is `sent` or `unknown`, write a `compensate` row and append `avazal.trigger.compensated` for a trigger or the UI to act on; a `not_sent` fire needs none. Nothing reverses an external effect automatically |
+| What happens when a fire's cause is retracted | For a fire whose dispatch outcome is `sent` or `unknown`, or that is claimed with no outcome yet (counted as `unknown`), write a `compensate` row and append `avazal.trigger.compensated` for a trigger or the UI to act on; a `not_sent` fire needs none. Nothing reverses an external effect automatically |
 | Linking gate bars (§5.3) | As proposed there |
 | Batching Jev | One candidate group per call. Revisit only with per-shape calibration |
 
