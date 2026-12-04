@@ -125,7 +125,7 @@ flowchart LR
 
 ## 3. The envelope
 
-**One envelope for every source, with open types and subjects, defined once in Effect Schema and bounded at every field.** Types, the API, OpenAPI, MCP inputs and the database mapping derive from it. The sketches in this doc compile under strict TypeScript against the installed `effect` 3.22.3 and `@effect/ai` 0.37.0.
+**One envelope for every source, with open types and subjects, defined once in Effect Schema and bounded at every field.** Types, the API, OpenAPI, MCP inputs and the database mapping derive from it. The envelope sketch below compiles under strict TypeScript against the installed `effect` 3.22.3 and `@effect/ai` 0.37.0.
 
 ```ts
 const Text = (max: number) => Schema.String.pipe(Schema.minLength(1), Schema.maxLength(max));
