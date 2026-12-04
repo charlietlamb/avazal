@@ -1,10 +1,10 @@
 import { Clock, Effect } from "effect";
-import { type JudgeDecision, LinkJudge } from "../../../../src/links/judge";
-import type { LinkInput } from "../../../../src/links/link-input";
-import type { AsOfView } from "../../arena/contract";
-import { contextInput } from "./context-input";
-import { decideContext } from "./decide-context";
-import type { Mode } from "./shortlist";
+import { type JudgeDecision, LinkJudge } from "../../../src/links/judge";
+import type { LinkInput } from "../../../src/links/link-input";
+import { contextInput } from "../approaches/context/context-input";
+import { decideContext } from "../approaches/context/decide-context";
+import type { Mode } from "../approaches/context/shortlist";
+import type { AsOfView } from "../arena/contract";
 import { type SyntheticGold, scoreSynthetic } from "./synthetic-score";
 
 interface Trial {

@@ -60,7 +60,7 @@ The sequence was a cold conversation run, then conversation, plain, event-card, 
 
 The initial conversation run produced the same scores, with 75 fresh calls, $0.006077694 recorded spend and 99 ms p95. Its receipt digest starts with `2994fbabd866`. Total recorded spend was $0.013200936 across 152 fresh calls against the $1.50 slug cap. The arena's cross-process accounting is not atomic and failed calls may not reach the disk ledger; this is recorded spend for these successful sequential runs, not proof of a globally enforced cap.
 
-The five paired receipts are retained locally alongside their results and shared cache (not committed). Verified result SHA-256 digests:
+The five paired receipts are in the [receipt manifest](context-receipts.jsonl); raw result rows and the shared cache are not committed. Verified result SHA-256 digests:
 
 - plain: `55c9b9b26942851ea057282abc5fb95e736d3dd3bf07d9ed6d51d93cfdebebf9`
 - conversation: `211befb27ab939a7b327e0a65fb3a845bb6fb63b6c3a1e2980232be4fe058ced`
@@ -68,7 +68,7 @@ The five paired receipts are retained locally alongside their results and shared
 - work-card: `afb685026a0ce98270977f2558afb7770e44b620efbcc5f953eac8328e9e7b4a`
 - history: `191197dad292f705b71e144fc517bdd0760df7f97333f1982b25dc4b36646a9e`
 
-When the shared arena is available, replay from `packages/ledger` without a key using the retained cache: `bun run arena --approach context --tier L1 --split dev --context-mode <variant>`. Use a separate results directory per mode when retaining results; the original runner overwrites the result for the same slug/tier/split/mode. Dry runs validate plumbing only.
+From `packages/ledger`, smoke-test the merged arena without charges with `bun run arena --approach context --tier L1 --split dev --variant <variant> --dry`. The final arena uses distinct result files and one shared approach cap. The historic cache replay below used the original cache file and the spike's `--context-repeat` cache scopes; dry runs validate plumbing only.
 
 ## Three fresh L1/dev repeats (original scorer)
 
@@ -130,7 +130,7 @@ Aggregate cards improved exact recall and work-from-exact recall, but explicit w
 
 ## Isolated synthetic context dev comparison
 
-This is **scenario-spec synthetic dev data**, not arena L2/L3, held-out evidence, or real organization traffic. Fifteen authored domains instantiate ten chain patterns, for 150 independent fixture views with several Slack messages, neighboring GitHub PRs, a two-anchor work item, a competing work item, prior confirmed/verified observations and a planted future PR and reply. Each fixture contains one ID-free Slack reply focal. Fixture views scope by organization and focal time; observations and memberships must predate the focal, and endpoints must already be visible. Gold is separate from the judge input and comes from the [scenario spec](../../../packages/ledger/bench/linking/approaches/context/synthetic-patterns.ts), never from Jev output. Each run scores 90 exact-positive and 105 explicit-work-positive focals separately; the 15 work-only cases are exact negatives. All exact positives use the same `discusses` relation, so this does not test relation diversity.
+This is **scenario-spec synthetic dev data**, not arena L2/L3, held-out evidence, or real organization traffic. Fifteen authored domains instantiate ten chain patterns, for 150 independent fixture views with several Slack messages, neighboring GitHub PRs, a two-anchor work item, a competing work item, prior confirmed/verified observations and a planted future PR and reply. Each fixture contains one ID-free Slack reply focal. Fixture views scope by organization and focal time; observations and memberships must predate the focal, and endpoints must already be visible. Gold is separate from the judge input and comes from the [scenario spec](../../../packages/ledger/bench/linking/context-synthetic/synthetic-patterns.ts), never from Jev output. Each run scores 90 exact-positive and 105 explicit-work-positive focals separately; the 15 work-only cases are exact negatives. All exact positives use the same `discusses` relation, so this does not test relation diversity.
 
 All eight variants ran three fresh paired repeats with Jev 1.14.0 on the same frozen fixture, SHA-256 `033e38e26063555797a093c87c40e85087492ca709a3ff5006d3f72e2146a5ae`. All 24 runs scored 150 unique focals, with zero failures and zero local cache hits. Columns give mean ± sample standard deviation across the three repeats (percentage points); p95 is per-focal elapsed time across the concurrent bench, shown as the range across repeats, not production latency. Negative abstention only counts decisions on negatives. It does not capture wrong siblings or carryover when the focal has a different true link.
 
@@ -166,7 +166,7 @@ Receipt digest prefixes (repeats 1 / 2 / 3):
 - focused-work-card: `e30be5b3fce9` / `e60aced39ff2` / `3c41b7538005`
 - history: `8116487f1a40` / `33dd4d5a114a` / `69825fa582aa`
 
-The spend ledger independently matched the final cumulative receipt: 6,170 fresh calls including L1. The local result rows, full receipt hashes and cache were retained but not committed. Live runs used one process and the same slug and budget; the all-traffic provider dashboard is not a per-spike receipt. The isolated runner is `bun bench/linking/approaches/context/synthetic-run.ts` from `packages/ledger`; add `--dry` for a no-spend plumbing check. The runner refuses to overwrite retained results.
+The spend ledger independently matched the final cumulative receipt: 6,170 fresh calls including L1. The [receipt manifest](context-receipts.jsonl) includes the verified initial and repeated L1 runs, L1 cache replays, and synthetic runs with full result hashes and recorded spend. Raw result rows and caches stay local. The all-traffic provider dashboard is not a per-spike receipt. Run `bun bench/linking/context-synthetic/synthetic-run.ts --dry` from `packages/ledger` for a no-spend plumbing check. The standalone runner is outside the arena approach's import boundary so the approach cannot read the synthetic gold. The runner refuses to overwrite results and uses the merged arena's cumulative approach budget and per-run receipts for live calls. This compatibility change did not rerun Jev.
 
 The quote selector retained plain's observed precision with +14.07 pp exact recall and +12.70 pp explicit work recall. The rolling window had similar exact recall, but with more false picks and lower latency and spend. Conversation propagation recovered more old-root callbacks and some post-switch follow-ups, but missed every implicit switch; plain recovered most of those. None of the variants recovered any of the 15 work-only cases, and no variant made an exact pick in a future-only case. Those checks do not establish robustness: the cases reuse patterns, have narrow candidate pools with hand-built priors, and do not vary relation, organization mix or the prevalence of difficult replies as real data would. Repeating judgment on the same labels measures run-to-run spread, not sampling uncertainty.
 

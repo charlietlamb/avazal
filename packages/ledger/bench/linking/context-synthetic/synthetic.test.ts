@@ -2,8 +2,9 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { contextInput } from "./context-input";
-import { conversationOf } from "./conversation";
+import { contextInput } from "../approaches/context/context-input";
+import { conversationOf } from "../approaches/context/conversation";
+import { approachLeaks } from "../arena/isolation";
 import { syntheticFixtures } from "./synthetic-fixture";
 import { runSynthetic } from "./synthetic-run";
 import { scoreSynthetic } from "./synthetic-score";
@@ -89,6 +90,10 @@ test("exact scores require the relation as well as the target, and never credit 
   expect(score.exact).toMatchObject({ hits: 0, expected: 1, selected: 2 });
 });
 
+test("the arena context approach cannot reach the synthetic harness or gold", () => {
+  expect(approachLeaks("context")).toEqual([]);
+});
+
 test("the dev dry runner completes all variant repeats without spending", async () => {
   const outputRoot = mkdtempSync(join(tmpdir(), "synthetic-context-test-"));
   try {
@@ -97,7 +102,13 @@ test("the dev dry runner completes all variant repeats without spending", async 
       outputRoot,
     });
     expect(readdirSync(result.results)).toHaveLength(24);
+    expect(result.datasetSha256).toBe(
+      "033e38e26063555797a093c87c40e85087492ca709a3ff5006d3f72e2146a5ae"
+    );
     expect(result.after).toEqual(result.before);
+    await expect(
+      runSynthetic(syntheticFixtures, { dry: true, outputRoot })
+    ).rejects.toThrow("Refusing to overwrite");
   } finally {
     rmSync(outputRoot, { recursive: true, force: true });
   }
