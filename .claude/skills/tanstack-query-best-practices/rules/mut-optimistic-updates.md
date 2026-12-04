@@ -20,55 +20,52 @@ const mutation = useMutation({
 // User clicks checkbox, waits 200-500ms for visual feedback
 ```
 
-## Good Example: Via Cache Manipulation
+## Example: Cache Snapshot With a Single Writer
+
+A cache updater must handle `undefined` even on TanStack Query v5.101.2: the key may not have loaded or may have been evicted. Return `undefined` to leave missing data alone rather than inventing an empty list. The snapshot examples only patch an already-loaded list and assume nothing else updates it while the mutation is pending. Use the submitted value for the optimistic update and the server write instead of toggling whichever value happens to be in the cache. A full rollback can erase a newer server result or another optimistic change, even when that change touched a different row. For concurrent writes, render [pending changes](network-mode.md#good-example-mutation-offline-queue) alongside confirmed data, or design each cache patch and its inverse so it cannot undo another write.
 
 ```tsx
 const mutation = useMutation({
-  mutationFn: toggleTodoComplete,
-  onMutate: async (todoId) => {
+  mutationFn: ({ id, completed }: { id: Todo['id']; completed: boolean }) =>
+    api.setTodoCompleted(id, completed),
+  onMutate: async ({ id, completed }) => {
     // 1. Cancel outgoing refetches to prevent overwriting optimistic update
     await queryClient.cancelQueries({ queryKey: ['todos'] })
 
     // 2. Snapshot previous value for potential rollback
-    const previousTodos = queryClient.getQueryData(['todos'])
+    const previousTodos = queryClient.getQueryData<Todo[]>(['todos'])
 
     // 3. Optimistically update the cache
-    queryClient.setQueryData(['todos'], (old: Todo[]) =>
-      old.map((todo) =>
-        todo.id === todoId ? { ...todo, completed: !todo.completed } : todo
+    queryClient.setQueryData<Todo[]>(['todos'], (old) =>
+      old?.map((todo) =>
+        todo.id === id ? { ...todo, completed } : todo
       )
     )
 
     // 4. Return context for rollback
     return { previousTodos }
   },
-  onError: (err, todoId, context) => {
+  onError: (error, variables, context) => {
     // Rollback on error
     queryClient.setQueryData(['todos'], context?.previousTodos)
   },
-  onSettled: () => {
-    // Refetch to ensure consistency regardless of success/failure
-    queryClient.invalidateQueries({ queryKey: ['todos'] })
-  },
+  onSettled: () => queryClient.invalidateQueries({ queryKey: ['todos'] }),
 })
 ```
 
 ## Good Example: Via UI Variables (Simpler)
 
 ```tsx
-// When mutation only affects local UI, use mutation state directly
 function TodoItem({ todo }: { todo: Todo }) {
   const mutation = useMutation({
-    mutationFn: toggleTodoComplete,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['todos'] })
-    },
+    mutationFn: ({ id, completed }: { id: Todo['id']; completed: boolean }) =>
+      api.setTodoCompleted(id, completed),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['todos'] }),
   })
 
-  // Show optimistic state while pending
   const displayCompleted = mutation.isPending
-    ? !todo.completed  // Optimistic: show toggled state
-    : todo.completed   // Settled: show actual state
+    ? mutation.variables?.completed ?? todo.completed
+    : todo.completed
 
   return (
     <div>
@@ -76,7 +73,9 @@ function TodoItem({ todo }: { todo: Todo }) {
         type="checkbox"
         checked={displayCompleted}
         disabled={mutation.isPending}
-        onChange={() => mutation.mutate(todo.id)}
+        onChange={(event) =>
+          mutation.mutate({ id: todo.id, completed: event.currentTarget.checked })
+        }
       />
       <span style={{ opacity: mutation.isPending ? 0.5 : 1 }}>
         {todo.title}
@@ -86,14 +85,14 @@ function TodoItem({ todo }: { todo: Todo }) {
 }
 ```
 
-## Good Example: Optimistic Create with Temporary ID
+## Example: Optimistic Create With a Temporary ID (Single Writer)
 
 ```tsx
 const createTodo = useMutation({
   mutationFn: (newTodo: CreateTodoInput) => api.createTodo(newTodo),
   onMutate: async (newTodo) => {
     await queryClient.cancelQueries({ queryKey: ['todos'] })
-    const previousTodos = queryClient.getQueryData(['todos'])
+    const previousTodos = queryClient.getQueryData<Todo[]>(['todos'])
 
     // Add with temporary ID
     const optimisticTodo = {
@@ -103,7 +102,9 @@ const createTodo = useMutation({
       createdAt: new Date().toISOString(),
     }
 
-    queryClient.setQueryData(['todos'], (old: Todo[]) => [...old, optimisticTodo])
+    queryClient.setQueryData<Todo[]>(['todos'], (old) =>
+      old === undefined ? undefined : [...old, optimisticTodo]
+    )
 
     return { previousTodos, optimisticTodo }
   },
@@ -112,8 +113,8 @@ const createTodo = useMutation({
   },
   onSuccess: (data, variables, context) => {
     // Replace temp todo with real one
-    queryClient.setQueryData(['todos'], (old: Todo[]) =>
-      old.map((todo) =>
+    queryClient.setQueryData<Todo[]>(['todos'], (old) =>
+      old?.map((todo) =>
         todo.id === context?.optimisticTodo.id ? data : todo
       )
     )
@@ -130,8 +131,9 @@ const createTodo = useMutation({
 
 ## Context
 
-- Always provide rollback logic in `onError`
+- If you patch the cache optimistically, handle failure in `onError`. Pending-variable UI does not need a cache rollback.
 - Cancel queries before optimistic update to prevent race conditions
-- Call `invalidateQueries` in `onSettled` to sync with server truth
+- Return the `invalidateQueries` promise from `onSettled` to keep pending UI through an active refetch; an [offline refetch may remain paused](cache-invalidation.md#context).
+- Capture the intended value in the submitted variables. Don't invert the latest cache value while still pending: a refetch can already contain the confirmed change before the mutation settles.
 - For forms, consider if validation should block optimistic display
 - Test error scenarios to verify rollback works correctly
