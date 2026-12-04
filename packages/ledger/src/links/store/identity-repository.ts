@@ -13,7 +13,7 @@ import type { LedgerDb, LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { rowsOf } from "../../store/store-call";
 import { seqWrite } from "../../store/watermark";
-import { signature, unrepeated, writtenOf } from "./log-append";
+import { freshness, signature, writtenOf } from "./log-append";
 
 const LOG_COLUMNS = sql`seq, actor, person_id as "personId", op, tier, confidence, method, decided_by as "decidedBy"`;
 
@@ -106,7 +106,8 @@ export const appendIdentities = (
         ]
       )
     );
-    const fresh = unrepeated(assertions, joinKey, signatureOf, latest);
+    const isFresh = freshness(assertions, joinKey, signatureOf, latest);
+    const fresh = assertions.filter((_, index) => isFresh[index]);
     const logged =
       fresh.length === 0
         ? []
@@ -127,9 +128,6 @@ export const appendIdentities = (
     }
     return {
       seq,
-      result: writtenOf(
-        assertions,
-        new Map(fresh.map((row, index) => [row, seqs[index] ?? 0]))
-      ),
+      result: writtenOf(isFresh, seqs),
     };
   });

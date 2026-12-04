@@ -6,6 +6,16 @@ export const liveAt = (alias: string, asOfSeq: number): SQL => {
   return sql`${row}.seq <= ${asOfSeq} and (${row}.until_seq is null or ${row}.until_seq > ${asOfSeq})`;
 };
 
+export const effectiveEdge = (alias: string, asOfSeq: number): SQL => {
+  const edge = sql.raw(alias);
+  return sql`${edge}.tier <> 'rejected' and (${edge}.tier = 'confirmed' or not exists (
+    select 1 from ledger.edges r
+    where r.org_id = ${edge}.org_id and r.tier = 'rejected' and ${liveAt("r", asOfSeq)}
+      and ((r.from_ref = ${edge}.from_ref and r.to_ref = ${edge}.to_ref)
+        or (r.from_ref = ${edge}.to_ref and r.to_ref = ${edge}.from_ref))
+  ))`;
+};
+
 export const appliedIdentity = (asOfSeq: number): SQL =>
   sql`i.applied and ${liveAt("i", asOfSeq)}`;
 

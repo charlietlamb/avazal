@@ -3,9 +3,15 @@ import { Keyring } from "@avazal/crypto/keys/keyring";
 import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { Effect } from "effect";
-import { live, note } from "../support/notes";
+import { Effect, Schema } from "effect";
+import { LinkStore } from "../../src/links/store/link-store";
+import { IdentityAssertion } from "../../src/schema/identity";
+import { OrganizationId } from "../../src/schema/ids";
+import { LinkAssertion } from "../../src/schema/link";
+import { openWork, workId } from "../support/graph";
+import { live, type NoteOptions, note } from "../support/notes";
 import {
+  assertion,
   assertLinks,
   evidenceOf,
   identify,
@@ -19,6 +25,7 @@ import {
   rows,
   seedSource,
   setSourceEnabled,
+  work,
 } from "../support/test-store";
 
 const SOURCE = "src_links";
@@ -34,14 +41,26 @@ const openEdges = (org: string) =>
     sql`select rel, tier from ledger.edges where org_id = ${org} and origin = 'log' and until_seq is null order by rel`
   );
 
-const cite = (org: string, title: string) =>
+const cite = (org: string, title: string, refs: NoteOptions["refs"] = []) =>
   Effect.gen(function* () {
     yield* seedSource(org, SOURCE);
     const [id] = createdIds(
-      yield* append(org, live(SOURCE, [note(1, { title })]))
+      yield* append(org, live(SOURCE, [note(1, { title, refs })]))
     );
     return id ?? "";
   });
+
+const repeatTwice = <A, I>(
+  schema: Schema.Schema<A, I>,
+  input: I,
+  write: (
+    store: typeof LinkStore.Service,
+    batch: readonly A[]
+  ) => Effect.Effect<ReadonlyArray<{ _tag: string }>, unknown>
+) =>
+  Effect.flatMap(Schema.decodeUnknown(schema)(input), (decoded) =>
+    Effect.flatMap(LinkStore, (store) => write(store, [decoded, decoded]))
+  ).pipe(Effect.map(tags), Effect.orDie);
 
 it.live(linkLayer)("link store", (test) => {
   test.effect(
@@ -111,6 +130,80 @@ it.live(linkLayer)("link store", (test) => {
           { _tag: "rejected", reason: "evidence_missing" },
         ]);
         expect(yield* openEdges(org)).toEqual([]);
+      })
+  );
+
+  test.effect(
+    "a repeated instance in one batch is logged once and receipted as skipped",
+    () =>
+      Effect.gen(function* () {
+        const org = OrganizationId.make("org_links_twice");
+        expect(
+          yield* repeatTwice(LinkAssertion, assertion(), (store, batch) =>
+            store.assert(org, batch)
+          )
+        ).toEqual(["logged", "skipped"]);
+        expect(
+          yield* repeatTwice(
+            IdentityAssertion,
+            {
+              actor: "slack:user:T1:U2",
+              personId: "per_bo",
+              op: "assert",
+              tier: "verified",
+              confidence: 1,
+              method: "email",
+            },
+            (store, batch) => store.identify(org, batch)
+          )
+        ).toEqual(["logged", "skipped"]);
+        const logged = yield* rows<{ count: number }>(
+          sql`select (select count(*) from ledger.link_log where org_id = ${org})::int + (select count(*) from ledger.identity_log where org_id = ${org})::int as count`
+        );
+        expect(logged).toEqual([{ count: 2 }]);
+      })
+  );
+
+  test.effect(
+    "a rejection hides the pair's envelope edges on every read, and a log link on an envelope key opens its own range",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_links_envelope";
+        const subject = "note:1";
+        const id = yield* cite(org, "Fix", [{ to: TICKET, rel: "fixes" }]);
+        yield* openWork(org, workId("e"), [subject]);
+        const reads = Effect.map(work(org, subject), (view) => ({
+          links: view.links.map((link) => `${link.rel}:${link.tier}`),
+          refs: view.events.flatMap((event) =>
+            event.refs.map((ref) => `${ref.rel}:${ref.tier}`)
+          ),
+        }));
+
+        yield* assertLinks(org, [{ from: id, to: TICKET }]);
+        expect(
+          yield* rows<{ origin: string; tier: string }>(
+            sql`select origin, tier from ledger.edges where org_id = ${org} and until_seq is null order by origin`
+          )
+        ).toEqual([
+          { origin: "envelope", tier: "asserted" },
+          { origin: "log", tier: "extracted" },
+        ]);
+        expect(yield* reads).toEqual({
+          links: ["fixes:asserted", "fixes:extracted"],
+          refs: ["fixes:asserted", "fixes:extracted"],
+        });
+
+        yield* assertLinks(org, [
+          {
+            from: TICKET,
+            to: id,
+            rel: "mentions",
+            tier: "rejected",
+            decidedBy: "per_ana",
+            confidence: 1,
+          },
+        ]);
+        expect(yield* reads).toEqual({ links: [], refs: [] });
       })
   );
 

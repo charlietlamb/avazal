@@ -1,4 +1,4 @@
-import { decisionOf, latest, machineRows } from "../links/precedence";
+import { decisionOf, latest, machineRows, stands } from "../links/precedence";
 import type { IdentityTier } from "../schema/tier";
 import type { IdentityRow } from "./identity-row";
 
@@ -23,8 +23,7 @@ export const identityView = (
 ): readonly CurrentIdentity[] => {
   const joins = [...Map.groupBy(rows, (row) => row.personId).values()]
     .map(joinOf)
-    .filter((row) => row?.op === "assert")
-    .filter((row) => row !== undefined);
+    .filter((row): row is IdentityRow => row !== undefined && stands(row));
   const applied = joins
     .filter((row) => appliable(row.tier))
     .reduce<IdentityRow | undefined>(

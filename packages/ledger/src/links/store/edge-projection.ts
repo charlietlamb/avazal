@@ -70,26 +70,20 @@ export const projectPairs = async (
       and key = any(${byteaArray(changed.map(([key]) => Buffer.from(key, "hex")))})`);
   const opened = changed.flatMap(([, view]) => (view ? [view] : []));
   if (opened.length > 0) {
-    await tx
-      .insert(edges)
-      .values(
-        opened.map((view) => ({
-          orgId,
-          key: Buffer.from(view.key, "hex"),
-          fromRef: view.from,
-          toRef: view.to,
-          rel: view.rel,
-          relClass: view.relClass,
-          tier: view.tier,
-          confidence: view.confidence,
-          origin: "log",
-          basis: view.basis,
-          seq,
-        }))
-      )
-      .onConflictDoNothing({
-        target: [edges.orgId, edges.key],
-        where: sql`until_seq is null`,
-      });
+    await tx.insert(edges).values(
+      opened.map((view) => ({
+        orgId,
+        key: Buffer.from(view.key, "hex"),
+        fromRef: view.from,
+        toRef: view.to,
+        rel: view.rel,
+        relClass: view.relClass,
+        tier: view.tier,
+        confidence: view.confidence,
+        origin: "log",
+        basis: view.basis,
+        seq,
+      }))
+    );
   }
 };

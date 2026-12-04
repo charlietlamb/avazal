@@ -46,7 +46,7 @@ export const edges = ledger.table(
     oneOf("edges_origin_check", table.origin, ["envelope", "log"]),
     check("edges_confidence_check", unitInterval(table.confidence)),
     uniqueIndex("edges_current_idx")
-      .on(table.orgId, table.key)
+      .on(table.orgId, table.key, table.origin)
       .where(isNull(table.untilSeq)),
     index("edges_from_idx")
       .on(table.orgId, table.fromRef)

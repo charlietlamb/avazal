@@ -1,7 +1,7 @@
 import { type RelationClass, relationClass } from "../schema/relation";
 import { isHumanTier, type LogTier } from "../schema/tier";
 import type { LogRow } from "./log-row";
-import { decisionOf, latest, machineRows } from "./precedence";
+import { decisionOf, latest, machineRows, stands } from "./precedence";
 
 export interface ViewEdge {
   readonly basis: string;
@@ -15,12 +15,15 @@ export interface ViewEdge {
   readonly to: string;
 }
 
-const versions = new Intl.Collator("en", { numeric: true });
+const numeric = new Intl.Collator("en", { numeric: true });
+
+const byVersion = (left: string, right: string) =>
+  numeric.compare(left, right) || Number(left > right) - Number(left < right);
 
 const newestVersion = (rows: readonly LogRow[]) =>
   rows.reduce<string | undefined>(
     (best, { linkerVersion }) =>
-      best === undefined || versions.compare(linkerVersion, best) > 0
+      best === undefined || byVersion(linkerVersion, best) > 0
         ? linkerVersion
         : best,
     undefined
@@ -33,7 +36,7 @@ const machineOf = (rows: readonly LogRow[]) => {
 };
 
 const edgeOf = (row: LogRow | undefined): ViewEdge | undefined =>
-  row?.op === "assert"
+  row && stands(row)
     ? {
         key: row.key,
         from: row.from,

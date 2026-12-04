@@ -15,10 +15,13 @@ export const latest = <A extends { readonly seq: number }>(
     undefined
   );
 
+export const stands = (row: Assertion) =>
+  row.op === "assert" || row.tier === "rejected";
+
 export const machineRows = <A extends Assertion>(rows: readonly A[]) =>
   rows.filter((row) => !isHumanTier(row.tier));
 
 export const decisionOf = <A extends Assertion>(rows: readonly A[]) => {
   const decision = latest(rows.filter((row) => isHumanTier(row.tier)));
-  return decision?.op === "assert" ? decision : undefined;
+  return decision && stands(decision) ? decision : undefined;
 };

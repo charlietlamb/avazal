@@ -100,14 +100,35 @@ describe("currentView", () => {
     }
   });
 
-  test("only a later human decision lifts a rejection", () => {
-    const view = currentView([
+  test("versions that collate equal still order totally, so arrival order never matters", () => {
+    const tied = [
+      link(1, "ab", { linkerVersion: "1.01", confidence: 0.1 }),
+      link(2, "ab", { linkerVersion: "1.1", confidence: 0.9 }),
+      link(3, "ab", { linkerVersion: "1.001", confidence: 0.5 }),
+    ];
+    const expected = currentView(tied);
+    for (const order of permutations(tied)) {
+      expect(currentView(order)).toEqual(expected);
+    }
+  });
+
+  test("a rejected retract still blocks the pair, and only a later human decision lifts it", () => {
+    const rejected = [
       link(1, "ba", { tier: "extracted" }),
       link(2, "ab", { tier: "rejected", decidedBy: "per_lee" }),
       link(3, "ab", { op: "retract", tier: "rejected", decidedBy: "per_lee" }),
+    ];
+    for (const order of permutations(rejected)) {
+      const view = currentView(order);
+      expect(view.get("ab")).toMatchObject({ tier: "rejected" });
+      expect(view.get("ba")).toBeUndefined();
+    }
+    const lifted = currentView([
+      ...rejected,
+      link(4, "ab", { tier: "confirmed", decidedBy: "per_lee" }),
     ]);
-    expect(view.get("ab")).toBeUndefined();
-    expect(view.get("ba")).toMatchObject({ tier: "extracted" });
+    expect(lifted.get("ab")).toMatchObject({ tier: "confirmed" });
+    expect(lifted.get("ba")).toMatchObject({ tier: "extracted" });
   });
 });
 
@@ -118,6 +139,12 @@ describe("identityView", () => {
     person(3, "per_bob", { tier: "confirmed", decidedBy: "per_admin" }),
     person(4, "per_cat", { tier: "rejected", decidedBy: "per_admin" }),
     person(5, "per_cat", { tier: "verified" }),
+    person(6, "per_dan", {
+      op: "retract",
+      tier: "rejected",
+      decidedBy: "per_admin",
+    }),
+    person(7, "per_dan", { tier: "verified" }),
   ];
 
   test("folds the same way in every order, with one applied person", () => {
@@ -126,6 +153,7 @@ describe("identityView", () => {
       { personId: "per_ann", tier: "verified", confidence: 1, applied: false },
       { personId: "per_bob", tier: "confirmed", confidence: 1, applied: true },
       { personId: "per_cat", tier: "rejected", confidence: 1, applied: false },
+      { personId: "per_dan", tier: "rejected", confidence: 1, applied: false },
     ]);
     for (const order of permutations(rows)) {
       expect(identityView(order)).toEqual(expected);

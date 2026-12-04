@@ -21,7 +21,7 @@ const encoded =
 
 type LinkInput = Partial<Schema.Schema.Encoded<typeof LinkAssertion>>;
 
-const assertion = (input: LinkInput = {}) => ({
+export const assertion = (input: LinkInput = {}) => ({
   from: "pr:acme/app:1",
   to: "ticket:ENG-1",
   rel: "fixes",

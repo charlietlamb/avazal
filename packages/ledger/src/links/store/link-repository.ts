@@ -8,7 +8,7 @@ import { rowsOf } from "../../store/store-call";
 import { seqWrite } from "../../store/watermark";
 import { LogRow } from "../log-row";
 import { LOG_COLUMNS, projectPairs } from "./edge-projection";
-import { signature, unrepeated, writtenOf } from "./log-append";
+import { freshness, signature, writtenOf } from "./log-append";
 import { missingEvents } from "./missing-events";
 
 interface Prepared {
@@ -101,10 +101,9 @@ export const appendLinks = (
           evidenceHash: evidenceHash(assertion.evidence),
         })
       );
-    const hex = (item: Prepared) => item.key.toString("hex");
-    const fresh = unrepeated(
+    const isFresh = freshness(
       prepared,
-      hex,
+      (item) => item.key.toString("hex"),
       (item) => signatureOf(item.assertion, item.evidenceHash.toString("hex")),
       await latestOf(
         tx,
@@ -112,6 +111,7 @@ export const appendLinks = (
         prepared.map((item) => item.key)
       )
     );
+    const fresh = prepared.filter((_, index) => isFresh[index]);
     const seqs = (await logRows(tx, orgId, fresh)).map((row) => row.seq);
     const seq = Math.max(0, ...seqs);
     if (seqs.length > 0) {
@@ -122,18 +122,12 @@ export const appendLinks = (
         seq
       );
     }
-    const logged = writtenOf(
-      prepared,
-      new Map(fresh.map((item, index) => [item, seqs[index] ?? 0]))
-    );
-    const byAssertion = new Map(
-      prepared.map((item, index) => [item.assertion, logged[index]])
-    );
+    const written = writtenOf(isFresh, seqs);
     return {
       seq,
       result: assertions.map(
         (assertion): LinkWritten =>
-          byAssertion.get(assertion) ?? {
+          (!dangling(assertion) && written.shift()) || {
             _tag: "rejected",
             reason: "evidence_missing",
           }
