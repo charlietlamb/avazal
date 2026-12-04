@@ -1,6 +1,6 @@
 # Public API model
 
-> Workspace doc. The ledger's API is in the [ledger plan](../ledger/plan.md) §7.
+> Workspace doc. The ledger's API is in the [ledger plan](../ledger/plan.md) §10.
 
 The public API and the MCP tools are one surface: every operation is `POST /v1/<concept>.<verb>` and the MCP tool `<concept>_<verb>`. Today that surface has 183 operations in 43 groups, many named after a provider (`linear.*`, `canvases.*`, `lists.*`, `todos.*`, `workspaces.*`, `threads.*`) or a single toggle (`pin`/`unpin`, `react`/`unreact`, `done`/`undone`). This redesign names the surface after Avazal's own concepts. Slack, Gmail, Linear, GitHub, Google Calendar and Google Drive become sources behind them.
 

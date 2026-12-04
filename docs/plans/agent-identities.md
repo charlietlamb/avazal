@@ -1,6 +1,6 @@
 # Agent identities: one name and face per agent, in Slack and Avazal
 
-> Workspace doc. Who a ledger run posts as is in the [ledger plan](../ledger/plan.md) §8 "Reply".
+> Workspace doc. Who a ledger run posts as is in the [ledger plan](../ledger/plan.md) §11 "Reply".
 
 Status: I0 recorded (live Slack unproven, see below), I1 to I3 and I5 built on 2026-11-29. I4 (an app per identity) was dropped by owner decision. The plan was written 2026-11-29. This replaces the earlier ID-1 to ID-7 autopilot plan in this file. Most of ID-1, ID-2, ID-4 and ID-7 shipped, so the section "What Avazal has today" records what is built and every phase below starts from it. The connections, harnesses and run model stay in [cloud-sessions.md](cloud-sessions.md). API keys, `AgentAuthentication`, `PublicApi`, `/mcp` and `apps/cli` stay in [agent-access.md](agent-access.md).
 
