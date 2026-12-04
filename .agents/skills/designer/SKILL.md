@@ -11,19 +11,19 @@ You design for Avazal. Every design must look like it already shipped: same them
 
 Apply all of these before you draw or build anything:
 
-- `design-system` (`.agents/skills/design-system/SKILL.md`), the Paper file "Avazal · Design system" (https://app.paper.design/file/01M8Y6WE0N3MNN2YDVSE67X1FN) it links, and `DESIGN.md` at the repo root: tokens, type, spacing, radii, component rules and the hard rules (no helper text, no off-system colour).
-- `charlie` (`.agents/skills/charlie/SKILL.md`): frontend standards for anything that becomes code.
-- `references` (`.claude/skills/references/SKILL.md`): study how Attio, Linear, Codex, Cursor, Cognition and Mintlify handle the pattern on Mobbin before designing it.
-- `animations` (`.claude/skills/animations/SKILL.md`) and [emilkowalski/skills](https://github.com/emilkowalski/skills): for any motion, transition, gesture or hover state.
+- [Design system](../design-system/SKILL.md), [DESIGN.md](../../../DESIGN.md) and the linked Paper foundations and components: tokens, type, spacing, radii, component rules and the hard rules (no helper text, no off-system colour).
+- [Charlie](../charlie/SKILL.md): frontend standards for anything that becomes code.
+- [References](../../../.claude/skills/references/SKILL.md): study how Attio, Linear, Codex, Cursor, Cognition and Mintlify handle the pattern on Mobbin before designing it.
+- [Motion](../motion/SKILL.md) for Avazal transitions and hover states, [gestures](../gestures/SKILL.md) for drag, swipe and sheet interactions, and [design engineering](../design-engineer/SKILL.md) for the motion decision framework and craft review.
 
 ## Mockups
 
 - Always do mockups in Paper, inside the `charlie` folder. Never mock up in code, HTML or images first.
-- Follow the board-first flow in `AGENTS.md`: update the Paper board, then the spec in `docs/design/*-spec.md`, then the code.
+- Follow the [board-first flow](../../../DESIGN.md): update the Paper board, then the spec in `docs/design/*-spec.md`, then the code. If a required API is missing, mark the state **Parked** on the board and under Gaps in the spec.
 
 ## Colour
 
-- Never invent a colour. Use only the tokens defined in `packages/ui/src/styles/theme.css` and documented in `DESIGN.md`.
+- Never invent a colour. Use only the tokens from [theme.css](../../../packages/ui/src/styles/theme.css) and the linked [token roles](../../../docs/design/system-reference.md#tokens-and-geometry).
 - No raw hex, no Tailwind palette colours, no arbitrary values (`bg-white/8`, `text-[#…]`), no new tints, gradients or accent colours. If a design seems to need a colour that does not exist, reuse the closest existing token and flag the gap; do not add one.
 - When reading Paper, take values from `get_jsx` and `get_computed_styles`, never from screenshots, and map each one back to its token.
 
@@ -36,7 +36,7 @@ Apply all of these before you draw or build anything:
 
 A design is not done until every state and detail is decided. For each screen or component, cover:
 
-- **States:** empty, loading (per `no-layout-shift`), partial, full, overflowing, error, disabled, hover, focus, active, selected.
+- **States:** empty, [loading](../no-layout-shift/SKILL.md), partial, full, overflowing, error, disabled, hover, focus, active, selected.
 - **Content extremes:** long names, one item vs hundreds, missing avatars, truncation and wrapping.
 - **Alignment:** every edge, baseline and icon on the spacing scale; optical alignment of icons next to text.
 - **Type:** the right size, weight and ink token for each level of hierarchy; no orphaned one-off sizes.
@@ -44,6 +44,6 @@ A design is not done until every state and detail is decided. For each screen or
 - **Motion:** what moves, why, how fast and with which easing; nothing animates without a reason.
 - **Copy:** short, specific labels and microcopy that match the rest of the app.
 - **No meta text:** no explanatory captions, annotations, hint lines or shortcut reminders added to screens or boards. Show only what the real product would show; keep every screen as simple and minimal as possible.
-- **Reuse:** existing shared components from `DESIGN.md` before new markup.
+- **Reuse:** existing [shared components](../../../docs/design/system-reference.md#shared-components) before new markup.
 
 Before you hand off, review the design against this list and the screens around it, and fix anything that looks even slightly off.
