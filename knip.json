@@ -76,6 +76,9 @@
     },
     "packages/testing": {
       "entry": ["scripts/*.ts"]
+    },
+    "packages/ledger": {
+      "entry": ["bench/linking/arena/{contract,as-of-view,baseline,tiers}.ts"]
     }
   },
   "ignoreDependencies": [

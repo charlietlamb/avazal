@@ -32,7 +32,7 @@ export interface ClassRun {
   }[];
 }
 
-const decisionClass = (d: ClassDecision) =>
+export const decisionClass = (d: ClassDecision) =>
   d.rel === "touches" ? "touches" : `${d.sourceKind}→${d.kind}`;
 
 const implicit = /paraphrase|none|cross-reference|see|related/u;

@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { makeRegressionCorpus } from "./corpora/synthetic/regression";
 import { worldOf } from "./corpus";
 import { classRelation } from "./paired-judge";
-import { regressionCandidates } from "./regression-candidates";
+import { asOfCandidates, sourcesOf } from "./regression-candidates";
 import { ratio } from "./tally";
 import { edgeKey } from "./truth";
 
@@ -17,10 +17,11 @@ const corpus = makeRegressionCorpus(split);
 const world = worldOf(corpus);
 const { set, inputs, truth } = world;
 const useEmbeddings = process.argv.includes("--semantic");
+const sources = sourcesOf(inputs);
 const shortlist = await Effect.runPromise(
-  regressionCandidates(world, { neighbours: false, semantic: false })
+  asOfCandidates(world, sources, { neighbours: false, semantic: false })
 );
-const expanded = regressionCandidates(world, { semantic: useEmbeddings });
+const expanded = asOfCandidates(world, sources, { semantic: useEmbeddings });
 const hybrid = useEmbeddings
   ? await Effect.runPromise(
       expanded.pipe(
@@ -52,6 +53,7 @@ const reports = results.map(([variant, groups]) => {
             rel,
             target: target.subject,
             mergedAt: target.mergedAt,
+            targetAt: target.first,
             sourceAt: group.source.first,
             kind: target.kind,
           },
@@ -96,6 +98,9 @@ const reports = results.map(([variant, groups]) => {
     pairs: pairs.size,
     classes,
     postDeploy,
+    futurePairs: [...pairs.values()].filter(
+      ({ targetAt, sourceAt }) => targetAt > sourceAt
+    ).length,
     sameWorkWrongThreadPrPairs: [...pairs.values()].filter(
       ({ source, rel, kind, target }) =>
         rel === "discusses" &&

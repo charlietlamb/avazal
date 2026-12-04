@@ -7,25 +7,24 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { FetchHttpClient } from "@effect/platform";
-import { Config, Duration, Effect, Layer, Schema } from "effect";
-import { budgetedJudge, charsUpperBoundUsd } from "../../src/links/budget";
+import { Config, Effect, Schema } from "effect";
+import type { LinkJudge } from "../../src/links/judge";
 import {
-  JEV_INPUT_USD_PER_MILLION,
-  JEV_URL,
-  makeJevJudge,
-} from "../../src/links/jev-judge";
-import { LinkJudge } from "../../src/links/judge";
-import { cacheSpend, diskCachedJudge } from "./jev-disk";
+  JEV_CACHE as CACHE,
+  headroomUsd,
+  ARENA_JUDGE as JUDGE,
+  liveJevLayer,
+  GATED_RUNS as logPath,
+  spendOf,
+} from "./arena/jev";
 import { comparisonArms } from "./paired-judge";
 import type { ArmConfig } from "./paired-results";
 import prior from "./results/jev-spend.json";
 
 const RESULTS = "bench/linking/results";
-const CACHE = "bench/linking/.jev-cache";
-const JUDGE = "jev-1.14.0";
 const INCREMENT = 10;
 const RUN = "paired-scenarios";
+const FILE = `${RUN}.jsonl`;
 const P = Schema.Number.pipe(Schema.between(0, 1));
 const Rules = Schema.Record({
   key: Schema.String,
@@ -48,7 +47,6 @@ export const fitComparison = (
 ) => Schema.decodeUnknownSync(Frozen.fields.arms)(Object.fromEntries(entries));
 
 const path = `${RESULTS}/frozen-${RUN}.json`;
-const logPath = `${RESULTS}/gated-runs.jsonl`;
 const stamp = () => new Date().toISOString();
 const hash = (value: string) =>
   createHash("sha256").update(value).digest("hex");
@@ -56,46 +54,11 @@ const serialize = (value: unknown) => `${JSON.stringify(value, null, 1)}\n`;
 const log = (value: object) =>
   appendFileSync(logPath, `${JSON.stringify(value)}\n`);
 
-const spend = () => {
-  const paired = cacheSpend(CACHE, (name) => name === `${RUN}.jsonl`);
-  return {
-    paired,
-    maxUsd: Math.min(
-      INCREMENT - paired.usd,
-      prior.capUsd -
-        Math.max(
-          prior.usd + paired.usd,
-          cacheSpend(CACHE, (name) => !name.endsWith(".lock.jsonl")).usd
-        )
-    ),
-  };
-};
-
-const pairPath = `${CACHE}/${RUN}.jsonl`;
-const layer = (maxUsd: number) =>
-  diskCachedJudge(pairPath).pipe(
-    Layer.provide(
-      budgetedJudge({
-        maxCalls: 20_000,
-        maxUsd,
-        estimateUsd: charsUpperBoundUsd(JEV_INPUT_USD_PER_MILLION),
-      })
-    ),
-    Layer.provide(
-      Layer.effect(
-        LinkJudge,
-        Effect.gen(function* () {
-          const apiKey = yield* Config.redacted("TYPESAFE_API_KEY");
-          return yield* makeJevJudge({
-            apiKey,
-            model: JUDGE,
-            url: JEV_URL,
-            timeout: Duration.seconds(15),
-          });
-        })
-      ).pipe(Layer.provide(FetchHttpClient.layer))
-    )
-  );
+const spend = () => ({
+  paired: spendOf(FILE),
+  maxUsd: headroomUsd(FILE, INCREMENT),
+});
+const layer = (maxUsd: number) => liveJevLayer(FILE, maxUsd);
 
 export const pairedSession = async <
   A extends {
@@ -126,7 +89,7 @@ export const pairedSession = async <
     const record = frozenText
       ? {
           corpus: RUN,
-          split: "test",
+          split: "holdout",
           judge: JUDGE,
           head: execFileSync("git", ["rev-parse", "HEAD"], {
             encoding: "utf8",

@@ -36,6 +36,7 @@
     "eval:linking:paired": "bun bench/linking/paired-bench.ts",
     "eval:linking:regression": "bun bench/linking/regression-shortlist.ts",
     "eval:linking:matrix": "bun bench/linking/matrix.ts",
+    "arena": "bun bench/linking/arena/run.ts",
     "corpus:avazal": "bun bench/linking/corpora/avazal/build-snapshot.ts",
     "bench:linking:chain": "bun bench/linking/chain-impact.ts"
   },
