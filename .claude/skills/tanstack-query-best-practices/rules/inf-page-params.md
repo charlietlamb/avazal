@@ -30,15 +30,12 @@ const {
   queryKey: ['posts'],
   queryFn: ({ pageParam }) => fetchPosts({ page: pageParam, limit: 20 }),
   initialPageParam: 1,
-  getNextPageParam: (lastPage, allPages) => {
-    // Return next page number, or undefined if no more pages
-    if (lastPage.length < 20) {
-      return undefined  // No more pages
-    }
-    return allPages.length + 1
-  },
+  getNextPageParam: (lastPage, _allPages, lastPageParam) =>
+    lastPage.length < 20 ? undefined : lastPageParam + 1,
 })
 ```
+
+Derive the next page from `lastPageParam`, not the number of cached pages: `maxPages` can evict earlier pages.
 
 ## Good Example: Cursor-Based Pagination
 
@@ -114,7 +111,7 @@ return (
     {hasNextPage && (
       <button
         onClick={() => fetchNextPage()}
-        disabled={isFetchingNextPage}
+        disabled={isFetching}
       >
         {isFetchingNextPage ? 'Loading...' : 'Load More'}
       </button>
@@ -126,6 +123,7 @@ return (
 ## Context
 
 - `getNextPageParam` returning `undefined` sets `hasNextPage` to `false`
+- Use `hasNextPage && !isFetching` for automatic pagination. All pages [share one cache entry](https://tanstack.com/query/v5/docs/framework/react/guides/infinite-queries), and `fetchNextPage` defaults to `cancelRefetch: true`. Use `isFetchingNextPage` for the loading label, not as the only fetch guard.
 - For bi-directional scrolling, also provide `getPreviousPageParam`
 - `initialPageParam` is required and sets the first page parameter
 - Use `maxPages` option to limit stored pages for memory management
