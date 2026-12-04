@@ -35,6 +35,46 @@ const LOG_FIXTURE: MockFixture = {
 };
 
 export const BOARDS: readonly Board[] = [
+  { slug: "00-sign-in", node: "9G7-0", name: "00 · Sign in", path: "/sign-in" },
+  {
+    slug: "00a-check-email",
+    node: "9GX-0",
+    name: "00a · Check your email",
+    path: "/sign-in/check-email?email=charlie%40autumn.dev&sentAt=2026-12-03T10%3A54%3A42.000Z",
+  },
+  {
+    slug: "00b-link-expired",
+    node: "9JP-0",
+    name: "00b · Link expired",
+    path: "/sign-in/expired?email=charlie%40autumn.dev",
+  },
+  {
+    slug: "00c-add-passkey",
+    node: "9KE-0",
+    name: "00c · Add a passkey",
+    path: "/passkey",
+  },
+  {
+    slug: "00d-choose-workspace",
+    node: "9HM-0",
+    name: "00d · Choose workspace",
+    path: "/workspaces",
+  },
+  {
+    slug: "00e-create-workspace",
+    node: "9IB-0",
+    name: "00e · Create workspace",
+    path: "/workspaces/new",
+    prepare: async (page) => {
+      await page.getByLabel("Workspace name").pressSequentially("Autumn");
+    },
+  },
+  {
+    slug: "00f-accept-invite",
+    node: "9J0-0",
+    name: "00f · Accept invite",
+    path: "/invite/inv_autumn",
+  },
   {
     slug: "01-log",
     node: "36M-0",
@@ -149,5 +189,11 @@ export const BOARDS: readonly Board[] = [
     node: "8L9-1",
     name: "08e · Settings · Data",
     path: "/settings/data",
+  },
+  {
+    slug: "08f-settings-profile",
+    node: "9OM-0",
+    name: "08f · Settings · Profile",
+    path: "/settings/profile",
   },
 ];

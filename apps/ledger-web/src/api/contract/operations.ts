@@ -4,6 +4,16 @@ import type {
   CreatedKey,
   CreateKeyInput,
 } from "@/api/contract/access";
+import type {
+  AuthSession,
+  AuthStatus,
+  CreateOrganizationInput,
+  CurrentSession,
+  Invitation,
+  Organization,
+  Passkey,
+  SocialSignIn,
+} from "@/api/contract/auth";
 import type { Chain, ChainState, ChainSummary } from "@/api/contract/chain";
 import type { EventView } from "@/api/contract/event";
 import type { Identities, Person } from "@/api/contract/person";
@@ -60,6 +70,30 @@ type None = Record<string, never>;
 
 interface Operations {
   "apps.list": Op<None, Items<ConnectedApp>>;
+  "auth.getSession": Op<None, CurrentSession>;
+  "auth.listSessions": Op<None, readonly AuthSession[]>;
+  "auth.organization.acceptInvitation": Op<
+    { readonly invitationId: string },
+    { readonly invitation: Invitation }
+  >;
+  "auth.organization.create": Op<CreateOrganizationInput, Organization>;
+  "auth.organization.getInvitation": Op<ById, Invitation>;
+  "auth.organization.listUserInvitations": Op<None, readonly Invitation[]>;
+  "auth.passkey.addPasskey": Op<{ readonly name?: string }, Passkey>;
+  "auth.passkey.deletePasskey": Op<ById, AuthStatus>;
+  "auth.passkey.listUserPasskeys": Op<None, readonly Passkey[]>;
+  "auth.revokeOtherSessions": Op<None, AuthStatus>;
+  "auth.revokeSession": Op<{ readonly token: string }, AuthStatus>;
+  "auth.signIn.magicLink": Op<
+    { readonly callbackURL: string; readonly email: string },
+    AuthStatus
+  >;
+  "auth.signIn.social": Op<
+    { readonly callbackURL: string; readonly provider: "google" },
+    SocialSignIn
+  >;
+  "auth.signOut": Op<None, { readonly success: boolean }>;
+  "auth.updateUser": Op<{ readonly name: string }, AuthStatus>;
   "chains.get": Op<ById, Chain>;
   "chains.list": Op<
     { readonly q?: string; readonly state?: ChainState },
@@ -106,6 +140,8 @@ interface Operations {
   "usage.get": Op<None, Usage>;
   "workspace.get": Op<None, Workspace>;
   "workspace.update": Op<Partial<Omit<Workspace, "id">>, Workspace>;
+  "workspaces.join": Op<ById, Organization>;
+  "workspaces.joinable": Op<None, Items<Organization>>;
 }
 
 export type OperationName = keyof Operations;

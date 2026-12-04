@@ -1,5 +1,6 @@
 import type { Transport } from "@/api/contract/operations";
 import type { Handlers } from "@/api/mock/handler";
+import { authHandlers } from "@/api/mock/handlers/auth-handlers";
 import { chainHandlers } from "@/api/mock/handlers/chain-handlers";
 import { eventHandlers } from "@/api/mock/handlers/event-handlers";
 import { peopleHandlers } from "@/api/mock/handlers/people-handlers";
@@ -15,6 +16,7 @@ const handlers: Handlers = {
   ...sourceHandlers,
   ...triggerHandlers,
   ...settingsHandlers,
+  ...authHandlers,
 };
 
 const store = createStore();

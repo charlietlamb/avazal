@@ -1,14 +1,14 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { Select as BaseSelect } from "@base-ui/react/select";
 import type { ReactNode } from "react";
+import { RAISED_SURFACE } from "@/components/controls/raised-surface";
 import { chevronDownGlyph } from "@/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/components/icon/icon";
 
 const VARIANT = {
   outline:
     "h-7 rounded-[7px] text-ink-secondary shadow-[inset_0_0_0_1px_var(--color-line-strong)]",
-  raised:
-    "h-8 rounded-md bg-raised pr-2.5 pl-3 text-ink shadow-[0_0_0_0.5px_#FFFFFF24,0_1px_2px_#00000066]",
+  raised: cn("h-8 rounded-md pr-2.5 pl-3 text-ink", RAISED_SURFACE),
   ghost:
     "h-6.5 w-auto rounded-[7px] px-2 font-medium text-ink-muted text-xs/4 [&_svg]:size-2.75",
 } as const;
