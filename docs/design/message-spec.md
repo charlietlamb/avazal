@@ -70,7 +70,7 @@ Owner decisions that override the boards:
 | Quote | `flex gap-3 py-0.5`, `QuoteBar`, 15 / 22 `ink-muted`. |
 | Lists | no wrapper indent; rows `flex gap-2`; marker `w-4.5 text-right` 15 / 22 `ink-faint` ("1.", "a.", "•"); each nesting level `pl-5`. |
 | Jumbo emoji | 32 / 36 (`text-jumbo`). |
-| Reference | `InlineRef` (DESIGN.md, Inline text): 1.3em `rounded-tile` `chip` tile, 5px sides, no ring, 0.93em muted `icon` glyph 4px before a medium `ink-menu` label, detail regular `ink-subtle` (link domain, "3 messages"). Channels are references: muted `#`, lock for private, the other company's tile for shared. Colour: swatch in the icon slot, Geist Mono label. Hover / open: `bg-alpha-8`. |
+| Reference | [`InlineRef`](system-reference.md#actions-inline-content-and-forms): 1.3em `rounded-tile` `chip` tile, 5px sides, no ring, 0.93em muted `icon` glyph 4px before a medium `ink-menu` label, detail regular `ink-subtle` (link domain, "3 messages"). Channels are references: muted `#`, lock for private, the other company's tile for shared. Colour: swatch in the icon slot, Geist Mono label. Hover / open: `bg-alpha-8`. |
 | Mentions | People, groups and broadcasts only. `InlineRef` with no icon, the same shape as references: `tone="mention"` (`mention` on `mention-surface`) for others, `tone="attention"` (`attention` on `attention-surface`) when it includes you (you, a group you're in, @here, @channel, @everyone). No face, no ring. |
 | User group popover | 240px, `p-1`, header `h-6.5 px-2` 12 / 16 medium `ink-subtle` "@design-team · 4 members"; rows `h-7 px-2 gap-2` 16px face, 13 / 16 medium `ink-secondary`, your own row adds "you" 12 / 16 `ink-subtle`. |
 
@@ -84,6 +84,8 @@ Owner decisions that override the boards:
 | Snippet | 640px card `rounded-control bg-raised ring-1 ring-inset ring-border overflow-hidden`. Header `h-8 pl-3 pr-2 gap-1.5`, bottom inset `border-subtle`: 13px kind glyph, name 12 / 16 medium `ink-menu`, "48 lines" 12 / 16 `ink-subtle` grows, 22px download icon button `rounded-item` 13px glyph `ink-faint`. Body `py-2 px-3` folded at 8 lines (144px) with a 40px fade to `raised` at the bottom. Footer when folded: `h-7.5` centred, top inset `border-subtle`, "Show all 48 lines" 12 / 16 medium `ink-muted` (toggles; "Show less" when open). Height reserved from the file size before the text loads. |
 | Snippet fallback | `FileChip` then "Preview unavailable, the file still downloads." 12 / 16 `ink-subtle`, `gap-1.5`. |
 
+Syntax highlighting loads lazily and falls back to plain mono for unknown languages or loader failure. Keep line numbers as CSS counters so they don't enter copied text; wrapped lines keep one number and align to the code column. See the [shared code block](../../packages/ui/src/components/code/code-block.tsx) and `/dev/code-blocks` for examples.
+
 ## Files (53) and images (54)
 
 `get_jsx 244X-0`.
@@ -94,6 +96,14 @@ Owner decisions that override the boards:
 | Single image | box from Slack's size fitted into 420 × 260, `rounded-md ring-1 ring-inset ring-border`, reserved before load. |
 | Several images | `ImageGrid`. |
 | Image unavailable | the reserved box (single image: 420 × 160), `rounded-md bg-fill-card ring-1 ring-inset ring-border`, centred `gap-1.5`: 20px broken-image glyph `icon`, "Image unavailable" 13 / 20 medium `ink-body`, file name line 12 / 16 `ink-faint` ("pricing-hero-v1.png couldn't be loaded."), Try again unchanged. Shown only after three quiet attempts (about 2 s): until then the reserved box stays as the loading placeholder. While shown, the image keeps retrying in the background (up to every 30 s) and replaces the card on its own once Slack serves it. |
+
+### Audio attachments
+
+Audio files use [AudioPlayer](../../packages/ui/src/components/audio-player/audio-player.tsx) instead of a file chip. The quiet 400 × 48 card shrinks to its container; show the play control, truncated filename, size, duration, scrub and speed. When playing, show elapsed / duration; use the provider duration if the element does not yet know it. Buffering waits briefly before showing a spinner. If playback fails, disable Play and show Unavailable; reserve the download slot so revealing it doesn't move the card. Keep Open in Slack in the message hover bar. [Starting one chat player pauses any other audio or video](../../apps/web/src/components/chat/video/playback/use-one-playing.ts). Preview with `/dev/chat?conversation=chcv_c0audio`. See the [video player spec](video-player-spec.md) for video, the lightbox and fullscreen behavior.
+
+### Referenced chat messages
+
+Use [MessageRef](../../apps/web/src/components/chat/message-ref/message-ref.tsx) for a linked message in the timeline or as a compact item. The preview keeps its identity through loading, private and missing states. The open overlay goes to the source message; links and Show more stay independently operable above it. Clamp to three lines at rest and show expansion only when text overflows. If the message is unavailable, give the actual reason and keep Open in Slack where a source link exists.
 
 ## Unfurls (55), legacy attachments (56), shares (57)
 

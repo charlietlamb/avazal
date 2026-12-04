@@ -1,6 +1,8 @@
 # Change requests
 
-The pull-request icon in the tab bar sends a teammate's request to `POST /v1/change-requests`. The server opens one Hoplite thread in a dedicated project; the thread opens a pull request on `charlietlamb/avazal` for Charlie to review. Avazal links to the thread; GitHub shows the PR.
+The pull-request icon in the tab bar (⌘E, or Ctrl+E) opens the request form. **Send** (⌘Enter or Ctrl+Enter) submits the teammate's request to `POST /v1/change-requests`. The server opens one Hoplite thread in a dedicated project; the thread opens a pull request on `charlietlamb/avazal` for Charlie to review. Avazal links to the thread; GitHub shows the PR.
+
+Design: Paper “Charlie 2”, boards CR1–CR3; popover states are board CR4 on “Change request · popover redesign”.
 
 ## Setup
 
@@ -27,13 +29,19 @@ Three independent layers keep change requests off `main`:
 
 ## Who can use it
 
-Workspaces with the boolean `change_requests` feature in Autumn see the icon. Grant it from the Autumn dashboard (customer → add balance → Change requests) or `POST /v1/balances/create { customer_id: <org id>, feature_id: "change_requests" }`. The server caches the check for a minute; the app checks once per load.
+Workspaces see the icon only when both Hoplite settings are present and the Autumn `/v1/check` for the boolean `change_requests` entitlement passes. The check fails closed. Grant it from the Autumn dashboard (customer → add balance → Change requests) or `POST /v1/balances/create { customer_id: <org id>, feature_id: "change_requests" }`. The server caches the check for a minute; the app checks once per load.
 
 Turning it off for everyone: rotate or revoke the service-account key, or unset `HOPLITE_CHANGE_REQUESTS_KEY`.
 
+## Preview and troubleshoot
+
+- The [layout fixture used by `/dev/mail` and `/dev/chat`](../../apps/web/src/components/dev/hooks/seed-fixture-layout-data.ts) seeds access on so the popover can be reviewed without Hoplite; that fixture does not enable real submissions. The editor keeps its draft when closed. Too-short text shows **Add a bit more detail** and disables Send; while sending the prompt becomes read-only and repeat submission is blocked. Failures show **Couldn’t send your request** inline without clearing the draft. On success, **View progress** opens the Hoplite thread, not the eventual PR; **New request** or reopening shows a fresh form. The [keyboard test](../../apps/web/src/components/change-requests/change-request-menu.test.tsx) covers focus moving to **View progress** after successful keyboard submission without stealing focus from a different control. The latest 10 successful requests are kept in this browser's [local storage](../../apps/web/src/change-requests/recent-change-requests.ts), not in a server-side history. Invalid stored history is ignored, and recent rows show **Open ↗** on hover or keyboard focus.
+- The [authenticated API](../../packages/schema/src/api/change-requests.ts) returns `{ available }` from `GET /v1/change-requests/access`. Submit 10–4,000 trimmed characters to `POST /v1/change-requests`; success is 201 with `{ id, sessionUrl }`. Missing settings or entitlement return access false and make submission return 404. The access check does not probe the configured key; a rejected key can leave the icon visible. A Hoplite throttle returns 429 with `retryAfterSeconds` and isn't retried automatically; the popover gives a rounded-up wait in minutes. Other Hoplite failures return 503; the popover keeps the prompt so the teammate can retry.
+- The [hermetic API test](../../apps/server/tests/change-requests-api.integration.test.ts) covers access, throttle and outage without a real Hoplite project. There is no in-app PR status, GitHub webhook, polling, or extra Avazal rate limit for this feature.
+
 ## Request
 
-`POST /api/threads` with the service-account key as a bearer token and the change request id as `Idempotency-Key`, so a retried request never opens a second thread:
+`POST /api/threads` with the service-account key as a bearer token and the change request id as `Idempotency-Key`, so a replay with the same request id does not open a second thread. Submitting the form again creates a new request id:
 
 ```json
 {
