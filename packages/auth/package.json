@@ -12,6 +12,7 @@
     "./agents/identity-refinement": "./src/agents/identity-refinement.ts",
     "./agents/pictures/render-picture": "./src/agents/pictures/render-picture.ts",
     "./agents/oauth-grants": "./src/agents/oauth-grants.ts",
+    "./oauth/resource-config": "./src/oauth/resource-config.ts",
     "./config": "./src/config.ts",
     "./connections/chat-providers": "./src/connections/chat-providers.ts",
     "./connections/connections": "./src/connections/connections.ts",

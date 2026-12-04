@@ -3,6 +3,8 @@ import { slackApiUrl } from "@avazal/slack/config";
 import { Config, Context, Layer, Option, type Redacted } from "effect";
 import { SLACK_OPENID_DISCOVERY_URL } from "./connections/slack-signin-claims";
 
+import { type PublicOrigins, publicOrigins } from "./oauth/resource-config";
+
 const DEV_ORIGINS: readonly string[] = [
   "http://localhost:3005",
   "http://localhost:3007",
@@ -42,6 +44,7 @@ export interface AuthConfigShape {
   readonly githubConnect?: GithubConnectConfig | undefined;
   readonly gmail: GmailOAuthConfig | undefined;
   readonly google: OAuthProviderCredentials | undefined;
+  readonly origins: PublicOrigins;
   readonly secret: Redacted.Redacted<string>;
   readonly slack?: SlackOAuthConfig | undefined;
   readonly trustedOrigins: readonly string[];
@@ -84,6 +87,7 @@ const slackEndpoints = Config.all({
 export const AuthConfigLive = Layer.effect(
   AuthConfig,
   Config.all({
+    origins: publicOrigins,
     secret: Config.redacted("BETTER_AUTH_SECRET"),
     url: Config.string("BETTER_AUTH_URL").pipe(
       Config.withDefault("http://localhost:3005")
