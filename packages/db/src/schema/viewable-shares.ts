@@ -1,8 +1,9 @@
+import { instant } from "@avazal/accounts/tables/columns";
+import { user } from "@avazal/accounts/tables/users";
 import type { UserId } from "@avazal/schema/principal";
 import type { ShareToken } from "@avazal/schema/refs/viewable-share";
 import { pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
-import { user } from "./auth/users";
-import { instant, organizationId } from "./columns";
+import { organizationId } from "./columns";
 
 export const viewableShare = pgTable(
   "viewable_shares",

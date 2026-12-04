@@ -1,5 +1,5 @@
 import { boolean, pgTable, text } from "drizzle-orm/pg-core";
-import { instant } from "../columns";
+import { instant } from "./columns";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),

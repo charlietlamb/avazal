@@ -5,7 +5,7 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { instant } from "../columns";
+import { instant } from "./columns";
 
 export const organization = pgTable(
   "organization",

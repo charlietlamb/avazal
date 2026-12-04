@@ -1,3 +1,5 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { organization } from "@avazal/accounts/tables/organizations";
 import type {
   CaptainSnapshot,
   Target,
@@ -24,8 +26,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { agentRun } from "./agents/coding-agents";
-import { organization } from "./auth/organizations";
-import { instant, oneOf, organizationId, sameTenant } from "./columns";
+import { organizationId, sameTenant } from "./columns";
 import { sealed } from "./crypto/columns";
 import { workItem } from "./work-items";
 

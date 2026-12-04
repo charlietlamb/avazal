@@ -1,7 +1,8 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import { DEVICE_COMMAND_KINDS } from "@avazal/schema/agents/devices/device-command";
 import { sql } from "drizzle-orm";
 import { index, pgTable, text } from "drizzle-orm/pg-core";
-import { instant, oneOf, organizationId } from "../columns";
+import { organizationId } from "../columns";
 import { sealed } from "../crypto/columns";
 import { agentRun } from "./coding-agents";
 import { agentDevice } from "./devices";

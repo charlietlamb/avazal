@@ -1,3 +1,4 @@
+import { instant } from "@avazal/accounts/tables/columns";
 import type { MailEvent } from "@avazal/schema/mail/events";
 import {
   bigint,
@@ -7,7 +8,7 @@ import {
   primaryKey,
   text,
 } from "drizzle-orm/pg-core";
-import { instant, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { mailAccount } from "./accounts";
 
 export const mailEvent = pgTable(

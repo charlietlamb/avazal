@@ -1,5 +1,5 @@
 import { index, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
-import { instant } from "../columns";
+import { instant } from "./columns";
 import { organization } from "./organizations";
 import { user } from "./users";
 

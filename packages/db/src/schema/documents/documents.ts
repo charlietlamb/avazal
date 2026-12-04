@@ -1,3 +1,6 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { organization } from "@avazal/accounts/tables/organizations";
+import { user } from "@avazal/accounts/tables/users";
 import {
   DocumentOperationState,
   DocumentRevisionOrigin,
@@ -15,11 +18,8 @@ import {
   text,
   unique,
 } from "drizzle-orm/pg-core";
-import { organization } from "../auth/organizations";
-import { user } from "../auth/users";
 import { chatConversation } from "../chat/conversations";
 import { chatWorkspace } from "../chat/workspaces";
-import { instant, oneOf } from "../columns";
 import { sealed } from "../crypto/columns";
 
 export const fileNode = pgTable(
