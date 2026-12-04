@@ -8,8 +8,8 @@ import type {
 import { compareTs, tsToDate } from "@avazal/slack/mapping/ts";
 import { Effect, Option, Schema } from "effect";
 import { tsOrEpoch } from "../message-ts";
-import { collectPages } from "../transport/slack-pages";
 import { SlackWeb } from "../transport/web-api";
+import { readSidebarIds, sidebarCursor } from "./sidebar-pages";
 import {
   mutedIn,
   NotificationPrefs,
@@ -29,8 +29,6 @@ const Prefs = Schema.Struct({
 
 const decodeNotifications = Schema.decodeUnknownOption(NotificationPrefs);
 
-const MAX_USER_PAGES = 10;
-
 const UsersPage = Schema.Struct({
   members: Schema.optionalWith(
     Schema.Array(
@@ -42,9 +40,7 @@ const UsersPage = Schema.Struct({
     ),
     { default: () => [] }
   ),
-  response_metadata: Schema.optional(
-    Schema.Struct({ next_cursor: Schema.optional(Schema.String) })
-  ),
+  ...sidebarCursor,
 });
 
 const SectionPref = Schema.Struct({
@@ -111,35 +107,18 @@ const settingsOf = (
 
 /* Only the web session sees agent_status; Slack keeps agent DMs in Direct messages and other bot DMs under Apps. */
 const agentsOf = (teamId: string) =>
-  Effect.gen(function* () {
-    const web = yield* SlackWeb;
-    const pages = yield* collectPages(
-      Option.none(),
-      (cursor) =>
-        Effect.map(
-          web.call(
-            teamId,
-            "users.list",
-            { limit: "1000", cursor: Option.getOrElse(cursor, () => "") },
-            UsersPage
-          ),
-          (page) => ({
-            items: page.members.filter(
-              (member) =>
-                member.is_bot === true &&
-                member.agent_status === "consistently_an_agent"
-            ),
-            next: Option.fromNullable(page.response_metadata?.next_cursor).pipe(
-              Option.filter((next) => next !== "")
-            ),
-          })
-        ),
-      MAX_USER_PAGES
-    );
-    return pages.items.map((member) => member.id);
-  }).pipe(
-    Effect.tapError(() => Effect.logWarning("slack agents skipped")),
-    Effect.orElseSucceed((): readonly string[] => [])
+  readSidebarIds(
+    teamId,
+    "users.list",
+    UsersPage,
+    (page) =>
+      page.members.flatMap((member) =>
+        member.is_bot === true &&
+        member.agent_status === "consistently_an_agent"
+          ? [member.id]
+          : []
+      ),
+    "slack agents skipped"
   );
 
 const prefsOf = (teamId: string) =>
