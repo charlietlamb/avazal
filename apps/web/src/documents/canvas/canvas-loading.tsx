@@ -1,11 +1,11 @@
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { CommentGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
-import { useDelayedFlag } from "@avazal/ui/hooks/use-delayed-flag";
 import { CloudCheckIcon } from "@phosphor-icons/react";
 import { CanvasFrame } from "@/documents/canvas/canvas-frame";
 import { CanvasSkeleton } from "@/documents/canvas/canvas-skeleton";
 import { CANVAS_ACTIONS } from "@/documents/document/document-header-actions";
 import { DocumentSaveIndicator } from "@/documents/document/document-save-indicator";
+import { useAfter } from "@/documents/use-after";
 import { HeaderRule } from "@/viewables/header-rule";
 import { ViewableActionsPlaceholder } from "@/viewables/viewable-actions-placeholder";
 
@@ -18,7 +18,7 @@ const TOOLS = [
 ];
 
 export function CanvasLoading() {
-  const slow = useDelayedFlag(true, SLOW_MS);
+  const slow = useAfter(SLOW_MS);
   return (
     <CanvasFrame
       actions={

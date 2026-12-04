@@ -1,12 +1,21 @@
 import { Rejected } from "@avazal/chat/domain/errors";
 import { ChatRejected } from "@avazal/schema/chat/api/chat";
-import { Effect, Predicate, Record, Schema } from "effect";
+import { Effect, Predicate, Schema } from "effect";
 import { notFound } from "../../http/api-errors";
 
 export const chatRejected = (error: Rejected) =>
   new ChatRejected({
-    ...Record.filter({ ...error }, Predicate.isNotUndefined),
     reason: error.reason,
+    ...(error.recovery === undefined ? {} : { recovery: error.recovery }),
+    ...(error.reconciliationId === undefined
+      ? {}
+      : { reconciliationId: error.reconciliationId }),
+    ...(error.outcome === undefined ? {} : { outcome: error.outcome }),
+    ...(error.reconnect === undefined ? {} : { reconnect: error.reconnect }),
+    ...(error.code === undefined ? {} : { code: error.code }),
+    ...(error.retryAfterSeconds === undefined
+      ? {}
+      : { retryAfterSeconds: error.retryAfterSeconds }),
   });
 
 export const answered =

@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { type Browser, expect, type Page } from "@playwright/test";
-import { CHAT_STATE, chatSidebar, composer, prepareChat } from "./chat";
+import { CHAT_STATE, chatSidebar, composer } from "./chat";
 
 const OPEN_ATTEMPT_MS = 10_000;
 const GENERAL = /^general\b/;
@@ -95,51 +95,6 @@ export const slackWorkspaceId = async (page: Page) => {
     expect(id).not.toBe("");
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   return id;
-};
-
-const importAllSlack = async (page: Page, workspaceId: string) => {
-  const imported = await page.evaluate(
-    async (id) =>
-      (
-        await fetch(`/v1/chat/workspaces/${id}/import`, {
-          method: "PUT",
-          credentials: "include",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ mode: "all" }),
-        })
-      ).status,
-    workspaceId
-  );
-  expect(imported).toBe(204);
-};
-
-export const importAllSlackViaRequest = (page: Page, workspaceId: string) =>
-  page.request.put(`/v1/chat/workspaces/${workspaceId}/import`, {
-    data: { mode: "all" },
-  });
-
-export const prepareSlackChat = async (
-  browser: Browser,
-  {
-    seedBeforeLink,
-    importAll = importAllSlack,
-  }: {
-    readonly seedBeforeLink?: () => Promise<unknown>;
-    readonly importAll?: (page: Page, workspaceId: string) => Promise<unknown>;
-  } = {}
-) => {
-  await disconnectSlack(browser);
-  await prepareChat(browser);
-  if (seedBeforeLink !== undefined) {
-    await seedBeforeLink();
-  }
-  const context = await browser.newContext({ storageState: CHAT_STATE });
-  const page = await context.newPage();
-  await linkSlack(page);
-  const workspaceId = await slackWorkspaceId(page);
-  await importAll(page, workspaceId);
-  await context.close();
-  return workspaceId;
 };
 
 export const openGeneral = async (page: Page, workspaceId: string) => {

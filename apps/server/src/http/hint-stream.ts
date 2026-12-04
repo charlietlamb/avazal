@@ -9,7 +9,6 @@ import {
   Context,
   Data,
   Effect,
-  identity,
   Layer,
   Option,
   Schema,
@@ -29,6 +28,7 @@ export type SessionState = "valid" | "invalid" | "unavailable";
 export interface HintFormat<Signal> {
   readonly key: (signal: Signal) => string;
   readonly line: (signal: Signal) => string;
+  readonly visible?: (signal: Signal) => Effect.Effect<boolean>;
 }
 
 const sse = (line: string) => `${line}\n\n`;
@@ -54,7 +54,8 @@ const untilInvalid =
               current === "invalid" ? Option.none() : Option.some(line)
             )
           ),
-          Stream.filterMapWhile(identity)
+          Stream.takeWhile(Option.isSome),
+          Stream.map((line) => line.value)
         )
       )
     );
@@ -82,6 +83,7 @@ export const hintStream = <Signal>(
     signals.pipe(
       Stream.groupedWithin(COALESCE_LIMIT, COALESCE_WINDOW),
       Stream.mapConcat(latestPerKey(format.key)),
+      Stream.filterEffect(format.visible ?? (() => Effect.succeed(true))),
       Stream.map(format.line)
     ),
     sessionState

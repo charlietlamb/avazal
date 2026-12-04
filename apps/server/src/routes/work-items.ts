@@ -26,8 +26,10 @@ import {
 } from "./work-development-store";
 import { readWorkDocuments } from "./work-documents-read";
 import { workDocumentsStore } from "./work-documents-store";
-import { workItemForCurrentMember } from "./work-item-source";
+import { readWorkItemSource } from "./work-item-source";
 import { mergeRule, workItemsStore, workOf } from "./work-items-store";
+
+type WorkSource = Effect.Effect.Success<ReturnType<typeof readWorkItemSource>>;
 
 export const WorkApiLive = HttpApiBuilder.group(AvazalApi, "work", (handlers) =>
   Effect.gen(function* () {
@@ -35,7 +37,6 @@ export const WorkApiLive = HttpApiBuilder.group(AvazalApi, "work", (handlers) =>
     const store = workItemsStore(db);
     const completion = workCompletionStore(db);
     const surfaces = yield* ChatSurfaces;
-    const readSource = workItemForCurrentMember(store, surfaces);
     const documents = yield* Documents;
     const links = workDocumentsStore(db);
     const developments = workDevelopmentStore(db);
@@ -45,13 +46,9 @@ export const WorkApiLive = HttpApiBuilder.group(AvazalApi, "work", (handlers) =>
     const notify = workCompletionEnqueuer(queue);
     const query = tracedQuery("WorkApi");
     const completionStatus = (
+      organizationId: string,
       id: WorkItemId,
-      {
-        member: { organizationId },
-        row,
-        source,
-        task,
-      }: Effect.Effect.Success<ReturnType<typeof readSource>>
+      { row, source, task }: WorkSource
     ) =>
       Effect.gen(function* () {
         const [org] = yield* query("automaticEnabled")(() =>
@@ -77,18 +74,25 @@ export const WorkApiLive = HttpApiBuilder.group(AvazalApi, "work", (handlers) =>
     return handlers
       .handle("detail", ({ path, urlParams }) =>
         Effect.gen(function* () {
-          const read = yield* readSource(
+          const member = yield* CurrentMember;
+          const read = yield* readWorkItemSource(
+            store,
+            surfaces,
+            member,
             path.id,
             urlParams.conversationId
           ).pipe(answered("WorkApi.detail.source"));
-          const { member } = read;
           const automation = mergeRule(read.row);
           return yield* Effect.all(
             {
               task: Effect.succeed({ ...read.task, work: workOf(read.row) }),
               source: Effect.succeed(read.source),
               automation: Effect.succeed(automation),
-              completion: completionStatus(path.id, read),
+              completion: completionStatus(
+                member.organizationId,
+                path.id,
+                read
+              ),
               development: readVisibleDevelopment(
                 developments,
                 member.organizationId,
@@ -102,7 +106,14 @@ export const WorkApiLive = HttpApiBuilder.group(AvazalApi, "work", (handlers) =>
       )
       .handle("setMergeRule", ({ path, payload }) =>
         Effect.gen(function* () {
-          const { member } = yield* readSource(path.id, payload.conversationId);
+          const member = yield* CurrentMember;
+          yield* readWorkItemSource(
+            store,
+            surfaces,
+            member,
+            path.id,
+            payload.conversationId
+          );
           const rule = yield* store.setMergeRule(
             member.organizationId,
             path.id,
@@ -125,7 +136,14 @@ export const WorkApiLive = HttpApiBuilder.group(AvazalApi, "work", (handlers) =>
       )
       .handle("setArchived", ({ path, payload }) =>
         Effect.gen(function* () {
-          const { member } = yield* readSource(path.id, payload.conversationId);
+          const member = yield* CurrentMember;
+          yield* readWorkItemSource(
+            store,
+            surfaces,
+            member,
+            path.id,
+            payload.conversationId
+          );
           const archived = yield* store.setArchived(
             member.organizationId,
             path.id,
@@ -139,13 +157,24 @@ export const WorkApiLive = HttpApiBuilder.group(AvazalApi, "work", (handlers) =>
       )
       .handle("completion", ({ path, urlParams }) =>
         Effect.gen(function* () {
-          const read = yield* readSource(path.id, urlParams.conversationId);
-          return yield* completionStatus(path.id, read);
+          const member = yield* CurrentMember;
+          const read = yield* readWorkItemSource(
+            store,
+            surfaces,
+            member,
+            path.id,
+            urlParams.conversationId
+          );
+          return yield* completionStatus(member.organizationId, path.id, read);
         }).pipe(answered("WorkApi.completion"))
       )
       .handle("complete", ({ path, payload }) =>
         Effect.gen(function* () {
-          const { member, source } = yield* readSource(
+          const member = yield* CurrentMember;
+          const { source } = yield* readWorkItemSource(
+            store,
+            surfaces,
+            member,
             path.id,
             payload.conversationId
           ).pipe(answered("WorkApi.complete.source"));
