@@ -33,6 +33,8 @@
     "eval:jev": "bun bench/linking/jev-sample.ts",
     "eval:linking:fixture": "bun bench/linking/fixture-run.ts",
     "eval:linking:accuracy": "bun bench/linking/accuracy.ts",
+    "eval:linking:paired": "bun bench/linking/paired-bench.ts",
+    "eval:linking:regression": "bun bench/linking/regression-shortlist.ts",
     "eval:linking:matrix": "bun bench/linking/matrix.ts",
     "corpus:avazal": "bun bench/linking/corpora/avazal/build-snapshot.ts",
     "bench:linking:chain": "bun bench/linking/chain-impact.ts"
