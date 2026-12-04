@@ -16,7 +16,7 @@ Decisions the boards carry:
 |---|---|---|
 | Keycap | `packages/ui/src/components/kbd.tsx` | `<Kbd>` (default `variant="default"`), all `kbd` props pass through (`aria-hidden`, `className`). `variant="inline"` only inside filled buttons (`DialogFooter`), `brand` and `brand-label` (`KbdChord`) only on `brand` buttons. |
 | Key sequences | `packages/ui/src/components/kbd.tsx` | `<KbdKeys keys={[keysFor(command)]} />` renders keymap sequences as keycaps with an sr-only spoken label. |
-| Menu classes | `packages/ui/src/lib/popup.ts` | `MENU_SURFACE`, `MENU_ITEM`, `MENU_LABEL`, `MENU_NOTE`, `MENU_FOOTNOTE`, `MENU_FIELD`, `MENU_HINT`, `MENU_ICON`, `MENU_MARK`, `MENU_CARET`, `MENU_SEPARATOR`. |
+| Menu classes | `packages/ui/src/lib/popup.ts` | `MENU_SURFACE`, `MENU_ITEM`, `MENU_LABEL`, `MENU_NOTE`, `MENU_FIELD`, `MENU_HINT`, `MENU_ICON`, `MENU_MARK`, `MENU_CARET`, `MENU_SEPARATOR`. |
 | Menu components | `packages/ui/src/components/overlays/dropdown-menu.tsx` | `DropdownMenuContent` and `DropdownMenuSubContent` apply `MENU_SURFACE` (pass only a width). `DropdownMenuItem`, `DropdownMenuCheckboxItem`, `DropdownMenuSubTrigger` apply `MENU_ITEM` (the sub trigger ends in `MENU_CARET`). `DropdownMenuLabel` (must sit inside `DropdownMenuGroup`). `DropdownMenuShortcut` renders a trailing `<Kbd>` with `ml-auto`. `DropdownMenuSeparator`. |
 | Right-click menu | `packages/ui/src/components/overlays/context-menu.tsx` | `<ContextMenu><ContextMenuTrigger className="contents">…</ContextMenuTrigger><DropdownMenuContent>…</DropdownMenuContent></ContextMenu>` (pattern in `sidebar-channel-menu.tsx`). |
 | Command list | `packages/ui/src/components/ui/dialog/command.tsx` | `CommandItem` uses `MENU_ITEM` (`data-selected` highlights), group headings use the `MENU_LABEL` look, `CommandShortcut` is 12 / 16 `ink-subtle`. |
@@ -30,6 +30,8 @@ Decisions the boards carry:
 | Saved workspace tabs | `apps/web/src/tabs/store/tab-store.ts`, `apps/web/src/routes/_authed/chat.tsx` | A successful workspace read removes tabs for workspaces no longer available. Mail, calendar and connected workspace tabs remain. Obsolete workspace links recover to Chat Activity. Failed workspace reads preserve saved tabs. |
 | Strip capacity | `apps/web/src/tabs/bar/tab-layout.ts` | `tabCapacity(width, count)` over the strip's own measured width (it is `flex-1`; the trailing controls are `shrink-0`). Reserves the 28px new-tab button and the 48px `+N` tile; `slotsBesideMenu(width)`. |
 | Toast frame | `packages/ui/src/components/toast/toast.tsx` (`Toast`) | 480 × 36, `raised`, `shadow-toast`, `rounded-md`, `pl-3 pr-1`, 10px gap. |
+
+Closed menus may defer mounting, but the dormant trigger must wake synchronously so the first press opens it. Keyboard shortcuts that click a deferred trigger focus it first; menus that open on hover can't wait for a press. Keyboard open highlights an item; Escape returns focus to the trigger. Preserve pointer, keyboard, and context-menu behavior; see [lazy-menu coverage](../../apps/web/e2e/specs/67-lazy-menus.spec.ts).
 
 ### Tokens added or changed
 
@@ -105,6 +107,8 @@ Type: every size maps to the scale. 11 / 12 is `text-2xs leading-3`; 12 / 16 `te
 Separators are `MENU_SEPARATOR` everywhere: 1px, inset 6px, 4px above and below (R02–03).
 
 ## R01 · App rail
+
+Keep the rail on the app ground and use the same shell panel across spaces. Preserve uniform rounded clipping and border widths on native desktop; don't implement a squared sidebar join by stripping the two left radii or changing one border width. See [the Chromium/macOS paint regression](experience-correction-validation.md#native-message-blanking-under-gpu-tile-pressure--28-october): the DOM stayed intact while text and avatars disappeared, so a browser geometry check alone did not catch it.
 
 Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`, `RailPlusButton`), `rail-spaces.ts`, `rail-avatar.tsx`, `apps/web/src/components/chat/rail/chat-rail.tsx` (presence, pause badge, account menu), `mail/mail-account-menu.tsx`, `chat/rail-icons.tsx`, `chat/provider-mark.tsx`. Tiles render in rail order Home (chat), Notifications, Email, Calendar, Files, Agents (Paper "N0 · Rail · before → after + states", as in Slack),. Notifications opens `/chat` on the Notifications home and is active there; Home is active on every other chat view.
 
@@ -319,6 +323,8 @@ Desktop content panels, settings panels and sidebar positioning share `--titleba
 
 The sidebar is the first panel of the shared resizable panel group (`SidebarProvider`), and the content panel is the second. Dragging the content panel's left edge sets the sidebar width: 300px by default, 240–480px, with a 1px `line-strong` hint on hover and drag. The width keeps its pixel size when the window resizes and is remembered per device (`avazal:app-sidebar`). Dragging below the minimum collapses the sidebar, the same as the toggle. `--sidebar-width` follows the dragged width so the titlebar nav stays aligned.
 
+The joined content panel keeps equal clip radii and border widths on all four sides. It extends beneath the sidebar with compensating padding and a transparent left border instead of dropping the left corners or border. This preserves the visible hairline join and avoids [blank message tiles under native Chromium GPU pressure](experience-correction-validation.md#native-message-blanking-under-gpu-tile-pressure--28-october).
+
 The far-right titlebar slot is empty until a desktop update has downloaded. Then it shows the brand Update button, labelled “Restart to update Avazal”, which restarts into the new version. There is no reload button.
 
 Tabs are a desktop feature. In a browser the strip and the Show tabs setting are hidden, as if Show tabs were off (`tabs/bar/use-show-tabs.ts`). Web builds with `VITE_WEB_TABS=true` keep them; the web e2e stack sets it so tab specs run in a browser.
@@ -328,3 +334,9 @@ Home tabs (Paper `2MGZ-0`) use the shared tab controls and persisted open-tab li
 ## New tab on launch
 
 The desktop app opens on the New tab screen once per launch, reusing an open blank tab if there is one. A reload keeps the current screen. While a New tab is showing, no sidebar row is selected (`SidebarItem.Selection`); the rail still marks the current space, because the sidebar still belongs to it.
+
+Center [New tab](../../apps/web/src/components/new-tab/new-tab-page.tsx) in its pane without a header or recent cards. The search uses the same command sources and results as ⌘K, including the recent places accessible from the palette. Keep the greeting absolutely positioned 28px above the search, with balanced wrapping so it can never push the field down. Keep one greeting per tab and avoid an immediate repeat in a new tab. Omit the name and its comma when the first name is unavailable. The greeting does not affect field layout: it rides the search's `sheet` lift, enters on `reveal` with a 6px rise, and fades out on `exit` as the palette opens. Omit the rise under reduced motion. The greeting must not overlap the field or results during open or close; the [browser spec](../../apps/web/e2e/specs/31-new-tab-background.spec.ts) checks both transitions.
+
+Paper “avazal premium” → “New tab · title · round 1” holds the T1 greeting. The [N1–N4 boards and trade-offs](new-tab-premium-plan.md) are historical, not the current layout. Todo counts and next-event context for recent places are parked; New tab does not fetch them.
+
+The optional photo or GIF is drawn only within the New tab pane; the [background preference](../../apps/web/src/components/new-tab/background/new-tab-background.ts) is stored on this device, not uploaded or stored per tab. Keep the search readable over the image and return focus to it after closing the background menu. The same browser spec covers upload, reload, removal and GIF playback.
