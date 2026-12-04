@@ -1,3 +1,4 @@
+@import "./themes/named-theme-defaults.css";
 @import "./themes/aubergine.css";
 @import "./themes/dracula.css";
 @import "./themes/github-dark.css";

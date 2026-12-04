@@ -54,8 +54,7 @@ const untilInvalid =
               current === "invalid" ? Option.none() : Option.some(line)
             )
           ),
-          Stream.takeWhile(Option.isSome),
-          Stream.map((line) => line.value)
+          Stream.filterMapWhile((line) => line)
         )
       )
     );
