@@ -97,7 +97,7 @@ const FABRICATED = `evt_${"b".repeat(26)}`;
 
 const seedEvent = (org: string) =>
   execute(
-    sql`with source as (insert into ledger.sources (org_id, id, kind, granted_at, created_at) values (${org}, 'src_evidence', 'generic', now(), now()) on conflict do nothing) insert into ledger.events (org_id, id, logical_id, version_hash, source_id, key_scope, type, subject, occurred_at, received_at, time_source, body) values (${org}, ${EVENT}, 'src_evidence:1', '\\x01', 'src_evidence', ${ledgerScope(org, "src_evidence")}, 'note.added', 'note:1', now(), now(), 'received', '\\x00') on conflict do nothing`
+    sql`with source as (insert into ledger.sources (org_id, id, kind, name, created_by, granted_at, created_at) values (${org}, 'src_evidence', 'generic', 'Evidence', 'test', now(), now()) on conflict do nothing) insert into ledger.events (org_id, id, logical_id, version_hash, source_id, key_scope, type, subject, occurred_at, received_at, time_source, body) values (${org}, ${EVENT}, 'src_evidence:1', '\\x01', 'src_evidence', ${ledgerScope(org, "src_evidence")}, 'note.added', 'note:1', now(), now(), 'received', '\\x00') on conflict do nothing`
   );
 
 const linkWithEvidence = (evidence: unknown[], org = "org_1") =>
@@ -195,7 +195,7 @@ it.layer(TestLedger)("ledger journal", (test) => {
   test.effect("a channel chosen again can be shredded again", () =>
     Effect.gen(function* () {
       yield* execute(
-        sql`insert into ledger.sources (org_id, id, kind, granted_at, created_at) values ('org_1', 'src_1', 'slack', now(), now())`
+        sql`insert into ledger.sources (org_id, id, kind, name, created_by, granted_at, created_at) values ('org_1', 'src_1', 'slack', 'Slack', 'test', now(), now())`
       );
       yield* execute(
         sql`insert into ledger.source_targets (org_id, source_id, target, state, chosen_by, chosen_at) values ('org_1', 'src_1', 'C9', 'recording', 'per_a', now())`
