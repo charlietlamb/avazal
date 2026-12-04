@@ -3,7 +3,6 @@ import { cn } from "@avazal/ui/lib/utils";
 import { GoogleMark } from "@/components/brand/google-mark";
 import { OAuthMarks } from "@/components/oauth/oauth-marks";
 import { SharedCardFrame } from "@/components/shared/shared-card-frame";
-import { startGoogleSignIn } from "@/errors/show-error-toast";
 import type { OAuthApp } from "@/oauth/oauth-api";
 import { appName } from "@/oauth/oauth-request";
 
@@ -12,16 +11,18 @@ const PROVIDER_BUTTON = cn(
   "h-9 flex-1 justify-center"
 );
 
-export function OAuthSignIn({ app }: { readonly app: OAuthApp | undefined }) {
+export function OAuthSignIn({
+  app,
+  signIn,
+}: {
+  readonly app: OAuthApp | undefined;
+  readonly signIn: () => void;
+}) {
   const name = appName(app);
   return (
     <SharedCardFrame
       actions={
-        <button
-          className={PROVIDER_BUTTON}
-          onClick={startGoogleSignIn}
-          type="button"
-        >
+        <button className={PROVIDER_BUTTON} onClick={signIn} type="button">
           <GoogleMark />
           Continue with Google
         </button>

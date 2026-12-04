@@ -1,5 +1,5 @@
 import { makeConnectionsMemory } from "@avazal/auth/connections/connections";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { GmailFake, GmailFakeLive } from "@avazal/fakes/gmail/gmail-fake";
 import { MailAccountsLive } from "@avazal/mail/repositories/accounts/mail-accounts";
@@ -19,7 +19,7 @@ import { GoogleCalendarLive } from "../src/services/google-calendar";
 const connections = makeConnectionsMemory();
 
 const CryptoOnLiveClock = Layer.scopedContext(
-  Effect.withClock(Layer.build(CryptoMemoryKmsLive), Clock.make())
+  Effect.withClock(Layer.build(WorkspaceCryptoMemoryKmsLive), Clock.make())
 );
 
 const CalendarConfigFromFake = Layer.effect(

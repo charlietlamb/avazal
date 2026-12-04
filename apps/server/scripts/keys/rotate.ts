@@ -1,5 +1,5 @@
-import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
+import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { JobQueueLive } from "@avazal/jobs";
 import { SqsClientLive } from "@avazal/jobs/sqs-client";
@@ -13,7 +13,7 @@ const scope = process.argv[2];
 const RotateLive = KeyLifecycleLive.pipe(
   Layer.provide(
     Layer.mergeAll(
-      CryptoLive.pipe(
+      WorkspaceCryptoLive.pipe(
         Layer.provideMerge(DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)))
       ),
       JobQueueLive.pipe(Layer.provide(SqsClientLive))

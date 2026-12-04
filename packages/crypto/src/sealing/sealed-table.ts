@@ -1,5 +1,5 @@
-import { matchesQuery, type SearchQuery } from "@avazal/schema/search/query";
-import { normalise } from "@avazal/schema/search/text";
+import { matchesQuery, type SearchQuery } from "@avazal/contracts/search/query";
+import { normalise } from "@avazal/contracts/search/text";
 import { getTableColumns, getTableName, type Table } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { Schema, SchemaAST } from "effect";

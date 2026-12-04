@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   chatAccount,
   documentBinding,
@@ -186,7 +186,7 @@ test(
         );
       }).pipe(
         Effect.provide(
-          CryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase))
+          WorkspaceCryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase))
         )
       )
     ),

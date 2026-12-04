@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import type { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { DocumentRevisionId } from "@avazal/schema/documents/documents";
@@ -36,7 +36,9 @@ const run = <A, E>(
         );
       })
     ).pipe(
-      Effect.provide(CryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase)))
+      Effect.provide(
+        WorkspaceCryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase))
+      )
     )
   );
 

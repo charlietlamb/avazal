@@ -1,6 +1,6 @@
 import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
-import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
+import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { BunRuntime } from "@effect/platform-bun";
 import { Console, Effect, Layer } from "effect";
@@ -17,7 +17,7 @@ const SeedLive = Layer.mergeAll(
   ContactsSeedLive,
   FilesSeedLive
 ).pipe(
-  Layer.provideMerge(CryptoLive),
+  Layer.provideMerge(WorkspaceCryptoLive),
   Layer.provideMerge(DatabaseLive),
   Layer.provideMerge(DatabaseConfigLive)
 );

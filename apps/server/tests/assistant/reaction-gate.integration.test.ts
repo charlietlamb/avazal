@@ -8,9 +8,9 @@ import {
   ChatPreferencesStore,
   ChatPreferencesStoreLive,
 } from "@avazal/chat/repositories/chat-preferences";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTablesLive } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { chatAccount } from "@avazal/db/schema";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";
@@ -39,7 +39,7 @@ const GateTestLive = Layer.mergeAll(
   ChatPreferencesStoreLive
 ).pipe(
   Layer.provideMerge(SealedTablesLive),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

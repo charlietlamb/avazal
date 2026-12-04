@@ -1,12 +1,12 @@
 import { createHmac } from "node:crypto";
-import type { SearchQuery } from "@avazal/schema/search/query";
+import type { SearchQuery } from "@avazal/contracts/search/query";
 import {
   indexedForm,
   indexedPrefix,
   indexedPrefixes,
   normalise,
   normaliseLookup,
-} from "@avazal/schema/search/text";
+} from "@avazal/contracts/search/text";
 import { type KeyMaterial, type KeyUse, liveKey } from "../keys/key-material";
 import type { ScopeKeys } from "../scopes/scope-keys";
 import { makeTermCache } from "../scopes/term-cache";

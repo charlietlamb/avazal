@@ -12,8 +12,8 @@ import {
   type RateBudgets,
   RateBudgetsLive,
 } from "@avazal/chat/repositories/rate-budgets";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { account, chatWorkspace } from "@avazal/db/schema";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";
@@ -128,7 +128,7 @@ export const harness = <S = never>(
     ),
     Layer.provideMerge(
       Layer.mergeAll(
-        CryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase)),
+        WorkspaceCryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase)),
         fakeLayer(fake),
         FetchHttpClient.layer,
         memory.layer

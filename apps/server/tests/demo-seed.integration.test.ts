@@ -5,8 +5,8 @@ import { DraftStoreLive } from "@avazal/ai/repositories/drafts/draft-store";
 import { Calendars } from "@avazal/calendar/repositories/calendars";
 import { ChatAccountsLive } from "@avazal/chat/repositories/accounts/chat-accounts";
 import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   agentConnection,
   agentRun,
@@ -71,7 +71,7 @@ const Live = Layer.mergeAll(
   NativeDocumentsLive.pipe(Layer.provideMerge(LocalstackContentLive))
 ).pipe(
   Layer.provideMerge(MailStoreLive),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

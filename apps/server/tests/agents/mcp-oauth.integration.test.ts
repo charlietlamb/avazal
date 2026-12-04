@@ -6,11 +6,12 @@ import {
   tagAudience,
 } from "@avazal/auth/oauth/audience-tag";
 import { Database } from "@avazal/db/client";
-import { member, oauthAccessToken } from "@avazal/db/schema";
+import { member, oauthAccessToken, verification } from "@avazal/db/schema";
 import { MCP_PATH } from "@avazal/schema/public/endpoints";
 import { OAUTH_ACCESS_TOKEN_PREFIX } from "@avazal/schema/public/oauth";
-import { signUp } from "@avazal/testing/auth-session";
+import { type Session, signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
+import { resignContinuation } from "@avazal/testing/oauth-continuation";
 import { and, eq } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { makeFetch } from "../../src/app";
@@ -20,6 +21,7 @@ import { API_ORIGIN, authSession } from "../worker/worker-harness";
 const ISSUER = `${API_ORIGIN}/api/auth`;
 const RESOURCE = `${API_ORIGIN}${MCP_PATH}`;
 const REDIRECT_URI = "http://127.0.0.1:33418/callback";
+const SECRET = "test-secret-at-least-32-characters-long";
 const REQUESTED =
   "messages:read messages:write messages:send search:read offline_access";
 const APPROVED = "messages:read search:read offline_access";
@@ -172,6 +174,108 @@ const connect = (email: string, approved = APPROVED) =>
         })
       );
     return { call, clientId, cookie, exchange, send, verifier };
+  });
+
+const continuations = (email: string) =>
+  Effect.gen(function* () {
+    const send = yield* client;
+    const { cookie } = yield* signedIn(email);
+    const clientId = yield* register(send);
+    const authorize = yield* send(authorizeUrl(clientId, pkce().challenge), {
+      headers: { cookie },
+    });
+    const own = new URL(authorize.headers.get("location") ?? "").search.slice(
+      1
+    );
+    expect(resignContinuation(own, SECRET)).toBe(own);
+    const ledger = resignContinuation(own, SECRET, {
+      client_id: "avl_ci_ledger",
+    });
+    return { cookie, ledger, own, send };
+  });
+
+const GOOGLE = { provider: "google", callbackURL: "/" };
+
+const LEDGER_REFUSED = [
+  ["/api/auth/sign-in/social", GOOGLE],
+  ["/api/auth/organization/set-active", { organizationId: "org_any" }],
+  ["/api/auth/oauth2/consent", { accept: true, scope: APPROVED }],
+  ["/api/auth/oauth2/consent", { accept: false }],
+  ["/api/auth/oauth2/continue", { postLogin: true }],
+] as const;
+
+const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
+
+const idToken = (email: string) =>
+  `${[{ alg: "none" }, { sub: email, email, email_verified: true, name: email }]
+    .map((part) => Buffer.from(JSON.stringify(part)).toString("base64url"))
+    .join(".")}.`;
+
+const fakeGoogle = (email: string) =>
+  Effect.acquireRelease(
+    Effect.sync(() => {
+      const real = globalThis.fetch;
+      globalThis.fetch = Object.assign(
+        (input: string | URL | Request, init?: RequestInit) =>
+          String(input instanceof Request ? input.url : input).startsWith(
+            GOOGLE_TOKEN_URL
+          )
+            ? Promise.resolve(
+                Response.json({
+                  access_token: "google-access",
+                  id_token: idToken(email),
+                  token_type: "Bearer",
+                  expires_in: 3600,
+                })
+              )
+            : real(input, init),
+        real
+      );
+      return real;
+    }),
+    (real) =>
+      Effect.sync(() => {
+        globalThis.fetch = real;
+      })
+  );
+
+const googleSignIn = (browser: Session, body: object) =>
+  Effect.promise(async () => {
+    const started = await browser.post("/api/auth/sign-in/social", {
+      ...GOOGLE,
+      ...body,
+    });
+    expect(started.status).toBe(200);
+    const { url } = (await started.json()) as { url: string };
+    return new URL(url).searchParams.get("state") ?? "";
+  });
+
+const googleCallback = (browser: Session, state: string) =>
+  Effect.promise(() =>
+    browser.get(
+      `/api/auth/callback/google?${new URLSearchParams({ code: "google-code", state })}`
+    )
+  );
+
+const callbackPersisting = (query: string) =>
+  Effect.gen(function* () {
+    yield* fakeGoogle(`google-${randomBytes(4).toString("hex")}@agents.test`);
+    const browser = yield* authSession;
+    const state = yield* googleSignIn(browser, {});
+    const db = yield* Database;
+    yield* Effect.promise(async () => {
+      const [row] = await db
+        .select()
+        .from(verification)
+        .where(eq(verification.identifier, state));
+      await db
+        .update(verification)
+        .set({
+          value: JSON.stringify({ ...JSON.parse(row?.value ?? ""), query }),
+        })
+        .where(eq(verification.identifier, state));
+    });
+    return yield* googleCallback(browser, state);
   });
 
 const tokensOf = (sent: Sent) => {
@@ -577,5 +681,77 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
       );
       expect((yield* me()).status).toBe(401);
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "refuses a Ledger-signed continuation on every continuation POST",
+    () =>
+      Effect.gen(function* () {
+        const { cookie, ledger, own, send } = yield* continuations(
+          "oauth-issuer@agents.test"
+        );
+        const posts = [
+          ...LEDGER_REFUSED.map(
+            ([path, body]) => [path, { ...body, oauth_query: ledger }] as const
+          ),
+          [
+            "/api/auth/sign-in/social",
+            { ...GOOGLE, additionalData: { query: own } },
+          ] as const,
+        ];
+        for (const [path, body] of posts) {
+          const refused = yield* send(
+            path,
+            json(body, { cookie, origin: API_ORIGIN })
+          );
+          expect(refused.status, path).toBe(400);
+          expect(refused.body.error, path).toBe("invalid_issuer");
+        }
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "Google sign-in from the Ledger page returns to Ledger consent without resuming here",
+    () =>
+      Effect.gen(function* () {
+        const { ledger } = yield* continuations("oauth-ledger@agents.test");
+        yield* fakeGoogle("google-ledger@agents.test");
+        const browser = yield* authSession;
+        const callbackURL = `/oauth/ledger?${ledger}`;
+        const back = yield* googleCallback(
+          browser,
+          yield* googleSignIn(browser, { callbackURL })
+        );
+
+        expect(back.status).toBe(302);
+        const location = new URL(
+          back.headers.get("location") ?? "",
+          API_ORIGIN
+        );
+        expect(`${location.pathname}${location.search}`).toBe(callbackURL);
+        expect(browser.jar.header()).toContain("avazal.session_token=");
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a Google callback resumes only a continuation this issuer signed",
+    () =>
+      Effect.gen(function* () {
+        const { ledger, own } = yield* continuations("oauth-state@agents.test");
+        const resumed = yield* callbackPersisting(own);
+        const foreign = yield* callbackPersisting(ledger);
+        const [resumedBody, foreignBody] = yield* Effect.promise(() =>
+          Promise.all([resumed.text(), foreign.text()])
+        );
+
+        const next = new URL(JSON.parse(resumedBody).url);
+        expect(next.pathname).toBe("/oauth");
+        expect(next.searchParams.get("client_id")).toBe(
+          new URLSearchParams(own).get("client_id")
+        );
+        expect(foreign.status).toBe(302);
+        expect(foreign.headers.get("location")).toBe("/");
+        expect(foreignBody).toBe("");
+      }).pipe(Effect.scoped)
   );
 });

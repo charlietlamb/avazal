@@ -1,4 +1,4 @@
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import type { ConversationFields } from "@avazal/schema/chat/chat";
@@ -26,7 +26,7 @@ export const ChatTestLive = Layer.mergeAll(
   ChatPreferencesStoreLive,
   ChatReadsLive
 ).pipe(
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

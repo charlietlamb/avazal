@@ -11,8 +11,8 @@ import { scheduleRunId } from "@avazal/agents/services/run-ids";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   agentConnection,
   agentRun,
@@ -331,7 +331,7 @@ const DispatchTestLive = Layer.mergeAll(
   Layer.provideMerge(CountedKeys),
   Layer.provide(HarnessesLive),
   Layer.provide(FetchHttpClient.layer),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
   Layer.provide(
     Layer.setConfigProvider(

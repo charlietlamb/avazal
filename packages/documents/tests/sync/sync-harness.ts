@@ -1,6 +1,6 @@
 import { Membership } from "@avazal/auth/membership/membership";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { chatAccount } from "@avazal/db/schema";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";
@@ -248,6 +248,8 @@ export const runSync = <A, E>(
         }).pipe(Effect.provide(services));
       })
     ).pipe(
-      Effect.provide(CryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase)))
+      Effect.provide(
+        WorkspaceCryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase))
+      )
     )
   );

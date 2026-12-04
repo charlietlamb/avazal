@@ -8,6 +8,7 @@ export const OAUTH_SCOPES = [...AGENT_SCOPES, OFFLINE_ACCESS];
 
 export const OAUTH_ACCESS_TOKEN_PREFIX = `${API_KEY_PREFIX}at_`;
 export const OAUTH_REFRESH_TOKEN_PREFIX = `${API_KEY_PREFIX}rt_`;
+export const OAUTH_CLIENT_ID_PREFIX = `${API_KEY_PREFIX}ci_`;
 
 export const PROTECTED_RESOURCE_PATH = "/.well-known/oauth-protected-resource";
 export const AUTH_SERVER_METADATA_PATH =

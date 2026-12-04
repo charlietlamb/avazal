@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { mailAccount, mailThread } from "@avazal/db/schema";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";
@@ -9,7 +9,7 @@ import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer } from "effect";
 import { MailThreads } from "../src/repositories/sealing/sealed-tables";
 
-it.layer(CryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase)))(
+it.layer(WorkspaceCryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase)))(
   "mail tenancy constraints",
   (it) => {
     it.effect(

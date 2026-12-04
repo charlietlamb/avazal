@@ -1,7 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { Schema } from "effect";
-import { authClient } from "@/lib/auth/auth-client";
-import { unwrap } from "@/lib/auth/auth-result";
+import type { OAuthIssuer } from "@/oauth/oauth-issuer";
 
 const Text = Schema.optionalWith(Schema.String, { nullable: true });
 
@@ -15,21 +14,21 @@ export type OAuthApp = typeof OAuthApp.Type;
 
 const Redirect = Schema.Struct({ url: Schema.String });
 
-const post = <A, I>(path: string, schema: Schema.Schema<A, I>, body: object) =>
-  unwrap(authClient.$fetch<unknown>(path, { method: "POST", body })).then(
-    Schema.decodeUnknownPromise(schema)
-  );
-
-export const oauthAppQuery = (clientId: string) =>
+export const oauthAppQuery = (issuer: OAuthIssuer, clientId: string) =>
   queryOptions({
-    queryKey: ["oauth", "app", clientId],
+    queryKey: ["oauth", issuer.id, "app", clientId],
     queryFn: () =>
-      post("/oauth2/public-client-prelogin", OAuthApp, { client_id: clientId }),
+      issuer
+        .post("/oauth2/public-client-prelogin", { client_id: clientId })
+        .then(Schema.decodeUnknownPromise(OAuthApp)),
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });
 
-export const answerConsent = (answer: {
-  readonly accept: boolean;
-  readonly scope?: string;
-}) => post("/oauth2/consent", Redirect, answer);
+export const answerConsent = (
+  issuer: OAuthIssuer,
+  answer: { readonly accept: boolean; readonly scope?: string }
+) =>
+  issuer
+    .post("/oauth2/consent", answer)
+    .then(Schema.decodeUnknownPromise(Redirect));
