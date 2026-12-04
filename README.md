@@ -1,61 +1,49 @@
 # Avazal core
 
-A clean Avazal platform scaffold. It contains the shared database, authentication, organizations, email, typed API boundary, dashboard shell, and landing page.
+Avazal’s server, web and desktop apps, shared packages, and public developer docs.
 
 ## Setup
 
+Use the Bun version pinned in [`package.json`](package.json). For `bun dev` and `bun run dev:desktop`, install the Infisical CLI and sign in with `infisical login` using an account with access to this project's `dev` environment. If you only need a seeded app without provider credentials or Docker, use [hermetic QA or managed Preview](docs/development/cloud-e2e.md).
+
+For local development, copy [`.env.example`](.env.example) to `.env` if you do not already have one. The default targets Docker Postgres on port 5433; a git-ignored `.env.local` can point to another development database.
+
 ```sh
 bun install
-bun run db:migrate
+bun run db:setup
 bun dev
 ```
+
+`db:setup` starts Docker Postgres and LocalStack and runs migrations. If you already run your own development services, use `bun run db:migrate` instead. Use the main checkout for Compose, not a worktree.
 
 `bun dev` starts the API on `http://127.0.0.1:3003` and the web app on `http://localhost:3005`.
 
 `bun run dev:desktop` starts the API, the desktop renderer on `http://localhost:3007` and the Avazal Dev app. It also starts the web app on `http://localhost:3005`, because Google OAuth callbacks and `BETTER_AUTH_URL` point there and the browser hand-off pages (`/desktop/sign-in`, `/desktop/return`) are served from it. When `AUTH_TRUSTED_ORIGINS` is unset, both local origins are trusted.
 
-The checked-in `.env.example` is for Docker Postgres on port 5433. A local `.env.local` can point at another Postgres instance; it is ignored by Git.
-
 ### Test org
 
-To use the app without a Google account, seed a test org and sign in as it:
+To use the local dev app without connecting a Google mailbox, set `DEV_SANDBOX=true` in `.env.local`, then seed the test org:
 
 ```sh
 bun run db:setup
 bun run db:seed
-echo "DEV_SANDBOX=true" >> .env.local
 bun dev
 ```
 
-`db:seed` creates `charlie@avazal.test` in the `Avazal Test` org with a sandbox mailbox full of sample mail. Running it again resets that org's mail to the canonical seed and touches nothing else. With `DEV_SANDBOX=true`, the landing page shows **Use test org** under sign in, which signs you in as the test user (seeding first if needed). Sandbox mailboxes never call Google: replies are recorded locally as sent mail. `DEV_SANDBOX` is off by default and ignored when `NODE_ENV=production`. Add seed cases in `apps/server/src/dev/seed/cases.ts`. `bun run db:seed <scenario>` reseeds the test org with a QA mailbox instead: `empty`, `three`, `categories`, `edge` (long, RTL, no subject, many participants, attachments, drafts), `bulk` (2,000 threads) or `mixed`.
+`db:seed` creates `charlie@avazal.test` in the `Avazal Test` org with a sandbox mailbox full of sample mail. Reseeding replaces the sandbox mail and resets the test user's AI draft settings; it refuses to reset mail if the test org has real connected accounts. With `DEV_SANDBOX=true`, the landing page shows **Use test org** under sign in, which signs you in as the test user (seeding first if needed). Sandbox mailboxes never call Google: replies are recorded locally as sent mail. `DEV_SANDBOX` is off by default and ignored when `NODE_ENV=production`. Add seed cases in [`cases.ts`](apps/server/src/dev/seed/cases.ts). `bun run db:seed <scenario>` reseeds the test org with a QA mailbox instead: `empty`, `three`, `categories`, `edge` (long, RTL, no subject, many participants, attachments, drafts), `bulk` (2,000 threads) or `mixed`.
 
 ## Developer docs
 
 The API and MCP docs live in `apps/docs` and are served at https://docs.avazal.com. `bun run docs:generate` rebuilds the parts that come from code (the API reference, tool catalogue, scope, risk and id tables, and MCP config snippets), and `bun run test` fails when they are stale. Preview them with `bun run --cwd apps/docs preview`. A running server also serves its own live reference at `/v1/docs`.
 
-## Packages
-
-- `@avazal/schema` — shared wire contracts
-- `@avazal/db` — Drizzle schema, migrations, and Postgres client
-- `@avazal/auth` — Better Auth with organizations and OAuth
-- `@avazal/email` — Resend-backed email with a local no-provider fallback
-- `@avazal/ui` — shared React components
-- `@avazal/fakes` — in-memory Gmail and Slack API servers for tests
-- `@avazal/testing` — integration harness: `TestDatabase`, `TestQueue`, `PubSubSigner`, and `it.layer`
-
 ## Tests
 
-`bun run test` runs unit tests. `bun run test:integration` starts Postgres and LocalStack from `docker-compose.yml`, runs every `*.integration.test.ts` file, and fails if any test database or queue is left behind.
+`bun run test` runs the unit and repository tests. For the full local check sequence, see the [pre-commit hook](.husky/pre-commit). The [cloud E2E runbook](docs/development/cloud-e2e.md) covers spec selection, throwaway stacks, integration tests and manual QA without Docker or provider secrets, plus the separate contract and real-provider tiers.
 
-`bun run test:e2e` runs the Playwright suite in `apps/web/e2e` against a throwaway stack. `stack.sh` creates its own database and queues, starts the server on 127.0.0.1:3073 and the web app on 127.0.0.1:3075 with the dev sandbox on, signs in with "Use test org", and tears everything down afterwards. It needs Postgres and LocalStack running (`bun run db:up`) plus `psql` and the AWS CLI. Override the ports with `E2E_SERVER_PORT` and `E2E_WEB_PORT`, and keep the database with `E2E_KEEP_DB=1 E2E_RUN=<name>`. Pass Playwright flags after `--`, for example `bun run test:e2e -- specs/03-comparison.spec.ts`.
+## Repository map
 
-The layout specs (`10-layout-shift` to `13-perf-budgets`) guard against layout shift and slow transitions. They record `layout-shift` entries and fail on any score above 0, hold API responses so skeletons can be compared box for box with the loaded page, track element positions every animation frame through thread open and message expand, and check render budgets. The budgets are 1.5 times the baselines measured against `vite dev`, which runs about three times slower than a production build.
+- Apps: [Effect API](apps/server), [TanStack Start web app](apps/web), [Electron desktop app](apps/desktop), [CLI](apps/cli), and [developer docs](apps/docs).
+- Shared code: [wire contracts](packages/schema), [Drizzle schema and migrations](packages/db), [Better Auth and OAuth](packages/auth), [Resend email with a local fallback](packages/email), and [React UI](packages/ui).
+- Test infrastructure: [in-memory provider fakes](packages/fakes) and the [integration harness](packages/testing) (`TestDatabase`, `TestQueue`, `PubSubSigner`, and `it.layer`).
 
-The comparison suite renders every email in the seeded corpus (`apps/server/src/dev/seed/cases/rendering-*.ts`). It checks the visible lines, read from layout and not `innerText`, against `apps/web/e2e/golden/<email>.txt`. Light and dark screenshots for a few key emails live in `apps/web/e2e/visual`. They are recorded on macOS, so the visual spec skips on other platforms unless `E2E_VISUAL=1`. After an intended change, run with `-- --update-snapshots` and review the golden diff before committing it.
-
-## Apps
-
-- `apps/server` — Effect HTTP server with health and authentication routes
-- `apps/web` — TanStack Start dashboard shell and landing page
-
-The cstack skills live in `.agents/skills` and `.claude/skills`.
+Agent entry points are [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md); project skills live in [`.agents/skills`](.agents/skills) and [`.claude/skills`](.claude/skills). Release operations are in the [server deploy runbook](docs/runbooks/deploy-server.md).
