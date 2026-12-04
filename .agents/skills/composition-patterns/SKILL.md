@@ -4,8 +4,7 @@ description:
   React composition patterns that scale. Use when refactoring components with
   boolean prop proliferation, building flexible component libraries, or
   designing reusable APIs. Triggers on tasks involving compound components,
-  render props, context providers, or component architecture. Includes React 19
-  API changes.
+  render props, context providers, component architecture, or React 19 APIs.
 license: MIT
 metadata:
   author: vercel
@@ -42,48 +41,32 @@ Reference these guidelines when:
 
 ### 1. Component Architecture (HIGH)
 
-- `architecture-avoid-boolean-props` - Don't add boolean props to customize
+- [Avoid boolean prop proliferation](rules/architecture-avoid-boolean-props.md) — don't add boolean props to customize
   behavior; use composition
-- `architecture-compound-components` - Structure complex components with shared
+- [Use compound components](rules/architecture-compound-components.md) — structure complex components with shared
   context
 
 ### 2. State Management (MEDIUM)
 
-- `state-decouple-implementation` - Provider is the only place that knows how
+- [Decouple state from UI](rules/state-decouple-implementation.md) — the provider is the only place that knows how
   state is managed
-- `state-context-interface` - Define generic interface with state, actions, meta
+- [Define a context interface](rules/state-context-interface.md) — define a generic interface with state, actions, meta
   for dependency injection
-- `state-lift-state` - Move state into provider components for sibling access
+- [Lift state](rules/state-lift-state.md) — move state into provider components for sibling access
 
 ### 3. Implementation Patterns (MEDIUM)
 
-- `patterns-explicit-variants` - Create explicit variant components instead of
+- [Use explicit variants](rules/patterns-explicit-variants.md) — create explicit variant components instead of
   boolean modes
-- `patterns-children-over-render-props` - Use children for composition instead
+- [Prefer children to render props](rules/patterns-children-over-render-props.md) — use children for composition instead
   of renderX props
 
 ### 4. React 19 APIs (MEDIUM)
 
-> **⚠️ React 19+ only.** Skip this section if using React 18 or earlier.
-
-- `react19-no-forwardref` - Don't use `forwardRef`; use `use()` instead of `useContext()`
+- [React 19 refs and context](rules/react19-no-forwardref.md) — pass a typed `ref` prop and read context with `use()`. Skip this rule on React 18 or earlier.
 
 ## How to Use
 
-Read individual rule files for detailed explanations and code examples:
+Follow the individual rules for the reasoning, contrasting examples, and exceptions. They contain the same examples as the [pinned compiled guide](https://github.com/vercel-labs/agent-skills/blob/5a37a6329fbad3666c3207392a6a7c0110e92efb/skills/composition-patterns/AGENTS.md), which is available for a full read. For React's API, see [passing data with context](https://react.dev/learn/passing-data-deeply-with-context) and [`use`](https://react.dev/reference/react/use).
 
-```
-rules/architecture-avoid-boolean-props.md
-rules/state-context-interface.md
-```
-
-Each rule file contains:
-
-- Brief explanation of why it matters
-- Incorrect code example with explanation
-- Correct code example with explanation
-- Additional context and references
-
-## Full Compiled Document
-
-For the complete guide with all rules expanded: `AGENTS.md`
+For a new rule, copy the pinned upstream [rule template](https://github.com/vercel-labs/agent-skills/blob/5a37a6329fbad3666c3207392a6a7c0110e92efb/skills/composition-patterns/rules/_template.md) to `rules/<prefix>-<description>.md`. Fill in the title, impact, impact description and tags; explain why it matters and show why the incorrect and correct examples differ. Link relevant references and any exceptions. Use the [local section index](rules/_sections.md) for prefixes, order, and section impact. A rule can have a different impact from its section: **CRITICAL** prevents unmaintainable code, **HIGH** significantly improves maintainability, and **MEDIUM** improves clarity. Link the new rule above. The [metadata](metadata.json) records the version and references.
