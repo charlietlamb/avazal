@@ -7,6 +7,8 @@ description: How to benchmark and speed up page loads and page changes in the Av
 
 Measure first, change one thing, measure again with the same command. Report numbers you saw, not numbers you expect. Pair this with the `no-layout-shift` skill, which holds the UI rules; this skill holds the method and the tooling.
 
+For React performance, start independent requests together and preload on user intent. Avoid subscribing a whole component to state only needed in a callback; keep transient values that don't affect rendering in refs. Defer expensive, non-urgent renders, not the input update itself. See [Vercel's React performance reference](https://github.com/vercel-labs/agent-skills/blob/main/skills/react-best-practices/AGENTS.md) for examples; use Avazal's TanStack Start and Query patterns, not its Next.js or SWR equivalents.
+
 ## Benchmark
 
 `bun run perf:pages` (from `apps/web`) does the whole loop:
