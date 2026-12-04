@@ -7,6 +7,7 @@ import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { ReceiptId } from "@avazal/schema/ambient/effects";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
+import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
 import { Array as Arr, Effect, Exit, Layer, Option, Schema } from "effect";
 import { AmbientEffects } from "../../src/services/ambient-effects";
@@ -24,7 +25,6 @@ import {
   team,
   x,
 } from "../support/effects-harness";
-import { liveScope } from "./integrity-live-scope";
 
 const AGED_MINUTES = 5;
 
@@ -104,7 +104,7 @@ const runFor = (member: Member) =>
     return Option.getOrThrow(created);
   });
 
-liveScope(EffectsTestLive, 90_000)("queue failures keep the work", (it) => {
+it.live(EffectsTestLive, 90_000)("queue failures keep the work", (it) => {
   it.effect(
     "QF-01: a needs-you notice whose enqueue fails surfaces the failure to its caller, keeps its receipt, and the sweep delivers it once",
     () =>
@@ -178,32 +178,32 @@ liveScope(EffectsTestLive, 90_000)("queue failures keep the work", (it) => {
   );
 });
 
-liveScope(
-  LabelArrivalsLive.pipe(Layer.provideMerge(owedTestLayer(50))),
-  120_000
-)("queue failures in label arrivals", (it) => {
-  it.effect(
-    "QF-03: a Home refresh whose enqueue fails is not silently lost for that member or for the members after them",
-    () =>
-      Effect.gen(function* () {
-        yield* resetFakes;
-        const w = yield* arrivalWorld("qf-home", 121);
-        const everyone = Arr.range(0, 120).map(w.external);
-        yield* w.open("C0QFHOME", "channel", everyone);
-        yield* w.group("G0QFHOME", everyone.slice(1));
-        yield* w.openHomeForEveryone;
-        const said = yield* w.ask(
-          "C0QFHOME",
-          w.external(0),
-          "can you all look?",
-          {
-            mentions: [groupOf("G0QFHOME")],
-          }
-        );
-        queue.crashNext = true;
-        const exit = yield* Effect.exit(w.arrive(said));
-        const refreshed = new Set(w.refreshed());
-        expect(Exit.isFailure(exit) || refreshed.size === 120).toBe(true);
-      })
-  );
-});
+it.live(LabelArrivalsLive.pipe(Layer.provideMerge(owedTestLayer(50))), 120_000)(
+  "queue failures in label arrivals",
+  (it) => {
+    it.effect(
+      "QF-03: a Home refresh whose enqueue fails is not silently lost for that member or for the members after them",
+      () =>
+        Effect.gen(function* () {
+          yield* resetFakes;
+          const w = yield* arrivalWorld("qf-home", 121);
+          const everyone = Arr.range(0, 120).map(w.external);
+          yield* w.open("C0QFHOME", "channel", everyone);
+          yield* w.group("G0QFHOME", everyone.slice(1));
+          yield* w.openHomeForEveryone;
+          const said = yield* w.ask(
+            "C0QFHOME",
+            w.external(0),
+            "can you all look?",
+            {
+              mentions: [groupOf("G0QFHOME")],
+            }
+          );
+          queue.crashNext = true;
+          const exit = yield* Effect.exit(w.arrive(said));
+          const refreshed = new Set(w.refreshed());
+          expect(Exit.isFailure(exit) || refreshed.size === 120).toBe(true);
+        })
+    );
+  }
+);

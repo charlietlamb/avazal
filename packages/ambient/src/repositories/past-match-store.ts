@@ -42,6 +42,12 @@ import {
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import { chatFacts, isDirectKind } from "../domain/triggers/facts";
 import type { TriggerFacts } from "../domain/triggers/match";
+import {
+  messageAuthor,
+  messageAuthorColumns,
+  messageConversation,
+  messageWorkspace,
+} from "./message-author";
 
 export interface LabelledMessage {
   readonly answers?: LabelAnswers;
@@ -136,14 +142,7 @@ export const PastMatchStoreLive = Layer.effect(
             threadRootId: chatMessage.threadRootId,
             workspaceId: chatMessage.workspaceId,
             content: chatMessage.content,
-            authorExternalId: chatMessage.authorExternalId,
-            appExternalId: chatMessage.appExternalId,
-            kind: chatConversation.kind,
-            shared: chatConversation.shared,
-            homeOrg: chatWorkspace.externalId,
-            memberKind: chatMember.kind,
-            orgExternalId: chatMember.orgExternalId,
-            isGuest: chatMember.isGuest,
+            ...messageAuthorColumns,
           })
           .from(ambientLabel)
           .innerJoin(
@@ -155,14 +154,8 @@ export const PastMatchStoreLive = Layer.effect(
               isNull(chatMessage.deletedAt)
             )
           )
-          .innerJoin(
-            chatConversation,
-            eq(chatConversation.id, chatMessage.conversationId)
-          )
-          .innerJoin(
-            chatWorkspace,
-            eq(chatWorkspace.id, chatMessage.workspaceId)
-          )
+          .innerJoin(chatConversation, messageConversation)
+          .innerJoin(chatWorkspace, messageWorkspace)
           .innerJoin(
             chatMembership,
             and(
@@ -174,13 +167,7 @@ export const PastMatchStoreLive = Layer.effect(
             chatAccount,
             and(eq(chatAccount.id, chatMembership.accountId), ownedBy(member))
           )
-          .leftJoin(
-            chatMember,
-            and(
-              eq(chatMember.workspaceId, chatMessage.workspaceId),
-              eq(chatMember.externalId, chatMessage.authorExternalId)
-            )
-          )
+          .leftJoin(chatMember, messageAuthor)
           .where(
             and(
               eq(ambientLabel.organizationId, member.organizationId),
