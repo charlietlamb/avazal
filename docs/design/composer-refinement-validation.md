@@ -1,5 +1,7 @@
 # Composer refinement · 28 October 2026
 
+Historical validation of the October boards, not current geometry or a fresh test result. The 24px attachment pills and 10px card were superseded by the [outlined card and attachment tiles](composer-spec.md). The native 14 / 20 typography decision still applies. Paths under `design-plans/` and test results refer to local artifacts, not checked-in evidence.
+
 Approved source: Charlie 2 → avazal chat → `01 · Exact Avazal run · icon cleanup`, board `2DXL-0`, attachment composer `2E3B-0`.
 
 - Text → file pills → toolbar in channel and thread composers.
