@@ -6,7 +6,7 @@ A persistent, offline Avazal stack for client demos and recordings. One command 
 
 | Command | What it does | Typical time |
 | - | - | - |
-| `bun run demo:up` | Starts Postgres and AWS (shared or private), migrates and seeds `avazal_demo`, snapshots it, starts the Gmail and Slack fakes, server and web. Running it again while up just prints the URLs. | ~12–15 s |
+| `bun run demo:up` | Starts Postgres and AWS (shared or private), migrates and seeds `avazal_demo`, snapshots it, starts the Gmail, Slack and GitHub fakes, server and web. Running it again while up just prints the URLs. | ~12–15 s |
 | `bun run demo:reset` | Restores the post-seed snapshot, purges and recreates the queues (the attachments bucket is kept, so file bodies in the snapshot still open) and restarts the fakes and server. Web keeps running. | ~4–5 s |
 | `bun run demo:reset --reseed` | Same, but first recreates the queues and bucket, runs the seed again and retakes the snapshot. Use it after changing seed data or when relative dates have drifted. | ~15 s |
 | `bun run demo:down` | Stops every process, deletes the queues and bucket, drops both databases and private services, removes `.e2e/demo`. | ~3 s |
@@ -27,11 +27,13 @@ Reset signs the browser out on purpose: the web app caches mail and resume point
 
 State lives in `.e2e/demo`: pid files, `services.env`, `aws.env` and every process log (`server.log`, `web.log`, `gmail.log`, `slack.log`, `seed.log`, `migrate.log`).
 
-After seeding, `demo:up` copies `avazal_demo` to `avazal_demo_snapshot` with `CREATE DATABASE ... TEMPLATE`. Reset drops `avazal_demo` and recreates it from the snapshot, which is a file copy, and restarts the processes that hold in-memory state (server, Gmail fake, Slack fake).
+After seeding, `demo:up` copies `avazal_demo` to `avazal_demo_snapshot` with `CREATE DATABASE ... TEMPLATE`. Reset drops `avazal_demo` and recreates it from the snapshot, which is a file copy, and restarts the processes that hold in-memory state (server and all three fakes).
 
 ## Seed data
 
-`scripts/demo/seed.sh` is the single seed entry point. It runs the `demo` mail scenario, `seed-chat canonical`, then `bun run db:seed:demo` for every other surface. `DEMO_SCENARIO=<name>` swaps the mail scenario (`canonical`, `edge`, `mixed`, …) and skips the demo surfaces; QA and e2e seeds are unchanged.
+See [Choosing a demo fixture](feature-map.md) if you need provider OAuth or sync rather than the Brindle story.
+
+[`scripts/demo/seed.sh`](../../scripts/demo/seed.sh) is the single seed entry point. It runs the `demo` mail and chat scenarios, then the demo surface seeder. `DEMO_SCENARIO=<name>` swaps the mail scenario (`canonical`, `edge`, `mixed`, …), seeds canonical chat, and skips the demo surfaces; QA and e2e seeds are unchanged.
 
 ## Demo story
 
@@ -70,6 +72,7 @@ File bodies live in the LocalStack attachments bucket, not the database, and are
 | `DEMO_SERVER_PORT` | 3041 |
 | `DEMO_GMAIL_PORT`, `DEMO_GMAIL_CONTROL_PORT` | 3042, 3043 |
 | `DEMO_SLACK_PORT`, `DEMO_SLACK_CONTROL_PORT` | 3044, 3045 |
+| `DEMO_GITHUB_PORT` | 3046 |
 | `DEMO_DATABASE` | `avazal_demo` |
 | `DEMO_STATE_DIR` | `.e2e/demo` |
 
