@@ -1,3 +1,6 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { organization } from "@avazal/accounts/tables/organizations";
+import { user } from "@avazal/accounts/tables/users";
 import type { InteractionKind } from "@avazal/schema/contacts/contacts";
 import {
   boolean,
@@ -7,9 +10,7 @@ import {
   primaryKey,
   text,
 } from "drizzle-orm/pg-core";
-import { organization } from "../auth/organizations";
-import { user } from "../auth/users";
-import { instant, oneOf, organizationId } from "../columns";
+import { organizationId } from "../columns";
 import { lookup, sealed } from "../crypto/columns";
 
 const INTERACTION_KINDS: Record<InteractionKind, null> = {

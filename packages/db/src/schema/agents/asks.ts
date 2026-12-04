@@ -1,6 +1,7 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import { AskStatus } from "@avazal/schema/agents/runs/decisions-api";
 import { index, pgTable, text } from "drizzle-orm/pg-core";
-import { instant, oneOf, organizationId } from "../columns";
+import { organizationId } from "../columns";
 import { sealed } from "../crypto/columns";
 import { agentRun } from "./coding-agents";
 

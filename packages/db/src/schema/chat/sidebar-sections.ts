@@ -1,3 +1,4 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import { SidebarSectionType } from "@avazal/schema/chat/sidebar/sections";
 import { sql } from "drizzle-orm";
 import {
@@ -10,7 +11,7 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { instant, oneOf, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 import { chatAccount } from "./accounts";
 import { chatConversation } from "./conversations";

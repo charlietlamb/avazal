@@ -1,5 +1,5 @@
 import { index, pgTable, text } from "drizzle-orm/pg-core";
-import { instant } from "../columns";
+import { instant } from "./columns";
 import { user } from "./users";
 
 export const session = pgTable(

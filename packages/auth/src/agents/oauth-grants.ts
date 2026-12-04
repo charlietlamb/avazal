@@ -1,3 +1,4 @@
+import { hashToken } from "@avazal/accounts/oauth/token-hash";
 import { Database } from "@avazal/db/client";
 import {
   oauthAccessToken,
@@ -30,7 +31,6 @@ import {
 import { AuthConfig } from "../config";
 import { audienceDigest, audienceTagOf } from "../oauth/audience-tag";
 import { mcpAudiences } from "../oauth/mcp-audiences";
-import { hashToken } from "../oauth/mcp-provider";
 import type { VerifiedKey } from "./agent-credentials";
 
 export interface OAuthGrantsShape {

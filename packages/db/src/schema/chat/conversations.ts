@@ -1,3 +1,4 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
 import {
   boolean,
@@ -7,7 +8,7 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { instant, oneOf, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 import { chatAccount } from "./accounts";
 import { chatWorkspace } from "./workspaces";

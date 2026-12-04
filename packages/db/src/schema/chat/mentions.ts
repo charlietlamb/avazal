@@ -1,3 +1,4 @@
+import { instant } from "@avazal/accounts/tables/columns";
 import {
   foreignKey,
   index,
@@ -5,7 +6,7 @@ import {
   primaryKey,
   text,
 } from "drizzle-orm/pg-core";
-import { instant, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { chatConversation } from "./conversations";
 import { chatMessage } from "./messages";
 

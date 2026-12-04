@@ -1,3 +1,4 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import { MessageKind, Restriction } from "@avazal/schema/chat/messages/message";
 import { sql } from "drizzle-orm";
 import {
@@ -8,7 +9,7 @@ import {
   primaryKey,
   text,
 } from "drizzle-orm/pg-core";
-import { instant, oneOf, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { sealed, searchTerms } from "../crypto/columns";
 import { chatConversation } from "./conversations";
 

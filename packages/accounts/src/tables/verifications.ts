@@ -1,5 +1,5 @@
 import { pgTable, text } from "drizzle-orm/pg-core";
-import { instant } from "../columns";
+import { instant } from "./columns";
 
 export const verification = pgTable("verification", {
   id: text("id").primaryKey(),
