@@ -4,14 +4,14 @@ The API runs on AWS App Runner (`avazal-server`, `us-east-2`) behind `api.avazal
 
 ## Deploy
 
-`bash infra/deploy-server.sh` from a clean checkout of the commit to ship. It:
+An authorized operator runs `bash infra/deploy-server.sh` from a clean checkout of the commit to ship. For a local deploy of `main`, use a clean, up-to-date main checkout (on Charlie's Mac, `~/Documents/avazal/core`) or the [main watcher](../development/local-desktop.md#following-main)'s `bun main:watch deploy`. It:
 
-1. Builds `apps/server/Dockerfile` for `linux/amd64` (App Runner runs x86 only) and pushes `avazal-server:<commit>` to ECR, skipping the build when that tag is already there.
-2. Plans the pending migrations (see [Migration order](#migration-order)) and refuses to deploy, before building or changing anything, if one would break the running revision.
+1. Plans the pending migrations (see [Migration order](#migration-order)) and refuses to deploy, before building or changing anything, if one would break the running revision.
+2. Builds `apps/server/Dockerfile` for `linux/amd64` (App Runner runs x86 only) and pushes `avazal-server:<commit>` to ECR, skipping the build when that tag is already there.
 3. If a migration that runs before the update is listed in `packages/db/drizzle/data-loss.json`, first sets `WORKER_ENABLED=false` on the running service and waits for that rollout, so the old worker cannot write old-format rows into the rewritten tables while the migration runs. Then applies the migrations planned for before the update against the production database, using `DATABASE_URL` (SSM parameter `/avazal/server/core/DATABASE_URL`, falling back to the Secrets Manager secret) with the Neon pooler host swapped for the direct host.
 4. Updates the App Runner service to the new image, sets `DATA_KMS_KEY_ID` from `alias/avazal-data` and `WORKER_ENABLED=true`, and adds a secret reference for every SSM parameter under `/avazal/server/core/` that the service does not reference yet (so a new secret such as `AXIOM_TOKEN` only needs `aws ssm put-parameter --type SecureString --name /avazal/server/core/AXIOM_TOKEN`). Every other variable and secret reference is kept as it is on the service.
 5. Waits for the operation, then polls `https://api.avazal.com/healthz/deep` until it reports `ok` with `revision` equal to the commit, then applies the migrations planned for after the update.
-6. On failure it points the service back at the previous image and exits non-zero. If step 3 stopped the worker and the deploy then fails or is interrupted, it turns the worker back on before exiting.
+6. If the rollout or deep health check fails, it tries to point the service back to the previous image and exits non-zero. If step 3 stopped the worker and the deploy fails or is interrupted, it tries to turn the worker back on before exiting. If a migration scheduled after health fails, the new image is already serving; investigate, then retry from the same checkout with `SKIP_BUILD=1 REVISION=<new sha> bash infra/deploy-server.sh`. No automatic rollback reverses a migration.
 
 ## Migration order
 
@@ -46,6 +46,16 @@ The workflow uses the IAM user `avazal-ci`, whose inline policy `deploy-avazal-s
 
 Before a deploy whose migrations drop or truncate data (see `packages/db/drizzle/data-loss.json`), take a backup with `pg_dump` 18 (`/opt/homebrew/opt/postgresql@18/bin/pg_dump -Fc`) of the direct URL and check it restores into a scratch database.
 
+## Landing a verified change
+
+1. Before landing, pass the [local checks](../../AGENTS.md) and the smallest [E2E tier](../development/cloud-e2e.md#tiers) that covers the change. For behavior changes, point to a test that asserts the behavior, not just a green runner. Use the normal review route when proof is incomplete. Direct landing on `main` is only for explicitly authorized work; [change requests](change-requests.md#nothing-reaches-main-unreviewed) always stop at a PR.
+2. For an authorized direct landing, fetch and rebase on `origin/main` (`git fetch origin main && git rebase origin/main`). Recheck any affected overlap. Leave a change with a pending `data-loss.json` entry at a PR for the owner and the backup step; don't dispatch that migration from QA.
+3. If the web change needs new API behavior, ship backward-compatible API changes first and confirm [deep health](#health) reports the intended revision before enabling the web release. Also confirm the deploy step finished successfully: deep health identifies the image but can pass before post-rollout migrations finish. Prefer shipping the API on `main` without the web version bump, then bump after the API is healthy. If an authorized release specifically needs a branch-first deploy, an operator can run `gh workflow run deploy-server.yml --ref <branch>` after verifying the remote branch ref resolves to the reviewed commit. Watch the deploy step through completion and confirm the revision. The workflow deploys to production even on a branch. Use [expand/contract migrations](#migration-order) so the old API can keep serving during rollout.
+4. When direct push is authorized, use `git push origin HEAD:main`, never force. If rejected because main advanced, rebase, repeat the affected checks and, if a branch-first deploy was necessary, deploy and verify the rebased revision before releasing dependent web changes. For server changes that did not deploy before landing, verify the watcher or workflow deployed `main`; if necessary, an authorized operator can dispatch `gh workflow run deploy-server.yml --ref main`. A successful push or skipped workflow is not deploy evidence.
+5. If dispatch is unavailable, finish independent work. Only ship web changes that work against both the running and the new API; otherwise keep the dependent release at a PR and explain the ordering. In **Local follow-ups**, name the blocked command, intended revision, and the authorized [local deploy](#deploy) and [deep health](#health) checks. After landing, rerun the smallest covering spec from a fresh `origin/main` and verify the intended revision if the server was deployed. Report the landed revision, migration and deployment status, and what passed.
+
+If the landed change breaks production, revert the code with a new commit, never reset or force-push `main`. Follow [rollback](#rollback) for the API and use a forward migration when a code revert is insufficient.
+
 ## Web after the API
 
 The repository configures a version gate for eligible production and preview branches: `scripts/vercel/ignore-build.sh` skips builds when `apps/web/package.json` has the same version as the previous deployment commit (or the parent commit if the previous SHA is unavailable). It builds when the version changes or the previous version cannot be read. The deployment config excludes `charlie/`, `claude/`, `devin/` and `hoplite/` branches.
@@ -55,11 +65,30 @@ To ship web, bump its version with `bun web:release` and merge the bump with the
 ## Health
 
 - `/healthz` answers `{"ok":true}` without touching dependencies. App Runner's health check uses it.
-- `/healthz/deep` checks the database (`select 1`) and a KMS round trip: it generates a data key for scope `org:healthz` and unwraps it again, without storing anything. It reports `revision` (the image's `BUILD_REVISION`) and is cached for a minute, so it costs at most one KMS request pair a minute.
+- `/healthz/deep` checks the database (`select 1`) and a KMS round trip: it generates a data key for scope `org:healthz` and unwraps it again, without storing anything. It reports `revision` (the image's `BUILD_REVISION`) and is cached for a minute, so it costs at most one KMS request pair a minute. It verifies the image and dependencies, not whether the migrations scheduled after rollout finished.
+
+## Read-only production diagnosis
+
+When provisioned for the approved QA environment, the `avazal-agent-readonly` identity uses `AWS_READONLY_ACCESS_KEY_ID`, `AWS_READONLY_SECRET_ACCESS_KEY` and `AWS_READONLY_REGION` from the [E2E secret file](../development/cloud-e2e.md#secrets). Map them to the standard AWS variables for one diagnostic command only, so the hermetic stack keeps using local S3 and SQS. Intended reads include App Runner services and operations, CloudWatch logs/Insights and metrics, X-Ray, and ECR, SQS, S3 and IAM metadata. This is not a deployment identity and must not be used to read S3 objects, queue messages, Secrets Manager values, or SSM parameters, or to decrypt with KMS.
+
+Find the current service's log group in App Runner or CloudWatch under `/aws/apprunner/avazal-server/` in `us-east-2`. The `service` group has deploy and health events; `application` has server logs. With `APP_LOG_GROUP` set to the current application group, query a narrow window using AWS CLI v2:
+
+```bash
+bash scripts/e2e/with-secrets.sh e2e -- bash -c '
+  unset AWS_SESSION_TOKEN AWS_SECURITY_TOKEN
+  AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true AWS_ACCESS_KEY_ID="${AWS_READONLY_ACCESS_KEY_ID:?Missing read-only access key ID}" \
+  AWS_SECRET_ACCESS_KEY="${AWS_READONLY_SECRET_ACCESS_KEY:?Missing read-only secret access key}" \
+  AWS_REGION="${AWS_READONLY_REGION:?Missing read-only region}" AWS_DEFAULT_REGION="$AWS_READONLY_REGION" \
+  aws logs filter-log-events --log-group-name "$1" \
+    --start-time "$(( ($(date +%s) - 900) * 1000 ))" --filter-pattern "\"level=WARN\""
+' _ "${APP_LOG_GROUP:?Set the current application log group}"
+```
+
+Keep output private and redact sensitive log fields before sharing. Confirm the deployed revision with [deep health](#health); a healthy response on the old revision does not prove a rollout.
 
 ## Alarms
 
-`bash infra/alarms.sh` (preview with `DRY_RUN=1`) creates or updates the SNS topic `avazal-server-alarms` in `us-east-2` and `us-east-1`, subscribes `ALARM_EMAIL` (default `charlie@avazal.com`; confirm each of the two emails AWS sends), and these CloudWatch alarms, which notify on alarm and on recovery. These are provisioning instructions, not evidence that the alarms or subscriptions are active. Verify the alarm definitions and subscription confirmations separately; neither a successful server rollout nor an in-repo definition proves alarm or watcher alert delivery.
+`bash infra/alarms.sh` (preview with `DRY_RUN=1`) creates or updates the SNS topic `avazal-server-alarms` in `us-east-2` and `us-east-1`, subscribes `ALARM_EMAIL` (default `charlie@avazal.com`; confirm each of the two emails AWS sends), and these CloudWatch alarms, which notify on alarm and on recovery. Dry run still reads AWS. The table lists baseline alarms; see the [owner’s alarms runbook](infra-owner-actions.md#2-alarms-3-to-5-a-month) for container exits, dead-letter queues and sync backlog. These are provisioning instructions, not evidence that the alarms or subscriptions are active. Verify the alarm definitions and subscription confirmations separately; neither a successful server rollout nor an in-repo definition proves alarm or watcher alert delivery.
 
 | Alarm | Fires when |
 | --- | --- |
