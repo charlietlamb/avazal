@@ -1,11 +1,11 @@
 import { Duration, Effect, Either } from "effect";
-import { type JudgeDecision, LinkJudge } from "../../../../src/links/judge";
-import { asOfView } from "../../arena/as-of-view";
-import type { JevClient } from "../../arena/contract";
-import type { ArenaRow } from "../../arena/score";
-import type { Arena } from "../../arena/tiers";
-import type { Arm } from "./experiment";
-import { evaluate, type Trial } from "./index";
+import { type JudgeDecision, LinkJudge } from "../../../src/links/judge";
+import type { Arm } from "../approaches/agentic/experiment";
+import { evaluate, type Trial } from "../approaches/agentic/index";
+import { asOfView } from "../arena/as-of-view";
+import type { JevClient } from "../arena/contract";
+import type { ArenaRow } from "../arena/score";
+import type { Arena } from "../arena/tiers";
 
 export const arms = [
   "static",
@@ -33,6 +33,7 @@ export const compare = (
       const view = asOfView(world.inputs, world.set.people, focal);
       return Effect.forEach(points, ({ arm, trial }) => {
         const calls: JudgeDecision[] = [];
+        const failures: string[] = [];
         const metered: JevClient = {
           model: jev.model,
           decide: (state, questions) =>
@@ -41,6 +42,9 @@ export const compare = (
                 Effect.sync(() => {
                   calls.push(decision);
                 })
+              ),
+              Effect.tapError(({ reason }) =>
+                Effect.sync(() => failures.push(reason))
               )
             ),
         };
@@ -48,23 +52,32 @@ export const compare = (
           Effect.either,
           Effect.timed,
           Effect.map(([duration, outcome]): ComparisonRow => {
-            const base = { focal, calls, ms: Duration.toMillis(duration) };
-            if (Either.isLeft(outcome)) {
-              return {
-                ...base,
+            const base = {
+              focal,
+              calls,
+              failedCalls: failures.length,
+              ms: Duration.toMillis(duration),
+            };
+            const result = Either.match(outcome, {
+              onLeft: ({ reason }) => ({
                 decisions: [],
                 readKeys: [],
                 routed: false,
-                failure: outcome.left.message,
-              };
-            }
-            const { decisions, readKeys, routed, failed } = outcome.right;
+                failure: reason,
+              }),
+              onRight: ({ decisions, readKeys, routed, failed }) => ({
+                decisions,
+                readKeys,
+                routed: routed.length > 0,
+                failure: failed ? "lookup or rescoring denied" : undefined,
+              }),
+            });
+            const failure = failures[0] ?? result.failure;
             return {
               ...base,
-              decisions,
-              readKeys,
-              routed: routed.length > 0,
-              ...(failed ? { failure: "lookup or rescoring denied" } : {}),
+              ...result,
+              decisions: failure ? [] : result.decisions,
+              failure,
             };
           })
         );

@@ -1,4 +1,4 @@
-import type { ArenaRow } from "../../arena/score";
+import type { ArenaRow } from "../arena/score";
 
 interface Timing {
   readonly extraCalls: number;
