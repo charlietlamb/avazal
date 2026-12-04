@@ -14,14 +14,25 @@ export const SourceRow = Schema.Struct({
 
 export const SecretsJson = Schema.parseJson(Schema.Array(SigningSecret));
 
-export interface SourceRecord {
+export const SourceSummaryRow = SourceRow.omit("secrets", "generation");
+
+export interface SourceSummary {
   readonly enabled: boolean;
-  readonly generation: number;
   readonly id: string;
   readonly kind: string;
   readonly mapping: Mapping | undefined;
   readonly name: string;
+}
+
+export interface SourceRecord extends SourceSummary {
+  readonly generation: number;
   readonly secrets: readonly SigningSecret[];
+}
+
+export interface SourcePatch {
+  readonly enabled?: boolean;
+  readonly mapping?: Mapping;
+  readonly name?: string;
 }
 
 export interface NewSource {

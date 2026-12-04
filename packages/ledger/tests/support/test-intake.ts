@@ -45,7 +45,12 @@ export const genericSource = (
 
 const encoder = new TextEncoder();
 
-export const signed = (body: unknown, id: string, nowMillis: number) => {
+export const signed = (
+  body: unknown,
+  id: string,
+  nowMillis: number,
+  secret = SECRET
+) => {
   const bytes = encoder.encode(JSON.stringify(body));
   const timestamp = String(Math.floor(nowMillis / 1000));
   return {
@@ -53,7 +58,7 @@ export const signed = (body: unknown, id: string, nowMillis: number) => {
     headers: Headers.fromInput({
       "webhook-id": id,
       "webhook-timestamp": timestamp,
-      "webhook-signature": signStandardWebhook(SECRET, id, timestamp, bytes),
+      "webhook-signature": signStandardWebhook(secret, id, timestamp, bytes),
     }),
   };
 };

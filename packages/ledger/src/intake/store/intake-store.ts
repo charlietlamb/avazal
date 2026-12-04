@@ -1,10 +1,16 @@
-import { Context, type Effect, type Option } from "effect";
+import { Context, type Effect, type Option, type Redacted } from "effect";
 import type { StoreUnavailable } from "../../schema/errors";
 import type { OrganizationId, SourceId } from "../../schema/ids";
 import type { DoorResult, NewDelivery, StoredPayload } from "../delivery";
 import type { SourceQuotaReached } from "../intake-errors";
 import type { ClaimedRow, Finished, Output } from "./delivery-claims";
-import type { NewSource, SourceRecord } from "./source-record";
+import type { DeliveryPage, DeliveryQuery } from "./delivery-listing";
+import type {
+  NewSource,
+  SourcePatch,
+  SourceRecord,
+  SourceSummary,
+} from "./source-record";
 
 export interface Claimed {
   readonly payload: Option.Option<StoredPayload>;
@@ -26,6 +32,24 @@ export class IntakeStore extends Context.Tag("@avazal/ledger/IntakeStore")<
       orgId: string,
       source: NewSource
     ) => Effect.Effect<SourceId, StoreUnavailable | SourceQuotaReached>;
+    readonly sources: (
+      orgId: string
+    ) => Effect.Effect<readonly SourceSummary[], StoreUnavailable>;
+    readonly updateSource: (
+      orgId: string,
+      sourceId: string,
+      patch: SourcePatch
+    ) => Effect.Effect<Option.Option<SourceSummary>, StoreUnavailable>;
+    readonly rotateSecret: (
+      orgId: string,
+      sourceId: string,
+      fresh: Redacted.Redacted<string>
+    ) => Effect.Effect<boolean, StoreUnavailable>;
+    readonly deliveries: (
+      orgId: string,
+      sourceId: string,
+      query: DeliveryQuery
+    ) => Effect.Effect<Option.Option<DeliveryPage>, StoreUnavailable>;
     readonly store: (
       orgId: string,
       delivery: NewDelivery

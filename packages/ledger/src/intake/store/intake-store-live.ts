@@ -1,4 +1,4 @@
-import { Clock, Duration, Effect, Layer, Random } from "effect";
+import { Clock, DateTime, Duration, Effect, Layer, Random } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { SourceId } from "../../schema/ids";
 import { hashedId } from "../../store/event-version";
@@ -12,9 +12,15 @@ import {
   readSlots,
   recordOutputs,
 } from "./delivery-claims";
+import { listDeliveries } from "./delivery-listing";
 import { deliveryScope, openPayload, sealPayload } from "./delivery-payload";
 import { insertDelivery } from "./delivery-repository";
 import { IntakeStore } from "./intake-store";
+import {
+  listSources,
+  patchSource,
+  rotateStoredSecret,
+} from "./source-admin-repository";
 import { insertSource, locateSource, readSource } from "./source-repository";
 
 const SOURCE_ID_LENGTH = 20;
@@ -77,6 +83,30 @@ export const IntakeStoreLive = Layer.effect(
                 });
           })
         ),
+
+      sources: (orgId) => forOrg("sources", orgId)(listSources(db, orgId)),
+
+      updateSource: (orgId, sourceId, patch) =>
+        forOrg("updateSource", orgId)(patchSource(db, orgId, sourceId, patch)),
+
+      rotateSecret: (orgId, sourceId, fresh) =>
+        forOrg(
+          "rotateSecret",
+          orgId
+        )(
+          Effect.flatMap(now, (at) =>
+            rotateStoredSecret(
+              db,
+              orgId,
+              sourceId,
+              fresh,
+              DateTime.unsafeFromDate(at)
+            )
+          )
+        ),
+
+      deliveries: (orgId, sourceId, query) =>
+        forOrg("deliveries", orgId)(listDeliveries(db, orgId, sourceId, query)),
 
       store: (orgId, delivery) =>
         forOrg(

@@ -18,7 +18,7 @@ const decoder = new TextDecoder();
 const aadOf = (orgId: string, sourceId: string) =>
   `ledger.sources:${orgId}:${sourceId}`;
 
-const sealSecrets = (
+export const sealSecrets = (
   orgId: string,
   sourceId: string,
   secrets: NewSource["secrets"]
@@ -31,7 +31,11 @@ const sealSecrets = (
     )
   ).pipe(Effect.orDie);
 
-const openSecrets = (orgId: string, sourceId: string, sealed: Uint8Array) =>
+export const openSecrets = (
+  orgId: string,
+  sourceId: string,
+  sealed: Uint8Array
+) =>
   Effect.flatMap(Cipher, (cipher) =>
     cipher.open(aadOf(orgId, sourceId), sealed)
   ).pipe(
