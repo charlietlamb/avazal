@@ -1,7 +1,6 @@
-import { sql } from "drizzle-orm";
-import { currentVersions } from "../db/tables/current-versions";
 import { events } from "../db/tables/events";
-import { versionLog } from "../db/tables/version-log";
+import { holdConflicts } from "../intake/versions/hold-conflicts";
+import { swapVersions } from "../intake/versions/swap-versions";
 import {
   classify,
   type Outcome,
@@ -12,7 +11,6 @@ import { unresolvedRefs } from "./append-refs";
 import type { AppendMode } from "./append-request";
 import { insertEdges } from "./envelope-edges";
 import type { LedgerDb, LedgerTx } from "./ledger-db";
-import { int8Array, textArray } from "./pg-array";
 import type { PreparedEvent } from "./prepare-event";
 import { seqWrite } from "./watermark";
 
@@ -21,45 +19,6 @@ export interface Appended {
   readonly seqs: ReadonlyMap<string, number>;
   readonly unseen: ReadonlySet<string>;
 }
-
-const swapVersions = async (
-  tx: LedgerTx,
-  orgId: string,
-  mode: AppendMode,
-  fresh: readonly PreparedEvent[]
-) => {
-  const logged = await tx
-    .insert(versionLog)
-    .values(
-      fresh.map(({ id, logicalId }) => ({
-        orgId,
-        logicalId,
-        eventId: id,
-        change: mode === "live" ? "append" : "replay",
-      }))
-    )
-    .returning({ seq: versionLog.seq, logicalId: versionLog.logicalId });
-  await tx.execute(sql`
-    with closed as (
-      update ledger.current_versions c set until_seq = n.seq
-      from unnest(${textArray(logged.map((row) => row.logicalId))}, ${int8Array(logged.map((row) => row.seq))}) as n(logical_id, seq)
-      where c.org_id = ${orgId} and c.logical_id = n.logical_id and c.until_seq is null
-      returning c.event_id, n.seq
-    )
-    update ledger.edges g set until_seq = closed.seq
-    from closed
-    where g.org_id = ${orgId} and g.event_id = closed.event_id and g.origin = 'envelope' and g.until_seq is null`);
-  const eventOf = new Map(fresh.map(({ id, logicalId }) => [logicalId, id]));
-  await tx.insert(currentVersions).values(
-    logged.map(({ logicalId, seq }) => ({
-      orgId,
-      logicalId,
-      seq,
-      eventId: eventOf.get(logicalId) ?? "",
-    }))
-  );
-  return Math.max(...logged.map(({ seq }) => seq));
-};
 
 const insertFresh = async (
   tx: LedgerTx,
@@ -72,7 +31,7 @@ const insertFresh = async (
   const appended = await tx
     .insert(events)
     .values(
-      fresh.map(({ refs, refTier, basis, ...event }) => ({
+      fresh.map(({ refs, refTier, basis, expects, deliveryId, ...event }) => ({
         ...event,
         orgId,
         sourceId,
@@ -80,10 +39,54 @@ const insertFresh = async (
     )
     .returning({ id: events.id, seq: events.seq });
   const seqs = new Map(appended.map(({ id, seq }) => [id, seq]));
-  const watermark = await swapVersions(tx, orgId, mode, fresh);
+  const watermark = await swapVersions(
+    tx,
+    orgId,
+    fresh.map(({ id, logicalId }) => ({
+      logicalId,
+      eventId: id,
+      change: mode === "live" ? "append" : "replay",
+    }))
+  );
   const { foreign, unseen } = await unresolvedRefs(tx, orgId, watermark, items);
   await insertEdges(tx, orgId, fresh, seqs, foreign);
   return { unseen, seqs, watermark };
+};
+
+export const writeEvents = async (
+  tx: LedgerTx,
+  floor: number,
+  orgId: string,
+  sourceId: string,
+  mode: AppendMode,
+  items: readonly PreparedEvent[]
+) => {
+  const outcomes = await classify(tx, orgId, sourceId, mode, items);
+  await holdConflicts(
+    tx,
+    orgId,
+    items.flatMap(({ deliveryId, logicalId }, index) =>
+      deliveryId !== undefined &&
+      mode === "live" &&
+      outcomes[index]?._tag === "rejected"
+        ? [{ deliveryId, logicalId }]
+        : []
+    )
+  );
+  const fresh = items.filter((_, index) => outcomes[index]?._tag === "created");
+  if (fresh.length === 0) {
+    const { unseen } = await unresolvedRefs(tx, orgId, floor, items);
+    return { seq: 0, result: { unseen, outcomes, seqs: new Map() } };
+  }
+  const { watermark, ...inserted } = await insertFresh(
+    tx,
+    orgId,
+    sourceId,
+    mode,
+    fresh,
+    items
+  );
+  return { seq: watermark, result: { outcomes, ...inserted } };
 };
 
 export const appendEvents = (
@@ -101,21 +104,5 @@ export const appendEvents = (
         result: { unseen: new Set(), outcomes, seqs: new Map() },
       };
     }
-    const outcomes = await classify(tx, orgId, sourceId, mode, items);
-    const fresh = items.filter(
-      (_, index) => outcomes[index]?._tag === "created"
-    );
-    if (fresh.length === 0) {
-      const { unseen } = await unresolvedRefs(tx, orgId, floor, items);
-      return { seq: 0, result: { unseen, outcomes, seqs: new Map() } };
-    }
-    const { watermark, ...inserted } = await insertFresh(
-      tx,
-      orgId,
-      sourceId,
-      mode,
-      fresh,
-      items
-    );
-    return { seq: watermark, result: { outcomes, ...inserted } };
+    return writeEvents(tx, floor, orgId, sourceId, mode, items);
   });

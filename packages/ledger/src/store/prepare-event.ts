@@ -20,6 +20,8 @@ export interface PreparedEvent {
   readonly actor: string | null;
   readonly basis: string;
   readonly body: Uint8Array;
+  readonly deliveryId: string | undefined;
+  readonly expects: string | null | undefined;
   readonly id: string;
   readonly keyScope: string;
   readonly logicalId: string;
@@ -68,6 +70,8 @@ export const prepareEvent = (
       id,
       logicalId,
       versionHash: version,
+      deliveryId: item.deliveryId,
+      expects: item.expects,
       keyScope,
       type: item.event.type,
       subject: item.event.subject,

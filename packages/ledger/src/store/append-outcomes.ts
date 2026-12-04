@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Schema } from "effect";
+import { currentEventIds } from "../intake/versions/current-event-ids";
 import type { RejectReason } from "../schema/events-write";
 import type { AppendMode } from "./append-request";
 import { erasureCovers } from "./erasure";
@@ -102,6 +103,11 @@ export const classify = async (
 ) => {
   const erased = await erasedIds(tx, orgId, sourceId, items);
   const known = await storedVersions(tx, orgId, items);
+  const current = await currentEventIds(
+    tx,
+    orgId,
+    items.map((item) => item.logicalId)
+  );
   const batch = new Map<string, string>();
   return items.map((item): Outcome => {
     const stored = known.get(item.logicalId)?.get(item.id);
@@ -116,7 +122,9 @@ export const classify = async (
     }
     if (
       batch.has(item.logicalId) ||
-      (mode === "live" && known.has(item.logicalId))
+      (mode === "live" && current.has(item.logicalId)) ||
+      (item.expects !== undefined &&
+        (current.get(item.logicalId) ?? null) !== item.expects)
     ) {
       return rejected("conflict");
     }

@@ -1,5 +1,7 @@
 export interface NoteOptions {
   readonly actor?: string;
+  readonly deliveryId?: string;
+  readonly expects?: string | null;
   readonly logicalId?: string;
   readonly occurredAt?: string;
   readonly refs?: ReadonlyArray<{ to: string; rel: string }>;
@@ -12,6 +14,8 @@ export interface NoteOptions {
 
 export const note = (n: number | string, options: NoteOptions = {}) => ({
   ...(options.logicalId ? { logicalId: options.logicalId } : {}),
+  ...(options.deliveryId ? { deliveryId: options.deliveryId } : {}),
+  ...(options.expects === undefined ? {} : { expects: options.expects }),
   ...(options.target ? { target: options.target } : {}),
   refTier: "asserted" as const,
   basis: "writer",
