@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 import { ChatAccountsLive } from "@avazal/chat/repositories/accounts/chat-accounts";
 import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
+import { signBody } from "@avazal/crypto/webhooks/slack-v0";
 import { Database } from "@avazal/db/client";
 import { chatConversation, chatDelivery, chatMessage } from "@avazal/db/schema";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
-import { signBody } from "@avazal/slack/auth/signature";
 import {
   callbackOf,
   FUZZ_SEED,

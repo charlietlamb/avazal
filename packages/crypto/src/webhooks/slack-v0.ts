@@ -1,16 +1,18 @@
 import { createHmac } from "node:crypto";
-import { constantTimeEqual } from "@avazal/crypto/constant-time";
+import { constantTimeEqual } from "../constant-time";
 
 const MAX_SKEW_SECONDS = 300;
 
+type RawBody = string | Uint8Array;
+
 export interface SignedRequest {
-  readonly rawBody: string;
+  readonly rawBody: RawBody;
   readonly signature: string | undefined;
   readonly timestamp: string | undefined;
 }
 
-export const signBody = (secret: string, timestamp: string, rawBody: string) =>
-  `v0=${createHmac("sha256", secret).update(`v0:${timestamp}:${rawBody}`).digest("hex")}`;
+export const signBody = (secret: string, timestamp: string, rawBody: RawBody) =>
+  `v0=${createHmac("sha256", secret).update(`v0:${timestamp}:`).update(rawBody).digest("hex")}`;
 
 export const isValidSignature = (
   secret: string,

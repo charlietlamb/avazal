@@ -1,4 +1,4 @@
-import { signBody } from "@avazal/slack/auth/signature";
+import { signBody } from "@avazal/crypto/webhooks/slack-v0";
 import { type SlackState, slackCookieHeader, slackToken } from "./slack-state";
 
 const RELAYED: ReadonlySet<string> = new Set([

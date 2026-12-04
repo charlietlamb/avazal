@@ -10,7 +10,6 @@
     "./auth/oauth-bot": "./src/auth/oauth-bot.ts",
     "./auth/scopes": "./src/auth/scopes.ts",
     "./auth/session-identity": "./src/auth/session-identity.ts",
-    "./auth/signature": "./src/auth/signature.ts",
     "./auth/slack-session": "./src/auth/slack-session.ts",
     "./canvas/canvas-comments": "./src/canvas/canvas-comments.ts",
     "./canvas/canvas-contract": "./src/canvas/canvas-contract.ts",

@@ -12,6 +12,7 @@ import {
   type RateBudgets,
   RateBudgetsLive,
 } from "@avazal/chat/repositories/rate-budgets";
+import { signBody } from "@avazal/crypto/webhooks/slack-v0";
 import { Database } from "@avazal/db/client";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { account, chatWorkspace } from "@avazal/db/schema";
@@ -23,7 +24,6 @@ import {
   type SlackFakeOptions,
 } from "@avazal/fakes/slack/slack-fake";
 import { Transient } from "@avazal/schema/providers/errors";
-import { signBody } from "@avazal/slack/auth/signature";
 import { SlackConfig } from "@avazal/slack/config";
 import { makeSlackProvider } from "@avazal/slack/provider/slack-provider";
 import { SLACK_PROVIDER_ID, SlackWireLive } from "@avazal/slack/transport/wire";
