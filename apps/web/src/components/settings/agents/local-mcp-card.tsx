@@ -13,13 +13,13 @@ import {
 import { Badge } from "@avazal/ui/components/badge/badge";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { cn } from "@avazal/ui/lib/utils";
 import { AgentMark } from "@/components/agents/agent-mark";
 import { LocalMcpRow } from "@/components/settings/agents/local-mcp-row";
 import { OtherAgentMark } from "@/components/settings/agents/other-agent-mark";
 import { OtherAgentsRow } from "@/components/settings/agents/other-agents-row";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import {
   localMcpAvailable,
@@ -90,7 +90,7 @@ export function LocalMcpCard({
     </Button>
   );
   return (
-    <SettingsCard title="This computer">
+    <SettingsFrame.Card title="This computer">
       <List.Row>
         <SkeletonScope loading={loading}>
           <List.Content>
@@ -145,6 +145,6 @@ export function LocalMcpCard({
           />
         ))}
       <OtherAgentsRow cli={view.cli} loading={loading} />
-    </SettingsCard>
+    </SettingsFrame.Card>
   );
 }

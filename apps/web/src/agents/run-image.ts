@@ -2,7 +2,7 @@ import {
   MAX_IMAGE_DATA,
   type RunImage,
   RunImageType,
-} from "@avazal/schema/agents/runs/image";
+} from "@avazal/harnesses/schema/image";
 import { Encoding, Schema } from "effect";
 
 const MAX_EDGE = 1568;

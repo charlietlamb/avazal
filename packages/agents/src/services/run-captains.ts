@@ -1,12 +1,10 @@
-import type {
-  AgentRejected,
-  ConnectionNotFound,
-} from "@avazal/schema/agents/runs/errors";
-import type { Captain } from "@avazal/schema/agents/runs/harness";
+import { rejected } from "@avazal/harnesses/harness-error";
+import type { AgentRejected } from "@avazal/harnesses/schema/agent-rejected";
+import type { Captain } from "@avazal/harnesses/schema/harness";
+import type { ConnectionNotFound } from "@avazal/schema/agents/runs/errors";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { Member } from "@avazal/schema/principal";
 import { Context, Duration, Effect, Layer } from "effect";
-import { rejected } from "../harness/harness-error";
 import { Connections } from "../repositories/connections";
 import { makeStaleWhileRevalidate } from "./stale-while-revalidate";
 

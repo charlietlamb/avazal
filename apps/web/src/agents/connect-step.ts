@@ -1,5 +1,5 @@
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import type { ConnectionAccessKind } from "@avazal/schema/agents/connections/access";
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { CONNECTABLE, routesOf } from "@avazal/schema/agents/runs/routes";
 import { Option, Schema } from "effect";

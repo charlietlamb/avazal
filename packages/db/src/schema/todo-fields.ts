@@ -1,9 +1,6 @@
 import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import { organization } from "@avazal/accounts/tables/organizations";
-import type {
-  CaptainSnapshot,
-  Target,
-} from "@avazal/schema/agents/runs/harness";
+import type { CaptainSnapshot, Target } from "@avazal/harnesses/schema/harness";
 import {
   AgentHandoffMode,
   type AgentRef,

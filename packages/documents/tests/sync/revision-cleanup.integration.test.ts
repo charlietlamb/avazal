@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import type { Database } from "@avazal/db/client";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { DocumentRevisionId } from "@avazal/schema/documents/documents";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Either, Layer, Schema, Stream } from "effect";
 import { Documents } from "../../src/documents";
 import { DocumentsLive } from "../../src/documents-live";

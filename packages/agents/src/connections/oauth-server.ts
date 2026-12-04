@@ -1,4 +1,5 @@
-import type { OAuthSecret } from "@avazal/schema/agents/connections/secret";
+import { harnessError } from "@avazal/harnesses/harness-error";
+import type { OAuthSecret } from "@avazal/harnesses/schema/secret";
 import {
   HttpClient,
   HttpClientRequest,
@@ -13,7 +14,6 @@ import {
   Redacted,
   Schema,
 } from "effect";
-import { harnessError } from "../harness/harness-error";
 
 const CALL_TIMEOUT = Duration.seconds(20);
 const DEFAULT_LIFETIME = Duration.hours(1);

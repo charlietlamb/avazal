@@ -1,9 +1,9 @@
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import type {
   ConnectInput,
   Connection,
 } from "@avazal/schema/agents/connections/connection";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";

@@ -1,5 +1,5 @@
 import { agentRun } from "@avazal/db/schema";
-import { FINAL_STATES } from "@avazal/schema/agents/runs/events";
+import { FINAL_STATES } from "@avazal/harnesses/schema/run-state";
 import {
   and,
   asc,

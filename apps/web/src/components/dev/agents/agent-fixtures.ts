@@ -1,3 +1,4 @@
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import type {
   DeviceCli,
   RunAccess,
@@ -7,7 +8,6 @@ import type { Device } from "@avazal/schema/agents/devices/device";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { Envelope } from "@avazal/schema/agents/runs/events";
 import { foldAll } from "@avazal/schema/agents/runs/fold";
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import {
   AgentConnectionId,
   AgentDeviceId,

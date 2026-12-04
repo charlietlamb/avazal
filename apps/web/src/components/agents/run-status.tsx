@@ -1,9 +1,9 @@
+import type { RunState } from "@avazal/harnesses/schema/run-state";
 import {
   elapsed,
   isLive,
   STATE_LABEL,
 } from "@avazal/schema/agents/runs/describe";
-import type { RunState } from "@avazal/schema/agents/runs/events";
 import { shortAge } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { useNow } from "@/agents/use-now";

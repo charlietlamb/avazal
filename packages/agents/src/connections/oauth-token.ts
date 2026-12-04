@@ -1,7 +1,7 @@
-import type { OAuthSecret } from "@avazal/schema/agents/connections/secret";
+import type { TokenSource } from "@avazal/harnesses/harness";
+import type { HarnessError } from "@avazal/harnesses/harness-error";
+import type { OAuthSecret } from "@avazal/harnesses/schema/secret";
 import { Clock, Duration, Effect, SynchronizedRef } from "effect";
-import type { TokenSource } from "../harness/harness";
-import type { HarnessError } from "../harness/harness-error";
 
 const EARLY = Duration.seconds(60);
 

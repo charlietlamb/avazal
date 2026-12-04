@@ -1,5 +1,5 @@
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import { TestDatabase } from "@avazal/testing/test-database";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { Effect, Layer } from "effect";
 import {
   ContactProjection,

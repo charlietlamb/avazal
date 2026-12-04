@@ -1,5 +1,6 @@
+import { WebUrl } from "@avazal/harnesses/schema/harness-event";
 import { Schema } from "effect";
-import { AskAction, WebUrl } from "../agents/runs/events";
+import { AskAction } from "../agents/runs/events";
 
 export const AskInput = Schema.Struct({
   question: Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(200)),

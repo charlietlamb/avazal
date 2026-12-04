@@ -1,15 +1,15 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { agentConnection } from "@avazal/db/schema";
+import type { OAuthTokens } from "@avazal/harnesses/client-of";
+import type { TokenSource } from "@avazal/harnesses/harness";
+import { harnessError } from "@avazal/harnesses/harness-error";
+import type { OAuthSecret } from "@avazal/harnesses/schema/secret";
 import { Provider } from "@avazal/schema/agents/connections/access";
 import { PROVIDERS } from "@avazal/schema/agents/connections/providers";
-import type { OAuthSecret } from "@avazal/schema/agents/connections/secret";
 import { eq } from "drizzle-orm";
 import { Clock, Effect, Option, Schema, SynchronizedRef } from "effect";
 import { refreshingToken } from "../connections/oauth-token";
-import type { OAuthTokens } from "../harness/client-of";
-import type { TokenSource } from "../harness/harness";
-import { harnessError } from "../harness/harness-error";
 import { OAuthFlows } from "./oauth-flows";
 import { SealedConnections } from "./sealed-rows";
 

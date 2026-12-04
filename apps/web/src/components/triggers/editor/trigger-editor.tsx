@@ -6,11 +6,11 @@ import {
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { COMPOSER_CARD } from "@avazal/ui/lib/styles/composer-card-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { Link } from "@tanstack/react-router";
 import { agentOptions } from "@/agents/composer/agent-choices";
-import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
 import {
   ComposeField,
   FIELD_INPUT,

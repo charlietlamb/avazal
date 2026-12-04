@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
-import { TestDatabase } from "@avazal/testing/test-database";
 import {
   Array as Arr,
   ConfigProvider,

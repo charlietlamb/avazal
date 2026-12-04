@@ -1,13 +1,13 @@
 import { Button } from "@avazal/ui/components/buttons/button";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { AgentDocsCard } from "@/components/settings/api-keys/agent-docs-card";
 import { ApiKeyRow } from "@/components/settings/api-keys/api-key-row";
 import { ConnectedAppsCard } from "@/components/settings/api-keys/connected-apps-card";
 import { CreateKeyDialog } from "@/components/settings/api-keys/create-key-dialog";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
 import { SettingsSection } from "@/components/settings/layout/settings-section";
 import { useAgentKeys } from "@/settings/api-keys/use-agent-keys";
@@ -32,7 +32,7 @@ export function ApiKeysSection() {
     >
       <SettingsQueryState noun="API keys" query={query}>
         {(keys) => (
-          <SettingsCard
+          <SettingsFrame.Card
             title="Your keys"
             trailing={keys.length === 0 ? undefined : `${keys.length}`}
           >
@@ -49,7 +49,7 @@ export function ApiKeysSection() {
                 />
               ))
             )}
-          </SettingsCard>
+          </SettingsFrame.Card>
         )}
       </SettingsQueryState>
       <ConnectedAppsCard />

@@ -1,3 +1,4 @@
+import { parseSse, sseBlocks } from "@avazal/harnesses/schema/sse";
 import {
   Clock,
   Data,
@@ -9,7 +10,6 @@ import {
   Stream,
 } from "effect";
 import { backoffDelay, retryAfterMs } from "./backoff";
-import { parseSse, sseBlocks } from "./sse";
 
 export class FeedLost extends Data.TaggedError("FeedLost")<{
   readonly reason: string;

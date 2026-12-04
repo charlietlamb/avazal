@@ -1,4 +1,6 @@
 import { runWhenDue } from "@avazal/db/wake";
+import type { Framed } from "@avazal/harnesses/harness";
+import type { HarnessError } from "@avazal/harnesses/harness-error";
 import type { RunEvent } from "@avazal/schema/agents/runs/events";
 import {
   Chunk,
@@ -13,8 +15,6 @@ import {
   Schedule,
   Stream,
 } from "effect";
-import type { Framed } from "../harness/harness";
-import type { HarnessError } from "../harness/harness-error";
 import { RunReplies } from "../ports/run-replies";
 import { Connections } from "../repositories/connections";
 import type { RunRow } from "../repositories/run-rows";

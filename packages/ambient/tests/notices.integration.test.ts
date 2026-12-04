@@ -6,7 +6,8 @@ import { SentNotices } from "@avazal/chat/ports/sent-notices";
 import { ChatPreferencesStore } from "@avazal/chat/repositories/chat-preferences";
 import { Database } from "@avazal/db/client";
 import { agentRunEvent, ambientReceipt } from "@avazal/db/schema";
-import type { RunEvent, RunState } from "@avazal/schema/agents/runs/events";
+import type { RunState } from "@avazal/harnesses/schema/run-state";
+import type { RunEvent } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import {

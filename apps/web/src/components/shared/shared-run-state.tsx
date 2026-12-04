@@ -1,5 +1,5 @@
+import type { RunState } from "@avazal/harnesses/schema/run-state";
 import { STATE_LABEL } from "@avazal/schema/agents/runs/describe";
-import type { RunState } from "@avazal/schema/agents/runs/events";
 import { RunStateMark } from "@/components/agents/run-state-mark";
 import { isSettled } from "@/components/shared/shared-run-meta";
 

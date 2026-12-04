@@ -6,6 +6,7 @@ import { chatScope, mailScope, orgScope } from "@avazal/crypto/scopes/scope";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
+import { seedMailAccount } from "@avazal/db/testing/fixtures";
 import { Outcome } from "@avazal/jobs";
 import { MailThreads } from "@avazal/mail/repositories/sealing/sealed-tables";
 import { ExternalId } from "@avazal/schema/chat/ids";
@@ -15,7 +16,6 @@ import {
 } from "@avazal/schema/mail/events";
 import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
-import { seedMailAccount } from "@avazal/testing/fixtures";
 import { and, eq, ne } from "drizzle-orm";
 import { Duration, Effect, Exit, Runtime } from "effect";
 import { finishWhenScopeDestroyed } from "../../src/worker/destroyed-scope";

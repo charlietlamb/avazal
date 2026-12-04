@@ -1,12 +1,12 @@
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
+import { PanelFrame } from "@avazal/ui/components/panel-frame/panel-frame";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
-import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { MailAccountMenu } from "@/components/mail/sidebar/mail-account-menu";
 import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
-import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 import { AppRail } from "@/components/shell/rail/app-rail";
 import { RailPlusButton } from "@/components/shell/rail/rail-plus-button";
 import { railCount } from "@/components/shell/rail/rail-spaces";
@@ -44,41 +44,33 @@ export function SettingsSidebar({
           }
           unread={{ chat: chatUnread, mail: railCount(inboxUnread(page)) }}
         />
-        <nav
+        <PanelFrame.Sidebar
           aria-label="Settings"
-          className={SIDEBAR_PANEL}
           data-design="settings-sidebar"
+          render={<nav />}
         >
-          <div className="titlebar flex h-9 shrink-0 items-center justify-between gap-2 px-2">
-            <span className="px-2 font-semibold text-ink text-label leading-4">
-              Settings
-            </span>
+          <SettingsFrame.NavHeader title="Settings">
             <SidebarToggle />
-          </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 pt-1.5 pb-4">
+          </SettingsFrame.NavHeader>
+          <SettingsFrame.NavBody>
             <SkeletonScope key={String(loading)} loading={loading}>
               {groups.map((group) => (
-                <section className="flex flex-col gap-px" key={group.label}>
-                  <h2 className="flex h-7 shrink-0 items-center px-2 font-medium text-ink-faint text-xs">
-                    {group.label}
-                  </h2>
-                  <SidebarMenu className="gap-px">
-                    {group.items.map((item) => (
-                      <SidebarItem key={item.id}>
-                        <SidebarItem.Button
-                          active={item.id === current}
-                          render={<Link {...PRESS_NAVIGATE} to={item.to} />}
-                        >
-                          <SidebarItem.Label>{item.label}</SidebarItem.Label>
-                        </SidebarItem.Button>
-                      </SidebarItem>
-                    ))}
-                  </SidebarMenu>
-                </section>
+                <SettingsFrame.NavGroup key={group.label} label={group.label}>
+                  {group.items.map((item) => (
+                    <SidebarItem key={item.id}>
+                      <SidebarItem.Button
+                        active={item.id === current}
+                        render={<Link {...PRESS_NAVIGATE} to={item.to} />}
+                      >
+                        <SidebarItem.Label>{item.label}</SidebarItem.Label>
+                      </SidebarItem.Button>
+                    </SidebarItem>
+                  ))}
+                </SettingsFrame.NavGroup>
               ))}
             </SkeletonScope>
-          </div>
-        </nav>
+          </SettingsFrame.NavBody>
+        </PanelFrame.Sidebar>
       </div>
     </Sidebar>
   );

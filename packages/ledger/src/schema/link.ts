@@ -19,10 +19,25 @@ export const LinkerVersion = Text(40).pipe(
 
 export const Confidence = Schema.Number.pipe(Schema.between(0, 1));
 
+const Offset = Schema.Int.pipe(Schema.nonNegative());
+
+export const MAX_QUOTE = 200;
+
+export const QuoteSpan = Schema.Struct({ start: Offset, end: Offset }).pipe(
+  Schema.filter(
+    ({ start, end }) =>
+      (end > start && end - start <= MAX_QUOTE) ||
+      `A quote spans 1 to ${MAX_QUOTE} characters`
+  )
+);
+
+export const EvidenceField = Schema.Literal("title", "text");
+export type EvidenceField = typeof EvidenceField.Type;
+
 export const LinkEvidence = Schema.Struct({
-  eventId: Schema.optional(EventId),
-  field: Schema.optional(Text(64)),
-  quote: Schema.optional(Text(200)),
+  eventId: EventId,
+  field: Schema.optional(EvidenceField),
+  span: Schema.optional(QuoteSpan),
 });
 export type LinkEvidence = typeof LinkEvidence.Type;
 

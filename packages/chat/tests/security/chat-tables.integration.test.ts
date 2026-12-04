@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import { it } from "@avazal/testing/effect-test";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
 

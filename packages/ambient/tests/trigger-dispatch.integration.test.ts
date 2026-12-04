@@ -28,6 +28,8 @@ import {
   triggerMatch,
   triggerSkip,
 } from "@avazal/db/schema";
+import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import type {
   AgentConnectionId,
   AgentRunId,
@@ -50,8 +52,6 @@ import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import { AgentId, type Member } from "@avazal/schema/principal";
 import { decodeSlackDelivery } from "@avazal/slack/provider/slack-provider";
 import { it } from "@avazal/testing/effect-test";
-import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { ANY } from "@avazal/triggers/schema/selection";
 import { FetchHttpClient } from "@effect/platform";
 import { and, asc, eq, sql } from "drizzle-orm";

@@ -1,5 +1,5 @@
+import type { CaptainSnapshot } from "@avazal/harnesses/schema/harness";
 import type { Envelope, RunEvent } from "@avazal/schema/agents/runs/events";
-import type { CaptainSnapshot } from "@avazal/schema/agents/runs/harness";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type {
   RouteDelivery,

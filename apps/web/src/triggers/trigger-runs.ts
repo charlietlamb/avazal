@@ -1,6 +1,6 @@
+import { modelLabel } from "@avazal/harnesses/schema/models";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { elapsed, isLive } from "@avazal/schema/agents/runs/describe";
-import { modelLabel } from "@avazal/schema/agents/runs/models";
 import {
   changesOf,
   type ItemChange,

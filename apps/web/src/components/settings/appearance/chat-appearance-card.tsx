@@ -6,8 +6,8 @@ import type {
 } from "@avazal/schema/chat/messages/saved";
 import { Switch } from "@avazal/ui/components/inputs/switch";
 import { List } from "@avazal/ui/components/list/list";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { OptionSelect } from "@/components/settings/forms/option-select";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 
 const SIDEBAR = [
@@ -43,7 +43,7 @@ export function ChatAppearanceCard({
   readonly preferences: ChatPreferences;
 }) {
   return (
-    <SettingsCard title="Slack">
+    <SettingsFrame.Card title="Slack">
       <List.Row>
         <List.Content>
           <List.Title>Message density</List.Title>
@@ -130,6 +130,6 @@ export function ChatAppearanceCard({
           </SettingsLane>
         </List.Row>
       ))}
-    </SettingsCard>
+    </SettingsFrame.Card>
   );
 }

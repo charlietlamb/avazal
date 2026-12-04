@@ -1,4 +1,5 @@
 import type { agentConnection } from "@avazal/db/schema";
+import { Target } from "@avazal/harnesses/schema/harness";
 import {
   type Access,
   DeviceCli,
@@ -6,7 +7,6 @@ import {
 } from "@avazal/schema/agents/connections/access";
 import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { harnessOfProvider } from "@avazal/schema/agents/connections/providers";
-import { Target } from "@avazal/schema/agents/runs/harness";
 import type {
   AgentConnectionId,
   AgentDeviceId,

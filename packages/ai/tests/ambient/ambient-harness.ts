@@ -25,6 +25,8 @@ import { ChatStore, ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { chatConversation } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
 import {
   type TriggerCondition,
   whenOf,
@@ -38,8 +40,6 @@ import type { Member } from "@avazal/schema/principal";
 import { type RefKey, refKey } from "@avazal/schema/refs/object-ref";
 import { ObjectRefs } from "@avazal/schema/refs/object-refs";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
-import { seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { ANY } from "@avazal/triggers/schema/selection";
 import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";

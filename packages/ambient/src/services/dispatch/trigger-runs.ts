@@ -6,8 +6,8 @@ import type {
 import { RunControl } from "@avazal/agents/services/run-control";
 import { Billing } from "@avazal/billing/ports/billing";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
+import type { AgentRejected } from "@avazal/harnesses/schema/agent-rejected";
 import type {
-  AgentRejected,
   ConnectionNotFound,
   RunFinished,
   RunNotFound,

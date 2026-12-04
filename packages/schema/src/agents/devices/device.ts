@@ -1,6 +1,6 @@
+import { Target } from "@avazal/harnesses/schema/harness";
 import { Schema } from "effect";
 import { DeviceCli } from "../connections/access";
-import { Target } from "../runs/harness";
 import { AgentDeviceId } from "../runs/ids";
 
 export const CliStatus = Schema.Struct({

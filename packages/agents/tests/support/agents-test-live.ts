@@ -1,15 +1,15 @@
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { agentRun } from "@avazal/db/schema";
+import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
+import { claude } from "@avazal/harnesses/claude/claude";
+import { fakeHarness } from "@avazal/harnesses/fake/fake";
+import { hoplite } from "@avazal/harnesses/hoplite/hoplite";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { Member } from "@avazal/schema/principal";
-import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
-import { claude } from "../../src/harness/claude/claude";
-import { fakeHarness } from "../../src/harness/fake/fake";
-import { hoplite } from "../../src/harness/hoplite/hoplite";
 import { RunReplies } from "../../src/ports/run-replies";
 import { RunSettled, type Settled } from "../../src/ports/run-settled";
 import {

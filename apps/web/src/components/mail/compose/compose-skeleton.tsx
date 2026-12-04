@@ -1,6 +1,6 @@
+import { COMPOSER_CARD } from "@avazal/ui/lib/styles/composer-card-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
-import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
 import { HomeHeader } from "@/components/chat/home/home-header";
 
 export function ComposeSkeleton() {

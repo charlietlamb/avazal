@@ -1,9 +1,8 @@
 import {
-  type Envelope,
   nextRunState,
-  type RunEvent,
   type RunState,
-} from "@avazal/schema/agents/runs/events";
+} from "@avazal/harnesses/schema/run-state";
+import type { Envelope, RunEvent } from "@avazal/schema/agents/runs/events";
 import type { RunOutcome } from "@avazal/schema/agents/runs/run";
 import type { RunNoticeOutcome } from "@avazal/schema/ambient/effects";
 import { Array as Arr, Option } from "effect";
