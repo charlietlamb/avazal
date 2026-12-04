@@ -12,7 +12,7 @@ Every number is labelled **measured** (produced by a command in [Reproduce](#rep
 4. **Work items are first-class.** Trusted links accumulate into a long-lived work item (Charlie's "one long running link"). It opens, merges (keeping the older ID), splits, closes and reopens as ledger events. A deploy `ships` many work items without merging them.
 5. **Unsure links are suggestions** until Charlie decides otherwise (options in [Confidence](#confidence-options-for-charlie)). Triggers never follow them. Raw Jev scores are not probabilities: at a 0.8 bar real Jev was 77% precise on hard cases.
 6. **People join automatically only on hard proof** (verified email or sign-in). Jev proposals go to an admin in the people view; real Jev got 3 of 4 proposals right with badly calibrated confidence, so none apply automatically.
-7. **Cost is not the constraint; precision and disclosure are.** Synthetic Jev cost is about $0.004–$0.008 per 1k events (this branch's noisy fixture at the top, the #1219 scenario lab at the bottom), at most about $120 per org-month at 500k events a day. The binding issues are that about a quarter of events in a noisy stream reach the judge, and that zero data retention with TypeSafe is unverified.
+7. **Cost is not the constraint; precision and disclosure are.** Synthetic Jev cost is about $0.004–$0.008 per 1k events (this branch's noisy fixture at the top, the #1219 scenario lab at the bottom), about $114 per org-month at 500k events a day on the provider's input-only pricing ($119 if output were charged at the input rate). The binding issues are that about a quarter of events in a noisy stream reach the judge, and that zero data retention with TypeSafe is unverified.
 
 ## Pipeline
 
@@ -102,13 +102,13 @@ Default traversal and every trigger follow `verified`, `asserted`, `extracted` a
 
 **Measured inputs** (real Jev 1.13, 250 calls on synthetic text, this branch):
 
-| Call kind | Calls | Input tokens/call | Output tokens/call | $/call (input rate) | p50 / p95 ms |
+| Call kind | Calls | Input tokens/call | Output tokens/call | $/call (input tokens only) | p50 / p95 ms |
 |---|---|---|---|---|---|
 | Link, single source | 160 | 723.5 | 30.1 | $0.0000304 | 49 / 70 |
 | Link, 4 sources batched | 40 | 2,120 (530 per source) | 108.5 | $0.0000890 | 53 / 68 |
 | Identity | 50 | 621.3 | 38.6 | $0.0000261 | 48 / 85 |
 
-Jev reports $0.042 per million input tokens, and [TypeSafe's pricing page](https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost) (cited by #1219) lists output as free. The $/call column and every dollar figure below charge output tokens at the input rate, so they overstate cost by about 4%. 0 of 250 calls failed, and none was retried (slowest call 119 ms, under the 200 ms first backoff).
+Jev reports $0.042 per million input tokens, and [TypeSafe's pricing page](https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost) (cited by #1219) lists output as free. Every dollar figure in this document uses that basis: input tokens × $0.042 per million, output free. Where an upper variant is given, it also charges output tokens at the input rate, which adds about 4%. 0 of 250 calls failed, and none was retried (slowest call 119 ms, under the 200 ms first backoff).
 
 **Calls per 1k events** (measured, routing doesn't depend on judge answers):
 
@@ -118,15 +118,15 @@ Jev reports $0.042 per million input tokens, and [TypeSafe's pricing page](https
 | Hard set, 4,158 events, one batch | 215 | 12 | judged 443, abstained 138, accepted 9 |
 | Hard set, 500-event pages with cache | 232 | 30 | |
 
-**Dollars** (inferred from the above; 30-day month, 251 calls per 1k events, output priced at the input rate, plus a pessimistic case with output at 4× input and 5% retries):
+**Dollars** (inferred from the above; 30-day month, 251 single-source link calls per 1k events at $0.0000304 each, input tokens only. The upper variant also charges output at the input rate; the stress variant prices output at 4× input and adds 5% retries, neither of which the published pricing implies):
 
-| Events per day | Jev calls per day | $ per 1k events | $ per org-month | Pessimistic |
-|---|---|---|---|---|
-| 5k | 1,255 | $0.0079 | $1.19 | $1.41 |
-| 50k | 12,550 | $0.0079 | $11.90 | $14.10 |
-| 500k | 125,500 | $0.0079 | $119 | $141 |
+| Events per day | Jev calls per day | $ per 1k events | $ per org-month | Upper: output at input rate | Stress |
+|---|---|---|---|---|---|
+| 5k | 1,255 | $0.0076 | $1.14 | $1.19 | $1.40 |
+| 50k | 12,550 | $0.0076 | $11.44 | $11.92 | $14.01 |
+| 500k | 125,500 | $0.0076 | $114 | $119 | $140 |
 
-**Reconciled with the scenario lab.** #1219 measured $0.0036–$0.0060 per 1k events on its 100k and 1M fixtures, so the synthetic range is about $0.004–$0.008 per 1k events. Against the lab's 100k raw-event estimate, this branch sits at the top because its noisy fixture sends about 1.8× more calls per 1k events to Jev, and each call costs about 1.2× more ($0.0000315 vs $0.0000249: 724 input tokens per link call vs the lab's 592, plus output charged at the input rate here). Neither figure comes from real Slack or GitHub text.
+**Reconciled with the scenario lab.** #1219 measured $0.0036–$0.0060 per 1k events on its 100k and 1M fixtures, on the same input-only basis, so the synthetic range is about $0.004–$0.008 per 1k events ($0.0036–$0.0076). Against the lab's 100k raw-event estimate, this branch sits at the top because its noisy fixture sends about 1.7× more calls per 1k events to Jev (251 vs about 145), and each call costs about 1.2× more ($0.0000304 vs $0.0000249, from 724 input tokens per link call vs the lab's 592). Neither figure comes from real Slack or GitHub text.
 
 At 500k events a day that is 1.5 calls a second on average. At a 70 ms p95, four concurrent calls give about 57 calls a second of headroom. **Cost isn't binding; disclosure is.** About a quarter of a noisy stream's events (about 720 tokens of title and snippets each) leave Avazal, which is why ZDR is a prerequisite.
 
@@ -251,8 +251,8 @@ Each regression test reproduces the auditor's exact form and fails on d683049 (4
 
 Recorded spend is 270 calls: 250 in the sample and 20 in an earlier probe, both now committed. The aborted run below is not included.
 
-- **The sample** ([`jev-sample.json`](../../packages/ledger/bench/linking/results/jev-sample.json)): 250 calls, 231,627 input and 11,088 output tokens, $0.009728 at the input rate.
-- **The probe** ([`jev-probe.json`](../../packages/ledger/bench/linking/results/jev-probe.json), committed with this revision from the run's saved output): 20 calls that reached Jev, 14,553 input and 904 output tokens, $0.000611. It reports 57 attempts because its 20-call cap refused the other 37 before dispatch.
+- **The sample** ([`jev-sample.json`](../../packages/ledger/bench/linking/results/jev-sample.json)): 250 calls, 231,627 input and 11,088 output tokens, $0.009728 (input tokens only; $0.010194 with output at the input rate).
+- **The probe** ([`jev-probe.json`](../../packages/ledger/bench/linking/results/jev-probe.json), committed with this revision from the run's saved output): 20 calls that reached Jev, 14,553 input and 904 output tokens, $0.000611 (input tokens only). It reports 57 attempts because its 20-call cap refused the other 37 before dispatch.
 - **An earlier, aborted run** exited without writing results and was not metered. Its call count was bounded by its cap, but its spend is unknown, so no total including it is claimed.
 
 No dispatched call failed or was retried; the slowest took 119 ms. All text was synthetic fixture text. The key came from Infisical (`--path=/ai --recursive`) into process env only.
