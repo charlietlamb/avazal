@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import { createFileRoute } from "@tanstack/react-router";
 import { LandingFrame } from "@/components/landing/landing-frame";
 import { FADE_LINK } from "@/lib/links/link-classes";
@@ -7,7 +8,6 @@ import {
   developerResources,
   openApiResource,
 } from "@/lib/site/developer-resources";
-import { SITE_ORIGIN } from "@/lib/site/public-site";
 
 export const Route = createFileRoute("/developers")({
   head: () => ({

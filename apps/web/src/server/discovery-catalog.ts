@@ -1,10 +1,12 @@
+import { DOCS_URL } from "@avazal/schema/public/docs";
 import {
+  API_ORIGIN,
   API_PATH,
   API_REFERENCE_PATH,
   MCP_PATH,
   OPENAPI_PATH,
+  SITE_ORIGIN,
 } from "@avazal/schema/public/endpoints";
-import { API_ORIGIN, DOCS_ORIGIN, SITE_ORIGIN } from "../lib/site/public-site";
 import { agentSkillsDocuments } from "./agent-skills";
 import { schemaFeedDocuments } from "./schema-feed";
 
@@ -44,7 +46,7 @@ const catalog = {
       trustManifest,
       displayName: "Avazal Docs MCP",
       type: SERVER_CARD_TYPE,
-      url: new URL(SERVER_CARD_PATH, DOCS_ORIGIN).href,
+      url: new URL(SERVER_CARD_PATH, DOCS_URL).href,
       description:
         "Search and retrieve Avazal's public developer documentation without credentials.",
       capabilities: ["search_avazal", "query_docs_filesystem_avazal"],
@@ -98,7 +100,7 @@ const serverCard = {
   version: "1.0.0",
   description:
     "Search and work with your mail, Slack, tasks, documents, contacts, and calendar.",
-  websiteUrl: new URL("/connect", DOCS_ORIGIN).href,
+  websiteUrl: new URL("/connect", DOCS_URL).href,
   icons: [
     {
       src: new URL("/favicon.svg", SITE_ORIGIN).href,

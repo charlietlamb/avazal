@@ -1,10 +1,10 @@
+import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LandingFrame } from "@/components/landing/landing-frame";
 import {
   PRICING_ACCESS_DETAILS,
   PRICING_DESCRIPTION,
-  SITE_ORIGIN,
 } from "@/lib/site/public-site";
 
 export const Route = createFileRoute("/pricing")({

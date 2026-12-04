@@ -1,3 +1,4 @@
+import { DOCS_URL } from "@avazal/schema/public/docs";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { Link } from "@tanstack/react-router";
 import { createElement } from "react";
@@ -12,7 +13,6 @@ import { useSignInResult } from "@/lib/auth/use-sign-in-result";
 import { useMacInstallerUrl } from "@/lib/desktop/use-mac-installer-url";
 import { FADE_LINK } from "@/lib/links/link-classes";
 import {
-  DOCS_ORIGIN,
   MCP_GUIDE_URL,
   PRODUCT_DESCRIPTION,
   PRODUCT_TITLE,
@@ -51,7 +51,7 @@ export function Landing() {
         aria-label="Learn more"
         className="flex flex-wrap gap-x-5 gap-y-2 text-label"
       >
-        <a className={FADE_LINK} href={`${DOCS_ORIGIN}/api-reference/overview`}>
+        <a className={FADE_LINK} href={`${DOCS_URL}/api-reference/overview`}>
           Avazal API docs
         </a>
         <a className={FADE_LINK} href={MCP_GUIDE_URL}>

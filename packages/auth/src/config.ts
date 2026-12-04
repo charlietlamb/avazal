@@ -1,4 +1,8 @@
 import { optionalRedacted, optionalString } from "@avazal/config";
+import {
+  type PublicOrigins,
+  PublicOriginsConfig,
+} from "@avazal/schema/public/origins";
 import { slackApiUrl } from "@avazal/slack/config";
 import { Config, Context, Layer, Option, type Redacted } from "effect";
 import { SLACK_OPENID_DISCOVERY_URL } from "./connections/slack-signin-claims";
@@ -42,6 +46,7 @@ export interface AuthConfigShape {
   readonly githubConnect?: GithubConnectConfig | undefined;
   readonly gmail: GmailOAuthConfig | undefined;
   readonly google: OAuthProviderCredentials | undefined;
+  readonly origins: PublicOrigins;
   readonly secret: Redacted.Redacted<string>;
   readonly slack?: SlackOAuthConfig | undefined;
   readonly trustedOrigins: readonly string[];
@@ -112,6 +117,7 @@ export const AuthConfigLive = Layer.effect(
       )
     ),
     google: oauthProvider("GOOGLE").pipe(Config.map(Option.getOrUndefined)),
+    origins: PublicOriginsConfig,
     gmail: Config.all({
       credentials: oauthProvider("GOOGLE"),
       endpoints: gmailEndpoints,

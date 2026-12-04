@@ -1,4 +1,5 @@
-import { DOCS_ORIGIN, MCP_GUIDE_URL, OPENAPI_URL } from "./public-site";
+import { DOCS_URL } from "@avazal/schema/public/docs";
+import { MCP_GUIDE_URL, OPENAPI_URL } from "./public-site";
 
 export const DEVELOPER_TITLE = "Avazal API, MCP and CLI";
 export const DEVELOPER_DESCRIPTION =
@@ -7,7 +8,7 @@ export const DEVELOPER_DESCRIPTION =
 export const developerResources = [
   {
     title: "Avazal API reference",
-    href: `${DOCS_ORIGIN}/api-reference/overview`,
+    href: `${DOCS_URL}/api-reference/overview`,
     description:
       "Call workspace operations over HTTP with a scoped API key. Browse the reference for inputs, outputs and permissions.",
   },
@@ -19,7 +20,7 @@ export const developerResources = [
   },
   {
     title: "Avazal CLI",
-    href: `${DOCS_ORIGIN}/cli`,
+    href: `${DOCS_URL}/cli`,
     description:
       "Use the command-line tool that ships with Avazal for Mac to discover operations and call them from your terminal.",
   },
