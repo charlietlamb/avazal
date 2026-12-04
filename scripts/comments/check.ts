@@ -15,6 +15,7 @@ const VENDORED = [
   /^packages\/ui\/src\/components\/(ui|blocks)\//,
   /^packages\/ui\/src\/hooks\//,
   /^packages\/db\/drizzle\/meta\//,
+  /^apps\/ledger-web\/e2e\/paper\//,
 ];
 
 type Counts = Record<string, number>;

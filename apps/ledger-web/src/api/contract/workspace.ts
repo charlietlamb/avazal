@@ -1,0 +1,40 @@
+import type { PersonRef } from "@/api/contract/person";
+import type { SourceKind } from "@/api/contract/source";
+
+export type Role = "owner" | "admin" | "member";
+
+export interface Member {
+  readonly email: string;
+  readonly person: PersonRef;
+  readonly role: Role;
+}
+
+export interface Invite {
+  readonly email: string;
+  readonly id: string;
+  readonly role: Role;
+}
+
+export interface Workspace {
+  readonly id: string;
+  readonly joinByDomain: boolean;
+  readonly joinDomain: string;
+  readonly name: string;
+}
+
+export interface Session {
+  readonly person: PersonRef;
+  readonly role: Role;
+  readonly workspace: Pick<Workspace, "id" | "name">;
+}
+
+export interface SourceUsage {
+  readonly count: number;
+  readonly kind: SourceKind;
+  readonly name: string;
+}
+
+export interface Usage {
+  readonly bySource: readonly SourceUsage[];
+  readonly total: number;
+}

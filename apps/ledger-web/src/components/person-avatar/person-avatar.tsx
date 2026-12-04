@@ -1,0 +1,49 @@
+import {
+  AVATAR_TONE,
+  avatarToneFor,
+} from "@avazal/ui/lib/styles/avatar-styles";
+import { cn } from "@avazal/ui/lib/utils";
+import type { PersonRef } from "@/api/contract/person";
+
+const SIZE = {
+  16: "size-4 rounded-xs text-[9px]/3",
+  18: "size-4.5 rounded-[5px] text-[9px]/3",
+  20: "size-5 rounded-sm text-[10px]/3",
+  24: "size-6 rounded-sm text-[11px]/3.5",
+  32: "size-8 rounded-md text-sm/5",
+  40: "size-10 rounded-lg text-[17px]/5",
+} as const;
+
+export function PersonAvatar({
+  person,
+  size = 20,
+  className,
+}: {
+  readonly person: PersonRef;
+  readonly size?: keyof typeof SIZE;
+  readonly className?: string;
+}) {
+  if (person.image) {
+    return (
+      <img
+        alt=""
+        className={cn("shrink-0 object-cover", SIZE[size], className)}
+        height={size}
+        src={person.image}
+        width={size}
+      />
+    );
+  }
+  return (
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center font-semibold",
+        SIZE[size],
+        AVATAR_TONE[avatarToneFor(person.id)],
+        className
+      )}
+    >
+      {person.name.charAt(0)}
+    </span>
+  );
+}
