@@ -1,7 +1,7 @@
 import { Shipments } from "@avazal/ambient/ports/shipments";
 import { Database } from "@avazal/db/client";
 import { type workDevelopment, workItem } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import { JobQueue } from "@avazal/jobs";
 import type { WorkMergeBaseline } from "@avazal/schema/tasks/work-completion";
 import type {

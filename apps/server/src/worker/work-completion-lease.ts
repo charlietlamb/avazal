@@ -6,7 +6,7 @@ import {
   workDevelopment,
   type workItem,
 } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import type { WorkCompletionState } from "@avazal/schema/tasks/work-completion";
 import { and, eq, isNotNull, isNull, lt, lte, min, ne, or } from "drizzle-orm";
 import {

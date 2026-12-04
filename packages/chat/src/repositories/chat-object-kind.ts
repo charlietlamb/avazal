@@ -7,7 +7,7 @@ import {
   chatMembership,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import { ConversationKind } from "@avazal/schema/chat/chat";
 import { toConversationId, toWorkspaceId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";

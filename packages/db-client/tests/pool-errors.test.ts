@@ -1,20 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { Effect, Layer, Logger, Redacted } from "effect";
-import { Pool } from "pg";
-import { Database, DatabaseLive } from "../src/client";
-import { DatabaseConfig } from "../src/config";
+import { DatabaseActivityLive } from "../src/database-activity";
+import { DatabaseConfig } from "../src/database-config";
+import { makeDatabase } from "../src/make-database";
 
-const config = Layer.succeed(DatabaseConfig, {
-  url: Redacted.make("postgres://localhost:1/unused"),
-  poolMax: 30,
-});
+const dependencies = Layer.merge(
+  Layer.succeed(DatabaseConfig, {
+    url: Redacted.make("postgres://localhost:1/unused"),
+    poolMax: 30,
+  }),
+  DatabaseActivityLive
+);
 
-const pgPool = Effect.flatMap(Database, (db) => {
-  const pool: unknown = Reflect.get(db, "$client");
-  return pool instanceof Pool
-    ? Effect.succeed(pool)
-    : Effect.die("Database is not backed by a pg Pool");
-});
+const pgPool = Effect.map(makeDatabase({}), (db) => db.$client);
 
 describe("database pool", () => {
   test("logs an idle client error instead of crashing the process", async () => {
@@ -31,7 +29,7 @@ describe("database pool", () => {
       pool.emit("error", new Error("terminating connection"));
       yield* Effect.yieldNow();
     }).pipe(
-      Effect.provide(DatabaseLive.pipe(Layer.provide(config))),
+      Effect.provide(dependencies),
       Effect.provide(capture),
       Effect.scoped,
       Effect.runPromise
@@ -43,7 +41,7 @@ describe("database pool", () => {
   test("sizes the pool from config", async () => {
     const max = await pgPool.pipe(
       Effect.map((pool) => pool.options.max),
-      Effect.provide(DatabaseLive.pipe(Layer.provide(config))),
+      Effect.provide(dependencies),
       Effect.scoped,
       Effect.runPromise
     );

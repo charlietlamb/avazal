@@ -31,6 +31,7 @@
     "@avazal/billing": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
+    "@avazal/db-client": "workspace:*",
     "@avazal/email": "workspace:*",
     "@avazal/fakes": "workspace:*",
     "@avazal/testing": "workspace:*",

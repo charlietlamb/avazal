@@ -2,7 +2,7 @@ import { ChatFiles } from "@avazal/chat/repositories/sealing/sealed-tables";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { accessGrant, chatAccount, chatFile } from "@avazal/db/schema";
-import { tracedQuery } from "@avazal/db/traced-query";
+import { tracedQuery } from "@avazal/db-client/traced-query";
 import {
   type ChatWorkspaceId,
   type ExternalId,

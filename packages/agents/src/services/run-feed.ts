@@ -1,4 +1,4 @@
-import { Listener } from "@avazal/db/listen";
+import { Listener } from "@avazal/db-client/listener";
 import type { Envelope } from "@avazal/schema/agents/runs/events";
 import {
   Context,

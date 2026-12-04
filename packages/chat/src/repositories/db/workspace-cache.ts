@@ -1,4 +1,4 @@
-import { Listener } from "@avazal/db/listen";
+import { Listener } from "@avazal/db-client/listener";
 import { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { type SQL, sql } from "drizzle-orm";
 import {

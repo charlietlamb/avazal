@@ -1,6 +1,6 @@
 import { AutumnConfigLive } from "@avazal/billing/services/autumn-config";
 import { DatabaseLive } from "@avazal/db/client";
-import { DatabaseConfigLive } from "@avazal/db/config";
+import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { Entitlement } from "@avazal/schema/billing";
 import { FetchHttpClient } from "@effect/platform";
 import { BunRuntime } from "@effect/platform-bun";

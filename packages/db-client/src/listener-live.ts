@@ -1,6 +1,4 @@
 import {
-  Context,
-  Data,
   Deferred,
   Duration,
   Effect,
@@ -8,81 +6,24 @@ import {
   Option,
   Redacted,
   Ref,
-  Schedule,
-  type Scope,
   Stream,
   SubscriptionRef,
 } from "effect";
 import { Client } from "pg";
-import { DatabaseActivity, queryAfter } from "./activity";
-import { connectionOptions, DatabaseConfig, listenUrl } from "./config";
+import { connectionOptions } from "./connection-options";
+import { DatabaseActivity } from "./database-activity";
+import { DatabaseConfig } from "./database-config";
+import { listenOn, pingWhileActive } from "./listen-client";
+import { ListenLost } from "./listen-lost";
+import { listenUrl } from "./listen-url";
+import { Listener, type ListenOptions } from "./listener";
+import { reconnectOnActivity } from "./reconnect-on-activity";
 
-export class ListenLost extends Data.TaggedError("ListenLost")<{
-  readonly cause: unknown;
-  readonly queries: number;
-}> {}
-
-export interface ListenOptions {
-  readonly channels: readonly string[];
-  readonly onNotification: (
-    channel: string,
-    payload: string | undefined
-  ) => void;
-  readonly onReconnect: Effect.Effect<void>;
-}
-
-export class Listener extends Context.Tag("@avazal/db/Listener")<
-  Listener,
-  {
-    readonly listen: (
-      options: ListenOptions
-    ) => Effect.Effect<void, never, Scope.Scope>;
-  }
->() {}
-
-const connectBackoff = Schedule.exponential("500 millis").pipe(
-  Schedule.union(Schedule.spaced("30 seconds"))
-);
-
-const PING_INTERVAL = Duration.seconds(30);
-const QUERY_TIMEOUT = Duration.seconds(10);
 const CLOSE_TIMEOUT = Duration.seconds(5);
-
-export const reconnectOnActivity = <E, R>(
-  session: Effect.Effect<number, E, R>
-) =>
-  session.pipe(
-    Effect.retry(connectBackoff),
-    Effect.flatMap(queryAfter),
-    Effect.forever
-  );
 
 const channelsOf = (subscriptions: readonly ListenOptions[]) => [
   ...new Set(subscriptions.flatMap(({ channels }) => channels)),
 ];
-
-const listenOn = (client: Client, channels: readonly string[]) =>
-  Effect.tryPromise(async () => {
-    for (const channel of channels) {
-      await client.query(`LISTEN ${channel}`);
-    }
-  }).pipe(Effect.timeout(QUERY_TIMEOUT));
-
-const pingWhileActive = (
-  client: Client,
-  activity: SubscriptionRef.SubscriptionRef<number>
-) =>
-  Effect.gen(function* () {
-    const seen = yield* Ref.make(yield* SubscriptionRef.get(activity));
-    yield* Effect.gen(function* () {
-      const now = yield* SubscriptionRef.get(activity);
-      if (now !== (yield* Ref.getAndSet(seen, now))) {
-        yield* Effect.tryPromise(() => client.query("SELECT 1")).pipe(
-          Effect.timeout(QUERY_TIMEOUT)
-        );
-      }
-    }).pipe(Effect.repeat(Schedule.spaced(PING_INTERVAL)));
-  });
 
 export const ListenerLive = Layer.scoped(
   Listener,
