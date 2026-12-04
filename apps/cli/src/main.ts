@@ -3,8 +3,8 @@ import { LOCAL_AGENTS } from "@avazal/schema/desktop/local-mcp";
 import { DOCS_URL } from "@avazal/schema/public/docs";
 import {
   API_KEY_ENV,
-  API_ORIGIN,
   API_URL_ENV,
+  WORK_API_ORIGIN,
 } from "@avazal/schema/public/endpoints";
 import { Console, Effect, Either, Match } from "effect";
 import { type Command, parseArgs } from "./args";
@@ -22,7 +22,7 @@ Usage:
   avazal mcp [--client <name>] [--as <handle>]
   avazal listen [cursor]
 
-Set ${API_KEY_ENV} to a key from Settings → API keys. ${API_URL_ENV} defaults to ${API_ORIGIN}.
+Set ${API_KEY_ENV} to a key from Settings → API keys. ${API_URL_ENV} defaults to ${WORK_API_ORIGIN}.
 
 Docs: ${DOCS_URL}
 

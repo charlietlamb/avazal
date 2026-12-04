@@ -28,8 +28,8 @@ fi
 
 rm -rf "$out"
 AVAZAL_VERSION="$version" AVAZAL_UPDATE_URL="$feed" \
-  AVAZAL_API_URL="${AVAZAL_API_URL:-https://api.avazal.com}" \
-  AVAZAL_WEB_URL="${AVAZAL_WEB_URL:-https://www.avazal.com}" \
+  AVAZAL_API_URL="${AVAZAL_API_URL:-https://api.work.avazal.com}" \
+  AVAZAL_WEB_URL="${AVAZAL_WEB_URL:-https://work.avazal.com}" \
   bash scripts/package-local.sh release
 
 requirement='anchor apple generic and identifier "com.avazal.desktop" and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "CDLJ22ULYQ"'

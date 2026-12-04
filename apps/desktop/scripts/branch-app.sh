@@ -5,8 +5,8 @@ set -euo pipefail
 source "$(dirname "$0")/local-install.sh"
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 checkout="${AVAZAL_BRANCH_DIR:-$branch_state/checkout}"
-api_url="${AVAZAL_API_URL:-https://api.avazal.com}"
-web_url="${AVAZAL_WEB_URL:-https://www.avazal.com}"
+api_url="${AVAZAL_API_URL:-https://api.work.avazal.com}"
+web_url="${AVAZAL_WEB_URL:-https://work.avazal.com}"
 app="$applications/Avazal Dev.app"
 mkdir -p "$branch_state"
 

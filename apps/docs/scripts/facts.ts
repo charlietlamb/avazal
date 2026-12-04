@@ -29,6 +29,7 @@ import {
   OPENAPI_PATH,
   operationOf,
   operationPath,
+  WORK_API_ORIGIN,
 } from "@avazal/schema/public/endpoints";
 import { bearer, remoteMcpUrl } from "@avazal/schema/public/mcp-config";
 import { RISK_LEVELS, type Risk, toolHints } from "@avazal/schema/public/risk";
@@ -40,6 +41,7 @@ const ID_PATTERN = /^\^([a-z]+_)\[\\s\\S\]\*\?\$$/;
 
 export const FACTS = {
   apiOrigin: API_ORIGIN,
+  cliOrigin: WORK_API_ORIGIN,
   operationUrl: `${API_ORIGIN}${operationPath("<resource>.<action>")}`,
   openapiUrl: `${API_ORIGIN}${OPENAPI_PATH}`,
   referenceUrl: `${API_ORIGIN}${API_REFERENCE_PATH}`,

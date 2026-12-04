@@ -5,13 +5,13 @@ icon: terminal
 ---
 
 import CliLink from "/snippets/cli-link.mdx";
-import { apiOrigin, keyEnv, urlEnv } from "/snippets/facts.mdx";
+import { cliOrigin, keyEnv, urlEnv } from "/snippets/facts.mdx";
 
 The `avazal` CLI calls any operation by name. It ships inside the Avazal desktop app for macOS; link it onto your `PATH` once:
 
 <CliLink />
 
-It reads the key from <code>{keyEnv}</code> and calls <code>{apiOrigin}</code> unless <code>{urlEnv}</code> says otherwise.
+It reads the key from <code>{keyEnv}</code> and calls <code>{cliOrigin}</code> unless <code>{urlEnv}</code> says otherwise.
 
 ```bash
 export AVAZAL_API_KEY=avz_…
