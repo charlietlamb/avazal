@@ -1,9 +1,21 @@
 import { expect } from "bun:test";
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { it } from "@avazal/testing/effect-test";
 import { type SQL, sql } from "drizzle-orm";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Effect } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { migrateLedger } from "../../src/db/ledger-migrated";
+import { migrationsFolder, migrationsTable } from "../../src/db/migrations";
 import { TestLedger } from "../support/test-ledger";
 
 const TABLES = [
@@ -47,9 +59,13 @@ const execute = (query: SQL) =>
 const rows = <A>(query: SQL) =>
   Effect.map(execute(query), (result) => result.rows as A[]);
 
-const refusal = (query: SQL) =>
+const refusal = (
+  query: SQL | ((db: typeof LedgerDatabase.Service) => Promise<unknown>)
+) =>
   Effect.flatMap(LedgerDatabase, (db) =>
-    Effect.tryPromise(() => db.execute(query))
+    Effect.tryPromise(() =>
+      typeof query === "function" ? query(db) : db.execute(query)
+    )
   ).pipe(
     Effect.flip,
     Effect.map(
@@ -77,9 +93,50 @@ const identity = (
 const shredChannel = sql`with target as (select generation from ledger.source_targets where org_id = 'org_1' and source_id = 'src_1' and target = 'C9'), erased as (insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at) select 'org_1', 'channel', 'C9', generation, 'src_1', now() from target returning generation) insert into ledger.wipe_jobs (org_id, scope, key, generation, created_at) select 'org_1', 'channel', 'C9', generation, now() from erased`;
 
 const EVENT = `evt_${"a".repeat(26)}`;
+const FABRICATED = `evt_${"b".repeat(26)}`;
 
-const linkWithEvidence = (evidence: unknown[]) =>
-  sql`insert into ledger.link_log (org_id, key, op, from_ref, to_ref, rel, tier, confidence, method, linker_version, evidence, evidence_hash) values ('org_1', '\\x00', 'assert', 'a:1', 'b:2', 'fixes', 'extracted', 1, 'm', 'v', ${JSON.stringify(evidence)}::jsonb, '\\x00')`;
+const seedEvent = (org: string) =>
+  execute(
+    sql`with source as (insert into ledger.sources (org_id, id, kind, granted_at, created_at) values (${org}, 'src_evidence', 'generic', now(), now()) on conflict do nothing) insert into ledger.events (org_id, id, logical_id, version_hash, source_id, key_scope, type, subject, occurred_at, received_at, time_source, body) values (${org}, ${EVENT}, 'src_evidence:1', '\\x01', 'src_evidence', ${ledgerScope(org, "src_evidence")}, 'note.added', 'note:1', now(), now(), 'received', '\\x00') on conflict do nothing`
+  );
+
+const linkWithEvidence = (evidence: unknown[], org = "org_1") =>
+  sql`insert into ledger.link_log (org_id, key, op, from_ref, to_ref, rel, tier, confidence, method, linker_version, evidence, evidence_hash) values (${org}, '\\x00', 'assert', 'a:1', 'b:2', 'fixes', 'extracted', 1, 'm', 'v', ${JSON.stringify(evidence)}::jsonb, '\\x00')`;
+
+const JOURNAL_SIZE = 6;
+
+const throughVerification = Effect.promise(async () => {
+  const folder = await mkdtemp(join(tmpdir(), "ledger-0003-"));
+  await mkdir(join(folder, "meta"));
+  const journal = JSON.parse(
+    await readFile(join(migrationsFolder, "meta/_journal.json"), "utf8")
+  );
+  const kept = journal.entries.filter(
+    (entry: { idx: number }) => entry.idx <= 3
+  );
+  await writeFile(
+    join(folder, "meta/_journal.json"),
+    JSON.stringify({ ...journal, entries: kept })
+  );
+  for (const { tag } of kept) {
+    await copyFile(
+      join(migrationsFolder, `${tag}.sql`),
+      join(folder, `${tag}.sql`)
+    );
+  }
+  return folder;
+});
+
+const migrateFrom = (folder: string) =>
+  Effect.flatMap(LedgerDatabase, (db) =>
+    Effect.promise(() =>
+      migrate(db, { migrationsFolder: folder, ...migrationsTable })
+    )
+  );
+
+const evidenceTriggers = rows<{ name: string }>(
+  sql`select tgname as name from pg_trigger where tgrelid = 'ledger.link_log'::regclass and not tgisinternal`
+).pipe(Effect.map((found) => found.map(({ name }) => name)));
 
 it.layer(TestLedger)("ledger journal", (test) => {
   test.effect("creates every ledger table and leaves public to accounts", () =>
@@ -94,7 +151,7 @@ it.layer(TestLedger)("ledger journal", (test) => {
       const before = yield* journalSize;
       yield* migrateLedger;
       expect(yield* journalSize).toBe(before);
-      expect(before).toBe(4);
+      expect(before).toBe(JOURNAL_SIZE);
     })
   );
 
@@ -170,8 +227,54 @@ it.layer(TestLedger)("ledger journal", (test) => {
     })
   );
 
+  test.effect(
+    "link evidence names only events stored in its organization",
+    () =>
+      Effect.gen(function* () {
+        yield* seedEvent("org_1");
+        yield* seedEvent("org_2");
+        yield* execute(linkWithEvidence([{ eventId: EVENT }]));
+        expect(
+          yield* refusal(linkWithEvidence([{ eventId: FABRICATED }]))
+        ).toBe("23503");
+        expect(
+          yield* refusal(
+            linkWithEvidence([{ eventId: EVENT }, { eventId: FABRICATED }])
+          )
+        ).toBe("23503");
+        expect(
+          yield* refusal(linkWithEvidence([{ eventId: EVENT }], "org_3"))
+        ).toBe("23503");
+        expect(
+          yield* refusal(
+            sql`update ledger.link_log set org_id = 'org_3' where org_id = 'org_1'`
+          )
+        ).toBe("23503");
+        expect(
+          yield* refusal(
+            sql`delete from ledger.events where org_id = 'org_1' and id = ${EVENT}`
+          )
+        ).toBe("23503");
+        expect(
+          yield* refusal((db) =>
+            db.transaction(
+              (tx) =>
+                tx.execute(
+                  sql`delete from ledger.events where org_id = 'org_2' and id = ${EVENT}`
+                ),
+              { isolationLevel: "repeatable read" }
+            )
+          )
+        ).toBe("40001");
+        yield* execute(
+          sql`delete from ledger.events where org_id = 'org_2' and id = ${EVENT}`
+        );
+      })
+  );
+
   test.effect("link evidence holds references, never quote text", () =>
     Effect.gen(function* () {
+      yield* seedEvent("org_1");
       yield* execute(
         linkWithEvidence([
           { eventId: EVENT, field: "text", span: { start: 0, end: 5 } },
@@ -235,7 +338,28 @@ it.layer(TestLedger)("ledger journal", (test) => {
       yield* execute(sql`drop table drizzle.__ledger_migrations`);
       yield* migrateLedger;
       expect(yield* tablesIn("ledger")).toEqual(TABLES);
+      expect(yield* journalSize).toBe(JOURNAL_SIZE);
+    })
+  );
+
+  test.effect("upgrades a ledger migrated through 0003_verification", () =>
+    Effect.gen(function* () {
+      yield* execute(sql`drop schema ledger cascade`);
+      yield* execute(sql`drop table drizzle.__ledger_migrations`);
+      yield* migrateFrom(yield* throughVerification);
       expect(yield* journalSize).toBe(4);
+      expect(yield* evidenceTriggers).toEqual([]);
+      yield* execute(linkWithEvidence([{ eventId: FABRICATED }]));
+      yield* migrateLedger;
+      expect(yield* journalSize).toBe(JOURNAL_SIZE);
+      expect(yield* evidenceTriggers).toEqual(["link_log_evidence_event_fk"]);
+      expect(yield* refusal(linkWithEvidence([{ eventId: FABRICATED }]))).toBe(
+        "23503"
+      );
+      const kept = yield* rows<{ count: number }>(
+        sql`select count(*)::int as count from ledger.link_log`
+      );
+      expect(kept).toEqual([{ count: 1 }]);
     })
   );
 });

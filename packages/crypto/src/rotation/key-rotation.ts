@@ -2,7 +2,7 @@ import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import type { KeyDestroyed, KeyUnavailable } from "../errors";
 import { DataKeyId } from "../keys/data-keys/data-key-id";
 import { Keyring } from "../keys/keyring";
-import { KeyScope } from "../scopes/scope";
+import { isLedgerScope, KeyScope } from "../scopes/scope";
 import type { ScopeKeys } from "../scopes/scope-keys";
 import { holdsScope, type SealedRegistry } from "../sealing/sealed-registry";
 import type { AnySealedTable } from "../sealing/sealed-table";
@@ -116,9 +116,11 @@ export const KeyRotationLive = (registry: SealedRegistry) =>
             now,
             resealed,
             referenced: resealed === 0 && (yield* referenced(ticket)),
-            retained: registry.blobs.some((blob) =>
-              holdsScope(blob.scope, ticket.scope)
-            ),
+            retained:
+              isLedgerScope(ticket.scope) ||
+              registry.blobs.some((blob) =>
+                holdsScope(blob.scope, ticket.scope)
+              ),
           });
           if (plan._tag === "Report") {
             return plan.step;

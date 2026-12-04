@@ -1,0 +1,153 @@
+import { sql } from "drizzle-orm";
+import { Effect, Schema } from "effect";
+import { MAX_WORK_EVENTS } from "../schema/work-get";
+import { EventRow, eventColumns, Instant, Nullable } from "./event-columns";
+import type { LedgerDb } from "./ledger-db";
+import { textArray } from "./pg-array";
+import { select, selectOne } from "./store-call";
+import {
+  liveAt,
+  visible,
+  visibleAnchor,
+  visibleRef,
+  visibleSubject,
+} from "./visible";
+
+export interface WorkScope {
+  readonly asOfSeq: number;
+  readonly orgId: string;
+}
+
+const Text = Schema.String;
+const Confidence = Nullable(Schema.Number);
+
+const WorkRow = Schema.Struct({
+  id: Text,
+  state: Text,
+  anchor: Nullable(Text),
+  merged_into: Nullable(Text),
+  opened_at: Instant,
+  last_at: Instant,
+});
+
+const MemberRow = Schema.Struct({
+  subject: Text,
+  kind: Text,
+  via: Nullable(Text),
+  confidence: Confidence,
+});
+
+const LinkRow = Schema.Struct({
+  from: Text,
+  to: Text,
+  rel: Text,
+  tier: Text,
+  basis: Text,
+  confidence: Confidence,
+});
+
+const WorkEventRow = Schema.Struct({
+  ...EventRow.fields,
+  total: Schema.Number,
+});
+
+const PendingRow = Schema.Struct({ pending: Schema.Number });
+
+const MAX_MERGE_HOPS = 16;
+
+const workOfSubject = ({ orgId, asOfSeq }: WorkScope, subject: string) =>
+  sql`select m.work_id from ledger.work_members m
+    where m.org_id = ${orgId} and m.subject = ${subject} and m.kind = 'part_of' and ${liveAt("m", asOfSeq)}
+      and ${visibleSubject(orgId, asOfSeq, sql`m.subject`)}`;
+
+const workOfRef = (scope: WorkScope, ref: string) => {
+  if (ref.startsWith("wrk_")) {
+    return sql`with recursive chain as (
+        select w.id, w.merged_into, 0 as hops from ledger.work_items w where w.org_id = ${scope.orgId} and w.id = ${ref}
+        union all
+        select w.id, w.merged_into, c.hops + 1 from ledger.work_items w
+        join chain c on w.org_id = ${scope.orgId} and w.id = c.merged_into where c.hops < ${MAX_MERGE_HOPS}
+      ) select id as work_id from chain where merged_into is null`;
+  }
+  if (ref.startsWith("evt_")) {
+    return sql`select m.work_id from ledger.events e
+      join ledger.work_members m on m.org_id = e.org_id and m.subject = e.subject and m.kind = 'part_of' and ${liveAt("m", scope.asOfSeq)}
+      where e.id = ${ref} and ${visible(scope.orgId, scope.asOfSeq)}`;
+  }
+  return workOfSubject(scope, ref);
+};
+
+export const findWork = (db: LedgerDb, scope: WorkScope, ref: string) =>
+  selectOne(
+    db,
+    WorkRow,
+    sql`
+    select w.id, w.state, ${visibleAnchor(scope.orgId, scope.asOfSeq, sql`w.anchor`)} as anchor, w.merged_into, w.opened_at, w.last_at
+    from ledger.work_items w
+    where w.org_id = ${scope.orgId} and w.id in (${workOfRef(scope, ref)})
+      and exists (
+        select 1 from ledger.work_members m
+        where m.org_id = w.org_id and m.work_id = w.id and ${liveAt("m", scope.asOfSeq)}
+          and ${visibleSubject(scope.orgId, scope.asOfSeq, sql`m.subject`)})`
+  );
+
+export const workMembers = (db: LedgerDb, scope: WorkScope, workId: string) =>
+  select(
+    db,
+    MemberRow,
+    sql`
+    select m.subject, m.kind, encode(m.via_key, 'hex') as via, m.confidence
+    from ledger.work_members m
+    where m.org_id = ${scope.orgId} and m.work_id = ${workId} and ${liveAt("m", scope.asOfSeq)}
+      and ${visibleSubject(scope.orgId, scope.asOfSeq, sql`m.subject`)}
+    order by m.subject, m.kind`
+  );
+
+export const workEvents = (
+  db: LedgerDb,
+  scope: WorkScope,
+  subjects: readonly string[]
+) => {
+  const { orgId, asOfSeq } = scope;
+  return select(
+    db,
+    WorkEventRow,
+    sql`
+    select ${eventColumns(orgId, asOfSeq)}, count(*) over ()::int as total from ledger.events e
+    where e.subject = any(${textArray(subjects)}) and ${visible(orgId, asOfSeq)}
+    order by e.occurred_at, e.id limit ${MAX_WORK_EVENTS}`
+  ).pipe(Effect.map((rows) => ({ rows, total: rows[0]?.total ?? 0 })));
+};
+
+export const workLinks = (
+  db: LedgerDb,
+  scope: WorkScope,
+  subjects: readonly string[]
+) => {
+  const { orgId, asOfSeq } = scope;
+  return select(
+    db,
+    LinkRow,
+    sql`
+    select g.from_ref as from, g.to_ref as to, g.rel, g.tier, g.basis, g.confidence
+    from ledger.edges g
+    where g.org_id = ${orgId} and ${liveAt("g", asOfSeq)} and g.tier <> 'rejected'
+      and (g.from_ref = any(${textArray(subjects)}) or exists (
+        select 1 from ledger.events e where e.id = g.from_ref and e.subject = any(${textArray(subjects)}) and ${visible(orgId, asOfSeq)}))
+      and ${visibleRef(orgId, asOfSeq, sql`g.to_ref`)}
+    order by g.seq, g.key`
+  );
+};
+
+export const pendingJudgements = (
+  db: LedgerDb,
+  scope: WorkScope,
+  subjects: readonly string[]
+) =>
+  select(
+    db,
+    PendingRow,
+    sql`
+    select count(*)::int as pending from ledger.link_jobs j
+    where j.org_id = ${scope.orgId} and j.root = any(${textArray(subjects)}) and j.state in ('pending', 'leased')`
+  ).pipe(Effect.map((rows) => rows[0]?.pending ?? 0));

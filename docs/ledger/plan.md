@@ -380,7 +380,7 @@ erDiagram
 
 | Table | Key and indexes | Notes |
 |---|---|---|
-| `events` | `(org, logical_id, version_hash)` unique; `seq` from `ledger.seq`; B-trees `(org, actor, occurred_at)`, `(org, type text_pattern_ops, occurred_at)`, `(org, occurred_at, id)`; GIN on `search_terms` | One sealed `bytea` body (title, text, url, data) under the event's `ledger:<source>` or `ledger:<source>:<target>` scope; `search_terms` holds blind token hashes |
+| `events` | `(org, logical_id, version_hash)` unique; `seq` from `ledger.seq`; B-trees `(org, actor, occurred_at)`, `(org, type text_pattern_ops, occurred_at)`, `(org, occurred_at, id)`; GIN on `search_terms` | One sealed `bytea` body (title, text, url, data) under the event's `ledger:<orgId>:<source>` or `ledger:<orgId>:<source>:<target>` scope; `search_terms` holds blind token hashes |
 | `link_log` | PK `(org, seq)`, with no other unique index: the writer skips a row equal to the key's latest (invariant 2); `(org, key, seq desc)` | `key` is 16 bytes of sha256 over `(from, to, rel)`, shared with the linker |
 | `edges` | PK `(org, key, seq)`; unique current `(org, key) where until_seq is null`; `(org, from_ref)` and `(org, to_ref)` where current | Replaces `refs`. `rel_class`, `tier`, `confidence`, `origin` (`envelope` or `log`) |
 | `work_items` | PK `(org, id)` | `state` is `open`, `closed` or `merged`; also `anchor`, `merged_into`, `opened_at`, `last_at`, `seq` |
@@ -455,7 +455,7 @@ When partitioning comes, dedupe moves to an unpartitioned `ledger.dedupe` table 
 
 ### 7.6 Forgetting
 
-Each source's rows, including evidence quotes, are sealed under a `ledger:<sourceId>` key scope, so removing a source crypto-shreds its events, backups included. A source with targets seals each one under a child scope, `ledger:<sourceId>:<target>`, so one Slack channel can be shredded alone. `KeyScope` (today `chat|mail|org`) gains `ledger:` in the core phase, and the ledger's KMS grant comes with its service in phase 9. Forgetting a person hard-deletes their `identity_log` and `identities` rows and wipes their sealed fields. Link rows hold no names.
+Each source's rows, including evidence quotes, are sealed under a `ledger:<orgId>:<sourceId>` key scope, so removing a source crypto-shreds its events, backups included. A source with targets seals each one under a child scope, `ledger:<orgId>:<sourceId>:<target>`, so one Slack channel can be shredded alone, and two orgs sharing a source id never share a key. Workspace key rotation keeps retired `ledger:` keys rather than destroying them, so the only way a ledger key is destroyed is erasure, after its tombstone commits. `KeyScope` (today `chat|mail|org`) gains `ledger:` in the core phase, and the ledger's KMS grant comes with its service in phase 9. Forgetting a person hard-deletes their `identity_log` and `identities` rows and wipes their sealed fields. Link rows hold no names.
 
 ## 8. Intake
 

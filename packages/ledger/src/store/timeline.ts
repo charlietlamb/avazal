@@ -1,0 +1,74 @@
+import { DateTime, Effect, Option, Schema } from "effect";
+import type { TimelineGroup, TimelineQuery } from "../schema/timeline-get";
+import { WorkItem } from "../schema/work";
+import type { Position } from "./cursor";
+import { openEvent } from "./event-reader";
+import type { LedgerDb } from "./ledger-db";
+import { type GroupRow, timelineGroups } from "./timeline-repository";
+
+const decodeWork = Schema.decodeUnknown(WorkItem);
+
+const workOf = (row: GroupRow) =>
+  decodeWork({
+    id: row.work_id,
+    state: row.work_state,
+    anchor: row.work_anchor,
+    mergedInto: row.work_merged_into,
+    openedAt: row.work_opened_at?.toISOString(),
+    lastAt: row.work_last_at?.toISOString(),
+  }).pipe(Effect.orDie);
+
+const groupOf = (row: GroupRow) =>
+  Effect.flatMap(openEvent(row, "concise"), (opened) =>
+    Option.match(opened, {
+      onNone: () => Effect.succeedNone,
+      onSome: ({ event }) =>
+        row.work_id === undefined
+          ? Effect.succeed(
+              Option.some<TimelineGroup>({
+                _tag: "subject",
+                subject: event.subject,
+                latest: event,
+              })
+            )
+          : Effect.map(workOf(row), (work) =>
+              Option.some<TimelineGroup>({ _tag: "work", work, latest: event })
+            ),
+    })
+  );
+
+const scopeOf = (orgId: string, asOfSeq: number, q: TimelineQuery) => ({
+  orgId,
+  asOfSeq,
+  person: "person" in q ? q.person : undefined,
+  actor: "actor" in q ? q.actor : undefined,
+  from: q.from && DateTime.toDateUtc(q.from),
+  to: q.to && DateTime.toDateUtc(q.to),
+});
+
+export const makeTimeline =
+  (db: LedgerDb) =>
+  (
+    orgId: string,
+    asOfSeq: number,
+    q: TimelineQuery,
+    position: Position | undefined
+  ) =>
+    Effect.gen(function* () {
+      const rows = yield* timelineGroups(
+        db,
+        scopeOf(orgId, asOfSeq, q),
+        position,
+        q.limit + 1
+      );
+      const page = rows.slice(0, q.limit);
+      const groups = yield* Effect.forEach(page, groupOf);
+      const last = page.at(-1);
+      return {
+        items: groups.flatMap(Option.toArray),
+        next:
+          rows.length > q.limit && last
+            ? { micros: last.occurred_micros, id: last.group_id }
+            : undefined,
+      };
+    });

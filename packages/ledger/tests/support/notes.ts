@@ -1,0 +1,42 @@
+export interface NoteOptions {
+  readonly actor?: string;
+  readonly logicalId?: string;
+  readonly occurredAt?: string;
+  readonly refs?: ReadonlyArray<{ to: string; rel: string }>;
+  readonly subject?: string;
+  readonly target?: string;
+  readonly text?: string;
+  readonly title?: string;
+  readonly type?: string;
+}
+
+export const note = (n: number | string, options: NoteOptions = {}) => ({
+  ...(options.logicalId ? { logicalId: options.logicalId } : {}),
+  ...(options.target ? { target: options.target } : {}),
+  refTier: "asserted" as const,
+  basis: "writer",
+  event: {
+    type: options.type ?? "note.added",
+    subject: options.subject ?? `note:${n}`,
+    title: options.title ?? `note ${n}`,
+    ...(options.text ? { text: options.text } : {}),
+    ...(options.occurredAt ? { occurredAt: options.occurredAt } : {}),
+    ...(options.actor ? { actor: options.actor } : {}),
+    refs: options.refs ?? [],
+  },
+});
+
+export const live = (sourceId: string, items: ReturnType<typeof note>[]) => ({
+  sourceId,
+  mode: "live" as const,
+  items,
+});
+
+export const replay = (sourceId: string, items: ReturnType<typeof note>[]) => ({
+  sourceId,
+  mode: "replay" as const,
+  items,
+});
+
+export const minutesAgo = (minutes: number) =>
+  new Date(Date.now() - minutes * 60_000).toISOString();

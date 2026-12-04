@@ -1,0 +1,41 @@
+import { Context, type Effect, type Stream } from "effect";
+import type {
+  CursorRejected,
+  StoreUnavailable,
+  WorkNotFound,
+} from "../schema/errors";
+import type { SearchQuery, SearchResult } from "../schema/events-search";
+import type { WriteItem } from "../schema/events-write";
+import type { OrganizationId } from "../schema/ids";
+import type { Format, LedgerEvent } from "../schema/ledger-event";
+import type { TimelineQuery, TimelineResult } from "../schema/timeline-get";
+import type { WorkQuery, WorkView } from "../schema/work-get";
+import type { AppendRequest } from "./append-request";
+import type { Viewer } from "./viewer";
+
+export class EventStore extends Context.Tag("@avazal/ledger/EventStore")<
+  EventStore,
+  {
+    readonly append: (
+      orgId: OrganizationId,
+      request: AppendRequest
+    ) => Effect.Effect<readonly WriteItem[], StoreUnavailable>;
+    readonly timeline: (
+      query: TimelineQuery
+    ) => Effect.Effect<
+      TimelineResult,
+      StoreUnavailable | CursorRejected,
+      Viewer
+    >;
+    readonly work: (
+      query: WorkQuery
+    ) => Effect.Effect<WorkView, StoreUnavailable | WorkNotFound, Viewer>;
+    readonly search: (
+      query: SearchQuery
+    ) => Effect.Effect<SearchResult, StoreUnavailable | CursorRejected, Viewer>;
+    readonly tail: (
+      afterSeq: number,
+      format: Format
+    ) => Stream.Stream<LedgerEvent, StoreUnavailable, Viewer>;
+  }
+>() {}
