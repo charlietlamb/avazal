@@ -174,6 +174,8 @@ Files (step 3): `message-stream.tsx`, `stream-divider.tsx`, `jump-to-unread.tsx`
 | Loading history from Slack | A 2px progress track (`alpha-4`, `brand` fill at the backfill percent) then a 36px row `px-6`: 12px ring spinner (`RingSpinner`), 12 / 16 `ink-muted` "Loading history from Slack", `ink-subtle` tabular "38%"; then skeleton rows. |
 | History limit | `HistoryLimitLine` as a 44px rule: `border-subtle` rules both sides, 12px clock `ink-subtle`, 12 / 16 `ink-faint` "Older messages are hidden on Slack's free plan", 12 / 16 medium `ink-muted` "Learn more ↗". |
 
+Keep the visible message anchored when older pages land; don't anchor to the history edge, day separators or unread marker. The [paging model](../../apps/web/src/chat/messages/message-window.ts) fetches older messages in batches of 100. [Preload](../../apps/web/src/components/chat/stream/stream-scroll-position.ts) starts within four viewport heights of the top or 1,200px, whichever is larger; the [history edge](../../apps/web/src/components/chat/stream/lines/history-edge.tsx) shows load/backfill state separately. Mark read once the unread marker has been seen and the reader reaches the bottom, or on explicit Mark as read. Fade the marker without changing its row geometry.
+
 Step 4 (reuse `packages/ui/src/components/feedback/ring-spinner.tsx`).
 
 ## Data
@@ -250,7 +252,7 @@ Keep the outer plan rail, removing the redundant nested rail around details.
 
 Every channel tab has a leading 14px regular-weight Phosphor icon with the existing 6px gap: Messages uses ChatCircle, Files uses Paperclip, Pins uses PushPin, canvases use Note, and lists use ListChecks. Icons inherit the tab foreground and are decorative for screen readers. Keep the existing underline, counts, truncation and horizontal scrolling. The canvas reader/editor boards `2KM1-0` and `2KZ4-0` in [the Files design](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-M-0) reflect this update, using Charlie's Slack screenshot as the reference.
 
-Connected Slack canvases open directly in the inline editor, using approved editor board `2KZ4-0` as the default state. No initial Edit action or separate read gate. Edit/Markdown switches representations; edits still autosave to the local draft and require Publish changes to write to Slack.
+Connected Slack canvases open directly in the inline editor, using approved editor board `2KZ4-0` as the default state. No initial Edit action or separate read gate. Edit/Markdown switches representations; edits autosave locally and write to Slack through [automatic sync](#automatic-slack-sync).
 
 ## Canvas save and sync toolbar · 29 October 2026
 
