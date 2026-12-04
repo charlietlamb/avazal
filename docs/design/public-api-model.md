@@ -1,5 +1,7 @@
 # Public API model
 
+> Workspace doc. The ledger's API is in the [ledger plan](../ledger/plan.md) §7.
+
 The public API and the MCP tools are one surface: every operation is `POST /v1/<concept>.<verb>` and the MCP tool `<concept>_<verb>`. Today that surface has 183 operations in 43 groups, many named after a provider (`linear.*`, `canvases.*`, `lists.*`, `todos.*`, `workspaces.*`, `threads.*`) or a single toggle (`pin`/`unpin`, `react`/`unreact`, `done`/`undone`). This redesign names the surface after Avazal's own concepts. Slack, Gmail, Linear, GitHub, Google Calendar and Google Drive become sources behind them.
 
 Result: **72 operations** in 22 concepts (−111). Run outputs (artifacts) were later folded into `documents`, with `documents.save` replacing `artifacts.create`. Measured from `OpenApi.fromApi(PublicApi)` against `main` at the time of merge, the spec shrinks from 534,388 to 286,541 bytes, and the largest MCP tool (input plus output schema) from 40,697 bytes (`messages_threads`) to 37,611 (`conversations_get`).

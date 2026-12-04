@@ -1,6 +1,6 @@
 # Avazal ledger: plan
 
-The design and the build plan in one doc, 2026-12-04, after an independent end-to-end audit (§15). Docs only: nothing here is built. §1 to §11 are the design, §12 is the phased plan from today to launch, and §13 to §16 hold the launch gates, risks, decisions and the decisions still open. The market is in [`landscape.md`](landscape.md).
+The design and the build plan in one doc, 2026-12-04, after an independent end-to-end audit (§15). Docs only: nothing here is built. §1 to §11 are the design, §12 is the phased plan from today to launch, and §13 to §16 hold the launch gates, risks, decisions and the decisions still open. The market is at the end of §1. Workspace docs that the ledger leans on are linked where they matter. The ledger plan wins wherever the two disagree about the ledger.
 
 ## 1. The goal
 
@@ -12,6 +12,40 @@ So the product is one append-only record of what happened in a company, where ev
 - The API and MCP are the product. The web app is for setup, history and triggers.
 - The ledger is built lean and on its own. The workspace's packages do not leak into it, and the workspace loses no features.
 - A breaking change now beats a design that costs something forever.
+
+### The market, and why it isn't solved yet
+
+As of 2026-12-04, nobody sells this. Every vendor owns one link of the chain, and nobody owns the join between them. Linear owns ticket to deploy, and GitHub owns agent session to PR. Anthropic exposes Claude Code sessions only through [OpenTelemetry](https://code.claude.com/docs/en/monitoring-usage). None of them has a reason to build a neutral timeline across vendors.
+
+- **The hard part is linking, not storage.** Logs and graphs already exist. What's missing is reliable identity (this Slack user is this GitHub login) and reference extraction (LIN-123 in a branch name, a merge sha that matches a deploy sha). Graph vendors infer entities with an LLM, and those entities [drift and duplicate](https://cognilium.ai/blogs/graph-rot-knowledge-graph-quality).
+- **Search is built for documents.** Activity is high-volume, each event is worth little, and it goes stale in hours. Indexed like documents, it gives Glean's usual complaint: old results ranked above current ones.
+- **Tracking individuals is socially toxic,** so the metrics vendors stay at team level.
+- **Platform access is narrowing.** Slack's [Real-time Search API](https://docs.slack.dev/apis/web-api/real-time-search-api/) and [API terms](https://slack.com/terms/api) push AI apps to query Slack live rather than store it.
+
+**Assumptions that are wrong or risky.**
+
+- **"Nobody raves about search" is wrong.** Glean scores [4.7/5 on 338 G2 reviews](https://www.g2.com/products/glean-technologies-glean/reviews). The complaints are about AI answers on stale data, not the category itself.
+- **"Graph versus no graph" is a false contrast.** Events that point at earlier events are graph edges. What we can sell is links from source ids, not links an LLM inferred.
+- **The demo automations already exist.** GitHub tells you when your PR merges, and Linear Releases plus Automations already comment on a ticket when it deploys.
+- **Append-only collides with deletion.** Erasure needs per-source forgetting, and Slack's terms may forbid storing message bodies. §4 and §5 answer both.
+- **The buyer may be the wrong person.** A CEO wants a digest, and digests sell for $29 a month. The engineers who feed the ledger get nothing back, so expect them to resist.
+
+**What it means for us.** We sell receipts, not a brain: every answer is a chain of real events with links to the source, and nothing is inferred. Coding-agent sessions are the hero, because they are the one link no incumbent covers across vendors. We build only triggers that need the chain. Engineers get their own feed first, and people are never scored or ranked. The agent surface stays tiny: in PostHog's [63M MCP calls](https://posthog.com/blog/how-ai-agents-behave), 32% only ran SQL or read the schema. The research recommended storing Slack as pointers. Charlie decided on full text instead (§5).
+
+| Product | What it is | Stores data as | Agent / MCP access | Why it doesn't solve this |
+| --- | --- | --- | --- | --- |
+| [Zapier](https://zapier.com/blog/agent-built-zaps/) | Automation. Agents build "Next Gen Zaps" (public beta, 1 Dec 2026) | None (run history) | [Zapier MCP](https://zapier.com/mcp), 10,000+ apps | A trigger sees one app event. Nothing knows PR #42 came from LIN-12, so "when the ticket deploys" needs glue code |
+| [n8n](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-langchain.mcptrigger) / Pipedream | Developer workflow automation. Pipedream is [now Workday's](https://investor.workday.com/news-and-events/press-releases/news-details/2025/Workday-Signs-Definitive-Agreement-to-Acquire-Pipedream-11-19-2025/default.aspx) | None (execution logs) | MCP server and client nodes | Same gap as Zapier, and you assemble it yourself |
+| [Dust](https://dust.tt/blog/introducing-triggers-your-agents-working-while-you-sleep) | Company agents with schedule and webhook triggers | Index | [MCP server](https://docs.dust.tt/docs/user-documentation/agents/integrations/dust-mcp-server) (knowledge and agents, not connected tools) | Closest to "filter, AI check, act", but it knows documents, not a timeline of who did what |
+| [Glean](https://www.glean.com/blog/introducing-glean-mcp-gateway) | Enterprise search and agents | Index + knowledge graph | Remote MCP server and gateway | Strong at "what does the doc say", weak at "what happened today". Users report stale or wrong answers ([GILD](https://gildhq.com/research/glean-answer-quality-evidence)) |
+| [Atlassian Teamwork Graph](https://www.atlassian.com/blog/company-news/teamwork-graph-team-26) | Graph across Jira, Confluence, Bitbucket and 75+ tools | Graph (150B+ objects) | [Rovo MCP](https://www.atlassian.com/blog/rovo/atlassian-rovo-mcp-ga) (GA Feb 2026), CLI | Built around Atlassian. Linear and GitHub teams with coding agents aren't its customer |
+| [Zep / Graphiti](https://github.com/getzep/graphiti) | Temporal context graph for agent memory | Graph derived from raw "episodes" | MCP server | A framework with no connectors. Facts are LLM-extracted, so they need [provenance machinery](https://www.getzep.com/blog/how-zep-tracks-provenance-in-agent-memory/) to trust |
+| [Unblocked](https://getunblocked.com/) | Context layer for coding agents | Graph | MCP, CLI, API | Answers "why is the code like this", not "what's happening now". No triggers |
+| [Swarmia](https://www.swarmia.com/product/mcp/) / [LinearB](https://linearb.io/resources/mcp-server) / [Jellyfish](https://github.com/Jellyfish-AI/jellyfish-mcp) | Engineering metrics | Metrics store over PRs and issues | MCP on all three | Aggregates (cycle time, DORA, AI cost per PR) at team level. No Slack, no per-event triggers |
+| [Linear](https://linear.app/changelog) | Issue tracker becoming the work hub: [Pulse](https://linear.app/docs/pulse), [Releases](https://linear.app/changelog/2026-04-30-releases), Automations | Own database | [Linear MCP](https://linear.app/docs/mcp) | **Biggest overlap.** Releases marks issues deployed from CI. Automations fire from [Slack, GitHub](https://linear.app/changelog/2026-10-22-slack-and-github-loops) and webhooks. It only sees work that touches Linear |
+| [GitHub Agent HQ](https://github.blog/news-insights/company-news/pick-your-agent-use-claude-and-codex-on-agent-hq/) | One place for Copilot, Claude and Codex sessions | GitHub's own records | GitHub MCP | Owns agent session → PR, but only for sessions started on GitHub. No Slack, Linear or infra |
+| [RudderStack](https://www.rudderstack.com/docs/ai-features/rudderstack-mcp/) / [PostHog](https://posthog.com/docs/settings/activity-logs) | Segment-style event pipelines and activity logs | Event log | MCP on both | Right storage, wrong events: customers' clicks, not employees' work. No person or ticket chains |
+| [Eodly, DailyBot, Steady](https://eodly.io/blog/ai-daily-status-report-tools), [Maito](https://maito.app/workflows/weekly-engineering-digest), [eng-pulse](https://github.com/rishithakkar/eng-pulse) | AI "what did my team do" digests | None (query the APIs again on every run) | Mostly Slack or email output. eng-pulse is a Claude plugin | Closest to the CEO use case and cheap (Eodly costs $29 a month). They summarise APIs, so they have no history, no chains and no triggers |
 
 ## 2. The centre
 
@@ -130,7 +164,7 @@ Postgres gives exact dedupe in the append transaction, which triggers need, and 
 
 **Limits.** 1 MB per delivery, 64 KB of `data`, JSON depth 32, 50 refs per event and 100 events per call. Each org gets 20 events a second with bursts to 500, plus a daily cap and a storage quota by plan (413 or 429 with `Retry-After`).
 
-**Slack comes from the workspace,** which owns the Slack app. It writes with a service credential, under a positive eligibility rule. A message is sent only if `conversations.info` confirms a public channel (`is_channel`, not `is_private`, not `is_ext_shared`) of the installed team, and the org admin has turned the Slack writer on in ledger Settings. Once it is on, full message text is stored by default, as decided. Whether the writer starts off or on for a new org is an open decision for Charlie (§16). Slack Connect and shared channels stay out, as do DMs and private channels. This supersedes the pointer-only recommendation in the landscape doc. The deletion contract has four parts: an edit appends `slack.message.edited`, a delete wipes the original's sealed fields, a channel turning private wipes the channel's events, and an uninstall destroys the source key. Model calls see Slack text only inside that org's own fit checks and agent runs.
+**Slack comes from the workspace,** which owns the Slack app. It writes with a service credential, under a positive eligibility rule. A message is sent only if `conversations.info` confirms a public channel (`is_channel`, not `is_private`, not `is_ext_shared`) of the installed team, and the org admin has turned the Slack writer on in ledger Settings. Once it is on, full message text is stored by default, as decided. Whether the writer starts off or on for a new org is an open decision for Charlie (§16). Slack Connect and shared channels stay out, as do DMs and private channels. This supersedes the pointer-only recommendation in the market research (§1). The deletion contract has four parts: an edit appends `slack.message.edited`, a delete wipes the original's sealed fields, a channel turning private wipes the channel's events, and an uninstall destroys the source key. Model calls see Slack text only inside that org's own fit checks and agent runs.
 
 **Egress.** Refs never cause a fetch. Webhook actions go only to `https` URLs that resolve to public addresses, re-checked at connect time, with no redirects followed. They leave through the ledger service's own network path.
 
@@ -172,7 +206,7 @@ Postgres gives exact dedupe in the append transaction, which triggers need, and 
 
 "What's Charlie working on today?" is `people`, then `timeline`. "Has that shipped?" is `chain`. Tools return events, never rankings of people.
 
-**Shape.** RPC-style `POST` with JSON, as today. Lists return `{ items, nextCursor }`, 25 by default and 100 at most. Errors carry a `hint` that names the fix. Versioning waits for the first breaking change.
+**Shape.** RPC-style `POST` with JSON, as in the Workspace API today ([`public-api-model.md`](../design/public-api-model.md)). Lists return `{ items, nextCursor }`, 25 by default and 100 at most. Errors carry a `hint` that names the fix. Versioning waits for the first breaking change.
 
 **Cursors.** A history cursor encodes `(occurred_at, id)` and an `asOfSeq` watermark from the first page, so a page set is a snapshot. The live log sends its last `seq`, the server replays everything after it, then switches to `LISTEN`, so a dropped notification costs nothing.
 
@@ -202,6 +236,14 @@ Today's trigger runtime is `packages/ambient` (102 source files) plus the run wa
 
 **Stays in the Workspace,** because it is bound to chat or Slack: message matching and Slack list items (`domain/triggers/match.ts:113`, `facts.ts:10-42`, `item-match.ts:80`), thread admission and key sharing (`admit.ts:64`), posting to threads and chat drafts (`routes.ts`, `services/dispatch/trigger-routes.ts:133`), billing limits and `startForTrigger` (`services/dispatch/trigger-runs.ts:115`), notices, labels, the assistant home, and the stores over the Workspace `trigger` table (`repositories/trigger-store.ts:83`).
 
+**Rules that move with the runtime.** These hold in the Workspace today, and the ledger keeps them.
+
+- **Schedules** ([`triggers-v2.md`](../plans/triggers-v2.md) "Scheduling"). The slot is the identity, so `triggerId:slotMillis` is the job's dedupe id and a re-send starts nothing new. Due rows are claimed with `for update skip locked` and a 2-minute lease, sent, then advanced with compare-and-set, so an edit made meanwhile wins. A slot more than 15 minutes late is skipped, so a restart never fires a burst. Fires spread over the minute by `hash(triggerId) % 60` seconds. Times come from the owner's zone, falling back to UTC. A local time that doesn't exist fires once, shifted forward, and one that happens twice fires once, at the first.
+- **Overlap.** A scheduled fire is refused while the same trigger has an unfinished run younger than 6 hours, so a stuck run can't block it for ever.
+- **Admission.** The trigger is read again at fire time. An event from before the trigger was enabled is refused, and so is a repository that has left the installation.
+- **GitHub dedupe** ([`triggers-slack-github.md`](../plans/triggers-slack-github.md)). The delivery GUID makes a redelivery a no-op. Event keys such as `pr:{repo}:{n}:merged:{merge_commit_sha}` collapse two webhooks for one merge into one fire. Inline review comments are ignored, and checks use `check_suite`, so one push fires once. Events from our own GitHub App are dropped before matching. A later event on a PR with a running run is forwarded to that run instead of starting another.
+- **Pause.** A broken key, the daily cap or running out of credits pauses the trigger and tells the owner once per pause. A failed run doesn't pause it.
+
 **Added on the ledger side:** firing on a transition and the origin filter, because chains and envelope origins exist only in the ledger. The ledger implements the ports over `ledger.fires`, `ledger.runs` and `ledger.budgets`.
 
 **Today's Workspace triggers become ledger triggers,** with Slack as their source and the agent action replying in Slack, one kind at a time after launch, each deleting its Workspace path (phase 11). The Slack app then keeps only posting, interactivity, its writer and its ports. Running them through Workspace ports would keep the Slack app as involved as today.
@@ -225,7 +267,8 @@ Today's trigger runtime is `packages/ambient` (102 source files) plus the run wa
 - **Shared.** Users, sessions, organisations, members and linked accounts stay in today's tables. A new `@avazal/accounts` package builds the Better Auth core, and both servers use it. The workspace adds its connection plugins on top.
 - **OAuth isolation (the B1 fix).** The ledger's Better Auth instance maps the OAuth provider's models to its own tables through the plugin's `schema` option: `ledger.oauth_client`, `ledger.oauth_access_token`, `ledger.oauth_refresh_token` and `ledger.oauth_consent`. Each issuer has exactly one valid audience and requires `resource`. Exchange, refresh, use and revocation read only their own issuer's tables, so a workspace client, code or token is unknown to the ledger. Codes sit in the shared `verification` table, but redeeming one needs its client.
 - **Why.** Better Auth 1.6.33 doesn't persist the requested resource on opaque tokens, so alternatives mean patching it. Separate tables are configuration, proven in phase 0.
-- **Legacy tokens.** The workspace keeps today's tables, so existing tokens stay workspace-only. During its move it tags each opaque token with a resource digest under the token hash, so `/v1` and `/mcp` refuse a foreign audience (PR 1.1).
+- **Legacy tokens.** The workspace keeps today's tables, so existing tokens stay workspace-only. During its move it tags each opaque token with a resource digest under the token hash, so `/v1` and `/mcp` refuse a foreign audience (PR 1.1). `/v1` and `/mcp` are separate RFC 8707 resources today ([`agent-access.md`](../plans/agent-access.md)), and the tag keeps them apart.
+- **Same provider rules as the Workspace** ([`mcp-oauth.md`](../design/mcp-oauth.md)). Codes last 10 minutes and are single-use. Access tokens are opaque, last an hour, are stored as SHA-256 hashes and are checked on every call, so revoking one takes effect at once. Refresh tokens last 30 days and rotate, and reusing one revokes the family. Dynamic client registration is open and makes public clients only. PKCE is S256 and required. Redirect URIs match exactly, except that a loopback URI may change port. Consent is stored per client, person and organization. It starts at read-only within what the client asked for, and asking for more shows the screen again. Every call looks up the member, so someone who has left gets `401`. Clients revoke their own tokens at `/oauth2/revoke`, but Better Auth's client and consent management endpoints stay disabled. The ledger instance must disable them too, or its client and consent tables become writable. Agents only ever hold Avazal tokens, and provider tokens are never passed through. Client ID Metadata Documents wait for Better Auth 1.7, as a separate upgrade.
 - **Discovery.** The ledger issuer is `https://www.avazal.com/api/auth`. Its metadata lives at the path-qualified `https://www.avazal.com/.well-known/oauth-authorization-server/api/auth` (RFC 8414), and protected-resource metadata at `https://api.avazal.com/.well-known/oauth-protected-resource/mcp`. Both name the exact issuer, read from config, never from the forwarded host.
 - **Cookies.** Host-only on each web host, as Better Auth [advises](https://better-auth.com/docs/concepts/cookies) when a subdomain (Mintlify's `docs`) is less trusted.
 - **Keys.** Ledger API keys (`avl_`) and run credentials (`avr_`) live hashed in `ledger.keys`, not in Better Auth's `apikey` table. Workspace `avz_` keys are unchanged. Neither server accepts the other's keys.
@@ -325,7 +368,7 @@ B's cost: two Better Auth issuers on shared tables (phase 0), four app renames, 
 | `work.avazal.com` | Workspace web app. Workspace issuer at `/api/auth` |
 | `api.work.avazal.com` | Workspace API, its narrow MCP, and `/webhooks/{slack,github,linear,google}/…`, with unchanged paths |
 
-**Two MCPs.** The ledger MCP on `api.avazal.com` is the public one, with the six tools in §7. The Workspace MCP stays on `api.work.avazal.com` and stays narrow: Workspace operations only (messages, Todo, and its own triggers until they move), and no ledger tools. Neither server lists the other's tools.
+**Two MCPs.** The ledger MCP on `api.avazal.com` is the public one, with the six tools in §7. The Workspace MCP stays on `api.work.avazal.com` and stays narrow: Workspace operations only (messages, Todo, and its own triggers until they move), and no ledger tools. Its 17 tools and their 40 KB list budget are in [`mcp-tools.md`](../design/mcp-tools.md). Neither server lists the other's tools.
 
 ### Boundary
 
@@ -526,7 +569,7 @@ Rollback: delete the records and unlink the domains. Nothing uses them until ste
 | 4.1 | `packages/ledger/src/intake/schemes/*` | Standard Webhooks and `github` verifiers over raw bytes, constant time, freshness and replay rules, two-secret rotation |
 | 4.2 | `packages/ledger/src/intake/*` | `events.write` (synchronous, per-event results). Raw door: verify, insert delivery, `202`. Map job with leased claims. Limits and atomic source quotas |
 | 4.3 | `packages/ledger/src/sources/*` | The `SourceAdapter` port and its `Config` registry keyed by source `kind`. `generic`: JSON-path mapping, 100-event expansion with keys `<delivery id>:<n>`, re-normalisation as `replayed` |
-| 4.4 | `packages/ledger/src/sources/github/*` | The `github` adapter over the reader and matcher from 2f, with `verified` refs for PRs, merges and commits |
+| 4.4 | `packages/ledger/src/sources/github/*` | The `github` adapter over the reader and matcher from 2f, with `verified` refs for PRs, merges and commits. Its dedupe keys are the GitHub rules in §8 |
 | 4.5 | `packages/ledger/src/sweeper/*` | The ledger's implementation of the 2f backlog ports over deliveries and match rows. DLQ replay tool with triggers off by default |
 | 4.6 | `apps/workspace-server`, `packages/chat-sync` writer | The `slack` adapter, v1: the Workspace's ledger writer with a service credential, positive Slack eligibility, the deletion contract, agent runs, and a 30-day backfill marked `backfill` |
 

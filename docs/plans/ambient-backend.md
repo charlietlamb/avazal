@@ -1,5 +1,7 @@
 # Ambient backend
 
+> Workspace doc. Ledger agent runs are in the [ledger plan](../ledger/plan.md) §8 "The agent action".
+
 Status: in progress, 2026-11-22. Built: the run contract (PR 2), classification (PR 3), the brain and effects (PR 7) and triggers T1 to T5a; the rest is proposed. This replaces the first version of this plan (PR #549). It covers one generic contract for when a person explicitly hands something to an agent, how the agent reports back and asks people, how we show what it did, where keys live, and the PR plan. Ambient itself (classification and the company brain's links, [`ambient.md`](ambient.md)) never starts a run. A run begins with a person's click or mention, or with a trigger a person wrote and switched on ([`triggers.md`](triggers.md)), which starts an ordinary run through the same contract. Product rationale, taxonomy, restraint rules and rollout gates stay in `ambient.md`.
 
 ## Decisions
