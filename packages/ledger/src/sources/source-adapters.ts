@@ -1,8 +1,9 @@
-import { Context, Layer, Schema } from "effect";
+import { Context, Layer, Option, Schema } from "effect";
 import { genericAdapter } from "./generic/generic-adapter";
+import { githubAdapter } from "./github/github-adapter";
 import type { SourceAdapterShape } from "./source-adapter";
 
-export const SourceKind = Schema.Literal("generic");
+export const SourceKind = Schema.Literal("generic", "github");
 export type SourceKind = typeof SourceKind.Type;
 
 export class SourceAdapters extends Context.Tag(
@@ -11,4 +12,5 @@ export class SourceAdapters extends Context.Tag(
 
 export const SourceAdaptersLive = Layer.succeed(SourceAdapters, {
   generic: genericAdapter,
+  github: githubAdapter(Option.none()),
 });

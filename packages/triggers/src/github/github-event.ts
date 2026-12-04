@@ -77,7 +77,7 @@ const flagsOf = ({ draft, head, base }: Pull): Flags => ({
   external: head.repo === null || head.repo.id !== base.repo.id,
 });
 
-const isOwn = ({ ownLogin }: Origin, login: string) =>
+export const isOwn = ({ ownLogin }: Origin, login: string) =>
   Option.exists(ownLogin, (own) => own === login);
 
 const eventOf = (

@@ -1,0 +1,239 @@
+import { describe, expect, test } from "bun:test";
+import { DateTime, Effect, Either, Option } from "effect";
+import { SourceId } from "../../../src/schema/ids";
+import { githubAdapter } from "../../../src/sources/github/github-adapter";
+import checkSuite from "./fixtures/check_suite.completed.json";
+import deployment from "./fixtures/deployment.created.json";
+import deploymentStatus from "./fixtures/deployment_status.success.json";
+import comment from "./fixtures/issue_comment.created.json";
+import issue from "./fixtures/issues.opened.json";
+import botPull from "./fixtures/pull_request.bot.json";
+import closed from "./fixtures/pull_request.closed.json";
+import edited from "./fixtures/pull_request.edited.json";
+import merged from "./fixtures/pull_request.merged.json";
+import opened from "./fixtures/pull_request.opened.json";
+import reopened from "./fixtures/pull_request.reopened.json";
+import review from "./fixtures/pull_request_review.approved.json";
+import push from "./fixtures/push.json";
+
+const map = (name: string, body: unknown, ownLogin?: string) =>
+  Effect.runSync(
+    Effect.either(
+      githubAdapter(Option.fromNullable(ownLogin)).map(
+        {
+          body,
+          deliveryId: "dlv_1",
+          headers: {
+            "x-github-event": name,
+            "x-github-delivery": "5f0c9f0e-6a64-4a7f-9d2b-0b8f2f7a1c11",
+          },
+          receivedAt: DateTime.unsafeMake(Date.UTC(2026, 11, 4)),
+          sourceId: SourceId.make("src_github"),
+        },
+        { mapping: undefined }
+      )
+    )
+  );
+
+const mapped = (name: string, body: unknown, ownLogin?: string) =>
+  Either.getOrThrow(map(name, body, ownLogin));
+
+const at = (draft: { event: { occurredAt?: DateTime.Utc } }) =>
+  Option.fromNullable(draft.event.occurredAt).pipe(
+    Option.map(DateTime.formatIso),
+    Option.getOrUndefined
+  );
+
+const only = (name: string, body: unknown) => {
+  const [first, ...rest] = mapped(name, body);
+  expect(rest).toEqual([]);
+  if (first === undefined) {
+    throw new Error("expected one mapped event");
+  }
+  return first;
+};
+
+describe("github adapter", () => {
+  test("a pull request opened is keyed pr:{repo}:{n}:opened and keeps the context the linker reads", () => {
+    const result = only("pull_request", opened);
+    expect(result.eventKey).toBe("pr:acme/shop:12:opened");
+    expect(result.refTier).toBe("verified");
+    expect(result.event).toMatchObject({
+      type: "github.pull_request.opened",
+      subject: "github:acme/shop/pull/12",
+      actor: "github:user:ada",
+      title: "Fix checkout totals",
+      text: "Rounds the cart total once.",
+      data: {
+        repo: "acme/shop",
+        number: 12,
+        state: "open",
+        headRef: "ada/fix-totals",
+        headSha: "aaa1111",
+        base: "main",
+        author: "ada",
+        labels: ["bug"],
+        requestedReviewers: ["grace"],
+        commits: 2,
+        changedFiles: 3,
+      },
+    });
+    expect(at(result)).toBe("2026-12-01T09:00:00.000Z");
+    expect(result.event.refs).toEqual([]);
+  });
+
+  test("a merge is keyed pr:{repo}:{n}:merged:{merge_commit_sha} and the merge commit is a verified merged_as edge", () => {
+    const result = only("pull_request", merged);
+    expect(result.eventKey).toBe("pr:acme/shop:12:merged:bbb2222");
+    expect(result.refTier).toBe("verified");
+    expect(result.event).toMatchObject({
+      type: "github.pull_request.merged",
+      actor: "github:user:grace",
+      refs: [{ to: "github:acme/shop/commit/bbb2222", rel: "merged_as" }],
+      data: { state: "merged", mergeCommitSha: "bbb2222" },
+    });
+    expect(at(result)).toBe("2026-12-02T10:00:00.000Z");
+    expect(result.event).toMatchObject({});
+  });
+
+  test("a close without a merge, an edit and a reopen each get their own key", () => {
+    expect(only("pull_request", closed).eventKey).toBe(
+      "pr:acme/shop:12:closed:2026-12-02T10:00:00Z"
+    );
+    expect(only("pull_request", edited).event).toMatchObject({
+      type: "github.pull_request.edited",
+      title: "Fix checkout total rounding",
+    });
+    expect(only("pull_request", reopened).eventKey).toBe(
+      "pr:acme/shop:12:reopened:2026-12-03T08:00:00Z"
+    );
+  });
+
+  test("a submitted review lands on the pull request with its body and state", () => {
+    const result = only("pull_request_review", review);
+    expect(result.eventKey).toBe("review:acme/shop:12:501");
+    expect(result.event).toMatchObject({
+      type: "github.review.approved",
+      subject: "github:acme/shop/pull/12",
+      text: "Looks right to me",
+      data: { state: "approved", commitSha: "aaa1111" },
+    });
+  });
+
+  test("a comment on a pull request lands on the pull request, and issue comments are not inline review comments", () => {
+    expect(only("issue_comment", comment).event).toMatchObject({
+      type: "github.comment.created",
+      subject: "github:acme/shop/pull/12",
+      text: "Is this also the cause of the 500s?",
+    });
+    expect(mapped("pull_request_review_comment", comment)).toEqual([]);
+  });
+
+  test("an issue opened is keyed issue:{repo}:{n}:opened with its title, body and labels", () => {
+    const result = only("issues", issue);
+    expect(result.eventKey).toBe("issue:acme/shop:40:opened");
+    expect(result.event).toMatchObject({
+      type: "github.issue.opened",
+      subject: "github:acme/shop/issues/40",
+      title: "Totals are off by a cent",
+      text: "Seen on carts over 100 items",
+      data: { labels: ["bug"] },
+    });
+  });
+
+  test("a push maps one event per commit, with message and changed file paths", () => {
+    const events = mapped("push", push);
+    expect(events.map((event) => event.eventKey)).toEqual([
+      "commit:acme/shop:main:bbb2222",
+      "commit:acme/shop:main:ccc3333",
+    ]);
+    expect(events[0]?.event).toMatchObject({
+      type: "github.commit.pushed",
+      subject: "github:acme/shop/commit/bbb2222",
+      title: "Fix checkout totals (#12)",
+      text: "Fix checkout totals (#12)\n\nRound once at the end.",
+      data: {
+        sha: "bbb2222",
+        branch: "main",
+        author: "ada",
+        modified: ["checkout/totals.ts"],
+      },
+    });
+    expect(events[1]?.event).toMatchObject({
+      title: "Add totals test",
+      data: { author: "Ada", added: ["checkout/totals.test.ts"] },
+    });
+  });
+
+  test("a pushed tag or a deleted branch maps to nothing", () => {
+    expect(mapped("push", { ...push, ref: "refs/tags/v1" })).toEqual([]);
+    expect(mapped("push", { ...push, deleted: true })).toEqual([]);
+  });
+
+  test("checks use check_suite, so one push fires once", () => {
+    const result = only("check_suite", checkSuite);
+    expect(result.eventKey).toBe("check_suite:acme/shop:700:completed");
+    expect(result.event).toMatchObject({
+      type: "github.check_suite.completed",
+      data: { sha: "bbb2222", conclusion: "failure", pullRequests: [12] },
+    });
+    expect(
+      mapped("check_suite", { ...checkSuite, action: "requested" })
+    ).toEqual([]);
+  });
+
+  test("a deployment and its statuses ship the deployed sha as verified edges", () => {
+    const created = only("deployment", deployment);
+    const done = only("deployment_status", deploymentStatus);
+    expect(created.eventKey).toBe("deployment:acme/shop:800:created");
+    expect(done.eventKey).toBe("deployment:acme/shop:800:success");
+    expect(done.event).toMatchObject({
+      type: "github.deployment.success",
+      subject: "github:acme/shop/deployments/800",
+      refs: [{ to: "github:acme/shop/commit/bbb2222", rel: "ships" }],
+      data: { sha: "bbb2222", environment: "production", repo: "acme/shop" },
+    });
+    expect(created.event.refs).toEqual(done.event.refs);
+  });
+
+  test("events from our own GitHub App are dropped before mapping", () => {
+    expect(mapped("pull_request", opened, "ada")).toEqual([]);
+    expect(mapped("pull_request", edited, "ada")).toEqual([]);
+    expect(mapped("push", push, "ada")).toEqual([]);
+    expect(mapped("deployment_status", deploymentStatus, "ada")).toEqual([]);
+    expect(mapped("pull_request", merged, "ada")).toHaveLength(1);
+  });
+
+  test("an event the reader and mapper don't know lands nothing", () => {
+    expect(mapped("star", { action: "created" })).toEqual([]);
+    expect(mapped("pull_request", { ...opened, action: "labeled" })).toEqual(
+      []
+    );
+  });
+
+  test("a known event with an unreadable payload fails the mapping", () => {
+    expect(Either.isLeft(map("push", { ref: 1 }))).toBe(true);
+  });
+
+  test("every mapped field records its author: owner, human or agent", () => {
+    const human = only("pull_request", merged).event.data as {
+      provenance: Record<string, string>;
+    };
+    expect(human.provenance).toMatchObject({
+      title: "human",
+      text: "human",
+      "data.labels": "human",
+      "data.headRef": "owner",
+      "data.mergeCommitSha": "owner",
+      "data.repo": "owner",
+      "data.state": "owner",
+    });
+    const bot = only("pull_request", botPull).event.data as {
+      provenance: Record<string, string>;
+    };
+    expect(new Set(Object.values(bot.provenance))).toEqual(new Set(["agent"]));
+    expect(String(only("pull_request", botPull).event.actor)).toBe(
+      "github:bot:dependabot[bot]"
+    );
+  });
+});
