@@ -1,6 +1,6 @@
 {
-  "id": "dd7a4f44-5a24-4d0a-8116-ed06a9f1d791",
-  "prevId": "647ebe95-0a4b-4950-b353-ce83542096b4",
+  "id": "331c523b-1e9d-4ed9-ad4e-b4ef9c212d24",
+  "prevId": "8796be0e-135e-4049-9a99-2081836abb36",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -37,6 +37,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "mapping": {
+          "name": "mapping",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "generation": {
           "name": "generation",
@@ -294,6 +300,12 @@
         },
         "batch_id": {
           "name": "batch_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "replay_of": {
+          "name": "replay_of",
           "type": "text",
           "primaryKey": false,
           "notNull": false

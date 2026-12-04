@@ -1,4 +1,4 @@
-import { Clock, Duration, Effect, Layer, Random } from "effect";
+import { Clock, Duration, Effect, Layer, Option, Random } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { SourceId } from "../../schema/ids";
 import { hashedId } from "../../store/event-version";
@@ -8,6 +8,7 @@ import { SourceQuotaReached } from "../intake-errors";
 import { IntakeLimits } from "../intake-limits";
 import {
   claimDeliveries,
+  deferDelivery,
   finishDelivery,
   readSlots,
   recordOutputs,
@@ -15,6 +16,7 @@ import {
 import { deliveryScope, openPayload, sealPayload } from "./delivery-payload";
 import { insertDelivery } from "./delivery-repository";
 import { IntakeStore } from "./intake-store";
+import { remapSource } from "./remap-repository";
 import { insertSource, locateSource, readSource } from "./source-repository";
 
 const SOURCE_ID_LENGTH = 20;
@@ -133,11 +135,28 @@ export const IntakeStoreLive = Layer.effect(
             Effect.map(
               row.payload === null
                 ? Effect.succeedNone
-                : openPayload(row.org_id, row.id, row.payload),
+                : openPayload(row.org_id, row.replay_of ?? row.id, row.payload),
               (payload) => ({ row, payload, token: lease.token })
             )
           );
         }).pipe(Effect.provide(services), Effect.withSpan("IntakeStore.claim")),
+
+      defer: (claimed, wait) =>
+        forOrg(
+          "defer",
+          claimed.row.org_id
+        )(
+          Effect.flatMap(now, (at) =>
+            storeCall(() =>
+              deferDelivery(
+                db,
+                claimed.row,
+                claimed.token,
+                new Date(at.getTime() + Duration.toMillis(wait))
+              )
+            )
+          ).pipe(Effect.asVoid)
+        ),
 
       finish: (claimed, finished) =>
         forOrg(
@@ -154,6 +173,27 @@ export const IntakeStoreLive = Layer.effect(
           "slots",
           orgId
         )(storeCall(() => readSlots(db, orgId, deliveryId))),
+
+      remap: (orgId, sourceId, mapping) =>
+        forOrg(
+          "remap",
+          orgId
+        )(
+          Effect.gen(function* () {
+            const at = yield* now;
+            const batchId = hashedId(
+              "bat",
+              orgId,
+              sourceId,
+              mapping ?? null,
+              at.getTime()
+            );
+            const remapped = yield* storeCall(() =>
+              remapSource(db, { at, batchId, mapping, orgId, sourceId })
+            );
+            return remapped ? Option.some(batchId) : Option.none();
+          })
+        ),
 
       record: (orgId, deliveryId, outputs) =>
         forOrg(
