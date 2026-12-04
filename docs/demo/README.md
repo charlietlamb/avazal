@@ -31,6 +31,8 @@ After seeding, `demo:up` copies `avazal_demo` to `avazal_demo_snapshot` with `CR
 
 ## Seed data
 
+See [Choosing a demo fixture](feature-map.md) if you need provider OAuth or sync rather than the Brindle story.
+
 `scripts/demo/seed.sh` is the single seed entry point. It runs the `demo` mail scenario, `seed-chat canonical`, then `bun run db:seed:demo` for every other surface. `DEMO_SCENARIO=<name>` swaps the mail scenario (`canonical`, `edge`, `mixed`, …) and skips the demo surfaces; QA and e2e seeds are unchanged.
 
 ## Demo story
