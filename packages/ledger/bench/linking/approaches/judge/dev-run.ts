@@ -1,19 +1,20 @@
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { Duration, Effect, Schema } from "effect";
 import { LinkJudge } from "../../../../src/links/judge";
 import { asOfView } from "../../arena/as-of-view";
-import caps from "../../arena/caps.json";
 import { memoEmbedder } from "../../arena/embedder";
-import { arenaJudge, spendOf } from "../../arena/jev";
+import { arenaJudge, JEV_CACHE, runSpend } from "../../arena/jev";
 import { arenaTier, TIERS } from "../../arena/tiers";
 import { percentile } from "../../cost";
+import { cacheSpend } from "../../jev-disk";
 import { scoreDev } from "./dev-score";
 import { collectDecisions } from "./judge-approach";
 import { variants } from "./packed-questions";
 
 const slug = "judge";
 const cacheFile = `arena-${slug}.jsonl`;
-const capsByApproach: Readonly<Record<string, number>> = caps.approaches;
+const runId = randomUUID();
 const [tierArg, modeArg, repeatsArg] = process.argv.slice(2);
 const tier = Schema.decodeUnknownSync(Schema.Literal(...TIERS))(tierArg);
 const mode = Schema.decodeUnknownSync(Schema.Literal("dry", "cache", "live"))(
@@ -35,9 +36,8 @@ const trials = selected.flatMap((variant) =>
     replicate: repeats ? index + 1 : undefined,
   }))
 );
-const arena = await arenaTier(tier, "dev");
+const arena = arenaTier(tier, "dev");
 const { world, focals } = arena;
-const before = spendOf(cacheFile);
 let calls = 0;
 let cached = 0;
 let costUsd = 0;
@@ -107,22 +107,24 @@ const runVariant = ({ variant, replicate }: (typeof trials)[number]) =>
 
 const result = await Effect.runPromise(
   Effect.forEach(trials, runVariant).pipe(
-    Effect.provide(arenaJudge(mode, slug)),
+    Effect.provide(arenaJudge(mode, slug, runId)),
     Effect.provide(memoEmbedder),
     Effect.either
   )
 );
-const after = spendOf(cacheFile);
+const spend = runSpend(slug, runId);
+const cachedUsd = cacheSpend(JEV_CACHE, (name) => name === cacheFile).usd;
 const receipt = {
+  runId,
   mode,
   tier,
   split: "dev",
   approach: slug,
   head: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
-  capUsd: capsByApproach[slug] ?? caps.defaultApproachUsd,
-  freshUsd: after.usd - before.usd,
-  freshCalls: after.calls - before.calls,
-  cumulativeUsd: after.usd,
+  capUsd: spend.slug.capUsd,
+  freshUsd: spend.run.usd,
+  freshCalls: spend.run.attempts,
+  cumulativeUsd: Math.max(spend.slug.usd, cachedUsd),
 };
 const report =
   result._tag === "Right"

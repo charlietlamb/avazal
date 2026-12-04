@@ -57,7 +57,8 @@ export const visibleAt = (inputs: readonly LinkInput[], focal: LinkInput) =>
   inputs.filter(
     (input) =>
       input.organizationId === focal.organizationId &&
-      (input === focal || timeOf(input) < timeOf(focal))
+      (input.id === focal.id ||
+        (input.seq < focal.seq && timeOf(input) < timeOf(focal)))
   );
 
 export const sourcesOf = (inputs: readonly LinkInput[]) =>

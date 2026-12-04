@@ -22,6 +22,40 @@ test("the view holds only same-org events strictly before the focal, frozen", ()
   }
 });
 
+test("refs to subjects the view cannot see yield no links or work items, and unseen aliases are dropped", () => {
+  const [focal] = messages;
+  if (!focal) {
+    throw new Error("no focal message");
+  }
+  const absent = "github:acme/ghost/pull/99999";
+  const referring = { ...focal, refs: [{ to: absent, rel: "refs" }] };
+  const unseen = `github:ghost-${focal.organizationId}`;
+  const people = world.set.people.map((person) =>
+    person.orgId === focal.organizationId
+      ? { ...person, actorKeys: [...person.actorKeys, unseen] }
+      : person
+  );
+  const view = asOfView(
+    world.inputs.map((input) => (input.id === focal.id ? referring : input)),
+    people,
+    referring
+  );
+  expect(
+    view.links().some(({ from, to }) => from === absent || to === absent)
+  ).toBe(false);
+  expect(
+    view
+      .workItems()
+      .some(({ anchor, subjects }) => [anchor, ...subjects].includes(absent))
+  ).toBe(false);
+  const actors = new Set(view.events.map(({ actor }) => actor));
+  expect(
+    view.members.every(({ actorKeys }) =>
+      actorKeys.every((key) => actors.has(key))
+    )
+  ).toBe(true);
+});
+
 test("a planted future event and a foreign-org event never reach the view, its links or its work items", () => {
   const [focal] = messages;
   const sibling = world.inputs.find(
@@ -42,8 +76,16 @@ test("a planted future event and a foreign-org event never reach the view, its l
     occurredAt: new Date(at(focal.occurredAt) + 3_600_000).toISOString(),
     text: focal.text,
   };
+  const backdated = {
+    ...sibling,
+    id: "evt_backdated",
+    subject: `${sibling.subject}-backdated`,
+    seq: focal.seq + 1,
+    occurredAt: new Date(at(focal.occurredAt) - 3_600_000).toISOString(),
+    text: focal.text,
+  };
   const view = asOfView(
-    [...world.inputs, future, { ...foreign, text: focal.text }],
+    [...world.inputs, future, backdated, { ...foreign, text: focal.text }],
     world.set.people,
     focal
   );
@@ -53,6 +95,7 @@ test("a planted future event and a foreign-org event never reach the view, its l
     ...view.workItems().flatMap(({ subjects }) => subjects),
   ]);
   expect(seen.has(future.subject)).toBe(false);
+  expect(seen.has(backdated.subject)).toBe(false);
   expect(seen.has(foreign.subject)).toBe(false);
   expect(
     view.links().every(({ at: linked }) => at(linked) <= at(view.at))
