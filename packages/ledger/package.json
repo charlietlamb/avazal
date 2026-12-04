@@ -39,9 +39,9 @@
   },
   "dependencies": {
     "@avazal/accounts": "workspace:*",
-    "@avazal/contracts": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db-client": "workspace:*",
+    "@avazal/search": "workspace:*",
     "@effect/platform": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"

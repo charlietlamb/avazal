@@ -1,4 +1,4 @@
-import type { SearchQuery as SearchTerms } from "@avazal/contracts/search/query";
+import type { SearchQuery as SearchTerms } from "@avazal/search/search/query";
 import { and, type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import type { SearchQuery } from "../schema/events-search";

@@ -1,7 +1,7 @@
-import { isBlankQuery, parseSearchQuery } from "@avazal/contracts/search/query";
 import { Keyring } from "@avazal/crypto/keys/keyring";
 import { Cipher } from "@avazal/crypto/sealing/cipher";
 import { Listener } from "@avazal/db-client/listener";
+import { isBlankQuery, parseSearchQuery } from "@avazal/search/search/query";
 import { Config, Context, Effect, Layer, Stream } from "effect";
 import { LedgerDatabase } from "../db/ledger-database";
 import { makeAppend } from "./append";

@@ -1,7 +1,7 @@
-import type { SearchQuery } from "@avazal/contracts/search/query";
 import { termsMatch } from "@avazal/crypto/blind/blind-sql";
 import { Keyring } from "@avazal/crypto/keys/keyring";
 import { ledgerScope } from "@avazal/crypto/scopes/scope";
+import type { SearchQuery } from "@avazal/search/search/query";
 import { sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Effect } from "effect";

@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { parseSearchQuery } from "@avazal/contracts/search/query";
+import { parseSearchQuery } from "@avazal/search/search/query";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";

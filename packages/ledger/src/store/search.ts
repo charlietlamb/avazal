@@ -1,5 +1,5 @@
-import { matchesQuery } from "@avazal/contracts/search/query";
-import { normalise } from "@avazal/contracts/search/text";
+import { matchesQuery } from "@avazal/search/search/query";
+import { normalise } from "@avazal/search/search/text";
 import { Effect, Option } from "effect";
 import type { Position, Resume } from "./cursor";
 import type { EventRow } from "./event-columns";
