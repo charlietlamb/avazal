@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import { whenOf } from "@avazal/schema/ambient/triggers/trigger";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { Context, Effect, Layer, Logger } from "effect";
 import { TriggerBacklogStoreLive } from "../src/repositories/trigger-backlog";
 import {

@@ -28,6 +28,7 @@ const TABLES = [
   "source_targets",
   "sources",
   "usage",
+  "verification",
   "version_backing",
   "version_log",
   "watermarks",
@@ -93,7 +94,7 @@ it.layer(TestLedger)("ledger journal", (test) => {
       const before = yield* journalSize;
       yield* migrateLedger;
       expect(yield* journalSize).toBe(before);
-      expect(before).toBe(3);
+      expect(before).toBe(4);
     })
   );
 
@@ -234,7 +235,7 @@ it.layer(TestLedger)("ledger journal", (test) => {
       yield* execute(sql`drop table drizzle.__ledger_migrations`);
       yield* migrateLedger;
       expect(yield* tablesIn("ledger")).toEqual(TABLES);
-      expect(yield* journalSize).toBe(3);
+      expect(yield* journalSize).toBe(4);
     })
   );
 });

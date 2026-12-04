@@ -12,7 +12,6 @@ import { trigger } from "@avazal/db/schema";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   pickOf,
   type Trigger,
@@ -23,6 +22,7 @@ import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { forgedId } from "@avazal/testing/property/identity";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { FetchHttpClient } from "@effect/platform";
 import {
   ConfigProvider,

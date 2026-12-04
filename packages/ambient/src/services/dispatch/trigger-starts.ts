@@ -7,15 +7,15 @@ import {
 } from "@avazal/agents/services/run-ids";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { Fired } from "@avazal/schema/ambient/triggers/fired";
-import type { GithubEvent } from "@avazal/schema/ambient/triggers/github-event";
 import { previousSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
 import {
   scheduleOf,
   type Trigger,
 } from "@avazal/schema/ambient/triggers/trigger";
+import { scheduleZone } from "@avazal/triggers/schedules/schedule";
+import type { GithubEvent } from "@avazal/triggers/schema/github-event";
 import { Effect, Either, Match, Option, Struct } from "effect";
 import type { Admitted } from "../../domain/triggers/admit";
-import { scheduleZone } from "../../domain/triggers/schedule";
 import type { StoredTrigger } from "../../repositories/trigger-store";
 import type { Matched } from "../trigger-matches";
 import { githubDraft, githubFollowUp } from "./github-packet";

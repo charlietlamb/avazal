@@ -1,4 +1,3 @@
-import type { FilterOp } from "@avazal/schema/filters/filter";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -7,6 +6,7 @@ import {
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { PART } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
+import type { FilterOp } from "@avazal/ui/lib/table-toolbar/filter-op";
 import {
   OPERATOR_LABEL,
   withOperator,

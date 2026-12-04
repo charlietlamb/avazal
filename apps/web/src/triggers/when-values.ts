@@ -1,13 +1,7 @@
-import { NEW_GITHUB } from "@avazal/schema/ambient/triggers/github-when";
 import {
   type PromptRefTarget,
   refsOf,
 } from "@avazal/schema/ambient/triggers/prompt";
-import {
-  ANY,
-  type Selection,
-  toggle,
-} from "@avazal/schema/ambient/triggers/selection";
 import type {
   MessageWhen,
   ScheduleWhen,
@@ -19,6 +13,8 @@ import type {
   WhenSources,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { ConversationId } from "@avazal/schema/chat/ids";
+import { NEW_GITHUB } from "@avazal/triggers/schema/github-when";
+import { ANY, type Selection, toggle } from "@avazal/triggers/schema/selection";
 import { Schema } from "effect";
 
 export interface WhenValues extends WhenSources {

@@ -17,7 +17,6 @@ import {
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { AmbientEffect, ReceiptId } from "@avazal/schema/ambient/effects";
 import { stepKeys } from "@avazal/schema/ambient/step-keys";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   hasSource,
   type ReportRoute,
@@ -35,6 +34,7 @@ import type {
 import { DEFAULT_NOTICE_SETTINGS } from "@avazal/schema/chat/notices/notice-settings";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { eq, like } from "drizzle-orm";
 import { Effect, Layer, Option, Schema } from "effect";
 import { RouteRun } from "../src/domain/jobs";

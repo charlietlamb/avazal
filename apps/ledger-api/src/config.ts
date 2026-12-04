@@ -2,10 +2,10 @@ import { accountsConfigLayer } from "@avazal/accounts/accounts-config";
 import { Config, Context, Layer } from "effect";
 
 const SITE_ORIGIN = "https://www.avazal.com";
-const API_ORIGIN = "https://api.avazal.com";
+const API_ORIGIN = "https://ledger.avazal.com";
 const DEFAULT_PORT = 3200;
 
-export const AUTH_PATH = "/api/auth";
+export const AUTH_PATH = "/api/ledger/auth";
 export const MCP_PATH = "/mcp";
 export const AUTH_SERVER_METADATA_PATH = `/.well-known/oauth-authorization-server${AUTH_PATH}`;
 export const PROTECTED_RESOURCE_PATH = `/.well-known/oauth-protected-resource${MCP_PATH}`;

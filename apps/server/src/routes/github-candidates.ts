@@ -1,8 +1,8 @@
-import { GithubRepositoryId } from "@avazal/schema/ambient/triggers/github-when";
 import type {
   GithubCandidate,
   GithubRepositoryChoice,
 } from "@avazal/schema/tasks/work";
+import { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
 import { Effect, Redacted, Schema } from "effect";
 import { githubInstallationToken, githubRequest } from "./github-app";
 import {

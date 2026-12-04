@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   type ScheduleWhen,
   type Trigger,
@@ -10,6 +9,7 @@ import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
+import { ANY } from "@avazal/triggers/schema/selection";
 import {
   scheduleDraft,
   triggerDraft,

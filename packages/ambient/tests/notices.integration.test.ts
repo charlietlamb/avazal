@@ -16,7 +16,6 @@ import {
   type ReceiptId,
 } from "@avazal/schema/ambient/effects";
 import { stepKeys } from "@avazal/schema/ambient/step-keys";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import { whenOf } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { DEFAULT_NOTICE_SETTINGS } from "@avazal/schema/chat/notices/notice-settings";
@@ -28,6 +27,7 @@ import {
   assertAsyncProperty,
   propertyTimeout,
 } from "@avazal/testing/property/runs";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { and, eq, sql } from "drizzle-orm";
 import {
   Cause,

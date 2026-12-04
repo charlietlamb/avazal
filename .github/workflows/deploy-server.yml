@@ -39,6 +39,7 @@ on:
       - "packages/scheduling/**"
       - "packages/schema/**"
       - "packages/slack/**"
+      - "packages/triggers/**"
       - "!**/tests/**"
       - "!**/test/**"
       - "!**/e2e/**"

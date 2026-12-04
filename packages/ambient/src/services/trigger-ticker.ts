@@ -2,6 +2,12 @@ import { Billing } from "@avazal/billing/ports/billing";
 import type { JobQueueError } from "@avazal/jobs";
 import { nextSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
 import {
+  CATCH_UP_WINDOW,
+  scheduleZone,
+  sendAt,
+  slotDecision,
+} from "@avazal/triggers/schedules/schedule";
+import {
   Array as Arr,
   Clock,
   Config,
@@ -16,12 +22,6 @@ import {
   Stream,
 } from "effect";
 import type { FireTrigger } from "../domain/jobs";
-import {
-  CATCH_UP_WINDOW,
-  scheduleZone,
-  sendAt,
-  slotDecision,
-} from "../domain/triggers/schedule";
 import { AmbientQueue } from "../ports/ambient-queue";
 import {
   type DueSlot,

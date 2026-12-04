@@ -10,12 +10,12 @@ import {
   type ItemVerdict,
   itemListKey,
 } from "@avazal/schema/ambient/triggers/item-list";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import { whenOf } from "@avazal/schema/ambient/triggers/trigger";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import type { ItemMove } from "@avazal/schema/tasks/item-move";
 import { it } from "@avazal/testing/effect-test";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { Effect, Layer, Option } from "effect";
 import type { Shortlisted } from "../src/domain/triggers/item-match";
 import { TriggerBacklogStoreLive } from "../src/repositories/trigger-backlog";
