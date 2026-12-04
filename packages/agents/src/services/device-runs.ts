@@ -13,6 +13,7 @@ import type {
   DeviceCommandId,
 } from "@avazal/schema/agents/runs/ids";
 import type { Member } from "@avazal/schema/principal";
+import { RunReplies } from "@avazal/triggers/runs/run-replies";
 import {
   Clock,
   Context,
@@ -26,7 +27,6 @@ import {
   Schedule,
   Stream,
 } from "effect";
-import { RunReplies } from "../ports/run-replies";
 import {
   DEVICE_COMMANDS_CHANNEL,
   DeviceCommands,

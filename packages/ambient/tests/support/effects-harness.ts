@@ -2,7 +2,6 @@ import { RunSettled } from "@avazal/agents/ports/run-settled";
 import { ConnectionsLive } from "@avazal/agents/repositories/connections";
 import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
-import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { Rejected } from "@avazal/chat/domain/errors";
 import {
   SlackSurfaces,
@@ -38,6 +37,7 @@ import type {
   DmRef,
 } from "@avazal/schema/slack/messages";
 import type { FieldValue, TaskValueUpdate } from "@avazal/schema/tasks/tasks";
+import { RunWakeLive } from "@avazal/triggers/runs/run-wake";
 import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer, Option } from "effect";

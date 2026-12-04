@@ -12,7 +12,7 @@ import { RunFeedLive } from "@avazal/agents/services/run-feed";
 import { RunImportsLive } from "@avazal/agents/services/run-imports";
 import { RunLinksLive } from "@avazal/agents/services/run-links";
 import { RunUndoLive } from "@avazal/agents/services/run-undo";
-import { RunWakeLive } from "@avazal/agents/services/run-wake";
+import { RunWakeLive } from "@avazal/triggers/runs/run-wake";
 import { Layer } from "effect";
 import { GithubRepoAccessLive } from "@/agents/github-repo-access";
 import { IdentityRouterLive } from "@/agents/identity-router";

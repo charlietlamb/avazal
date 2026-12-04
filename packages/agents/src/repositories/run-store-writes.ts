@@ -1,8 +1,8 @@
 import { agentRun } from "@avazal/db/schema";
 import { RouteDelivery } from "@avazal/schema/agents/runs/run";
+import type { ThreadReply } from "@avazal/triggers/runs/run-replies";
 import { eq, sql } from "drizzle-orm";
 import { Array as Arr, Effect, Schema } from "effect";
-import type { ThreadReply } from "../ports/run-replies";
 import { linkedTo, type StoreContext } from "./run-store-context";
 
 const encodeDeliveries = Schema.encodeSync(Schema.Array(RouteDelivery));

@@ -5,7 +5,6 @@
   "type": "module",
   "exports": {
     "./ports/repo-access": "./src/ports/repo-access.ts",
-    "./ports/run-replies": "./src/ports/run-replies.ts",
     "./ports/run-settled": "./src/ports/run-settled.ts",
     "./ports/run-todo-context": "./src/ports/run-todo-context.ts",
     "./repositories/artifact-content": "./src/repositories/artifact-content.ts",
@@ -47,6 +46,7 @@
     "@avazal/db-client": "workspace:*",
     "@avazal/harnesses": "workspace:*",
     "@avazal/schema": "workspace:*",
+    "@avazal/triggers": "workspace:*",
     "@effect/platform": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",

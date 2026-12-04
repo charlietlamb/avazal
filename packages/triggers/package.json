@@ -6,6 +6,7 @@
   "exports": {
     "./backlog/*": "./src/backlog/*.ts",
     "./github/*": "./src/github/*.ts",
+    "./runs/*": "./src/runs/*.ts",
     "./schedules/*": "./src/schedules/*.ts",
     "./schema/*": "./src/schema/*.ts"
   },
@@ -14,6 +15,8 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
+    "@avazal/db-client": "workspace:*",
+    "@avazal/harnesses": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {
