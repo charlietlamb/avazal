@@ -1,5 +1,6 @@
 import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import { member } from "@avazal/accounts/tables/members";
+import { bytea } from "@avazal/db-client/columns";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -11,7 +12,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { organizationId, sameTenant } from "../columns";
-import { bytea, sealed } from "../crypto/columns";
+import { sealed } from "../crypto/columns";
 
 export const agentIdentity = pgTable(
   "agent_identities",

@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./db/ledger-database": "./src/db/ledger-database.ts",
+    "./db/ledger-migrated": "./src/db/ledger-migrated.ts",
+    "./db/ledger-schema": "./src/db/ledger-schema.ts",
+    "./db/migrations": "./src/db/migrations.ts",
+    "./db/tables/oauth": "./src/db/tables/oauth.ts",
     "./schema/envelope": "./src/schema/envelope.ts",
     "./schema/errors": "./src/schema/errors.ts",
     "./schema/events-search": "./src/schema/events-search.ts",
@@ -19,10 +24,7 @@
     "./schema/tier": "./src/schema/tier.ts",
     "./schema/timeline-get": "./src/schema/timeline-get.ts",
     "./schema/work": "./src/schema/work.ts",
-    "./schema/work-get": "./src/schema/work-get.ts",
-    "./db/ledger-schema": "./src/db/ledger-schema.ts",
-    "./db/migrations": "./src/db/migrations.ts",
-    "./db/tables/oauth": "./src/db/tables/oauth.ts"
+    "./schema/work-get": "./src/schema/work-get.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
@@ -31,14 +33,17 @@
     "db:migrate": "drizzle-kit migrate --config drizzle.config.ts"
   },
   "dependencies": {
-    "@effect/platform": "catalog:",
-    "effect": "catalog:",
     "@avazal/accounts": "workspace:*",
-    "drizzle-orm": "catalog:"
+    "@avazal/db-client": "workspace:*",
+    "@effect/platform": "catalog:",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
   },
   "devDependencies": {
+    "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
-    "typescript": "catalog:",
-    "drizzle-kit": "catalog:"
+    "drizzle-kit": "catalog:",
+    "pg": "catalog:",
+    "typescript": "catalog:"
   }
 }
