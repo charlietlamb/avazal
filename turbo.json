@@ -47,7 +47,8 @@
     "//#test:scripts": {
       "inputs": [
         "scripts/**",
-        ".github/workflows/deploy-server.yml",
+        ".github/workflows/**",
+        "biome.jsonc",
         "apps/*/package.json",
         "packages/*/package.json"
       ],
