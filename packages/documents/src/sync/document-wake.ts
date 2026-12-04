@@ -1,4 +1,4 @@
-import { makeWake, type Wake } from "@avazal/db/wake";
+import { makeWake, type Wake } from "@avazal/db-client/wake";
 import { Context, Effect, Layer } from "effect";
 
 export class DocumentWake extends Context.Tag("@avazal/documents/Wake")<

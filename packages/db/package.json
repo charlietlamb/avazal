@@ -10,8 +10,7 @@
     "./pg-error": "./src/pg-error.ts",
     "./schema": "./src/schema.ts",
     "./schema/crypto/columns": "./src/schema/crypto/columns.ts",
-    "./unique-violation": "./src/unique-violation.ts",
-    "./wake": "./src/wake.ts"
+    "./unique-violation": "./src/unique-violation.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
