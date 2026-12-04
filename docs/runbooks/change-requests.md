@@ -2,6 +2,8 @@
 
 The pull-request icon in the tab bar sends a teammate's request to `POST /v1/change-requests`. The server opens one Hoplite thread in a dedicated project; the thread opens a pull request on `charlietlamb/avazal` for Charlie to review. Avazal links to the thread; GitHub shows the PR.
 
+Design: Paper “Charlie 2”, boards CR1–CR3; popover states are board CR4 on “Change request · popover redesign”.
+
 ## Setup
 
 1. In Hoplite, create a project **Avazal change requests** bound to `charlietlamb/avazal`. Keep it separate from the main Avazal project and give it no environment variables: teammates' words drive these threads, and the main project carries `INFISICAL_E2E_*`, which can read staging and production. The thread uses only the hermetic tiers of `.agents/skills/cloud-e2e`.
@@ -16,6 +18,8 @@ The pull-request icon in the tab bar sends a teammate's request to `POST /v1/cha
 New parameters under `/avazal/server/core/` are attached on the next deploy, so create them before deploying.
 
 Dev leaves `HOPLITE_CHANGE_REQUESTS_KEY` unset so local runs never open threads. `HOPLITE_API_URL` defaults to `https://api.hoplite.sh`; tests point it at a fake.
+
+The [hermetic API test](../../apps/server/tests/change-requests-api.integration.test.ts) covers fail-closed workspace access and passing upstream rate limits back without retrying.
 
 ## Nothing reaches main unreviewed
 

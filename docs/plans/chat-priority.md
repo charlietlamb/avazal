@@ -53,7 +53,7 @@ Jev also offers `choice` questions with a probability per option. Per-rule `noul
 | External facts | `chat_conversations.shared`, `chat_members.org_external_id`, `is_guest`, `chat_orgs` (`is_home`) | Signals, and the organisation picker for "customers" |
 | Sidebar sections, usergroups | `chat_sidebar_sections`, `chat_usergroups` | Scopes and audiences |
 | Activity done | `chat_activity_done` | Dismissing an item |
-| Feature gating | Autumn `/v1/check`, as in `docs/plans/change-requests.md` | Shadow mode and rollout |
+| Feature gating | Autumn `/v1/check`, as in `docs/runbooks/change-requests.md` | Shadow mode and rollout |
 
 ## Principles
 
