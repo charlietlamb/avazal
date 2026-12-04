@@ -81,6 +81,7 @@ export const missedFeedback: Scenario = {
       kind: "correct-link",
       id: "reviewer-confirms-caption-link",
       action: "confirm",
+      requiresProposal: true,
       ...discussionLink,
     },
     slackMessage("add-tax-bypass", discussion, {
