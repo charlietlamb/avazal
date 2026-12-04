@@ -33,10 +33,10 @@ Videos land in `.e2e/demo/videos/` (gitignored) as `<storyboard>.mp4`, or `<stor
 | `live-slack` | `slack-design` posts into #design live, then `slack-reply-design` threads under it |
 | `agents` | Start a run on the scripted agent; it streams, asks "Should I open a pull request?", and is answered |
 | `todo-lists` | The Q4 launch tracker list as a todo sheet: tick an item done, open another's details |
-| `canvas-files` | The Pilot plan canvas in #design, then a new Files document typed live |
+| `canvas-files` | The Pilot plan canvas in canonical chat, then a new Files document typed live. The default Brindle #design has no Pilot plan; retarget this storyboard before recording it on Brindle. |
 | `command-menu` | ⌘K across mail and Slack, then a command by name |
 
-Not recorded yet, because the demo org has no data for them on main: **calendar and scheduling** (the test org's calendar is empty and shows "Connect Google Calendar") and **a GitHub merge auto-completing a todo** (the demo stack does not start the GitHub fake or install the GitHub app). Both are one storyboard file each once the demo dataset and `demo.sh` provide them.
+The [Brindle demo](README.md#demo-story) seeds calendar events and starts the GitHub fake for merge-to-Todo. Calendar and scheduling and GitHub merge-to-Todo still need storyboards, not new fixtures.
 
 ## How it works
 
