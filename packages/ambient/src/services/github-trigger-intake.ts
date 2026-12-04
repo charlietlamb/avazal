@@ -1,6 +1,6 @@
 import { retryEnqueueOrDie } from "@avazal/jobs/retry-enqueue";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
-import { githubMatches } from "../domain/triggers/github-match";
+import { githubTriggers } from "../domain/triggers/github-triggers";
 import { AmbientQueue } from "../ports/ambient-queue";
 import { EventFit } from "../ports/event-fit";
 import { GithubEvents } from "../repositories/github-events";
@@ -30,7 +30,7 @@ export const GithubTriggerIntakeLive = Layer.effect(
       }
       const { event, organizationId } = delivered.value;
       const watching = yield* store.enabledFor(organizationId, "github");
-      const fitting = yield* fit.keep(githubMatches(watching, event), event);
+      const fitting = yield* fit.keep(githubTriggers(watching, event), event);
       if (!Arr.isNonEmptyReadonlyArray(fitting)) {
         return;
       }

@@ -10,7 +10,7 @@ import type { ThreadPage } from "@avazal/schema/chat/api/read";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { Member } from "@avazal/schema/principal";
 import { Either, Option } from "effect";
-import { githubMatches } from "./github-match";
+import { githubTriggers } from "./github-triggers";
 import { keyProblem } from "./key-problem";
 
 export interface MatchedThread {
@@ -40,7 +40,7 @@ const unseenEvent = (
   context: AdmitContext
 ): Option.Option<AdmitRefusal> => {
   if (fired._tag === "Github") {
-    return githubMatches([trigger], fired.event).length === 0
+    return githubTriggers([trigger], fired.event).length === 0
       ? Option.some(refusal("Unreadable"))
       : Option.none();
   }

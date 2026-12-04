@@ -1,9 +1,9 @@
+import { GithubFields } from "@avazal/triggers/schema/github-when";
+import { Selection } from "@avazal/triggers/schema/selection";
 import { ParseResult, Schema, Struct } from "effect";
 import { Weekday } from "../../calendar/scheduling";
 import { ClockTime } from "../../chat/messages/saved";
 import { MessageType, Priority } from "../classification";
-import { GithubFields } from "./github-when";
-import { Selection } from "./selection";
 import {
   MAX_TRIGGER_CONDITIONS,
   MessageWhen,

@@ -8,13 +8,13 @@ import {
 import { Probability } from "@avazal/schema/ai/probability";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   type Trigger,
   type TriggerCondition,
   whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { reachesJev } from "../../src/domain/ambient/chat-input";
 import {
   asksModel,

@@ -2,7 +2,6 @@ import {
   DEFAULT_SENSITIVITY,
   type TriggerSensitivity,
 } from "@avazal/schema/ambient/policy";
-import { picked, toggle } from "@avazal/schema/ambient/triggers/selection";
 import {
   canRunTriggers,
   type MessageWhen,
@@ -16,6 +15,7 @@ import {
   type TriggerSource,
   WHEN_ROUTES,
 } from "@avazal/schema/ambient/triggers/trigger";
+import { picked, toggle } from "@avazal/triggers/schema/selection";
 import { Option, Schema } from "effect";
 import { type AgentOption, choiceOf } from "@/agents/composer/agent-choices";
 import { EMPTY_PROMPT, type PromptValue } from "@/prompt/prompt-dom";

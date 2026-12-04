@@ -1,10 +1,10 @@
-import type { GithubEvent } from "@avazal/schema/ambient/triggers/github-event";
+import { Option, Schema } from "effect";
+import type { GithubEvent } from "../schema/github-event";
 import {
   GithubRepositoryId,
   type IssueEvent,
   type PullRequestEvent,
-} from "@avazal/schema/ambient/triggers/github-when";
-import { Option, Schema } from "effect";
+} from "../schema/github-when";
 import {
   CommentPayload,
   type Enveloped,

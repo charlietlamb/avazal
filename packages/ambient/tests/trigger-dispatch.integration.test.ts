@@ -37,7 +37,6 @@ import type {
 import { Probability } from "@avazal/schema/ai/probability";
 import { AmbientEffect } from "@avazal/schema/ambient/effects";
 import { stepKeys } from "@avazal/schema/ambient/step-keys";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   pickOf,
   type Trigger,
@@ -53,6 +52,7 @@ import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import { AgentId, type Member } from "@avazal/schema/principal";
 import { decodeSlackDelivery } from "@avazal/slack/provider/slack-provider";
 import { it } from "@avazal/testing/effect-test";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { FetchHttpClient } from "@effect/platform";
 import { and, asc, eq, sql } from "drizzle-orm";
 import {

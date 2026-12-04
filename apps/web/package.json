@@ -41,6 +41,7 @@
     "@avazal/scheduling": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@avazal/slack": "workspace:*",
+    "@avazal/triggers": "workspace:*",
     "@avazal/ui": "workspace:*",
     "@base-ui/react": "catalog:",
     "@better-auth/electron": "catalog:",

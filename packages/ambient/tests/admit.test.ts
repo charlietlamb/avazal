@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { Connection } from "@avazal/schema/agents/connections/connection";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { Fired } from "@avazal/schema/ambient/triggers/fired";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import { type Trigger, whenOf } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { ThreadPage } from "@avazal/schema/chat/api/read";
@@ -10,6 +9,7 @@ import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import { Member } from "@avazal/schema/principal";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { Either, Option, Schema } from "effect";
 import {
   type AdmitContext,

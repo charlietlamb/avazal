@@ -4,10 +4,10 @@ import type {
   ItemVerdict,
   MatchedItem,
 } from "@avazal/schema/ambient/triggers/item-list";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import { type Trigger, whenOf } from "@avazal/schema/ambient/triggers/trigger";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ItemMove } from "@avazal/schema/tasks/item-move";
+import { ANY } from "@avazal/triggers/schema/selection";
 import {
   ITEM_SHORTLIST,
   itemP,

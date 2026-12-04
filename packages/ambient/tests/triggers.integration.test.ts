@@ -18,7 +18,6 @@ import {
 import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   conditionsOf,
   readsOf,
@@ -30,6 +29,7 @@ import type { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
 import { ConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { FetchHttpClient } from "@effect/platform";
 import { eq, sql } from "drizzle-orm";
 import { Array as Arr, ConfigProvider, Effect, Layer } from "effect";

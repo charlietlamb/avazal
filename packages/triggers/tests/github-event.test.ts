@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { GithubRepositoryId } from "@avazal/schema/ambient/triggers/github-when";
 import { Option } from "effect";
-import { githubEventOf } from "../src/domain/triggers/github-event";
+import { githubEventOf } from "../src/github/github-event";
+import { GithubRepositoryId } from "../src/schema/github-when";
 
 const DELIVERY = "6f1c2a52-0b0e-4d6f-9c1a-3a0f5a4d2b11";
 

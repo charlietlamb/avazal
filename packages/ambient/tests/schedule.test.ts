@@ -5,13 +5,13 @@ import {
 } from "@avazal/schema/ambient/triggers/schedule-slots";
 import type { ScheduleWhen } from "@avazal/schema/ambient/triggers/trigger";
 import type { Weekday } from "@avazal/schema/calendar/scheduling";
-import { DateTime, Duration, Effect, Either, Logger } from "effect";
 import {
   CATCH_UP_WINDOW,
   scheduleZone,
   slotDecision,
   spreadSeconds,
-} from "../src/domain/triggers/schedule";
+} from "@avazal/triggers/schedules/schedule";
+import { DateTime, Duration, Effect, Either, Logger } from "effect";
 
 const EVERY_DAY: readonly [Weekday, ...Weekday[]] = [
   "sunday",

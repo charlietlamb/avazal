@@ -12,7 +12,6 @@ import {
   TRIGGER_SENSITIVITY,
   TriggerSensitivity,
 } from "@avazal/schema/ambient/policy";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   TriggerCondition as ConditionSchema,
   type Trigger,
@@ -33,6 +32,7 @@ import {
   hostileText,
   oversizedText,
 } from "@avazal/testing/property/strings";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { Either, FastCheck, Schema } from "effect";
 import {
   chatFacts,

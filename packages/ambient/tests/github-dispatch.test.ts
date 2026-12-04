@@ -1,11 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Connection } from "@avazal/schema/agents/connections/connection";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import type { GithubEvent } from "@avazal/schema/ambient/triggers/github-event";
-import {
-  type GithubRepositoryId,
-  NEW_GITHUB,
-} from "@avazal/schema/ambient/triggers/github-when";
 import {
   type Trigger,
   type TriggerSource,
@@ -13,6 +8,11 @@ import {
 } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Member } from "@avazal/schema/principal";
+import type { GithubEvent } from "@avazal/triggers/schema/github-event";
+import {
+  type GithubRepositoryId,
+  NEW_GITHUB,
+} from "@avazal/triggers/schema/github-when";
 import { Effect, Either, Option, Schema } from "effect";
 import { type Admitted, admit } from "../src/domain/triggers/admit";
 import { startOf } from "../src/services/dispatch/trigger-starts";

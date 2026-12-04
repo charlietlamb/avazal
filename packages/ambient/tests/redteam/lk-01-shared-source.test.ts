@@ -7,7 +7,6 @@ import type {
   SharedState,
 } from "@avazal/chat/domain/rosters";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import { ANY } from "@avazal/schema/ambient/triggers/selection";
 import {
   type ReportRoute,
   type Trigger,
@@ -16,6 +15,7 @@ import {
   whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { toConversationId } from "@avazal/schema/chat/ids";
+import { ANY } from "@avazal/triggers/schema/selection";
 import { Schema } from "effect";
 import { approvalsFor } from "../../src/domain/triggers/routes";
 
