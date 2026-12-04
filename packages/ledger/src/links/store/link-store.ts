@@ -1,5 +1,5 @@
 import { Context, type Effect } from "effect";
-import type { StoreUnavailable } from "../../schema/errors";
+import type { BatchTooLarge, StoreUnavailable } from "../../schema/errors";
 import type { IdentityAssertion } from "../../schema/identity";
 import type { OrganizationId } from "../../schema/ids";
 import type {
@@ -12,13 +12,18 @@ import type {
 import type { PeopleQuery, PeopleResult } from "../../schema/people-find";
 import type { Viewer } from "../../store/viewer";
 
+export const MAX_LINK_BATCH = 500;
+
 export class LinkStore extends Context.Tag("@avazal/ledger/LinkStore")<
   LinkStore,
   {
     readonly assert: (
       orgId: OrganizationId,
       assertions: readonly LinkAssertion[]
-    ) => Effect.Effect<readonly LinkWritten[], StoreUnavailable>;
+    ) => Effect.Effect<
+      readonly LinkWritten[],
+      BatchTooLarge | StoreUnavailable
+    >;
     readonly identify: (
       orgId: OrganizationId,
       assertions: readonly IdentityAssertion[]

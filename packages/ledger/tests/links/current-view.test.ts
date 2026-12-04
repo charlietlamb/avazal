@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { IdentityRow } from "../../src/identity/identity-row";
 import { identityView } from "../../src/identity/identity-view";
-import { currentView } from "../../src/links/current-view";
+import { currentView, viewsAt } from "../../src/links/current-view";
 import type { LogRow } from "../../src/links/log-row";
 
 const permutations = <A>(items: readonly A[]): A[][] =>
@@ -129,6 +129,30 @@ describe("currentView", () => {
     ]);
     expect(lifted.get("ab")).toMatchObject({ tier: "confirmed" });
     expect(lifted.get("ba")).toMatchObject({ tier: "extracted" });
+  });
+});
+
+describe("viewsAt", () => {
+  test("matches currentView of every prefix in one pass, whatever the row order", () => {
+    const steps = [
+      ...log,
+      link(8, "ab", { linkerVersion: "1.01", confidence: 0.1 }),
+      link(9, "ba", { tier: "rejected", decidedBy: "per_lee" }),
+      link(10, "ab-mentions", { linkerVersion: "1.001", confidence: 0.5 }),
+      link(11, "ba", {
+        op: "retract",
+        tier: "confirmed",
+        decidedBy: "per_lee",
+      }),
+    ];
+    const seqs = steps.map(({ seq }) => seq);
+    const expected = seqs.map((at) => ({
+      at,
+      view: currentView(steps.filter((row) => row.seq <= at)),
+    }));
+    for (const order of [steps, steps.toReversed()]) {
+      expect(viewsAt(order, seqs.toReversed())).toEqual(expected);
+    }
   });
 });
 

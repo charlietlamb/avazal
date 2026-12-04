@@ -5,7 +5,7 @@ import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
-import { LinkStore } from "../../src/links/store/link-store";
+import { LinkStore, MAX_LINK_BATCH } from "../../src/links/store/link-store";
 import { IdentityAssertion } from "../../src/schema/identity";
 import { OrganizationId } from "../../src/schema/ids";
 import { LinkAssertion } from "../../src/schema/link";
@@ -369,6 +369,30 @@ it.live(linkLayer)("link store", (test) => {
         );
         expect(open?.confidence).toBeCloseTo(0.5);
       })
+  );
+
+  test.effect(
+    "refuses a batch over the link cap as a typed error, logging nothing",
+    () =>
+      Effect.gen(function* () {
+        const org = OrganizationId.make("org_links_cap");
+        const one = yield* Schema.decodeUnknown(LinkAssertion)(assertion());
+        const error = yield* Effect.flatMap(LinkStore, (store) =>
+          store.assert(
+            org,
+            Array.from({ length: MAX_LINK_BATCH + 1 }, () => one)
+          )
+        ).pipe(Effect.flip);
+        expect(error).toMatchObject({
+          _tag: "BatchTooLarge",
+          max: MAX_LINK_BATCH,
+        });
+        expect(
+          yield* rows<{ count: number }>(
+            sql`select count(*)::int as count from ledger.link_log where org_id = ${org}`
+          )
+        ).toEqual([{ count: 0 }]);
+      }).pipe(Effect.orDie)
   );
 
   const hides = [

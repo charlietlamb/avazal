@@ -20,6 +20,12 @@ export class CursorRejected extends Schema.TaggedError<CursorRejected>()(
   HttpApiSchema.annotations({ status: 400 })
 ) {}
 
+export class BatchTooLarge extends Schema.TaggedError<BatchTooLarge>()(
+  "BatchTooLarge",
+  { max: Schema.Number, hint: Schema.String },
+  HttpApiSchema.annotations({ status: 413 })
+) {}
+
 export class StoreUnavailable extends Schema.TaggedError<StoreUnavailable>()(
   "StoreUnavailable",
   { hint: Schema.String },
