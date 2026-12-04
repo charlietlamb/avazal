@@ -1,41 +1,15 @@
 ---
 name: charlie
-description: Strict Charlie frontend standards for React and TypeScript work. Use when building, reviewing, or refactoring frontend components, hooks, forms, state management, TanStack Query usage, or shared UI logic.
+description: Use for building, reviewing, or refactoring Avazal's React and TypeScript UI, including components, hooks, forms, local and server state, and shared UI logic.
 ---
 
-# Charlie
+# Charlie frontend standards
 
-## Strict Defaults
-
-- Barely use `useEffect`. If the logic is derived state, event handling, form state, querying, mutation handling, or synchronization that can live elsewhere, remove the effect.
-- Clean up existing code when you can do it safely. Remove dead branches, duplicated state, unnecessary wrappers, stale helpers, and unused props.
-- Always use TanStack Form for forms. Do not build ad hoc form state with scattered `useState` calls.
-- Use TanStack Query for server state, querying, caching, mutations, invalidation, and loading/error states.
-- Avoid many `useState` calls in a component. Group related state, derive values during render, move complex state to TanStack Form or TanStack Query, or extract a custom hook.
-- Use one component per file. Extract child components into their own files when they become meaningful units.
-- Keep code concise. Prefer clear names, short functions, direct returns, and small components.
-- Never repeat yourself. Extract shared logic into typed helpers, hooks, or components when the behavior is the same.
-- Put complex component logic in a custom hook with typed inputs and outputs.
-- Only use `useMemo` when it is clearly needed for expensive computation or referential stability. Do not memoize simple expressions by default.
-- Use shadcn/ui primitives before custom UI markup.
-- Follow the `composition-patterns` skill (`.agents/skills/composition-patterns`) for every component: compound components with shared context, `state` / `actions` / `meta` provider interfaces, explicit variant components instead of boolean modes, children over `renderX` props, no `forwardRef`, `use()` over `useContext()`. Generic parts live in `packages/ui`; apps compose them.
-- Use the `cn` util for className concatenation and conditional classes.
-
-## Hard No
-
-- No nested ternaries.
-- No effects for derived state.
-- No local form engines when TanStack Form fits.
-- No client-side fetching with raw `useEffect`.
-- No repeated copy-paste blocks.
-- No large components that mix layout, querying, form handling, and business logic.
-- No manual className string concatenation when `cn` is available.
-
-## Referenced Skills
-
-Apply these alongside this skill when relevant:
-
-- `frontend` for the baseline frontend standards.
-- `shadcn` for component composition and styling.
-- `tanstack-query-best-practices` for server state and mutation patterns.
-- `vercel-react-best-practices` for React and Next.js performance.
+- Rarely use `useEffect`: reserve it for external synchronization that cannot live elsewhere. Derive state during render, handle interactions in event handlers, and never fetch client data or coordinate mutations in a raw effect. A custom hook can encapsulate real synchronization; it does not justify an unnecessary effect. See [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect) for alternatives, including resetting state with a key and avoiding effect chains. In a [real subscription](https://react.dev/learn/synchronizing-with-effects), keep setup and cleanup together so remounts are safe. Follow the [Effect Event guidance](../../../.claude/skills/vercel-react-best-practices/SKILL.md#effect-events-in-avazal) when a callback needs the latest values without reconnecting.
+- Use TanStack Form for validation, field and submission state, and form-level orchestration; don't build a form engine from scattered `useState` calls. Use [TanStack Query](../../../.claude/skills/tanstack-query-best-practices/SKILL.md) for server data, caching, prefetching, mutations, invalidation, and loading/error states. Follow the [dialog error policy](../../../docs/design/dialogs-spec.md#report-failures-once): report a dialog's failures inline and use the shared toast for those actions outside a dialog, never both.
+- Keep to one component per file, extracting meaningful child components. Keep components focused on rendering and composition: group related local state, move complex state, branching, and orchestration into hooks with typed inputs and outputs, and keep business rules out of JSX. Safely remove dead branches, duplicate state, needless wrappers, stale helpers, and unused props as you work. Extract repeated product behavior into small, domain-named, testable helpers, hooks, or components, not a generic utility layer. Prefer clear names, short functions, and direct returns; no nested ternaries.
+- Use `useMemo` only for expensive work or required referential stability, not simple expressions or props. For re-renders, data waterfalls, hydration, and bundles, see [page performance](../page-performance/SKILL.md) and the [Vercel rule index](../../../.claude/skills/vercel-react-best-practices/SKILL.md); Avazal's TanStack patterns take precedence.
+- Apply the [composition patterns](../composition-patterns/SKILL.md) to component APIs: compound parts with a narrow provider `state` / `actions` / `meta` interface, explicit variants over boolean modes, and children over `renderX` props. In React 19, pass a typed `ref` prop instead of using `forwardRef` and prefer `use(Context)` over `useContext(Context)`; `use` can also be called conditionally. Shared primitives live in `packages/ui`; apps compose them.
+- Reuse [shadcn](../../../.claude/skills/shadcn/SKILL.md) and shared primitives before writing custom markup. Use accessible structure, semantic tokens, and `cn` instead of hand-built class strings. Apply [DESIGN.md](../../../DESIGN.md) and the [quality bar](../quality-bar/SKILL.md) for layout and typography, [no layout shift](../no-layout-shift/SKILL.md) for loading geometry, and [motion](../motion/SKILL.md) for animation. Use [design engineering](../design-engineer/SKILL.md) and [Mobbin references](../../../.claude/skills/references/SKILL.md) when researching UI patterns.
+- Apply [Baseline UI](https://www.ui-skills.com/skills/ibelick/baseline-ui) for animation, accessibility, typography, layout, and performance wherever Avazal has no more specific rule. In particular, allow paste into inputs, account for safe areas in fixed UI, and avoid mixing primitive systems on the same surface.
+- After finishing a React feature or before committing React changes, run `bunx react-doctor@latest --scope changed --include-untracked --no-score` (see the [CLI reference](https://www.react.doctor/docs/reference/cli-reference.md)) to scan for security, correctness, performance, and architecture issues, including newly created files. This is a diagnostics-only scan: `--no-score` skips the score API and cannot establish that the health score stayed level. Where scoring is authorized, use `/doctor` if available or a full scan, compare scores for the same projects against the base, and investigate new findings rather than relying on the score alone.
