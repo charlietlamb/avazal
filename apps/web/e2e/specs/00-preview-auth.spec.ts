@@ -8,7 +8,7 @@ test("a fresh browser opens the test workspace without signing in", async ({
   page,
   context,
 }) => {
-  await page.goto("/w?tab=needs_reply");
+  await page.goto("/w?tab=updates");
   await expect(page.locator("[data-design=sidebar]")).toBeVisible({
     timeout: 30_000,
   });
@@ -19,7 +19,7 @@ test("a fresh browser opens the test workspace without signing in", async ({
     timeout: 30_000,
   });
   await expect(page).toHaveURL(
-    (url) => url.searchParams.get("tab") === "needs_reply"
+    (url) => url.searchParams.get("tab") === "updates"
   );
 
   const before = await context.cookies();
@@ -52,7 +52,7 @@ test("a fresh browser opens the test workspace without signing in", async ({
   expect(rejected.status()).toBe(403);
 
   await context.clearCookies();
-  await page.goto("/w?tab=needs_reply");
+  await page.goto("/w?tab=updates");
   await expect(page.locator("[data-design=sidebar]")).toBeVisible({
     timeout: 30_000,
   });

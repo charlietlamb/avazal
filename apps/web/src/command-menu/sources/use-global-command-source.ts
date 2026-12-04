@@ -1,3 +1,4 @@
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
 import { useNavigate } from "@tanstack/react-router";
 import { useSpaceSearch } from "@/chat/view/use-chat-home";
@@ -19,7 +20,7 @@ export function useGlobalCommandSource() {
   const go = (to: GlobalPath) => {
     navigate({
       to,
-      search: to === "/w/chat" ? spaceSearch("chat") : undefined,
+      search: to === WORKSPACE_PATHS.chat ? spaceSearch("chat") : undefined,
     }).catch(() => undefined);
   };
   useCommandSource({

@@ -1,4 +1,5 @@
 import { KEY_AGENT_NAMES } from "@avazal/schema/agents/runs/routes";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import type { FeatureSwitches } from "@/workspace-features/use-workspace-features";
 
 const SETTINGS_GROUPS = [
@@ -147,7 +148,7 @@ export const SETTINGS_ENTRIES = SETTINGS_GROUPS.flatMap((group) =>
   group.items.map((item) => ({ ...item, group: group.label }))
 );
 
-export const DEFAULT_SETTINGS_PATH: SettingsPath = "/w/settings/profile";
+export const DEFAULT_SETTINGS_PATH: SettingsPath = WORKSPACE_PATHS.profile;
 
 type SettingsEntry = (typeof SETTINGS_ENTRIES)[number];
 

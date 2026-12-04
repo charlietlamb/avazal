@@ -24,7 +24,7 @@ const chatRoute = (
   chatHere: boolean,
   extra: Record<string, unknown> = {}
 ) => ({
-  to: chatHere ? "." : "/w/chat",
+  to: chatHere ? "." : WORKSPACE_PATHS.chat,
   search: (previous: Record<string, unknown>) => ({
     ...patchChatSearch(view)(chatHere ? previous : {}),
     ...extra,

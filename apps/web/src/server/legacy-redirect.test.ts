@@ -16,6 +16,23 @@ describe("legacyRedirectResponse", () => {
     expect(respond("/chat", "HEAD")?.status).toBe(308);
   });
 
+  test("keeps every query param and leaves the hash for the browser to carry over", () => {
+    expect(
+      respond("/inbox?tab=needs_reply&thread=t1&thread=t2")?.headers.get(
+        "location"
+      )
+    ).toBe(
+      "https://www.avazal.com/w/inbox?tab=needs_reply&thread=t1&thread=t2"
+    );
+    expect(respond("/calendar#day")?.headers.get("location")).toBe(
+      "https://www.avazal.com/w/calendar"
+    );
+  });
+
+  test("leaves a sign-in error at / whatever else the query carries", () => {
+    expect(respond("/?error=state_mismatch&thread=t1&tab=all")).toBeNull();
+  });
+
   test("leaves writes and unmoved paths alone", () => {
     expect(respond("/chat", "POST")).toBeNull();
     expect(respond("/api/auth/get-session")).toBeNull();

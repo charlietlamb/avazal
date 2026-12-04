@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import type { TaskRef } from "@avazal/schema/tasks/tasks";
 import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
@@ -79,7 +80,11 @@ export function useJumpToMessage(allowSlackFallback = true) {
         ...(workspace === undefined ? {} : { workspace }),
         ...target,
       });
-      window.open(`/w/chat?${params.toString()}`, "_blank", "noopener");
+      window.open(
+        `${WORKSPACE_PATHS.chat}?${params.toString()}`,
+        "_blank",
+        "noopener"
+      );
       return;
     }
     onLeave(target);

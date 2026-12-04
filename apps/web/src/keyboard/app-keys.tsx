@@ -1,3 +1,4 @@
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { keyToken } from "@avazal/ui/lib/keyboard/key-chord";
 import {
@@ -96,9 +97,9 @@ export function AppKeys(): null {
         toggleCommandMenu();
         return true;
       case "help.toggle":
-        return go("/w/settings/keyboard");
+        return go(WORKSPACE_PATHS.keyboard);
       case "settings.open":
-        return go("/w/settings");
+        return go(WORKSPACE_PATHS.settings);
       case "theme.toggle":
         toggleTheme();
         return true;

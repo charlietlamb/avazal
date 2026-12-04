@@ -42,7 +42,7 @@ describe("deep links", () => {
   test("reads app paths and rejects anything else", () => {
     expect(
       parseDeepLink("com.avazal.desktop://open?path=%2Fsettings%2Fmailboxes")
-    ).toEqual({ kind: "open", path: "/settings/mailboxes" });
+    ).toEqual({ kind: "open", path: "/w/settings/mailboxes" });
     expect(
       parseDeepLink("com.avazal.desktop://open?path=https://evil")
     ).toEqual({
@@ -60,7 +60,7 @@ describe("deep links", () => {
         "com.avazal.desktop://open?path=%2Fchat",
         "com.avazal.desktop.dev"
       ),
-    ]).toEqual([{ kind: "open", path: "/chat" }, { kind: "unknown" }]);
+    ]).toEqual([{ kind: "open", path: "/w/chat" }, { kind: "unknown" }]);
     expect(parseDeepLink("not a url")).toEqual({ kind: "unknown" });
     expect(
       ["%2F%2Fevil.com", "%2F%5Cevil.com"].map((path) =>

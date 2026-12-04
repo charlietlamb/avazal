@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { signInWithTestOrg } from "../support";
+import { expect, type Page, test } from "@playwright/test";
+import { signInWithTestOrg, toasts } from "../support";
 
 const MOVED: readonly (readonly [string, string])[] = [
   ["/chat", "/w/chat"],
@@ -23,9 +23,11 @@ const MOVED: readonly (readonly [string, string])[] = [
 const KEPT = [
   "/",
   "/?error=state_mismatch",
+  "/?error=state_mismatch&thread=t1",
   "/w",
   "/w/chat",
   "/settings/general",
+  "/settings/general/",
   "/settings/people",
   "/settings/data",
   "/api/auth/get-session",
@@ -95,4 +97,42 @@ test("an old link opens the Workspace under /w once signed in", async ({
   await expect(page).toHaveURL(AT_NOTIFICATIONS);
   await page.goto("/");
   await expect(page).toHaveURL(AT_WORKSPACE);
+});
+
+test("an old link keeps its query and hash on the way to /w", async ({
+  page,
+}) => {
+  await signInWithTestOrg(page);
+  await page.goto("/agents?run=arun_1");
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/w/agents" && url.searchParams.get("run") === "arun_1"
+  );
+  await page.goto("/calendar#day");
+  await expect(page).toHaveURL(
+    (url) => url.pathname === "/w/calendar" && url.hash === "#day"
+  );
+});
+
+const SIGN_IN_ERROR = "/?error=state_mismatch&thread=t1";
+
+const showsSignInError = async (page: Page) => {
+  await page.goto(SIGN_IN_ERROR);
+  await expect(
+    toasts(page).filter({ hasText: "Google sign-in didn't finish" })
+  ).toBeVisible();
+};
+
+test("a sign-in error at / shows on the landing page whatever else the query carries", async ({
+  page,
+}) => {
+  await showsSignInError(page);
+  await expect(page).toHaveURL(AT_ROOT);
+});
+
+test("a sign-in error at / still shows for a signed-in visitor", async ({
+  page,
+}) => {
+  await signInWithTestOrg(page);
+  await showsSignInError(page);
 });

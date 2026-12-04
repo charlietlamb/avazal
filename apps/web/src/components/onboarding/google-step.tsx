@@ -1,3 +1,4 @@
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
@@ -7,7 +8,6 @@ import { GoogleReviewNote } from "@/components/onboarding/google-review-note";
 import { OnboardingFrame } from "@/components/onboarding/onboarding-frame";
 import { OnboardingHeader } from "@/components/onboarding/onboarding-header";
 import { startGmailConnectTo } from "@/errors/show-error-toast";
-import { WELCOME_PATH } from "@/onboarding/welcome-search";
 
 export function GoogleStep() {
   return (
@@ -21,7 +21,7 @@ export function GoogleStep() {
         <div className="flex items-center gap-2">
           <Button
             className="h-9 flex-1"
-            onClick={() => startGmailConnectTo(WELCOME_PATH)}
+            onClick={() => startGmailConnectTo(WORKSPACE_PATHS.welcome)}
             size="mail"
             variant="brand"
           >
@@ -32,7 +32,7 @@ export function GoogleStep() {
               buttonVariants({ variant: "quiet", size: "mail" }),
               "h-9 px-3.5"
             )}
-            to={WELCOME_PATH}
+            to={WORKSPACE_PATHS.welcome}
           >
             Not now
           </Link>

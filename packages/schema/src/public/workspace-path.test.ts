@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  desktopWorkspaceHref,
   inWorkspace,
   legacyWorkspaceHref,
   workspacePath,
@@ -32,6 +33,22 @@ describe("legacyWorkspaceHref", () => {
     expect(legacyWorkspaceHref("/")).toBeNull();
     expect(legacyWorkspaceHref("/", "?utm_source=x")).toBeNull();
     expect(legacyWorkspaceHref("/", "?error=state_mismatch")).toBeNull();
+    expect(
+      legacyWorkspaceHref("/", "?error=state_mismatch&thread=t1")
+    ).toBeNull();
+  });
+
+  test("leaves the dashboard's settings pages with or without a trailing slash", () => {
+    for (const path of [
+      "/settings/general/",
+      "/settings/people//",
+      "/settings/data/",
+    ]) {
+      expect(legacyWorkspaceHref(path)).toBeNull();
+    }
+    expect(legacyWorkspaceHref("/settings/members/")).toBe(
+      "/w/settings/members/"
+    );
   });
 
   test("never moves auth, API, discovery, shares, dev pages or assets", () => {
@@ -64,6 +81,24 @@ describe("legacyWorkspaceHref", () => {
     ]) {
       expect(legacyWorkspaceHref(path)).toBeNull();
     }
+  });
+});
+
+describe("desktopWorkspaceHref", () => {
+  test("opens the Workspace at its canonical path", () => {
+    expect(desktopWorkspaceHref("/")).toBe("/w");
+    expect(desktopWorkspaceHref("/?thread=t1#top")).toBe("/w?thread=t1#top");
+    expect(desktopWorkspaceHref("/chat?conversation=c1")).toBe(
+      "/w/chat?conversation=c1"
+    );
+    expect(desktopWorkspaceHref("/settings/slack#x")).toBe(
+      "/w/settings/slack#x"
+    );
+    expect(desktopWorkspaceHref("/w/chat")).toBe("/w/chat");
+    expect(desktopWorkspaceHref("/desktop/sign-in")).toBe("/desktop/sign-in");
+    expect(desktopWorkspaceHref("/?error=state_mismatch&thread=t1")).toBe(
+      "/?error=state_mismatch&thread=t1"
+    );
   });
 });
 

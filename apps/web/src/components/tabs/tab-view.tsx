@@ -1,3 +1,4 @@
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { useLocation } from "@tanstack/react-router";
 import { useMarkConversationRead } from "@/chat/messages/use-mark-conversation-read";
 import { validateChatSearch } from "@/chat/search/chat-search";
@@ -65,7 +66,7 @@ export function useTabView() {
       return agentsHomeView;
     }
     if (isMailHomeTab(tab)) {
-      return mailHomeView(location.pathname === "/w");
+      return mailHomeView(location.pathname === WORKSPACE_PATHS.home);
     }
     if (isChatHomeTab(tab)) {
       return homeView(chat.activity, home, isChatPath(location.pathname));

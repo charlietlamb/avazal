@@ -1,3 +1,4 @@
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { cn } from "@avazal/ui/lib/utils";
 import { FileTextIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
@@ -145,7 +146,7 @@ export const homeView = (
     <Link
       {...props}
       search={searchFor(home.to)}
-      to={chatHere ? "." : "/w/chat"}
+      to={chatHere ? "." : WORKSPACE_PATHS.chat}
     />
   ),
 });

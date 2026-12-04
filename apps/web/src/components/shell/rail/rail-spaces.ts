@@ -1,3 +1,4 @@
+import type { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import {
   appShown,
   type FeatureSwitches,
@@ -6,11 +7,11 @@ import {
 export type RailSpace = "chat" | "calendar" | "mail" | "files" | "agents";
 
 export type RailPath =
-  | "/w/chat"
-  | "/w/calendar"
-  | "/w"
-  | "/w/files"
-  | "/w/agents";
+  | typeof WORKSPACE_PATHS.chat
+  | typeof WORKSPACE_PATHS.calendar
+  | typeof WORKSPACE_PATHS.home
+  | typeof WORKSPACE_PATHS.files
+  | typeof WORKSPACE_PATHS.agents;
 
 export type RailTile = RailSpace | "notifications";
 

@@ -1,3 +1,4 @@
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { closeCommandMenu } from "@/command-menu/command-menu-state";
 import type { CommandId } from "@/mail/commands/keymap";
@@ -20,7 +21,7 @@ export function useSettingsCommands(): (id: CommandId) => void {
   const openTab = useOpenTab();
   const { gmail } = useWorkspaceFeatures();
   const onCalendar = useRouterState({
-    select: (state) => state.location.pathname === "/w/calendar",
+    select: (state) => state.location.pathname === WORKSPACE_PATHS.calendar,
   });
   const switchTab = (delta: 1 | -1) => {
     if (!onCalendar) {

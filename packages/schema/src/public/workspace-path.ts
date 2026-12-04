@@ -12,9 +12,11 @@ export const WORKSPACE_PATHS = {
   settings: `${WORKSPACE_ROOT}/settings`,
   agentSettings: `${WORKSPACE_ROOT}/settings/agents`,
   codingAgents: `${WORKSPACE_ROOT}/settings/coding-agents`,
+  keyboard: `${WORKSPACE_ROOT}/settings/keyboard`,
   mailboxes: `${WORKSPACE_ROOT}/settings/mailboxes`,
   notifications: `${WORKSPACE_ROOT}/settings/notifications`,
   organization: `${WORKSPACE_ROOT}/settings/organization`,
+  profile: `${WORKSPACE_ROOT}/settings/profile`,
   slackSettings: `${WORKSPACE_ROOT}/settings/slack`,
   triggers: `${WORKSPACE_ROOT}/settings/triggers`,
 } as const;
@@ -55,8 +57,15 @@ const W_SLUG_VIEWABLE = /^\/w\/v\/[^/]+\/?$/;
 
 const ASSET = /\.[a-z0-9]+$/i;
 
+const TRAILING_SLASHES = /\/+$/;
+
+const SIGN_IN_ERROR_PARAM = "error";
+
 const underRoot = (path: string, root: string) =>
   path === root || path.startsWith(`${root}/`);
+
+export const carriesSignInError = (search: string) =>
+  new URLSearchParams(search).has(SIGN_IN_ERROR_PARAM);
 
 export const workspacePath = (path: string) =>
   path === "/" ? WORKSPACE_ROOT : `${WORKSPACE_ROOT}${path}`;
@@ -68,9 +77,12 @@ export const inWorkspace = (pathname: string) =>
 
 const isLegacyPath = (pathname: string, search: URLSearchParams) => {
   if (pathname === "/") {
-    return HOME_PARAMS.some((key) => search.has(key));
+    return (
+      !search.has(SIGN_IN_ERROR_PARAM) &&
+      HOME_PARAMS.some((key) => search.has(key))
+    );
   }
-  if (DASHBOARD_PATHS.has(pathname)) {
+  if (DASHBOARD_PATHS.has(pathname.replace(TRAILING_SLASHES, ""))) {
     return false;
   }
   return (
@@ -86,3 +98,12 @@ export const legacyWorkspaceHref = (pathname: string, search = "") =>
   isLegacyPath(pathname, new URLSearchParams(search))
     ? `${workspacePath(pathname)}${search}`
     : null;
+
+export const desktopWorkspaceHref = (href: string) => {
+  const { pathname, search, hash } = new URL(href, "http://desktop.invalid");
+  if (pathname === "/" && !carriesSignInError(search)) {
+    return `${WORKSPACE_ROOT}${search}${hash}`;
+  }
+  const moved = legacyWorkspaceHref(pathname, search);
+  return moved === null ? href : `${moved}${hash}`;
+};
