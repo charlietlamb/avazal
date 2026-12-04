@@ -13,6 +13,8 @@ The [linking accuracy report](../linking-accuracy.md) found that 530 of 583 wron
 | Full-exact | Keep the hierarchical work choice, then show Jev the full work-item card and all siblings. The exact judge can choose none, but there is no lexical veto. |
 | Joint | One Jev choice over consistent work/exact pairs or work only. It emits at most one pair per focal, so it cannot fully cover multi-target messages. |
 | Collective-review | Start with the collective pass. If individual messages in the visible segment have different plausible leads inside the selected work item, ask Jev to re-judge with those competing leads and the full card. |
+| Collective-always-review | Reconsider the initial exact pick or abstention with the full card for every selected work item, even without a conflict. Include competing leads when present. No-work focals still abstain rather than invent work to review. |
+| Online–Flat (margins 0, 0.10, 0.25) | Judge work using Online and judge exact targets using the unmodified Flat shortlist. Keep a flat exact pick only if it belongs to a selected online cluster. Apply the margin to the winning exact option over the runner-up (including “none”). |
 | Feedback | Hierarchy with budgeted confirmed/rejected examples on the work card. Examples must be from the same organization and observed strictly before the focal. No arena gold is passed into the linker; the observed-feedback stream is needed before running an exposure curve. |
 
 The flat, hierarchy, collective and online variants share retrieval signals and an explicit Jev Choice “none” option. Unknown, incomplete and tied responses abstain. The exact gate admits a resolved non-hedged reference, a shared path unique among the siblings, or a high lexical score with a sibling margin; rollout wording plus a recent merge can contribute to the score but is insufficient alone. This is an approximation of symptom-vs-diff, not a semantic diff read: it uses only event text and file clues. Candidate eligibility is not auto-acceptance. Multi-target deploy/standup-like messages use focal-only work shortlisting; except for Joint, they ask about eligible items independently; sibling clusters are not merged by a shared mention. These choices target the S1/S2 sibling ambiguity and S5/S11 shared-activity cases in the [scenario catalogue](../../../packages/ledger/bench/linking/scenarios.md).
@@ -33,7 +35,7 @@ The arena view scopes inputs to one organization. The adapter passes the arena�
 
 The scoped runner fixes the tier/split to **L1 dev** and uses the shared arena views, model and spend-capped cache. It produces per-variant scores by synthetic family and identifier slice. An identifier is a mention in the focal’s text, not in context. Work precision and recall are micro-averaged over distinct predicted and labelled item IDs per focal, not over exact sibling subjects. Exact scores require both target and relation. Exact abstain accuracy counts abstaining on a no-exact-label focal or emitting an exact pick on an exact-labelled focal, irrespective of whether that pick is correct; negative-only exact abstain recall is reported separately. A failed decision is not an abstention. The shared arena’s prepared synthetic work memberships are used for scoring only. This is not a production estimate.
 
-Run `bun packages/ledger/bench/linking/approaches/structure/replay.ts` from the repo root. It defaults to dry and prints JSON. For authorized live runs, use the credential wrapper with `--live --repeats` (three repeats) and run one process at a time against the preserved `structure` cache. Use `--cache --repeats` for a no-spend rescore of those same requests. Use repeated `--variant <name>` flags to select variants.
+Run `bun packages/ledger/bench/linking/approaches/structure/replay.ts` from the repo root. It defaults to dry and prints JSON. For authorized live runs, use the credential wrapper with `--live --repeats` (three repeats) and run one process at a time against the preserved `structure` cache. Use `--cache --repeats` for a no-spend rescore of those same requests. Use repeated `--variant <name>` flags to select variants and `--repeat-count <n>` for a custom count.
 
 ### Live Jev results
 
@@ -80,6 +82,38 @@ P95 is measured per focal, including local computation and Jev calls, with the r
 | Collective-review | 315 | 0 | 0.009539502 | 135.2–140.1 | 0 |
 
 Arena receipt: `structure`, L1/dev, `jev-1.14.0`, **2,117 fresh calls for $0.071545614**, bringing cumulative input-metered spend to **$0.113663172 of $1.50**. This includes the initial untagged run ($0.006076392) and a superseded early repeat run ($0.036041166); neither is included in the repeat means. The no-spend rescoring on the dedup arena head (`2c06b0e`) matched every original untagged slice (392 cache hits), and the final tagged cache replay matched every live repeat and slice (2,117 cache hits). Live repeat report SHA-256: `73ae66830dac3757ece15a5a5a6bdcda5e83350b594683e2153e79605da7d88e`.
+
+### Extended review and joint run
+
+Eight repeats on all 93 L1/dev focals. Joint reuses the first three repeat results above and adds five fresh ones. Forced review reruns the exact judge for every selected work item, rather than only on a detected conflict; no-work focals still abstain. The table uses mean ± sample SD in percentage points.
+
+| Variant | Work P | Work R | Exact P | Exact R | Abstain accuracy | Negative abstain recall |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Joint | 52.7 ± 1.2 | 67.0 ± 1.7 | 47.3 ± 8.4 | 5.5 ± 1.1 | 57.7 ± 0.8 | 97.1 ± 1.0 |
+| Collective-always-review | 56.3 ± 0.7 | 77.3 ± 1.2 | 68.5 ± 1.9 | 54.4 ± 1.7 | 79.7 ± 1.6 | 86.3 ± 1.5 |
+
+Slice means use the same work P/R · exact P/R · abstention convention as above.
+
+| Slice | Focals | Joint | Collective-always-review |
+| --- | ---: | --- | --- |
+| All | 93 | 52.7/67.0 · 47.3/5.5 · 57.7/97.1 | 56.3/77.3 · 68.5/54.4 · 79.7/86.3 |
+| ID-free | 81 | 52.1/68.1 · 64.2/6.6 · 60.6/100.0 | 53.8/72.2 · 67.8/50.6 · 81.0/89.7 |
+| ID-bearing | 12 | 55.6/62.5 · 0.0/0.0 · 37.5/75.0 | 66.7/100.0 · 71.4/73.4 · 70.8/60.4 |
+| Regression | 40 | 47.0/73.8 · 46.2/6.8 · 51.6/92.5 | 50.0/75.0 · 52.4/45.8 · 72.5/70.0 |
+| Regression, ID-free | 36 | 53.9/73.8 · 81.3/6.8 · 50.3/100.0 | 57.7/75.0 · 59.1/45.8 · 76.0/77.3 |
+| Regression, ID-bearing | 4 | 0.0/— · 0.0/— · 62.5/62.5 | 0.0/— · 0.0/— · 40.6/40.6 |
+| Scenarios | 53 | 60.0/61.5 · 50.0/4.2 · 62.3/100.0 | 62.6/79.2 · 88.3/63.0 · 85.1/96.8 |
+| Scenarios, ID-free | 45 | 49.9/60.9 · 50.0/6.2 · 68.9/100.0 | 49.2/68.8 · 82.2/57.8 · 85.0/96.5 |
+| Scenarios, ID-bearing | 8 | 100.0/62.5 · —/0.0 · 25.0/100.0 | 100.0/100.0 · 100.0/73.4 · 85.9/100.0 |
+
+Joint’s cold latency includes the original three live repeats; the cost and cache columns count only the extension. Forced review’s cost and latency are entirely fresh.
+
+| Variant | Fresh calls | Cache hits | Fresh USD | Cold p95 range (ms) | Failed decisions |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Joint | 370 | 222 | 0.022153824 | 73.0–111.6 | 0 |
+| Collective-always-review | 1333 | 0 | 0.039880722 | 183.1–224.8 | 0 |
+
+Extension receipt: 1,703 fresh calls for $0.062034546, bringing cumulative spend to $0.175697718. Cache-only replay of both the seven-arm run and this extension on the updated arena head (`707e2d8`) matched every repeat and slice at zero spend. Both scored outputs are on the same L1/dev fixtures; no held-out evidence is added by repeating them.
 
 ## Verdict
 
