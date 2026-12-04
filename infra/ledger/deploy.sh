@@ -8,12 +8,15 @@ SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/ledger}"
 MIGRATOR_PARAMETER="${MIGRATOR_PARAMETER:-/avazal/ledger-migrator/DATABASE_URL}"
 source "$LEDGER/../deploy-server.sh"
 
-service_origin() {
-  if [ -n "${API_ORIGIN:-}" ]; then
-    echo "$API_ORIGIN"
-    return
-  fi
-  echo "https://$(aws_ apprunner describe-service --service-arn "$1" --query Service.ServiceUrl --output text)"
+service_config() {
+  aws_ apprunner describe-service --service-arn "$1" --query Service --output json \
+    | jq -c '{url: .ServiceUrl, source: (.SourceConfiguration | del(.CodeRepository)), health: .HealthCheckConfiguration}'
+}
+
+restore_service() {
+  aws_ apprunner update-service --service-arn "$1" \
+    --source-configuration "$(jq -c .source <<<"$2")" \
+    --health-check-configuration "$(jq -c .health <<<"$2")" --query OperationId --output text
 }
 
 migrate_ledger() {
@@ -42,7 +45,7 @@ update_ledger() {
 }
 
 main() {
-  local account registry tag image arn previous origin operation
+  local account registry tag image arn snapshot previous origin operation
   trap 'exit 130' INT TERM
   account="$(aws_ sts get-caller-identity --query Account --output text)"
   registry="${account}.dkr.ecr.${REGION}.amazonaws.com"
@@ -50,9 +53,10 @@ main() {
   image="${registry}/${APP}:${tag}"
   arn="$(service_arn)"
   [ -n "$arn" ] && [ "$arn" != None ] || fail "App Runner service $APP not found; run infra/ledger/bootstrap.sh first"
-  previous="$(current_image "$arn")"
-  origin="$(service_origin "$arn")"
-  API_URL="$origin"
+  snapshot="$(service_config "$arn")"
+  previous="$(jq -r .source.ImageRepository.ImageIdentifier <<<"$snapshot")"
+  API_URL="https://$(jq -r .url <<<"$snapshot")"
+  origin="${API_ORIGIN:-$API_URL}"
   log "deploying $image to $origin (previous $previous)"
   ensure_log_retention
   ensure_image_lifecycle
@@ -79,9 +83,13 @@ main() {
   fi
 
   if [ "$ROLLBACK_ON_FAILURE" = 1 ] && [ "$previous" != "$image" ]; then
-    log "rolling back to $previous"
-    operation="$(update_ledger "$arn" "$previous" "$origin")"
-    wait_for_operation "$arn" "$operation" || log "rollback operation did not succeed; check the App Runner console"
+    log "restoring the previous configuration ($previous)"
+    operation="$(restore_service "$arn" "$snapshot")"
+    if wait_for_operation "$arn" "$operation" && healthy_at "${previous##*:}"; then
+      log "rolled back to ${previous##*:}"
+    else
+      log "rollback did not come back healthy; check the App Runner console"
+    fi
   fi
   fail "deploy of $tag failed"
 }
