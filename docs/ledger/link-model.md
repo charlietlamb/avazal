@@ -58,6 +58,7 @@ export const Author = Schema.Literal("owner", "human", "agent");
 export const Level = Schema.Literal("work", "exact");
 export const Question = Schema.Literal("relation", "choice", "any");
 export const Names = Schema.Literal("none", "one", "many");
+export const Spread = Schema.Literal("one", "many");
 export const SignalKind = Schema.Literal(
 	"conversation",
 	"lexical",
@@ -83,7 +84,8 @@ export const Provenance = Schema.Struct({
 
 export const GateReceipt = Schema.Struct({
 	rule: LinkMethod,
-	ruleHash: Text(64),
+	relation: Schema.optional(Rel),
+	populationHash: Text(64),
 	modelVersion: Text(40),
 	producer: Text(80),
 	split: Text(80),
@@ -171,6 +173,7 @@ export const Rule = Schema.Struct({
 	fields: Schema.optional(NameList),
 	given: Schema.optional(NameList),
 	names: Schema.optional(Schema.Array(Names)),
+	spread: Schema.optional(Schema.Array(Spread)),
 	from: Schema.optional(NameList),
 	to: Schema.optional(NameList),
 	rel: Schema.optional(Rel),
@@ -180,22 +183,34 @@ export const Rule = Schema.Struct({
 	prior: Schema.optional(Probability),
 	show: Schema.optional(Probability),
 	bar: Schema.optional(Probability),
+	bars: Schema.optional(Schema.Record({ key: Rel, value: Probability })),
 	calibration: Schema.optional(Calibration),
-	receipt: Schema.optional(GateReceipt),
+	receipts: Schema.optional(Schema.Array(GateReceipt).pipe(Schema.maxItems(20))),
 }).pipe(
 	Schema.filter((rule) => {
-		if (rule.question === "choice" && rule.rel !== undefined) {
-			return "A choice rule takes its relation from the judge's answer";
+		const choice = rule.question === "choice";
+		if (choice && (rule.rel !== undefined || rule.bar !== undefined)) {
+			return "A choice rule takes its relation from the judge's answer and a fixed bar per relation from `bars`";
 		}
-		if (rule.receipt === undefined) {
-			return true;
+		if (!choice && rule.bars !== undefined) {
+			return "Only a choice rule has a bar per relation";
 		}
+		const receipts = rule.receipts ?? [];
+		const own = receipts.every((receipt) => {
+			const bar = choice && receipt.relation !== undefined ? rule.bars?.[receipt.relation] : rule.bar;
+			return (
+				receipt.rule === rule.method &&
+				(receipt.relation !== undefined) === choice &&
+				bar !== undefined &&
+				receipt.bar === bar &&
+				rule.calibration?.producer === receipt.producer
+			);
+		});
+		const units = new Set(receipts.map((receipt) => receipt.relation ?? ""));
 		return (
-			(scored.has(rule.kind) &&
-				rule.receipt.rule === rule.method &&
-				rule.receipt.bar === rule.bar &&
-				rule.calibration?.producer === rule.receipt.producer) ||
-			"Only a scored rule carries a receipt, and only its own"
+			receipts.length === 0 ||
+			(scored.has(rule.kind) && own && units.size === receipts.length) ||
+			"Only a scored rule carries receipts: its own, one per gate unit, at that unit's fixed bar"
 		);
 	})
 );
@@ -236,7 +251,7 @@ export class LinkModel extends Schema.Class<LinkModel>("LinkModel")(
 	)
 ) {}
 
-export const trusted = (model: LinkModel, rule: typeof Rule.Type): boolean => {
+export const trusted = (model: LinkModel, rule: typeof Rule.Type, chosen?: typeof Rel.Type): boolean => {
 	if (rule.kind === "asserted" || rule.kind === "decision") {
 		return true;
 	}
@@ -252,7 +267,8 @@ export const trusted = (model: LinkModel, rule: typeof Rule.Type): boolean => {
 			)
 		);
 	}
-	return scored.has(rule.kind) && rule.receipt !== undefined;
+	const unit = rule.question === "choice" ? chosen : undefined;
+	return scored.has(rule.kind) && (rule.receipts ?? []).some((receipt) => receipt.relation === unit);
 };
 ```
 
@@ -271,9 +287,10 @@ The run harness (§11) is a writer, so the PR it opened arrives as a writer ref,
 **Gate receipts.** A receipt counts only when every check below passes. When the model loads, `LinkModelLive` refuses the file if any check fails:
 
 - It names this rule's `method`.
-- Its `ruleHash` equals the hash of this rule's matching fields: kind, cue, key, fields, given, names, roles, relation, level, question, bar and calibration. Editing the rule, or refitting its calibration, voids the receipt.
+- Its `populationHash` equals the hash of everything that decides which pairs reach this rule and how they are scored, computed by the loader: the rule's own fields (kind, cue, key, fields, given, names, spread, roles, relation, level, question, bar or bars, and calibration); every row it reads, followed transitively (its cues, patterns, join keys and their role fields, the relation rows it can write or choose, and for judge rules the Noul rows); every rule ahead of it at its level, in order, because they take pairs before it does; and the candidate stage (every signal row, the fusion and the shortlist cap of 5). A receipt measured on one population can't be reused once any of these change, even if the rule's own row is untouched.
+- **Gate units.** A rule with a fixed relation has one gate unit and one fixed `bar`. A Choice rule (`question: "choice"`) routes each link by the relation Jev chose, and relations behave differently, so each chosen relation is its own gate unit: the rule fixes a bar per relation in `bars` (the §5.3 bar for that relation's behaviour), and each unit needs its own receipt, labelled only on links where that relation was chosen. Context relations get no bar, so a Choice that picks `refs` or `mentions` is written as `inferred` and never `auto`. A unit without a receipt stays `inferred` even when another unit of the same rule has one.
 - Its `producer` is the producer the rule runs as, and the one its calibration was fitted for: the scorer version, or for `judgement` the judge model id and prompt version (the prompt version covers the Noul and relation rows the question reads). A receipt from another producer doesn't count.
-- Its `modelVersion` is an earlier version of this model in which the rule had the same hash and no receipt.
+- Its `modelVersion` is an earlier version of this model in which the rule had the same population hash and no receipt for that unit.
 - Its `sample` is `random-real`: `n` is at least 200 links drawn at random from real traffic whose calibrated confidence was above `bar`, labelled by people, on a `split` not used to fit the calibration or choose the bar. Synthetic sets can block a rule but never pass one.
 - A `work` rule's links are counted correct when the target is in the labelled work item; an `exact` rule's only when its directed, canonical `(from, rel, to)` edge is labelled.
 - `lower` equals the exact one-sided 95% Clopper–Pearson bound recomputed from `correct` and `n` (schema check), and it is at least 0.97. With 200 labels, 200/200 gives 0.985 and 199/200 gives 0.977, which pass; 198/200 gives 0.969, which fails.
@@ -296,8 +313,8 @@ The run harness (§11) is a writer, so the PR it opened arrives as a writer ref,
    | `decision` | `confirmed` or `rejected` | — | — |
 
    Behaviour comes from the relation, so the bridge rule in §4.1 is unchanged: a bridge is a non-context relation at a bridging tier.
-6. **Candidates.** Every event without an owner-recorded link (no `asserted`, `verified`, `confirmed` or trusted `extracted` link out of it) gets a shortlist built only from the `signals` rows. Each signal returns at most its `limit` anchors (subjects whose role has `anchor: true`) that are open, or had a lifecycle event (opened, merged, deployed, closed) within its `hours`:
-   - `conversation` walks the event's own conversation along `via` (`child_of`): the thread root and earlier replies, and for a channel message the burst it belongs to (the same channel, under 15 minutes between messages, *illustrative*). It returns what those messages are already linked to, at any tier, with that link's confidence as a feature. This is how "same here, still broken" inherits the link its thread already has;
+6. **Candidates.** Every event without an owner-recorded link to work (no `asserted`, `verified`, `confirmed` or trusted `extracted` link out of it under a non-context relation) gets a shortlist built only from the `signals` rows. Conversation structure is not a link to work: a Slack reply's `replies_to` its root is trusted and `verified` or `extracted`, but it is a `context` relation, so the reply is still judged on its own, and a reply that changes subject joins nothing through its thread. Each signal returns at most its `limit` anchors (subjects whose role has `anchor: true`) that are open, or had a lifecycle event (opened, merged, deployed, closed) within its `hours`:
+   - `conversation` walks the event's own conversation along `via` (`replies_to`): the thread root and earlier replies, and for a channel message the burst it belongs to (the same channel, under 15 minutes between messages, *illustrative*). It returns what those messages are already linked to, at any tier, with that link's confidence as a feature. This is how "same here, still broken" gets the link its thread already has as a candidate; whether it inherits it is the judge's call, through the `same-subject` and `same-conversation` Nouls, so "different issue: exporting is what fails" does not;
    - `lexical` ranks by BM25 over title, text and each anchor's summary (later, [research](linking-research.md#how-the-signals-combine));
    - `embedding` ranks by cosine similarity with a local embedder (no external call, as in #1240);
    - `people` keeps anchors that share a person with the event or its conversation (author, mentioned, reviewer, assignee, participant), through identity joins that §9 allows;
@@ -313,12 +330,12 @@ The run harness (§11) is a writer, so the PR it opened arrives as a writer ref,
 
    While a role pair still has a single-relation fallback rule (`question: "relation"`), that rule's one Noul ("does A have relation R to B?", R and its description from the row) is asked in the same call.
 8. **Two levels.** Scored rules write at most one link per level for each pair, the first matching rule at that level:
-   - **Work level** (`level: "work"`, relation `about`): "which piece of work is this event about". The link targets the anchor that names the candidate's work item (§4.4), and its score is the highest companion-Noul answer among the shortlisted candidates in that work item. It is graded at work-item level, so picking another PR in the right work item is right. It never runs for an event that names many anchors (§4.4).
-   - **Exact level** (`level: "exact"`): "which PR or ticket, under which relation". A fallback rule writes its own relation, scored by its Noul. Once the relation Choice rule (`question: "choice"`) is first in order for that pair, it writes the chosen relation, scored as the companion answer times the Choice's probability for that relation. It is graded on the exact edge.
+   - **Work level** (`level: "work"`, relation `about`): "which piece of work is this event about". The link targets the anchor that names the candidate's work item (§4.4), and its score is the highest companion-Noul answer among the shortlisted candidates in that work item. It is graded at work-item level, so picking another PR in the right work item is right. It runs only when one work item is in play: the event names at most one anchor (`names`), and its shortlisted candidates at or above `show` fall in exactly one work item (`spread: one`). An event that names many anchors, or names none but is confidently about several work items, such as an ID-free standup ("finished the importer, now on retries and the billing copy"), has `spread: many`: it gets shared `touches` to each through the touches rules and never a clustering `about` (§4.4).
+   - **Exact level** (`level: "exact"`): "which PR or ticket, under which relation". A fallback rule writes its own relation, scored by its Noul. When several fallback rules match the same pair, such as `judge-follow-up` and `judge-discusses` for a message and a PR, each asks its Noul in the same call and the one with the highest calibrated confidence writes; each keeps its own calibration and receipt. Once the relation Choice rule (`question: "choice"`) is first in order for that pair, it writes the chosen relation, scored as the companion answer times the Choice's probability for that relation. It is graded on the exact edge.
 
    Under #1240's frozen configuration and pairwise judge, thread→PR picks were 95.1% precise when graded at work-item level and 46.1% when graded on the exact edge ([#1240][accuracy], scorer correction). That is why the two levels are separate rules with separate gates, and why exact picks show as lower-confidence suggestions under the work-level link. Those figures come from a different question shape; the generic shape has not been measured.
-9. **Confidence.** Every scored link carries its rule's raw score passed through that rule's Platt `calibration`, fitted per rule and producer on dev labels. A link at or above the rule's `show` (seed 0.5) is written as `inferred` and shown as a link with its confidence and evidence, work level first; below it nothing is written. A link with no fitted calibration is shown ranked by raw score and labelled uncalibrated. A link is `auto` at or above `bar` only when its rule carries a valid receipt.
-10. **Producers and gate units (decided by Charlie, 2026-12-04).** The gate unit is the scored rule and its producer. Each scored rule has exactly one kind and one producer: `similarity` rules run as the scorer and `judgement` rules as the judge. A link Jev judged is `judgement` evidence, even though the scorer shortlisted it and cues fed it features. Features never change the gate unit. The Noul answers are stored in the link's evidence and are features the scorer may later fit weights on, which is a new rule hash.
+9. **Confidence.** Every scored link carries its rule's raw score passed through that rule's Platt `calibration`, fitted per rule and producer on dev labels. A link at or above the rule's `show` (seed 0.5) is written as `inferred` and shown as a link with its confidence and evidence, work level first; below it nothing is written. A link with no fitted calibration is shown ranked by raw score and labelled uncalibrated. A link is `auto` at or above its gate unit's bar only when that unit carries a valid receipt.
+10. **Producers and gate units (decided by Charlie, 2026-12-04).** The gate unit is the scored rule and its producer. Each scored rule has exactly one kind and one producer: `similarity` rules run as the scorer and `judgement` rules as the judge. A link Jev judged is `judgement` evidence, even though the scorer shortlisted it and cues fed it features. Features never change the gate unit. The Noul answers are stored in the link's evidence and are features the scorer may later fit weights on, which is a new population hash.
 
 None of these steps names a source, a keyword or a relation.
 
@@ -331,7 +348,7 @@ These rows replace `relation.ts`'s map and the linker spike's `mention-patterns.
 | Name | Behaviour | Inverse | Aliases | Inverse aliases | Choosable | Meaning |
 |---|---|---|---|---|---|---|
 | `implements` | cluster | `implemented_by` | `fixes`, `closes`, `resolves` | `implemented_by` | yes | A does the work B asks for |
-| `child_of` | cluster | `parent_of` | `reply_to`, `reviews`, `checks` | `parent_of`, `merged_as` | no | A is part of B: a reply, comment, review or commit |
+| `child_of` | cluster | `parent_of` | `reviews`, `checks` | `parent_of`, `merged_as` | no | A is part of B: a review, check or commit |
 | `discusses` | cluster | `discussed_in` | — | `discussed_in` | yes | A is a conversation about exactly B's work |
 | `about` | cluster | `subject_of` | — | `subject_of` | no | A concerns the piece of work whose work item B names; written only by work-level rules |
 | `follow_up_of` | shared | `followed_up_by` | `regression_of`, `caused_by`, `reverts` | `followed_up_by` | yes | A reports a problem B caused, reverts B, or is follow-up work on B after B merged or shipped |
@@ -339,8 +356,9 @@ These rows replace `relation.ts`'s map and the linker spike's `mention-patterns.
 | `touches` | shared | `touched_by` | — | `touched_by` | yes | A covers B among several, such as a standup or digest |
 | `refs` | context | `referenced_by` | `references`, `relates_to` | `referenced_by` | yes | A points at related but separate work |
 | `mentions` | context | `mentioned_by` | — | `mentioned_by` | no | A names B and claims nothing |
+| `replies_to` | context | `replied_by` | `reply_to`, `in_reply_to` | `replied_by` | no | A sits in B's conversation; says nothing about which work A is about |
 
-An alias keeps the direction: a writer's `reply_to` from a reply to its parent is stored as `child_of` from the reply. An inverse alias flips it: `merged_as` from a PR to its merge commit is stored as `child_of` from the commit to the PR. `part_of`, `merged_into` and `same_person` stay ledger-owned, and writers can't send them. `follow_up_of` is `shared` so that a regression report joins the PR's work item as a shared member without merging the report's own work into it. It is a data row added for Charlie's Slack case, and it is how any later relation gets added.
+An alias keeps the direction: a writer's `reply_to` from a reply to its parent is stored as `replies_to` from the reply. An inverse alias flips it: `merged_as` from a PR to its merge commit is stored as `child_of` from the commit to the PR. `replies_to` is conversation structure, not membership: it is `context` so that a reply that changes subject never joins its root's work item by structure alone, and every reply is judged (step 6). `part_of`, `merged_into` and `same_person` stay ledger-owned, and writers can't send them. `follow_up_of` is `shared` so that a regression report joins the PR's work item as a shared member without merging the report's own work into it. It is a data row added for Charlie's Slack case, and it is how any later relation gets added.
 
 **Roles**, each with its fields and their authors (abbreviated).
 
@@ -372,7 +390,7 @@ An alias keeps the direction: a writer's `reply_to` from a reply to its parent i
 
 | Name | Kind | Window | Via | Limit |
 |---|---|---|---|---|
-| `thread` | `conversation` | 14 days | `child_of` | 10 |
+| `thread` | `conversation` | 14 days | `replies_to` | 10 |
 | `words` | `lexical` | 30 days | — | 10 |
 | `meaning` | `embedding` | 30 days | — | 10 |
 | `people` | `people` | 14 days | — | 10 |
@@ -392,7 +410,7 @@ An alias keeps the direction: a writer's `reply_to` from a reply to its parent i
 | `same-conversation` | Does A continue a conversation that is already about B? | no |
 | `any-relation` | Does any of the listed relations hold from A to B? | yes |
 
-**Rules**, in order. Deterministic rules match first, first match wins. Scored rules match per level, first match at each level wins. Deterministic rules carry today's priors as `prior` (closing word 0.99, title key 0.98, URL 0.97, branch key 0.97, bare key 0.95), which the scorer reads as a feature. Scored rules carry `show` 0.5 and the §5.3 bars as `bar`; the Choice rule takes the bar of the chosen relation's behaviour. "Trusted" is what the `trusted` function computes for the seed.
+**Rules**, in order. Deterministic rules match first, first match wins. Scored rules match per level, first match at each level wins, except that fallback judge rules matching the same pair compete on calibrated confidence (step 8). Deterministic rules carry today's priors as `prior` (closing word 0.99, title key 0.98, URL 0.97, branch key 0.97, bare key 0.95), which the scorer reads as a feature. Scored rules carry `show` 0.5 and the §5.3 bars as `bar`; the Choice rule carries a fixed bar per choosable relation in `bars` (0.97 for cluster relations, 0.95 for shared, none for context), and each is its own gate unit. "Trusted" is what the `trusted` function computes for the seed.
 
 | Method | Kind and condition | From → to | Rel | Status | Trusted | Why |
 |---|---|---|---|---|---|---|
@@ -401,7 +419,7 @@ An alias keeps the direction: a writer's `reply_to` from a reply to its parent i
 | `against` | `reference`, cue `against` | any | `mentions` | context | no | Hedged or negated; also a feature |
 | `merged-as` | `structure`, key `merge-sha` | commit → change | `child_of` | candidate | yes | Unique key set by GitHub |
 | `ships` | `structure`, key `commit-sha` or `merge-sha` | release → change, commit | `ships` | candidate | yes | Unique key in the deploy payload. 427/427 |
-| `thread` | `structure`, key `thread` | message → message | `child_of` | candidate | yes | Unique key set by Slack |
+| `thread` | `structure`, key `thread` | message → message | `replies_to` | candidate | yes | Unique key set by Slack; places the reply in its conversation, never bridges |
 | `branch` | `structure`, key `branch` | commit, session → change | `child_of` | candidate | no | Branch names get reused (§5.1); a shortlist entry for `score-about` |
 | `cross-ref` | `reference` | change → change | `refs` | context | no | Separate work, as in the Avazal history |
 | `reference` | `reference` | any | `mentions` | context | no | Naming is not a claim; the target joins the shortlist with the cue |
@@ -409,10 +427,11 @@ An alias keeps the direction: a writer's `reply_to` from a reply to its parent i
 | `judge-run` | `judgement`, exact, `relation`, given `url`, `number` | session → change | `implements` | candidate, bar 0.97 | no | As above, judged |
 | `score-cued` | `similarity`, exact, given `closing`, `linking`, `key`, `url` | change, commit, session → ticket | `implements` | candidate, bar 0.97 | no | A cue is the strongest feature; cued pairs are their own population |
 | `judge-cued` | `judgement`, exact, `relation`, same given | change, commit, session → ticket | `implements` | candidate, bar 0.97 | no | Jev weighs the cue with everything else; its own receipt |
-| `score-touches` | `similarity`, exact, names `many` | message, session → anchor | `touches` | candidate, bar 0.95 | no | A standup or digest; never clusters |
-| `judge-touches` | `judgement`, exact, `relation`, names `many` | message, session → anchor | `touches` | candidate, bar 0.95 | no | As above, judged |
-| `score-about` | `similarity`, work, names `none`, `one` | message, session, commit → anchor | `about` | candidate, bar 0.97 | no | Which work item; its own receipt |
-| `judge-about` | `judgement`, work, `any`, names `none`, `one` | message, session, commit → anchor | `about` | candidate, bar 0.97 | no | Which work item, from the companion Noul |
+| `score-touches` | `similarity`, exact, names `many` or spread `many` | message, session → anchor | `touches` | candidate, bar 0.95 | no | A standup or digest, with or without IDs; never clusters |
+| `judge-touches` | `judgement`, exact, `relation`, names `many` or spread `many` | message, session → anchor | `touches` | candidate, bar 0.95 | no | As above, judged |
+| `score-about` | `similarity`, work, names `none`, `one`, spread `one` | message, session, commit → anchor | `about` | candidate, bar 0.97 | no | Which work item; its own receipt |
+| `judge-about` | `judgement`, work, `any`, names `none`, `one`, spread `one` | message, session, commit → anchor | `about` | candidate, bar 0.97 | no | Which work item, from the companion Noul |
+| `judge-follow-up` | `judgement`, exact, `relation` | message, change, ticket → change | `follow_up_of` | candidate, bar 0.95 | no | Fallback for regressions and follow-ups until `judge-relation` is measured; competes with `judge-discusses` on a message → PR pair. Judge only: the scorer has no feature that separates a regression report from discussion |
 | `score-discusses` | `similarity`, exact | message → change, ticket | `discusses` | candidate, bar 0.97 | no | Scorer |
 | `judge-discusses` | `judgement`, exact, `relation` | message → change, ticket | `discusses` | candidate, bar 0.97 | no | Fallback until `judge-relation` is measured |
 | `score-implements` | `similarity`, exact | change, session → ticket | `implements` | candidate, bar 0.97 | no | Uncued pairs |
@@ -429,7 +448,7 @@ An alias keeps the direction: a writer's `reply_to` from a reply to its parent i
 
 ### Behaviour changes against main
 
-`relation.ts` on main maps 11 names to a class, and anything else to `context`. The seed changes four behaviours. Each is a re-projection of `edges.rel_class` at one seq when the version ships (§4.1).
+`relation.ts` on main maps 11 names to a class, and anything else to `context`. The seed changes five behaviours. Each is a re-projection of `edges.rel_class` at one seq when the version ships (§4.1).
 
 | Name | Main | Seed | Why |
 |---|---|---|---|
@@ -437,15 +456,17 @@ An alias keeps the direction: a writer's `reply_to` from a reply to its parent i
 | `from` | cluster | context (not named) | No adapter or preset writes it, and it says nothing about the relation. A writer that needs it gets a row in a new version |
 | `touches` | context (not named) | shared | Plan §4.4 already needs shared `touches` for standups and digests |
 | `contains` | shared | shared, as an alias of `ships` | Same behaviour, one name |
+| `reply_to` | cluster | context, as an alias of `replies_to` | A trusted thread reply joined its root's work item without a judgement, so a reply that changed subject was clustered with it. A reply now joins work only through its own judged link (the `thread` signal hands it the root's link as a candidate). Slack's adapter (plan §8) still writes the `verified` reply edge |
 
-`fixes`, `reply_to` and `merged_as` keep cluster behaviour through `implements` and `child_of`. `about` and `follow_up_of` are new.
+`fixes` and `merged_as` keep cluster behaviour through `implements` and `child_of`. `about`, `follow_up_of` and `replies_to` are new.
 
 ## The cases from Charlie's brief, through one path
 
 | Input | Evidence | Rule | Stored link | Tier |
 |---|---|---|---|---|
-| A Slack message with no link that reports a regression after a merge | Conversation, time, people, graph and retrieval signals, then the one judge shape | `judge-about`, `judge-discusses` (later `judge-relation`) | the message `about` the PR's work item, plus an exact suggestion ([worked example](#worked-example-a-regression-reported-in-slack)) | two ranked links with confidence |
-| A reply in that thread: "same for me on mobile" | The `thread` join (trusted `child_of`), plus the `thread` signal returning the root's link | `thread`, then `judge-about` | reply `child_of` root, and a work-level link inheriting the root's candidate | `extracted`, plus an `inferred` link |
+| A Slack message with no link that reports a regression after a merge | Conversation, time, people, graph and retrieval signals, then the one judge shape | `judge-about`, then `judge-follow-up` against `judge-discusses` (later `judge-relation`) | the message `about` the PR's work item, plus an exact `follow_up_of` suggestion ([worked example](#worked-example-a-regression-reported-in-slack)) | two ranked links with confidence |
+| A reply in that thread: "same for me on mobile" | The `thread` join (trusted `replies_to`, context), plus the `thread` signal returning the root's link as a candidate | `thread`, then `judge-about` | reply `replies_to` root, and its own judged work-level link | `extracted` context, plus an `inferred` link |
+| A reply in that thread that changes subject: "unrelated, but the payments copy is wrong" | As above | `thread`, then the judge on its own shortlist | reply `replies_to` root only; the root's candidate scores low on same subject, and the reply's own candidates (#881) are judged | `extracted` context, plus whatever its own links score |
 | PR body "Fixes ENG-12" | `reference`, cue `closing`, `human`, signed | `reference`, then `judge-cued` (before 5b, `score-cued`) | PR `mentions` ENG-12, plus PR `implements` ENG-12 at Jev's confidence | context, plus `inferred` until `judge-cued` has a receipt, then `auto` above the bar |
 | PR body "Fixes #12", #12 an issue in the PR's repo, base = default branch | As above, with `owns` true | As above | As above, with `owns` as a feature | As above, until the GitHub `connected` event is ingested as `asserted` (later) |
 | PR body "see #12" | `reference`, no cue, `number` | `reference`, then `judge-cued` | PR `mentions` issue 12, plus `implements` if Jev is confident | context, plus `inferred` |
@@ -453,10 +474,11 @@ An alias keeps the direction: a writer's `reply_to` from a reply to its parent i
 | A session whose payload names the PR it opened, and the harness's own ref | `asserted` ref; the payload field is `agent` evidence | `writer` | session `implements` PR | `asserted` |
 | The same payload field with no ref | `reference`, `url`, `agent` | `reference`, then `judge-run` | `mentions`, plus `implements` at Jev's confidence | context, plus `inferred` |
 | A standup naming four tickets | `reference` ×4, names `many` | `reference`, then `judge-touches` | `mentions` each, plus `touches` each at Jev's confidence | context, plus `inferred`; never clusters |
+| A standup naming nothing: "finished the importer, now on retries and the billing copy" | Signals only, names `none`; confident candidates in three work items, so spread `many` | `judge-touches` | `touches` each at Jev's confidence; no `about` | `inferred`; never clusters |
 | A deploy | `structure`, `commit-sha` or `merge-sha` | `ships` | deploy `ships` each PR | `extracted`, shared |
 | Linear, after launch (phase 11 preset) | The ticket's attachment webhook, signed through the preset, sends a ref `implemented_by` → PR | `writer` | PR `implements` ticket, through the inverse alias | `verified` |
 | Linear "blocks" or "duplicate" relations | `asserted` | `writer` | New relation rows, `blocks` (context) and `duplicate_of` (cluster) | `verified` |
-| Email, with a preset mapping | `In-Reply-To` becomes an `asserted` `child_of`; the body runs through the same patterns and signals | `writer`, `reference`, scored rules | A reply `child_of` its parent; work-level and exact links as for Slack | as above |
+| Email, with a preset mapping | `In-Reply-To` becomes an `asserted` `replies_to` (through the `in_reply_to` alias); the body runs through the same patterns and signals | `writer`, `reference`, scored rules | A reply `replies_to` its parent; work-level and exact links as for Slack | as above |
 | A doc tool or any webhook writer | The writer sends refs with any `rel` | `writer` | Stored as sent; a name the model doesn't know is context until a row names it | `asserted` |
 
 Each new source adds role rows, pattern rows and a preset mapping. None of them changes the linker.
@@ -466,11 +488,11 @@ Each new source adds role rows, pattern rows and a preset mapping. None of them 
 Deterministic, trusted and cheap, with a lookup and microseconds per event:
 
 - `asserted` and `decision` evidence;
-- structure through a **unique** join key whose value the system of record sets: the merge and deploy shas, and Slack's thread `ts`.
+- structure through a **unique** join key whose value the system of record sets: the merge and deploy shas, and Slack's thread `ts` (which writes context `replies_to`, so it places a reply in its conversation and never bridges).
 
 These are safe by construction for one reason: the system of record made the join itself, in fields nobody types. They fail only by resolving to the wrong subject, which the `same` attributes and key-space rule close. That rule is what removes the 164 dangling branch-key links on the confirm split.
 
-Everything else is a claim about *meaning*: a cue a person typed, a reused branch, a bare number, a conversation, similarity and the judge. All of it goes through the scorer or the judge, with its confidence written on the link, and only a rule with a receipt bridges without a person. A relation is never invented here: Jev chooses only among the model's `choosable` rows, from their descriptions, or a fallback rule names the one relation asked about (§6.2). The Choice is a different question shape from the fallback's single Noul, so it is its own rule with its own calibration and receipt (§6.6).
+Everything else is a claim about *meaning*: a cue a person typed, a reused branch, a bare number, a conversation, similarity and the judge. All of it goes through the scorer or the judge, with its confidence written on the link. None of it bridges without a person. A gate unit with a receipt writes `auto`, which is a labelled overlay that reads show and only triggers that opt in with `followAuto` follow (plan §4.1, §4.4, §4.5); it never changes persisted work items. Only a person's confirmation turns a scored link into a bridge. A relation is never invented here: Jev chooses only among the model's `choosable` rows, from their descriptions, or a fallback rule names the one relation asked about (§6.2). The Choice is a different question shape from the fallback's single Noul, so it is its own rule with its own calibration and receipt (§6.6).
 
 Prior art lines up with this split. GitHub separates closing links from cross-references in its own timeline (`connected` against `cross-referenced`, [issue event types][gh-events]). Linear separates linking from closing words and stores links as issue attachments deduplicated by URL ([attachments][linear-att]). PROV separates an entity from the activity that generated it and the agent responsible ([PROV-O][prov]), which is our row, its `method`, its provenance and `decided_by`. In entity resolution, Fellegi–Sunter gives each evidence level its own weight, log₂(m/u), learned from data ([Splink][splink]). That is what a cue's prior becomes once real labels exist.
 
@@ -510,13 +532,15 @@ Reciprocal-rank fusion gives #884, ENG-401, #881, ENG-377 and #870. #884 and ENG
 | Level | Rule | Link | Confidence | Shown as |
 |---|---|---|---|---|
 | Work | `judge-about` | message `about` ENG-401's work item, scored by the best candidate in it (#884) | 0.93 | "About: Checkout session timeouts · 0.93", first |
-| Exact, at launch | `judge-discusses` (fallback) | message `discusses` #884, with the Choice's `follow_up_of` stored in the evidence | 0.71 | "Discusses #884 · 0.71", below it |
-| Exact, once `judge-relation` replaces the fallback | `judge-relation` | message `follow_up_of` #884 | 0.68 | "Possibly a regression from #884 · 0.68", below it |
+| Exact, at launch | `judge-follow-up` (fallback), which beats `judge-discusses` (0.55) on the same pair | message `follow_up_of` #884, with the Choice's answer stored in the evidence | 0.71 | "Possibly a regression from #884 · 0.71", below it |
+| Exact, once `judge-relation` replaces the fallbacks | `judge-relation`, `follow_up_of` unit | message `follow_up_of` #884 | 0.68 | "Possibly a regression from #884 · 0.68", below it |
 | Exact | either | #881 | 0.09 | Below `show`, so not written |
 
-**5. Replies.** Five minutes later a reply in Ayush's thread says "same, only on mobile". The trusted `thread` join makes it `child_of` the root, and the `thread` signal hands it the root's work-level link as a candidate with 0.93 as a feature, so it is linked with no words in common.
+Only #884 and ENG-401 score at or above `show`, and they share one work item, so spread is `one` and the work-level rule runs. Had #881 also scored above `show`, the message would be about two work items, and it would get `touches` to each instead of `about`.
 
-**6. Confidence and acceptance.** Each confidence is the rule's raw score passed through that rule's Platt calibration. Nothing auto-accepts, because neither rule carries a receipt. If someone confirms the work-level link, the message becomes a member of ENG-401's work item, a bridge, so a trigger such as "tell the PR author when someone reports a problem on their work" can fire through the trusted view. If they confirm `follow_up_of`, it is a `shared` bridge to #884. A rejection blocks the pair for every relation (§4.3). Either decision is a label for both rules, and a confirmation adds to #checkout's `usual` history.
+**5. Replies.** Five minutes later a reply in Ayush's thread says "same, only on mobile". The trusted `thread` join records it `replies_to` the root, which is context and joins nothing. The `thread` signal hands it the root's work-level link as a candidate with 0.93 as a feature, and the judge answers same subject and same conversation high, so it gets its own `about` link with no words in common. A later reply, "unrelated, but the payments copy is wrong", gets the same candidate, answers low on same subject, and is linked to #881's work, if anything, by its own judgement.
+
+**6. Confidence and acceptance.** Each confidence is the rule's raw score passed through that rule's Platt calibration. Nothing auto-accepts, because neither rule carries a receipt. Even with one, an `auto` link would only show as an overlay and fire triggers that opt in; it would not make the message a member. If someone confirms the work-level link, the message becomes a member of ENG-401's work item, a bridge, so a trigger such as "tell the PR author when someone reports a problem on their work" can fire through the trusted view. If they confirm `follow_up_of`, it is a `shared` bridge to #884. A rejection blocks the pair for every relation (§4.3). Either decision is a label for both rules, and a confirmation adds to #checkout's `usual` history.
 
 ### What this needs, and what is not yet tested
 
@@ -553,7 +577,7 @@ The bench's first committed results ([#1271 at `22be883`][bench]) are shortlist,
 
 There are no new tables, no migration, no new endpoint, no per-org model and no admin UI. `link_log` already stores `method`, `evidence` receipts, `confidence` and `rel`, and `edges.rel_class` already stores behaviour. When a model version changes the behaviour of an existing relation, `rel_class` is re-projected for that relation's edges at one seq.
 
-**Trusted at launch:** writer refs, decisions, and the three unique owner keys (merge sha, deploy sha, Slack thread). **No `auto` at launch:** no scored rule carries a receipt. Every text cue, Linear-ticket cues and GitHub closing words included, is an `inferred` link at the scorer's or Jev's confidence until its rule earns a receipt. That is stricter than the linker today, which trusts all three PR→ticket cues, and it is what "let Jev steer" means under the decided gate.
+**Trusted at launch:** writer refs, decisions, and the three unique owner keys (merge sha, deploy sha, and Slack thread, which only places a reply in its conversation). **No `auto` at launch:** no scored rule carries a receipt. Every text cue, Linear-ticket cues and GitHub closing words included, is an `inferred` link at the scorer's or Jev's confidence until its rule earns a receipt. That is stricter than the linker today, which trusts all three PR→ticket cues, and it is what "let Jev steer" means under the decided gate.
 
 **Later, each on a concrete need:**
 
@@ -572,7 +596,7 @@ There are no new tables, no migration, no new endpoint, no per-org model and no 
 | New source or use case | Code: patterns, the subject-kind table and the relation switch | Data rows plus a preset mapping | Data plus enough labels for that org |
 | ID-free events | Not linked | Conversation, history, retrieval, people, time and graph signals, then the judge | Needs features someone writes |
 | PR→ticket edge recall on confirm, estimated from #1240's receipt (all tiers, not a rerun) | 54.7% (1,118/2,044) | 82.5% (1,687/2,044), as `inferred` links at launch | Unknown without real labels |
-| False bridges | Hard set: 31 of 157 thread URL references would cluster unrelated work | Only owner keys and receipts bridge without a person | Only `asserted` links bridge until labels exist |
+| False bridges | Hard set: 31 of 157 thread URL references would cluster unrelated work | Only owner keys bridge without a person; a receipt adds `auto` overlay links, which never bridge | Only `asserted` links bridge until labels exist |
 | Auto-accept at launch | None | None (a scored rule needs its own receipt, re-verified on load) | None |
 | Migration from current code | Three constant edits in the 4b port | No DB change; `relation.ts` becomes a lookup; the 4b port writes the engine and data instead of per-source modules (*inferred*: about the same size); bench label maps | Rebuild the scorer and a labelling pipeline; 4b waits on real labels |
 
