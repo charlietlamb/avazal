@@ -1,7 +1,7 @@
 import { outcomeOf } from "@avazal/agents/repositories/run-outcomes";
 import { Database } from "@avazal/db/client";
 import { agentRun, triggerMatch } from "@avazal/db/schema";
-import { RunState } from "@avazal/schema/agents/runs/events";
+import { RunState } from "@avazal/harnesses/schema/run-state";
 import {
   and,
   asc,

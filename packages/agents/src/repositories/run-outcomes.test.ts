@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  type Envelope,
-  nextRunState,
-  type RunEvent,
-  RunState,
-} from "@avazal/schema/agents/runs/events";
+import { nextRunState, RunState } from "@avazal/harnesses/schema/run-state";
+import type { Envelope, RunEvent } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { assertProperty } from "@avazal/testing/property/runs";
 import { Array as Arr, FastCheck, Option } from "effect";

@@ -1,3 +1,4 @@
+import { isFinal } from "@avazal/harnesses/schema/run-state";
 import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import {
@@ -5,7 +6,6 @@ import {
   latestPart,
   transcriptSteps,
 } from "@avazal/schema/agents/runs/describe";
-import { isFinal } from "@avazal/schema/agents/runs/events";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { Transcript } from "@avazal/schema/agents/runs/transcript";
 import { Button } from "@avazal/ui/components/buttons/button";

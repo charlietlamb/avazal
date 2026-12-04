@@ -1,9 +1,9 @@
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import { Option } from "effect";
 import type { MessageAuthor } from "../../chat/messages/message";
 import type { RichText } from "../../chat/messages/rich-text";
 import { richTextUrls } from "../../refs/link-urls";
 import { HARNESS_IDS, HARNESS_INFO } from "./catalog";
-import type { HarnessId } from "./harness";
 import { routeOf } from "./routes";
 import { sessionIdIn } from "./session-links";
 

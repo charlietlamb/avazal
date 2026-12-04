@@ -1,10 +1,10 @@
+import { HarnessId } from "@avazal/harnesses/schema/harness";
 import { Schema } from "effect";
 import { ConversationId } from "../chat/ids";
 import { profilePhotoDimensions } from "../chat/profile-photo";
 import { randomCrockford } from "../ids/make-id";
 import { PrefixedId } from "../ids/prefixed-id";
 import { AgentScopes } from "./agent-scopes";
-import { HarnessId } from "./runs/harness";
 import { AgentConnectionId } from "./runs/ids";
 
 export const AgentIdentityId = PrefixedId(

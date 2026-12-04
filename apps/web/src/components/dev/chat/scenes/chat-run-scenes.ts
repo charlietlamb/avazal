@@ -1,5 +1,5 @@
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import type { RunAccess } from "@avazal/schema/agents/connections/access";
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import {

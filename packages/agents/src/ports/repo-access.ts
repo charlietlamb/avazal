@@ -1,6 +1,6 @@
-import type { Target } from "@avazal/schema/agents/runs/harness";
+import type { Harness } from "@avazal/harnesses/harness";
+import type { Target } from "@avazal/harnesses/schema/harness";
 import { Context, Effect, Option } from "effect";
-import type { Harness } from "../harness/harness";
 
 export const usesRepos = (harness: Option.Option<Harness>) =>
   Option.exists(harness, (found) => found.repositories === "github");

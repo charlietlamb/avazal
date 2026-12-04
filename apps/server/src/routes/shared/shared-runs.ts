@@ -3,9 +3,9 @@ import { RunStore } from "@avazal/agents/repositories/run-store";
 import { Membership } from "@avazal/auth/membership/membership";
 import { Database } from "@avazal/db/client";
 import { organization, user } from "@avazal/db/schema";
+import { isFinal } from "@avazal/harnesses/schema/run-state";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { stepText, transcriptSteps } from "@avazal/schema/agents/runs/describe";
-import { isFinal } from "@avazal/schema/agents/runs/events";
 import { foldAll } from "@avazal/schema/agents/runs/fold";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import {

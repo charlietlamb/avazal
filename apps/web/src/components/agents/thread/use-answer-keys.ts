@@ -1,4 +1,4 @@
-import type { QuestionOption } from "@avazal/schema/agents/runs/events";
+import type { QuestionOption } from "@avazal/harnesses/schema/harness-event";
 import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { isTypingIn } from "@avazal/ui/lib/keyboard/key-chord";
 

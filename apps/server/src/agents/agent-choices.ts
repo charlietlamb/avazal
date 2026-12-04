@@ -4,13 +4,13 @@ import { RunCaptains } from "@avazal/agents/services/run-captains";
 import { RunImports } from "@avazal/agents/services/run-imports";
 import { linkedRunId } from "@avazal/agents/services/run-links";
 import { AgentIdentities } from "@avazal/auth/repositories/agent-identities";
+import type { HarnessId, Target } from "@avazal/harnesses/schema/harness";
 import type { Connection } from "@avazal/schema/agents/connections/connection";
 import {
   type AgentIdentity,
   picturePath,
 } from "@avazal/schema/agents/identity";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { HarnessId, Target } from "@avazal/schema/agents/runs/harness";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { Member } from "@avazal/schema/principal";
 import {

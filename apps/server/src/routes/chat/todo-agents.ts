@@ -7,7 +7,7 @@ import {
   selfEnd,
 } from "@avazal/chat/domain/tasks/agent-claim";
 import { AgentClaims } from "@avazal/chat/repositories/tasks/agent-claims";
-import type { Target } from "@avazal/schema/agents/runs/harness";
+import type { Target } from "@avazal/harnesses/schema/harness";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { Member } from "@avazal/schema/principal";
 import {

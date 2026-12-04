@@ -1,7 +1,4 @@
-import type {
-  CaptainSnapshot,
-  Target,
-} from "@avazal/schema/agents/runs/harness";
+import type { CaptainSnapshot, Target } from "@avazal/harnesses/schema/harness";
 import {
   AgentHandoffMode,
   type AgentRef,

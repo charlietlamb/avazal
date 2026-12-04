@@ -4,6 +4,7 @@ import { RunStore } from "@avazal/agents/repositories/run-store";
 import { AuthConfig } from "@avazal/auth/config";
 import { AgentIdentities } from "@avazal/auth/repositories/agent-identities";
 import { ChatWrites } from "@avazal/chat-sync/services/writes/chat-writes";
+import { AgentRejected } from "@avazal/harnesses/schema/agent-rejected";
 import {
   type ActingIdentity,
   type AgentIdentity,
@@ -14,7 +15,6 @@ import {
   reaches,
 } from "@avazal/schema/agents/identity";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import { AgentRejected } from "@avazal/schema/agents/runs/errors";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { runStarted } from "@avazal/schema/agents/runs/run-card";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";

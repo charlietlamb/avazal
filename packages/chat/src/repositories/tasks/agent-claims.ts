@@ -8,6 +8,12 @@ import {
   workItem,
   workItemAgentClaim,
 } from "@avazal/db/schema";
+import {
+  type CaptainSnapshot,
+  HarnessId,
+  Target,
+} from "@avazal/harnesses/schema/harness";
+import { FINAL_STATES, RunState } from "@avazal/harnesses/schema/run-state";
 import { Provider } from "@avazal/schema/agents/connections/access";
 import { harnessOfProvider } from "@avazal/schema/agents/connections/providers";
 import {
@@ -16,12 +22,6 @@ import {
   type IdentityPicture,
   picturePath,
 } from "@avazal/schema/agents/identity";
-import { FINAL_STATES, RunState } from "@avazal/schema/agents/runs/events";
-import {
-  type CaptainSnapshot,
-  HarnessId,
-  Target,
-} from "@avazal/schema/agents/runs/harness";
 import {
   type AgentConnectionId,
   AgentRunId,

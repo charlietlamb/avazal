@@ -1,20 +1,22 @@
+import type { Delivery } from "@avazal/harnesses/schema/harness";
+import type {
+  MessageVia,
+  PullRequestState,
+  QuestionOption,
+  StepKind,
+  StepOutcome,
+} from "@avazal/harnesses/schema/harness-event";
+import type { RunImage } from "@avazal/harnesses/schema/image";
+import type { RunState } from "@avazal/harnesses/schema/run-state";
 import type { Risk } from "../../public/risk";
 import type { ArtifactId, ArtifactItem, ArtifactKind } from "./artifacts";
 import type {
   AskAction,
   AskDecision,
-  MessageVia,
   Outcome,
-  PullRequestState,
-  QuestionOption,
   ReportStatus,
-  RunState,
-  StepKind,
-  StepOutcome,
   UndoToken,
 } from "./events";
-import type { Delivery } from "./harness";
-import type { RunImage } from "./image";
 
 export interface Step {
   readonly detail: string | null;

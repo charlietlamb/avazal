@@ -30,6 +30,7 @@ on:
       - "packages/fixtures/**"
       - "packages/gmail/**"
       - "packages/google-sync/**"
+      - "packages/harnesses/**"
       - "packages/jobs/**"
       - "packages/linear/**"
       - "packages/mail/**"

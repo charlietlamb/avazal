@@ -8,6 +8,7 @@ import { AgentRefinement } from "@avazal/auth/agents/agent-refinement";
 import { OAuthGrants } from "@avazal/auth/agents/oauth-grants";
 import { Membership } from "@avazal/auth/membership/membership";
 import { Billing } from "@avazal/billing/ports/billing";
+import { isFinal } from "@avazal/harnesses/schema/run-state";
 import {
   type AgentScope,
   conceptScope,
@@ -15,7 +16,7 @@ import {
   isTargetScope,
   type ScopeRule,
 } from "@avazal/schema/agents/agent-scopes";
-import { isFinal, ToolInput } from "@avazal/schema/agents/runs/events";
+import { ToolInput } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { AccessPending } from "@avazal/schema/errors";
 import type { Agent, Member } from "@avazal/schema/principal";

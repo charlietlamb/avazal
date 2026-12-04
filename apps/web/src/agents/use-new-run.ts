@@ -1,4 +1,4 @@
-import type { RunImage } from "@avazal/schema/agents/runs/image";
+import type { RunImage } from "@avazal/harnesses/schema/image";
 import { MAX_RUN_IMAGES, type RunView } from "@avazal/schema/agents/runs/run";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";

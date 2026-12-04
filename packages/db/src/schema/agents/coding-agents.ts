@@ -1,14 +1,14 @@
 import {
+  type CaptainSnapshot,
+  HarnessId,
+} from "@avazal/harnesses/schema/harness";
+import { RunState } from "@avazal/harnesses/schema/run-state";
+import {
   ConnectionAccessKind,
   PERSONAL_ONLY,
   Provider,
   RunAccess,
 } from "@avazal/schema/agents/connections/access";
-import { RunState } from "@avazal/schema/agents/runs/events";
-import {
-  type CaptainSnapshot,
-  HarnessId,
-} from "@avazal/schema/agents/runs/harness";
 import { TriggerCause } from "@avazal/schema/agents/runs/run";
 import {
   DEFAULT_SENSITIVITY,

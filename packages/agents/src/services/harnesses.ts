@@ -1,13 +1,13 @@
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
+import { capy } from "@avazal/harnesses/capy/capy";
+import { claude } from "@avazal/harnesses/claude/claude";
+import { codex } from "@avazal/harnesses/codex/codex-agents";
+import { cursor } from "@avazal/harnesses/cursor/cursor";
+import { devin } from "@avazal/harnesses/devin/devin";
+import { fakeHarness } from "@avazal/harnesses/fake/fake";
+import type { Harness } from "@avazal/harnesses/harness";
+import { hoplite } from "@avazal/harnesses/hoplite/hoplite";
+import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import { Config, Context, Effect, Layer, Option } from "effect";
-import { capy } from "../harness/capy/capy";
-import { claude } from "../harness/claude/claude";
-import { codex } from "../harness/codex/codex-agents";
-import { cursor } from "../harness/cursor/cursor";
-import { devin } from "../harness/devin/devin";
-import { fakeHarness } from "../harness/fake/fake";
-import type { Harness } from "../harness/harness";
-import { hoplite } from "../harness/hoplite/hoplite";
 
 export interface HarnessesShape {
   readonly get: (id: HarnessId) => Option.Option<Harness>;

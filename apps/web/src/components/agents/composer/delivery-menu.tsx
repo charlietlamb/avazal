@@ -1,4 +1,4 @@
-import type { Delivery } from "@avazal/schema/agents/runs/harness";
+import type { Delivery } from "@avazal/harnesses/schema/harness";
 import {
   DropdownMenu,
   DropdownMenuContent,

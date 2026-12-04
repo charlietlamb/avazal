@@ -1,5 +1,5 @@
+import { isFinal, type RunState } from "@avazal/harnesses/schema/run-state";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import { isFinal, type RunState } from "@avazal/schema/agents/runs/events";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import {

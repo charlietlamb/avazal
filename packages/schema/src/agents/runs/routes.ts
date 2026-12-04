@@ -1,3 +1,4 @@
+import type { Capabilities, HarnessId } from "@avazal/harnesses/schema/harness";
 import { Option } from "effect";
 import {
   type AccessKind,
@@ -5,7 +6,6 @@ import {
   type RunAccess,
 } from "../connections/access";
 import { HARNESS_IDS, HARNESS_INFO } from "./catalog";
-import type { Capabilities, HarnessId } from "./harness";
 
 const stream = (delivery: Capabilities["delivery"]): Capabilities => ({
   transport: "stream",
