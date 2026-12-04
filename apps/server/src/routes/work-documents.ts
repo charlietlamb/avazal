@@ -11,7 +11,10 @@ import { Effect, Array as EffectArray, Option } from "effect";
 import { answered } from "./chat/chat-errors";
 import { readWorkDocument, readWorkDocuments } from "./work-documents-read";
 import { workDocumentsStore } from "./work-documents-store";
-import { readWorkItemSource } from "./work-item-source";
+import {
+  readWorkItemSource,
+  workItemForCurrentMember,
+} from "./work-item-source";
 import { workItemsStore } from "./work-items-store";
 
 export const WorkDocumentsApiLive = HttpApiBuilder.group(
@@ -24,6 +27,7 @@ export const WorkDocumentsApiLive = HttpApiBuilder.group(
       const links = workDocumentsStore(db);
       const documents = yield* Documents;
       const surfaces = yield* ChatSurfaces;
+      const readSource = workItemForCurrentMember(work, surfaces);
 
       const backlinkSource = (
         member: Member,
@@ -61,11 +65,7 @@ export const WorkDocumentsApiLive = HttpApiBuilder.group(
       return handlers
         .handle("list", ({ path, urlParams }) =>
           Effect.gen(function* () {
-            const member = yield* CurrentMember;
-            yield* readWorkItemSource(
-              work,
-              surfaces,
-              member,
+            const { member } = yield* readSource(
               path.id,
               urlParams.conversationId
             ).pipe(answered("WorkDocuments.authorizeList"));
@@ -74,11 +74,7 @@ export const WorkDocumentsApiLive = HttpApiBuilder.group(
         )
         .handle("link", ({ path, payload }) =>
           Effect.gen(function* () {
-            const member = yield* CurrentMember;
-            yield* readWorkItemSource(
-              work,
-              surfaces,
-              member,
+            const { member } = yield* readSource(
               path.id,
               payload.conversationId
             ).pipe(answered("WorkDocuments.authorizeLink"));
@@ -98,11 +94,7 @@ export const WorkDocumentsApiLive = HttpApiBuilder.group(
         )
         .handle("unlink", ({ path, urlParams }) =>
           Effect.gen(function* () {
-            const member = yield* CurrentMember;
-            yield* readWorkItemSource(
-              work,
-              surfaces,
-              member,
+            const { member } = yield* readSource(
               path.id,
               urlParams.conversationId
             ).pipe(answered("WorkDocuments.authorizeUnlink"));
