@@ -18,6 +18,7 @@ Use `Effect.gen` for:
 
 - injecting or retrieving dependencies
 - conditional logic
+- loops that yield effects
 - sequential operations
 - multi-step workflows
 - code that would become a wall of `map`, `flatMap`, or `andThen`
@@ -31,6 +32,8 @@ Use `.pipe` for:
 - simple transforms
 - shaping an already-defined effect from the outside
 - structured log annotations
+
+Keep provisioning outside the business block. Compose concrete layers declaratively with `Layer.mergeAll` and `.pipe(Layer.provide(...))`. For a single transform, use `users.pipe(Effect.map((users) => users.map((user) => user.name)))` rather than a generator.
 
 ## Pattern
 
