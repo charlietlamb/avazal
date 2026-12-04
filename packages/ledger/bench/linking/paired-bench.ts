@@ -19,7 +19,7 @@ if (
 }
 
 const { world, messages } = pairedSuite(
-  mode === "gate" || split === "test" ? "test" : "dev"
+  mode === "gate" ? "holdout" : (split ?? "dev")
 );
 const candidates = pairedCandidates(world, messages).pipe(
   Effect.provide(LocalEmbedderLive())

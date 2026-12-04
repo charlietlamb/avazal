@@ -28,10 +28,12 @@ export const syntheticCorpus = ({
   scale = 1,
   splits = ["dev", "test"],
   name = "synthetic",
+  extend,
 }: {
   scale?: number;
   splits?: readonly SyntheticSplit[];
   name?: string;
+  extend?: (org: Org, out: Out) => void;
 } = {}): Corpus => {
   const out: Out = { events: [], items: [], links: [], shared: [] };
   const orgs = splits.flatMap((split) => {
@@ -39,6 +41,7 @@ export const syntheticCorpus = ({
     const group = names.map((_, index) => makeOrg(split, index));
     for (const org of group) {
       populate(org, out, group, Math.round((primaries * scale) / group.length));
+      extend?.(org, out);
     }
     return group;
   });

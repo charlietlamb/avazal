@@ -1,5 +1,6 @@
 import type { FixtureEvent } from "../fixtures/fixture-event";
 import type {
+  FixtureSplit,
   HardActorTruth,
   HardPerson,
   HardShared,
@@ -7,7 +8,7 @@ import type {
 import { toLinkInputs } from "./link-inputs";
 import { truthOf } from "./truth";
 
-export type CorpusSplit = "dev" | "test" | "showcase";
+export type CorpusSplit = FixtureSplit;
 
 export type CorpusRel = "discusses" | "implements" | "touches" | "refs";
 

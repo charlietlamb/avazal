@@ -1,11 +1,12 @@
 import { threadRootOf } from "../../src/links/structural";
 import { makeRegressionCorpus } from "./corpora/synthetic/regression";
 import { makeScenarioCorpus } from "./corpora/synthetic/scenarios";
+import type { ScenarioSplit } from "./corpora/synthetic/scenarios-draft";
 import { worldOf } from "./corpus";
 import { isSlack } from "./paired-context";
 import { edgeKey } from "./truth";
 
-export const pairedSuite = (split: "dev" | "test") => {
+export const pairedSuite = (split: ScenarioSplit) => {
   const regression = makeRegressionCorpus(split);
   const scenarios = makeScenarioCorpus(split);
   const regressionOrgs = new Set(regression.events.map(({ orgId }) => orgId));

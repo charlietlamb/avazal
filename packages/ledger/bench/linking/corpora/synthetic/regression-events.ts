@@ -66,11 +66,15 @@ export const regressionEvents = (
       data: { ts, ...(threadTs ? { threadTs } : {}) },
     });
   };
-  const deploy = (text: string, shipped: number) =>
+  const deploy = (
+    text: string,
+    shipped: number,
+    title = "Production deployment"
+  ) =>
     writer("github", "deploy", 0, {
       subject: `${repo}/deployments/${number}`,
       type: "github.deployment.succeeded",
-      title: "Production deployment",
+      title,
       text,
       data: { environment: "production", sha: sha(shipped) },
     });

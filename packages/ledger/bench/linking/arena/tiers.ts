@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
 import type { LinkInput } from "../../../src/links/link-input";
+import { avazalSplitCorpus } from "../corpora/avazal/split";
+import { conversationCorpus } from "../corpora/synthetic/conversations";
+import { syntheticCorpus } from "../corpora/synthetic/corpus";
 import { scenarioFamily } from "../corpora/synthetic/scenarios";
 import { type World, worldOf } from "../corpus";
-import { syntheticCorpus } from "../corpora/synthetic/corpus";
 import { isSlack } from "../paired-context";
 import { pairedSuite } from "../paired-suite";
 import { sourcesOf } from "../regression-candidates";
@@ -66,7 +68,9 @@ const focalsOf = (world: World) => [
   ...sourcesOf(world.inputs.filter((input) => !isSlack(input))),
 ];
 
-const loaders: Partial<Record<Tier, (split: ArenaSplit) => Arena>> = {
+const loaders: Partial<
+  Record<Tier, (split: ArenaSplit) => Arena | Promise<Arena>>
+> = {
   L1: (split) => {
     const { world, messages } = pairedSuite(split);
     return {
@@ -87,14 +91,26 @@ const loaders: Partial<Record<Tier, (split: ArenaSplit) => Arena>> = {
       familyOf,
     };
   },
+  L3: (split) => {
+    const world = worldOf(conversationCorpus(split));
+    return {
+      world,
+      focals: focalsOf(world),
+      familyOf: familyByOrg(world, "negative"),
+    };
+  },
+  L4: async (split) => {
+    const world = worldOf(await avazalSplitCorpus(split));
+    return { world, focals: focalsOf(world), familyOf: () => "avazal" };
+  },
 };
 
-export const arenaTier = (tier: Tier, split: ArenaSplit) => {
+export const arenaTier = async (tier: Tier, split: ArenaSplit) => {
   const load = loaders[tier];
   if (!load) {
     throw new Error(
-      `Tier ${tier} is not available yet (L0, L2, L3 and the split-first L4 timeline land with the benchmark PR); available: ${Object.keys(loaders).join(", ")}`
+      `Tier ${tier} is not available; available: ${Object.keys(loaders).join(", ")}`
     );
   }
-  return load(split);
+  return await load(split);
 };

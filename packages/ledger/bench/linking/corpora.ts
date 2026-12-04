@@ -7,7 +7,7 @@ const loaders: Readonly<Record<string, () => Promise<Corpus>>> = {
     (await import("./corpora/synthetic/corpus")).syntheticCorpus(),
   confirm: async () =>
     (await import("./corpora/synthetic/corpus")).syntheticCorpus({
-      splits: ["dev", "confirm"],
+      splits: ["confirm"],
       name: "confirm",
     }),
   avazal: async () => (await import("./corpora/avazal/corpus")).avazalCorpus(),
