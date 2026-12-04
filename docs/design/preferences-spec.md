@@ -83,7 +83,7 @@ Toggle theme (rail button, `⇧T`, command menu; rebindable in `keyboard-spec.md
 | Part | File | Rule |
 |---|---|---|
 | Registry | `packages/ui/src/lib/theme/theme-list.ts`, helpers in `themes.ts` | One entry per theme: id, label, mode, credit, swatch. |
-| Tokens | `packages/ui/src/styles/themes/<id>.css` | One `:root[data-theme]` block setting every token in `theme.css` except `--radius`. |
+| Tokens | `packages/ui/src/styles/themes/` | `named-theme-defaults.css` defines shared aliases for the named themes. Each `<id>.css` supplies its palette and can override those aliases. Together they set every token in `theme.css` except `--radius`. |
 | Selection | `next-themes`, `theme` in local storage | Same key as before. `value` maps each theme to the `dark` or `light` class, so `dark:` variants keep working. Read the mode with `themeMode`, never `resolvedTheme === "dark"`. |
 | First paint | `THEME_BOOT_SCRIPT` in the root head | Sets `data-theme` before the body parses. |
 | Desktop | `setWindowTheme`, `window-theme.ts` | Custom themes set the window background and `nativeTheme.themeSource`, saved in `window-theme.json` for the next launch. System, Light and Dark send `null` and follow the OS as before. |
