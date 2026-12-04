@@ -6,7 +6,7 @@ import {
   makeLinearFakeState,
 } from "./linear-fake-state";
 
-export interface LinearFakeShape {
+interface LinearFakeShape {
   readonly addIssue: (input: FakeLinearIssueInput) => {
     id: string;
     identifier: string;

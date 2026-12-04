@@ -17,7 +17,7 @@ const baseQuestions = (
   from_person: fromPerson,
 });
 
-export type MailDecision = JevDecision<ReturnType<typeof baseQuestions>>;
+type MailDecision = JevDecision<ReturnType<typeof baseQuestions>>;
 
 interface Asked {
   readonly decision: MailDecision;

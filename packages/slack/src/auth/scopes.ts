@@ -1,4 +1,4 @@
-export const REQUIRED_USER_SCOPES = [
+const REQUIRED_USER_SCOPES = [
   "channels:history",
   "groups:history",
   "im:history",

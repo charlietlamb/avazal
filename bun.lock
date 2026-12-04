@@ -336,7 +336,6 @@
       "dependencies": {
         "@avazal/agents": "workspace:*",
         "@avazal/ambient": "workspace:*",
-        "@avazal/auth": "workspace:*",
         "@avazal/billing": "workspace:*",
         "@avazal/chat": "workspace:*",
         "@avazal/config": "workspace:*",
@@ -344,7 +343,6 @@
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/db-client": "workspace:*",
-        "@avazal/harnesses": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/mail": "workspace:*",
         "@avazal/scheduling": "workspace:*",
@@ -359,9 +357,11 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@avazal/auth": "workspace:*",
         "@avazal/calendar": "workspace:*",
         "@avazal/fakes": "workspace:*",
         "@avazal/gmail": "workspace:*",
+        "@avazal/harnesses": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@aws-sdk/client-sqs": "catalog:",
         "@types/bun": "catalog:",
@@ -446,7 +446,6 @@
       "name": "@avazal/calendar",
       "version": "0.0.0",
       "dependencies": {
-        "@avazal/access": "workspace:*",
         "@avazal/config": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
@@ -459,6 +458,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@avazal/access": "workspace:*",
         "@avazal/auth": "workspace:*",
         "@avazal/fakes": "workspace:*",
         "@avazal/testing": "workspace:*",
@@ -759,9 +759,9 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/accounts": "workspace:*",
-        "@avazal/search": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db-client": "workspace:*",
+        "@avazal/search": "workspace:*",
         "@effect/platform": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
@@ -791,7 +791,6 @@
         "@avazal/fakes": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
-        "@types/node": "catalog:",
         "typescript": "catalog:",
       },
     },

@@ -23,7 +23,7 @@ export interface ChatAuthor {
 
 export const EXTERNAL_SENDER = "external";
 
-export const GUEST_SENDER = "guest";
+const GUEST_SENDER = "guest";
 
 export const DIRECT_KINDS: readonly string[] = ["dm", "group", "self"];
 

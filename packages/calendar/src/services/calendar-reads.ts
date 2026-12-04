@@ -2,6 +2,7 @@ import type {
   CalendarEventView,
   CalendarRange,
   CalendarView,
+  EventResponse,
 } from "@avazal/schema/calendar/api";
 import type { Session } from "@avazal/schema/principal";
 import type { Transient } from "@avazal/schema/providers/errors";
@@ -16,7 +17,6 @@ import {
   type CalendarError,
   CalendarProvider,
   type EventChanged,
-  type EventResponse,
 } from "../ports/calendar-provider";
 import { Calendars } from "../repositories/calendars";
 import {
@@ -26,11 +26,7 @@ import {
 } from "../repositories/events";
 import { CalendarJobs } from "./calendar-jobs";
 
-export const viewerWindow = ({
-  from,
-  to,
-  timeZone,
-}: CalendarRange): ViewerWindow => ({
+const viewerWindow = ({ from, to, timeZone }: CalendarRange): ViewerWindow => ({
   from,
   to,
   firstDate: localDateKey(localDateTime(from, timeZone)),
@@ -44,7 +40,7 @@ const startOf = ({ time }: CalendarEventView, timeZone: string) =>
     ? time.start.getTime()
     : localMidnight(time.startDate, timeZone);
 
-export const inViewerOrder = (
+const inViewerOrder = (
   events: readonly CalendarEventView[],
   timeZone: string
 ) =>

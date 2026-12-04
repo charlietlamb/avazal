@@ -1,6 +1,6 @@
 import { mailOutbox } from "@avazal/db/schema";
-import { and, asc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
-import { Effect, Option } from "effect";
+import { and, asc, eq, inArray, isNull, lt } from "drizzle-orm";
+import { Effect } from "effect";
 import type { OutboxRepositoryShape } from "./outbox";
 import {
   claimable,
@@ -30,37 +30,6 @@ export const makeOutboxQueries = Effect.gen(function* () {
       first("get", () =>
         db.select().from(mailOutbox).where(eq(mailOutbox.id, id))
       ).pipe(Effect.annotateLogs({ outboxId: id })),
-    firstCreatedAt: (accountId) =>
-      query("firstCreatedAt", () =>
-        db
-          .select({ createdAt: mailOutbox.createdAt })
-          .from(mailOutbox)
-          .where(eq(mailOutbox.accountId, accountId))
-          .orderBy(asc(mailOutbox.createdAt))
-          .limit(1)
-      ).pipe(
-        Effect.map(([row]) =>
-          Option.map(Option.fromNullable(row), ({ createdAt }) => createdAt)
-        )
-      ),
-    liveSince: (accountId, since) =>
-      many("liveSince", () =>
-        db
-          .select()
-          .from(mailOutbox)
-          .where(
-            and(
-              eq(mailOutbox.accountId, accountId),
-              inArray(mailOutbox.status, ["scheduled", "sending", "sent"]),
-              gte(mailOutbox.sendAt, since)
-            )
-          )
-          .orderBy(asc(mailOutbox.sendAt))
-      ).pipe(Effect.annotateLogs({ accountId })),
-    byMessageId: (messageId) =>
-      first("byMessageId", () =>
-        db.select().from(mailOutbox).where(eq(mailOutbox.messageId, messageId))
-      ),
     listScheduled: (owner) =>
       many("listScheduled", () =>
         db
@@ -95,13 +64,6 @@ export const makeOutboxQueries = Effect.gen(function* () {
       ).pipe(Effect.map((rows) => rows.map((row) => decodeOutboxId(row.id)))),
   } satisfies Pick<
     OutboxRepositoryShape,
-    | "findSent"
-    | "get"
-    | "firstCreatedAt"
-    | "liveSince"
-    | "byMessageId"
-    | "listScheduled"
-    | "unsettled"
-    | "due"
+    "findSent" | "get" | "listScheduled" | "unsettled" | "due"
   >;
 });

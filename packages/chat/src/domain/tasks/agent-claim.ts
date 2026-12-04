@@ -32,7 +32,7 @@ import type { TodoValues } from "./todo-field";
 
 export const STALE_AFTER = Duration.minutes(30);
 
-export interface ClaimRun {
+interface ClaimRun {
   readonly captain: CaptainSnapshot | null;
   readonly externalUrl: string | null;
   readonly harness: HarnessId;

@@ -354,7 +354,7 @@ export const AgentIdentitiesLive = Layer.effect(
   })
 );
 
-export const ownsIdentity = (member: Member, identity: AgentIdentity) =>
+const ownsIdentity = (member: Member, identity: AgentIdentity) =>
   identity.ownerUserId === member.userId && identity.enabled;
 
 export const findOwned = (

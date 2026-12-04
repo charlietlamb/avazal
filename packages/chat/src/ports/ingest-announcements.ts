@@ -14,11 +14,10 @@ export const HomeOpened = Schema.TaggedStruct("HomeOpened", {
 });
 export type HomeOpened = typeof HomeOpened.Type;
 
-export const AppLinksShared = Schema.TaggedStruct("LinksShared", {
+const AppLinksShared = Schema.TaggedStruct("LinksShared", {
   workspaceExternalId: ExternalId,
   ...LinksShared.fields,
 });
-export type AppLinksShared = typeof AppLinksShared.Type;
 
 export const DirectMessaged = Schema.TaggedStruct("DirectMessaged", {
   workspaceExternalId: ExternalId,

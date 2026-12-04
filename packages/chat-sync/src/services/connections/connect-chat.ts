@@ -17,7 +17,7 @@ import { ChatJobs } from "../chat-jobs";
 import { ChatDisconnect, ChatDisconnectLive } from "./chat-disconnect";
 import { ChatTokensLive } from "./chat-tokens";
 
-export interface LinkedChatAccount {
+interface LinkedChatAccount {
   readonly accountId: string;
   readonly id: string;
   readonly providerId: string;
@@ -51,7 +51,7 @@ export class ConnectChat extends Context.Tag("@avazal/chat-sync/ConnectChat")<
 
 const isProviderId = Schema.is(ChatProviderId);
 
-export const ConnectChatLive = Layer.effect(
+const ConnectChatLive = Layer.effect(
   ConnectChat,
   Effect.gen(function* () {
     const providers = yield* ChatProviders;

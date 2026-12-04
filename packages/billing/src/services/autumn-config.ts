@@ -2,7 +2,7 @@ import { optionalRedacted } from "@avazal/config";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Config, Context, Layer, type Option, Redacted } from "effect";
 
-export interface AutumnConfigShape {
+interface AutumnConfigShape {
   readonly apiUrl: string;
   readonly secretKey: Option.Option<Redacted.Redacted>;
 }

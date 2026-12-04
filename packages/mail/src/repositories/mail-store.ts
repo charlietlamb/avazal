@@ -46,12 +46,12 @@ export interface StoredMessageRef {
   readonly providerMessageId: string;
 }
 
-export interface StaleBody {
+interface StaleBody {
   readonly accountId: MailAccountId;
   readonly messageId: MailMessageId;
 }
 
-export interface FetchedBody {
+interface FetchedBody {
   readonly attachments: readonly ReceivedFile[];
   readonly html: string | null;
   readonly messageId: MailMessageId;

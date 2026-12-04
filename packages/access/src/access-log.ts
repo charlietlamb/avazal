@@ -26,7 +26,7 @@ interface Entry {
   readonly organizationId: string;
 }
 
-export type AccessRecord =
+type AccessRecord =
   | (Entry & {
       readonly action: "granted" | "revoked";
       readonly grantId: GrantId;

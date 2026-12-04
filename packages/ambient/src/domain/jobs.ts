@@ -117,7 +117,7 @@ export const ambientGroupOf = Match.typeTags<AmbientJob>()({
 });
 
 const TICK_MS = 60_000;
-export const HOME_BUCKET_MS = 10_000;
+const HOME_BUCKET_MS = 10_000;
 
 const bucketOf = (nowMillis: number, size: number) =>
   Math.floor(nowMillis / size);

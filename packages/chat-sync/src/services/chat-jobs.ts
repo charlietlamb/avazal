@@ -21,7 +21,7 @@ export class ChatJobs extends Context.Tag("@avazal/chat-sync/ChatJobs")<
 >() {}
 
 export const REPLIES_DEDUPE_WINDOW = Duration.minutes(10);
-export const LIST_SNAPSHOT_DEDUPE_WINDOW = Duration.minutes(1);
+const LIST_SNAPSHOT_DEDUPE_WINDOW = Duration.minutes(1);
 
 const windowOf = (nowMillis: number, window: Duration.Duration) =>
   Math.floor(nowMillis / Duration.toMillis(window));

@@ -46,7 +46,7 @@ const refused = (refusal: AdmitRefusal) =>
     Effect.annotateLogs({ reason: refusal._tag })
   );
 
-export const TriggerDispatchLive = Layer.effect(
+const TriggerDispatchLive = Layer.effect(
   TriggerDispatch,
   Effect.gen(function* () {
     const store = yield* TriggerStore;

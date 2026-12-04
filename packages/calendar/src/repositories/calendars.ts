@@ -80,11 +80,11 @@ export interface StoredCalendar {
   readonly watchExpiresAt: Date | null;
 }
 
-export interface ChannelCalendar extends StoredCalendar {
+interface ChannelCalendar extends StoredCalendar {
   readonly channelTokenHash: string | null;
 }
 
-export interface ChannelRecord {
+interface ChannelRecord {
   readonly expiresAt: Date;
   readonly id: string;
   readonly resourceId: string;

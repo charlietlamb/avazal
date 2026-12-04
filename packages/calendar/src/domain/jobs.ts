@@ -16,15 +16,12 @@ export const CalendarJob = Schema.Union(
 );
 export type CalendarJob = typeof CalendarJob.Type;
 
-export const CALENDAR_SCHEDULE_GROUP = "calendar-schedules";
+const CALENDAR_SCHEDULE_GROUP = "calendar-schedules";
 
 export const groupOf = (job: CalendarJob) =>
   "accountId" in job ? `${job.accountId}:calendar` : CALENDAR_SCHEDULE_GROUP;
 
 export const encodeCalendarJob = Schema.encodeSync(
-  Schema.parseJson(CalendarJob)
-);
-export const decodeCalendarJob = Schema.decodeUnknown(
   Schema.parseJson(CalendarJob)
 );
 

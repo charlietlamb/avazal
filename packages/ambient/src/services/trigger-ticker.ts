@@ -49,13 +49,6 @@ export class TriggerTicker extends Context.Tag("@avazal/ambient/TriggerTicker")<
   TriggerTickerShape
 >() {}
 
-export const TriggerTickerNoop = Layer.succeed(
-  TriggerTicker,
-  TriggerTicker.of({
-    tick: Effect.succeed(0).pipe(Effect.withSpan("TriggerTicker.tick")),
-  })
-);
-
 interface Planned {
   readonly advance: SlotAdvance;
   readonly due: DueSlot;

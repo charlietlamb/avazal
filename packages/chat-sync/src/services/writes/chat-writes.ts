@@ -2,6 +2,7 @@ import { Rejected } from "@avazal/chat/domain/errors";
 import type {
   SendRequest,
   SentMessage,
+  UploadRequest,
   UploadTarget,
 } from "@avazal/chat/ports/chat-provider-types";
 import {
@@ -44,17 +45,9 @@ import {
   WriteNotFound,
 } from "./write-context";
 
-export interface UploadTargetInput {
+interface UploadTargetInput {
   readonly name: string;
   readonly size: number;
-}
-
-export interface UploadInput {
-  readonly bytes: Uint8Array;
-  readonly mimeType: string;
-  readonly name: string;
-  readonly snippetType?: string;
-  readonly title?: string;
 }
 
 interface MessageTarget {
@@ -127,7 +120,7 @@ export interface ChatWritesShape {
   readonly upload: (
     session: Session,
     workspaceId: ChatWorkspaceId,
-    input: UploadInput
+    input: UploadRequest
   ) => Write<UploadedFile>;
   readonly uploadTarget: (
     session: Session,

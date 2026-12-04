@@ -39,7 +39,7 @@ export class ProviderUnavailable extends Schema.TaggedError<ProviderUnavailable>
   { provider: Schema.String }
 ) {}
 
-export class WorkspaceNotFound extends Schema.TaggedError<WorkspaceNotFound>()(
+class WorkspaceNotFound extends Schema.TaggedError<WorkspaceNotFound>()(
   "WorkspaceNotFound",
   { workspaceId: Schema.String }
 ) {}

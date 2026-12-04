@@ -74,7 +74,7 @@ export const TOKEN_REFRESH_FAILED = "token refresh failed";
 const REAUTH_AFTER_FAILURES = 3;
 const REAUTH_AFTER = Duration.minutes(15);
 
-export interface TokenStreak {
+interface TokenStreak {
   readonly failures: number;
   readonly since: Date;
 }

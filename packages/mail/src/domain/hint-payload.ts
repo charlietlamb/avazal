@@ -20,7 +20,6 @@ const SharedHint = Schema.Struct({
   userIds: Schema.NullOr(Schema.Array(Schema.String)),
   ref: ShareableRef,
 });
-export type SharedHint = typeof SharedHint.Type;
 
 const AccountHint = Schema.Struct({
   accountId: Schema.String,

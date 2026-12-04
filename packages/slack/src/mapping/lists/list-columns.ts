@@ -8,7 +8,7 @@ export const LIST_COLUMN_DELETE = "lists.columns.delete";
 
 type ColumnOptions = Readonly<Record<string, unknown>>;
 
-export const SLACK_COLUMN_OPTIONS = {
+const SLACK_COLUMN_OPTIONS = {
   text: { format: "text" },
   number: { precision: 0 },
   select: { format: "single_select", choices: [] },

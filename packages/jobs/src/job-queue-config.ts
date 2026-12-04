@@ -17,7 +17,7 @@ export interface JobQueueConfigShape {
   readonly waitTimeSeconds: number;
 }
 
-export interface QueueEnv {
+interface QueueEnv {
   readonly batchSize: number;
   readonly concurrency: number;
   readonly queue: string;

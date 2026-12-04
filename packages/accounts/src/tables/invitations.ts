@@ -3,7 +3,7 @@ import { instant, oneOf } from "./columns";
 import { organization } from "./organizations";
 import { user } from "./users";
 
-export const INVITATION_STATUSES = [
+const INVITATION_STATUSES = [
   "pending",
   "accepted",
   "rejected",

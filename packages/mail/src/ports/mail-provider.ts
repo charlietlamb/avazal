@@ -63,7 +63,7 @@ export interface ProviderMessageWithBody extends ProviderMessage {
   readonly body: ProviderBody;
 }
 
-export interface MessagePage {
+interface MessagePage {
   readonly nextPageToken: string | undefined;
   readonly providerMessageIds: readonly string[];
 }

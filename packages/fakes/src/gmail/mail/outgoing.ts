@@ -21,7 +21,7 @@ export interface OutgoingFile {
   readonly filename: string;
 }
 
-export interface OutgoingRaw {
+interface OutgoingRaw {
   readonly bcc: string | undefined;
   readonly cc: string | undefined;
   readonly files: readonly OutgoingFile[];

@@ -24,7 +24,7 @@ import {
   toStoredGrant,
 } from "./repositories/grant-row";
 
-export interface StoredGrantList {
+interface StoredGrantList {
   readonly grants: readonly StoredGrant[];
   readonly level: Level;
 }

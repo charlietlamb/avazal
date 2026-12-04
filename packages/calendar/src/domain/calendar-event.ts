@@ -58,8 +58,6 @@ export const GoogleEvent = Schema.Struct({
 });
 export type GoogleEvent = typeof GoogleEvent.Type;
 
-export const decodeGoogleEvent = Schema.decodeUnknownSync(GoogleEvent);
-
 export interface CalendarEvent {
   readonly attendees: readonly Attendee[];
   readonly availability: Availability;

@@ -175,14 +175,6 @@ export const signalStateOf = (
   };
 };
 
-export const NO_SIGNALS: SignalState = {
-  claimed: false,
-  working: false,
-  shipped: false,
-  failed: false,
-  watching: false,
-};
-
 export const signalsFor = (
   from: SignalState,
   to: SignalState,

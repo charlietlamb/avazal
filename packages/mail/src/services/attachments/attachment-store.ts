@@ -20,7 +20,7 @@ import {
 } from "../../domain/attachment";
 import type { ProviderAttachment } from "../../ports/mail-provider";
 
-export interface StoredObject {
+interface StoredObject {
   readonly contentType: string;
   readonly size: number;
 }
@@ -40,7 +40,7 @@ export interface ObjectBackend {
   readonly put: (key: AttachmentKey, object: ObjectBody) => Effect.Effect<void>;
 }
 
-export interface UploadGrants {
+interface UploadGrants {
   readonly holder: (
     key: AttachmentKey,
     grant: string
@@ -53,7 +53,7 @@ export interface ObjectStorage {
   readonly objects: ObjectBackend;
 }
 
-export interface UploadedFile {
+interface UploadedFile {
   readonly bytes: Uint8Array;
   readonly contentType: string;
 }

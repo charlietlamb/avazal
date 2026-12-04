@@ -170,32 +170,6 @@ const memoryRepository = (
       Effect.map(Ref.get(rows), (current) =>
         Option.fromNullable(current.get(id))
       ),
-    firstCreatedAt: (accountId) =>
-      Effect.map(Ref.get(rows), (current) =>
-        Option.fromNullable(
-          [...current.values()]
-            .filter((entry) => entry.accountId === accountId)
-            .map((entry) => entry.createdAt)
-            .sort((left, right) => left.getTime() - right.getTime())[0]
-        )
-      ),
-    liveSince: (accountId, since) =>
-      Effect.map(Ref.get(rows), (current) =>
-        [...current.values()].filter(
-          (entry) =>
-            entry.accountId === accountId &&
-            ["scheduled", "sending", "sent"].includes(entry.status) &&
-            entry.sendAt >= since
-        )
-      ),
-    byMessageId: (messageId) =>
-      Effect.map(Ref.get(rows), (current) =>
-        Option.fromNullable(
-          [...current.values()].find(
-            (entry) => entry.message.messageId === messageId
-          )
-        )
-      ),
     listScheduled: (owner) =>
       Effect.map(Ref.get(rows), (current) =>
         [...current.values()].filter(

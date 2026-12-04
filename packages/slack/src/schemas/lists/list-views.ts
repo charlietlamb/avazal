@@ -18,7 +18,7 @@ export const SlackViewFilter = Schema.Struct({
 });
 export type SlackViewFilter = typeof SlackViewFilter.Type;
 
-export const SlackViewSort = Schema.Struct({
+const SlackViewSort = Schema.Struct({
   column_id: Schema.String,
   key: Schema.optional(Schema.String),
   ascending: Schema.Boolean,

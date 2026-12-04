@@ -35,7 +35,7 @@ import { ownerAliases } from "../owner-aliases";
 import { classifyFacts, needsModel } from "./classify-facts";
 import { readFacts } from "./read-facts";
 
-export type ClassifyResult =
+type ClassifyResult =
   | "classified"
   | "unchanged"
   | "skipped"

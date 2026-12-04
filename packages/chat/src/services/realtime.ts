@@ -36,7 +36,7 @@ import {
 } from "../repositories/members/presence";
 import type { ChatHintSignal } from "./chat-hints";
 
-export interface Heartbeat {
+interface Heartbeat {
   readonly due: readonly ChatWorkspaceId[];
   readonly workspaces: readonly WorkspacePresences[];
 }

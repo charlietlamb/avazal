@@ -78,7 +78,7 @@ const providerHasMore = (plan: SearchPlan, answer: ProviderAnswer) =>
 const keyOf = (conversationId: string, messageId: string) =>
   `${conversationId}:${messageId}`;
 
-export const matchMessage = (
+const matchMessage = (
   match: SearchMatch,
   conversationId: ConversationId
 ): ChatMessage => ({
