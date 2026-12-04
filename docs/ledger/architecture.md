@@ -124,7 +124,7 @@ Coding-agent sessions are the link nobody else joins. Capy and other agents writ
 - `POST /v1/events.write` takes events already in envelope shape, up to 100 a call, with a `ledger:write` key or OAuth token. The MCP `log` tool calls it.
 - `POST /webhooks/in/<sourceId>` takes any raw JSON from systems that can't shape their own (deploy tools, EventBridge, Capy), signed with the source's secret using [Standard Webhooks](https://www.standardwebhooks.com/) headers (`webhook-id`, `webhook-timestamp`, `webhook-signature`: HMAC-SHA256, five-minute tolerance).
 
-**Sources.** A source (`src_…`) is a per-org record: name, secret, optional mapping, limits. A write that names a new source creates it, so nothing needs setting up first. The web app lists sources with their recent deliveries and errors.
+**Sources.** A source (`src_…`) is a per-org record: name, secret, optional mapping, limits. Decided: any key with `ledger:write` creates a source by naming it, so nothing needs setting up first. The web app lists sources with their recent deliveries and errors.
 
 **Mapping.** A raw payload goes through its source's optional mapping, which picks type, subject, actor, time, title, refs and dedupe key from paths in the JSON. With no mapping it still lands, as `<source>.received` with the payload sealed, so it is searchable and can fire triggers at once; adding a mapping later re-normalizes the stored deliveries.
 

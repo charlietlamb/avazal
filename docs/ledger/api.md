@@ -139,8 +139,11 @@ Day to day, Charlie adds `avazal-workspace` once, runs `avazal workspace <op>` i
 4. **Public docs.** Delete the workspace pages, generate the ledger reference and pages, and rewrite the server card, skills and Settings snippets.
 5. **Triggers tool.** `triggers.*` on the public surface, sharing the composer's schema.
 
-## Decisions for Charlie
+## Decided
 
-- **`/mcp` between steps 1 and 3:** a 404 that points to `/workspace/mcp` (recommended), or keep serving the workspace at `/mcp` until the ledger is live.
-- **Old guides:** delete them and rely on the Scalar reference at `/workspace/docs` plus the MCP's own instructions (recommended), or keep them as hidden Mintlify pages.
-- **New sources on first write:** any `ledger:write` key can create a source by naming it (recommended, so anything can come in with no setup), or only admins create sources in the web app.
+- **New sources on first write:** any key with `ledger:write` creates a source by naming it, so anything can come in with no setup.
+
+## Open decisions
+
+- **`/mcp` between steps 1 and 3:** a 404 that points to `/workspace/mcp`, or keep serving the workspace at `/mcp` until the ledger is live.
+- **Old guides:** delete them and rely on the Scalar reference at `/workspace/docs` plus the MCP's own instructions, or keep them as hidden Mintlify pages.
