@@ -8,6 +8,7 @@ import { SourceQuotaReached } from "../intake-errors";
 import { IntakeLimits } from "../intake-limits";
 import {
   claimDeliveries,
+  deferDelivery,
   finishDelivery,
   readSlots,
   recordOutputs,
@@ -139,6 +140,23 @@ export const IntakeStoreLive = Layer.effect(
             )
           );
         }).pipe(Effect.provide(services), Effect.withSpan("IntakeStore.claim")),
+
+      defer: (claimed, wait) =>
+        forOrg(
+          "defer",
+          claimed.row.org_id
+        )(
+          Effect.flatMap(now, (at) =>
+            storeCall(() =>
+              deferDelivery(
+                db,
+                claimed.row,
+                claimed.token,
+                new Date(at.getTime() + Duration.toMillis(wait))
+              )
+            )
+          ).pipe(Effect.asVoid)
+        ),
 
       finish: (claimed, finished) =>
         forOrg(

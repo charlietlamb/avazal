@@ -246,6 +246,64 @@ it.live(intakeLayer)("intake", (test) => {
     })
   );
 
+  test.effect("forged deliveries spend none of the org's event rate", () =>
+    Effect.gen(function* () {
+      const org = `org_intake_forged_${RUN}`;
+      const source = yield* genericSource(org);
+      const door = yield* Door;
+      const now = yield* nowMillis;
+      const delivery = signed({ a: 1 }, "msg_f", now);
+      const forged = {
+        ...delivery,
+        body: new TextEncoder().encode('{"a":2}'),
+      };
+      yield* Effect.forEach(
+        Array.from({ length: 20 }, () => forged),
+        (attempt) => Effect.either(door.receive(source, attempt)),
+        { discard: true }
+      );
+      const rate = yield* IntakeRate;
+      expect(Either.isRight(yield* Effect.either(rate.take(org, 500)))).toBe(
+        true
+      );
+    })
+  );
+
+  test.effect(
+    "a rate-limited mapping releases its lease until the bucket refills, without spending an attempt",
+    () =>
+      Effect.gen(function* () {
+        const org = `org_intake_wait_${RUN}`;
+        const source = yield* genericSource(org, { mapping });
+        const items = Array.from({ length: 100 }, (_, index) => ({
+          id: `d${index}`,
+          sha: `s${index}`,
+        }));
+        yield* receive(source, { service: "api", items }, "msg_q");
+        const rate = yield* IntakeRate;
+        yield* rate.take(org, 499);
+        yield* drain;
+        expect(yield* events(org)).toEqual([]);
+        expect(
+          yield* rows<{
+            state: string;
+            attempts: number;
+            lease_token: string | null;
+            deferred: boolean;
+          }>(
+            sql`select state, attempts, lease_token, lease_until > now() as deferred from ledger.deliveries where org_id = ${org}`
+          )
+        ).toEqual([
+          { state: "leased", attempts: 0, lease_token: null, deferred: true },
+        ]);
+        expect(
+          (yield* (yield* IntakeStore).claim(100)).some(
+            (claimed) => claimed.row.org_id === org
+          )
+        ).toBe(false);
+      })
+  );
+
   test.effect(
     "changing a mapping re-normalises stored deliveries as replayed versions of the same logical ids",
     () =>
