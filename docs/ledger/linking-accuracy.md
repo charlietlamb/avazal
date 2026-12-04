@@ -344,7 +344,8 @@ targets stay in the scenario denominators instead of becoming negatives.
 Synthetic regression follow-up PR references are provenance controls, not
 Slack-link labels. In GitHub history, [#919](https://github.com/charlietlamb/avazal/pull/919)
 explicitly describes a regression introduced by [#890](https://github.com/charlietlamb/avazal/pull/890);
-only that provenance informed the fixture shape.
+only that provenance informed the fixture shape. These repository references
+are not a workspace export; no Avazal workspace MCP integration was attached.
 
 ### Paired attempt ledger
 
@@ -354,7 +355,7 @@ only that provenance informed the fixture shape.
 | Compare exact edges to targets on Avazal history | Receipt-derived | Of 26 suggested picks, zero match the stored relation and 12 match the target and reference group (12/91 groups recovered). These reference groups are not membership labels. |
 | Add identifier-free post-deploy regressions and graph expansion | Measured, shortlist only | Hybrid plus neighbors retrieves 3/4 dev and 4/4 test exact PRs, versus 2/4 and 0/4 for lexical/people. Test PR recall is 1/1 in each +1h, +8h, +28h and +72h slice. The 24-hour window controls graph expansion, not the existing lexical/embedding windows. |
 | Add workflow and prior-thread, channel, and author scenarios | Measured, shortlist and cues only | The held-out as-of shortlist recovered 15/19 ID-free Slack targets. Cues recovered none; they recovered all 8 ID-bearing targets with one false pick. These are synthetic, small-sample results. |
-| Compare generic Nouls + relation Choice and per-class pairwise judge | Unmeasured | No sanctioned key in the sandbox and no raw response cache. No Jev calls, spend, Platt ECE, p95, or held-out gate attempt. |
+| Compare generic Nouls + relation Choice and per-class pairwise judge | Unmeasured | No sanctioned key in the sandbox and no raw response cache. The configured Infisical E2E login succeeded, but the read-only exact-name lookup for `TYPESAFE_API_KEY` returned HTTP 404. No Jev calls, incremental spend, Platt ECE, p95, or held-out gate attempt. |
 | Append raw conversation history; compare model-written summaries and HyDE | Unmeasured | Raw-history judge arm is wired but not run; summaries and HyDE were skipped because generator keys were absent. |
 | Send ID-free Slack links to review and score the exact event separately | Inferred recommendation | Evaluate work-item suggestions first, abstain on a specific PR/ticket when evidence does not resolve sibling candidates, and keep auto-accept off. Each producer/rule needs at least 200 held-out labels and a one-sided 95% Clopper–Pearson precision lower bound of at least 0.97. |
 
