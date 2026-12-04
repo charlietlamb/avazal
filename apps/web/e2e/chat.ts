@@ -50,7 +50,7 @@ export const chatSidebar = (page: Page) =>
   page.locator("[data-design=chat-sidebar]");
 
 export const openChat = async (page: Page, path?: string) => {
-  await page.goto(path ?? "/chat");
+  await page.goto(path ?? "/w/chat");
   await expectHydrated(chatSidebar(page));
   await expect(chatSidebar(page)).toBeVisible();
   if (path === undefined) {

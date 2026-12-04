@@ -18,7 +18,7 @@ export const signInWithTestOrg = async (page: Page) => {
     timeout: SEED_TIMEOUT_MS,
   });
   expect(response.ok(), "test org sign-in failed").toBe(true);
-  await page.goto("/");
+  await page.goto("/w");
   await expect(page.locator("[data-design=sidebar]")).toBeVisible({
     timeout: SEED_TIMEOUT_MS,
   });
@@ -45,7 +45,7 @@ export const threadRow = (page: Page, subject: string) =>
   page.locator("[data-thread]").filter({ hasText: subject }).first();
 
 export const openTab = async (page: Page, tab: Tab) => {
-  await page.goto(`/inbox?tab=${tab}`, { waitUntil: "commit" });
+  await page.goto(`/w/inbox?tab=${tab}`, { waitUntil: "commit" });
   await expect(page.locator("[data-thread]").first()).toBeVisible();
 };
 

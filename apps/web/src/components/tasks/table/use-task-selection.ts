@@ -121,7 +121,7 @@ export function useTaskSelection(
     if (opened === itemId && !matching.some((pane) => pane.id === paneId)) {
       if (pinned === itemId) {
         navigate({
-          to: "/chat",
+          to: "/w/chat",
           search: {
             workspace: conversation.workspaceId,
             conversation: conversation.id,

@@ -19,16 +19,16 @@ const THREAD_DETAIL = /\/v1\/mail\/threads\/[^/?]+$/;
 const THREAD_ACTION = /\/v1\/mail\/threads\/[^/?]+\/actions$/;
 const OPENS_TAB = { opensTab: true } as const;
 const VIEWS: readonly string[] = [
-  "/inbox?tab=needs_reply",
-  "/inbox?tab=updates",
-  "/inbox?tab=other",
-  "/inbox?folder=drafts",
-  "/inbox?folder=scheduled",
-  "/settings/profile",
-  "/settings/organization",
-  "/settings/members",
-  "/settings/mailboxes",
-  "/settings/drafts",
+  "/w/inbox?tab=needs_reply",
+  "/w/inbox?tab=updates",
+  "/w/inbox?tab=other",
+  "/w/inbox?folder=drafts",
+  "/w/inbox?folder=scheduled",
+  "/w/settings/profile",
+  "/w/settings/organization",
+  "/w/settings/members",
+  "/w/settings/mailboxes",
+  "/w/settings/drafts",
 ];
 
 const tabLink = (page: Page, label: string) =>
@@ -81,7 +81,7 @@ test("switching to a tab that is still loading keeps the list in place", async (
   page,
 }) => {
   const release = await holdRequests(page, OTHER_LIST);
-  await page.goto("/inbox?tab=needs_reply");
+  await page.goto("/w/inbox?tab=needs_reply");
   await expect(listOf(page, "needs_reply")).toBeVisible();
   await expectNoShift(page, "cold tab switch", async () => {
     await syntheticClick(tabLink(page, "Other"));
@@ -95,7 +95,7 @@ test("switching to a tab that is still loading keeps the list in place", async (
 test("switching between visited tabs neither shifts nor shows a skeleton", async ({
   page,
 }) => {
-  await page.goto("/inbox?tab=needs_reply");
+  await page.goto("/w/inbox?tab=needs_reply");
   await expect(listOf(page, "needs_reply")).toBeVisible();
   await settle(page);
   await takeSkeletons(page);
@@ -115,7 +115,7 @@ test("switching between visited tabs neither shifts nor shows a skeleton", async
 test("opening an HTML thread cold and warm does not shift", async ({
   page,
 }) => {
-  await page.goto("/inbox?tab=updates");
+  await page.goto("/w/inbox?tab=updates");
   await expect(listOf(page, "updates")).toBeVisible();
   const row = threadRow(page, "Your weekly PostHog digest");
   const release = await holdRequests(page, THREAD_DETAIL);
@@ -151,7 +151,7 @@ test("opening an HTML thread cold and warm does not shift", async ({
 });
 
 test("opening a long thread does not shift", async ({ page }) => {
-  await page.goto("/inbox?tab=needs_reply");
+  await page.goto("/w/inbox?tab=needs_reply");
   await expect(listOf(page, "needs_reply")).toBeVisible();
   await expectNoShift(
     page,
@@ -170,7 +170,7 @@ test("opening an email with proxied images does not shift", async ({
   page,
 }) => {
   await serveRemoteImages(page);
-  await page.goto("/inbox?tab=updates");
+  await page.goto("/w/inbox?tab=updates");
   await expect(threadRow(page, "Your weekly PostHog digest")).toBeVisible();
   await expectNoShift(
     page,
@@ -192,7 +192,7 @@ test("opening an email with proxied images does not shift", async ({
 });
 
 test("a toast does not shift the page", async ({ page }) => {
-  await page.goto("/inbox?tab=updates");
+  await page.goto("/w/inbox?tab=updates");
   await syntheticClick(
     threadRow(page, "Your weekly PostHog digest").getByRole("link")
   );

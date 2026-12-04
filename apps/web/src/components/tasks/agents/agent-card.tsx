@@ -21,7 +21,7 @@ export function AgentCard({ claim }: { readonly claim: AgentClaim }) {
             <Link
               className={FOOTER_LINK}
               search={{ run: claim.runId }}
-              to="/agents"
+              to="/w/agents"
             >
               Open run
             </Link>

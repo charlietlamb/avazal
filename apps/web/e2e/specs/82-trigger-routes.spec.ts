@@ -33,7 +33,7 @@ for (const theme of ["light", "dark"] as const) {
     page,
   }) => {
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto("/settings/triggers/new");
+    await page.goto("/w/settings/triggers/new");
     const form = editor(page);
     await form.getByLabel("Name").fill("Bugs to the team");
     await pickWhen(page, ["Slack", "Messages", "Any message"], form);
@@ -80,7 +80,7 @@ for (const theme of ["light", "dark"] as const) {
     page,
   }) => {
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto("/settings/triggers/new");
+    await page.goto("/w/settings/triggers/new");
     await ensureFakeKey(page);
     await page.reload();
     const form = editor(page);

@@ -6,8 +6,8 @@ import { SHOTS, shot, THEMES, themed } from "./75-shared-seed";
 const DOC_ID = "doc_F0CANVAS";
 const RUN_ID = "arun_R0EXPORT";
 const SIGNED_OUT = { cookies: [], origins: [] };
-const FILES_URL = /\/files\?.*document=doc_F0CANVAS/;
-const AGENTS_URL = /\/agents\?.*run=arun_R0EXPORT/;
+const FILES_URL = /\/w\/files\?.*document=doc_F0CANVAS/;
+const AGENTS_URL = /\/w\/agents\?.*run=arun_R0EXPORT/;
 const FROM_DOC = /from=doc_F0CANVAS/;
 const RUN_META = /^Run by Priya Raman · .+ · 2m$/;
 const DOC_META =

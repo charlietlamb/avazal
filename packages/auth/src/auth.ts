@@ -12,6 +12,7 @@ import {
 } from "@avazal/schema/desktop/bridge";
 import { SIGN_IN_RESULT_PATH } from "@avazal/schema/errors";
 import { scopesFor } from "@avazal/schema/providers/capability";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { apiKey } from "@better-auth/api-key";
 import { electron } from "@better-auth/electron";
 import type { BetterAuthOptions } from "better-auth";
@@ -198,7 +199,7 @@ const makeAuth = Effect.gen(function* () {
           email: to,
           inviterName: inviter.user.name || inviter.user.email,
           organizationName: org.name,
-          url: `${config.url}/accept-invite/${id}`,
+          url: `${config.url}${WORKSPACE_PATHS.acceptInvite}/${id}`,
         })
       ),
     organizationHooks: {

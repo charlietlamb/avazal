@@ -77,7 +77,7 @@ for (const theme of ["light", "dark"] as const) {
       await recordShifts(page);
       await desktopWithLocalMcp(page);
       await serveIdentities(page, { identities: [CLAUDE] });
-      await page.goto("/settings/agents");
+      await page.goto("/w/settings/agents");
 
       await expect(row(page, "Cursor")).toContainText("Not added");
       await expect(row(page, "Other agents")).not.toContainText(CLI);

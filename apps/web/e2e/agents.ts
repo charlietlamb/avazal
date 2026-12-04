@@ -47,7 +47,7 @@ export const removeAllKeys = (page: Page) =>
   });
 
 export const openConnect = async (page: Page) => {
-  await page.goto("/settings/coding-agents");
+  await page.goto("/w/settings/coding-agents");
   await page.getByRole("button", { name: "Connect an agent" }).click();
   return page.getByRole("dialog");
 };
@@ -69,14 +69,14 @@ export const chooseRoute = async (
 };
 
 export const connectFakeAgent = async (page: Page) => {
-  await page.goto("/agents");
+  await page.goto("/w/agents");
   await removeAllKeys(page);
   await openConnect(page);
   const connect = await chooseRoute(page, "capy");
   await connect.getByLabel("API key").fill("fake_e2e_key_1234");
   await connect.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(connect).toHaveCount(0);
-  await page.goto("/agents");
+  await page.goto("/w/agents");
 };
 
 export const ensureFakeKey = (page: Page) =>

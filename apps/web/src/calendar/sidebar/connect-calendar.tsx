@@ -39,7 +39,7 @@ export function ConnectCalendar({
       </EmptyState.Content>
       <EmptyState.Actions>
         {connect === undefined ? (
-          <Link className={SETTINGS_LINK} to="/settings/mailboxes">
+          <Link className={SETTINGS_LINK} to="/w/settings/mailboxes">
             Connect a mailbox
           </Link>
         ) : (

@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { chooseRoute, connectFakeAgent, removeAllKeys } from "../agents";
 
 const KEY_REDIRECT = /It connects Claude/;
-const SETTINGS_URL = /\/settings\/coding-agents$/;
+const SETTINGS_URL = /\/w\/settings\/coding-agents$/;
 const LAUNCH_PLAN = /Launch plan/;
 const LAST_USED_NOW = /fix invite links\s*now$/;
 
@@ -43,7 +43,7 @@ for (const theme of ["light", "dark"] as const) {
     page,
   }, info) => {
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto("/agents");
+    await page.goto("/w/agents");
     await removeAllKeys(page);
     await page.reload();
 
@@ -84,12 +84,12 @@ for (const theme of ["light", "dark"] as const) {
       path: info.outputPath(`settings-connected-${theme}.png`),
     });
 
-    await page.goto("/agents");
+    await page.goto("/w/agents");
     await expect(newRun).toBeEnabled();
     await newRun.click();
     await expect(page.locator("#prompt")).toBeFocused();
 
-    await page.goto("/settings/coding-agents");
+    await page.goto("/w/settings/coding-agents");
     await page.getByRole("button", { name: "Scripted actions" }).click();
     await page.screenshot({
       path: info.outputPath(`credential-menu-${theme}.png`),
@@ -308,7 +308,7 @@ for (const theme of ["light", "dark"] as const) {
   }, info) => {
     const name = `Menu ${theme} ${Date.now()}`;
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto("/settings/agents");
+    await page.goto("/w/settings/agents");
     await page.getByRole("button", { name: "New identity" }).click();
     await page.locator("#name").fill(name);
     await page.getByRole("button", { name: "Create identity" }).click();

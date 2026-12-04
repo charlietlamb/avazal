@@ -107,7 +107,7 @@ export function useOpenObjectLink() {
       }
       const search = chatSearchOf(summary);
       if (search !== null) {
-        navigate({ to: "/chat", search });
+        navigate({ to: "/w/chat", search });
         return true;
       }
       if (!isPaneSummary(summary)) {

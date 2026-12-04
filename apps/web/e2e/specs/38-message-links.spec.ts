@@ -22,7 +22,7 @@ test("message permalink loads surrounding history without a navigation banner", 
   await openChat(page);
   const href = await sidebarLink(page, "design").getAttribute("href");
   expect(href).not.toBeNull();
-  await page.goto(href ?? "/chat");
+  await page.goto(href ?? "/w/chat");
   await expect(page.locator("[data-message]").first()).toBeVisible();
   const id = await page
     .locator("[data-message]")
@@ -70,7 +70,7 @@ test("a link to a thread reply opens its thread on that reply", async ({
   expect(rootId).not.toBeNull();
   expect(conversation).not.toBeNull();
   await page.goto(
-    `/chat?${new URLSearchParams({ conversation: conversation ?? "", message: replyId ?? "" })}`
+    `/w/chat?${new URLSearchParams({ conversation: conversation ?? "", message: replyId ?? "" })}`
   );
   const param = (url: URL, name: string) =>
     url.searchParams.get(name)?.replaceAll('"', "");

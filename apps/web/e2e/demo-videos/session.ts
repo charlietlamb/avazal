@@ -18,7 +18,7 @@ const MAC_CHROME =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
 
 const signIn = async (page: Page) => {
-  await page.goto("/");
+  await page.goto("/w");
   const useTestOrg = page.getByRole("button", { name: "Use test org" });
   await expectHydrated(useTestOrg, SIGN_IN_TIMEOUT_MS);
   await useTestOrg.click();

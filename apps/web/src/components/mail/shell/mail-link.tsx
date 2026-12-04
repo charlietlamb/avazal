@@ -1,10 +1,13 @@
+import type { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { Link } from "@tanstack/react-router";
 import { type ComponentProps, createContext, use } from "react";
 import { type MailTarget, patchSearch } from "@/mail/state/mail-navigation";
 
 const EXACT_MATCH = { explicitUndefined: true } as const;
 
-export const MailHomeContext = createContext<"." | "/">(".");
+export const MailHomeContext = createContext<"." | typeof WORKSPACE_PATHS.home>(
+  "."
+);
 
 export function MailLink({
   go,

@@ -220,7 +220,7 @@ export function TriggerEditor({
           </Button>
           <Link
             className={buttonVariants({ variant: "quiet", size: "mail" })}
-            to="/settings/triggers"
+            to="/w/settings/triggers"
           >
             Cancel
           </Link>

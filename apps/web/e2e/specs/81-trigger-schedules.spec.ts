@@ -6,7 +6,7 @@ const BOARD_SHOTS = join(import.meta.dirname, "../test-results/brain");
 
 const LONDON = "Europe/London";
 
-const LIST_URL = /\/settings\/triggers$/;
+const LIST_URL = /\/w\/settings\/triggers$/;
 
 const TRIGGER_LIST = /\/v1\/triggers$/;
 
@@ -74,7 +74,7 @@ for (const theme of ["light", "dark"] as const) {
     page,
   }) => {
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto("/settings/triggers/new");
+    await page.goto("/w/settings/triggers/new");
     const form = editor(page);
     await form.getByLabel("Name").fill("Customer bugs, weekly");
     await expect(form.getByText("Reads", { exact: true })).toHaveCount(0);
@@ -110,7 +110,7 @@ for (const theme of ["light", "dark"] as const) {
 test("a schedule shows its zone and next runs only on the viewer's own rule", async ({
   page,
 }) => {
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   const { user }: { user: { id: string } } = await (
     await page.request.get("/api/auth/get-session")
   ).json();
@@ -125,11 +125,11 @@ test("a schedule shows its zone and next runs only on the viewer's own rule", as
       : route.fallback()
   );
 
-  await page.goto("/settings/triggers/trg_mine?detailed=true");
+  await page.goto("/w/settings/triggers/trg_mine?detailed=true");
   await expect(whenChip(page)).toContainText("16:00");
   await expect(nextSlots(page).getByText(FRIDAY_AT_FOUR)).toHaveCount(3);
 
-  await page.goto("/settings/triggers/trg_teammate?detailed=true");
+  await page.goto("/w/settings/triggers/trg_teammate?detailed=true");
   await expect(whenChip(page)).toContainText("16:00");
   await expect(nextSlots(page)).toHaveCount(0);
 });
@@ -137,7 +137,7 @@ test("a schedule shows its zone and next runs only on the viewer's own rule", as
 test("a schedule saves and reopens with its days, time and next runs", async ({
   page,
 }) => {
-  await page.goto("/settings/triggers/new");
+  await page.goto("/w/settings/triggers/new");
   await ensureFakeKey(page);
   await page.reload();
   const form = editor(page);
@@ -170,7 +170,7 @@ test("a schedule saves and reopens with its days, time and next runs", async ({
 });
 
 test("the scope hint explains who can make team triggers", async ({ page }) => {
-  await page.goto("/settings/triggers/new");
+  await page.goto("/w/settings/triggers/new");
   await expect(
     editor(page).getByText(
       "Team triggers need an admin; a connected agent also needs a team key"
@@ -184,7 +184,7 @@ test("the scope hint explains who can make team triggers", async ({ page }) => {
 test("switching to Team clears a personal key, so Save waits for a team agent", async ({
   page,
 }) => {
-  await page.goto("/settings/triggers/new");
+  await page.goto("/w/settings/triggers/new");
   await ensureFakeKey(page);
   await page.reload();
   const form = editor(page);

@@ -42,7 +42,7 @@ export function ThreadDayPane({
     return (
       <p className="px-4 py-3 text-ink-muted text-xs leading-4">
         Connect Google Calendar in{" "}
-        <Link className="text-ink underline" to="/settings/mailboxes">
+        <Link className="text-ink underline" to="/w/settings/mailboxes">
           Mailboxes
         </Link>{" "}
         to see your day next to the thread.

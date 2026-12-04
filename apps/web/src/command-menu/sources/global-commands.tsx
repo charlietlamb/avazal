@@ -1,3 +1,4 @@
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import type { ModKey } from "@avazal/ui/lib/keyboard/key-glyphs";
 import {
   CircleHalfIcon,
@@ -28,7 +29,10 @@ import {
   type FeatureSwitches,
 } from "@/workspace-features/use-workspace-features";
 
-export type GlobalPath = RailPath | SettingsPath | "/settings";
+export type GlobalPath =
+  | RailPath
+  | SettingsPath
+  | typeof WORKSPACE_PATHS.settings;
 
 const shortcutItem = (
   id: ShortcutId,
@@ -72,7 +76,9 @@ export const globalCommandGroups = ({
           key: `space:${space.id}`,
         })
       ),
-      shortcutItem("settings.open", mod, GearSixIcon, () => go("/settings")),
+      shortcutItem("settings.open", mod, GearSixIcon, () =>
+        go(WORKSPACE_PATHS.settings)
+      ),
     ],
   },
   {
@@ -88,7 +94,7 @@ export const globalCommandGroups = ({
         onSelect: selectTheme,
       }),
       shortcutItem("help.toggle", mod, KeyboardIcon, () =>
-        go("/settings/keyboard")
+        go(WORKSPACE_PATHS.keyboard)
       ),
     ],
   },

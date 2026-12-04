@@ -140,7 +140,7 @@ const expectTabsInstant = async (page: Page) => {
 };
 
 const channelUrl = (conversationId: string) =>
-  `/chat?workspace=${workspaceId}&conversation=${conversationId}`;
+  `/w/chat?workspace=${workspaceId}&conversation=${conversationId}`;
 
 const persisted = (page: Page, needles: readonly string[]) =>
   expect
@@ -631,7 +631,7 @@ test("an agent reads a channel's canvases and lists, publishes a canvas draft, a
     fileId: brief,
     user: SLACK.bob,
   });
-  await page.goto("/");
+  await page.goto("/w");
   const secret = await mintKey(page, [
     "messages:read",
     "documents:read",
@@ -761,7 +761,7 @@ test("an agent completes a Slack task, comments on it, and reacts and unreacts t
     fileId: todos.id,
     label: "Agent todos",
   });
-  await page.goto("/");
+  await page.goto("/w");
   const secret = await mintKey(page, [
     "messages:read",
     "messages:write",

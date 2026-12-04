@@ -13,7 +13,7 @@ export function HeaderBell({
     <Link
       aria-label={muted ? "Notifications, muted" : "Notifications"}
       className={cn(className, muted && "bg-alpha-4 text-ink-secondary")}
-      to="/settings/notifications"
+      to="/w/settings/notifications"
     >
       {muted ? <BellOffIcon /> : <BellIcon />}
     </Link>

@@ -115,7 +115,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     let ts: string;
     try {
       await expect(async () => {
-        await page.goto(`/chat?workspace=${workspaceId}&tab=all`);
+        await page.goto(`/w/chat?workspace=${workspaceId}&tab=all`);
         await expect(channelRow(page, READ_ROW)).toBeVisible({
           timeout: OPEN_ATTEMPT_MS,
         });

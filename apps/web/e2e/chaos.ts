@@ -267,7 +267,7 @@ export const openRoom = async (page: Page, room: ChaosRoom) => {
     id = await findConversation(page, room.workspaceId, room.channel);
     expect(id, `conversation ${room.channel}`).toBeDefined();
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
-  await page.goto(`/chat?workspace=${room.workspaceId}&conversation=${id}`);
+  await page.goto(`/w/chat?workspace=${room.workspaceId}&conversation=${id}`);
   await expectSettled(page);
 };
 

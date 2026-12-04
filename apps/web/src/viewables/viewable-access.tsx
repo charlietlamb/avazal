@@ -55,7 +55,7 @@ export function ViewableNoAccess({ id }: { readonly id: string }) {
         action={
           <Link
             className={cn(buttonVariants({ variant: "line" }), FULL)}
-            to="/"
+            to="/w"
           >
             Go to Avazal
           </Link>

@@ -46,7 +46,7 @@ export function TriggerMenu({
           onClick={() =>
             navigate({
               params: { triggerId: trigger.id },
-              to: "/settings/triggers/$triggerId",
+              to: "/w/settings/triggers/$triggerId",
             })
           }
         >

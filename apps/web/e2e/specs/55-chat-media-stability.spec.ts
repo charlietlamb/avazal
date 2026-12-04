@@ -184,7 +184,7 @@ const measure = async (
 
 const MAIN = '[data-pane-card="main"]';
 const PANE = 'section[aria-label="Split pane"]';
-const ALL = "/chat?tab=all";
+const ALL = "/w/chat?tab=all";
 
 const linkTo = (page: Page, name: string) =>
   chatSidebar(page).getByRole("link", { name: new RegExp(`^${name}(\\s|$)`) });

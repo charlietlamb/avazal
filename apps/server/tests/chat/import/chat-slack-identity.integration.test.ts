@@ -136,7 +136,7 @@ it.live(ChatApiHarness, 120_000)("slack identity", (it) => {
           guest: yield* accountsOf(email),
         }).toEqual({
           status: 302,
-          location: "/chat?error=slack_guest",
+          location: "/w/chat?error=slack_guest",
           guest: { providers: ["credential"], chatAccounts: 0 },
         });
       })

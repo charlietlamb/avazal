@@ -37,7 +37,7 @@ const permalink = (posted: Posted) =>
 
 const openPage = async (page: Page) => {
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${conversationId}&panel=list:${listId}`
+    `/w/chat?workspace=${workspaceId}&conversation=${conversationId}&panel=list:${listId}`
   );
   const row = page.locator(`[data-row="${itemId}"]`);
   await expect(row).toBeVisible({ timeout: SYNC_TIMEOUT_MS });

@@ -1,3 +1,4 @@
+import type { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import {
   appShown,
   type FeatureSwitches,
@@ -5,7 +6,12 @@ import {
 
 export type RailSpace = "chat" | "calendar" | "mail" | "files" | "agents";
 
-export type RailPath = "/chat" | "/calendar" | "/" | "/files" | "/agents";
+export type RailPath =
+  | typeof WORKSPACE_PATHS.chat
+  | typeof WORKSPACE_PATHS.calendar
+  | typeof WORKSPACE_PATHS.home
+  | typeof WORKSPACE_PATHS.files
+  | typeof WORKSPACE_PATHS.agents;
 
 export type RailTile = RailSpace | "notifications";
 
@@ -15,20 +21,20 @@ export interface RailSpaceLink<Id extends RailTile = RailSpace> {
   readonly to: RailPath;
 }
 
-const HOME: RailSpaceLink = { id: "chat", label: "Home", to: "/chat" };
+const HOME: RailSpaceLink = { id: "chat", label: "Home", to: "/w/chat" };
 
 const APPS: readonly RailSpaceLink[] = [
-  { id: "mail", label: "Email", to: "/" },
-  { id: "calendar", label: "Calendar", to: "/calendar" },
-  { id: "files", label: "Files", to: "/files" },
-  { id: "agents", label: "Agents", to: "/agents" },
+  { id: "mail", label: "Email", to: "/w" },
+  { id: "calendar", label: "Calendar", to: "/w/calendar" },
+  { id: "files", label: "Files", to: "/w/files" },
+  { id: "agents", label: "Agents", to: "/w/agents" },
 ];
 
 export const RAIL_SPACES: readonly RailSpaceLink[] = [HOME, ...APPS];
 
 const RAIL_TILES: readonly RailSpaceLink<RailTile>[] = [
   HOME,
-  { id: "notifications", label: "Notifications", to: "/chat" },
+  { id: "notifications", label: "Notifications", to: "/w/chat" },
   ...APPS,
 ];
 

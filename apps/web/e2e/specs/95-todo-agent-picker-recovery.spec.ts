@@ -25,7 +25,7 @@ let listId = "";
 
 const open = async (page: Page) => {
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${conversationId}&panel=list:${listId}`
+    `/w/chat?workspace=${workspaceId}&conversation=${conversationId}&panel=list:${listId}`
   );
   await page.getByRole("button", { name: TITLE, exact: true }).click();
   await page

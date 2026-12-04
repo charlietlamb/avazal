@@ -272,6 +272,7 @@ describe("Avazal", () => {
     expect(parseRef(runUrl("arun_1"))).toEqual(run);
     expect(parseRef("https://app.avazal.com/agents?run=arun_1")).toEqual(run);
     expect(parseRef("/agents?run=arun_1", "localhost:3015")).toEqual(run);
+    expect(parseRef("/w/agents?run=arun_1", "localhost:3015")).toEqual(run);
     expect(parseRef(objectUrl("arun_1"))).toEqual(run);
     expect(parseRef("https://www.avazal.com/agents")).toBeNull();
     expect(parseRef("https://www.avazal.com/agents?run=acred_1")).toBeNull();

@@ -13,7 +13,7 @@ export function AgentsEmpty() {
       <EmptyState.Actions>
         <Link
           className={buttonVariants({ size: "mail", variant: "line" })}
-          to="/settings/coding-agents"
+          to="/w/settings/coding-agents"
         >
           Connect an agent
         </Link>

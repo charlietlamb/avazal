@@ -1,3 +1,4 @@
+import { WORKSPACE_ROOT } from "../public/workspace-path";
 import { isObjectId } from "./object-id";
 import type { ObjectRef } from "./object-ref";
 import type { ObjectSummary, SummaryOf } from "./object-summary";
@@ -63,6 +64,6 @@ export const viewableIdOf = (summary: ObjectSummary): ViewableId | null => {
 };
 
 export const viewablePath = (workspace: string, id: string) =>
-  `/${encodeURIComponent(workspace)}/v/${id}`;
+  `${WORKSPACE_ROOT}/${encodeURIComponent(workspace)}/v/${id}`;
 
-export const VIEWABLE_PATH = /^\/([^/]+)\/v\/([^/]+)$/;
+export const VIEWABLE_PATH = /^(?:\/w)?\/([^/]+)\/v\/([^/]+)$/;

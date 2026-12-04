@@ -1,7 +1,6 @@
 import type { Notice } from "../chat/notices/notice";
+import { WORKSPACE_PATHS } from "../public/workspace-path";
 import type { AgentIdentity, IdentityTransfer } from "./identity";
-
-export const IDENTITIES_SETTINGS_PATH = "/settings/agents";
 
 const bodyOf = ({ fromName, byNewOwner }: IdentityTransfer) =>
   `${byNewOwner ? `You removed ${fromName}` : `${fromName} left`}, so their org identity moved to you. ${fromName}’s keys for it were revoked. Mint new ones to keep scripts posting.`;
@@ -22,7 +21,7 @@ export const transferNotices = (
             at: transfer.at,
             title: `${name} now belongs to you`,
             body: bodyOf(transfer),
-            path: IDENTITIES_SETTINGS_PATH,
+            path: WORKSPACE_PATHS.agentSettings,
             place: null,
           },
         ]

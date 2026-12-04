@@ -140,7 +140,7 @@ describe("notice frames and places", () => {
       conversationId: design,
       threadRootId: ExternalId.make("9"),
     });
-    expect(noticePlaceIn("/chat?workspace=chws_a")).toBeNull();
+    expect(noticePlaceIn("/w/chat?workspace=chws_a")).toBeNull();
   });
 
   test("the shown ledger keeps the newest ids without repeats", () => {

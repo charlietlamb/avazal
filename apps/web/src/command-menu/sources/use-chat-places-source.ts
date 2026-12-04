@@ -123,7 +123,9 @@ const placeGroups = ({
   chatViewsGroup((id) => {
     const view = chatCommandView(id);
     if (view !== null) {
-      navigate({ to: "/chat", search: searchFor(view) }).catch(() => undefined);
+      navigate({ to: "/w/chat", search: searchFor(view) }).catch(
+        () => undefined
+      );
     }
   }),
   ...connections.flatMap((connection, index) => {
@@ -154,7 +156,7 @@ const placeGroups = ({
               ])
             ),
             directory,
-            open: (search) => navigate({ to: "/chat", search }),
+            open: (search) => navigate({ to: "/w/chat", search }),
             titleOf: (conversation) => conversationTitle(conversation, members),
             workspaceId: connection.workspace.id,
           })),

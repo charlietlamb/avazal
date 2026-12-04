@@ -63,7 +63,7 @@ export function useItemLinks() {
       const { fileId } = source.ref;
       (mainRouter() ?? router)
         .navigate({
-          to: "/chat",
+          to: "/w/chat",
           search: {
             workspace: workspaceId ?? undefined,
             conversation: conversation.id,

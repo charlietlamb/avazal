@@ -12,7 +12,7 @@ export function RunCardOpen({ run }: { readonly run: AgentRunId }) {
       className={cn("absolute inset-0 rounded-md outline-none", FOCUS_RING)}
       {...openRun}
       search={{ run }}
-      to="/agents"
+      to="/w/agents"
     />
   );
 }

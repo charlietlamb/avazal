@@ -201,7 +201,7 @@ const openDirectMessagesWithMaya = async (page: Page) => {
   if (!maya) {
     throw new Error("Missing Maya's fixture conversation");
   }
-  await openChat(page, `/chat?tab=dms&open=${maya.id}`);
+  await openChat(page, `/w/chat?tab=dms&open=${maya.id}`);
   await expect(filter(page, "direct messages")).toBeVisible();
   const dm = activity(page)
     .getByRole("link", { name: DANIEL_DM })

@@ -16,7 +16,7 @@ export function AgentHandoffRun({ run }: { readonly run: ActiveHandoffRun }) {
             "rounded-md border-0 bg-ink px-2.5 font-semibold text-panel text-xs tracking-normal shadow-none hover:bg-ink/90"
           )}
           search={{ run: run.id }}
-          to="/agents"
+          to="/w/agents"
         >
           Open run
         </Link>

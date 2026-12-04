@@ -582,13 +582,13 @@ it.live(EffectsTestLive, Math.max(60_000, propertyTimeout(400, BUDGET_RUNS)))(
             {
               title: "Scripted finished · Fix invite links",
               body: "Invite links now survive a refresh",
-              path: `/agents?run=${row.id}`,
+              path: `/w/agents?run=${row.id}`,
               reason: "agent",
             },
             {
               title: "Support bugs paused",
               body: "Key revoked",
-              path: `/settings/triggers?trigger=${trigger.id}`,
+              path: `/w/settings/triggers?trigger=${trigger.id}`,
               reason: "agent",
             },
           ]);

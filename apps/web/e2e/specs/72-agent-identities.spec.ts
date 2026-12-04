@@ -20,7 +20,7 @@ import {
   takeShifts,
 } from "../layout-shift";
 
-const IDENTITIES_URL = "/settings/agents";
+const IDENTITIES_URL = "/w/settings/agents";
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const TAKEN = /is taken in/;
@@ -37,7 +37,7 @@ const UPLOAD = fileURLToPath(
   new URL("../fixtures/new-tab-backgrounds/bright-sky.jpg", import.meta.url)
 );
 const DATA_URL = /^data:image\/png/;
-const IDENTITIES_URL_PATTERN = /\/settings\/agents$/;
+const IDENTITIES_URL_PATTERN = /\/w\/settings\/agents$/;
 
 const dialog = (page: Page) => page.getByRole("dialog");
 
@@ -384,7 +384,7 @@ for (const theme of ["light", "dark"] as const) {
           transfer: { at: new Date(), byNewOwner: true, fromName: "Sam" },
         }),
       ];
-      await page.goto("/agents");
+      await page.goto("/w/agents");
       await expect(page.getByText("Triage now belongs to you")).toBeVisible();
       await expect(
         page.getByText("You removed Sam, so their org identity moved to you.", {

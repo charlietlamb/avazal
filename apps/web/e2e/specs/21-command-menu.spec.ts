@@ -2,7 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openTab, threadRow } from "../support";
 
 const THREAD_URL = /thread=/;
-const CALENDAR_URL = /\/calendar/;
+const CALENDAR_URL = /\/w\/calendar/;
 const MONTH_URL = /view=month/;
 const CONVERSATION_URL = /conversation=chcv_/;
 const SEARCH_URL = /view=search/;

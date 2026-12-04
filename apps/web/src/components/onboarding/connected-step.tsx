@@ -44,7 +44,7 @@ export function ConnectedStep({
           buttonVariants({ variant: "brand", size: "mail" }),
           "h-9 w-full"
         )}
-        to="/chat"
+        to="/w/chat"
       >
         Open Avazal
       </Link>

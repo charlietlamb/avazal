@@ -114,7 +114,7 @@ describe("renderDescribed", () => {
       })
     );
     expect(edit?.url).toBe(
-      `https://avazal.com/settings/triggers?describe=${encodeURIComponent(WORDS)}`
+      `https://avazal.com/w/settings/triggers?describe=${encodeURIComponent(WORDS)}`
     );
     expect(cancel).toEqual({
       type: "button",

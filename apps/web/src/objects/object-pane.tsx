@@ -99,7 +99,7 @@ export function ObjectPane({ id }: { readonly id: PaneId }) {
             className={HEADER_BUTTON}
             search={{ document: id }}
             title="Open in Files"
-            to="/files"
+            to="/w/files"
           >
             <ArrowSquareOutIcon weight="bold" />
           </Link>
@@ -118,7 +118,7 @@ export function ObjectPane({ id }: { readonly id: PaneId }) {
           className={HEADER_BUTTON}
           search={patchSearch({ thread: id })({})}
           title="Open in Mail"
-          to="/"
+          to="/w"
         >
           <ArrowSquareOutIcon weight="bold" />
         </Link>

@@ -4,7 +4,7 @@ import { pressedLink } from "@/lib/input/press-navigation";
 
 const ORIGIN = "https://app.avazal.test";
 
-const setup = (html: string, at = "/chat?conversation=chcv_a") => {
+const setup = (html: string, at = "/w/chat?conversation=chcv_a") => {
   const window = new Window({ url: `${ORIGIN}${at}` });
   window.document.body.innerHTML = html;
   const press = (
@@ -31,14 +31,14 @@ const setup = (html: string, at = "/chat?conversation=chcv_a") => {
 describe("pressedLink", () => {
   test("navigates opted-in links on a plain primary press", () => {
     const press = setup(
-      '<a data-press-navigate href="/chat?conversation=chcv_b"><span id="label">design</span></a>'
+      '<a data-press-navigate href="/w/chat?conversation=chcv_b"><span id="label">design</span></a>'
     );
-    expect(press("#label")).toBe("/chat?conversation=chcv_b");
+    expect(press("#label")).toBe("/w/chat?conversation=chcv_b");
   });
 
   test("ignores links that did not opt in, modified presses and other buttons", () => {
     const press = setup(
-      '<a id="plain" href="/chat?conversation=chcv_b">a</a><a id="opted" data-press-navigate href="/chat?conversation=chcv_b">b</a>'
+      '<a id="plain" href="/w/chat?conversation=chcv_b">a</a><a id="opted" data-press-navigate href="/w/chat?conversation=chcv_b">b</a>'
     );
     expect(press("#plain")).toBeNull();
     expect(press("#opted", { metaKey: true })).toBeNull();
@@ -48,9 +48,9 @@ describe("pressedLink", () => {
   test("ignores the current page, new windows, downloads and other origins", () => {
     const press = setup(
       [
-        '<a id="here" data-press-navigate href="/chat?conversation=chcv_a">a</a>',
-        '<a id="blank" data-press-navigate target="_blank" href="/files">b</a>',
-        '<a id="download" data-press-navigate download href="/files">c</a>',
+        '<a id="here" data-press-navigate href="/w/chat?conversation=chcv_a">a</a>',
+        '<a id="blank" data-press-navigate target="_blank" href="/w/files">b</a>',
+        '<a id="download" data-press-navigate download href="/w/files">c</a>',
         '<a id="away" data-press-navigate href="https://slack.com/x">d</a>',
       ].join("")
     );

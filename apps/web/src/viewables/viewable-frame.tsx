@@ -41,7 +41,7 @@ function OpenInAvazal({ viewable }: { readonly viewable: Viewable }) {
         className={ICON_BUTTON_LOOKS.header}
         search={{ run: summary.runId }}
         title="Open run"
-        to="/agents"
+        to="/w/agents"
       >
         <ArrowSquareInIcon aria-hidden="true" />
       </Link>
@@ -54,7 +54,7 @@ function OpenInAvazal({ viewable }: { readonly viewable: Viewable }) {
       className={ICON_BUTTON_LOOKS.header}
       search={search}
       title="Open in Avazal"
-      to="/chat"
+      to="/w/chat"
     >
       <ArrowSquareInIcon aria-hidden="true" />
     </Link>

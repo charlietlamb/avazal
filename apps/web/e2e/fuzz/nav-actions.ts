@@ -12,7 +12,7 @@ import {
 } from "./model";
 
 const ARRIVAL_MS = 20_000;
-const CHAT_PATH = /\/chat/;
+const CHAT_PATH = /\/w\/chat/;
 const LINKS_WAIT_MS = 10_000;
 const COMMAND_CLOSE_MS = 2000;
 
@@ -148,7 +148,7 @@ export const scrollDuringIncoming = async (fuzz: Fuzz) => {
   );
   const anchor = await scroller.evaluate(readingAnchor, null);
   await peer.goto(
-    new URL(`/chat?conversation=${conversation}`, peer.url()).toString()
+    new URL(`/w/chat?conversation=${conversation}`, peer.url()).toString()
   );
   const box = mainComposer(peer);
   if (!(await composerReady(box))) {

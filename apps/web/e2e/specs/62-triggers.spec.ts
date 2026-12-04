@@ -10,13 +10,13 @@ import {
 } from "../trigger-seed";
 
 const BOARD_SHOTS = join(import.meta.dirname, "../test-results/brain");
-const LIST_URL = /\/settings\/triggers$/;
-const PANE_URL = /\/settings\/triggers\?trigger=trg_/;
+const LIST_URL = /\/w\/settings\/triggers$/;
+const PANE_URL = /\/w\/settings\/triggers\?trigger=trg_/;
 const MINTLIFY = "Mintlify urgent";
 const CREATE = /^Create/;
 
 const openTriggers = async (page: Page) => {
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   await clearTriggers(page);
   await ensureFakeKey(page);
   await page.reload();

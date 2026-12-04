@@ -10,9 +10,9 @@ const PEOPLE_REPLIES = 12;
 const SHORT_VIEWPORT = { width: 1280, height: 520 };
 const FULL_VIEWPORT = { width: 1440, height: 1000 };
 const STARTED_IN = /^Started by .+ in /;
-const AGENTS_URL = /\/agents/;
+const AGENTS_URL = /\/w\/agents/;
 const RUN_MENTION = /tidy the dashboard/;
-const RUN_LINK = /\/agents\?run=arun_/;
+const RUN_LINK = /\/w\/agents\?run=arun_/;
 const REPLIES = /^\d+ replies$/;
 const SHOTS = process.env.E2E_SHOTS_DIR;
 

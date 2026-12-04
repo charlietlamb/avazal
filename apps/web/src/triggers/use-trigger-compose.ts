@@ -191,7 +191,7 @@ export function useTriggerCompose({
           navigate({
             replace: id === null,
             search: id === null ? {} : { trigger: trigger.id },
-            to: "/settings/triggers",
+            to: "/w/settings/triggers",
           });
         },
       }

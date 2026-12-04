@@ -22,7 +22,7 @@ test("A2.3: an owner shares a contact with a teammate, changes the level and rem
   browser,
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/w");
   const { session, user } = await ownerSession(page);
   await stackQuery(
     "INSERT INTO contacts (id, organization_id, user_id, created_at, updated_at) VALUES ($1, $2, $3, now(), now())",

@@ -4,8 +4,8 @@ import { Schema } from "effect";
 import { CHAT_STATE, openChat, prepareChat, sidebarLink } from "../chat";
 import { expectHydrated } from "../hydration";
 
-const NOTIFICATIONS_PATH = "/settings/notifications";
-const PAGE_URL = /\/settings\/notifications$/;
+const NOTIFICATIONS_PATH = "/w/settings/notifications";
+const PAGE_URL = /\/w\/settings\/notifications$/;
 const SHOTS = process.env.NOTIF_SHOTS;
 const THEMES = ["dark", "light"] as const;
 

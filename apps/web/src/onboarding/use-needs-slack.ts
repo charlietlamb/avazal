@@ -1,3 +1,4 @@
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
 import { CONNECTABLE } from "@/chat/connect/provider-display";
@@ -5,7 +6,7 @@ import { chatProvidersQuery, workspacesQuery } from "@/chat/data/chat-queries";
 import { mailboxesQuery } from "@/settings/api/settings-queries";
 import { workspaceFeaturesQuery } from "@/workspace-features/workspace-features-queries";
 
-const UNGATED = ["/accept-invite"];
+const UNGATED = [WORKSPACE_PATHS.acceptInvite];
 
 export function useNeedsSlack(signedIn: boolean) {
   const pathname = useLocation({ select: (location) => location.pathname });

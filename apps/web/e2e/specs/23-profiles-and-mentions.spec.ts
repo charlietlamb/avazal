@@ -217,7 +217,7 @@ test("the mention handle exposes its format instructions", async ({ page }) => {
   await linkSlack(page);
   try {
     const workspace = await slackWorkspaceId(page);
-    await page.goto(`/chat?workspace=${workspace}&view=directory&dir=groups`);
+    await page.goto(`/w/chat?workspace=${workspace}&view=directory&dir=groups`);
     await page.getByRole("button", { name: "Create user group" }).click();
     const dialog = page.getByRole("dialog", { name: "Create user group" });
     const handle = dialog.getByRole("textbox", { name: "Mention handle" });

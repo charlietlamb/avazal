@@ -11,7 +11,7 @@ describe("taskItemAt", () => {
     taskItemAt(new URL(href, "https://avazal.test"));
 
   test("reads legacy item panes", () => {
-    expect(parse("/chat?item=F0LAUNCHLIST%3ARec0CREDIT")).toEqual(item);
+    expect(parse("/w/chat?item=F0LAUNCHLIST%3ARec0CREDIT")).toEqual(item);
   });
 
   test("reads pinned Todo viewables without a search parameter", () => {
@@ -29,8 +29,8 @@ describe("taskItemAt", () => {
       "/workspace/v/canvas_F0LAUNCHLIST?item=F0LAUNCHLIST:Rec0CREDIT",
       "/workspace/v/todo_F0LAUNCHLIST_Rec0CREDIT_extra",
       "/workspace/v/todo_F0LAUNCHLIST_invalid",
-      "/chat?item=F0LAUNCHLIST:Rec0CREDIT:extra",
-      "/chat",
+      "/w/chat?item=F0LAUNCHLIST:Rec0CREDIT:extra",
+      "/w/chat",
     ]) {
       expect(parse(href)).toBeNull();
     }

@@ -32,7 +32,7 @@
             "text": "Edit",
             "emoji": true
           },
-          "url": "https://avazal.com/settings/triggers?describe=When%20a%20customer%20reports%20a%20bug%20in%20%23support%2C%20draft%20a%20reply"
+          "url": "https://avazal.com/w/settings/triggers?describe=When%20a%20customer%20reports%20a%20bug%20in%20%23support%2C%20draft%20a%20reply"
         },
         {
           "type": "button",

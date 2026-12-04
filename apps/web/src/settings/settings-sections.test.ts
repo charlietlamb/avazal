@@ -20,7 +20,7 @@ describe("settings sections", () => {
       id: "drafts",
       label: "Drafts",
       command: "Draft settings",
-      to: "/settings/drafts",
+      to: "/w/settings/drafts",
       feature: "gmail",
       group: "Mail",
     });
@@ -40,11 +40,11 @@ describe("settings sections", () => {
   });
 
   test("the current path resolves to its section", () => {
-    expect(sectionAtPath("/settings/members")?.id).toBe("members");
-    expect(sectionAtPath("/settings/drafts?edit=new")?.id).toBe("drafts");
-    expect(sectionAtPath("/settings/slack")?.id).toBe("slack");
-    expect(sectionAtPath("/settings/slack-import")?.id).toBe("slack-import");
-    expect(sectionAtPath("/settings")).toBeNull();
-    expect(sectionAtPath("/inbox")).toBeNull();
+    expect(sectionAtPath("/w/settings/members")?.id).toBe("members");
+    expect(sectionAtPath("/w/settings/drafts?edit=new")?.id).toBe("drafts");
+    expect(sectionAtPath("/w/settings/slack")?.id).toBe("slack");
+    expect(sectionAtPath("/w/settings/slack-import")?.id).toBe("slack-import");
+    expect(sectionAtPath("/w/settings")).toBeNull();
+    expect(sectionAtPath("/w/inbox")).toBeNull();
   });
 });

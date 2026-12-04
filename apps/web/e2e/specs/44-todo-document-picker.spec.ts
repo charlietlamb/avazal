@@ -11,11 +11,11 @@ import { installLatencyProbe, timeTo } from "../todo-sheet/latency";
 
 const MENU_ITEM = '[role="menu"] [role="menuitem"]';
 const DIALOG = '[data-design="todo-new-item-dialog"]';
-const DOCUMENT_URL = /\/files\?document=/;
+const DOCUMENT_URL = /\/w\/files\?document=/;
 const DOCUMENT_NAME = "Local doc 0";
 let fixture: Awaited<ReturnType<typeof seedDocumentPicker>>;
 const listUrl = () =>
-  `/chat?workspace=${fixture.workspaceId}&conversation=${fixture.generalId}&panel=list:${fixture.listId}`;
+  `/w/chat?workspace=${fixture.workspaceId}&conversation=${fixture.generalId}&panel=list:${fixture.listId}`;
 
 test.use({
   storageState: CHAT_STATE,

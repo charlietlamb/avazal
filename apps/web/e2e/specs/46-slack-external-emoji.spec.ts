@@ -57,7 +57,7 @@ const openPartner = async (page: Page) => {
   await page.route("https://emoji.slack-edge.com/**", (route) =>
     route.fulfill({ contentType: "image/svg+xml", body: BUFO })
   );
-  await page.goto(`/chat?workspace=${workspaceId}`);
+  await page.goto(`/w/chat?workspace=${workspaceId}`);
   const partner = chatSidebar(page).getByRole("link", { name: PARTNER });
   await expect(partner).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
   await partner.click();

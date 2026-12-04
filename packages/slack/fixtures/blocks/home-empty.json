@@ -74,7 +74,7 @@
           "text": "Review",
           "emoji": true
         },
-        "url": "https://avazal.com/settings/notifications"
+        "url": "https://avazal.com/w/settings/notifications"
       }
     },
     {
@@ -195,7 +195,7 @@
           "text": "Edit on web",
           "emoji": true
         },
-        "url": "https://avazal.com/settings/slack"
+        "url": "https://avazal.com/w/settings/slack"
       }
     },
     {
