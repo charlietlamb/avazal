@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { Schema } from "effect";
 import { OrganizationId, SourceId } from "../../schema/ids";
+import { Mapping } from "../../sources/generic/mapping";
 import { Instant } from "../../store/event-columns";
 import type { LedgerDb } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
@@ -12,6 +13,8 @@ export const ClaimedRow = Schema.Struct({
   id: Schema.String,
   source_id: SourceId,
   batch_id: Schema.NullOr(Schema.String),
+  replay_of: Schema.NullOr(Schema.String),
+  batch_mapping: Schema.NullOr(Mapping),
   key_scope: Schema.String,
   payload: Schema.NullOr(Schema.Uint8ArrayFromSelf),
   received_at: Schema.Union(Schema.DateFromSelf, Instant),
@@ -37,6 +40,10 @@ export const claimDeliveries = async (
   limit: number,
   lease: Lease
 ) => {
+  await db.execute(sql`
+    update ledger.deliveries
+    set state = 'failed', reason = 'attempts', lease_until = null, lease_token = null
+    where state = 'leased' and lease_until < ${lease.now} and attempts >= ${lease.maxAttempts}`);
   const { rows } = await db.execute(sql`
     update ledger.deliveries d
     set state = 'leased', lease_until = ${lease.until}, lease_token = ${lease.token}, attempts = d.attempts + 1
@@ -47,7 +54,8 @@ export const claimDeliveries = async (
       order by received_at limit ${limit}
       for update skip locked
     )
-    returning d.org_id, d.id, d.source_id, d.batch_id, d.key_scope, d.payload, d.received_at, ${currentGeneration} as current`);
+    returning d.org_id, d.id, d.source_id, d.batch_id, d.replay_of, d.key_scope, d.payload, d.received_at, ${currentGeneration} as current,
+      (select b.mapping from ledger.batches b where b.org_id = d.org_id and b.id = d.batch_id) as batch_mapping`);
   return rowsOf(ClaimedRow)(rows);
 };
 
@@ -67,6 +75,17 @@ export const finishDelivery = (
     update ledger.deliveries
     set state = ${finished.state}, reason = ${finished.reason ?? null},
       event_ids = ${textArray(finished.eventIds)}, lease_until = null, lease_token = null
+    where org_id = ${row.org_id} and id = ${row.id} and lease_token = ${token}`);
+
+export const deferDelivery = (
+  db: LedgerDb,
+  row: ClaimedRow,
+  token: string,
+  until: Date
+) =>
+  db.execute(sql`
+    update ledger.deliveries
+    set lease_until = ${until}, lease_token = null, attempts = attempts - 1
     where org_id = ${row.org_id} and id = ${row.id} and lease_token = ${token}`);
 
 export const readSlots = async (db: LedgerDb, orgId: string, id: string) => {

@@ -6,6 +6,7 @@ import type {
 } from "../sources/source-adapter";
 import type { AppendItem } from "../store/append-request";
 import type { EventStore } from "../store/event-store";
+import { DOOR_CHARGE, type IntakeRate } from "./intake-rate";
 import type { Finished, Output } from "./store/delivery-claims";
 import type { Claimed, IntakeStore } from "./store/intake-store";
 import type { SourceRecord } from "./store/source-record";
@@ -35,15 +36,28 @@ const itemOf =
     };
   };
 
+const mappingOf = (row: Claimed["row"], source: SourceRecord) =>
+  row.batch_id === null ? source.mapping : (row.batch_mapping ?? undefined);
+
+const charge = (
+  rate: typeof IntakeRate.Service,
+  row: Claimed["row"],
+  events: number
+) => {
+  const owed = events - (row.batch_id === null ? DOOR_CHARGE : 0);
+  return owed > 0 ? rate.take(row.org_id, owed) : Effect.void;
+};
+
 export interface MapContext {
   readonly adapter: SourceAdapterShape;
   readonly events: typeof EventStore.Service;
+  readonly rate: typeof IntakeRate.Service;
   readonly source: SourceRecord;
   readonly store: typeof IntakeStore.Service;
 }
 
 export const mapDelivery = (
-  { adapter, events, source, store }: MapContext,
+  { adapter, events, rate, source, store }: MapContext,
   claimed: Claimed
 ) =>
   Effect.gen(function* () {
@@ -68,7 +82,7 @@ export const mapDelivery = (
           receivedAt: DateTime.unsafeMake(row.received_at),
           sourceId: row.source_id,
         },
-        { mapping: source.mapping }
+        { mapping: mappingOf(row, source) }
       )
       .pipe(Effect.either);
     if (Either.isLeft(mapped)) {
@@ -77,8 +91,9 @@ export const mapDelivery = (
     if (mapped.right.length === 0) {
       return finished("done");
     }
-    const slots = yield* store.slots(row.org_id, row.id);
+    const slots = yield* store.slots(row.org_id, row.replay_of ?? row.id);
     const items = mapped.right.map(itemOf(row.source_id, adapter.basis, slots));
+    yield* charge(rate, row, items.length);
     const results = yield* events.append(row.org_id, {
       sourceId: row.source_id,
       mode: row.batch_id === null ? "live" : "replay",
