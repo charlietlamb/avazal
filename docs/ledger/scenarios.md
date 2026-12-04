@@ -8,7 +8,7 @@ The native-versus-projected chain gap is **not a linker lift**. In the original 
 
 A corpus written independently of the linker supplies the expected outcomes. The full suite ran against **100,000** noisy seed events, including 43,555 in the scenario org. A, C, E, F and H repeated against **1,000,000**, including 448,962 in the same org. At both scales the runner selected 100 older events from native search as background context; only scenario deliveries were linker sources in the comparison (64 at 100k and 38 at 1M). The 1M fixture is a **reads-under-load** test (two link and eight identity dispatches in the scenario replay): it links only the scenario sources with the bounded context shown in the results, not the million seeded events. The separate cost sample is not a throughput benchmark either.
 
-The lab uses #1217 at `ac2a110`, its seed and its Postgres EventStore. It sends signed, normalized GitHub/Slack/Linear-shaped events to the loopback webhook and the agent event to the native HTTP log operation. The webhook is an opt-in lab adapter, not a provider parser. Each event is written once and fed to isolated per-mode projections; duplicate delivery is not sent through the linker again. Human link corrections write only to the lab journal. People and their corrections are test setup against the spike's identity table, not a production correction API. Detailed chain, search, person lookup and person timeline call the native HTTP API. Work-grouped timeline and projected chain are lab reads; projected triggers call a disposable Postgres dedupe journal, while the runner separately records the existing native EventStore deploy matcher.
+The lab ran against #1217 at `ac2a110`, using its seed and Postgres EventStore. This PR also includes the base update to `a6dd6e7`; the ledger server, seed and schema are unchanged between those base revisions. It sends signed, normalized GitHub/Slack/Linear-shaped events to the loopback webhook and the agent event to the native HTTP log operation. The webhook is an opt-in lab adapter, not a provider parser. Each event is written once and fed to isolated per-mode projections; duplicate delivery is not sent through the linker again. Human link corrections write only to the lab journal. People and their corrections are test setup against the spike's identity table, not a production correction API. Detailed chain, search, person lookup and person timeline call the native HTTP API. Work-grouped timeline and projected chain are lab reads; projected triggers call a disposable Postgres dedupe journal, while the runner separately records the existing native EventStore deploy matcher.
 
 Modes on linker `4a002ae471e0ac1a016402519cb28e03bcba3e0a`: deterministic extraction, extraction plus scoring, then scoring plus either the linker's fake judge or real Jev 1.13.0. Jev runs one candidate group per request and concurrency one. A group can contain related questions, such as choices for one identity. The original lab already used one group per call; this rerun retains that setting and verifies it in the recorded requests. Separate groups are never batched: both auditors' controlled tests saved 24–28% input with batching but found score shifts up to 0.19, threshold flips at 0.5, 0.7 and 0.9, and order effects. Keep independent candidate groups in single calls near thresholds; batch scores are not interchangeable with single-call scores.
 
@@ -106,7 +106,7 @@ Timings are nearest-rank p95 in ms from single local runs. HTTP ingest includes 
 | 1M sample background sample | 20 | 20 | 0 | 12536 | 500 | $0.000526512 |
 | Identity holdout | 5 | 0 | 5 | 3101 | 200 | $0.000130242 |
 
-The published run made 69 measured requests for $0.001715658. All three artifacts share one cap; unmetered attempts: 0.
+The published run made 69 measured requests (40,849 input tokens and 1,780 output tokens) for $0.001715658 in computed model cost. All three artifacts share one cap; unmetered attempts: 0.
 
 [TypeSafe pricing](https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost) lists $0.042 per million input tokens, free output, and no failed-request fees. Usage and computed token cost are per actual dispatch, not inferred from the number of link rows. The usage table reports the published rerun, not the earlier campaign. The guard reserves up to 65,536 input tokens before a request, disables transport retries/redirects, and stops dispatch on any ambiguous unmetered attempt; output usage is still recorded. The sample uses no long-context override. Cost estimates exclude non-model infrastructure.
 
@@ -118,6 +118,14 @@ The background estimate selects 128 source events by fixed hash from the latest 
 | --- | --- | --- | --- | --- | --- | --- |
 | 100k | 42 | 26 | 43 | 18 | $0.005968594 | $0.003613164 |
 | 1M sample | 15 | 5 | 33 | 20 | $0.005654526 | $0.004113505 |
+
+Estimated model cost per org-month for the hot-org fixture mix, using a 30-day month:
+
+| Raw events per org per day | 100k-based estimate per org-month | 1M-based estimate per org-month |
+| --- | --- | --- |
+| 5,000 | $0.54 | $0.62 |
+| 50,000 | $5.42 | $6.17 |
+| 500,000 | $54.20 | $61.70 |
 
 The original 100k replay sent 16 link calls for two distinct inferred links, and the original fixture-mix estimate judged no background. The corrected estimates above are extrapolations from measured dispatches, not the earlier inferred $0.001–0.002/1,000 raw-event estimate. The background samples account for most of the measured raw-event estimate.
 
