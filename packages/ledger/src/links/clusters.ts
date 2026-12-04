@@ -12,6 +12,10 @@ export class Clusters {
   private readonly parent = new Map<string, string>();
 
   find(subject: string): string {
+    if (!this.parent.has(subject)) {
+      this.parent.set(subject, subject);
+      return subject;
+    }
     let root = subject;
     for (let next = this.parent.get(root); next && next !== root; ) {
       root = next;

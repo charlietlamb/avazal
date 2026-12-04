@@ -63,6 +63,14 @@ export const fileTitles = (data: LinkInput["data"]) =>
         .join(" ")
     : "";
 
+export const branchSlot = (repo: string | undefined, branch: string) =>
+  `branch:${repo?.toLowerCase() ?? "*"}:${branch.toLowerCase()}`;
+
+const branchSlots = (repo: string, branch: string) => [
+  branchSlot(repo, branch),
+  branchSlot(undefined, branch),
+];
+
 export class OrgIndex {
   readonly subjects = new Map<string, SubjectInfo>();
   readonly threads = new Map<string, ThreadInfo>();
@@ -136,8 +144,10 @@ export class OrgIndex {
     add(this.shaOwners, sha.toLowerCase(), subject);
   }
 
-  ownBranch(branch: string, subject: string) {
-    add(this.branchOwners, branch.toLowerCase(), subject);
+  ownBranch(repo: string, branch: string, subject: string) {
+    for (const key of branchSlots(repo, branch)) {
+      add(this.branchOwners, key, subject);
+    }
   }
 
   idf(term: string) {
