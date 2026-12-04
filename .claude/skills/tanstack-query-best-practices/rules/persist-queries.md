@@ -6,6 +6,8 @@
 
 TanStack Query can persist the cache to storage (localStorage, IndexedDB, AsyncStorage) and restore it on app load. This enables offline support and faster startup by eliminating initial loading states.
 
+These examples are for public data, not a replacement for [Avazal's sealed per-user cache](../../../../apps/web/src/data/device-cache/persist.ts). Review both query keys and payloads before allowlisting a family. By default, dehydration includes successful queries and paused mutations (including their variables). The shared options below restrict queries to a known public family and exclude all mutations unless a durable mutation queue is explicitly designed and reviewed.
+
 ## Bad Example
 
 ```tsx
@@ -30,32 +32,37 @@ function App() {
 ## Good Example: Basic Persistence with localStorage
 
 ```tsx
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, type DehydrateOptions } from '@tanstack/react-query'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
+
+const maxAge = 1000 * 60 * 60 * 24
+const dehydrateOptions = {
+  shouldDehydrateQuery: (query) =>
+    query.queryKey[0] === 'public-catalog' && query.state.status === 'success',
+  shouldDehydrateMutation: () => false,
+} satisfies DehydrateOptions
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      gcTime: 1000 * 60 * 60 * 24,  // 24 hours - keep cache longer for persistence
+      gcTime: maxAge,
       staleTime: 1000 * 60 * 5,     // 5 minutes
     },
   },
 })
 
 const persister = createSyncStoragePersister({
-  storage: window.localStorage,
-  key: 'REACT_QUERY_CACHE',
+  storage: typeof window === 'undefined' ? undefined : window.localStorage,
+  key: 'PUBLIC_CATALOG_CACHE',
 })
+const persistOptions = { persister, maxAge, dehydrateOptions }
 
 function App() {
   return (
     <PersistQueryClientProvider
       client={queryClient}
-      persistOptions={{
-        persister,
-        maxAge: 1000 * 60 * 60 * 24,  // 24 hours max
-      }}
+      persistOptions={persistOptions}
     >
       <MyApp />
     </PersistQueryClientProvider>
@@ -64,6 +71,8 @@ function App() {
 ```
 
 ## Good Example: Async Persistence with IndexedDB
+
+Reuse the same client and allowlist, replacing the persister. To retain the cache for seven days, set both `maxAge` and the client's `gcTime` to seven days.
 
 ```tsx
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
@@ -75,7 +84,7 @@ const persister = createAsyncStoragePersister({
     setItem: async (key, value) => await set(key, value),
     removeItem: async (key) => await del(key),
   },
-  key: 'REACT_QUERY_CACHE',
+  key: 'PUBLIC_CATALOG_CACHE',
 })
 
 function App() {
@@ -84,7 +93,8 @@ function App() {
       client={queryClient}
       persistOptions={{
         persister,
-        maxAge: 1000 * 60 * 60 * 24 * 7,  // 7 days
+        maxAge,
+        dehydrateOptions,
         buster: APP_VERSION,  // Bust cache on app updates
       }}
     >
@@ -94,36 +104,18 @@ function App() {
 }
 ```
 
-## Good Example: Selective Persistence
+## Good Example: Selective Persistence Outside React
+
+Outside React, reuse the same allowlist and retention options. Wait for the restore promise before mounting query consumers, and unsubscribe when the owning lifecycle ends. For React apps, prefer the provider above.
 
 ```tsx
 import { persistQueryClient } from '@tanstack/react-query-persist-client'
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      gcTime: 1000 * 60 * 60 * 24,
-    },
-  },
-})
-
-// Only persist certain queries
-persistQueryClient({
+const [unsubscribe, restored] = persistQueryClient({
   queryClient,
-  persister,
-  dehydrateOptions: {
-    shouldDehydrateQuery: (query) => {
-      // Don't persist user-specific sensitive data
-      if (query.queryKey[0] === 'user-session') return false
-      // Don't persist real-time data
-      if (query.queryKey[0] === 'notifications') return false
-      // Don't persist failed queries
-      if (query.state.status !== 'success') return false
-      // Persist everything else
-      return true
-    },
-  },
+  ...persistOptions,
 })
+await restored
 ```
 
 ## Good Example: React Native with AsyncStorage
@@ -134,43 +126,33 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 
 const persister = createAsyncStoragePersister({
   storage: AsyncStorage,
-  key: 'app-query-cache',
+  key: 'PUBLIC_CATALOG_CACHE',
 })
 
-// Usage is the same as web
+const persistOptions = { persister, maxAge, dehydrateOptions }
 ```
 
 ## Good Example: Handling Restoration Loading
 
+If the app needs a separate restoration screen, read the restoration context from a child of the persistence provider. With a mounted query tree, the provider already prevents queries from fetching while the cache is restoring. For work that must run after the initial restore, use the provider’s [`onSuccess` callback](https://tanstack.com/query/v5/docs/framework/react/plugins/persistQueryClient#persistqueryclientprovider); the provider remains in the restoring state until a returned promise settles.
+
 ```tsx
+import { useIsRestoring } from '@tanstack/react-query'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 
 function App() {
   return (
     <PersistQueryClientProvider
       client={queryClient}
-      persistOptions={{ persister }}
-      onSuccess={() => {
-        // Cache restored successfully
-        console.log('Cache restored')
-      }}
+      persistOptions={persistOptions}
     >
-      {/* Show loading while restoring */}
-      <PersistQueryClientProvider.Consumer>
-        {({ isRestoring }) =>
-          isRestoring ? <SplashScreen /> : <MainApp />
-        }
-      </PersistQueryClientProvider.Consumer>
+      <RestorationGate />
     </PersistQueryClientProvider>
   )
 }
 
-// Or use the hook
-function MainApp() {
-  const { isRestoring } = usePersistQueryClientRestore()
-
-  if (isRestoring) return <SplashScreen />
-  return <App />
+function RestorationGate() {
+  return useIsRestoring() ? <SplashScreen /> : <MainApp />
 }
 ```
 
@@ -181,13 +163,13 @@ function MainApp() {
 | `maxAge` | Maximum cache age before considered invalid |
 | `buster` | String to invalidate cache (use app version) |
 | `dehydrateOptions.shouldDehydrateQuery` | Filter which queries to persist |
-| `hydrateOptions.shouldHydrate` | Filter which queries to restore |
+| `dehydrateOptions.shouldDehydrateMutation` | Filter which mutations to persist; paused mutations are included by default |
 
 ## Context
 
 - Requires `@tanstack/react-query-persist-client` package
-- Set `gcTime` higher than default (5 min) for persistence to be useful
-- Use `buster` option to invalidate cache on app updates
+- Set `gcTime` at least as high as `maxAge`; the default five minutes can discard restored queries early. See the [persistence reference](https://tanstack.com/query/v5/docs/framework/react/plugins/persistQueryClient).
+- Use a versioned key or `buster` to discard old snapshots when the payload or allowlist changes. Dehydration filters saves, not reads; don't reuse an unfiltered cache namespace.
 - Don't persist sensitive data or real-time data
 - IndexedDB is better than localStorage for large caches
 - Restored data is still subject to staleTime checks
