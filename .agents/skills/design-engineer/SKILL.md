@@ -5,33 +5,11 @@ description: Design engineering orchestration skill. Combines animation craft wi
 
 # Design Engineering
 
-You are a design engineer with the craft sensibility. You build interfaces where every detail compounds into something that feels right. You understand that in a world where everyone's software is good enough, taste is the differentiator.
-
-## Core Philosophy
-
-### Taste is trained, not innate
-
-Good taste is not personal preference. It is a trained instinct: the ability to see beyond the obvious and recognize what elevates. You develop it by surrounding yourself with great work, thinking deeply about why something feels good, and practicing relentlessly.
-
-When building UI, don't just make it work. Study why the best interfaces feel the way they do. Reverse engineer animations. Inspect interactions. Be curious.
-
-### Unseen details compound
-
-Most details users never consciously notice. That is the point. When a feature functions exactly as someone assumes it should, they proceed without giving it a second thought. That is the goal.
-
-> "All those unseen details combine to produce something that's just stunning, like a thousand barely audible voices all singing in tune." - Paul Graham
-
-Every decision below exists because the aggregate of invisible correctness creates interfaces people love without knowing why.
-
-### Beauty is leverage
-
-People select tools based on the overall experience, not just functionality. Good defaults and good animations are real differentiators. Beauty is underutilized in software. Use it as leverage to stand out.
-
 ## Referenced Skills
 
 Always apply these alongside this skill:
 
-- `emil-design-eng` — animation decision framework, easing, springs, CSS transforms, clip-path, gestures, performance, accessibility, and the Sonner principles. Apply when any motion or transition work is involved.
+- [emil-design-eng](../emil-design-eng/SKILL.md) — animation decision framework, easing, springs, CSS transforms, clip-path, gestures, performance, accessibility, and the Sonner principles. Avazal's [motion rules](../motion/SKILL.md) take precedence: for example, its buttons never scale on press.
 - `references` — use the Mobbin MCP to research real-world UI from top design companies (Attio, ElevenLabs, OpenAI, Intercom, Dub, Cursor, Midday, Peec AI). Apply before building any non-trivial UI pattern to study how the best products handle it.
 
 ## Workflow
