@@ -1,5 +1,10 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": { "types": ["bun"] },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "bench/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "tests/**/*.ts",
+    "bench/**/*.ts",
+    "scenarios/**/*.ts"
+  ]
 }
