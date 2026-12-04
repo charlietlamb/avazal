@@ -19,7 +19,7 @@ const subjectEdges = `
   FROM ledger_dm.edges ed
   LEFT JOIN ledger.events f ON f.id = ed.from_ref
   LEFT JOIN ledger.events t ON t.id = ed.to_ref
-  WHERE ed.bridge
+  WHERE ed.bridge AND ed.until_seq IS NULL
 `;
 
 const prTicket = `
@@ -32,29 +32,42 @@ const prTicket = `
   ORDER BY p.org_id, p.subject, t.opened_at
 `;
 
+const survivors = `
+  CREATE TABLE ledger_dm.survivors AS
+  WITH components AS (
+    SELECT org_id, ticket, pr AS subject FROM ledger_dm.pr_ticket
+    UNION SELECT org_id, ticket, ticket FROM ledger_dm.pr_ticket
+  ), ranked AS (
+    SELECT c.org_id, c.ticket, c.subject,
+      first_value(c.subject) OVER (PARTITION BY c.org_id, c.ticket ORDER BY a.seq, c.subject) AS survivor
+    FROM components c JOIN ledger_dm.anchors a ON a.org_id = c.org_id AND a.subject = c.subject
+  )
+  SELECT org_id, subject, survivor FROM ranked
+`;
+
 const workItems = `
   INSERT INTO ledger_dm.work_items
   SELECT a.org_id, ${workId("a.org_id", "a.subject")},
-    CASE WHEN pt.ticket IS NOT NULL THEN 'merged' WHEN a.merged THEN 'closed' ELSE 'open' END,
-    a.subject, CASE WHEN pt.ticket IS NOT NULL THEN ${workId("a.org_id", "pt.ticket")} END,
+    CASE WHEN s.survivor <> a.subject THEN 'merged' WHEN a.merged THEN 'closed' ELSE 'open' END,
+    a.subject, CASE WHEN s.survivor <> a.subject THEN ${workId("a.org_id", "s.survivor")} END,
     a.opened_at, a.last_at, a.seq
   FROM ledger_dm.anchors a
-  LEFT JOIN ledger_dm.pr_ticket pt ON pt.org_id = a.org_id AND pt.pr = a.subject
+  LEFT JOIN ledger_dm.survivors s ON s.org_id = a.org_id AND s.subject = a.subject
 `;
 
 const closeTickets = `
   UPDATE ledger_dm.work_items w SET state = 'closed', last_at = greatest(w.last_at, p.last_at)
-  FROM ledger_dm.pr_ticket pt
-  JOIN ledger_dm.anchors p ON p.org_id = pt.org_id AND p.subject = pt.pr AND p.merged
-  WHERE w.org_id = pt.org_id AND w.id = ${workId("pt.org_id", "pt.ticket")}
+  FROM ledger_dm.survivors s
+  JOIN ledger_dm.anchors p ON p.org_id = s.org_id AND p.subject = s.subject AND p.merged
+  WHERE w.org_id = s.org_id AND w.id = ${workId("s.org_id", "s.survivor")}
 `;
 
 const anchorMembers = `
   INSERT INTO ledger_dm.work_members
-  SELECT a.org_id, a.subject, coalesce(${workId("a.org_id", "pt.ticket")}, ${workId("a.org_id", "a.subject")}),
+  SELECT a.org_id, a.subject, ${workId("a.org_id", "coalesce(s.survivor, a.subject)")},
     'part_of', NULL, a.seq
   FROM ledger_dm.anchors a
-  LEFT JOIN ledger_dm.pr_ticket pt ON pt.org_id = a.org_id AND pt.pr = a.subject
+  LEFT JOIN ledger_dm.survivors s ON s.org_id = a.org_id AND s.subject = a.subject
 `;
 
 const hop = (kind: "part_of" | "touches") => `
@@ -78,13 +91,14 @@ export const workBuildStatements = [
   anchors,
   subjectEdges,
   prTicket,
+  survivors,
   workItems,
   closeTickets,
   anchorMembers,
   hop("part_of"),
   hop("part_of"),
   hop("touches"),
-  "DROP TABLE ledger_dm.anchors, ledger_dm.subject_edges, ledger_dm.pr_ticket",
+  "DROP TABLE ledger_dm.subject_edges, ledger_dm.pr_ticket, ledger_dm.survivors",
   "VACUUM ANALYZE ledger_dm.edges",
   "VACUUM ANALYZE ledger_dm.link_log",
   "VACUUM ANALYZE ledger_dm.work_items",

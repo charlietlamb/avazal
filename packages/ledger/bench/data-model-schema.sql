@@ -16,11 +16,10 @@ CREATE TABLE ledger_dm.link_log (
   method text NOT NULL,
   linker_version text NOT NULL,
   evidence jsonb NOT NULL DEFAULT '[]',
+  evidence_hash bytea NOT NULL DEFAULT '',
   decided_by text,
   PRIMARY KEY (org_id, seq)
 );
-CREATE UNIQUE INDEX link_log_machine ON ledger_dm.link_log (org_id, key, linker_version, op)
-  WHERE decided_by IS NULL;
 CREATE INDEX link_log_key ON ledger_dm.link_log (org_id, key, seq DESC);
 
 CREATE TABLE ledger_dm.edges (
@@ -33,11 +32,17 @@ CREATE TABLE ledger_dm.edges (
   tier text NOT NULL CHECK (tier IN ('verified', 'asserted', 'extracted', 'inferred', 'confirmed', 'rejected')),
   confidence real NOT NULL,
   bridge boolean NOT NULL,
+  version text NOT NULL DEFAULT 'envelope',
+  evidence_hash bytea NOT NULL DEFAULT '',
   seq bigint NOT NULL,
-  PRIMARY KEY (org_id, key)
+  until_seq bigint,
+  PRIMARY KEY (org_id, key, seq)
 );
-CREATE INDEX edges_from ON ledger_dm.edges (org_id, from_ref);
-CREATE INDEX edges_to ON ledger_dm.edges (org_id, to_ref);
+CREATE UNIQUE INDEX edges_current ON ledger_dm.edges (org_id, key) WHERE until_seq IS NULL;
+CREATE INDEX edges_from ON ledger_dm.edges (org_id, from_ref) WHERE until_seq IS NULL;
+CREATE INDEX edges_to ON ledger_dm.edges (org_id, to_ref) WHERE until_seq IS NULL;
+CREATE INDEX edges_from_closed ON ledger_dm.edges (org_id, from_ref) WHERE until_seq IS NOT NULL;
+CREATE INDEX edges_to_closed ON ledger_dm.edges (org_id, to_ref) WHERE until_seq IS NOT NULL;
 
 CREATE TABLE ledger_dm.work_items (
   org_id text NOT NULL,
@@ -99,8 +104,6 @@ CREATE TABLE ledger_dm.trigger_state (
   trigger_id text NOT NULL,
   work_id text COLLATE "C" NOT NULL,
   holds boolean NOT NULL,
-  armed boolean NOT NULL,
-  transitions int NOT NULL,
   seq bigint NOT NULL,
   PRIMARY KEY (org_id, trigger_id, work_id)
 );
@@ -109,8 +112,9 @@ CREATE TABLE ledger_dm.fires (
   org_id text NOT NULL,
   trigger_id text NOT NULL,
   work_id text COLLATE "C" NOT NULL,
-  transition int NOT NULL,
+  cause text COLLATE "C" NOT NULL,
+  op text NOT NULL CHECK (op IN ('fire', 'compensate')),
   cause_seq bigint NOT NULL,
-  state text NOT NULL DEFAULT 'pending',
-  PRIMARY KEY (org_id, trigger_id, work_id, transition)
+  seq bigint NOT NULL DEFAULT nextval('ledger_dm.seq'),
+  PRIMARY KEY (org_id, trigger_id, work_id, cause, op)
 );

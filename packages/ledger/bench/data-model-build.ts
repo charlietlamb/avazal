@@ -10,7 +10,7 @@ const envelopeEdges = `
       CASE r.basis WHEN 'derived' THEN 'extracted' ELSE r.basis END AS tier
     FROM ledger.refs r JOIN ledger.events e ON e.id = r.event_id
   ), classed AS (SELECT refs.*, ${relClass("rel")} AS rel_class FROM refs)
-  INSERT INTO ledger_dm.edges
+  INSERT INTO ledger_dm.edges (org_id, key, from_ref, to_ref, rel, rel_class, tier, confidence, bridge, seq)
   SELECT org_id, ${linkKey("event_id", "target", "rel")}, event_id, target, rel, rel_class,
     tier, 1, ${bridge("rel_class", "tier")}, seq
   FROM classed ON CONFLICT DO NOTHING
@@ -48,9 +48,10 @@ const humanDecisions = `
 `;
 
 const projectLog = `
-  INSERT INTO ledger_dm.edges
+  INSERT INTO ledger_dm.edges (org_id, key, from_ref, to_ref, rel, rel_class, tier, confidence, bridge,
+    version, evidence_hash, seq)
   SELECT DISTINCT ON (org_id, key) org_id, key, from_ref, to_ref, rel, ${relClass("rel")}, tier,
-    confidence, ${bridge(relClass("rel"), "tier")}, seq
+    confidence, ${bridge(relClass("rel"), "tier")}, linker_version, evidence_hash, seq
   FROM ledger_dm.link_log
   ORDER BY org_id, key, (decided_by IS NOT NULL) DESC, seq DESC
   ON CONFLICT DO NOTHING

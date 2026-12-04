@@ -1,0 +1,285 @@
+{
+  "events": 10000000,
+  "build": [],
+  "counts": null,
+  "links": null,
+  "quality": null,
+  "reads": null,
+  "trigger": null,
+  "search": {
+    "orgEvents": 4496932,
+    "scanCap": 2000,
+    "timeBoxMs": 150,
+    "stepBoxMs": 120,
+    "frequencies": [
+      {
+        "word": "deploy",
+        "df": 6
+      }
+    ],
+    "medium": {
+      "word": "deploy",
+      "df": 6
+    },
+    "readers": 2,
+    "idle": [
+      {
+        "name": "two-step/common",
+        "runs": 10,
+        "p50": 22.493526,
+        "p95": 28.180682,
+        "max": 28.180682,
+        "hits": 26,
+        "truncated": 0,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step/broad",
+        "runs": 10,
+        "p50": 22.48253,
+        "p95": 25.935963,
+        "max": 25.935963,
+        "hits": 26,
+        "truncated": 0,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step/medium",
+        "runs": 10,
+        "p50": 24.857489,
+        "p95": 28.71998,
+        "max": 28.71998,
+        "hits": 6,
+        "truncated": 0,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step/rare",
+        "runs": 10,
+        "p50": 25.024011,
+        "p95": 35.282179,
+        "max": 35.282179,
+        "hits": 4,
+        "truncated": 0,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step/no-match",
+        "runs": 10,
+        "p50": 27.086887,
+        "p95": 30.938423,
+        "max": 30.938423,
+        "hits": 0,
+        "truncated": 0,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step-forced-tail/common",
+        "runs": 10,
+        "p50": 146.617677,
+        "p95": 149.413529,
+        "max": 149.413529,
+        "hits": 26,
+        "truncated": 10,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step-forced-tail/broad",
+        "runs": 10,
+        "p50": 193.226695,
+        "p95": 200.160218,
+        "max": 200.160218,
+        "hits": 26,
+        "truncated": 10,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step-forced-tail/medium",
+        "runs": 10,
+        "p50": 26.224203,
+        "p95": 30.485445,
+        "max": 30.485445,
+        "hits": 6,
+        "truncated": 0,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step-forced-tail/rare",
+        "runs": 10,
+        "p50": 24.947864,
+        "p95": 27.181759,
+        "max": 27.181759,
+        "hits": 4,
+        "truncated": 0,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step-forced-tail/no-match",
+        "runs": 10,
+        "p50": 24.202463,
+        "p95": 26.266852,
+        "max": 26.266852,
+        "hits": 0,
+        "truncated": 0,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      }
+    ],
+    "loaded": [
+      {
+        "name": "two-step/common",
+        "runs": 10,
+        "p50": 22.150821,
+        "p95": 24.984415,
+        "max": 24.984415,
+        "hits": 26,
+        "truncated": 0,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step/broad",
+        "runs": 10,
+        "p50": 22.067335,
+        "p95": 33.038431,
+        "max": 33.038431,
+        "hits": 26,
+        "truncated": 0,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step/medium",
+        "runs": 10,
+        "p50": 25.806584,
+        "p95": 27.91184,
+        "max": 27.91184,
+        "hits": 6,
+        "truncated": 0,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step/rare",
+        "runs": 10,
+        "p50": 25.981676,
+        "p95": 30.929159,
+        "max": 30.929159,
+        "hits": 4,
+        "truncated": 0,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step/no-match",
+        "runs": 10,
+        "p50": 25.821094,
+        "p95": 33.046672,
+        "max": 33.046672,
+        "hits": 0,
+        "truncated": 0,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step-forced-tail/common",
+        "runs": 10,
+        "p50": 146.64879,
+        "p95": 151.133742,
+        "max": 151.133742,
+        "hits": 26,
+        "truncated": 10,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step-forced-tail/broad",
+        "runs": 10,
+        "p50": 195.13681,
+        "p95": 206.261819,
+        "max": 206.261819,
+        "hits": 26,
+        "truncated": 10,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step-forced-tail/medium",
+        "runs": 10,
+        "p50": 25.918269,
+        "p95": 29.765958,
+        "max": 29.765958,
+        "hits": 6,
+        "truncated": 0,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step-forced-tail/rare",
+        "runs": 10,
+        "p50": 24.975813,
+        "p95": 27.131349,
+        "max": 27.131349,
+        "hits": 4,
+        "truncated": 0,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      },
+      {
+        "name": "two-step-forced-tail/no-match",
+        "runs": 10,
+        "p50": 25.237586,
+        "p95": 28.295421,
+        "max": 28.295421,
+        "hits": 0,
+        "truncated": 0,
+        "sameIdsAsExact": true,
+        "truncatedArePrefixOfExact": true
+      }
+    ],
+    "worst": {
+      "idle": [
+        {
+          "option": "two-step",
+          "worstP95": 35.282179,
+          "worstMax": 35.282179
+        },
+        {
+          "option": "two-step-forced-tail",
+          "worstP95": 200.160218,
+          "worstMax": 200.160218
+        }
+      ],
+      "loaded": [
+        {
+          "option": "two-step",
+          "worstP95": 33.046672,
+          "worstMax": 33.046672
+        },
+        {
+          "option": "two-step-forced-tail",
+          "worstP95": 206.261819,
+          "worstMax": 206.261819
+        }
+      ]
+    },
+    "appends": {
+      "name": "append-100-rolled-back",
+      "runs": 59,
+      "p50": 78.736566,
+      "p95": 170.125407
+    },
+    "plans": []
+  },
+  "stability": null,
+  "throughput": null
+}

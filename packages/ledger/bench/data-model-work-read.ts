@@ -32,7 +32,7 @@ export const workReadSql = `
     SELECT ed.from_ref, ed.to_ref, ed.rel, ed.confidence FROM members
     CROSS JOIN LATERAL (
       SELECT ed.* FROM ledger_dm.edges ed
-      WHERE ed.org_id = $1 AND ed.to_ref = members.subject AND ed.tier = 'inferred'
+      WHERE ed.org_id = $1 AND ed.to_ref = members.subject AND ed.tier = 'inferred' AND ed.until_seq IS NULL
       ORDER BY ed.confidence DESC LIMIT 20
     ) ed
     ORDER BY ed.confidence DESC LIMIT 20
