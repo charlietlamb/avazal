@@ -12,9 +12,7 @@ describe("legacyWorkspaceHref", () => {
       "/w/inbox?thread=abc&tab=all"
     );
     expect(legacyWorkspaceHref("/chat")).toBe("/w/chat");
-    expect(legacyWorkspaceHref("/settings/members")).toBe(
-      "/w/settings/members"
-    );
+    expect(legacyWorkspaceHref("/settings/slack")).toBe("/w/settings/slack");
     expect(legacyWorkspaceHref("/accept-invite/inv_1")).toBe(
       "/w/accept-invite/inv_1"
     );
@@ -40,14 +38,19 @@ describe("legacyWorkspaceHref", () => {
 
   test("leaves the dashboard's settings pages with or without a trailing slash", () => {
     for (const path of [
+      "/settings",
+      "/settings/",
       "/settings/general/",
+      "/settings/members",
       "/settings/people//",
+      "/settings/api-keys",
       "/settings/data/",
+      "/settings/profile/",
     ]) {
       expect(legacyWorkspaceHref(path)).toBeNull();
     }
-    expect(legacyWorkspaceHref("/settings/members/")).toBe(
-      "/w/settings/members/"
+    expect(legacyWorkspaceHref("/settings/organization/")).toBe(
+      "/w/settings/organization/"
     );
   });
 

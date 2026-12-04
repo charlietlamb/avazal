@@ -44,9 +44,13 @@ const RESERVED_ROOTS = [
 ];
 
 const DASHBOARD_PATHS = new Set([
+  "/settings",
+  "/settings/api-keys",
   "/settings/data",
   "/settings/general",
+  "/settings/members",
   "/settings/people",
+  "/settings/profile",
 ]);
 
 const HOME_PARAMS = ["compose", "folder", "mailbox", "send", "tab", "thread"];

@@ -19,6 +19,7 @@ build
 .claude/worktrees/
 apps/web/e2e/.auth/
 apps/web/test-results/
+apps/web/e2e/ledger/.parity/
 test-results/
 playwright-report/
 apps/desktop/release

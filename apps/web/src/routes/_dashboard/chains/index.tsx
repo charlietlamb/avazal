@@ -1,0 +1,17 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { ChainsPage } from "@/ledger/features/chains/chains-page";
+import { validateChainsSearch } from "@/ledger/features/chains/chains-search";
+import { chainsOptions } from "@/ledger/queries/chain-queries";
+import { peopleOptions } from "@/ledger/queries/people-queries";
+import { queryClient } from "@/query-client";
+
+export const Route = createFileRoute("/_dashboard/chains/")({
+  validateSearch: validateChainsSearch,
+  loader: ({ context }) =>
+    context.session === "signedIn" &&
+    Promise.all([
+      queryClient.ensureQueryData(chainsOptions()),
+      queryClient.ensureQueryData(peopleOptions()),
+    ]),
+  component: ChainsPage,
+});

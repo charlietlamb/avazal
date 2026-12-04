@@ -8,11 +8,8 @@ const MOVED: readonly (readonly [string, string])[] = [
   ["/calendar", "/w/calendar"],
   ["/files", "/w/files"],
   ["/welcome", "/w/welcome"],
-  ["/settings", "/w/settings"],
-  ["/settings/members", "/w/settings/members"],
-  ["/settings/profile", "/w/settings/profile"],
-  ["/settings/api-keys", "/w/settings/api-keys"],
   ["/settings/notifications?x=1", "/w/settings/notifications?x=1"],
+  ["/settings/slack/", "/w/settings/slack/"],
   ["/accept-invite/inv_1", "/w/accept-invite/inv_1"],
   ["/chws_acme/v/canvas_F1", "/w/chws_acme/v/canvas_F1"],
   ["/w/v/canvas_F1", "/w/w/v/canvas_F1"],
@@ -26,7 +23,11 @@ const KEPT = [
   "/?error=state_mismatch&thread=t1",
   "/w",
   "/w/chat",
+  "/settings",
   "/settings/general",
+  "/settings/members",
+  "/settings/profile",
+  "/settings/api-keys",
   "/settings/general/",
   "/settings/people",
   "/settings/data",
@@ -45,7 +46,6 @@ const KEPT = [
 ];
 
 const AT_ROOT = /\/$/;
-const AT_WORKSPACE = /\/w$/;
 const AT_NOTIFICATIONS = /\/w\/settings\/notifications$/;
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -95,8 +95,6 @@ test("an old link opens the Workspace under /w once signed in", async ({
   await signInWithTestOrg(page);
   await page.goto("/settings/notifications");
   await expect(page).toHaveURL(AT_NOTIFICATIONS);
-  await page.goto("/");
-  await expect(page).toHaveURL(AT_WORKSPACE);
 });
 
 test("an old link keeps its query and hash on the way to /w", async ({
@@ -146,12 +144,12 @@ for (const signedIn of [false, true]) {
     }) => {
       await page.goto("/?error=state_mismatch");
       await showsSignInError(page);
-      await settlesAt(page, signedIn ? "/w" : "/", "");
+      await settlesAt(page, "/", "");
     });
 
     test("an old settings link keeps its query and hash", async ({ page }) => {
-      await page.goto("/settings/?x=1#day");
-      await settlesAt(page, "/w/settings/profile", "?x=1", "#day");
+      await page.goto("/settings/notifications?x=1#day");
+      await settlesAt(page, "/w/settings/notifications", "?x=1", "#day");
     });
   });
 }

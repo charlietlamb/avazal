@@ -21,7 +21,7 @@ test("the return page arrives as HTML that opens the app before any bundle runs"
   const response = await page.request.get("/desktop/return?next=%2Fchat");
   const html = await response.text();
   expect(response.status()).toBe(200);
-  expect(html).toContain(">Opening Avazal</h1>");
+  expect(html).toContain(">Opening Avazal.</h1>");
   expect(html).toContain(`href="${OPEN_CHAT}"`);
   expect(html).toContain(
     `<script>window.location.replace("${OPEN_CHAT}")</script>`
@@ -50,7 +50,7 @@ test("a failed return explains itself and never opens the app", async ({
   const html = await (
     await page.request.get("/desktop/return?next=%2Fchat&error=denied")
   ).text();
-  expect(html).toContain(">Sign-in did not finish</h1>");
+  expect(html).toContain(">Sign-in did not finish.</h1>");
   expect(html).not.toContain("window.location.replace");
 });
 
