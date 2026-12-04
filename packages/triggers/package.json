@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./backlog/*": "./src/backlog/*.ts",
     "./github/*": "./src/github/*.ts",
     "./schedules/*": "./src/schedules/*.ts",
     "./schema/*": "./src/schema/*.ts"
