@@ -4,6 +4,7 @@ import { AuthConfig } from "@avazal/auth/config";
 import { OAUTH_CALLBACK_PATH } from "@avazal/schema/agents/connections/connections-api";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Redacted } from "effect";
 import { makeAgentChoices } from "../../agents/agent-choices";
@@ -19,7 +20,7 @@ export const AgentConnectionsApiLive = HttpApiBuilder.group(
       const choices = yield* makeAgentChoices;
       const { url } = yield* AuthConfig;
       const redirectUri = new URL(OAUTH_CALLBACK_PATH, url).href;
-      const settings = new URL("/w/settings/coding-agents", url);
+      const settings = new URL(WORKSPACE_PATHS.codingAgents, url);
       const settled = (params: Readonly<Record<string, string>>) => {
         const next = new URL(settings);
         next.search = new URLSearchParams(params).toString();

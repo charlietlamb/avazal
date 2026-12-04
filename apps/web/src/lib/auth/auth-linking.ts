@@ -7,6 +7,7 @@ import {
   type Capability,
   scopesFor,
 } from "@avazal/schema/providers/capability";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { Schema } from "effect";
 import { authClient, currentPath } from "@/lib/auth/auth-client";
 import { unwrap } from "@/lib/auth/auth-result";
@@ -60,7 +61,7 @@ export const linkAcrossOrigins = (providerId: string, link: ProviderLink) =>
 export const linkGithubAccount = (callbackPath: string) =>
   linkAcrossOrigins("github-connect", {
     callbackPath,
-    errorPath: "/w/settings/organization",
+    errorPath: WORKSPACE_PATHS.organization,
   });
 
 export const connectGmail = (callbackPath = currentPath()) =>

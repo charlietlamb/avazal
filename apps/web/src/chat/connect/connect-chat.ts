@@ -6,7 +6,7 @@ import { desktop } from "@/lib/desktop/desktop";
 
 export const connectChat = async (
   providerId: ChatProviderId,
-  callbackPath = "/w/chat"
+  callbackPath: string = CHAT_CONNECT_RESULT_PATH
 ) => {
   await linkAcrossOrigins(providerId, {
     callbackPath,

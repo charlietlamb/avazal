@@ -1,3 +1,4 @@
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { linkOptions } from "@tanstack/react-router";
 import { sectionTarget } from "@/mail/inbox/section-tabs";
 import { type MailTarget, patchSearch } from "@/mail/state/mail-navigation";
@@ -36,7 +37,7 @@ const chatTabSearch = (tab: ChatTab) => ({
 });
 
 export const isChatPath = (pathname: string) =>
-  pathname === "/w/chat" || pathname === "/dev/chat";
+  pathname === WORKSPACE_PATHS.chat || pathname === "/dev/chat";
 
 export const isMailTab = (tab: OpenTab | null) =>
   tab === null || tabGroup(tab) === "Mail";

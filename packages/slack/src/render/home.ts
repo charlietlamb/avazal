@@ -11,6 +11,7 @@ import type { OwedItem } from "@avazal/schema/assistant/owed";
 import type { TrackStage } from "@avazal/schema/assistant/tracking";
 import type { DefaultAgent } from "@avazal/schema/chat/messages/saved";
 import { messageId } from "@avazal/schema/public/ids";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import type { Block, SlackOption } from "@avazal/schema/slack/blocks";
 import type { HomeView } from "@avazal/schema/slack/views";
 import { Array as Arr, type DateTime, Schema } from "effect";
@@ -150,7 +151,7 @@ const more = (
         note(
           `owed-${id}-more`,
           linked(
-            `${links.web}/w/chat?view=owed`,
+            `${links.web}${WORKSPACE_PATHS.chat}?view=owed`,
             `${count - shown} more in Avazal`
           )
         ),
@@ -276,7 +277,7 @@ const setupBlocks = (model: HomeModel, links: HomeLinks): Block[] => {
             accessory: linkButton(
               "setup-review",
               "Review",
-              `${links.web}/w/settings/notifications`
+              `${links.web}${WORKSPACE_PATHS.notifications}`
             ),
           },
         ]),
@@ -485,7 +486,7 @@ const settingsBlocks = (settings: HomeSettings, links: HomeLinks): Block[] => {
       accessory: linkButton(
         "reactions",
         "Edit on web",
-        `${links.web}/w/settings/slack`
+        `${links.web}${WORKSPACE_PATHS.slackSettings}`
       ),
     },
     note(

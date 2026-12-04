@@ -4,6 +4,7 @@ import { GITHUB_CONNECT_PROVIDER_ID } from "@avazal/auth/connections/github-prov
 import { Database } from "@avazal/db/client";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Clock, Effect, Option } from "effect";
 import { connectionActor, noStoreRedirect, now } from "./connection-actor";
@@ -164,7 +165,7 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
                 return yield* new HttpApiError.Conflict();
               }
               return noStoreRedirect(
-                new URL("/w/settings/organization", authConfig.url).href
+                new URL(WORKSPACE_PATHS.organization, authConfig.url).href
               );
             }).pipe(Effect.withSpan("GitHubWork.setup"))
         );

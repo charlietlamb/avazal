@@ -4,6 +4,7 @@ import { LinearProvider } from "@avazal/linear/linear-provider";
 import { LinearConnections } from "@avazal/linear/repositories/linear-connections";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect, Option } from "effect";
 import { connectionActor, noStoreRedirect, now } from "./connection-actor";
@@ -22,7 +23,7 @@ export const LinearConnectionApiLive = HttpApiBuilder.group(
       const connections = yield* LinearConnections;
       const { url } = yield* AuthConfig;
       const redirectUri = new URL("/v1/linear/connection/callback", url).href;
-      const settings = new URL("/w/settings/organization", url).href;
+      const settings = new URL(WORKSPACE_PATHS.organization, url).href;
 
       return handlers
         .handle("status", () =>

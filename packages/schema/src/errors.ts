@@ -1,6 +1,7 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 import { ChatProviderId } from "./chat/ids";
+import { WORKSPACE_PATHS } from "./public/workspace-path";
 
 const messageOr = (fallback: string) =>
   Schema.optionalWith(Schema.String, { default: () => fallback });
@@ -53,9 +54,9 @@ export const TRACE_ID_HEADER = "x-trace-id";
 
 export const SIGN_IN_RESULT_PATH = "/";
 
-export const CONNECT_RESULT_PATH = "/w/settings/mailboxes";
+export const CONNECT_RESULT_PATH = WORKSPACE_PATHS.mailboxes;
 
-export const CHAT_CONNECT_RESULT_PATH = "/w/chat";
+export const CHAT_CONNECT_RESULT_PATH = WORKSPACE_PATHS.chat;
 
 export const ConnectFailure = Schema.Literal(
   "feature_off",
@@ -70,7 +71,7 @@ const isChatProvider = Schema.is(ChatProviderId);
 
 export const connectResultPath = (providerId: string) => {
   if (providerId === "github-connect") {
-    return "/w/settings/organization";
+    return WORKSPACE_PATHS.organization;
   }
   return isChatProvider(providerId) || providerId === "slack-connect"
     ? CHAT_CONNECT_RESULT_PATH

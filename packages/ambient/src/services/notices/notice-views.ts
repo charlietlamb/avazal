@@ -25,6 +25,7 @@ import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { ConversationId } from "@avazal/schema/chat/ids";
 import { noticePath } from "@avazal/schema/chat/notices/notice";
 import type { Session } from "@avazal/schema/principal";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, Option, Schema } from "effect";
 import {
@@ -53,7 +54,7 @@ const MESSAGE_BODY = "From Avazal";
 export const WELCOME = {
   title: "Welcome to Avazal",
   body: "I'll message you here when something needs you.",
-  path: "/w",
+  path: WORKSPACE_PATHS.home,
 };
 
 export interface NoticeView extends SentNotice {
@@ -141,7 +142,7 @@ const pauseShown = (item: Sent, loaded: Loaded): Option.Option<Shown> =>
       (name) => ({
         title: `${name} paused`,
         body: PAUSE_LABEL[reason],
-        path: `/w/settings/triggers?trigger=${triggerId}`,
+        path: `${WORKSPACE_PATHS.triggers}?trigger=${triggerId}`,
         place: null,
       })
     )

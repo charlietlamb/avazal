@@ -6,6 +6,7 @@ import {
 import type { ConnectInvitation } from "@avazal/schema/chat/connections/connect-invitation";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { ReadConnectInvitations } from "@avazal/schema/desktop/slack/slack-connect-requests";
+import { CHAT_CONNECT_RESULT_PATH } from "@avazal/schema/errors";
 import { Schema } from "effect";
 import { workspacePath } from "@/chat/api/chat-http";
 import { linkAcrossOrigins } from "@/lib/auth/auth-linking";
@@ -46,8 +47,8 @@ export const liveConnectBackend: ConnectBackend = {
   write: writeConnectInvite,
   install: async () => {
     await linkAcrossOrigins("slack-connect", {
-      callbackPath: "/w/chat",
-      errorPath: "/w/chat",
+      callbackPath: CHAT_CONNECT_RESULT_PATH,
+      errorPath: CHAT_CONNECT_RESULT_PATH,
     });
   },
   invitations: desktop?.call ? readInvitations(desktop.call) : null,

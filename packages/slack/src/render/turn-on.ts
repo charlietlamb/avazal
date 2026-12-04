@@ -1,3 +1,4 @@
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import type { Block } from "@avazal/schema/slack/blocks";
 import type { BotMessage, TurnOnCard } from "@avazal/schema/slack/messages";
 import { callValue } from "./intents";
@@ -69,7 +70,7 @@ export const renderTurnOn = (
           type: "button",
           action_id: "link:edit",
           text: plain("Edit", 75),
-          url: `${links.web}/w/settings/triggers?trigger=${encodeURIComponent(id)}`,
+          url: `${links.web}${WORKSPACE_PATHS.triggers}?trigger=${encodeURIComponent(id)}`,
         },
         {
           type: "button",

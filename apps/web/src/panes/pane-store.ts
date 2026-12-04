@@ -1,3 +1,4 @@
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { VIEWABLE_PATH } from "@avazal/schema/refs/viewable";
 import { Schema } from "effect";
 import { useMemo } from "react";
@@ -394,7 +395,8 @@ watchTabMoves((from, to) => {
 });
 
 const isChat = (url: URL) =>
-  url.pathname.endsWith("/chat") || url.pathname.startsWith("/w/chat/");
+  url.pathname.endsWith("/chat") ||
+  url.pathname.startsWith(`${WORKSPACE_PATHS.chat}/`);
 
 const isThread = (url: URL) => isChat(url) && url.searchParams.has("thread");
 
@@ -468,7 +470,7 @@ export const useThreadPaneMark = (rootId: string | null): ThreadMark => {
 };
 
 const isAgentRun = (url: URL) =>
-  url.pathname === "/w/agents" && url.searchParams.has("run");
+  url.pathname === WORKSPACE_PATHS.agents && url.searchParams.has("run");
 
 export const isDockedPane = (href: string) => {
   const url = new URL(href, "http://pane");

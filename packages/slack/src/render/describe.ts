@@ -6,6 +6,7 @@ import {
   type Trigger,
   TriggerDraft,
 } from "@avazal/schema/ambient/triggers/trigger";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import type { Button } from "@avazal/schema/slack/blocks";
 import type { BotMessage } from "@avazal/schema/slack/messages";
 import { Schema } from "effect";
@@ -41,7 +42,7 @@ const saveValue = (draft: TriggerDraft) =>
   );
 
 const editUrl = (words: string, { web }: DescribeLinks) => {
-  const base = `${web}/w/settings/triggers`;
+  const base = `${web}${WORKSPACE_PATHS.triggers}`;
   const query = encodedClip(
     words.trim(),
     URL_MAX - base.length - "?describe=".length
@@ -176,7 +177,7 @@ export const renderDescribeSaved = (
           type: "button",
           action_id: "link:open",
           text: plain("Open in Triggers", 75),
-          url: `${links.web}/w/settings/triggers?trigger=${encodeURIComponent(trigger.id)}`,
+          url: `${links.web}${WORKSPACE_PATHS.triggers}?trigger=${encodeURIComponent(trigger.id)}`,
         },
       ],
     },
