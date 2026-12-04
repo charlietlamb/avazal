@@ -75,9 +75,9 @@ export function TriggerPane({
           nativeButton={false}
           render={
             <Link
-              from="/settings/triggers"
+              from="/w/settings/triggers"
               search={(prev) => ({ ...prev, trigger: undefined })}
-              to="/settings/triggers"
+              to="/w/settings/triggers"
             />
           }
           size="lg"

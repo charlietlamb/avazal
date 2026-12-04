@@ -20,6 +20,6 @@ export const requireFeature = async (
     .ensureQueryData(workspaceFeaturesQuery)
     .catch(() => undefined);
   if (features !== undefined && !featureSwitches(features)[feature]) {
-    throw redirect({ to: "/chat", search: {}, replace: true });
+    throw redirect({ to: "/w/chat", search: {}, replace: true });
   }
 };

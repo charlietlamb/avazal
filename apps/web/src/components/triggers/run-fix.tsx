@@ -61,7 +61,7 @@ export function RunFix({
             "px-1.5 font-medium text-ink-body"
           )}
           search={validateChatSearch({ conversation: draft })}
-          to="/chat"
+          to="/w/chat"
         >
           Open draft
         </Link>

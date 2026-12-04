@@ -11,7 +11,7 @@ import {
 
 const RUNS_URL = /view=runs/;
 const OF_URL = /of=trg_/;
-const RUN_URL = /\/agents\?run=arun_/;
+const RUN_URL = /\/w\/agents\?run=arun_/;
 const DRAFTED = /saved as draft$/;
 const SKIPPED_URL = /status=skipped/;
 const SOURCE_URL = /[?&]cause=message/;
@@ -136,7 +136,7 @@ for (const theme of ["light", "dark"] as const) {
     await shot("runs");
 
     await page.goto(
-      `/settings/triggers?view=runs&cause=message&run=${seededRuns.failed}`
+      `/w/settings/triggers?view=runs&cause=message&run=${seededRuns.failed}`
     );
     const clearSource = filters.getByRole("button", { name: SOURCE_CLEAR });
     await expect(filters.locator('[aria-haspopup="menu"]')).toHaveCount(2);
@@ -148,7 +148,7 @@ for (const theme of ["light", "dark"] as const) {
     await shot("runs-source");
 
     await clearTriggers(page);
-    await page.goto("/settings/triggers");
+    await page.goto("/w/settings/triggers");
     await expect(page.getByText("Start from an example")).toBeVisible();
     await shot("empty");
   });
@@ -202,7 +202,7 @@ test("channel remediation is distinct from agent retry and opens the existing ed
   await postElsewhere.focus();
   await postElsewhere.press("Enter");
   await expect(page).toHaveURL(
-    `/settings/triggers/${ids.escalations}?detailed=true`
+    `/w/settings/triggers/${ids.escalations}?detailed=true`
   );
   const editor = page.locator('[data-design="trigger-editor"]');
   await expect(editor.getByText("Reports", { exact: true })).toBeVisible();
@@ -236,7 +236,7 @@ test("channel remediation is distinct from agent retry and opens the existing ed
   await editor.getByRole("button", { name: "+ route" }).click();
   await page.getByRole("menuitem", { name: DRAFT_IN_THREAD_ROUTE }).click();
   await editor.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page).toHaveURL("/settings/triggers");
+  await expect(page).toHaveURL("/w/settings/triggers");
   await openPane(page, ESCALATIONS);
   await expect(pane).toContainText("drafts in the thread");
   await expect(delivery).toHaveCount(0);
@@ -326,7 +326,7 @@ test("legacy source scope stays visible until explicitly cleared", async ({
   page,
 }) => {
   const { runs: seededRuns } = await seeded(page);
-  await page.goto("/settings/triggers?view=runs&cause=message");
+  await page.goto("/w/settings/triggers?view=runs&cause=message");
   const filters = page.locator('[data-design="run-filters"]');
   const trigger = filters.getByRole("button", { name: "Trigger" });
   const outcome = filters.getByRole("button", { name: "Outcome" });
@@ -376,7 +376,7 @@ test("keyboard close returns focus to the run row, including after reload", asyn
   page,
 }) => {
   await seeded(page);
-  await page.goto("/settings/triggers?view=runs&cause=message");
+  await page.goto("/w/settings/triggers?view=runs&cause=message");
   const row = runs(page)
     .and(page.locator('[data-status="failed"]'))
     .getByRole("button");
@@ -406,7 +406,7 @@ test("a failed run opens with its cause, a draft link and Retry", async ({
   page,
 }) => {
   const { runs: seededRuns } = await seeded(page);
-  await page.goto("/settings/triggers?view=runs");
+  await page.goto("/w/settings/triggers?view=runs");
 
   const failed = runs(page).and(page.locator('[data-status="failed"]'));
   const row = failed.getByRole("button");
@@ -436,7 +436,7 @@ test("a failed run opens with its cause, a draft link and Retry", async ({
   await fix.getByRole("button", { name: "Retry" }).click();
   expect((await retried).ok()).toBe(true);
   await expect(runs(page)).toHaveCount(before + 1);
-  await page.goto("/settings/triggers?view=runs&cause=retry");
+  await page.goto("/w/settings/triggers?view=runs&cause=retry");
   await expect(runs(page)).toHaveCount(1);
   await expect(runs(page).first()).toContainText(ESCALATIONS);
 });

@@ -19,7 +19,7 @@ export function OpenThread({ entry }: { readonly entry: RunEntry }) {
         conversation: source.conversationId,
         thread: source.threadRootId,
       })}
-      to="/chat"
+      to="/w/chat"
     >
       Open thread
     </Link>

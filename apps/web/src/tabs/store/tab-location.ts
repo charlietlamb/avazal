@@ -36,7 +36,7 @@ const chatTabSearch = (tab: ChatTab) => ({
 });
 
 export const isChatPath = (pathname: string) =>
-  pathname === "/chat" || pathname === "/dev/chat";
+  pathname === "/w/chat" || pathname === "/dev/chat";
 
 export const isMailTab = (tab: OpenTab | null) =>
   tab === null || tabGroup(tab) === "Mail";
@@ -45,25 +45,25 @@ export const settingsLocation = (tab: SettingsTab) =>
   linkOptions({ to: settingsEntry(tab.section).to });
 
 export const documentLocation = (tab: DocumentTab) =>
-  linkOptions({ to: "/files", search: { document: tab.id } });
+  linkOptions({ to: "/w/files", search: { document: tab.id } });
 
 export const AGENTS_HOME_LOCATION = linkOptions({
-  to: "/agents",
+  to: "/w/agents",
   search: { run: undefined },
 });
 
 export const FILES_HOME_LOCATION = linkOptions({
-  to: "/files",
+  to: "/w/files",
   search: { document: undefined },
 });
 
 export const chatLocation = (tab: ChatTab) =>
-  linkOptions({ to: "/chat", search: chatTabSearch(tab) });
+  linkOptions({ to: "/w/chat", search: chatTabSearch(tab) });
 
-export const CALENDAR_LOCATION = linkOptions({ to: "/calendar" });
+export const CALENDAR_LOCATION = linkOptions({ to: "/w/calendar" });
 
 export const mailLocation = (tab: OpenTab | null) =>
-  linkOptions({ to: "/", search: patchSearch(tabTarget(tab))({}) });
+  linkOptions({ to: "/w", search: patchSearch(tabTarget(tab))({}) });
 
 export const tabLocation = (tab: OpenTab) => {
   if (isSettingsTab(tab)) {

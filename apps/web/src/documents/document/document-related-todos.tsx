@@ -42,7 +42,7 @@ export function DocumentRelatedTodos({ id }: { readonly id: DocumentId }) {
                   item: taskItemParam({ fileId: listId, itemId: rowId }),
                   panel: `list:${listId}`,
                 }}
-                to="/chat"
+                to="/w/chat"
               >
                 {title || "Untitled todo"}
               </Link>

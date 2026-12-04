@@ -95,7 +95,7 @@ export const noticePath = (
   if (place.messageId !== undefined) {
     search.set("message", place.messageId);
   }
-  return `/chat?${search}`;
+  return `/w/chat?${search}`;
 };
 
 export type NoticeAction = "skip" | "native" | "inApp";

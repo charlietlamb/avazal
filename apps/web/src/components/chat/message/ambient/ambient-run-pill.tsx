@@ -41,7 +41,7 @@ export function AmbientRunPill({ run }: { readonly run: RunView }) {
       <Link
         className={AMBIENT_LINK}
         search={{ run: run.id }}
-        to="/agents"
+        to="/w/agents"
         {...openRun}
       >
         {label}

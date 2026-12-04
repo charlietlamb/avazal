@@ -47,7 +47,7 @@ export function PaneRuns({
         <Link
           className="flex h-6 items-center gap-1 rounded-sm px-2 font-medium text-ink text-xs leading-4 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
           search={{ of: trigger.id, view: "runs" }}
-          to="/settings/triggers"
+          to="/w/settings/triggers"
         >
           All runs
           <CaretRightIcon className="size-2.5 text-ink-secondary" />

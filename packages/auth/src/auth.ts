@@ -166,7 +166,7 @@ const makeAuth = Effect.gen(function* () {
             email: to,
             inviterName: inviter.user.name || inviter.user.email,
             organizationName: org.name,
-            url: `${config.url}/accept-invite/${id}`,
+            url: `${config.url}/w/accept-invite/${id}`,
           })
         ),
       organizationHooks: {

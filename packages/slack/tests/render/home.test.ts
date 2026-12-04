@@ -275,7 +275,7 @@ describe("renderHome", () => {
       (block) => block.block_id === "owed-yours-more"
     );
     expect(JSON.stringify(more)).toContain(
-      "<https://avazal.com/chat?view=owed|6 more in Avazal>"
+      "<https://avazal.com/w/chat?view=owed|6 more in Avazal>"
     );
     expect(blockIds(view)).not.toContain("owed-customers-more");
   });

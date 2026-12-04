@@ -48,7 +48,7 @@ export const renderWelcome = (
           type: "button",
           action_id: "link:notifications",
           text: plain("Choose what I DM you", 75),
-          url: `${links.web}/settings/notifications`,
+          url: `${links.web}/w/settings/notifications`,
         },
       ],
     },

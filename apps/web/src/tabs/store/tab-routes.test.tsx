@@ -54,24 +54,24 @@ const TABS: Record<string, OpenTab> = {
 };
 
 const STARTS = [
-  "/",
-  "/?tab=needs-reply&thread=thread_0",
+  "/w",
+  "/w?tab=needs-reply&thread=thread_0",
   "/dev/mail?tab=needs-reply",
-  "/chat",
-  "/chat?conversation=chcv_other&workspace=chws_acme&thread=1.2",
+  "/w/chat",
+  "/w/chat?conversation=chcv_other&workspace=chws_acme&thread=1.2",
   "/dev/chat?tab=threads",
-  "/files?document=doc_other",
-  "/calendar",
+  "/w/files?document=doc_other",
+  "/w/calendar",
 ];
 
 const PATHS = [
   "/",
-  "/chat",
+  "/w/chat",
   "/dev/chat",
   "/dev/mail",
-  "/files",
-  "/calendar",
-  "/settings/$section",
+  "/w/files",
+  "/w/calendar",
+  "/w/settings/$section",
 ];
 
 const routerAt = (start: string) => {

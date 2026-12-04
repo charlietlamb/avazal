@@ -79,7 +79,7 @@ const label = (message: Message, type: string, source: string) =>
   );
 
 const seed = async (page: Page) => {
-  await page.goto("/settings/triggers");
+  await page.goto("/w/settings/triggers");
   const triggerId = await createTrigger(page);
   await stackQuery("DELETE FROM ambient_labels WHERE message_source = 'chat'");
   const [fallback, question, ...bugs] = await stackQuery<Message>(
@@ -146,7 +146,7 @@ for (const theme of ["light", "dark"] as const) {
       throw new Error("the saved trigger has no past matches");
     }
 
-    await page.goto(`/settings/triggers/${triggerId}?detailed=true`);
+    await page.goto(`/w/settings/triggers/${triggerId}?detailed=true`);
     const table = page.locator('[data-design="trigger-matches"]');
     const rows = table.locator('[data-design="past-match"]');
     const row = rows.filter({ hasText: match.excerpt.slice(0, 24) });

@@ -33,7 +33,7 @@ describe("transferNotices", () => {
       reason: "agent",
       title: "Triage now belongs to you",
       body: "You removed Sam, so their org identity moved to you. Sam’s keys for it were revoked. Mint new ones to keep scripts posting.",
-      path: "/settings/agents",
+      path: "/w/settings/agents",
       at,
     });
   });

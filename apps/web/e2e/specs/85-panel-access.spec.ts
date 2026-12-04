@@ -28,7 +28,7 @@ test.use({ viewport: { width: 1440, height: 1000 } });
 let page: Page;
 let threadId = "";
 
-const atMailHome = (url: URL) => url.pathname === "/";
+const atMailHome = (url: URL) => url.pathname === "/w";
 
 const todayAt = (hour: number) => {
   const day = new Date();
@@ -172,7 +172,7 @@ test.afterAll(async () => {
 });
 
 test("the thread reader shows who has access and shares from under the subject", async () => {
-  await page.goto("/?tab=all");
+  await page.goto("/w?tab=all");
   await threadRow(page, ASK).click({ timeout: SYNC_TIMEOUT_MS });
   const article = page.locator("article");
   await expect(article.locator("h1")).toContainText(ASK);
@@ -193,7 +193,7 @@ test("a failed access read says so and loads again on Try again", async () => {
   await page.route(grantsRead, (route) =>
     route.fulfill({ status: 500, json: { _tag: "ServerError" } })
   );
-  await page.goto(`/?tab=all&thread=${threadId}`);
+  await page.goto(`/w?tab=all&thread=${threadId}`);
   const article = page.locator("article");
   await expect(article.getByText("Couldn’t load who has access")).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
@@ -210,7 +210,7 @@ test("the contact card shows who has access and shares the contact", async () =>
     name: `Open contact card for ${SENDER}`,
   });
   await expect(async () => {
-    await page.goto("/?tab=all");
+    await page.goto("/w?tab=all");
     await expect(open).toBeVisible({ timeout: 10_000 });
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await open.click();
@@ -227,7 +227,7 @@ test("the event pane shows who has access and shares the event", async () => {
   const block = page.locator(`[data-week-view] [data-event="${KICKOFF}"]`);
   await expect(async () => {
     sweep();
-    await page.goto("/calendar");
+    await page.goto("/w/calendar");
     await expect(block).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await block.click();

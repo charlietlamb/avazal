@@ -19,7 +19,7 @@ export const AgentConnectionsApiLive = HttpApiBuilder.group(
       const choices = yield* makeAgentChoices;
       const { url } = yield* AuthConfig;
       const redirectUri = new URL(OAUTH_CALLBACK_PATH, url).href;
-      const settings = new URL("/settings/coding-agents", url);
+      const settings = new URL("/w/settings/coding-agents", url);
       const settled = (params: Readonly<Record<string, string>>) => {
         const next = new URL(settings);
         next.search = new URLSearchParams(params).toString();

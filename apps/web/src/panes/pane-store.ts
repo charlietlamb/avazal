@@ -394,7 +394,7 @@ watchTabMoves((from, to) => {
 });
 
 const isChat = (url: URL) =>
-  url.pathname.endsWith("/chat") || url.pathname.startsWith("/chat/");
+  url.pathname.endsWith("/chat") || url.pathname.startsWith("/w/chat/");
 
 const isThread = (url: URL) => isChat(url) && url.searchParams.has("thread");
 
@@ -468,7 +468,7 @@ export const useThreadPaneMark = (rootId: string | null): ThreadMark => {
 };
 
 const isAgentRun = (url: URL) =>
-  url.pathname === "/agents" && url.searchParams.has("run");
+  url.pathname === "/w/agents" && url.searchParams.has("run");
 
 export const isDockedPane = (href: string) => {
   const url = new URL(href, "http://pane");

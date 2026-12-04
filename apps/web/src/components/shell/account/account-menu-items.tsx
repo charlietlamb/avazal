@@ -57,7 +57,9 @@ export function AccountMenuItems({
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => {
-            navigate({ to: "/settings/notifications" }).catch(() => undefined);
+            navigate({ to: "/w/settings/notifications" }).catch(
+              () => undefined
+            );
           }}
         >
           <AccountBellIcon />
@@ -65,7 +67,7 @@ export function AccountMenuItems({
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => {
-            navigate({ to: "/settings/keyboard" }).catch(() => undefined);
+            navigate({ to: "/w/settings/keyboard" }).catch(() => undefined);
           }}
         >
           <KeyboardIcon className={MENU_ICON} />

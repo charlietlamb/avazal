@@ -2,16 +2,16 @@ import { expect, type Page, test } from "@playwright/test";
 import { SLACK_CONTROL } from "../slack";
 import { gmailControl, stackQuery, toasts } from "../support";
 
-const MAILBOXES_URL = /\/settings\/mailboxes$/;
-const DRAFTS_URL = /\/settings\/drafts$/;
-const PROFILE_URL = /\/settings\/profile$/;
-const MEMBERS_URL = /\/settings\/members$/;
+const MAILBOXES_URL = /\/w\/settings\/mailboxes$/;
+const DRAFTS_URL = /\/w\/settings\/drafts$/;
+const PROFILE_URL = /\/w\/settings\/profile$/;
+const MEMBERS_URL = /\/w\/settings\/members$/;
 const DISCARD = /^Discard/;
 
 const atLanding = (url: URL) =>
   url.pathname === "/" && !url.searchParams.has("error");
 
-const atMailHome = (url: URL) => url.pathname === "/";
+const atMailHome = (url: URL) => url.pathname === "/w";
 
 const settingsSave = (page: Page) =>
   page.locator("[data-design=settings-save]");
@@ -22,13 +22,13 @@ test.describe("signed out", () => {
   test("A cancelled Google sign-in returns to the landing page and says so", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/w");
     const origin = new URL(page.url()).origin;
     const started = await page.request.post("/api/auth/sign-in/social", {
       headers: { origin },
       data: {
         provider: "google",
-        callbackURL: "/inbox",
+        callbackURL: "/w/inbox",
         errorCallbackURL: "/",
       },
     });
@@ -90,7 +90,7 @@ test("A session that lost its workspace still lists the member on Members", asyn
     [user?.id]
   );
 
-  await page.goto("/settings/members");
+  await page.goto("/w/settings/members");
   if (SLACK_CONTROL) {
     await expect(
       page.getByRole("heading", { name: "Connect your Slack" })
@@ -99,7 +99,7 @@ test("A session that lost its workspace still lists the member on Members", asyn
     await page.getByRole("button", { name: "Connect Gmail" }).click();
     await page.waitForURL(atMailHome);
     await gmailControl("/sign-in-as", { email: null });
-    await page.goto("/settings/members");
+    await page.goto("/w/settings/members");
   }
   await expect(page.getByRole("main").getByText(email)).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Role" })).toContainText(
@@ -111,7 +111,7 @@ test("A session that lost its workspace still lists the member on Members", asyn
 test("A workspace rename that fails says so next to the field", async ({
   page,
 }) => {
-  await page.goto("/settings/organization");
+  await page.goto("/w/settings/organization");
   const name = page.getByLabel("Name", { exact: true });
   await expect(name).toHaveValue("Avazal Test");
   await name.fill("   ");
@@ -142,7 +142,7 @@ test("A workspace rename that fails says so next to the field", async ({
 });
 
 test("Draft instructions save from the keyboard", async ({ page }) => {
-  await page.goto("/settings/drafts");
+  await page.goto("/w/settings/drafts");
   const instructions = page.getByLabel("Instructions");
   const original = await instructions.inputValue();
   for (const next of ["Short and warm. Sign off with Charlie.", original]) {
@@ -165,7 +165,7 @@ test("Draft instructions save from the keyboard", async ({ page }) => {
 test("The command menu opens from settings and jumps between sections", async ({
   page,
 }) => {
-  await page.goto("/settings/profile");
+  await page.goto("/w/settings/profile");
   await expect(page.getByLabel("Name", { exact: true })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+k");
   const menu = page.getByRole("dialog", { name: "Command menu" });
@@ -182,7 +182,7 @@ test("An invite is sent, then accepted once the email is verified", async ({
   baseURL,
 }) => {
   const email = `invitee.${Date.now()}@avazal.test`;
-  await page.goto("/settings/members");
+  await page.goto("/w/settings/members");
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Invite a teammate" });
   await dialog.getByLabel("Email").fill(email.toUpperCase());
@@ -208,7 +208,7 @@ test("An invite is sent, then accepted once the email is verified", async ({
       name: "Ivy Invitee",
     },
   });
-  await invitee.goto(`/accept-invite/${invite?.id}`);
+  await invitee.goto(`/w/accept-invite/${invite?.id}`);
   await expect(
     invitee.getByRole("heading", { name: "Confirm your email to join" })
   ).toBeVisible();
@@ -240,7 +240,7 @@ test("An invite is sent, then accepted once the email is verified", async ({
 test("Leaving a settings page with an unsaved edit asks first", async ({
   page,
 }) => {
-  await page.goto("/settings/profile");
+  await page.goto("/w/settings/profile");
   const name = page.getByLabel("Name", { exact: true });
   await expect(name).not.toHaveValue("");
   await name.fill("Someone Else");

@@ -47,7 +47,7 @@ test("thread list skeleton rows sit exactly where the loaded rows do", async ({
   page,
 }) => {
   const release = await holdRequests(page, INBOX_LIST);
-  await page.goto("/inbox?tab=updates");
+  await page.goto("/w/inbox?tab=updates");
   await expect(page.locator("ul[aria-label='Loading threads']")).toBeVisible();
   const skeleton = await boxesOf(page, [
     ...LIST_CHROME,
@@ -81,7 +81,7 @@ for (const [subject, tab] of [
   }) => {
     const row = threadRow(page, subject);
     const release = await holdRequests(page, THREAD_DETAIL);
-    await page.goto(`/inbox?tab=${tab}`);
+    await page.goto(`/w/inbox?tab=${tab}`);
     await expect(row).toBeVisible();
     await syntheticClick(row.getByRole("link"));
     await expect(page.locator(LOADING_MESSAGES)).toBeVisible();

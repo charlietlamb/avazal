@@ -33,7 +33,7 @@ const pickEmoji = async (page: Page, trigger: string, name: string) => {
 test("Settings → Slack lists every reaction signal off and the four verbs", async ({
   page,
 }) => {
-  await page.goto("/settings/slack");
+  await page.goto("/w/settings/slack");
   await expect(
     page.getByRole("heading", { name: "Slack", level: 1 })
   ).toBeVisible();
@@ -55,7 +55,7 @@ test("Settings → Slack lists every reaction signal off and the four verbs", as
 test("a signal switch and a verb emoji save and survive a reload", async ({
   page,
 }) => {
-  await page.goto("/settings/slack");
+  await page.goto("/w/settings/slack");
   const shipped = reactions(page).getByRole("switch", { name: "Shipped · On" });
   await shipped.click();
   await expect(shipped).toBeChecked();
@@ -80,7 +80,7 @@ test("a signal switch and a verb emoji save and survive a reload", async ({
 test("a signal can't take an emoji a verb or another signal already uses", async ({
   page,
 }) => {
-  await page.goto("/settings/slack");
+  await page.goto("/w/settings/slack");
   const before = await saved(page);
   await pickEmoji(page, "Claimed emoji", "eyes");
   await expect(
@@ -104,7 +104,7 @@ for (const theme of THEMES) {
     await page.addInitScript((value) => {
       localStorage.setItem("theme", value);
     }, theme);
-    await page.goto("/settings/slack");
+    await page.goto("/w/settings/slack");
     await expect(reactions(page)).toBeVisible();
     await page.screenshot({
       fullPage: true,

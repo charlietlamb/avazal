@@ -1,11 +1,6 @@
 import { Config } from "effect";
 import { DOCS_URL } from "./docs";
-import {
-  API_ORIGIN,
-  SITE_ORIGIN,
-  WORK_API_ORIGIN,
-  WORK_ORIGIN,
-} from "./endpoints";
+import { API_ORIGIN, SITE_ORIGIN, WORK_API_ORIGIN } from "./endpoints";
 
 const isOrigin = (value: string) =>
   URL.canParse(value) && new URL(value).origin === value;
@@ -36,7 +31,6 @@ export const PublicOriginsConfig = Config.all({
   apiAliases: origins("API_ORIGIN_ALIASES", [WORK_API_ORIGIN]),
   site: origin("SITE_ORIGIN", SITE_ORIGIN),
   docs: origin("DOCS_ORIGIN", DOCS_URL),
-  work: origin("WORK_ORIGIN", WORK_ORIGIN),
 });
 
 export type PublicOrigins = Config.Config.Success<typeof PublicOriginsConfig>;

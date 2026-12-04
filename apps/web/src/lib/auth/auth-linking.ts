@@ -60,7 +60,7 @@ export const linkAcrossOrigins = (providerId: string, link: ProviderLink) =>
 export const linkGithubAccount = (callbackPath: string) =>
   linkAcrossOrigins("github-connect", {
     callbackPath,
-    errorPath: "/settings/organization",
+    errorPath: "/w/settings/organization",
   });
 
 export const connectGmail = (callbackPath = currentPath()) =>

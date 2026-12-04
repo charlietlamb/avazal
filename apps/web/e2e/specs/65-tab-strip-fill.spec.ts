@@ -117,7 +117,7 @@ for (const width of WIDTHS) {
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto("/chat");
+      await page.goto("/w/chat");
       await expect(
         page.getByRole("navigation", { name: "Open tabs" })
       ).toBeVisible();
@@ -157,7 +157,7 @@ for (const scheme of ["dark", "light"] as const) {
         : {}),
     });
     const page = await context.newPage();
-    await page.goto("/chat");
+    await page.goto("/w/chat");
     await expect(
       page.getByRole("navigation", { name: "Open tabs" })
     ).toBeVisible();

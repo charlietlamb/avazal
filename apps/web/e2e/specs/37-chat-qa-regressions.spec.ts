@@ -25,7 +25,7 @@ test("recipient picker distinguishes loading from no matches", async ({
     await route.continue().catch(() => undefined);
   });
   try {
-    await page.goto("/chat");
+    await page.goto("/w/chat");
     await page.locator("[data-design=nav-compose]").click();
     const dialog = page.getByRole("dialog");
     await dialog
@@ -59,7 +59,7 @@ test("recipient picker offers recovery after directory failure", async ({
     requests++;
     return route.abort("failed");
   });
-  await page.goto("/chat");
+  await page.goto("/w/chat");
   await page.locator("[data-design=nav-compose]").click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "To", exact: true }).fill("Priya");
@@ -118,7 +118,7 @@ test("unread actions stay separate from message actions with a profile open", as
 }) => {
   await page.setViewportSize({ width: 1024, height: 700 });
   await page.route("**/v1/realtime/read", (route) => route.abort());
-  await page.goto("/chat?tab=all");
+  await page.goto("/w/chat?tab=all");
   await page
     .locator("[data-design=chat-sidebar]")
     .getByRole("link", { name: DESIGN })

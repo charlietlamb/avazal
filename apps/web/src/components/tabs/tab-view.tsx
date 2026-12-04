@@ -65,7 +65,7 @@ export function useTabView() {
       return agentsHomeView;
     }
     if (isMailHomeTab(tab)) {
-      return mailHomeView(location.pathname === "/");
+      return mailHomeView(location.pathname === "/w");
     }
     if (isChatHomeTab(tab)) {
       return homeView(chat.activity, home, isChatPath(location.pathname));

@@ -53,7 +53,7 @@ const MESSAGE_BODY = "From Avazal";
 export const WELCOME = {
   title: "Welcome to Avazal",
   body: "I'll message you here when something needs you.",
-  path: "/",
+  path: "/w",
 };
 
 export interface NoticeView extends SentNotice {
@@ -141,7 +141,7 @@ const pauseShown = (item: Sent, loaded: Loaded): Option.Option<Shown> =>
       (name) => ({
         title: `${name} paused`,
         body: PAUSE_LABEL[reason],
-        path: `/settings/triggers?trigger=${triggerId}`,
+        path: `/w/settings/triggers?trigger=${triggerId}`,
         place: null,
       })
     )

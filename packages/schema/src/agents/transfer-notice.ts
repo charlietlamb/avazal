@@ -1,7 +1,7 @@
 import type { Notice } from "../chat/notices/notice";
 import type { AgentIdentity, IdentityTransfer } from "./identity";
 
-export const IDENTITIES_SETTINGS_PATH = "/settings/agents";
+export const IDENTITIES_SETTINGS_PATH = "/w/settings/agents";
 
 const bodyOf = ({ fromName, byNewOwner }: IdentityTransfer) =>
   `${byNewOwner ? `You removed ${fromName}` : `${fromName} left`}, so their org identity moved to you. ${fromName}’s keys for it were revoked. Mint new ones to keep scripts posting.`;

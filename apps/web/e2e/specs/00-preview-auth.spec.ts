@@ -8,7 +8,7 @@ test("a fresh browser opens the test workspace without signing in", async ({
   page,
   context,
 }) => {
-  await page.goto("/?tab=needs_reply");
+  await page.goto("/w?tab=needs_reply");
   await expect(page.locator("[data-design=sidebar]")).toBeVisible({
     timeout: 30_000,
   });
@@ -52,7 +52,7 @@ test("a fresh browser opens the test workspace without signing in", async ({
   expect(rejected.status()).toBe(403);
 
   await context.clearCookies();
-  await page.goto("/?tab=needs_reply");
+  await page.goto("/w?tab=needs_reply");
   await expect(page.locator("[data-design=sidebar]")).toBeVisible({
     timeout: 30_000,
   });

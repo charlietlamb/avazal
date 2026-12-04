@@ -32,7 +32,7 @@ const pane = (page: Page) =>
   page.getByRole("complementary", { name: "Item details" });
 const open = async (page: Page) => {
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${conversationId}&panel=list:${listId}`
+    `/w/chat?workspace=${workspaceId}&conversation=${conversationId}&panel=list:${listId}`
   );
   await expect(page.locator(`[data-cell="${itemId}:Col0"]`)).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,

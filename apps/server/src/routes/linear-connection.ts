@@ -22,7 +22,7 @@ export const LinearConnectionApiLive = HttpApiBuilder.group(
       const connections = yield* LinearConnections;
       const { url } = yield* AuthConfig;
       const redirectUri = new URL("/v1/linear/connection/callback", url).href;
-      const settings = new URL("/settings/organization", url).href;
+      const settings = new URL("/w/settings/organization", url).href;
 
       return handlers
         .handle("status", () =>

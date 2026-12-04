@@ -164,7 +164,7 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
                 return yield* new HttpApiError.Conflict();
               }
               return noStoreRedirect(
-                new URL("/settings/organization", authConfig.url).href
+                new URL("/w/settings/organization", authConfig.url).href
               );
             }).pipe(Effect.withSpan("GitHubWork.setup"))
         );

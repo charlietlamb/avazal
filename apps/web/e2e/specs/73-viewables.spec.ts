@@ -62,9 +62,9 @@ let channelId = "";
 let emptyListId = "";
 let longCanvasId = "";
 
-const canvasPath = () => `/${workspaceId}/v/canvas_${canvasId}`;
-const todoPath = (id = itemId) => `/${workspaceId}/v/todo_${listId}_${id}`;
-const listPath = () => `/${workspaceId}/v/list_${listId}`;
+const canvasPath = () => `/w/${workspaceId}/v/canvas_${canvasId}`;
+const todoPath = (id = itemId) => `/w/${workspaceId}/v/todo_${listId}_${id}`;
+const listPath = () => `/w/${workspaceId}/v/list_${listId}`;
 const accessApi = (id: string) => `/v1/viewables/${id}/access`;
 
 const setLevel = async (
@@ -102,7 +102,7 @@ const settled = (locator: Locator) =>
   );
 
 const openChannel = async (page: Page) => {
-  await page.goto(`/chat?workspace=${workspaceId}&conversation=${channelId}`);
+  await page.goto(`/w/chat?workspace=${workspaceId}&conversation=${channelId}`);
   await expect(card(page, "canvas")).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
 };
 
@@ -359,7 +359,7 @@ for (const theme of ["dark", "light"] as const) {
     for (const { markdown, panel, path } of channelTabs()) {
       const kind = panel.split(":")[0];
       await page.goto(
-        `/chat?workspace=${workspaceId}&conversation=${channelId}&panel=${panel}`
+        `/w/chat?workspace=${workspaceId}&conversation=${channelId}&panel=${panel}`
       );
       const actions = tabActions(page);
       const share = shareButton(actions);
@@ -483,7 +483,7 @@ for (const theme of ["dark", "light"] as const) {
 
 const openRow = async (page: Page) => {
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${channelId}&panel=list:${listId}`
+    `/w/chat?workspace=${workspaceId}&conversation=${channelId}&panel=list:${listId}`
   );
   const target = page.locator(`[data-row="${itemId}"]`);
   await expect(target).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
@@ -532,7 +532,8 @@ test("a to-do row's Open page opens the page inside the shell", async ({
     description: String(Date.now() - started),
   });
   await expect(page).toHaveURL(
-    (url) => url.pathname === "/chat" && url.searchParams.get("full") === "true"
+    (url) =>
+      url.pathname === "/w/chat" && url.searchParams.get("full") === "true"
   );
   await expect(page.locator("[data-design=todo-page-title]")).toHaveText(TODO);
   await expect(chatSidebar(page)).toBeVisible();
@@ -579,7 +580,7 @@ test("the canvas and to-do pages hold still from first paint", async ({
 const openTab = async (page: Page, index: number) => {
   await recordShifts(page);
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${channelId}&panel=${channelTabs()[index]?.panel}`
+    `/w/chat?workspace=${workspaceId}&conversation=${channelId}&panel=${channelTabs()[index]?.panel}`
   );
   await expect(shareButton(tabActions(page))).toHaveAttribute(
     "data-viewable-access",
@@ -657,13 +658,13 @@ for (const { kind, path, theme, title, content } of [
 
     if (kind === "canvas" && theme === "dark") {
       await page.goto("/home");
-      await expect(page).toHaveURL((url) => url.pathname === "/");
+      await expect(page).toHaveURL((url) => url.pathname === "/w");
       await expect(
         page.getByRole("heading", {
           name: PRODUCT_TITLE,
         })
       ).toBeVisible();
-      await page.goto("/chat");
+      await page.goto("/w/chat");
       await expect(
         page.getByRole("heading", { name: "Sign in to Avazal" })
       ).toBeVisible();
@@ -706,7 +707,7 @@ test("the web link is denied to someone outside the workspace", async ({
     storageState: { cookies: [], origins: [] },
   });
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto("/w");
   const origin = new URL(page.url()).origin;
   const signedUp = await page.request.post("/api/auth/sign-up/email", {
     headers: { origin },
@@ -1074,7 +1075,7 @@ test("deleting a standalone to-do returns to its list", async ({
   expect((await deleted).status()).toBe(204);
   await expect(page).toHaveURL(
     (url) =>
-      url.pathname === "/chat" &&
+      url.pathname === "/w/chat" &&
       url.searchParams.get("workspace") === workspaceId &&
       url.searchParams.get("conversation") === channelId &&
       url.searchParams.get("panel") === `list:${listId}` &&

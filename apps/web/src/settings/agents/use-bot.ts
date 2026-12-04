@@ -4,7 +4,7 @@ import { linkAcrossOrigins } from "@/lib/auth/auth-linking";
 import { primaryBot } from "@/settings/agents/identity-view";
 import { botStatusQuery } from "@/settings/api/settings-queries";
 
-const IDENTITIES_PATH = "/settings/agents";
+const IDENTITIES_PATH = "/w/settings/agents";
 
 export function useBot() {
   const statuses = useQuery(botStatusQuery);

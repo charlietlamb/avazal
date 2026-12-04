@@ -189,6 +189,6 @@ test("a trigger run shows a pill that moves running → done → failed live", a
 
   await expect(pill(message).getByRole("link")).toHaveAttribute(
     "href",
-    new RegExp(`/agents\\?run=${runId}`)
+    new RegExp(`/w/agents\\?run=${runId}`)
   );
 });

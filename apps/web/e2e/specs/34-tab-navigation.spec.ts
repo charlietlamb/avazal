@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { openChat } from "../chat";
 
 const DRAFTS = /folder=drafts/;
-const CHAT = /\/chat/;
+const CHAT = /\/w\/chat/;
 const SECOND_THREAD = /thread=thr_design_daniel/;
 
 test.beforeEach(async ({ page }) => {

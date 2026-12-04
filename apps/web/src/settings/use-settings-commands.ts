@@ -20,7 +20,7 @@ export function useSettingsCommands(): (id: CommandId) => void {
   const openTab = useOpenTab();
   const { gmail } = useWorkspaceFeatures();
   const onCalendar = useRouterState({
-    select: (state) => state.location.pathname === "/calendar",
+    select: (state) => state.location.pathname === "/w/calendar",
   });
   const switchTab = (delta: 1 | -1) => {
     if (!onCalendar) {
@@ -39,7 +39,7 @@ export function useSettingsCommands(): (id: CommandId) => void {
   return (id) => {
     const target = INBOX_TARGETS[id];
     if (target && gmail) {
-      navigate({ to: "/", search: patchSearch(target)({}) });
+      navigate({ to: "/w", search: patchSearch(target)({}) });
       return;
     }
     local[id]?.();

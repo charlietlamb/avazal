@@ -27,7 +27,7 @@ const openInbox = async (context: BrowserContext) => {
       seen.push(`${request.method()} ${url.pathname}${url.search}`);
     }
   });
-  await page.goto("/inbox?tab=needs_reply");
+  await page.goto("/w/inbox?tab=needs_reply");
   await expect(rows(page).first()).toBeVisible();
   await settle(page);
   await page.waitForTimeout(QUIET_MS);

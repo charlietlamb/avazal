@@ -497,7 +497,7 @@ describe("sections", () => {
     });
     expect(first && suggestionToken(first)).toEqual({
       _tag: "Link",
-      url: "https://www.avazal.com/agents?run=arun_Renamebillingwebhook",
+      url: "https://www.avazal.com/w/agents?run=arun_Renamebillingwebhook",
       text: "Rename billing webhook",
     });
   });

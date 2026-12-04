@@ -95,7 +95,7 @@ test.describe("full motion", () => {
     page,
   }) => {
     await serveIdentities(page, {});
-    await page.goto("/settings/agents");
+    await page.goto("/w/settings/agents");
     const create = page.getByRole("button", { name: "New identity" });
     await expect(create).toBeVisible({ timeout: 60_000 });
     await slowDown(page);

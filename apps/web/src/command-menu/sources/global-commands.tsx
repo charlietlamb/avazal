@@ -28,7 +28,7 @@ import {
   type FeatureSwitches,
 } from "@/workspace-features/use-workspace-features";
 
-export type GlobalPath = RailPath | SettingsPath | "/settings";
+export type GlobalPath = RailPath | SettingsPath | "/w/settings";
 
 const shortcutItem = (
   id: ShortcutId,
@@ -72,7 +72,7 @@ export const globalCommandGroups = ({
           key: `space:${space.id}`,
         })
       ),
-      shortcutItem("settings.open", mod, GearSixIcon, () => go("/settings")),
+      shortcutItem("settings.open", mod, GearSixIcon, () => go("/w/settings")),
     ],
   },
   {
@@ -88,7 +88,7 @@ export const globalCommandGroups = ({
         onSelect: selectTheme,
       }),
       shortcutItem("help.toggle", mod, KeyboardIcon, () =>
-        go("/settings/keyboard")
+        go("/w/settings/keyboard")
       ),
     ],
   },

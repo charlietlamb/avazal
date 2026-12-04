@@ -81,7 +81,7 @@ test("an MCP client signs in through the browser and calls tools with the approv
   });
   expect(search.isError).toBeFalsy();
 
-  await page.goto("/settings/api-keys");
+  await page.goto("/w/settings/api-keys");
   const row = page.getByRole("listitem").filter({ hasText: MCP_CLIENT_NAME });
   await expect(row).toBeVisible();
   await expect(row).toContainText("Read only");

@@ -16,7 +16,7 @@ export function PostElsewhere({
       })}
       params={{ triggerId }}
       search={{ detailed: true }}
-      to="/settings/triggers/$triggerId"
+      to="/w/settings/triggers/$triggerId"
     >
       Post elsewhere
     </Link>

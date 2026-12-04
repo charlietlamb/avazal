@@ -145,7 +145,7 @@ export const homeView = (
     <Link
       {...props}
       search={searchFor(home.to)}
-      to={chatHere ? "." : "/chat"}
+      to={chatHere ? "." : "/w/chat"}
     />
   ),
 });

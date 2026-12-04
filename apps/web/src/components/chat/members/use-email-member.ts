@@ -22,7 +22,7 @@ export function useEmailMember() {
       client.setQueryData(composeQuery(draft.id).queryKey, draft);
       refreshMail(client);
       return navigate({
-        to: "/",
+        to: "/w",
         search: patchSearch({ compose: draft.id })({}),
       });
     },

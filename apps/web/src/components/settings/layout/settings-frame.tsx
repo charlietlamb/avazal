@@ -21,7 +21,7 @@ export function SettingsFrame({
 }) {
   const [now] = useState(() => new Date());
   return (
-    <MailHomeContext value="/">
+    <MailHomeContext value="/w">
       <MailUiProvider>
         <AppSidebarProvider>
           <SettingsCommands>

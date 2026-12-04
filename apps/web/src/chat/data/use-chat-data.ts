@@ -43,7 +43,7 @@ export function useChatData(
     !workspaces.data.some(({ workspace }) => workspace.id === selected);
   useEffect(() => {
     if (selectedGone) {
-      navigate({ to: "/chat", search: {}, replace: true }).catch(
+      navigate({ to: "/w/chat", search: {}, replace: true }).catch(
         () => undefined
       );
     }

@@ -1,10 +1,12 @@
+import { inWorkspace } from "@avazal/schema/public/workspace-path";
 import { useEffect } from "react";
 import { desktop } from "@/lib/desktop/desktop";
 import { showNewTab } from "@/tabs/store/tab-store";
 
 const LAUNCHED = "avazal:launched";
 
-export const launchesNewTab = (url: string) => new URL(url).pathname === "/";
+export const launchesNewTab = (url: string) =>
+  inWorkspace(new URL(url).pathname) === "/";
 
 const loadedUrl = () =>
   performance.getEntriesByType("navigation")[0]?.name ?? location.href;

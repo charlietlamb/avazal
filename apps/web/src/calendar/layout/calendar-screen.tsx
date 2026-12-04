@@ -101,7 +101,7 @@ export function CalendarScreen({
   useEnsureTab(CALENDAR_TAB);
   useDesktopAttention(page?.counts.needs_reply);
   return (
-    <MailHomeContext value="/">
+    <MailHomeContext value="/w">
       <MailUiProvider>
         <AppSidebarProvider>
           <SettingsCommands

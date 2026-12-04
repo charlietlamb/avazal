@@ -23,7 +23,7 @@ const chatRoute = (
   chatHere: boolean,
   extra: Record<string, unknown> = {}
 ) => ({
-  to: chatHere ? "." : "/chat",
+  to: chatHere ? "." : "/w/chat",
   search: (previous: Record<string, unknown>) => ({
     ...patchChatSearch(view)(chatHere ? previous : {}),
     ...extra,
@@ -36,7 +36,7 @@ export function useOpenTab() {
     select: ({ pathname }) => isChatPath(pathname),
   });
   const mailHere = useLocation({
-    select: ({ pathname }) => pathname === "/" || pathname === "/dev/mail",
+    select: ({ pathname }) => pathname === "/w" || pathname === "/dev/mail",
   });
   return useCallback(
     (tab: OpenTab | null) => {

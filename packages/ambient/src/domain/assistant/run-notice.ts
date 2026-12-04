@@ -71,7 +71,7 @@ export const reportText = (transcript: Transcript | null) => {
   return summary === undefined || summary === "" ? null : summary;
 };
 
-export const runNoticePath = (runId: AgentRunId) => `/agents?run=${runId}`;
+export const runNoticePath = (runId: AgentRunId) => `/w/agents?run=${runId}`;
 
 export const runNoticeText = (
   run: Pick<RunView, "harness" | "title">,

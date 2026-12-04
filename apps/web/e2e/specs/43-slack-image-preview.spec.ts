@@ -48,7 +48,7 @@ const share = (name: string, path: string) =>
   });
 
 const openGeneral = async (page: Page) => {
-  await page.goto(`/chat?workspace=${workspaceId}`);
+  await page.goto(`/w/chat?workspace=${workspaceId}`);
   const general = chatSidebar(page).getByRole("link", { name: GENERAL });
   await expect(general).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
   await general.click();

@@ -5,7 +5,7 @@ import { chatProvidersQuery, workspacesQuery } from "@/chat/data/chat-queries";
 import { mailboxesQuery } from "@/settings/api/settings-queries";
 import { workspaceFeaturesQuery } from "@/workspace-features/workspace-features-queries";
 
-const UNGATED = ["/accept-invite"];
+const UNGATED = ["/w/accept-invite"];
 
 export function useNeedsSlack(signedIn: boolean) {
   const pathname = useLocation({ select: (location) => location.pathname });

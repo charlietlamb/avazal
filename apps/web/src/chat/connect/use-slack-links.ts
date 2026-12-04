@@ -34,7 +34,7 @@ export function useSlackLinks() {
             return;
           }
           if (search) {
-            await navigate({ to: "/chat", search });
+            await navigate({ to: "/w/chat", search });
           } else {
             await bridge.invoke("openSlack", url);
           }

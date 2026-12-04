@@ -155,7 +155,7 @@ const cellsOf = (itemId: string, listId = list.id) =>
 
 const openList = async (page: Page, listId = list.id) => {
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${generalId}&panel=list:${listId}`
+    `/w/chat?workspace=${workspaceId}&conversation=${generalId}&panel=list:${listId}`
   );
   await expect(page.locator(TITLES).first()).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
@@ -594,7 +594,9 @@ test("links a library document to a Slack todo and shows an authorized backlink"
   const linked = documents.getByRole("link", { name });
   await expect(linked).toBeVisible();
   await linked.click();
-  await expect(page).toHaveURL(new RegExp(`/files\\?document=${document.id}`));
+  await expect(page).toHaveURL(
+    new RegExp(`/w/files\\?document=${document.id}`)
+  );
   const related = page
     .getByRole("region", { name: "Related todos" })
     .getByRole("link", { name: "Book the parity run" });
@@ -606,7 +608,9 @@ test("links a library document to a Slack todo and shows an authorized backlink"
       .getByRole("complementary", { name: "Item details" })
       .locator('[data-design="todo-pane-title"]')
   ).toContainText("Book the parity run");
-  await expect(page).toHaveURL(new RegExp(`/files\\?document=${document.id}`));
+  await expect(page).toHaveURL(
+    new RegExp(`/w/files\\?document=${document.id}`)
+  );
   await split.getByRole("button", { name: "Close pane" }).click();
   await expect(split).toHaveCount(0);
   await page
@@ -1823,7 +1827,7 @@ test("Create item on a message prefills its text and link", async ({
   page,
 }) => {
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${generalId}&message=${message.ts}`
+    `/w/chat?workspace=${workspaceId}&conversation=${generalId}&message=${message.ts}`
   );
   const card = page
     .locator('[data-design="message"], article, li')
@@ -1904,7 +1908,7 @@ test("message emoji survive Todo creation, title editing and reload", async ({
     user: SLACK.alice,
   });
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${generalId}&message=${posted.ts}`
+    `/w/chat?workspace=${workspaceId}&conversation=${generalId}&message=${posted.ts}`
   );
   const card = page
     .locator("article")
@@ -2127,7 +2131,7 @@ test("Go to message opens a message far above the latest window in view, without
       user: SLACK.alice,
     });
   }
-  await page.goto("/");
+  await page.goto("/w");
   await expect(async () => {
     const ids = await latestIds(page);
     expect(ids).toContain(newest.ts);
@@ -2279,7 +2283,7 @@ test("a shared item and its chip open the item in a split pane, and its message 
     await route.continue().catch(() => undefined);
   });
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${generalId}&message=${shared.ts}`
+    `/w/chat?workspace=${workspaceId}&conversation=${generalId}&message=${shared.ts}`
   );
   const card = page
     .locator('[data-design="message"], article, li')

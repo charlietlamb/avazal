@@ -4,7 +4,7 @@ import { type MailTarget, patchSearch } from "@/mail/state/mail-navigation";
 
 const EXACT_MATCH = { explicitUndefined: true } as const;
 
-export const MailHomeContext = createContext<"." | "/">(".");
+export const MailHomeContext = createContext<"." | "/w">(".");
 
 export function MailLink({
   go,

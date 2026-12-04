@@ -293,7 +293,7 @@ test("with the assistant off, ?view=owed opens the default view instead", async 
     owedReads += 1;
     return route.fulfill({ json: { items: [] } });
   });
-  await openChat(page, "/chat?view=owed");
+  await openChat(page, "/w/chat?view=owed");
   await expect(page.getByRole("navigation", { name: "Apps" })).toBeVisible();
   await expect(page.locator('[data-design="owed"]')).toHaveCount(0);
   await expect(

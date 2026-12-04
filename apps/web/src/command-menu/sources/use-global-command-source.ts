@@ -19,7 +19,7 @@ export function useGlobalCommandSource() {
   const go = (to: GlobalPath) => {
     navigate({
       to,
-      search: to === "/chat" ? spaceSearch("chat") : undefined,
+      search: to === "/w/chat" ? spaceSearch("chat") : undefined,
     }).catch(() => undefined);
   };
   useCommandSource({

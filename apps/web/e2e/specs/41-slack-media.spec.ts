@@ -52,7 +52,7 @@ const cardsFor = (page: Page, name: string) =>
   page.locator("[data-image-unavailable]", { hasText: name });
 
 const openGeneral = async (page: Page) => {
-  await page.goto(`/chat?workspace=${workspaceId}&tab=all`);
+  await page.goto(`/w/chat?workspace=${workspaceId}&tab=all`);
   const general = chatSidebar(page).getByRole("link", { name: GENERAL });
   await expect(general).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
   await general.click();

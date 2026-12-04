@@ -150,7 +150,7 @@ const more = (
         note(
           `owed-${id}-more`,
           linked(
-            `${links.web}/chat?view=owed`,
+            `${links.web}/w/chat?view=owed`,
             `${count - shown} more in Avazal`
           )
         ),
@@ -276,7 +276,7 @@ const setupBlocks = (model: HomeModel, links: HomeLinks): Block[] => {
             accessory: linkButton(
               "setup-review",
               "Review",
-              `${links.web}/settings/notifications`
+              `${links.web}/w/settings/notifications`
             ),
           },
         ]),
@@ -485,7 +485,7 @@ const settingsBlocks = (settings: HomeSettings, links: HomeLinks): Block[] => {
       accessory: linkButton(
         "reactions",
         "Edit on web",
-        `${links.web}/settings/slack`
+        `${links.web}/w/settings/slack`
       ),
     },
     note(

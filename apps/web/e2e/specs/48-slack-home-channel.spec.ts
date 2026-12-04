@@ -1,8 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { CHAT_STATE, composer, prepareChat } from "../chat";
 
-const CONVERSATION_URL = /\/chat\?.*conversation=chcv_/;
-const NOTIFICATIONS_URL = /\/chat$/;
+const CONVERSATION_URL = /\/w\/chat\?.*conversation=chcv_/;
+const NOTIFICATIONS_URL = /\/w\/chat$/;
 
 test.use({ storageState: CHAT_STATE });
 
@@ -11,7 +11,7 @@ test.beforeAll(async ({ browser }) => {
 });
 
 const chooseHome = async (page: Page, search: string, shown: string) => {
-  await page.goto("/settings/slack");
+  await page.goto("/w/settings/slack");
   const trigger = page.getByRole("button", { name: "Open Slack to" });
   await expect(trigger).toBeEnabled();
   await trigger.click();
@@ -21,7 +21,7 @@ const chooseHome = async (page: Page, search: string, shown: string) => {
 };
 
 const go = async (page: Page, key: string, landing: RegExp) => {
-  await page.goto("/settings/keyboard");
+  await page.goto("/w/settings/keyboard");
   await expect(
     page.getByRole("heading", { level: 1, name: "Keyboard shortcuts" })
   ).toBeVisible();

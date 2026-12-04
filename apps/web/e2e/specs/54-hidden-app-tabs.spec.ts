@@ -8,7 +8,7 @@ test.beforeEach(async ({ browser }) => {
 });
 
 const NOTIFICATIONS = /^Notifications/;
-const CHAT_URL = /\/chat/;
+const CHAT_URL = /\/w\/chat/;
 const MAIL_TABS = [
   { id: "home:mail", kind: "home" },
   { id: "drafts", kind: "section" },
@@ -27,7 +27,7 @@ const openChatWithMailTabs = async (page: Page, gmail: boolean) => {
       json: { gmail, calendar: true, assistant: false, triggers: false },
     })
   );
-  await page.goto("/chat");
+  await page.goto("/w/chat");
   await page.evaluate(
     (tabs) => localStorage.setItem("avazal:tabs:v1", JSON.stringify(tabs)),
     MAIL_TABS

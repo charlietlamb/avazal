@@ -63,6 +63,6 @@ export const viewableIdOf = (summary: ObjectSummary): ViewableId | null => {
 };
 
 export const viewablePath = (workspace: string, id: string) =>
-  `/${encodeURIComponent(workspace)}/v/${id}`;
+  `/w/${encodeURIComponent(workspace)}/v/${id}`;
 
-export const VIEWABLE_PATH = /^\/([^/]+)\/v\/([^/]+)$/;
+export const VIEWABLE_PATH = /^(?:\/w)?\/([^/]+)\/v\/([^/]+)$/;

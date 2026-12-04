@@ -69,7 +69,7 @@ export const renderTurnOn = (
           type: "button",
           action_id: "link:edit",
           text: plain("Edit", 75),
-          url: `${links.web}/settings/triggers?trigger=${encodeURIComponent(id)}`,
+          url: `${links.web}/w/settings/triggers?trigger=${encodeURIComponent(id)}`,
         },
         {
           type: "button",

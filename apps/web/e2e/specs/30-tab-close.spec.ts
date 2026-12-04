@@ -1,17 +1,17 @@
 import { expect, test } from "@playwright/test";
 
-const CALENDAR = /\/calendar/;
+const CALENDAR = /\/w\/calendar/;
 const TABS = ["drafts", "scheduled", "calendar"];
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/w");
   await page.evaluate((ids) => {
     localStorage.setItem(
       "avazal:tabs:v1",
       JSON.stringify(ids.map((id) => ({ id, kind: "section" })))
     );
   }, TABS);
-  await page.goto("/calendar");
+  await page.goto("/w/calendar");
   await page.evaluate(() =>
     document.documentElement.setAttribute("data-desktop", "")
   );

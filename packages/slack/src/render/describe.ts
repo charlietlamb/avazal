@@ -41,7 +41,7 @@ const saveValue = (draft: TriggerDraft) =>
   );
 
 const editUrl = (words: string, { web }: DescribeLinks) => {
-  const base = `${web}/settings/triggers`;
+  const base = `${web}/w/settings/triggers`;
   const query = encodedClip(
     words.trim(),
     URL_MAX - base.length - "?describe=".length
@@ -176,7 +176,7 @@ export const renderDescribeSaved = (
           type: "button",
           action_id: "link:open",
           text: plain("Open in Triggers", 75),
-          url: `${links.web}/settings/triggers?trigger=${encodeURIComponent(trigger.id)}`,
+          url: `${links.web}/w/settings/triggers?trigger=${encodeURIComponent(trigger.id)}`,
         },
       ],
     },

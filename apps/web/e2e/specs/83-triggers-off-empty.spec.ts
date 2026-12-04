@@ -32,7 +32,7 @@ for (const theme of ["light", "dark"] as const) {
   }) => {
     await page.emulateMedia({ colorScheme: theme });
     await featuresWith(page, false);
-    await page.goto("/settings/profile");
+    await page.goto("/w/settings/profile");
     await expectLoaded(page, page.getByRole("link", { name: "Triggers" }));
     const calls = triggerCalls(page);
 
@@ -57,8 +57,8 @@ test("with triggers off the runs view and editor route show the off state and lo
   await featuresWith(page, false);
   const calls = triggerCalls(page);
   for (const path of [
-    "/settings/triggers?view=runs",
-    "/settings/triggers/new",
+    "/w/settings/triggers?view=runs",
+    "/w/settings/triggers/new",
   ]) {
     await page.goto(path);
     await expect(offState(page)).toBeVisible();
@@ -74,7 +74,7 @@ for (const theme of ["light", "dark"] as const) {
   }) => {
     await page.emulateMedia({ colorScheme: theme });
     await featuresWith(page, true);
-    await page.goto("/settings/triggers");
+    await page.goto("/w/settings/triggers");
     await page.evaluate(async () => {
       const triggers: { id: string }[] = await (
         await fetch("/v1/triggers", { credentials: "include" })
@@ -118,7 +118,7 @@ for (const theme of ["light", "dark"] as const) {
       await held;
       await route.continue();
     });
-    await page.goto("/settings/triggers");
+    await page.goto("/w/settings/triggers");
     await expect(gate(page).getByRole("status")).toHaveText("Loading triggers");
     await page.screenshot({
       path: join(BOARD_SHOTS, `gate-loading-${theme}.png`),
@@ -137,7 +137,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.route("**/v1/features", (route) =>
       failing ? route.fulfill({ status: 500, json: {} }) : route.continue()
     );
-    await page.goto("/settings/triggers");
+    await page.goto("/w/settings/triggers");
     await expect(gate(page).getByText("Couldn't load triggers")).toBeVisible({
       timeout: 30_000,
     });

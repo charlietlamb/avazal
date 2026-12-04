@@ -79,7 +79,7 @@ export function useJumpToMessage(allowSlackFallback = true) {
         ...(workspace === undefined ? {} : { workspace }),
         ...target,
       });
-      window.open(`/chat?${params.toString()}`, "_blank", "noopener");
+      window.open(`/w/chat?${params.toString()}`, "_blank", "noopener");
       return;
     }
     onLeave(target);

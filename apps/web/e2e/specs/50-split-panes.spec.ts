@@ -1563,7 +1563,7 @@ test("the calendar and settings open as panes like any other screen", async ({
   await expect(calendar.locator("[data-pane-title]")).toHaveCount(1);
   await page.screenshot({ path: test.info().outputPath("calendar-pane.png") });
 
-  await page.goto("/settings/profile");
+  await page.goto("/w/settings/profile");
   await expect(mainCard(page)).toBeVisible();
   await page
     .getByRole("navigation", { name: "Settings" })

@@ -32,7 +32,7 @@ export function CodingAgentsSection() {
   const credentials = useQuery(credentialsQuery());
   const devices = useQuery(devicesQuery()).data ?? [];
   const remove = useRemoveCredential();
-  const search = useSearch({ from: "/_authed/settings/coding-agents" });
+  const search = useSearch({ from: "/w/settings/coding-agents" });
   const navigate = useNavigate();
   const [connect, setConnect] = useState<ConnectState | null>(() =>
     stateOfSearch(search)

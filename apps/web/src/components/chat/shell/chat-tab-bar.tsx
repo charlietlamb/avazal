@@ -11,7 +11,7 @@ export function ChatTabBar({
   readonly activeId: string | null;
 }) {
   return (
-    <MailHomeContext value="/">
+    <MailHomeContext value="/w">
       <TabBar
         actions={actions}
         activeId={activeId ?? CHAT_HOME_TAB.id}

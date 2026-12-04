@@ -401,7 +401,7 @@ test("forwarding refreshes a warm Sent list without realtime", async ({
   await page.route("**/v1/chat/events", (route) =>
     route.fulfill({ status: 204 })
   );
-  await openChat(page, "/chat?view=drafts&box=sent");
+  await openChat(page, "/w/chat?view=drafts&box=sent");
   const main = page.getByRole("main");
   await expect(main).toContainText("Call notes attached");
 

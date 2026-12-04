@@ -46,8 +46,8 @@ export const liveConnectBackend: ConnectBackend = {
   write: writeConnectInvite,
   install: async () => {
     await linkAcrossOrigins("slack-connect", {
-      callbackPath: "/chat",
-      errorPath: "/chat",
+      callbackPath: "/w/chat",
+      errorPath: "/w/chat",
     });
   },
   invitations: desktop?.call ? readInvitations(desktop.call) : null,

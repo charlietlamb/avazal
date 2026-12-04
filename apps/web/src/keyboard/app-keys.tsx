@@ -96,9 +96,9 @@ export function AppKeys(): null {
         toggleCommandMenu();
         return true;
       case "help.toggle":
-        return go("/settings/keyboard");
+        return go("/w/settings/keyboard");
       case "settings.open":
-        return go("/settings");
+        return go("/w/settings");
       case "theme.toggle":
         toggleTheme();
         return true;

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import { desktop } from "@/lib/desktop/desktop";
 
-const NEEDS_REPLY_PATH = "/inbox?tab=needs_reply";
+const NEEDS_REPLY_PATH = "/w/inbox?tab=needs_reply";
 
 export const attentionCopy = (added: number) =>
   added === 1

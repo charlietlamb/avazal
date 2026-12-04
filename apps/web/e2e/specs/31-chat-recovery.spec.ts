@@ -3,23 +3,23 @@ import { CHAT_STATE, prepareChat } from "../chat";
 
 const RETRY = /try again|retry/i;
 const cases = [
-  { name: "Drafts", path: "/chat?view=drafts", endpoint: "/drafts" },
+  { name: "Drafts", path: "/w/chat?view=drafts", endpoint: "/drafts" },
   {
     name: "Scheduled",
-    path: "/chat?view=drafts&box=scheduled",
+    path: "/w/chat?view=drafts&box=scheduled",
     endpoint: "/scheduled",
   },
-  { name: "Sent", path: "/chat?view=drafts&box=sent", endpoint: "/sent" },
-  { name: "Later", path: "/chat?view=later", endpoint: "/later" },
-  { name: "People", path: "/chat?view=directory", endpoint: "/members" },
+  { name: "Sent", path: "/w/chat?view=drafts&box=sent", endpoint: "/sent" },
+  { name: "Later", path: "/w/chat?view=later", endpoint: "/later" },
+  { name: "People", path: "/w/chat?view=directory", endpoint: "/members" },
   {
     name: "Channels",
-    path: "/chat?view=directory&dir=channels",
+    path: "/w/chat?view=directory&dir=channels",
     endpoint: "/conversations",
   },
   {
     name: "Groups",
-    path: "/chat?view=directory&dir=groups",
+    path: "/w/chat?view=directory&dir=groups",
     endpoint: "/usergroups",
   },
 ];
@@ -52,7 +52,7 @@ test("Notifications recovers after its sidebar request fails", async ({
 }) => {
   const matches = (url: URL) => url.pathname === "/v1/chat/sidebar";
   await page.route(matches, (route) => route.abort());
-  await page.goto("/chat");
+  await page.goto("/w/chat");
   const sidebar = page.locator("[data-design=chat-sidebar]");
   await expect(
     sidebar.getByText("Couldn't load notifications", { exact: true })

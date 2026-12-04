@@ -35,7 +35,7 @@ const typingSeen = (page: Page, body: Record<string, string>) =>
 
 const openGeneral = async (page: Page) => {
   await expect(async () => {
-    await page.goto(`/chat?workspace=${workspaceId}`);
+    await page.goto(`/w/chat?workspace=${workspaceId}`);
     await expect(sidebarLink(page, "general")).toBeVisible({
       timeout: OPEN_ATTEMPT_MS,
     });

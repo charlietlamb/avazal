@@ -52,7 +52,7 @@ export function SlackStep() {
           <p className="text-ink-faint text-xs">No Slack? Start with Gmail.</p>
           <Button
             className="h-7 px-2.5"
-            onClick={() => startGmailConnectTo("/inbox")}
+            onClick={() => startGmailConnectTo("/w/inbox")}
             size="mail"
             variant="quiet"
           >

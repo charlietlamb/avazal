@@ -22,7 +22,7 @@ export function useOpenItem() {
         return false;
       }
       const { href } = router.buildLocation({
-        to: "/chat",
+        to: "/w/chat",
         search: (prev: ChatSearchInput) =>
           validateChatSearch({
             workspace: target.workspace ?? prev.workspace,

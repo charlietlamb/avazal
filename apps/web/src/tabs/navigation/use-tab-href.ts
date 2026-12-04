@@ -13,7 +13,7 @@ export function useTabHref() {
     if (isChatHomeTab(tab)) {
       return isChatPath(current.pathname) && !current.search.conversation
         ? current.href
-        : router.buildLocation({ to: "/chat" }).href;
+        : router.buildLocation({ to: "/w/chat" }).href;
     }
     return current.href;
   };
