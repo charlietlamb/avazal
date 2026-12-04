@@ -1,6 +1,6 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Context, type Effect, Schema } from "effect";
-import type { EventInput } from "./event";
+import type { EventInput, LedgerEvent } from "./event";
 import type {
   ChainQuery,
   ChainResult,
@@ -13,7 +13,7 @@ import type {
   WriteQuery,
   WriteResult,
 } from "./read";
-import type { TriggerQuery, TriggerResult } from "./trigger";
+import type { DeployMatch, TriggerQuery, TriggerResult } from "./trigger";
 
 export class StoreError extends Schema.TaggedError<StoreError>()(
   "StoreError",
@@ -79,6 +79,10 @@ export class EventStore extends Context.Tag("@avazal/ledger/EventStore")<
       events: readonly EventInput[],
       options?: AppendOptions
     ) => Effect.Effect<typeof WriteResult.Type, StoreError, Viewer>;
+    readonly matchDeploy: Operation<
+      Pick<LedgerEvent, "id" | "type">,
+      readonly (typeof DeployMatch.Type)[]
+    >;
     readonly trigger: Operation<
       typeof TriggerQuery.Type,
       typeof TriggerResult.Type,

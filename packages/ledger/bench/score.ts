@@ -1,7 +1,7 @@
-import type { PgClient } from "@effect/sql-pg";
 import { Effect } from "effect";
-import { deployType, matchDeploy } from "../src/postgres/match";
 import type { ChainResult } from "../src/read";
+import { EventStore, Viewer } from "../src/store";
+import { deployType } from "../src/trigger";
 import type { makeFixtures } from "./fixtures";
 
 type Truth = ReturnType<typeof makeFixtures>["chains"][number];
@@ -40,7 +40,6 @@ const edgeKey = (from: string, to: string, rel: string, basis?: string) =>
   JSON.stringify([from, to, rel, basis]);
 
 export const score = (
-  sql: PgClient.PgClient,
   data: readonly Truth[],
   query: (
     org: string,
@@ -48,6 +47,7 @@ export const score = (
   ) => Effect.Effect<typeof ChainResult.Type | undefined, unknown>
 ) =>
   Effect.gen(function* () {
+    const store = yield* EventStore;
     const nodes = counts();
     const edges = counts();
     const triggers = { ...counts(), trueNegative: 0, correctTokenCost: 0 };
@@ -92,7 +92,11 @@ export const score = (
       const deploy = chain?.items.find(
         (e) => e.type === deployType && e.subject === spec.deploySubject
       );
-      const matches = deploy ? yield* matchDeploy(sql, spec.orgId, deploy) : [];
+      const matches = deploy
+        ? yield* store
+            .matchDeploy(deploy)
+            .pipe(Effect.provideService(Viewer, { orgId: spec.orgId }))
+        : [];
       const match = matches.length > 0;
       triggers.truePositive += Number(match && spec.matchesP0Trigger);
       triggers.trueNegative += Number(!(match || spec.matchesP0Trigger));

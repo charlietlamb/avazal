@@ -1,13 +1,14 @@
 import { PgClient } from "@effect/sql-pg";
 import { Config, Effect, Layer, Redacted } from "effect";
-import { chainStatement, makeChain } from "../src/postgres/chain";
+import { chainStatement } from "../src/postgres/chain";
 import { allRefNeighbors } from "../src/postgres/chain-neighbors";
 import { LocalPostgresLive } from "../src/postgres/local";
 import { dataset } from "../src/postgres/spikes/dataset";
-import { runIndexVariants } from "../src/postgres/spikes/index-variants";
 import { EventStoreLive, searchSecret } from "../src/postgres/store";
+import { EventStore, Viewer } from "../src/store";
 import { fanoutWorkload } from "./fanout";
 import { makeFixtures } from "./fixtures";
+import { runIndexVariants } from "./index-variants";
 import { measureSql } from "./measure";
 import { score } from "./score";
 import { graphWorkload, readWorkload } from "./workload";
@@ -38,10 +39,11 @@ const run = Effect.gen(function* () {
   }
   const reads = yield* readWorkload(sql, fixture, secret, runs);
   const graph = yield* graphWorkload(sql, fixture, secret, runs);
-  const accuracy = yield* score(sql, fixture.chains, (org, ref) =>
-    makeChain(sql)(org, { ref })
+  const store = yield* EventStore;
+  const accuracy = yield* score(fixture.chains, (orgId, ref) =>
+    store.chain({ ref }).pipe(Effect.provideService(Viewer, { orgId }))
   );
-  const allRefsAccuracy = yield* score(sql, fixture.chains, (org, ref) =>
+  const allRefsAccuracy = yield* score(fixture.chains, (org, ref) =>
     chainStatement(sql, org, { ref }, allRefNeighbors).pipe(
       Effect.map(([row]) => row)
     )

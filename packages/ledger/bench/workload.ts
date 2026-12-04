@@ -1,25 +1,19 @@
 import type { PgClient } from "@effect/sql-pg";
 import { Effect } from "effect";
 import { chainStatement } from "../src/postgres/chain";
-import {
-  iterativeWaveStatement,
-  makeIterativeChain,
-} from "../src/postgres/chain-iterative";
+import { seedWave } from "../src/postgres/chain-wave";
+import { deployMatchStatement } from "../src/postgres/match";
+import { readCursor } from "../src/postgres/page";
+import { makeSearch, searchStatement } from "../src/postgres/search";
+import { makeTimeline, timelineStatement } from "../src/postgres/timeline";
+import { EventStore, NotFound, Viewer } from "../src/store";
+import { deployType } from "../src/trigger";
+import { iterativeWaveStatement, makeIterativeChain } from "./chain-iterative";
 import {
   makeMaterializedChain,
   materializedChainStatement,
   prepareMaterializedChain,
-} from "../src/postgres/chain-materialized";
-import { seedWave } from "../src/postgres/chain-wave";
-import {
-  deployMatchStatement,
-  deployType,
-  matchDeploy,
-} from "../src/postgres/match";
-import { readCursor } from "../src/postgres/page";
-import { makeSearch, searchStatement } from "../src/postgres/search";
-import { makeTimeline, timelineStatement } from "../src/postgres/timeline";
-import { NotFound } from "../src/store";
+} from "./chain-materialized";
 import type { makeFixtures } from "./fixtures";
 import {
   benchmark,
@@ -80,6 +74,11 @@ export const graphWorkload = (
 ) =>
   Effect.gen(function* () {
     const org = fixture.hotOrgId;
+    const store = yield* EventStore;
+    const match = (event: Parameters<typeof store.matchDeploy>[0]) =>
+      store
+        .matchDeploy(event)
+        .pipe(Effect.provideService(Viewer, { orgId: org }));
     const truth = fixture.chains[0];
     const chain = { ref: truth.deploySubject };
     const [seed] = yield* seedWave(sql, org, chain.ref, 500);
@@ -143,15 +142,12 @@ export const graphWorkload = (
       deployMatchStatement(sql, org, deploy.id)
     );
     const earlyExit = yield* benchmark("trigger-other-type", runs, () =>
-      matchDeploy(sql, org, { id: deploy.id, type: "slack.message.posted" })
+      match({ id: deploy.id, type: "slack.message.posted" })
     );
     return {
       cases: [...walkCases, iterative, materialized, trigger, earlyExit],
       rootNodes: normal.items.length,
       prNodes: wide.items.length,
-      matched: (yield* matchDeploy(sql, org, {
-        id: deploy.id,
-        type: deployType,
-      })).length,
+      matched: (yield* match({ id: deploy.id, type: deployType })).length,
     };
   });

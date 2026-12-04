@@ -1,0 +1,149 @@
+{
+  "sample": {
+    "events": 1000000,
+    "hotOrgEvents": 448962,
+    "eventBytes": 3349577728,
+    "refBytes": 72974336
+  },
+  "readerCount": 2,
+  "idle": [
+    {
+      "name": "common",
+      "runs": 50,
+      "query": {
+        "query": "checkout timeout"
+      },
+      "pageHits": [25, 25],
+      "p50Ms": 133.341,
+      "p95Ms": 221.675
+    },
+    {
+      "name": "common-slack",
+      "runs": 50,
+      "query": {
+        "query": "checkout timeout",
+        "typePrefix": "slack."
+      },
+      "pageHits": [25, 25],
+      "p50Ms": 88.97,
+      "p95Ms": 137.749
+    },
+    {
+      "name": "common-today",
+      "runs": 50,
+      "query": {
+        "query": "checkout timeout",
+        "from": "2026-06-30T00:00:00.000Z",
+        "to": "2026-06-30T23:59:59.999Z"
+      },
+      "pageHits": [25, 25],
+      "p50Ms": 11.663,
+      "p95Ms": 12.615
+    },
+    {
+      "name": "broad",
+      "runs": 50,
+      "query": {
+        "query": "preview"
+      },
+      "pageHits": [25, 25],
+      "p50Ms": 4.711,
+      "p95Ms": 6.206
+    },
+    {
+      "name": "selective",
+      "runs": 50,
+      "query": {
+        "query": "LDGA-41"
+      },
+      "pageHits": [4, 4],
+      "p50Ms": 2.649,
+      "p95Ms": 3.502
+    },
+    {
+      "name": "no-match",
+      "runs": 50,
+      "query": {
+        "query": "unmatchedledgerterm"
+      },
+      "pageHits": [0, 0],
+      "p50Ms": 1.838,
+      "p95Ms": 2.596
+    }
+  ],
+  "loaded": [
+    {
+      "name": "common",
+      "runs": 50,
+      "query": {
+        "query": "checkout timeout"
+      },
+      "pageHits": [25, 25],
+      "p50Ms": 135.553,
+      "p95Ms": 152.656
+    },
+    {
+      "name": "common-slack",
+      "runs": 50,
+      "query": {
+        "query": "checkout timeout",
+        "typePrefix": "slack."
+      },
+      "pageHits": [25, 25],
+      "p50Ms": 91.944,
+      "p95Ms": 104.397
+    },
+    {
+      "name": "common-today",
+      "runs": 50,
+      "query": {
+        "query": "checkout timeout",
+        "from": "2026-06-30T00:00:00.000Z",
+        "to": "2026-06-30T23:59:59.999Z"
+      },
+      "pageHits": [25, 25],
+      "p50Ms": 11.532,
+      "p95Ms": 18.876
+    },
+    {
+      "name": "broad",
+      "runs": 50,
+      "query": {
+        "query": "preview"
+      },
+      "pageHits": [25, 25],
+      "p50Ms": 3.066,
+      "p95Ms": 5.613
+    },
+    {
+      "name": "selective",
+      "runs": 50,
+      "query": {
+        "query": "LDGA-41"
+      },
+      "pageHits": [4, 4],
+      "p50Ms": 2.155,
+      "p95Ms": 3.347
+    },
+    {
+      "name": "no-match",
+      "runs": 50,
+      "query": {
+        "query": "unmatchedledgerterm"
+      },
+      "pageHits": [0, 0],
+      "p50Ms": 1.511,
+      "p95Ms": 2.775
+    }
+  ],
+  "ingest": {
+    "pause": "100 millis",
+    "name": "append-100",
+    "runs": 81,
+    "readWindowMs": 6105.817,
+    "committedEvents": 8100,
+    "eventsPerSecond": 1326.6,
+    "p50Ms": 39.177,
+    "p95Ms": 61.427
+  }
+}

@@ -1,0 +1,258 @@
+{
+  "sample": {
+    "events": 100000,
+    "hotOrgEvents": 43555,
+    "eventBytes": 345530368,
+    "refBytes": 8806400
+  },
+  "reads": [
+    {
+      "name": "person-today",
+      "runs": 50,
+      "p50Ms": 1.837305,
+      "p95Ms": 3.085227
+    },
+    {
+      "name": "person-today-page-2",
+      "runs": 50,
+      "p50Ms": 1.768682,
+      "p95Ms": 3.133368
+    },
+    {
+      "name": "type-prefix-today",
+      "runs": 50,
+      "p50Ms": 3.039718,
+      "p95Ms": 3.769162
+    },
+    {
+      "name": "blind-search",
+      "runs": 50,
+      "p50Ms": 7.798294,
+      "p95Ms": 9.558504
+    },
+    {
+      "name": "blind-search-filtered",
+      "runs": 50,
+      "p50Ms": 4.185065,
+      "p95Ms": 4.675541
+    }
+  ],
+  "graph": {
+    "rootNodes": 10,
+    "prNodes": 10,
+    "matched": 1,
+    "cases": [
+      {
+        "name": "chain-recursive",
+        "runs": 50,
+        "p50Ms": 3.604015,
+        "p95Ms": 3.732507
+      },
+      {
+        "name": "chain-depth-2",
+        "runs": 50,
+        "p50Ms": 3.47391,
+        "p95Ms": 3.971456
+      },
+      {
+        "name": "chain-limit-5",
+        "runs": 50,
+        "p50Ms": 3.252518,
+        "p95Ms": 3.368802
+      },
+      {
+        "name": "chain-pr-subject",
+        "runs": 50,
+        "p50Ms": 3.528631,
+        "p95Ms": 3.829432
+      },
+      {
+        "name": "chain-iterative",
+        "runs": 50,
+        "p50Ms": 8.613457,
+        "p95Ms": 10.729831,
+        "equivalent": true
+      },
+      {
+        "name": "chain-materialized",
+        "runs": 50,
+        "p50Ms": 2.837104,
+        "p95Ms": 3.095131,
+        "buildMs": 37.167538,
+        "equivalent": true
+      },
+      {
+        "name": "deploy-trigger",
+        "runs": 50,
+        "p50Ms": 4.348542,
+        "p95Ms": 4.462252
+      },
+      {
+        "name": "trigger-other-type",
+        "runs": 50,
+        "p50Ms": 0.00077,
+        "p95Ms": 0.008122
+      }
+    ]
+  },
+  "fanout": [
+    {
+      "name": "chain-fanout-limit-50",
+      "runs": 50,
+      "p50Ms": 4.026699,
+      "p95Ms": 4.888281,
+      "expectedNodes": 551,
+      "returnedNodes": 50,
+      "truncated": true
+    },
+    {
+      "name": "chain-fanout-limit-500",
+      "runs": 50,
+      "p50Ms": 13.255859,
+      "p95Ms": 15.341767,
+      "expectedNodes": 551,
+      "returnedNodes": 500,
+      "truncated": true
+    }
+  ],
+  "writes": {
+    "eventsPerSecondAtP50": 5920.702375291062,
+    "addedRows": 5200,
+    "cases": [
+      {
+        "name": "append-100",
+        "runs": 50,
+        "p50Ms": 16.889888,
+        "p95Ms": 29.737295
+      },
+      {
+        "name": "replay-100",
+        "runs": 50,
+        "p50Ms": 12.125093,
+        "p95Ms": 17.809898
+      }
+    ]
+  },
+  "indexVariants": [
+    {
+      "name": "refs.normalized-btree",
+      "runs": 50,
+      "p50Ms": 0.171969,
+      "p95Ms": 0.257146,
+      "matches": 4,
+      "variantIndexBytes": 2162688
+    },
+    {
+      "name": "refs.embedded-jsonb-gin",
+      "runs": 50,
+      "p50Ms": 0.221892,
+      "p95Ms": 0.283385,
+      "matches": 4,
+      "variantIndexBytes": 1105920
+    },
+    {
+      "name": "time.btree",
+      "runs": 50,
+      "p50Ms": 0.157587,
+      "p95Ms": 0.180901,
+      "matches": 871,
+      "variantIndexBytes": 7733248
+    },
+    {
+      "name": "time.brin",
+      "runs": 50,
+      "p50Ms": 2.370434,
+      "p95Ms": 2.720649,
+      "matches": 871,
+      "variantIndexBytes": 32768
+    },
+    {
+      "name": "type.prefix-btree",
+      "runs": 50,
+      "p50Ms": 0.268372,
+      "p95Ms": 0.311327,
+      "matches": 311,
+      "variantIndexBytes": 10764288
+    },
+    {
+      "name": "type.github-partial-btree",
+      "runs": 50,
+      "p50Ms": 0.154632,
+      "p95Ms": 0.225429,
+      "matches": 311,
+      "variantIndexBytes": 2596864
+    },
+    {
+      "name": "search.fts-gin",
+      "runs": 50,
+      "p50Ms": 10.710691,
+      "p95Ms": 11.853837,
+      "matches": 2870,
+      "variantIndexBytes": 7258112
+    },
+    {
+      "name": "search.trigram-gin",
+      "runs": 50,
+      "p50Ms": 29.430565,
+      "p95Ms": 30.485777,
+      "matches": 2870,
+      "variantIndexBytes": 29245440
+    }
+  ],
+  "accuracy": {
+    "nodes": {
+      "truePositive": 2900,
+      "falsePositive": 27,
+      "falseNegative": 0,
+      "precision": 0.9907755380936112,
+      "recall": 1
+    },
+    "edges": {
+      "truePositive": 4300,
+      "falsePositive": 54,
+      "falseNegative": 0,
+      "precision": 0.9875976113918236,
+      "recall": 1
+    },
+    "triggers": {
+      "truePositive": 100,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "precision": 1,
+      "recall": 1,
+      "trueNegative": 200,
+      "correctTokenCost": 100
+    },
+    "nominatedEdges": 1100,
+    "foundNominatedEdges": 1100,
+    "truncated": 0
+  },
+  "allRefsAccuracy": {
+    "nodes": {
+      "truePositive": 2900,
+      "falsePositive": 600,
+      "falseNegative": 0,
+      "precision": 0.8285714285714286,
+      "recall": 1
+    },
+    "edges": {
+      "truePositive": 4300,
+      "falsePositive": 1000,
+      "falseNegative": 0,
+      "precision": 0.8113207547169812,
+      "recall": 1
+    },
+    "triggers": {
+      "truePositive": 100,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "precision": 1,
+      "recall": 1,
+      "trueNegative": 200,
+      "correctTokenCost": 100
+    },
+    "nominatedEdges": 1100,
+    "foundNominatedEdges": 1100,
+    "truncated": 0
+  }
+}
