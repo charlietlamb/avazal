@@ -35,6 +35,7 @@ test("measures provider tokens and cost per stage without changing the decision"
         ],
         calls: 1,
         unmeteredCalls: 0,
+        replayHits: 0,
         inputTokens: 100,
         outputTokens: 7,
         costUsd: 0.000_004_2,
@@ -145,5 +146,24 @@ test("keeps an interrupted dispatch reserved and refuses further calls", () =>
       );
       expect(error.reason).toBe("unmetered-attempt");
       expect((yield* meter.snapshot).reservedUsd).toBe(attemptCost);
+    })
+  ));
+
+test("clears replay between fixtures while retaining the campaign budget", () =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      const meter = yield* makeJevMeter(limits);
+      const request = { key: "same prompt", questions: 1 };
+      const dispatch = meter.measureReplay(
+        "link",
+        request,
+        Effect.succeed(decision)
+      );
+      expect((yield* dispatch).replayed).toBe(false);
+      expect((yield* dispatch).replayed).toBe(true);
+      yield* meter.clearReplay;
+      expect((yield* dispatch).replayed).toBe(false);
+      expect((yield* meter.snapshot).calls).toBe(2);
+      expect((yield* meter.snapshot).replayHits).toBe(1);
     })
   ));

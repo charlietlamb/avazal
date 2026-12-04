@@ -1,0 +1,290 @@
+{
+  "linker": "4a002ae471e0ac1a016402519cb28e03bcba3e0a",
+  "results": [
+    {
+      "mode": "fake",
+      "shortlistRecall": { "found": 3, "total": 5 },
+      "judgeAccuracy": {
+        "scoreThreshold": 0.5,
+        "correct": 8,
+        "total": 10,
+        "positives": 3,
+        "negatives": 7,
+        "failed": 0
+      },
+      "proposalAccuracy": { "correct": 2, "total": 6 },
+      "cases": [
+        {
+          "name": "shared-work-namesakes",
+          "actor": "slack:user:TIDENTITY:U01",
+          "expectedPersonId": "per_firth",
+          "pairs": [
+            {
+              "personId": "per_firth",
+              "samePerson": true,
+              "score": 0.59,
+              "chosen": true
+            },
+            {
+              "personId": "per_firth_other",
+              "samePerson": false,
+              "score": 0.35,
+              "chosen": false
+            }
+          ]
+        },
+        {
+          "name": "name-only-namesakes",
+          "actor": "slack:user:TIDENTITY:U02",
+          "expectedPersonId": "per_pike",
+          "pairs": [
+            {
+              "personId": "per_pike",
+              "samePerson": true,
+              "score": 0.35,
+              "chosen": false
+            },
+            {
+              "personId": "per_pike_other",
+              "samePerson": false,
+              "score": 0.35,
+              "chosen": false
+            }
+          ]
+        },
+        {
+          "name": "claimed-email-only",
+          "actor": "git:author:nk",
+          "expectedPersonId": "per_sun",
+          "pairs": [
+            {
+              "personId": "per_sun",
+              "samePerson": true,
+              "score": 0.35,
+              "chosen": false
+            }
+          ]
+        },
+        {
+          "name": "unlinked-nickname",
+          "actor": "slack:user:TIDENTITY:U04",
+          "expectedPersonId": "per_wren",
+          "pairs": []
+        },
+        {
+          "name": "crowded-shortlist",
+          "actor": "slack:user:TIDENTITY:U05",
+          "expectedPersonId": "per_ash_5",
+          "pairs": [
+            {
+              "personId": "per_ash_1",
+              "samePerson": false,
+              "score": 0.35,
+              "chosen": false
+            },
+            {
+              "personId": "per_ash_2",
+              "samePerson": false,
+              "score": 0.35,
+              "chosen": false
+            },
+            {
+              "personId": "per_ash_3",
+              "samePerson": false,
+              "score": 0.35,
+              "chosen": false
+            },
+            {
+              "personId": "per_ash_4",
+              "samePerson": false,
+              "score": 0.35,
+              "chosen": false
+            }
+          ]
+        },
+        {
+          "name": "namesake-not-in-directory",
+          "actor": "slack:user:TIDENTITY:U06",
+          "expectedPersonId": null,
+          "pairs": [
+            {
+              "personId": "per_yang",
+              "samePerson": false,
+              "score": 0.35,
+              "chosen": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "jev",
+      "shortlistRecall": { "found": 3, "total": 5 },
+      "judgeAccuracy": {
+        "scoreThreshold": 0.5,
+        "correct": 4,
+        "total": 10,
+        "positives": 3,
+        "negatives": 7,
+        "failed": 0
+      },
+      "proposalAccuracy": { "correct": 2, "total": 6 },
+      "cases": [
+        {
+          "name": "shared-work-namesakes",
+          "actor": "slack:user:TIDENTITY:U01",
+          "expectedPersonId": "per_firth",
+          "pairs": [
+            {
+              "personId": "per_firth",
+              "samePerson": true,
+              "score": 0.87,
+              "chosen": true
+            },
+            {
+              "personId": "per_firth_other",
+              "samePerson": false,
+              "score": 0.29,
+              "chosen": false
+            }
+          ]
+        },
+        {
+          "name": "name-only-namesakes",
+          "actor": "slack:user:TIDENTITY:U02",
+          "expectedPersonId": "per_pike",
+          "pairs": [
+            {
+              "personId": "per_pike",
+              "samePerson": true,
+              "score": 0.67,
+              "chosen": false
+            },
+            {
+              "personId": "per_pike_other",
+              "samePerson": false,
+              "score": 0.59,
+              "chosen": false
+            }
+          ]
+        },
+        {
+          "name": "claimed-email-only",
+          "actor": "git:author:nk",
+          "expectedPersonId": "per_sun",
+          "pairs": [
+            {
+              "personId": "per_sun",
+              "samePerson": true,
+              "score": 0.71,
+              "chosen": true
+            }
+          ]
+        },
+        {
+          "name": "unlinked-nickname",
+          "actor": "slack:user:TIDENTITY:U04",
+          "expectedPersonId": "per_wren",
+          "pairs": []
+        },
+        {
+          "name": "crowded-shortlist",
+          "actor": "slack:user:TIDENTITY:U05",
+          "expectedPersonId": "per_ash_5",
+          "pairs": [
+            {
+              "personId": "per_ash_1",
+              "samePerson": false,
+              "score": 0.64,
+              "chosen": false
+            },
+            {
+              "personId": "per_ash_2",
+              "samePerson": false,
+              "score": 0.62,
+              "chosen": false
+            },
+            {
+              "personId": "per_ash_3",
+              "samePerson": false,
+              "score": 0.58,
+              "chosen": false
+            },
+            {
+              "personId": "per_ash_4",
+              "samePerson": false,
+              "score": 0.53,
+              "chosen": false
+            }
+          ]
+        },
+        {
+          "name": "namesake-not-in-directory",
+          "actor": "slack:user:TIDENTITY:U06",
+          "expectedPersonId": null,
+          "pairs": [
+            {
+              "personId": "per_yang",
+              "samePerson": false,
+              "score": 0.51,
+              "chosen": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metering": {
+    "calls": 5,
+    "costUsd": 0.00013024199999999981,
+    "attempts": [
+      {
+        "status": "measured",
+        "stage": "identity",
+        "model": "jev-1.13.0",
+        "usage": { "inputTokens": 621, "outputTokens": 40 },
+        "costUsd": 2.6082e-5,
+        "ms": 45,
+        "questions": 2
+      },
+      {
+        "status": "measured",
+        "stage": "identity",
+        "model": "jev-1.13.0",
+        "usage": { "inputTokens": 618, "outputTokens": 40 },
+        "costUsd": 2.5956e-5,
+        "ms": 49,
+        "questions": 2
+      },
+      {
+        "status": "measured",
+        "stage": "identity",
+        "model": "jev-1.13.0",
+        "usage": { "inputTokens": 477, "outputTokens": 22 },
+        "costUsd": 2.0034e-5,
+        "ms": 65,
+        "questions": 1
+      },
+      {
+        "status": "measured",
+        "stage": "identity",
+        "model": "jev-1.13.0",
+        "usage": { "inputTokens": 916, "outputTokens": 76 },
+        "costUsd": 3.8472e-5,
+        "ms": 34,
+        "questions": 4
+      },
+      {
+        "status": "measured",
+        "stage": "identity",
+        "model": "jev-1.13.0",
+        "usage": { "inputTokens": 469, "outputTokens": 22 },
+        "costUsd": 1.9698e-5,
+        "ms": 55,
+        "questions": 1
+      }
+    ],
+    "campaignCalls": 69,
+    "campaignReservedUsd": 0.001715658
+  }
+}

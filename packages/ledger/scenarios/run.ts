@@ -9,6 +9,7 @@ import {
 import { LocalPostgresLive } from "../src/postgres/local";
 import { EventStoreLive } from "../src/postgres/store";
 import { scenarios } from "./corpus/scenarios";
+import { runIdentityEvaluation } from "./identity/identity-evaluation";
 import { makeJevMeter } from "./jev/meter";
 import { runFakeLinker } from "./linker/fake-linker";
 import { type Mode, modeNames } from "./linker/linker-contract";
@@ -80,9 +81,42 @@ const run = Effect.gen(function* () {
     const provider = ConfigProvider.orElse(overrides, () =>
       ConfigProvider.fromEnv()
     );
+    yield* meter.clearReplay;
     yield* runSuite(suite, sampled).pipe(
       Effect.provide(postgres),
       Effect.withConfigProvider(provider)
+    );
+  }
+  const identityPath = yield* Config.option(
+    Config.string("LEDGER_SCENARIO_IDENTITY_RESULTS")
+  );
+  if (Option.isSome(identityPath)) {
+    if (!real) {
+      return yield* Effect.fail(
+        new Error("Identity evaluation requires the pinned real linker")
+      );
+    }
+    const before = yield* meter.snapshot;
+    const results = yield* Effect.forEach(
+      modes.filter((mode) => mode === "fake" || mode === "jev"),
+      (mode) => runIdentityEvaluation(real.run, mode)
+    );
+    const after = yield* meter.snapshot;
+    yield* Effect.tryPromise(() =>
+      Bun.write(
+        identityPath.value,
+        `${JSON.stringify({
+          linker: real.revision,
+          results,
+          metering: {
+            calls: after.calls - before.calls,
+            costUsd: after.costUsd - before.costUsd,
+            attempts: after.attempts.slice(before.attempts.length),
+            campaignCalls: after.calls,
+            campaignReservedUsd: after.reservedUsd,
+          },
+        })}\n`
+      )
     );
   }
 });

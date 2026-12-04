@@ -72,13 +72,30 @@ const makeMode = <E>(options: RunOptions<E>, scenario: Scenario, mode: Mode) =>
       mode,
       processEvent,
       correctLink: (step: Extract<ScenarioStep, { kind: "correct-link" }>) =>
-        projection.appendLink({
-          from: step.from,
-          to: step.to,
-          rel: step.rel,
-          op: step.action === "confirm" ? "assert" : "retract",
-          tier: step.action === "reject" ? "rejected" : "confirmed",
-          method: "human",
+        Effect.gen(function* () {
+          if (step.action === "confirm" && step.requiresProposal) {
+            const { links } = yield* projection.snapshot();
+            const proposed = links.some(
+              (link) =>
+                link.active &&
+                link.tier === "inferred" &&
+                link.fromSubject === step.from &&
+                link.toSubject === step.to &&
+                link.rel === step.rel
+            );
+            if (!proposed) {
+              return { status: "skipped-no-proposal" as const };
+            }
+          }
+          const revision = yield* projection.appendLink({
+            from: step.from,
+            to: step.to,
+            rel: step.rel,
+            op: step.action === "confirm" ? "assert" : "retract",
+            tier: step.action === "reject" ? "rejected" : "confirmed",
+            method: "human",
+          });
+          return { status: "applied" as const, revision };
         }),
       checkpoint: (
         step: Extract<ScenarioStep, { kind: "checkpoint" }>,
@@ -86,14 +103,7 @@ const makeMode = <E>(options: RunOptions<E>, scenario: Scenario, mode: Mode) =>
       ) =>
         Effect.map(reads.checkpoint(step.expect), (reads) => [
           ...reads,
-          ...checkSignals(
-            step.expect,
-            triggers,
-            people,
-            scenario.members,
-            accepted,
-            linker
-          ),
+          ...checkSignals(step.expect, triggers, people),
         ]),
       page: reads.page,
       history: projection.history,
@@ -211,9 +221,9 @@ export const runScenario = <E>(options: RunOptions<E>, scenario: Scenario) =>
               return { actorKey: step.actorKey, personId: step.personId };
             case "correct-link":
               return yield* Effect.forEach(modes, ({ mode, correctLink }) =>
-                Effect.map(correctLink(step), (revision) => ({
+                Effect.map(correctLink(step), (correction) => ({
                   mode,
-                  revision,
+                  ...correction,
                 }))
               );
             default:

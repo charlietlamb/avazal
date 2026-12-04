@@ -78,7 +78,6 @@ export const ambiguousIdentity: Scenario = {
           {
             actorKey: slackActor,
             personId: null,
-            candidates: [platformMina, supportMina],
           },
         ],
         fired: [],

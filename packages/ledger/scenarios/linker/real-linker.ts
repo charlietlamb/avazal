@@ -4,6 +4,9 @@ import { scenarioLinkJudgeLayer } from "../jev/link-judge";
 import type { makeJevMeter } from "../jev/meter";
 import { type LinkerInput, LinkerResult } from "./linker-contract";
 
+const ProducerAssertions = Schema.Struct({
+  assertions: Schema.Array(Schema.Unknown),
+});
 const gitRevision = /^[0-9a-f]{40}$/u;
 const load = (root: string, module: string) =>
   import(pathToFileURL(`${root}/packages/ledger/src/links/${module}.ts`).href);
@@ -69,7 +72,7 @@ export const makeRealLinker = (
       Effect.gen(function* () {
         const live = input.mode === "jev";
         const judge = live
-          ? scenarioLinkJudgeLayer(meter, bindings as never)
+          ? scenarioLinkJudgeLayer(meter, bindings as never, input.orgId)
           : FakeJudgeLive;
         const execution = runLinker(input.events, {
           ablate: {
@@ -93,10 +96,12 @@ export const makeRealLinker = (
           )
         );
         const decoded = yield* Schema.decodeUnknown(LinkerResult)(result);
+        const producer =
+          yield* Schema.decodeUnknown(ProducerAssertions)(result);
         const isProducerAssertion = Schema.is(LinkAssertion);
         return {
           ...decoded,
-          invalidProducerRows: decoded.assertions.filter(
+          invalidProducerRows: producer.assertions.filter(
             (assertion) => !isProducerAssertion(assertion)
           ).length,
         };

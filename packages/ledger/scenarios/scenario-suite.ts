@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { Clock, Config, Effect } from "effect";
 import type { Scenario } from "./corpus/scenario";
+import { evaluateJevBackground } from "./jev/background-evaluation";
 import type { makeJevMeter } from "./jev/meter";
-import { projectJevCost } from "./jev/projection";
+import { observeJevMeter, projectJevCost } from "./jev/projection";
 import type { LinkerInput, LinkerResult, Mode } from "./linker/linker-contract";
 import { makeScenarioHttp } from "./scenario-http";
 import { makeScenarioIngest } from "./scenario-ingest";
@@ -81,42 +82,45 @@ export const runSuite = (suite: Suite, selected: readonly Scenario[]) =>
             )
           : []
       );
-    const calls = metering.calls - before.calls;
     const sample = {
-      calls,
-      candidates: linkerCalls
-        .filter(({ failure }) => !failure)
-        .reduce((total, { questions }) => total + questions, 0),
-      inputTokens: metering.inputTokens - before.inputTokens,
-      outputTokens: metering.outputTokens - before.outputTokens,
-      unmeteredCalls: metering.unmeteredCalls - before.unmeteredCalls,
+      ...observeJevMeter(before, metering),
+      failedCalls: linkerCalls.filter(({ failure }) => failure).length,
       volume: { scenarioEvents, noiseEvents },
     };
+    const background = suite.modes.includes("jev")
+      ? yield* evaluateJevBackground({
+          fixtureEvents: noiseEvents,
+          hotOrgRawEvents: counts.org,
+          orgId,
+          search: http.operations.search,
+          link: suite.link,
+          meter: suite.meter,
+        })
+      : null;
+    const campaign = yield* suite.meter.snapshot;
     const raw = counts.org + scenarioEvents;
-    const costs =
-      calls === 0
-        ? null
-        : {
-            perThousandEligible: projectJevCost(sample, {
-              noiseEvents: 0,
-              scenarioEvents: 1000,
-            }),
-            perThousandHotOrgRaw: projectJevCost(sample, {
-              noiseEvents: (counts.org * 1000) / raw,
-              scenarioEvents: (scenarioEvents * 1000) / raw,
-            }),
-            monthly: [5000, 50_000, 500_000].map((daily) => ({
-              daily,
-              allEligible: projectJevCost(sample, {
-                noiseEvents: 0,
-                scenarioEvents: daily * 30,
-              }),
-              hotOrgFixtureMix: projectJevCost(sample, {
-                noiseEvents: (daily * 30 * counts.org) / raw,
-                scenarioEvents: (daily * 30 * scenarioEvents) / raw,
-              }),
-            })),
-          };
+    const scenarioLike = (eventCount: number) =>
+      projectJevCost(sample, { noiseEvents: 0, scenarioEvents: eventCount });
+    const fixtureMix = (eventCount: number) =>
+      projectJevCost(
+        sample,
+        {
+          noiseEvents: (eventCount * counts.org) / raw,
+          scenarioEvents: (eventCount * scenarioEvents) / raw,
+        },
+        background?.sample
+      );
+    const costs = background
+      ? {
+          perThousandScenarioLike: scenarioLike(1000),
+          perThousandHotOrgRaw: fixtureMix(1000),
+          monthly: [5000, 50_000, 500_000].map((daily) => ({
+            daily,
+            scenarioLike: scenarioLike(daily * 30),
+            hotOrgFixtureMix: fixtureMix(daily * 30),
+          })),
+        }
+      : null;
     yield* Effect.tryPromise(() =>
       Bun.write(
         resultsPath,
@@ -134,8 +138,8 @@ export const runSuite = (suite: Suite, selected: readonly Scenario[]) =>
             ...sample,
             attempts: metering.attempts.slice(before.attempts.length),
             costUsd: metering.costUsd - before.costUsd,
-            campaignCalls: metering.calls,
-            campaignReservedUsd: metering.reservedUsd,
+            campaignCalls: campaign.calls,
+            campaignReservedUsd: campaign.reservedUsd,
             linkerCalls: linkerCalls.length,
             linkerInputTokens: linkerCalls.reduce(
               (total, { inputTokens }) => total + inputTokens,
@@ -146,6 +150,7 @@ export const runSuite = (suite: Suite, selected: readonly Scenario[]) =>
               0
             ),
           },
+          background,
           costs,
           results,
         })}\n`
