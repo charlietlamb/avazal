@@ -133,9 +133,20 @@ it.live(storeLayer())("event store policy", (test) => {
               ])
             )
           );
+          yield* append(
+            org,
+            live(SHUT, [note("solo", { subject: "pr:solo", title: "solo" })])
+          );
           yield* openWork(org, workId("h"), ["pr:top", "pr:mid"]);
+          yield* openWork(org, workId("s"), ["pr:solo"]);
+          expect(yield* work(org, workId("s"))).toMatchObject({
+            item: { anchor: "pr:solo" },
+          });
           yield* hide(org);
 
+          expect(yield* Effect.flip(work(org, workId("s")))).toMatchObject({
+            _tag: "WorkNotFound",
+          });
           const view = yield* work(org, "pr:top");
           expect(view.members.map((member): string => member.subject)).toEqual([
             "pr:top",
@@ -199,9 +210,13 @@ it.live(storeLayer())("event store policy", (test) => {
             ])
           )
         );
+        yield* openWork(org, workId("k"), ["note:gone", "note:kept"]);
         const keyring = yield* Keyring;
         yield* keyring.destroy(ledgerScope(org, "src_gone"));
 
+        const view = yield* work(org, workId("k"));
+        expect(view.events.map((event): string => event.id)).toEqual(kept);
+        expect(JSON.stringify(view)).not.toContain("ember gone");
         expect(
           (yield* search(org, { query: "ember" })).items.map(
             (event): string => event.id

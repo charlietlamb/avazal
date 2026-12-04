@@ -58,9 +58,13 @@ const execute = (query: SQL) =>
 const rows = <A>(query: SQL) =>
   Effect.map(execute(query), (result) => result.rows as A[]);
 
-const refusal = (query: SQL) =>
+const refusal = (
+  query: SQL | ((db: typeof LedgerDatabase.Service) => Promise<unknown>)
+) =>
   Effect.flatMap(LedgerDatabase, (db) =>
-    Effect.tryPromise(() => db.execute(query))
+    Effect.tryPromise(() =>
+      typeof query === "function" ? query(db) : db.execute(query)
+    )
   ).pipe(
     Effect.flip,
     Effect.map(
@@ -250,6 +254,17 @@ it.layer(TestLedger)("ledger journal", (test) => {
             sql`delete from ledger.events where org_id = 'org_1' and id = ${EVENT}`
           )
         ).toBe("23503");
+        expect(
+          yield* refusal((db) =>
+            db.transaction(
+              (tx) =>
+                tx.execute(
+                  sql`delete from ledger.events where org_id = 'org_2' and id = ${EVENT}`
+                ),
+              { isolationLevel: "repeatable read" }
+            )
+          )
+        ).toBe("40001");
         yield* execute(
           sql`delete from ledger.events where org_id = 'org_2' and id = ${EVENT}`
         );

@@ -78,7 +78,11 @@ export const findWork = (db: LedgerDb, scope: WorkScope, ref: string) =>
     sql`
     select w.id, w.state, w.anchor, w.merged_into, w.opened_at, w.last_at
     from ledger.work_items w
-    where w.org_id = ${scope.orgId} and w.id in (${workOfRef(scope, ref)})`
+    where w.org_id = ${scope.orgId} and w.id in (${workOfRef(scope, ref)})
+      and exists (
+        select 1 from ledger.work_members m
+        where m.org_id = w.org_id and m.work_id = w.id and ${liveAt("m", scope.asOfSeq)}
+          and ${visibleSubject(scope.orgId, scope.asOfSeq, sql`m.subject`)})`
   );
 
 export const workMembers = (db: LedgerDb, scope: WorkScope, workId: string) =>

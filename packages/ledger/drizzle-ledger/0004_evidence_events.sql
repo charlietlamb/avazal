@@ -17,6 +17,10 @@ CREATE CONSTRAINT TRIGGER "link_log_evidence_event_fk" AFTER INSERT OR UPDATE OF
 --> statement-breakpoint
 CREATE FUNCTION "ledger"."events_cited_as_evidence"() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+	IF current_setting('transaction_isolation') <> 'read committed' THEN
+		RAISE EXCEPTION 'ledger.events rows are deleted or re-keyed only under read committed, so a citation committed after the snapshot is seen'
+			USING ERRCODE = 'serialization_failure', TABLE = 'events', SCHEMA = 'ledger';
+	END IF;
 	IF EXISTS (
 		SELECT 1 FROM "ledger"."link_log" l
 		WHERE l.org_id = OLD.org_id AND l.evidence @> jsonb_build_array(jsonb_build_object('eventId', OLD.id))

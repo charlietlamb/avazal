@@ -46,3 +46,5 @@ export const ledgerScope = (
   );
 
 export const parseKeyScope = Schema.decodeUnknownSync(KeyScope);
+
+export const isLedgerScope = (scope: KeyScope) => scope.startsWith("ledger:");
