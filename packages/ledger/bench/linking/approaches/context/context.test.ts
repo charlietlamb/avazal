@@ -216,6 +216,19 @@ test("arena adapter excludes future anchors and admits only dated confirmations"
     ).confirmed
   ).toEqual([]);
   expect(contextInput(withLinks(prior)).confirmed).toHaveLength(1);
+  const withWork = {
+    ...withLinks(prior),
+    workItems: () => [
+      { anchor: ticket, subjects: [ticket, future.subject] },
+      { anchor: future.subject, subjects: [pr] },
+    ],
+  };
+  expect(contextInput(withWork).membership).toEqual([
+    { subject: ticket, work: ticket },
+  ]);
+  expect(contextInput(withWork).confirmed).toEqual([
+    { subject: root.subject, work: pr },
+  ]);
   const decide: Judge = (state, questions) => {
     expect(JSON.stringify(state)).not.toContain(future.subject);
     return mockJudge([], 0.9)(state, questions);

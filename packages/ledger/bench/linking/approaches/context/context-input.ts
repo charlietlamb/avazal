@@ -13,15 +13,18 @@ export interface ContextInput {
 }
 
 export const contextInput = (view: AsOfView): ContextInput => {
+  const visible = new Set(view.events.map(({ subject }) => subject));
   const membership = view
     .workItems()
+    .filter(({ anchor }) => visible.has(anchor))
     .flatMap(({ anchor, subjects }) =>
-      subjects.map((subject) => ({ subject, work: anchor }))
+      subjects
+        .filter((subject) => visible.has(subject))
+        .map((subject) => ({ subject, work: anchor }))
     );
   const workOf = new Map(
     membership.map(({ subject, work }) => [subject, work])
   );
-  const visible = new Set(view.events.map(({ subject }) => subject));
   const prior = view
     .links()
     .filter(
