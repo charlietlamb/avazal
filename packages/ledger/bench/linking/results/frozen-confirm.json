@@ -2,7 +2,7 @@
   "variant": "semantic+manifest+judgeall",
   "judge": "jev-1.14.0",
   "selectedOn": "synthetic dev split only",
-  "rule": "variant with the highest mean dev edge recall over pr→ticket, thread→pr, thread→ticket and touches, every class at dev precision >= 0.9; per class, score bar = lowest bar with dev precision >= 0.985 over >= 20 links; two-key bars = (retrieval, judge) pair with the most dev links at dev precision >= 0.985, retrieval grid 0.2-0.9, judge grid 0.5-0.95",
+  "selection": "variant picked by hand at 238beb6 from dev receipts scored under the earlier same-work scorer. The written rule (highest mean dev recall over pr→ticket, thread→pr, thread→ticket and touches, every class at dev precision >= 0.9) was not applied like for like: the selected variant's receipt at 238beb6 showed 0.9052 mean dev recall, while the committed +scope receipt, last produced at 18537de9 under an older scorer and never re-run, showed 0.9116; both met the floor. Re-scored from cache under the exact-edge scorer, this variant has the highest mean dev recall of the eight candidates (0.7357) but no candidate meets the 0.9 precision floor. Bars were picked on the earlier scorer's dev labels: per class, score bar = lowest bar with dev precision >= 0.985 over >= 20 links; two-key bars = (retrieval, judge) pair with the most dev links at dev precision >= 0.985, retrieval grid 0.2-0.9, judge grid 0.5-0.95. Variant and bars are unchanged since 238beb6.",
   "classes": {
     "pr→ticket": {
       "score": 0.66,

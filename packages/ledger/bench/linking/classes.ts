@@ -2,15 +2,12 @@ import type { CallRecord, Decision } from "../../src/links/cascade";
 import type { LinkInput } from "../../src/links/link-input";
 import { isTrusted, type TieredLink } from "../../src/links/policy";
 import { threadRootOf } from "../../src/links/structural";
-import { subjectKind } from "../../src/links/subject-kind";
 import { calibration, groupBest } from "./calibration";
 import { recall, record, type Tally, tally } from "./class-tally";
-import type { CorpusLink } from "./corpus";
 import { costReport } from "./cost";
-import { clustersOver } from "./evaluate";
 import type { KeyPoint, Point } from "./gates";
 import { ratio, wilson } from "./tally";
-import type { Split, Truth } from "./truth";
+import { edgeKey, type Split, type Truth } from "./truth";
 
 export type ClassDecision = Pick<
   Decision,
@@ -35,28 +32,8 @@ export interface ClassRun {
   }[];
 }
 
-const kindName = (subject: string) => {
-  const kind = subjectKind(subject);
-  return kind === "message" ? "thread" : kind;
-};
-
 const decisionClass = (d: ClassDecision) =>
   d.rel === "touches" ? "touches" : `${d.sourceKind}→${d.kind}`;
-
-const labelRels = new Set(["discusses", "implements", "touches"]);
-
-const impliedRel = (cls: string) => {
-  if (cls === "touches") {
-    return "touches";
-  }
-  return cls.startsWith("thread→") ? "discusses" : "implements";
-};
-
-const labelledRel = (link: CorpusLink, cls: string) =>
-  link.rel && labelRels.has(link.rel) ? link.rel : impliedRel(cls);
-
-const edgeKey = (from: string, rel: string, to: string) =>
-  `${from}\n${rel}\n${to}`;
 
 const implicit = /paraphrase|none|cross-reference|see|related/u;
 
@@ -96,28 +73,20 @@ export const classReport = (
     .filter((a) => isTrusted(a) && a.rel !== "same_person")
     .map((a) => ({ from: rootOf(a.from), to: rootOf(a.to), rel: a.rel }));
   const trustedEdges = new Set(strong.map((e) => edgeKey(e.from, e.rel, e.to)));
-  const trustedEnds = new Set(strong.map((e) => edgeKey(e.from, "", e.to)));
-  const reach = clustersOver(strong);
-  const labelled = truth.links.map((link) => {
-    const from = rootOf(link.fromSubject);
-    const cls =
-      link.rel === "touches"
-        ? "touches"
-        : `${kindName(from)}→${kindName(link.to)}`;
-    return { link, from, cls, rel: labelledRel(link, cls) };
-  });
-  const gold = new Set(labelled.map((l) => edgeKey(l.from, l.rel, l.link.to)));
+  const trustedRels = new Map<string, Set<string>>();
+  for (const e of strong) {
+    const key = edgeKey(e.from, "", e.to);
+    trustedRels.set(key, (trustedRels.get(key) ?? new Set()).add(e.rel));
+  }
   const decisions = run.decisions.filter((d) => inSplit(d.source));
-  const correct = (d: ClassDecision) =>
-    gold.has(edgeKey(d.source, d.rel, d.target));
-  const sameWork = (d: ClassDecision) =>
-    truth.sameItem(d.source, d.target) ||
-    (d.rel === "touches" && truth.touches(d.source, d.target));
+  const correct = (d: ClassDecision) => truth.edge(d.source, d.rel, d.target);
   const chosen = decisions.filter((d) => d.chosen);
   const classes = new Map<string, Tally>();
   const paraphrase = new Map<string, Tally>();
   const lost = new Map<string, Map<string, number>>();
-  for (const { link, from, cls, rel } of labelled) {
+  const trustedOtherRel = new Map<string, Map<string, number>>();
+  for (const link of truth.links) {
+    const { source: from, cls, rel } = link;
     if (!inSplit(from)) {
       continue;
     }
@@ -125,6 +94,12 @@ export const classReport = (
       d.source === from && d.target === link.to;
     const hit = (d: ClassDecision) => ends(d) && d.rel === rel;
     const trusted = trustedEdges.has(edgeKey(from, rel, link.to));
+    const otherRels = trusted
+      ? []
+      : [...(trustedRels.get(edgeKey(from, "", link.to)) ?? [])];
+    for (const other of otherRels) {
+      countInto(trustedOtherRel, cls, `${other}≠${rel}`);
+    }
     const found = trusted || chosen.some(hit);
     const best = found
       ? undefined
@@ -136,12 +111,7 @@ export const classReport = (
       trusted,
       found,
       endpoints:
-        trustedEnds.has(edgeKey(from, "", link.to)) || chosen.some(ends),
-      reached:
-        reach.find(from) === reach.find(link.to) ||
-        chosen.some(
-          (d) => d.source === from && truth.sameItem(d.target, link.to)
-        ),
+        trustedRels.has(edgeKey(from, "", link.to)) || chosen.some(ends),
       shortlisted: decisions.some(hit),
     };
     const entry = classes.get(cls) ?? tally();
@@ -184,12 +154,14 @@ export const classReport = (
           {
             suggested: mine.length,
             precision: ratio(right, mine.length),
-            sameWorkPrecision: ratio(mine.filter(sameWork).length, mine.length),
             ci95: wilson(right, mine.length),
             unembedded: mine.filter((d) => d.unembedded).length,
             links: recall(classes.get(name) ?? tally()),
             paraphrase: recall(paraphrase.get(name) ?? tally()),
             lost: Object.fromEntries(lost.get(name) ?? []),
+            trustedOtherRel: Object.fromEntries(
+              trustedOtherRel.get(name) ?? []
+            ),
             calibration: (({ n, brier, ece }) => ({ n, brier, ece }))(
               calibration(calibrated.map(({ p, ok }) => ({ p, label: ok })))
             ),

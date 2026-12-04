@@ -15,31 +15,27 @@
     },
     "session→pr": {},
     "thread→pr": {
-      "score": 0.5,
+      "score": 0.73,
       "twoKey": {
         "retrieval": 0.2,
-        "judge": 0.5
+        "judge": 0.9
       }
     },
     "thread→ticket": {
-      "score": 0.5,
+      "score": 0.74,
       "twoKey": {
-        "retrieval": 0.2,
-        "judge": 0.5
+        "retrieval": 0.3,
+        "judge": 0.85
       }
     },
     "touches": {
-      "score": 0.5,
-      "twoKey": {
-        "retrieval": 0.2,
-        "judge": 0.5
-      }
+      "score": 0.96
     }
   },
   "latency": {
-    "linkerMs": 3778,
+    "linkerMs": 4197,
     "embedMs": 0,
-    "linkerMsPer1kEvents": 74,
+    "linkerMsPer1kEvents": 82,
     "unembeddedDecisions": 0,
     "failedCalls": 0,
     "failures": {}
@@ -56,28 +52,28 @@
     },
     "session→pr": null,
     "thread→pr": {
-      "bar": 0.5,
-      "n": 333,
-      "correct": 333,
-      "lower": 0.991,
-      "familyLower": 0.9869,
-      "passes": true
+      "bar": 0.73,
+      "n": 164,
+      "correct": 163,
+      "lower": 0.9714,
+      "familyLower": 0.9617,
+      "passes": false
     },
     "thread→ticket": {
-      "bar": 0.5,
-      "n": 666,
-      "correct": 666,
-      "lower": 0.9955,
-      "familyLower": 0.9934,
+      "bar": 0.74,
+      "n": 327,
+      "correct": 324,
+      "lower": 0.9764,
+      "familyLower": 0.9705,
       "passes": true
     },
     "touches": {
-      "bar": 0.5,
-      "n": 547,
-      "correct": 547,
-      "lower": 0.9945,
-      "familyLower": 0.992,
-      "passes": true
+      "bar": 0.96,
+      "n": 68,
+      "correct": 66,
+      "lower": 0.9102,
+      "familyLower": 0.8858,
+      "passes": false
     }
   },
   "twoKeyGates": {
@@ -97,44 +93,34 @@
     "thread→pr": {
       "bars": {
         "retrieval": 0.2,
-        "judge": 0.5
+        "judge": 0.9
       },
-      "n": 205,
-      "correct": 205,
-      "lower": 0.9855,
-      "familyLower": 0.9789,
-      "passes": true
+      "n": 161,
+      "correct": 158,
+      "lower": 0.9525,
+      "familyLower": 0.9407,
+      "passes": false
     },
     "thread→ticket": {
       "bars": {
-        "retrieval": 0.2,
-        "judge": 0.5
+        "retrieval": 0.3,
+        "judge": 0.85
       },
-      "n": 556,
-      "correct": 556,
-      "lower": 0.9946,
-      "familyLower": 0.9921,
+      "n": 311,
+      "correct": 308,
+      "lower": 0.9752,
+      "familyLower": 0.969,
       "passes": true
     },
-    "touches": {
-      "bars": {
-        "retrieval": 0.2,
-        "judge": 0.5
-      },
-      "n": 538,
-      "correct": 538,
-      "lower": 0.9944,
-      "familyLower": 0.9919,
-      "passes": true
-    }
+    "touches": null
   },
   "plattEce": {
     "commit→pr": 0,
     "pr→ticket": 0.0141,
     "session→pr": 0,
-    "thread→pr": 0.0233,
-    "thread→ticket": 0.0256,
-    "touches": 0.0206
+    "thread→pr": 0.0548,
+    "thread→ticket": 0.0373,
+    "touches": 0.069
   },
   "dev": {
     "split": "dev",
@@ -170,13 +156,13 @@
         "unembedded": 0,
         "links": {
           "total": 3400,
-          "trusted": 2821,
-          "found": 2821,
-          "reached": 2821,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 2821,
           "shortlisted": 0,
-          "open": 579,
-          "recall": 0.8297,
-          "reach": 0.8297,
+          "open": 3400,
+          "recall": 0,
+          "endpointRecall": 0.8297,
           "inferredRecall": 0,
           "shortlistRecall": 0
         },
@@ -184,15 +170,18 @@
           "total": 0,
           "trusted": 0,
           "found": 0,
-          "reached": 0,
+          "endpoints": 0,
           "shortlisted": 0,
           "open": 0,
           "recall": null,
-          "reach": null,
+          "endpointRecall": null,
           "inferredRecall": null,
           "shortlistRecall": null
         },
         "lost": {},
+        "trustedOtherRel": {
+          "child_of≠implements": 2821
+        },
         "calibration": {
           "n": 0,
           "brier": null,
@@ -207,25 +196,25 @@
         "unembedded": 0,
         "links": {
           "total": 968,
-          "trusted": 532,
-          "found": 676,
-          "reached": 676,
+          "trusted": 0,
+          "found": 144,
+          "endpoints": 676,
           "shortlisted": 195,
-          "open": 436,
-          "recall": 0.6983,
-          "reach": 0.6983,
-          "inferredRecall": 0.3303,
-          "shortlistRecall": 0.4472
+          "open": 968,
+          "recall": 0.1488,
+          "endpointRecall": 0.6983,
+          "inferredRecall": 0.1488,
+          "shortlistRecall": 0.2014
         },
         "paraphrase": {
           "total": 358,
           "trusted": 0,
           "found": 74,
-          "reached": 74,
+          "endpoints": 74,
           "shortlisted": 125,
           "open": 358,
           "recall": 0.2067,
-          "reach": 0.2067,
+          "endpointRecall": 0.2067,
           "inferredRecall": 0.2067,
           "shortlistRecall": 0.3492
         },
@@ -233,6 +222,10 @@
           "abstain": 34,
           "judged:judge-yes": 15,
           "judged:judge-no": 2
+        },
+        "trustedOtherRel": {
+          "refs≠implements": 295,
+          "fixes≠implements": 237
         },
         "calibration": {
           "n": 327,
@@ -248,13 +241,13 @@
         "unembedded": 0,
         "links": {
           "total": 226,
-          "trusted": 125,
-          "found": 125,
-          "reached": 125,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 125,
           "shortlisted": 0,
-          "open": 101,
-          "recall": 0.5531,
-          "reach": 0.5531,
+          "open": 226,
+          "recall": 0,
+          "endpointRecall": 0.5531,
           "inferredRecall": 0,
           "shortlistRecall": 0
         },
@@ -262,15 +255,18 @@
           "total": 65,
           "trusted": 0,
           "found": 0,
-          "reached": 0,
+          "endpoints": 0,
           "shortlisted": 0,
           "open": 65,
           "recall": 0,
-          "reach": 0,
+          "endpointRecall": 0,
           "inferredRecall": 0,
           "shortlistRecall": 0
         },
         "lost": {},
+        "trustedOtherRel": {
+          "implements≠discusses": 125
+        },
         "calibration": {
           "n": 0,
           "brier": null,
@@ -280,59 +276,325 @@
       },
       "thread→pr": {
         "suggested": 191,
-        "precision": 1,
-        "ci95": [0.9803, 1],
+        "precision": 0.8272,
+        "ci95": [0.7673, 0.8742],
         "unembedded": 0,
         "links": {
           "total": 292,
           "trusted": 0,
           "found": 158,
-          "reached": 168,
-          "shortlisted": 240,
+          "endpoints": 159,
+          "shortlisted": 234,
           "open": 292,
           "recall": 0.5411,
-          "reach": 0.5753,
+          "endpointRecall": 0.5445,
           "inferredRecall": 0.5411,
-          "shortlistRecall": 0.8219
+          "shortlistRecall": 0.8014
         },
         "paraphrase": {
           "total": 74,
           "trusted": 0,
           "found": 4,
-          "reached": 4,
-          "shortlisted": 34,
+          "endpoints": 4,
+          "shortlisted": 28,
           "open": 74,
           "recall": 0.0541,
-          "reach": 0.0541,
+          "endpointRecall": 0.0541,
           "inferredRecall": 0.0541,
-          "shortlistRecall": 0.4595
+          "shortlistRecall": 0.3784
         },
         "lost": {
           "judged:judge-yes": 23,
-          "judged:judge-no": 6,
-          "abstain": 53
+          "judged:judge-no": 3,
+          "abstain": 50
         },
+        "trustedOtherRel": {},
         "calibration": {
           "n": 467,
-          "brier": 0.1391,
-          "ece": 0.2767
+          "brier": 0.1018,
+          "ece": 0.1361
         },
-        "wrong": []
+        "wrong": [
+          {
+            "source": "slack:T2276C5D2/CC1E01F0F/1778786286.002449",
+            "target": "github:bramble-hq/dashboard/pull/3824",
+            "rel": "discusses",
+            "final": 0.5227921565697478,
+            "feature": 0.29660760248976886,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC393A1C9/1784930761.001342",
+            "target": "github:bramble-hq/sdk/pull/57",
+            "rel": "discusses",
+            "final": 0.5340509036061226,
+            "feature": 0.23555950285488889,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CED1A3075/1787167817.001275",
+            "target": "github:bramble-hq/dashboard/pull/2081",
+            "rel": "discusses",
+            "final": 0.7762175065327563,
+            "feature": 0.6213038872021195,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/C00DE4CE5/1787338216.000375",
+            "target": "github:bramble-hq/pipeline/pull/1999",
+            "rel": "discusses",
+            "final": 0.5484028013932977,
+            "feature": 0.21929333583197716,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC1E01F0F/1787343402.001266",
+            "target": "github:bramble-hq/dashboard/pull/2081",
+            "rel": "discusses",
+            "final": 0.5710045745445465,
+            "feature": 0.3460586781124945,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CEA136C5C/1790307462.000987",
+            "target": "github:bramble-hq/pipeline/pull/819",
+            "rel": "discusses",
+            "final": 0.5615942809223538,
+            "feature": 0.264817528289233,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C4AEBF24C/1777862552.000669",
+            "target": "github:quillworks/sdk/pull/357",
+            "rel": "discusses",
+            "final": 0.5317281189500663,
+            "feature": 0.10081691067001304,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/CE30E34F9/1781632612.001845",
+            "target": "github:quillworks/worker/pull/452",
+            "rel": "discusses",
+            "final": 0.5351361465828356,
+            "feature": 0.2134801638067261,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C98E64D28/1782083095.002061",
+            "target": "github:quillworks/worker/pull/1040",
+            "rel": "discusses",
+            "final": 0.5566865043002823,
+            "feature": 0.1769747185480301,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C4AEBF24C/1783588626.000766",
+            "target": "github:quillworks/worker/pull/1388",
+            "rel": "discusses",
+            "final": 0.5014797195399641,
+            "feature": 0.31253778176218194,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C4AEBF24C/1783634864.000758",
+            "target": "github:quillworks/worker/pull/1388",
+            "rel": "discusses",
+            "final": 0.6329201785201377,
+            "feature": 0.18284957751377057,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/CE30E34F9/1784581067.000956",
+            "target": "github:quillworks/web/pull/2082",
+            "rel": "discusses",
+            "final": 0.6673022207981784,
+            "feature": 0.4689573755719367,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/CE30E34F9/1784587740.002221",
+            "target": "github:quillworks/worker/pull/1282",
+            "rel": "discusses",
+            "final": 0.5793704199279118,
+            "feature": 0.279841414454238,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C98E64D28/1785041814.001923",
+            "target": "github:quillworks/sdk/pull/2180",
+            "rel": "discusses",
+            "final": 0.5598384495414996,
+            "feature": 0.3624015890681343,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C16E23C08/1785365858.001915",
+            "target": "github:quillworks/sdk/pull/2180",
+            "rel": "discusses",
+            "final": 0.5930304571636124,
+            "feature": 0.11935834819786788,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C16E23C08/1790097621.000797",
+            "target": "github:quillworks/worker/pull/2172",
+            "rel": "discusses",
+            "final": 0.5390075158327835,
+            "feature": 0.19436303435135804,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C98E64D28/1791345312.001872",
+            "target": "github:quillworks/web/pull/3400",
+            "rel": "discusses",
+            "final": 0.5111846458662946,
+            "feature": 0.28799732441519893,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C16E23C08/1791636853.000246",
+            "target": "github:quillworks/worker/pull/3537",
+            "rel": "discusses",
+            "final": 0.5823944076879981,
+            "feature": 0.09285880086816332,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C6CC81A78/1777200184.000702",
+            "target": "github:fernhill-labs/api/pull/3951",
+            "rel": "discusses",
+            "final": 0.5754989657530546,
+            "feature": 0.12152757076535574,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C6CC81A78/1777208464.000704",
+            "target": "github:fernhill-labs/api/pull/3951",
+            "rel": "discusses",
+            "final": 0.6494416830408624,
+            "feature": 0.3389925854552277,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C9B5CF504/1777381204.000769",
+            "target": "github:fernhill-labs/worker/pull/1614",
+            "rel": "discusses",
+            "final": 0.5236497025844037,
+            "feature": 0.25420163783031063,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CE42927CF/1777504919.001202",
+            "target": "github:fernhill-labs/sdk/pull/2819",
+            "rel": "discusses",
+            "final": 0.6004272166488639,
+            "feature": 0.10621992931514836,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C6CC81A78/1782270485.001523",
+            "target": "github:fernhill-labs/worker/pull/388",
+            "rel": "discusses",
+            "final": 0.5308640757821645,
+            "feature": 0.33242562096160405,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C6CC81A78/1782275585.001529",
+            "target": "github:fernhill-labs/worker/pull/388",
+            "rel": "discusses",
+            "final": 0.5452078488275961,
+            "feature": 0.3923449084002395,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C0E4D1C25/1782576338.002248",
+            "target": "github:fernhill-labs/api/pull/1136",
+            "rel": "discusses",
+            "final": 0.6581155127442645,
+            "feature": 0.5526052995386723,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CA58D8947/1782600008.000253",
+            "target": "github:fernhill-labs/sdk/pull/3540",
+            "rel": "discusses",
+            "final": 0.5348316193937147,
+            "feature": 0.3171579804246286,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CE42927CF/1785273925.001047",
+            "target": "github:fernhill-labs/worker/pull/3187",
+            "rel": "discusses",
+            "final": 0.7235180892253371,
+            "feature": 0.43210589661309673,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C0E4D1C25/1786995762.001214",
+            "target": "github:fernhill-labs/sdk/pull/2638",
+            "rel": "discusses",
+            "final": 0.5584550875367947,
+            "feature": 0.10746500822026801,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CA58D8947/1788524014.001610",
+            "target": "github:fernhill-labs/api/pull/2403",
+            "rel": "discusses",
+            "final": 0.5672005437407224,
+            "feature": 0.1451996794299044,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CA58D8947/1789152622.001234",
+            "target": "github:fernhill-labs/api/pull/3393",
+            "rel": "discusses",
+            "final": 0.5287559135285834,
+            "feature": 0.295605902520729,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CA58D8947/1789255194.000733",
+            "target": "github:fernhill-labs/sdk/pull/79",
+            "rel": "discusses",
+            "final": 0.5820588780926528,
+            "feature": 0.26977469161730583,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CE42927CF/1790953354.001156",
+            "target": "github:fernhill-labs/sdk/pull/3182",
+            "rel": "discusses",
+            "final": 0.5774655034741705,
+            "feature": 0.12325788430280281,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CE42927CF/1792362968.000201",
+            "target": "github:fernhill-labs/sdk/pull/2584",
+            "rel": "discusses",
+            "final": 0.5905048929964424,
+            "feature": 0.447109689291227,
+            "stage": "judged"
+          }
+        ]
       },
       "thread→ticket": {
         "suggested": 408,
-        "precision": 1,
-        "ci95": [0.9907, 1],
+        "precision": 0.9142,
+        "ci95": [0.883, 0.9377],
         "unembedded": 0,
         "links": {
           "total": 657,
           "trusted": 0,
           "found": 373,
-          "reached": 396,
+          "endpoints": 389,
           "shortlisted": 560,
           "open": 657,
           "recall": 0.5677,
-          "reach": 0.6027,
+          "endpointRecall": 0.5921,
           "inferredRecall": 0.5677,
           "shortlistRecall": 0.8524
         },
@@ -340,11 +602,11 @@
           "total": 413,
           "trusted": 0,
           "found": 159,
-          "reached": 166,
+          "endpoints": 159,
           "shortlisted": 336,
           "open": 413,
           "recall": 0.385,
-          "reach": 0.4019,
+          "endpointRecall": 0.385,
           "inferredRecall": 0.385,
           "shortlistRecall": 0.8136
         },
@@ -353,49 +615,471 @@
           "abstain": 66,
           "judged:judge-no": 17
         },
+        "trustedOtherRel": {},
         "calibration": {
           "n": 740,
-          "brier": 0.1441,
-          "ece": 0.2882
+          "brier": 0.1326,
+          "ece": 0.1598
         },
-        "wrong": []
+        "wrong": [
+          {
+            "source": "slack:T2276C5D2/CC1E01F0F/1777061818.002188",
+            "target": "linear:INV-741",
+            "rel": "discusses",
+            "final": 0.5225177676192287,
+            "feature": 0.082684048182864,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CEA136C5C/1777486438.000482",
+            "target": "linear:DRD-287",
+            "rel": "discusses",
+            "final": 0.5453247768435647,
+            "feature": 0.4256313408210924,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC1E01F0F/1780701163.000140",
+            "target": "linear:INV-215",
+            "rel": "discusses",
+            "final": 0.6056645648373492,
+            "feature": 0.42691950558745617,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CED1A3075/1783234081.001708",
+            "target": "linear:INV-491",
+            "rel": "discusses",
+            "final": 0.6465202646122172,
+            "feature": 0.40659235456664883,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CED1A3075/1783931706.000435",
+            "target": "linear:INV-401",
+            "rel": "discusses",
+            "final": 0.568832332813191,
+            "feature": 0.36715651266343763,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC1E01F0F/1784236945.001944",
+            "target": "linear:INV-647",
+            "rel": "discusses",
+            "final": 0.573244317247762,
+            "feature": 0.297379145085146,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC393A1C9/1784879007.001363",
+            "target": "linear:IDX-863",
+            "rel": "discusses",
+            "final": 0.5148045324027394,
+            "feature": 0.16573925913516915,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC393A1C9/1785668911.000338",
+            "target": "linear:IDX-865",
+            "rel": "discusses",
+            "final": 0.5300668950119399,
+            "feature": 0.29780200258754186,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC1E01F0F/1785728245.000257",
+            "target": "linear:INV-575",
+            "rel": "discusses",
+            "final": 0.6591217840731252,
+            "feature": 0.49846017283396793,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC1E01F0F/1789598400.001695",
+            "target": "linear:INV-863",
+            "rel": "discusses",
+            "final": 0.6540797198551976,
+            "feature": 0.2612285058172054,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CED1A3075/1789692794.001722",
+            "target": "linear:DRD-67",
+            "rel": "discusses",
+            "final": 0.517589436525201,
+            "feature": 0.2234764765516474,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC1E01F0F/1791131453.000849",
+            "target": "linear:INV-796",
+            "rel": "discusses",
+            "final": 0.6561639570217466,
+            "feature": 0.40957162382263723,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/CCE09E9D3/1778838478.001196",
+            "target": "linear:FND-165",
+            "rel": "discusses",
+            "final": 0.7082040896241768,
+            "feature": 0.23665917575010484,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C16E23C08/1778855286.002100",
+            "target": "linear:PAY-96",
+            "rel": "discusses",
+            "final": 0.5427660873197129,
+            "feature": 0.22397321385739277,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C98E64D28/1778941076.000586",
+            "target": "linear:FND-507",
+            "rel": "discusses",
+            "final": 0.7410853018189303,
+            "feature": 0.5031232246626636,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C16E23C08/1786629927.000458",
+            "target": "linear:PAY-463",
+            "rel": "discusses",
+            "final": 0.518585497036039,
+            "feature": 0.36367876760775647,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C98E64D28/1789364463.000123",
+            "target": "linear:IOS-379",
+            "rel": "discusses",
+            "final": 0.560307890197682,
+            "feature": 0.5301777840977042,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/CE30E34F9/1790234771.000619",
+            "target": "linear:MSG-682",
+            "rel": "discusses",
+            "final": 0.5560536953384906,
+            "feature": 0.30675291679823347,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C16E23C08/1791334421.001257",
+            "target": "linear:PAY-549",
+            "rel": "discusses",
+            "final": 0.7762426822018428,
+            "feature": 0.7113970869568517,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C16E23C08/1791690762.000248",
+            "target": "linear:PAY-568",
+            "rel": "discusses",
+            "final": 0.6047228151758103,
+            "feature": 0.3691352303543143,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C16E23C08/1791731559.000817",
+            "target": "linear:PAY-246",
+            "rel": "discusses",
+            "final": 0.6855391004890508,
+            "feature": 0.5105844433004384,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C4AEBF24C/1792298512.001651",
+            "target": "linear:IOS-317",
+            "rel": "discusses",
+            "final": 0.5909687663361336,
+            "feature": 0.42310857345713476,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CE42927CF/1779093581.000613",
+            "target": "linear:NTF-200",
+            "rel": "discusses",
+            "final": 0.5586609252456158,
+            "feature": 0.22043339604989265,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CE42927CF/1779270490.000607",
+            "target": "linear:NTF-200",
+            "rel": "discusses",
+            "final": 0.6421478640592406,
+            "feature": 0.39741927222624396,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CE42927CF/1779896797.001824",
+            "target": "linear:NTF-636",
+            "rel": "discusses",
+            "final": 0.5936705899598358,
+            "feature": 0.362020669041887,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C0E4D1C25/1780846962.000970",
+            "target": "linear:BIL-164",
+            "rel": "discusses",
+            "final": 0.5758525637680414,
+            "feature": 0.27406678896513403,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C6CC81A78/1782698730.001659",
+            "target": "linear:AUT-841",
+            "rel": "discusses",
+            "final": 0.5792376791065925,
+            "feature": 0.15784568704580232,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CA58D8947/1783818214.001587",
+            "target": "linear:SRC-398",
+            "rel": "discusses",
+            "final": 0.6134677347766545,
+            "feature": 0.2374128034035205,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CE42927CF/1784982787.000992",
+            "target": "linear:NTF-883",
+            "rel": "discusses",
+            "final": 0.738321027592631,
+            "feature": 0.703956327747804,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CA58D8947/1787419194.000263",
+            "target": "linear:SRC-268",
+            "rel": "discusses",
+            "final": 0.5884354315262524,
+            "feature": 0.586869073249711,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C6CC81A78/1787659371.001056",
+            "target": "linear:AUT-321",
+            "rel": "discusses",
+            "final": 0.6950558134471575,
+            "feature": 0.43702815620268776,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C9B5CF504/1789369743.001897",
+            "target": "linear:SRC-36",
+            "rel": "discusses",
+            "final": 0.7334352334889949,
+            "feature": 0.6933723273367969,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CE42927CF/1790430673.002098",
+            "target": "linear:NTF-582",
+            "rel": "discusses",
+            "final": 0.6100662800069447,
+            "feature": 0.2322661101274636,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CA58D8947/1791307661.002267",
+            "target": "linear:BIL-456",
+            "rel": "discusses",
+            "final": 0.5029995154698833,
+            "feature": 0.3252440183064999,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/CE42927CF/1792202409.002302",
+            "target": "linear:NTF-710",
+            "rel": "discusses",
+            "final": 0.7214993461469104,
+            "feature": 0.6265694944391109,
+            "stage": "judged"
+          }
+        ]
       },
       "touches": {
         "suggested": 299,
-        "precision": 1,
-        "ci95": [0.9873, 1],
+        "precision": 0.9431,
+        "ci95": [0.9108, 0.9642],
         "unembedded": 0,
         "links": {
           "total": 1417,
-          "trusted": 234,
-          "found": 516,
-          "reached": 282,
+          "trusted": 0,
+          "found": 282,
+          "endpoints": 491,
           "shortlisted": 282,
-          "open": 1183,
-          "recall": 0.3641,
-          "reach": 0.199,
-          "inferredRecall": 0.2384,
-          "shortlistRecall": 0.2384
+          "open": 1417,
+          "recall": 0.199,
+          "endpointRecall": 0.3465,
+          "inferredRecall": 0.199,
+          "shortlistRecall": 0.199
         },
         "paraphrase": {
           "total": 291,
-          "trusted": 8,
-          "found": 8,
-          "reached": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
           "shortlisted": 0,
-          "open": 283,
-          "recall": 0.0275,
-          "reach": 0,
+          "open": 291,
+          "recall": 0,
+          "endpointRecall": 0,
           "inferredRecall": 0,
           "shortlistRecall": 0
         },
         "lost": {},
+        "trustedOtherRel": {
+          "ships≠touches": 209
+        },
         "calibration": {
           "n": 118,
-          "brier": 0.0171,
-          "ece": 0.0879
+          "brier": 0.1043,
+          "ece": 0.1187
         },
-        "wrong": []
+        "wrong": [
+          {
+            "source": "slack:T2276C5D2/CC393A1C9/1781842318.000710",
+            "target": "linear:IDX-470",
+            "rel": "touches",
+            "final": 0.8544840516038663,
+            "feature": 0.8487889886586331,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CED1A3075/1786009546.002358",
+            "target": "linear:DRD-468",
+            "rel": "touches",
+            "final": 0.717591757694964,
+            "feature": 0.4438264369417009,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/C00DE4CE5/1786048191.001384",
+            "target": "linear:IDN-707",
+            "rel": "touches",
+            "final": 0.8114340104872942,
+            "feature": 0.5416966291045145,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CED1A3075/1786991233.000969",
+            "target": "linear:IDN-701",
+            "rel": "touches",
+            "final": 0.893677804921469,
+            "feature": 0.7464350635297313,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CEA136C5C/1787235066.002301",
+            "target": "linear:DRD-893",
+            "rel": "touches",
+            "final": 0.8087920975189038,
+            "feature": 0.4849850542680361,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CC1E01F0F/1789848535.002211",
+            "target": "linear:INV-223",
+            "rel": "touches",
+            "final": 0.8612205352893809,
+            "feature": 0.8263803204556872,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2276C5D2/CED1A3075/1790431003.000932",
+            "target": "linear:IDN-242",
+            "rel": "touches",
+            "final": 0.7510970126400299,
+            "feature": 0.2750578118504137,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/CE30E34F9/1779663619.002066",
+            "target": "linear:MSG-906",
+            "rel": "touches",
+            "final": 0.6962738746537679,
+            "feature": 0.36865500415947616,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C98E64D28/1779947588.000516",
+            "target": "linear:MSG-286",
+            "rel": "touches",
+            "final": 0.8015257693676078,
+            "feature": 0.66840381955948,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C98E64D28/1785565350.000783",
+            "target": "linear:IOS-805",
+            "rel": "touches",
+            "final": 0.8617946553453876,
+            "feature": 0.827756774658879,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C98E64D28/1788357654.001032",
+            "target": "linear:FND-327",
+            "rel": "touches",
+            "final": 0.9430785595784084,
+            "feature": 0.9195982676377048,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T2078D262/C4AEBF24C/1790979250.000804",
+            "target": "linear:IOS-619",
+            "rel": "touches",
+            "final": 0.6349352657121082,
+            "feature": 0.25155654494255625,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C6CC81A78/1780017947.002129",
+            "target": "linear:AUT-710",
+            "rel": "touches",
+            "final": 0.7637713046051455,
+            "feature": 0.1758263690024319,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C6CC81A78/1784977672.000619",
+            "target": "linear:AUT-522",
+            "rel": "touches",
+            "final": 0.9424802041699016,
+            "feature": 0.8456589269677997,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C9B5CF504/1785064099.001761",
+            "target": "linear:SRC-893",
+            "rel": "touches",
+            "final": 0.785248798963204,
+            "feature": 0.5976820755321657,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C9B5CF504/1785429712.000557",
+            "target": "github:fernhill-labs/worker/pull/2271",
+            "rel": "touches",
+            "final": 0.821925384894446,
+            "feature": 0.5285825444839797,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T4B469A82/C9B5CF504/1791238559.000380",
+            "target": "linear:SRC-113",
+            "rel": "touches",
+            "final": 0.9536028947018756,
+            "feature": 0.8960606200290513,
+            "stage": "judged"
+          }
+        ]
       }
     }
   },
@@ -433,13 +1117,13 @@
         "unembedded": 0,
         "links": {
           "total": 7005,
-          "trusted": 5817,
-          "found": 5817,
-          "reached": 5817,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 5817,
           "shortlisted": 0,
-          "open": 1188,
-          "recall": 0.8304,
-          "reach": 0.8304,
+          "open": 7005,
+          "recall": 0,
+          "endpointRecall": 0.8304,
           "inferredRecall": 0,
           "shortlistRecall": 0
         },
@@ -447,15 +1131,18 @@
           "total": 0,
           "trusted": 0,
           "found": 0,
-          "reached": 0,
+          "endpoints": 0,
           "shortlisted": 0,
           "open": 0,
           "recall": null,
-          "reach": null,
+          "endpointRecall": null,
           "inferredRecall": null,
           "shortlistRecall": null
         },
         "lost": {},
+        "trustedOtherRel": {
+          "child_of≠implements": 5817
+        },
         "calibration": {
           "n": 0,
           "brier": null,
@@ -470,25 +1157,25 @@
         "unembedded": 0,
         "links": {
           "total": 2037,
-          "trusted": 720,
-          "found": 1366,
-          "reached": 1366,
+          "trusted": 0,
+          "found": 646,
+          "endpoints": 1366,
           "shortlisted": 745,
-          "open": 1317,
-          "recall": 0.6706,
-          "reach": 0.6706,
-          "inferredRecall": 0.4905,
-          "shortlistRecall": 0.5657
+          "open": 2037,
+          "recall": 0.3171,
+          "endpointRecall": 0.6706,
+          "inferredRecall": 0.3171,
+          "shortlistRecall": 0.3657
         },
         "paraphrase": {
           "total": 709,
           "trusted": 0,
           "found": 93,
-          "reached": 93,
+          "endpoints": 93,
           "shortlisted": 188,
           "open": 709,
           "recall": 0.1312,
-          "reach": 0.1312,
+          "endpointRecall": 0.1312,
           "inferredRecall": 0.1312,
           "shortlistRecall": 0.2652
         },
@@ -496,6 +1183,10 @@
           "abstain": 55,
           "judged:judge-yes": 37,
           "judged:judge-no": 7
+        },
+        "trustedOtherRel": {
+          "fixes≠implements": 360,
+          "refs≠implements": 360
         },
         "calibration": {
           "n": 1017,
@@ -511,13 +1202,13 @@
         "unembedded": 0,
         "links": {
           "total": 517,
-          "trusted": 313,
-          "found": 313,
-          "reached": 313,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 313,
           "shortlisted": 0,
-          "open": 204,
-          "recall": 0.6054,
-          "reach": 0.6054,
+          "open": 517,
+          "recall": 0,
+          "endpointRecall": 0.6054,
           "inferredRecall": 0,
           "shortlistRecall": 0
         },
@@ -525,15 +1216,18 @@
           "total": 158,
           "trusted": 0,
           "found": 0,
-          "reached": 0,
+          "endpoints": 0,
           "shortlisted": 0,
           "open": 158,
           "recall": 0,
-          "reach": 0,
+          "endpointRecall": 0,
           "inferredRecall": 0,
           "shortlistRecall": 0
         },
         "lost": {},
+        "trustedOtherRel": {
+          "implements≠discusses": 313
+        },
         "calibration": {
           "n": 0,
           "brier": null,
@@ -543,59 +1237,317 @@
       },
       "thread→pr": {
         "suggested": 333,
-        "precision": 1,
-        "ci95": [0.9886, 1],
+        "precision": 0.9039,
+        "ci95": [0.8675, 0.9311],
         "unembedded": 0,
         "links": {
           "total": 611,
           "trusted": 0,
           "found": 301,
-          "reached": 311,
-          "shortlisted": 462,
+          "endpoints": 303,
+          "shortlisted": 447,
           "open": 611,
           "recall": 0.4926,
-          "reach": 0.509,
+          "endpointRecall": 0.4959,
           "inferredRecall": 0.4926,
-          "shortlistRecall": 0.7561
+          "shortlistRecall": 0.7316
         },
         "paraphrase": {
           "total": 139,
           "trusted": 0,
           "found": 2,
-          "reached": 2,
-          "shortlisted": 45,
+          "endpoints": 2,
+          "shortlisted": 30,
           "open": 139,
           "recall": 0.0144,
-          "reach": 0.0144,
+          "endpointRecall": 0.0144,
           "inferredRecall": 0.0144,
-          "shortlistRecall": 0.3237
+          "shortlistRecall": 0.2158
         },
         "lost": {
-          "judged:judge-yes": 32,
-          "abstain": 120,
-          "judged:judge-no": 9
+          "judged:judge-yes": 27,
+          "abstain": 112,
+          "judged:judge-no": 7
         },
+        "trustedOtherRel": {},
         "calibration": {
           "n": 811,
-          "brier": 0.1312,
-          "ece": 0.2633
+          "brier": 0.0914,
+          "ece": 0.1497
         },
-        "wrong": []
+        "wrong": [
+          {
+            "source": "slack:T04C303D9/C2B844B56/1776827238.002014",
+            "target": "github:tidewater-io/pipeline/pull/1380",
+            "rel": "discusses",
+            "final": 0.5610129013527522,
+            "feature": 0.3525008303752031,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/C3B339A03/1778659710.002306",
+            "target": "github:tidewater-io/gateway/pull/2174",
+            "rel": "discusses",
+            "final": 0.5917369350941576,
+            "feature": 0.09955865066730882,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/C2B844B56/1785331541.000094",
+            "target": "github:tidewater-io/infra/pull/2267",
+            "rel": "discusses",
+            "final": 0.5091206656051964,
+            "feature": 0.2742839108294613,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/C2945E703/1791741728.001763",
+            "target": "github:tidewater-io/infra/pull/3544",
+            "rel": "discusses",
+            "final": 0.5200978983007999,
+            "feature": 0.2597167358193106,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/C2B844B56/1792025460.001276",
+            "target": "github:tidewater-io/gateway/pull/301",
+            "rel": "discusses",
+            "final": 0.5926551638993516,
+            "feature": 0.11903188287465066,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/C012849FA/1777584189.002669",
+            "target": "github:saltmarsh-ai/web/pull/1837",
+            "rel": "discusses",
+            "final": 0.5222606174306507,
+            "feature": 0.162861794273807,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/C2B9FA4F3/1779163503.001398",
+            "target": "github:saltmarsh-ai/gateway/pull/393",
+            "rel": "discusses",
+            "final": 0.5590461349848016,
+            "feature": 0.15153128776326674,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/C012849FA/1780026211.002429",
+            "target": "github:saltmarsh-ai/web/pull/36",
+            "rel": "discusses",
+            "final": 0.6693535316722113,
+            "feature": 0.23574260690635043,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/CAC52EB58/1781480846.002468",
+            "target": "github:saltmarsh-ai/dashboard/pull/3507",
+            "rel": "discusses",
+            "final": 0.5166536245354272,
+            "feature": 0.22217848019855058,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/CAC52EB58/1782684812.001471",
+            "target": "github:saltmarsh-ai/dashboard/pull/306",
+            "rel": "discusses",
+            "final": 0.5573396609651241,
+            "feature": 0.21859774087194436,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/CB5709618/1782989709.001879",
+            "target": "github:saltmarsh-ai/pipeline/pull/2938",
+            "rel": "discusses",
+            "final": 0.5268990863877494,
+            "feature": 0.3578475586799385,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/CB5709618/1783587678.002864",
+            "target": "github:saltmarsh-ai/web/pull/781",
+            "rel": "discusses",
+            "final": 0.5825486609421768,
+            "feature": 0.2557623745328531,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/CBC0AE1FB/1784319005.001971",
+            "target": "github:saltmarsh-ai/gateway/pull/373",
+            "rel": "discusses",
+            "final": 0.6038147632160793,
+            "feature": 0.2051432514170168,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/CAC52EB58/1785051981.001059",
+            "target": "github:saltmarsh-ai/pipeline/pull/3392",
+            "rel": "discusses",
+            "final": 0.5137533752581018,
+            "feature": 0.1753502552183711,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/C012849FA/1789975145.001903",
+            "target": "github:saltmarsh-ai/pipeline/pull/225",
+            "rel": "discusses",
+            "final": 0.5956406721018856,
+            "feature": 0.1766854093641745,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/CB5709618/1789988471.001995",
+            "target": "github:saltmarsh-ai/pipeline/pull/2742",
+            "rel": "discusses",
+            "final": 0.6271910550314844,
+            "feature": 0.08048848557900178,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/C012849FA/1790178829.002704",
+            "target": "github:saltmarsh-ai/dashboard/pull/136",
+            "rel": "discusses",
+            "final": 0.6002208515649473,
+            "feature": 0.5031628366420917,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/C72A5C504/1779975560.001304",
+            "target": "github:hollis-vane/gateway/pull/2782",
+            "rel": "discusses",
+            "final": 0.6309766529791505,
+            "feature": 0.10858895687124094,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/C72A5C504/1780026341.001310",
+            "target": "github:hollis-vane/gateway/pull/2782",
+            "rel": "discusses",
+            "final": 0.7765870580473077,
+            "feature": 0.19780874428375783,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/CBB3D3B77/1782317454.002718",
+            "target": "github:hollis-vane/api/pull/3504",
+            "rel": "discusses",
+            "final": 0.5559359314114907,
+            "feature": 0.33107852391742565,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/C72A5C504/1786913023.002352",
+            "target": "github:hollis-vane/gateway/pull/945",
+            "rel": "discusses",
+            "final": 0.6391717291496457,
+            "feature": 0.2368381959194258,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/CE5898018/1790404107.000609",
+            "target": "github:hollis-vane/gateway/pull/2724",
+            "rel": "discusses",
+            "final": 0.5283293169985651,
+            "feature": 0.08628902960318807,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/C72A5C504/1791793629.002066",
+            "target": "github:hollis-vane/worker/pull/1554",
+            "rel": "discusses",
+            "final": 0.5475462222552748,
+            "feature": 0.35135236411762216,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/C72A5C504/1792034283.001720",
+            "target": "github:hollis-vane/dashboard/pull/560",
+            "rel": "discusses",
+            "final": 0.6634078434436612,
+            "feature": 0.19869042896218914,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/CF5BFFA8E/1777647182.001459",
+            "target": "github:ostrava-systems/infra/pull/3792",
+            "rel": "discusses",
+            "final": 0.505487457962157,
+            "feature": 0.08329130340187668,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/C397A3637/1785423609.002463",
+            "target": "github:ostrava-systems/api/pull/1151",
+            "rel": "discusses",
+            "final": 0.5991768987626249,
+            "feature": 0.2667418311108174,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/C397A3637/1785713302.001135",
+            "target": "github:ostrava-systems/infra/pull/1624",
+            "rel": "discusses",
+            "final": 0.5396193387227656,
+            "feature": 0.10671666783477277,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/C1E6731CF/1780539103.001278",
+            "target": "github:pinecone-works/platform/pull/3113",
+            "rel": "discusses",
+            "final": 0.5129421978945298,
+            "feature": 0.37391011974297717,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/C1C6BCD1E/1785670413.002573",
+            "target": "github:pinecone-works/pipeline/pull/1475",
+            "rel": "discusses",
+            "final": 0.5321785383808442,
+            "feature": 0.23286112991266483,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/C47010133/1786163748.002201",
+            "target": "github:pinecone-works/platform/pull/3938",
+            "rel": "discusses",
+            "final": 0.6063268909788789,
+            "feature": 0.34241496324545795,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/C1E6731CF/1787478157.000571",
+            "target": "github:pinecone-works/pipeline/pull/3715",
+            "rel": "discusses",
+            "final": 0.533712313365435,
+            "feature": 0.3152127842988701,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/CA531ABA5/1790314379.001960",
+            "target": "github:pinecone-works/web/pull/1843",
+            "rel": "discusses",
+            "final": 0.5039757963763921,
+            "feature": 0.08237249225380425,
+            "stage": "judged"
+          }
+        ]
       },
       "thread→ticket": {
         "suggested": 666,
-        "precision": 1,
-        "ci95": [0.9943, 1],
+        "precision": 0.9429,
+        "ci95": [0.9227, 0.9582],
         "unembedded": 0,
         "links": {
           "total": 1288,
           "trusted": 0,
           "found": 628,
-          "reached": 687,
+          "endpoints": 680,
           "shortlisted": 1042,
           "open": 1288,
           "recall": 0.4876,
-          "reach": 0.5334,
+          "endpointRecall": 0.528,
           "inferredRecall": 0.4876,
           "shortlistRecall": 0.809
         },
@@ -603,11 +1555,11 @@
           "total": 815,
           "trusted": 0,
           "found": 241,
-          "reached": 248,
+          "endpoints": 241,
           "shortlisted": 635,
           "open": 815,
           "recall": 0.2957,
-          "reach": 0.3043,
+          "endpointRecall": 0.2957,
           "inferredRecall": 0.2957,
           "shortlistRecall": 0.7791
         },
@@ -616,49 +1568,791 @@
           "judged:judge-yes": 191,
           "judged:judge-no": 43
         },
+        "trustedOtherRel": {},
         "calibration": {
           "n": 1329,
-          "brier": 0.1642,
-          "ece": 0.3028
+          "brier": 0.1393,
+          "ece": 0.1711
         },
-        "wrong": []
+        "wrong": [
+          {
+            "source": "slack:T04C303D9/C85853C11/1777489854.002363",
+            "target": "linear:CNV-12",
+            "rel": "discusses",
+            "final": 0.5751649951675011,
+            "feature": 0.21499984552412674,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/C85853C11/1777793473.002779",
+            "target": "linear:CNV-62",
+            "rel": "discusses",
+            "final": 0.5274321640051058,
+            "feature": 0.38024530759381936,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/C85853C11/1779158587.001347",
+            "target": "linear:CNV-144",
+            "rel": "discusses",
+            "final": 0.5445589566098493,
+            "feature": 0.43496568193695917,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/C85853C11/1779875408.002600",
+            "target": "linear:CNV-551",
+            "rel": "discusses",
+            "final": 0.6728674637862171,
+            "feature": 0.5440603152020042,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/C2945E703/1781508700.001775",
+            "target": "linear:ACL-57",
+            "rel": "discusses",
+            "final": 0.5122901115082901,
+            "feature": 0.1949742464237711,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/CFDAAE3B0/1785682963.002408",
+            "target": "linear:CNV-908",
+            "rel": "discusses",
+            "final": 0.5971241384504563,
+            "feature": 0.2135349110681338,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/C3B339A03/1786670289.002912",
+            "target": "linear:API-646",
+            "rel": "discusses",
+            "final": 0.595637519261348,
+            "feature": 0.3076804060412662,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/CFDAAE3B0/1790478194.001744",
+            "target": "linear:BI-69",
+            "rel": "discusses",
+            "final": 0.5963878113723211,
+            "feature": 0.195234228013665,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/C85853C11/1791235738.000657",
+            "target": "linear:CNV-626",
+            "rel": "discusses",
+            "final": 0.546209925247238,
+            "feature": 0.34889833625682626,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/C85853C11/1794166932.002864",
+            "target": "linear:CNV-323",
+            "rel": "discusses",
+            "final": 0.6028339148883359,
+            "feature": 0.48480226306004853,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/C012849FA/1777729475.002339",
+            "target": "linear:CNVZ-215",
+            "rel": "discusses",
+            "final": 0.5431819517646578,
+            "feature": 0.2121674556368515,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/C012849FA/1779748883.001608",
+            "target": "linear:CNVZ-899",
+            "rel": "discusses",
+            "final": 0.5560850734219659,
+            "feature": 0.4470202449218562,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/CB5709618/1779984902.000861",
+            "target": "linear:ACLZ-878",
+            "rel": "discusses",
+            "final": 0.7404801903835065,
+            "feature": 0.6079500841415447,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/C012849FA/1781932383.002690",
+            "target": "linear:CNVZ-678",
+            "rel": "discusses",
+            "final": 0.5946593001142327,
+            "feature": 0.33548308446119096,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/CAC52EB58/1783875374.002238",
+            "target": "linear:ACTZ-584",
+            "rel": "discusses",
+            "final": 0.6355329651118895,
+            "feature": 0.3837712533384278,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/CAC52EB58/1784753017.001325",
+            "target": "linear:ACTZ-806",
+            "rel": "discusses",
+            "final": 0.6462178981185099,
+            "feature": 0.5523792543723853,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/C012849FA/1785728249.000176",
+            "target": "linear:CNVZ-853",
+            "rel": "discusses",
+            "final": 0.5466580310749396,
+            "feature": 0.2543288097195129,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/CB5709618/1788396045.000522",
+            "target": "linear:ACLZ-578",
+            "rel": "discusses",
+            "final": 0.6244825071837342,
+            "feature": 0.21477178370555022,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/C72A5C504/1779676657.001518",
+            "target": "linear:PRMZ-239",
+            "rel": "discusses",
+            "final": 0.7175836372048107,
+            "feature": 0.4438066547139485,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/CE5898018/1781087741.000327",
+            "target": "linear:RPTZ-450",
+            "rel": "discusses",
+            "final": 0.5178704495319535,
+            "feature": 0.29909773593234407,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/CBB3D3B77/1782271974.002709",
+            "target": "linear:PIPZ-225",
+            "rel": "discusses",
+            "final": 0.5111461774440513,
+            "feature": 0.24617324993436127,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/CCCFBB959/1782323251.000682",
+            "target": "linear:INBZ-585",
+            "rel": "discusses",
+            "final": 0.7130086821490832,
+            "feature": 0.6844103155809406,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/CCCFBB959/1787436148.002092",
+            "target": "linear:INBZ-214",
+            "rel": "discusses",
+            "final": 0.767747248538142,
+            "feature": 0.5193987011355846,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/CEA5276A0/1789383934.000113",
+            "target": "linear:INFZ-909",
+            "rel": "discusses",
+            "final": 0.5110308732158049,
+            "feature": 0.49202992395697404,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/C64366E0E/1791568221.001916",
+            "target": "linear:RPTZ-416",
+            "rel": "discusses",
+            "final": 0.5793515539833919,
+            "feature": 0.4123161995765253,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/CE5898018/1792349866.002657",
+            "target": "linear:INBZ-755",
+            "rel": "discusses",
+            "final": 0.6717638553107573,
+            "feature": 0.49558435608089957,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/C8F1264A9/1779014465.000808",
+            "target": "linear:ONB-421",
+            "rel": "discusses",
+            "final": 0.6539988796615915,
+            "feature": 0.5565960867078134,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/C0862CEC2/1781752751.001723",
+            "target": "linear:INB-649",
+            "rel": "discusses",
+            "final": 0.6006343608313374,
+            "feature": 0.3166068989699317,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/C8BAA7DF0/1784363082.000134",
+            "target": "linear:RPT-646",
+            "rel": "discusses",
+            "final": 0.5839707087231694,
+            "feature": 0.3300179111911077,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/C8BAA7DF0/1788829571.001479",
+            "target": "linear:RPT-660",
+            "rel": "discusses",
+            "final": 0.7090751901755634,
+            "feature": 0.5488848840277393,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/C8F1264A9/1789596783.002125",
+            "target": "linear:ONB-11",
+            "rel": "discusses",
+            "final": 0.5315553429910503,
+            "feature": 0.22036015740628573,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/C8F1264A9/1789983885.001102",
+            "target": "linear:ONB-483",
+            "rel": "discusses",
+            "final": 0.5863099730666154,
+            "feature": 0.3616515586003405,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/C8BAA7DF0/1790095390.000873",
+            "target": "linear:RPT-507",
+            "rel": "discusses",
+            "final": 0.6238928422694706,
+            "feature": 0.25378391545176016,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/C47010133/1776784345.000779",
+            "target": "linear:PLT-906",
+            "rel": "discusses",
+            "final": 0.6169399554915773,
+            "feature": 0.6138706158447703,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/C1C6BCD1E/1777477284.001166",
+            "target": "linear:WEL-578",
+            "rel": "discusses",
+            "final": 0.57124874855901,
+            "feature": 0.3592124796991321,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/C1C6BCD1E/1783146082.000088",
+            "target": "linear:WEL-705",
+            "rel": "discusses",
+            "final": 0.6542459270732025,
+            "feature": 0.18602869434779587,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/CA531ABA5/1786232263.000626",
+            "target": "linear:VID-507",
+            "rel": "discusses",
+            "final": 0.7684384583789663,
+            "feature": 0.600272208992173,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/C1C6BCD1E/1786799389.002594",
+            "target": "linear:WEL-631",
+            "rel": "discusses",
+            "final": 0.552125318620497,
+            "feature": 0.3480900133731835,
+            "stage": "judged"
+          }
+        ]
       },
       "touches": {
         "suggested": 547,
-        "precision": 1,
-        "ci95": [0.993, 1],
+        "precision": 0.9013,
+        "ci95": [0.8734, 0.9235],
         "unembedded": 0,
         "links": {
           "total": 2838,
-          "trusted": 463,
-          "found": 956,
-          "reached": 493,
+          "trusted": 0,
+          "found": 493,
+          "endpoints": 913,
           "shortlisted": 493,
-          "open": 2375,
-          "recall": 0.3369,
-          "reach": 0.1737,
-          "inferredRecall": 0.2076,
-          "shortlistRecall": 0.2076
+          "open": 2838,
+          "recall": 0.1737,
+          "endpointRecall": 0.3217,
+          "inferredRecall": 0.1737,
+          "shortlistRecall": 0.1737
         },
         "paraphrase": {
           "total": 536,
-          "trusted": 12,
-          "found": 12,
-          "reached": 0,
+          "trusted": 0,
+          "found": 0,
+          "endpoints": 0,
           "shortlisted": 0,
-          "open": 524,
-          "recall": 0.0224,
-          "reach": 0,
+          "open": 536,
+          "recall": 0,
+          "endpointRecall": 0,
           "inferredRecall": 0,
           "shortlistRecall": 0
         },
         "lost": {},
+        "trustedOtherRel": {
+          "ships≠touches": 420
+        },
         "calibration": {
           "n": 247,
-          "brier": 0.0277,
-          "ece": 0.1058
+          "brier": 0.1522,
+          "ece": 0.1737
         },
-        "wrong": []
+        "wrong": [
+          {
+            "source": "slack:T04C303D9/C2B844B56/1777260240.002071",
+            "target": "github:tidewater-io/gateway/pull/3964",
+            "rel": "touches",
+            "final": 0.686287590575037,
+            "feature": 0.23399389361298895,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/CDA5C12F2/1782396776.001981",
+            "target": "linear:BI-871",
+            "rel": "touches",
+            "final": 0.89686687494832,
+            "feature": 0.7992052637814838,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/C2B844B56/1783271114.002575",
+            "target": "linear:IMG-76",
+            "rel": "touches",
+            "final": 0.6866983229410386,
+            "feature": 0.08928770383977899,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/CFDAAE3B0/1784688853.000650",
+            "target": "linear:ACL-300",
+            "rel": "touches",
+            "final": 0.6271829852617059,
+            "feature": 0.31540093316740136,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/CDA5C12F2/1785211244.000963",
+            "target": "linear:BI-488",
+            "rel": "touches",
+            "final": 0.516156383463226,
+            "feature": 0.1781500012046001,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/CFDAAE3B0/1785564251.001101",
+            "target": "linear:ACL-702",
+            "rel": "touches",
+            "final": 0.9246046263374588,
+            "feature": 0.887833676117672,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/C2945E703/1787329316.000414",
+            "target": "linear:ACL-270",
+            "rel": "touches",
+            "final": 0.918600847492464,
+            "feature": 0.7975214823435489,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/CFDAAE3B0/1788200278.001441",
+            "target": "linear:BI-740",
+            "rel": "touches",
+            "final": 0.790230087392077,
+            "feature": 0.6593043235609982,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/CFDAAE3B0/1789048702.000564",
+            "target": "linear:BI-296",
+            "rel": "touches",
+            "final": 0.7831506410552083,
+            "feature": 0.5917053578399603,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/C3B339A03/1790577858.001691",
+            "target": "linear:API-330",
+            "rel": "touches",
+            "final": 0.8339213101844889,
+            "feature": 0.8701662223058927,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T04C303D9/CFDAAE3B0/1790607184.000408",
+            "target": "linear:BI-255",
+            "rel": "touches",
+            "final": 0.9146712170446188,
+            "feature": 0.8272200411646762,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/C6162DAD0/1777038221.002824",
+            "target": "linear:APIZ-468",
+            "rel": "touches",
+            "final": 0.9237272151416844,
+            "feature": 0.8853158104249402,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/CAC52EB58/1783169904.000954",
+            "target": "linear:ACTZ-62",
+            "rel": "touches",
+            "final": 0.8368252422624913,
+            "feature": 0.5228673279462,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/C012849FA/1784084644.002775",
+            "target": "linear:CNVZ-211",
+            "rel": "touches",
+            "final": 0.9146487742067356,
+            "feature": 0.8799540750604989,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/C012849FA/1785046613.001340",
+            "target": "linear:CNVZ-174",
+            "rel": "touches",
+            "final": 0.7030235086694968,
+            "feature": 0.5163058715101376,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/CAC52EB58/1785860406.002798",
+            "target": "linear:ACTZ-795",
+            "rel": "touches",
+            "final": 0.8153216989231049,
+            "feature": 0.44815721195341357,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/C6162DAD0/1786847473.001167",
+            "target": "linear:APIZ-608",
+            "rel": "touches",
+            "final": 0.536350056602521,
+            "feature": 0.2506816809679523,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/CB5709618/1787137731.002849",
+            "target": "github:saltmarsh-ai/gateway/pull/2792",
+            "rel": "touches",
+            "final": 0.8405051256215065,
+            "feature": 0.5937630082202594,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD716EE05/CB5709618/1790418454.001964",
+            "target": "linear:ACLZ-850",
+            "rel": "touches",
+            "final": 0.8836189841125819,
+            "feature": 0.8649572254659287,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/C64366E0E/1777039655.000387",
+            "target": "linear:RPTZ-806",
+            "rel": "touches",
+            "final": 0.9420586891543714,
+            "feature": 0.7275354213608768,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/C72A5C504/1778488820.000436",
+            "target": "linear:PRMZ-609",
+            "rel": "touches",
+            "final": 0.7224689261263911,
+            "feature": 0.4295367208748319,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/CEA5276A0/1782116409.000732",
+            "target": "linear:INFZ-71",
+            "rel": "touches",
+            "final": 0.56587223594518,
+            "feature": 0.4213487780138444,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/CCCFBB959/1783551018.001549",
+            "target": "linear:INBZ-158",
+            "rel": "touches",
+            "final": 0.9321450979455964,
+            "feature": 0.8871725544658965,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/CE5898018/1786215636.000264",
+            "target": "linear:INFZ-246",
+            "rel": "touches",
+            "final": 0.6903092777938717,
+            "feature": 0.20729507592725352,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/C72A5C504/1787851420.001896",
+            "target": "linear:PRMZ-481",
+            "rel": "touches",
+            "final": 0.9280170682698802,
+            "feature": 0.8371458777602782,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/C64366E0E/1788414882.002140",
+            "target": "linear:RPTZ-799",
+            "rel": "touches",
+            "final": 0.9014132801380299,
+            "feature": 0.7769535851471626,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/CE5898018/1788756740.000676",
+            "target": "linear:RPTZ-606",
+            "rel": "touches",
+            "final": 0.8963312330782628,
+            "feature": 0.7973444944214315,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/CE5898018/1789494064.001356",
+            "target": "linear:INFZ-254",
+            "rel": "touches",
+            "final": 0.811996212220437,
+            "feature": 0.7522739703241046,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/C72A5C504/1790363594.001761",
+            "target": "linear:PRMZ-511",
+            "rel": "touches",
+            "final": 0.919163093977585,
+            "feature": 0.7999466926401918,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TD060EE31/CCCFBB959/1791966971.002302",
+            "target": "linear:INBZ-761",
+            "rel": "touches",
+            "final": 0.7159697405254527,
+            "feature": 0.6549349669344812,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/C397A3637/1778377069.001069",
+            "target": "linear:INF-191",
+            "rel": "touches",
+            "final": 0.6585315250725543,
+            "feature": 0.1637036967551358,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/C0862CEC2/1778955762.001790",
+            "target": "linear:INB-297",
+            "rel": "touches",
+            "final": 0.9433859901988272,
+            "feature": 0.9433859901988272,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:T97B1CD03/C397A3637/1779549490.001047",
+            "target": "linear:INF-153",
+            "rel": "touches",
+            "final": 0.5035039884515471,
+            "feature": 0.28568601911612124,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/C8BAA7DF0/1779604753.002193",
+            "target": "linear:RPT-381",
+            "rel": "touches",
+            "final": 0.9624578060287964,
+            "feature": 0.9624578060287964,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:T97B1CD03/C8BAA7DF0/1780068255.002551",
+            "target": "linear:RPT-414",
+            "rel": "touches",
+            "final": 0.8473935435545039,
+            "feature": 0.6630844986475598,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/C8F1264A9/1783088188.002145",
+            "target": "linear:ONB-40",
+            "rel": "touches",
+            "final": 0.9140097647374816,
+            "feature": 0.8782198620940967,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/C553124FD/1785073269.001292",
+            "target": "linear:PIP-546",
+            "rel": "touches",
+            "final": 0.8386818728195005,
+            "feature": 0.6330609359166398,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/CF5BFFA8E/1785531704.000097",
+            "target": "linear:ONB-352",
+            "rel": "touches",
+            "final": 0.934270912525117,
+            "feature": 0.934270912525117,
+            "stage": "accept"
+          },
+          {
+            "source": "slack:T97B1CD03/CF5BFFA8E/1786250365.002531",
+            "target": "linear:PIP-32",
+            "rel": "touches",
+            "final": 0.556548752276849,
+            "feature": 0.2697923473051744,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/CF5BFFA8E/1787285609.002210",
+            "target": "linear:RPT-521",
+            "rel": "touches",
+            "final": 0.7312894639659353,
+            "feature": 0.7117168492400546,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/C8BAA7DF0/1788080912.002546",
+            "target": "linear:RPT-14",
+            "rel": "touches",
+            "final": 0.8133433350795963,
+            "feature": 0.49983146218002733,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/C8F1264A9/1790635929.001361",
+            "target": "linear:ONB-34",
+            "rel": "touches",
+            "final": 0.9037244108861073,
+            "feature": 0.7315538758474636,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/C0862CEC2/1791809861.000487",
+            "target": "linear:INB-655",
+            "rel": "touches",
+            "final": 0.876332096187212,
+            "feature": 0.7907746855968695,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:T97B1CD03/CF5BFFA8E/1791983973.002241",
+            "target": "linear:ONB-822",
+            "rel": "touches",
+            "final": 0.8017647240699005,
+            "feature": 0.46264032305969477,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/CBF7C3B32/1777423241.000581",
+            "target": "linear:DAT-454",
+            "rel": "touches",
+            "final": 0.7013937690699743,
+            "feature": 0.3530298541387965,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/CF43B1123/1778592205.002301",
+            "target": "linear:DAT-413",
+            "rel": "touches",
+            "final": 0.6116368131163553,
+            "feature": 0.13668036675509504,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/C1C6BCD1E/1778716243.000737",
+            "target": "linear:WEL-189",
+            "rel": "touches",
+            "final": 0.591615780818617,
+            "feature": 0.15432829434182938,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/C1C6BCD1E/1779330533.000702",
+            "target": "linear:WEL-165",
+            "rel": "touches",
+            "final": 0.8997195440846631,
+            "feature": 0.6216139468245739,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/CA531ABA5/1780239887.000871",
+            "target": "linear:VID-673",
+            "rel": "touches",
+            "final": 0.8909224627664238,
+            "feature": 0.6735527962989518,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/C1E6731CF/1786060369.002172",
+            "target": "linear:WHK-698",
+            "rel": "touches",
+            "final": 0.7276991552619124,
+            "feature": 0.5375965164930196,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/CA531ABA5/1787557097.000713",
+            "target": "linear:VID-26",
+            "rel": "touches",
+            "final": 0.5763806047287046,
+            "feature": 0.6308401891897704,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/C1C6BCD1E/1788374996.001486",
+            "target": "linear:WEL-409",
+            "rel": "touches",
+            "final": 0.8864085435546424,
+            "feature": 0.7953700095612737,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/CBF7C3B32/1788489564.000955",
+            "target": "linear:DAT-701",
+            "rel": "touches",
+            "final": 0.6807970983957708,
+            "feature": 0.48231923887279493,
+            "stage": "judged"
+          },
+          {
+            "source": "slack:TFEBCD384/CA531ABA5/1790150752.000061",
+            "target": "linear:VID-402",
+            "rel": "touches",
+            "final": 0.9671496951185923,
+            "feature": 0.9671496951185923,
+            "stage": "accept"
+          }
+        ]
       }
     }
   }

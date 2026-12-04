@@ -28,7 +28,7 @@ const isCorrect = (truth: Truth, from: string, to: string, cls: string) =>
   truth.sameShared(from, to) ||
   (cls !== "bridge" && truth.touches(from, to));
 
-export const clustersOver = (edges: Iterable<Edge>) => {
+const clustersOver = (edges: Iterable<Edge>) => {
   const clusters = new Clusters();
   for (const edge of edges) {
     clusters.add(edge);
@@ -198,7 +198,7 @@ export const evaluate = (
       threshold: t,
       suggestions: kept.length,
       precision: ratio(
-        kept.filter((d) => truth.sameItem(d.source, d.target)).length,
+        kept.filter((d) => truth.edge(d.source, d.rel, d.target)).length,
         kept.length
       ),
       linkRecall: ratio(found, links.length),
@@ -240,13 +240,13 @@ export const evaluate = (
       pairs: calibration(
         conclusive.map((d) => ({
           p: d.final,
-          label: truth.sameItem(d.source, d.target),
+          label: truth.edge(d.source, d.rel, d.target),
         }))
       ),
       best: calibration(
         best.map((d) => ({
           p: d.final,
-          label: truth.sameItem(d.source, d.target),
+          label: truth.edge(d.source, d.rel, d.target),
         }))
       ),
     },

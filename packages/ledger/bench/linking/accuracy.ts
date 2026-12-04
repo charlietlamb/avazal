@@ -221,7 +221,7 @@ console.table(
     n: c.suggested,
     precision: c.precision,
     recall: c.links.recall,
-    reach: c.links.reach,
+    endpoints: c.links.endpointRecall,
     shortlist: c.links.shortlistRecall,
     paraRecall: c.paraphrase.recall,
     paraShortlist: c.paraphrase.shortlistRecall,

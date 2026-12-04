@@ -1,14 +1,24 @@
 import type { LinkInput } from "../../src/links/link-input";
+import { threadRootOf } from "../../src/links/structural";
+import { subjectKind } from "../../src/links/subject-kind";
 import type { HardActorTruth, HardShared } from "../fixtures/linking/hard-set";
-import type { CorpusItem, CorpusLink, CorpusSplit } from "./corpus";
+import type { CorpusItem, CorpusLink, CorpusRel, CorpusSplit } from "./corpus";
 
 export type Split = CorpusSplit;
 
+interface LabelledLink extends CorpusLink {
+  readonly cls: string;
+  readonly fromSubject: string;
+  readonly rel: CorpusRel;
+  readonly source: string;
+}
+
 export interface Truth {
   readonly actors: ReadonlyMap<string, HardActorTruth>;
+  readonly edge: (source: string, rel: string, target: string) => boolean;
   readonly items: ReadonlyMap<string, CorpusItem>;
   readonly itemsOf: (subject: string) => ReadonlySet<string>;
-  readonly links: readonly (CorpusLink & { readonly fromSubject: string })[];
+  readonly links: readonly LabelledLink[];
   readonly sameItem: (a: string, b: string) => boolean;
   readonly sameShared: (a: string, b: string) => boolean;
   readonly shared: ReadonlyMap<string, HardShared>;
@@ -17,6 +27,40 @@ export interface Truth {
 }
 
 const none: ReadonlySet<string> = new Set();
+
+const kindName = (subject: string) => {
+  const kind = subjectKind(subject);
+  return kind === "message" ? "thread" : kind;
+};
+
+const impliedRel = (cls: string): CorpusRel => {
+  if (cls === "touches") {
+    return "touches";
+  }
+  return cls.startsWith("thread→") ? "discusses" : "implements";
+};
+
+export const edgeKey = (source: string, rel: string, target: string) =>
+  `${source}\n${rel}\n${target}`;
+
+const labelled = (
+  link: CorpusLink,
+  byKey: ReadonlyMap<string, LinkInput>
+): LabelledLink => {
+  const input = byKey.get(link.from);
+  const source = input ? threadRootOf(input) : link.from;
+  const cls =
+    link.rel === "touches"
+      ? "touches"
+      : `${kindName(source)}→${kindName(link.to)}`;
+  return {
+    ...link,
+    cls,
+    fromSubject: input?.subject ?? link.from,
+    rel: link.rel && link.rel !== "refs" ? link.rel : impliedRel(cls),
+    source,
+  };
+};
 
 export const truthOf = (
   set: {
@@ -47,15 +91,17 @@ export const truthOf = (
       }
     }
   }
+  const links = set.links.map((link) => labelled(link, byKey));
+  const gold = new Set(
+    links.map((link) => edgeKey(link.source, link.rel, link.to))
+  );
   return {
     shared,
     items,
     itemsOf,
     actors: new Map(set.actors.map((actor) => [actor.actor, actor])),
-    links: set.links.map((link) => ({
-      ...link,
-      fromSubject: byKey.get(link.from)?.subject ?? link.from,
-    })),
+    links,
+    edge: (source, rel, target) => gold.has(edgeKey(source, rel, target)),
     sameItem: (a, b) => {
       const right = itemsOf(b);
       return [...itemsOf(a)].some((item) => right.has(item));

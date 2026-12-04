@@ -1,16 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { type ClassDecision, type ClassRun, classReport } from "./classes";
-import type { Truth } from "./truth";
+import { truthOf } from "./truth";
 
 const thread = "slack:T1/C1/1700000000.000001";
 const pr1 = "github:acme/api/pull/1";
 const pr2 = "github:acme/api/pull/2";
 
-const truth: Truth = {
-  actors: new Map(),
-  items: new Map([
-    [
-      "w1",
+const truth = truthOf(
+  {
+    actors: [],
+    workItems: [
       {
         id: "w1",
         orgId: "org",
@@ -21,29 +20,26 @@ const truth: Truth = {
         subjects: [thread, pr1, pr2],
       },
     ],
-  ]),
-  itemsOf: () => new Set(["w1"]),
-  links: [
-    {
-      from: thread,
-      fromSubject: thread,
-      to: pr1,
-      rel: "discusses",
-      evidence: "url",
-      workItem: "w1",
-    },
-  ],
-  sameItem: () => true,
-  sameShared: () => false,
-  shared: new Map(),
-  splitOf: () => "test",
-  touches: () => false,
-};
+    links: [
+      {
+        from: thread,
+        to: pr1,
+        rel: "discusses",
+        evidence: "url",
+        workItem: "w1",
+      },
+    ],
+  },
+  new Map()
+);
 
-const pick = (target: string): ClassDecision => ({
+const pick = (
+  target: string,
+  rel: ClassDecision["rel"] = "discusses"
+): ClassDecision => ({
   source: thread,
   target,
-  rel: "discusses",
+  rel,
   sourceKind: "thread",
   kind: "pr",
   chosen: true,
@@ -63,7 +59,6 @@ describe("exact-edge scoring", () => {
     const c = report({ decisions: [pick(pr2)] });
     expect(c?.links.recall).toBe(0);
     expect(c?.precision).toBe(0);
-    expect(c?.sameWorkPrecision).toBe(1);
     expect(c?.keyPoints.map((point) => point.ok)).toEqual([false]);
   });
 
@@ -77,6 +72,12 @@ describe("exact-edge scoring", () => {
     });
     expect(c?.links.recall).toBe(0);
     expect(c?.links.endpointRecall).toBe(0);
+  });
+
+  test("the right pair with another relation is not a hit", () => {
+    const c = report({ decisions: [pick(pr1, "touches")] });
+    expect(c?.links.recall).toBe(0);
+    expect(c?.links.endpointRecall).toBe(1);
   });
 
   test("the labelled edge is a hit", () => {

@@ -2,17 +2,19 @@
 
 How far the linker's guessed links can be pushed toward auto-accept, measured end to end with real Jev on data the linker's rules did not author. This builds on the linker spike ([linking.md](linking.md), #1221 at `e29036f`) and reports against the auto-accept gate in [plan.md](plan.md) §5.3 and §17 T3: a relation class auto-accepts only when the one-sided lower 95% bound of its precision is ≥ 0.97 over ≥ 200 held-out links above its bar.
 
-**How the evidence was produced.** The configuration was iterated on the original synthetic corpus, and the adopt or revert decisions in the [attempt ledger](#attempt-ledger), and the choice of score for `touches`, were made while looking at that corpus's *test* split as well as dev. Those test numbers are therefore exploratory, not held out. To get a clean verdict, a fresh **confirm** split was generated afterwards (new organizations, domain vocabularies and Slack/work templates, checked disjoint from both existing splits by `confirm.test.ts`), the configuration and every bar were frozen from dev alone in `bench/linking/results/frozen-confirm.json` (commit `238beb6`), and the gate was run once on the confirm split. Only the [confirmatory gate](#confirmatory-gate) is gate evidence. Every number is **measured** by a command in [Reproduce](#reproduce) unless marked *inferred*.
+**How the evidence was produced.** The configuration was iterated on the original synthetic corpus, and the adopt or revert decisions in the [attempt ledger](#attempt-ledger), and the choice of score for `touches`, were made while looking at that corpus's *test* split as well as dev. Those test numbers are therefore exploratory, not held out. To get a clean verdict, a fresh **confirm** split was generated afterwards (new organizations, domain vocabularies and Slack/work templates, checked disjoint from both existing splits by `confirm.test.ts`), the configuration and every bar were frozen from dev alone in `bench/linking/results/frozen-confirm.json` (commit `238beb6`), and the confirm split was then judged by Jev. Only the [confirmatory gate](#confirmatory-gate) is gate evidence. Every number is **measured** by a command in [Reproduce](#reproduce) unless marked *inferred*.
+
+**Scoring.** A prediction is correct only when its exact directed (source, relation, target) edge is a labelled link. A different PR or ticket in the same work item, the right pair with another relation, and a reverse edge all count as wrong, for precision, recall, the gates, calibration labels and two-key points alike. There is one scorer (`truth.edge` in `bench/linking/truth.ts`); the earlier same-work-item credit is removed, and `classes.test.ts` holds the audit's two counter-examples as regression tests. Corpus links without a relation take the class's relation (`discusses` from a thread, `implements` otherwise). Every figure below was re-scored from the Jev cache with no new calls; see [Scorer correction](#scorer-correction) for the old and new numbers.
 
 ## Result
 
-1. **On the fresh confirm split, the frozen two-key rule passes for PR→ticket, thread→PR and `touches`, and fails for thread→ticket.** PR→ticket 419/419 (lower bound 0.993), thread→PR 404/407 (0.981), `touches` 829/832 (0.991), thread→ticket 888/919 (0.955). The three passes still clear 0.97 with a Bonferroni correction over all eight confirm tests (four classes, two scores): 0.988, 0.974 and 0.987.
-2. **Recall rose substantially over the spike.** On the confirm split the best configuration finds 82–85% of exact (source, relation, target) edges per `implements`/`discusses` class and 79% of `touches` edges. On the exploratory synthetic test split the spike's baseline found 34–67%.
-3. **Three changes did it:** semantic retrieval (a local embedder) fixes the shortlist, deploy-manifest candidates find what a deploy touched, and judge-first routing stops the lexical scorer from discarding what it can't see.
-4. **The adversarial hard set and real history disagree with synthetic.** Under the same frozen rule the hard set gives PR→ticket 27/28 and thread→ticket 55/69 (two-key); thread→PR is 123/123 and `touches` 62/62, both under 200. On Avazal's own GitHub history thread→PR is 46% precise against labels that measure "related", not "same work". No class has shown the gate on real data.
-5. **Verdict. No class auto-accepts at launch.** thread→PR and `touches` are the candidates for a shadow run, and PR→ticket after them; thread→ticket stays review-only. Shadow means passive logging of what would have auto-accepted: no `auto` rows, no graph, trust-tier or trigger effects, and it starts only after the §6.6 disclosure approvals. A class turns on only when a random sample of real decisions clears the gate.
+1. **On the fresh confirm split, only PR→ticket passes.** Two-key PR→ticket 419/419 (lower bound 0.993, 0.988 with a Bonferroni correction over all eight confirm tests). thread→PR 280/407 (0.648), thread→ticket 684/919 (0.720) and `touches` 486/832 (0.555) are measured failures with n ≥ 200.
+2. **The failures are mostly unlabelled targets in the right work item.** Of 583 wrong thread→PR picks, 530 name another subject of the thread's own work item (a second PR, or a PR when the label is the ticket); of 420 wrong thread→ticket picks, 328 do. Of 616 wrong `touches` picks, 77 name a pair labelled `discusses` and 539 a subject outside the source's work item that the old scorer credited through a shared entity. PR→ticket has 20 wrong picks, all in another work item. A work item with several PRs is where exact scoring bites.
+3. **Recall rose over the spike.** On the confirm split the best configuration finds 84–85% of labelled thread→PR and thread→ticket edges and 74% of `touches` edges. PR→ticket recall is 37.6%, because the structural linker writes PR→ticket as `fixes` (349) or `refs` (569) while the labels say `implements`; with relation required those do not count. Semantic retrieval, deploy-manifest candidates and judge-first routing did it.
+4. **The hard set has too little support, which is different from a measured failure.** Under the frozen rule the hard set gives PR→ticket 27/28 and thread→PR 107/123 two-key, both under 200 links, so neither can pass or fail the gate. Its thread→ticket 25/69 is also under 200 but far below 0.97. The hard set has no labelled `touches` edges, so `touches` can't be scored there. On Avazal's own history thread→PR is 4/14 against labels that measure "related".
+5. **Verdict. No class auto-accepts at launch.** PR→ticket is the only shadow candidate, and only after real labels; thread→PR, thread→ticket and `touches` stay review-only. Shadow means passive logging of what would have auto-accepted: no `auto` rows, no graph, trust-tier or trigger effects, and it starts only after the §6.6 disclosure approvals. A class turns on only when a random sample of real decisions clears the gate.
 
-Total real Jev spend for this work: **$5.19 over 101,005 calls** (cache-derived, `bench/linking/results/jev-spend.json`), against a $25 cap. The confirm run made 8,685 fresh calls for $0.45; an earlier confirm attempt failed every call with HTTP 402 (no TypeSafe credits), cached nothing and is not reported.
+Total real Jev spend for this work: **$5.19 over 101,005 calls** (cache-derived, `bench/linking/results/jev-spend.json`), against a $25 cap. The cache shows one observed fresh successful run of the confirm split: 8,685 answers for $0.45, each fetched once. The invocation count is not independently reconstructible, because a later run that only reads the cache adds no entries; an earlier attempt failed every call with HTTP 402 (no TypeSafe credits), cached nothing and left no log. From now on every `--frozen` run appends one line to `bench/linking/results/gated-runs.jsonl`, never rewritten, with its time, git head, corpus, split, variant, judge model, SHA-256 of the frozen config and of the result file, and its fresh and failed call counts. The first line is a rescore that fell back to `jev-1.13.0`, missed the cache offline and failed all 8,685 calls with no spend; its result was discarded and the line is kept.
 
 ## Confirmatory gate
 
@@ -20,25 +22,38 @@ Confirm split, 34,233 test events in new organizations, real Jev `jev-1.14.0`, l
 
 | Class | Two-key bars (retrieval, judge) | Two-key | lo | family lo | lo, α/8 | Judge-first bar | Judge-first | lo | Verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| PR→ticket (`implements`) | 0.2, 0.65 | **PASS** 419/419 | 0.993 | 0.990 | 0.988 | 0.66 | PASS 725/733 | 0.980 | Passes synthetic; review-only until real labels, because the hard set's ticket decoys give 27/28 |
-| thread→PR (`discusses`) | 0.2, 0.5 | **PASS** 404/407 | 0.981 | 0.976 | 0.974 | 0.67 | fail 908/929 | 0.968 | Shadow candidate under two-key |
-| thread→ticket (`discusses`) | 0.2, 0.55 | **fail** 888/919 | 0.955 | 0.950 | 0.948 | 0.63 | fail 1353/1403 | 0.955 | Review-only |
-| `touches` (deploy, standup) | 0.2, 0.5 | **PASS** 829/832 | 0.991 | 0.988 | 0.987 | 0.5 | PASS 2679/2688 | 0.994 | Shadow candidate |
+| PR→ticket (`implements`) | 0.2, 0.65 | **PASS** 419/419 | 0.993 | 0.990 | 0.988 | 0.66 | PASS 725/733 | 0.980 | Shadow candidate after real labels; hard set 27/28 is too little support to judge |
+| thread→PR (`discusses`) | 0.2, 0.5 | **fail** 280/407 | 0.648 | 0.634 | 0.627 | 0.67 | fail 474/929 | 0.483 | Review-only, measured failure |
+| thread→ticket (`discusses`) | 0.2, 0.55 | **fail** 684/919 | 0.720 | 0.711 | 0.707 | 0.63 | fail 1076/1403 | 0.748 | Review-only, measured failure |
+| `touches` (deploy, standup) | 0.2, 0.5 | **fail** 486/832 | 0.555 | 0.545 | 0.540 | 0.5 | fail 2072/2688 | 0.757 | Review-only, measured failure |
 
-Two-key is a real AND: a link counts only when its retrieval feature clears the class's retrieval bar **and** a present Jev answer clears the class's judge bar. A missing judge answer or a missing embedding never passes. Judge-first passes PR→ticket and `touches` too, at higher coverage, but fails thread→PR, so the frozen rule is two-key for every class.
+Two-key is a real AND: a link counts only when its retrieval feature clears the class's retrieval bar **and** a present Jev answer clears the class's judge bar. A missing judge answer or a missing embedding never passes.
 
-**Multiple comparisons and selection.** The confirm run is one pre-registered test of one frozen configuration per class, so its bounds are not inflated by the earlier iteration. Two caveats remain. First, the same rule's verdicts move between two synthetic test splits drawn from one generator: on the exploratory split, thread→PR two-key failed (514/526, lo 0.963) and thread→ticket passed (946/966, lo 0.970); on confirm it is the other way. Margins of a point either side of 0.97 are within split-to-split variation. Second, links in one work item are correlated, so the binomial bound is optimistic.
+**Multiple comparisons and selection.** The bars were chosen on dev under the earlier same-work scorer, before this correction, and are left frozen, so the failing classes are failures of the frozen configuration, not of the best configuration exact scoring would choose. The variant was picked by hand at `238beb6`, not by applying the written rule like for like: its receipt showed 0.9052 mean dev recall while the committed `+scope` receipt, last produced at `18537de` under an older scorer, showed 0.9116. Re-scored from cache under exact scoring, the frozen variant has the highest mean dev recall of the eight candidates (0.7357 against 0.6994 for `+scope`), but no candidate keeps every class at dev precision ≥ 0.9, so the written rule selects nothing. `frozen-confirm.json` now states this; its variant and bars are unchanged. Re-choosing bars on dev under exact scoring and gating them again needs a new held-out split, because this confirm split has now been read. Links in one work item are correlated, so the binomial bound is optimistic.
 
-**Edges and recall, confirm split.** Recall counts an exact match: the predicted (source, relation, target) edge, so a thread→ticket pick never counts toward thread→PR.
+**Edges and recall, confirm split.** Recall counts only the labelled (source, relation, target) edge, from a chosen suggestion or a trusted structural link. Endpoint recall drops the relation and shows how much of the gap is relation vocabulary.
 
-| Class | Suggestions | Precision | Edge recall | Shortlist recall | Paraphrase recall | Paraphrase shortlist | ECE raw / Platt (fitted on dev) |
-|---|---|---|---|---|---|---|---|
-| PR→ticket | 789 | 97.5% | 82.5% | 73.5% | 55.3% | 63.6% | 0.077 / 0.052 |
-| thread→PR | 1,081 | 95.1% | 85.4% | 86.9% | 41.5% | 48.0% | 0.071 / 0.013 |
-| thread→ticket | 1,542 | 94.0% | 85.0% | 87.2% | 85.8% | 89.2% | 0.077 / 0.015 |
-| `touches` | 2,688 | 99.7% | 78.9% | 74.7% | 2.8% | 0% | 0.087 / 0.009 |
+| Class | Suggestions | Precision | Edge recall | Endpoint recall | Shortlist recall | Paraphrase recall | Paraphrase shortlist | ECE raw / Platt (fitted on dev) |
+|---|---|---|---|---|---|---|---|---|
+| PR→ticket | 789 | 97.5% | 37.6% | 82.5% | 40.5% | 55.3% | 63.6% | 0.077 / 0.052 |
+| thread→PR | 1,081 | 46.1% | 83.8% | 84.2% | 85.4% | 35.0% | 41.5% | 0.210 / 0.037 |
+| thread→ticket | 1,542 | 72.8% | 85.0% | 90.7% | 87.2% | 85.8% | 89.2% | 0.100 / 0.019 |
+| `touches` | 2,688 | 77.1% | 73.9% | 78.3% | 73.9% | 0% | 0% | 0.269 / 0.300 |
 
-`touches` paraphrase recall is near zero because the truth includes deploy→PR links written without identifiers, and no deploy manifest line reaches those PRs; the high recall comes from manifest lines and standups that name their work.
+Trusted structural links with the right endpoints but another relation: PR→ticket 349 `fixes` and 569 `refs` against labelled `implements`; deploy→PR 427 `ships` against labelled `touches`; commit→PR 5,740 `child_of` against `implements`; session→PR 280 `implements` against `discusses`. Whether those relations should satisfy the label is a vocabulary decision; until it is made they count as misses. `touches` paraphrase recall is zero because no deploy manifest line reaches PRs written without identifiers.
+
+## Scorer correction
+
+The audit of `57f1f0f` found that gate precision counted a pick correct when it landed anywhere in the right work item, and recall accepted another same-kind target in that item or any trusted relation in either direction. Re-scored from the Jev cache (zero fresh calls, zero failed calls, cache line count unchanged at 101,005), confirm split, frozen config:
+
+| Class | Two-key, old → exact | Judge-first, old → exact | Precision, old → exact | Edge recall, old → exact | Verdict |
+|---|---|---|---|---|---|
+| PR→ticket | 419/419 → 419/419 (lo 0.993) | 725/733 → 725/733 | 97.5% → 97.5% | 82.5% → 37.6% | PASS, unchanged |
+| thread→PR | 404/407 → 280/407 (lo 0.981 → 0.648) | 908/929 → 474/929 | 95.1% → 46.1% | 85.4% → 83.8% | **PASS → fail** |
+| thread→ticket | 888/919 → 684/919 (lo 0.955 → 0.720) | 1353/1403 → 1076/1403 | 94.0% → 72.8% | 85.0% → 85.0% | fail, unchanged |
+| `touches` | 829/832 → 486/832 (lo 0.991 → 0.555) | 2679/2688 → 2072/2688 | 99.7% → 77.1% | 78.9% → 73.9% | **PASS → fail** (judge-first PASS → fail too) |
+
+PR→ticket precision is unchanged because its picks were already exact; its recall falls because trusted `fixes` and `refs` links no longer count for an `implements` label.
 
 ## Exploratory results on the original corpora
 
@@ -48,22 +63,22 @@ These splits were used during iteration, so treat them as development evidence. 
 
 | Class | Baseline precision (n) | Baseline recall | Best precision (n) | Best recall | Paraphrase recall (base → best) | Shortlist recall (base → best) | Two-key gate (best) |
 |---|---|---|---|---|---|---|---|
-| PR→ticket | 100% (646) | 67.1% | 96.1% (1,083) | 86.5% | 13.1% → 68.4% | 56.6% → 81.2% | 612/615, lo 0.987 |
-| thread→PR | 100% (333) | 49.3% | 94.5% (1,215) | 86.9% | 1.4% → 61.9% | 75.6% → 88.1% | 514/526, lo 0.963 |
-| thread→ticket | 100% (666) | 48.8% | 94.8% (1,553) | 88.9% | 29.6% → 89.8% | 80.9% → 91.1% | 946/966, lo 0.970 |
-| `touches` | 100% (547) | 33.7% | 99.7% (2,709) | 80.2% | 2.2% → 2.2% | 20.8% → 76.4% | 810/813, lo 0.990 |
+| PR→ticket | 100% (646) | 31.7% | 96.1% (1,083) | 51.1% | 13.1% → 68.4% | 36.6% → 52.5% | 612/615, lo 0.987 |
+| thread→PR | 90.4% (333) | 49.3% | 41.7% (1,215) | 82.8% | 1.4% → 43.9% | 73.2% → 84.8% | no dev bar reaches 0.985 |
+| thread→ticket | 94.3% (666) | 48.8% | 73.7% (1,553) | 88.9% | 29.6% → 89.8% | 80.9% → 91.1% | 81/83, lo 0.926 |
+| `touches` | 90.1% (547) | 17.4% | 79.0% (2,709) | 75.4% | 0% → 0% | 17.4% → 75.4% | 177/183, lo 0.936 |
 
-On the synthetic *dev* split, the best configuration's edge recall is 93.0% PR→ticket, 92.1% thread→PR, 97.0% thread→ticket and 80.0% `touches`.
+Here the two-key bars are re-chosen on dev under exact scoring, unlike the frozen confirm bars. On the synthetic *dev* split, the best configuration's edge recall is 37.2% PR→ticket, 89.0% thread→PR, 94.5% thread→ticket and 73.5% `touches`.
 
-**Hard set and Avazal history**, frozen bars from the confirm config.
+**Hard set and Avazal history**, frozen bars from the confirm config. The hard set labels no relations, so each link takes its class's relation, and it labels no `touches` edges at all.
 
-| Corpus | Class | Baseline (real Jev) | Best (real Jev) | Best two-key |
-|---|---|---|---|---|
-| Hard set (spike's, 4,158 events) | thread→PR | 100% precise (164), 84.7% recall | 97.0% (202), 91.5% | 123/123, lo 0.976, n < 200 |
-| | PR→ticket | 100% (33), 81.5%, paraphrase 3/40 | 85.5% (69), 94.5%, paraphrase 29/40 | 27/28 |
-| | thread→ticket | 89.1% (46), 95.0% | 76.4% (127), 100% | 55/69 |
-| | `touches` | 68/68 | 167/167 | 62/62, n < 200 |
-| Avazal GitHub history (4,610 events) | thread→PR | 33.3% precise (18), 8.3% recall | 46.2% (26), 15.0% recall | 4/14 |
+| Corpus | Class | Baseline (real Jev) | Best (real Jev) | Best two-key | Reading |
+|---|---|---|---|---|---|
+| Hard set (spike's, 4,158 events) | thread→PR | 90.8% precise (164), 84.7% recall | 79.7% (202), 91.5% | 107/123, lo 0.809 | Too little support (n < 200) |
+| | PR→ticket | 100% (33), 16.5%, paraphrase 3/40 | 85.5% (69), 29.5%, paraphrase 29/40 | 27/28, lo 0.841 | Too little support (n < 200) |
+| | thread→ticket | 82.6% (46), 95.0% | 31.5% (127), 100% | 25/69, lo 0.266 | Too little support, and far below 0.97 |
+| | `touches` | 68 picks | 167 picks | not scorable | No labelled edges |
+| Avazal GitHub history (4,610 events) | thread→PR | 33.3% precise (18), 5.0% recall | 46.2% (26), 10.0% recall | 4/14 | Too little support; labels mean "related" |
 
 ## Cost and latency
 
@@ -97,7 +112,7 @@ Code is in `packages/ledger/src/links` (linker) and `packages/ledger/bench/linki
 | Corpus | Built by | Size | Labels | Split |
 |---|---|---|---|---|
 | `synthetic` | Independent generator (`corpora/synthetic`), written without reading the linker's rules | 51,295 events, 8 orgs, 3,754 work items, 21,256 labelled links, 1,669 decoy items | Generator truth: branch, PR number, SHA, key, URL, closing word, caption, session payload, paraphrase (2,692), paraphrase with people (778) | Dev and test use disjoint orgs, domain vocabularies and Slack/work templates; `corpus.test.ts` checks no shared domain, no shared five-word shingle, and no item, link or org across splits. Test was used during iteration |
-| `confirm` | Same generator, new confirm split (`confirm-*.ts`) generated after the configuration was frozen | 51,249 events (synthetic dev plus 34,233 confirm events) | As synthetic | New orgs, vocabularies and templates, disjoint from dev and test (`confirm.test.ts`), meeting the test split's size and difficulty floors; the default corpus is unchanged. Used once |
+| `confirm` | Same generator, new confirm split (`confirm-*.ts`) generated after the configuration was frozen | 51,249 events (synthetic dev plus 34,233 confirm events) | As synthetic | New orgs, vocabularies and templates, disjoint from dev and test (`confirm.test.ts`), meeting the test split's size and difficulty floors; the default corpus is unchanged. Judged by Jev in one observed fresh run, since re-scored from cache |
 | `avazal` | `charlietlamb/avazal` GitHub history (`corpora/avazal`) | 4,610 events, 992 items, 231 labelled links, 91 test sources | Explicit refs (`#N`, "stacked on", "follow-up to", cross-references), then stripped from the source, which becomes a Slack message | Earlier half of sources is dev, later half test. Secrets and non-noreply emails redacted; no customer data |
 | `hard` | The spike's adversarial set | 4,158 events, 623 items, 1,070 links | Fixture truth, decoys for PR numbers, ticket wording, thread topic, hedged mentions | Spike's dev/test, no shared phrasing |
 
@@ -119,7 +134,7 @@ Each row is one change measured against the previous best with real Jev, on the 
 | 10 | Remaining thread→ticket errors are scope mismatches | Add a scope Noul | No gate change, recall down | Not adopted |
 | 11 | Per-class Platt calibration fixes the gate | Platt per class, fitted on dev | ECE falls to about 0.01–0.02; verdicts unchanged | Calibration makes scores honest, not more separable |
 | 12 | Wrong tickets come from ties | Auto-accept only a sole candidate above the bar | No change for ticket classes; `touches` fails | Errors are not ties; reverted |
-| 13 | Requiring retrieval and judge to agree removes confident mistakes | Two-key, first as a logit mean, now an AND of per-class bars | Under the AND, three of four classes pass on the exploratory test split and three on confirm, but not the same three | Adopted and frozen; the rule is the confirm gate |
+| 13 | Requiring retrieval and judge to agree removes confident mistakes | Two-key, first as a logit mean, now an AND of per-class bars | Under the earlier same-work scorer, three of four classes passed on each split; under exact scoring only PR→ticket passes on confirm | Adopted and frozen; the rule is the confirm gate |
 | 14 | Real history confirms synthetic | Avazal corpus | thread→PR at most 46% precise against "related" labels | Labels mean "related"; needs operator labels |
 
 Not tried, with reasons: self-consistency by resampling (Jev's consistency cookbook reports 3.8% mean decision churn, so votes add little without varied inputs); an agentic verify step with a reasoning model (the remaining hard-set errors are scope errors that need operator labels to measure); contextual summaries and HyDE (need a generator model and a second disclosure, which plan §6.6 does not yet allow).
@@ -127,11 +142,12 @@ Not tried, with reasons: self-consistency by resampling (Jev's consistency cookb
 ## Limits
 
 - **Synthetic is still synthetic.** The generator was written independently, but by an agent with the same idea of what links look like, and the confirm split comes from the same generator. The hard set and Avazal history both show lower precision for ticket classes.
-- **Split-to-split variation is about a point of precision.** thread→PR and thread→ticket swapped verdicts between the exploratory and confirm splits under one frozen rule.
+- **The frozen bars predate exact scoring.** They were chosen on dev labels from the same-work scorer. Exact-scored bars need a new held-out split to gate.
+- **Relation vocabulary is unsettled.** The structural linker's `fixes`, `refs`, `ships` and `child_of` don't match the corpus's `implements` and `touches`, which halves PR→ticket edge recall. Mapping them is a decision for the plan, not a scorer setting.
 - **Avazal labels measure a different relation.** A PR that says "stacked on #N" is related to #N but is a different piece of work, so its precision is not a lower bound on true same-work precision, in either direction. A real labelled set needs operator decisions, as plan §5.3 already says.
 - **Gate counts are unique (source, target) pairs, but links in one work item are correlated**, so the binomial bound is optimistic. A shadow run on real traffic is the real check.
 - **Two-key depends on the embedder and the judge version.** Changing either needs new dev bars and a new gate run. Only `jev-1.14.0` was gated under the corrected rule.
-- **Deploy→PR paraphrase links are not found** (`touches` paraphrase recall 2.8%).
+- **Deploy→PR paraphrase links are not found** (`touches` paraphrase recall 0%).
 
 ## Proposed plan.md changes
 
@@ -139,7 +155,7 @@ Hand-back for the plan's owner, against `docs/ledger/plan.md` on main at `ef4df5
 
 **§5.1 stage 3 (Blocking)**, replace the last two sentences ("This is the biggest gap… calls for it.") with:
 
-> Blocking adds a bounded semantic arm: each thread and anchor is embedded once (a local `bge-small-en-v1.5`-class model, no external call), and the nearest anchors above a cosine floor join the shortlist next to lexical, mention and people candidates. An embedder failure or a vector-count mismatch marks the affected decisions as unembedded and raises an alarm; it is never silently treated as "no candidate". Deploys are split into manifest lines, each blocked against merged PRs in the deploy's repo merged before it. On a fresh synthetic confirm split this gives 82–85% exact-edge recall for PR→ticket, thread→PR and thread→ticket, and 79% for `touches` ([linking-accuracy][accuracy]).
+> Blocking adds a bounded semantic arm: each thread and anchor is embedded once (a local `bge-small-en-v1.5`-class model, no external call), and the nearest anchors above a cosine floor join the shortlist next to lexical, mention and people candidates. An embedder failure or a vector-count mismatch marks the affected decisions as unembedded and raises an alarm; it is never silently treated as "no candidate". Deploys are split into manifest lines, each blocked against merged PRs in the deploy's repo merged before it. On a fresh synthetic confirm split this gives 84–85% exact-edge recall for thread→PR and thread→ticket and 74% for `touches` ([linking-accuracy][accuracy]).
 
 **§5.1 stage 5 (Jev judge)**, add:
 
@@ -153,16 +169,16 @@ Hand-back for the plan's owner, against `docs/ledger/plan.md` on main at `ef4df5
 
 > | Relation class | Rule and bars (retrieval, judge) | Synthetic confirm split | Other evidence | Status |
 > |---|---|---|---|---|
-> | `touches` | Two-key, 0.2 / 0.5 | 829/832, lower bound 0.991 | Hard set 62/62 (n < 200) | Shadow candidate |
-> | `discusses` thread→PR | Two-key, 0.2 / 0.5 | 404/407, lower bound 0.981 | Hard set 123/123 (n < 200); Avazal 4/14 on "related" labels | Shadow candidate |
-> | `implements` PR→ticket | Two-key, 0.2 / 0.65 | 419/419, lower bound 0.993 | Hard set 27/28 | Review-only until real labels |
-> | `discusses` thread→ticket | Two-key, 0.2 / 0.55 | 888/919, lower bound 0.955 | Hard set 55/69 | Review-only |
+> | `implements` PR→ticket | Two-key, 0.2 / 0.65 | 419/419, lower bound 0.993 | Hard set 27/28, too little support | Shadow candidate after real labels |
+> | `discusses` thread→PR | Two-key, 0.2 / 0.5 | 280/407, lower bound 0.648, measured failure | Hard set 107/123, too little support; Avazal 4/14 on "related" labels | Review-only |
+> | `discusses` thread→ticket | Two-key, 0.2 / 0.55 | 684/919, lower bound 0.720, measured failure | Hard set 25/69, too little support | Review-only |
+> | `touches` | Two-key, 0.2 / 0.5 | 486/832, lower bound 0.555, measured failure | Hard set has no labelled `touches` edges | Review-only |
 >
-> Shadow means passive logging only: the linker records which links would have auto-accepted, with no `auto` rows, no work-item, trust-tier or trigger effect, and it starts only once the §6.6 disclosure approvals are in place. Synthetic passes are not real-data evidence.
+> A prediction counts only when its exact directed (source, relation, target) edge is labelled; a different target in the same work item is wrong. Bars were chosen on dev before that rule, so re-chosen bars need a new held-out split. Shadow means passive logging only: the linker records which links would have auto-accepted, with no `auto` rows, no work-item, trust-tier or trigger effect, and it starts only once the §6.6 disclosure approvals are in place. Synthetic passes are not real-data evidence.
 
 and replace "What the bar means until calibration is fitted" with:
 
-> **What the bars mean.** Bars are chosen on dev and frozen, then checked once on a held-out split with an exact one-sided Clopper–Pearson bound. Per-class Platt calibration on dev brings ECE to about 0.01–0.05 but changes no verdict. Verdicts within about a point of 0.97 moved between two synthetic test splits from the same generator.
+> **What the bars mean.** Bars are chosen on dev and frozen, then checked once on a held-out split with an exact one-sided Clopper–Pearson bound. Per-class Platt calibration on dev brings ECE to 0.02–0.05 for the `implements` and `discusses` classes (not `touches`, 0.30) but changes no verdict. A prediction counts only when its exact directed edge is labelled.
 
 and in "Moving a bar", replace "At launch only scorer links can auto-accept, and Jev never writes `auto`" with:
 
@@ -182,11 +198,11 @@ and change "**High end, noisy stream: about $0.0076.**" to "**High end, judge-fi
 
 **§6.4 `inferred` from Jev, links**, replace the first sentence with:
 
-> On a fresh synthetic confirm split, judge-first Jev with semantic retrieval is 94–99.7% precise per class at 79–85% exact-edge recall; the two-key subset is 96.6–100% precise and passes the gate for three of four classes. On the spike's hard set, ticket classes stay at 80–96% under two-key. Raw Jev at 0.8 was 76.9% precise on hard pairs.
+> Scored on exact directed edges on a fresh synthetic confirm split, judge-first Jev with semantic retrieval is 97.5% precise for PR→ticket but 46–77% for thread→PR, thread→ticket and `touches`, mostly by picking another subject of the right work item; the two-key subset passes the gate only for PR→ticket (419/419). On the spike's hard set every class is under 200 links. Raw Jev at 0.8 was 76.9% precise on hard pairs.
 
 **§17 T3**, append:
 
-> …each class's verdict is reported for the frozen rule on a split not used to choose it, on the adversarial hard set, and on a random real labelled sample; a class auto-accepts only when the real sample passes and neither synthetic set fails.
+> …each class's verdict is reported for the frozen rule on a split not used to choose it, on the adversarial hard set, and on a random real labelled sample, scored on exact directed (source, relation, target) edges. Each result is one of three readings: **pass** (≥ 200 links, lower bound ≥ 0.97), **measured failure** (≥ 200 links, lower bound < 0.97), or **too little support** (< 200 links, no verdict either way, however low or high the point estimate). A class auto-accepts only when the real sample passes and no synthetic set is a measured failure; too little support on a synthetic set blocks nothing but is reported. Every gated run is appended to an invocation log (time, head, split, config hash, result hash).
 
 ## Reproduce
 
@@ -200,6 +216,8 @@ bun bench/linking/accuracy.ts --corpus hard --variant semantic+manifest+judgeall
 bun bench/linking/accuracy.ts --corpus avazal --variant semantic+manifest+judgeall --judge jev --frozen bench/linking/results/frozen-confirm.json
 bun test bench/linking tests/links
 ```
+
+To re-score from the cache with no possibility of a paid call, set `TYPESAFE_API_KEY=offline TYPESAFE_API_URL=http://127.0.0.1:9/v1`: a cache miss then fails instead of spending, and shows up as failed calls. Every `--frozen` run appends a line to `bench/linking/results/gated-runs.jsonl`.
 
 Variants are `+`-joined flags: `baseline`, `semantic`, `manifest`, `judgeall`, `rich`, `choice`, `choice1`, `scope`, `fit`. Results land in `bench/linking/results/accuracy-<corpus>-<variant>-<model>.json`.
 
