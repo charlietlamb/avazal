@@ -3,7 +3,7 @@ import {
   EXTERNAL_SENDER,
   type WhenSources,
 } from "@avazal/schema/ambient/triggers/trigger";
-import { cn } from "@avazal/ui/lib/utils";
+import { ComposerFrame } from "@avazal/ui/components/composer-frame/composer-frame";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import type { TriggerCompose } from "@/triggers/use-trigger-compose";
 
@@ -14,9 +14,6 @@ const readsCustomers = (when: WhenSources) =>
       (op._tag === "Is" || op._tag === "IsNot") &&
       op.values.includes(EXTERNAL_SENDER)
   );
-
-const ROW =
-  "flex min-h-8 items-center gap-2 rounded-row px-2.5 py-1.5 text-label leading-4";
 
 export function ComposeNotes({
   compose,
@@ -31,14 +28,14 @@ export function ComposeNotes({
     return null;
   }
   return (
-    <div className="flex flex-col gap-1 px-2 pb-1" data-design="compose-notes">
+    <ComposerFrame.Notes data-design="compose-notes">
       {guessed ? (
-        <p className={cn(ROW, "text-ink-muted")} role="status">
+        <ComposerFrame.Note role="status" tone="muted">
           “Customers” means anyone outside your team. Name people to narrow it.
-        </p>
+        </ComposerFrame.Note>
       ) : null}
       {state.unsupported.map((phrase) => (
-        <p className={cn(ROW, "text-ink-muted")} key={phrase} role="status">
+        <ComposerFrame.Note key={phrase} role="status" tone="muted">
           <WarningCircleIcon className="size-3.5 shrink-0 text-attention" />
           <span className="min-w-0 flex-1">
             <span className="font-medium text-ink">Can’t {phrase} yet.</span>
@@ -49,20 +46,16 @@ export function ComposeNotes({
               </span>
             ) : null}
           </span>
-          <button
-            className="shrink-0 rounded-xs text-ink-muted text-xs outline-none hover:text-ink focus-visible:text-ink"
-            onClick={() => actions.dismiss(phrase)}
-            type="button"
-          >
+          <ComposerFrame.NoteAction onClick={() => actions.dismiss(phrase)}>
             Got it
-          </button>
-        </p>
+          </ComposerFrame.NoteAction>
+        </ComposerFrame.Note>
       ))}
       {failure === null ? null : (
-        <p className={cn(ROW, "text-destructive")} role="alert">
+        <ComposerFrame.Note role="alert" tone="destructive">
           {failure}
-        </p>
+        </ComposerFrame.Note>
       )}
-    </div>
+    </ComposerFrame.Notes>
   );
 }

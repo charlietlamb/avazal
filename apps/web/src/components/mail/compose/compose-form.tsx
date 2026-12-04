@@ -1,9 +1,9 @@
 import type { ComposeCreate, ComposeDraft } from "@avazal/schema/mail/ai";
 import type { InboxMailbox } from "@avazal/schema/mail/api/inbox";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import { COMPOSER_CARD } from "@avazal/ui/lib/styles/composer-card-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
-import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
 import { HomeHeader } from "@/components/chat/home/home-header";
 import { AttachmentChips } from "@/components/mail/attachments/attachment-chips";
 import { ComposeBody } from "@/components/mail/compose/compose-body";

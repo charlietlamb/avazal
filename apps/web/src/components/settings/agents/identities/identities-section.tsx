@@ -1,6 +1,7 @@
 import type { AgentIdentity } from "@avazal/schema/agents/identity";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
+import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -12,7 +13,6 @@ import { IdentityEmpty } from "@/components/settings/agents/identities/identity-
 import { IdentityRow } from "@/components/settings/agents/identities/identity-row";
 import { LocalMcpCard } from "@/components/settings/agents/local-mcp-card";
 import { CreateKeyDialog } from "@/components/settings/api-keys/create-key-dialog";
-import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
 import { SettingsSection } from "@/components/settings/layout/settings-section";
 import { useWorkspaces } from "@/components/shell/account/use-workspaces";
@@ -60,7 +60,7 @@ export function IdentitiesSection() {
         {(list) => (
           <>
             <BotBanner />
-            <SettingsCard
+            <SettingsFrame.Card
               title="Identities"
               trailing={list.length === 0 ? undefined : `${list.length}`}
             >
@@ -80,7 +80,7 @@ export function IdentitiesSection() {
                   />
                 ))
               )}
-            </SettingsCard>
+            </SettingsFrame.Card>
             <LocalMcpCard identities={list} />
           </>
         )}

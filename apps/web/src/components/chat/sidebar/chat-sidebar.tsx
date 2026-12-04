@@ -2,8 +2,8 @@ import type { SidebarRow, ThreadsPage } from "@avazal/schema/chat/api/read";
 import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import type { SidebarSection } from "@avazal/schema/chat/sidebar/sections";
 import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sidebar";
+import { PanelFrame } from "@avazal/ui/components/panel-frame/panel-frame";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
-import { cn } from "@avazal/ui/lib/utils";
 import { type ReactNode, useRef } from "react";
 import { requestedOpen } from "@/chat/activity/activity-open";
 import { useMarkConversationRead } from "@/chat/messages/use-mark-conversation-read";
@@ -19,7 +19,6 @@ import { SidebarSections } from "@/components/chat/sidebar/sections/sidebar-sect
 import { SidebarNotice } from "@/components/chat/sidebar/sidebar-notice";
 import { SidebarPlaceholder } from "@/components/chat/sidebar/sidebar-placeholder";
 import { useSidebarGroups } from "@/components/chat/sidebar/use-sidebar-groups";
-import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 import { useShortcutCommand } from "@/keyboard/use-command-keys";
 import { usePaneId } from "@/panes/pane-context";
 import { MAIN_PANE } from "@/panes/pane-layout";
@@ -79,7 +78,7 @@ export function ChatSidebar({
     <Sidebar>
       <div className="flex h-full">
         {rail}
-        <div className={cn(SIDEBAR_PANEL, "pt-0")} data-design="chat-sidebar">
+        <PanelFrame.Sidebar className="pt-0" data-design="chat-sidebar">
           {view.kind === "activity" && connection !== null ? (
             <ActivitySidebar
               requested={requestedOpen(view)}
@@ -128,7 +127,7 @@ export function ChatSidebar({
               )}
             </>
           )}
-        </div>
+        </PanelFrame.Sidebar>
       </div>
     </Sidebar>
   );

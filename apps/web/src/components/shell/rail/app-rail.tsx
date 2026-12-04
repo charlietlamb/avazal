@@ -1,7 +1,6 @@
+import { RailFrame } from "@avazal/ui/components/rail-frame/rail-frame";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
-import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
-import { cn } from "@avazal/ui/lib/utils";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import { useSpaceSearch } from "@/chat/view/use-chat-home";
@@ -22,7 +21,6 @@ import {
   spaceShortcutOf,
   tileAttention,
 } from "@/components/shell/rail/rail-spaces";
-import { RailTooltip } from "@/components/shell/rail/rail-tooltip";
 import { RailWorkspaceMenu } from "@/components/shell/rail/rail-workspace-menu";
 import { hintOf } from "@/keyboard/keyboard-store";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
@@ -67,14 +65,11 @@ export function AppRail({
     agents: <RailAgentsIcon />,
   };
   return (
-    <nav
-      aria-label="Apps"
-      className="titlebar flex h-full w-12 shrink-0 flex-col items-center gap-1.5 pt-2 pb-3"
-    >
-      <span className="flex size-9 items-center justify-center">
+    <RailFrame aria-label="Apps">
+      <RailFrame.Head>
         <RailWorkspaceMenu />
-      </span>
-      <div className="flex flex-col gap-1.5 pt-1.5">
+      </RailFrame.Head>
+      <RailFrame.Tiles>
         <SkeletonScope key={String(loading)} loading={loading}>
           {shownTiles(features).map((space) => (
             <RailLink
@@ -90,27 +85,19 @@ export function AppRail({
             </RailLink>
           ))}
         </SkeletonScope>
-      </div>
-      <div className="mt-auto flex flex-col items-center gap-2">
+      </RailFrame.Tiles>
+      <RailFrame.Foot>
         {plus}
-        <RailTooltip
+        <RailFrame.Tooltip
           content="Toggle theme"
           trigger={
-            <button
-              aria-label="Toggle theme"
-              className={cn(
-                "flex size-8 items-center justify-center rounded-control text-ink-faint outline-none transition-colors hover:text-ink-secondary",
-                FOCUS_RING
-              )}
-              onClick={toggle}
-              type="button"
-            >
+            <RailFrame.Button aria-label="Toggle theme" onClick={toggle}>
               <RailMoonIcon />
-            </button>
+            </RailFrame.Button>
           }
         />
         {account}
-      </div>
-    </nav>
+      </RailFrame.Foot>
+    </RailFrame>
   );
 }

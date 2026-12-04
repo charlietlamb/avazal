@@ -1,6 +1,7 @@
 import type { DocumentId, FileNode } from "@avazal/schema/documents/documents";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import { PanelFrame } from "@avazal/ui/components/panel-frame/panel-frame";
 import { SearchField } from "@avazal/ui/components/search-field/search-field";
 import {
   FolderPlusIcon,
@@ -8,7 +9,6 @@ import {
   PlusIcon,
 } from "@phosphor-icons/react";
 import { useForm, useStore } from "@tanstack/react-form";
-import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 import { fileTree } from "@/documents/files/file-tree";
 import { FileTreeRow } from "@/documents/files/file-tree-row";
 
@@ -33,7 +33,7 @@ export function FilesSidebar({
   const filtering = query.trim() !== "";
   const roots = fileTree(nodes, query);
   return (
-    <aside aria-label="Files navigation" className={SIDEBAR_PANEL}>
+    <PanelFrame.Sidebar aria-label="Files navigation" render={<aside />}>
       <div className="flex min-h-0 flex-1 flex-col gap-1.5 pt-1.5 pr-5 pl-2">
         <div className="flex h-7 shrink-0 items-center justify-between pr-1.5 pl-2.5">
           <h1 className="font-semibold text-ink text-label">Files</h1>
@@ -92,6 +92,6 @@ export function FilesSidebar({
           ) : null}
         </ul>
       </div>
-    </aside>
+    </PanelFrame.Sidebar>
   );
 }
