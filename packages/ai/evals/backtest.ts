@@ -1,8 +1,8 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { CryptoLive } from "@avazal/crypto/layers";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database, DatabaseLive } from "@avazal/db/client";
+import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import {
   MailBodies,
@@ -204,7 +204,7 @@ const program = Effect.gen(function* () {
 
 program.pipe(
   Effect.provide(
-    Layer.mergeAll(DraftModelLive, CryptoLive).pipe(
+    Layer.mergeAll(DraftModelLive, WorkspaceCryptoLive).pipe(
       Layer.provideMerge(DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)))
     )
   ),

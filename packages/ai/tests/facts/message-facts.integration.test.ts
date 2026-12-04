@@ -3,9 +3,9 @@ import {
   insertContactEmails,
   insertContacts,
 } from "@avazal/contacts/testing/sealed-seed";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { MailStoreLive } from "@avazal/mail/repositories/mail-store";
 import { it } from "@avazal/testing/effect-test";
@@ -14,7 +14,7 @@ import { knownContactThreads } from "../../src/repositories/facts/message-facts"
 import { seedAccount } from "../mail-seed";
 
 const Harness = MailStoreLive.pipe(
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

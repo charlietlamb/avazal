@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { linearConnection } from "@avazal/db/schema";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";
@@ -16,7 +16,7 @@ import { linearTestLayer } from "./linear-test-layer";
 
 const ConnectionsTestLive = LinearConnectionsLive.pipe(
   Layer.provideMerge(linearTestLayer({ expiresIn: 60 })),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

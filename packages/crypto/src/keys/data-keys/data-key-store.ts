@@ -1,9 +1,18 @@
-import type { dataKey } from "@avazal/db/schema";
 import { Context, type Effect, type Option } from "effect";
 import type { KeyScope } from "../../scopes/scope";
 import type { DataKeyId } from "./data-key-id";
 
-export type DataKeyRow = typeof dataKey.$inferSelect;
+export interface DataKeyRow {
+  readonly createdAt: Date;
+  readonly destroyedAt: Date | null;
+  readonly id: string;
+  readonly kmsKeyId: string;
+  readonly retiredAt: Date | null;
+  readonly scope: string;
+  readonly sealsReserved: number;
+  readonly version: number;
+  readonly wrappedKey: Uint8Array | null;
+}
 
 export const isCurrentKey = (row: DataKeyRow) =>
   row.retiredAt === null && row.destroyedAt === null;

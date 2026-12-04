@@ -11,9 +11,9 @@ import {
 } from "@avazal/chat/repositories/accounts/chat-accounts";
 import { ChatPreferencesStoreLive } from "@avazal/chat/repositories/chat-preferences";
 import { ChatStore, ChatStoreLive } from "@avazal/chat/repositories/chat-store";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTablesLive } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { chatConversation } from "@avazal/db/schema";
 import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";
@@ -103,7 +103,7 @@ const ClaimTestLive = Layer.mergeAll(
 ).pipe(
   Layer.provideMerge(RecordingTracking),
   Layer.provideMerge(SealedTablesLive),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

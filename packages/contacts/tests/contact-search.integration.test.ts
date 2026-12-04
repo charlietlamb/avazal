@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { contact } from "@avazal/db/schema";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import type { Strength } from "@avazal/schema/contacts/contacts";
@@ -15,7 +15,7 @@ import { insertContactEmails, insertContacts } from "./sealed-seed";
 import { seedMailbox } from "./seed";
 
 const Harness = ContactSearchLive.pipe(
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

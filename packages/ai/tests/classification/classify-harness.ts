@@ -1,6 +1,6 @@
 import { BillingOff } from "@avazal/billing/ports/billing";
 import { ContactProjectionLive } from "@avazal/contacts/services/contact-projection";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { ProviderUnavailable } from "@avazal/mail/domain/errors";
 import { MailStoreLive } from "@avazal/mail/repositories/mail-store";
@@ -61,7 +61,7 @@ export const ClassifyHarness = Layer.mergeAll(ClassifierLive, InboxLive).pipe(
       jev.layer
     )
   ),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

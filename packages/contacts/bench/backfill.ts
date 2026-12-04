@@ -1,4 +1,4 @@
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { Effect, Layer } from "effect";
 import {
@@ -54,7 +54,7 @@ await Effect.runPromise(
   program.pipe(
     Effect.provide(
       ContactProjectionLive.pipe(
-        Layer.provideMerge(CryptoMemoryKmsLive),
+        Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
         Layer.provideMerge(TestDatabase)
       )
     ),

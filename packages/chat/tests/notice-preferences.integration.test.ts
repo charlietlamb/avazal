@@ -1,11 +1,9 @@
 import { expect } from "bun:test";
-import {
-  KeyRotation,
-  KeyRotationLive,
-} from "@avazal/crypto/rotation/key-rotation";
+import { KeyRotation } from "@avazal/crypto/rotation/key-rotation";
 import { orgScope } from "@avazal/crypto/scopes/scope";
 import { sealedRegistry } from "@avazal/crypto/sealing/sealed-registry";
 import { Database } from "@avazal/db/client";
+import { WorkspaceKeyRotationLive } from "@avazal/db/keys/workspace-key-rotation-live";
 import { chatDelivery } from "@avazal/db/schema";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { it } from "@avazal/testing/effect-test";
@@ -23,7 +21,7 @@ import { ChatTestLive } from "./chat-fixtures";
 
 const Harness = Layer.merge(
   NoticeOffersLive,
-  KeyRotationLive(sealedRegistry(ChatSealedTables))
+  WorkspaceKeyRotationLive(sealedRegistry(ChatSealedTables))
 ).pipe(Layer.provide(NoticeReadsLive), Layer.provideMerge(ChatTestLive));
 
 it.live(Harness, 30_000)("notification preferences and offers", (it) => {

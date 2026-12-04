@@ -22,7 +22,7 @@ Autumn keeps no running balance for unlimited features, so billing reports usage
 
 ### Destroying a data key skips retirement
 
-Destroying skips retirement on purpose so a tenant can be crypto-shredded at once. Applies to `packages/crypto/src/keys/data-keys/data-key-store-live.ts` (`destroyScope`).
+Destroying skips retirement on purpose so a tenant can be crypto-shredded at once. Applies to `packages/db/src/keys/data-key-store-live.ts` (`destroyScope`).
 
 ### Device sessions are recorded explicitly
 

@@ -1,8 +1,8 @@
 import { AuthConfigLive } from "@avazal/auth/config";
 import { OrganizationBrandLive } from "@avazal/auth/organizations/organization-brand";
 import { CalendarConfigLive } from "@avazal/calendar/services/calendar-config";
-import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
+import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { EmailLive } from "@avazal/email";
 import { EmailConfigLive } from "@avazal/email/config";
@@ -19,7 +19,7 @@ import { PushVerifierLive } from "../adapters/push-verifier";
 import { DevSandboxLive } from "../dev/dev-sandbox";
 import { DueWakesLive } from "../worker/due-wakes";
 
-const DataLive = CryptoLive.pipe(
+const DataLive = WorkspaceCryptoLive.pipe(
   Layer.provideMerge(DatabaseLive.pipe(Layer.provideMerge(DatabaseConfigLive)))
 );
 

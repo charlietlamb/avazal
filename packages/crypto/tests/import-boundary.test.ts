@@ -10,6 +10,7 @@ const TEST = /\.test\.tsx?$/;
 const ALLOWED = [
   /^packages\/[^/]+\/src\/repositories\//,
   /^packages\/crypto\//,
+  /^packages\/db\/src\/keys\//,
   /^apps\/server\/src\/(app\.ts|layers\/|keys\/repositories\/|repositories\/)/,
 ];
 

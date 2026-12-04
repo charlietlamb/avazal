@@ -10,8 +10,8 @@ import {
   ChatDirectoryLive,
   type ChatDirectoryShape,
 } from "@avazal/chat/repositories/members/chat-directory";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { migrationsFolder } from "@avazal/db/migrations";
 import {
   chatAccount,
@@ -340,7 +340,7 @@ const Live = Layer.mergeAll(
   ChatAccountsLive,
   ChatDirectoryLive
 ).pipe(
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(DatabaseLive),
   Layer.provide(BenchDatabase)
 );

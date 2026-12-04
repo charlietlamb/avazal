@@ -6,8 +6,8 @@ import {
 import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   chatAccount,
   chatConversation,
@@ -53,7 +53,7 @@ const TriggersTestLive = TriggersLive.pipe(
   Layer.provideMerge(ConnectionsLive),
   Layer.provide(HarnessesLive),
   Layer.provide(FetchHttpClient.layer),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
   Layer.provide(
     Layer.setConfigProvider(

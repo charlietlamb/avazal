@@ -4,8 +4,8 @@ import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import { ChatLaterLive } from "@avazal/chat/repositories/messages/chat-later";
 import { ReminderChangesLive } from "@avazal/chat/services/reminder-changes";
 import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTablesLive } from "@avazal/crypto/sealing/sealed-tables";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { toConversationId, toWorkspaceId } from "@avazal/schema/chat/ids";
 import { refKey } from "@avazal/schema/refs/object-ref";
@@ -72,7 +72,7 @@ export const owedTestLayer = (
     ),
     Layer.provideMerge(ReminderChangesLive),
     Layer.provideMerge(SealedTablesLive),
-    Layer.provideMerge(CryptoMemoryKmsLive),
+    Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
     Layer.provideMerge(TestDatabase),
     Layer.provide(
       Layer.setConfigProvider(

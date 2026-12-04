@@ -71,6 +71,7 @@
     "@avazal/access": "workspace:*",
     "@avazal/auth": "workspace:*",
     "@avazal/config": "workspace:*",
+    "@avazal/contracts": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/db-client": "workspace:*",

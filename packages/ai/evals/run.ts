@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
-import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
+import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { FetchHttpClient } from "@effect/platform";
 import { Effect, Layer, Schema } from "effect";
@@ -39,7 +39,7 @@ const { values } = parseArgs({
 const JevEvalLive = JevLive.pipe(Layer.provide(FetchHttpClient.layer));
 
 const FeedbackLive = ChatArrivalsLive.pipe(
-  Layer.provideMerge(CryptoLive),
+  Layer.provideMerge(WorkspaceCryptoLive),
   Layer.provideMerge(DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)))
 );
 

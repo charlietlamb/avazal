@@ -29,7 +29,6 @@
   "devDependencies": {
     "@avazal/auth": "workspace:*",
     "@avazal/billing": "workspace:*",
-    "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/db-client": "workspace:*",
     "@avazal/email": "workspace:*",

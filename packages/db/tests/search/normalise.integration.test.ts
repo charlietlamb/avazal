@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
+import { normalise } from "@avazal/contracts/search/text";
 import { Database } from "@avazal/db/client";
 import { TestDatabase } from "@avazal/db/testing/test-database";
-import { normalise } from "@avazal/schema/search/text";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";

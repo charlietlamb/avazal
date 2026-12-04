@@ -1,15 +1,15 @@
 import { expect } from "bun:test";
+import { DataKeyStore } from "@avazal/crypto/keys/data-keys/data-key-store";
+import { KeyProvider } from "@avazal/crypto/keys/key-provider";
+import { Keyring, KeyringLive } from "@avazal/crypto/keys/keyring";
+import { KmsKeyProviderLive } from "@avazal/crypto/keys/kms-key-provider";
+import { chatScope, mailScope } from "@avazal/crypto/scopes/scope";
+import { openBytes, sealBytes } from "@avazal/crypto/scopes/scope-keys";
+import { Cipher, CipherLive } from "@avazal/crypto/sealing/cipher";
+import { DataKeyStoreLive } from "@avazal/db/keys/data-key-store-live";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer, Redacted } from "effect";
-import { DataKeyStore } from "../../src/keys/data-keys/data-key-store";
-import { DataKeyStoreLive } from "../../src/keys/data-keys/data-key-store-live";
-import { KeyProvider } from "../../src/keys/key-provider";
-import { Keyring, KeyringLive } from "../../src/keys/keyring";
-import { KmsKeyProviderLive } from "../../src/keys/kms-key-provider";
-import { chatScope, mailScope } from "../../src/scopes/scope";
-import { openBytes, sealBytes } from "../../src/scopes/scope-keys";
-import { Cipher, CipherLive } from "../../src/sealing/cipher";
 import { TestKmsKey } from "./localstack-kms";
 
 const encoder = new TextEncoder();

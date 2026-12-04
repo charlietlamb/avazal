@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import {
   KeyRotation,
-  KeyRotationLive,
   RotationTicket,
 } from "@avazal/crypto/rotation/key-rotation";
 import { parseKeyScope } from "@avazal/crypto/scopes/scope";
+import { WorkspaceKeyRotationLive } from "@avazal/db/keys/workspace-key-rotation-live";
 import { JobQueue, Outcome } from "@avazal/jobs";
 import { Clock, Duration, Effect, Layer, Match, Schema } from "effect";
 import { INTERVALS } from "@/worker/intervals";
@@ -132,5 +132,5 @@ const KeyLifecycleImplLive = Layer.effect(
 );
 
 export const KeyLifecycleLive = KeyLifecycleImplLive.pipe(
-  Layer.provide(KeyRotationLive(SealedTablesRegistry))
+  Layer.provide(WorkspaceKeyRotationLive(SealedTablesRegistry))
 );

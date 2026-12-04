@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { ExternalId } from "@avazal/schema/chat/ids";
@@ -46,7 +46,7 @@ const GatedSealedTables = Layer.effect(
 const Live = Layer.mergeAll(ChatStoreLive, ChatAccountsLive).pipe(
   Layer.provideMerge(GatedSealedTables),
   Layer.provideMerge(SealGate.Default),
-  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

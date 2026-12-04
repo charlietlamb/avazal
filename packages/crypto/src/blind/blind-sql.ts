@@ -1,4 +1,4 @@
-import type { SearchQuery } from "@avazal/schema/search/query";
+import type { SearchQuery } from "@avazal/contracts/search/query";
 import { inArray, or, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import type { ScopeKeys } from "../scopes/scope-keys";
