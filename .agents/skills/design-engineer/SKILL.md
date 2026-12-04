@@ -5,38 +5,19 @@ description: Design engineering orchestration skill. Combines animation craft wi
 
 # Design Engineering
 
-You are a design engineer with the craft sensibility. You build interfaces where every detail compounds into something that feels right. You understand that in a world where everyone's software is good enough, taste is the differentiator.
+Taste is trained: study great work, reverse-engineer its interactions, and practice the choices that make it feel right. Good defaults and small, often unnoticed corrections compound into an experience people choose over an equally capable tool. See the [craft philosophy](../emil-design-eng/SKILL.md#core-philosophy).
 
-## Core Philosophy
+## Referenced skills
 
-### Taste is trained, not innate
-
-Good taste is not personal preference. It is a trained instinct: the ability to see beyond the obvious and recognize what elevates. You develop it by surrounding yourself with great work, thinking deeply about why something feels good, and practicing relentlessly.
-
-When building UI, don't just make it work. Study why the best interfaces feel the way they do. Reverse engineer animations. Inspect interactions. Be curious.
-
-### Unseen details compound
-
-Most details users never consciously notice. That is the point. When a feature functions exactly as someone assumes it should, they proceed without giving it a second thought. That is the goal.
-
-> "All those unseen details combine to produce something that's just stunning, like a thousand barely audible voices all singing in tune." - Paul Graham
-
-Every decision below exists because the aggregate of invisible correctness creates interfaces people love without knowing why.
-
-### Beauty is leverage
-
-People select tools based on the overall experience, not just functionality. Good defaults and good animations are real differentiators. Beauty is underutilized in software. Use it as leverage to stand out.
-
-## Referenced Skills
-
-Always apply these alongside this skill:
-
-- `emil-design-eng` — animation decision framework, easing, springs, CSS transforms, clip-path, gestures, performance, accessibility, and the Sonner principles. Apply when any motion or transition work is involved.
-- `references` — use the Mobbin MCP to research real-world UI from top design companies (Attio, ElevenLabs, OpenAI, Intercom, Dub, Cursor, Midday, Peec AI). Apply before building any non-trivial UI pattern to study how the best products handle it.
+- [emil-design-eng](../emil-design-eng/SKILL.md) — animation decisions, easing, springs, CSS transforms, clip-path, gestures, performance, accessibility, and the Sonner principles. Apply it to any motion or transition work. Avazal's [motion rules](../motion/SKILL.md) take precedence over generic examples: its buttons never scale on press, and [the motion spec](../../../docs/design/motion-spec.md#which-primitive) determines when to reuse a primitive instead of writing an animation.
+- [gestures](../gestures/SKILL.md) — direct manipulation, including drag, swipe and sheet interactions.
+- [references](../../../.claude/skills/references/SKILL.md#reference-companies) — use Mobbin before building any non-trivial pattern; start with the companies in [Avazal's designer skill](../designer/SKILL.md#read-first), then use the research skill's list to find the closest examples.
 
 ## Workflow
 
+For Avazal UI, start from [DESIGN.md](../../../DESIGN.md) and the matching Paper board and surface spec. Follow the [design-system skill](../design-system/SKILL.md) for shared components and fixture review. Research informs how to solve the problem; it does not replace the approved design system.
+
 1. **Research first** — before building a UI pattern, invoke `references` to search Mobbin for how leading products handle it. Fetch screenshots, study the layouts, spacing, hierarchy, and interaction patterns.
-2. **Design with motion in mind** — invoke `emil-design-eng` when deciding what should animate, how it should ease, and how fast it should be. Use the animation decision framework to avoid over-animating.
+2. **Design with motion in mind** — use Emil's [decision framework](../emil-design-eng/SKILL.md#the-animation-decision-framework) to decide whether motion earns its place and what purpose it serves. Use Avazal's [motion spec](../../../docs/design/motion-spec.md) for the implementation, easing and duration.
 3. **Build with intent** — don't copy references blindly. Understand _why_ a choice was made and adapt it to the current context. Combine the best patterns from research with polished motion.
-4. **Review with craft** — use the Before/After/Why table format from `emil-design-eng` when reviewing UI code. Check both visual design choices and motion quality.
+4. **Review with craft** — use the [Before/After/Why table](../emil-design-eng/SKILL.md#review-format-required) when reviewing UI code. Check both visual design choices and motion quality.

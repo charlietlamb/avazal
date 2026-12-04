@@ -156,7 +156,7 @@ Step 6; `rejectionReason` still wins when the server gives one.
 | Day divider | `Divider variant="quiet"`: "Yesterday", "Today", "Monday, October 26". |
 | New line | `Divider variant="strong"`: a `new-rule` line ending in a `brand` "New" pill. Marks the first unread message; once read it stays until you leave the conversation. |
 | Jump to unread | `JumpToUnread` floating 12px below the tab row while the New line is above the viewport and unseen: "14 new messages since Yesterday 3:02 PM" (lower-case the day word if `stampTime` changes in `chat-time.ts`, owned elsewhere), "Mark as read" + Esc. Esc marks read (bind in `use-chat-keymap.ts` if not bound). |
-| Typing | Inside the composer toolbar, filling the gap between the left buttons and Send: a 20px slot with three 4px `rounded-2xs` dots (`ink-muted`, `ink-faint`, `ink-subtle`, 3px gap), then 12 / 16 `ink-faint` "Maya Chen is typing…". Always rendered; `opacity-0` when nobody types. Takes no height, so nothing is reserved under the composer. |
+| Typing | The [quiet typing line](composer-spec.md#typing-line--quiet-line-29-november-2026) reserves a slot above the composer card in channels and threads. The older boards placed typing inside the toolbar; do not use that placement. |
 | Composer | unchanged (`ComposerSlot`, `px-4 pt-2`, then the stream's `pb-3` keeps it off the pane edge). |
 | Scroll on send | Sending a message or thread reply always lands you on the latest message, from anywhere: just above the bottom or far up in history. The stream snaps to the bottom in the same frame the pending row appears, so the row never shows under the composer, and stays pinned while the row confirms, grows (long text, images, files, link previews, reactions) and the composer shrinks back. The snap is instant, never a smooth scroll: a glide fights rows still measuring and double-scrolls, and there is no motion to reduce. Messages from others never move you while you read history (more than 48px above the bottom); at the bottom they follow. Same rules in the channel stream and the thread pane (`use-stick-to-bottom.ts`, `45-chat-send-scroll.spec.ts`). |
 
@@ -170,9 +170,13 @@ Files (step 3): `message-stream.tsx`, `stream-divider.tsx`, `jump-to-unread.tsx`
 | DM intro | `pt-8 pb-4`: 72px avatar (`rounded-palette`); 22 / 28 bold name + 13 / 20 `ink-faint` "Head of Product · Autumn" on one line; "This is the start of your direct messages with Maya. Only the two of you can see them."; "View profile". External DM adds the `OrgBadge` after the name. |
 | Group DM intro | `Avatar.Stack size={56}` of three faces; "Maya, Daniel and Priya" + "Group DM · 4 people"; "This is the start of your group DM. Everyone here sees everything posted."; "Conversation details". |
 | Self intro | 72px owner tile (28px initial); "Charlie Lamb" + "you"; "This is your space. Draft messages, keep a to-do list or park links and files. Only you can see it."; "Edit profile", "Set a status". |
-| Loading older | Two skeleton message rows with the real geometry (36px `rounded-md` block, 96px + 48px header bars, a body bar) above the oldest day divider. Use `SkeletonScope` over placeholder message rows, not a spinner, so nothing below moves. |
-| Loading history from Slack | A 2px progress track (`alpha-4`, `brand` fill at the backfill percent) then a 36px row `px-6`: 12px ring spinner (`RingSpinner`), 12 / 16 `ink-muted` "Loading history from Slack", `ink-subtle` tabular "38%"; then skeleton rows. |
+| Loading older | Reserve the 32px history-edge slot while paging. Board 44’s two skeleton message rows were an earlier design, not the paging state. |
+| Importing provider history | Show a 12px ring spinner and “Importing older messages…” (with the provider name when known). Board 44’s percentage track and skeleton rows were an earlier backfill design. |
 | History limit | `HistoryLimitLine` as a 44px rule: `border-subtle` rules both sides, 12px clock `ink-subtle`, 12 / 16 `ink-faint` "Older messages are hidden on Slack's free plan", 12 / 16 medium `ink-muted` "Learn more ↗". |
+
+Keep the visible message anchored when older pages land; don't anchor to the history edge, day separators or unread marker. The [latest page](../../packages/chat/src/repositories/messages/message-stream.ts) defaults to the newest 50 messages; [older pages](../../apps/web/src/chat/messages/message-window.ts) fetch 100 at a time. [Preload](../../apps/web/src/components/chat/stream/stream-scroll-position.ts) starts within four viewport heights of the top or 1,200px, whichever is larger. The [history edge](../../apps/web/src/components/chat/stream/lines/history-edge.tsx) offers Load earlier messages, keeps a slot during the request, shows an import indicator during provider backfill, and gives way to the intro or history-limit line when no earlier pages remain. Mark read once the unread marker has been seen and the reader reaches the bottom, or on explicit Mark as read. Fade the marker without changing its row geometry.
+
+While the scrollbar thumb is held, don't write the scroll position: it fights the native drag and can blank the viewport. Keep [placeholder paint above and below the mounted rows](../../apps/web/src/components/chat/stream/virtual-rows.tsx) and behind the stream while the thumb is held. This is for quickly crossing virtualized history, not the [cold-load state](states-spec.md#skeletons-109).
 
 Step 4 (reuse `packages/ui/src/components/feedback/ring-spinner.tsx`).
 
@@ -184,7 +188,7 @@ Step 4 (reuse `packages/ui/src/components/feedback/ring-spinner.tsx`).
 | 31–33 DM headers | The DM member's `MemberProfile` (status, presence, timeZone). | Open profile is navigation only. |
 | 32, 34 menus | Same as the header. | Edit topic `PATCH /v1/chat/conversations/:id`; add people `POST …/members`; archive, leave, close `POST …/conversations/:id/:action`; the rest are Slack link-outs. |
 | 36, 37 tabs, bookmarks | `GET …/conversations/:id/bookmarks`, pins count `GET …/pins`. | Bookmarks `POST` / `PATCH` / `DEL …/bookmarks(/:bookmarkId)`. |
-| 38 canvas | `GET …/conversations/:id/canvases/:fileId`. | None (read only). |
+| 38 canvas | Original board: `GET …/conversations/:id/canvases/:fileId`. See [canvas loading](../development/canvas-loading.md) for the current read path. | The original board was read-only; see [current sync states](#canvas-live-sync--4-november-2026). |
 | 39 list | `GET …/conversations/:id/lists/:fileId`, `GET …/lists/:fileId/view`, `GET …/lists/:fileId/items/:itemId/comments`. See `todo-sheet-spec.md`. | `PATCH …/lists/:fileId/items/:itemId`, `POST …/lists/:fileId/items`, `PUT …/lists/:fileId/view`, `POST …/items/:itemId/comments`. |
 | 41 pins | `GET …/conversations/:id/pins`. | Unpin `DEL …/messages/:messageId/pin`. |
 | 30, 43–47 stream | `GET …/conversations/:id/messages?before|after|around` → `MessagePage { messages, members, readCursor, hasOlder, hasNewer, backfilling }`; typing and read hints from `GET /v1/chat/events`. | Read `POST /v1/realtime/read`; typing `POST /v1/realtime/typing`. |
@@ -192,6 +196,8 @@ Step 4 (reuse `packages/ui/src/components/feedback/ring-spinner.tsx`).
 Gaps: adding a tab, huddles, templates, workflows, apps and moving a channel are Slack link-outs (no write routes). Bare URLs in chat text and plain-text mail share one linkifier (`apps/web/src/lib/links/linkify.ts`, 5 November 2026): a link stops at whitespace, `<`, `>`, `"` and CJK punctuation, drops trailing `.,;:!?'"*_`, keeps a closing `)`, `]` or `}` only when it is balanced inside the URL, must parse as an http(s) URL with a dot, and a `www.` link opens as `https://`. Plain-text mail used to open `www.` links over `http://`, and chat used to drop every closing bracket; no board needed, the link pill is unchanged. A failed "Open in Slack" (message, conversation or workspace link) closes the blank tab it opened and shows the failure toast "Couldn't open the link" with the reason and Retry (5 November 2026; R09 needs it drawn).
 
 ## Phase B plan (one agent, in order)
+
+Historical build sequence for these boards. The current typing, paging and canvas rules in this spec supersede the original tasks below.
 
 Shared primitives above are done; change them only by adding a variant. `chat-icons.tsx` is append-only. Not in scope (rows 1–3): `chat-tab-bar.tsx`, rail, activity, drafts, search, `apps/web/src/chat/chat-time.ts`, dev routes.
 
@@ -250,9 +256,11 @@ Keep the outer plan rail, removing the redundant nested rail around details.
 
 Every channel tab has a leading 14px regular-weight Phosphor icon with the existing 6px gap: Messages uses ChatCircle, Files uses Paperclip, Pins uses PushPin, canvases use Note, and lists use ListChecks. Icons inherit the tab foreground and are decorative for screen readers. Keep the existing underline, counts, truncation and horizontal scrolling. The canvas reader/editor boards `2KM1-0` and `2KZ4-0` in [the Files design](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-M-0) reflect this update, using Charlie's Slack screenshot as the reference.
 
-Connected Slack canvases open directly in the inline editor, using approved editor board `2KZ4-0` as the default state. No initial Edit action or separate read gate. Edit/Markdown switches representations; edits still autosave to the local draft and require Publish changes to write to Slack.
+Connected Slack canvases open directly in the inline editor, using approved editor board `2KZ4-0` as the default state. No initial Edit action or separate read gate. Edit/Markdown switches representations; edits autosave locally and write to Slack through [automatic sync](#canvas-live-sync--4-november-2026).
 
 ## Canvas save and sync toolbar · 29 October 2026
+
+Historical toolbar design. [November live sync](#canvas-live-sync--4-november-2026) replaces the manual Sync to Slack action and its confirmation. The editor details and validation below still record the October design work.
 
 Use one compact, document-width toolbar inside the canvas scroll area. Save status sits on the left; representation, Sync to Slack, conflict review and an accessible Open in Slack icon sit on the right. Use the existing soft button style for sync. The controls, document title and canvas body share one scroll container. Nothing inside the document is pinned: the status and controls scroll away with the title, leaving no extra clipping boundary beneath a muted label. Controls wrap at narrow widths instead of forcing horizontal overflow.
 
@@ -279,6 +287,8 @@ Toolbar validation, 29 October 2026: 51 Chrome scenarios passed, covering 15 too
 The final style-menu pass also verifies the H1/H2/H3 trigger label after whole-document conversion. This caught and fixed reading the document node instead of its selected text block. All 15 toolbar scenarios were rerun after that correction.
 
 ### Automatic Slack sync
+
+October design, superseded by [November block sync](#canvas-live-sync--4-november-2026). Use the [current save and sync timing](../plans/canvas-live-sync.md#sync-design) rather than the October timings below.
 
 Connected canvases save the local draft after 600ms idle, then enqueue its saved revision after another 750ms idle. Remove the routine sync button and replacement confirmation. Use one quiet saving/syncing/synced status; only failures, reconnects and conflicts expose actions. A deterministic request identity per saved revision recovers acknowledgement loss and reloads without duplicate writes. Persisted drafts resume syncing when reopened; once queued, the existing worker completes independently of the browser. Do not call a draft synced until remote readback verifies it. Genuine conflicts and uncertain outcomes pause new writes. Slack lacks an atomic conditional write, so the provider's existing read/check/write race limitation remains.
 
@@ -364,7 +374,7 @@ The shared `Toast` in the panel stack: done icon, title "Your paragraph was repl
 
 ### Gaps
 
-Parked until their APIs land. First PR: sync status, Slack people, Editing in Slack, Restore. Second PR: Avazal carets and Viewing or Editing presence. Board 38 and the "Automatic publishing" section above still describe the earlier flow where they differ; this section wins.
+Parked until their APIs land. First PR: sync status, Slack people, Editing in Slack, Restore. Second PR: Avazal carets and Viewing or Editing presence. Board 38 and the [October automatic-sync design](#automatic-slack-sync) above still describe the earlier flow where they differ; this section wins.
 
 Built in the first PR (5 November):
 

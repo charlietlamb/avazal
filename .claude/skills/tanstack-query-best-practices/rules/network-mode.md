@@ -122,7 +122,7 @@ function TodoApp() {
   })
 
   const pausedMutations = pendingMutations.filter(
-    m => m.state.isPaused
+    m => m.isPaused
   )
 
   return (
