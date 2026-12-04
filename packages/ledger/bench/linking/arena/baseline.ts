@@ -7,7 +7,7 @@ import {
 import { pullSource } from "../../../src/links/candidate-group";
 import type { Group } from "../../../src/links/candidates";
 import { cascade, type Decision } from "../../../src/links/cascade";
-import { LinkJudge } from "../../../src/links/judge";
+import { JudgeError, LinkJudge } from "../../../src/links/judge";
 import type { LinkInput } from "../../../src/links/link-input";
 import { runsOf } from "../../../src/links/linker-runs";
 import { candidateGroups } from "../../../src/links/linker-steps";
@@ -121,7 +121,14 @@ const judged = (groups: readonly Group[], jev: JevClient, setup: Setup) => {
     batchMargin: 0.3,
     concurrency: 8,
   }).pipe(
-    Effect.map(({ decisions }) => toLinkDecisions(decisions, setup.bars)),
+    Effect.flatMap(({ decisions, calls }) => {
+      const failed = calls.filter(({ failure }) => failure !== undefined);
+      return failed.length
+        ? new JudgeError({
+            reason: `${failed.length} judge calls failed: ${failed[0]?.failure}`,
+          })
+        : Effect.succeed(toLinkDecisions(decisions, setup.bars));
+    }),
     Effect.provideService(LinkJudge, jev),
     Effect.provideService(LinkPolicy, policy)
   );

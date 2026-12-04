@@ -20,6 +20,7 @@ const row = (
   focal,
   decisions,
   calls: [],
+  failedCalls: failure ? 1 : 0,
   ms: 1,
   ...(failure ? { failure } : {}),
 });
@@ -28,7 +29,15 @@ test("a failed row is a failure, never an abstention, recall miss or pick", () =
   const score = scoreArena(world, family, [row(control, [], "boom")]);
   expect(score.failed).toBe(1);
   expect(score.scored).toBe(0);
-  expect(score.slices).toEqual({});
+  expect(score.failedCalls).toBe(1);
+  expect(score.slices.all?.failed).toBe(1);
+  expect(score.slices.all?.exact).toMatchObject({
+    failed: 1,
+    picks: 0,
+    gold: 0,
+    negativeControls: 0,
+  });
+  expect(score.workGold).toContain("work gold");
   const clean = scoreArena(world, family, [
     row(control, []),
     row(linked, [], "boom"),

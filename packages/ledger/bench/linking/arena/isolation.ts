@@ -26,6 +26,44 @@ const gold = (path: string) =>
     ROOTS.some((root) => path.startsWith(`${root}/`)) ||
     GOLD_NAME.test(relative(BENCH, path)));
 
+const FILE_ACCESS = new Set([
+  "fs",
+  "node:fs",
+  "fs/promises",
+  "node:fs/promises",
+  "bun",
+  "child_process",
+  "node:child_process",
+]);
+const RAW_ACCESS =
+  /\bBun\.(?:file|spawn|spawnSync|\$)|\brequire\s*\(|\bimport\s*\(\s*[^\s'"`]|\beval\s*\(|\bnew\s+Function\b|\bprocess\.binding\b/u;
+
+export const directReads = (file: string) => {
+  const source = readFileSync(file, "utf8");
+  const blocked = transpiler
+    .scanImports(source)
+    .filter(({ path }) => FILE_ACCESS.has(path))
+    .map(({ path }) => `${relative(BENCH, file)} imports ${path}`);
+  return RAW_ACCESS.test(source)
+    ? [...blocked, `${relative(BENCH, file)} reads files or code at runtime`]
+    : blocked;
+};
+
+const approachEntries = (slug: string) =>
+  slug === "baseline"
+    ? [resolve(BENCH, "arena/baseline.ts")]
+    : [
+        ...new Bun.Glob(`approaches/${slug}/**/*.ts`).scanSync({
+          cwd: BENCH,
+          absolute: true,
+        }),
+      ].filter((file) => !file.endsWith(".test.ts"));
+
+export const approachLeaks = (slug: string) => {
+  const entries = approachEntries(slug);
+  return [...goldReachable(entries), ...entries.flatMap(directReads)];
+};
+
 export const goldReachable = (entries: readonly string[]) => {
   const seen = new Set<string>();
   const hits: string[] = [];

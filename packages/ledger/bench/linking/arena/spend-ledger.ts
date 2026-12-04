@@ -16,6 +16,7 @@ interface Entry {
   readonly at: string;
   readonly id: string;
   readonly reason?: string;
+  readonly run: string;
   readonly slug: string;
   readonly status: Status;
   readonly usd: number;
@@ -28,6 +29,7 @@ export interface SpendLimits {
 
 export interface Opening {
   readonly slug: string;
+  readonly source: string;
   readonly usd: number;
 }
 
@@ -45,15 +47,18 @@ export const ledgerSpend = (path: string) => {
   ];
   const usdOf = (entries: readonly Entry[]) =>
     entries.reduce((sum, { usd }) => sum + usd, 0);
-  const ofSlug = (slug: string) =>
-    latest.filter((entry) => entry.slug === slug);
+  const tally = (entries: readonly Entry[]) => ({
+    usd: usdOf(entries),
+    attempts: entries.filter(({ status }) => status !== "opening").length,
+    failed: entries.filter(({ status }) => status === "failed").length,
+    failedUsd: usdOf(entries.filter(({ status }) => status === "failed")),
+  });
   return {
     poolUsd: usdOf(latest),
-    slugUsd: (slug: string) => usdOf(ofSlug(slug)),
-    attempts: (slug: string) =>
-      ofSlug(slug).filter(({ status }) => status !== "opening").length,
-    failed: (slug: string) =>
-      ofSlug(slug).filter(({ status }) => status === "failed").length,
+    slug: (slug: string) =>
+      tally(latest.filter((entry) => entry.slug === slug)),
+    run: (slug: string, run: string) =>
+      tally(latest.filter((entry) => entry.slug === slug && entry.run === run)),
   };
 };
 
@@ -81,9 +86,11 @@ const locked = <A>(path: string, body: () => A) =>
 
 export const openLedger = (path: string, openings: () => readonly Opening[]) =>
   locked(path, () => {
-    if (entriesOf(path).length === 0) {
-      for (const { slug, usd } of openings()) {
-        append(path, { id: `opening:${slug}`, slug, usd, status: "opening" });
+    const opened = new Set(entriesOf(path).map(({ id }) => id));
+    for (const { source, slug, usd } of openings()) {
+      const id = `opening:${source}`;
+      if (!opened.has(id)) {
+        append(path, { id, slug, run: "opening", usd, status: "opening" });
       }
     }
   });
@@ -91,6 +98,7 @@ export const openLedger = (path: string, openings: () => readonly Opening[]) =>
 export const ledgerJudge = (
   path: string,
   slug: string,
+  run: string,
   limits: SpendLimits,
   estimateUsd: (state: unknown, questions: readonly JudgeQuestion[]) => number
 ) =>
@@ -105,10 +113,10 @@ export const ledgerJudge = (
           const reserve = locked(path, () => {
             const spend = ledgerSpend(path);
             const allowed =
-              spend.slugUsd(slug) + usd <= limits.slugUsd &&
+              spend.slug(slug).usd + usd <= limits.slugUsd &&
               spend.poolUsd + usd <= limits.poolUsd;
             if (allowed) {
-              append(path, { id, slug, usd, status: "reserved" });
+              append(path, { id, slug, run, usd, status: "reserved" });
             }
             return allowed;
           });
@@ -121,6 +129,7 @@ export const ledgerJudge = (
                         append(path, {
                           id,
                           slug,
+                          run,
                           usd: decision.costUsd,
                           status: "settled",
                         })
@@ -131,6 +140,7 @@ export const ledgerJudge = (
                         append(path, {
                           id,
                           slug,
+                          run,
                           usd,
                           status: "failed",
                           reason,

@@ -47,19 +47,24 @@ const poolUsd = Math.min(incrementalCapUsd, prior.capUsd - prior.usd);
 
 const approachCapUsd = (slug: string) => approaches[slug] ?? defaultApproachUsd;
 
-const openings = () =>
+export const openingsOf = (dir: string, files: readonly string[]) =>
   [
     ...new Set([
-      ...pool,
-      ...(existsSync(JEV_CACHE) ? readdirSync(JEV_CACHE) : []).filter(
+      ...files,
+      ...(existsSync(dir) ? readdirSync(dir) : []).filter(
         (name) => name.startsWith("arena-") && name.endsWith(".jsonl")
       ),
     ]),
-  ].map((file) => ({ slug: slugOf(file), usd: spendOf(file).usd }));
+  ].map((file) => ({
+    source: file,
+    slug: slugOf(file),
+    usd: cacheSpend(dir, (name) => name === file).usd,
+  }));
 
 export const liveJevLayer = (
   slug: string,
   capUsd: number,
+  run: string,
   file = cacheFile(slug)
 ) =>
   diskCachedJudge(join(JEV_CACHE, file)).pipe(
@@ -67,6 +72,7 @@ export const liveJevLayer = (
       ledgerJudge(
         SPEND_LEDGER,
         slug,
+        run,
         { slugUsd: capUsd, poolUsd },
         charsUpperBoundUsd(JEV_INPUT_USD_PER_MILLION)
       )
@@ -75,7 +81,9 @@ export const liveJevLayer = (
       Layer.effect(
         LinkJudge,
         Effect.gen(function* () {
-          yield* openLedger(SPEND_LEDGER, openings);
+          yield* openLedger(SPEND_LEDGER, () =>
+            openingsOf(JEV_CACHE, [...pool, file])
+          );
           const apiKey = yield* Config.redacted("TYPESAFE_API_KEY");
           return yield* makeJevJudge({
             apiKey,
@@ -98,7 +106,12 @@ export const jevMode = (dry: boolean) =>
     })
   );
 
-export const arenaJudge = (mode: JevMode, slug: string, repeat = 1) => {
+export const arenaJudge = (
+  mode: JevMode,
+  slug: string,
+  run: string,
+  repeat = 1
+) => {
   const file = cacheFile(slug, repeat);
   if (mode === "dry") {
     return FakeJudgeLive;
@@ -106,18 +119,15 @@ export const arenaJudge = (mode: JevMode, slug: string, repeat = 1) => {
   if (mode === "cache") {
     return workItemCacheJudge(join(JEV_CACHE, file), ARENA_JUDGE);
   }
-  return liveJevLayer(slug, approachCapUsd(slug), file);
+  return liveJevLayer(slug, approachCapUsd(slug), run, file);
 };
 
-export const slugSpend = (slug: string) => {
+export const runSpend = (slug: string, run: string) => {
   const spend = ledgerSpend(SPEND_LEDGER);
   return {
-    capUsd: approachCapUsd(slug),
-    usd: spend.slugUsd(slug),
-    attempts: spend.attempts(slug),
-    failed: spend.failed(slug),
-    poolUsd: spend.poolUsd,
-    poolCapUsd: poolUsd,
+    run: spend.run(slug, run),
+    slug: { capUsd: approachCapUsd(slug), ...spend.slug(slug) },
+    pool: { capUsd: poolUsd, usd: spend.poolUsd },
   };
 };
 

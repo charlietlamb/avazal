@@ -2,20 +2,22 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Duration, Effect, Schema } from "effect";
-import { type JudgeDecision, LinkJudge } from "../../../src/links/judge";
+import { Effect, Schema } from "effect";
+import { LinkJudge } from "../../../src/links/judge";
 import { identifierBearing } from "../paired-context";
 import { asOfView } from "./as-of-view";
-import type { JevClient, LinkApproach } from "./contract";
+import type { LinkApproach } from "./contract";
+import { decideRow } from "./decide";
 import { memoEmbedder } from "./embedder";
+import { approachLeaks } from "./isolation";
 import {
   ARENA_RESULTS,
   appendReceipt,
   arenaJudge,
   jevMode,
-  slugSpend,
+  runSpend,
 } from "./jev";
-import { type ArenaRow, scoreArena } from "./score";
+import { scoreArena } from "./score";
 import { arenaTier, SPLITS, TIERS } from "./tiers";
 
 const arg = (name: string) => {
@@ -64,25 +66,24 @@ const loadApproach = async (): Promise<LinkApproach> => {
   return loaded as LinkApproach;
 };
 
-const metered = (jev: JevClient, calls: JudgeDecision[]): JevClient => ({
-  model: jev.model,
-  decide: (state, questions) =>
-    jev
-      .decide(state, questions)
-      .pipe(Effect.tap((decision) => Effect.sync(() => calls.push(decision)))),
-});
-
+const leaks = approachLeaks(slug);
+if (leaks.length) {
+  throw new Error(
+    `approaches/${slug} can reach gold or reads files directly:\n${leaks.join("\n")}`
+  );
+}
 const approach = await loadApproach();
 const { world, focals, familyOf } = arenaTier(tier, split);
 const mode = await Effect.runPromise(jevMode(dry));
 const startedAt = new Date().toISOString();
+const runId = `${run}@${startedAt}`;
 const path = join(
   ARENA_RESULTS,
   slug,
   `${run}-${tier}-${split}-${mode}-r${repeat}-${startedAt.replace(/[:.]/gu, "-")}.json`
 );
 const receipt = {
-  runId: `${run}@${startedAt}`,
+  runId,
   corpus: `arena-${tier}`,
   split,
   approach: slug,
@@ -94,48 +95,23 @@ const receipt = {
   result: path,
   focals: focals.length,
 };
-const before = slugSpend(slug);
-const spendSince = () => {
-  const after = slugSpend(slug);
-  return {
-    ...after,
-    freshUsd: after.usd - before.usd,
-    freshAttempts: after.attempts - before.attempts,
-    freshFailed: after.failed - before.failed,
-  };
-};
+const spendSince = () => runSpend(slug, runId);
 await Effect.runPromise(
   appendReceipt(slug, { ...receipt, at: startedAt, status: "started" })
 );
 
 const program = Effect.gen(function* () {
   const jev = yield* LinkJudge;
-  return yield* Effect.forEach(focals, (focal) => {
-    const calls: JudgeDecision[] = [];
-    return approach
-      .decide(
-        focal,
-        asOfView(world.inputs, world.set.people, focal),
-        metered(jev, calls)
-      )
-      .pipe(
-        Effect.either,
-        Effect.timed,
-        Effect.map(
-          ([duration, outcome]): ArenaRow => ({
-            focal,
-            calls,
-            ms: Math.round(Duration.toMillis(duration)),
-            decisions: outcome._tag === "Right" ? outcome.right : [],
-            ...(outcome._tag === "Left"
-              ? { failure: outcome.left.message }
-              : {}),
-          })
-        )
-      );
-  });
+  return yield* Effect.forEach(focals, (focal) =>
+    decideRow(
+      approach,
+      focal,
+      asOfView(world.inputs, world.set.people, focal),
+      jev
+    )
+  );
 }).pipe(
-  Effect.provide(arenaJudge(mode, slug, repeat)),
+  Effect.provide(arenaJudge(mode, slug, runId, repeat)),
   Effect.provide(memoEmbedder),
   Effect.withSpan("Arena.run")
 );
@@ -161,13 +137,14 @@ const result = {
   mode,
   repeat,
   score: scoreArena(world, familyOf, rows),
-  rows: rows.map(({ focal, decisions, calls, ms, failure }) => ({
+  rows: rows.map(({ focal, decisions, calls, failedCalls, ms, failure }) => ({
     focal: focal.subject,
     id: focal.id,
     family: familyOf(focal),
     idBearing: identifierBearing(focal),
     decisions,
     jevCalls: calls.length,
+    failedCalls,
     costUsd: calls.reduce((sum, call) => sum + call.costUsd, 0),
     ms,
     ...(failure ? { failure } : {}),
@@ -184,6 +161,7 @@ await Effect.runPromise(
     resultSha256: createHash("sha256").update(text).digest("hex"),
     failed: result.score.failed,
     jevCalls: result.score.jevCalls,
+    failedCalls: result.score.failedCalls,
     spend: spendSince(),
   })
 );

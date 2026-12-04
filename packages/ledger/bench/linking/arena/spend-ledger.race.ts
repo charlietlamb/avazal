@@ -2,7 +2,7 @@ import { Effect, Layer } from "effect";
 import { JudgeError, LinkJudge } from "../../../src/links/judge";
 import { ledgerJudge } from "./spend-ledger";
 
-const [path = "", slug = "", calls = "0"] = process.argv.slice(2);
+const [path = "", slug = "", calls = "0", run = "race"] = process.argv.slice(2);
 
 const flaky = Layer.succeed(
   LinkJudge,
@@ -39,9 +39,13 @@ const program = Effect.gen(function* () {
   );
 }).pipe(
   Effect.provide(
-    ledgerJudge(path, slug, { slugUsd: 0.25, poolUsd: 1 }, () => 1 / 64).pipe(
-      Layer.provide(flaky)
-    )
+    ledgerJudge(
+      path,
+      slug,
+      run,
+      { slugUsd: 0.25, poolUsd: 1 },
+      () => 1 / 64
+    ).pipe(Layer.provide(flaky))
   )
 );
 

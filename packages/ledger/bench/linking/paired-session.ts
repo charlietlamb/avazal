@@ -14,7 +14,7 @@ import {
   ARENA_JUDGE as JUDGE,
   liveJevLayer,
   GATED_RUNS as logPath,
-  spendOf,
+  runSpend,
 } from "./arena/jev";
 import { comparisonArms } from "./paired-judge";
 import type { ArmConfig } from "./paired-results";
@@ -54,8 +54,15 @@ const serialize = (value: unknown) => `${JSON.stringify(value, null, 1)}\n`;
 const log = (value: object) =>
   appendFileSync(logPath, `${JSON.stringify(value)}\n`);
 
-const spend = () => ({ paired: spendOf(FILE) });
-const layer = liveJevLayer(RUN, INCREMENT, FILE);
+const spendOf = (runId: string) => ({
+  model: JUDGE,
+  arms: comparisonArms,
+  priorUsd: prior.usd,
+  ...runSpend(RUN, runId),
+});
+
+const resultPath = (mode: "dev" | "gate", startedAt: string) =>
+  `${RESULTS}/${RUN}-${mode}-${startedAt.replace(/[:.]/gu, "-")}.json`;
 
 export const pairedSession = async <
   A extends {
@@ -77,13 +84,15 @@ export const pairedSession = async <
     throw new Error(`Another paired session holds ${lock}`);
   }
   try {
-    const { paired } = spend();
+    const startedAt = stamp();
+    const runId = `${RUN}@${startedAt}`;
     const frozenText = mode === "gate" ? readFileSync(path, "utf8") : undefined;
     const frozen =
       frozenText &&
       Schema.decodeUnknownSync(Schema.parseJson(Frozen))(frozenText);
     const split = frozenText ? "holdout" : "dev";
     const record = {
+      runId,
       corpus: RUN,
       split,
       judge: JUDGE,
@@ -104,37 +113,26 @@ export const pairedSession = async <
     ) {
       throw new Error("Held-out scenario gate already attempted");
     }
-    log({ ...record, at: stamp(), status: "started" });
+    log({ ...record, at: startedAt, status: "started" });
     const exit = await Effect.runPromiseExit(
-      run(frozen || undefined).pipe(Effect.provide(layer))
+      run(frozen || undefined).pipe(
+        Effect.provide(liveJevLayer(RUN, INCREMENT, runId, FILE))
+      )
     );
-    const after = spend().paired;
-    const spendReceipt = {
-      model: JUDGE,
-      arms: comparisonArms,
-      pairedUsd: after.usd,
-      priorUsd: prior.usd,
-      freshUsd: after.usd - paired.usd,
-    };
     if (exit._tag === "Failure") {
-      log({
-        ...record,
-        at: stamp(),
-        status: "aborted",
-        freshCalls: after.calls - paired.calls,
-        spend: spendReceipt,
-      });
+      log({ ...record, at: stamp(), status: "aborted", spend: spendOf(runId) });
       throw new Error("Paired Jev run was aborted", { cause: exit.cause });
     }
     const out = exit.value;
-    const result = `${RESULTS}/${RUN}-${mode}.json`;
+    const spendReceipt = spendOf(runId);
+    const result = resultPath(mode, startedAt);
     const resultText = serialize({
       result: out.result,
       spend: spendReceipt,
       freshCalls: out.freshCalls,
       failedCalls: out.failedCalls,
     });
-    writeFileSync(result, resultText);
+    writeFileSync(result, resultText, { flag: "wx" });
     log({
       ...record,
       at: stamp(),
