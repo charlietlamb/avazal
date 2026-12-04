@@ -4,10 +4,13 @@ import { Effect, Layer } from "effect";
 import { LedgerHttpLive } from "./ledger-handlers";
 import { LOCAL_HOST } from "./local-config";
 import { makeMcpHandler } from "./mcp-handler";
+import { makeScenarioWebhook, scenarioWebhookPath } from "./scenario-webhook";
+import type { ScenarioWebhookSources } from "./scenario-webhook-config";
 
 export const makeLocalApp = <E>(
   port: number,
-  services: Layer.Layer<EventStore | Viewer, E>
+  services: Layer.Layer<EventStore | Viewer, E>,
+  scenarioSources?: ScenarioWebhookSources
 ) =>
   Effect.gen(function* () {
     const context = yield* Layer.build(services);
@@ -24,6 +27,9 @@ export const makeLocalApp = <E>(
     );
 
     const mcp = makeMcpHandler(rest.handler);
+    const webhook = scenarioSources?.size
+      ? makeScenarioWebhook(scenarioSources, context)
+      : undefined;
     const authorities = new Set(
       [LOCAL_HOST, "localhost"].flatMap((host) =>
         port === 80 ? [host, `${host}:80`] : [`${host}:${port}`]
@@ -43,6 +49,9 @@ export const makeLocalApp = <E>(
         return Promise.resolve(
           new Response("Loopback requests only", { status: 403 })
         );
+      }
+      if (webhook && url.pathname.startsWith(scenarioWebhookPath)) {
+        return webhook(request, url.pathname.slice(scenarioWebhookPath.length));
       }
       return url.pathname === "/mcp" ? mcp(request) : rest.handler(request);
     };

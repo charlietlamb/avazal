@@ -4,6 +4,7 @@ import { BunRuntime } from "@effect/platform-bun";
 import { Effect, Layer } from "effect";
 import { makeLocalApp } from "./local-app";
 import { LOCAL_HOST, LocalViewerLive, localPort } from "./local-config";
+import { scenarioWebhookSources } from "./scenario-webhook-config";
 
 const services = Layer.mergeAll(
   EventStoreLive.pipe(Layer.provide(LocalPostgresLive)),
@@ -12,7 +13,8 @@ const services = Layer.mergeAll(
 
 const main = Effect.gen(function* () {
   const port = yield* localPort;
-  const fetch = yield* makeLocalApp(port, services);
+  const scenarioSources = yield* scenarioWebhookSources;
+  const fetch = yield* makeLocalApp(port, services, scenarioSources);
   yield* Effect.acquireRelease(
     Effect.sync(() =>
       Bun.serve({
