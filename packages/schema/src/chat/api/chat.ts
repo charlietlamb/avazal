@@ -8,27 +8,29 @@ import { OperationId } from "../operations/operation-result";
 export const ChatWriteOutcome = Schema.Literal("unknown", "delivered");
 export type ChatWriteOutcome = typeof ChatWriteOutcome.Type;
 
+export const ChatRejectionFields = {
+  reason: Schema.String,
+  outcome: Schema.optional(ChatWriteOutcome),
+  reconciliationId: Schema.optional(
+    describedId(
+      OperationId,
+      "The write Avazal is still checking with Slack. Read the conversation again before retrying."
+    )
+  ),
+  reconnect: Schema.optional(Schema.Boolean),
+  retryAfterSeconds: Schema.optional(
+    describedId(
+      Schema.NonNegative.pipe(Schema.finite()),
+      "Seconds to wait before retrying when Slack rate-limited the write."
+    )
+  ),
+  code: Schema.optional(Schema.String),
+  recovery: Schema.optional(ConnectRecovery),
+};
+
 export class ChatRejected extends Schema.TaggedError<ChatRejected>()(
   "ChatRejected",
-  {
-    reason: Schema.String,
-    outcome: Schema.optional(ChatWriteOutcome),
-    reconciliationId: Schema.optional(
-      describedId(
-        OperationId,
-        "The write Avazal is still checking with Slack. Read the conversation again before retrying."
-      )
-    ),
-    reconnect: Schema.optional(Schema.Boolean),
-    retryAfterSeconds: Schema.optional(
-      describedId(
-        Schema.NonNegative.pipe(Schema.finite()),
-        "Seconds to wait before retrying when Slack rate-limited the write."
-      )
-    ),
-    code: Schema.optional(Schema.String),
-    recovery: Schema.optional(ConnectRecovery),
-  },
+  ChatRejectionFields,
   HttpApiSchema.annotations({ status: 422 })
 ) {}
 

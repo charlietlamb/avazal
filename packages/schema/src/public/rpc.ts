@@ -1,9 +1,4 @@
-import {
-  HttpApiEndpoint as Endpoint,
-  type HttpApiEndpoint,
-  type HttpApiGroup,
-  OpenApi,
-} from "@effect/platform";
+import { HttpApiEndpoint as Endpoint, OpenApi } from "@effect/platform";
 import { Context, Schema } from "effect";
 import { isTargetScope, type ScopeRule } from "../agents/agent-scopes";
 import { ScopeRequired } from "./agent-authentication";
@@ -56,22 +51,6 @@ export const rpcPath = <R extends string, A extends string>(
   resource: R,
   action: A
 ) => `/v1/${resource}.${action}` as const;
-
-export const endpointOf = <
-  G extends HttpApiGroup.HttpApiGroup.Any,
-  N extends HttpApiEndpoint.HttpApiEndpoint.Name<
-    HttpApiGroup.HttpApiGroup.Endpoints<G>
-  >,
->(
-  group: G,
-  name: N
-) =>
-  (group as unknown as HttpApiGroup.HttpApiGroup.AnyWithProps).endpoints[
-    name
-  ] as unknown as HttpApiEndpoint.HttpApiEndpoint.WithName<
-    HttpApiGroup.HttpApiGroup.Endpoints<G>,
-    N
-  >;
 
 interface Docs {
   readonly askFirst?: boolean;
