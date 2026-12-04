@@ -2,7 +2,13 @@ import type { LinkInput } from "../../../../src/links/link-input";
 import { findMentions, type Mention } from "../../../../src/links/mentions";
 import { pullParts } from "../../../../src/links/subject-kind";
 import { tokens } from "../../../../src/links/text-tokens";
-import { type Anchor, anchorCards, sourceCard, workCard } from "./cards";
+import {
+  type Anchor,
+  anchorCards,
+  focusedWorkCard,
+  sourceCard,
+  workCard,
+} from "./cards";
 import type { ContextInput } from "./context-input";
 import { historyOf } from "./history";
 
@@ -10,10 +16,18 @@ export type Mode =
   | "plain"
   | "conversation"
   | "event-card"
+  | "conversation-summary"
+  | "rolling-window"
   | "work-card"
+  | "focused-work-card"
   | "history";
 
 const limit = 5;
+const historicalModes = new Set<Mode>([
+  "work-card",
+  "focused-work-card",
+  "history",
+]);
 const termsOf = (events: readonly LinkInput[]) =>
   new Set(
     events.flatMap((event) =>
@@ -98,17 +112,18 @@ export const shortlist = (
   const history = historyOf(focal, input);
   const work = [...Map.groupBy(anchors, ({ work: target }) => target)].flatMap(
     ([target, group]) => {
-      const [best] = rank(group);
+      const [best, ...siblings] = rank(group);
       if (!best) {
         return [];
       }
-      const prior =
-        mode === "work-card" || mode === "history"
-          ? history(target)
-          : undefined;
+      const prior = historicalModes.has(mode) ? history(target) : undefined;
       const card =
         mode === "work-card" && prior
-          ? workCard(rank(group), prior.events, focal.actor)
+          ? workCard([best, ...siblings], prior.events, focal.actor)
+          : undefined;
+      const focused =
+        mode === "focused-work-card" && prior
+          ? focusedWorkCard(best, siblings, prior.events, focal.actor)
           : undefined;
       const counts =
         mode === "history" && prior && (prior.author || prior.channel)
@@ -124,7 +139,12 @@ export const shortlist = (
             ...card.recentMessages,
             ...card.files,
           ]
-        : [];
+        : [
+            ...(focused?.otherAnchors.map(({ title, files }) =>
+              [title, ...files].join(" ")
+            ) ?? []),
+            ...(focused?.recentMessages ?? []),
+          ];
       const boost = messages.reduce(
         (max, value) => Math.max(max, lexical("", value)),
         0
@@ -140,6 +160,7 @@ export const shortlist = (
           prompt: {
             bestAnchor: best.prompt,
             aggregation: card,
+            corroboration: focused,
             pastConfirmed: counts,
           },
         },

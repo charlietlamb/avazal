@@ -9,6 +9,7 @@ import { decideContext } from "./decide-context";
 import { historyOf } from "./history";
 import context, { variants } from "./index";
 import { shortlist } from "./shortlist";
+import { summarizeConversation } from "./summarize-conversation";
 
 type Judge = JevClient["decide"];
 
@@ -82,6 +83,7 @@ describe("context construction", () => {
     expect(context.burst).toEqual([burst]);
     expect(context.earlierUnit).toEqual([root, early]);
     expect(context.extracts).toEqual([burst, root, early, late]);
+    expect(context.rolling).toEqual([root, early, late]);
   });
 
   test("resets both context policies at explicit subject changes", () => {
@@ -106,6 +108,13 @@ describe("context construction", () => {
     expect(aggregated.work[0]?.prompt.aggregation?.anchors).toContainEqual(
       expect.objectContaining({ subject: pr, files: ["src/modal/esc.ts"] })
     );
+    const focused = shortlist(focus, [], input, "focused-work-card");
+    expect(focused.work[0]?.prompt.corroboration).toMatchObject({
+      bestAnchor: pr,
+      otherAnchors: [{ subject: ticket }],
+      recentMessages: [root.text],
+    });
+    expect(focused.exact).toEqual(aggregated.exact);
   });
 
   test("counts a trusted subject once and leaves empty history neutral", () => {
@@ -146,6 +155,25 @@ const mockJudge =
       usage: { inputTokens: 0, outputTokens: 0 },
     });
   };
+
+test("the summary selects a quote or abstains rather than inventing evidence", async () => {
+  const summarize = (p: number, none: number) =>
+    Effect.runPromise(
+      summarizeConversation(focus, [root], (_state, questions) => {
+        expect(questions).toMatchObject([
+          { type: "choice", name: "situation" },
+        ]);
+        return mockJudge([], 0.9)(null, []).pipe(
+          Effect.map((result) => ({
+            ...result,
+            answers: { "situation/excerpt_0": p, "situation/none": none },
+          }))
+        );
+      })
+    );
+  expect(await summarize(0.88, 0.12)).toEqual([root]);
+  expect(await summarize(0.22, 0.78)).toEqual([]);
+});
 
 test("checks each inherited edge and abstains on an implicit subject change", async () => {
   const calls: Parameters<Judge>[1][] = [];
