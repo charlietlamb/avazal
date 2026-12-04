@@ -31,6 +31,8 @@ function PostsPage({ posts }: { posts: Post[] }) {
 
 ## Good Example: Next.js App Router
 
+This assumes a client-side `QueryClientProvider` above the boundary, configured with the desired default stale time as in the example below.
+
 ```tsx
 // app/posts/page.tsx
 import {
@@ -73,6 +75,8 @@ export function PostList() {
 
 ## Good Example: TanStack Start/Router
 
+A loader fills the cache but does not transfer it to the browser by itself. For server-rendered prefetches, configure [TanStack Router's Query SSR integration](https://tanstack.com/router/latest/docs/integrations/query) with a request-local server client.
+
 ```tsx
 // routes/posts.tsx
 import { createFileRoute } from '@tanstack/react-router'
@@ -103,7 +107,7 @@ export async function render(url: string) {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: 60 * 1000,  // Prevent immediate client refetch
+        staleTime: 60 * 1000,
       },
     },
   })
@@ -138,7 +142,9 @@ export async function render(url: string) {
 // client.tsx
 import { hydrate, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
-const queryClient = new QueryClient()
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: 60 * 1000 } },
+})
 hydrate(queryClient, window.__DEHYDRATED_STATE__)
 
 hydrateRoot(
@@ -152,7 +158,7 @@ hydrateRoot(
 ## Context
 
 - Create new QueryClient per request to prevent data sharing between users
-- Set `staleTime > 0` on server to prevent immediate client refetch
+- Use `staleTime > 0` in the consuming query options or client defaults to prevent an immediate client refetch. Dehydration transfers query state, not the server's stale time settings.
 - Use a safe serializer (not JSON.stringify) to prevent XSS
 - Failed queries aren't dehydrated by default; use `shouldDehydrateQuery` to override
 - `HydrationBoundary` can be nested for route-level prefetching

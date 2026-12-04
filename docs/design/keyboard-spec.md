@@ -31,6 +31,8 @@ References: Superhuman (single letters, G sequences, `?` sheet, the command menu
 
 The same key in two spaces is not a conflict (`E` in Mail and Chat, `T` in Chat and Calendar). Theme toggle takes `⇧T` so Chat's `T` opens a thread.
 
+On desktop, [⌘1–8 select those open-tab positions and ⌘9 selects the last tab](../../apps/web/src/lib/input/tab-keys.ts), including tabs hidden in overflow. Hold ⌘ to see the numbers on the strip. Close other tabs (`⌥⌘W`) also works in web builds that show tabs.
+
 ## Settings, Keyboard (150, 151)
 
 | Element | Value |
