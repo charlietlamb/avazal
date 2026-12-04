@@ -3,9 +3,9 @@ import { API_ORIGIN, OPENAPI_PATH } from "@avazal/schema/public/endpoints";
 
 export const MCP_GUIDE_URL = `${DOCS_URL}/connect`;
 export const OPENAPI_URL = `${API_ORIGIN}${OPENAPI_PATH}`;
-export const PRODUCT_TITLE = "What your team knows, your agents know.";
+export const PRODUCT_TITLE = "The system of record for engineering work.";
 export const PRODUCT_DESCRIPTION =
-  "Avazal keeps a live record of what your team is doing, deciding and shipping across Slack and GitHub, so people and agents work from the same context.";
+  "Everything your team decides and ships across Slack and GitHub, kept live for people and their agents.";
 export const PRICING_DESCRIPTION =
   "Avazal is currently available by request. Public plans and prices are not listed.";
 

@@ -1,0 +1,39 @@
+{
+  "name": "@avazal/accounts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./accounts-config": "./src/accounts-config.ts",
+    "./create-accounts": "./src/create-accounts.ts",
+    "./oauth/oauth-issuer": "./src/oauth/oauth-issuer.ts",
+    "./oauth/token-hash": "./src/oauth/token-hash.ts",
+    "./organizations/member-rows": "./src/organizations/member-rows.ts",
+    "./tables/accounts": "./src/tables/accounts.ts",
+    "./tables/columns": "./src/tables/columns.ts",
+    "./tables/invitations": "./src/tables/invitations.ts",
+    "./tables/members": "./src/tables/members.ts",
+    "./tables/organizations": "./src/tables/organizations.ts",
+    "./tables/sessions": "./src/tables/sessions.ts",
+    "./tables/users": "./src/tables/users.ts",
+    "./tables/verifications": "./src/tables/verifications.ts",
+    "./tables/oauth": "./src/tables/oauth.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+  },
+  "dependencies": {
+    "@avazal/config": "workspace:*",
+    "@better-auth/core": "catalog:",
+    "@better-auth/drizzle-adapter": "catalog:",
+    "@better-auth/oauth-provider": "catalog:",
+    "better-auth": "catalog:",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

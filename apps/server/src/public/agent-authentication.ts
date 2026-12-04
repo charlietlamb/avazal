@@ -1,3 +1,4 @@
+import { asksFirst } from "@avazal/agent-api/asks-first";
 import { stateOf } from "@avazal/agents/repositories/run-rows";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import {
@@ -31,7 +32,6 @@ import {
   ToolNotGranted,
 } from "@avazal/schema/public/agent-authentication";
 import {
-  asksFirst,
   operationName,
   operationNamed,
   requiredScopes,

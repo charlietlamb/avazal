@@ -1,3 +1,4 @@
+import { instant } from "@avazal/accounts/tables/columns";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -7,7 +8,7 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { instant, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { lookup, sealed, searchTerms } from "../crypto/columns";
 import { mailAccount } from "./accounts";
 import { mailThread } from "./threads";

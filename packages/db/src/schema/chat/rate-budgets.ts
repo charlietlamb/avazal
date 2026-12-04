@@ -1,5 +1,5 @@
+import { instant } from "@avazal/accounts/tables/columns";
 import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { instant } from "../columns";
 
 export const chatRateBudget = pgTable(
   "chat_rate_budgets",

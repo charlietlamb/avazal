@@ -1,3 +1,5 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { organization } from "@avazal/accounts/tables/organizations";
 import {
   FeedbackKind,
   LabelSource,
@@ -21,8 +23,7 @@ import {
   unique,
 } from "drizzle-orm/pg-core";
 import { trigger } from "../agents/coding-agents";
-import { organization } from "../auth/organizations";
-import { instant, oneOf, organizationId } from "../columns";
+import { organizationId } from "../columns";
 import { bytea } from "../crypto/columns";
 
 const inOrganization = (name: string, column: PgColumn) =>

@@ -1,3 +1,6 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { organization } from "@avazal/accounts/tables/organizations";
+import { user } from "@avazal/accounts/tables/users";
 import { Strength } from "@avazal/schema/contacts/contacts";
 import {
   boolean,
@@ -8,9 +11,7 @@ import {
   text,
   unique,
 } from "drizzle-orm/pg-core";
-import { organization } from "../auth/organizations";
-import { user } from "../auth/users";
-import { instant, oneOf, organizationId } from "../columns";
+import { organizationId } from "../columns";
 import { sealed } from "../crypto/columns";
 
 export const contact = pgTable(

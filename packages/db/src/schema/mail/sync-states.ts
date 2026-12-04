@@ -1,6 +1,7 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import { and, eq, type SQLWrapper } from "drizzle-orm";
 import { jsonb, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { instant, oneOf, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { mailAccount } from "./accounts";
 
 export const GMAIL_RESOURCE = "gmail";

@@ -1,3 +1,4 @@
+import type { ObjectSchema } from "@avazal/agent-api/object-schema";
 import type { HarnessId } from "@avazal/harnesses/schema/harness";
 import {
   AGENT_KEYS_PATH,
@@ -24,7 +25,6 @@ import {
   RunSnapshot,
   runEventsPath,
 } from "@avazal/schema/agents/runs/runs-api";
-import type { ObjectSchema } from "@avazal/schema/public/catalog";
 import {
   operationsListed,
   toolCallFor,

@@ -1,0 +1,44 @@
+{
+  "name": "@avazal/ledger",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./schema/envelope": "./src/schema/envelope.ts",
+    "./schema/errors": "./src/schema/errors.ts",
+    "./schema/events-search": "./src/schema/events-search.ts",
+    "./schema/events-write": "./src/schema/events-write.ts",
+    "./schema/identity": "./src/schema/identity.ts",
+    "./schema/ids": "./src/schema/ids.ts",
+    "./schema/ledger-event": "./src/schema/ledger-event.ts",
+    "./schema/link": "./src/schema/link.ts",
+    "./schema/page": "./src/schema/page.ts",
+    "./schema/people-find": "./src/schema/people-find.ts",
+    "./schema/relation": "./src/schema/relation.ts",
+    "./schema/text": "./src/schema/text.ts",
+    "./schema/tier": "./src/schema/tier.ts",
+    "./schema/timeline-get": "./src/schema/timeline-get.ts",
+    "./schema/work": "./src/schema/work.ts",
+    "./schema/work-get": "./src/schema/work-get.ts",
+    "./db/ledger-schema": "./src/db/ledger-schema.ts",
+    "./db/migrations": "./src/db/migrations.ts",
+    "./db/tables/oauth": "./src/db/tables/oauth.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
+    "db:generate": "drizzle-kit generate --config drizzle.config.ts",
+    "db:migrate": "drizzle-kit migrate --config drizzle.config.ts"
+  },
+  "dependencies": {
+    "@effect/platform": "catalog:",
+    "effect": "catalog:",
+    "@avazal/accounts": "workspace:*",
+    "drizzle-orm": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "typescript": "catalog:",
+    "drizzle-kit": "catalog:"
+  }
+}

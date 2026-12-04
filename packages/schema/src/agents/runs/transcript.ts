@@ -1,3 +1,4 @@
+import type { Risk } from "@avazal/agent-api/risk";
 import type { Delivery } from "@avazal/harnesses/schema/harness";
 import type {
   MessageVia,
@@ -8,7 +9,6 @@ import type {
 } from "@avazal/harnesses/schema/harness-event";
 import type { RunImage } from "@avazal/harnesses/schema/image";
 import type { RunState } from "@avazal/harnesses/schema/run-state";
-import type { Risk } from "../../public/risk";
 import type { ArtifactId, ArtifactItem, ArtifactKind } from "./artifacts";
 import type {
   AskAction,

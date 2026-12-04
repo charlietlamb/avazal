@@ -35,7 +35,7 @@ const SignedPush = Layer.effect(
   Effect.map(PubSubSigner, (signer) =>
     makePushVerifier({
       jwksUrl: signer.jwksUrl,
-      audience: AUDIENCE,
+      audience: [AUDIENCE],
       serviceAccount: INVOKER,
     })
   )

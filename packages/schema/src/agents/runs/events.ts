@@ -1,3 +1,4 @@
+import { Risk } from "@avazal/agent-api/risk";
 import {
   Asked as HarnessAsked,
   StepFinished as HarnessStepFinished,
@@ -12,7 +13,6 @@ import {
   WebUrl,
 } from "@avazal/harnesses/schema/harness-event";
 import { Schema } from "effect";
-import { Risk } from "../../public/risk";
 import { ArtifactId, ArtifactItem, ArtifactKind } from "./artifacts";
 import { AgentRunId } from "./ids";
 

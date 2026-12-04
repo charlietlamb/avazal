@@ -1,0 +1,72 @@
+name: Deploy web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/package.json"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+env:
+  VERCEL_CLI: vercel@68.6.0
+  VERCEL_SCOPE: charlietlambs-projects
+  VERCEL_PROJECT: avazal
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Check the web version changed
+        id: version
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          current=$(jq -r .version apps/web/package.json)
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "Manual deploy of web $current"
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git cat-file -e "$BEFORE^{commit}" 2>/dev/null || git fetch --quiet --depth=1 origin "$BEFORE" || true
+          before=$(git show "$BEFORE:apps/web/package.json" 2>/dev/null | jq -r .version || echo "")
+          if [ "$current" = "$before" ]; then
+            echo "Web version is still $current; nothing to deploy"
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Web version ${before:-unknown} -> $current"
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.version.outputs.deploy == 'true'
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v4
+        if: steps.version.outputs.deploy == 'true'
+        with:
+          node-version: 24
+
+      - name: Build on the runner and upload the output to Vercel
+        if: steps.version.outputs.deploy == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          test -n "$VERCEL_TOKEN" || { echo "::error::Add the VERCEL_TOKEN repository secret"; exit 1; }
+          vercel() { npx --yes "$VERCEL_CLI" "$@" --token="$VERCEL_TOKEN" --scope="$VERCEL_SCOPE"; }
+          vercel link --yes --project="$VERCEL_PROJECT"
+          vercel pull --yes --environment=production
+          vercel build --prod
+          vercel deploy --prebuilt --prod

@@ -24,7 +24,9 @@ export function SettingsSidebar() {
       </Link>
       <Sidebar.Heading className="mt-2.5">Account</Sidebar.Heading>
       <Sidebar.Group>
-        <Sidebar.Item glyph={profileGlyph}>Profile</Sidebar.Item>
+        <Sidebar.Link glyph={profileGlyph} to="/settings/profile">
+          Profile
+        </Sidebar.Link>
         <Sidebar.Item glyph={notificationsGlyph}>Notifications</Sidebar.Item>
       </Sidebar.Group>
       <Sidebar.Heading className="mt-5">Workspace</Sidebar.Heading>
