@@ -53,7 +53,7 @@ test("pins one metered TypeSafe POST and preserves typed answers and usage", asy
   await run(
     Effect.gen(function* () {
       const meter = yield* makeJevMeter({ maxCalls: 1, maxUsd: 1 });
-      const jev = yield* makeScenarioJev(meter);
+      const jev = yield* makeScenarioJev(meter, "org-fixture");
       const decision = yield* jev.decide("pair", state, questions);
       const { answers, ...telemetry } = decision;
       expect(Number(answers.same)).toBe(0.85);
@@ -63,11 +63,29 @@ test("pins one metered TypeSafe POST and preserves typed answers and usage", asy
         costUsd: 0.000_004_2,
         ms: expect.any(Number),
       });
+      const replayed = yield* jev.decide("inference", { ...state }, questions);
+      expect(replayed).toEqual({
+        answers,
+        model: SCENARIO_JEV_MODEL,
+        usage: { inputTokens: 0, outputTokens: 0 },
+        costUsd: 0,
+        ms: 0,
+      });
       const denied = yield* Effect.flip(
-        jev.decide("inference", state, questions)
+        jev.decide(
+          "inference",
+          { ...state, target: "Different payload" },
+          questions
+        )
       );
       expect(denied.reason).toBe("call-limit");
-      expect((yield* meter.snapshot).calls).toBe(1);
+      expect(yield* meter.snapshot).toMatchObject({
+        calls: 1,
+        replayHits: 1,
+        inputTokens: 100,
+        outputTokens: 7,
+        attempts: [{ stage: "pair", questions: 1 }],
+      });
     })
   );
   expect(requests).toHaveLength(1);
@@ -92,7 +110,7 @@ test.each([
   await run(
     Effect.gen(function* () {
       const meter = yield* makeJevMeter({ maxCalls: 150, maxUsd: 1 });
-      const jev = yield* makeScenarioJev(meter);
+      const jev = yield* makeScenarioJev(meter, "org-fixture");
       const error = yield* Effect.flip(jev.decide("pair", state, questions));
       expect(error.reason).toBe(`jev overloaded ${status}`);
       const denied = yield* Effect.flip(
@@ -120,7 +138,7 @@ const TestLinkJudge = Context.GenericTag<
   Context.Tag.Service<TestJudgeBindings["LinkJudge"]>
 >("test-link-judge");
 
-test("maps LinkJudge questions and shares the cap across layer acquisitions", async () => {
+test("shares successful answers across acquisitions but not across orgs", async () => {
   const { requests, run } = withStub(() =>
     Response.json({
       answers: { candidate_1: { type: "noul", noul: 0.85 } },
@@ -131,10 +149,15 @@ test("maps LinkJudge questions and shares the cap across layer acquisitions", as
   await run(
     Effect.gen(function* () {
       const meter = yield* makeJevMeter({ maxCalls: 1, maxUsd: 1 });
-      const layer = scenarioLinkJudgeLayer(meter, {
-        JudgeError: TestJudgeError,
-        LinkJudge: TestLinkJudge,
-      });
+      const layer = (orgId: string) =>
+        scenarioLinkJudgeLayer(
+          meter,
+          {
+            JudgeError: TestJudgeError,
+            LinkJudge: TestLinkJudge,
+          },
+          orgId
+        );
       const ask = Effect.flatMap(TestLinkJudge, (judge) =>
         judge.decide(state, [
           {
@@ -143,9 +166,17 @@ test("maps LinkJudge questions and shares the cap across layer acquisitions", as
             criteria: { true: "Yes", false: "No" },
           },
         ])
-      ).pipe(Effect.provide(layer));
-      expect((yield* ask).answers.candidate_1).toBe(0.85);
-      const error = yield* Effect.flip(ask);
+      );
+      expect(
+        (yield* ask.pipe(Effect.provide(layer("org-a")))).answers.candidate_1
+      ).toBe(0.85);
+      expect(yield* ask.pipe(Effect.provide(layer("org-a")))).toMatchObject({
+        answers: { candidate_1: 0.85 },
+        usage: { inputTokens: 0, outputTokens: 0 },
+      });
+      const error = yield* Effect.flip(
+        ask.pipe(Effect.provide(layer("org-b")))
+      );
       expect(error).toBeInstanceOf(TestJudgeError);
       expect(error).toMatchObject({ reason: "call-limit" });
       expect((yield* meter.snapshot).attempts[0]?.stage).toBe("identity");
