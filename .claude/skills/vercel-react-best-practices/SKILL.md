@@ -124,10 +124,10 @@ Reference these guidelines when:
 
 ### 8. Advanced Patterns (LOW)
 
-- `advanced-effect-event-deps` - Don't put `useEffectEvent` results in effect deps
-- `advanced-event-handler-refs` - Store event handlers in refs
+- [Effect Event dependencies](AGENTS.md#81-do-not-put-effect-events-in-dependency-arrays) - Don't put `useEffectEvent` results in effect deps
+- [Stable subscriptions](AGENTS.md#83-store-event-handlers-in-refs) - Read the latest handler without re-subscribing; use a ref before React 19.2
 - `advanced-init-once` - Initialize app once per app load
-- `advanced-use-latest` - useLatest for stable callback refs
+- [Read latest values](AGENTS.md#84-read-latest-values-with-useeffectevent) - Use `useEffectEvent` for the non-reactive part of an Effect
 
 ## Full Reference
 
