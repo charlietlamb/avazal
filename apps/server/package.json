@@ -42,6 +42,7 @@
   },
   "dependencies": {
     "@avazal/access": "workspace:*",
+    "@avazal/agent-api": "workspace:*",
     "@avazal/agents": "workspace:*",
     "@avazal/ambient": "workspace:*",
     "@avazal/ai": "workspace:*",
@@ -88,7 +89,6 @@
   },
   "exports": {
     "./public/mcp/mcp-prompts": "./src/public/mcp/mcp-prompts.ts",
-    "./public/mcp/mcp-resources": "./src/public/mcp/mcp-resources.ts",
     "./keys/jobs": "./src/keys/jobs.ts",
     "./keys/key-lifecycle": "./src/keys/key-lifecycle.ts",
     "./keys/repositories/key-lifecycle-live": "./src/keys/repositories/key-lifecycle-live.ts",

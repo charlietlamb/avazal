@@ -1,3 +1,7 @@
+import {
+  findMember,
+  type MemberRow,
+} from "@avazal/accounts/organizations/member-rows";
 import { Database } from "@avazal/db/client";
 import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import {
@@ -8,7 +12,6 @@ import {
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { Auth } from "../auth";
 import { makeMemberResolver } from "./ensure-membership";
-import { findMember, type MemberRow } from "./member-queries";
 
 export interface MembershipShape {
   readonly lookup: (

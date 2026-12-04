@@ -1,3 +1,5 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { member } from "@avazal/accounts/tables/members";
 import {
   ConnectionAccessKind,
   PERSONAL_ONLY,
@@ -32,8 +34,7 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { member } from "../auth/members";
-import { instant, oneOf, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 import { agentDevice } from "./devices";
 

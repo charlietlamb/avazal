@@ -1,6 +1,7 @@
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
+const WEEK = 7 * DAY;
 
 export const formatAgo = (iso: string | undefined): string => {
   if (iso === undefined) {
@@ -16,5 +17,8 @@ export const formatAgo = (iso: string | undefined): string => {
   if (elapsed < DAY) {
     return `${Math.floor(elapsed / HOUR)}h ago`;
   }
-  return `${Math.floor(elapsed / DAY)}d ago`;
+  if (elapsed < WEEK) {
+    return `${Math.floor(elapsed / DAY)}d ago`;
+  }
+  return `${Math.floor(elapsed / WEEK)}w ago`;
 };

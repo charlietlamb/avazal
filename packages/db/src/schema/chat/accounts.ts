@@ -1,8 +1,9 @@
+import { account } from "@avazal/accounts/tables/accounts";
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { user } from "@avazal/accounts/tables/users";
 import { ChatAccountStatus } from "@avazal/schema/chat/chat";
 import { index, pgTable, text, unique, uniqueIndex } from "drizzle-orm/pg-core";
-import { account } from "../auth/accounts";
-import { user } from "../auth/users";
-import { instant, oneOf, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { chatWorkspace } from "./workspaces";
 
 export const chatAccount = pgTable(

@@ -1,4 +1,4 @@
-import type { Risk } from "../../public/risk";
+import type { Risk } from "@avazal/agent-api/risk";
 import type { ArtifactId, ArtifactItem, ArtifactKind } from "./artifacts";
 import type {
   AskAction,

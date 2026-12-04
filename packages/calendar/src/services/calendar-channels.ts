@@ -1,8 +1,12 @@
+import { createHash } from "node:crypto";
 import type { MailboxRelease } from "@avazal/mail/services/mailboxes/disconnect-mailbox";
 import type { MailAccountId } from "@avazal/schema/mail/events";
 import { DateTime, Effect } from "effect";
 import { CalendarProvider } from "../ports/calendar-provider";
 import { Calendars, type StoredCalendar } from "../repositories/calendars";
+
+export const hashChannelToken = (token: string) =>
+  createHash("sha256").update(token).digest("hex");
 
 export const makeCalendarChannels = Effect.gen(function* () {
   const provider = yield* CalendarProvider;

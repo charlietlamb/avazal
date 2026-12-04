@@ -1,3 +1,7 @@
+import { account } from "@avazal/accounts/tables/accounts";
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { organization } from "@avazal/accounts/tables/organizations";
+import { user } from "@avazal/accounts/tables/users";
 import { MailProviderId } from "@avazal/schema/mail/api/inbox";
 import { MailAccountStatusTag } from "@avazal/schema/mail/events";
 import {
@@ -9,10 +13,6 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { account } from "../auth/accounts";
-import { organization } from "../auth/organizations";
-import { user } from "../auth/users";
-import { instant, oneOf } from "../columns";
 
 export const mailAccount = pgTable(
   "mail_accounts",

@@ -20,8 +20,9 @@ import {
   Calendars,
   type StoredCalendar,
 } from "../repositories/calendars";
+import { hashChannelToken } from "./calendar-channels";
 import { CalendarJobs } from "./calendar-jobs";
-import { hashChannelToken, makeCalendarResources } from "./calendar-resource";
+import { makeCalendarResources } from "./calendar-resource";
 
 export interface CalendarPush {
   readonly channelId: string;

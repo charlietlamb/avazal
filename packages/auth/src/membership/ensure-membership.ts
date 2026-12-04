@@ -1,3 +1,8 @@
+import {
+  existingMember,
+  findMember,
+  type MemberRow,
+} from "@avazal/accounts/organizations/member-rows";
 import { advisoryXactLock } from "@avazal/db/advisory-lock";
 import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { Effect, Runtime } from "effect";
@@ -6,10 +11,7 @@ import {
   accessApproved,
   autoJoinOrganizationId,
   type Db,
-  existingMember,
-  findMember,
   findUser,
-  type MemberRow,
   type Reader,
   signsInOnlyWith,
   teamOrganizationId,

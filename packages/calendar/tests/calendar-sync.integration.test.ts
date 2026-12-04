@@ -302,6 +302,29 @@ describe("CalendarSync over the Google fake", () => {
   );
 
   test(
+    "renewing a watch replaces the channel and queues a catch-up sync",
+    Effect.gen(function* () {
+      const { accountId } = yield* connectAccount("cal-handover");
+      const { calendarId } = yield* seed;
+      const sync = yield* CalendarSync;
+      const calendars = yield* Calendars;
+      yield* sync.backfill(accountId);
+      const [before] = yield* calendars.list(accountId);
+      enqueued.length = 0;
+
+      yield* sync.renewWatch(accountId, calendarId);
+      const [after] = yield* calendars.list(accountId);
+
+      expect(after?.channelId).toStartWith(`${accountId}-`);
+      expect(after?.channelId).not.toBe(before?.channelId);
+      expect(after?.channelResourceId).not.toBe(before?.channelResourceId);
+      expect(enqueued).toEqual([
+        { _tag: "CalendarSync", accountId, calendarId },
+      ]);
+    })
+  );
+
+  test(
     "the sweep backfills an account once it grants calendar",
     Effect.gen(function* () {
       const { accountId } = yield* connectAccount("cal-grant");

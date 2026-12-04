@@ -1,13 +1,14 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
+import { organization } from "@avazal/accounts/tables/organizations";
+import { user } from "@avazal/accounts/tables/users";
 import type { GrantId } from "@avazal/schema/access/ids";
 import { Level } from "@avazal/schema/access/level";
 import { sql } from "drizzle-orm";
 import { check, index, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
-import { organization } from "../auth/organizations";
-import { user } from "../auth/users";
 import { calendarEvent } from "../calendar/events";
 import { chatConversation } from "../chat/conversations";
 import { chatFile } from "../chat/files";
-import { instant, oneOf, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { contact } from "../contacts/contacts";
 import { fileNode } from "../documents/documents";
 import { mailThread } from "../mail/threads";

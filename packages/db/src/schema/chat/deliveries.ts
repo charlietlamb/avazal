@@ -1,3 +1,4 @@
+import { instant } from "@avazal/accounts/tables/columns";
 import {
   boolean,
   index,
@@ -6,7 +7,6 @@ import {
   text,
   uuid,
 } from "drizzle-orm/pg-core";
-import { instant } from "../columns";
 import { sealed } from "../crypto/columns";
 
 export const chatDelivery = pgTable(

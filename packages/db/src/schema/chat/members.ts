@@ -1,6 +1,7 @@
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import { MemberKind } from "@avazal/schema/chat/chat";
 import { boolean, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { instant, oneOf, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 import { chatWorkspace } from "./workspaces";
 
