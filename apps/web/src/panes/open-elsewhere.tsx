@@ -36,7 +36,6 @@ function Item({
   );
 }
 
-/* Right-click on a place: keep where you are and open it beside or behind. */
 export function OpenElsewhereItems({
   href,
   origin = null,

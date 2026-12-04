@@ -29,7 +29,6 @@ const canvasOfDocument = (id: string) =>
         : Effect.fail(untakable(id))
   );
 
-/* The key the app shares an object under: canvas_<file>, todo_<file>_<item> or the artifact id. */
 export const viewableKeyOf = (id: string) =>
   Effect.flatMap(targetOf(id), (target) => {
     switch (target._tag) {

@@ -11,7 +11,6 @@ import {
 } from "@/tabs/store/tab-schema";
 import { openInNewTab, rememberTab, returnTab } from "@/tabs/store/tab-store";
 
-/* Back from an email: its tab becomes the list it was opened from. */
 export const returnToList = (threadId: string, view: MailView) => {
   const section = sectionOf(view);
   returnTab(threadId, section === null ? MAIL_HOME_TAB : sectionTab(section));

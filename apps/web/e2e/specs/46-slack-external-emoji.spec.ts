@@ -26,7 +26,6 @@ const REACTED = "Partner reacted to this";
 const THREAD_ROOT = "Partner thread root";
 const THREAD_REPLY = "Partner thread reply";
 const UNLISTED_REPLIES_WAIT_MS = 2 * SYNC_TIMEOUT_MS;
-// Well under the 60s unlisted conversations.replies budget the image used to wait on.
 const REACTION_IMAGE_WAIT_MS = 10_000;
 const BUFO = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="18" r="13" fill="#6ab04c"/><circle cx="10" cy="10" r="5" fill="#fff"/><circle cx="22" cy="10" r="5" fill="#fff"/><circle cx="10" cy="10" r="2.4" fill="#222"/><circle cx="22" cy="10" r="2.4" fill="#222"/><path d="M9 22 Q16 27 23 22" stroke="#222" stroke-width="1.6" fill="none"/></svg>`;
 

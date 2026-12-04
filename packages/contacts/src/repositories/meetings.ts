@@ -22,8 +22,6 @@ export const meetingsOf = (
   accountId: string
 ): Effect.Effect<readonly Meeting[]> =>
   Effect.gen(function* () {
-    /* An event on several calendars counts once, read from the primary
-       calendar's copy, where the user is `self`. */
     const rows = yield* Effect.promise(() =>
       db
         .selectDistinctOn([calendarEvent.googleId], {
@@ -66,8 +64,6 @@ const meetingKey = (row: {
   readonly sourceId: string;
 }) => `${row.sourceId}|${row.address}|${row.at.getTime()}|${row.displayName}`;
 
-/* Syncs this account's Met rows to `observed`; returns the addresses whose
-   meetings changed. */
 export const replaceMeetings = (
   db: Db,
   sealed: Sealed,

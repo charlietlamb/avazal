@@ -38,7 +38,6 @@ const transform = (value: unknown, visit: (node: Json) => Json): unknown => {
 const isBareType = (node: Json) =>
   Object.keys(node).length === 1 && typeof node.type === "string";
 
-/* Nested unions flatten, and a union of bare types becomes one type list, as in {"type":["string","null"]}. */
 const unionOf = (variants: readonly unknown[]): Json => {
   const flat = variants
     .filter(isJson)
@@ -69,7 +68,6 @@ const untagged = (variant: Json) =>
     properties: { ...(variant.properties as Json), _tag: undefined },
   });
 
-/* Tagged variants that differ only in their _tag become one variant with every tag in its enum. */
 const mergeTags = (variants: readonly Json[]) => {
   const groups = new Map<string, Json[]>();
   for (const variant of variants) {
@@ -138,7 +136,6 @@ const compactNode = (node: Json): Json => {
   };
 };
 
-/* A one-value enum is a const, and a const needs no type. */
 const constNode = (node: Json): Json => {
   if (!(Array.isArray(node.enum) && node.enum.length === 1)) {
     return node;
@@ -190,7 +187,6 @@ const inliner = (defs: Json) => {
   };
 };
 
-/* Drops titles, constraint-only descriptions and default keywords, inlines tiny definitions, and keeps only the definitions still referenced. */
 export const compactSchema = (root: Json, defs: Json): Json => {
   const compactDefs = compact(defs);
   const inline = inliner(compactDefs);
@@ -241,7 +237,6 @@ const looseMerge = (variants: readonly Json[]): Json => {
     : { type: first.type };
 };
 
-/* One property shared by several actions: identical shapes stay as they are, primitives of one type widen to that type, anything else becomes anyOf. */
 export const mergeSchemas = (schemas: readonly Json[], defs: Json): Json => {
   const descriptions = new Set(
     schemas.flatMap(({ description }) =>
@@ -271,7 +266,6 @@ const objectsOf = (node: Json, defs: Json): readonly Json[] => {
     : [target];
 };
 
-/* The properties an input accepts and those every shape requires, reading through a root $ref and unions. */
 export const fieldsOf = (schema: Json) => {
   const defs = isJson(schema.$defs) ? schema.$defs : {};
   const shapes = objectsOf(schema, defs);

@@ -2577,7 +2577,6 @@ const refused = (reason: string) => ({
   cause: { _tag: "Fail", error: { _tag: "SlackNotDone", reason } },
 });
 
-/* Stands in for the desktop app's bridge: its Slack session is the fake, reached from the test process. */
 const desktopThroughFake = async (
   page: Page,
   asked: DesktopAsk[],

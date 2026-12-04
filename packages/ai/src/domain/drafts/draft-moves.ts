@@ -1,6 +1,5 @@
 import { DraftStatusTag } from "@avazal/schema/mail/ai";
 
-/* A queued send that leaves Gmail is recorded as Sent whatever the draft became meanwhile. */
 const MOVES = {
   Ready: ["Stale", "Sent", "Discarded", "Superseded"],
   Stale: ["Ready", "Stale", "Sent", "Discarded", "Superseded"],

@@ -10,8 +10,6 @@ import { databaseCall } from "../repositories/database-call";
 
 const ID_CHUNK = 500;
 
-/* Removes revision bodies uploaded before `before` that no revision row
-   references: writes that lost a race after prepare uploaded the body. */
 export const revisionSweep = Effect.gen(function* () {
   const db = yield* Database;
   const content = yield* DocumentContentStore;

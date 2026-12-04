@@ -84,8 +84,6 @@ export const replaceTab = (
   return tabs.with(index, tab);
 };
 
-/* The Inbox gives way to the email opened from it, as a mail section does;
-   other home tabs stay put. */
 const replaceable = (from: OpenTab | undefined, tab: OpenTab) =>
   from !== undefined &&
   (!isHomeTab(from) || isMailHomeTab(from)) &&

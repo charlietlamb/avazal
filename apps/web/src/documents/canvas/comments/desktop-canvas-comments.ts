@@ -4,7 +4,6 @@ import type { CanvasComments } from "@avazal/schema/documents/canvas-comments";
 import { askSlack } from "@/lib/desktop/ask-slack";
 import { desktop } from "@/lib/desktop/desktop";
 
-/* Inside the desktop app the threads are read through its Slack session; elsewhere this answers null and the server reads them. */
 export const readCanvasComments = (
   workspaceId: ChatWorkspaceId,
   fileId: ExternalId

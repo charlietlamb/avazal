@@ -12,8 +12,6 @@ interface Spot {
   readonly y: number;
 }
 
-/* Links that already have their own menu (messages, tabs, sidebar rows) claim the
-   event first; text fields keep the browser's menu. */
 const SKIP = "[contenteditable], input, textarea, [data-tab-strip]";
 
 const spotAt = (event: MouseEvent): Spot | null => {
@@ -38,7 +36,6 @@ const spotAt = (event: MouseEvent): Spot | null => {
   };
 };
 
-/* Right-click any place in the app to open it in a new tab or a new pane. */
 export function LinkMenu() {
   const [spot, setSpot] = useState<Spot | null>(null);
   useEffect(() => {

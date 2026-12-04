@@ -5,7 +5,6 @@ import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { Effect } from "effect";
 import type { Db } from "../db/tx";
 
-/** Distinct member orgs of each Slack Connect channel; the client drops the home org. */
 export const channelOrgIds = (
   db: Db,
   conversations: readonly Conversation[]

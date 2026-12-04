@@ -18,6 +18,4 @@ const allDrained = Effect.gen(function* () {
   return drained.every(Boolean);
 });
 
-/* Every worker queue is empty with nothing in flight, so no job is left to
-   change what the test reads next. */
 export const jobsSettled = eventually(allDrained, Boolean, 30_000);

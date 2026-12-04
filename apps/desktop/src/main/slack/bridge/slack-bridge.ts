@@ -37,7 +37,6 @@ export const NOT_READY = new SlackNotDone({
   reason: "Slack on this device is not ready",
 });
 
-/* Encodes the exit so it crosses IPC; the web side decodes it against the same request. */
 export const serializeOutcome = (
   request: SlackRequest,
   exit: Exit.Exit<unknown, SlackFailure>

@@ -18,7 +18,6 @@ const ZONES = [
   "Asia/Kolkata",
 ].map((name) => TimeZone.make(name));
 
-/* Range edges inside 01:00 to 03:00 can land in a daylight-saving gap, where the wall time has no single instant. */
 const edgeMinute = FastCheck.integer({ min: 0, max: 95 })
   .map((quarter) => quarter * 15)
   .filter((minute) => minute < 60 || minute >= 180);

@@ -34,7 +34,6 @@ export function useReadMutation(
 ) {
   const queryClient = useQueryClient();
   const session = useSlackSession();
-  /* OAuth can't move Slack's thread read cursor, so the desktop session mirrors it; a miss only leaves Slack's own badge. */
   const mirror = ({ body }: ReadVars) => {
     const rootId = body.threadRootId;
     const channel = cachedConversation(

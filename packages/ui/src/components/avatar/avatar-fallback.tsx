@@ -5,7 +5,6 @@ import {
 import { cn } from "@avazal/ui/lib/utils";
 import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
 
-/* A photo that is still loading holds a blank tile, so initials only stand in for a missing or broken photo. */
 const loading = (state: AvatarPrimitive.Fallback.State) =>
   state.imageLoadingStatus === "loading";
 

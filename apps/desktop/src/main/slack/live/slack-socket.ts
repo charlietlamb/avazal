@@ -29,7 +29,6 @@ export class SlackSocket extends Context.Tag("@avazal/desktop/SlackSocket")<
 
 type Headers = Readonly<Record<string, string>>;
 
-/* Node's WebSocket takes request headers; the DOM typings only know protocols. */
 const NodeWebSocket = WebSocket as unknown as new (
   url: string,
   init: { readonly headers: Headers }

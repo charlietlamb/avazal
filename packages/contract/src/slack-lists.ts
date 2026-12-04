@@ -13,7 +13,6 @@ interface RawView {
 
 const decodeColumns = Schema.decodeUnknownEither(Schema.Array(SlackViewColumn));
 
-/* Every problem a list's files.info shape has under the app's schemas. */
 export const viewProblems = (info: unknown): readonly string[] => {
   const decoded = Schema.decodeUnknownEither(SurfaceFileInfo)(info);
   if (Either.isLeft(decoded)) {

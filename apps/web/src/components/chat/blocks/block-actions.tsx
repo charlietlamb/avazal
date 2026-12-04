@@ -44,7 +44,6 @@ const ActionScopeContext = createContext<ActionScope | null>(null);
 
 export type AppPress = (action: AppAction) => Promise<unknown>;
 
-/* Messages the server never stores, such as Slack's private replies, press their buttons through the provider directly. */
 export const AppPressContext = createContext<AppPress | null>(null);
 
 interface Request {

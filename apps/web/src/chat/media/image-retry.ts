@@ -2,7 +2,6 @@ import { attemptSource, retryDelay } from "@/chat/media/image-load";
 
 const MAX_ATTEMPTS = 8;
 
-/* For images outside React: retries our own file routes after a failure, backing off like useImageLoad. */
 export const retryImageOnError = (image: HTMLImageElement, source: string) => {
   let attempt = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;

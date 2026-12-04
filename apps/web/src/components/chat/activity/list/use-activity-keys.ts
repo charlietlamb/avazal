@@ -11,8 +11,6 @@ export interface ActivityActions {
   readonly markRead: () => boolean;
 }
 
-/* J / K step through the sidebar list, whether it lists conversations or
-   threads; E marks the open one read and moves on, like an inbox. */
 export function useActivityKeys({
   open,
   pinned,
@@ -22,7 +20,6 @@ export function useActivityKeys({
   const navigate = useNavigate();
   const read = useReadStop();
   const markAllRead = useMarkWorkspaceRead(unread);
-  // Pin the auto-picked stop in the URL so reading it (which unlists it) keeps the pane on it.
   const pin = pinned ? undefined : open?.view;
   const tab = pin?.tab;
   const conversationId = pin?.conversationId;

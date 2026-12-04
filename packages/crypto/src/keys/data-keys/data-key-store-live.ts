@@ -71,7 +71,6 @@ export const DataKeyStoreLive = Layer.effect(
         ).pipe(
           Effect.map((rows) => rows[0]?.total ?? Number.POSITIVE_INFINITY)
         ),
-      /* Destroying skips retirement on purpose so a tenant can be crypto-shredded at once. */
       destroyScope: (scope, at) =>
         Effect.promise(() =>
           db

@@ -164,7 +164,6 @@ test("switching tab warms that list so a thread body paints from cache", async (
   await expect(page.locator("ul[data-view='tab:updates']")).toBeVisible();
   await warmed;
   await settle(page);
-  /* Clicking marks the thread read and refetches it, so thread reads are held to prove the body paints from the warmed cache. */
   await page.route(
     (url) => THREAD_DETAIL.test(url.pathname),
     () => new Promise<void>(() => undefined)

@@ -72,7 +72,6 @@ export function useLater(workspaceId: ChatWorkspaceId | null) {
   const keyOfRequest = (request: LaterRequest): LaterKey =>
     request.kind === "save" ? messageKeyOf(request.message) : request.key;
 
-  /* Slack goes first: if it refuses, Avazal stays unchanged and the patch rolls back. */
   const writeSlack = async (request: LaterRequest) => {
     const key = keyOfRequest(request);
     const changes = slackSavedChanges(request);

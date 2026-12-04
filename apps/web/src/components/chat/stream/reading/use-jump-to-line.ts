@@ -3,7 +3,6 @@ import type { StreamVirtualizer } from "@/components/chat/stream/use-stream-virt
 
 const READER_SCROLLS = ["keydown", "pointerdown", "touchstart", "wheel"];
 
-/* The virtualizer chases a scrollToIndex by index, not key, so an older page prepended mid-jump (landing near the top loads one) would carry it a whole page above the New line. Re-aim at the line's new index until the reader scrolls themselves. */
 export function useJumpToLine(
   virtualizer: StreamVirtualizer,
   line: number | null

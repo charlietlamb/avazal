@@ -268,7 +268,6 @@
   --text-3xs--line-height: 0.875rem;
   --default-border-width: var(--line-width);
 
-  /* Motion tokens: the only raw durations and curves in the app. Roles and rules: docs/design/motion-spec.md */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);

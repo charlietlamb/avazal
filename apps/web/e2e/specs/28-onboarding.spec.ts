@@ -17,7 +17,6 @@ test.describe.configure({ mode: "serial" });
 
 let page: Page;
 
-/* Routing turns off the browser cache, so the dev server serves every module again on each load. */
 const routeProviders = async (connectable: readonly string[]) => {
   await page.unroute(PROVIDERS);
   await page.route(PROVIDERS, (route) =>

@@ -7,16 +7,13 @@ export type DragSource =
       readonly kind: "open";
       readonly href: string;
       readonly label: string;
-      /* Set when the link is a tab in the strip: dropping it moves the tab. */
       readonly tab?: string;
     }
   | { readonly kind: "move"; readonly pane: string; readonly label: string };
 
-/* Links here open a pane when dragged: the tab strips and the app sidebars. */
 const LINK_SOURCES =
   '[data-tab-strip], [data-sidebar="sidebar"], [data-pane-links]';
 
-/* Press-to-navigate would move the main view under a drag, so these wait for the click. */
 export const isDraggableLink = (link: Element) =>
   link.closest(LINK_SOURCES) !== null;
 

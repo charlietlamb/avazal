@@ -1,7 +1,5 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
-/* setQueryData alone creates the query with the client's default gcTime, which
-   is too short to be kept on the device; building it first keeps the options'. */
 export const seedQuery = <T>(
   queryClient: QueryClient,
   {

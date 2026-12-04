@@ -245,7 +245,6 @@ const boardOf = (
   ...(ITEMS[board] === undefined ? {} : { item: ITEMS[board] }),
 });
 
-/* Each numbered board is drawn dark; the six light boards and cell values come in both themes. */
 export const SHEET_BOARDS: readonly SheetBoard[] = [
   ...NUMBERED.map((board) => boardOf(board, board, "dark")),
   ...Object.entries(LIGHT).map(([reference, board]) =>

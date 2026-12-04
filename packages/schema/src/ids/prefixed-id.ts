@@ -11,7 +11,6 @@ export const withoutControl = <A extends string, I, R>(
     })
   );
 
-/* Effect drops a refinement's description from JSON Schema unless it also carries a jsonSchema annotation. */
 export const describedId = <S extends Schema.Annotable.All>(
   self: S,
   description: string

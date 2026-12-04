@@ -7,7 +7,6 @@ export interface Box {
   readonly top: number;
 }
 
-/* Every column in the grid, the main card's included, left to right. */
 export interface GridGeometry {
   readonly columns: readonly {
     readonly id: string;
@@ -29,12 +28,9 @@ export interface GridHit {
   readonly zone: DropZone;
 }
 
-/* A pane or link dragged onto the tab strip opens as a tab of its own. */
 export type DropHit = GridHit | { readonly drop: { readonly kind: "tab" } };
 
-/* The top and bottom quarter of a card splits its column instead. */
 const STACK_EDGE = 0.25;
-/* Dropping just past the outer cards still lands in a new edge column. */
 const EDGE_SLACK = 32;
 
 const atColumn = (index: number): PaneDrop => ({ kind: "column", index });
@@ -45,9 +41,6 @@ const inGrid = ({ grid }: GridGeometry, x: number, y: number) =>
   x >= grid.left - EDGE_SLACK &&
   x <= grid.right + EDGE_SLACK;
 
-/* Where a pane released at (x, y) lands, or null when it is outside the grid.
-   Without `canColumn` only splits of an existing column count (no width for
-   another column); without `canStack` only new columns do. */
 export const dropAt = (
   geometry: GridGeometry,
   x: number,

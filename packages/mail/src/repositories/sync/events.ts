@@ -78,7 +78,6 @@ export const appendEvents = async (
   });
 };
 
-/* Stamps the owning user so hint subscribers can scope to org + user. */
 export const notifyAccountChanged = (tx: Tx, hint: UnstampedAccountHint) =>
   tx.execute(
     sql`SELECT pg_notify(${MAIL_EVENTS_CHANNEL}, (${encodeUnstampedAccountHint(hint)}::jsonb || jsonb_build_object('userId', ${mailAccount.userId}))::text) FROM ${mailAccount} WHERE ${eq(mailAccount.id, hint.accountId)}`

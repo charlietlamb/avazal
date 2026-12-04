@@ -34,7 +34,6 @@ const activityView = (
   open: ActivityOpen
 ): ActivityView => ({ kind: "activity", tab, ...open });
 
-// A conversation stop reads the conversation; a thread stop reads only the thread.
 const stopOf = (
   tab: ShownActivityTab,
   open: ActivityOpen,

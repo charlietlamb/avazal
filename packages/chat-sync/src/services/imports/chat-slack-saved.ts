@@ -88,7 +88,6 @@ export const ChatSlackSavedLive = Layer.effect(
                   .map(({ item }) => item)
             )
         ).pipe(Effect.map((groups) => groups.flat()));
-        /* Fetching the message as a thread root also stores a top-level message. */
         yield* Effect.forEach(
           missing,
           (target) =>

@@ -11,7 +11,6 @@ const BROWSER: OperationAvailability = {
   transport: "browser",
 };
 
-/* The server decides scopes, role and plan; only the desktop app knows whether a Slack session is signed in. */
 export function useOperation(operation: ChatOperation): OperationAvailability {
   const { operations } = useChatDirectory();
   const session = useSlackSession();

@@ -1,6 +1,5 @@
 import { OutboxStatus } from "@avazal/schema/mail/sending/outbox";
 
-/* sending -> sending is a worker reclaiming a send whose lease expired. */
 const MOVES = {
   scheduled: ["sending", "cancelled"],
   sending: ["sending", "scheduled", "sent", "failed"],

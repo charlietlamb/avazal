@@ -35,7 +35,6 @@ export function WeekView({
   const rows = allDayRows(events, days);
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-week-view>
-      {/* Same thin gutter the body scroller gets globally, so columns line up. */}
       <div className="flex overflow-hidden border-border border-b pr-2 [scrollbar-gutter:stable] [scrollbar-width:thin]">
         <div className="w-11 shrink-0" />
         {days.map((day) => (

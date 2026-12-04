@@ -90,7 +90,6 @@ export const mediaFixtures = () => {
   ];
 };
 
-/* Slack's thumb_tiny for each busy size, encoded from the generated test pattern. */
 const BUSY_SIZES = [
   [
     1600,

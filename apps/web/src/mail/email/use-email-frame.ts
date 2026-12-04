@@ -64,8 +64,6 @@ const reservesBox = (image: HTMLImageElement) =>
   dimension(image, "width") !== undefined &&
   dimension(image, "height") !== undefined;
 
-/* Images with both dimensions already hold their box, so only unsized ones can move the layout after reveal.
-   fonts.ready also waits for the document's load event, so only fonts still loading are awaited. */
 const settled = (document: Document) =>
   Promise.race([
     Promise.all([
@@ -79,7 +77,6 @@ const settled = (document: Document) =>
     new Promise((resolve) => setTimeout(resolve, SETTLE_LIMIT_MS)),
   ]);
 
-/* The frame's load event waits for every image; the srcdoc document is measurable as soon as it is parsed. */
 const whenParsed = (
   frame: HTMLIFrameElement,
   parsed: (document: Document) => void
@@ -131,7 +128,6 @@ export function useEmailFrame({
   const host = useRef<HTMLDivElement>(null);
   const openObject = useOpenObjectLink();
   const frames = useRef(new Map<string, HTMLIFrameElement>());
-  /* frameRef is a new callback each render; a parsed frame must not be measured again or every reveal re-renders. */
   const parsedFrames = useRef(new WeakSet<HTMLIFrameElement>());
   const latest = useRef(version);
   const [shown, setShown] = useState<Shown | null>(null);

@@ -27,7 +27,6 @@ const connectionIn = (
     )
   );
 
-/* The Slack team this device can act in for an Avazal workspace, or why it can't. */
 export const sessionTeam = (
   web: typeof SlackWeb.Service,
   connections: SessionConnections,

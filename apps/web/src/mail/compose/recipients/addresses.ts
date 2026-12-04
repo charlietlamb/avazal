@@ -30,8 +30,6 @@ export const formatAddress = ({ name, email }: Address) =>
 export const parseAddressList = (raw: string): readonly Address[] =>
   parseHeaderList(raw).map(withName);
 
-// `from` is usually already a display name; parsing a bare name as an
-// address would lowercase it.
 export const senderName = (from: string, fromEmail: string) => {
   const { email, name } = parseHeader(from);
   if (name !== undefined) {

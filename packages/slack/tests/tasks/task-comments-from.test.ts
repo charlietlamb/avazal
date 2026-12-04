@@ -3,7 +3,6 @@ import { ExternalId } from "@avazal/schema/chat/ids";
 import { Effect, Either } from "effect";
 import { makeTaskComments } from "../../src/provider/writes/slack-task-comments";
 
-/* conversations.replies for a Bug tracker record, read through a Slack web session on avazal.slack.com. */
 const THREAD = [
   {
     type: "message",

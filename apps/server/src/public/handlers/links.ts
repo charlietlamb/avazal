@@ -15,7 +15,6 @@ const HOLDING: Readonly<Record<string, LinkSource>> = {
   Conversation: bookmarks,
 };
 
-/* What a link hangs from decides which source holds it; only a relation is named by its receipt. */
 const holding = (from: string, id?: string) =>
   Effect.map(
     targetOf(from),

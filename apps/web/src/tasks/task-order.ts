@@ -7,7 +7,6 @@ type FirstKey = (task: Task, fieldId: string) => FieldKey | undefined;
 const positionOf = (task: Task, viewId: string | null) =>
   (viewId === null ? undefined : task.viewPositions[viewId]) ?? task.position;
 
-/* Slack shows rows by the view's position, then the list's, low to high; rows without one keep the API's order after them. */
 export const bySlackPosition =
   (viewId: string | null, apiIndex: ReadonlyMap<string, number>) =>
   (left: Task, right: Task) => {

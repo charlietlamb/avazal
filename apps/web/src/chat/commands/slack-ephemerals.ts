@@ -31,7 +31,6 @@ const isMessage = (ephemeral: SlackEphemeral, target: Omit<Removal, "_tag">) =>
   ephemeral.conversationId === target.conversationId &&
   ephemeral.message.id === target.messageId;
 
-/* Slack replaces a private message in place, so a newer one keeps the older one's spot. */
 export const showEphemeral = (ephemeral: SlackEphemeral) => {
   const target = { ...ephemeral, messageId: ephemeral.message.id };
   set(

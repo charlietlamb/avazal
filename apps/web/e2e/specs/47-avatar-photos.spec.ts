@@ -64,7 +64,6 @@ const servePhotos = async (page: Page) => {
   });
 };
 
-/* Samples Maya's profile photo every frame so a single frame of initials is caught. */
 const recordProfilePhoto = (page: Page) =>
   page.addInitScript(() => {
     const frames: string[] = [];

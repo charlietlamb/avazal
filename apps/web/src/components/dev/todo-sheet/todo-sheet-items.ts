@@ -13,7 +13,6 @@ const said = (before: string, after: string): readonly Inline[] => [
 
 const TEAM = "C0TEAM";
 
-/* The ten rows every board draws, in Slack position order: kit.ts.txt ROWS. */
 export const ROWS: readonly SheetItem[] = [
   {
     id: 1,
@@ -139,7 +138,6 @@ export const GROUPED: readonly SheetItem[] = [
   ),
 ];
 
-/* Board 12: the open rows followed by twelve more, as r6.ts.txt `many` builds them. */
 export const MANY: readonly SheetItem[] = [
   ...ROWS.filter((row) => row.done !== true),
   ...EXTRA.map(

@@ -115,7 +115,6 @@ export interface ChatLaterShape {
     session: Session,
     key: LaterKey
   ) => Effect.Effect<Option.Option<void>>;
-  /* Replaces every Slack-owned item for the account; Avazal-only items are untouched. */
   readonly replaceSlack: (
     owner: {
       readonly accountId: ChatAccountId;

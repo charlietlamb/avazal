@@ -3,7 +3,6 @@ import type { ExternalId } from "@avazal/schema/chat/ids";
 import { CanvasTitle } from "@/components/chat/tabs/canvas/canvas-title";
 import { TasksTab } from "@/panes/lazy-panes";
 
-/* Paper W2 · A: the whole list as a document, its title over the round 4 table in a 1000px column. */
 export function ListDocument({
   conversation,
   fileId,

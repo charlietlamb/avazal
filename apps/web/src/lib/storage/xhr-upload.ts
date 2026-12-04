@@ -20,7 +20,6 @@ const parseBody = (text: string): unknown => {
   }
 };
 
-/* Electron reports no upload progress for app:// requests, so the desktop proxy counts the bytes it sends on. */
 const followDesktopProgress = (
   xhr: XMLHttpRequest,
   onProgress: (fraction: number) => void

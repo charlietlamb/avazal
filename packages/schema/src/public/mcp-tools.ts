@@ -17,7 +17,6 @@ export interface McpTool {
 
 const RICH = ["content"];
 
-/* Deep unions an agent rarely builds by hand, described in one line instead of in full. The API still validates the whole shape. */
 export const SUMMARISED_DEFINITIONS: Readonly<Record<string, object>> = {
   PublicId: {
     type: "string",

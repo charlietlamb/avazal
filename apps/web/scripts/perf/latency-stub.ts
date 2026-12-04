@@ -13,7 +13,6 @@ const after = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
-/* The e2e stack answers from loopback with no remote images, so production's server time and proxied image fetches are added here. */
 export const stubLatency = async (context: BrowserContext) => {
   if (API_MS > 0) {
     await context.route("**/v1/mail/threads**", async (route) => {

@@ -2,7 +2,6 @@ import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 
-/* The tiny preview arrives inline with the message, so it paints in the same frame as the row while the real image downloads. */
 export function ImagePreview({
   fallback = null,
   file,

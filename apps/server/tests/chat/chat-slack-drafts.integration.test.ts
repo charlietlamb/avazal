@@ -88,7 +88,6 @@ it.live(ChatApiHarness, 180_000)("slack drafts import", (it) => {
         });
         const afterNewer = yield* listed();
 
-        /* An edit in Avazal after Slack's write wins over a stale Slack copy. */
         yield* call("/v1/chat/drafts", {
           method: "PUT",
           body: JSON.stringify({

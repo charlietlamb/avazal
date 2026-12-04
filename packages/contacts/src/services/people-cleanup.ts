@@ -12,8 +12,6 @@ import { ContactJobs } from "./contact-jobs";
 import { ContactProjection } from "./contact-projection";
 
 export interface PeopleCleanupShape {
-  /* Contacts go first: the profiles are the only record of which contacts
-     still carry People data, so a failed run must be able to start again. */
   readonly forget: (accountId: string) => Effect.Effect<void>;
   readonly sweep: () => Effect.Effect<number, Transient>;
 }

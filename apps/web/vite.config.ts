@@ -21,9 +21,6 @@ const WORKSPACE_PACKAGE = /^@avazal\//;
 const TSX = /\.tsx$/;
 const TEST_FILE = /\.test\.tsx?$/;
 
-/* On Vercel, absolute proxy rules compile to CDN rewrites, so API traffic and
-   long-lived event streams skip the function. Local http stacks keep the
-   in-app proxy (`src/lib/server/proxy.ts`). */
 const apiOrigin = process.env.AUTH_SERVER_URL ?? "";
 const API_PREFIXES = ["/v1", "/api"];
 const proxiesApi = !desktop && apiOrigin.startsWith("https://");
@@ -42,8 +39,6 @@ const HANDOFF_MODULES = [
   "./src/components/desktop/*.{ts,tsx}",
 ];
 
-/* The device cache restores decoded API payloads, so it survives any deploy
-   that leaves the shared schemas and the cache format alone. */
 const CACHE_SHAPES = ["../../packages/schema/src", "./src/data/device-cache"];
 
 const cacheVersion = () => {

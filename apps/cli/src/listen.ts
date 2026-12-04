@@ -13,7 +13,6 @@ const nextPage = (cursor: string | undefined) =>
     ...(cursor === undefined ? {} : { cursor }),
   }).pipe(Effect.flatMap(decodePage));
 
-/* One JSON line per prompt, so an agent harness can read stdout line by line. */
 export const listen = (cursor?: string) =>
   Effect.iterate(cursor, {
     while: () => true,

@@ -349,7 +349,6 @@ export const setMembership = async (
   );
 };
 
-/* The change lists every muted conversation, so memberships it leaves out are unmuted. */
 export const setMuted = async (
   context: ApplyContext,
   change: ChatChangeOf<"MutedSet">

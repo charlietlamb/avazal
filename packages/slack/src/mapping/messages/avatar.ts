@@ -14,8 +14,6 @@ const sized = (profile: Profile): readonly AvatarImage[] =>
     return url === null ? [] : [{ url, width }];
   });
 
-/* Slack leaves out image_1024 when the upload is smaller than that, so the
-   original then stands in for the largest size. */
 const original = (profile: Profile): readonly AvatarImage[] => {
   const url = nonEmpty(profile.image_original);
   return url === null || nonEmpty(profile.image_1024) !== null

@@ -114,7 +114,6 @@ export function ConversationScreen({
     thread === null ? null : (
       <ThreadPane content={thread} conversation={conversation} />
     );
-  /* Paper MP8: a split pane opened on a thread shows the thread alone. */
   if (inPane && threadPane !== null) {
     return threadPane;
   }
@@ -123,7 +122,6 @@ export function ConversationScreen({
       <CanvasCommentsSplit conversation={conversation} fileId={panel.fileId} />
     );
   }
-  /* Paper 05: likewise a split pane opened on a list item; R3 B1: a full page. */
   const soloItem = soloItemOf(search, inPane, itemPane);
   if (soloItem !== null) {
     const Surface = inPane ? TaskItemPane : TaskItemPage;
