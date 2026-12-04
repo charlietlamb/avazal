@@ -1,0 +1,48 @@
+import type { PgClient } from "@effect/sql-pg";
+import { Clock, Effect } from "effect";
+
+export const timed = <A, E, R>(run: Effect.Effect<A, E, R>) =>
+  Effect.gen(function* () {
+    const start = yield* Clock.currentTimeNanos;
+    const value = yield* run;
+    const end = yield* Clock.currentTimeNanos;
+    return { value, ms: Number(end - start) / 1e6 };
+  });
+
+export const benchmark = <A, E, R>(
+  name: string,
+  runs: number,
+  run: (i: number) => Effect.Effect<A, E, R>
+) =>
+  Effect.gen(function* () {
+    const samples = yield* Effect.forEach(
+      Array.from({ length: runs }, (_, i) => i),
+      (i) => timed(run(i))
+    );
+    const order = samples.map(({ ms }) => ms).sort((a, b) => a - b);
+    const percentile = (p: number) => order[Math.ceil(order.length * p) - 1];
+    return { name, runs, p50: percentile(0.5), p95: percentile(0.95) };
+  });
+
+export const explain = (
+  db: PgClient.PgClient,
+  statement: string,
+  params: readonly unknown[]
+) =>
+  db
+    .unsafe<{ readonly "QUERY PLAN": unknown }>(
+      `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${statement}`,
+      params
+    )
+    .pipe(Effect.map(([row]) => row["QUERY PLAN"]));
+
+export const measureSql =
+  (sql: PgClient.PgClient, runs: number) =>
+  (q: { name: string; sql: string; params: readonly unknown[] }) =>
+    Effect.gen(function* () {
+      const statement = sql.unsafe(q.sql, q.params);
+      yield* Effect.repeatN(statement, 2);
+      const timing = yield* benchmark(q.name, runs, () => statement);
+      const plan = yield* explain(sql, q.sql, q.params);
+      return { ...timing, plan };
+    });
