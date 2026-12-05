@@ -3,6 +3,7 @@ import { reclaimable } from "../../../db/lease-sql";
 import type { LedgerDb } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { rowsOf } from "../../../store/store-call";
+import { effectiveEdge, liveAt, visibleRef } from "../../../store/visible";
 import { LinkJob, type Settled } from "../link-job";
 
 export interface JobLease {
@@ -12,13 +13,18 @@ export interface JobLease {
   readonly until: Date;
 }
 
-const rootOf = (orgId: string) => sql`coalesce((
-  select g.to_ref from ledger.edges g
+const LATEST = Number.MAX_SAFE_INTEGER;
+const MAX_HOPS = 8;
+
+const parentOf = (orgId: string) => sql`(
+  select coalesce((select v.subject from ledger.events v where v.org_id = g.org_id and v.id = g.to_ref), g.to_ref)
+  from ledger.edges g
   where g.org_id = ${orgId} and g.rel = 'replies_to'
-    and (g.from_ref = s.subject or g.from_ref in (
-      select e.id from ledger.events e where e.org_id = ${orgId} and e.subject = s.subject))
-    and g.tier <> 'rejected' and g.until_seq is null
-  order by g.seq limit 1), s.subject)`;
+    and ${liveAt("g", LATEST)} and ${effectiveEdge("g", LATEST)}
+    and (g.from_ref = c.root or g.from_ref in (
+      select e.id from ledger.events e where e.org_id = ${orgId} and e.subject = c.root))
+    and ${visibleRef(orgId, LATEST, sql`g.from_ref`)} and ${visibleRef(orgId, LATEST, sql`g.to_ref`)}
+  order by g.seq limit 1)`;
 
 export const markDirty = (
   db: LedgerDb,
@@ -28,12 +34,19 @@ export const markDirty = (
   dueAt: Date
 ) =>
   db.execute(sql`
+    with recursive chain (subject, root, hops) as (
+      select s.subject, s.subject, 0 from unnest(${textArray(subjects)}) as s(subject)
+      union all
+      select c.subject, p.parent, c.hops + 1 from chain c
+      cross join lateral (select ${parentOf(orgId)} as parent) p
+      where p.parent is not null and p.parent <> c.root and c.hops < ${MAX_HOPS}
+    ),
+    tops as (select distinct on (subject) root from chain order by subject, hops desc)
     insert into ledger.link_jobs (org_id, root, linker_version, due_at)
-    select distinct ${orgId}, ${rootOf(orgId)}, ${linkerVersion}, ${dueAt}::timestamptz
-    from unnest(${textArray(subjects)}) as s(subject)
+    select distinct ${orgId}, root, ${linkerVersion}, ${dueAt}::timestamptz from tops
     on conflict (org_id, root, linker_version) do update
-    set due_at = excluded.due_at, state = 'pending', reason = null, attempts = 0,
-      lease_until = null, lease_token = null`);
+    set due_at = greatest(ledger.link_jobs.due_at, excluded.due_at), state = 'pending',
+      reason = null, attempts = 0, lease_until = null, lease_token = null`);
 
 export const claimJobs = async (
   db: LedgerDb,

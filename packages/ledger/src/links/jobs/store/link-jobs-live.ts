@@ -65,6 +65,9 @@ export const LinkJobsLive = Layer.effect(
             Effect.flatMap((settled) =>
               storeCall(() => finishJob(db, job, held.token, settled))
             ),
+            Effect.catchAllCause((cause) =>
+              Effect.logWarning("link job failed", cause)
+            ),
             Effect.annotateLogs({ root: job.root }),
             Effect.withSpan("LinkJobs.handle", {
               attributes: { orgId: job.orgId },
