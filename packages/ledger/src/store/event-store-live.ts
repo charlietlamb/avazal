@@ -90,6 +90,9 @@ export const makeEventStore = (searchBoxMs: number) =>
           asViewer("search", (viewer) =>
             Effect.gen(function* () {
               const terms = parseSearchQuery(query.query ?? "");
+              if (query.query !== undefined && isBlankQuery(terms)) {
+                return { items: [], nextCursor: null };
+              }
               const resume = yield* resumeOf(viewer, query);
               const matches = isBlankQuery(terms)
                 ? sql`true`

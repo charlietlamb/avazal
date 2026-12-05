@@ -1,7 +1,8 @@
 import { sql } from "drizzle-orm";
+import type { LogFilter } from "../schema/log-filters";
 import { EventRow, eventColumns } from "./event-columns";
 import type { LedgerDb } from "./ledger-db";
-import { type LogFilter, logFilters } from "./log-filters";
+import { logFilters } from "./log-filters";
 import { select } from "./store-call";
 import { visible } from "./visible";
 

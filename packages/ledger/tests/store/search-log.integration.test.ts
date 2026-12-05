@@ -60,7 +60,7 @@ const walk = (org: string, query: Parameters<typeof search>[1]) =>
 
 it.live(storeLayer())("event store log read", (test) => {
   test.effect(
-    "an absent or blank query reads the log newest first at the pinned seq",
+    "an absent query reads the log newest first at the pinned seq; a blank one matches nothing",
     () =>
       Effect.gen(function* () {
         const ids = yield* seedLog("org_log_blank", "src_log_blank");
@@ -73,8 +73,8 @@ it.live(storeLayer())("event store log read", (test) => {
           "log 4",
           "log 5",
         ]);
-        const blank = yield* search("org_log_blank", { query: "   " });
-        expect(idsOf(blank)).toEqual(ids);
+        const blank = yield* search("org_log_blank", { query: "?!" });
+        expect(idsOf(blank)).toEqual([]);
         const [watermark] = yield* rows<{ seq: number }>(
           sql`select seq::int as seq from ledger.watermarks where org_id = 'org_log_blank'`
         );

@@ -1,12 +1,8 @@
 import { and, type SQL, sql } from "drizzle-orm";
 import { fromWire } from "../api/sources/wire-kinds";
+import type { LogFilter } from "../schema/log-filters";
 import { textArray } from "./pg-array";
 import { appliedIdentity } from "./visible";
-
-export interface LogFilter {
-  readonly person?: readonly string[] | undefined;
-  readonly sourceKind?: readonly string[] | undefined;
-}
 
 const byPerson = (people: readonly string[], asOfSeq: number) =>
   sql`exists (
@@ -15,7 +11,7 @@ const byPerson = (people: readonly string[], asOfSeq: number) =>
       and i.person_id = any(${textArray(people)}) and ${appliedIdentity(asOfSeq)}
   )`;
 
-const byKind = (kinds: readonly string[]) =>
+const byKind = (kinds: NonNullable<LogFilter["sourceKind"]>) =>
   sql`exists (
     select 1 from ledger.sources s
     where s.org_id = e.org_id and s.id = e.source_id

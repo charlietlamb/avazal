@@ -11,10 +11,10 @@ import type { TailResult } from "../schema/events-tail";
 import type { WriteItem } from "../schema/events-write";
 import type { OrganizationId } from "../schema/ids";
 import type { Format, LedgerEvent } from "../schema/ledger-event";
+import type { LogFilter } from "../schema/log-filters";
 import type { TimelineQuery, TimelineResult } from "../schema/timeline-get";
 import type { WorkQuery, WorkView } from "../schema/work-get";
 import type { AppendRequest } from "./append-request";
-import type { LogFilter } from "./log-filters";
 import type { Viewer } from "./viewer";
 
 export class EventStore extends Context.Tag("@avazal/ledger/EventStore")<

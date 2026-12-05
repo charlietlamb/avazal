@@ -1,8 +1,8 @@
 import { Effect } from "effect";
 import type { Format } from "../schema/ledger-event";
+import type { LogFilter } from "../schema/log-filters";
 import { openEvents } from "./event-reader";
 import type { LedgerDb } from "./ledger-db";
-import type { LogFilter } from "./log-filters";
 import { tailPage } from "./tail-repository";
 import { readWatermark } from "./watermark";
 
