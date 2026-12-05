@@ -51,7 +51,8 @@ migrate_ledger() {
     return 1
   fi
   (cd "$ROOT" && bun install --frozen-lockfile --ignore-scripts >/dev/null)
-  (cd "$ROOT/packages/db" && DATABASE_URL="$url" MIGRATIONS_FOLDER="$MIGRATIONS_DIR" bun -e "$LEDGER_MIGRATOR")
+  (cd "$ROOT/packages/db" && DATABASE_URL="$url" MIGRATIONS_FOLDER="$MIGRATIONS_DIR" bun -e "$LEDGER_MIGRATOR") || return 1
+  (cd "$ROOT" && DATABASE_URL="$url" bun run --cwd packages/ledger db:reproject)
 }
 
 update_ledger() {
