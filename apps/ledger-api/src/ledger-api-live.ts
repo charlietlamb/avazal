@@ -9,11 +9,15 @@ import {
   IntakeLive,
   IntakeWorkersLive,
 } from "@avazal/ledger/intake/intake-live";
-import { NoJudgeLive } from "@avazal/ledger/links/jobs/link-job-handler";
+import { ExtractLinksLive } from "@avazal/ledger/links/jobs/store/extract-links-live";
 import {
   LinkJobsLive,
   LinkJobsWorkersLive,
 } from "@avazal/ledger/links/jobs/store/link-jobs-live";
+import {
+  LinkMarkerLive,
+  LinkMarkerWorkersLive,
+} from "@avazal/ledger/links/jobs/store/link-marker-live";
 import { LinkModelLive } from "@avazal/ledger/links/model/link-model-live";
 import { LinkStoreLive } from "@avazal/ledger/links/store/link-store-live";
 import { EventStoreLive } from "@avazal/ledger/store/event-store-live";
@@ -57,9 +61,17 @@ const storesLayer = <E, R>(
     LinkStoreLive,
     KeyStoreLive,
     UsageStoreLive,
-    LinkJobsLive.pipe(
-      Layer.provide(
-        Layer.mergeAll(NoJudgeLive, LinkModelLive, IntakeLimitsLive)
+    LinkMarkerLive.pipe(
+      Layer.provideMerge(
+        LinkJobsLive.pipe(
+          Layer.provide(
+            Layer.mergeAll(
+              ExtractLinksLive.pipe(Layer.provide(LinkModelLive)),
+              LinkModelLive,
+              IntakeLimitsLive
+            )
+          )
+        )
       )
     ),
     WorkDeriverLive.pipe(Layer.provide(LinkModelLive))
@@ -78,6 +90,7 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
     CallersLive,
     IntakeWorkersLive,
     LinkJobsWorkersLive,
+    LinkMarkerWorkersLive,
     PublicOriginLive,
     SlackAppLive,
     WorkDeriverWorkersLive

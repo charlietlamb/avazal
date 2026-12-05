@@ -79,61 +79,69 @@ const logRows = async (
         )
         .returning({ seq: linkLog.seq });
 
+export const appendLinksTx = async (
+  tx: LedgerTx,
+  orgId: string,
+  assertions: readonly LinkAssertion[]
+) => {
+  const missing = await missingEvents(
+    tx,
+    orgId,
+    assertions.flatMap(({ evidence }) => evidence.map((item) => item.eventId))
+  );
+  const dangling = (assertion: LinkAssertion) =>
+    assertion.evidence.some((item) => missing.has(item.eventId));
+  const prepared = assertions
+    .filter((assertion) => !dangling(assertion))
+    .map(
+      (assertion): Prepared => ({
+        assertion,
+        key: linkKey(assertion.from, assertion.to, assertion.rel),
+        evidenceHash: evidenceHash(assertion.evidence),
+      })
+    );
+  const isFresh = freshness(
+    prepared,
+    (item) => item.key.toString("hex"),
+    (item) => signatureOf(item.assertion, item.evidenceHash.toString("hex")),
+    await latestOf(
+      tx,
+      orgId,
+      prepared.map((item) => item.key)
+    )
+  );
+  const fresh = prepared.filter((_, index) => isFresh[index]);
+  const seqs = (await logRows(tx, orgId, fresh)).map((row) => row.seq);
+  const seq = Math.max(0, ...seqs);
+  if (seqs.length > 0) {
+    await projectPairs(
+      tx,
+      orgId,
+      fresh.map(({ assertion: { from, to } }, index) => ({
+        from,
+        to,
+        seq: seqs[index] ?? seq,
+      }))
+    );
+  }
+  const written = writtenOf(isFresh, seqs);
+  return {
+    seq,
+    result: assertions.map(
+      (assertion): LinkWritten =>
+        (!dangling(assertion) && written.shift()) || {
+          _tag: "rejected",
+          reason: "evidence_missing",
+        }
+    ),
+  };
+};
+
 export const appendLinks = (
   db: LedgerDb,
   orgId: string,
   assertions: readonly LinkAssertion[]
 ) =>
-  seqWrite<readonly LinkWritten[]>(db, orgId, async (tx) => {
-    const missing = await missingEvents(
-      tx,
-      orgId,
-      assertions.flatMap(({ evidence }) => evidence.map((item) => item.eventId))
-    );
-    const dangling = (assertion: LinkAssertion) =>
-      assertion.evidence.some((item) => missing.has(item.eventId));
-    const prepared = assertions
-      .filter((assertion) => !dangling(assertion))
-      .map(
-        (assertion): Prepared => ({
-          assertion,
-          key: linkKey(assertion.from, assertion.to, assertion.rel),
-          evidenceHash: evidenceHash(assertion.evidence),
-        })
-      );
-    const isFresh = freshness(
-      prepared,
-      (item) => item.key.toString("hex"),
-      (item) => signatureOf(item.assertion, item.evidenceHash.toString("hex")),
-      await latestOf(
-        tx,
-        orgId,
-        prepared.map((item) => item.key)
-      )
-    );
-    const fresh = prepared.filter((_, index) => isFresh[index]);
-    const seqs = (await logRows(tx, orgId, fresh)).map((row) => row.seq);
-    const seq = Math.max(0, ...seqs);
-    if (seqs.length > 0) {
-      await projectPairs(
-        tx,
-        orgId,
-        fresh.map(({ assertion: { from, to } }, index) => ({
-          from,
-          to,
-          seq: seqs[index] ?? seq,
-        }))
-      );
-    }
-    const written = writtenOf(isFresh, seqs);
-    return {
-      seq,
-      result: assertions.map(
-        (assertion): LinkWritten =>
-          (!dangling(assertion) && written.shift()) || {
-            _tag: "rejected",
-            reason: "evidence_missing",
-          }
-      ),
-    };
-  });
+  seqWrite<readonly LinkWritten[]>(db, orgId, (tx) =>
+    appendLinksTx(tx, orgId, assertions)
+  );
