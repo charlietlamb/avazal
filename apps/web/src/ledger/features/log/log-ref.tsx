@@ -2,6 +2,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { EventView } from "@/ledger/api/contract/event";
 import { refLinkGlyph } from "@/ledger/components/icon/glyphs/log-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
+import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { useLogChainFocus } from "@/ledger/features/log/log-chain-focus";
 
 function LogRefLabel({
@@ -14,15 +15,14 @@ function LogRefLabel({
   return (
     <>
       <Icon className="text-icon" glyph={refLinkGlyph} size={12} />
-      <div
+      <TruncatedText
         className={cn(
-          "min-w-0 truncate font-medium text-xs/4",
+          "font-medium text-xs/4",
           focused ? "text-ink" : "text-ink-muted"
         )}
-        title={label}
       >
         {label}
-      </div>
+      </TruncatedText>
     </>
   );
 }

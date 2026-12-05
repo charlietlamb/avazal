@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { ACCOUNT_LABEL } from "@/ledger/features/people/account-label";
 import { AccountRow } from "@/ledger/features/people/account-row";
 import { AccountSuggestion } from "@/ledger/features/people/account-suggestion";
@@ -23,7 +24,9 @@ export function PersonAccounts({ personId }: { readonly personId: string }) {
       ))}
       {person.email && (
         <AccountRow label="Email">
-          <span className="text-ink text-label/4.5">{person.email}</span>
+          <TruncatedText className="text-ink text-label/4.5">
+            {person.email}
+          </TruncatedText>
         </AccountRow>
       )}
       {suggestions.map((suggestion) => (

@@ -26,7 +26,7 @@ export function PanelCrumbHeader({
         {parent}
       </Link>
       <Icon className="text-ink-subtle" glyph={chevronRightGlyph} size={12} />
-      <PanelTitle className="truncate">{children}</PanelTitle>
+      <PanelTitle>{children}</PanelTitle>
       <div className="grow basis-0" />
       <IconButton
         aria-label={copied ? "Copied" : "Copy link"}

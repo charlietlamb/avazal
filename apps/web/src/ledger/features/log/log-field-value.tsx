@@ -1,4 +1,5 @@
 import { MonoText } from "@/ledger/components/mono-text/mono-text";
+import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import type { EventField } from "@/ledger/features/log/event-fields";
 import { LogChip } from "@/ledger/features/log/log-chip";
 
@@ -6,8 +7,8 @@ export function LogFieldValue({ field }: { readonly field: EventField }) {
   const [first = "", second = ""] = field.values;
   if (field.style === "chip") {
     return (
-      <LogChip title={first}>
-        <span className="truncate">{first}</span>
+      <LogChip>
+        <TruncatedText>{first}</TruncatedText>
       </LogChip>
     );
   }

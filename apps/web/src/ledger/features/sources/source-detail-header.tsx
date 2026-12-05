@@ -13,7 +13,7 @@ export function SourceDetailHeader({ source }: { readonly source: Source }) {
         Sources
       </Link>
       <Icon className="text-ink-subtle" glyph={chevronRightGlyph} size={12} />
-      <Panel.Title className="min-w-0 truncate">{source.name}</Panel.Title>
+      <Panel.Title>{source.name}</Panel.Title>
       {isRemovable(source) ? (
         <div className="ml-auto shrink-0">
           <SourceMenu

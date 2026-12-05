@@ -21,7 +21,7 @@ export function DashboardFrame({
   });
   return (
     <SidebarProvider
-      className="h-dvh min-h-0 bg-background font-display text-xs/4 antialiased"
+      className="wrap-anywhere h-dvh min-h-0 bg-background font-display text-xs/4 antialiased"
       defaultLayout={defaultLayout}
       defaultWidth={SIDEBAR_WIDTH}
       onLayoutChanged={onLayoutChanged}
