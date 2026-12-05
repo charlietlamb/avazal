@@ -20,16 +20,16 @@ const mono = (text: unknown): PhraseSegment => ({
 
 const pullRequest = (event: EventView) => ink(`#${event.data?.number}`);
 
-const startedInSession = (chain: Chain) =>
-  chain.items.some((event) => event.type.startsWith("capy.session"));
+const startedInSession = (chain?: Chain) =>
+  chain?.items.some((event) => event.type.startsWith("capy.session")) ?? false;
 
-const sessionSuffix = (chain: Chain) =>
+const sessionSuffix = (chain?: Chain) =>
   startedInSession(chain) ? [muted("from the session")] : [];
 
 const slackVerb = (event: EventView) =>
   event.text?.includes("?") ? "asked about it in" : "posted in";
 
-type Phrase = (event: EventView, chain: Chain) => PhraseSegment[];
+type Phrase = (event: EventView, chain?: Chain) => PhraseSegment[];
 
 const PHRASES: Readonly<Record<string, Phrase>> = {
   "linear.issue.created": () => [muted("created the ticket")],
@@ -81,6 +81,6 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
 
 export const chainEventPhrase = (
   event: EventView,
-  chain: Chain
+  chain?: Chain
 ): PhraseSegment[] =>
   PHRASES[event.type]?.(event, chain) ?? [muted(event.title)];

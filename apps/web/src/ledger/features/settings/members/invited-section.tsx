@@ -1,11 +1,12 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { useAccount } from "@/ledger/api/account-context";
 import { Settings } from "@/ledger/features/settings/layout/settings";
 import { InviteRow } from "@/ledger/features/settings/members/invite-row";
 import { invitesOptions } from "@/ledger/queries/settings-queries";
 
 export function InvitedSection({ needle }: { readonly needle: string }) {
-  const { data: invites } = useSuspenseQuery(invitesOptions());
-  const visible = invites.items.filter((invite) =>
+  const { data: invites } = useSuspenseQuery(invitesOptions(useAccount()));
+  const visible = invites.filter((invite) =>
     invite.email.toLowerCase().includes(needle)
   );
 

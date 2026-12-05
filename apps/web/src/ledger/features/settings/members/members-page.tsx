@@ -1,16 +1,19 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { showsSampleData } from "@/ledger/api/ledger";
 import { SearchBox } from "@/ledger/components/controls/search-box";
 import { Panel } from "@/ledger/components/panel/panel";
 import { Settings } from "@/ledger/features/settings/layout/settings";
 import { InviteDialog } from "@/ledger/features/settings/members/invite-dialog";
 import { InvitedSection } from "@/ledger/features/settings/members/invited-section";
 import { MemberRow } from "@/ledger/features/settings/members/member-row";
-import { membersOptions } from "@/ledger/queries/settings-queries";
+import {
+  membersOptions,
+  sessionOptions,
+} from "@/ledger/queries/settings-queries";
 
 export function MembersPage() {
   const { data: members } = useSuspenseQuery(membersOptions());
+  const { data: viewer } = useSuspenseQuery(sessionOptions());
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
   const visibleMembers = members.items.filter(
@@ -18,11 +21,12 @@ export function MembersPage() {
       member.name.toLowerCase().includes(needle) ||
       member.email.toLowerCase().includes(needle)
   );
+  const manager = viewer.role !== "member";
 
   return (
     <Panel>
       <Panel.Header>
-        <Panel.Title live>Members</Panel.Title>
+        <Panel.Title>Members</Panel.Title>
       </Panel.Header>
       <Settings>
         <Settings.Toolbar>
@@ -32,14 +36,18 @@ export function MembersPage() {
             placeholder="Search members"
             value={query}
           />
-          {showsSampleData && <InviteDialog />}
+          {manager && <InviteDialog />}
         </Settings.Toolbar>
         <Settings.Section title="Members">
           {visibleMembers.map((member) => (
-            <MemberRow key={member.personId} member={member} />
+            <MemberRow
+              editable={manager}
+              key={member.personId}
+              member={member}
+            />
           ))}
         </Settings.Section>
-        {showsSampleData && <InvitedSection needle={needle} />}
+        {manager && <InvitedSection needle={needle} />}
       </Settings>
     </Panel>
   );

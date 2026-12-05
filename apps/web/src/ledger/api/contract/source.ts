@@ -1,4 +1,4 @@
-import type { PersonRef } from "@/ledger/api/contract/person";
+import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 
 export const SOURCE_KINDS = [
   "slack",
@@ -17,7 +17,7 @@ export const SOURCE_KINDS = [
 
 export type SourceKind = (typeof SOURCE_KINDS)[number];
 
-export type SourceStatus = "live" | "disconnected" | "waiting";
+export type Source = ServerOutput<"sources.get">;
 
 export interface SourceSummary {
   readonly id: string;
@@ -25,41 +25,14 @@ export interface SourceSummary {
   readonly name: string;
 }
 
-export interface WebhookField {
-  readonly label: string;
-  readonly path: string;
-}
+export type CatalogEntry = ServerOutput<"sources.catalog">["items"][number];
 
-interface WebhookConfig {
-  readonly fields: readonly WebhookField[];
-  readonly secretHint: string;
-  readonly url: string;
-}
+export type SourceStatus = Source["status"];
 
-export interface Source extends SourceSummary {
-  readonly createdAt: string;
-  readonly lastEvent?: {
-    readonly at: string;
-    readonly brief?: string;
-    readonly title: string;
-  };
-  readonly owner: PersonRef;
-  readonly status: SourceStatus;
-  readonly visibility: "workspace" | "private";
-  readonly webhook?: WebhookConfig;
-}
+export type WebhookField = Source["webhook"]["fields"][number];
 
-export interface SourceWithSecret extends Source {
-  readonly secret: string;
-}
+export type Delivery = ServerOutput<"deliveries.list">["items"][number];
 
-export type DeliveryStatus = "accepted" | "duplicate" | "rejected";
+export type DeliveryStatus = Delivery["status"];
 
-export interface Delivery {
-  readonly error?: string;
-  readonly eventId?: string;
-  readonly id: string;
-  readonly receivedAt: string;
-  readonly sourceId: string;
-  readonly status: DeliveryStatus;
-}
+export type NewSource = Pick<Source, "kind" | "name">;

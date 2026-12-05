@@ -7,7 +7,6 @@ import { dayAndTime } from "@/ledger/lib/format-time";
 
 const VISIBILITY_LABEL: Readonly<Record<Source["visibility"], string>> = {
   workspace: "Workspace",
-  private: "Private",
 };
 
 const VALUE = "text-ink text-label/4.5";

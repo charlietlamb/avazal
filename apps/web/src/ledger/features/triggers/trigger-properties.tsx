@@ -1,8 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Trigger } from "@/ledger/api/contract/trigger";
 import { Switch } from "@/ledger/components/controls/switch";
+import {
+  calendarGlyph,
+  repoGlyph,
+} from "@/ledger/components/icon/glyphs/trigger-glyphs";
+import { Icon } from "@/ledger/components/icon/icon";
 import { OwnerRow } from "@/ledger/features/triggers/owner-row";
-import { PropertyRow } from "@/ledger/features/triggers/property-row";
+import { SidebarProperty } from "@/ledger/features/triggers/sidebar-property";
 import { TriggerStatusDot } from "@/ledger/features/triggers/trigger-status-dot";
 import {
   triggerKeys,
@@ -29,16 +34,27 @@ export function TriggerProperties({ trigger }: { readonly trigger: Trigger }) {
   });
   return (
     <>
-      <PropertyRow label="Status">
-        <TriggerStatusDot status={trigger.status} />
+      <SidebarProperty
+        icon={<TriggerStatusDot status={trigger.status} />}
+        label="Status"
+      >
         {STATUS_LABEL[trigger.status]}
-      </PropertyRow>
+      </SidebarProperty>
       <OwnerRow owner={trigger.owner} />
-      <PropertyRow label="Repository">{trigger.repository}</PropertyRow>
-      <PropertyRow label="Created">
+      <SidebarProperty
+        icon={<Icon glyph={repoGlyph} size={14} />}
+        label="Repository"
+      >
+        {trigger.repository}
+      </SidebarProperty>
+      <SidebarProperty
+        icon={<Icon glyph={calendarGlyph} size={14} />}
+        label="Created"
+      >
+        <span className="text-ink-muted">Created</span>
         {created.format(new Date(trigger.createdAt))}
-      </PropertyRow>
-      <div className="flex h-8 shrink-0 items-center justify-between">
+      </SidebarProperty>
+      <div className="mt-3 flex h-8 shrink-0 items-center justify-between">
         <label
           className="text-ink-body text-label/4.5"
           htmlFor="trigger-enabled"

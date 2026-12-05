@@ -1,5 +1,6 @@
+import type { DashboardOperations } from "@/ledger/api/contract/server-operations";
 import type { Source } from "@/ledger/api/contract/source";
-import { found, type Handlers, nextId } from "@/ledger/api/mock/handler";
+import { found, type HandlersOf, nextId } from "@/ledger/api/mock/handler";
 import { charlie } from "@/ledger/api/mock/seed/people";
 
 const slug = (name: string) =>
@@ -30,17 +31,15 @@ export const sourceHandlers = {
       kind,
       name,
       status: "waiting",
+      enabled: true,
       owner: charlie,
       visibility: "workspace",
       createdAt: new Date().toISOString(),
-      webhook:
-        kind === "webhook"
-          ? {
-              url: `https://in.avazal.com/w/autumn/${slug(name)}`,
-              secretHint: secretHint(secret),
-              fields: [],
-            }
-          : undefined,
+      webhook: {
+        url: `https://in.avazal.com/w/autumn/${slug(name)}`,
+        secretHint: secretHint(secret),
+        fields: [],
+      },
     };
     store.sources = [...store.sources, source];
     return { ...source, secret };
@@ -52,16 +51,33 @@ export const sourceHandlers = {
       id
     );
     const secret = signingSecret();
-    const rotated: Source = source.webhook
-      ? {
-          ...source,
-          webhook: { ...source.webhook, secretHint: secretHint(secret) },
-        }
-      : source;
+    const rotated: Source = {
+      ...source,
+      webhook: { ...source.webhook, secretHint: secretHint(secret) },
+    };
     store.sources = store.sources.map((candidate) =>
       candidate.id === id ? rotated : candidate
     );
     return { ...rotated, secret };
   },
-  "deliveries.list": () => ({ items: [] }),
-} satisfies Partial<Handlers>;
+  "sources.update": (store, { id, enabled, name }) => {
+    const source = found(
+      "sources.update",
+      store.sources.find((candidate) => candidate.id === id),
+      id
+    );
+    const isEnabled = enabled ?? source.enabled;
+    const received = source.lastEvent ? "live" : "waiting";
+    const updated: Source = {
+      ...source,
+      name: name ?? source.name,
+      enabled: isEnabled,
+      status: isEnabled ? received : "disconnected",
+    };
+    store.sources = store.sources.map((candidate) =>
+      candidate.id === id ? updated : candidate
+    );
+    return updated;
+  },
+  "deliveries.list": () => ({ items: [], nextCursor: null }),
+} satisfies Partial<HandlersOf<DashboardOperations>>;

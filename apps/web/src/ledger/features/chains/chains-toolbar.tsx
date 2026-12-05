@@ -1,12 +1,9 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import type { ChainState } from "@/ledger/api/contract/chain";
-import { Button } from "@/ledger/components/controls/button";
 import { SearchBox } from "@/ledger/components/controls/search-box";
-import {
-  chevronDownGlyph,
-  plusGlyph,
-} from "@/ledger/components/icon/glyphs/common-glyphs";
+import { chevronDownGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
+import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import {
   FilterChip,
   type FilterOption,
@@ -16,7 +13,7 @@ import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
 import { CHAIN_STATES } from "@/ledger/features/chains/chains-search";
 import { DEFAULT_RANGE } from "@/ledger/features/chains/filter-chains";
 import { useChainsSearch } from "@/ledger/features/chains/use-chains-search";
-import { peopleOptions } from "@/ledger/queries/people-queries";
+import { membersOptions } from "@/ledger/queries/settings-queries";
 
 const ANY = "any" as const;
 
@@ -32,13 +29,24 @@ const STATE_OPTIONS: readonly FilterOption<ChainState | typeof ANY>[] = [
 ];
 
 export function ChainsToolbar() {
-  const { data } = useSuspenseQuery(peopleOptions());
+  const { data } = useSuspenseQuery(membersOptions());
   const { search, update } = useChainsSearch();
   const personOptions = [
     { value: ANY, label: "Anyone" },
-    ...data.items
-      .filter((person) => person.team)
-      .map((person) => ({ value: person.id, label: person.name })),
+    ...data.items.map((member) => ({
+      value: member.personId,
+      label: member.name,
+      icon: (
+        <PersonAvatar
+          person={{
+            id: member.personId,
+            name: member.name,
+            ...(member.image ? { image: member.image } : {}),
+          }}
+          size={16}
+        />
+      ),
+    })),
   ];
   return (
     <Toolbar>
@@ -68,10 +76,6 @@ export function ChainsToolbar() {
         options={personOptions}
         value={search.person ?? ANY}
       />
-      <Button className="rounded-md px-2 text-xs/4" variant="ghost">
-        <Icon glyph={plusGlyph} size={12} />
-        Filter
-      </Button>
       <div className="grow basis-0" />
       <FilterChip
         className="rounded-md"

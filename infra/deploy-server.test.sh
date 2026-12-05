@@ -192,8 +192,20 @@ jq -e '.InstanceConfiguration == {Cpu: "1024", Memory: "2048", InstanceRoleArn: 
 [[ $output == *'not healthy on https://api.avazal.com at new'* ]] || fail_test 'The deploy did not check the new revision'
 assert_migrated_and_rolled_back 'A new image'
 
+for ahead in "APPLIED=$((LATEST + 2))" "WORKSPACE_APPLIED=$((WORKSPACE_APPLIED + 1))"; do
+  cp "$ORIGINAL" "$STATE"
+  rm -f "$STATE.history" "$BUN_CALLS"
+  if output="$(env "$ahead" REVISION=new SKIP_MIGRATE=1 bash "$script" 2>&1)"; then
+    fail_test "A database ahead of the journal ($ahead) was deployed"
+  fi
+  [[ $output == *'the database is ahead of the image'* ]] || fail_test "Not refused as ahead: $ahead"
+  if [ -e "$BUN_CALLS" ] || [ -e "$STATE.history" ]; then
+    fail_test "A database ahead of the journal still migrated or updated the service: $ahead"
+  fi
+done
+
 REPROJECT_FAILS=1 deploy
 [[ $output == *'ledger migrations failed'* ]] || fail_test 'A failed re-projection did not stop the deploy'
 [ ! -e "$STATE.history" ] || fail_test 'A failed re-projection still updated the service'
 
-echo 'non-additive ledger migrations are refused before any change; ledger links are re-projected before the update; ledger secrets and the ledger KMS role ride along; a failed deploy restores the previous image'
+echo 'a database ahead of either journal is refused, even with SKIP_MIGRATE; non-additive ledger migrations are refused before any change; ledger links are re-projected before the update; ledger secrets and the ledger KMS role ride along; a failed deploy restores the previous image'

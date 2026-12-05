@@ -32,7 +32,9 @@ export function SourceRow({ source }: { readonly source: Source }) {
       </div>
       <div className="relative flex w-55 shrink-0 items-center justify-end gap-2.5">
         <StatusLabel status={source.status} />
-        {source.status === "disconnected" ? <ReconnectButton /> : null}
+        {source.status === "disconnected" ? (
+          <ReconnectButton sourceId={source.id} />
+        ) : null}
       </div>
     </div>
   );

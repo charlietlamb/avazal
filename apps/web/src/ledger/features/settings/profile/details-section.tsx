@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { useAccount } from "@/ledger/api/account-context";
 import { Button } from "@/ledger/components/controls/button";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import { Settings } from "@/ledger/features/settings/layout/settings";
@@ -8,7 +9,7 @@ import { authSessionOptions } from "@/ledger/queries/auth-queries";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
 
 export function DetailsSection() {
-  const { data } = useSuspenseQuery(authSessionOptions());
+  const { data } = useSuspenseQuery(authSessionOptions(useAccount()));
   const { data: viewer } = useSuspenseQuery(sessionOptions());
   const updateName = useUpdateName();
   const form = useLedgerForm({

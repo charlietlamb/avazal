@@ -1,0 +1,41 @@
+import { permits } from "@avazal/schema/access/org-permissions";
+import type { AccountPort } from "@/ledger/api/contract/account";
+import { authClient } from "@/lib/auth/auth-client";
+import { unwrap } from "@/lib/auth/auth-result";
+import { queryClient } from "@/query-client";
+import {
+  fetchOrganizationSettings,
+  putAutoJoin,
+} from "@/settings/api/settings-api";
+import {
+  fullOrganizationQuery,
+  organizationSettingsQuery,
+} from "@/settings/api/settings-queries";
+import { brandDomain } from "@/settings/brand/brand-refresh";
+import { domainJoinView } from "@/settings/members/domain-join";
+
+type WorkspaceSettingsAccount = Pick<
+  AccountPort,
+  "joinDomain" | "renameWorkspace" | "setJoinByDomain"
+>;
+
+export const workspaceSettingsAccount: WorkspaceSettingsAccount = {
+  joinDomain: async () => {
+    const settings = await fetchOrganizationSettings();
+    return {
+      canManage: permits(settings.role, { organization: ["update"] }),
+      domain: brandDomain(settings),
+      enabled: domainJoinView(settings).checked,
+    };
+  },
+  renameWorkspace: async (name) => {
+    await unwrap(authClient.organization.update({ data: { name } }));
+    await queryClient.invalidateQueries({
+      queryKey: fullOrganizationQuery.queryKey,
+    });
+  },
+  setJoinByDomain: async (enabled) => {
+    const saved = await putAutoJoin(enabled);
+    queryClient.setQueryData(organizationSettingsQuery.queryKey, saved);
+  },
+};

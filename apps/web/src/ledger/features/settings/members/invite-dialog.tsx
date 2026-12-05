@@ -1,4 +1,3 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Role } from "@/ledger/api/contract/workspace";
 import { Button } from "@/ledger/components/controls/button";
@@ -6,23 +5,15 @@ import { Dialog } from "@/ledger/components/dialog/dialog";
 import { plusGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { DialogField } from "@/ledger/features/settings/layout/dialog-field";
+import { useInviteMutations } from "@/ledger/features/settings/members/use-invite-mutations";
 import { ROLE_OPTIONS } from "@/ledger/features/settings/role-options";
 import { useLedgerForm } from "@/ledger/hooks/form/use-ledger-form";
-import {
-  inviteMemberMutation,
-  invitesOptions,
-} from "@/ledger/queries/settings-queries";
 
 const DEFAULT_ROLE: Role = "member";
 
 export function InviteDialog() {
   const [open, setOpen] = useState(false);
-  const queryClient = useQueryClient();
-  const invite = useMutation({
-    ...inviteMemberMutation(),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: invitesOptions().queryKey }),
-  });
+  const { invite } = useInviteMutations();
   const form = useLedgerForm({
     defaultValues: { email: "", role: DEFAULT_ROLE },
     onSubmit: async ({ value, formApi }) => {

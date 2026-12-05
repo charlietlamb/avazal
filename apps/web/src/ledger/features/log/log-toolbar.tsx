@@ -1,31 +1,28 @@
-import { Button } from "@/ledger/components/controls/button";
 import { SearchBox } from "@/ledger/components/controls/search-box";
-import { plusGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
-import { Icon } from "@/ledger/components/icon/icon";
+import { AddFilterMenu } from "@/ledger/components/toolbar/add-filter-menu";
+import { FilterPill } from "@/ledger/components/toolbar/filter-pill";
 import { Toolbar } from "@/ledger/components/toolbar/toolbar";
-import { LogPersonFilter } from "@/ledger/features/log/log-person-filter";
 import { LogRangeFilter } from "@/ledger/features/log/log-range-filter";
-import { LogSourceFilter } from "@/ledger/features/log/log-source-filter";
-import { useLogSearch } from "@/ledger/features/log/use-log-search";
+import { useLogFilters } from "@/ledger/features/log/use-log-filters";
+import { useLogSearchBox } from "@/ledger/features/log/use-log-search-box";
 
 export function LogToolbar() {
-  const { search, update } = useLogSearch();
+  const { value, onChange } = useLogSearchBox();
+  const filters = useLogFilters();
   return (
     <Toolbar className="max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-2 max-sm:py-2">
       <SearchBox
         className="mr-1 w-65 max-sm:mr-0 max-sm:w-full"
-        onChange={(event) =>
-          update({ q: event.target.value || undefined }, true)
-        }
+        onChange={(event) => onChange(event.target.value)}
         placeholder="Search events"
-        value={search.q ?? ""}
+        value={value}
       />
-      <LogSourceFilter />
-      <LogPersonFilter />
-      <Button className="px-2 text-xs/4" variant="ghost">
-        <Icon className="text-icon" glyph={plusGlyph} size={12} />
-        Filter
-      </Button>
+      {filters
+        .filter((filter) => filter.values.length > 0)
+        .map((filter) => (
+          <FilterPill filter={filter} key={filter.label} />
+        ))}
+      <AddFilterMenu filters={filters} />
       <div className="grow basis-0" />
       <LogRangeFilter />
     </Toolbar>

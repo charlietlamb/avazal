@@ -5,7 +5,6 @@ const SOURCE_DETAIL = /\/sources\/src_/;
 const LOG_OPEN = /\/\?.*open=/;
 const CHAIN_DETAIL = /\/chains\/ENG-/;
 const TRIGGER_DETAIL = /\/triggers\/trg_/;
-const SOURCE_CHIP = /^Source/;
 const ENG_412 = /ENG-412/;
 const ENG_412_PAGE = /\/chains\/ENG-412$/;
 const SOURCES_PARAM = /sources=/;
@@ -35,11 +34,12 @@ test("adds a source", async ({ page }) => {
   await page.goto("/sources");
   await page.getByRole("button", { name: "Add source" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByPlaceholder("Search sources").pressSequentially("sent");
-  await dialog.getByRole("button", { name: "Sentry" }).click();
+  await dialog.getByPlaceholder("Search sources").pressSequentially("web");
+  await dialog.getByRole("button", { name: "Webhook" }).click();
   await expect(page).toHaveURL(SOURCE_DETAIL);
+  await page.getByRole("button", { name: "Done" }).click();
   await nav(page, "Sources").click();
-  await expect(page.getByText("Sentry").first()).toBeVisible();
+  await expect(page.getByText("Webhook").first()).toBeVisible();
 });
 
 test("filters the log and opens an event", async ({ page }) => {
@@ -47,11 +47,15 @@ test("filters the log and opens an event", async ({ page }) => {
   await page.mouse.move(800, 500);
   await page.mouse.wheel(0, 6000);
   await page.mouse.wheel(0, -6000);
-  await page.getByRole("button", { name: SOURCE_CHIP }).click();
+  await page.getByRole("button", { name: "Filter", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Source" }).click();
   await page.getByRole("menuitemcheckbox", { name: "GitHub" }).click();
   await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
   await expect(page).toHaveURL(SOURCES_PARAM);
-  await page.getByPlaceholder("Search events").pressSequentially("1184");
+  await page
+    .getByPlaceholder("Search events")
+    .pressSequentially("Ledger ingest");
   await page.getByText("#1184").first().click();
   await expect(page).toHaveURL(LOG_OPEN);
   await page.getByRole("link", { name: "Open chain" }).click();

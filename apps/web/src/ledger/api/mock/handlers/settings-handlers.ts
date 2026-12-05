@@ -9,17 +9,21 @@ const randomSecret = () =>
   ).join("");
 
 export const settingsHandlers = {
-  "session.get": (store) => ({
-    person: store.viewer.person,
-    role: store.viewer.role,
-    workspace: { id: store.workspace.id, name: store.workspace.name },
-  }),
   "workspace.get": (store) => store.workspace,
   "workspace.update": (store, patch) => {
     store.workspace = { ...store.workspace, ...patch };
     return store.workspace;
   },
   "invites.list": (store) => ({ items: store.invites }),
+  "invites.cancel": (store, { id }) => {
+    const invite = found(
+      "invites.cancel",
+      store.invites.find((candidate) => candidate.id === id),
+      id
+    );
+    store.invites = store.invites.filter((candidate) => candidate !== invite);
+    return invite;
+  },
   "members.invite": (store, { email, role }) => {
     const invite = { id: nextId("inv"), email, role };
     store.invites = [...store.invites, invite];
