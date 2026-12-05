@@ -369,30 +369,50 @@ it.layer(TestLedger)("ledger journal", (test) => {
     })
   );
 
-  test.effect("backfills source identity for existing wipe jobs", () =>
-    Effect.gen(function* () {
-      yield* execute(sql`drop schema ledger cascade`);
-      yield* execute(sql`drop table drizzle.__ledger_migrations`);
-      yield* migrateFrom(
-        yield* through(journal.entries.filter(({ idx }) => idx <= 11))
-      );
-      yield* execute(sql`insert into ledger.sources (org_id, id, kind, name, created_by, granted_at, created_at)
+  test.effect(
+    "backfills wipe job sources and requeues residual message wipes",
+    () =>
+      Effect.gen(function* () {
+        yield* execute(sql`drop schema ledger cascade`);
+        yield* execute(sql`drop table drizzle.__ledger_migrations`);
+        yield* migrateFrom(
+          yield* through(journal.entries.filter(({ idx }) => idx <= 11))
+        );
+        yield* execute(sql`insert into ledger.sources (org_id, id, kind, name, created_by, granted_at, created_at)
         values ('org_1', 'src_1', 'slack', 'Slack', 'test', now(), now()),
           ('org_1', 'src_2', 'slack', 'Slack', 'test', now(), now())`);
-      yield* execute(sql`insert into ledger.source_targets (org_id, source_id, target, state, chosen_by, chosen_at)
+        yield* execute(sql`insert into ledger.source_targets (org_id, source_id, target, state, chosen_by, chosen_at)
         values ('org_1', 'src_1', 'C9', 'recording', 'per_a', now())`);
-      yield* execute(shredChannel(true));
-      yield* migrateLedger;
-      yield* execute(sql`with erased as (
+        yield* execute(shredChannel(true));
+        yield* execute(sql`with erased as (
+        insert into ledger.erasures (org_id, source_id, scope, key, generation, erased_at)
+        values ('org_1', 'src_1', 'message', 'C9:1.0', 1, now()),
+          ('org_1', 'src_1', 'message', 'C9:2.0', 1, now())
+        returning org_id, scope, key, generation
+      ) insert into ledger.wipe_jobs (org_id, scope, key, generation, created_at, done_at, state)
+        select org_id, scope, key, generation, now(), now(), 'done' from erased`);
+        yield* execute(sql`insert into ledger.deliveries (org_id, id, source_id, key_scope, payload, message_keys, received_at)
+        values ('org_1', 'fixture_1', 'src_1', 'ledger:org_1:src_1:C9', decode('00', 'hex'), array['C9:1.0'], now()),
+          ('org_1', 'fixture_2', 'src_2', 'ledger:org_1:src_2:C9', decode('00', 'hex'), array['C9:2.0'], now())`);
+        yield* migrateLedger;
+        expect(
+          yield* rows<{ key: string; state: string; done: boolean }>(
+            sql`select key, state, done_at is not null as done from ledger.wipe_jobs where org_id = 'org_1' and scope = 'message' order by key`
+          )
+        ).toEqual([
+          { key: "C9:1.0", state: "pending", done: false },
+          { key: "C9:2.0", state: "done", done: true },
+        ]);
+        yield* execute(sql`with erased as (
         insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at)
         values ('org_1', 'channel', 'C9', 1, 'src_2', now()) returning org_id, source_id, scope, key, generation
       ) insert into ledger.wipe_jobs (org_id, source_id, scope, key, generation, created_at)
         select org_id, source_id, scope, key, generation, now() from erased`);
-      expect(
-        yield* rows<{ source_id: string }>(
-          sql`select source_id from ledger.wipe_jobs where org_id = 'org_1' and key = 'C9' order by source_id`
-        )
-      ).toEqual([{ source_id: "src_1" }, { source_id: "src_2" }]);
-    })
+        expect(
+          yield* rows<{ source_id: string }>(
+            sql`select source_id from ledger.wipe_jobs where org_id = 'org_1' and key = 'C9' order by source_id`
+          )
+        ).toEqual([{ source_id: "src_1" }, { source_id: "src_2" }]);
+      })
   );
 });

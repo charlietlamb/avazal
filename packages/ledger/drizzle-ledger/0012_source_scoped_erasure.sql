@@ -23,3 +23,12 @@ PRIMARY KEY ("org_id","source_id","scope","key","generation");
 ALTER TABLE "ledger"."wipe_jobs" ADD CONSTRAINT "wipe_jobs_erasure_fk"
 FOREIGN KEY ("org_id","source_id","scope","key","generation")
 REFERENCES "ledger"."erasures"("org_id","source_id","scope","key","generation");
+--> statement-breakpoint
+UPDATE ledger.wipe_jobs j
+SET state = 'pending', done_at = NULL, lease_until = NULL, lease_token = NULL
+WHERE j.scope = 'message' AND j.state = 'done'
+  AND EXISTS (
+    SELECT 1 FROM ledger.deliveries d
+    WHERE (d.org_id, d.source_id) = (j.org_id, j.source_id)
+      AND d.payload IS NOT NULL AND d.message_keys @> ARRAY[j.key]
+  );

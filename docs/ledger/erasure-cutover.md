@@ -42,7 +42,10 @@ migration until the service has been quiesced.
    re-projects links and restores the app start command from that commit's
    Dockerfile. Do not use an arbitrary image tag or `SKIP_MIGRATE=1`. Wait
    for the update and verify `/healthz/deep` reports the release revision on
-   both domains. Confirm queued deliveries and wipes resume. The maintenance
+   both domains. Confirm queued deliveries and wipes resume. Migration 0012
+   requeues completed message wipes where a delivery from the same source
+   still carries the erased message key; confirm those wipes drain as well.
+   The maintenance
    image must not acknowledge webhooks: let providers retry, record the outage
    window, then reconcile missed deliveries from provider history or sender
    retries before re-enabling deploys. Slack channel history can recover
