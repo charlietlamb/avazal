@@ -1,4 +1,5 @@
 import { type SQL, sql } from "drizzle-orm";
+import { Schema } from "effect";
 import { reclaimable } from "../../../db/lease-sql";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
@@ -95,22 +96,24 @@ export const threadRows = async (
   return rowsOf(ThreadRow)(rows);
 };
 
-export const lockedForMarks = <A>(
-  db: LedgerDb,
-  orgId: string,
-  run: (tx: LedgerTx) => Promise<A>
-) =>
-  db.transaction(async (tx) => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtext(${`ledger.link_jobs:${orgId}`}))`
-    );
-    await tx.execute(sql`set local jit = off`);
-    await tx.execute(sql`set local statement_timeout = '30s'`);
-    return run(tx);
-  });
+type JobGroup = Pick<JobWrite, "orgId" | "linkerVersion">;
 
-const ofJobs = (write: JobWrite, roots: readonly string[]) =>
-  sql`org_id = ${write.orgId} and linker_version = ${write.linkerVersion} and root = any(${textArray(roots)})`;
+const RootRow = Schema.Struct({ root: Schema.String });
+
+const ofJobs = (group: JobGroup, roots: readonly string[]) =>
+  sql`org_id = ${group.orgId} and linker_version = ${group.linkerVersion} and root = any(${textArray(roots)})`;
+
+export const leasedTo = async (
+  tx: LedgerTx,
+  group: JobGroup,
+  roots: readonly string[],
+  token: string
+) => {
+  const { rows } = await tx.execute(sql`
+    select root from ledger.link_jobs
+    where ${ofJobs(group, roots)} and state = 'leased' and lease_token = ${token}`);
+  return new Set(rowsOf(RootRow)(rows).map(({ root }) => root));
+};
 
 const upsertJobs = (
   tx: LedgerTx,

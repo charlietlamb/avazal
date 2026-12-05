@@ -2,7 +2,7 @@ import { expect, expectTypeOf } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { sql } from "drizzle-orm";
-import { Effect, Exit, Fiber, Layer } from "effect";
+import { Effect, Exit, Fiber, Layer, Runtime } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { IntakeLimitsLive } from "../../src/intake/intake-limits";
 import {
@@ -12,18 +12,21 @@ import {
 import { LinkJobs } from "../../src/links/jobs/link-jobs";
 import { claimJobs } from "../../src/links/jobs/store/job-repository";
 import { LinkJobsLive } from "../../src/links/jobs/store/link-jobs-live";
-import { markDirty } from "../../src/links/jobs/store/mark-dirty";
+import {
+  keepCanonical,
+  markDirty,
+} from "../../src/links/jobs/store/mark-dirty";
 import {
   LinkModelLive,
   linkModelLayer,
 } from "../../src/links/model/link-model-live";
 import { OrganizationId } from "../../src/schema/ids";
 import { EventStoreLive } from "../../src/store/event-store-live";
-import type { LedgerTx } from "../../src/store/ledger-db";
+import type { LedgerDb, LedgerTx } from "../../src/store/ledger-db";
 import { textArray } from "../../src/store/pg-array";
 import { DeadLetters, DeadLettersLive } from "../../src/sweeper/dead-letters";
 import { wake } from "../../src/sweeper/sweep-queue";
-import { deadLetter } from "../../src/sweeper/sweep-repository";
+import { deadLetter, requeueDead } from "../../src/sweeper/sweep-repository";
 import { makeSweepStore } from "../../src/sweeper/sweep-store";
 import { live, note } from "../support/notes";
 import {
@@ -64,15 +67,79 @@ const dirty = (org: string, subjects: readonly string[]) =>
     jobs.markDirty(OrganizationId.make(org), subjects)
   ).pipe(Effect.orDie);
 
+const markOf = (
+  org: string,
+  subjects: readonly string[],
+  dueAt = new Date(Date.now() + 60_000)
+) => ({ orgId: org, linkerVersion: "v1", subjects, dueAt });
+
 const markWithin = (
   org: string,
   subjects: readonly string[],
   maxWalk: number,
-  dueAt = new Date(Date.now() + 60_000)
+  dueAt?: Date
 ) =>
   Effect.flatMap(LedgerDatabase, (db) =>
-    markDirty(db, { orgId: org, linkerVersion: "v1", subjects, dueAt }, maxWalk)
+    markDirty(db, markOf(org, subjects, dueAt), maxWalk)
   );
+
+const bound = (target: object, key: PropertyKey) => {
+  const value: unknown = Reflect.get(target, key);
+  return typeof value === "function" ? value.bind(target) : value;
+};
+
+const withConnect = (db: LedgerDb, connect: () => Promise<unknown>) =>
+  new Proxy(db, {
+    get: (target, key) =>
+      key === "$client"
+        ? new Proxy(target.$client, {
+            get: (pool, name) =>
+              name === "connect" ? connect : bound(pool, name),
+          })
+        : bound(target, key),
+  });
+
+const textOf = (query: unknown) =>
+  typeof query === "string"
+    ? query
+    : String((query as { text?: unknown } | undefined)?.text ?? "");
+
+const afterQuery = (db: LedgerDb, hook: (text: string) => Promise<void>) =>
+  withConnect(db, async () => {
+    const client = await db.$client.connect();
+    const query = client.query.bind(client) as (
+      ...args: unknown[]
+    ) => Promise<unknown>;
+    return new Proxy(client, {
+      get: (target, key) =>
+        key === "query"
+          ? async (...args: unknown[]) => {
+              const result = await query(...args);
+              await hook(textOf(args[0]));
+              return result;
+            }
+          : bound(target, key),
+    });
+  });
+
+const isWalk = (text: string) => text.includes("with recursive walk");
+
+type Handled = [orgId: string, root: string][];
+
+const counting = (handled: Handled) =>
+  Layer.succeed(
+    LinkJobHandler,
+    LinkJobHandler.of({
+      handle: (job) =>
+        Effect.sync(() => {
+          handled.push([job.orgId, job.root]);
+          return { _tag: "skipped", reason: "no_judge" } as const;
+        }),
+    })
+  );
+
+const handledIn = (handled: Handled, org: string) =>
+  handled.filter(([orgId]) => orgId === org).map(([, root]) => root);
 
 const makeDue = (org: string) =>
   execute(
@@ -190,6 +257,27 @@ const thread = (org: string) =>
     yield* post(org, "slack:C1/2.000", ["slack:C1/1.000"]);
   });
 
+const gainParent = (org: string) =>
+  Effect.zipRight(
+    post(org, "slack:C1/0.500"),
+    post(org, "slack:C1/1.000", ["slack:C1/0.500"])
+  );
+
+type Store = LedgerDatabase | Effect.Effect.Context<ReturnType<typeof post>>;
+
+const claimAs = (token: string) =>
+  Effect.flatMap(LedgerDatabase, (db) =>
+    Effect.promise(() => {
+      const now = new Date();
+      return claimJobs(db, 100, {
+        now,
+        until: new Date(now.getTime() + 60_000),
+        token,
+        maxAttempts: MAX_ATTEMPTS,
+      });
+    })
+  );
+
 const rootsOf = (org: string) =>
   Effect.map(jobsOf(org), (found) => found.map(({ root }) => root));
 
@@ -237,22 +325,69 @@ it.live(jobsLayer)("link jobs", (test) => {
       yield* posted(org, ["linear:ENG-1"]);
       yield* dirty(org, ["linear:ENG-1"]);
       yield* makeDue(org);
-      const db = yield* LedgerDatabase;
-      const now = new Date();
-      const taken = yield* Effect.promise(() =>
-        claimJobs(db, 100, {
-          now,
-          until: new Date(now.getTime() + 60_000),
-          token: "stale",
-          maxAttempts: 5,
-        })
-      );
+      const taken = yield* claimAs("stale");
       expect(taken.filter((job) => job.orgId === org)).toHaveLength(1);
       yield* dirty(org, ["linear:ENG-1"]);
       expect(yield* jobsOf(org)).toMatchObject([
         { state: "pending", attempts: 0 },
       ]);
     })
+  );
+
+  test.effect("a claim is dispatched only while its lease still holds", () =>
+    Effect.gen(function* () {
+      const org = "org_jobs_dispatch";
+      const db = yield* LedgerDatabase;
+      yield* posted(org, ["linear:ENG-10"]);
+      yield* dirty(org, ["linear:ENG-10"]);
+      yield* makeDue(org);
+      const taken = (yield* claimAs("first")).filter(
+        (job) => job.orgId === org
+      );
+      const kept = (token: string) =>
+        keepCanonical(db, taken, token, new Date(), 10_000);
+      expect(yield* kept("other")).toEqual([]);
+      expect(yield* kept("first")).toEqual(taken);
+      yield* dirty(org, ["linear:ENG-10"]);
+      expect(yield* kept("first")).toEqual([]);
+      expect(yield* jobsOf(org)).toMatchObject([
+        { state: "pending", attempts: 0 },
+      ]);
+    })
+  );
+
+  test.effect(
+    "a preflight that fails for one org leaves another org's claims to run",
+    () =>
+      Effect.gen(function* () {
+        const orgs = ["org_jobs_preflight_down", "org_jobs_preflight_up"].map(
+          (org) => OrganizationId.make(org)
+        );
+        const db = yield* LedgerDatabase;
+        for (const org of orgs) {
+          yield* posted(org, ["linear:ENG-11"]);
+          yield* dirty(org, ["linear:ENG-11"]);
+          yield* makeDue(org);
+        }
+        const taken = (yield* claimAs("split"))
+          .filter((job) => orgs.includes(job.orgId))
+          .toSorted((left, right) => left.orgId.localeCompare(right.orgId));
+        let connects = 0;
+        const flaky = withConnect(db, () => {
+          connects += 1;
+          return connects === 1
+            ? Promise.reject(new Error("connection refused"))
+            : db.$client.connect();
+        });
+        const kept = yield* keepCanonical(
+          flaky,
+          taken,
+          "split",
+          new Date(),
+          10_000
+        );
+        expect(kept.map((job) => job.orgId)).toEqual([orgs[1]]);
+      })
   );
 
   test.effect("an expired lease is claimed again", () =>
@@ -335,30 +470,39 @@ it.live(jobsLayer)("link jobs", (test) => {
   );
 
   test.effect(
-    "a thread past the cap is quarantined under its marked subject, never run, and repaired by a later mark",
+    "a member past the cap is quarantined on its own, its root still runs, and only a mark of that member repairs it",
     () =>
       Effect.gen(function* () {
         const org = "org_jobs_bound";
         const subjects = yield* replyChain(org, "C7", 12);
-        const leaf = subjects[11] ?? "";
-        yield* Effect.orDie(markWithin(org, [leaf, subjects[10] ?? ""], 10));
+        const [root = "", deep = "", leaf = ""] = [0, 10, 11].map(
+          (n) => subjects[n]
+        );
+        yield* Effect.orDie(markWithin(org, [root, leaf, deep], 10));
         const quarantined = {
           state: "failed",
           reason: "thread_too_large",
           attempts: 0,
         };
         const held = [
-          { root: subjects[10], ...quarantined },
+          { root: deep, ...quarantined },
           { root: leaf, ...quarantined },
         ];
-        expect(yield* jobsOf(org)).toMatchObject(held);
-        yield* makeDue(org);
-        yield* runOnce;
-        expect(yield* jobsOf(org)).toMatchObject(held);
-        yield* Effect.orDie(markWithin(org, [leaf], 12));
         expect(yield* jobsOf(org)).toMatchObject([
-          { root: subjects[0], state: "pending" },
+          { root, state: "pending" },
+          ...held,
         ]);
+        yield* makeDue(org);
+        const handled: Handled = [];
+        yield* runWith(counting(handled));
+        expect(handledIn(handled, org)).toEqual([root]);
+        yield* Effect.orDie(markWithin(org, [root], 10));
+        expect(yield* jobsOf(org)).toMatchObject([
+          { root, state: "pending" },
+          ...held,
+        ]);
+        yield* Effect.orDie(markWithin(org, [leaf, deep], 12));
+        expect(yield* jobsOf(org)).toMatchObject([{ root, state: "pending" }]);
       })
   );
 
@@ -541,26 +685,56 @@ it.live(jobsLayer)("link jobs", (test) => {
       Effect.gen(function* () {
         const org = "org_jobs_interleaved";
         const db = yield* LedgerDatabase;
+        const run = Runtime.runPromise(yield* Effect.runtime<Store>());
         yield* thread(org);
-        const inFlight = yield* Effect.fork(
-          Effect.promise(() =>
-            db.transaction(async (tx) => {
-              await tx.execute(
-                sql`select pg_advisory_xact_lock(hashtext(${`ledger.link_jobs:${org}`}))`
-              );
-              await tx.execute(sql`select pg_sleep(0.6)`);
-              await tx.execute(sql`
-                insert into ledger.link_jobs (org_id, root, linker_version, due_at)
-                values (${org}, 'slack:C1/1.000', 'v1', now())`);
-            })
-          )
+        let waiting: Promise<void> | undefined;
+        const paused = afterQuery(db, async (text) => {
+          if (waiting === undefined && isWalk(text)) {
+            await run(gainParent(org));
+            waiting = run(
+              Effect.orDie(markWithin(org, ["slack:C1/1.000"], 10_000))
+            );
+            await run(Effect.sleep("300 millis"));
+          }
+        });
+        yield* Effect.orDie(
+          markDirty(paused, markOf(org, ["slack:C1/1.000"]), 10_000)
         );
-        yield* Effect.sleep("150 millis");
-        yield* post(org, "slack:C1/0.500");
-        yield* post(org, "slack:C1/1.000", ["slack:C1/0.500"]);
-        yield* Effect.orDie(markWithin(org, ["slack:C1/1.000"], 10_000));
-        yield* Fiber.join(inFlight);
+        yield* Effect.promise(() => waiting ?? Promise.resolve());
         expect(yield* rootsOf(org)).toEqual(["slack:C1/0.500"]);
+      })
+  );
+
+  test.effect(
+    "a mark split across several walks reads one snapshot of the graph",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_jobs_split_snapshot";
+        const db = yield* LedgerDatabase;
+        const run = Runtime.runPromise(yield* Effect.runtime<Store>());
+        yield* thread(org);
+        yield* post(org, "linear:ENG-12");
+        let walks = 0;
+        const paused = afterQuery(db, async (text) => {
+          if (isWalk(text)) {
+            walks += 1;
+            if (walks === 3) {
+              await run(gainParent(org));
+            }
+          }
+        });
+        const subjects = ["slack:C1/2.000", "linear:ENG-12", "slack:C1/1.000"];
+        yield* Effect.orDie(markDirty(paused, markOf(org, subjects), 2));
+        expect(walks).toBe(5);
+        expect(yield* rootsOf(org)).toEqual([
+          "linear:ENG-12",
+          "slack:C1/1.000",
+        ]);
+        yield* Effect.orDie(markWithin(org, ["slack:C1/1.000"], 2));
+        expect(yield* rootsOf(org)).toEqual([
+          "linear:ENG-12",
+          "slack:C1/0.500",
+        ]);
       })
   );
 
@@ -588,7 +762,9 @@ it.live(jobsLayer)("link jobs", (test) => {
         yield* dirty(org, ["slack:C1/2.000"]);
         yield* post(org, "slack:C1/1.000");
         yield* makeDue(org);
-        yield* runOnce;
+        const handled: Handled = [];
+        yield* runWith(counting(handled));
+        expect(handledIn(handled, org)).toEqual([]);
         expect(yield* jobsOf(org)).toMatchObject([
           { root: "slack:C1/1.000", state: "pending", attempts: 0 },
         ]);
@@ -624,9 +800,14 @@ it.live(jobsLayer)("link jobs", (test) => {
           yield* dirty(org, ["slack:C1/2.000"]);
           expect(yield* rootsOf(org)).toEqual(["slack:C1/1.000"]);
           yield* execute(drop(org));
-          yield* dirty(org, ["slack:C1/2.000"]);
           yield* makeDue(org);
-          yield* runOnce;
+          const handled: Handled = [];
+          yield* runWith(counting(handled));
+          expect(yield* jobsOf(org)).toMatchObject([
+            { root: "slack:C1/2.000", state: "pending", attempts: 0 },
+          ]);
+          yield* runWith(counting(handled));
+          expect(handledIn(handled, org)).toEqual(["slack:C1/2.000"]);
           expect(yield* jobsOf(org)).toMatchObject([
             { root: "slack:C1/2.000", state: "skipped", attempts: 1 },
           ]);
@@ -638,38 +819,62 @@ it.live(jobsLayer)("link jobs", (test) => {
     "the sweeper takes rows in the order marks do, so the two never deadlock",
     () =>
       Effect.gen(function* () {
-        const org = "org_jobs_sweep_order";
         const db = yield* LedgerDatabase;
         const roots = ["linear:ENG-301", "linear:ENG-302", "linear:ENG-303"];
-        yield* posted(org, roots);
-        yield* execute(sql`
-          insert into ledger.link_jobs (org_id, root, linker_version, due_at, state, attempts, lease_until)
-          select ${org}, r.root, 'v1', now(), 'leased', ${MAX_ATTEMPTS}, now() - interval '1 second'
-          from unnest(${textArray(roots)}) as r(root)
-          order by r.root desc`);
-        const holder = yield* Effect.fork(
-          Effect.promise(() =>
-            db.transaction(async (tx) => {
-              await tx.execute(sql`
-                select 1 from ledger.link_jobs
-                where org_id = ${org} and root = ${roots[1]} for update`);
-              await tx.execute(sql`select pg_sleep(0.6)`);
-            })
-          )
-        );
-        yield* Effect.sleep("150 millis");
-        const mark = yield* Effect.fork(
-          Effect.orDie(markWithin(org, roots, 10_000))
-        );
-        yield* Effect.sleep("150 millis");
-        yield* Effect.promise(() =>
-          deadLetter(db, "link_jobs", new Date(), MAX_ATTEMPTS)
-        );
-        yield* Fiber.join(mark);
-        yield* Fiber.join(holder);
-        expect(yield* jobsOf(org)).toMatchObject(
-          roots.map((root) => ({ root, state: "pending", attempts: 0 }))
-        );
+        for (const [org, state, sweep] of [
+          [
+            "org_jobs_sweep_dead",
+            "leased",
+            () => deadLetter(db, "link_jobs", new Date(), MAX_ATTEMPTS),
+          ],
+          [
+            "org_jobs_sweep_requeue",
+            "failed",
+            () =>
+              requeueDead(
+                db,
+                "link_jobs",
+                "org_jobs_sweep_requeue",
+                MAX_ATTEMPTS
+              ),
+          ],
+        ] as const) {
+          yield* posted(org, roots);
+          yield* execute(sql`
+            insert into ledger.link_jobs (org_id, root, linker_version, due_at, state, attempts, lease_until)
+            select ${org}, r.root, 'v1', now(), ${state}, ${MAX_ATTEMPTS}, now() - interval '1 second'
+            from unnest(${textArray(roots)}) as r(root)
+            order by r.root desc`);
+          const holder = yield* Effect.fork(
+            Effect.promise(() =>
+              db.transaction(async (tx) => {
+                await tx.execute(sql`
+                  select 1 from ledger.link_jobs
+                  where org_id = ${org} and root = ${roots[1]} for update`);
+                await tx.execute(sql`select pg_sleep(0.6)`);
+              })
+            )
+          );
+          yield* Effect.sleep("150 millis");
+          let walks = 0;
+          const counted = afterQuery(db, (text) => {
+            walks += isWalk(text) ? 1 : 0;
+            return Promise.resolve();
+          });
+          const mark = yield* Effect.fork(
+            Effect.orDie(markDirty(counted, markOf(org, roots), 10_000))
+          );
+          yield* Effect.sleep("150 millis");
+          yield* Effect.promise(async () => {
+            await sweep();
+          });
+          yield* Fiber.join(mark);
+          yield* Fiber.join(holder);
+          expect(walks).toBe(1);
+          expect(yield* jobsOf(org)).toMatchObject(
+            roots.map((root) => ({ root, state: "pending", attempts: 0 }))
+          );
+        }
       })
   );
 

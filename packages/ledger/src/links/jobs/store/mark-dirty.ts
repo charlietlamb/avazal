@@ -1,9 +1,9 @@
 import { Array as Arr, Effect } from "effect";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
-import { storeCall } from "../../../store/store-call";
 import type { LinkJob } from "../link-job";
 import { type Resolution, resolveRoots } from "../thread-roots";
-import { lockedForMarks, threadRows, writeJobs } from "./job-repository";
+import { leasedTo, threadRows, writeJobs } from "./job-repository";
+import { lockedForMarks } from "./mark-lock";
 
 export interface Mark {
   readonly dueAt: Date;
@@ -60,15 +60,12 @@ const settle = async (
     stale: [...resolution.stale],
     over: [...resolution.over],
   });
-  return resolution;
 };
 
 export const markDirty = (db: LedgerDb, mark: Mark, cap: number) =>
-  storeCall(() =>
-    lockedForMarks(db, mark.orgId, (tx) =>
-      settle(tx, mark, cap, (resolution) => [...resolution.rootOf.values()])
-    )
-  ).pipe(Effect.asVoid);
+  lockedForMarks(db, mark.orgId, (tx) =>
+    settle(tx, mark, cap, (resolution) => [...resolution.rootOf.values()])
+  );
 
 const moved = (resolution: Resolution, root: string) =>
   resolution.rootOf.get(root) !== root;
@@ -76,29 +73,28 @@ const moved = (resolution: Resolution, root: string) =>
 const canonicalOf = (
   db: LedgerDb,
   jobs: Arr.NonEmptyReadonlyArray<LinkJob>,
+  token: string,
   dueAt: Date,
   cap: number
 ) => {
   const { orgId, linkerVersion } = Arr.headNonEmpty(jobs);
   const subjects = jobs.map((job) => job.root);
   return lockedForMarks(db, orgId, async (tx) => {
-    const resolution = await settle(
-      tx,
-      { orgId, linkerVersion, subjects, dueAt },
-      cap,
-      (found) =>
-        subjects
-          .filter((root) => moved(found, root))
-          .flatMap((root) => found.rootOf.get(root) ?? [])
-          .filter((root) => !subjects.includes(root))
+    await settle(tx, { orgId, linkerVersion, subjects, dueAt }, cap, (found) =>
+      subjects
+        .filter((root) => moved(found, root))
+        .flatMap((root) => found.rootOf.get(root) ?? [])
+        .filter((root) => !subjects.includes(root))
     );
-    return jobs.filter((job) => !moved(resolution, job.root));
+    const owned = await leasedTo(tx, { orgId, linkerVersion }, subjects, token);
+    return jobs.filter((job) => owned.has(job.root));
   });
 };
 
 export const keepCanonical = (
   db: LedgerDb,
   jobs: readonly LinkJob[],
+  token: string,
   dueAt: Date,
   cap: number
 ) =>
@@ -106,5 +102,8 @@ export const keepCanonical = (
     Object.values(
       Arr.groupBy(jobs, (job) => JSON.stringify([job.orgId, job.linkerVersion]))
     ),
-    (group) => storeCall(() => canonicalOf(db, group, dueAt, cap))
+    (group) =>
+      canonicalOf(db, group, token, dueAt, cap).pipe(
+        Effect.orElseSucceed((): readonly LinkJob[] => [])
+      )
   ).pipe(Effect.map(Arr.flatten));

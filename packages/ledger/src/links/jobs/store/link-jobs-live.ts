@@ -64,11 +64,11 @@ export const LinkJobsLive = Layer.effect(
         maxAttempts,
       };
       const jobs = yield* storeCall(() => claimJobs(db, CLAIM_BATCH, held));
-      const kept = yield* keepCanonical(db, jobs, at, MAX_WALK);
+      const kept = yield* keepCanonical(db, jobs, held.token, at, MAX_WALK);
       yield* Effect.forEach(
         kept,
         (job) =>
-          handler.handle(job).pipe(
+          handler.handle(job, held.token).pipe(
             Effect.flatMap((settled) =>
               storeCall(() => finishJob(db, job, held.token, settled))
             ),
