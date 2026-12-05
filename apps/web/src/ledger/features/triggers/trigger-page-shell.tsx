@@ -30,7 +30,10 @@ export function TriggerPageShell({
         <div className="flex min-w-0 grow basis-0 flex-col overflow-y-auto px-14 pt-9">
           {children}
         </div>
-        <aside className="flex w-75 shrink-0 flex-col px-6 py-7 shadow-[inset_0.5px_0_0_var(--color-border-subtle)]">
+        <aside className="flex w-75 shrink-0 flex-col px-6 pt-9">
+          <h3 className="flex h-7 items-center font-medium text-ink-faint text-xs/4">
+            Properties
+          </h3>
           {sidebar}
         </aside>
       </div>

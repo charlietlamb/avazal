@@ -1,0 +1,77 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { IconButton } from "@/ledger/components/controls/icon-button";
+import {
+  chevronDownGlyph,
+  chevronUpGlyph,
+  closeGlyph,
+  expandGlyph,
+} from "@/ledger/components/icon/glyphs/common-glyphs";
+import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
+import { EventActions } from "@/ledger/features/event/event-actions";
+import { EventChain } from "@/ledger/features/event/event-chain";
+import { EventFields } from "@/ledger/features/event/event-fields";
+import { EventHeading } from "@/ledger/features/event/event-heading";
+import { eventKind } from "@/ledger/features/event/event-title";
+import { useEventPane } from "@/ledger/features/log/use-event-pane";
+import { eventOptions } from "@/ledger/queries/event-queries";
+
+export function LogEventPane({ eventId }: { readonly eventId: string }) {
+  const pane = useEventPane(eventId);
+  const { data: event } = useSuspenseQuery(eventOptions(eventId, pane.listed));
+  const source = pane.sourceOf(event.sourceId);
+  return (
+    <aside
+      aria-label="Event"
+      className="flex w-110 shrink-0 flex-col bg-panel shadow-[inset_0.5px_0_0_var(--color-border-subtle)] max-lg:absolute max-lg:inset-0 max-lg:z-10 max-lg:w-auto"
+    >
+      <header className="flex h-13 shrink-0 items-center gap-2 pr-3 pl-5 shadow-[inset_0_-0.5px_0_var(--color-border-subtle)]">
+        <SourceIcon kind={source.kind} size={14} />
+        <div className="truncate font-medium text-ink text-label/4.5">
+          {eventKind(event)}
+        </div>
+        <div className="grow basis-0" />
+        <IconButton
+          aria-label="Previous event"
+          disabled={!pane.previous}
+          glyph={chevronUpGlyph}
+          onClick={pane.previous}
+          size={14}
+        />
+        <IconButton
+          aria-label="Next event"
+          disabled={!pane.next}
+          glyph={chevronDownGlyph}
+          onClick={pane.next}
+          size={14}
+        />
+        <IconButton
+          aria-label="Open event"
+          glyph={expandGlyph}
+          nativeButton={false}
+          render={<Link params={{ eventId }} to="/events/$eventId" />}
+          size={14}
+        />
+        <IconButton
+          aria-label="Close"
+          glyph={closeGlyph}
+          onClick={pane.close}
+          size={14}
+        />
+      </header>
+      <div className="flex min-h-0 grow basis-0 flex-col gap-6 overflow-y-auto px-6 pt-6 pb-5">
+        <EventHeading
+          className="text-page/6.5 tracking-[-0.01em]"
+          event={event}
+        />
+        <div className="flex flex-col">
+          <EventFields event={event} />
+        </div>
+        <EventChain event={event} />
+      </div>
+      <footer className="flex min-h-14 shrink-0 items-center px-5 py-3 shadow-[inset_0_0.5px_0_var(--color-border-subtle)]">
+        <EventActions event={event} source={source} />
+      </footer>
+    </aside>
+  );
+}

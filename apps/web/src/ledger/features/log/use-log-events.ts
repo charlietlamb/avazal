@@ -14,6 +14,12 @@ import {
 import { eventsSearchOptions } from "@/ledger/queries/event-queries";
 import { sourcesOptions } from "@/ledger/queries/source-queries";
 
+const UNKNOWN_SOURCE: SourceSummary = {
+  id: "unknown",
+  kind: "webhook",
+  name: "Webhook",
+};
+
 const selectItems = (data: InfiniteData<Page<EventView>, string | undefined>) =>
   groupEvents(data.pages.flatMap((page) => page.items));
 
@@ -29,7 +35,10 @@ export function useLogItems(search: LogSearch) {
   });
 }
 
-export function useSourceMap() {
-  return useSuspenseQuery({ ...sourcesOptions(), select: selectSourceMap })
-    .data;
+export function useSourceOf() {
+  const sources = useSuspenseQuery({
+    ...sourcesOptions(),
+    select: selectSourceMap,
+  }).data;
+  return (id: string) => sources.get(id) ?? UNKNOWN_SOURCE;
 }

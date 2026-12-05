@@ -1,4 +1,5 @@
-import { infiniteQueryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import type { EventView } from "@/ledger/api/contract/event";
 import type { EventsSearchInput } from "@/ledger/api/contract/pending-operations";
 import { sample } from "@/ledger/api/ledger";
 
@@ -8,6 +9,7 @@ const eventKeys = {
   all: ["ledger", "events"] as const,
   search: (input: EventsSearchInput) =>
     [...eventKeys.all, "search", input] as const,
+  detail: (id: string) => [...eventKeys.all, "detail", id] as const,
 };
 
 export const eventsSearchOptions = (input: EventsSearchInput) =>
@@ -21,4 +23,11 @@ export const eventsSearchOptions = (input: EventsSearchInput) =>
       }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+
+export const eventOptions = (id: string, listed?: EventView) =>
+  queryOptions({
+    queryKey: eventKeys.detail(id),
+    queryFn: () => sample("events.get", { id }),
+    initialData: listed,
   });

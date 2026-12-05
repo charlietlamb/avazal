@@ -1,4 +1,5 @@
 import type { EventView } from "@/ledger/api/contract/event";
+import { capitalize } from "@/ledger/lib/capitalize";
 
 export interface EventField {
   readonly label: string;
@@ -18,13 +19,10 @@ const field = (
     ? { label, style, values: values as string[] }
     : undefined;
 
-const capitalise = (word: string) =>
-  `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
-
 const refField = (event: EventView) => {
   const ref = event.refs[0];
   return ref
-    ? field(capitalise(ref.rel), "chip", ref.to.split(":").at(-1))
+    ? field(capitalize(ref.rel), "chip", ref.to.split(":").at(-1))
     : undefined;
 };
 
@@ -43,8 +41,3 @@ export const eventFields = (event: EventView): EventField[] =>
   BUILDERS.map((build) => build(event)).filter(
     (item): item is EventField => item !== undefined
   );
-
-export const splitColumns = (fields: readonly EventField[]) => {
-  const half = Math.ceil(fields.length / 2);
-  return [fields.slice(0, half), fields.slice(half)] as const;
-};

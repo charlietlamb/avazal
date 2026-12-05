@@ -1,30 +1,19 @@
 import { useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
-import { useRef } from "react";
-import type { SourceSummary } from "@/ledger/api/contract/source";
+import { useEffect, useRef } from "react";
 import { itemKey } from "@/ledger/features/log/group-events";
 import { LogDayHeader } from "@/ledger/features/log/log-day-header";
 import { LogEmpty } from "@/ledger/features/log/log-empty";
 import { LogRow } from "@/ledger/features/log/log-row";
-import {
-  useLogItems,
-  useSourceMap,
-} from "@/ledger/features/log/use-log-events";
+import { useLogItems, useSourceOf } from "@/ledger/features/log/use-log-events";
 import {
   useLogSearch,
-  useToggleOpenEvent,
+  useOpenEvent,
 } from "@/ledger/features/log/use-log-search";
 
 const PREFETCH_DISTANCE = 30;
 const ROW_HEIGHT = 34;
 const DAY_HEIGHT = 36;
 const DAY_GAP = 8;
-const OPEN_ROW_HEIGHT = 190;
-
-const UNKNOWN_SOURCE: SourceSummary = {
-  id: "unknown",
-  kind: "webhook",
-  name: "Webhook",
-};
 
 export function LogList() {
   const { search } = useLogSearch();
@@ -34,8 +23,8 @@ export function LogList() {
     hasNextPage,
     isFetchingNextPage,
   } = useLogItems(search);
-  const sources = useSourceMap();
-  const onToggle = useToggleOpenEvent();
+  const sourceOf = useSourceOf();
+  const onOpen = useOpenEvent();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const loadMore = (instance: Virtualizer<HTMLDivElement, Element>) => {
@@ -55,15 +44,23 @@ export function LogList() {
     getScrollElement: () => scrollRef.current,
     getItemKey: (index) => itemKey(items[index] as (typeof items)[number]),
     estimateSize: (index) => {
-      const item = items[index];
-      if (item?.kind === "day") {
-        return index === 0 ? DAY_HEIGHT : DAY_HEIGHT + DAY_GAP;
+      if (items[index]?.kind !== "day") {
+        return ROW_HEIGHT;
       }
-      return item?.event.id === search.open ? OPEN_ROW_HEIGHT : ROW_HEIGHT;
+      return index === 0 ? DAY_HEIGHT : DAY_HEIGHT + DAY_GAP;
     },
     overscan: 12,
     onChange: loadMore,
   });
+
+  const openIndex = items.findIndex(
+    (item) => item.kind === "event" && item.event.id === search.open
+  );
+  useEffect(() => {
+    if (openIndex >= 0) {
+      virtualizer.scrollToIndex(openIndex);
+    }
+  }, [openIndex, virtualizer]);
 
   if (items.length === 0) {
     return <LogEmpty />;
@@ -98,9 +95,9 @@ export function LogList() {
               ) : (
                 <LogRow
                   event={item.event}
-                  expanded={item.event.id === search.open}
-                  onToggle={onToggle}
-                  source={sources.get(item.event.sourceId) ?? UNKNOWN_SOURCE}
+                  onOpen={onOpen}
+                  selected={item.event.id === search.open}
+                  source={sourceOf(item.event.sourceId)}
                 />
               )}
             </div>

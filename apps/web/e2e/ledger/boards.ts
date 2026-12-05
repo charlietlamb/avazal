@@ -11,8 +11,6 @@ export interface Board {
   readonly slug: string;
 }
 
-const SOURCE_CHIP = /^Source/;
-
 const LOG_FIXTURE: MockFixture = {
   bulk: false,
   events: [
@@ -36,22 +34,22 @@ const LOG_FIXTURE: MockFixture = {
 
 export const BOARDS: readonly Board[] = [
   {
-    slug: "01-log",
-    node: "36M-0",
-    name: "01 · Log",
+    slug: "01c-log-event-pane",
+    node: "AGM-2",
+    name: "01c · Log · event pane",
     path: "/?open=evt_01log1042githubmerged1184",
     fixture: LOG_FIXTURE,
   },
   {
-    slug: "01b-log-filter-menu",
-    node: "74X-1",
-    name: "01b · Log · filter menu",
-    path: "/?open=evt_01log1042githubmerged1184",
+    slug: "01e-log-filter",
+    node: "AYC-2",
+    name: "01e · Log · filter",
+    path: "/",
     fixture: LOG_FIXTURE,
     prepare: async (page) => {
-      await page.getByRole("button", { name: SOURCE_CHIP }).click();
-      await page.getByRole("menuitemcheckbox", { name: "Vercel" }).click();
-      await page.getByRole("menuitemcheckbox", { name: "GitHub" }).click();
+      await page.getByRole("button", { name: "Filter", exact: true }).click();
+      await page.getByRole("menuitem", { name: "Person" }).click();
+      await page.getByPlaceholder("Filter people").waitFor();
     },
   },
   {

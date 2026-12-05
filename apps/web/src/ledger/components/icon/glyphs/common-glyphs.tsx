@@ -18,6 +18,15 @@ export const findGlyph: Glyph = {
   ),
 };
 
+export const sidebarGlyph: Glyph = {
+  body: (
+    <>
+      <rect height="10" rx="2" strokeWidth="1.3" width="12" x="2" y="3" />
+      <path d="M6 3v10" strokeWidth="1.3" />
+    </>
+  ),
+};
+
 export const chevronDownGlyph: Glyph = {
   body: (
     <path
@@ -25,6 +34,28 @@ export const chevronDownGlyph: Glyph = {
       strokeLinecap="round"
       strokeLinejoin="round"
       strokeWidth="1.6"
+    />
+  ),
+};
+
+export const chevronUpGlyph: Glyph = {
+  body: (
+    <path
+      d="m4.5 9.5 3.5-3.5 3.5 3.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.6"
+    />
+  ),
+};
+
+export const expandGlyph: Glyph = {
+  body: (
+    <path
+      d="M9.5 3H13v3.5M13 3 8.5 7.5M6.5 13H3V9.5M3 13l4.5-4.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.5"
     />
   ),
 };

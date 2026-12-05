@@ -6,10 +6,7 @@ import {
   ResizablePanel,
   usePanelRef,
 } from "@avazal/ui/components/ui/resizable"
-import {
-  SIDEBAR_WIDTH,
-  useSidebar,
-} from "@avazal/ui/components/ui/sidebar/sidebar-provider"
+import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider"
 import { usePaneScope } from "@avazal/ui/lib/state/pane-scope"
 import {
   Sheet,
@@ -39,6 +36,7 @@ function Sidebar({
     setOpen,
     setOpenMobile,
     setWidth,
+    defaultWidth,
   } = useSidebar()
   const { inPane } = usePaneScope()
   const panel = usePanelRef()
@@ -85,11 +83,11 @@ function Sidebar({
     <>
       <ResizablePanel
         collapsible
-        defaultSize={SIDEBAR_WIDTH}
+        defaultSize={defaultWidth}
         groupResizeBehavior="preserve-pixel-size"
         id={SIDEBAR_PANEL}
         maxSize={SIDEBAR_MAX_WIDTH}
-        minSize={SIDEBAR_MIN_WIDTH}
+        minSize={Math.min(SIDEBAR_MIN_WIDTH, defaultWidth)}
         onResize={({ inPixels }) => {
           if (inPixels > 0) {
             setWidth(inPixels)
