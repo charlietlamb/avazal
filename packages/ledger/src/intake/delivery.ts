@@ -29,6 +29,15 @@ export const DeliveryReason = Schema.Union(
 );
 export type DeliveryReason = typeof DeliveryReason.Type;
 
+export const DeliveryState = Schema.Literal(
+  "pending",
+  "leased",
+  "done",
+  "held",
+  "failed"
+);
+export type DeliveryState = typeof DeliveryState.Type;
+
 export const StoredPayload = Schema.Struct({
   headers: Schema.Record({ key: Text(100), value: Text(1000) }),
   body: Schema.String,

@@ -8,7 +8,11 @@ const slug = (name: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-const secretHint = () => Math.random().toString(16).slice(2, 6);
+const SECRET_HINT_LENGTH = 4;
+
+const signingSecret = () => `whsec_${crypto.randomUUID().replaceAll("-", "")}`;
+
+const secretHint = (secret: string) => secret.slice(-SECRET_HINT_LENGTH);
 
 export const sourceHandlers = {
   "sources.list": (store) => ({ items: store.sources }),
@@ -20,6 +24,7 @@ export const sourceHandlers = {
       id
     ),
   "sources.create": (store, { kind, name }) => {
+    const secret = signingSecret();
     const source: Source = {
       id: nextId("src"),
       kind,
@@ -32,13 +37,13 @@ export const sourceHandlers = {
         kind === "webhook"
           ? {
               url: `https://in.avazal.com/w/autumn/${slug(name)}`,
-              secretHint: secretHint(),
+              secretHint: secretHint(secret),
               fields: [],
             }
           : undefined,
     };
     store.sources = [...store.sources, source];
-    return source;
+    return { ...source, secret };
   },
   "sources.rotateSecret": (store, { id }) => {
     const source = found(
@@ -46,13 +51,17 @@ export const sourceHandlers = {
       store.sources.find((candidate) => candidate.id === id),
       id
     );
+    const secret = signingSecret();
     const rotated: Source = source.webhook
-      ? { ...source, webhook: { ...source.webhook, secretHint: secretHint() } }
+      ? {
+          ...source,
+          webhook: { ...source.webhook, secretHint: secretHint(secret) },
+        }
       : source;
     store.sources = store.sources.map((candidate) =>
       candidate.id === id ? rotated : candidate
     );
-    return rotated;
+    return { ...rotated, secret };
   },
   "deliveries.list": () => ({ items: [] }),
 } satisfies Partial<Handlers>;

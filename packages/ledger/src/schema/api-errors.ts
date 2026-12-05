@@ -14,6 +14,12 @@ export class ScopeRequired extends Schema.TaggedError<ScopeRequired>()(
   HttpApiSchema.annotations({ status: 403 })
 ) {}
 
+export class CredentialRefused extends Schema.TaggedError<CredentialRefused>()(
+  "CredentialRefused",
+  { hint: Schema.String },
+  HttpApiSchema.annotations({ status: 403 })
+) {}
+
 export class PersonRequired extends Schema.TaggedError<PersonRequired>()(
   "PersonRequired",
   { hint: Schema.String },

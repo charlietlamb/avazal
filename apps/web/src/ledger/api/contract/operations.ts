@@ -22,6 +22,7 @@ import type {
   Source,
   SourceKind,
   SourceSummary,
+  SourceWithSecret,
 } from "@/ledger/api/contract/source";
 import type {
   Trigger,
@@ -109,11 +110,11 @@ interface Operations {
   "sources.catalog": Op<None, Items<SourceSummary>>;
   "sources.create": Op<
     { readonly kind: SourceKind; readonly name: string },
-    Source
+    SourceWithSecret
   >;
   "sources.get": Op<ById, Source>;
   "sources.list": Op<None, Items<Source>>;
-  "sources.rotateSecret": Op<ById, Source>;
+  "sources.rotateSecret": Op<ById, SourceWithSecret>;
   "triggers.create": Op<TriggerInput, Trigger>;
   "triggers.events": Op<None, Items<TriggerWhen>>;
   "triggers.get": Op<ById, Trigger>;

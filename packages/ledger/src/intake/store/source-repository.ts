@@ -3,6 +3,7 @@ import { Cipher } from "@avazal/crypto/sealing/cipher";
 import { sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import { OrganizationId } from "../../schema/ids";
+import { microsOf } from "../../store/event-columns";
 import type { LedgerDb } from "../../store/ledger-db";
 import { select, selectOne, storeCall } from "../../store/store-call";
 import {
@@ -10,6 +11,7 @@ import {
   SecretsJson,
   type SourceRecord,
   SourceRow,
+  summaryOf,
 } from "./source-record";
 
 const encoder = new TextEncoder();
@@ -18,7 +20,7 @@ const decoder = new TextDecoder();
 const aadOf = (orgId: string, sourceId: string) =>
   `ledger.sources:${orgId}:${sourceId}`;
 
-const sealSecrets = (
+export const sealSecrets = (
   orgId: string,
   sourceId: string,
   secrets: NewSource["secrets"]
@@ -31,7 +33,11 @@ const sealSecrets = (
     )
   ).pipe(Effect.orDie);
 
-const openSecrets = (orgId: string, sourceId: string, sealed: Uint8Array) =>
+export const openSecrets = (
+  orgId: string,
+  sourceId: string,
+  sealed: Uint8Array
+) =>
   Effect.flatMap(Cipher, (cipher) =>
     cipher.open(aadOf(orgId, sourceId), sealed)
   ).pipe(
@@ -41,28 +47,44 @@ const openSecrets = (orgId: string, sourceId: string, sealed: Uint8Array) =>
     Effect.orDie
   );
 
+const SOURCE_COLUMNS = sql`ledger.sources.id, kind, name, enabled, mapping, created_by,
+  ${microsOf(sql`created_at`)} as created_micros,
+  exists(select 1 from ledger.deliveries d where d.org_id = ledger.sources.org_id and d.source_id = ledger.sources.id) as received`;
+
+const recordOf = (orgId: string, row: typeof SourceRow.Type) =>
+  Effect.map(
+    row.secrets === null
+      ? Effect.succeed([])
+      : openSecrets(orgId, row.id, row.secrets),
+    (secrets): SourceRecord => ({
+      ...summaryOf(row),
+      generation: row.generation,
+      secrets,
+    })
+  );
+
 export const readSource = (db: LedgerDb, orgId: string, sourceId: string) =>
   selectOne(
     db,
     SourceRow,
-    sql`select id, kind, name, enabled, generation, secrets, mapping from ledger.sources where org_id = ${orgId} and id = ${sourceId}`
+    sql`select ${SOURCE_COLUMNS}, generation, secrets from ledger.sources where org_id = ${orgId} and id = ${sourceId}`
   ).pipe(
     Effect.flatMap(
       Option.match({
         onNone: () => Effect.succeedNone,
-        onSome: (row) =>
-          Effect.map(
-            row.secrets === null
-              ? Effect.succeed([])
-              : openSecrets(orgId, row.id, row.secrets),
-            (secrets): Option.Option<SourceRecord> =>
-              Option.some({
-                ...row,
-                mapping: row.mapping ?? undefined,
-                secrets,
-              })
-          ),
+        onSome: (row) => Effect.asSome(recordOf(orgId, row)),
       })
+    )
+  );
+
+export const listSources = (db: LedgerDb, orgId: string) =>
+  select(
+    db,
+    SourceRow,
+    sql`select ${SOURCE_COLUMNS}, generation, secrets from ledger.sources where org_id = ${orgId} order by created_at, id`
+  ).pipe(
+    Effect.flatMap((found) =>
+      Effect.all(found.map((row) => recordOf(orgId, row)))
     )
   );
 

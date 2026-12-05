@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/ledger/components/controls/button";
 import { DetailRow } from "@/ledger/components/detail-row/detail-row";
 import { MonoText } from "@/ledger/components/mono-text/mono-text";
+import { revealSecret } from "@/ledger/features/sources/revealed-secret";
 import {
   rotateSecretMutation,
   sourceKeys,
@@ -17,8 +18,9 @@ export function WebhookSecret({
   const queryClient = useQueryClient();
   const rotate = useMutation({
     ...rotateSecretMutation(),
-    onSuccess: (source) => {
+    onSuccess: ({ secret, ...source }) => {
       queryClient.setQueryData(sourceKeys.detail(sourceId), source);
+      revealSecret(queryClient, { id: sourceId, secret });
     },
   });
   return (
