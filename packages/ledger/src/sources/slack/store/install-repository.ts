@@ -3,9 +3,18 @@ import { Schema } from "effect";
 import { OrganizationId, SourceId } from "../../../schema/ids";
 import { Instant } from "../../../store/event-columns";
 import type { LedgerDb } from "../../../store/ledger-db";
-import { select, selectOne, storeCall } from "../../../store/store-call";
+import {
+  rowsOf,
+  select,
+  selectOne,
+  storeCall,
+} from "../../../store/store-call";
+import { NEXT_SEQ, takenSeq } from "../../../store/visibility-seq";
+import { seqWrite } from "../../../store/watermark";
 
 export const Stamp = Schema.Union(Schema.DateFromSelf, Instant);
+
+const Enabled = Schema.Struct({ enabled: Schema.Boolean });
 
 export const InstallRoute = Schema.Struct({
   org_id: OrganizationId,
@@ -88,18 +97,19 @@ export const upsertInstall = (
   at: Date,
   seal: () => Promise<Uint8Array>
 ) =>
-  storeCall(() =>
-    db.transaction(async (tx) => {
-      await tx.execute(
-        sql`select 1 from ledger.sources where org_id = ${orgId} and id = ${sourceId} for update`
+  storeCall(async () => {
+    const botToken = await seal();
+    return seqWrite(db, orgId, async (tx) => {
+      const { rows: held } = await tx.execute(
+        sql`select enabled from ledger.sources where org_id = ${orgId} and id = ${sourceId} for update`
       );
+      const wasEnabled = rowsOf(Enabled)(held)[0]?.enabled === true;
       const { rows: erased } = await tx.execute(
         sql`select 1 from ledger.erasures where org_id = ${orgId} and scope = 'source' and key = ${sourceId}`
       );
       if (erased.length > 0) {
-        return false;
+        return { seq: 0, result: false };
       }
-      const botToken = await seal();
       await tx.execute(sql`
         insert into ledger.slack_installs (org_id, source_id, workspace_key, api_app_id, team_id, enterprise_id, is_enterprise_install, bot_user_id, scopes, bot_token, installed_by, installed_at)
         values (${orgId}, ${sourceId}, ${fields.workspaceKey}, ${fields.apiAppId}, ${fields.teamId}, ${fields.enterpriseId ?? null}, ${fields.isEnterpriseInstall}, ${fields.botUserId}, ${sql.param(fields.scopes)}::text[], ${botToken}, ${fields.installedBy}, ${at})
@@ -108,12 +118,14 @@ export const upsertInstall = (
           is_enterprise_install = excluded.is_enterprise_install, bot_user_id = excluded.bot_user_id,
           scopes = excluded.scopes, bot_token = excluded.bot_token, installed_by = excluded.installed_by,
           installed_at = excluded.installed_at, disabled_at = null`);
-      await tx.execute(
-        sql`update ledger.sources set enabled = true, granted_at = ${at} where org_id = ${orgId} and id = ${sourceId}`
+      const { rows } = await tx.execute(
+        sql`update ledger.sources set enabled = true, granted_at = ${at}${wasEnabled ? sql`` : sql`, visibility_seq = ${NEXT_SEQ}`}
+          where org_id = ${orgId} and id = ${sourceId}
+          returning visibility_seq::text as seq`
       );
-      return true;
-    })
-  );
+      return { seq: wasEnabled ? 0 : takenSeq(rows), result: true };
+    });
+  });
 
 const DueShred = Schema.Struct({
   org_id: OrganizationId,
@@ -137,13 +149,13 @@ export const disableInstall = (
   now: Date
 ) =>
   storeCall(() =>
-    db.transaction(async (tx) => {
+    seqWrite(db, orgId, async (tx) => {
       const { rows } = await tx.execute(sql`
-        update ledger.sources set enabled = false
+        update ledger.sources set enabled = false, visibility_seq = ${NEXT_SEQ}
         where org_id = ${orgId} and id = ${sourceId} and enabled and granted_at < ${noticeAt}
-        returning id`);
+        returning visibility_seq::text as seq`);
       if (rows.length === 0) {
-        return false;
+        return { seq: 0, result: false };
       }
       await tx.execute(
         sql`update ledger.slack_installs set bot_token = null, disabled_at = ${now} where org_id = ${orgId} and source_id = ${sourceId}`
@@ -151,6 +163,6 @@ export const disableInstall = (
       await tx.execute(sql`
         update ledger.deliveries set state = 'failed', reason = 'source_disabled', payload = null, lease_until = null, lease_token = null
         where org_id = ${orgId} and source_id = ${sourceId} and state in ('pending', 'leased')`);
-      return true;
+      return { seq: takenSeq(rows), result: true };
     })
   );

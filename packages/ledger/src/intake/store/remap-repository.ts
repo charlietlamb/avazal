@@ -2,6 +2,8 @@ import { sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { Mapping } from "../../sources/generic/mapping";
 import type { LedgerDb, LedgerTx } from "../../store/ledger-db";
+import { NEXT_SEQ, takenSeq } from "../../store/visibility-seq";
+import { seqWrite } from "../../store/watermark";
 import { DELIVERY_CHANNEL } from "./delivery-repository";
 import type { SourcePatch } from "./source-record";
 
@@ -50,27 +52,30 @@ export interface SourceUpdate extends Omit<Remap, "mapping"> {
 }
 
 export const updateSourceReplaying = (db: LedgerDb, update: SourceUpdate) =>
-  db.transaction(async (tx) => {
+  seqWrite(db, update.orgId, async (tx) => {
     const { orgId, sourceId, patch } = update;
     const mapping = jsonbOf(patch.mapping);
     const remapping = patch.mapping !== undefined;
+    const enabled = sql`${patch.enabled ?? null}::boolean`;
     const { rows } = await tx.execute(sql`
       with held as (
-        select mapping as previous from ledger.sources
+        select mapping as previous, enabled as was_enabled from ledger.sources
         where org_id = ${orgId} and id = ${sourceId} for update)
       update ledger.sources
       set name = coalesce(${patch.name ?? null}, name),
-        enabled = coalesce(${patch.enabled ?? null}, enabled),
+        enabled = coalesce(${enabled}, enabled),
+        visibility_seq = case when ${enabled} <> held.was_enabled then ${NEXT_SEQ} else visibility_seq end,
         mapping = case when ${remapping}::boolean then ${mapping} else ledger.sources.mapping end
       from held
       where org_id = ${orgId} and id = ${sourceId}
-      returning (${remapping}::boolean and held.previous is distinct from ${mapping}) as remapped`);
+      returning (${remapping}::boolean and held.previous is distinct from ${mapping}) as remapped,
+        (case when ${enabled} <> held.was_enabled then visibility_seq end)::text as seq`);
     const [row] = rows;
     if (row === undefined) {
-      return false;
+      return { seq: 0, result: false };
     }
     if (Schema.decodeUnknownSync(UpdatedRow)(row).remapped) {
       await replay(tx, { ...update, mapping: patch.mapping });
     }
-    return true;
+    return { seq: takenSeq(rows), result: true };
   });
