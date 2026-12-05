@@ -1,0 +1,51 @@
+import { DateTime, Schema } from "effect";
+import { LedgerEvent } from "../../schema/ledger-event";
+import { Name } from "../model/rows";
+
+export const LinkEvent = Schema.Struct({
+  ...LedgerEvent.pick(
+    "id",
+    "subject",
+    "type",
+    "occurredAt",
+    "actor",
+    "title",
+    "text",
+    "data",
+    "refs"
+  ).fields,
+  producer: Name,
+});
+export type LinkEvent = typeof LinkEvent.Type;
+
+const DATA = "data.";
+
+const valueAt = (event: LinkEvent, path: string): unknown => {
+  if (path === "title" || path === "text" || path === "subject") {
+    return event[path];
+  }
+  if (!path.startsWith(DATA)) {
+    return;
+  }
+  return path
+    .slice(DATA.length)
+    .split(".")
+    .reduce<unknown>(
+      (value, key) =>
+        typeof value === "object" && value !== null
+          ? (value as Record<string, unknown>)[key]
+          : undefined,
+      event.data
+    );
+};
+
+export const textAt = (event: LinkEvent, path: string) => {
+  const value = valueAt(event, path);
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+};
+
+export const attributeOf = (event: LinkEvent, name: string) =>
+  textAt(event, `${DATA}${name}`);
+
+export const millisOf = (event: LinkEvent) =>
+  DateTime.toEpochMillis(event.occurredAt);

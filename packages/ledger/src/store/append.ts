@@ -44,9 +44,9 @@ const storedEvent = (
     timeSource: stored.timeSource,
     actor: item.event.actor,
     refs: prepared.refs
-      .filter((ref) => !unseen.has(ref.to))
+      .filter((ref) => !unseen.has(ref.target))
       .map((ref) => ({
-        from: prepared.id,
+        from: ref.from,
         to: ref.to,
         rel: ref.rel,
         tier: item.refTier,

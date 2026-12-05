@@ -1,10 +1,20 @@
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Effect, Layer } from "effect";
+import { classTable } from "../links/model/relations";
+import { seedModel } from "../links/model/seed-model";
+import { reprojectEdgeClasses } from "../links/store/reclassify-repository";
 import { LedgerDatabase } from "./ledger-database";
 import { migrationsFolder, migrationsTable } from "./migrations";
 
+export const reprojectLedgerEdges = Effect.flatMap(LedgerDatabase, (db) =>
+  reprojectEdgeClasses(db, classTable(seedModel))
+).pipe(Effect.withSpan("LedgerDatabase.reprojectEdges"));
+
 export const migrateLedger = Effect.flatMap(LedgerDatabase, (db) =>
   Effect.promise(() => migrate(db, { migrationsFolder, ...migrationsTable }))
-).pipe(Effect.withSpan("LedgerDatabase.migrate"));
+).pipe(
+  Effect.zipRight(reprojectLedgerEdges),
+  Effect.withSpan("LedgerDatabase.migrate")
+);
 
 export const LedgerMigrated = Layer.effectDiscard(migrateLedger);

@@ -11,13 +11,13 @@ export const insertEdges = async (
 ) => {
   const refs = fresh.flatMap((event) =>
     event.refs
-      .filter((ref) => !foreign.has(ref.to))
+      .filter((ref) => !foreign.has(ref.target))
       .map(
         (ref): EdgeRange => ({
           seq: seqs.get(event.id) ?? 0,
           edge: {
             key: Buffer.from(ref.key).toString("hex"),
-            from: event.id,
+            from: ref.from,
             to: ref.to,
             rel: ref.rel,
             relClass: ref.relClass,
