@@ -215,5 +215,5 @@ From `packages/ledger`, with the `ai` secrets loaded:
 - Oracle and synthetic: `bun bench/linking/stepback/live.ts oracle|synthetic <n>`
 - Stored runs: the 36 per-row L1/dev result files are on `hoplite/linking-step-back--results` at `49a99f4bf0b11ee6bb0bb37e601bc46a3e1fe7e9`, under `packages/ledger/bench/linking/results/arena/stepback`. Copy them there, or run `git archive 49a99f4b packages/ledger/bench/linking/results/arena/stepback | tar -x`, before the $0 steps below.
 - Corrected-gold rescore (no Jev): `bun run arena:rescore bench/linking/results/arena/stepback`
-- Scoreboard and curves (no Jev): `bun bench/linking/stepback/analyze.ts <out.json>`
+- Scoreboard and curves (no Jev): `bun bench/linking/stepback/analyze.ts <out.json>`. In `results/arena/stepback/summary.json`, the `raw.*` entries are the fixture gold (`analyze.ts` at `b06a214d`), the `adjudicated.*` entries are the corrected gold scored as above, and `buckets` are the §2 counts.
 - Errors and buckets (no Jev): `bun bench/linking/stepback/errors.ts <arm> <n> <out.json>`, then `bun bench/linking/stepback/buckets.ts <files…>`
