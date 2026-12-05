@@ -7,14 +7,26 @@ source ID; old writers can also miss the new generation fence and use the
 legacy Slack key scope. Do not use the ordinary rolling deploy for this
 migration until the service has been quiesced.
 
-1. **Prepare.** Confirm the release gates with the coordinator and deploy
-   owner. Suspend automatic server deployments and don't dispatch another
-   deploy during the window. Save the current App Runner source configuration and pin
-   the release image, and confirm the database recovery point. Prepare a
-   single-purpose ECR maintenance image listening on port 3003 with a health response (200 at
-   `/healthz`) and 503 for every other request. It must run no app
-   code, connect to no database and start no workers. Test that image and the
-   switch to and from it outside production first.
+1. **Prepare and freeze deploys.** Confirm the release gates with the
+   coordinator and name one deploy owner to run the cutover from an approved
+   environment with AWS access, Bun, jq and psql. Disable the GitHub server
+   deploy workflow (`gh workflow disable deploy-server.yml`), verify
+   `SERVER_DEPLOY_ENABLED` is not `true`, and confirm no deploy runs or App
+   Runner updates are queued or running. Notify other operators and freeze
+   manual deploys except for the cutover owner. Before starting, agree on
+   controls that prevent pre-0012 images from being deployed after the window:
+   use only a controlled deploy path that rejects an older journal and prevent
+   use of old checkouts, direct updates and schema-check bypasses by normal
+   deploy operators. The old deploy script does not reject a database ahead of
+   its journal; changing the script on main alone does not protect old
+   checkouts. Keep ordinary deploys frozen until those controls are in place.
+   Save the App Runner source configuration, pin and prebuild the release
+   image, and confirm the recovery point. Install release dependencies with
+   `bun install --frozen-lockfile` and verify there are no pending Workspace
+   migrations; otherwise plan those separately before this cutover. Prepare
+   and rehearse a maintenance image on port 3003 that returns 200 at
+   `/healthz` and 503 everywhere else. It must ignore the existing injected
+   secrets, run no app code, connect to no database and start no workers.
 2. **Stop the old revision.** Use App Runner `update-service` on the existing
    service ARN. Copy `Service.SourceConfiguration` from `describe-service`
    and set `ImageRepository.ImageIdentifier` to the maintenance image,
@@ -24,14 +36,17 @@ migration until the service has been quiesced.
    to report `SUCCEEDED` in `list-operations`. Verify `/healthz` returns 200
    and `/healthz/deep` returns the maintenance 503 on both domains. Stop any
    separately launched Ledger writers and workers (including backfill, wipe,
-   reproject and manual jobs) and confirm no old app processes or active Ledger
-   transactions remain, including through the pooler. If the deploy owner
-   cannot establish that old writers have stopped, the migration must not run.
+   reproject and manual jobs). Check that the `avazal-server` ECS service, if
+   present, has zero desired, pending and running tasks and that no standalone
+   tasks remain. Confirm no old app processes or database sessions remain,
+   including via the pooler. If the deploy owner cannot establish that old
+   writers have stopped, the migration must not run.
    An ingress block or `WORKER_ENABLED=false` alone does not stop Ledger.
 3. **Migrate, then deploy.** From the approved release checkout, run
    `bun run --cwd packages/ledger db:migrate` with `DATABASE_URL` set only for
    that command to the Ledger migrator URL (SSM
-   `/avazal/ledger-migrator/DATABASE_URL`, without logging it). Verify
+   `/avazal/ledger-migrator/DATABASE_URL`, without logging it). Confirm it
+   points directly to Postgres, not to the application pooler. Verify
    `drizzle.__ledger_migrations` contains a row whose `created_at` matches
    the 0012 journal entry’s `when` and whose `hash` matches the SHA-256 of
    `0012_source_scoped_erasure.sql` before deploying. It is
@@ -42,15 +57,19 @@ migration until the service has been quiesced.
    re-projects links and restores the app start command from that commit's
    Dockerfile. Do not use an arbitrary image tag or `SKIP_MIGRATE=1`. Wait
    for the update and verify `/healthz/deep` reports the release revision on
-   both domains. Confirm queued deliveries and wipes resume. Migration 0012
+   both domains. Confirm queued deliveries and wipes resume and monitor any
+   scheduled-job backlog. Migration 0012
    requeues completed message wipes where a delivery from the same source
    still carries the erased message key; confirm those wipes drain as well.
-   The maintenance
-   image must not acknowledge webhooks: let providers retry, record the outage
-   window, then reconcile missed deliveries from provider history or sender
-   retries before re-enabling deploys. Slack channel history can recover
-   currently visible messages, not transient edits or deletes; investigate
-   those gaps separately.
+   The maintenance image must not acknowledge webhooks. Record the outage
+   window and reconcile missed deliveries before re-enabling deploys.
+   [Redeliver failed GitHub webhooks](https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/redelivering-webhooks)
+   manually; GitHub does not retry them automatically. Keep the window short:
+   [Slack's default retry window](https://docs.slack.dev/apis/events-api/#retries)
+   is only about five minutes and sustained failures can disable subscriptions.
+   Verify subscriptions are still enabled; use delayed events if configured
+   and backfill visible Slack history. History cannot recover transient edits
+   or deletes; investigate those gaps separately.
 4. **Rollback.** If 0012 did not commit, the deploy owner may restore the
    saved pre-cutover source configuration after verifying the journal. If 0012
    committed, stay on (or switch back to) the maintenance image and roll
