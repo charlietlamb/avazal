@@ -20,6 +20,7 @@ import type {
 import { stripReferences } from "../avazal/strip";
 import { type DeployRun, loadDeploys } from "./deploys";
 import { type GoldEdge, type Label, verdictOf } from "./label";
+import { requireOpen } from "./held";
 import { type Stratum, type V2Split, windowOf } from "./spec";
 
 export interface Trail {
@@ -51,6 +52,7 @@ const mentionedPulls = (text: string) => [
 ];
 
 export const trailsOf = (split: V2Split): Trail[] => {
+  requireOpen(split);
   const { pullRequests } = loadSnapshot();
   const owner = new Map<string, number>();
   for (const { number, commits } of pullRequests) {
