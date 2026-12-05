@@ -24,6 +24,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "bun test",
+    "test:dev": "bun bench/linking/dev-tests.ts",
     "seed": "bun bench/seed.ts",
     "bench": "bun bench/run.ts",
     "bench:search": "bun bench/search-ingest.ts",

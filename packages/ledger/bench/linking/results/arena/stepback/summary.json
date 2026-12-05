@@ -1,0 +1,1654 @@
+{
+  "gold": {
+    "raw": "fixture gold, 48 exact links, analyze.ts at b06a214d; not regenerated",
+    "adjudicated": "dev gold on hoplite/ledger-linking at 2623991f (linking-dev-gold.md Round 3), 53 exact links, analyze.ts at this head",
+    "buckets": "fixture gold, 48 exact links, classified at b06a214d; not regenerated"
+  },
+  "scoreboard": [
+    {
+      "arm": "agentic-cascade",
+      "n": 3,
+      "failed": 0,
+      "failedCalls": 0,
+      "cost": 0.0313,
+      "raw.all.exact": {
+        "p": 48,
+        "r": 47,
+        "rmin": 46,
+        "rmax": 48,
+        "pmin": 47,
+        "pmax": 49,
+        "g": 48,
+        "picks": 47
+      },
+      "raw.all.work": {
+        "p": 79,
+        "r": 42,
+        "rmin": 41,
+        "rmax": 43,
+        "pmin": 78,
+        "pmax": 79,
+        "g": 44,
+        "picks": 24
+      },
+      "raw.id-free.exact": {
+        "p": 60,
+        "r": 51,
+        "rmin": 50,
+        "rmax": 53,
+        "pmin": 59,
+        "pmax": 62,
+        "g": 40,
+        "picks": 34
+      },
+      "raw.id-free.work": {
+        "p": 81,
+        "r": 46,
+        "rmin": 44,
+        "rmax": 47,
+        "pmin": 80,
+        "pmax": 81,
+        "g": 36,
+        "picks": 21
+      },
+      "raw.id-bearing.exact": {
+        "p": 15,
+        "r": 25,
+        "rmin": 25,
+        "rmax": 25,
+        "pmin": 15,
+        "pmax": 15,
+        "g": 8,
+        "picks": 13
+      },
+      "raw.id-bearing.work": {
+        "p": 67,
+        "r": 25,
+        "rmin": 25,
+        "rmax": 25,
+        "pmin": 67,
+        "pmax": 67,
+        "g": 8,
+        "picks": 3
+      },
+      "adjudicated.all.exact": {
+        "p": 64,
+        "r": 49,
+        "rmin": 47,
+        "rmax": 51,
+        "pmin": 63,
+        "pmax": 66,
+        "g": 53,
+        "picks": 40
+      },
+      "adjudicated.all.work": {
+        "p": 99,
+        "r": 42,
+        "rmin": 42,
+        "rmax": 43,
+        "pmin": 96,
+        "pmax": 100,
+        "g": 53,
+        "picks": 23
+      },
+      "adjudicated.id-free.exact": {
+        "p": 73,
+        "r": 49,
+        "rmin": 46,
+        "rmax": 51,
+        "pmin": 70,
+        "pmax": 75,
+        "g": 41,
+        "picks": 27
+      },
+      "adjudicated.id-free.work": {
+        "p": 98,
+        "r": 47,
+        "rmin": 46,
+        "rmax": 49,
+        "pmin": 95,
+        "pmax": 100,
+        "g": 41,
+        "picks": 20
+      },
+      "adjudicated.id-bearing.exact": {
+        "p": 46,
+        "r": 50,
+        "rmin": 50,
+        "rmax": 50,
+        "pmin": 46,
+        "pmax": 46,
+        "g": 12,
+        "picks": 13
+      },
+      "adjudicated.id-bearing.work": {
+        "p": 100,
+        "r": 25,
+        "rmin": 25,
+        "rmax": 25,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 12,
+        "picks": 3
+      }
+    },
+    {
+      "arm": "agentic-static",
+      "n": 3,
+      "failed": 0,
+      "failedCalls": 0,
+      "cost": 0.0168,
+      "raw.all.exact": {
+        "p": 47,
+        "r": 46,
+        "rmin": 46,
+        "rmax": 46,
+        "pmin": 47,
+        "pmax": 48,
+        "g": 48,
+        "picks": 47
+      },
+      "raw.all.work": {
+        "p": 79,
+        "r": 43,
+        "rmin": 43,
+        "rmax": 43,
+        "pmin": 79,
+        "pmax": 79,
+        "g": 44,
+        "picks": 24
+      },
+      "raw.id-free.exact": {
+        "p": 59,
+        "r": 50,
+        "rmin": 50,
+        "rmax": 50,
+        "pmin": 59,
+        "pmax": 61,
+        "g": 40,
+        "picks": 34
+      },
+      "raw.id-free.work": {
+        "p": 81,
+        "r": 47,
+        "rmin": 47,
+        "rmax": 47,
+        "pmin": 81,
+        "pmax": 81,
+        "g": 36,
+        "picks": 21
+      },
+      "raw.id-bearing.exact": {
+        "p": 15,
+        "r": 25,
+        "rmin": 25,
+        "rmax": 25,
+        "pmin": 15,
+        "pmax": 15,
+        "g": 8,
+        "picks": 13
+      },
+      "raw.id-bearing.work": {
+        "p": 67,
+        "r": 25,
+        "rmin": 25,
+        "rmax": 25,
+        "pmin": 67,
+        "pmax": 67,
+        "g": 8,
+        "picks": 3
+      },
+      "adjudicated.all.exact": {
+        "p": 62,
+        "r": 47,
+        "rmin": 45,
+        "rmax": 49,
+        "pmin": 62,
+        "pmax": 63,
+        "g": 53,
+        "picks": 40
+      },
+      "adjudicated.all.work": {
+        "p": 99,
+        "r": 43,
+        "rmin": 42,
+        "rmax": 43,
+        "pmin": 96,
+        "pmax": 100,
+        "g": 53,
+        "picks": 23
+      },
+      "adjudicated.id-free.exact": {
+        "p": 70,
+        "r": 46,
+        "rmin": 44,
+        "rmax": 49,
+        "pmin": 69,
+        "pmax": 71,
+        "g": 41,
+        "picks": 27
+      },
+      "adjudicated.id-free.work": {
+        "p": 98,
+        "r": 48,
+        "rmin": 46,
+        "rmax": 49,
+        "pmin": 95,
+        "pmax": 100,
+        "g": 41,
+        "picks": 20
+      },
+      "adjudicated.id-bearing.exact": {
+        "p": 46,
+        "r": 50,
+        "rmin": 50,
+        "rmax": 50,
+        "pmin": 46,
+        "pmax": 46,
+        "g": 12,
+        "picks": 13
+      },
+      "adjudicated.id-bearing.work": {
+        "p": 100,
+        "r": 25,
+        "rmin": 25,
+        "rmax": 25,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 12,
+        "picks": 3
+      }
+    },
+    {
+      "arm": "baseline",
+      "n": 3,
+      "failed": 0,
+      "failedCalls": 0,
+      "cost": 0.0047,
+      "raw.all.exact": {
+        "p": 65,
+        "r": 67,
+        "rmin": 67,
+        "rmax": 69,
+        "pmin": 64,
+        "pmax": 66,
+        "g": 48,
+        "picks": 50
+      },
+      "raw.all.work": {
+        "p": 70,
+        "r": 70,
+        "rmin": 68,
+        "rmax": 70,
+        "pmin": 69,
+        "pmax": 70,
+        "g": 44,
+        "picks": 44
+      },
+      "raw.id-free.exact": {
+        "p": 66,
+        "r": 68,
+        "rmin": 68,
+        "rmax": 70,
+        "pmin": 64,
+        "pmax": 67,
+        "g": 40,
+        "picks": 42
+      },
+      "raw.id-free.work": {
+        "p": 71,
+        "r": 71,
+        "rmin": 69,
+        "rmax": 72,
+        "pmin": 70,
+        "pmax": 72,
+        "g": 36,
+        "picks": 36
+      },
+      "raw.id-bearing.exact": {
+        "p": 63,
+        "r": 63,
+        "rmin": 63,
+        "rmax": 63,
+        "pmin": 63,
+        "pmax": 63,
+        "g": 8,
+        "picks": 8
+      },
+      "raw.id-bearing.work": {
+        "p": 63,
+        "r": 63,
+        "rmin": 63,
+        "rmax": 63,
+        "pmin": 63,
+        "pmax": 63,
+        "g": 8,
+        "picks": 8
+      },
+      "adjudicated.all.exact": {
+        "p": 69,
+        "r": 61,
+        "rmin": 60,
+        "rmax": 62,
+        "pmin": 68,
+        "pmax": 70,
+        "g": 53,
+        "picks": 47
+      },
+      "adjudicated.all.work": {
+        "p": 88,
+        "r": 73,
+        "rmin": 72,
+        "rmax": 74,
+        "pmin": 87,
+        "pmax": 89,
+        "g": 53,
+        "picks": 44
+      },
+      "adjudicated.id-free.exact": {
+        "p": 71,
+        "r": 67,
+        "rmin": 66,
+        "rmax": 68,
+        "pmin": 69,
+        "pmax": 72,
+        "g": 41,
+        "picks": 39
+      },
+      "adjudicated.id-free.work": {
+        "p": 85,
+        "r": 75,
+        "rmin": 73,
+        "rmax": 76,
+        "pmin": 84,
+        "pmax": 86,
+        "g": 41,
+        "picks": 36
+      },
+      "adjudicated.id-bearing.exact": {
+        "p": 63,
+        "r": 42,
+        "rmin": 42,
+        "rmax": 42,
+        "pmin": 63,
+        "pmax": 63,
+        "g": 12,
+        "picks": 8
+      },
+      "adjudicated.id-bearing.work": {
+        "p": 100,
+        "r": 67,
+        "rmin": 67,
+        "rmax": 67,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 12,
+        "picks": 8
+      }
+    },
+    {
+      "arm": "context-plain",
+      "n": 3,
+      "failed": 0,
+      "failedCalls": 0,
+      "cost": 0.0181,
+      "raw.all.exact": {
+        "p": 46,
+        "r": 8,
+        "rmin": 6,
+        "rmax": 8,
+        "pmin": 38,
+        "pmax": 50,
+        "g": 48,
+        "picks": 8
+      },
+      "raw.all.work": {
+        "p": 45,
+        "r": 8,
+        "rmin": 7,
+        "rmax": 9,
+        "pmin": 43,
+        "pmax": 50,
+        "g": 44,
+        "picks": 7
+      },
+      "raw.id-free.exact": {
+        "p": 100,
+        "r": 4,
+        "rmin": 3,
+        "rmax": 5,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 40,
+        "picks": 2
+      },
+      "raw.id-free.work": {
+        "p": 37,
+        "r": 6,
+        "rmin": 6,
+        "rmax": 8,
+        "pmin": 33,
+        "pmax": 43,
+        "g": 36,
+        "picks": 6
+      },
+      "raw.id-bearing.exact": {
+        "p": 32,
+        "r": 25,
+        "rmin": 25,
+        "rmax": 25,
+        "pmin": 29,
+        "pmax": 33,
+        "g": 8,
+        "picks": 6
+      },
+      "raw.id-bearing.work": {
+        "p": 100,
+        "r": 13,
+        "rmin": 13,
+        "rmax": 13,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 8,
+        "picks": 1
+      },
+      "adjudicated.all.exact": {
+        "p": 96,
+        "r": 14,
+        "rmin": 13,
+        "rmax": 15,
+        "pmin": 88,
+        "pmax": 100,
+        "g": 53,
+        "picks": 8
+      },
+      "adjudicated.all.work": {
+        "p": 100,
+        "r": 6,
+        "rmin": 6,
+        "rmax": 8,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 53,
+        "picks": 3
+      },
+      "adjudicated.id-free.exact": {
+        "p": 100,
+        "r": 4,
+        "rmin": 2,
+        "rmax": 5,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 41,
+        "picks": 2
+      },
+      "adjudicated.id-free.work": {
+        "p": 100,
+        "r": 6,
+        "rmin": 5,
+        "rmax": 7,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 41,
+        "picks": 2
+      },
+      "adjudicated.id-bearing.exact": {
+        "p": 95,
+        "r": 50,
+        "rmin": 50,
+        "rmax": 50,
+        "pmin": 86,
+        "pmax": 100,
+        "g": 12,
+        "picks": 6
+      },
+      "adjudicated.id-bearing.work": {
+        "p": 100,
+        "r": 8,
+        "rmin": 8,
+        "rmax": 8,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 12,
+        "picks": 1
+      }
+    },
+    {
+      "arm": "context-work-card",
+      "n": 3,
+      "failed": 0,
+      "failedCalls": 0,
+      "cost": 0.0208,
+      "raw.all.exact": {
+        "p": 52,
+        "r": 13,
+        "rmin": 8,
+        "rmax": 17,
+        "pmin": 40,
+        "pmax": 62,
+        "g": 48,
+        "picks": 11
+      },
+      "raw.all.work": {
+        "p": 38,
+        "r": 7,
+        "rmin": 7,
+        "rmax": 7,
+        "pmin": 38,
+        "pmax": 38,
+        "g": 44,
+        "picks": 8
+      },
+      "raw.id-free.exact": {
+        "p": 92,
+        "r": 9,
+        "rmin": 8,
+        "rmax": 13,
+        "pmin": 75,
+        "pmax": 100,
+        "g": 40,
+        "picks": 4
+      },
+      "raw.id-free.work": {
+        "p": 33,
+        "r": 6,
+        "rmin": 6,
+        "rmax": 6,
+        "pmin": 33,
+        "pmax": 33,
+        "g": 36,
+        "picks": 6
+      },
+      "raw.id-bearing.exact": {
+        "p": 31,
+        "r": 29,
+        "rmin": 13,
+        "rmax": 38,
+        "pmin": 17,
+        "pmax": 38,
+        "g": 8,
+        "picks": 7
+      },
+      "raw.id-bearing.work": {
+        "p": 50,
+        "r": 13,
+        "rmin": 13,
+        "rmax": 13,
+        "pmin": 50,
+        "pmax": 50,
+        "g": 8,
+        "picks": 2
+      },
+      "adjudicated.all.exact": {
+        "p": 85,
+        "r": 18,
+        "rmin": 15,
+        "rmax": 21,
+        "pmin": 80,
+        "pmax": 91,
+        "g": 53,
+        "picks": 11
+      },
+      "adjudicated.all.work": {
+        "p": 100,
+        "r": 8,
+        "rmin": 8,
+        "rmax": 8,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 53,
+        "picks": 4
+      },
+      "adjudicated.id-free.exact": {
+        "p": 85,
+        "r": 8,
+        "rmin": 7,
+        "rmax": 10,
+        "pmin": 75,
+        "pmax": 100,
+        "g": 41,
+        "picks": 4
+      },
+      "adjudicated.id-free.work": {
+        "p": 100,
+        "r": 5,
+        "rmin": 5,
+        "rmax": 5,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 41,
+        "picks": 2
+      },
+      "adjudicated.id-bearing.exact": {
+        "p": 86,
+        "r": 53,
+        "rmin": 42,
+        "rmax": 58,
+        "pmin": 83,
+        "pmax": 88,
+        "g": 12,
+        "picks": 7
+      },
+      "adjudicated.id-bearing.work": {
+        "p": 100,
+        "r": 17,
+        "rmin": 17,
+        "rmax": 17,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 12,
+        "picks": 2
+      }
+    },
+    {
+      "arm": "judge-pairwise",
+      "n": 3,
+      "failed": 0,
+      "failedCalls": 0,
+      "cost": 0.0181,
+      "raw.all.exact": {
+        "p": 59,
+        "r": 74,
+        "rmin": 73,
+        "rmax": 75,
+        "pmin": 57,
+        "pmax": 60,
+        "g": 48,
+        "picks": 60
+      },
+      "raw.all.work": {
+        "p": 67,
+        "r": 74,
+        "rmin": 73,
+        "rmax": 77,
+        "pmin": 64,
+        "pmax": 68,
+        "g": 44,
+        "picks": 49
+      },
+      "raw.id-free.exact": {
+        "p": 62,
+        "r": 77,
+        "rmin": 75,
+        "rmax": 78,
+        "pmin": 60,
+        "pmax": 63,
+        "g": 40,
+        "picks": 49
+      },
+      "raw.id-free.work": {
+        "p": 72,
+        "r": 85,
+        "rmin": 83,
+        "rmax": 86,
+        "pmin": 70,
+        "pmax": 73,
+        "g": 36,
+        "picks": 43
+      },
+      "raw.id-bearing.exact": {
+        "p": 45,
+        "r": 63,
+        "rmin": 63,
+        "rmax": 63,
+        "pmin": 45,
+        "pmax": 45,
+        "g": 8,
+        "picks": 11
+      },
+      "raw.id-bearing.work": {
+        "p": 31,
+        "r": 25,
+        "rmin": 13,
+        "rmax": 38,
+        "pmin": 17,
+        "pmax": 43,
+        "g": 8,
+        "picks": 6
+      },
+      "adjudicated.all.exact": {
+        "p": 59,
+        "r": 64,
+        "rmin": 64,
+        "rmax": 64,
+        "pmin": 59,
+        "pmax": 60,
+        "g": 53,
+        "picks": 57
+      },
+      "adjudicated.all.work": {
+        "p": 85,
+        "r": 79,
+        "rmin": 77,
+        "rmax": 81,
+        "pmin": 82,
+        "pmax": 87,
+        "g": 53,
+        "picks": 49
+      },
+      "adjudicated.id-free.exact": {
+        "p": 63,
+        "r": 71,
+        "rmin": 71,
+        "rmax": 71,
+        "pmin": 62,
+        "pmax": 63,
+        "g": 41,
+        "picks": 46
+      },
+      "adjudicated.id-free.work": {
+        "p": 84,
+        "r": 87,
+        "rmin": 85,
+        "rmax": 88,
+        "pmin": 82,
+        "pmax": 85,
+        "g": 41,
+        "picks": 43
+      },
+      "adjudicated.id-bearing.exact": {
+        "p": 45,
+        "r": 42,
+        "rmin": 42,
+        "rmax": 42,
+        "pmin": 45,
+        "pmax": 45,
+        "g": 12,
+        "picks": 11
+      },
+      "adjudicated.id-bearing.work": {
+        "p": 94,
+        "r": 50,
+        "rmin": 42,
+        "rmax": 58,
+        "pmin": 83,
+        "pmax": 100,
+        "g": 12,
+        "picks": 6
+      }
+    },
+    {
+      "arm": "listwise",
+      "n": 3,
+      "failed": 0,
+      "failedCalls": 0,
+      "cost": 0.006,
+      "raw.all.exact": {
+        "p": 65,
+        "r": 58,
+        "rmin": 56,
+        "rmax": 60,
+        "pmin": 63,
+        "pmax": 67,
+        "g": 48,
+        "picks": 43
+      },
+      "raw.all.work": {
+        "p": 70,
+        "r": 59,
+        "rmin": 57,
+        "rmax": 61,
+        "pmin": 68,
+        "pmax": 73,
+        "g": 44,
+        "picks": 37
+      },
+      "raw.id-free.exact": {
+        "p": 70,
+        "r": 65,
+        "rmin": 63,
+        "rmax": 68,
+        "pmin": 68,
+        "pmax": 71,
+        "g": 40,
+        "picks": 37
+      },
+      "raw.id-free.work": {
+        "p": 77,
+        "r": 67,
+        "rmin": 64,
+        "rmax": 69,
+        "pmin": 74,
+        "pmax": 78,
+        "g": 36,
+        "picks": 31
+      },
+      "raw.id-bearing.exact": {
+        "p": 36,
+        "r": 25,
+        "rmin": 25,
+        "rmax": 25,
+        "pmin": 33,
+        "pmax": 40,
+        "g": 8,
+        "picks": 6
+      },
+      "raw.id-bearing.work": {
+        "p": 36,
+        "r": 25,
+        "rmin": 25,
+        "rmax": 25,
+        "pmin": 33,
+        "pmax": 40,
+        "g": 8,
+        "picks": 6
+      },
+      "adjudicated.all.exact": {
+        "p": 70,
+        "r": 53,
+        "rmin": 51,
+        "rmax": 55,
+        "pmin": 68,
+        "pmax": 73,
+        "g": 53,
+        "picks": 40
+      },
+      "adjudicated.all.work": {
+        "p": 94,
+        "r": 65,
+        "rmin": 64,
+        "rmax": 66,
+        "pmin": 92,
+        "pmax": 95,
+        "g": 53,
+        "picks": 37
+      },
+      "adjudicated.id-free.exact": {
+        "p": 76,
+        "r": 63,
+        "rmin": 61,
+        "rmax": 66,
+        "pmin": 74,
+        "pmax": 77,
+        "g": 41,
+        "picks": 34
+      },
+      "adjudicated.id-free.work": {
+        "p": 93,
+        "r": 71,
+        "rmin": 68,
+        "rmax": 73,
+        "pmin": 90,
+        "pmax": 94,
+        "g": 41,
+        "picks": 31
+      },
+      "adjudicated.id-bearing.exact": {
+        "p": 36,
+        "r": 17,
+        "rmin": 17,
+        "rmax": 17,
+        "pmin": 33,
+        "pmax": 40,
+        "g": 12,
+        "picks": 6
+      },
+      "adjudicated.id-bearing.work": {
+        "p": 100,
+        "r": 47,
+        "rmin": 42,
+        "rmax": 50,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 12,
+        "picks": 6
+      }
+    },
+    {
+      "arm": "listwise-companion",
+      "n": 3,
+      "failed": 0,
+      "failedCalls": 0,
+      "cost": 0.006,
+      "raw.all.exact": {
+        "p": 73,
+        "r": 15,
+        "rmin": 15,
+        "rmax": 15,
+        "pmin": 70,
+        "pmax": 78,
+        "g": 48,
+        "picks": 10
+      },
+      "raw.all.work": {
+        "p": 90,
+        "r": 20,
+        "rmin": 18,
+        "rmax": 20,
+        "pmin": 89,
+        "pmax": 90,
+        "g": 44,
+        "picks": 10
+      },
+      "raw.id-free.exact": {
+        "p": 69,
+        "r": 15,
+        "rmin": 15,
+        "rmax": 15,
+        "pmin": 67,
+        "pmax": 75,
+        "g": 40,
+        "picks": 9
+      },
+      "raw.id-free.work": {
+        "p": 88,
+        "r": 21,
+        "rmin": 19,
+        "rmax": 22,
+        "pmin": 88,
+        "pmax": 89,
+        "g": 36,
+        "picks": 9
+      },
+      "raw.id-bearing.exact": {
+        "p": 100,
+        "r": 13,
+        "rmin": 13,
+        "rmax": 13,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 8,
+        "picks": 1
+      },
+      "raw.id-bearing.work": {
+        "p": 100,
+        "r": 13,
+        "rmin": 13,
+        "rmax": 13,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 8,
+        "picks": 1
+      },
+      "adjudicated.all.exact": {
+        "p": 74,
+        "r": 11,
+        "rmin": 9,
+        "rmax": 11,
+        "pmin": 71,
+        "pmax": 75,
+        "g": 53,
+        "picks": 8
+      },
+      "adjudicated.all.work": {
+        "p": 100,
+        "r": 18,
+        "rmin": 17,
+        "rmax": 19,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 53,
+        "picks": 10
+      },
+      "adjudicated.id-free.exact": {
+        "p": 70,
+        "r": 11,
+        "rmin": 10,
+        "rmax": 12,
+        "pmin": 67,
+        "pmax": 71,
+        "g": 41,
+        "picks": 7
+      },
+      "adjudicated.id-free.work": {
+        "p": 100,
+        "r": 21,
+        "rmin": 20,
+        "rmax": 22,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 41,
+        "picks": 9
+      },
+      "adjudicated.id-bearing.exact": {
+        "p": 100,
+        "r": 8,
+        "rmin": 8,
+        "rmax": 8,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 12,
+        "picks": 1
+      },
+      "adjudicated.id-bearing.work": {
+        "p": 100,
+        "r": 8,
+        "rmin": 8,
+        "rmax": 8,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 12,
+        "picks": 1
+      }
+    },
+    {
+      "arm": "retrieval-dense5",
+      "n": 3,
+      "failed": 0,
+      "failedCalls": 0,
+      "cost": 0.0074,
+      "raw.all.exact": {
+        "p": 40,
+        "r": 72,
+        "rmin": 71,
+        "rmax": 73,
+        "pmin": 39,
+        "pmax": 41,
+        "g": 48,
+        "picks": 86
+      },
+      "raw.all.work": {
+        "p": 51,
+        "r": 81,
+        "rmin": 80,
+        "rmax": 82,
+        "pmin": 51,
+        "pmax": 52,
+        "g": 44,
+        "picks": 69
+      },
+      "raw.id-free.exact": {
+        "p": 41,
+        "r": 73,
+        "rmin": 73,
+        "rmax": 75,
+        "pmin": 40,
+        "pmax": 42,
+        "g": 40,
+        "picks": 71
+      },
+      "raw.id-free.work": {
+        "p": 47,
+        "r": 77,
+        "rmin": 75,
+        "rmax": 78,
+        "pmin": 47,
+        "pmax": 48,
+        "g": 36,
+        "picks": 58
+      },
+      "raw.id-bearing.exact": {
+        "p": 34,
+        "r": 63,
+        "rmin": 63,
+        "rmax": 63,
+        "pmin": 33,
+        "pmax": 36,
+        "g": 8,
+        "picks": 15
+      },
+      "raw.id-bearing.work": {
+        "p": 73,
+        "r": 100,
+        "rmin": 100,
+        "rmax": 100,
+        "pmin": 73,
+        "pmax": 73,
+        "g": 8,
+        "picks": 11
+      },
+      "adjudicated.all.exact": {
+        "p": 42,
+        "r": 65,
+        "rmin": 64,
+        "rmax": 66,
+        "pmin": 41,
+        "pmax": 43,
+        "g": 53,
+        "picks": 82
+      },
+      "adjudicated.all.work": {
+        "p": 63,
+        "r": 82,
+        "rmin": 81,
+        "rmax": 83,
+        "pmin": 63,
+        "pmax": 64,
+        "g": 53,
+        "picks": 69
+      },
+      "adjudicated.id-free.exact": {
+        "p": 44,
+        "r": 72,
+        "rmin": 71,
+        "rmax": 73,
+        "pmin": 43,
+        "pmax": 45,
+        "g": 41,
+        "picks": 67
+      },
+      "adjudicated.id-free.work": {
+        "p": 56,
+        "r": 80,
+        "rmin": 78,
+        "rmax": 80,
+        "pmin": 56,
+        "pmax": 57,
+        "g": 41,
+        "picks": 58
+      },
+      "adjudicated.id-bearing.exact": {
+        "p": 34,
+        "r": 42,
+        "rmin": 42,
+        "rmax": 42,
+        "pmin": 33,
+        "pmax": 36,
+        "g": 12,
+        "picks": 15
+      },
+      "adjudicated.id-bearing.work": {
+        "p": 100,
+        "r": 92,
+        "rmin": 92,
+        "rmax": 92,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 12,
+        "picks": 11
+      }
+    },
+    {
+      "arm": "structure-always-review",
+      "n": 3,
+      "failed": 0,
+      "failedCalls": 0,
+      "cost": 0.0144,
+      "raw.all.exact": {
+        "p": 63,
+        "r": 55,
+        "rmin": 52,
+        "rmax": 58,
+        "pmin": 61,
+        "pmax": 64,
+        "g": 48,
+        "picks": 42
+      },
+      "raw.all.work": {
+        "p": 57,
+        "r": 77,
+        "rmin": 77,
+        "rmax": 77,
+        "pmin": 57,
+        "pmax": 57,
+        "g": 44,
+        "picks": 60
+      },
+      "raw.id-free.exact": {
+        "p": 64,
+        "r": 52,
+        "rmin": 50,
+        "rmax": 55,
+        "pmin": 63,
+        "pmax": 65,
+        "g": 40,
+        "picks": 32
+      },
+      "raw.id-free.work": {
+        "p": 54,
+        "r": 72,
+        "rmin": 72,
+        "rmax": 72,
+        "pmin": 54,
+        "pmax": 54,
+        "g": 36,
+        "picks": 48
+      },
+      "raw.id-bearing.exact": {
+        "p": 59,
+        "r": 71,
+        "rmin": 63,
+        "rmax": 75,
+        "pmin": 56,
+        "pmax": 60,
+        "g": 8,
+        "picks": 10
+      },
+      "raw.id-bearing.work": {
+        "p": 67,
+        "r": 100,
+        "rmin": 100,
+        "rmax": 100,
+        "pmin": 67,
+        "pmax": 67,
+        "g": 8,
+        "picks": 12
+      },
+      "adjudicated.all.exact": {
+        "p": 80,
+        "r": 57,
+        "rmin": 55,
+        "rmax": 58,
+        "pmin": 78,
+        "pmax": 81,
+        "g": 53,
+        "picks": 38
+      },
+      "adjudicated.all.work": {
+        "p": 75,
+        "r": 79,
+        "rmin": 79,
+        "rmax": 79,
+        "pmin": 75,
+        "pmax": 75,
+        "g": 53,
+        "picks": 56
+      },
+      "adjudicated.id-free.exact": {
+        "p": 73,
+        "r": 50,
+        "rmin": 46,
+        "rmax": 51,
+        "pmin": 70,
+        "pmax": 75,
+        "g": 41,
+        "picks": 28
+      },
+      "adjudicated.id-free.work": {
+        "p": 68,
+        "r": 73,
+        "rmin": 73,
+        "rmax": 73,
+        "pmin": 68,
+        "pmax": 68,
+        "g": 41,
+        "picks": 44
+      },
+      "adjudicated.id-bearing.exact": {
+        "p": 100,
+        "r": 81,
+        "rmin": 75,
+        "rmax": 83,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 12,
+        "picks": 10
+      },
+      "adjudicated.id-bearing.work": {
+        "p": 100,
+        "r": 100,
+        "rmin": 100,
+        "rmax": 100,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 12,
+        "picks": 12
+      }
+    },
+    {
+      "arm": "structure-flat",
+      "n": 3,
+      "failed": 0,
+      "failedCalls": 0,
+      "cost": 0.0073,
+      "raw.all.exact": {
+        "p": 59,
+        "r": 58,
+        "rmin": 56,
+        "rmax": 60,
+        "pmin": 57,
+        "pmax": 60,
+        "g": 48,
+        "picks": 48
+      },
+      "raw.all.work": {
+        "p": 65,
+        "r": 70,
+        "rmin": 68,
+        "rmax": 73,
+        "pmin": 64,
+        "pmax": 67,
+        "g": 44,
+        "picks": 48
+      },
+      "raw.id-free.exact": {
+        "p": 56,
+        "r": 51,
+        "rmin": 50,
+        "rmax": 53,
+        "pmin": 56,
+        "pmax": 58,
+        "g": 40,
+        "picks": 36
+      },
+      "raw.id-free.work": {
+        "p": 65,
+        "r": 65,
+        "rmin": 64,
+        "rmax": 67,
+        "pmin": 64,
+        "pmax": 67,
+        "g": 36,
+        "picks": 36
+      },
+      "raw.id-bearing.exact": {
+        "p": 66,
+        "r": 96,
+        "rmin": 88,
+        "rmax": 100,
+        "pmin": 64,
+        "pmax": 67,
+        "g": 8,
+        "picks": 12
+      },
+      "raw.id-bearing.work": {
+        "p": 66,
+        "r": 96,
+        "rmin": 88,
+        "rmax": 100,
+        "pmin": 64,
+        "pmax": 67,
+        "g": 8,
+        "picks": 12
+      },
+      "adjudicated.all.exact": {
+        "p": 74,
+        "r": 58,
+        "rmin": 57,
+        "rmax": 60,
+        "pmin": 73,
+        "pmax": 76,
+        "g": 53,
+        "picks": 42
+      },
+      "adjudicated.all.work": {
+        "p": 89,
+        "r": 74,
+        "rmin": 72,
+        "rmax": 75,
+        "pmin": 88,
+        "pmax": 91,
+        "g": 53,
+        "picks": 44
+      },
+      "adjudicated.id-free.exact": {
+        "p": 64,
+        "r": 47,
+        "rmin": 46,
+        "rmax": 49,
+        "pmin": 63,
+        "pmax": 67,
+        "g": 41,
+        "picks": 30
+      },
+      "adjudicated.id-free.work": {
+        "p": 85,
+        "r": 67,
+        "rmin": 66,
+        "rmax": 68,
+        "pmin": 84,
+        "pmax": 88,
+        "g": 41,
+        "picks": 32
+      },
+      "adjudicated.id-bearing.exact": {
+        "p": 100,
+        "r": 97,
+        "rmin": 92,
+        "rmax": 100,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 12,
+        "picks": 12
+      },
+      "adjudicated.id-bearing.work": {
+        "p": 100,
+        "r": 97,
+        "rmin": 92,
+        "rmax": 100,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 12,
+        "picks": 12
+      }
+    },
+    {
+      "arm": "structure-full-exact",
+      "n": 3,
+      "failed": 0,
+      "failedCalls": 0,
+      "cost": 0.012,
+      "raw.all.exact": {
+        "p": 56,
+        "r": 62,
+        "rmin": 60,
+        "rmax": 63,
+        "pmin": 55,
+        "pmax": 57,
+        "g": 48,
+        "picks": 53
+      },
+      "raw.all.work": {
+        "p": 56,
+        "r": 75,
+        "rmin": 75,
+        "rmax": 75,
+        "pmin": 56,
+        "pmax": 56,
+        "g": 44,
+        "picks": 59
+      },
+      "raw.id-free.exact": {
+        "p": 52,
+        "r": 54,
+        "rmin": 53,
+        "rmax": 55,
+        "pmin": 51,
+        "pmax": 54,
+        "g": 40,
+        "picks": 41
+      },
+      "raw.id-free.work": {
+        "p": 53,
+        "r": 69,
+        "rmin": 69,
+        "rmax": 69,
+        "pmin": 53,
+        "pmax": 53,
+        "g": 36,
+        "picks": 47
+      },
+      "raw.id-bearing.exact": {
+        "p": 67,
+        "r": 100,
+        "rmin": 100,
+        "rmax": 100,
+        "pmin": 67,
+        "pmax": 67,
+        "g": 8,
+        "picks": 12
+      },
+      "raw.id-bearing.work": {
+        "p": 67,
+        "r": 100,
+        "rmin": 100,
+        "rmax": 100,
+        "pmin": 67,
+        "pmax": 67,
+        "g": 8,
+        "picks": 12
+      },
+      "adjudicated.all.exact": {
+        "p": 70,
+        "r": 62,
+        "rmin": 62,
+        "rmax": 62,
+        "pmin": 69,
+        "pmax": 70,
+        "g": 53,
+        "picks": 47
+      },
+      "adjudicated.all.work": {
+        "p": 75,
+        "r": 77,
+        "rmin": 77,
+        "rmax": 77,
+        "pmin": 75,
+        "pmax": 75,
+        "g": 53,
+        "picks": 55
+      },
+      "adjudicated.id-free.exact": {
+        "p": 59,
+        "r": 51,
+        "rmin": 51,
+        "rmax": 51,
+        "pmin": 58,
+        "pmax": 60,
+        "g": 41,
+        "picks": 35
+      },
+      "adjudicated.id-free.work": {
+        "p": 67,
+        "r": 71,
+        "rmin": 71,
+        "rmax": 71,
+        "pmin": 67,
+        "pmax": 67,
+        "g": 41,
+        "picks": 43
+      },
+      "adjudicated.id-bearing.exact": {
+        "p": 100,
+        "r": 100,
+        "rmin": 100,
+        "rmax": 100,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 12,
+        "picks": 12
+      },
+      "adjudicated.id-bearing.work": {
+        "p": 100,
+        "r": 100,
+        "rmin": 100,
+        "rmax": 100,
+        "pmin": 100,
+        "pmax": 100,
+        "g": 12,
+        "picks": 12
+      }
+    }
+  ],
+  "buckets": [
+    {
+      "file": "baseline-1.json",
+      "total": 34,
+      "counts": {
+        "miss:c-policy": 1,
+        "fp:b-judge-no": 7,
+        "miss:a-not-retrieved": 7,
+        "miss:b-judge-no": 1,
+        "fp:c-policy": 3,
+        "miss:f-scorer-artifact": 2,
+        "fp:d-gold-ambiguous": 8,
+        "miss:e-insufficient-evidence": 2,
+        "miss:d-gold-ambiguous": 3
+      }
+    },
+    {
+      "file": "baseline-2.json",
+      "total": 32,
+      "counts": {
+        "fp:b-judge-no": 6,
+        "miss:a-not-retrieved": 7,
+        "miss:b-judge-no": 1,
+        "fp:c-policy": 3,
+        "miss:f-scorer-artifact": 2,
+        "fp:d-gold-ambiguous": 8,
+        "miss:e-insufficient-evidence": 2,
+        "miss:d-gold-ambiguous": 3
+      }
+    },
+    {
+      "file": "baseline-3.json",
+      "total": 33,
+      "counts": {
+        "fp:b-judge-no": 6,
+        "miss:a-not-retrieved": 7,
+        "miss:b-judge-no": 2,
+        "fp:c-policy": 3,
+        "miss:f-scorer-artifact": 2,
+        "fp:d-gold-ambiguous": 8,
+        "miss:e-insufficient-evidence": 2,
+        "miss:d-gold-ambiguous": 3
+      }
+    },
+    {
+      "file": "pairwise-1.json",
+      "total": 36,
+      "counts": {
+        "fp:b-judge-no": 16,
+        "miss:a-not-retrieved": 7,
+        "miss:f-scorer-artifact": 2,
+        "fp:d-gold-ambiguous": 8,
+        "miss:e-insufficient-evidence": 2,
+        "miss:d-gold-ambiguous": 1
+      }
+    },
+    {
+      "file": "pairwise-2.json",
+      "total": 39,
+      "counts": {
+        "fp:b-judge-no": 18,
+        "miss:a-not-retrieved": 7,
+        "miss:f-scorer-artifact": 2,
+        "fp:d-gold-ambiguous": 8,
+        "miss:e-insufficient-evidence": 2,
+        "miss:d-gold-ambiguous": 2
+      }
+    },
+    {
+      "file": "pairwise-3.json",
+      "total": 36,
+      "counts": {
+        "fp:b-judge-no": 16,
+        "miss:a-not-retrieved": 7,
+        "miss:f-scorer-artifact": 2,
+        "fp:d-gold-ambiguous": 8,
+        "miss:e-insufficient-evidence": 2,
+        "miss:d-gold-ambiguous": 1
+      }
+    },
+    {
+      "file": "listwise-1.json",
+      "total": 35,
+      "counts": {
+        "fp:b-judge-no": 7,
+        "miss:a-not-retrieved": 7,
+        "miss:b-judge-no": 5,
+        "miss:f-scorer-artifact": 2,
+        "fp:d-gold-ambiguous": 8,
+        "miss:e-insufficient-evidence": 2,
+        "miss:d-gold-ambiguous": 3,
+        "miss:c-policy": 1
+      }
+    },
+    {
+      "file": "listwise-2.json",
+      "total": 37,
+      "counts": {
+        "fp:b-judge-no": 8,
+        "miss:a-not-retrieved": 7,
+        "miss:b-judge-no": 7,
+        "miss:f-scorer-artifact": 2,
+        "fp:d-gold-ambiguous": 8,
+        "miss:e-insufficient-evidence": 2,
+        "miss:d-gold-ambiguous": 3
+      }
+    },
+    {
+      "file": "listwise-3.json",
+      "total": 33,
+      "counts": {
+        "fp:b-judge-no": 6,
+        "miss:a-not-retrieved": 7,
+        "miss:b-judge-no": 5,
+        "miss:f-scorer-artifact": 2,
+        "fp:d-gold-ambiguous": 8,
+        "miss:e-insufficient-evidence": 2,
+        "miss:d-gold-ambiguous": 3
+      }
+    }
+  ]
+}
