@@ -71,6 +71,13 @@
       "when": 1796433526292,
       "tag": "0009_slack_app",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796434792127,
+      "tag": "0010_slack_targets",
+      "breakpoints": true
     }
   ]
 }

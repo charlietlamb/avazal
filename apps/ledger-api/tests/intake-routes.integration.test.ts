@@ -297,6 +297,20 @@ it.live(Harness, 120_000)("intake routes", (it) => {
           400,
           "StateRejected",
         ]);
+        const anonymous = yield* send(
+          "/v1/sources.slack.channels.list",
+          json({ sourceId: "src_missing" })
+        );
+        expect(anonymous.status).toBe(401);
+        const { keyOf } = yield* signedIn("slack-routes@ledger.test");
+        const writer = yield* keyOf(["ledger:read", "ledger:write"]);
+        const missing = yield* writer("sources.slack.channels.list", {
+          sourceId: "src_missing",
+        });
+        expect([missing.status, missing.body._tag]).toEqual([
+          404,
+          "InstallMissing",
+        ]);
       })
   );
 });

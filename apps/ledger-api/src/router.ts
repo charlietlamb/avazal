@@ -3,6 +3,8 @@ import { Door } from "@avazal/ledger/intake/door";
 import { DOOR_PATH, doorRoute } from "@avazal/ledger/intake/door-route";
 import { SlackDoor } from "@avazal/ledger/sources/slack/door/slack-door";
 import { SlackOAuth } from "@avazal/ledger/sources/slack/install/slack-oauth";
+import { SlackActors } from "@avazal/ledger/sources/slack/targets/choice";
+import { SlackTargets } from "@avazal/ledger/sources/slack/targets/slack-targets";
 import {
   Cookies,
   HttpApp,
@@ -40,13 +42,17 @@ export const makeRouter = Effect.gen(function* () {
     Option.all({
       slackDoor: yield* Effect.serviceOption(SlackDoor),
       oauth: yield* Effect.serviceOption(SlackOAuth),
+      targets: yield* Effect.serviceOption(SlackTargets),
+      actors: yield* Effect.serviceOption(SlackActors),
     }),
     {
       onNone: () => HttpRouter.empty,
-      onSome: ({ slackDoor, oauth }) =>
+      onSome: ({ slackDoor, oauth, targets, actors }) =>
         slackRoutes.pipe(
           HttpRouter.provideService(SlackDoor, slackDoor),
           HttpRouter.provideService(SlackOAuth, oauth),
+          HttpRouter.provideService(SlackTargets, targets),
+          HttpRouter.provideService(SlackActors, actors),
           HttpRouter.provideService(Callers, callers)
         ),
     }

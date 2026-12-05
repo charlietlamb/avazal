@@ -40,7 +40,7 @@ const writer: Effect.Effect<
   })
 );
 
-const asWriter = <E, R>(
+export const asWriter = <E, R>(
   use: (
     caller: CallerShape
   ) => Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>

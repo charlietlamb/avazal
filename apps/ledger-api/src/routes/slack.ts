@@ -17,13 +17,14 @@ import {
 } from "@effect/platform";
 import { Effect, Schema } from "effect";
 import { asAdmin } from "./ledger-writer";
+import { slackChannelRoutes } from "./slack-channels";
 
 const Callback = Schema.Struct({ code: Schema.String, state: Schema.String });
 
-const replyOf = (reply: SlackReply) =>
+const replyOf = (status: number) => (reply: SlackReply) =>
   reply._tag === "challenge"
     ? HttpServerResponse.unsafeJson({ challenge: reply.challenge })
-    : HttpServerResponse.unsafeJson({}, { status: 202 });
+    : HttpServerResponse.unsafeJson({}, { status });
 
 const raw = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
@@ -33,16 +34,21 @@ const raw = Effect.gen(function* () {
   };
 });
 
-const through = (receive: (typeof SlackDoor.Service)["events"]) =>
+const through = (
+  receive: (typeof SlackDoor.Service)["events"],
+  status: number
+) =>
   Effect.flatMap(raw, receive).pipe(
-    Effect.map(replyOf),
+    Effect.map(replyOf(status)),
     Effect.catchTags(doorRefusals)
   );
 
-const eventsRoute = Effect.flatMap(SlackDoor, (door) => through(door.events));
+const eventsRoute = Effect.flatMap(SlackDoor, (door) =>
+  through(door.events, 202)
+);
 
 const interactionsRoute = Effect.flatMap(SlackDoor, (door) =>
-  through(door.interactions)
+  through(door.interactions, 200)
 );
 
 const installRoute = asAdmin((caller) =>
@@ -77,5 +83,6 @@ export const slackRoutes = HttpRouter.empty.pipe(
   HttpRouter.post(EVENTS_PATH, eventsRoute),
   HttpRouter.post(INTERACTIONS_PATH, interactionsRoute),
   HttpRouter.post(INSTALL_PATH, installRoute),
-  HttpRouter.get(CALLBACK_PATH, callbackRoute)
+  HttpRouter.get(CALLBACK_PATH, callbackRoute),
+  HttpRouter.concat(slackChannelRoutes)
 );

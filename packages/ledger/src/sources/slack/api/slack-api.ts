@@ -16,7 +16,7 @@ export class SlackUnreachable extends Schema.TaggedError<SlackUnreachable>()(
 
 export type SlackFailure = SlackApiError | SlackUnreachable;
 
-type SlackParams = Readonly<Record<string, string | number | boolean>>;
+export type SlackParams = Readonly<Record<string, string | number | boolean>>;
 
 export interface SlackRequest<A, I> {
   readonly auth:

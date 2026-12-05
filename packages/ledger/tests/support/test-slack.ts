@@ -10,11 +10,19 @@ import { IntakeRateLive } from "../../src/intake/intake-rate";
 import { MapJob, MapJobLive } from "../../src/intake/map-job";
 import { IntakeStoreLive } from "../../src/intake/store/intake-store-live";
 import { SlackApiLive } from "../../src/sources/slack/api/slack-api-live";
+import {
+  SlackBudgetLive,
+  SlackLimitsLive,
+} from "../../src/sources/slack/api/slack-budget";
 import { SlackDoor } from "../../src/sources/slack/door/slack-door";
 import { SlackOAuth } from "../../src/sources/slack/install/slack-oauth";
 import { Shredder } from "../../src/sources/slack/purge/shredder";
 import { SlackApp } from "../../src/sources/slack/slack-app";
 import { SlackLive } from "../../src/sources/slack/slack-live";
+import {
+  type Actor,
+  SlackActors,
+} from "../../src/sources/slack/targets/choice";
 import { SourceAdaptersLive } from "../../src/sources/source-adapters";
 import { openBody } from "../../src/store/event-body";
 import { EventStoreLive } from "../../src/store/event-store-live";
@@ -26,6 +34,27 @@ export const RUN = Date.now().toString(36);
 export const fake = makeFakeSlack();
 
 const encoder = new TextEncoder();
+
+export const actors = new Map<string, Actor>();
+
+const SlackActorsTest = Layer.succeed(SlackActors, {
+  fromSlack: (_org, _team, user) =>
+    Effect.succeed(Option.fromNullable(actors.get(user))),
+  fromUser: (_org, user) =>
+    Effect.succeed(Option.fromNullable(actors.get(user))),
+});
+
+const SlackApiTest = Layer.merge(
+  SlackLimitsLive,
+  SlackBudgetLive.pipe(
+    Layer.provide(
+      Layer.merge(
+        SlackLimitsLive,
+        SlackApiLive.pipe(Layer.provide(FakeSlackHttp(fake)))
+      )
+    )
+  )
+);
 
 const SlackAppTest = Layer.succeed(SlackApp, {
   clientId: "client-id",
@@ -49,7 +78,8 @@ export const slackLayer = withStore(
   Layer.mergeAll(SlackLive, DoorLive, MapJobLive, EventsWriteLive).pipe(
     Layer.provideMerge(ShredderTest),
     Layer.provideMerge(SlackAppTest),
-    Layer.provideMerge(SlackApiLive.pipe(Layer.provide(FakeSlackHttp(fake)))),
+    Layer.provideMerge(SlackActorsTest),
+    Layer.provideMerge(SlackApiTest),
     Layer.provideMerge(IntakeRateLive),
     Layer.provideMerge(IntakeStoreAndLimits),
     Layer.provideMerge(SourceAdaptersLive),
