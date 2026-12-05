@@ -4,9 +4,15 @@ import { sql } from "drizzle-orm";
 import { Effect, TestClock, TestContext } from "effect";
 import { Door } from "../../src/intake/door";
 import { MapJob } from "../../src/intake/map-job";
+import { personOf } from "../../src/schema/person-of";
 import { SourceAdapters } from "../../src/sources/source-adapters";
 import { intakeLayer, nowMillis, signed } from "../support/test-intake";
-import { sourcesApi, TEST_ORIGIN } from "../support/test-sources-api";
+import {
+  MEMBER_IMAGE,
+  MEMBER_USER_ID,
+  sourcesApi,
+  TEST_ORIGIN,
+} from "../support/test-sources-api";
 import { rows } from "../support/test-store";
 
 const RUN = Date.now().toString(36);
@@ -64,7 +70,11 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
         webhook: {
           url: `${TEST_ORIGIN}/webhooks/in/${id}`,
           secretHint: secret.slice(-4),
-          fields: [],
+          fields: [
+            { label: "Type", path: "deploy.finished" },
+            { label: "Subject", path: "service:{$root.service}" },
+            { label: "Title", path: "Deployed {$.sha}" },
+          ],
         },
         enabled: true,
         mapping,
@@ -276,6 +286,120 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
         }))
       )
     )
+  );
+
+  test.effect("webhook fields list the optional mapping rows too", () =>
+    Effect.gen(function* () {
+      const api = yield* sourcesApi;
+      const org = { org: `org_api_fields_${RUN}` };
+      const full = {
+        ...mapping,
+        actor: "{$.who}",
+        text: "$.note",
+        url: "$.link",
+        occurredAt: "$.at",
+      };
+      const created = yield* api("sources.create", org, {
+        name: "Full",
+        kind: "webhook",
+        mapping: full,
+      });
+      const bare = yield* api("sources.create", org, {
+        name: "Bare",
+        kind: "webhook",
+      });
+      expect(created.body.webhook).toMatchObject({
+        fields: [
+          { label: "Type", path: "deploy.finished" },
+          { label: "Subject", path: "service:{$root.service}" },
+          { label: "Title", path: "Deployed {$.sha}" },
+          { label: "Actor", path: "{$.who}" },
+          { label: "Text", path: "$.note" },
+          { label: "URL", path: "$.link" },
+          { label: "Occurred at", path: "$.at" },
+        ],
+      });
+      expect(bare.body.webhook).toMatchObject({ fields: [] });
+    })
+  );
+
+  test.effect("owners resolve to the member's name and image", () =>
+    Effect.gen(function* () {
+      const api = yield* sourcesApi;
+      const org = { org: `org_api_owner_${RUN}`, principal: MEMBER_USER_ID };
+      const created = yield* api("sources.create", org, {
+        name: "Mine",
+        kind: "webhook",
+      });
+      const stranger = yield* api(
+        "sources.create",
+        { org: org.org, principal: "key_unknown" },
+        { name: "Theirs", kind: "webhook" }
+      );
+      const expectedOwner = {
+        id: personOf(MEMBER_USER_ID),
+        name: "Ada Lovelace",
+        image: MEMBER_IMAGE,
+      };
+      const listed = yield* api("sources.list", org);
+      expect(created.body.owner).toEqual(expectedOwner);
+      expect(stranger.body.owner).toEqual({
+        id: "per_key_unknown",
+        name: "key_unknown",
+      });
+      expect(
+        (listed.body.items as { owner: unknown }[]).map(({ owner }) => owner)
+      ).toEqual([expectedOwner, stranger.body.owner]);
+    })
+  );
+
+  test.effect("the last visible event shows once a source has one", () =>
+    Effect.gen(function* () {
+      const api = yield* sourcesApi;
+      const org = { org: `org_api_last_${RUN}` };
+      const quiet = yield* api("sources.create", org, {
+        name: "Quiet",
+        kind: "webhook",
+        mapping,
+      });
+      const busy = yield* api("sources.create", org, {
+        name: "Busy",
+        kind: "webhook",
+        mapping,
+      });
+      const busyId = String(busy.body.id);
+      expect(quiet.body.lastEvent).toBeUndefined();
+      expect(busy.body.lastEvent).toBeUndefined();
+      yield* receive(busyId, secretOf(busy.body), "msg_first", {
+        service: "api",
+        sha: "aaa",
+      });
+      yield* TestClock.adjust("1 minute");
+      yield* receive(busyId, secretOf(busy.body), "msg_second", {
+        service: "api",
+        sha: "bbb",
+      });
+      yield* Effect.flatMap(MapJob, (job) => job.runOnce);
+      const listed = yield* api("sources.list", org);
+      const fetched = yield* api("sources.get", org, { id: busyId });
+      const byName = Object.fromEntries(
+        (
+          listed.body.items as {
+            name: string;
+            lastEvent?: { at: string; title: string };
+          }[]
+        ).map((item) => [item.name, item.lastEvent])
+      );
+      expect(byName.Quiet).toBeUndefined();
+      expect(byName.Busy).toEqual({
+        at: expect.stringMatching(ISO_INSTANT),
+        title: "Deployed bbb",
+      });
+      expect(fetched.body.lastEvent).toEqual(byName.Busy);
+      yield* api("sources.update", org, { id: busyId, enabled: false });
+      const off = yield* api("sources.get", org, { id: busyId });
+      expect(off.body.lastEvent).toBeUndefined();
+    }).pipe(Effect.provide(TestContext.TestContext))
   );
 
   test.effect("a mapping change re-normalises stored deliveries", () =>
