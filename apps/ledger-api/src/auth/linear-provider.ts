@@ -46,6 +46,16 @@ const Viewer = Schema.Struct({
       name: Schema.String,
       urlKey: Schema.String,
     }),
+    teams: Schema.Struct({
+      nodes: Schema.Array(
+        Schema.Struct({
+          id: Schema.NonEmptyString,
+          key: Schema.String,
+          name: Schema.String,
+          issueCount: Schema.Int,
+        })
+      ),
+    }),
   }),
 });
 
@@ -58,7 +68,8 @@ export const linearViewer = (token: string, apiOrigin: string) =>
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        query: "{ viewer { id name } organization { id name urlKey } }",
+        query:
+          "{ viewer { id name } organization { id name urlKey } teams(first: 250) { nodes { id key name issueCount } } }",
       }),
       signal: AbortSignal.timeout(10_000),
     });

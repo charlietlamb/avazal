@@ -20,8 +20,7 @@ import { LedgerAuth } from "../auth/ledger-auth";
 import { ledgerLinearConfig } from "../auth/linear-provider";
 import { asAdmin, asWriter } from "./ledger-writer";
 import { linearBrowserRoutes } from "./linear-setup";
-
-const OrganizationId = Schema.String.pipe(Schema.pattern(/^[0-9a-f-]{36}$/));
+import { LinearOrganizationId, linearTeamRoutes } from "./linear-teams";
 
 export const makeLinearRoutes = Effect.gen(function* () {
   const callers = yield* Callers;
@@ -56,7 +55,7 @@ export const makeLinearRoutes = Effect.gen(function* () {
         return refusal(403, { error: "session_admin_required" });
       }
       const { organizationId } = yield* HttpServerRequest.schemaBodyJson(
-        Schema.Struct({ organizationId: OrganizationId })
+        Schema.Struct({ organizationId: LinearOrganizationId })
       );
       return (yield* disconnectLinear(db, caller.orgId, organizationId))
         ? HttpServerResponse.empty({ status: 204 })
@@ -72,7 +71,8 @@ export const makeLinearRoutes = Effect.gen(function* () {
 
   const ports = HttpRouter.empty.pipe(
     HttpRouter.post("/v1/linear/status", status),
-    HttpRouter.post("/v1/linear/disconnect", disconnect)
+    HttpRouter.post("/v1/linear/disconnect", disconnect),
+    HttpRouter.concat(linearTeamRoutes(db))
   );
   if (Option.isNone(config)) {
     return ports.pipe(HttpRouter.provideService(Callers, callers));

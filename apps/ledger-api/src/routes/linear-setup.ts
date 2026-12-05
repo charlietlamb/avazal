@@ -74,23 +74,32 @@ export const linearBrowserRoutes = (
   const bind = (user: LinearInstallActor) =>
     Effect.gen(function* () {
       const token = yield* link.token(yield* requestHeaders);
-      const { viewer, organization } = yield* linearViewer(
+      const { viewer, organization, teams } = yield* linearViewer(
         Redacted.value(token),
         apiOrigin
       );
       const db = yield* LedgerDatabase;
-      const result = yield* bindLinear(db, user, organization);
-      if (result === "connected") {
-        yield* assertLinearIdentity(db, user.orgId, {
-          linearUserId: viewer.id,
-          userId: user.userId,
-        }).pipe(
-          Effect.catchAll((cause) =>
-            Effect.logWarning("ledger linear identity failed", cause)
-          )
-        );
+      const result = yield* bindLinear(db, user, {
+        ...organization,
+        teams: teams.nodes,
+      });
+      if (result !== "connected") {
+        return finish(result);
       }
-      return finish(result);
+      yield* assertLinearIdentity(db, user.orgId, {
+        linearUserId: viewer.id,
+        userId: user.userId,
+      }).pipe(
+        Effect.catchAll((cause) =>
+          Effect.logWarning("ledger linear identity failed", cause)
+        )
+      );
+      return redirect(
+        new URL(
+          `/sources/linear/${encodeURIComponent(organization.id)}`,
+          siteOrigin
+        ).href
+      );
     }).pipe(Effect.ensuring(Effect.ignore(link.forget(user.userId))));
 
   const setup = Effect.gen(function* () {

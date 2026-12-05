@@ -70,6 +70,7 @@
     "./sources/linear/install/linear-connections": "./src/sources/linear/install/linear-connections.ts",
     "./sources/linear/install/linear-door": "./src/sources/linear/install/linear-door.ts",
     "./sources/linear/install/linear-identity": "./src/sources/linear/install/linear-identity.ts",
+    "./sources/linear/install/linear-teams": "./src/sources/linear/install/linear-teams.ts",
     "./sources/slack/api/slack-api": "./src/sources/slack/api/slack-api.ts",
     "./sources/slack/api/slack-api-live": "./src/sources/slack/api/slack-api-live.ts",
     "./sources/slack/api/slack-budget": "./src/sources/slack/api/slack-budget.ts",

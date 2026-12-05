@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
-import { OrganizationId, SourceId } from "../../../schema/ids";
 import { hashedId } from "../../../store/event-version";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
-import { select, selectOne, storeCall } from "../../../store/store-call";
+import { textArray } from "../../../store/pg-array";
+import { select, storeCall } from "../../../store/store-call";
 
 export const LINEAR_APP_KIND = "linear_app";
 
@@ -12,9 +12,17 @@ export interface LinearInstallActor {
   readonly userId: string;
 }
 
+export interface LinearTeam {
+  readonly id: string;
+  readonly issueCount: number;
+  readonly key: string;
+  readonly name: string;
+}
+
 export interface LinearWorkspace {
   readonly id: string;
   readonly name: string;
+  readonly teams: readonly LinearTeam[];
   readonly urlKey: string;
 }
 
@@ -70,6 +78,16 @@ export const bindLinear = (
       insert into ledger.linear_installs (organization_id, org_id, source_id, name, url_key, state)
       values (${workspace.id}, ${org}, ${source}, ${workspace.name}, ${workspace.urlKey}, 'active')
       on conflict (organization_id) do update set state = 'active', name = excluded.name, url_key = excluded.url_key`);
+      await tx.execute(sql`
+      delete from ledger.linear_teams where org_id = ${org} and source_id = ${source}
+        and not (team_id = any(${textArray(workspace.teams.map(({ id }) => id))}))`);
+      for (const team of workspace.teams) {
+        await tx.execute(sql`
+        insert into ledger.linear_teams (org_id, source_id, team_id, key, name, issue_count)
+        values (${org}, ${source}, ${team.id}, ${team.key}, ${team.name}, ${team.issueCount})
+        on conflict (org_id, source_id, team_id) do update set key = excluded.key,
+          name = excluded.name, issue_count = excluded.issue_count`);
+      }
       return "connected" as const;
     })
   );
@@ -87,13 +105,4 @@ export const revokeLinear = (db: LedgerDb, id: string) =>
     db.execute(sql`
     update ledger.linear_installs set state = 'revoked'
     where organization_id = ${id} and state = 'active'`)
-  );
-
-export const linearBinding = (db: LedgerDb, id: string) =>
-  selectOne(
-    db,
-    Schema.Struct({ org_id: OrganizationId, source_id: SourceId }),
-    sql`
-    select org_id, source_id from ledger.linear_installs
-    where organization_id = ${id} and state = 'active'`
   );
