@@ -1,4 +1,8 @@
-import { mutationOptions, queryOptions } from "@tanstack/react-query";
+import {
+  mutationOptions,
+  queryOptions,
+  skipToken,
+} from "@tanstack/react-query";
 import type { InputOf } from "@/api/contract/operations";
 import { ledger } from "@/api/ledger";
 
@@ -6,6 +10,7 @@ export const sourceKeys = {
   all: ["sources"] as const,
   list: () => [...sourceKeys.all, "list"] as const,
   catalog: () => [...sourceKeys.all, "catalog"] as const,
+  secret: (id: string) => [...sourceKeys.all, "secret", id] as const,
   detail: (id: string) => [...sourceKeys.all, "detail", id] as const,
   deliveries: (id: string) => [...sourceKeys.all, "deliveries", id] as const,
 };
@@ -27,6 +32,14 @@ export const sourceOptions = (id: string) =>
   queryOptions({
     queryKey: sourceKeys.detail(id),
     queryFn: () => ledger("sources.get", { id }),
+  });
+
+export const revealedSecretOptions = (id: string) =>
+  queryOptions<string>({
+    queryKey: sourceKeys.secret(id),
+    queryFn: skipToken,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: Number.POSITIVE_INFINITY,
   });
 
 export const deliveriesOptions = (sourceId: string) =>

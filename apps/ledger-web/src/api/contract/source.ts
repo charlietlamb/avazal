@@ -46,6 +46,10 @@ export interface Source extends SourceSummary {
   readonly webhook?: WebhookConfig;
 }
 
+export interface SourceWithSecret extends Source {
+  readonly secret: string;
+}
+
 export type DeliveryStatus = "accepted" | "duplicate" | "rejected";
 
 export interface Delivery {

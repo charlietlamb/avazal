@@ -13,6 +13,7 @@
     "build:bin": "bun build src/main.ts --compile --target=bun-darwin-arm64 --outfile dist/avazal-arm64 && bun build src/main.ts --compile --target=bun-darwin-x64 --outfile dist/avazal-x64"
   },
   "dependencies": {
+    "@avazal/agent-api": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@modelcontextprotocol/sdk": "catalog:",
     "effect": "catalog:"

@@ -1,4 +1,12 @@
-import { Clock, Duration, Effect, Layer, Option, Random } from "effect";
+import {
+  Clock,
+  DateTime,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Random,
+} from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { SourceId } from "../../schema/ids";
 import { hashedId } from "../../store/event-version";
@@ -14,11 +22,18 @@ import {
   readSlots,
   recordOutputs,
 } from "./delivery-claims";
+import { listDeliveries } from "./delivery-listing";
 import { deliveryScope, openPayload, sealPayload } from "./delivery-payload";
 import { insertDelivery } from "./delivery-repository";
 import { IntakeStore } from "./intake-store";
-import { remapSource } from "./remap-repository";
-import { insertSource, locateSource, readSource } from "./source-repository";
+import { remapSource, updateSourceReplaying } from "./remap-repository";
+import { rotateStoredSecret } from "./source-admin-repository";
+import {
+  insertSource,
+  listSources,
+  locateSource,
+  readSource,
+} from "./source-repository";
 
 const SOURCE_ID_LENGTH = 20;
 
@@ -80,6 +95,48 @@ export const IntakeStoreLive = Layer.effect(
                 });
           })
         ),
+
+      sources: (orgId) => forOrg("sources", orgId)(listSources(db, orgId)),
+
+      updateSource: (orgId, sourceId, patch) =>
+        forOrg(
+          "updateSource",
+          orgId
+        )(
+          Effect.gen(function* () {
+            const at = yield* now;
+            const batchId = hashedId(
+              "bat",
+              orgId,
+              sourceId,
+              patch.mapping ?? null,
+              at.getTime()
+            );
+            const updated = yield* storeCall(() =>
+              updateSourceReplaying(db, { at, batchId, orgId, sourceId, patch })
+            );
+            return updated;
+          })
+        ),
+
+      rotateSecret: (orgId, sourceId, fresh) =>
+        forOrg(
+          "rotateSecret",
+          orgId
+        )(
+          Effect.flatMap(now, (at) =>
+            rotateStoredSecret(
+              db,
+              orgId,
+              sourceId,
+              fresh,
+              DateTime.unsafeFromDate(at)
+            )
+          )
+        ),
+
+      deliveries: (orgId, sourceId, query) =>
+        forOrg("deliveries", orgId)(listDeliveries(db, orgId, sourceId, query)),
 
       store: (orgId, delivery) =>
         forOrg(

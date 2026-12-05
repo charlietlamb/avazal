@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@avazal/agent-api": "workspace:*",
+    "@avazal/ledger": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@avazal/server": "workspace:*",
     "@effect/platform": "catalog:",

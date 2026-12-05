@@ -57,6 +57,7 @@ const ofPage = (channel: ChannelRecord, messages: readonly unknown[]) =>
 export const slackAdapter: SourceAdapterShape = {
   basis: "slack",
   keptHeaders: [],
+  mappable: false,
   scheme: slackV0,
   map: (delivery) =>
     Effect.gen(function* () {

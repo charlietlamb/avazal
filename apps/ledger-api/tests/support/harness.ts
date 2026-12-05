@@ -26,6 +26,7 @@ import { Admin, AuthTables } from "./auth-tables";
 export const SITE = "http://www.localhost:3105";
 export const API = "http://ledger.localhost:3200";
 export const SECRET = "test-secret-at-least-32-characters-long";
+export const SLACK_SIGNING_SECRET = "slack-signing-secret-for-tests";
 const DAY_MS = 86_400_000;
 export const RUNTIME_ROLE = "ledger_runtime";
 const RUNTIME_PASSWORD = "ledger-runtime-test";
@@ -106,6 +107,10 @@ export const Harness = ledgerApiLayer(
           ["AUTH_TRUSTED_ORIGINS", SITE],
           ["API_ORIGIN", API],
           ["LEDGER_CURSOR_KEY", "test-cursor-key"],
+          ["LEDGER_SWEEP_SECONDS", "1"],
+          ["SLACK_CLIENT_ID", "slack-client"],
+          ["SLACK_CLIENT_SECRET", "slack-client-secret"],
+          ["SLACK_SIGNING_SECRET", SLACK_SIGNING_SECRET],
         ])
       ).pipe(ConfigProvider.orElse(() => ConfigProvider.fromEnv()))
     )

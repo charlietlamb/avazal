@@ -1,0 +1,62 @@
+{
+  "action": "submitted",
+  "repository": {
+    "id": 77,
+    "full_name": "acme/shop"
+  },
+  "sender": {
+    "login": "grace",
+    "type": "User"
+  },
+  "pull_request": {
+    "number": 12,
+    "title": "Fix checkout totals",
+    "html_url": "https://github.com/acme/shop/pull/12",
+    "state": "open",
+    "body": "Rounds the cart total once.",
+    "draft": false,
+    "created_at": "2026-12-01T09:00:00Z",
+    "updated_at": "2026-12-01T09:00:00Z",
+    "user": {
+      "login": "ada",
+      "type": "User"
+    },
+    "labels": [
+      {
+        "name": "bug"
+      }
+    ],
+    "requested_reviewers": [
+      {
+        "login": "grace",
+        "type": "User"
+      }
+    ],
+    "head": {
+      "ref": "ada/fix-totals",
+      "sha": "aaa1111",
+      "repo": {
+        "id": 77
+      }
+    },
+    "base": {
+      "ref": "main",
+      "repo": {
+        "id": 77
+      }
+    },
+    "commits": 2,
+    "changed_files": 3,
+    "additions": 10,
+    "deletions": 4,
+    "merge_commit_sha": null
+  },
+  "review": {
+    "id": 501,
+    "state": "APPROVED",
+    "body": "Looks right to me",
+    "html_url": "https://github.com/acme/shop/pull/12#pullrequestreview-501",
+    "submitted_at": "2026-12-01T12:00:00Z",
+    "commit_id": "aaa1111"
+  }
+}

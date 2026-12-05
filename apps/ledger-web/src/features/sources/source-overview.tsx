@@ -1,5 +1,6 @@
 import type { Source } from "@/api/contract/source";
 import { SourceIcon } from "@/components/source-icon/source-icon";
+import { RevealedSecretDialog } from "@/features/sources/revealed-secret-dialog";
 import { SOURCE_KIND_LABEL } from "@/features/sources/source-kind-label";
 import { WebhookDeliveries } from "@/features/sources/webhook-deliveries";
 import { WebhookEndpoint } from "@/features/sources/webhook-endpoint";
@@ -29,6 +30,7 @@ export function SourceOverview({ source }: { readonly source: Source }) {
               sourceId={source.id}
             />
           </div>
+          <RevealedSecretDialog sourceId={source.id} />
           <WebhookFields fields={webhook.fields} />
           <WebhookDeliveries sourceId={source.id} />
           <WebhookSample url={webhook.url} />

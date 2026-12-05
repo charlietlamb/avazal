@@ -89,6 +89,11 @@
             "pages": ["api-reference/overview"]
           }
         ]
+      },
+      {
+        "tab": "Ledger API",
+        "icon": "book-open-check",
+        "openapi": "ledger-reference/openapi.json"
       }
     ]
   },
