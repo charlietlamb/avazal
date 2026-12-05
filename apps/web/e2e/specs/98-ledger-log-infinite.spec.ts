@@ -94,7 +94,10 @@ const flingToEnd = async (page: Page) => {
     });
     await page.waitForTimeout(50);
   }
-  await expect(end).toBeVisible();
+  await scroller(page).evaluate((node) => {
+    node.scrollTop = node.scrollHeight;
+  });
+  await expect(end).toBeInViewport();
 };
 
 const walkLabels = async (page: Page) => {
