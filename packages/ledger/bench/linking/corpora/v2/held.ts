@@ -15,7 +15,7 @@ export const heldDir = (split: HeldSplit) =>
 export const sha256 = (value: string) =>
   createHash("sha256").update(value).digest("hex");
 
-export const heldInputs = (dir: URL): HeldInputs =>
+const heldInputs = (dir: URL): HeldInputs =>
   Object.fromEntries(
     readdirSync(dir, { recursive: true, encoding: "utf8" })
       .filter((name) => statSync(new URL(name, dir)).isFile())
@@ -65,18 +65,24 @@ export const verifyHeld = (
 
 export const heldPresent = (split: HeldSplit) => existsSync(heldDir(split));
 
-export const requireOpen = (split: V2Split) => {
-  if (split === "dev") {
-    return;
+export const HELD_REBUILD_OPT_IN = "LEDGER_REBUILD_HELD_TEST";
+
+export const heldRebuildOptedIn = () => Bun.env[HELD_REBUILD_OPT_IN] === "1";
+
+export const openHeld = (split: HeldSplit, dir: URL, declared: HeldInputs) => {
+  if (split === "confirm") {
+    requireConfirmOptIn("v2 confirm");
   }
-  const declared = declaredHeld(split);
-  if (!heldPresent(split)) {
+  if (!existsSync(dir)) {
     throw new Error(
       `v2 ${split} is held by the benchmark thread; only dev is open (its inputs are not committed: ${Object.keys(declared).join(", ") || "none declared"})`
     );
   }
-  verifyHeld(split, heldDir(split), declared);
-  if (split === "confirm") {
-    requireConfirmOptIn("v2 confirm");
+  verifyHeld(split, dir, declared);
+};
+
+export const requireOpen = (split: V2Split) => {
+  if (split !== "dev") {
+    openHeld(split, heldDir(split), declaredHeld(split));
   }
 };

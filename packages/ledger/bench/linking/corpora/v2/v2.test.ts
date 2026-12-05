@@ -1,17 +1,31 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { CONFIRM_OPT_IN, confirmOptedIn } from "../../confirm/opt-in";
 import { prSubject } from "../avazal/events";
 import { loadSnapshot } from "../avazal/snapshot";
 import { asOfStreams } from "./blind-packets";
 import { v2Corpus } from "./corpus";
 import { loadDeploys } from "./deploys";
 import { githubSplit, lifecycleEvents, type Trail, trailsOf } from "./github";
-import { heldPresent, MANIFEST, sha256, verifyHeld } from "./held";
+import {
+  HELD_REBUILD_OPT_IN,
+  heldPresent,
+  heldRebuildOptedIn,
+  MANIFEST,
+  openHeld,
+  sha256,
+  verifyHeld,
+} from "./held";
 import { loadHistory, type PrHistory, titleAt } from "./history";
-import { committedManifest, heldManifest } from "./manifest";
+import {
+  committedManifest,
+  HELD_FLAG,
+  heldManifest,
+  nextManifest,
+} from "./manifest";
 import { memberships } from "./membership";
 import { inOrder, loadGraph, loadRefEvents, refModel } from "./refs";
 import { automated, automatedCap, RELEASE, releaseLabels } from "./release";
@@ -604,15 +618,120 @@ describe("manifest", () => {
     });
   }, 120_000);
 
-  test.skipIf(!heldPresent("test"))(
+  test.if(heldRebuildOptedIn() && heldPresent("test"))(
     "the test section rebuilds from exactly the held inputs the manifest declares",
     () => {
-      expect(heldManifest()).toEqual({
+      expect(heldManifest(committed.held.test)).toEqual({
         held: committed.held,
         test: committed.test,
       });
     },
     120_000
+  );
+
+  test("the default manifest command rebuilds dev only and carries the held sections over untouched", () => {
+    const dir = pathToFileURL(`${mkdtempSync(join(tmpdir(), "v2-held-"))}/`);
+    writeFileSync(new URL("batch-0.json", dir), "altered");
+    expect(nextManifest(committed, [], dir)).toEqual(committed);
+  }, 120_000);
+
+  test.if(!heldRebuildOptedIn())(
+    "a held rebuild asks for the holder's opt-in before any held file is stat'ed, listed or hashed",
+    () => {
+      const dir = pathToFileURL(`${mkdtempSync(join(tmpdir(), "v2-held-"))}/`);
+      writeFileSync(new URL("batch-0.json", dir), "{}");
+      const absent = new URL("absent/", dir);
+      let rebuilt = 0;
+      const rebuild = () => {
+        rebuilt += 1;
+        return "rebuilt";
+      };
+      const refusal = (run: () => unknown) => {
+        try {
+          run();
+          return "";
+        } catch (error) {
+          return String(error);
+        }
+      };
+      for (const message of [
+        refusal(() => heldManifest({}, { dir, rebuild })),
+        refusal(() => heldManifest({}, { dir: absent, rebuild })),
+        refusal(() => nextManifest(committed, [HELD_FLAG], dir)),
+        refusal(() => nextManifest(committed, [HELD_FLAG], absent)),
+      ]) {
+        expect(message).toContain(`${HELD_REBUILD_OPT_IN}=1`);
+        expect(message).not.toContain("batch-0.json");
+        expect(message).not.toContain(sha256("{}"));
+        expect(message).not.toContain("ENOENT");
+      }
+      expect(rebuilt).toBe(0);
+      expect(JSON.parse(readFileSync(MANIFEST, "utf8"))).toEqual(committed);
+    },
+    120_000
+  );
+
+  test("an opted-in held rebuild checks the existing pins first and never repins", () => {
+    const dir = pathToFileURL(`${mkdtempSync(join(tmpdir(), "v2-held-"))}/`);
+    let rebuilt = 0;
+    const run = (declared: Record<string, string>) =>
+      heldManifest(declared, {
+        dir,
+        optedIn: true,
+        rebuild: () => {
+          rebuilt += 1;
+          return "rebuilt";
+        },
+      });
+    const pinned = { "batch-0.json": sha256("pinned") };
+    expect(() => run(pinned)).toThrow("missing batch-0.json");
+    writeFileSync(new URL("batch-0.json", dir), "altered");
+    expect(() => run(pinned)).toThrow("manifest declares");
+    expect(() => run({})).toThrow("is not declared");
+    expect(rebuilt).toBe(0);
+    writeFileSync(new URL("batch-0.json", dir), "pinned");
+    expect(run(pinned)).toEqual({ held: { test: pinned }, test: "rebuilt" });
+    expect(rebuilt).toBe(1);
+    expect(JSON.parse(readFileSync(MANIFEST, "utf8"))).toEqual(committed);
+  });
+
+  test("no script, hook or workflow sets the held rebuild opt-in", () => {
+    const root = new URL("../../../../../../", import.meta.url);
+    const files = [
+      "package.json",
+      "packages/ledger/package.json",
+      ".husky/pre-commit",
+      ...readdirSync(new URL(".github/workflows/", root)).map(
+        (name) => `.github/workflows/${name}`
+      ),
+    ];
+    for (const file of files) {
+      expect(readFileSync(new URL(file, root), "utf8")).not.toContain(
+        HELD_REBUILD_OPT_IN
+      );
+    }
+  });
+
+  test.if(!confirmOptedIn())(
+    "confirm asks for the holder's opt-in before any confirm file is listed or hashed",
+    () => {
+      const dir = pathToFileURL(`${mkdtempSync(join(tmpdir(), "v2-held-"))}/`);
+      writeFileSync(new URL("batch-0.json", dir), "{}");
+      const refusal = (() => {
+        try {
+          openHeld("confirm", dir, {});
+          return "";
+        } catch (error) {
+          return String(error);
+        }
+      })();
+      expect(refusal).toContain(CONFIRM_OPT_IN);
+      expect(refusal).not.toContain("batch-0.json");
+      expect(refusal).not.toContain(sha256("{}"));
+      expect(() => openHeld("test", dir, {})).toThrow(
+        "batch-0.json is not declared"
+      );
+    }
   );
 
   test("a held split refuses to build when a declared input is missing, altered or undeclared", () => {

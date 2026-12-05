@@ -1,6 +1,14 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { v2Corpus } from "./corpus";
-import { heldDir, heldInputs, MANIFEST, sha256 } from "./held";
+import {
+  HELD_REBUILD_OPT_IN,
+  type HeldInputs,
+  heldDir,
+  heldRebuildOptedIn,
+  MANIFEST,
+  sha256,
+  verifyHeld,
+} from "./held";
 import type { Label } from "./label";
 import { automated, releaseLabels, ruleOf } from "./release";
 import { STRATA, type V2Split } from "./spec";
@@ -85,19 +93,43 @@ export const committedManifest = () => ({
   dev: splitManifest("dev"),
 });
 
-export const heldManifest = () => ({
-  held: { test: heldInputs(heldDir("test")) },
-  test: splitManifest("test"),
-});
+export const HELD_FLAG = "--held-test";
 
-const write = (value: object) =>
-  writeFileSync(MANIFEST, `${JSON.stringify(value, null, 2)}\n`);
+export const heldManifest = <Section = ReturnType<typeof splitManifest>>(
+  declared: HeldInputs,
+  {
+    dir = heldDir("test"),
+    optedIn = heldRebuildOptedIn(),
+    rebuild = () => splitManifest("test") as Section,
+  }: {
+    readonly dir?: URL;
+    readonly optedIn?: boolean;
+    readonly rebuild?: () => Section;
+  } = {}
+) => {
+  if (!optedIn) {
+    throw new Error(
+      `rebuilding the v2 test section reads the held test inputs: the holder sets ${HELD_REBUILD_OPT_IN}=1 and passes ${HELD_FLAG}`
+    );
+  }
+  verifyHeld("test", dir, declared);
+  return { held: { test: declared }, test: rebuild() };
+};
+
+export const nextManifest = (
+  current: { readonly held: { readonly test: HeldInputs } },
+  args: readonly string[],
+  dir = heldDir("test")
+) => {
+  const held = args.includes(HELD_FLAG)
+    ? heldManifest(current.held.test, { dir })
+    : {};
+  return { ...current, ...committedManifest(), ...held };
+};
 
 if (import.meta.main) {
-  write({
-    ...JSON.parse(readFileSync(MANIFEST, "utf8")),
-    held: { test: heldInputs(heldDir("test")) },
-  });
-  const { held, test } = heldManifest();
-  write({ ...committedManifest(), held, test, confirm: { sealed: true } });
+  writeFileSync(
+    MANIFEST,
+    `${JSON.stringify(nextManifest(JSON.parse(readFileSync(MANIFEST, "utf8")), Bun.argv), null, 2)}\n`
+  );
 }
