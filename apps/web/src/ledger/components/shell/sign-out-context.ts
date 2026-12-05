@@ -1,3 +1,9 @@
 import { createContext } from "react";
 
-export const SignOutContext = createContext<(() => Promise<void>) | null>(null);
+interface SignOutAction {
+  readonly failed: boolean;
+  readonly isPending: boolean;
+  readonly run: () => void;
+}
+
+export const SignOutContext = createContext<SignOutAction | null>(null);
