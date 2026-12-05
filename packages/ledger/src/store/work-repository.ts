@@ -14,6 +14,7 @@ import {
   visibleSubject,
 } from "./visible";
 import { headlineColumns, headlineJoin } from "./work-headline-repository";
+import { pinnedItems } from "./work-pinned";
 import { populated, visibleWorkMember } from "./work-populated";
 import { WorkRow } from "./work-row";
 
@@ -61,10 +62,10 @@ const workOfSubject = (scope: WorkScope, subject: string) =>
 const workOfRef = (scope: WorkScope, ref: string) => {
   if (ref.startsWith("wrk_")) {
     return sql`with recursive chain as (
-        select w.id, w.merged_into, 0 as hops from ledger.work_items w where w.org_id = ${scope.orgId} and w.id = ${ref}
+        select w.id, w.merged_into, 0 as hops from ${pinnedItems(scope)} w where w.id = ${ref}
         union all
-        select w.id, w.merged_into, c.hops + 1 from ledger.work_items w
-        join chain c on w.org_id = ${scope.orgId} and w.id = c.merged_into where c.hops < ${MAX_MERGE_HOPS}
+        select w.id, w.merged_into, c.hops + 1 from ${pinnedItems(scope)} w
+        join chain c on w.id = c.merged_into where c.hops < ${MAX_MERGE_HOPS}
       ) select id as work_id from chain where merged_into is null`;
   }
   if (ref.startsWith("evt_")) {
@@ -87,7 +88,7 @@ const visibleWork = (
     sql`
     select w.id, w.state, ${visibleAnchor(scope.orgId, scope.asOfSeq, sql`w.anchor`)} as anchor, w.merged_into, w.opened_at, w.last_at,
       ${headlineColumns}
-    from ledger.work_items w
+    from ${pinnedItems(scope)} w
     ${headlineJoin(scope.orgId, scope.asOfSeq)}
     where w.org_id = ${scope.orgId} and ${where}
       and (${populated(scope)}

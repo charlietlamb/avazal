@@ -13,6 +13,7 @@ import {
   memberEvents,
   memberScope,
 } from "./work-member-events";
+import { pinnedItems } from "./work-pinned";
 import { populated } from "./work-populated";
 import { WorkRow } from "./work-row";
 
@@ -52,8 +53,8 @@ export const workListRows = (
     select w.id, w.state, ${visibleAnchor(orgId, asOfSeq, sql`w.anchor`)} as anchor, w.merged_into, w.opened_at, w.last_at,
       ${microsOf(sql`w.last_at`)} as last_micros, ${headlineColumns}
     from (
-      select * from ledger.work_items w
-      where w.org_id = ${orgId} and w.merged_into is null and ${inWindow(sql`w.last_at`, scope)}
+      select * from ${pinnedItems(scope)} w
+      where ${inWindow(sql`w.last_at`, scope)}
         and ${after(position)} and ${populated({ orgId, asOfSeq })} and ${involving(scope)}
       order by w.last_at desc, w.id desc
       limit ${limit}

@@ -4,7 +4,11 @@ import { bridgeTiers, LinkTier } from "../../schema/tier";
 import { Nullable } from "../../store/event-columns";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
-import { effectiveEdge, liveAt, visibleRef } from "../../store/visible";
+import {
+  effectiveEdge,
+  liveAt,
+  visibleEntityEndpoint,
+} from "../../store/visible";
 import { txRows } from "./tx-rows";
 
 export const LinkEdge = Schema.Struct({
@@ -58,7 +62,7 @@ export const edgesAround = (
         and g.rel_class = any(${textArray(scope.classes)}) and g.tier = any(${textArray(scope.tiers)})
         and (g.from_ref = any(${textArray(subjects)}) or g.to_ref = any(${textArray(subjects)})
           or g.from_ref in (select id from near) or g.to_ref in (select id from near))
-        and ${visibleRef(orgId, asOfSeq, sql`g.from_ref`)} and ${visibleRef(orgId, asOfSeq, sql`g.to_ref`)}
+        and ${visibleEntityEndpoint(orgId, asOfSeq, sql`g.from_ref`)} and ${visibleEntityEndpoint(orgId, asOfSeq, sql`g.to_ref`)}
     ) x
     where x."from" <> x."to" and (x."from" = any(${textArray(subjects)}) or x."to" = any(${textArray(subjects)}))
     order by x.key`
