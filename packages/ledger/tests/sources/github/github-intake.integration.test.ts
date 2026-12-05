@@ -60,9 +60,9 @@ it.live(intakeLayer)("github intake", (test) => {
         ]);
         expect(yield* edges(org)).toEqual([
           {
-            from_ref: expect.stringMatching(EVENT_ID),
-            to_ref: "github:acme/shop/commit/bbb2222",
-            rel: "merged_as",
+            from_ref: "github:acme/shop/commit/bbb2222",
+            to_ref: expect.stringMatching(EVENT_ID),
+            rel: "child_of",
             tier: "verified",
           },
         ]);
