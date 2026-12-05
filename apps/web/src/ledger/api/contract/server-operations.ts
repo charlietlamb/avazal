@@ -22,11 +22,18 @@ export type ServerInput<Name extends keyof ServerOperations> =
 
 export type DashboardOperations = Pick<
   ServerOperations,
+  | "deliveries.list"
   | "events.get"
   | "events.search"
   | "events.tail"
   | "members.list"
   | "settings.get"
+  | "sources.catalog"
+  | "sources.create"
+  | "sources.get"
+  | "sources.list"
+  | "sources.rotateSecret"
+  | "sources.update"
   | "work.get"
   | "work.list"
 >;

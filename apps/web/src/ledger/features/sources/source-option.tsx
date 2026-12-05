@@ -1,5 +1,5 @@
 import { cn } from "@avazal/ui/lib/utils";
-import type { SourceSummary } from "@/ledger/api/contract/source";
+import type { CatalogEntry } from "@/ledger/api/contract/source";
 import { SourceTile } from "@/ledger/components/source-icon/source-tile";
 
 export function SourceOption({
@@ -7,7 +7,7 @@ export function SourceOption({
   selected,
   onSelect,
 }: {
-  readonly source: SourceSummary;
+  readonly source: CatalogEntry;
   readonly selected: boolean;
   readonly onSelect: () => void;
 }) {

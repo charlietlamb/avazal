@@ -5,6 +5,8 @@ import { signInWithTestOrg } from "../support";
 const LOADED = 60_000;
 const ROLE = /^(Owner|Admin|Member)$/;
 const PROXY = "/api/ledger/v1/";
+const SOURCE_DETAIL = /\/sources\/src_/;
+const WEBHOOK_URL = /\/webhooks\/in\/src_/;
 const SECRET = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
 const MAPPING = {
   version: "v1",
@@ -86,9 +88,10 @@ const deliver = async (sourceId: string, sha: string) => {
   expect(response.status).toBe(202);
 };
 
-test("live boards drop the Sample data badge and boards still on the mock keep it", async ({
-  page,
-}) => {
+const failedReads = (responses: readonly Response[]) =>
+  responses.filter((response) => !response.ok()).map((r) => r.url());
+
+test("live boards never show the Sample data badge", async ({ page }) => {
   await signInWithTestOrg(page);
 
   await page.goto("/settings/members");
@@ -99,9 +102,9 @@ test("live boards drop the Sample data badge and boards still on the mock keep i
   await expect(page.getByText("Priya")).toHaveCount(0);
 
   await page.goto("/chains");
-  await expect(header(page, "Chains").getByText("Sample data")).toBeVisible({
-    timeout: LOADED,
-  });
+  const chains = header(page, "Chains");
+  await expect(chains).toBeVisible({ timeout: LOADED });
+  await expect(chains.getByText("Sample data")).toHaveCount(0);
 });
 
 test("the log reads the ledger, follows new events without a reload and pauses while searching", async ({
@@ -140,7 +143,39 @@ test("the log reads the ledger, follows new events without a reload and pauses w
     response.url().includes("/events.")
   );
   expect(reads.length).toBeGreaterThan(1);
-  expect(
-    responses.filter((response) => !response.ok()).map((r) => r.url())
-  ).toEqual([]);
+  expect(failedReads(responses)).toEqual([]);
+});
+
+test("sources read the ledger API and create a webhook source", async ({
+  page,
+}) => {
+  const responses = proxiedResponses(page);
+  await signInWithTestOrg(page);
+
+  await page.goto("/sources");
+  const sources = header(page, "Sources");
+  await expect(sources).toBeVisible({ timeout: LOADED });
+  await expect(sources.getByText("Sample data")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Add source" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByPlaceholder("Search sources").pressSequentially("web");
+  await dialog.getByRole("button", { name: "Webhook" }).click();
+  await expect(page).toHaveURL(SOURCE_DETAIL, { timeout: LOADED });
+  await page.getByRole("button", { name: "Done" }).click();
+
+  const detail = header(page, "Webhook");
+  await expect(detail).toBeVisible();
+  await expect(detail.getByText("Sample data")).toHaveCount(0);
+  await expect(page.getByText(WEBHOOK_URL)).toBeVisible();
+  await expect(page.getByText("Waiting for the first delivery")).toBeVisible();
+
+  await page.goto("/sources?view=grid");
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Connected" })
+  ).toBeVisible({ timeout: LOADED });
+  await expect(page.getByRole("link", { name: "Webhook" })).toBeVisible();
+  await expect(header(page, "Sources").getByText("Sample data")).toHaveCount(0);
+
+  expect(failedReads(responses)).toEqual([]);
 });

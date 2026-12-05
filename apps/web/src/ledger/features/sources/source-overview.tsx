@@ -21,21 +21,16 @@ export function SourceOverview({ source }: { readonly source: Source }) {
       <h2 className="mt-2.5 font-semibold text-heading/7.5 text-ink tracking-[-0.02em]">
         {source.name}
       </h2>
-      {webhook ? (
-        <>
-          <div className="mt-7 flex flex-col">
-            <WebhookEndpoint url={webhook.url} />
-            <WebhookSecret
-              secretHint={webhook.secretHint}
-              sourceId={source.id}
-            />
-          </div>
-          <RevealedSecretDialog sourceId={source.id} />
-          <WebhookFields fields={webhook.fields} />
-          <WebhookDeliveries sourceId={source.id} />
-          <WebhookSample url={webhook.url} />
-        </>
+      <div className="mt-7 flex flex-col">
+        <WebhookEndpoint url={webhook.url} />
+        <WebhookSecret secretHint={webhook.secretHint} sourceId={source.id} />
+      </div>
+      <RevealedSecretDialog sourceId={source.id} />
+      {webhook.fields.length > 0 ? (
+        <WebhookFields fields={webhook.fields} />
       ) : null}
+      <WebhookDeliveries sourceId={source.id} />
+      <WebhookSample url={webhook.url} />
     </div>
   );
 }

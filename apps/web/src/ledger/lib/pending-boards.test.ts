@@ -4,7 +4,7 @@ import { isPendingBoard } from "@/ledger/lib/pending-boards";
 describe("isPendingBoard", () => {
   test("matches boards without a live backend and their detail pages", () => {
     expect(isPendingBoard("/people/p_1")).toBe(true);
-    expect(isPendingBoard("/sources/src_1")).toBe(true);
+    expect(isPendingBoard("/sources/src_1")).toBe(false);
     expect(isPendingBoard("/triggers")).toBe(true);
     expect(isPendingBoard("/settings/api-keys")).toBe(true);
     expect(isPendingBoard("/settings/data")).toBe(true);

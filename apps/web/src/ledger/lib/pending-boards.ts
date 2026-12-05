@@ -3,7 +3,6 @@ import { showsSampleData } from "@/ledger/api/ledger";
 
 const PENDING_BOARDS = [
   "/people",
-  "/sources",
   "/triggers",
   "/settings/people",
   "/settings/api-keys",

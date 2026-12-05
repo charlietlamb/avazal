@@ -1,7 +1,7 @@
-import type { SourceKind, SourceSummary } from "@/ledger/api/contract/source";
+import type { CatalogEntry, SourceKind } from "@/ledger/api/contract/source";
 
 export const matchCatalog = (
-  items: readonly SourceSummary[],
+  items: readonly CatalogEntry[],
   query: string,
   kind?: SourceKind
 ) => {

@@ -14,13 +14,6 @@ import type { EventView } from "@/ledger/api/contract/event";
 import type { Identities, Person } from "@/ledger/api/contract/person";
 import type { None } from "@/ledger/api/contract/server-operations";
 import type {
-  Delivery,
-  Source,
-  SourceKind,
-  SourceSummary,
-  SourceWithSecret,
-} from "@/ledger/api/contract/source";
-import type {
   Trigger,
   TriggerInput,
   TriggerRun,
@@ -72,7 +65,6 @@ export interface PendingOperations {
   "auth.revokeOtherSessions": Op<None, AuthStatus>;
   "auth.revokeSession": Op<{ readonly token: string }, AuthStatus>;
   "auth.updateUser": Op<{ readonly name: string }, AuthStatus>;
-  "deliveries.list": Op<{ readonly sourceId: string }, Items<Delivery>>;
   "events.search": Op<EventsSearchInput, Page<EventView>>;
   "identities.dismiss": Op<ById, Identities>;
   "identities.list": Op<None, Identities>;
@@ -91,14 +83,6 @@ export interface PendingOperations {
   "people.list": Op<{ readonly q?: string }, Items<Person>>;
   "runs.list": Op<{ readonly triggerId?: string }, Items<TriggerRun>>;
   "runs.retry": Op<ById, TriggerRun>;
-  "sources.catalog": Op<None, Items<SourceSummary>>;
-  "sources.create": Op<
-    { readonly kind: SourceKind; readonly name: string },
-    SourceWithSecret
-  >;
-  "sources.get": Op<ById, Source>;
-  "sources.list": Op<None, Items<Source>>;
-  "sources.rotateSecret": Op<ById, SourceWithSecret>;
   "triggers.create": Op<TriggerInput, Trigger>;
   "triggers.events": Op<None, Items<TriggerWhen>>;
   "triggers.get": Op<ById, Trigger>;
