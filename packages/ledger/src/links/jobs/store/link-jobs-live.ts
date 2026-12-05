@@ -15,9 +15,11 @@ import { sweepTables } from "../../../sweeper/sweep-job";
 import { CurrentLinkModel } from "../../model/link-model-live";
 import { LinkJobHandler } from "../link-job-handler";
 import { LinkJobs } from "../link-jobs";
-import { claimJobs, finishJob, markDirty } from "./job-repository";
+import { claimJobs, finishJob } from "./job-repository";
+import { markDirty } from "./mark-dirty";
 
 const DEBOUNCE = Duration.minutes(2);
+const MAX_WALK = 10_000;
 const DRAIN_EVERY = Duration.seconds(30);
 const CLAIM_BATCH = 25;
 
@@ -41,13 +43,17 @@ export const LinkJobsLive = Layer.effect(
 
     const dirty = (orgId: string, subjects: readonly string[]) =>
       Effect.flatMap(now, (at) =>
-        storeCall(() =>
-          markDirty(db, orgId, model.version, subjects, later(at, DEBOUNCE))
+        markDirty(
+          db,
+          {
+            orgId,
+            linkerVersion: model.version,
+            subjects,
+            dueAt: later(at, DEBOUNCE),
+          },
+          MAX_WALK
         )
-      ).pipe(
-        Effect.asVoid,
-        Effect.withSpan("LinkJobs.markDirty", { attributes: { orgId } })
-      );
+      ).pipe(Effect.withSpan("LinkJobs.markDirty", { attributes: { orgId } }));
 
     const runOnce = Effect.gen(function* () {
       const at = yield* now;

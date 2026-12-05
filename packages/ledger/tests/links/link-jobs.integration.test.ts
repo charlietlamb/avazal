@@ -1,4 +1,4 @@
-import { expect } from "bun:test";
+import { expect, expectTypeOf } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { sql } from "drizzle-orm";
@@ -9,18 +9,17 @@ import {
   LinkJobHandler,
   NoJudgeLive,
 } from "../../src/links/jobs/link-job-handler";
-import { LinkJobs } from "../../src/links/jobs/link-jobs";
-import {
-  claimJobs,
-  markDirty,
-} from "../../src/links/jobs/store/job-repository";
+import { LinkJobs, ThreadTooLarge } from "../../src/links/jobs/link-jobs";
+import { claimJobs } from "../../src/links/jobs/store/job-repository";
 import { LinkJobsLive } from "../../src/links/jobs/store/link-jobs-live";
+import { markDirty } from "../../src/links/jobs/store/mark-dirty";
 import {
   LinkModelLive,
   linkModelLayer,
 } from "../../src/links/model/link-model-live";
 import { OrganizationId } from "../../src/schema/ids";
 import { EventStoreLive } from "../../src/store/event-store-live";
+import type { LedgerTx } from "../../src/store/ledger-db";
 import { DeadLetters, DeadLettersLive } from "../../src/sweeper/dead-letters";
 import { wake } from "../../src/sweeper/sweep-queue";
 import { makeSweepStore } from "../../src/sweeper/sweep-store";
@@ -63,6 +62,16 @@ const dirty = (org: string, subjects: readonly string[]) =>
     jobs.markDirty(OrganizationId.make(org), subjects)
   ).pipe(Effect.orDie);
 
+const markWithin = (
+  org: string,
+  subjects: readonly string[],
+  maxWalk: number,
+  dueAt = new Date(Date.now() + 60_000)
+) =>
+  Effect.flatMap(LedgerDatabase, (db) =>
+    markDirty(db, { orgId: org, linkerVersion: "v1", subjects, dueAt }, maxWalk)
+  );
+
 const makeDue = (org: string) =>
   execute(
     sql`update ledger.link_jobs set due_at = now() - interval '1 second' where org_id = ${org}`
@@ -76,6 +85,7 @@ const SOURCE = "src_jobs";
 const HIDDEN = "src_jobs_hidden";
 const FAILING = "linear:ENG-FAIL";
 const MAX_ATTEMPTS = 5;
+const APPEND_BATCH = 100;
 
 const failingOn = (root: string) =>
   Layer.succeed(
@@ -108,16 +118,58 @@ const eraseSource = (org: string) =>
     insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at)
     values (${org}, 'source', ${HIDDEN}, 1, ${HIDDEN}, now())`);
 
-const post = (org: string, subject: string, parent?: string, source = SOURCE) =>
+const post = (
+  org: string,
+  subject: string,
+  parents: readonly string[] = [],
+  source = SOURCE
+) =>
   append(
     org,
     live(source, [
       note(subject, {
         subject,
-        refs: parent ? [{ to: parent, rel: "replies_to" }] : [],
+        refs: parents.map((to) => ({ to, rel: "replies_to" })),
       }),
     ])
   );
+
+const posted = (org: string, subjects: readonly string[]) =>
+  Effect.gen(function* () {
+    yield* seedSource(org, SOURCE);
+    yield* append(
+      org,
+      live(
+        SOURCE,
+        subjects.map((subject) => note(subject, { subject }))
+      )
+    );
+  });
+
+const replyChain = (org: string, channel: string, length: number) =>
+  Effect.gen(function* () {
+    const subjects = Array.from(
+      { length },
+      (_, n) => `slack:${channel}/${String(n + 1).padStart(5, "0")}.000`
+    );
+    yield* seedSource(org, SOURCE);
+    for (let from = 0; from < length; from += APPEND_BATCH) {
+      yield* append(
+        org,
+        live(
+          SOURCE,
+          subjects.slice(from, from + APPEND_BATCH).map((subject, n) => {
+            const parent = subjects[from + n - 1];
+            return note(subject, {
+              subject,
+              refs: parent ? [{ to: parent, rel: "replies_to" }] : [],
+            });
+          })
+        )
+      );
+    }
+    return subjects;
+  });
 
 const staleReply = (org: string) =>
   Effect.gen(function* () {
@@ -125,15 +177,15 @@ const staleReply = (org: string) =>
     yield* seedSource(org, HIDDEN);
     yield* post(org, "slack:C1/1.000");
     yield* post(org, "slack:C1/2.000");
-    yield* post(org, "slack:C1/3.000", "slack:C1/2.000", HIDDEN);
-    yield* post(org, "slack:C1/3.000", "slack:C1/1.000");
+    yield* post(org, "slack:C1/3.000", ["slack:C1/2.000"], HIDDEN);
+    yield* post(org, "slack:C1/3.000", ["slack:C1/1.000"]);
   });
 
 const thread = (org: string) =>
   Effect.gen(function* () {
     yield* seedSource(org, SOURCE);
     yield* post(org, "slack:C1/1.000");
-    yield* post(org, "slack:C1/2.000", "slack:C1/1.000");
+    yield* post(org, "slack:C1/2.000", ["slack:C1/1.000"]);
   });
 
 const rootsOf = (org: string) =>
@@ -166,6 +218,7 @@ it.live(jobsLayer)("link jobs", (test) => {
     () =>
       Effect.gen(function* () {
         const org = "org_jobs_settle";
+        yield* posted(org, ["github:acme/app/pull/1"]);
         yield* dirty(org, ["github:acme/app/pull/1"]);
         expect(yield* runOnce).toBe(0);
         yield* makeDue(org);
@@ -179,6 +232,7 @@ it.live(jobsLayer)("link jobs", (test) => {
   test.effect("a root marked again while leased runs again", () =>
     Effect.gen(function* () {
       const org = "org_jobs_redirty";
+      yield* posted(org, ["linear:ENG-1"]);
       yield* dirty(org, ["linear:ENG-1"]);
       yield* makeDue(org);
       const db = yield* LedgerDatabase;
@@ -214,8 +268,10 @@ it.live(jobsLayer)("link jobs", (test) => {
 
   test.effect("the same root in two orgs gets two jobs", () =>
     Effect.gen(function* () {
-      yield* dirty("org_jobs_a", ["linear:ENG-3"]);
-      yield* dirty("org_jobs_b", ["linear:ENG-3"]);
+      for (const org of ["org_jobs_a", "org_jobs_b"]) {
+        yield* posted(org, ["linear:ENG-3"]);
+        yield* dirty(org, ["linear:ENG-3"]);
+      }
       yield* makeDue("org_jobs_a");
       yield* runOnce;
       expect(yield* jobsOf("org_jobs_a")).toMatchObject([{ state: "skipped" }]);
@@ -244,7 +300,7 @@ it.live(jobsLayer)("link jobs", (test) => {
     Effect.gen(function* () {
       const org = "org_jobs_chain";
       yield* thread(org);
-      yield* post(org, "slack:C1/3.000", "slack:C1/2.000");
+      yield* post(org, "slack:C1/3.000", ["slack:C1/2.000"]);
       yield* dirty(org, ["slack:C1/3.000", "slack:C1/2.000"]);
       expect(yield* rootsOf(org)).toEqual(["slack:C1/1.000"]);
     })
@@ -253,57 +309,130 @@ it.live(jobsLayer)("link jobs", (test) => {
   test.effect("a thread of any depth has one root", () =>
     Effect.gen(function* () {
       const org = "org_jobs_deep";
-      const subjects = Array.from(
-        { length: 11 },
-        (_, n) => `slack:C2/${String(n + 1).padStart(2, "0")}.000`
-      );
-      yield* seedSource(org, SOURCE);
-      for (const [n, subject] of subjects.entries()) {
-        yield* post(org, subject, subjects[n - 1]);
-      }
+      const subjects = yield* replyChain(org, "C2", 11);
       yield* dirty(org, [subjects[10] ?? "", subjects[5] ?? ""]);
       expect(yield* rootsOf(org)).toEqual([subjects[0]]);
     })
+  );
+
+  test.effect(
+    "a 1,000-deep thread marked from 100 members takes one root within 5 s",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_jobs_long";
+        const subjects = yield* replyChain(org, "C6", 1000);
+        const started = Date.now();
+        yield* dirty(
+          org,
+          subjects.filter((_, n) => n % 10 === 9)
+        );
+        expect(Date.now() - started).toBeLessThan(5000);
+        expect(yield* rootsOf(org)).toEqual([subjects[0]]);
+      })
+  );
+
+  test.effect(
+    "a walk past its bound fails as ThreadTooLarge and writes nothing",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_jobs_bound";
+        const subjects = yield* replyChain(org, "C7", 11);
+        const leaf = [subjects[10] ?? ""];
+        const over = yield* Effect.exit(markWithin(org, leaf, 10));
+        expect(over).toStrictEqual(
+          Exit.fail(
+            new ThreadTooLarge({
+              max: 10,
+              hint: "Mark fewer subjects at once; no job was written",
+            })
+          )
+        );
+        expect(yield* rootsOf(org)).toEqual([]);
+        yield* Effect.orDie(markWithin(org, leaf, 11));
+        expect(yield* rootsOf(org)).toEqual([subjects[0]]);
+      })
   );
 
   test.effect("a reply cycle has one root, whichever member is marked", () =>
     Effect.gen(function* () {
       const org = "org_jobs_cycle";
       yield* seedSource(org, SOURCE);
-      yield* post(org, "slack:C3/1.000", "slack:C3/2.000");
-      yield* post(org, "slack:C3/2.000", "slack:C3/1.000");
-      yield* post(org, "slack:C3/3.000", "slack:C3/2.000");
+      yield* post(org, "slack:C3/1.000", ["slack:C3/2.000"]);
+      yield* post(org, "slack:C3/2.000", ["slack:C3/1.000"]);
+      yield* post(org, "slack:C3/3.000", ["slack:C3/2.000"]);
       yield* dirty(org, ["slack:C3/2.000"]);
       yield* dirty(org, ["slack:C3/3.000", "slack:C3/1.000"]);
       expect(yield* rootsOf(org)).toEqual(["slack:C3/1.000"]);
     })
   );
 
-  test.effect("a root is never a subject with no visible event", () =>
+  test.effect("a root is always a subject with a visible event", () =>
     Effect.gen(function* () {
-      const org = "org_jobs_hidden_parent";
+      const org = "org_jobs_hidden";
       yield* seedSource(org, SOURCE);
       yield* seedSource(org, HIDDEN);
-      yield* post(org, "slack:C4/1.000", undefined, HIDDEN);
-      yield* post(org, "slack:C4/2.000", "slack:C4/1.000");
+      yield* post(org, "slack:C4/1.000", [], HIDDEN);
+      yield* post(org, "slack:C4/2.000", ["slack:C4/1.000"]);
+      yield* post(org, "slack:C4/3.000");
+      yield* post(org, "slack:C4/4.000", ["slack:C4/3.000"], HIDDEN);
       yield* setSourceEnabled(org, HIDDEN, false);
+      yield* dirty(org, ["slack:C4/1.000", "slack:C4/4.000", "linear:NOPE-1"]);
+      expect(yield* rootsOf(org)).toEqual([]);
       yield* dirty(org, ["slack:C4/2.000"]);
       expect(yield* rootsOf(org)).toEqual(["slack:C4/2.000"]);
     })
   );
 
-  test.effect("overlapping marks running at once all land", () =>
+  test.effect(
+    "replies to an absent or hidden thread root share the least reply as root",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_jobs_orphans";
+        yield* seedSource(org, SOURCE);
+        yield* seedSource(org, HIDDEN);
+        yield* post(org, "slack:C5/1.000", [], HIDDEN);
+        for (const channel of ["C5", "C9"]) {
+          const parent = `slack:${channel}/1.000`;
+          yield* post(org, `slack:${channel}/3.000`, [parent]);
+          yield* post(org, `slack:${channel}/2.000`, [parent]);
+          yield* post(org, `slack:${channel}/4.000`, [
+            `slack:${channel}/3.000`,
+          ]);
+        }
+        yield* setSourceEnabled(org, HIDDEN, false);
+        yield* dirty(org, ["slack:C5/4.000"]);
+        yield* dirty(org, ["slack:C5/2.000", "slack:C9/3.000"]);
+        yield* dirty(org, ["slack:C9/4.000"]);
+        expect(yield* rootsOf(org)).toEqual([
+          "slack:C5/2.000",
+          "slack:C9/2.000",
+        ]);
+      })
+  );
+
+  test.effect("two parents named at one seq resolve to the least", () =>
+    Effect.gen(function* () {
+      const org = "org_jobs_tie";
+      yield* seedSource(org, SOURCE);
+      yield* post(org, "slack:C8/2.000");
+      yield* post(org, "slack:C8/1.000");
+      yield* post(org, "slack:C8/3.000", ["slack:C8/2.000", "slack:C8/1.000"]);
+      yield* dirty(org, ["slack:C8/3.000"]);
+      expect(yield* rootsOf(org)).toEqual(["slack:C8/1.000"]);
+    })
+  );
+
+  test.effect("overlapping marks running at once never deadlock", () =>
     Effect.gen(function* () {
       const org = "org_jobs_concurrent";
-      const db = yield* LedgerDatabase;
       const roots = Array.from(
         { length: 40 },
         (_, n) => `linear:ENG-${100 + n}`
       );
+      yield* posted(org, roots);
       const mark = (subjects: readonly string[]) =>
-        Effect.promise(() =>
-          markDirty(db, org, "v1", subjects, new Date(Date.now() + 60_000))
-        );
+        Effect.orDie(markWithin(org, subjects, 10_000));
+      yield* mark(roots);
       for (let round = 0; round < 20; round += 1) {
         yield* Effect.all([mark(roots), mark(roots.toReversed())], {
           concurrency: "unbounded",
@@ -313,14 +442,22 @@ it.live(jobsLayer)("link jobs", (test) => {
     })
   );
 
+  test.effect("markDirty takes the pool, never a caller's transaction", () =>
+    Effect.sync(() => {
+      expectTypeOf<LedgerTx>().not.toMatchTypeOf<
+        Parameters<typeof markDirty>[0]
+      >();
+    })
+  );
+
   test.effect("a mark applied late never pulls due_at earlier", () =>
     Effect.gen(function* () {
       const org = "org_jobs_order";
-      const db = yield* LedgerDatabase;
+      yield* posted(org, ["linear:ENG-5"]);
       const at = Date.now() + 120_000;
       for (const due of [at + 500, at]) {
-        yield* Effect.promise(() =>
-          markDirty(db, org, "v1", ["linear:ENG-5"], new Date(due))
+        yield* Effect.orDie(
+          markWithin(org, ["linear:ENG-5"], 10, new Date(due))
         );
       }
       const [job] = yield* jobsOf(org);
@@ -331,7 +468,9 @@ it.live(jobsLayer)("link jobs", (test) => {
   test.effect("one failing job spends no attempt of the others", () =>
     Effect.gen(function* () {
       const org = "org_jobs_isolated";
-      yield* dirty(org, ["linear:ENG-6", FAILING, "linear:ENG-7"]);
+      const subjects = ["linear:ENG-6", FAILING, "linear:ENG-7"];
+      yield* posted(org, subjects);
+      yield* dirty(org, subjects);
       yield* makeDue(org);
       yield* runWith(failingOn(FAILING));
       expect(yield* jobsOf(org)).toMatchObject([
@@ -348,6 +487,7 @@ it.live(jobsLayer)("link jobs", (test) => {
       Effect.gen(function* () {
         const org = "org_jobs_dead";
         const db = yield* LedgerDatabase;
+        yield* posted(org, [FAILING]);
         yield* dirty(org, [FAILING]);
         for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
           yield* makeDue(org);
@@ -407,6 +547,7 @@ it.live(jobsLayer)("link jobs", (test) => {
       const org = "org_jobs_listener";
       const jobs = yield* LinkJobs;
       const running = yield* Effect.fork(jobs.run);
+      yield* posted(org, ["linear:ENG-4"]);
       yield* dirty(org, ["linear:ENG-4"]);
       yield* makeDue(org);
       const db = yield* LedgerDatabase;
