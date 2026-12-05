@@ -13,7 +13,7 @@ test("replays only the exact model and question shape, without writing cache mis
   try {
     const path = join(dir, "synthetic.jsonl");
     await expect(
-      runWorkItemRescore(["--corpus", "confirm", "--cache-dir", dir])
+      runWorkItemRescore(["--corpus", "confirm-spent", "--cache-dir", dir])
     ).rejects.toThrow(`No Jev cache at ${path}. Cache-only replay needs`);
     const model = "jev-1.14.0";
     const state = { source: "thread" };

@@ -1,3 +1,5 @@
+import type { ScenarioSplit } from "./scenarios-draft";
+
 interface RegressionCase {
   readonly alternative: string;
   readonly area: string;
@@ -136,4 +138,68 @@ export const regressionCases = {
         "Is the archive room wide enough for the incoming filing cabinets?",
     },
   ],
-} as const satisfies Record<"dev" | "test", readonly RegressionCase[]>;
+  holdout: [
+    {
+      area: "coupons",
+      ticket: "Stop stacking a promo code on top of a loyalty discount",
+      change: "Reject coupon codes when a loyalty discount is already applied",
+      followUp: "Cover loyalty and coupon ordering in the discount resolver",
+      companion: "Log rejected coupon codes with the discount reason",
+      alternative: "Reject coupon codes after the order has been submitted",
+      unrelatedTicket: "Block coupon redemption on submitted orders",
+      slack: [
+        "I stacked my loyalty reward and a promo code and got almost everything free.",
+        "Only one of those discounts should be allowed to apply.",
+      ],
+      negative:
+        "Is someone covering the coupons booth at the staff fair on Saturday?",
+    },
+    {
+      area: "voicemail",
+      ticket: "Keep voicemail greetings after switching phone numbers",
+      change: "Carry the custom voicemail greeting over when a line is ported",
+      followUp: "Retry greeting transfer when the port job times out",
+      companion: "Report greeting transfer outcomes after number porting",
+      alternative:
+        "Carry the custom voicemail greeting over when a line is reassigned",
+      unrelatedTicket: "Reset voicemail greetings for reassigned lines",
+      slack: [
+        "I moved my number to the new carrier and callers heard the robot voice again.",
+        "My recorded greeting should still be there after the move.",
+      ],
+      negative:
+        "The voicemail box in the front office needs a new battery, anyone have one?",
+    },
+    {
+      area: "exports",
+      ticket:
+        "Keep column order in spreadsheet exports after reordering a report",
+      change: "Persist report column order in the exported spreadsheet",
+      followUp: "Honor saved column order in scheduled exports",
+      companion: "Surface column order in the export preview",
+      alternative: "Persist report column widths in the exported spreadsheet",
+      unrelatedTicket: "Keep column widths when a report is downloaded",
+      slack: [
+        "I dragged the columns into the order finance likes, and the downloaded file puts them back the old way.",
+        "The file should look like the screen.",
+      ],
+      negative:
+        "Quarterly exports to the auditors are due Friday, who is collecting the sign-offs?",
+    },
+    {
+      area: "avatars",
+      ticket: "Stop profile photos from rotating sideways after upload",
+      change: "Apply camera orientation before cropping uploaded avatars",
+      followUp: "Respect orientation for avatars cropped by the mobile client",
+      companion: "Count avatar uploads that arrive with orientation metadata",
+      alternative:
+        "Apply camera orientation before generating avatar thumbnails",
+      unrelatedTicket: "Make avatar thumbnails upright in the member directory",
+      slack: [
+        "I took my picture on my phone and it shows lying on its side in my profile.",
+        "It should be upright, the way it looked in the camera.",
+      ],
+      negative: "Which avatars should we use for the mascot contest poll?",
+    },
+  ],
+} as const satisfies Record<ScenarioSplit, readonly RegressionCase[]>;

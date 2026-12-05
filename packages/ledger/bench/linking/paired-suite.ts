@@ -2,13 +2,16 @@ import { threadRootOf } from "../../src/links/structural";
 import { devGold } from "./corpora/synthetic/dev-adjudication";
 import { makeRegressionCorpus } from "./corpora/synthetic/regression";
 import { makeScenarioCorpus } from "./corpora/synthetic/scenarios";
-import { worldOf } from "./corpus";
+import type { ScenarioSplit } from "./corpora/synthetic/scenarios-draft";
+import { type Corpus, worldOf } from "./corpus";
 import { isSlack } from "./paired-context";
 import { edgeKey } from "./truth";
 
-export const pairedSuite = (split: "dev" | "test") => {
+export const pairedSuite = (split: Exclude<ScenarioSplit, "holdout">) =>
+  pairedWorld(split, makeScenarioCorpus(split));
+
+export const pairedWorld = (split: ScenarioSplit, scenarios: Corpus) => {
   const regression = makeRegressionCorpus(split);
-  const scenarios = makeScenarioCorpus(split);
   const regressionOrgs = new Set(regression.events.map(({ orgId }) => orgId));
   const delayByOrg = new Map(
     regression.events.flatMap(({ input, orgId }) => {

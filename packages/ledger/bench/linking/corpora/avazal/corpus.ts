@@ -4,7 +4,7 @@ import { AVAZAL_ORG, issueEvent, prSubject, pullRequestEvents } from "./events";
 import { identities } from "./identities";
 import { planSources } from "./plan";
 import { loadSnapshot } from "./snapshot";
-import type { SnapshotPullRequest } from "./snapshot-schema";
+import type { Snapshot, SnapshotPullRequest } from "./snapshot-schema";
 import { threadEvents } from "./thread";
 
 export interface AvazalCorpusOptions {
@@ -26,22 +26,23 @@ const asItem = (
   subjects: events.map(({ input }) => input.subject),
 });
 
-export const avazalCorpus = ({
-  threadReplies = false,
-}: AvazalCorpusOptions = {}): Corpus => {
-  const snapshot = loadSnapshot();
+export const cutOf = (snapshot: Snapshot) => {
+  const created = planSources(snapshot)
+    .map(({ source }) => source.createdAt)
+    .toSorted();
+  return created.at(Math.floor(created.length / 2)) ?? "";
+};
+
+export const corpusOf = (
+  snapshot: Snapshot,
+  splitOf: (createdAt: string) => CorpusSplit,
+  { threadReplies = false }: AvazalCorpusOptions = {}
+): Corpus => {
   const plans = planSources(snapshot);
   const sources = new Set(plans.map(({ source }) => source.number));
   const targets = new Set(
     plans.flatMap((plan) => plan.targets.map(({ number }) => number))
   );
-  const cut =
-    plans
-      .map(({ source }) => source.createdAt)
-      .toSorted()
-      .at(Math.floor(plans.length / 2)) ?? "";
-  const splitOf = (createdAt: string): CorpusSplit =>
-    createdAt < cut ? "dev" : "test";
 
   const owner = new Map<string, number>();
   for (const { number, commits } of snapshot.pullRequests) {
@@ -118,4 +119,14 @@ export const avazalCorpus = ({
     shared: [],
     ...identities(ordered),
   };
+};
+
+export const avazalCorpus = (options: AvazalCorpusOptions = {}): Corpus => {
+  const snapshot = loadSnapshot();
+  const cut = cutOf(snapshot);
+  return corpusOf(
+    snapshot,
+    (createdAt) => (createdAt < cut ? "dev" : "test"),
+    options
+  );
 };

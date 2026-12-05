@@ -20,7 +20,7 @@ const [dir] = process.argv.slice(2);
 if (!dir) {
   throw new Error("usage: bun bench/linking/arena/rescore.ts <results dir>");
 }
-const arena = arenaTier("L1", "dev");
+const arena = await arenaTier("L1", "dev");
 const byId = new Map(arena.focals.map((focal) => [focal.id, focal]));
 const scored = readdirSync(dir)
   .filter((file) => RUN.test(file))
