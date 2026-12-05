@@ -28,7 +28,7 @@ const regression = REGRESSION.flatMap(([group, area, key]): Adjudication[] => [
     from: pull(group, area, 3),
     to: ticket(key, group),
     reason:
-      "The focal is the PR's opening, an hour before its twin opens and seven before it closes: a word-for-word attempt at the ticket, with the same title as the primary, so it gets the primary's gold.",
+      "The focal is the PR's opening, an hour before its twin opens and seven before it closes: a word-for-word attempt at the ticket, with the same title as the primary, so it gets the primary's gold, in the primary's work item. The PR itself stays in its own decoy item, so picking it from any later event is still an error. Raised by the linker errors #1297 reported and decided from the as-of text alone.",
   },
   {
     verdict: "demote",

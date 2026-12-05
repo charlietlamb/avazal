@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { adjudications } from "../corpora/synthetic/dev-adjudication";
-import { pairedSuite } from "../paired-suite";
+import type { CorpusItem } from "../corpus";
+import { pairedSuite, soleWorkItem } from "../paired-suite";
 import type { LinkDecision } from "./contract";
 import { type ArenaRow, scoreArena } from "./score";
 
@@ -116,6 +117,44 @@ test("the abandoned twin's own focal has the primary's gold", () => {
   expect(scored.exact.precision).toBe(1);
   expect(scored.exact.recall).toBe(1);
   expect(score(pull(51_003), []).exact.recall).toBe(0);
+});
+
+test("an abandoned twin's gold names the primary work item while the PR stays in its own decoy item", () => {
+  const twins = only("promote").filter(({ from }) =>
+    from.startsWith("github:regression-")
+  );
+  expect(twins).toHaveLength(4);
+  for (const { from, to } of twins) {
+    const [decoy] = world.truth.itemsOf(from);
+    const [primary] = world.truth.itemsOf(to);
+    expect([...world.truth.itemsOf(from)]).toHaveLength(1);
+    expect(world.truth.items.get(decoy ?? "")?.decoy).toBe(true);
+    expect(world.truth.items.get(primary ?? "")?.decoy).toBe(false);
+    expect(gold(from, to)?.workItem).toBe(primary);
+    expect(world.truth.sameItem(from, to)).toBe(false);
+    expect(score(from, [work(to, "implements")]).work.recall).toBe(1);
+  }
+  const scored = score(pull(51_005), [work(pull(51_003), "refs")]);
+  expect(scored.work.picks).toBe(1);
+  expect(scored.work.precision).toBe(0);
+});
+
+test("a promoted target in no work item or in several fails loudly", () => {
+  const item = (id: string, subjects: string[]): CorpusItem => ({
+    id,
+    subjects,
+    category: "test",
+    decoy: false,
+    events: [],
+    orgId: "org",
+    split: "dev",
+  });
+  const items = [item("a", ["x", "y"]), item("b", ["y"])];
+  expect(soleWorkItem(items, "x").id).toBe("a");
+  expect(() => soleWorkItem(items, "y")).toThrow(
+    "exactly one work item; found 2: a, b"
+  );
+  expect(() => soleWorkItem(items, "z")).toThrow("found 0");
 });
 
 test("a follow-up's refs to the primary PR is an exact hit", () => {

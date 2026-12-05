@@ -3,9 +3,23 @@ import { devGold } from "./corpora/synthetic/dev-adjudication";
 import { makeRegressionCorpus } from "./corpora/synthetic/regression";
 import { makeScenarioCorpus } from "./corpora/synthetic/scenarios";
 import type { ScenarioSplit } from "./corpora/synthetic/scenarios-draft";
-import { type Corpus, worldOf } from "./corpus";
+import { type Corpus, type CorpusItem, worldOf } from "./corpus";
 import { isSlack } from "./paired-context";
 import { edgeKey } from "./truth";
+
+export const soleWorkItem = (
+  workItems: readonly CorpusItem[],
+  subject: string
+) => {
+  const owners = workItems.filter(({ subjects }) => subjects.includes(subject));
+  const [owner] = owners;
+  if (!owner || owners.length > 1) {
+    throw new Error(
+      `Promoted gold target ${subject} must belong to exactly one work item; found ${owners.length}: ${owners.map(({ id }) => id).join(", ")}`
+    );
+  }
+  return owner;
+};
 
 export const pairedSuite = (split: Exclude<ScenarioSplit, "holdout">) =>
   pairedWorld(split, makeScenarioCorpus(split));
@@ -28,24 +42,23 @@ export const pairedWorld = (split: ScenarioSplit, scenarios: Corpus) => {
   );
   const dev = split === "dev";
   const promoted = dev
-    ? devGold.promoted.flatMap(({ from, to, rel, reason }) => {
+    ? devGold.promoted.map(({ from, to, rel, reason }) => {
         const event = [...regression.events, ...scenarios.events].find(
           ({ input }) => input.subject === from
         );
-        const item = [...regression.workItems, ...scenarios.workItems].find(
-          ({ subjects }) => subjects.includes(to)
-        );
-        return event && item
-          ? [
-              {
-                from: event.input.idempotencyKey,
-                to,
-                rel,
-                evidence: reason,
-                workItem: item.id,
-              },
-            ]
-          : [];
+        if (!event) {
+          throw new Error(`Promoted gold source ${from} is not a dev event`);
+        }
+        return {
+          from: event.input.idempotencyKey,
+          to,
+          rel,
+          evidence: reason,
+          workItem: soleWorkItem(
+            [...regression.workItems, ...scenarios.workItems],
+            to
+          ).id,
+        };
       })
     : [];
   const world = worldOf({
