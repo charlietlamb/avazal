@@ -145,14 +145,24 @@ ci_policy() {
 }
 
 ensure_ci_policy() {
-  local document="$1" current
-  current="$(aws_ iam get-user-policy --user-name "$CI_USER" --policy-name "deploy-${APP}" \
-    --query PolicyDocument --output json 2>/dev/null || echo '{}')"
-  if [ "$(jq -cS . <<<"$current")" = "$(jq -cS . <<<"$document")" ]; then
-    note "policy $CI_USER/deploy-${APP}"
-    return
+  local account="$1" document="$2" arn current version
+  arn="arn:aws:iam::${account}:policy/deploy-${APP}"
+  if ! version="$(aws_ iam get-policy --policy-arn "$arn" --query Policy.DefaultVersionId --output text 2>/dev/null)"; then
+    change iam create-policy --policy-name "deploy-${APP}" --policy-document "$document" >/dev/null
+  else
+    current="$(aws_ iam get-policy-version --policy-arn "$arn" --version-id "$version" \
+      --query PolicyVersion.Document --output json)"
+    if [ "$(jq -cS . <<<"$current")" = "$(jq -cS . <<<"$document")" ]; then
+      note "policy deploy-${APP}"
+    else
+      aws_ iam list-policy-versions --policy-arn "$arn" \
+        --query 'Versions[?!IsDefaultVersion].VersionId' --output text | tr '\t' '\n' \
+        | sed -n 's/^v\([0-9][0-9]*\)$/\1/p' | sort -rn | awk 'NR > 3 { print "v" $1 }' \
+        | while read -r old; do change iam delete-policy-version --policy-arn "$arn" --version-id "$old"; done
+      change iam create-policy-version --policy-arn "$arn" --policy-document "$document" --set-as-default >/dev/null
+    fi
   fi
-  change iam put-user-policy --user-name "$CI_USER" --policy-name "deploy-${APP}" --policy-document "$document"
+  change iam attach-user-policy --user-name "$CI_USER" --policy-arn "$arn"
 }
 
 ensure_service() {
@@ -223,7 +233,7 @@ main() {
   ensure_database
   ensure_secret BETTER_AUTH_SECRET server_auth_secret
   ensure_secret LEDGER_CURSOR_KEY random_secret
-  ensure_ci_policy "$(ci_policy "$account")"
+  ensure_ci_policy "$account" "$(ci_policy "$account")"
   ensure_service "$account" "$queue_url" "$data_key"
 
   echo "queue: $queue_url" >&2
