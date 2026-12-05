@@ -70,6 +70,14 @@ function isShown(element: Element) {
   });
 }
 
+function onTop(element: Element, box: Box) {
+  const hit = document.elementFromPoint(
+    (box.left + box.right) / 2,
+    (box.top + box.bottom) / 2
+  );
+  return hit !== null && (element.contains(hit) || hit.contains(element));
+}
+
 function overflowIssues() {
   const root = document.scrollingElement ?? document.documentElement;
   return root.scrollWidth > innerWidth + 1
@@ -87,7 +95,7 @@ function controlIssues(selector: string) {
         clipOf(element.parentElement)
       ),
     }))
-    .filter(({ box }) => area(box) > 0);
+    .filter(({ element, box }) => area(box) > 0 && onTop(element, box));
   return controls.flatMap((a, index) =>
     controls
       .slice(index + 1)
@@ -109,7 +117,7 @@ function textBoxes(node: Text, parent: Element) {
   const clip = clipOf(parent);
   return [...range.getClientRects()]
     .map((rect) => intersect(rect, clip))
-    .filter((box) => area(box) > 0);
+    .filter((box) => area(box) > 0 && onTop(parent, box));
 }
 
 function isTruncated(element: HTMLElement) {
@@ -198,7 +206,8 @@ function clippedBy(element: Element) {
       rect.right > clip.right + 1 ||
       rect.top < clip.top - 1 ||
       rect.bottom > clip.bottom + 1;
-    if (clips(node) && outside) {
+    const fits = rect.width <= clip.width + 1 && rect.height <= clip.height + 1;
+    if (clips(node) && fits && outside) {
       return true;
     }
   }
@@ -231,6 +240,7 @@ const AUDIT_SCRIPT = [
   clips,
   clipOf,
   isShown,
+  onTop,
   overflowIssues,
   controlIssues,
   textBoxes,

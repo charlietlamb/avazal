@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { Source } from "@/ledger/api/contract/source";
 import { SourceTile } from "@/ledger/components/source-icon/source-tile";
 import { StatusLabel } from "@/ledger/components/status/status-label";
+import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { SourceConnectionActions } from "@/ledger/features/sources/source-connection-actions";
 import { clockTime } from "@/ledger/lib/format-time";
 
@@ -15,6 +16,7 @@ export function SourceRow({ source }: { readonly source: Source }) {
       <Link
         className="min-w-0 flex-1 truncate font-medium text-ink text-label/4.5 outline-none before:absolute before:inset-0 lg:w-45 lg:flex-none"
         params={{ sourceId: source.id }}
+        title={source.name}
         to="/sources/$sourceId"
       >
         {source.name}
@@ -24,14 +26,14 @@ export function SourceRow({ source }: { readonly source: Source }) {
           </span>
         ) : null}
       </Link>
-      <div
+      <TruncatedText
         className={cn(
-          "hidden min-w-0 grow basis-0 truncate text-label/4.5 lg:block",
+          "hidden grow basis-0 pr-2 text-label/4.5 lg:block",
           source.lastEvent ? "text-ink-muted" : "text-ink-faint"
         )}
       >
         {source.lastEvent?.title ?? "No events yet"}
-      </div>
+      </TruncatedText>
       <div className="hidden w-18 shrink-0 font-mono text-ink-faint text-xs/4 lg:block">
         {source.lastEvent ? clockTime(source.lastEvent.at) : null}
       </div>
