@@ -105,7 +105,7 @@ export interface Output {
   readonly slot: string;
 }
 
-export const recordOutputs = (
+export const recordOutputs = async (
   db: LedgerDb,
   orgId: string,
   deliveryId: string,
@@ -121,10 +121,6 @@ export const recordOutputs = (
         await tx.execute(sql`
           insert into ledger.delivery_events (org_id, delivery_id, slot, logical_id)
           select ${orgId}, ${deliveryId}, s, l from unnest(${slots}, ${logical}) as o(s, l)
-          on conflict do nothing`);
-        await tx.execute(sql`
-          insert into ledger.version_backing (org_id, event_id, delivery_id)
-          select distinct ${orgId}, e, ${deliveryId} from unnest(${events}) as o(e)
           on conflict do nothing`);
         await tx.execute(sql`
           insert into ledger.match_queue (org_id, event_id, due_at)

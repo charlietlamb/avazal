@@ -6,6 +6,7 @@ import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import { SourceQuotaReached } from "../intake-errors";
 import { IntakeLimits } from "../intake-limits";
+import { currentEventIds } from "../versions/current-event-ids";
 import {
   claimDeliveries,
   deferDelivery,
@@ -173,6 +174,12 @@ export const IntakeStoreLive = Layer.effect(
           "slots",
           orgId
         )(storeCall(() => readSlots(db, orgId, deliveryId))),
+
+      currents: (orgId, logicalIds) =>
+        forOrg(
+          "currents",
+          orgId
+        )(storeCall(() => currentEventIds(db, orgId, logicalIds))),
 
       remap: (orgId, sourceId, mapping) =>
         forOrg(

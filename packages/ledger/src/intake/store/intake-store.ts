@@ -46,6 +46,10 @@ export class IntakeStore extends Context.Tag("@avazal/ledger/IntakeStore")<
       orgId: string,
       deliveryId: string
     ) => Effect.Effect<ReadonlyMap<string, string>, StoreUnavailable>;
+    readonly currents: (
+      orgId: string,
+      logicalIds: readonly string[]
+    ) => Effect.Effect<ReadonlyMap<string, string>, StoreUnavailable>;
     readonly remap: (
       orgId: string,
       sourceId: string,
