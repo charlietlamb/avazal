@@ -6,20 +6,30 @@ import { matchCatalog } from "@/ledger/features/sources/match-catalog";
 import { SourceOption } from "@/ledger/features/sources/source-option";
 import { useConnectSource } from "@/ledger/features/sources/use-connect-source";
 import { useGitHubSetup } from "@/ledger/features/sources/use-github-setup";
+import { useLinearSetup } from "@/ledger/features/sources/use-linear-setup";
+import { LINEAR_CONNECT_PATH } from "@/ledger/queries/linear-queries";
 import { sourceCatalogOptions } from "@/ledger/queries/source-queries";
 
 export function AddSourceForm() {
   const { data } = useSuspenseQuery(sourceCatalogOptions());
   const { block } = useGitHubSetup();
-  const catalog = data.items.filter(
-    (source) => source.kind !== "github" || block === undefined
-  );
+  const linear = useLinearSetup();
+  const catalog = [
+    ...data.items.filter(
+      (source) => source.kind !== "github" || block === undefined
+    ),
+    ...(linear.available
+      ? [{ id: "cat_linear", kind: "linear" as const, name: "Linear" }]
+      : []),
+  ];
   const { connect, installFailed } = useConnectSource();
   const form = useForm({
     defaultValues: { query: "", kind: undefined as SourceKind | undefined },
     onSubmit: ({ value }) => {
       const { selected } = matchCatalog(catalog, value.query, value.kind);
-      if (selected) {
+      if (selected?.kind === "linear") {
+        window.location.assign(LINEAR_CONNECT_PATH);
+      } else if (selected) {
         connect({ kind: selected.kind, name: selected.name });
       }
     },
