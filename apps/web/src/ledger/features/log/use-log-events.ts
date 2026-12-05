@@ -13,16 +13,14 @@ import {
   useLogSearch,
 } from "@/ledger/features/log/use-log-search";
 import { logEventsOptions, logTailOptions } from "@/ledger/queries/log-queries";
-import type { LogPages } from "@/ledger/queries/merge-log-tail";
+import { type LogPages, logEvents } from "@/ledger/queries/merge-log-tail";
 import { sourcesOptions } from "@/ledger/queries/source-queries";
 
 export type LogLiveState = "live" | "paused" | "offline";
 
-const selectItems = (data: LogPages) =>
-  groupEvents(data.pages.flatMap((page) => page.items));
+const selectItems = (data: LogPages) => groupEvents(logEvents(data));
 
-const selectChainItems = (data: LogPages) =>
-  groupByChain(data.pages.flatMap((page) => page.items));
+const selectChainItems = (data: LogPages) => groupByChain(logEvents(data));
 
 const selectAsOfSeq = (data: LogPages) => data.pages[0]?.asOfSeq;
 

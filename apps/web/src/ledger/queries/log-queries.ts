@@ -44,6 +44,8 @@ export const logEventsOptions = (filters: LogFilters) =>
     },
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
+    staleTime: Number.POSITIVE_INFINITY,
+    meta: { inlineErrors: true },
   });
 
 export const logTailOptions = (
