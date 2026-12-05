@@ -3,8 +3,10 @@ import { Cipher } from "@avazal/crypto/sealing/cipher";
 import { sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import { OrganizationId } from "../../schema/ids";
+import { SourceKind } from "../../sources/source-kind";
 import { microsOf } from "../../store/event-columns";
 import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
+import { textArray } from "../../store/pg-array";
 import { select, selectOne, storeCall } from "../../store/store-call";
 import {
   type NewSource,
@@ -50,6 +52,8 @@ export const openSecrets = (
 const RECEIVED = sql`exists(select 1 from ledger.deliveries d
   where d.org_id = ledger.sources.org_id and d.source_id = ledger.sources.id)`;
 
+export const publicSource = sql`kind = any(${textArray(SourceKind.literals)})`;
+
 const SOURCE_COLUMNS = sql`ledger.sources.id, kind, name, enabled, mapping, created_by,
   ${microsOf(sql`created_at`)} as created_micros, ${RECEIVED} as received`;
 
@@ -81,7 +85,7 @@ export const readSource = (db: LedgerDb, orgId: string, sourceId: string) =>
   selectOne(
     db,
     SourceRow,
-    sql`select ${SOURCE_COLUMNS}, generation, secrets from ledger.sources where org_id = ${orgId} and id = ${sourceId}`
+    sql`select ${SOURCE_COLUMNS}, generation, secrets from ledger.sources where org_id = ${orgId} and id = ${sourceId} and ${publicSource}`
   ).pipe(
     Effect.flatMap(
       Option.match({
@@ -95,7 +99,7 @@ export const listSources = (db: LedgerDb, orgId: string) =>
   select(
     db,
     SourceRow,
-    sql`select ${SOURCE_COLUMNS}, generation, secrets from ledger.sources where org_id = ${orgId} order by created_at, id`
+    sql`select ${SOURCE_COLUMNS}, generation, secrets from ledger.sources where org_id = ${orgId} and ${publicSource} order by created_at, id`
   ).pipe(
     Effect.flatMap((found) =>
       Effect.all(found.map((row) => recordOf(orgId, row)))

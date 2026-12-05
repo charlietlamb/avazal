@@ -13,7 +13,7 @@ import {
   sourcesApi,
   TEST_ORIGIN,
 } from "../support/test-sources-api";
-import { rows } from "../support/test-store";
+import { execute, rows, seedSource } from "../support/test-store";
 
 const RUN = Date.now().toString(36);
 const SECRET_SHAPE = /^whsec_/;
@@ -92,6 +92,58 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
       expect(elsewhere.body).toMatchObject({ _tag: "SourceNotFound" });
       const unknown = yield* api("sources.get", org, { id: "src_nope" });
       expect(unknown.status).toBe(404);
+    })
+  );
+
+  test.effect("the ledger's own source never reaches list or get", () =>
+    Effect.gen(function* () {
+      const api = yield* sourcesApi;
+      const org = { org: `org_api_internal_${RUN}` };
+      const created = yield* api("sources.create", org, {
+        name: "Deploys",
+        kind: "webhook",
+      });
+      yield* seedSource(org.org, "src_ledger", "ledger");
+      const listed = yield* api("sources.list", org);
+      const fetched = yield* api("sources.get", org, { id: "src_ledger" });
+      const deliveries = yield* api("deliveries.list", org, {
+        sourceId: "src_ledger",
+      });
+      expect(listed.status).toBe(200);
+      expect(
+        (listed.body.items as { id: string }[]).map(({ id }) => id)
+      ).toEqual([String(created.body.id)]);
+      expect(fetched.status).toBe(404);
+      expect(deliveries.status).toBe(404);
+    })
+  );
+
+  test.effect("deliveries sharing a received time page without gaps", () =>
+    Effect.gen(function* () {
+      const api = yield* sourcesApi;
+      const org = { org: `org_api_ties_${RUN}` };
+      const created = yield* api("sources.create", org, {
+        name: "Feed",
+        kind: "webhook",
+      });
+      const sourceId = String(created.body.id);
+      yield* execute(
+        sql`insert into ledger.deliveries (org_id, id, source_id, key_scope, received_at)
+          select ${org.org}, 'dlv_' || n, ${sourceId}, 'scope', timestamptz '2026-01-01 00:00:00+00'
+          from generate_series(1, 5) as n`
+      );
+      const seen: string[] = [];
+      let cursor: unknown;
+      do {
+        const page = yield* api("deliveries.list", org, {
+          sourceId,
+          limit: 2,
+          ...(cursor ? { cursor } : {}),
+        });
+        seen.push(...(page.body.items as { id: string }[]).map(({ id }) => id));
+        cursor = page.body.nextCursor;
+      } while (cursor);
+      expect(seen).toEqual(["dlv_5", "dlv_4", "dlv_3", "dlv_2", "dlv_1"]);
     })
   );
 
