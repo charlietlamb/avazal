@@ -93,7 +93,17 @@ case "$*" in
 esac
 PSQL
 
-printf '#!/usr/bin/env bash\necho "$1 ${MIGRATIONS_FOLDER:-}" >>"$BUN_CALLS"\n' >"$tmp/bun"
+cat >"$tmp/bun" <<'BUN'
+#!/usr/bin/env bash
+case "$1" in
+  -e) echo "migrate $MIGRATIONS_FOLDER" >>"$BUN_CALLS" ;;
+  run)
+    [ -e "$STATE.history" ] && echo "reproject after update" >>"$BUN_CALLS" || echo "$* as $DATABASE_URL" >>"$BUN_CALLS"
+    [ "${REPROJECT_FAILS:-}" != 1 ]
+    ;;
+  *) echo "$1" >>"$BUN_CALLS" ;;
+esac
+BUN
 printf '#!/usr/bin/env bash\n' >"$tmp/sleep"
 chmod +x "$tmp/aws" "$tmp/curl" "$tmp/git" "$tmp/psql" "$tmp/bun" "$tmp/sleep"
 
@@ -115,7 +125,9 @@ with_migration() {
 }
 
 assert_migrated_and_restored() {
-  grep -Fqx -- "-e $LEDGER_MIGRATIONS" "$BUN_CALLS" || fail_test "$1: the migrator did not run the classified directory"
+  [ "$(grep -v '^install$' "$BUN_CALLS")" = "migrate $LEDGER_MIGRATIONS
+run --cwd packages/ledger db:reproject as postgres://migrator@db.example.invalid/ledger" ] \
+    || fail_test "$1: the migrator did not run the classified directory, then re-project as the migrator before the update"
   [ "$(jq -cS . "$STATE")" = "$(jq -cS . "$ORIGINAL")" ] || fail_test "$1: the previous configuration was not restored"
   [[ $output == *'rolled back to old'* ]] || fail_test "$1: the rollback was not verified healthy"
 }
@@ -185,4 +197,8 @@ deploy old
 [[ $(head -n 1 "$STATE.history") == *'bun new.js'* ]] || fail_test 'The same-image redeploy did not change the configuration'
 assert_migrated_and_restored 'A same-image redeploy'
 
-echo 'non-additive ledger migrations are refused before any change; a failed deploy, new image or not, restores the previous configuration'
+REPROJECT_FAILS=1 deploy
+[[ $output == *'ledger migrations failed'* ]] || fail_test 'A failed re-projection did not stop the deploy'
+[ ! -e "$STATE.history" ] || fail_test 'A failed re-projection still updated the service'
+
+echo 'non-additive ledger migrations are refused before any change; links are re-projected after migrating and before the update; a failed deploy, new image or not, restores the previous configuration'

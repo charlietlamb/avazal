@@ -4,24 +4,21 @@ import {
   HttpServerRequest,
 } from "@effect/platform";
 import { Effect, Layer, Schema } from "effect";
-import { CallerAuth, Unauthorized } from "../../src/api/caller";
+import {
+  CallerAuth,
+  CallerShape,
+  type Credential,
+  Unauthorized,
+} from "../../src/api/caller";
 import { DeliveriesLive } from "../../src/api/sources/deliveries-handlers";
 import { PublicOrigin } from "../../src/api/sources/public-origin";
 import { SourcesApi } from "../../src/api/sources/sources-api";
 import { SourcesLive } from "../../src/api/sources/sources-handlers";
 import { IntakeStore } from "../../src/intake/store/intake-store";
-import { OrganizationId } from "../../src/schema/ids";
-import { LedgerScope } from "../../src/schema/oauth-scopes";
+import type { LedgerScope } from "../../src/schema/oauth-scopes";
 import { SourceAdapters } from "../../src/sources/source-adapters";
 
-const CallerHeader = Schema.parseJson(
-  Schema.Struct({
-    credential: Schema.Literal("key", "run"),
-    orgId: OrganizationId,
-    principal: Schema.String,
-    scopes: Schema.Array(LedgerScope),
-  })
-);
+const CallerHeader = Schema.parseJson(CallerShape);
 
 const HEADER = "x-test-caller";
 
@@ -37,7 +34,7 @@ const CallerAuthTest = Layer.succeed(
 export const TEST_ORIGIN = "https://ledger.test";
 
 export interface TestCaller {
-  readonly credential?: "key" | "run";
+  readonly credential?: Credential;
   readonly org: string;
   readonly principal?: string;
   readonly scopes?: readonly LedgerScope[];
@@ -76,6 +73,8 @@ export const sourcesApi = Effect.gen(function* () {
                     credential: caller.credential ?? "key",
                     orgId: caller.org,
                     principal: caller.principal ?? "key_test",
+                    person: "per_test",
+                    role: "admin",
                     scopes: caller.scopes ?? ["ledger:write"],
                   }),
                 }),

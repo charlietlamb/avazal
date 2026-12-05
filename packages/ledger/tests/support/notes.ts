@@ -1,5 +1,8 @@
 export interface NoteOptions {
   readonly actor?: string;
+  readonly deliveryId?: string;
+  readonly expects?: string | null;
+  readonly leaseToken?: string;
   readonly logicalId?: string;
   readonly occurredAt?: string;
   readonly refs?: ReadonlyArray<{ to: string; rel: string }>;
@@ -12,6 +15,15 @@ export interface NoteOptions {
 
 export const note = (n: number | string, options: NoteOptions = {}) => ({
   ...(options.logicalId ? { logicalId: options.logicalId } : {}),
+  ...(options.deliveryId
+    ? {
+        delivery: {
+          id: options.deliveryId,
+          token: options.leaseToken ?? "lease",
+        },
+      }
+    : {}),
+  ...(options.expects === undefined ? {} : { expects: options.expects }),
   ...(options.target ? { target: options.target } : {}),
   refTier: "asserted" as const,
   basis: "writer",
@@ -35,7 +47,7 @@ export const live = (sourceId: string, items: ReturnType<typeof note>[]) => ({
 export const replay = (sourceId: string, items: ReturnType<typeof note>[]) => ({
   sourceId,
   mode: "replay" as const,
-  items,
+  items: items.map((item) => ({ ...item, expects: item.expects ?? null })),
 });
 
 export const minutesAgo = (minutes: number) =>

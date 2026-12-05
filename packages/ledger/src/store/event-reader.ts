@@ -25,14 +25,7 @@ const eventOf = (row: EventRow, body: EventBody, format: Format) =>
     timeSource: row.time_source,
     actor: row.actor,
     person: row.person,
-    refs: row.refs.map((ref) => ({
-      from: row.id,
-      to: ref.to,
-      rel: ref.rel,
-      tier: ref.tier,
-      basis: ref.basis,
-      confidence: ref.confidence,
-    })),
+    refs: row.refs,
     ...(format === "detailed"
       ? { text: body.text, url: body.url, data: body.data }
       : {}),

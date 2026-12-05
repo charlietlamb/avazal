@@ -1,5 +1,6 @@
 import { Clock, Effect, Schema } from "effect";
-import type { WriteItem } from "../schema/events-write";
+import { isBatchControl } from "../intake/versions/batch-control";
+import type { RejectReason, WriteItem } from "../schema/events-write";
 import { LedgerEvent } from "../schema/ledger-event";
 import type { Outcome, Stored } from "./append-outcomes";
 import { type Appended, appendEvents } from "./append-repository";
@@ -10,6 +11,16 @@ import { searchKeys } from "./search-keys";
 import { storeCall } from "./store-call";
 
 const decodeEvent = Schema.decodeUnknown(LedgerEvent);
+
+const refusalOf = (
+  item: AppendItem,
+  receivedAt: Date
+): RejectReason | undefined => {
+  if (isBatchControl(item.event.type)) {
+    return "reserved";
+  }
+  return isFuture(item, receivedAt) ? "future" : undefined;
+};
 
 const storedEvent = (
   orgId: string,
@@ -33,9 +44,9 @@ const storedEvent = (
     timeSource: stored.timeSource,
     actor: item.event.actor,
     refs: prepared.refs
-      .filter((ref) => !unseen.has(ref.to))
+      .filter((ref) => !unseen.has(ref.target))
       .map((ref) => ({
-        from: prepared.id,
+        from: ref.from,
         to: ref.to,
         rel: ref.rel,
         tier: item.refTier,
@@ -72,10 +83,11 @@ export const makeAppend =
     Effect.gen(function* () {
       const receivedAt = new Date(yield* Clock.currentTimeMillis);
       const keys = yield* searchKeys(orgId);
-      const prepared = yield* Effect.forEach(request.items, (item) =>
-        isFuture(item, receivedAt)
-          ? Effect.succeed(undefined)
-          : prepareEvent(orgId, request.sourceId, item, receivedAt, keys)
+      const refusals = request.items.map((item) => refusalOf(item, receivedAt));
+      const prepared = yield* Effect.forEach(request.items, (item, index) =>
+        refusals[index] === undefined
+          ? prepareEvent(orgId, request.sourceId, item, receivedAt, keys)
+          : Effect.succeed(undefined)
       );
       const timely = prepared.filter((event) => event !== undefined);
       const appended = yield* storeCall(() =>
@@ -86,7 +98,10 @@ export const makeAppend =
         const event = prepared[index];
         const outcome = event && outcomes.next().value;
         return event === undefined || outcome === undefined
-          ? Effect.succeed<WriteItem>({ _tag: "rejected", reason: "future" })
+          ? Effect.succeed<WriteItem>({
+              _tag: "rejected",
+              reason: refusals[index] ?? "future",
+            })
           : writeItemOf(
               orgId,
               request.sourceId,

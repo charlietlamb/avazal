@@ -1,6 +1,7 @@
-import { type RelationClass, relationClass } from "../schema/relation";
+import type { RelationClass } from "../schema/relation";
 import { isHumanTier, type LogTier } from "../schema/tier";
 import type { LogRow } from "./log-row";
+import { relationClass } from "./model/seed-model";
 import { decisionOf, latest, machineRows, stands } from "./precedence";
 
 export interface ViewEdge {
@@ -17,7 +18,7 @@ export interface ViewEdge {
 
 const numeric = new Intl.Collator("en", { numeric: true });
 
-const byVersion = (left: string, right: string) =>
+export const byVersion = (left: string, right: string) =>
   numeric.compare(left, right) || Number(left > right) - Number(left < right);
 
 const newestVersion = (rows: readonly LogRow[]) =>

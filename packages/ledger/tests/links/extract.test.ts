@@ -1,0 +1,272 @@
+import { describe, expect, test } from "bun:test";
+import { Effect } from "effect";
+import { assertionOf } from "../../src/links/extract/assertion";
+import { extract } from "../../src/links/extract/engine";
+import { seedModel } from "../../src/links/model/seed-model";
+import { eventId, linkEvent, seenAt } from "../support/link-events";
+
+const PR = "github:acme/app/pull/7";
+const TICKET = "linear:ENG-12";
+
+const pr = (n: number, state = "open") =>
+  linkEvent(n, {
+    subject: PR,
+    title: "Retry webhook deliveries",
+    data: {
+      repo: "acme/app",
+      headRef: "retry-webhooks",
+      mergeCommitSha: "abc1234",
+      state,
+    },
+  });
+
+const commit = (n: number, data: Record<string, string>, title = "wip") =>
+  linkEvent(n, {
+    subject: `github:acme/app/commit/c${n}`,
+    title,
+    data: { repo: "acme/app", ...data },
+  });
+
+const message = (n: number, text: string, threadTs?: string) =>
+  linkEvent(n, {
+    subject: `slack:C1/${n}.0`,
+    title: text.slice(0, 40),
+    text,
+    data: {
+      channel: "C1",
+      ts: `${n}.0`,
+      ...(threadTs ? { threadTs } : {}),
+    },
+  });
+
+const seen = seenAt({ [PR]: 1, [TICKET]: 1, "linear:ENG-13": 1 });
+const pairs = (rows: readonly { rel: string; to: string }[]) =>
+  rows.map((row) => `${row.rel}>${row.to}`);
+
+describe("extract", () => {
+  test("a merge commit joins its PR on a unique owner-set key and is trusted", () => {
+    const merged = commit(5, { sha: "abc1234" });
+    const result = extract(seedModel, merged, seen, [pr(1, "merged")]);
+    expect(result.links.map((link) => [link.from, link.rel, link.to])).toEqual([
+      [eventId(5), "child_of", PR],
+    ]);
+    expect(result.links[0]?.evidence.map((item) => item.provenance)).toEqual([
+      {
+        producer: "github",
+        field: "data.sha",
+        author: "owner",
+        signed: true,
+        owns: true,
+      },
+      {
+        producer: "github",
+        field: "data.mergeCommitSha",
+        author: "owner",
+        signed: true,
+        owns: true,
+      },
+    ]);
+  });
+
+  test("a branch-name join is a repo-scoped candidate only while the PR is open", () => {
+    const onBranch = commit(5, { branch: "retry-webhooks" });
+    const open = extract(seedModel, onBranch, seen, [pr(1)]);
+    expect(open.links).toEqual([]);
+    expect(open.candidates.map((row) => [row.rule.method, row.to])).toEqual([
+      ["branch", PR],
+    ]);
+    expect(
+      extract(seedModel, onBranch, seen, [pr(1, "merged")]).candidates
+    ).toEqual([]);
+    const otherRepo = commit(5, { branch: "retry-webhooks", repo: "acme/web" });
+    expect(extract(seedModel, otherRepo, seen, [pr(1)]).candidates).toEqual([]);
+  });
+
+  test("a sha claimed by two owners is a conflict, not a link", () => {
+    const twin = linkEvent(2, {
+      subject: "github:acme/app/pull/8",
+      data: { repo: "acme/app", mergeCommitSha: "abc1234" },
+    });
+    const result = extract(seedModel, commit(5, { sha: "abc1234" }), seen, [
+      pr(1),
+      twin,
+    ]);
+    expect(result.links).toEqual([]);
+    expect(result.conflicts).toEqual([`merge-sha:${eventId(5)}`]);
+  });
+
+  test("bare numbers resolve in the event's repo, only to subjects seen by then", () => {
+    const early = commit(5, {}, "follow-up for #7");
+    expect(pairs(extract(seedModel, early, seen, []).links)).toEqual([
+      `mentions>${PR}`,
+    ]);
+    const unseen = commit(5, {}, "see #9");
+    expect(extract(seedModel, unseen, seen, []).links).toEqual([]);
+    const future = seenAt({ [PR]: 50 });
+    expect(extract(seedModel, early, future, []).links).toEqual([]);
+  });
+
+  test("a multi-key message mentions every key and names many", () => {
+    const result = extract(
+      seedModel,
+      message(5, "Fixes ENG-12 and ENG-13"),
+      seen,
+      []
+    );
+    expect(result.names).toBe("many");
+    expect(pairs(result.links).toSorted()).toEqual([
+      "mentions>linear:ENG-12",
+      "mentions>linear:ENG-13",
+    ]);
+    expect(result.links[0]?.evidence[0]).toMatchObject({
+      path: "title",
+      pattern: "key",
+      cue: "closing",
+      span: { start: 6, end: 12 },
+    });
+  });
+
+  test("an against cue records only a context mention", () => {
+    const result = extract(
+      seedModel,
+      message(5, "unrelated to ENG-12"),
+      seen,
+      []
+    );
+    expect(result.links.map((link) => [link.rule.method, link.rel])).toEqual([
+      ["against", "mentions"],
+    ]);
+  });
+
+  test("an off-topic reply in a linked thread joins the thread and nothing else", () => {
+    const root = message(
+      3,
+      `Shipping ${PR.replace("github:", "https://github.com/")}`
+    );
+    const reply = message(6, "The kettle in the break room is back", "3.0");
+    const result = extract(seedModel, reply, seen, [pr(1), root]);
+    expect(result.links.map((link) => [link.from, link.rel, link.to])).toEqual([
+      [eventId(6), "replies_to", root.subject],
+    ]);
+    expect(result.candidates.filter((row) => row.to === PR)).toEqual([]);
+    expect(result.names).toBe("none");
+    expect(result.ownerLinked).toBe(false);
+  });
+
+  test("a URL or owner/repo#N keeps its own repo, from Slack and from another repo", () => {
+    const url = message(5, "see https://github.com/acme/app/pull/7 please");
+    expect(pairs(extract(seedModel, url, seen, []).links)).toEqual([
+      `mentions>${PR}`,
+    ]);
+    const slackRef = message(5, "landed in acme/app#7");
+    expect(pairs(extract(seedModel, slackRef, seen, []).links)).toEqual([
+      `mentions>${PR}`,
+    ]);
+    const elsewhere = linkEvent(5, {
+      subject: "github:acme/web/commit/c5",
+      title: "pairs with acme/app#7",
+      data: { repo: "acme/web" },
+    });
+    expect(pairs(extract(seedModel, elsewhere, seen, []).links)).toEqual([
+      `mentions>${PR}`,
+    ]);
+  });
+
+  test("an exact reference resolves unseen only when it names one subject", () => {
+    const none = seenAt({});
+    expect(
+      extract(seedModel, message(5, "acme/app#7"), none, []).links
+    ).toEqual([]);
+    expect(
+      pairs(
+        extract(
+          seedModel,
+          message(5, "https://github.com/acme/app/issues/9"),
+          none,
+          []
+        ).links
+      )
+    ).toEqual(["mentions>github:acme/app/issues/9"]);
+  });
+
+  test("a join claimed by an unsigned producer or outside its namespace is only a candidate", () => {
+    const forged = { ...pr(1, "merged"), producer: "agent" };
+    const result = extract(seedModel, commit(5, { sha: "abc1234" }), seen, [
+      forged,
+    ]);
+    expect(result.links).toEqual([]);
+    expect(result.candidates.map((row) => [row.rule.method, row.to])).toEqual([
+      ["merged-as", PR],
+    ]);
+  });
+
+  test("a reopened PR takes branch candidates again", () => {
+    const onBranch = commit(10, { branch: "retry-webhooks" });
+    const history = [pr(1), pr(3, "merged")];
+    expect(extract(seedModel, onBranch, seen, history).candidates).toEqual([]);
+    expect(
+      extract(seedModel, onBranch, seen, [...history, pr(5)]).candidates.map(
+        (row) => row.to
+      )
+    ).toEqual([PR]);
+  });
+
+  test("a thread root arriving after its reply joins it, as in the other order", () => {
+    const root = message(3, "Deploy plan");
+    const reply = message(6, "looks good", "3.0");
+    const link = [eventId(6), "replies_to", root.subject];
+    const triple = (row: { from: string; rel: string; to: string }) => [
+      row.from,
+      row.rel,
+      row.to,
+    ];
+    expect(extract(seedModel, reply, seen, [root]).links.map(triple)).toEqual([
+      link,
+    ]);
+    expect(extract(seedModel, root, seen, [reply]).links.map(triple)).toEqual([
+      link,
+    ]);
+  });
+
+  test("a repeated reference keeps the cued occurrence", () => {
+    const result = extract(
+      seedModel,
+      message(5, "ENG-12 broken. Fixes ENG-12"),
+      seen,
+      []
+    );
+    expect(result.links[0]?.evidence[0]?.cue).toBe("closing");
+  });
+
+  test("every found link stores as a valid link assertion", async () => {
+    const found = [
+      extract(seedModel, commit(5, { sha: "abc1234" }), seen, [pr(1)]),
+      extract(seedModel, message(5, "Fixes ENG-12 and ENG-13"), seen, []),
+      extract(seedModel, message(6, "ok", "3.0"), seen, [message(3, "root")]),
+    ].flatMap((result) => result.links);
+    expect(found).toHaveLength(4);
+    const stored = await Effect.runPromise(
+      Effect.forEach(found, (link) => assertionOf(link, "1.0.0"))
+    );
+    expect(
+      stored.map((row) =>
+        row.evidence.map(({ eventId: id, field, span }) =>
+          [id, field, span?.start, span?.end].join(" ").trim()
+        )
+      )
+    ).toEqual([
+      [eventId(5), eventId(1)],
+      [`${eventId(5)} title 6 12`, `${eventId(5)} text 6 12`],
+      [`${eventId(5)} title 17 23`, `${eventId(5)} text 17 23`],
+      [eventId(6), eventId(3)],
+    ]);
+  });
+
+  test("owner-authored fields are never scanned for references", () => {
+    const own = linkEvent(5, {
+      subject: "github:acme/app/pull/9",
+      data: { repo: "acme/app", headRef: "ENG-12-fix" },
+    });
+    expect(extract(seedModel, own, seen, []).links).toEqual([]);
+  });
+});
