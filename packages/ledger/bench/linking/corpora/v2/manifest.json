@@ -11,7 +11,7 @@
   },
   "guides": {
     "BLIND.md": "0984b0501fe5c7c02941387d40c4bf24e75730ba50f435bc3844bfcfe849ede1",
-    "BLIND-v2.md": "1be83aee4066dde017cd291126941370764bdacc51a58c81bdaf35bdec47d25c"
+    "BLIND-v2.md": "2a7cea08c197f19860f24b81219d4fd82b9a68d6aa7a6a7b1c6231cd874d22e1"
   },
   "dev": {
     "rule": {
@@ -83,23 +83,23 @@
       },
       "chat-id": {
         "focals": 77,
-        "gold": 30,
-        "disputed": 47,
+        "gold": 14,
+        "disputed": 63,
         "trails": 64,
-        "goldTrails": 26,
-        "humanGoldTrails": 26,
-        "released": 30,
-        "releasedGold": "1183ae7645edc554d1fd31cc03ec9564e07a6c0a731efa1652bdb41d5b82d91a"
+        "goldTrails": 14,
+        "humanGoldTrails": 14,
+        "released": 14,
+        "releasedGold": "75b9d562c9344dcf8c375ce7942f924ae47cfa7f14e3cda7ea8870dc0371ccd4"
       },
       "chat-free": {
         "focals": 315,
-        "gold": 107,
-        "disputed": 208,
+        "gold": 41,
+        "disputed": 274,
         "trails": 145,
-        "goldTrails": 57,
-        "humanGoldTrails": 57,
+        "goldTrails": 41,
+        "humanGoldTrails": 41,
         "released": 40,
-        "releasedGold": "e8e582e3ae0befe575255fc17a94b4aa4a63544786331da884896c7cbf871dad"
+        "releasedGold": "68bf05fba68c58d5b0ff1a78fc833d60985dc0fd85571d1219992cfed1da2ff6"
       }
     }
   },
