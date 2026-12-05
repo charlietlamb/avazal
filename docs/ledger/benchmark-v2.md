@@ -7,10 +7,11 @@ Benchmark v2 replaces the small synthetic L1 set as the yardstick for the 95% pe
 | Version | Split | Focals | Events in world | Gold links | Paid spend |
 |---|---|---|---|---|---|
 | v2.0-dev | dev | 319 | 2,639 | 1,744 | $0 |
+| v2.1-dev | dev | 315 | 2,639 | 1,693 | $0 |
 
-Test and confirm are built but held in this thread (`corpora/v2/held/`, git-ignored). Their labels never leave it.
+v2.1-dev adds the blind second labels and drops the 48 disputed chat and ticket labels from the gate. Test and confirm are built but held in this thread (`corpora/v2/held/`, git-ignored). Their labels never leave it.
 
-### v2.0-dev focals per stratum
+### v2.1-dev focals per stratum
 
 | Stratum | Focals | With gold | No-link | Ask | Label source |
 |---|---|---|---|---|---|
@@ -19,9 +20,9 @@ Test and confirm are built but held in this thread (`corpora/v2/held/`, git-igno
 | pr-free | 40 | 40 | 0 | 0 | structural, plus generator `implements` |
 | comment-review | 40 | 40 | 0 | 0 | structural |
 | deploy | 40 | 40 | 0 | 0 | structural |
-| ticket | 39 | 13 | 26 | 0 | generator |
-| chat-id | 40 | 40 | 0 | 0 | generator |
-| chat-free | 40 | 17 | 18 | 5 | generator |
+| ticket | 35 | 9 | 26 | 0 | generator + blind Sonnet agreement |
+| chat-id | 40 | 40 | 0 | 0 | generator + blind Sonnet agreement |
+| chat-free | 40 | 17 | 18 | 5 | generator + blind Sonnet agreement |
 
 No-link rates are the natural rates of the source, not targets: most commits are pushed before their PR opens, so they carry no as-of link (the PR carries it, see below), and most tickets are new work.
 
@@ -57,8 +58,17 @@ bun bench/linking/corpora/v2/report.ts <arena result json>    # D1, legacy and e
 
 Every label records `source`, `confidence`, `status` (`gold` or `disputed`) and a note (`corpora/v2/label.ts`). Only `gold` labels reach the scorer.
 
-- **Blind second label.** Planned for v2.1-dev: Claude Sonnet 5.5 labels every chat and ticket event blind, from the as-of view only, and GPT-6.2 Sol (a second model family) labels a 20% sample. Agreement upgrades a label to `generator+llm`. Disagreement marks it `disputed` and writes it to `labels/adjudication.json` for Charlie's morning review. Adjudicated labels become `source: adjudicated`, confidence 1.
-- **Known limits.** Chat and ticket gold in v2.0-dev comes from the generator alone, so expect a few percent of label error there until the blind pass lands. Synthetic chat is written by one model family, so linkers from the same family may find it easier.
+- **Blind second labels.** `blind.ts` exports each chat and ticket focal with the surrounding Slack messages, tickets and PR opened and merged events, all real PRs included, and no generator labels. The labellers follow [BLIND.md](../../packages/ledger/bench/linking/corpora/v2/BLIND.md) and may use only events before the focal. Claude Sonnet 5.5 labelled all 431. GPT-6.2 Sol, the second model family, labelled a hash-picked 20% sample (84) in a separate thread. Both files are in `corpora/v2/labels/`. Labels are compared on verdict and target set.
+- **Agreement (v2.1-dev).**
+
+  | Pair | Agree | Rate |
+  |---|---|---|
+  | generator vs Sonnet | 385 / 431 | 89.3% |
+  | generator vs Sol | 80 / 84 | 95.2% |
+  | Sonnet vs Sol | 78 / 84 | 92.9% |
+
+  A label that every blind labeller agrees with becomes `generator+llm` (confidence 0.95, or 0.8 for `ask`). Any disagreement marks it `disputed`. The 48 disputed labels are in `labels/queue.json` with the event text, the proposal and each labeller's answer, for Charlie's morning review. A decision goes in `labels/adjudication.json` as `{ focal, verdict, links, by }`, after which the label becomes `adjudicated` with confidence 1 and rejoins the gate. Most disputes are the generator linking a vague message that the blind labeller found ambiguous or unlinked. The generator knew which trail it wrote about, but a teammate also sees unrelated PRs merging at the same time.
+- **Known limits.** Excluding disputes leaves the hardest chat out of the gate until it is adjudicated, so chat-free D1 is optimistic until then. The chat is written by one model family (Claude), so Claude-based linkers may find it easier. The Sol sample checks label quality, not style. Relations inside a link verdict are not cross-checked yet.
 
 ## Splits
 
@@ -76,4 +86,18 @@ Every label records `source`, `confidence`, `status` (`gold` or `disputed`) and 
 
 ## Baseline
 
-The arena `baseline` with the fake judge (`--dry`, no spend) scores 27.6% D1 overall on v2.0-dev (88/319, Wilson 23.0–32.7%). It makes no decisions at all for PR comments, deploys or PR→commit, so those strata score 0%: the gold is there, but the baseline approach does not emit structural edges. The live-judge baseline is next.
+The arena `baseline` with the fake judge (`--dry`, no spend), on v2.1-dev:
+
+| Stratum | n | D1 | Wilson 95% |
+|---|---|---|---|
+| commit | 40 | 80.0% | 65.2–89.5 |
+| pr-id | 40 | 2.5% | 0.4–12.9 |
+| pr-free | 40 | 0% | 0–8.8 |
+| comment-review | 40 | 0% | 0–8.8 |
+| deploy | 40 | 0% | 0–8.8 |
+| ticket | 35 | 74.3% | 57.9–85.8 |
+| chat-id | 40 | 35.0% | 22.1–50.5 |
+| chat-free | 40 | 40.0% | 26.4–55.4 |
+| **all** | 315 | 28.3% | 23.6–33.5 |
+
+The baseline makes no decisions at all for PR comments, deploys or PR→commit, so those strata score 0%. The gold is there; the baseline approach just does not emit structural edges. The live-judge baseline is next.
