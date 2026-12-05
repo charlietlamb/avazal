@@ -5,8 +5,8 @@ import { JobQueueLive } from "@avazal/jobs";
 import { SqsClientLive } from "@avazal/jobs/sqs-client";
 import { BunRuntime } from "@effect/platform-bun";
 import { Effect, Layer } from "effect";
-import { KeyLifecycle } from "@/keys/key-lifecycle";
-import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
+import { KeyLifecycle } from "../../src/keys/key-lifecycle";
+import { KeyLifecycleLive } from "../../src/keys/repositories/key-lifecycle-live";
 
 const scope = process.argv[2];
 

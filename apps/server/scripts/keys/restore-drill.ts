@@ -4,7 +4,7 @@ import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { BunRuntime } from "@effect/platform-bun";
 import { Clock, Console, Effect, Layer } from "effect";
-import { SealedTablesRegistry } from "@/keys/repositories/sealed-registry";
+import { SealedTablesRegistry } from "../../src/keys/repositories/sealed-registry";
 
 const DrillLive = WorkspaceCryptoLive.pipe(
   Layer.provideMerge(DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)))

@@ -54,8 +54,8 @@ import {
 import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Option, Redacted } from "effect";
-import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
-import { OrganizationDeletionLive } from "@/keys/repositories/organization-deletion-live";
+import { KeyLifecycleLive } from "../../src/keys/repositories/key-lifecycle-live";
+import { OrganizationDeletionLive } from "../../src/keys/repositories/organization-deletion-live";
 import { AssistantCallsNoop } from "../../src/assistant/run-assistant-call";
 import { DemoContactProjectionLive } from "../../src/dev/demo-contacts";
 import { DevSandbox, type DevSandboxShape } from "../../src/dev/dev-sandbox";

@@ -392,6 +392,7 @@
         "@avazal/config": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
+        "@avazal/db-client": "workspace:*",
         "@avazal/email": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@avazal/slack": "workspace:*",
@@ -406,7 +407,6 @@
         "zod": "catalog:",
       },
       "devDependencies": {
-        "@avazal/db-client": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@types/node": "catalog:",
         "@types/pngjs": "6.0.5",
