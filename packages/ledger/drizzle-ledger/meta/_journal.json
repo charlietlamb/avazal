@@ -127,6 +127,13 @@
       "when": 1796500971523,
       "tag": "0017_github_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796502077053,
+      "tag": "0018_linear_teams",
+      "breakpoints": true
     }
   ]
 }
