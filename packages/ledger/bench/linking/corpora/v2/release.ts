@@ -3,7 +3,7 @@ import type { Label } from "./label";
 import { STRATA } from "./spec";
 
 export const RELEASE = {
-  version: "v2.0-dev",
+  version: "v2.1-dev",
   perStratum: 40,
   clusterCap: 5,
 } as const;
