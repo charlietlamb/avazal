@@ -44,6 +44,10 @@ const UNUSED_SCOPES = ["team.billing:read", "team.preferences:read"] as const;
 
 const UNUSED_BOT_SCOPES = ["emoji:read"] as const;
 
+const LEDGER_BOT_SCOPES = ["channels:join"] as const;
+const LEDGER_BOT_EVENTS = ["message.channels"] as const;
+const LEDGER_CALLBACK_PATH = "/api/ledger/slack/callback";
+
 const manifestOf = async (name: string) =>
   Schema.decodeUnknownSync(Manifest)(
     Bun.YAML.parse(
@@ -69,27 +73,25 @@ test("each manifest grants exactly the scopes we request", () => {
   }
 });
 
-test("each manifest lists every OAuth callback, including Slack sign-in", () => {
+test("each manifest lists every OAuth callback, including Slack sign-in and the Ledger", () => {
   for (const manifest of manifests) {
     expect(
       manifest.oauth_config.redirect_urls.map((url) => new URL(url).pathname)
     ).toEqual(
-      [
-        SLACK_PROVIDER_ID,
-        SLACK_CONNECT_PROVIDER_ID,
-        SLACK_SIGNIN_PROVIDER_ID,
-      ].map((id) => `/api/auth/oauth2/callback/${id}`)
+      [SLACK_PROVIDER_ID, SLACK_CONNECT_PROVIDER_ID, SLACK_SIGNIN_PROVIDER_ID]
+        .map((id) => `/api/auth/oauth2/callback/${id}`)
+        .concat(LEDGER_CALLBACK_PATH)
     );
   }
 });
 
-test("each manifest grants exactly the bot scopes and events the code uses", () => {
+test("each manifest grants exactly the bot scopes and events Workspace and the Ledger use", () => {
   for (const manifest of manifests) {
     expect(manifest.oauth_config.scopes.bot.toSorted()).toEqual(
-      [...BOT_SCOPES].toSorted()
+      [...BOT_SCOPES, ...LEDGER_BOT_SCOPES].toSorted()
     );
     expect(manifest.settings.event_subscriptions.bot_events.toSorted()).toEqual(
-      [...BOT_EVENTS].toSorted()
+      [...BOT_EVENTS, ...LEDGER_BOT_EVENTS].toSorted()
     );
   }
 });

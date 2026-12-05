@@ -1,7 +1,7 @@
 import { DeviceExpiryLive } from "@avazal/agents/services/device-runs";
 import { RunWatcherLive } from "@avazal/agents/services/run-watcher";
 import { Auth } from "@avazal/auth";
-import { optionalRedacted } from "@avazal/config";
+import { optionalRedacted, optionalString } from "@avazal/config";
 import {
   githubAppConfig,
   githubWebhookSecret,
@@ -34,6 +34,7 @@ import { makeDiscovery } from "./routes/auth/discovery";
 import { onlyFromLoopback } from "./routes/dev/loopback-guard";
 import { withGithubLedger } from "./routes/github-ledger";
 import { makeDeepHealth } from "./routes/health/deep";
+import { withSlackLedger } from "./routes/slack-ledger";
 import { DocumentWorkerLive } from "./worker/document-worker";
 import { WorkerLive } from "./worker/worker-live";
 
@@ -89,14 +90,23 @@ const makeHostedFetch = Effect.gen(function* () {
   const workspace = yield* makeFetch;
   const ledger = yield* LedgerHttp;
   const github = yield* ledgerGithubOAuthConfig;
-  const enabled =
+  const ledgerStored = Option.isSome(
+    yield* optionalRedacted("LEDGER_DATABASE_URL")
+  );
+  const githubEnabled =
     Option.isSome(github) &&
-    Option.isSome(yield* optionalRedacted("LEDGER_DATABASE_URL")) &&
+    ledgerStored &&
     Option.isSome(yield* githubAppConfig) &&
     Option.isSome(yield* githubWebhookSecret);
-  const handleWorkspace = enabled
+  const slackEnabled =
+    ledgerStored &&
+    Option.isSome(yield* optionalString("LEDGER_SLACK_CLIENT_ID"));
+  const withGithub = githubEnabled
     ? withGithubLedger(workspace, ledger.handle, github.value.siteOrigin)
     : workspace;
+  const handleWorkspace = slackEnabled
+    ? withSlackLedger(withGithub, ledger.handle)
+    : withGithub;
   const fetch: Fetch = (request) =>
     new URL(request.url).hostname === ledger.hostname
       ? ledger.handle(request)

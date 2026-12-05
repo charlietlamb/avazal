@@ -19,11 +19,8 @@ import {
   type DueCheck,
   deselectTarget,
   dueChecks,
-  homeUsers,
   listTargets,
-  setMembersMayChoose,
   type TargetRow,
-  touchHomeUser,
 } from "./targets-repository";
 
 type Failure = StoreUnavailable;
@@ -44,11 +41,6 @@ export class SlackTargetsStore extends Context.Tag(
       sourceId: string,
       channelId: string
     ) => Effect.Effect<number | undefined, Failure>;
-    readonly setMembersMayChoose: (
-      orgId: string,
-      sourceId: string,
-      value: boolean
-    ) => Effect.Effect<void, Failure>;
     readonly list: (
       orgId: string,
       sourceId: string
@@ -57,15 +49,6 @@ export class SlackTargetsStore extends Context.Tag(
       age: Duration.Duration,
       limit: number
     ) => Effect.Effect<readonly DueCheck[], Failure>;
-    readonly touchHome: (
-      orgId: string,
-      sourceId: string,
-      slackUserId: string
-    ) => Effect.Effect<void, Failure>;
-    readonly homeUsers: (
-      orgId: string,
-      sourceId: string
-    ) => Effect.Effect<readonly string[], Failure>;
     readonly startBackfill: (
       orgId: string,
       sourceId: string,
@@ -116,12 +99,6 @@ export const SlackTargetsStoreLive = Layer.effect(
           Effect.withSpan("SlackTargetsStore.deselect")
         ),
 
-      setMembersMayChoose: (orgId, sourceId, value) =>
-        setMembersMayChoose(db, orgId, sourceId, value).pipe(
-          Effect.asVoid,
-          Effect.withSpan("SlackTargetsStore.setMembersMayChoose")
-        ),
-
       list: (orgId, sourceId) =>
         listTargets(db, orgId, sourceId).pipe(
           Effect.withSpan("SlackTargetsStore.list")
@@ -131,17 +108,6 @@ export const SlackTargetsStoreLive = Layer.effect(
         Effect.flatMap(now, (at) =>
           dueChecks(db, new Date(at.getTime() - Duration.toMillis(age)), limit)
         ).pipe(Effect.withSpan("SlackTargetsStore.dueChecks")),
-
-      touchHome: (orgId, sourceId, slackUserId) =>
-        Effect.flatMap(now, (at) =>
-          touchHomeUser(db, orgId, sourceId, slackUserId, at)
-        ).pipe(Effect.asVoid, Effect.withSpan("SlackTargetsStore.touchHome")),
-
-      homeUsers: (orgId, sourceId) =>
-        homeUsers(db, orgId, sourceId).pipe(
-          Effect.map((rows) => rows.map((row) => row.slack_user_id)),
-          Effect.withSpan("SlackTargetsStore.homeUsers")
-        ),
 
       startBackfill: (orgId, sourceId, channelId, generation, depthDays) =>
         Effect.gen(function* () {

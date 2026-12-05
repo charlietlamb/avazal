@@ -14,6 +14,7 @@ const fields = {
     "conflict",
     "owner"
   ),
+  slack: Schema.Literal("cancelled", "failed", "conflict"),
 };
 
 export const validateSourcesSearch = searchParams(fields);

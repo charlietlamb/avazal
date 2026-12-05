@@ -67,6 +67,7 @@ const answer = (fake: FakeSlack, call: Call): Reply => {
               "channels:read,channels:history,channels:join,chat:write,users:read,users:read.email",
             bot_user_id: grant.botUserId,
             app_id: grant.appId,
+            authed_user: { id: "UADMIN" },
             team: grant.teamId === undefined ? null : { id: grant.teamId },
             enterprise:
               grant.enterpriseId === undefined

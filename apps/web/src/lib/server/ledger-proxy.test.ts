@@ -4,7 +4,7 @@ import {
   ledgerProxyHandlers,
   proxyToLedger,
   proxyToLedgerApi,
-  proxyToLedgerGitHub,
+  proxyToLedgerSetup,
 } from "./ledger-proxy";
 
 const LEDGER = "http://127.0.0.1:3200";
@@ -314,10 +314,11 @@ describe("ledgerApiProxyHandlers", () => {
   });
 });
 
-describe("GitHub setup navigation", () => {
+describe("setup navigation", () => {
   for (const path of [
     "/api/ledger/github/setup?state=ledger_fixture",
     "/api/ledger/auth/oauth2/callback/github-ledger?state=fixture&code=fixture",
+    "/api/ledger/slack/callback?state=fixture&code=fixture",
   ]) {
     test(`forwards ${path} without following the redirect or dropping cookies`, async () => {
       const upstream = new Response(null, {
@@ -331,7 +332,7 @@ describe("GitHub setup navigation", () => {
       upstream.headers.append("set-cookie", "github_result=ok; Path=/; Secure");
 
       const { response, call } = await proxied(
-        proxyToLedgerGitHub,
+        proxyToLedgerSetup,
         new Request(`${SITE}${path}`, {
           headers: {
             cookie: SESSION,

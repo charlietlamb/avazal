@@ -118,6 +118,21 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
     })
   );
 
+  test.effect("a Slack source is only made by installing the app", () =>
+    Effect.gen(function* () {
+      const api = yield* sourcesApi;
+      const org = { org: `org_api_slack_${RUN}` };
+      const created = yield* api("sources.create", org, {
+        name: "Slack",
+        kind: "slack",
+        secret: "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      });
+      const listed = yield* api("sources.list", org);
+      expect(created.status).toBe(400);
+      expect(listed.body.items).toEqual([]);
+    })
+  );
+
   test.effect("deliveries sharing a received time page without gaps", () =>
     Effect.gen(function* () {
       const api = yield* sourcesApi;

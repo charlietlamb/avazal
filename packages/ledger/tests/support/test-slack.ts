@@ -151,7 +151,12 @@ export const installWorkspace = (
     fake.grants.set(code, grant);
     const url = yield* oauth.start(orgId, "usr_admin");
     const state = new URL(url).searchParams.get("state") ?? "";
-    const installed = yield* oauth.callback({ code, state });
+    const installed = yield* oauth.callback({
+      code,
+      state,
+      orgId,
+      userId: "usr_admin",
+    });
     return {
       orgId,
       sourceId: installed.sourceId,

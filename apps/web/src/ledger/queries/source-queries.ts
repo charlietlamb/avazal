@@ -26,6 +26,7 @@ export const sourcesOptions = () =>
 const CONNECTABLE: ReadonlySet<CatalogEntry["kind"]> = new Set([
   "webhook",
   "github",
+  "slack",
 ]);
 
 export const sourceCatalogOptions = () =>

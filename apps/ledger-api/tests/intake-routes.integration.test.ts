@@ -299,7 +299,7 @@ it.live(Harness, 120_000)("intake routes", (it) => {
   );
 
   it.effect(
-    "slack events, interactions, install and oauth callback are mounted on the router",
+    "slack events, install start and oauth callback are mounted on the router",
     () =>
       Effect.gen(function* () {
         const send = yield* client;
@@ -340,13 +340,15 @@ it.live(Harness, 120_000)("intake routes", (it) => {
           "payload=%7B%7D",
           "v0=00"
         );
-        expect(interaction.status).toBe(401);
-        const install = yield* send("/slack/install", { method: "POST" });
+        expect(interaction.status).toBe(404);
+        const install = yield* send("/v1/slack/start", { method: "POST" });
         expect(install.status).toBe(401);
-        const callback = yield* send("/slack/oauth/callback?code=c&state=nope");
-        expect([callback.status, callback.body._tag]).toEqual([
-          400,
-          "StateRejected",
+        const callback = yield* send(
+          "/api/ledger/slack/callback?code=c&state=nope"
+        );
+        expect([callback.status, callback.headers.get("location")]).toEqual([
+          302,
+          "https://www.avazal.com/sources?slack=failed",
         ]);
         const anonymous = yield* send(
           "/v1/sources.slack.channels.list",

@@ -3,6 +3,7 @@ import { it } from "@avazal/testing/effect-test";
 import { Headers } from "@effect/platform";
 import { sql } from "drizzle-orm";
 import { Effect, Either } from "effect";
+import { personOf } from "../../src/schema/person-of";
 import { SlackDoor } from "../../src/sources/slack/door/slack-door";
 import { SlackOAuth } from "../../src/sources/slack/install/slack-oauth";
 import { nowMillis } from "../support/test-intake";
@@ -53,6 +54,17 @@ it.live(slackLayer)("slack install and door", (test) => {
         ).toBe(false);
         expect(install?.workspace_key).toBe(workspace.teamId);
         expect(install?.scopes).toHaveLength(6);
+        expect(
+          yield* rows<{ actor: string; person_id: string; tier: string }>(
+            sql`select actor, person_id, tier from ledger.identity_log where org_id = ${org}`
+          )
+        ).toEqual([
+          {
+            actor: `slack:user:${workspace.teamId}:UADMIN`,
+            person_id: personOf("usr_admin"),
+            tier: "verified",
+          },
+        ]);
         expect(yield* eventRows(org)).toEqual([]);
         expect(yield* deliveryRows(org)).toEqual([]);
       })
@@ -65,8 +77,22 @@ it.live(slackLayer)("slack install and door", (test) => {
         const oauth = yield* SlackOAuth;
         const org = `org_slack_claim_${RUN}`;
         const workspace = yield* installWorkspace(org);
+        const stranger = yield* oauth.start(org, "usr_admin");
+        const hijacked = yield* Effect.either(
+          oauth.callback({
+            code: "x",
+            state: new URL(stranger).searchParams.get("state") ?? "",
+            orgId: org,
+            userId: "usr_other",
+          })
+        );
         const forged = yield* Effect.either(
-          oauth.callback({ code: "x", state: "forged" })
+          oauth.callback({
+            code: "x",
+            state: "forged",
+            orgId: org,
+            userId: "usr_admin",
+          })
         );
         const url = yield* oauth.start(`${org}_other`, "usr_admin");
         const state = new URL(url).searchParams.get("state") ?? "";
@@ -77,13 +103,24 @@ it.live(slackLayer)("slack install and door", (test) => {
           teamId: workspace.teamId,
           token: "xoxb-other",
         });
-        const claimed = yield* Effect.either(oauth.callback({ code, state }));
-        const reused = yield* Effect.either(oauth.callback({ code, state }));
+        const grant = {
+          code,
+          state,
+          orgId: `${org}_other`,
+          userId: "usr_admin",
+        };
+        const claimed = yield* Effect.either(oauth.callback(grant));
+        const reused = yield* Effect.either(oauth.callback(grant));
         expect(
-          [forged, claimed, reused].map((result) =>
+          [hijacked, forged, claimed, reused].map((result) =>
             Either.isLeft(result) ? result.left._tag : "installed"
           )
-        ).toEqual(["StateRejected", "WorkspaceClaimed", "StateRejected"]);
+        ).toEqual([
+          "StateRejected",
+          "StateRejected",
+          "WorkspaceClaimed",
+          "StateRejected",
+        ]);
       })
   );
 

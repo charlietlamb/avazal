@@ -1,7 +1,7 @@
 import { accountsConfigLayer } from "@avazal/accounts/accounts-config";
 import { Config, ConfigProvider, Context, Effect, Layer } from "effect";
 
-const SITE_ORIGIN = "https://www.avazal.com";
+export const SITE_ORIGIN = "https://www.avazal.com";
 const API_ORIGIN = "https://ledger.avazal.com";
 
 export const AUTH_PATH = "/api/ledger/auth";

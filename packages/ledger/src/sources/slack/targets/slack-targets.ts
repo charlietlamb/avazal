@@ -20,7 +20,6 @@ import {
   conversationsList,
 } from "../api/slack-methods";
 import { type BackfillEstimate, estimateBackfill } from "../backfill/estimate";
-import { HomePublisher } from "../home/home-publisher";
 import { SlackLifecycle } from "../lifecycle/slack-lifecycle";
 import { SlackInstalls } from "../store/slack-installs";
 import { SlackTargetsStore } from "../store/slack-targets-store";
@@ -80,12 +79,6 @@ export class SlackTargets extends Context.Tag("@avazal/ledger/SlackTargets")<
       actor: Actor,
       channel: string
     ) => Effect.Effect<void, Failure>;
-    readonly setMembersMayChoose: (
-      orgId: string,
-      sourceId: string,
-      actor: Actor,
-      value: boolean
-    ) => Effect.Effect<void, Failure>;
   }
 >() {}
 
@@ -98,7 +91,6 @@ export const SlackTargetsLive = Layer.effect(
     const store = yield* SlackTargetsStore;
     const events = yield* EventStore;
     const lifecycle = yield* SlackLifecycle;
-    const home = yield* HomePublisher;
     const withApi = Effect.provideService(SlackApi, api);
 
     const connection = (orgId: string, sourceId: string) =>
@@ -303,7 +295,6 @@ export const SlackTargetsLive = Layer.effect(
               backfillDays
             );
           }
-          yield* home.publishAll(orgId, sourceId);
         }).pipe(
           Effect.annotateLogs({ sourceId }),
           Effect.withSpan("SlackTargets.choose")
@@ -323,23 +314,10 @@ export const SlackTargetsLive = Layer.effect(
             generation,
             name: channel,
           });
-          yield* home.publishAll(orgId, sourceId);
         }).pipe(
           Effect.annotateLogs({ sourceId }),
           Effect.withSpan("SlackTargets.deselect")
         ),
-
-      setMembersMayChoose: (orgId, sourceId, actor, value) =>
-        Effect.gen(function* () {
-          const { install } = yield* connection(orgId, sourceId);
-          if (actor.role !== "admin") {
-            return yield* new ChooseForbidden({
-              hint: "Only admins change who can choose channels",
-            });
-          }
-          yield* store.setMembersMayChoose(orgId, sourceId, value);
-          yield* home.publishAll(orgId, install.source_id);
-        }).pipe(Effect.withSpan("SlackTargets.setMembersMayChoose")),
     });
   })
 );

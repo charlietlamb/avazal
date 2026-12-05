@@ -3,18 +3,9 @@ import type { Credential } from "@avazal/ledger/api/caller";
 import { SignatureRejected } from "@avazal/ledger/intake/intake-errors";
 import { KeyRequired } from "@avazal/ledger/schema/api-errors";
 import { StoreUnavailable } from "@avazal/ledger/schema/errors";
-import { OrganizationId } from "@avazal/ledger/schema/ids";
+import { OrganizationId, SourceId } from "@avazal/ledger/schema/ids";
 import { personOf } from "@avazal/ledger/schema/person-of";
 import type { Role } from "@avazal/ledger/schema/settings";
-import {
-  appManifest,
-  BOT_EVENTS,
-  BOT_SCOPES,
-  CALLBACK_PATH,
-  EVENTS_PATH,
-  INSTALL_PATH,
-  INTERACTIONS_PATH,
-} from "@avazal/ledger/sources/slack/app-manifest";
 import {
   SlackDoor,
   type SlackReply,
@@ -22,16 +13,23 @@ import {
 import {
   SlackOAuth,
   StateRejected,
+  WorkspaceClaimed,
 } from "@avazal/ledger/sources/slack/install/slack-oauth";
+import { SlackApp } from "@avazal/ledger/sources/slack/slack-app";
+import { EVENTS_PATH } from "@avazal/ledger/sources/slack/slack-scopes";
 import {
   ChooseForbidden,
   SlackActors,
 } from "@avazal/ledger/sources/slack/targets/choice";
 import { SlackTargets } from "@avazal/ledger/sources/slack/targets/slack-targets";
 import { HttpApp } from "@effect/platform";
-import { Effect, Layer, Option } from "effect";
+import { Effect, Layer, Option, Redacted } from "effect";
 import { Callers } from "../src/auth/callers";
-import { slackRoutes } from "../src/routes/slack";
+import {
+  SLACK_CALLBACK_PATH,
+  SLACK_START_PATH,
+  slackRoutes,
+} from "../src/routes/slack";
 import {
   CHANNELS_LIST_PATH,
   CHANNELS_SET_PATH,
@@ -42,6 +40,7 @@ const CALLERS: Record<
   { readonly role: Role; readonly credential: Credential }
 > = {
   avl_at_good: { role: "admin", credential: "oauth" },
+  avl_session: { role: "admin", credential: "session" },
   avl_at_member: { role: "member", credential: "key" },
   avl_run: { role: "admin", credential: "run" },
 };
@@ -54,12 +53,7 @@ const accepted = Effect.succeed({ _tag: "ack", outcome: "accepted" } as const);
 
 const door = (
   events: Effect.Effect<SlackReply, SignatureRejected | StoreUnavailable>
-) =>
-  Layer.succeed(SlackDoor, {
-    events: () => events,
-    interactions: () =>
-      Effect.succeed({ _tag: "ack", outcome: "handled" } as const),
-  });
+) => Layer.succeed(SlackDoor, { events: () => events });
 
 const handlerOf = (doorLayer: ReturnType<typeof door>) => {
   const layer = Layer.mergeAll(
@@ -69,7 +63,24 @@ const handlerOf = (doorLayer: ReturnType<typeof door>) => {
         Effect.succeed(
           `https://slack.test/authorize?org=${org}&admin=${admin}`
         ),
-      callback: () => Effect.fail(new StateRejected({ hint: "again" })),
+      callback: ({ state }) => {
+        if (state === "good") {
+          return Effect.succeed({
+            orgId: "org_1",
+            sourceId: SourceId.make("src_1"),
+            reinstall: false,
+          });
+        }
+        return state === "claimed"
+          ? Effect.fail(new WorkspaceClaimed({ hint: "taken" }))
+          : Effect.fail(new StateRejected({ hint: "again" }));
+      },
+    }),
+    Layer.succeed(SlackApp, {
+      clientId: "client",
+      clientSecret: Redacted.make("secret"),
+      redirectUri: `https://www.avazal.test${SLACK_CALLBACK_PATH}`,
+      signingSecrets: [],
     }),
     Layer.succeed(Callers, {
       resolve: (headers) =>
@@ -112,7 +123,6 @@ const handlerOf = (doorLayer: ReturnType<typeof door>) => {
           ? Effect.void
           : Effect.fail(new ChooseForbidden({ hint: "admins only" })),
       deselect: () => Effect.void,
-      setMembersMayChoose: () => Effect.void,
     })
   );
   return HttpApp.toWebHandlerLayer(slackRoutes, layer).handler;
@@ -156,64 +166,54 @@ test("the Slack doors answer the challenge, 202, 401 and 503", async () => {
       )
     )[0]
   ).toBe(503);
-  expect(
-    (
-      await call(handlerOf(door(accepted)), INTERACTIONS_PATH, {
-        body: "payload=%7B%7D",
-      })
-    )[0]
-  ).toBe(200);
 });
 
-test("the install start needs an admin ledger:write token and the callback refuses a forged state", async () => {
+test("the install start needs a signed-in admin session", async () => {
   const handler = handlerOf(door(accepted));
-  expect((await call(handler, INSTALL_PATH))[0]).toBe(401);
-  expect(
-    await call(handler, INSTALL_PATH, {
-      headers: { authorization: "Bearer avl_at_good" },
-    })
-  ).toEqual([
+  const as = (token: string) => ({
+    headers: { authorization: `Bearer ${token}` },
+  });
+  expect((await call(handler, SLACK_START_PATH))[0]).toBe(401);
+  expect(await call(handler, SLACK_START_PATH, as("avl_session"))).toEqual([
     200,
     { url: "https://slack.test/authorize?org=org_1&admin=usr_1" },
   ]);
-  expect(
-    await call(handler, INSTALL_PATH, {
-      headers: { authorization: "Bearer avl_at_member" },
-    })
-  ).toEqual([403, { error: "forbidden", hint: "Needs an org admin" }]);
-  const run = await call(handler, INSTALL_PATH, {
-    headers: { authorization: "Bearer avl_run" },
-  });
+  expect(await call(handler, SLACK_START_PATH, as("avl_at_good"))).toEqual([
+    403,
+    { error: "session_admin_required" },
+  ]);
+  expect(await call(handler, SLACK_START_PATH, as("avl_at_member"))).toEqual([
+    403,
+    { error: "forbidden", hint: "Needs an org admin" },
+  ]);
+  const run = await call(handler, SLACK_START_PATH, as("avl_run"));
   expect([run[0], run[1]._tag]).toEqual([403, "CredentialRefused"]);
-  const callback = await handler(
-    new Request(`http://ledger.test${CALLBACK_PATH}?code=c&state=forged`)
-  );
-  expect(callback.status).toBe(400);
 });
 
-test("the manifest sets exactly the six bot scopes and the bot events, with URLs on the API origin", () => {
-  const origin = "https://abc123.eu-west-2.awsapprunner.com";
-  const manifest = appManifest(new URL(origin), "Avazal Ledger (staging)");
-  expect(manifest.display_information.name).toBe("Avazal Ledger (staging)");
-  expect(manifest.oauth_config.scopes.bot).toEqual([...BOT_SCOPES]);
-  expect(manifest.settings.event_subscriptions.bot_events).toEqual([
-    ...BOT_EVENTS,
+test("the callback returns to Sources with the install result", async () => {
+  const handler = handlerOf(door(accepted));
+  const land = async (query: string, token = "avl_session") => {
+    const response = await handler(
+      new Request(`http://ledger.test${SLACK_CALLBACK_PATH}?${query}`, {
+        headers: { authorization: `Bearer ${token}` },
+      })
+    );
+    return [response.status, response.headers.get("location")] as const;
+  };
+  const sources = (result: string) =>
+    [302, `https://www.avazal.test/sources?slack=${result}`] as const;
+  expect(await land("code=c&state=good")).toEqual([
+    302,
+    "https://www.avazal.test/sources/src_1",
   ]);
-  expect(manifest.features.app_home).toMatchObject({
-    home_tab_enabled: true,
-    messages_tab_enabled: false,
-  });
-  expect(manifest.settings.interactivity).toEqual({
-    is_enabled: true,
-    request_url: `${origin}${INTERACTIONS_PATH}`,
-  });
-  expect(manifest.settings.event_subscriptions.request_url).toBe(
-    `${origin}${EVENTS_PATH}`
+  expect(await land("code=c&state=claimed")).toEqual(sources("conflict"));
+  expect(await land("code=c&state=forged")).toEqual(sources("failed"));
+  expect(await land("code=c&state=good", "avl_at_good")).toEqual(
+    sources("failed")
   );
-  expect(manifest.oauth_config.redirect_urls).toEqual([
-    `${origin}${CALLBACK_PATH}`,
-  ]);
-  expect(manifest.settings.token_rotation_enabled).toBe(false);
+  expect(await land("error=access_denied&state=good")).toEqual(
+    sources("cancelled")
+  );
 });
 
 test("the channel routes need ledger:write and refuse a member when only admins may choose", async () => {
