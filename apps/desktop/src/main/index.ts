@@ -146,11 +146,11 @@ const reloadHome = () =>
     window?.webContents.once("did-finish-load", () => done());
   });
 
-const completeSignIn = (signingIn: Promise<void>) =>
+const completeSignIn = (signingIn: Promise<string>) =>
   signingIn
-    .then(() => {
+    .then((returnTo) => {
       wakeFeeds?.();
-      navigate(WORKSPACE_PATHS.home);
+      navigate(returnTo);
     })
     .catch((error: unknown) => {
       const reason = error instanceof Error ? error.message : String(error);
@@ -372,10 +372,10 @@ const start = async () => {
       sendSlackTyping: slack.typing,
       requestSlackImport: () => slack.requestStatus(),
       cancelRead,
-      signIn: async (flow) =>
+      signIn: async (request) =>
         demo
-          ? completeSignIn(demo.signIn())
-          : (await desktopAuth).requestSignIn(flow),
+          ? completeSignIn(demo.signIn().then(() => WORKSPACE_PATHS.home))
+          : (await desktopAuth).requestSignIn(request),
       link: async (link) => (await desktopAuth).requestLink(link),
       setMenu,
       setBadge: (count) => app.dock?.setBadge(count > 0 ? String(count) : ""),
