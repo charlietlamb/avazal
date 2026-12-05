@@ -9,6 +9,7 @@ import {
   healthyDecisions,
   MEASURES,
   type RunRow,
+  runFiles,
   scoreEvent,
   unscoredRows,
 } from "./event-score";
@@ -19,34 +20,32 @@ if (process.env.LEDGER_OPEN_CONFIRM) {
 }
 
 const dir = process.argv[2];
-if (!dir) {
+const repeatCount = Number(process.argv[3]);
+if (!(dir && Number.isInteger(repeatCount) && repeatCount > 0)) {
   throw new Error(
-    "usage: bun bench/linking/arena/event-report.ts <stored-runs-dir>"
+    "usage: bun bench/linking/arena/event-report.ts <stored-runs-dir> <repeats>"
   );
 }
 
-const RUN = /^[\w-]+\.(.+)-L1-dev-live-r(\d+)-/u;
 const ROUTE = { idBearing: "structure-full-exact", idFree: "listwise" };
 const { world, focals } = await arenaTier("L1", "dev");
 const focalIds = focals.map(({ id }) => id);
 
-type Rows = ReturnType<typeof healthyDecisions>;
-const runs = new Map<string, Map<number, Rows>>();
-for (const file of readdirSync(dir)) {
-  const match = RUN.exec(file);
-  if (!(match?.[1] && match[2])) {
-    continue;
-  }
-  const { rows } = JSON.parse(readFileSync(join(dir, file), "utf8")) as {
-    rows: RunRow[];
-  };
-  const byRepeat = runs.get(match[1]) ?? new Map<number, Rows>();
-  byRepeat.set(Number(match[2]), healthyDecisions(rows, focalIds));
-  runs.set(match[1], byRepeat);
-}
-const repeats = [
-  ...new Set([...runs.values()].flatMap((byRepeat) => [...byRepeat.keys()])),
-].sort();
+const rowsOf = (file: string) =>
+  (JSON.parse(readFileSync(join(dir, file), "utf8")) as { rows: RunRow[] })
+    .rows;
+const runs = new Map(
+  [...runFiles(readdirSync(dir), repeatCount)].map(([name, byRepeat]) => [
+    name,
+    new Map(
+      [...byRepeat].map(([repeat, file]) => [
+        repeat,
+        healthyDecisions(rowsOf(file), focalIds),
+      ])
+    ),
+  ])
+);
+const repeats = Array.from({ length: repeatCount }, (_, index) => index + 1);
 
 const gold = goldOfWorld(world.inputs, world.truth.links);
 const goldOf = (focal: LinkInput) => gold.of(focal.subject);

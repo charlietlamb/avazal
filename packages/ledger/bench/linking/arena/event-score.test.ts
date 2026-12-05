@@ -4,6 +4,7 @@ import {
   goldAsOf,
   goldOfWorld,
   healthyDecisions,
+  runFiles,
   scoreEvent,
   unscoredRows,
 } from "./event-score";
@@ -226,6 +227,38 @@ test("a repeat with no run file and a run with dropped rows are both reported", 
     "absent r1: no run file",
     "absent r2: no run file",
   ]);
+});
+
+const runFile = (arm: string, repeat: number, stamp = "a") =>
+  `stepback.${arm}-L1-dev-live-r${repeat}-${stamp}.json`;
+
+test("a repeat missing from every arm is still expected and reported", () => {
+  const files = runFiles(
+    [runFile("baseline", 1), runFile("baseline", 2), "notes.md"],
+    3
+  );
+  expect([...(files.get("baseline") ?? [])]).toEqual([
+    [1, runFile("baseline", 1)],
+    [2, runFile("baseline", 2)],
+  ]);
+  const runs = new Map([["baseline", new Map([[1, new Map([["a", []]])]])]]);
+  expect(unscoredRows(runs, ["baseline"], [1, 2, 3], 1)).toEqual([
+    "baseline r2: no run file",
+    "baseline r3: no run file",
+  ]);
+  expect(() => runFiles([runFile("baseline", 4)], 3)).toThrow("outside the 3");
+});
+
+test("a directory with no run files is rejected", () => {
+  expect(() => runFiles([], 3)).toThrow("no L1/dev run files");
+  expect(() => runFiles(["notes.md"], 3)).toThrow("no L1/dev run files");
+});
+
+test("two run files for one arm and repeat are rejected, naming both", () => {
+  const pair = [runFile("baseline", 1, "a"), runFile("baseline", 1, "b")];
+  expect(() => runFiles(pair, 3)).toThrow(
+    `two run files for baseline r1: ${pair[0]} and ${pair[1]}`
+  );
 });
 
 test("an all-failed run scores zero, even on no-gold events", () => {
