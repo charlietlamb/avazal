@@ -7,8 +7,7 @@ import { Panel } from "@/ledger/components/panel/panel";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { StatusDot } from "@/ledger/components/status/status-dot";
 import { GITHUB_STATUS } from "@/ledger/features/sources/connection-state";
-import { GitHubManageLink } from "@/ledger/features/sources/github-manage-link";
-import { GitHubScope } from "@/ledger/features/sources/github-scope";
+import { EditScopeButton } from "@/ledger/features/sources/edit-scope-button";
 import { GitHubScopeDialog } from "@/ledger/features/sources/github-scope-dialog";
 import { githubStatusOptions } from "@/ledger/queries/github-queries";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
@@ -50,22 +49,26 @@ export function GitHubConnectionPage() {
           <h2 className="wrap-anywhere mt-2.5 min-w-0 font-semibold text-heading/7.5 text-ink tracking-[-0.02em]">
             {connection.account}
           </h2>
-          <div className="mt-7">
-            <GitHubScope
-              action={
-                manager ? (
-                  <GitHubManageLink href={connection.manageUrl} />
-                ) : null
-              }
-              connection={connection}
-              manager={manager}
+          {manager ? (
+            <EditScopeButton
+              dialog={(open, onOpenChange) => (
+                <GitHubScopeDialog
+                  confirmLabel="Save"
+                  connection={connection}
+                  manager={manager}
+                  onOpenChange={onOpenChange}
+                  open={open}
+                />
+              )}
+              label="Edit repositories"
             />
-          </div>
+          ) : null}
           <GitHubScopeDialog
+            confirmLabel="Start recording"
             connection={connection}
             manager={manager}
-            onClose={() =>
-              navigate({ search: { github: undefined }, replace: true })
+            onOpenChange={(open) =>
+              open || navigate({ search: { github: undefined }, replace: true })
             }
             open={setup === "connected"}
           />
