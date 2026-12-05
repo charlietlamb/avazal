@@ -29,8 +29,14 @@ const AnchorRow = Schema.Struct({
   last_at: Instant,
 });
 
+export interface Stated {
+  readonly seq: number;
+  readonly state: string;
+}
+
 const LifecycleRow = Schema.Struct({
   id: Schema.String,
+  seq: Schema.NumberFromString,
   subject: Schema.String,
   type: Schema.String,
   body: Schema.Uint8ArrayFromSelf,
@@ -81,13 +87,13 @@ export const statesOf = async (
   const rows = await txRows(
     tx,
     LifecycleRow,
-    sql`select e.id, e.subject, e.type, e.body
+    sql`select e.id, e.seq::text as seq, e.subject, e.type, e.body
         from ledger.events e
         where e.subject = any(${textArray(subjects)}) and ${visible(orgId, asOfSeq)}
           and (e.type = any(${textArray(typedLifecycle)}) or starts_with(e.type, ${STATED_TYPE_PREFIX}))
         order by e.subject, e.occurred_at desc, e.seq desc`
   );
-  const states = new Map<string, string>();
+  const states = new Map<string, Stated>();
   for (const row of rows) {
     if (!states.has(row.subject)) {
       const state = await lifecycleState(
@@ -97,7 +103,7 @@ export const statesOf = async (
             ?.data?.state
       );
       if (state !== undefined) {
-        states.set(row.subject, state);
+        states.set(row.subject, { state, seq: row.seq });
       }
     }
   }

@@ -1,16 +1,17 @@
 import { isFinished } from "./close-rule";
 import type { Component } from "./components";
 import { workIdOf } from "./ids";
-import type { Anchor } from "./store/anchors";
-import type { ItemRow, Lifecycle, MemberRow, Plan } from "./types";
+import type { Anchor, Stated } from "./store/anchors";
+import type { ItemRow, Lifecycle, Logged, MemberRow, Plan } from "./types";
 
 export interface PlanInput {
   readonly components: readonly Component[];
   readonly floor: number;
+  readonly logged: ReadonlyMap<string, Logged>;
   readonly old: ReadonlyMap<string, ItemRow>;
   readonly oldWork: ReadonlyMap<string, string>;
   readonly orgId: string;
-  readonly states: ReadonlyMap<string, string>;
+  readonly states: ReadonlyMap<string, Stated>;
 }
 
 const latest = (anchors: readonly Anchor[]) =>
@@ -23,17 +24,21 @@ const unchanged = (prior: ItemRow | undefined, next: ItemRow) =>
   prior.mergedInto === next.mergedInto &&
   prior.lastAt.getTime() === next.lastAt.getTime();
 
+const seenOf = (input: PlanInput, id: string): Logged | undefined =>
+  input.old.get(id) ?? input.logged.get(id);
+
 const surviving = (
   input: PlanInput,
   comp: Component
 ): { item: ItemRow; events: Lifecycle[] } => {
   const prior = input.old.get(comp.id);
+  const seen = seenOf(input, comp.id);
   const was =
-    prior === undefined || prior.state === "merged" ? "open" : prior.state;
+    seen === undefined || seen.state === "merged" ? "open" : seen.state;
   const next = isFinished(comp, input.states) ? "closed" : "open";
   const at = { workId: comp.id, members: comp.nodes };
   const events: Lifecycle[] = [
-    ...(prior === undefined
+    ...(seen === undefined
       ? [
           {
             ...at,
@@ -85,18 +90,22 @@ const absorbed = (input: PlanInput, comp: Component) =>
       openedAt: prior?.openedAt ?? anchor.firstAt,
       lastAt: anchor.lastAt,
     };
-    const events: Lifecycle[] = [
-      ...(prior === undefined
-        ? [
-            {
-              workId: id,
-              type: "opened" as const,
-              data: { anchor: anchor.subject },
-            },
-          ]
-        : []),
-      { workId: comp.id, type: "merged", data: { from: id } },
-    ];
+    const seen = seenOf(input, id);
+    const events: Lifecycle[] =
+      seen?.state === "merged" && seen.mergedInto === comp.id
+        ? []
+        : [
+            ...(seen === undefined
+              ? [
+                  {
+                    workId: id,
+                    type: "opened" as const,
+                    data: { anchor: anchor.subject },
+                  },
+                ]
+              : []),
+            { workId: comp.id, type: "merged", data: { from: id } },
+          ];
     return [{ item, events }];
   });
 

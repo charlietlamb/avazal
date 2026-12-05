@@ -38,19 +38,18 @@ const typeOf = (subject: string, state: unknown) => {
     : `github.pull_request.${PULL_EVENTS[state] ?? state}`;
 };
 
-export const stamp = (
-  org: string,
-  subject: string,
-  data: Record<string, unknown> = {},
-  source = SOURCE
-) => write(org, subject, typeOf(subject, data.state), data, source);
+export interface Place {
+  readonly key?: string;
+  readonly target?: string;
+}
 
 export const write = (
   org: string,
   subject: string,
   type: string,
   data: Record<string, unknown> = {},
-  source = SOURCE
+  source = SOURCE,
+  { key, target }: Place = {}
 ) =>
   Effect.gen(function* () {
     yield* seedSource(org, source);
@@ -62,17 +61,27 @@ export const write = (
         {
           refTier: "asserted",
           basis: "writer",
+          ...(target === undefined ? {} : { target }),
           event: {
             type,
             subject,
             title: `touch ${counter}`,
             refs: [],
             data,
+            ...(key === undefined ? {} : { idempotencyKey: key }),
           },
         },
       ],
     });
   });
+
+export const stamp = (
+  org: string,
+  subject: string,
+  data: Record<string, unknown> = {},
+  source = SOURCE,
+  place: Place = {}
+) => write(org, subject, typeOf(subject, data.state), data, source, place);
 
 export const link = (
   org: string,

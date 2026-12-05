@@ -6,7 +6,7 @@ import { Instant, Nullable } from "../../store/event-columns";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import type { ItemRow } from "../types";
-import { txRows } from "./tx-rows";
+import { type NextSeq, txRows } from "./tx-rows";
 
 const ItemRecord = Schema.Struct({
   id: Schema.String,
@@ -46,12 +46,13 @@ export const readItems = async (
 export const writeItems = async (
   tx: LedgerTx,
   orgId: string,
-  seq: number,
+  nextSeq: NextSeq,
   items: readonly ItemRow[]
 ) => {
   if (items.length === 0) {
     return;
   }
+  const seq = await nextSeq();
   await tx
     .insert(workItems)
     .values(

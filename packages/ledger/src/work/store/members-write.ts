@@ -6,7 +6,7 @@ import { Nullable } from "../../store/event-columns";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import type { MemberRow } from "../types";
-import { txRows } from "./tx-rows";
+import { type NextSeq, txRows } from "./tx-rows";
 
 const Held = Schema.Struct({
   subject: Schema.String,
@@ -25,7 +25,7 @@ const signature = (row: Pick<MemberRow, "confidence" | "via">) =>
 export const reconcileMembers = async (
   tx: LedgerTx,
   orgId: string,
-  seq: number,
+  nextSeq: NextSeq,
   subjects: readonly string[],
   kinds: readonly MemberKind[],
   desired: readonly MemberRow[]
@@ -58,11 +58,12 @@ export const reconcileMembers = async (
   });
   if (stale.length > 0) {
     await tx.execute(sql`
-      update ledger.work_members m set until_seq = ${seq}
+      update ledger.work_members m set until_seq = ${await nextSeq()}
       from unnest(${textArray(stale.map((row) => row.subject))}, ${textArray(stale.map((row) => row.workId))}, ${textArray(stale.map((row) => row.kind))}) as s(subject, work_id, kind)
       where m.org_id = ${orgId} and m.subject = s.subject and m.work_id = s.work_id and m.kind = s.kind and m.until_seq is null`);
   }
   if (fresh.length > 0) {
+    const seq = await nextSeq();
     await tx.insert(workMembers).values(
       fresh.map((row) => ({
         orgId,

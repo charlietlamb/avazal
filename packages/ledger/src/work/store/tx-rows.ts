@@ -14,6 +14,17 @@ export const txRows = async <A, I>(
 
 const Taken = Schema.Struct({ seq: Schema.NumberFromString });
 
-export const takeSeq = async (tx: LedgerTx) =>
+const takeSeq = async (tx: LedgerTx) =>
   (await txRows(tx, Taken, sql`select nextval('ledger.seq')::text as seq`))[0]
     ?.seq ?? 0;
+
+export type NextSeq = () => Promise<number>;
+
+export const lazySeq = (tx: LedgerTx) => {
+  let taken: Promise<number> | undefined;
+  const next: NextSeq = () => {
+    taken ??= takeSeq(tx);
+    return taken;
+  };
+  return { next, taken: () => taken ?? Promise.resolve(0) };
+};

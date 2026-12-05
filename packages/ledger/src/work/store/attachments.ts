@@ -3,6 +3,7 @@ import type { MemberRow } from "../types";
 import { AUTO, edgesAround, type LinkEdge, SHARED } from "./bridges";
 import { partOfOf } from "./members-read";
 import { reconcileMembers } from "./members-write";
+import type { NextSeq } from "./tx-rows";
 
 const MEMBER_KINDS = ["touches", "auto"] as const;
 
@@ -35,7 +36,7 @@ export const attachMembers = async (
   tx: LedgerTx,
   orgId: string,
   asOfSeq: number,
-  seq: number,
+  nextSeq: NextSeq,
   affected: readonly string[]
 ) => {
   const near = [
@@ -62,7 +63,7 @@ export const attachMembers = async (
   await reconcileMembers(
     tx,
     orgId,
-    seq,
+    nextSeq,
     holders,
     MEMBER_KINDS,
     strongest(rows)

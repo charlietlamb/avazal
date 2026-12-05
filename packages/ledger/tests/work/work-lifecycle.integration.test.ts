@@ -74,17 +74,15 @@ it.live(workLayer)("work lifecycle", (test) => {
     })
   );
 
-  test.effect(
-    "a merged PR with a closing link closes the item before its ticket moves",
-    () =>
-      Effect.gen(function* () {
-        const org = "org_work_closing_link";
-        yield* stamp(org, ticket(1), { state: "open" });
-        yield* stamp(org, pr(1), { state: "merged" });
-        yield* link(org, pr(1), ticket(1), "fixes");
-        yield* derive(org, 0);
-        expect((yield* item(org, idOf(org, ticket(1))))?.state).toBe("closed");
-      })
+  test.effect("a merged implementing PR leaves an unfinished ticket open", () =>
+    Effect.gen(function* () {
+      const org = "org_work_closing_link";
+      yield* stamp(org, ticket(1), { state: "in_progress" });
+      yield* stamp(org, pr(1), { state: "merged" });
+      yield* link(org, pr(1), ticket(1), "fixes");
+      yield* derive(org, 0);
+      expect((yield* item(org, idOf(org, ticket(1))))?.state).toBe("open");
+    })
   );
 
   test.effect("a merged PR without a closing link leaves the ticket open", () =>
@@ -113,14 +111,59 @@ it.live(workLayer)("work lifecycle", (test) => {
     })
   );
 
-  test.effect("an open PR keeps a done ticket's item open", () =>
+  test.effect("a done ticket closes with an open PR already attached", () =>
     Effect.gen(function* () {
       const org = "org_work_open_change";
-      yield* stamp(org, ticket(1), { state: "done" });
+      yield* stamp(org, ticket(1), { state: "open" });
       yield* stamp(org, pr(1), { state: "open" });
       yield* link(org, pr(1), ticket(1));
+      yield* stamp(org, ticket(1), { state: "done" });
       yield* derive(org, 0);
-      expect((yield* item(org, idOf(org, ticket(1))))?.state).toBe("open");
+      expect((yield* item(org, idOf(org, ticket(1))))?.state).toBe("closed");
+    })
+  );
+
+  test.effect(
+    "an open PR attached after the ticket is done reopens it until it finishes",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_work_late_change";
+        const id = idOf(org, ticket(1));
+        yield* stamp(org, ticket(1), { state: "done" });
+        yield* stamp(org, pr(1), { state: "open" });
+        let cursor = yield* derive(org, 0);
+        expect((yield* item(org, id))?.state).toBe("closed");
+        yield* link(org, pr(1), ticket(1));
+        cursor = yield* derive(org, cursor);
+        expect((yield* item(org, id))?.state).toBe("open");
+        yield* stamp(org, pr(1), { state: "merged" });
+        yield* derive(org, cursor);
+        expect((yield* item(org, id))?.state).toBe("closed");
+        expect(yield* lifecycle(org, id)).toEqual([
+          "opened",
+          "closed",
+          "settled",
+          "reopened",
+          "merged",
+          "closed",
+          "settled",
+        ]);
+      })
+  );
+
+  test.effect("a linked PR reopened after the ticket is done reopens it", () =>
+    Effect.gen(function* () {
+      const org = "org_work_change_reopened";
+      const id = idOf(org, ticket(1));
+      yield* stamp(org, ticket(1), { state: "open" });
+      yield* stamp(org, pr(1), { state: "closed" });
+      yield* link(org, pr(1), ticket(1));
+      yield* stamp(org, ticket(1), { state: "done" });
+      const cursor = yield* derive(org, 0);
+      expect((yield* item(org, id))?.state).toBe("closed");
+      yield* stamp(org, pr(1), { state: "reopened" });
+      yield* derive(org, cursor);
+      expect((yield* item(org, id))?.state).toBe("open");
     })
   );
 
@@ -240,9 +283,12 @@ it.live(workLayer)("work lifecycle", (test) => {
       yield* link(org, pr(1), ticket(1));
       const cursor = yield* derive(org, 0);
       const settled = yield* lifecycleCount(org);
+      const db = yield* LedgerDatabase;
+      const watermark = yield* readWatermark(db, org);
+      yield* derive(org, 0);
       const again = yield* derive(org, cursor);
       expect(yield* lifecycleCount(org)).toBe(settled);
-      const db = yield* LedgerDatabase;
+      expect(yield* readWatermark(db, org)).toBe(watermark);
       expect(yield* readWatermark(db, org)).toBeGreaterThanOrEqual(again);
       const [stale] = yield* rows<{ stale: number }>(
         sql`select count(*)::int as stale from ledger.work_members where org_id = ${org} and seq > ${yield* readWatermark(db, org)}`

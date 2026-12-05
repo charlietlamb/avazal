@@ -14,6 +14,7 @@ export const LinkEdge = Schema.Struct({
   rel: Schema.String,
   tier: LinkTier,
   confidence: Nullable(Schema.Number),
+  seq: Schema.NumberFromString,
 });
 export type LinkEdge = typeof LinkEdge.Type;
 
@@ -51,7 +52,7 @@ export const edgesAround = (
     sql`
     with near as (select e.id from ledger.events e where e.org_id = ${orgId} and e.subject = any(${textArray(subjects)}))
     select * from (
-      select encode(g.key, 'hex') as key, ${endpoint("from_ref")} as "from", ${endpoint("to_ref")} as "to", g.rel, g.tier, g.confidence
+      select encode(g.key, 'hex') as key, ${endpoint("from_ref")} as "from", ${endpoint("to_ref")} as "to", g.rel, g.tier, g.confidence, g.seq::text as seq
       from ledger.edges g
       where g.org_id = ${orgId} and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)}
         and g.rel_class = any(${textArray(scope.classes)}) and g.tier = any(${textArray(scope.tiers)})

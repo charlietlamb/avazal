@@ -24,6 +24,8 @@ export interface ItemRow {
   readonly state: WorkState;
 }
 
+export type Logged = Pick<ItemRow, "state" | "mergedInto">;
+
 export interface MemberRow {
   readonly confidence?: number;
   readonly kind: MemberKind;

@@ -4,6 +4,8 @@ import { OrganizationId, SourceId } from "../../../schema/ids";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { rowsOf, select, storeCall } from "../../../store/store-call";
+import { NEXT_SEQ, takenSeq } from "../../../store/visibility-seq";
+import { seqWrite } from "../../../store/watermark";
 import { lockTarget } from "./channel-repository";
 import { Stamp } from "./install-repository";
 
@@ -18,15 +20,19 @@ const tombstone = async (
     readonly sourceId: string;
   }
 ) => {
-  await tx.execute(sql`
-    insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at)
-    values (${erased.orgId}, ${erased.scope}, ${erased.key}, ${erased.generation}, ${erased.sourceId}, ${erased.at})
-    on conflict do nothing`);
+  const { rows } = await tx.execute(sql`
+    insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at, seq)
+    values (${erased.orgId}, ${erased.scope}, ${erased.key}, ${erased.generation}, ${erased.sourceId}, ${erased.at}, ${NEXT_SEQ})
+    on conflict do nothing
+    returning seq::text as seq`);
   await tx.execute(sql`
     insert into ledger.wipe_jobs (org_id, scope, key, generation, created_at)
     values (${erased.orgId}, ${erased.scope}, ${erased.key}, ${erased.generation}, ${erased.at})
     on conflict do nothing`);
+  return takenSeq(rows);
 };
+
+const unchanged = <A>(result: A) => ({ seq: 0, result });
 
 const sourceGeneration = async (
   tx: LedgerTx,
@@ -49,14 +55,14 @@ export const eraseMessage = (
   at: Date
 ) =>
   storeCall(() =>
-    db.transaction(async (tx) => {
+    seqWrite(db, orgId, async (tx) => {
       const generation =
         (await lockTarget(tx, orgId, sourceId, channelId)) ??
         (await sourceGeneration(tx, orgId, sourceId));
       if (generation === undefined) {
-        return;
+        return unchanged(undefined);
       }
-      await tombstone(tx, {
+      const seq = await tombstone(tx, {
         orgId,
         sourceId,
         scope: "message",
@@ -64,6 +70,7 @@ export const eraseMessage = (
         generation,
         at,
       });
+      return { seq, result: undefined };
     })
   );
 
@@ -75,12 +82,12 @@ export const shredChannel = (
   at: Date
 ) =>
   storeCall(() =>
-    db.transaction(async (tx) => {
+    seqWrite(db, orgId, async (tx) => {
       const generation = await lockTarget(tx, orgId, sourceId, channelId);
       if (generation === undefined) {
-        return;
+        return unchanged(undefined);
       }
-      await tombstone(tx, {
+      const seq = await tombstone(tx, {
         orgId,
         sourceId,
         scope: "channel",
@@ -94,6 +101,7 @@ export const shredChannel = (
       await tx.execute(
         sql`update ledger.slack_channels set pause_reason = 'shredded' where org_id = ${orgId} and source_id = ${sourceId} and channel_id = ${channelId}`
       );
+      return { seq, result: undefined };
     })
   );
 
@@ -110,9 +118,9 @@ const eraseLockedSource = async (
 ) => {
   const generation = await sourceGeneration(tx, orgId, sourceId);
   if (generation === undefined) {
-    return;
+    return 0;
   }
-  await tombstone(tx, {
+  const seq = await tombstone(tx, {
     orgId,
     sourceId,
     scope: "source",
@@ -126,6 +134,7 @@ const eraseLockedSource = async (
   await tx.execute(
     sql`delete from ledger.slack_installs where org_id = ${orgId} and source_id = ${sourceId}`
   );
+  return seq;
 };
 
 export const eraseSource = (
@@ -135,9 +144,12 @@ export const eraseSource = (
   at: Date
 ) =>
   storeCall(() =>
-    db.transaction(async (tx) => {
+    seqWrite(db, orgId, async (tx) => {
       await lockSource(tx, orgId, sourceId);
-      await eraseLockedSource(tx, orgId, sourceId, at);
+      return {
+        seq: await eraseLockedSource(tx, orgId, sourceId, at),
+        result: undefined,
+      };
     })
   );
 
@@ -149,17 +161,19 @@ export const eraseUninstalled = (
   at: Date
 ) =>
   storeCall(() =>
-    db.transaction(async (tx) => {
+    seqWrite(db, orgId, async (tx) => {
       await lockSource(tx, orgId, sourceId);
       const { rows } = await tx.execute(sql`
         delete from ledger.slack_installs
         where org_id = ${orgId} and source_id = ${sourceId} and disabled_at = ${disabledAt}
         returning source_id`);
       if (rows.length === 0) {
-        return false;
+        return unchanged(false);
       }
-      await eraseLockedSource(tx, orgId, sourceId, at);
-      return true;
+      return {
+        seq: await eraseLockedSource(tx, orgId, sourceId, at),
+        result: true,
+      };
     })
   );
 

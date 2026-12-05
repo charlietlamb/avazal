@@ -1,13 +1,15 @@
 import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { sql } from "drizzle-orm";
+import { Schema } from "effect";
 import { writeEvents } from "../../store/append-repository";
 import { sealBody } from "../../store/event-body";
 import { eventIdOf, logicalIdOf, versionHash } from "../../store/event-version";
 import type { LedgerTx } from "../../store/ledger-db";
+import { textArray } from "../../store/pg-array";
 import type { PreparedEvent } from "../../store/prepare-event";
 import type { Lifecycle } from "../types";
 import { pendingJudgements } from "./pending";
-import type { Run } from "./tx-rows";
+import { type Run, txRows } from "./tx-rows";
 
 const LEDGER_SOURCE = "src_ledger";
 
@@ -18,11 +20,41 @@ export interface Emitter {
   readonly run: Run;
 }
 
+const Logged = Schema.Struct({
+  subject: Schema.String,
+  type: Schema.String,
+  total: Schema.Number,
+});
+
+const ordinals = async (
+  tx: LedgerTx,
+  orgId: string,
+  events: readonly Lifecycle[]
+) => {
+  const counted = await txRows(
+    tx,
+    Logged,
+    sql`select subject, type, count(*)::int as total from ledger.events
+      where org_id = ${orgId} and source_id = ${LEDGER_SOURCE}
+        and subject = any(${textArray([...new Set(events.map(({ workId }) => `work:${workId}`))])})
+      group by subject, type`
+  );
+  const seen = new Map<string, number>(
+    counted.map((row) => [`${row.type}:${row.subject}`, row.total] as const)
+  );
+  return events.map(({ type, workId }) => {
+    const key = `avazal.work.${type}:work:${workId}`;
+    const next = seen.get(key) ?? 0;
+    seen.set(key, next + 1);
+    return next;
+  });
+};
+
 const prepare = async (
-  { floor, now, orgId, run }: Emitter,
+  { now, orgId, run }: Emitter,
   tx: LedgerTx,
   event: Lifecycle,
-  index: number
+  ordinal: number
 ): Promise<PreparedEvent> => {
   const pending =
     event.type === "closed"
@@ -42,7 +74,7 @@ const prepare = async (
   };
   const logicalId = logicalIdOf(
     LEDGER_SOURCE,
-    `${input.type}:${event.workId}:${floor}:${index}`,
+    `${input.type}:${event.workId}:${ordinal}`,
     input
   );
   const version = versionHash(input);
@@ -83,8 +115,11 @@ export const emitLifecycle = async (
     sql`insert into ledger.sources (org_id, id, kind, name, created_by, granted_at, created_at)
       values (${emitter.orgId}, ${LEDGER_SOURCE}, 'ledger', 'Ledger', 'ledger', now(), now()) on conflict do nothing`
   );
+  const ordinalOf = await ordinals(tx, emitter.orgId, events);
   const prepared = await Promise.all(
-    events.map((event, index) => prepare(emitter, tx, event, index))
+    events.map((event, index) =>
+      prepare(emitter, tx, event, ordinalOf[index] ?? 0)
+    )
   );
   const { seq } = await writeEvents(
     tx,
