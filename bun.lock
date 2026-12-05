@@ -729,6 +729,7 @@
         "@avazal/crypto": "workspace:*",
         "@avazal/db-client": "workspace:*",
         "@avazal/search": "workspace:*",
+        "@avazal/triggers": "workspace:*",
         "@effect/platform": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
