@@ -20,33 +20,18 @@ const appSection = (page: Page) =>
 const addSourceTile = (page: Page, name: string) =>
   page.getByRole("dialog").getByRole("button", { name, exact: true });
 
-test("replaces manual webhooks with the app, then disconnects without removing the app on GitHub", async ({
+test("connects GitHub from Add source alongside manual webhooks, then disconnects without removing the app on GitHub", async ({
   page,
 }) => {
   const disconnections = await useGitHubSourcesFixture(page, {
     manualWebhook: true,
   });
   await page.goto("/sources");
-  await expect(connect(page)).toBeEnabled();
+  await expect(connect(page)).toHaveCount(0);
 
   await page.getByRole("button", { name: "Add source" }).click();
-  await expect(addSourceTile(page, "GitHub")).toBeVisible();
   await expect(addSourceTile(page, "GitHub webhook")).toHaveCount(0);
-  await page.keyboard.press("Escape");
-
-  await connect(page).click();
-  const confirm = page.getByRole("dialog");
-  await expect(
-    confirm.getByText("Replace manual webhooks with the GitHub App?")
-  ).toBeVisible();
-  await confirm.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByText("Engineering events")).toBeVisible();
-
-  await connect(page).click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Retire and connect" })
-    .click();
+  await addSourceTile(page, "GitHub").click();
   await expect(page).toHaveURL("/sources?github=connected");
   await expect(
     page.getByRole("status").filter({ hasText: "GitHub setup complete" })
@@ -57,9 +42,7 @@ test("replaces manual webhooks with the app, then disconnects without removing t
   await expect(
     page.getByRole("link", { name: "Manage on GitHub" })
   ).toHaveAttribute("href", GITHUB_INSTALLATION.manageUrl);
-  await expect(
-    page.getByRole("button", { name: "Retire webhook", exact: true })
-  ).toHaveCount(0);
+  await expect(page.getByText("Engineering events")).toBeVisible();
 
   await page.getByRole("button", { name: "Disconnect", exact: true }).click();
   await page
@@ -76,17 +59,6 @@ test("replaces manual webhooks with the app, then disconnects without removing t
   await expect(page).toHaveURL("/sources?github=connected");
   await expect(
     appSection(page).getByText("3 repositories · Waiting for events")
-  ).toBeVisible();
-});
-
-test("starts GitHub App setup from Add source", async ({ page }) => {
-  await useGitHubSourcesFixture(page);
-  await page.goto("/sources");
-  await page.getByRole("button", { name: "Add source" }).click();
-  await addSourceTile(page, "GitHub").click();
-  await expect(page).toHaveURL("/sources?github=connected");
-  await expect(
-    appSection(page).getByText("2 repositories · Waiting for events")
   ).toBeVisible();
 });
 
@@ -221,7 +193,9 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.locator("html")).toHaveClass(
         new RegExp(`\\b${theme}\\b`)
       );
-      await expect(connect(page)).toBeInViewport();
+      await expect(
+        page.getByRole("button", { name: "Add source" })
+      ).toBeInViewport();
       await expect(
         page.getByRole("link", { name: "Manage on GitHub" }).last()
       ).toBeInViewport();

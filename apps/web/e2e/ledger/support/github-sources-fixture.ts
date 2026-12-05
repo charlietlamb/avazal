@@ -56,12 +56,6 @@ export async function useGitHubSourcesFixture(
   );
   await page.route(`${API}/github/start`, (route) => {
     const { installationId } = route.request().postDataJSON();
-    if (webhook && !webhook.retired) {
-      return route.fulfill({
-        status: 409,
-        json: { error: "manual_webhooks_enabled" },
-      });
-    }
     if (
       installationId &&
       !installations.some((item) => item.installationId === installationId)

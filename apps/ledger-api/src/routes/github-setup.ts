@@ -13,7 +13,6 @@ import { doorRefusals, refusal } from "@avazal/ledger/intake/door-route";
 import {
   bindGithub,
   canReverifyGithub,
-  hasManualGithub,
 } from "@avazal/ledger/sources/github/install/github-connections";
 import {
   advanceGithubState,
@@ -269,9 +268,6 @@ export const githubBrowserRoutes = (
           const { installationId } =
             yield* HttpServerRequest.schemaBodyJson(Start);
           const db = yield* LedgerDatabase;
-          if (yield* hasManualGithub(db, caller.orgId)) {
-            return refusal(409, { error: "manual_webhooks_enabled" });
-          }
           if (
             installationId &&
             !(yield* canReverifyGithub(db, caller.orgId, installationId))

@@ -9,7 +9,6 @@ const MESSAGES = {
     "GitHub setup is waiting for an organization owner to approve the installation.",
   cancelled: "GitHub setup was cancelled.",
   failed: "GitHub setup couldn’t be verified. Try connecting again.",
-  manual: "Manual GitHub webhooks are still active. Connect GitHub again.",
   owner:
     "Ask the GitHub account owner or a GitHub organization owner to connect this installation.",
   conflict: "This GitHub installation is already linked to another workspace.",

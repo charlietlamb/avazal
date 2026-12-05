@@ -11,7 +11,6 @@ const fields = {
     "approval",
     "cancelled",
     "failed",
-    "manual",
     "conflict",
     "owner"
   ),
