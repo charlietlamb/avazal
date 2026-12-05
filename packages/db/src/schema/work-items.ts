@@ -1,6 +1,7 @@
 import { instant } from "@avazal/accounts/tables/columns";
 import { organization } from "@avazal/accounts/tables/organizations";
 import { user } from "@avazal/accounts/tables/users";
+import type { TodoProgress } from "@avazal/schema/tasks/tasks";
 import type { WorkMergeBaseline } from "@avazal/schema/tasks/work-completion";
 import {
   boolean,
@@ -34,6 +35,9 @@ export const workItem = pgTable(
     mergeBaseline: jsonb("merge_baseline").$type<WorkMergeBaseline>(),
     completionVersion: integer("completion_version").notNull().default(0),
     archivedAt: instant("archived_at"),
+    todoProgressVersion: integer("todo_progress_version").notNull().default(0),
+    todoProgress: text("todo_progress").$type<TodoProgress>(),
+    todoProgressSourceAt: instant("todo_progress_source_at"),
   },
   (table) => [
     unique("work_item_tenant_unique").on(table.id, table.organizationId),

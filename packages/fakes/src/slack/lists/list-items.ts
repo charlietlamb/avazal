@@ -68,7 +68,7 @@ export const seedListItems = (
           id,
           fields: new Map(Object.entries(item.fields)),
           position: String(base + index),
-          updated: undefined,
+          updated: base,
           viewPositions: {
             [customViewId(listId)]: String(base + last - index),
           },

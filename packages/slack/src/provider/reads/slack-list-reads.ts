@@ -78,6 +78,7 @@ export const makeListReads = (
         ? Effect.as(remember(fileId, file.list_metadata?.schema ?? []), {
             title: surfaceTitle(file),
             owner: file.user,
+            permission: file,
             columns: file.list_metadata?.schema ?? [],
             ...toListViews(
               file.list_metadata,
@@ -109,10 +110,14 @@ export const makeListReads = (
           ? Effect.map(columnsFor(fileId, []), (known) => ({
               columns: known,
               item: result.record,
+              permission: result.list,
+              currentSchema: false,
             }))
           : Effect.as(remember(fileId, columns), {
               columns,
               item: result.record,
+              permission: result.list,
+              currentSchema: true,
             });
       }
     );
@@ -126,5 +131,5 @@ export const makeListReads = (
       return { ...list, items: yield* items };
     });
 
-  return { columnsFor, fileInfo, itemInfo, listContent };
+  return { columnsFor, fileInfo, itemInfo, listContent, listPages };
 };

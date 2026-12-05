@@ -10,7 +10,12 @@ import type * as DeviceKey from "../../src/data/device-cache/device-key";
 import type * as DeviceSeal from "../../src/data/device-cache/seal";
 import type * as DeviceStore from "../../src/data/device-cache/store";
 import type * as LazyPanes from "../../src/panes/lazy-panes";
-import { callOperation, mintKey } from "../agents";
+import {
+  callOperation,
+  mcpOperations,
+  mintKey,
+  operationResult,
+} from "../agents";
 import { CHAT_STATE, prepareChat } from "../chat";
 import { expectInstant, loadingIn, openTimed } from "../instant";
 import {
@@ -735,6 +740,193 @@ test("an agent reads a channel's canvases and lists, publishes a canvas draft, a
       object: expect.objectContaining({ title: "Agent brief" }),
     },
   ]);
+});
+
+test("MCP tracks checkbox-only Todo progress in Avazal without changing Slack fields", async ({
+  page,
+}) => {
+  test.setTimeout(480_000);
+  const nativeStatus = {
+    id: "Col3",
+    name: "Status",
+    type: "select",
+    options: {
+      choices: [
+        { value: "OptOpen", label: "Open" },
+        { value: "OptBlocked", label: "Blocked" },
+      ],
+    },
+  };
+  const create = async (title: string, user: string, native = false) => {
+    const { id: fileId, itemIds } = await slackControl<{
+      readonly id: string;
+      readonly itemIds: readonly string[];
+    }>("/list", {
+      title,
+      user,
+      schema: [
+        { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
+        { id: "Col1", name: "Completed", type: "todo_completed" },
+        { id: "Col2", name: "Assignee", type: "todo_assignee" },
+        ...(native ? [nativeStatus] : []),
+      ],
+      items: [
+        {
+          fields: {
+            Col0: { text: title },
+            Col1: { checkbox: false },
+            Col2: { user: [SLACK.bob] },
+            ...(native ? { Col3: { select: ["OptOpen"] } } : {}),
+          },
+        },
+      ],
+    });
+    await slackControl("/tab", {
+      channel: SLACK.general,
+      type: "list",
+      fileId,
+      label: title,
+    });
+    return { ref: `${generalId}/${fileId}`, fileId, itemId: itemIds[0] };
+  };
+  const writable = await create("Agent progress", SLACK.alice);
+  const readonly = await create("Read-only progress", SLACK.bob);
+  const native = await create("Native status", SLACK.alice, true);
+  await page.goto("/");
+  const writer = await mintKey(page, ["tasks:read", "tasks:write"]);
+  const reader = await mintKey(page, ["tasks:read"]);
+  const tool = <A>(name: string, args: object) =>
+    callOperation<A>(page, writer, name, args);
+  const onlyTask = async (list: string) => {
+    const { items } = await tool<{ items: PublicTask[] }>("tasks_list", {
+      list,
+    });
+    expect(items).toHaveLength(1);
+    return items[0] as PublicTask;
+  };
+  const list = await tool<PublicList>("lists_get", { id: writable.ref });
+  expect(list.progressStatuses).toEqual(["In progress", "Blocked", "Open"]);
+  expect(list.fields?.map(({ id }) => id)).toEqual(["Col0", "Col1", "Col2"]);
+  const nativeList = await tool<PublicList>("lists_get", { id: native.ref });
+  expect(nativeList.progressStatuses).toBeUndefined();
+  const nativeTask = await onlyTask(native.ref);
+  expect(
+    await tool<PublicTask>("tasks_update", {
+      id: nativeTask.id,
+      status: "Blocked",
+    })
+  ).toMatchObject({
+    status: "Blocked",
+    done: false,
+    fields: { Col3: { _tag: "Choices", ids: ["OptBlocked"] } },
+  });
+  const initial = await onlyTask(writable.ref);
+  const denied = await onlyTask(readonly.ref);
+  expect(initial).toMatchObject({ status: "Open", done: false });
+  const id = initial.id;
+  expect(await mcpOperations(page, reader)).not.toContain("tasks_update");
+  expect(
+    (
+      await operationResult(page, writer, "tasks_update", {
+        id: denied.id,
+        status: "Blocked",
+      })
+    ).isError
+  ).toBe(true);
+  expect(await onlyTask(readonly.ref)).toEqual(denied);
+
+  const get = () => tool<PublicTask>("tasks_get", { id });
+  const update = (change: object) =>
+    tool<PublicTask>("tasks_update", { id, ...change });
+  for (const status of ["In progress", "Blocked"]) {
+    expect(await update({ status })).toMatchObject({
+      status,
+      done: false,
+      undo: expect.any(Object),
+    });
+    expect(await get()).toMatchObject({
+      status,
+      done: false,
+      fields: initial.fields,
+      assignees: initial.assignees,
+      updatedAt: initial.updatedAt,
+    });
+  }
+  const opened = await update({ status: "Open" });
+  expect(opened).toMatchObject({
+    status: "Open",
+    done: false,
+    undo: expect.any(Object),
+  });
+  expect(await get()).toMatchObject({ status: "Open", fields: initial.fields });
+  const undo = (task: PublicTask) => {
+    expect(task.undo).toBeDefined();
+    return page.request.post(`/v1/ambient/receipts/${task.undo?.ref}/undo`);
+  };
+  expect((await undo(opened)).status()).toBe(204);
+  expect(await get()).toMatchObject({
+    status: "Blocked",
+    fields: initial.fields,
+  });
+  const humanEdit = await update({ status: "In progress" });
+  const token = await slackControl<string>("/token", { user: SLACK.alice });
+  const slack = await fetch(
+    `${process.env.SLACK_API_URL}/slackLists.items.update`,
+    {
+      method: "POST",
+      body: new URLSearchParams({
+        token,
+        list_id: writable.fileId,
+        cells: JSON.stringify([
+          { row_id: writable.itemId, column_id: "Col2", user: [SLACK.bob] },
+        ]),
+      }),
+    }
+  );
+  expect(await slack.json()).toMatchObject({ ok: true });
+  expect(await get()).toMatchObject({
+    status: "Open",
+    assignees: initial.assignees,
+  });
+  expect((await undo(humanEdit)).ok()).toBe(false);
+  await update({ status: "Blocked" });
+  const blocked = await update({ status: "In progress" });
+  expect(await update({ done: true })).toMatchObject({
+    status: "Completed",
+    done: true,
+  });
+  expect(
+    (
+      await operationResult(page, writer, "tasks_update", {
+        id,
+        status: "Blocked",
+      })
+    ).isError
+  ).toBe(true);
+  expect(await update({ done: false })).toMatchObject({
+    status: "Open",
+    done: false,
+  });
+  expect((await undo(blocked)).ok()).toBe(false);
+  expect(await get()).toMatchObject({
+    status: "Open",
+    done: false,
+    assignees: initial.assignees,
+  });
+  await update({ status: "Blocked" });
+  const movedBeforeArchive = await update({ status: "In progress" });
+  expect(await update({ archived: true })).toMatchObject({ status: "Open" });
+  expect(
+    (
+      await operationResult(page, writer, "tasks_update", {
+        id,
+        status: "Blocked",
+      })
+    ).isError
+  ).toBe(true);
+  expect(await update({ archived: false })).toMatchObject({ status: "Open" });
+  expect((await undo(movedBeforeArchive)).ok()).toBe(false);
+  expect(await get()).toMatchObject({ status: "Open" });
 });
 
 test("an agent completes a Slack task, comments on it, and reacts and unreacts to a message over MCP", async ({

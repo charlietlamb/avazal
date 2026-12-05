@@ -22,6 +22,12 @@ import {
   type TaskValueUpdate,
   taskDone,
 } from "@avazal/schema/tasks/tasks";
+import {
+  checkboxOnly,
+  progressValue,
+  TODO_PROGRESS_FIELD,
+  TODO_PROGRESS_LABELS,
+} from "@avazal/schema/tasks/todo-progress";
 import { Array as Arr, Effect, Either, Option, Schema } from "effect";
 import type { TaskRow } from "./model";
 
@@ -177,9 +183,42 @@ const supported = (fields: readonly TaskField[]) =>
 const isSelf = (value: unknown): value is AgentSelf =>
   value === null || value === "me";
 
+const fallbackStatus = (
+  row: TaskRow,
+  status: string,
+  checked: boolean | undefined
+): Step => {
+  if (
+    row.list.progressEditable !== true ||
+    !checkboxOnly(row.list.fields) ||
+    row.task.archived ||
+    row.task.work?.archived ||
+    checked !== undefined ||
+    taskDone(row.list.fields, row.task) !== false
+  ) {
+    return Either.left("status you can set on this Todo");
+  }
+  const wanted = status.trim().toLowerCase();
+  const options = Object.entries(TODO_PROGRESS_LABELS) as [
+    keyof typeof TODO_PROGRESS_LABELS,
+    string,
+  ][];
+  const progress = options.find(
+    ([id, label]) => id === wanted || label.toLowerCase() === wanted
+  )?.[0];
+  return wanted === "open" || progress !== undefined
+    ? Either.right([
+        { fieldId: TODO_PROGRESS_FIELD, value: progressValue(progress) },
+      ])
+    : Either.left(
+        "Avazal-only status matching that value (options: In progress, Blocked, Open; use done to complete or reopen)"
+      );
+};
+
 export const updatesFor = (
   fields: readonly TaskField[],
-  input: CommonFields
+  input: CommonFields,
+  row?: TaskRow
 ): Effect.Effect<readonly TaskValueUpdate[], Unsupported> => {
   const writable = (list: Option.Option<TaskField>) =>
     Option.filter(list, (field) => field.editable);
@@ -191,9 +230,11 @@ export const updatesFor = (
     ),
     when(input.done, (checked) => done(fields, checked)),
     when(input.status, (status) =>
-      withField(editable(fields, "status", "Choice"), "status", (field) =>
-        choose(field, [status])
-      )
+      row !== undefined && row.list.source === "slack" && checkboxOnly(fields)
+        ? fallbackStatus(row, status, input.done)
+        : withField(editable(fields, "status", "Choice"), "status", (field) =>
+            choose(field, [status])
+          )
     ),
     when(input.priority, (priority) =>
       withField(editable(fields, "priority", "Choice"), "priority", (field) =>
@@ -286,6 +327,16 @@ const personOf = (
     name: external,
   };
 
+const checkboxStatus = (
+  done: boolean | null,
+  progress: TaskRow["task"]["progress"]
+) => {
+  if (done) {
+    return "Completed";
+  }
+  return progress === undefined ? "Open" : TODO_PROGRESS_LABELS[progress];
+};
+
 export const publicTask = (row: TaskRow): Omit<PublicTask, "work" | "undo"> => {
   const { fields, members } = row.list;
   const { values } = row.task;
@@ -302,14 +353,19 @@ export const publicTask = (row: TaskRow): Omit<PublicTask, "work" | "undo"> => {
   const due = valueAt(fieldWithRole(fields, "due"));
   const people = valueAt(fieldWithRole(fields, "assignee"));
   const title = textOf(valueAt(fieldWithRole(fields, "title")));
+  const done = taskDone(fields, row.task);
+  const status =
+    row.list.source === "slack" && checkboxOnly(fields)
+      ? checkboxStatus(done, row.task.progress)
+      : (choice("status")[0] ?? null);
   return {
     id: row.id,
     url: row.url,
     source: row.list.source,
     list: row.list.id,
     title: title === undefined ? "" : plainText(title),
-    done: taskDone(fields, row.task),
-    status: choice("status")[0] ?? null,
+    done,
+    status,
     assignees:
       people?._tag === "People"
         ? people.ids.map((id) => personOf(members, id))

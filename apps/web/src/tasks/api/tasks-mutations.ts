@@ -8,6 +8,10 @@ import type {
   TaskSource,
 } from "@avazal/schema/tasks/tasks";
 import { ClaimHeld } from "@avazal/schema/tasks/todo-fields";
+import {
+  progressValue,
+  TODO_PROGRESS_FIELD,
+} from "@avazal/schema/tasks/todo-progress";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { showTodoToast } from "@/components/tasks/todo-toast";
@@ -24,6 +28,7 @@ import {
 } from "@/tasks/api/tasks-queries";
 import { useQuietMutation } from "@/tasks/api/use-quiet-mutation";
 import { sameValue } from "@/tasks/cells/value-input";
+import { withProgressValue } from "@/tasks/task-progress";
 import { createdTodo } from "@/tasks/todo-places";
 
 const claimHeld = apiErrorBody(ClaimHeld);
@@ -117,14 +122,23 @@ export const taskSourceCache = (
   };
 };
 
+const taskValue = (task: Task, fieldId: string) =>
+  fieldId === TODO_PROGRESS_FIELD
+    ? progressValue(task.progress)
+    : task.values[fieldId];
+
 const setField =
-  (vars: ValueVars, value: FieldValue | undefined) => (task: Task) =>
-    task.id === vars.itemId
-      ? { ...task, values: withValue(task.values, vars.fieldId, value) }
-      : task;
+  (vars: ValueVars, value: FieldValue | undefined) => (task: Task) => {
+    if (task.id !== vars.itemId) {
+      return task;
+    }
+    return vars.fieldId === TODO_PROGRESS_FIELD
+      ? withProgressValue(task, value)
+      : { ...task, values: withValue(task.values, vars.fieldId, value) };
+  };
 
 const showsEdit = (vars: ValueVars, task: Task) => {
-  const shown = task.values[vars.fieldId];
+  const shown = taskValue(task, vars.fieldId);
   return shown !== undefined && sameValue(shown, vars.value);
 };
 
@@ -140,12 +154,15 @@ export const taskValueMutation = (
     mutationFn: run,
     onMutate: async (vars: ValueVars): Promise<ValueContext> => {
       const source = await cache.current();
-      const before = source?.tasks.find((task) => task.id === vars.itemId)
-        ?.values[vars.fieldId];
+      const task = source?.tasks.find((entry) => entry.id === vars.itemId);
+      const before = task && taskValue(task, vars.fieldId);
       cache.patch((tasks) => tasks.map(setField(vars, vars.value)));
       return {
         before,
-        field: source?.fields.find((field) => field.id === vars.fieldId)?.name,
+        field:
+          vars.fieldId === TODO_PROGRESS_FIELD
+            ? "status"
+            : source?.fields.find((field) => field.id === vars.fieldId)?.name,
       };
     },
     onSuccess: (saved: Task) => {

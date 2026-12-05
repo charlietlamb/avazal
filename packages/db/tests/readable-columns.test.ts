@@ -54,6 +54,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "work_item.source_workspace_id": ID,
   "work_item.source_list_id": ID,
   "work_item.source_row_id": ID,
+  "work_item.todo_progress": ENUM,
   "work_item.merge_actor_id": ID,
   "work_item.merge_baseline":
     "Verified GitHub target and Slack completion field identities, without content",

@@ -13,9 +13,11 @@ import {
   useTaskFiles,
 } from "@/components/tasks/files/use-task-files";
 import { TaskPaneAgent } from "@/components/tasks/pane/task-pane-agent";
+import { TaskProgressPicker } from "@/components/tasks/pane/task-progress-picker";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { isBlankValue } from "@/tasks/cells/shown-value";
 import { listEditable } from "@/tasks/fields/todo-fields";
+import { canShowProgress } from "@/tasks/task-progress";
 
 const SECTION_KINDS: ReadonlySet<string> = new Set(["Text", "Ref", "Unknown"]);
 const CHIP_ROLES: ReadonlySet<string> = new Set([
@@ -97,6 +99,8 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
     task
   );
   const addable = listEditable(source);
+  const progressEditable =
+    source.progressEditable === true && canShowProgress(task, source.fields);
   return (
     <TaskFilesContext
       value={{ add: files.add, intoText: files.field?.type._tag === "Text" }}
@@ -107,8 +111,19 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
         onPaste={paste}
         ref={dropRef}
       >
-        {chips.length === 0 && !addable ? null : (
+        {chips.length === 0 && !addable && !progressEditable ? null : (
           <dl className="flex flex-wrap gap-1.5" data-design="todo-pane-chips">
+            {progressEditable ? (
+              <div
+                className="flex min-w-0 max-w-full"
+                data-design="todo-pane-field"
+              >
+                <dt className="sr-only">Status</dt>
+                <dd className="flex min-w-0 max-w-full">
+                  <TaskProgressPicker task={task} />
+                </dd>
+              </div>
+            ) : null}
             {chips.map((field) => (
               <div
                 className="flex min-w-0 max-w-full"

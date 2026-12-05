@@ -11,7 +11,7 @@ import {
 import { PrefixedId } from "../ids/prefixed-id";
 import { MemberId } from "../principal";
 import { ObjectRef } from "../refs/object-ref";
-import { FieldValue } from "../tasks/tasks";
+import { FieldValue, TodoProgressRevision } from "../tasks/tasks";
 import { LinkId } from "./links";
 import { PauseReason } from "./triggers/trigger";
 import { TriggerId } from "./triggers/trigger-id";
@@ -155,6 +155,7 @@ export const AmbientEffect = Schema.Union(
         fieldId: Schema.String,
         previous: FieldValue,
         value: FieldValue,
+        progressRevision: Schema.optional(TodoProgressRevision),
       })
     ),
     summary: Schema.String,

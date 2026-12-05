@@ -4,6 +4,7 @@ import type { ChatSession } from "@avazal/chat/ports/chat-provider";
 import type { ChangePage } from "@avazal/chat/ports/chat-provider-types";
 import type { PostingPlan } from "@avazal/schema/agents/identity-posting";
 import { ExternalId } from "@avazal/schema/chat/ids";
+import { scopeSet } from "@avazal/schema/providers/oauth-scope";
 import type { HttpClient } from "@effect/platform";
 import { Clock, Effect, Option, Redacted, type Ref, type Schema } from "effect";
 import {
@@ -96,7 +97,7 @@ export interface SessionDeps {
   readonly http: HttpClient.HttpClient;
   readonly identify: (
     token: Redacted.Redacted
-  ) => Effect.Effect<AuthTest, WireError>;
+  ) => Effect.Effect<AuthTest & { readonly scopes?: string | null }, WireError>;
   readonly listSchemas?: ListSchemas;
   readonly titles: Ref.Ref<ReadonlyMap<string, string>>;
   readonly wire: SlackWireShape;
@@ -369,6 +370,10 @@ export const makeSession = (
       call: writeCall,
       download,
       listed: deps.appListed,
+      listsWrite: deps.identify(token).pipe(
+        Effect.map((who) => scopeSet(who.scopes ?? null).has("lists:write")),
+        Effect.mapError(mapWriteError)
+      ),
       ...(deps.listSchemas === undefined ? {} : { schemas: deps.listSchemas }),
     }),
     ...makeAdmin({

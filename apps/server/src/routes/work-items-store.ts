@@ -194,6 +194,13 @@ export const workItemsStore = (db: typeof Database.Service) => ({
         const [row] = await db
           .update(workItem)
           .set({
+            ...(archived
+              ? {
+                  todoProgress: null,
+                  todoProgressSourceAt: null,
+                  todoProgressVersion: sql`${workItem.todoProgressVersion} + 1`,
+                }
+              : {}),
             archivedAt: archived
               ? sql`coalesce(${workItem.archivedAt}, ${new Date(now).toISOString()}::timestamptz)`
               : null,
