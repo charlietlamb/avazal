@@ -74,7 +74,7 @@ if (leaks.length) {
   );
 }
 const approach = await loadApproach();
-const { world, focals, familyOf } = arenaTier(tier, split);
+const { world, focals, familyOf } = await arenaTier(tier, split);
 const mode = await Effect.runPromise(jevMode(dry));
 const startedAt = new Date().toISOString();
 const { runId, file } = runIdentity({

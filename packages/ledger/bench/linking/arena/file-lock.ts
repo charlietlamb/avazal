@@ -4,7 +4,6 @@ import {
   readFileSync,
   rmSync,
   statSync,
-  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { basename, dirname } from "node:path";
@@ -84,7 +83,7 @@ export const tryLock = (path: string, ttlMs: number) => {
     return false;
   }
   if ((generations(path).at(-1) ?? next) > next) {
-    unlinkSync(fileOf(path, next));
+    rmSync(fileOf(path, next), { force: true });
     return false;
   }
   held.set(path, next);

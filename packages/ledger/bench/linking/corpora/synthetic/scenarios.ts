@@ -15,26 +15,37 @@ const devCases = { ...devReferences, ...devWorkflow, ...devConversation };
 const cases = {
   dev: devCases,
   test: { ...testReferences, ...testWorkflow, ...testConversation },
-} satisfies Record<ScenarioSplit, Record<keyof typeof devCases, Scenario>>;
+} satisfies Record<
+  Exclude<ScenarioSplit, "holdout">,
+  Record<keyof typeof devCases, Scenario>
+>;
+const layout = {
+  dev: { org: 7100, month: 2 },
+  test: { org: 8100, month: 6 },
+  holdout: { org: 9100, month: 8 },
+} as const satisfies Record<ScenarioSplit, object>;
 
 export const scenarioFamily = (category: string) =>
   category.split("/", 1)[0] ?? category;
 
-export const makeScenarioCorpus = (split: "dev" | "test"): Corpus => {
-  const dev = split === "dev";
-  const groups = Object.entries(cases[split]).map(
-    ([category, build], index) => {
-      const start = Date.UTC(2026, dev ? 2 : 6, index + 1);
-      const draft = scenarioDraft(
-        split,
-        category,
-        (dev ? 7100 : 8100) + index,
-        start
-      );
-      build(draft);
-      return draft;
-    }
-  );
+export const makeScenarioCorpus = (split: Exclude<ScenarioSplit, "holdout">) =>
+  scenarioCorpus(split, cases[split]);
+
+export const scenarioCorpus = (
+  split: ScenarioSplit,
+  scenarios: Record<string, Scenario>
+): Corpus => {
+  const { org, month } = layout[split];
+  const groups = Object.entries(scenarios).map(([category, build], index) => {
+    const draft = scenarioDraft(
+      split,
+      category,
+      org + index,
+      Date.UTC(2026, month, index + 1)
+    );
+    build(draft);
+    return draft;
+  });
   return {
     name: `scenarios-${split}`,
     actors: [],
