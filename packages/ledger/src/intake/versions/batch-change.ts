@@ -38,7 +38,7 @@ const dropUnbacked = async (tx: LedgerTx, orgId: string, batchId: string) => {
   const dropped = rowsOf(Dropped)(rows).map(({ logicalId }) => logicalId);
   if (dropped.length > 0) {
     await tx.execute(sql`
-      update ledger.deliveries d set state = 'pending', lease_until = null, lease_token = null
+      update ledger.deliveries d set state = 'pending', attempts = 0, reason = null, lease_until = null, lease_token = null
       where d.org_id = ${orgId} and d.state = 'held' and d.batch_id is null
         and exists (
           select 1 from ledger.delivery_events de

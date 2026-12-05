@@ -698,4 +698,49 @@ it.live(storeLayer())("versions on append and reads", (test) => {
         expect(yield* chosen()).toEqual(before);
       })
   );
+
+  test.effect(
+    "an append under a stale lease writes and backs nothing, and one for a quarantined batch is refused",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_versions_fenced";
+        yield* seedSource(org, SOURCE);
+        yield* seedBatch(org, "bat_f");
+        yield* seedDelivery(org, "del_f_stale", null, "leased");
+        yield* seedDelivery(org, "del_f_batch", "bat_f", "leased");
+        const backed = () =>
+          Effect.map(
+            rows<{ n: number }>(
+              sql`select count(*)::int as n from ledger.version_backing where org_id = ${org}`
+            ),
+            ([row]) => row?.n
+          );
+
+        const stale = yield* append(
+          org,
+          live(SOURCE, [
+            note("f", { deliveryId: "del_f_stale", leaseToken: "old-worker" }),
+          ])
+        );
+        expect(stale).toEqual([{ _tag: "rejected", reason: "lease_lost" }]);
+
+        yield* quarantine(org, "bat_f");
+        const quarantined = yield* append(
+          org,
+          replay(SOURCE, [note("g", { deliveryId: "del_f_batch" })])
+        );
+        expect(quarantined).toEqual([
+          { _tag: "rejected", reason: "quarantined" },
+        ]);
+        expect(yield* eventCount(org)).toBe(0);
+        expect(yield* backed()).toBe(0);
+
+        const owned = yield* append(
+          org,
+          live(SOURCE, [note("f", { deliveryId: "del_f_stale" })])
+        );
+        expect(tagsOf(owned)).toEqual(["created"]);
+        expect(yield* backed()).toBe(1);
+      })
+  );
 });

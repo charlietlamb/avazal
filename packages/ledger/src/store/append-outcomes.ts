@@ -99,7 +99,8 @@ export const classify = async (
   orgId: string,
   sourceId: string,
   mode: AppendMode,
-  items: readonly PreparedEvent[]
+  items: readonly PreparedEvent[],
+  refusals: ReadonlyMap<string, RejectReason>
 ) => {
   const erased = await erasedIds(tx, orgId, sourceId, items);
   const known = await storedVersions(tx, orgId, items);
@@ -110,6 +111,10 @@ export const classify = async (
   );
   const batch = new Map<string, string>();
   return items.map((item): Outcome => {
+    const refusal = item.delivery && refusals.get(item.delivery.id);
+    if (refusal) {
+      return rejected(refusal);
+    }
     const stored = known.get(item.logicalId)?.get(item.id);
     if (stored !== undefined) {
       return { _tag: "duplicate", id: item.id, stored };

@@ -1,5 +1,6 @@
 import { events } from "../db/tables/events";
 import { backDeliveries } from "../intake/versions/back-deliveries";
+import { fenceDeliveries } from "../intake/versions/fence-deliveries";
 import { holdConflicts } from "../intake/versions/hold-conflicts";
 import { swapVersions } from "../intake/versions/swap-versions";
 import {
@@ -62,7 +63,12 @@ export const writeEvents = async (
   mode: AppendMode,
   items: readonly PreparedEvent[]
 ) => {
-  const outcomes = await classify(tx, orgId, sourceId, mode, items);
+  const refusals = await fenceDeliveries(
+    tx,
+    orgId,
+    items.flatMap(({ delivery }) => (delivery ? [delivery] : []))
+  );
+  const outcomes = await classify(tx, orgId, sourceId, mode, items, refusals);
   await backDeliveries(
     tx,
     orgId,

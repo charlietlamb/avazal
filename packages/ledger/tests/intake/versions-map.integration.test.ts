@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { Door } from "../../src/intake/door";
+import { IntakeLimits } from "../../src/intake/intake-limits";
 import { MapJob } from "../../src/intake/map-job";
 import { IntakeStore } from "../../src/intake/store/intake-store";
 import { quarantineBatch } from "../../src/intake/versions/batch-change";
@@ -13,7 +14,7 @@ import {
   nowMillis,
   signed,
 } from "../support/test-intake";
-import { rows } from "../support/test-store";
+import { execute, rows } from "../support/test-store";
 
 const RUN = Date.now().toString(36);
 
@@ -111,6 +112,41 @@ it.live(intakeLayer)("versions through the map job", (test) => {
         expect((yield* currents(org)).map(({ event_id }) => event_id)).toEqual(
           promoted ?? []
         );
+      })
+  );
+
+  test.effect(
+    "a held delivery on its final attempt is re-pended with fresh attempts on quarantine, then claimed and processed",
+    () =>
+      Effect.gen(function* () {
+        const org = `org_vmap_final_${RUN}`;
+        const source = yield* genericSource(org, { mapping });
+        yield* receive(source, "aaa", "msg_f1");
+        yield* drain;
+        const batch = yield* remap(org, source, {
+          version: "v2",
+          title: "Shipped {$.sha}",
+        });
+        yield* drain;
+        yield* receive(source, "ccc", "msg_f2");
+        yield* drain;
+        const { maxAttempts } = yield* IntakeLimits;
+        yield* execute(
+          sql`update ledger.deliveries set attempts = ${maxAttempts} where org_id = ${org} and state = 'held'`
+        );
+
+        yield* quarantine(org, batch);
+        expect(
+          yield* rows<{ state: string; attempts: number }>(
+            sql`select state, attempts from ledger.deliveries where org_id = ${org} and replay_of is null order by received_at desc limit 1`
+          )
+        ).toEqual([{ state: "pending", attempts: 0 }]);
+        yield* drain;
+        expect((yield* states(org)).map(({ state }) => state)).toEqual([
+          "done",
+          "done",
+          "done",
+        ]);
       })
   );
 
