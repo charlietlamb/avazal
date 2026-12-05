@@ -2,9 +2,9 @@
 
 Owner: linker-loop thread. Approach code: `packages/ledger/bench/linking/approaches/trail/`. Evaluation tools (gold-aware, outside `approaches/` so the isolation test holds): `bench/linking/trail-dev/`. Every experiment is one row in `trail-dev/iterations.jsonl`.
 
-**95% is not demonstrated, and nothing here is held-out evidence.** Every number is one repeat on dev, in-sample: dev is where the approach was designed, so these are optimistic until a gated test run. Re-scoring stored predictions on corrected gold, dev-informed changes (E6), and the withdrawn v2.0–v2.2 inputs are not held-out progress, and this doc cannot fix that; only a gated run on data not used here can. Only dev splits are read and `LEDGER_OPEN_CONFIRM` stays unset.
+**95% is not demonstrated, and nothing here is held-out evidence.** Every number is one repeat on dev, in-sample: dev is where the approach was designed, so these are optimistic until a gated test run. Re-scoring stored predictions on corrected gold, dev-informed changes (E6), and the withdrawn v2.0–v2.2 inputs are not held-out progress, and this doc cannot fix that; only a gated run on data not used here can. The runs and reproduce commands below read only dev splits, with `LEDGER_OPEN_CONFIRM` unset. The package-wide test suite run by the pre-commit hook is not covered by that statement: it imports `corpora/synthetic/holdout.test.ts`, which builds the v1 holdout guard data.
 
-Metric: per-event D1 from `arena/event-score.ts`, per stratum with n and a two-sided 95% Wilson interval. The L tiers are scored by `trail-dev/report.ts`, which rejects a run file outright if a row failed, a focal is missing, duplicated or unexpected, `failedCalls` is not a non-negative integer, the file is malformed, or no `completed` spend receipt matches the file's SHA-256. The v2 reporter pinned at `93db9da6` does not apply all of these checks, and no claim is made for it (v2.2 is withdrawn). Every number below was re-scored on the base at `2623991f`, which includes #1298's dev gold and scorer. "Old gold" means dev gold before #1298 landed.
+Metric: per-event D1 from `arena/event-score.ts`, per stratum with n and a two-sided 95% Wilson interval. The L tiers are scored by `trail-dev/report.ts`, which rejects a run file outright if a row failed, a focal is missing, duplicated or unexpected, `failedCalls` is not a non-negative integer, the file is malformed, or no `completed` spend receipt matches the file's SHA-256. The v2 reporter pinned at `93db9da6` does not apply all of these checks, and no claim is made for it (v2.2 is withdrawn). Rows labelled #1298 (landed) were re-scored on the base at `2623991f`, which includes #1298's dev gold and scorer, with the reproduce command below. "Old gold" means dev gold before #1298 landed; old-gold rows (the L-tier "old gold" rows, the Experiments table and its collapsed history, and E3′'s as-of 74.0) were scored before the base merge and cannot be produced on `2623991f`. The withdrawn v2.0–v2.2 numbers were not re-scored.
 
 Run files and receipts are pinned on `hoplite/linking-trail--results` @ `aa83020f` (this loop) and `b47691a1` (E1–E3). Reproduce a row:
 
@@ -82,7 +82,8 @@ The structural join emits `ships` for every PR whose merge SHA equals the deploy
 
 | | deploy D1 (n 22) | L2 D1, as-of |
 |---|---|---|
-| old gold, any run | 0 | |
+| old gold, runs at `7685311a` and later | 0 | |
+| E3-era stored `judged` (`407f517a`): old gold / landed #1298 gold | 16 / 0 | 67.1, 71.9 on landed gold |
 | stored `judged` (`7685311a` code) | 13 | 31.1, 48.6 |
 | `cues` (`7685311a` code) | 13 | 24.0, 47.3 |
 | `cues` (E6, `860e42a7`) | 16 | 24.4, 47.7 |
@@ -176,7 +177,7 @@ E0–E3 receipts record `407f517a`; the exact code is not provable (see above). 
 | E1b | release-note title ties resolve to the PR | 61.3 | 72.2 | — | component |
 | E2 | + judged semantic stage | 79.6 | — | — | superseded |
 | E3 | chat `#N` pinned not accepted; revert Jaccard | 82.8 | 88.4 | 69.2 | superseded |
-| E3′ | E3 re-scored on the dev gold that landed with #1298 (L1, identical at `34df48d9`; as-of L2) | 89.2 (81.3–94.1) | — | 74.0 | superseded; an earlier 94.6 here was wrong, and `iterations.jsonl` line 12 carries a `WRONG` field saying so |
+| E3′ | E3 re-scored: L1 on the landed #1298 gold; L2 as-of on old gold (74.0) and on landed #1298 gold (67.1 (63.6–70.3), as-of 71.9) | 89.2 (81.3–94.1), landed gold | — | old gold as-of 74.0; landed gold as-of 71.9 | superseded; an earlier 94.6 here was wrong, and `iterations.jsonl` line 12 carries a `WRONG` field saying so |
 
 </details>
 
