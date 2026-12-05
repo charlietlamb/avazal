@@ -6,17 +6,119 @@ export interface GoldLink {
   readonly workItem: string;
 }
 
+export interface SourcedLink extends GoldLink {
+  readonly from: string;
+}
+
 export const MEASURES = ["legacy", "d1", "exactOnly"] as const;
-export type Measure = (typeof MEASURES)[number];
-export type EventVerdict = Record<Measure, boolean>;
+export type EventVerdict = Record<(typeof MEASURES)[number], boolean>;
+
+const LINK_BACK_REL: Readonly<Record<string, string>> = {
+  child_of: "contains",
+  contains: "child_of",
+  discusses: "refs",
+  fixes: "refs",
+  implements: "refs",
+  refs: "refs",
+  touches: "touches",
+};
+
+const linkBackRel = (rel: string) => {
+  const back = LINK_BACK_REL[rel];
+  if (!back) {
+    throw new Error(`no link-back relation for a re-attributed "${rel}" link`);
+  }
+  return back;
+};
+
+export const goldAsOf = (
+  links: readonly SourcedLink[],
+  firstSeen: (subject: string) => string | undefined
+) => {
+  const bySubject = new Map<string, GoldLink[]>();
+  const moved: SourcedLink[] = [];
+  const own = (subject: string, link: GoldLink) =>
+    bySubject.set(subject, [...(bySubject.get(subject) ?? []), link]);
+  for (const { from, to, rel, workItem } of links) {
+    const fromAt = firstSeen(from);
+    const toAt = firstSeen(to);
+    if (fromAt && toAt && Date.parse(toAt) > Date.parse(fromAt)) {
+      const back = { to: from, rel: linkBackRel(rel), workItem };
+      own(to, back);
+      moved.push({ from: to, ...back });
+    } else {
+      own(from, { to, rel, workItem });
+    }
+  }
+  return {
+    moved,
+    of: (subject: string): readonly GoldLink[] => bySubject.get(subject) ?? [],
+  };
+};
+
+export const goldOfWorld = (
+  inputs: readonly { readonly occurredAt: string; readonly subject: string }[],
+  links: readonly (GoldLink & { readonly fromSubject: string })[]
+) => {
+  const firstSeen = new Map<string, string>();
+  for (const { subject, occurredAt } of inputs) {
+    const seen = firstSeen.get(subject);
+    if (!seen || Date.parse(occurredAt) < Date.parse(seen)) {
+      firstSeen.set(subject, occurredAt);
+    }
+  }
+  return goldAsOf(
+    links.map(({ fromSubject, to, rel, workItem }) => ({
+      from: fromSubject,
+      to,
+      rel,
+      workItem,
+    })),
+    (subject) => firstSeen.get(subject)
+  );
+};
+
+export interface RunRow {
+  readonly decisions: readonly LinkDecision[];
+  readonly failedCalls?: number;
+  readonly failure?: unknown;
+  readonly id: string;
+}
+
+export const healthyDecisions = (
+  rows: readonly RunRow[],
+  focalIds: readonly string[]
+) => {
+  const ids = rows.map(({ id }) => id);
+  const expected = new Set(focalIds);
+  if (
+    ids.length !== expected.size ||
+    new Set(ids).size !== ids.length ||
+    !ids.every((id) => expected.has(id))
+  ) {
+    throw new Error(
+      `run has ${ids.length} rows but the tier has ${expected.size} focals, or their ids differ`
+    );
+  }
+  return new Map(
+    rows
+      .filter(
+        ({ failure, failedCalls }) => failure === undefined && !failedCalls
+      )
+      .map(({ id, decisions }) => [id, decisions])
+  );
+};
 
 const edge = (target: string, relation: string) => `${target}\n${relation}`;
 
 export const scoreEvent = (
   gold: readonly GoldLink[],
-  decisions: readonly LinkDecision[],
+  decisions: readonly LinkDecision[] | undefined,
   itemsOf: (subject: string) => ReadonlySet<string>
 ): EventVerdict => {
+  if (!decisions) {
+    return { legacy: false, d1: false, exactOnly: false };
+  }
   const live = decisions.filter(({ abstain }) => !abstain);
   const goldItems = new Set(gold.map(({ workItem }) => workItem));
   const itemOf = (target: string) => {

@@ -3,7 +3,14 @@ import { join } from "node:path";
 import type { LinkInput } from "../../../src/links/link-input";
 import { identifierBearing } from "../paired-context";
 import type { LinkDecision } from "./contract";
-import { type EventVerdict, MEASURES, scoreEvent } from "./event-score";
+import {
+  type EventVerdict,
+  goldOfWorld,
+  healthyDecisions,
+  MEASURES,
+  type RunRow,
+  scoreEvent,
+} from "./event-score";
 import { arenaTier } from "./tiers";
 
 if (process.env.LEDGER_OPEN_CONFIRM) {
@@ -20,8 +27,9 @@ if (!dir) {
 const RUN = /^[\w-]+\.(.+)-L1-dev-live-r(\d+)-/u;
 const ROUTE = { idBearing: "structure-full-exact", idFree: "listwise" };
 const { world, focals } = await arenaTier("L1", "dev");
+const focalIds = focals.map(({ id }) => id);
 
-type Rows = Map<string, readonly LinkDecision[]>;
+type Rows = ReturnType<typeof healthyDecisions>;
 const runs = new Map<string, Map<number, Rows>>();
 for (const file of readdirSync(dir)) {
   const match = RUN.exec(file);
@@ -29,21 +37,19 @@ for (const file of readdirSync(dir)) {
     continue;
   }
   const { rows } = JSON.parse(readFileSync(join(dir, file), "utf8")) as {
-    rows: { decisions: LinkDecision[]; id: string }[];
+    rows: RunRow[];
   };
   const byRepeat = runs.get(match[1]) ?? new Map<number, Rows>();
-  byRepeat.set(
-    Number(match[2]),
-    new Map(rows.map(({ id, decisions }) => [id, decisions]))
-  );
+  byRepeat.set(Number(match[2]), healthyDecisions(rows, focalIds));
   runs.set(match[1], byRepeat);
 }
 const repeats = [
   ...new Set([...runs.values()].flatMap((byRepeat) => [...byRepeat.keys()])),
 ].sort();
 
-const goldOf = (focal: LinkInput) =>
-  world.truth.links.filter(({ fromSubject }) => fromSubject === focal.subject);
+const gold = goldOfWorld(world.inputs, world.truth.links);
+const goldOf = (focal: LinkInput) => gold.of(focal.subject);
+const focalSubjects = new Set(focals.map(({ subject }) => subject));
 
 const slices: Record<string, (focal: LinkInput) => boolean> = {
   all: () => true,
@@ -52,11 +58,14 @@ const slices: Record<string, (focal: LinkInput) => boolean> = {
   noGold: (focal) => goldOf(focal).length === 0,
 };
 
-type Policy = (focal: LinkInput, repeat: number) => readonly LinkDecision[];
+type Policy = (
+  focal: LinkInput,
+  repeat: number
+) => readonly LinkDecision[] | undefined;
 const arm =
   (name: string): Policy =>
   (focal, repeat) =>
-    runs.get(name)?.get(repeat)?.get(focal.id) ?? [];
+    runs.get(name)?.get(repeat)?.get(focal.id);
 const routed: Policy = (focal, repeat) =>
   arm(identifierBearing(focal) ? ROUTE.idBearing : ROUTE.idFree)(focal, repeat);
 
@@ -99,6 +108,18 @@ const counts = (judge: (focal: LinkInput, repeat: number) => EventVerdict) =>
 const report = {
   focals: focals.length,
   goldLinks: focals.reduce((sum, focal) => sum + goldOf(focal).length, 0),
+  reattributed: {
+    links: gold.moved.map(({ from, to, rel }) => `${from} -${rel}-> ${to}`),
+    offFocals: gold.moved.filter(({ to }) => focalSubjects.has(to)).length,
+    ontoFocals: gold.moved.filter(({ from }) => focalSubjects.has(from)).length,
+  },
+  unscoredRows: [...runs].flatMap(([name, byRepeat]) =>
+    [...byRepeat]
+      .filter(([, rows]) => rows.size < focals.length)
+      .map(
+        ([repeat, rows]) => `${name} r${repeat}: ${focals.length - rows.size}`
+      )
+  ),
   repeats,
   policies: {
     ...Object.fromEntries(
