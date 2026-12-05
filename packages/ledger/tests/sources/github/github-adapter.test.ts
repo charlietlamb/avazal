@@ -174,13 +174,10 @@ describe("github adapter", () => {
     });
   });
 
-  test("a pushed tag or a deleted branch lands as github.received", () => {
-    expect(types(mapped("push", { ...push, ref: "refs/tags/v1" }))).toEqual([
-      "github.received",
-    ]);
-    expect(types(mapped("push", { ...push, deleted: true }))).toEqual([
-      "github.received",
-    ]);
+  test("a pushed tag, a deleted branch or a push without commits records nothing", () => {
+    expect(types(mapped("push", { ...push, ref: "refs/tags/v1" }))).toEqual([]);
+    expect(types(mapped("push", { ...push, deleted: true }))).toEqual([]);
+    expect(types(mapped("push", { ...push, commits: [] }))).toEqual([]);
   });
 
   test("a big push is capped at the output limit and a very long branch keeps its slots in bounds", () => {

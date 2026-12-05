@@ -11,7 +11,7 @@ import { deployment, deploymentStatus } from "./deployment";
 import type { Draft, Mapper } from "./drafted";
 import { comment, issue } from "./issue";
 import { pullRequest, review } from "./pull-request";
-import { push } from "./push";
+import { isEmptyPush, push } from "./push";
 
 const decodeOutputs = Schema.decodeUnknown(MappedEvents);
 const decodeSender = Schema.decodeUnknownOption(
@@ -42,7 +42,7 @@ export const githubAdapter = (
       decodeSender(delivery.body),
       ({ sender }) => Option.getOrUndefined(ownLogin) === sender.login
     );
-    if (own) {
+    if (own || (name === "push" && isEmptyPush(delivery.body))) {
       return Effect.succeed([]);
     }
     return Option.match(Option.fromNullable(MAPPERS.get(name)), {
