@@ -79,7 +79,8 @@
     },
     "packages/ledger": {
       "entry": [
-        "bench/linking/arena/{contract,as-of-view,baseline,tiers,score,spend-ledger.race,file-lock.race}.ts"
+        "bench/linking/arena/{contract,as-of-view,baseline,tiers,score,spend-ledger.race,file-lock.race}.ts",
+        "bench/linking/confirm/attempts.race.ts"
       ]
     }
   },

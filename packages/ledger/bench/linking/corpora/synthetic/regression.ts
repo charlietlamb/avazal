@@ -6,14 +6,19 @@ import { regressionEvents } from "./regression-events";
 type RegressionSplit = keyof typeof regressionCases;
 
 const reportDelays = [1, 8, 28, 72] as const;
+const layout = {
+  dev: { number: 5100, month: 3 },
+  test: { number: 6100, month: 5 },
+  holdout: { number: 6600, month: 7 },
+} as const satisfies Record<RegressionSplit, object>;
 
 const group = (split: RegressionSplit, index: number) => {
   const copy = regressionCases[split][index];
   if (!copy) {
     throw new Error(`Missing regression fixture ${split}:${index}`);
   }
-  const number = (split === "dev" ? 5100 : 6100) + index;
-  const clock = Date.UTC(2026, split === "dev" ? 3 : 5, 16, index);
+  const number = layout[split].number + index;
+  const clock = Date.UTC(2026, layout[split].month, 16, index);
   const fixture = regressionEvents(number, copy.area, clock);
   const alternative = fixture.pull(1, copy.alternative, 96);
   const companion = fixture.pull(2, copy.companion, -3);
@@ -30,7 +35,11 @@ const group = (split: RegressionSplit, index: number) => {
     String(thread.input.data?.ts)
   );
   const negative = fixture.slack("negative", delay + 2, copy.negative);
-  const deploy = fixture.deploy(copy.change, 4);
+  const deploy = fixture.deploy(
+    copy.change,
+    4,
+    split === "holdout" ? "Holdout release rollout" : undefined
+  );
   const followUp = fixture.pull(
     5,
     copy.followUp,
