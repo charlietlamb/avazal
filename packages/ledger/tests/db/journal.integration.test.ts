@@ -39,6 +39,7 @@ const TABLES = [
   "linear_teams",
   "link_jobs",
   "link_log",
+  "link_marks",
   "match_queue",
   "oauth_access_token",
   "oauth_client",

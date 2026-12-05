@@ -1,0 +1,42 @@
+import type { LinkModel } from "../model/link-model";
+import { extract } from "./engine";
+import type { Found } from "./extraction";
+import type { LinkEvent } from "./link-event";
+import { type Lookup, references } from "./resolve";
+
+export const referencedSubjects = (
+  model: LinkModel,
+  events: readonly LinkEvent[]
+) => {
+  const asked = new Map<string, number | undefined>();
+  const probe: Lookup = {
+    firstSeen: (subject) => {
+      asked.set(subject, undefined);
+      return asked.get(subject);
+    },
+  };
+  for (const event of events) {
+    references(model, event, probe);
+  }
+  return [...asked.keys()];
+};
+
+export const extractThread = (
+  model: LinkModel,
+  events: readonly LinkEvent[],
+  lookup: Lookup
+): Found[] => [
+  ...new Map(
+    events
+      .flatMap(
+        (event) =>
+          extract(
+            model,
+            event,
+            lookup,
+            events.filter((other) => other.id !== event.id)
+          ).links
+      )
+      .map((link) => [`${link.from}|${link.rel}|${link.to}`, link] as const)
+  ).values(),
+];

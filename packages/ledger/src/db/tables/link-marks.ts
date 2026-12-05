@@ -1,0 +1,7 @@
+import { bigint, text } from "drizzle-orm/pg-core";
+import { ledger } from "../ledger-schema";
+
+export const linkMarks = ledger.table("link_marks", {
+  orgId: text("org_id").primaryKey(),
+  seq: bigint("seq", { mode: "number" }).notNull().default(0),
+});
