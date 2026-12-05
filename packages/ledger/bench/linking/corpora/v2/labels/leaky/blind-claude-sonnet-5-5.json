@@ -1,0 +1,3083 @@
+[
+  {
+    "focal": "slack-1792497900.000001",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "plan announcement, no tickets yet"
+  },
+  {
+    "focal": "slack-1792498140.000002",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "small talk reply about piece count"
+  },
+  {
+    "focal": "slack-1792498260.000003",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "ticket split not yet filed"
+  },
+  {
+    "focal": "linear-SC-3-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1792500060.000004",
+    "verdict": "link",
+    "targets": ["linear:SC-3"],
+    "model": "claude-sonnet-5-5",
+    "why": "names SC-3 as the sync ticket"
+  },
+  {
+    "focal": "slack-1792501320.000005",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "office wifi chatter, unrelated"
+  },
+  {
+    "focal": "slack-1792501500.000006",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "office wifi reply, unrelated"
+  },
+  {
+    "focal": "slack-1792503000.000007",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "customer complaint before any ticket"
+  },
+  {
+    "focal": "slack-1792503240.000008",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "reply in pre-ticket complaint thread"
+  },
+  {
+    "focal": "linear-SC-13-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1792506120.000009",
+    "verdict": "link",
+    "targets": ["linear:SC-13"],
+    "model": "claude-sonnet-5-5",
+    "why": "priya announces SC-13"
+  },
+  {
+    "focal": "slack-1792507680.000010",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "pricing doc question"
+  },
+  {
+    "focal": "slack-1792507800.000011",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "pricing doc link"
+  },
+  {
+    "focal": "linear-SC-6-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1792508820.000012",
+    "verdict": "link",
+    "targets": ["linear:SC-6"],
+    "model": "claude-sonnet-5-5",
+    "why": "names SC-6 suggest endpoint"
+  },
+  {
+    "focal": "slack-1792510800.000013",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "standup time logistics, unrelated"
+  },
+  {
+    "focal": "linear-SC-7-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1792513920.000014",
+    "verdict": "link",
+    "targets": ["linear:SC-7"],
+    "model": "claude-sonnet-5-5",
+    "why": "names SC-7 and same text"
+  },
+  {
+    "focal": "slack-1792515000.000015",
+    "verdict": "link",
+    "targets": ["linear:SC-7", "linear:SC-6"],
+    "model": "claude-sonnet-5-5",
+    "why": "asks if SC-7 depends on suggest"
+  },
+  {
+    "focal": "slack-1792515300.000016",
+    "verdict": "link",
+    "targets": ["linear:SC-7", "linear:SC-6"],
+    "model": "claude-sonnet-5-5",
+    "why": "sits on top of suggest endpoint"
+  },
+  {
+    "focal": "linear-AVZ-104-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1792515720.000017",
+    "verdict": "link",
+    "targets": ["linear:AVZ-104"],
+    "model": "claude-sonnet-5-5",
+    "why": "message names ticket AVZ-104"
+  },
+  {
+    "focal": "slack-1792518000.000018",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "office wifi chatter, unrelated"
+  },
+  {
+    "focal": "slack-1792518060.000019",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "office wifi reply, unrelated"
+  },
+  {
+    "focal": "slack-1792520100.000020",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "generic heads up"
+  },
+  {
+    "focal": "slack-1792572900.000021",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "coffee machine chatter"
+  },
+  {
+    "focal": "slack-1792573500.000022",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new contacts idea before ticket"
+  },
+  {
+    "focal": "linear-SC-11-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1792574460.000023",
+    "verdict": "link",
+    "targets": ["linear:SC-11"],
+    "model": "claude-sonnet-5-5",
+    "why": "names SC-11 in thread"
+  },
+  {
+    "focal": "slack-1792574640.000024",
+    "verdict": "link",
+    "targets": ["linear:SC-11"],
+    "model": "claude-sonnet-5-5",
+    "why": "reply in SC-11 thread"
+  },
+  {
+    "focal": "slack-1792578720.000025",
+    "verdict": "link",
+    "targets": ["linear:SC-3", "linear:SC-6", "linear:SC-7", "linear:SC-13"],
+    "model": "claude-sonnet-5-5",
+    "why": "standup lists sync, suggest, drafts, to field"
+  },
+  {
+    "focal": "slack-1792578840.000026",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "reviews and oncall, no ticket"
+  },
+  {
+    "focal": "slack-1792578900.000027",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "labels and pane corners, no ticket"
+  },
+  {
+    "focal": "slack-1792579800.000028",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "renewal call logistics"
+  },
+  {
+    "focal": "slack-1792581300.000029",
+    "verdict": "link",
+    "targets": ["linear:SC-13"],
+    "model": "claude-sonnet-5-5",
+    "why": "to-field complaint matches SC-13"
+  },
+  {
+    "focal": "slack-1792581600.000030",
+    "verdict": "link",
+    "targets": ["linear:SC-13"],
+    "model": "claude-sonnet-5-5",
+    "why": "message names ticket SC-13"
+  },
+  {
+    "focal": "slack-1792582800.000031",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "pane corners fix, no ticket"
+  },
+  {
+    "focal": "slack-1792584000.000032",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/62"],
+    "model": "claude-sonnet-5-5",
+    "why": "links PR 62 calendar sync"
+  },
+  {
+    "focal": "slack-1792584120.000033",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/61"],
+    "model": "claude-sonnet-5-5",
+    "why": "names #61 to field"
+  },
+  {
+    "focal": "slack-1792584720.000034",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/62"],
+    "model": "claude-sonnet-5-5",
+    "why": "review comment in PR 62 thread"
+  },
+  {
+    "focal": "slack-1792585200.000035",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/61"],
+    "model": "claude-sonnet-5-5",
+    "why": "testing PR 61 autocomplete"
+  },
+  {
+    "focal": "slack-1792585560.000036",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/62"],
+    "model": "claude-sonnet-5-5",
+    "why": "merged reply in PR 62 thread"
+  },
+  {
+    "focal": "slack-1792585620.000037",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/62"],
+    "model": "claude-sonnet-5-5",
+    "why": "deploy question in PR 62 thread"
+  },
+  {
+    "focal": "slack-1792585740.000038",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/62"],
+    "model": "claude-sonnet-5-5",
+    "why": "deploy answer in PR 62 thread"
+  },
+  {
+    "focal": "slack-1792586880.000039",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/61"],
+    "model": "claude-sonnet-5-5",
+    "why": "merged reply in PR 61 thread"
+  },
+  {
+    "focal": "slack-1792587000.000040",
+    "verdict": "link",
+    "targets": ["linear:SC-13", "github:charlietlamb/avazal/pull/61"],
+    "model": "claude-sonnet-5-5",
+    "why": "asks if to-field fix is live"
+  },
+  {
+    "focal": "slack-1792587180.000041",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/63"],
+    "model": "claude-sonnet-5-5",
+    "why": "names #63 cleanup"
+  },
+  {
+    "focal": "slack-1792587300.000042",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/64"],
+    "model": "claude-sonnet-5-5",
+    "why": "names suggest endpoint #64"
+  },
+  {
+    "focal": "slack-1792587600.000043",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "lunch plans, unrelated chatter"
+  },
+  {
+    "focal": "slack-1792587660.000044",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/63"],
+    "model": "claude-sonnet-5-5",
+    "why": "question in PR 63 thread"
+  },
+  {
+    "focal": "slack-1792587720.000045",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/63"],
+    "model": "claude-sonnet-5-5",
+    "why": "answer in PR 63 thread"
+  },
+  {
+    "focal": "slack-1792587900.000046",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/64"],
+    "model": "claude-sonnet-5-5",
+    "why": "all-day zone question in PR 64 thread"
+  },
+  {
+    "focal": "slack-1792587960.000047",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/63"],
+    "model": "claude-sonnet-5-5",
+    "why": "asks if this is thread b"
+  },
+  {
+    "focal": "slack-1792588020.000048",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/63"],
+    "model": "claude-sonnet-5-5",
+    "why": "confirms thread b is PR 63"
+  },
+  {
+    "focal": "slack-1792588080.000049",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/64"],
+    "model": "claude-sonnet-5-5",
+    "why": "pushed fix in PR 64 thread"
+  },
+  {
+    "focal": "slack-1792588200.000050",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/64"],
+    "model": "claude-sonnet-5-5",
+    "why": "freebusy review in PR 64 thread"
+  },
+  {
+    "focal": "slack-1792588260.000051",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/64"],
+    "model": "claude-sonnet-5-5",
+    "why": "same push in PR 64 thread"
+  },
+  {
+    "focal": "slack-1792588320.000052",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/65"],
+    "model": "claude-sonnet-5-5",
+    "why": "meetings to contacts PR is up"
+  },
+  {
+    "focal": "slack-1792588500.000053",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/64"],
+    "model": "claude-sonnet-5-5",
+    "why": "merged reply in PR 64 thread"
+  },
+  {
+    "focal": "slack-1792588560.000054",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/65"],
+    "model": "claude-sonnet-5-5",
+    "why": "shared events question on meetings PR"
+  },
+  {
+    "focal": "slack-1792588800.000055",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/63"],
+    "model": "claude-sonnet-5-5",
+    "why": "settings error message changed by PR 63"
+  },
+  {
+    "focal": "slack-1792588860.000056",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/65"],
+    "model": "claude-sonnet-5-5",
+    "why": "fix reply on meetings PR"
+  },
+  {
+    "focal": "slack-1792588920.000057",
+    "verdict": "link",
+    "targets": ["linear:SC-11", "github:charlietlamb/avazal/pull/65"],
+    "model": "claude-sonnet-5-5",
+    "why": "asks if SC-11 PR is up"
+  },
+  {
+    "focal": "slack-1792589040.000058",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/63"],
+    "model": "claude-sonnet-5-5",
+    "why": "reply about settings error message"
+  },
+  {
+    "focal": "slack-1792589100.000059",
+    "verdict": "link",
+    "targets": ["linear:SC-11", "github:charlietlamb/avazal/pull/65"],
+    "model": "claude-sonnet-5-5",
+    "why": "SC-11 data only, no ui"
+  },
+  {
+    "focal": "slack-1792589460.000060",
+    "verdict": "link",
+    "targets": [
+      "github:charlietlamb/avazal/pull/66",
+      "github:charlietlamb/avazal/pull/67"
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "names #66 and #67"
+  },
+  {
+    "focal": "slack-1792589520.000061",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/65"],
+    "model": "claude-sonnet-5-5",
+    "why": "merged meetings PR"
+  },
+  {
+    "focal": "slack-1792589640.000062",
+    "verdict": "link",
+    "targets": [
+      "github:charlietlamb/avazal/pull/66",
+      "github:charlietlamb/avazal/pull/67"
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "which of the two PRs first"
+  },
+  {
+    "focal": "slack-1792589700.000063",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/66"],
+    "model": "claude-sonnet-5-5",
+    "why": "the audit one is PR 66"
+  },
+  {
+    "focal": "slack-1792589760.000064",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "standup notes logistics"
+  },
+  {
+    "focal": "slack-1792590000.000065",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/68"],
+    "model": "claude-sonnet-5-5",
+    "why": "message names PR #68"
+  },
+  {
+    "focal": "slack-1792590180.000066",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/66"],
+    "model": "claude-sonnet-5-5",
+    "why": "bench validation in audit PR"
+  },
+  {
+    "focal": "slack-1792590240.000067",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/66"],
+    "model": "claude-sonnet-5-5",
+    "why": "answer on audit PR validation"
+  },
+  {
+    "focal": "slack-1792590540.000068",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/66"],
+    "model": "claude-sonnet-5-5",
+    "why": "merged the audit one"
+  },
+  {
+    "focal": "slack-1792590720.000069",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/68"],
+    "model": "claude-sonnet-5-5",
+    "why": "times strip in drafts PR"
+  },
+  {
+    "focal": "slack-1792591020.000070",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/67"],
+    "model": "claude-sonnet-5-5",
+    "why": "screenshots on #67"
+  },
+  {
+    "focal": "slack-1792591320.000071",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/67"],
+    "model": "claude-sonnet-5-5",
+    "why": "week view praise"
+  },
+  {
+    "focal": "slack-1792591800.000072",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/67"],
+    "model": "claude-sonnet-5-5",
+    "why": "week view lane question"
+  },
+  {
+    "focal": "slack-1792592220.000073",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/67"],
+    "model": "claude-sonnet-5-5",
+    "why": "merged in week view thread"
+  },
+  {
+    "focal": "slack-1792592400.000074",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "generic deploy notice"
+  },
+  {
+    "focal": "slack-1792593000.000075",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new bug report, no ticket yet"
+  },
+  {
+    "focal": "slack-1792593360.000076",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "clarifying question in bug thread"
+  },
+  {
+    "focal": "slack-1792593480.000077",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "bug detail, no ticket yet"
+  },
+  {
+    "focal": "slack-1792593900.000078",
+    "verdict": "ask",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "several recent audit PRs, unclear which"
+  },
+  {
+    "focal": "slack-1792594020.000079",
+    "verdict": "ask",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "both audits, unclear which two"
+  },
+  {
+    "focal": "slack-1792594320.000080",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/68"],
+    "model": "claude-sonnet-5-5",
+    "why": "merged reply in #68 thread"
+  },
+  {
+    "focal": "slack-1792596600.000081",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "cable request, unrelated chatter"
+  },
+  {
+    "focal": "slack-1792596720.000082",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "cable chatter reply"
+  },
+  {
+    "focal": "slack-1792598700.000083",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "outlook support question"
+  },
+  {
+    "focal": "slack-1792598880.000084",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "answer about outlook support, unrelated"
+  },
+  {
+    "focal": "linear-AVZ-101-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1792600920.000085",
+    "verdict": "link",
+    "targets": ["linear:AVZ-101"],
+    "model": "claude-sonnet-5-5",
+    "why": "message names ticket AVZ-101"
+  },
+  {
+    "focal": "slack-1792601100.000086",
+    "verdict": "link",
+    "targets": ["linear:AVZ-101"],
+    "model": "claude-sonnet-5-5",
+    "why": "reply in AVZ-101 thread"
+  },
+  {
+    "focal": "slack-1792603800.000087",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "drinks plans, unrelated chatter"
+  },
+  {
+    "focal": "slack-1792605600.000088",
+    "verdict": "ask",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "which feature to ship unclear"
+  },
+  {
+    "focal": "slack-1792605900.000089",
+    "verdict": "ask",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "clarifying question, candidates unclear"
+  },
+  {
+    "focal": "slack-1792606140.000090",
+    "verdict": "link",
+    "targets": ["linear:SC-13", "github:charlietlamb/avazal/pull/61"],
+    "model": "claude-sonnet-5-5",
+    "why": "the to field one"
+  },
+  {
+    "focal": "slack-1792659600.000091",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "standup reminder, unrelated chatter"
+  },
+  {
+    "focal": "linear-AVZ-102-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1792661460.000092",
+    "verdict": "link",
+    "targets": ["linear:AVZ-102"],
+    "model": "claude-sonnet-5-5",
+    "why": "message names ticket AVZ-102"
+  },
+  {
+    "focal": "slack-1792662000.000093",
+    "verdict": "link",
+    "targets": ["linear:AVZ-102"],
+    "model": "claude-sonnet-5-5",
+    "why": "all-day bug reply in AVZ-102 thread"
+  },
+  {
+    "focal": "linear-AVZ-105-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1792663320.000094",
+    "verdict": "link",
+    "targets": ["linear:AVZ-105"],
+    "model": "claude-sonnet-5-5",
+    "why": "message names ticket AVZ-105"
+  },
+  {
+    "focal": "slack-1792664100.000095",
+    "verdict": "link",
+    "targets": ["linear:AVZ-101"],
+    "model": "claude-sonnet-5-5",
+    "why": "todo mentions AVZ-101"
+  },
+  {
+    "focal": "slack-1792665600.000096",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "acme invite question"
+  },
+  {
+    "focal": "slack-1792665840.000097",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "answer about members settings, unrelated"
+  },
+  {
+    "focal": "linear-AVZ-103-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1792667520.000098",
+    "verdict": "link",
+    "targets": ["linear:AVZ-103"],
+    "model": "claude-sonnet-5-5",
+    "why": "message names ticket AVZ-103"
+  },
+  {
+    "focal": "slack-1792670400.000099",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "lunch message, unrelated chatter"
+  },
+  {
+    "focal": "slack-1792675200.000100",
+    "verdict": "link",
+    "targets": ["linear:SC-13", "github:charlietlamb/avazal/pull/61"],
+    "model": "claude-sonnet-5-5",
+    "why": "thanks for to-field fix"
+  },
+  {
+    "focal": "slack-1793875200.001001",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "greeting"
+  },
+  {
+    "focal": "slack-1793876520.001002",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new bug report, no ticket yet"
+  },
+  {
+    "focal": "slack-1793876640.001003",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "screenshot in untracked bug thread"
+  },
+  {
+    "focal": "slack-1793877600.001004",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "confirms untracked bug"
+  },
+  {
+    "focal": "linear-AVZ-106-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new bug"
+  },
+  {
+    "focal": "slack-1793878320.001005",
+    "verdict": "link",
+    "targets": ["linear:AVZ-106"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-106"
+  },
+  {
+    "focal": "slack-1793884500.001006",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new feedback, no ticket yet"
+  },
+  {
+    "focal": "slack-1793884680.001007",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "agrees in untracked thread"
+  },
+  {
+    "focal": "slack-1793886000.001008",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "feature ask before ticket exists"
+  },
+  {
+    "focal": "linear-AVZ-107-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1793887560.001009",
+    "verdict": "link",
+    "targets": ["linear:AVZ-107"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-107"
+  },
+  {
+    "focal": "slack-1793889000.001010",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "office wifi chat"
+  },
+  {
+    "focal": "slack-1793889060.001011",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "office wifi reply"
+  },
+  {
+    "focal": "slack-1793891400.001012",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new bug report, no ticket yet"
+  },
+  {
+    "focal": "slack-1793892120.001013",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "agrees in untracked bug thread"
+  },
+  {
+    "focal": "linear-AVZ-108-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1793894400.001014",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new complaint, no ticket yet"
+  },
+  {
+    "focal": "linear-AVZ-109-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1793895180.001015",
+    "verdict": "link",
+    "targets": ["linear:AVZ-109"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-109"
+  },
+  {
+    "focal": "slack-1793896800.001016",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new complaint, no ticket yet"
+  },
+  {
+    "focal": "slack-1793897100.001017",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "reply in untracked thread"
+  },
+  {
+    "focal": "linear-AVZ-110-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1793899800.001018",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "proposal before any PR or ticket"
+  },
+  {
+    "focal": "slack-1793900040.001019",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "agrees in untracked thread"
+  },
+  {
+    "focal": "slack-1793902200.001020",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "standup time change"
+  },
+  {
+    "focal": "slack-1793902320.001021",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "emoji reply"
+  },
+  {
+    "focal": "slack-1793955900.001022",
+    "verdict": "link",
+    "targets": [
+      "linear:AVZ-106",
+      "linear:AVZ-108",
+      "linear:AVZ-109",
+      "linear:AVZ-107"
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "todo list naming four tickets"
+  },
+  {
+    "focal": "slack-1793957400.001023",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "lunch order"
+  },
+  {
+    "focal": "slack-1793959080.001024",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "standup reminder"
+  },
+  {
+    "focal": "slack-1793959500.001025",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "starting work, no PR yet"
+  },
+  {
+    "focal": "slack-1793960950.001026",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/174"],
+    "model": "claude-sonnet-5-5",
+    "why": "names #174"
+  },
+  {
+    "focal": "slack-1793961000.001027",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/174"],
+    "model": "claude-sonnet-5-5",
+    "why": "merged reply under #174 post"
+  },
+  {
+    "focal": "slack-1793961060.001028",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/174"],
+    "model": "claude-sonnet-5-5",
+    "why": "divider thread, fix landed in #174"
+  },
+  {
+    "focal": "slack-1793961180.001029",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/174"],
+    "model": "claude-sonnet-5-5",
+    "why": "reacts to #174 in divider thread"
+  },
+  {
+    "focal": "slack-1793961410.001030",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/175"],
+    "model": "claude-sonnet-5-5",
+    "why": "links pill-float PR in thread"
+  },
+  {
+    "focal": "slack-1793961450.001031",
+    "verdict": "link",
+    "targets": [
+      "github:charlietlamb/avazal/pull/175",
+      "github:charlietlamb/avazal/pull/174"
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "compares pill fix with new line fix"
+  },
+  {
+    "focal": "slack-1793961465.001032",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/176"],
+    "model": "claude-sonnet-5-5",
+    "why": "names #176"
+  },
+  {
+    "focal": "slack-1793961540.001033",
+    "verdict": "link",
+    "targets": [
+      "github:charlietlamb/avazal/pull/175",
+      "github:charlietlamb/avazal/pull/174"
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "answers: different, both merged"
+  },
+  {
+    "focal": "slack-1793961660.001034",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/176"],
+    "model": "claude-sonnet-5-5",
+    "why": "confirms focus fix in thread"
+  },
+  {
+    "focal": "slack-1793961960.001035",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/177"],
+    "model": "claude-sonnet-5-5",
+    "why": "names #177"
+  },
+  {
+    "focal": "slack-1793962200.001036",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/177"],
+    "model": "claude-sonnet-5-5",
+    "why": "on it, #177 thread"
+  },
+  {
+    "focal": "slack-1793962380.001037",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/178"],
+    "model": "claude-sonnet-5-5",
+    "why": "first pass up #178"
+  },
+  {
+    "focal": "slack-1793962680.001038",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/177"],
+    "model": "claude-sonnet-5-5",
+    "why": "asks about updater in #177"
+  },
+  {
+    "focal": "slack-1793962800.001039",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/177"],
+    "model": "claude-sonnet-5-5",
+    "why": "answers about #177 states"
+  },
+  {
+    "focal": "slack-1793962920.001040",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/178"],
+    "model": "claude-sonnet-5-5",
+    "why": "extra fix in image send PR"
+  },
+  {
+    "focal": "slack-1793963280.001041",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/177"],
+    "model": "claude-sonnet-5-5",
+    "why": "lgtm on #177"
+  },
+  {
+    "focal": "slack-1793963400.001042",
+    "verdict": "ask",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "ship that one: #177 or #178"
+  },
+  {
+    "focal": "slack-1793963580.001043",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/177"],
+    "model": "claude-sonnet-5-5",
+    "why": "merged in #177 thread"
+  },
+  {
+    "focal": "slack-1793963610.001044",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/178"],
+    "model": "claude-sonnet-5-5",
+    "why": "merged image send PR"
+  },
+  {
+    "focal": "slack-1793963640.001045",
+    "verdict": "ask",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "which fix, many candidates"
+  },
+  {
+    "focal": "slack-1793963760.001046",
+    "verdict": "ask",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "which one, many shipped"
+  },
+  {
+    "focal": "slack-1793963880.001047",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/178"],
+    "model": "claude-sonnet-5-5",
+    "why": "the image fix, merged #178"
+  },
+  {
+    "focal": "slack-1793964000.001048",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/177"],
+    "model": "claude-sonnet-5-5",
+    "why": "deploy skipped on #177"
+  },
+  {
+    "focal": "slack-1793964120.001049",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/177"],
+    "model": "claude-sonnet-5-5",
+    "why": "answers deploy question on #177"
+  },
+  {
+    "focal": "slack-1793964240.001050",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/179"],
+    "model": "claude-sonnet-5-5",
+    "why": "names #179"
+  },
+  {
+    "focal": "slack-1793964370.001051",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/180"],
+    "model": "claude-sonnet-5-5",
+    "why": "names #180"
+  },
+  {
+    "focal": "slack-1793964420.001052",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/180"],
+    "model": "claude-sonnet-5-5",
+    "why": "reacts to #180 merge"
+  },
+  {
+    "focal": "slack-1793964450.001053",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/181"],
+    "model": "claude-sonnet-5-5",
+    "why": "names #181"
+  },
+  {
+    "focal": "slack-1793964540.001054",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/181"],
+    "model": "claude-sonnet-5-5",
+    "why": "reaction in update button thread"
+  },
+  {
+    "focal": "slack-1793964660.001055",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/179"],
+    "model": "claude-sonnet-5-5",
+    "why": "asks about top bar tabs PR"
+  },
+  {
+    "focal": "slack-1793964780.001056",
+    "verdict": "link",
+    "targets": [
+      "github:charlietlamb/avazal/pull/181",
+      "github:charlietlamb/avazal/pull/179"
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "answers update button and tabs"
+  },
+  {
+    "focal": "slack-1793964840.001057",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/181"],
+    "model": "claude-sonnet-5-5",
+    "why": "merged update button"
+  },
+  {
+    "focal": "slack-1793965500.001058",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "bun install slow"
+  },
+  {
+    "focal": "slack-1793965620.001059",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "cache dir reply"
+  },
+  {
+    "focal": "slack-1793966700.001060",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "food announcement"
+  },
+  {
+    "focal": "slack-1793966760.001061",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "emoji reply"
+  },
+  {
+    "focal": "slack-1793968800.001062",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "customer call prep"
+  },
+  {
+    "focal": "slack-1793969700.001063",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/178"],
+    "model": "claude-sonnet-5-5",
+    "why": "gif still slow after image fix"
+  },
+  {
+    "focal": "linear-AVZ-111-created",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/178"],
+    "model": "claude-sonnet-5-5",
+    "why": "follow-up ticket after image fix"
+  },
+  {
+    "focal": "slack-1793970360.001064",
+    "verdict": "link",
+    "targets": ["linear:AVZ-111"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-111"
+  },
+  {
+    "focal": "slack-1793971200.001065",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/179"],
+    "model": "claude-sonnet-5-5",
+    "why": "testing tabs switch before merge"
+  },
+  {
+    "focal": "slack-1793971800.001066",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/179"],
+    "model": "claude-sonnet-5-5",
+    "why": "approves tabs switch"
+  },
+  {
+    "focal": "slack-1793972880.001067",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/179"],
+    "model": "claude-sonnet-5-5",
+    "why": "merged tabs switch"
+  },
+  {
+    "focal": "slack-1793973000.001068",
+    "verdict": "ask",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "deploy skipped for which merge"
+  },
+  {
+    "focal": "slack-1793974200.001069",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/177"],
+    "model": "claude-sonnet-5-5",
+    "why": "moves table pattern, #177 thread"
+  },
+  {
+    "focal": "slack-1793974320.001070",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/177"],
+    "model": "claude-sonnet-5-5",
+    "why": "adr reply in #177 thread"
+  },
+  {
+    "focal": "slack-1793975400.001071",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/180"],
+    "model": "claude-sonnet-5-5",
+    "why": "bug after #180"
+  },
+  {
+    "focal": "slack-1793976120.001072",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/180"],
+    "model": "claude-sonnet-5-5",
+    "why": "reload question in #180 bug thread"
+  },
+  {
+    "focal": "slack-1793977500.001073",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/180"],
+    "model": "claude-sonnet-5-5",
+    "why": "customer still wrong after #180"
+  },
+  {
+    "focal": "linear-AVZ-112-created",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/180"],
+    "model": "claude-sonnet-5-5",
+    "why": "follow-up ticket after resync fix"
+  },
+  {
+    "focal": "slack-1793977860.001074",
+    "verdict": "link",
+    "targets": ["linear:AVZ-112"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-112"
+  },
+  {
+    "focal": "slack-1793979000.001075",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "paper work, no ticket yet"
+  },
+  {
+    "focal": "linear-AVZ-113-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for paper work"
+  },
+  {
+    "focal": "slack-1793980800.001076",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "on call handoff"
+  },
+  {
+    "focal": "slack-1793982000.001077",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "test flake chatter"
+  },
+  {
+    "focal": "slack-1793982300.001078",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "test flake reply"
+  },
+  {
+    "focal": "slack-1793982480.001079",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "test flake reply"
+  },
+  {
+    "focal": "slack-1793983800.001080",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "feature question, no ticket yet"
+  },
+  {
+    "focal": "slack-1793983920.001081",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "reply before ticket exists"
+  },
+  {
+    "focal": "linear-AVZ-114-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1793984460.001082",
+    "verdict": "link",
+    "targets": ["linear:AVZ-114"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-114"
+  },
+  {
+    "focal": "slack-1793986200.001083",
+    "verdict": "link",
+    "targets": [
+      "github:charlietlamb/avazal/pull/175",
+      "github:charlietlamb/avazal/pull/174",
+      "github:charlietlamb/avazal/pull/176",
+      "github:charlietlamb/avazal/pull/178",
+      "github:charlietlamb/avazal/pull/177",
+      "github:charlietlamb/avazal/pull/179",
+      "github:charlietlamb/avazal/pull/180",
+      "github:charlietlamb/avazal/pull/181",
+      "linear:AVZ-111"
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "eod list of shipped work"
+  },
+  {
+    "focal": "slack-1793986380.001084",
+    "verdict": "link",
+    "targets": [
+      "github:charlietlamb/avazal/pull/175",
+      "github:charlietlamb/avazal/pull/174",
+      "github:charlietlamb/avazal/pull/176",
+      "github:charlietlamb/avazal/pull/178",
+      "github:charlietlamb/avazal/pull/177",
+      "github:charlietlamb/avazal/pull/179",
+      "github:charlietlamb/avazal/pull/180",
+      "github:charlietlamb/avazal/pull/181",
+      "linear:AVZ-111"
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "celebrates eod list"
+  },
+  {
+    "focal": "slack-1794042600.001085",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "standup time"
+  },
+  {
+    "focal": "slack-1794044400.001086",
+    "verdict": "link",
+    "targets": ["linear:AVZ-112"],
+    "model": "claude-sonnet-5-5",
+    "why": "diagnoses sidebar bug in AVZ-112 thread"
+  },
+  {
+    "focal": "slack-1794045900.001087",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "pairing offer"
+  },
+  {
+    "focal": "slack-1794047400.001088",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/181"],
+    "model": "claude-sonnet-5-5",
+    "why": "names #181"
+  },
+  {
+    "focal": "slack-1794049200.001089",
+    "verdict": "link",
+    "targets": ["linear:AVZ-111"],
+    "model": "claude-sonnet-5-5",
+    "why": "gif cause, AVZ-111"
+  },
+  {
+    "focal": "slack-1794049320.001090",
+    "verdict": "link",
+    "targets": ["linear:AVZ-111"],
+    "model": "claude-sonnet-5-5",
+    "why": "assigns gif fix"
+  },
+  {
+    "focal": "slack-1794051600.001091",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/179"],
+    "model": "claude-sonnet-5-5",
+    "why": "names #179"
+  },
+  {
+    "focal": "slack-1794051900.001092",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/179"],
+    "model": "claude-sonnet-5-5",
+    "why": "answers tabs default in #179 thread"
+  },
+  {
+    "focal": "slack-1794053700.001093",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "lunch"
+  },
+  {
+    "focal": "linear-AVZ-115-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1794055200.001094",
+    "verdict": "link",
+    "targets": ["linear:AVZ-115"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-115"
+  },
+  {
+    "focal": "slack-1794057600.001095",
+    "verdict": "link",
+    "targets": ["linear:AVZ-113"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-113"
+  },
+  {
+    "focal": "slack-1794663600.002001",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "agent mode write-up, no ticket yet"
+  },
+  {
+    "focal": "linear-AVZ-116-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1794665220.002002",
+    "verdict": "link",
+    "targets": ["linear:AVZ-116"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-116"
+  },
+  {
+    "focal": "slack-1794666600.002003",
+    "verdict": "link",
+    "targets": ["linear:AVZ-116"],
+    "model": "claude-sonnet-5-5",
+    "why": "question in AVZ-116 thread"
+  },
+  {
+    "focal": "slack-1794667260.002004",
+    "verdict": "link",
+    "targets": ["linear:AVZ-116"],
+    "model": "claude-sonnet-5-5",
+    "why": "answer in AVZ-116 thread"
+  },
+  {
+    "focal": "slack-1794669000.002005",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "first report, no ticket yet"
+  },
+  {
+    "focal": "slack-1794669240.002006",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "diagnosis before ticket exists"
+  },
+  {
+    "focal": "slack-1794669600.002007",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "says ticketing it, no ticket yet"
+  },
+  {
+    "focal": "linear-AVZ-117-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1794670020.002008",
+    "verdict": "link",
+    "targets": ["linear:AVZ-117"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-117"
+  },
+  {
+    "focal": "slack-1794672000.002009",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "wifi chatter"
+  },
+  {
+    "focal": "slack-1794672120.002010",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "wifi chatter"
+  },
+  {
+    "focal": "slack-1794674700.002011",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "first report, no ticket yet"
+  },
+  {
+    "focal": "slack-1794675120.002012",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "reply before ticket exists"
+  },
+  {
+    "focal": "linear-AVZ-118-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1794675960.002013",
+    "verdict": "link",
+    "targets": ["linear:AVZ-118"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-118"
+  },
+  {
+    "focal": "slack-1794681000.002014",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "customer ask, no ticket yet"
+  },
+  {
+    "focal": "slack-1794681240.002015",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "reply before ticket exists"
+  },
+  {
+    "focal": "linear-AVZ-119-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1794681660.002016",
+    "verdict": "link",
+    "targets": ["linear:AVZ-119"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-119"
+  },
+  {
+    "focal": "slack-1794690900.002017",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "slow e2e, no ticket"
+  },
+  {
+    "focal": "slack-1794734400.002018",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "social chat"
+  },
+  {
+    "focal": "slack-1794734520.002019",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "social chat"
+  },
+  {
+    "focal": "slack-1794735600.002020",
+    "verdict": "link",
+    "targets": ["linear:AVZ-117", "linear:AVZ-118", "linear:AVZ-116"],
+    "model": "claude-sonnet-5-5",
+    "why": "to-do: drag colour, drop preview, agent composer"
+  },
+  {
+    "focal": "slack-1794738480.002021",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "first report, no ticket yet"
+  },
+  {
+    "focal": "linear-AVZ-120-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1794738660.002022",
+    "verdict": "link",
+    "targets": ["linear:AVZ-120"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-120"
+  },
+  {
+    "focal": "slack-1794739500.002023",
+    "verdict": "link",
+    "targets": ["linear:AVZ-120"],
+    "model": "claude-sonnet-5-5",
+    "why": "plus-one in AVZ-120 thread"
+  },
+  {
+    "focal": "slack-1794742200.002024",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "lunch"
+  },
+  {
+    "focal": "slack-1794744600.002025",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "plugin link request"
+  },
+  {
+    "focal": "slack-1794747000.002026",
+    "verdict": "link",
+    "targets": ["linear:AVZ-116"],
+    "model": "claude-sonnet-5-5",
+    "why": "tab thing reply in AVZ-116 thread"
+  },
+  {
+    "focal": "slack-1794748440.002027",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/278"],
+    "model": "claude-sonnet-5-5",
+    "why": "posts PR 278 link"
+  },
+  {
+    "focal": "slack-1794748560.002028",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/278"],
+    "model": "claude-sonnet-5-5",
+    "why": "merged reply on PR 278"
+  },
+  {
+    "focal": "slack-1794748800.002029",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/278", "linear:AVZ-117"],
+    "model": "claude-sonnet-5-5",
+    "why": "looks right after drag colour fix"
+  },
+  {
+    "focal": "slack-1794750300.002030",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/278"],
+    "model": "claude-sonnet-5-5",
+    "why": "asks about blue preview colour"
+  },
+  {
+    "focal": "slack-1794750420.002031",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/278"],
+    "model": "claude-sonnet-5-5",
+    "why": "answers primary colour question"
+  },
+  {
+    "focal": "slack-1794753240.002032",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/279"],
+    "model": "claude-sonnet-5-5",
+    "why": "announces #279 drop preview"
+  },
+  {
+    "focal": "slack-1794753360.002033",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/279"],
+    "model": "claude-sonnet-5-5",
+    "why": "reply in #279 thread"
+  },
+  {
+    "focal": "slack-1794753480.002034",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/280"],
+    "model": "claude-sonnet-5-5",
+    "why": "posts PR 280 link"
+  },
+  {
+    "focal": "slack-1794754200.002035",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/280"],
+    "model": "claude-sonnet-5-5",
+    "why": "question in PR 280 thread"
+  },
+  {
+    "focal": "slack-1794754320.002036",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/280"],
+    "model": "claude-sonnet-5-5",
+    "why": "answer in PR 280 thread"
+  },
+  {
+    "focal": "slack-1794755100.002037",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/279"],
+    "model": "claude-sonnet-5-5",
+    "why": "clipping feedback on #279"
+  },
+  {
+    "focal": "slack-1794755400.002038",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/279"],
+    "model": "claude-sonnet-5-5",
+    "why": "will redo motion from #279"
+  },
+  {
+    "focal": "slack-1794756600.002039",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "customer bug, no ticket or PR"
+  },
+  {
+    "focal": "slack-1794756780.002040",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "asks for screenshot"
+  },
+  {
+    "focal": "slack-1794757200.002041",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "screenshot sent in dm"
+  },
+  {
+    "focal": "slack-1794758100.002042",
+    "verdict": "link",
+    "targets": ["linear:AVZ-120", "github:charlietlamb/avazal/pull/280"],
+    "model": "claude-sonnet-5-5",
+    "why": "notif ticket vs composer PR"
+  },
+  {
+    "focal": "slack-1794758280.002043",
+    "verdict": "link",
+    "targets": ["linear:AVZ-120", "github:charlietlamb/avazal/pull/280"],
+    "model": "claude-sonnet-5-5",
+    "why": "notifs separate from composer PR"
+  },
+  {
+    "focal": "slack-1794758940.002044",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/280"],
+    "model": "claude-sonnet-5-5",
+    "why": "merged PR 280"
+  },
+  {
+    "focal": "slack-1794759120.002045",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/280"],
+    "model": "claude-sonnet-5-5",
+    "why": "deploy question on PR 280"
+  },
+  {
+    "focal": "slack-1794759180.002046",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/280"],
+    "model": "claude-sonnet-5-5",
+    "why": "deploy answer on PR 280"
+  },
+  {
+    "focal": "slack-1794759600.002047",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "first report, no PR yet"
+  },
+  {
+    "focal": "slack-1794759840.002048",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "plan before PR exists"
+  },
+  {
+    "focal": "slack-1794761640.002049",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/281"],
+    "model": "claude-sonnet-5-5",
+    "why": "announces #281"
+  },
+  {
+    "focal": "slack-1794761820.002050",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/281"],
+    "model": "claude-sonnet-5-5",
+    "why": "reaction in #281 thread"
+  },
+  {
+    "focal": "slack-1794762000.002051",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/281"],
+    "model": "claude-sonnet-5-5",
+    "why": "praises thinking shimmer from #281"
+  },
+  {
+    "focal": "slack-1794762960.002052",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/282"],
+    "model": "claude-sonnet-5-5",
+    "why": "posts PR 282 link"
+  },
+  {
+    "focal": "slack-1794763080.002053",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/282"],
+    "model": "claude-sonnet-5-5",
+    "why": "merged reply on PR 282"
+  },
+  {
+    "focal": "slack-1794763140.002054",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/282"],
+    "model": "claude-sonnet-5-5",
+    "why": "asks if pane PR shipped"
+  },
+  {
+    "focal": "slack-1794763320.002055",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/283"],
+    "model": "claude-sonnet-5-5",
+    "why": "announces #283"
+  },
+  {
+    "focal": "slack-1794763440.002056",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/283", "linear:AVZ-120"],
+    "model": "claude-sonnet-5-5",
+    "why": "notif ask now shipped in #283"
+  },
+  {
+    "focal": "slack-1794763500.002057",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/283", "linear:AVZ-120"],
+    "model": "claude-sonnet-5-5",
+    "why": "reaction to shipped notifications"
+  },
+  {
+    "focal": "slack-1794763560.002058",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "bug report, no ticket yet"
+  },
+  {
+    "focal": "linear-AVZ-121-created",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/282"],
+    "model": "claude-sonnet-5-5",
+    "why": "follow-up bug after pane motion PR"
+  },
+  {
+    "focal": "slack-1794763680.002059",
+    "verdict": "link",
+    "targets": ["linear:AVZ-121"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-121"
+  },
+  {
+    "focal": "slack-1794763800.002060",
+    "verdict": "link",
+    "targets": ["linear:AVZ-121"],
+    "model": "claude-sonnet-5-5",
+    "why": "question in AVZ-121 thread"
+  },
+  {
+    "focal": "slack-1794763860.002061",
+    "verdict": "link",
+    "targets": ["linear:AVZ-121"],
+    "model": "claude-sonnet-5-5",
+    "why": "answer in AVZ-121 thread"
+  },
+  {
+    "focal": "slack-1794764460.002062",
+    "verdict": "ask",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "lgtm; #284 and #285 both open"
+  },
+  {
+    "focal": "slack-1794764580.002063",
+    "verdict": "link",
+    "targets": [
+      "github:charlietlamb/avazal/pull/284",
+      "github:charlietlamb/avazal/pull/285"
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "names #284 and #285"
+  },
+  {
+    "focal": "slack-1794764640.002064",
+    "verdict": "link",
+    "targets": ["linear:AVZ-121", "github:charlietlamb/avazal/pull/285"],
+    "model": "claude-sonnet-5-5",
+    "why": "borders fixed by #285"
+  },
+  {
+    "focal": "slack-1794764760.002065",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/284"],
+    "model": "claude-sonnet-5-5",
+    "why": "started-by text removed in #284"
+  },
+  {
+    "focal": "slack-1794764880.002066",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/284"],
+    "model": "claude-sonnet-5-5",
+    "why": "confirms fix shipped with #284"
+  },
+  {
+    "focal": "slack-1794766200.002067",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "generic deploy note"
+  },
+  {
+    "focal": "slack-1794767400.002068",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/284"],
+    "model": "claude-sonnet-5-5",
+    "why": "praises smooth streaming"
+  },
+  {
+    "focal": "slack-1794767700.002069",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/284"],
+    "model": "claude-sonnet-5-5",
+    "why": "instant steers from #284"
+  },
+  {
+    "focal": "slack-1794769200.002070",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "standup timing"
+  },
+  {
+    "focal": "slack-1794769320.002071",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "standup timing"
+  },
+  {
+    "focal": "slack-1794819900.002072",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "first report, no ticket yet"
+  },
+  {
+    "focal": "linear-AVZ-122-created",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/282"],
+    "model": "claude-sonnet-5-5",
+    "why": "follow-up stutter after pane motion PR"
+  },
+  {
+    "focal": "slack-1794820560.002073",
+    "verdict": "link",
+    "targets": ["linear:AVZ-122"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-122"
+  },
+  {
+    "focal": "slack-1794820800.002074",
+    "verdict": "link",
+    "targets": ["linear:AVZ-122"],
+    "model": "claude-sonnet-5-5",
+    "why": "diagnosis in AVZ-122 thread"
+  },
+  {
+    "focal": "slack-1794822600.002075",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "sso login issue, no ticket"
+  },
+  {
+    "focal": "slack-1794823080.002076",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "sso issue resolved"
+  },
+  {
+    "focal": "slack-1794825000.002077",
+    "verdict": "link",
+    "targets": ["linear:AVZ-121", "linear:AVZ-122"],
+    "model": "claude-sonnet-5-5",
+    "why": "standup: border follow-up, stutter"
+  },
+  {
+    "focal": "slack-1794825120.002078",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "capy project work, no ticket yet"
+  },
+  {
+    "focal": "slack-1794825180.002079",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "on call status"
+  },
+  {
+    "focal": "linear-AVZ-123-created",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/283"],
+    "model": "claude-sonnet-5-5",
+    "why": "follow-up bug on project chip"
+  },
+  {
+    "focal": "slack-1794826260.002080",
+    "verdict": "link",
+    "targets": ["linear:AVZ-123"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-123"
+  },
+  {
+    "focal": "slack-1794827400.002081",
+    "verdict": "link",
+    "targets": ["linear:AVZ-123"],
+    "model": "claude-sonnet-5-5",
+    "why": "diagnosis of AVZ-123 bug"
+  },
+  {
+    "focal": "slack-1794829500.002082",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "pricing faq in drive"
+  },
+  {
+    "focal": "slack-1794830400.002083",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "lunch"
+  },
+  {
+    "focal": "slack-1794830460.002084",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "lunch"
+  },
+  {
+    "focal": "slack-1794832200.002085",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/280"],
+    "model": "claude-sonnet-5-5",
+    "why": "run chip hover preview question"
+  },
+  {
+    "focal": "slack-1794832440.002086",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/280"],
+    "model": "claude-sonnet-5-5",
+    "why": "answer about run chips"
+  },
+  {
+    "focal": "slack-1794834000.002087",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "flaky test, no ticket"
+  },
+  {
+    "focal": "slack-1794834300.002088",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "rerun fixed flaky test"
+  },
+  {
+    "focal": "slack-1794836400.002089",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "first report, no ticket yet"
+  },
+  {
+    "focal": "linear-AVZ-124-created",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/284"],
+    "model": "claude-sonnet-5-5",
+    "why": "follow-up on smooth streaming"
+  },
+  {
+    "focal": "slack-1794837060.002090",
+    "verdict": "link",
+    "targets": ["linear:AVZ-124"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-124"
+  },
+  {
+    "focal": "slack-1794838800.002091",
+    "verdict": "link",
+    "targets": ["linear:AVZ-124"],
+    "model": "claude-sonnet-5-5",
+    "why": "fix idea in AVZ-124 thread"
+  },
+  {
+    "focal": "linear-AVZ-125-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new work"
+  },
+  {
+    "focal": "slack-1794840060.002092",
+    "verdict": "link",
+    "targets": ["linear:AVZ-125"],
+    "model": "claude-sonnet-5-5",
+    "why": "names AVZ-125"
+  },
+  {
+    "focal": "slack-1794841800.002093",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/279"],
+    "model": "claude-sonnet-5-5",
+    "why": "posts PR 279 link"
+  },
+  {
+    "focal": "slack-1794842100.002094",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/279"],
+    "model": "claude-sonnet-5-5",
+    "why": "reply on PR 279 bug"
+  },
+  {
+    "focal": "slack-1794843600.002095",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/283"],
+    "model": "claude-sonnet-5-5",
+    "why": "asks about #283 notifs"
+  },
+  {
+    "focal": "slack-1794843720.002096",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/283"],
+    "model": "claude-sonnet-5-5",
+    "why": "answers about #283 notifs"
+  },
+  {
+    "focal": "slack-1794846600.002097",
+    "verdict": "link",
+    "targets": ["linear:AVZ-121"],
+    "model": "claude-sonnet-5-5",
+    "why": "border follow-up closed"
+  },
+  {
+    "focal": "slack-1794848400.002098",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "demo deck reminder"
+  },
+  {
+    "focal": "slack-1794849600.002099",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "emoji reply in off-topic demo deck thread"
+  },
+  {
+    "focal": "slack-1794915600.003001",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new complaint, no ticket or PR yet"
+  },
+  {
+    "focal": "slack-1794916320.003002",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "agrees on new issue, nothing filed yet"
+  },
+  {
+    "focal": "linear-AVZ-126-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new corner work"
+  },
+  {
+    "focal": "slack-1794917160.003003",
+    "verdict": "link",
+    "targets": ["linear:AVZ-126"],
+    "model": "claude-sonnet-5-5",
+    "why": "names the ticket just created"
+  },
+  {
+    "focal": "slack-1794918600.003004",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "lunch chat"
+  },
+  {
+    "focal": "slack-1794918780.003005",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "lunch chat"
+  },
+  {
+    "focal": "slack-1794922200.003006",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new gmail sync complaint, no ticket yet"
+  },
+  {
+    "focal": "slack-1794922440.003007",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "discussion before any ticket or PR"
+  },
+  {
+    "focal": "slack-1794922860.003008",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "promises to pick up unfiled work"
+  },
+  {
+    "focal": "linear-AVZ-127-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for new gmail work"
+  },
+  {
+    "focal": "slack-1794925320.003009",
+    "verdict": "link",
+    "targets": ["linear:AVZ-127"],
+    "model": "claude-sonnet-5-5",
+    "why": "names the ticket in the thread"
+  },
+  {
+    "focal": "slack-1794928200.003010",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "customer bug report, nothing filed"
+  },
+  {
+    "focal": "slack-1794928680.003011",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "diagnosis of expired history, no ticket"
+  },
+  {
+    "focal": "slack-1794929100.003012",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "customer detail reply, no ticket"
+  },
+  {
+    "focal": "slack-1794931320.003013",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new sentry renderer complaint, no ticket yet"
+  },
+  {
+    "focal": "linear-AVZ-128-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for sentry card work"
+  },
+  {
+    "focal": "slack-1794933060.003014",
+    "verdict": "link",
+    "targets": ["linear:AVZ-128"],
+    "model": "claude-sonnet-5-5",
+    "why": "names the ticket in the thread"
+  },
+  {
+    "focal": "slack-1794933900.003015",
+    "verdict": "link",
+    "targets": ["linear:AVZ-128"],
+    "model": "claude-sonnet-5-5",
+    "why": "ack in the sentry card thread"
+  },
+  {
+    "focal": "slack-1794936000.003016",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "axiom webhook gripe, no PR for notifier yet"
+  },
+  {
+    "focal": "slack-1794936240.003017",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "suggests workaround, no ticket or PR"
+  },
+  {
+    "focal": "slack-1794936360.003018",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "will try tomorrow, no target"
+  },
+  {
+    "focal": "slack-1794938700.003019",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "customer call scheduling"
+  },
+  {
+    "focal": "linear-AVZ-129-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new request for a shortcuts overlay"
+  },
+  {
+    "focal": "slack-1794992100.003020",
+    "verdict": "link",
+    "targets": ["linear:AVZ-126", "linear:AVZ-127", "linear:AVZ-128"],
+    "model": "claude-sonnet-5-5",
+    "why": "todo list naming corner, gmail, sentry work"
+  },
+  {
+    "focal": "slack-1794992520.003021",
+    "verdict": "link",
+    "targets": ["linear:AVZ-127"],
+    "model": "claude-sonnet-5-5",
+    "why": "claims the gmail item from the todo"
+  },
+  {
+    "focal": "slack-1794992700.003022",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "standup time change"
+  },
+  {
+    "focal": "slack-1794994260.003023",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "wifi chat"
+  },
+  {
+    "focal": "slack-1794994320.003024",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "wifi chat"
+  },
+  {
+    "focal": "slack-1794994380.003025",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "wifi chat"
+  },
+  {
+    "focal": "slack-1794996900.003026",
+    "verdict": "link",
+    "targets": ["linear:AVZ-128"],
+    "model": "claude-sonnet-5-5",
+    "why": "board pointer in the sentry card thread"
+  },
+  {
+    "focal": "slack-1794998400.003027",
+    "verdict": "link",
+    "targets": ["linear:AVZ-126"],
+    "model": "claude-sonnet-5-5",
+    "why": "starting work on named ticket"
+  },
+  {
+    "focal": "slack-1795000860.003028",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/404"],
+    "model": "claude-sonnet-5-5",
+    "why": "links the corner PR"
+  },
+  {
+    "focal": "slack-1795000920.003029",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/404"],
+    "model": "claude-sonnet-5-5",
+    "why": "reports merging the corner PR"
+  },
+  {
+    "focal": "slack-1795001160.003030",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/405"],
+    "model": "claude-sonnet-5-5",
+    "why": "announces label deltas PR"
+  },
+  {
+    "focal": "slack-1795001340.003031",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/405"],
+    "model": "claude-sonnet-5-5",
+    "why": "question about the label deltas PR"
+  },
+  {
+    "focal": "slack-1795001580.003032",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/405"],
+    "model": "claude-sonnet-5-5",
+    "why": "answer in the label deltas thread"
+  },
+  {
+    "focal": "slack-1795001880.003033",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/405"],
+    "model": "claude-sonnet-5-5",
+    "why": "deploy remark in the label deltas thread"
+  },
+  {
+    "focal": "slack-1795002000.003034",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/404"],
+    "model": "claude-sonnet-5-5",
+    "why": "praise after the corner PR merged"
+  },
+  {
+    "focal": "slack-1795002060.003035",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/405"],
+    "model": "claude-sonnet-5-5",
+    "why": "reply about skipped deploy of that PR"
+  },
+  {
+    "focal": "slack-1795002240.003036",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/404"],
+    "model": "claude-sonnet-5-5",
+    "why": "feedback on the corner arc"
+  },
+  {
+    "focal": "slack-1795002600.003037",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/404"],
+    "model": "claude-sonnet-5-5",
+    "why": "agrees to redo the corner arc"
+  },
+  {
+    "focal": "slack-1795002720.003038",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/405"],
+    "model": "claude-sonnet-5-5",
+    "why": "asks if just-merged PR fixes ridgeway"
+  },
+  {
+    "focal": "slack-1795003080.003039",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/405"],
+    "model": "claude-sonnet-5-5",
+    "why": "says merged PR does not fix ridgeway"
+  },
+  {
+    "focal": "slack-1795003260.003040",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "food chat"
+  },
+  {
+    "focal": "slack-1795003380.003041",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "emoji reply to food chat"
+  },
+  {
+    "focal": "linear-AVZ-130-created",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/405"],
+    "model": "claude-sonnet-5-5",
+    "why": "follow-up ticket after label delta PR merged"
+  },
+  {
+    "focal": "slack-1795004100.003042",
+    "verdict": "link",
+    "targets": ["linear:AVZ-130", "github:charlietlamb/avazal/pull/405"],
+    "model": "claude-sonnet-5-5",
+    "why": "names ticket, regression from label deltas"
+  },
+  {
+    "focal": "slack-1795004400.003043",
+    "verdict": "link",
+    "targets": ["linear:AVZ-130"],
+    "model": "claude-sonnet-5-5",
+    "why": "folding ridgeway work into the ticket"
+  },
+  {
+    "focal": "slack-1795006680.003044",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/406"],
+    "model": "claude-sonnet-5-5",
+    "why": "links the redone arc PR"
+  },
+  {
+    "focal": "slack-1795006800.003045",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/406"],
+    "model": "claude-sonnet-5-5",
+    "why": "approves the redone arc"
+  },
+  {
+    "focal": "slack-1795006920.003046",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/406"],
+    "model": "claude-sonnet-5-5",
+    "why": "lighter spot after the arc fix merged"
+  },
+  {
+    "focal": "slack-1795007040.003047",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "notifier works, no PR for it yet"
+  },
+  {
+    "focal": "slack-1795007100.003048",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/406"],
+    "model": "claude-sonnet-5-5",
+    "why": "explains and fixes the corner artifact"
+  },
+  {
+    "focal": "slack-1795007160.003049",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/406"],
+    "model": "claude-sonnet-5-5",
+    "why": "cleanup alongside the corner fix"
+  },
+  {
+    "focal": "slack-1795007340.003050",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "fresh alert report, nothing filed yet"
+  },
+  {
+    "focal": "slack-1795007400.003051",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/407"],
+    "model": "claude-sonnet-5-5",
+    "why": "names the alert webhook PR"
+  },
+  {
+    "focal": "slack-1795007460.003052",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "customer ping, no ticket or PR yet"
+  },
+  {
+    "focal": "slack-1795007520.003053",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/407"],
+    "model": "claude-sonnet-5-5",
+    "why": "comment on the alert routing just wired"
+  },
+  {
+    "focal": "linear-AVZ-131-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new ticket for a new bug"
+  },
+  {
+    "focal": "slack-1795007640.003054",
+    "verdict": "link",
+    "targets": ["linear:AVZ-131"],
+    "model": "claude-sonnet-5-5",
+    "why": "names the ticket in the bug thread"
+  },
+  {
+    "focal": "slack-1795007700.003055",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/408"],
+    "model": "claude-sonnet-5-5",
+    "why": "says the edge colour fix landed"
+  },
+  {
+    "focal": "slack-1795007820.003056",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/408"],
+    "model": "claude-sonnet-5-5",
+    "why": "confirms the corner fix"
+  },
+  {
+    "focal": "slack-1795007940.003057",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/409"],
+    "model": "claude-sonnet-5-5",
+    "why": "reports merging the 422 PR"
+  },
+  {
+    "focal": "slack-1795008060.003058",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/409", "linear:AVZ-131"],
+    "model": "claude-sonnet-5-5",
+    "why": "what to tell customer about canvas bug"
+  },
+  {
+    "focal": "slack-1795008240.003059",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/409", "linear:AVZ-131"],
+    "model": "claude-sonnet-5-5",
+    "why": "customer wording for unsupported canvas"
+  },
+  {
+    "focal": "slack-1795008300.003060",
+    "verdict": "link",
+    "targets": ["linear:AVZ-130", "github:charlietlamb/avazal/pull/410"],
+    "model": "claude-sonnet-5-5",
+    "why": "ticket done in the coalescing PR"
+  },
+  {
+    "focal": "slack-1795008360.003061",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/411"],
+    "model": "claude-sonnet-5-5",
+    "why": "links the sentry card PR"
+  },
+  {
+    "focal": "slack-1795008420.003062",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/409"],
+    "model": "claude-sonnet-5-5",
+    "why": "deploy skipped for canvas fix"
+  },
+  {
+    "focal": "slack-1795008480.003063",
+    "verdict": "ask",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "which gmail PR fixes ridgeway is unclear"
+  },
+  {
+    "focal": "slack-1795008540.003064",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/409"],
+    "model": "claude-sonnet-5-5",
+    "why": "deploy answer in canvas fix thread"
+  },
+  {
+    "focal": "slack-1795008600.003065",
+    "verdict": "ask",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "three corner PRs, unclear which"
+  },
+  {
+    "focal": "slack-1795008660.003066",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/410"],
+    "model": "claude-sonnet-5-5",
+    "why": "this fix resolves ridgeway resync"
+  },
+  {
+    "focal": "slack-1795008780.003067",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/410"],
+    "model": "claude-sonnet-5-5",
+    "why": "thanks for the ridgeway fix"
+  },
+  {
+    "focal": "slack-1795008840.003068",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/408"],
+    "model": "claude-sonnet-5-5",
+    "why": "explains the edge token PR"
+  },
+  {
+    "focal": "slack-1795009200.003069",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/411"],
+    "model": "claude-sonnet-5-5",
+    "why": "question about the alert card footer"
+  },
+  {
+    "focal": "slack-1795009320.003070",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/411"],
+    "model": "claude-sonnet-5-5",
+    "why": "answer about the alert card footer"
+  },
+  {
+    "focal": "slack-1795009800.003071",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/411"],
+    "model": "claude-sonnet-5-5",
+    "why": "feedback on the merged alert card"
+  },
+  {
+    "focal": "slack-1795010700.003072",
+    "verdict": "ask",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "unclear which change to put behind a flag"
+  },
+  {
+    "focal": "slack-1795010760.003073",
+    "verdict": "ask",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "asks which one, still ambiguous"
+  },
+  {
+    "focal": "slack-1795012200.003074",
+    "verdict": "ask",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "vague pane thing, several pane PRs"
+  },
+  {
+    "focal": "slack-1795014000.003075",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "asks for a soc2 doc"
+  },
+  {
+    "focal": "slack-1795014240.003076",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "points to internal plan doc"
+  },
+  {
+    "focal": "slack-1795015200.003077",
+    "verdict": "ask",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "the gmail one, several merged gmail PRs"
+  },
+  {
+    "focal": "slack-1795017600.003078",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "meeting move"
+  },
+  {
+    "focal": "slack-1795019400.003079",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "bun hang question"
+  },
+  {
+    "focal": "slack-1795019640.003080",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "bun hang answer"
+  },
+  {
+    "focal": "slack-1795023000.003081",
+    "verdict": "link",
+    "targets": [
+      "github:charlietlamb/avazal/pull/404",
+      "github:charlietlamb/avazal/pull/406",
+      "github:charlietlamb/avazal/pull/408",
+      "github:charlietlamb/avazal/pull/401",
+      "github:charlietlamb/avazal/pull/405",
+      "github:charlietlamb/avazal/pull/410",
+      "github:charlietlamb/avazal/pull/411",
+      "github:charlietlamb/avazal/pull/409"
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "eod recap of corner, gmail, sentry, canvas work"
+  },
+  {
+    "focal": "linear-AVZ-132-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new infra chore ticket"
+  },
+  {
+    "focal": "slack-1795079400.003082",
+    "verdict": "ask",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "which yesterday fix is unclear"
+  },
+  {
+    "focal": "slack-1795079700.003083",
+    "verdict": "link",
+    "targets": [
+      "github:charlietlamb/avazal/pull/407",
+      "github:charlietlamb/avazal/pull/409",
+      "linear:AVZ-132"
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "standup naming alerts, canvas, staging pw"
+  },
+  {
+    "focal": "linear-AVZ-133-created",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/408"],
+    "model": "claude-sonnet-5-5",
+    "why": "follow-up on corner arc after merge"
+  },
+  {
+    "focal": "slack-1795080060.003084",
+    "verdict": "link",
+    "targets": ["linear:AVZ-133"],
+    "model": "claude-sonnet-5-5",
+    "why": "names the corner light theme ticket"
+  },
+  {
+    "focal": "slack-1795080600.003085",
+    "verdict": "link",
+    "targets": ["linear:AVZ-133"],
+    "model": "claude-sonnet-5-5",
+    "why": "diagnosis in the ticket thread"
+  },
+  {
+    "focal": "linear-AVZ-134-created",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/409"],
+    "model": "claude-sonnet-5-5",
+    "why": "follow-up on the 422 canvas PR"
+  },
+  {
+    "focal": "slack-1795082580.003086",
+    "verdict": "link",
+    "targets": ["linear:AVZ-134", "github:charlietlamb/avazal/pull/409"],
+    "model": "claude-sonnet-5-5",
+    "why": "names ticket following the 422 change"
+  },
+  {
+    "focal": "slack-1795083600.003087",
+    "verdict": "link",
+    "targets": ["linear:AVZ-134"],
+    "model": "claude-sonnet-5-5",
+    "why": "will mock the dialog for the ticket"
+  },
+  {
+    "focal": "slack-1795084800.003088",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/407"],
+    "model": "claude-sonnet-5-5",
+    "why": "first alert reached hoplite"
+  },
+  {
+    "focal": "slack-1795085100.003089",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/407"],
+    "model": "claude-sonnet-5-5",
+    "why": "question in the alert routing thread"
+  },
+  {
+    "focal": "slack-1795085220.003090",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/407"],
+    "model": "claude-sonnet-5-5",
+    "why": "alert answer in the routing thread"
+  },
+  {
+    "focal": "slack-1795086000.003091",
+    "verdict": "link",
+    "targets": [
+      "github:charlietlamb/avazal/pull/405",
+      "github:charlietlamb/avazal/pull/409",
+      "github:charlietlamb/avazal/pull/410"
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "deploy including three named PRs"
+  },
+  {
+    "focal": "slack-1795086300.003092",
+    "verdict": "link",
+    "targets": [
+      "github:charlietlamb/avazal/pull/405",
+      "github:charlietlamb/avazal/pull/409",
+      "github:charlietlamb/avazal/pull/410"
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "ack of the deploy"
+  },
+  {
+    "focal": "slack-1795087200.003093",
+    "verdict": "link",
+    "targets": ["github:charlietlamb/avazal/pull/410"],
+    "model": "claude-sonnet-5-5",
+    "why": "ridgeway confirms the fix works"
+  },
+  {
+    "focal": "slack-1795089000.003094",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "lunch chat"
+  },
+  {
+    "focal": "slack-1795089120.003095",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "lunch chat"
+  },
+  {
+    "focal": "slack-1795090200.003096",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "lost charger"
+  },
+  {
+    "focal": "slack-1795092000.003097",
+    "verdict": "link",
+    "targets": ["linear:AVZ-134"],
+    "model": "claude-sonnet-5-5",
+    "why": "help doc the ticket asked to link"
+  },
+  {
+    "focal": "slack-1795093200.003098",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "flaky e2e chatter, no target"
+  }
+]
