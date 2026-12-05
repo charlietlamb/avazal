@@ -3,6 +3,7 @@ import type { ChainState } from "@/ledger/api/contract/chain";
 import { SearchBox } from "@/ledger/components/controls/search-box";
 import { chevronDownGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
+import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import {
   FilterChip,
   type FilterOption,
@@ -35,6 +36,16 @@ export function ChainsToolbar() {
     ...data.items.map((member) => ({
       value: member.personId,
       label: member.name,
+      icon: (
+        <PersonAvatar
+          person={{
+            id: member.personId,
+            name: member.name,
+            ...(member.image ? { image: member.image } : {}),
+          }}
+          size={16}
+        />
+      ),
     })),
   ];
   return (
