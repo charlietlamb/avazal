@@ -6,6 +6,7 @@ import { useSourcesSearch } from "@/ledger/features/sources/use-sources-search";
 type Shown<Result> = Exclude<Result, "connected" | undefined>;
 
 const GITHUB = {
+  updated: "GitHub repository access updated. Changes show below.",
   approval:
     "GitHub setup is waiting for an organization owner to approve the installation.",
   cancelled: "GitHub setup was cancelled.",

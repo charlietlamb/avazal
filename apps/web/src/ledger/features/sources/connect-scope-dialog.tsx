@@ -22,7 +22,7 @@ export function ConnectScopeDialog() {
     return (
       <GitHubScopeDialog
         confirmLabel={START}
-        installationId={search.installation}
+        installationId={String(search.installation)}
         onOpenChange={(open) =>
           open || update({ github: undefined, installation: undefined }, true)
         }

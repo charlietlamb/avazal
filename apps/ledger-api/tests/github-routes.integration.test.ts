@@ -22,6 +22,7 @@ const OWNER = 67_890;
 const REPO = 101;
 const ADDED_REPO = 102;
 const PUSHED_AT = "2026-12-01T09:00:00Z";
+const granted = new Set([REPO, ADDED_REPO]);
 const push = JSON.parse(
   readFileSync(
     new URL(
@@ -106,14 +107,13 @@ const fake = async (request: Request) => {
     }
     case `/app/installations/${INSTALLATION}/access_tokens`:
       return Response.json({ token: "fixture-installation-token" });
-    case "/installation/repositories":
-      return Response.json({
-        total_count: 2,
-        repositories: [
-          { id: REPO, name: "avazal", pushed_at: PUSHED_AT },
-          { id: ADDED_REPO, name: "infra", pushed_at: null },
-        ],
-      });
+    case "/installation/repositories": {
+      const repositories = [
+        { id: REPO, name: "avazal", pushed_at: PUSHED_AT },
+        { id: ADDED_REPO, name: "infra", pushed_at: null },
+      ].filter(({ id }) => granted.has(id));
+      return Response.json({ total_count: repositories.length, repositories });
+    }
     default:
       return new Response(null, { status: 404 });
   }
@@ -562,6 +562,41 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect(yield* status()).toMatchObject([
             { installationId: INSTALLATION, repositories: 2, status: "live" },
           ]);
+
+          const update = `installation_id=${INSTALLATION}&setup_action=update`;
+          const updateSetup = `/api/ledger/github/setup?${update}`;
+          expect(yield* navigate(updateSetup, other.cookie)).toEndWith(
+            "/sources?github=failed"
+          );
+          expect(yield* navigate(updateSetup, member.cookie)).toEndWith(
+            "/sources?github=failed"
+          );
+          expect(yield* navigate(updateSetup, "")).toEndWith(
+            `/sources?installation=${INSTALLATION}`
+          );
+          expect(yield* status()).toMatchObject([{ repositories: 2 }]);
+          granted.delete(ADDED_REPO);
+          expect(
+            yield* navigate(`${CALLBACK}?code=ignored&${update}`)
+          ).toEndWith("/sources?github=updated");
+          expect(yield* status()).toMatchObject([
+            { repositories: 1, status: "live" },
+          ]);
+          granted.add(ADDED_REPO);
+          const added = (selection: string) =>
+            send(
+              "/github/events",
+              signed("installation_repositories", `added-${selection}`, {
+                ...notice("added"),
+                repository_selection: selection,
+                repositories_added: [{ id: ADDED_REPO }],
+                repositories_removed: [],
+              })
+            );
+          expect((yield* added("all")).status).toBe(202);
+          expect(yield* status()).toMatchObject([{ repositories: 1 }]);
+          expect((yield* added("selected")).status).toBe(202);
+          expect(yield* status()).toMatchObject([{ repositories: 2 }]);
 
           const staleRefresh = yield* authorize((yield* reverify()).body.url);
           expect(

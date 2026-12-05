@@ -1,6 +1,6 @@
 # Server deploy runbook
 
-The Workspace API and the Ledger API run as one AWS App Runner service (`avazal-server`, `us-east-2`, 1 vCPU, 2 GB) behind two custom domains: `api.avazal.com` (Workspace) and `ledger.avazal.com` (Ledger, picked by hostname; [plan §14](../ledger/plan.md#14-separating-the-workspace-from-the-ledger)). The web app on Vercel proxies `/api/*` and `/v1/*` to the Workspace and `/api/ledger/*` to the Ledger, so the API must be deployed before the web app that depends on it.
+The Workspace API and the Ledger API run as one AWS App Runner service (`avazal-server`, `us-east-2`, 1 vCPU, 2 GB) behind two custom domains: `api.avazal.com` (Workspace) and `ledger.avazal.com` (Ledger, picked by hostname; [plan §14](../ledger/plan.md#14-separating-the-workspace-from-the-ledger)). The web app on Vercel proxies `/api/*` and `/v1/*` to the Workspace and `/api/ledger/*` to the Ledger, so the API must be deployed before the web app that depends on it. The `avazal` GitHub App delivers webhooks to `https://ledger.avazal.com/github/events`; `https://api.avazal.com/webhooks/github/events` is the Workspace intake, not the App's registered URL.
 
 ## Deploy
 

@@ -357,11 +357,37 @@ healthy_at() {
   fi
 }
 
+wait_until_idle() {
+  local arn="$1" status
+  for _ in $(seq 1 120); do
+    status="$(aws_ apprunner describe-service --service-arn "$arn" --query Service.Status --output text)"
+    [ "$status" = OPERATION_IN_PROGRESS ] || return 0
+    sleep 10
+  done
+  log "$APP is still running another operation after 20 minutes"
+  return 1
+}
+
+roll_to() {
+  local arn="$1" image="$2" operation
+  wait_until_idle "$arn" || return 1
+  operation="$(update_service "$@")"
+  if [ -z "$operation" ] || [ "$operation" = None ]; then
+    if [ "$(current_image "$arn")" = "$image" ]; then
+      log "App Runner started no update; the service already runs ${image##*:}"
+      return 0
+    fi
+    log "App Runner started no update for ${image##*:}"
+    return 1
+  fi
+  log "update operation $operation"
+  wait_for_operation "$arn" "$operation"
+}
+
 roll_back() {
-  local arn="$1" previous="$2" data_key="$3" ledger_role="$4" operation
+  local arn="$1" previous="$2" data_key="$3" ledger_role="$4"
   log "rolling back to $previous"
-  operation="$(update_service "$arn" "$previous" "$data_key" "$ledger_role")"
-  if wait_for_operation "$arn" "$operation"; then
+  if roll_to "$arn" "$previous" "$data_key" "$ledger_role"; then
     WORKER_STOPPED_ON=""
   else
     log "rollback operation did not succeed; check the App Runner console"
@@ -412,10 +438,7 @@ main() {
     migrate_to "$before" || fail "migrations failed; $tag is not deployed"
   fi
 
-  operation="$(update_service "$arn" "$image" "$data_key" "$ledger_role")"
-  [ -n "$operation" ] && [ "$operation" != None ] || fail "App Runner started no update for $tag"
-  log "update operation $operation"
-  if wait_for_operation "$arn" "$operation" && healthy_at "$arn" "$tag"; then
+  if roll_to "$arn" "$image" "$data_key" "$ledger_role" && healthy_at "$arn" "$tag"; then
     WORKER_STOPPED_ON=""
     log "deployed $tag"
     prune_images "$tag ${previous##*:}"
