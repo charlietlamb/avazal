@@ -15,11 +15,8 @@ import {
   HttpServerRequest,
   HttpServerResponse,
 } from "@effect/platform";
-import { Effect, Option, Schema } from "effect";
-import { isAdminRole, LedgerGrants } from "../auth/ledger-grants";
-
-const BEARER = /^Bearer (\S+)$/i;
-const WRITE_SCOPE = "ledger:write";
+import { Effect, Schema } from "effect";
+import { asAdmin } from "./ledger-writer";
 
 const Callback = Schema.Struct({ code: Schema.String, state: Schema.String });
 
@@ -48,27 +45,14 @@ const interactionsRoute = Effect.flatMap(SlackDoor, (door) =>
   through(door.interactions)
 );
 
-const installRoute = Effect.gen(function* () {
-  const grants = yield* LedgerGrants;
-  const oauth = yield* SlackOAuth;
-  const request = yield* HttpServerRequest.HttpServerRequest;
-  const token = BEARER.exec(request.headers.authorization ?? "")?.[1];
-  const grant = token ? yield* grants.verify(token) : Option.none();
-  if (Option.isNone(grant)) {
-    return refusal(401, { error: "unauthorized" });
-  }
-  if (!grant.value.scopes.includes(WRITE_SCOPE)) {
-    return refusal(403, { error: "forbidden", hint: `Needs ${WRITE_SCOPE}` });
-  }
-  if (!isAdminRole(grant.value.role)) {
-    return refusal(403, { error: "forbidden", hint: "Needs an org admin" });
-  }
-  const url = yield* oauth.start(
-    grant.value.organizationId,
-    grant.value.userId
-  );
-  return HttpServerResponse.unsafeJson({ url });
-}).pipe(Effect.catchTags({ StoreUnavailable: doorRefusals.StoreUnavailable }));
+const installRoute = asAdmin((caller) =>
+  Effect.flatMap(SlackOAuth, (oauth) =>
+    oauth.start(caller.orgId, caller.principal)
+  ).pipe(
+    Effect.map((url) => HttpServerResponse.unsafeJson({ url })),
+    Effect.catchTags({ StoreUnavailable: doorRefusals.StoreUnavailable })
+  )
+);
 
 const callbackRoute = Effect.gen(function* () {
   const oauth = yield* SlackOAuth;

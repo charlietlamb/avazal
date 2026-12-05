@@ -1,6 +1,11 @@
 import { expect, test } from "bun:test";
+import type { Credential } from "@avazal/ledger/api/caller";
 import { SignatureRejected } from "@avazal/ledger/intake/intake-errors";
+import { KeyRequired } from "@avazal/ledger/schema/api-errors";
 import { StoreUnavailable } from "@avazal/ledger/schema/errors";
+import { OrganizationId } from "@avazal/ledger/schema/ids";
+import { personOf } from "@avazal/ledger/schema/person-of";
+import type { Role } from "@avazal/ledger/schema/settings";
 import {
   appManifest,
   BOT_EVENTS,
@@ -20,12 +25,16 @@ import {
 } from "@avazal/ledger/sources/slack/install/slack-oauth";
 import { HttpApp } from "@effect/platform";
 import { Effect, Layer, Option } from "effect";
-import { LedgerGrants } from "../src/auth/ledger-grants";
+import { Callers } from "../src/auth/callers";
 import { slackRoutes } from "../src/routes/slack";
 
-const GRANTS: Record<string, string> = {
-  avl_at_good: "admin",
-  avl_at_member: "member",
+const CALLERS: Record<
+  string,
+  { readonly role: Role; readonly credential: Credential }
+> = {
+  avl_at_good: { role: "admin", credential: "oauth" },
+  avl_at_member: { role: "member", credential: "key" },
+  avl_run: { role: "admin", credential: "run" },
 };
 
 const challenge = Effect.succeed({
@@ -53,17 +62,24 @@ const handlerOf = (doorLayer: ReturnType<typeof door>) => {
         ),
       callback: () => Effect.fail(new StateRejected({ hint: "again" })),
     }),
-    Layer.succeed(LedgerGrants, {
-      verify: (token) =>
-        Effect.succeed(
-          Option.fromNullable(GRANTS[token]).pipe(
-            Option.map((role) => ({
-              userId: "usr_1",
-              organizationId: "org_1",
-              scopes: ["ledger:write"],
-              role,
-            }))
-          )
+    Layer.succeed(Callers, {
+      resolve: (headers) =>
+        Option.match(
+          Option.fromNullable(
+            CALLERS[headers.get("authorization")?.slice("Bearer ".length) ?? ""]
+          ),
+          {
+            onNone: () => Effect.fail(new KeyRequired({ hint: "sign in" })),
+            onSome: ({ role, credential }) =>
+              Effect.succeed({
+                orgId: OrganizationId.make("org_1"),
+                principal: "usr_1",
+                person: personOf("usr_1"),
+                role,
+                credential,
+                scopes: ["ledger:write" as const],
+              }),
+          }
         ),
     })
   );
@@ -133,6 +149,10 @@ test("the install start needs an admin ledger:write token and the callback refus
       headers: { authorization: "Bearer avl_at_member" },
     })
   ).toEqual([403, { error: "forbidden", hint: "Needs an org admin" }]);
+  const run = await call(handler, INSTALL_PATH, {
+    headers: { authorization: "Bearer avl_run" },
+  });
+  expect([run[0], run[1]._tag]).toEqual([403, "CredentialRefused"]);
   const callback = await handler(
     new Request(`http://ledger.test${CALLBACK_PATH}?code=c&state=forged`)
   );

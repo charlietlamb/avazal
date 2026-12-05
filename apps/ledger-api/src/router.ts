@@ -10,8 +10,8 @@ import {
   HttpServerResponse,
 } from "@effect/platform";
 import { Effect, Option } from "effect";
+import { Callers } from "./auth/callers";
 import { LedgerAuth } from "./auth/ledger-auth";
-import { LedgerGrants } from "./auth/ledger-grants";
 import {
   AUTH_PATH,
   AUTH_SERVER_METADATA_PATH,
@@ -35,7 +35,7 @@ export const makeRouter = Effect.gen(function* () {
   const mcp = yield* makeMcp(api);
   const deepHealth = yield* makeDeepHealth;
   const door = Effect.provideService(doorRoute, Door, yield* Door);
-  const grants = yield* LedgerGrants;
+  const callers = yield* Callers;
   const slack = Option.match(
     Option.all({
       slackDoor: yield* Effect.serviceOption(SlackDoor),
@@ -47,7 +47,7 @@ export const makeRouter = Effect.gen(function* () {
         slackRoutes.pipe(
           HttpRouter.provideService(SlackDoor, slackDoor),
           HttpRouter.provideService(SlackOAuth, oauth),
-          HttpRouter.provideService(LedgerGrants, grants)
+          HttpRouter.provideService(Callers, callers)
         ),
     }
   );
