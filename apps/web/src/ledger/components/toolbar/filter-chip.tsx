@@ -7,6 +7,7 @@ import { Menu } from "@/ledger/components/menu/menu";
 import { MENU_ROW } from "@/ledger/components/menu/menu-row";
 
 export interface FilterOption<Value extends string> {
+  readonly icon?: ReactNode;
   readonly label: string;
   readonly value: Value;
 }
@@ -35,7 +36,10 @@ export function FilterChip<Value extends string>({
         render={
           <Button className={className} variant={variant}>
             {label}
-            <span className="font-medium text-ink">{selected?.label}</span>
+            <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+              {selected?.icon}
+              {selected?.label}
+            </span>
             {children}
           </Button>
         }
@@ -57,6 +61,7 @@ export function FilterChip<Value extends string>({
               key={option.value}
               value={option.value}
             >
+              {option.icon}
               {option.label}
             </BaseMenu.RadioItem>
           ))}
