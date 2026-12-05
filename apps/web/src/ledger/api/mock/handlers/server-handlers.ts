@@ -1,7 +1,9 @@
 import type { DashboardOperations } from "@/ledger/api/contract/server-operations";
 import type { HandlersOf } from "@/ledger/api/mock/handler";
+import { workHandlers } from "@/ledger/api/mock/handlers/work-handlers";
 
 export const serverHandlers: HandlersOf<DashboardOperations> = {
+  ...workHandlers,
   "members.list": (store) => ({ items: store.members }),
   "settings.get": (store) => ({
     id: store.workspace.id,

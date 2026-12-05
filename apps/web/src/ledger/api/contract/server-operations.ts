@@ -19,5 +19,5 @@ export type ServerOutput<Name extends keyof ServerOperations> =
 
 export type DashboardOperations = Pick<
   ServerOperations,
-  "members.list" | "settings.get"
+  "members.list" | "settings.get" | "work.get" | "work.list"
 >;

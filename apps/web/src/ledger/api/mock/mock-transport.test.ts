@@ -32,10 +32,10 @@ describe("mock transport", () => {
   });
 
   test("returns a chain with its linked items and ref basis", async () => {
-    const chain = await mockTransport("chains.get", { id: "ENG-412" });
-    expect(chain.items.length).toBeGreaterThan(0);
-    expect(chain.refs.every((ref) => ref.to === "linear:ENG-412")).toBe(true);
-    expect(chain.truncated).toBe(false);
+    const work = await mockServerTransport("work.get", { ref: "ENG-412" });
+    expect(work.events.length).toBeGreaterThan(0);
+    expect(work.links.every((link) => link.to === "linear:ENG-412")).toBe(true);
+    expect(work.eventCount).toBe(work.events.length);
   });
 
   test("creates a source that the list then includes", async () => {
@@ -98,6 +98,8 @@ describe("mock transport", () => {
   });
 
   test("rejects an unknown id", async () => {
-    await expect(mockTransport("chains.get", { id: "nope" })).rejects.toThrow();
+    await expect(
+      mockServerTransport("work.get", { ref: "nope" })
+    ).rejects.toThrow();
   });
 });

@@ -10,11 +10,6 @@ import type {
   CurrentSession,
   Passkey,
 } from "@/ledger/api/contract/auth";
-import type {
-  Chain,
-  ChainState,
-  ChainSummary,
-} from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { Identities, Person } from "@/ledger/api/contract/person";
 import type { None } from "@/ledger/api/contract/server-operations";
@@ -80,11 +75,6 @@ export interface PendingOperations {
   "auth.revokeOtherSessions": Op<None, AuthStatus>;
   "auth.revokeSession": Op<{ readonly token: string }, AuthStatus>;
   "auth.updateUser": Op<{ readonly name: string }, AuthStatus>;
-  "chains.get": Op<ById, Chain>;
-  "chains.list": Op<
-    { readonly q?: string; readonly state?: ChainState },
-    Items<ChainSummary>
-  >;
   "deliveries.list": Op<{ readonly sourceId: string }, Items<Delivery>>;
   "events.get": Op<ById, EventView>;
   "events.search": Op<EventsSearchInput, Page<EventView>>;

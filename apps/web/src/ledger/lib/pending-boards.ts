@@ -2,7 +2,6 @@ import { redirect } from "@tanstack/react-router";
 import { showsSampleData } from "@/ledger/api/ledger";
 
 const PENDING_BOARDS = [
-  "/chains",
   "/people",
   "/triggers",
   "/settings/people",
