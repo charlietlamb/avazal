@@ -99,6 +99,7 @@ const mapped = (mapping: Mapping, body: unknown) =>
 export const genericAdapter: SourceAdapterShape = {
   basis: "generic",
   keptHeaders: [],
+  mappable: true,
   scheme: standardWebhooks,
   map: (delivery, { mapping }) =>
     (mapping === undefined

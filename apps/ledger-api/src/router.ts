@@ -1,4 +1,6 @@
 import { OPENAPI_PATH } from "@avazal/ledger/api/operation";
+import { Door } from "@avazal/ledger/intake/door";
+import { DOOR_PATH, doorRoute } from "@avazal/ledger/intake/door-route";
 import {
   Cookies,
   HttpApp,
@@ -25,9 +27,10 @@ const withoutCookies = Effect.map(
 export const makeRouter = Effect.gen(function* () {
   const auth = yield* LedgerAuth;
   const discovery = yield* makeDiscovery;
-  const mcp = yield* makeMcp;
   const api = yield* makeApi;
+  const mcp = yield* makeMcp(api);
   const deepHealth = yield* makeDeepHealth;
+  const door = Effect.provideService(doorRoute, Door, yield* Door);
   return HttpRouter.empty.pipe(
     HttpRouter.all(
       `${AUTH_PATH}/oauth2/*`,
@@ -38,6 +41,7 @@ export const makeRouter = Effect.gen(function* () {
     HttpRouter.post(MCP_PATH, mcp),
     HttpRouter.get(OPENAPI_PATH, openApiDocument),
     HttpRouter.all("/v1/*", withoutCookies(api)),
+    HttpRouter.post(DOOR_PATH, door),
     HttpRouter.get("/healthz", HttpServerResponse.text("ok")),
     HttpRouter.get("/healthz/deep", deepHealth)
   );

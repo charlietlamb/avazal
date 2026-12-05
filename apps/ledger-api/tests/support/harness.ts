@@ -106,6 +106,7 @@ export const Harness = ledgerApiLayer(
           ["AUTH_TRUSTED_ORIGINS", SITE],
           ["API_ORIGIN", API],
           ["LEDGER_CURSOR_KEY", "test-cursor-key"],
+          ["LEDGER_SWEEP_SECONDS", "1"],
         ])
       ).pipe(ConfigProvider.orElse(() => ConfigProvider.fromEnv()))
     )

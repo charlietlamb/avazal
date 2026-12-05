@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { TOKEN_BUDGET, tokensOf } from "@avazal/ledger/api/budget";
 import { heldScopes } from "@avazal/ledger/api/caller";
-import { publicOperations } from "@avazal/ledger/api/catalog";
+import { agentOperations, publicOperations } from "@avazal/ledger/api/catalog";
 import { OPENAPI_PATH } from "@avazal/ledger/api/operation";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { LinkStore } from "@avazal/ledger/links/store/link-store";
@@ -62,6 +62,18 @@ const call = (
     `/v1/${name}`,
     json(body, auth.key ? { authorization: `Bearer ${auth.key}` } : {}),
     auth.cookie
+  );
+
+const mcp = (send: Send, key: string, method: string, params: object) =>
+  send(
+    "/mcp",
+    json(
+      { jsonrpc: "2.0", id: 1, method, params },
+      {
+        accept: "application/json, text/event-stream",
+        authorization: `Bearer ${key}`,
+      }
+    )
   );
 
 const appendEvents = (
@@ -478,6 +490,71 @@ it.live(Harness, 120_000)("ledger api", (it) => {
       const linked = yield* call(send, "people.merge", {}, { key: secret });
       expect(linked.status).toBe(403);
     })
+  );
+
+  it.effect(
+    "answers every read over MCP exactly as over REST, with a tier on every link",
+    () =>
+      Effect.gen(function* () {
+        const { send, session, event, keyOf } =
+          yield* signedIn("mcp@ledger.test");
+        const { secret } = yield* keyOf(heldScopes("owner"));
+        const tools = agentOperations().map(({ name }) => name);
+        for (const [name, body] of reads(event, personOf(session.userId))) {
+          if (!tools.includes(name)) {
+            continue;
+          }
+          const rest = yield* call(send, name, body, { key: secret });
+          const result = (yield* mcp(send, secret, "tools/call", {
+            name,
+            arguments: body,
+          })).body.result;
+          const answer = JSON.parse(result.content[0].text);
+          expect([name, result.isError, answer]).toEqual([
+            name,
+            false,
+            rest.body,
+          ]);
+          expect(tokensOf(answer)).toBeLessThanOrEqual(TOKEN_BUDGET);
+          for (const link of [
+            ...(answer.links ?? []),
+            ...(answer.suggestions ?? []),
+            ...(name === "links.list" ? answer.items : []),
+          ]) {
+            expect([name, typeof link.tier]).toEqual([name, "string"]);
+          }
+        }
+      })
+  );
+
+  it.effect(
+    "hides and refuses each scoped tool to a key without its scope",
+    () =>
+      Effect.gen(function* () {
+        const { send, keyOf } = yield* signedIn("mcp-scopes@ledger.test");
+        const held = heldScopes("owner");
+        const scoped = agentOperations().filter(({ scope }) => scope !== null);
+        for (const scope of new Set(
+          scoped.map((operation) => operation.scope)
+        )) {
+          const { secret } = yield* keyOf(
+            held.filter((other) => other !== scope)
+          );
+          const listed = (yield* mcp(send, secret, "tools/list", {})).body
+            .result.tools as { name: string }[];
+          for (const { name } of scoped.filter((o) => o.scope === scope)) {
+            expect(listed.map((tool) => tool.name)).not.toContain(name);
+            const refused = yield* mcp(send, secret, "tools/call", {
+              name,
+              arguments: {},
+            });
+            expect([name, refused.body.result?.isError ?? true]).toEqual([
+              name,
+              true,
+            ]);
+          }
+        }
+      })
   );
 
   it.effect("publishes every operation in its OpenAPI document", () =>

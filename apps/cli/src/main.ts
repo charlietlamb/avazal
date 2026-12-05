@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { failureText, print } from "@avazal/agent-api/cli-output";
 import { LOCAL_AGENTS } from "@avazal/schema/desktop/local-mcp";
 import { DOCS_URL } from "@avazal/schema/public/docs";
 import {
@@ -8,7 +9,7 @@ import {
 } from "@avazal/schema/public/endpoints";
 import { Console, Effect, Either, Match } from "effect";
 import { type Command, parseArgs } from "./args";
-import { callOperation, RequestFailed } from "./client";
+import { callOperation } from "./client";
 import { listen } from "./listen";
 import { mcpBridge } from "./mcp-bridge";
 import { describeOperation, findOperation, operationTable } from "./operations";
@@ -39,11 +40,6 @@ List operations return items and nextCursor; pass it back as --cursor for the ne
 \`avazal listen\` waits for messages that call the key's identity by @handle and prints one JSON line per prompt. Reply with messages.create, passing the prompt's conversationId as conversation and its threadRootId as thread.
 `;
 
-const print = (value: unknown) =>
-  Console.log(
-    typeof value === "string" ? value : JSON.stringify(value, null, 2)
-  );
-
 const operationNamed = (name: string) =>
   findOperation(name).pipe(
     Effect.orElseFail(
@@ -67,24 +63,6 @@ const run = (command: Command) =>
         Effect.flatMap(print)
       ),
   });
-
-const messageOf = (body: unknown) =>
-  typeof body === "object" &&
-  body !== null &&
-  "message" in body &&
-  typeof body.message === "string"
-    ? body.message
-    : JSON.stringify(body, null, 2);
-
-const failureText = (error: unknown) => {
-  if (error instanceof RequestFailed) {
-    return `HTTP ${error.status}: ${messageOf(error.body)}`;
-  }
-  if (error instanceof Error) {
-    return error.message;
-  }
-  return String(error);
-};
 
 const program = Either.match(parseArgs(process.argv.slice(2)), {
   onLeft: Effect.fail,

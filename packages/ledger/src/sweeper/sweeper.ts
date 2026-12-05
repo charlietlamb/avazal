@@ -1,13 +1,11 @@
 import { makeTriggerBacklog } from "@avazal/triggers/backlog/trigger-backlog";
-import { Context, Duration, Effect, Layer } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { LedgerDatabase } from "../db/ledger-database";
 import { IntakeLimits } from "../intake/intake-limits";
 import type { StoreUnavailable } from "../schema/errors";
 import { sweepTableNames } from "./sweep-job";
 import { wake } from "./sweep-queue";
 import { makeSweepStore } from "./sweep-store";
-
-const SWEEP_EVERY = Duration.seconds(30);
 
 export class Sweeper extends Context.Tag("@avazal/ledger/Sweeper")<
   Sweeper,
@@ -21,7 +19,7 @@ export const SweeperLive = Layer.effect(
   Sweeper,
   Effect.gen(function* () {
     const db = yield* LedgerDatabase;
-    const { maxAttempts } = yield* IntakeLimits;
+    const { maxAttempts, sweepEvery } = yield* IntakeLimits;
     const backlogs = sweepTableNames.map((table) =>
       makeTriggerBacklog(
         { enqueue: (jobs) => wake(db, jobs) },
@@ -39,7 +37,7 @@ export const SweeperLive = Layer.effect(
         Effect.catchAll((error) =>
           Effect.logWarning("sweep pass failed", error)
         ),
-        Effect.zipRight(Effect.sleep(SWEEP_EVERY))
+        Effect.zipRight(Effect.sleep(sweepEvery))
       )
     ).pipe(Effect.withSpan("Sweeper.run"));
 
