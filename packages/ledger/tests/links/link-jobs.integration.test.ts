@@ -413,10 +413,11 @@ it.live(jobsLayer)("link jobs", (test) => {
           }
         );
         const free = Effect.map(
-          rows<{ locked: boolean }>(
-            sql`select pg_try_advisory_xact_lock(hashtext(${`ledger.link_jobs:${org}`})) as locked`
+          rows<{ free: number }>(
+            sql`select count(*)::int as free from (
+              select 1 from ledger.link_marks where org_id = ${org} for update skip locked) t`
           ),
-          ([row]) => row?.locked
+          ([row]) => row?.free === 1
         );
         const mark = yield* Effect.fork(
           markDirty(paused, markOf(org, ["slack:C1/2.000"]), 10_000)
