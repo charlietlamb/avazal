@@ -4,8 +4,11 @@ import { BatchTooLarge } from "../../schema/errors";
 import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import { readWatermark } from "../../store/watermark";
+import { canonicalOf } from "../model/seed-model";
+import { readEventLinks } from "./event-links-repository";
 import { readEvidence } from "./evidence-repository";
-import { appendIdentities } from "./identity-repository";
+import { readIdentities } from "./identities-repository";
+import { appendIdentities, mergeIdentities } from "./identity-repository";
 import { appendLinks } from "./link-repository";
 import { LinkStore, MAX_LINK_BATCH } from "./link-store";
 import { findPeople } from "./people-repository";
@@ -30,7 +33,10 @@ export const LinkStoreLive = Layer.effect(
                   hint: `Send at most ${MAX_LINK_BATCH} links per call`,
                 })
               ),
-            onFalse: () => storeCall(() => appendLinks(db, orgId, assertions)),
+            onFalse: () =>
+              storeCall(() =>
+                appendLinks(db, orgId, assertions.map(canonicalOf))
+              ),
           })
         ),
 
@@ -40,10 +46,34 @@ export const LinkStoreLive = Layer.effect(
           orgId
         )(storeCall(() => appendIdentities(db, orgId, assertions))),
 
+      merge: (orgId, pair, decision) =>
+        forOrg(
+          "merge",
+          orgId
+        )(storeCall(() => mergeIdentities(db, orgId, pair, decision))),
+
       evidence: (link) =>
         asViewer("evidence", (viewer) =>
           Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
-            readEvidence(db, { orgId: viewer.orgId, asOfSeq }, link)
+            readEvidence(
+              db,
+              { orgId: viewer.orgId, asOfSeq },
+              canonicalOf(link)
+            )
+          )
+        ),
+
+      eventLinks: (event) =>
+        asViewer("eventLinks", (viewer) =>
+          Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
+            readEventLinks(db, { orgId: viewer.orgId, asOfSeq }, event)
+          )
+        ),
+
+      identities: (query) =>
+        asViewer("identities", (viewer) =>
+          Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
+            readIdentities(db, { orgId: viewer.orgId, asOfSeq }, query)
           )
         ),
 

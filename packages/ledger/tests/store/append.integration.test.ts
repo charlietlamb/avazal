@@ -2,15 +2,19 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
+import { openWork, workId } from "../support/graph";
 import { live, minutesAgo, note, replay } from "../support/notes";
 import {
   append,
   createdIds,
   execute,
   rows,
+  search,
   seedSource,
   setSourceEnabled,
   storeLayer,
+  timeline,
+  work,
 } from "../support/test-store";
 
 const ORG = "org_append";
@@ -69,7 +73,12 @@ it.live(storeLayer())("event store append", (test) => {
         const [next] = yield* append(
           ORG,
           replay(SOURCE, [
-            note("r", { logicalId, refs, title: "fixed mapping" }),
+            note("r", {
+              logicalId,
+              refs,
+              title: "fixed mapping",
+              expects: old && "event" in old ? old.event.id : null,
+            }),
           ])
         );
         expect(old?._tag).toBe("created");
@@ -103,12 +112,121 @@ it.live(storeLayer())("event store append", (test) => {
       expect(item && "event" in item ? item.event.refs : []).toEqual([
         expect.objectContaining({
           to: "pr:acme/app:7",
-          rel: "fixes",
+          rel: "implements",
           tier: "asserted",
           basis: "writer",
         }),
       ]);
     })
+  );
+
+  test.effect(
+    "stores a forward alias under its canonical relation and an inverse alias in the canonical direction",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_append_alias";
+        yield* seedSource(org, SOURCE);
+        const [id] = createdIds(
+          yield* append(
+            org,
+            live(SOURCE, [
+              note("a", {
+                title: "alias walrus",
+                actor: "github:user:alias",
+                refs: [
+                  { to: "ticket:5", rel: "fixes" },
+                  { to: "ticket:6", rel: "implemented_by" },
+                ],
+              }),
+            ])
+          )
+        );
+        const canonical = [
+          `${id} implements ticket:5`,
+          `ticket:6 implements ${id}`,
+        ];
+        expect(
+          (yield* rows<{ link: string }>(
+            sql`select from_ref || ' ' || rel || ' ' || to_ref as link from ledger.edges where org_id = ${org}`
+          )).map(({ link }) => link)
+        ).toEqual(expect.arrayContaining(canonical));
+        const shown = (
+          links: ReadonlyArray<{ from: string; rel: string; to: string }>
+        ) =>
+          links.map((link) => `${link.from} ${link.rel} ${link.to}`).toSorted();
+        const [found] = (yield* search(org, { query: "walrus" })).items;
+        const [group] = (yield* timeline(org, {
+          actor: "github:user:alias",
+          limit: 10,
+        })).items;
+        yield* openWork(org, workId("a"), ["note:a"]);
+        const view = yield* work(org, "note:a");
+        expect([
+          shown(found?.refs ?? []),
+          shown(group?.latest.refs ?? []),
+          shown(view.events.flatMap((event) => event.refs)),
+          shown(view.links),
+        ]).toEqual(new Array(4).fill(canonical.toSorted()));
+      })
+  );
+
+  test.effect(
+    "reads event-to-event refs back in both orientations and hides a hidden far end in either",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_append_alias_events";
+        const hiddenSource = "src_append_hidden";
+        yield* seedSource(org, SOURCE);
+        yield* seedSource(org, hiddenSource);
+        const [forward = "", backward = ""] = createdIds(
+          yield* append(org, live(SOURCE, [note("f"), note("b")]))
+        );
+        const [hiddenForward = "", hiddenBackward = ""] = createdIds(
+          yield* append(org, live(hiddenSource, [note("hf"), note("hb")]))
+        );
+        const [id = ""] = createdIds(
+          yield* append(
+            org,
+            live(SOURCE, [
+              note("e", {
+                title: "event narwhal",
+                actor: "github:user:event-alias",
+                refs: [
+                  { to: forward, rel: "fixes" },
+                  { to: backward, rel: "implemented_by" },
+                  { to: hiddenForward, rel: "fixes" },
+                  { to: hiddenBackward, rel: "implemented_by" },
+                ],
+              }),
+            ])
+          )
+        );
+        yield* setSourceEnabled(org, hiddenSource, false);
+        const shown = (
+          links: ReadonlyArray<{ from: string; rel: string; to: string }>
+        ) =>
+          links.map((link) => `${link.from} ${link.rel} ${link.to}`).toSorted();
+        const [found] = (yield* search(org, { query: "narwhal" })).items;
+        const [group] = (yield* timeline(org, {
+          actor: "github:user:event-alias",
+          limit: 10,
+        })).items;
+        yield* openWork(org, workId("e"), ["note:e"]);
+        const view = yield* work(org, "note:e");
+        expect([
+          shown(found?.refs ?? []),
+          shown(group?.latest.refs ?? []),
+          shown(view.events.flatMap((event) => event.refs)),
+          shown(view.links),
+        ]).toEqual(
+          new Array(4).fill(
+            [
+              `${id} implements ${forward}`,
+              `${backward} implements ${id}`,
+            ].toSorted()
+          )
+        );
+      })
   );
 
   test.effect(
@@ -168,13 +286,14 @@ it.live(storeLayer())("event store append", (test) => {
     {
       name: "a superseded version",
       org: "org_append_superseded",
-      hide: (org: string) =>
+      hide: (org: string, expects: string | null) =>
         append(
           org,
           replay("src_target", [
             note("target", {
               logicalId: "src_target:t",
               title: "next version",
+              expects,
             }),
           ])
         ),
@@ -196,7 +315,7 @@ it.live(storeLayer())("event store append", (test) => {
               ])
             )
           );
-          yield* hide(org);
+          yield* hide(org, target ?? null);
           const [item] = yield* append(
             org,
             live(SOURCE, [

@@ -1,0 +1,106 @@
+import { isUniqueViolation } from "@avazal/db-client/unique-violation";
+import { and, asc, eq, isNotNull, isNull, lte, max, sql } from "drizzle-orm";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { Effect, Option } from "effect";
+import { DataKeyId } from "./data-key-id";
+import {
+  DataKeyStore,
+  type DataKeyStoreShape,
+  type NewDataKey,
+} from "./data-key-store";
+import type { DataKeyTable } from "./data-key-table";
+
+type Db = NodePgDatabase<Record<string, unknown>>;
+
+const conflictAsFalse = (run: () => Promise<unknown>) =>
+  Effect.tryPromise({ try: run, catch: (cause) => cause }).pipe(
+    Effect.as(true),
+    Effect.catchIf(isUniqueViolation, () => Effect.succeed(false)),
+    Effect.orDie
+  );
+
+export const sqlDataKeyStore = (
+  db: Db,
+  dataKey: DataKeyTable
+): DataKeyStoreShape => {
+  const insertRow = async (
+    tx: Pick<Db, "select" | "insert">,
+    key: NewDataKey
+  ) => {
+    const [row] = await tx
+      .select({ version: max(dataKey.version) })
+      .from(dataKey)
+      .where(eq(dataKey.scope, key.scope));
+    await tx
+      .insert(dataKey)
+      .values({ ...key, version: (row?.version ?? 0) + 1 });
+  };
+
+  return DataKeyStore.of({
+    scopeKeys: (scope) =>
+      Effect.promise(() =>
+        db
+          .select()
+          .from(dataKey)
+          .where(eq(dataKey.scope, scope))
+          .orderBy(asc(dataKey.version))
+      ),
+    byId: (id) =>
+      Effect.promise(() =>
+        db.select().from(dataKey).where(eq(dataKey.id, id)).limit(1)
+      ).pipe(Effect.map((rows) => Option.fromNullable(rows[0]))),
+    insertCurrent: (key) => conflictAsFalse(() => insertRow(db, key)),
+    rotate: (scope, retiredAt, next) =>
+      conflictAsFalse(() =>
+        db.transaction(async (tx) => {
+          await tx
+            .update(dataKey)
+            .set({ retiredAt })
+            .where(
+              and(
+                eq(dataKey.scope, scope),
+                isNull(dataKey.retiredAt),
+                isNull(dataKey.destroyedAt)
+              )
+            );
+          await insertRow(tx, next);
+        })
+      ),
+    reserveSeals: (id, count) =>
+      Effect.promise(() =>
+        db
+          .update(dataKey)
+          .set({ sealsReserved: sql`${dataKey.sealsReserved} + ${count}` })
+          .where(eq(dataKey.id, id))
+          .returning({ total: dataKey.sealsReserved })
+      ).pipe(Effect.map((rows) => rows[0]?.total ?? Number.POSITIVE_INFINITY)),
+    destroyScope: (scope, at) =>
+      Effect.promise(() =>
+        db
+          .update(dataKey)
+          .set({ wrappedKey: null, destroyedAt: at })
+          .where(and(eq(dataKey.scope, scope), isNull(dataKey.destroyedAt)))
+          .returning({ id: dataKey.id })
+      ).pipe(Effect.map((rows) => rows.map((row) => DataKeyId.make(row.id)))),
+    destroyKey: (id, at) =>
+      Effect.promise(() =>
+        db
+          .update(dataKey)
+          .set({ wrappedKey: null, destroyedAt: at })
+          .where(and(eq(dataKey.id, id), isNull(dataKey.destroyedAt)))
+      ).pipe(Effect.asVoid),
+    retiredBy: (at) =>
+      Effect.promise(() =>
+        db
+          .select()
+          .from(dataKey)
+          .where(
+            and(
+              isNotNull(dataKey.retiredAt),
+              lte(dataKey.retiredAt, at),
+              isNull(dataKey.destroyedAt)
+            )
+          )
+      ),
+  });
+};

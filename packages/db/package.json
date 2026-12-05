@@ -11,12 +11,10 @@
     "./keys/workspace-crypto": "./src/keys/workspace-crypto.ts",
     "./keys/workspace-key-rotation-live": "./src/keys/workspace-key-rotation-live.ts",
     "./migrations": "./src/migrations.ts",
-    "./pg-error": "./src/pg-error.ts",
     "./schema": "./src/schema.ts",
     "./schema/crypto/columns": "./src/schema/crypto/columns.ts",
     "./testing/fixtures": "./src/testing/fixtures.ts",
-    "./testing/test-database": "./src/testing/test-database.ts",
-    "./unique-violation": "./src/unique-violation.ts"
+    "./testing/test-database": "./src/testing/test-database.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
