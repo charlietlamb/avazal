@@ -13,12 +13,13 @@ import {
   REPO,
 } from "../avazal/events";
 import { loadSnapshot } from "../avazal/snapshot";
-import type {
-  SnapshotCommit,
-  SnapshotPullRequest,
-} from "../avazal/snapshot-schema";
+import type { SnapshotPullRequest } from "../avazal/snapshot-schema";
 import { stripReferences } from "../avazal/strip";
-import { type DeployRun, loadDeploys } from "./deploys";
+import {
+  type CompletedRun,
+  completedDeploys,
+  unfinishedDeploys,
+} from "./deploys";
 import { requireOpen } from "./held";
 import {
   loadEditedReviews,
@@ -27,21 +28,25 @@ import {
   titleAt,
 } from "./history";
 import { type GoldEdge, type Label, verdictOf } from "./label";
+import { type Membership, memberships, type PushedCommit } from "./membership";
+import { loadGraph, loadRefEvents, refModel } from "./refs";
 import { loadReviews, type ReviewComment } from "./reviews";
 import { type Stratum, type V2Split, windowOf } from "./spec";
 
-interface PushedCommit extends SnapshotCommit {
-  readonly pushedAt: string;
-  readonly ref: string;
-}
-
 export interface Trail {
   readonly commits: readonly PushedCommit[];
-  readonly deploys: readonly DeployRun[];
+  readonly deploys: readonly CompletedRun[];
   readonly history: PrHistory;
   readonly id: string;
+  readonly membership: Membership;
   readonly pr: SnapshotPullRequest;
   readonly reviews: readonly ReviewComment[];
+}
+
+interface Dropped {
+  readonly deploys: number;
+  readonly openingContains: number;
+  readonly openings: number;
 }
 
 const TEXT_LIMIT = 2000;
@@ -65,16 +70,31 @@ const mentionedPulls = (text: string) => [
   ),
 ];
 
-export const trailsOf = (split: V2Split): Trail[] => {
-  requireOpen(split);
-  const { pullRequests } = loadSnapshot();
-  const owner = new Map<string, number>();
-  for (const { number, commits } of pullRequests) {
-    for (const { sha } of commits) {
-      owner.set(sha, Math.min(owner.get(sha) ?? number, number));
-    }
+const historyOf = (
+  histories: ReadonlyMap<number, PrHistory>,
+  number: number
+) => {
+  const history = histories.get(number);
+  if (!history) {
+    throw new Error(`v2: no as-of history for PR ${number}`);
   }
-  const deploys = Map.groupBy(loadDeploys(), ({ head_sha }) => head_sha);
+  return history;
+};
+
+export const trailsOf = (
+  split: V2Split,
+  pullRequests: readonly SnapshotPullRequest[] = loadSnapshot().pullRequests
+): Trail[] => {
+  requireOpen(split);
+  const histories = loadHistory();
+  const members = memberships(
+    pullRequests.map((pr) => ({
+      ...pr,
+      openingBase: historyOf(histories, pr.number).openingBase ?? pr.baseRef,
+    })),
+    refModel(loadRefEvents(), loadGraph())
+  );
+  const deploys = Map.groupBy(completedDeploys(), ({ head_sha }) => head_sha);
   const edited = loadEditedReviews();
   const reviews = Map.groupBy(
     loadReviews().filter(
@@ -82,26 +102,19 @@ export const trailsOf = (split: V2Split): Trail[] => {
     ),
     ({ pr }) => pr
   );
-  const histories = loadHistory();
   return pullRequests.flatMap((pr) => {
-    const history = histories.get(pr.number);
-    if (!history) {
-      throw new Error(`v2: no as-of history for PR ${pr.number}`);
+    const history = historyOf(histories, pr.number);
+    const membership = members.get(pr.number);
+    if (!membership) {
+      return [];
     }
-    const pushed = new Map(history.pushes.map((push) => [push.sha, push]));
-    const commits = pr.commits.flatMap((commit) => {
-      const push = pushed.get(commit.sha);
-      return owner.get(commit.sha) === pr.number && push
-        ? [{ ...commit, pushedAt: push.at, ref: push.ref }]
-        : [];
-    });
     const shipped = pr.mergeCommit ? (deploys.get(pr.mergeCommit) ?? []) : [];
     const times = [
       pr.createdAt,
       pr.mergedAt ?? pr.closedAt ?? pr.createdAt,
-      ...commits.map(({ pushedAt }) => pushedAt),
+      ...membership.commits.map(({ pushedAt }) => pushedAt),
       ...pr.comments.map(({ createdAt }) => createdAt),
-      ...shipped.map(({ created_at }) => created_at),
+      ...shipped.map(({ completed_at }) => completed_at),
     ];
     return times.every((time) => windowOf(time) === split)
       ? [
@@ -109,7 +122,8 @@ export const trailsOf = (split: V2Split): Trail[] => {
             id: trailId(pr.number),
             pr,
             history,
-            commits,
+            membership,
+            commits: membership.commits,
             deploys: shipped,
             reviews: reviews.get(pr.number) ?? [],
           },
@@ -166,7 +180,7 @@ const commitEvent = (commit: PushedCommit) =>
     fixtureEvent(0, "github", `commit-${commit.sha}`, at(commit.pushedAt), {
       type: "github.commit.pushed",
       subject: commitSubject(commit.sha),
-      actor: `git:author:${commit.authorLogin ?? commit.authorName.replace(/\s+/gu, "-")}`,
+      actor: `git:author:${commit.authorName.replace(/\s+/gu, "-")}`,
       title: (commit.message.split("\n")[0] ?? "").slice(0, 300),
       url: `https://github.com/${REPO}/commit/${commit.sha}`,
       data: {
@@ -212,9 +226,9 @@ const reviewEvent = (
     )
   );
 
-const deployEvent = (run: DeployRun) =>
+const deployEvent = (run: CompletedRun) =>
   org(
-    fixtureEvent(0, "github", `deploy-${run.id}`, at(run.created_at), {
+    fixtureEvent(0, "github", `deploy-${run.id}`, at(run.completed_at), {
       type: `github.deployment.${run.conclusion ?? "pending"}`,
       subject: `github:${REPO}/deployments/${run.id}`,
       actor: githubActor(run.actor),
@@ -254,8 +268,8 @@ const asOpened = (
   return { pr, shown };
 };
 
-const hindsightGuard = () => {
-  const created = loadSnapshot().pullRequests.map(({ number, createdAt }) => ({
+const hindsightGuard = (pullRequests: readonly SnapshotPullRequest[]) => {
+  const created = pullRequests.map(({ number, createdAt }) => ({
     number,
     time: at(createdAt),
   }));
@@ -336,17 +350,45 @@ const discussion = (
 
 interface TrailContext {
   readonly byNumber: ReadonlyMap<number, Trail["pr"]>;
+  readonly dropped: {
+    deploys: number;
+    openingContains: number;
+    openings: number;
+  };
   readonly events: FixtureEvent[];
   readonly hindsight: (text: string, time: number) => boolean;
   readonly label: ReturnType<typeof structuralLabeller>;
   readonly opened: ReadonlyMap<string, number>;
-  readonly stackedOn: ReadonlyMap<string, string>;
+  readonly pushed: ReadonlySet<string>;
 }
 
-const addTrail = (
-  trail: Trail,
-  { byNumber, stackedOn, opened, hindsight, label, events }: TrailContext
-) => {
+const openingEdges = (
+  { membership }: Trail,
+  self: string,
+  openedAt: number,
+  { opened, pushed, dropped }: TrailContext
+): GoldEdge[] | undefined => {
+  if (membership.opening === null) {
+    dropped.openings += 1;
+    return;
+  }
+  const contained = membership.opening.filter((sha) => pushed.has(sha));
+  dropped.openingContains += membership.opening.length - contained.length;
+  const base =
+    membership.base === undefined ? undefined : prSubject(membership.base);
+  return [
+    ...contained.map((sha) => ({
+      to: commitSubject(sha),
+      rel: "contains" as const,
+    })),
+    ...(base && base !== self && (opened.get(base) ?? openedAt) < openedAt
+      ? [{ to: base, rel: "refs" as const }]
+      : []),
+  ];
+};
+
+const addTrail = (trail: Trail, context: TrailContext) => {
+  const { byNumber, hindsight, label, events } = context;
   const { pr: final, history, commits, deploys } = trail;
   const self = prSubject(final.number);
   const openedAt = at(final.createdAt);
@@ -355,24 +397,15 @@ const addTrail = (
     ...pullRequestEvents(shown, []).map(withoutLaterState),
     ...commits.map(commitEvent)
   );
-  const earlier = commits.filter(({ pushedAt }) => at(pushedAt) <= openedAt);
-  const base = stackedOn.get(pr.baseRef);
   const shownText = `${shown.title}\n${shown.body}`;
-  if (history.body !== null) {
+  const opening = openingEdges(trail, self, openedAt, context);
+  if (history.body !== null && opening) {
     label(
       `pr-${pr.number}-opened`,
       openedAt,
       idBearing(shownText) ? "pr-id" : "pr-free",
       trail.id,
-      [
-        ...earlier.map(({ sha }) => ({
-          to: commitSubject(sha),
-          rel: "contains" as const,
-        })),
-        ...(base && base !== self && (opened.get(base) ?? openedAt) < openedAt
-          ? [{ to: base, rel: "refs" as const }]
-          : []),
-      ],
+      opening,
       shownText,
       self
     );
@@ -407,7 +440,7 @@ const addTrail = (
       pr.mergedAt !== null && at(pr.mergedAt) < at(run.created_at);
     label(
       `deploy-${run.id}`,
-      at(run.created_at),
+      at(run.completed_at),
       "deploy",
       trail.id,
       shipped ? [{ to: self, rel: "ships" }] : [],
@@ -417,26 +450,39 @@ const addTrail = (
   }
 };
 
-export const githubSplit = (split: V2Split) => {
-  const trails = trailsOf(split);
-  const known = new Set(
-    loadSnapshot().pullRequests.map(({ number }) => prSubject(number))
-  );
+export const githubSplit = (
+  split: V2Split,
+  pullRequests: readonly SnapshotPullRequest[] = loadSnapshot().pullRequests
+) => {
+  const trails = trailsOf(split, pullRequests);
+  const known = new Set(pullRequests.map(({ number }) => prSubject(number)));
   const opened = new Map(
     trails.map(({ pr }) => [prSubject(pr.number), at(pr.createdAt)])
   );
   const byNumber = new Map(trails.map(({ pr }) => [pr.number, pr]));
-  const stackedOn = new Map(
-    trails.map(({ pr }) => [pr.headRef, prSubject(pr.number)])
+  const pushed = new Set(
+    trails.flatMap(({ commits }) => commits.map(({ sha }) => sha))
   );
-  const hindsight = hindsightGuard();
+  const hindsight = hindsightGuard(pullRequests);
   const events: FixtureEvent[] = [];
   const labels: Label[] = [];
   const label = structuralLabeller(known, opened, hindsight, labels);
-
-  const context = { byNumber, stackedOn, opened, hindsight, label, events };
+  const dropped = {
+    deploys: unfinishedDeploys(split),
+    openingContains: 0,
+    openings: 0,
+  };
+  const context = {
+    byNumber,
+    dropped,
+    pushed,
+    opened,
+    hindsight,
+    label,
+    events,
+  };
   for (const trail of trails) {
     addTrail(trail, context);
   }
-  return { trails, events, labels };
+  return { trails, events, labels, dropped: dropped satisfies Dropped };
 };

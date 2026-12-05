@@ -1,7 +1,7 @@
 import { worldOf } from "../../corpus";
 import { v2Corpus } from "./corpus";
 import { type GoldClass, goldClassOf } from "./gold-class";
-import { releaseLabels } from "./release";
+import { releaseLabels, ruleOf } from "./release";
 import type { V2Split } from "./spec";
 
 export const DISPUTED = "disputed:";
@@ -22,14 +22,16 @@ export const v2Arena = (split: Exclude<V2Split, "confirm">) => {
   );
   const actorOf = (focal: string) => byKey.get(focal)?.actor;
   const released = [
-    ...releaseLabels(labels, actorOf).map((label) => ({
+    ...releaseLabels(labels, actorOf, "gold", ruleOf(split)).map((label) => ({
       label,
       family: label.stratum as string,
     })),
-    ...releaseLabels(labels, actorOf, "disputed").map((label) => ({
-      label,
-      family: `${DISPUTED}${label.stratum}`,
-    })),
+    ...releaseLabels(labels, actorOf, "disputed", ruleOf(split)).map(
+      (label) => ({
+        label,
+        family: `${DISPUTED}${label.stratum}`,
+      })
+    ),
   ];
   const stratumOf = new Map<string, string>();
   const classes = new Map<string, GoldClass>();

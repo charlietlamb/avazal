@@ -16,9 +16,6 @@ export const PrHistory = Schema.Struct({
       body: Schema.NullOr(Schema.String),
     })
   ),
-  pushes: Schema.Array(
-    Schema.Struct({ sha: Schema.String, at: Schema.String, ref: Schema.String })
-  ),
 });
 export type PrHistory = typeof PrHistory.Type;
 

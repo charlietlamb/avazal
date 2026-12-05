@@ -1,42 +1,42 @@
 # Benchmark v2 for event linking
 
+> **Debugging fixture only. Not gate evidence.** Until the as-of membership, deploy timing and label provenance fixes in v2.3-dev pass both auditors at an exact head, no v2 number supports any accuracy claim. Even after that, the 95% target cannot be shown on Avazal-only data today: the judgement strata have no real chat or tickets, and the structural strata are join checks (see [Can the held-out gate be met?](#can-the-held-out-gate-be-met)). Test is unlabelled, confirm is sealed, and `LEDGER_OPEN_CONFIRM` is unset.
+
 Benchmark v2 replaces the small synthetic L1 set as the yardstick for the 95% per-event D1 target in [the linking program](linking-program.md). It is scored with the committed D1 scorer (`bench/linking/arena/event-score.ts`) and runs through the arena like every other tier. The research it follows is in [benchmark-v2-research.md](benchmark-v2-research.md).
 
 All chat and tickets are synthetic (written by a model), and are labelled synthetic everywhere they appear. No real Autumn Slack is in v2 yet.
 
 ## Releases
 
-| Version | Split | Focals (gold + disputed) | Events in world | Gold links | Paid spend |
-|---|---|---|---|---|---|
-| v2.0-dev | dev | 319 | 2,639 | 1,744 | $0 |
-| v2.1-dev | dev | 315 | 2,639 | 1,693 | $0 |
-| v2.2-dev | dev | 316 + 57 | 2,973 | 2,158 | $0 |
+| Version | Split | Focals (gold + disputed) | Events in world | Paid spend |
+|---|---|---|---|---|
+| v2.0-dev | dev | 319 | 2,639 | $0 |
+| v2.1-dev | dev | 315 | 2,639 | $0 |
+| v2.2-dev | dev | 316 + 57 | 2,973 | $0 |
+| v2.3-dev | dev | 200 + 140 | 3,263 | $0 |
 
-v2.0 and v2.1 are withdrawn as gate evidence: their blind packets showed events after the focal, their report gave credit to failed or missing rows, and their GitHub rows were rebuilt from final PR state (see [As-of input](#as-of-input)). No v2.0 or v2.1 number counts.
+v2.0 to v2.2 are withdrawn. v2.0 and v2.1 had leaky blind packets, credited failed rows and rebuilt GitHub rows from final PR state. v2.2 still took commit membership from the final PR commit list and stamped deploy outcomes at run creation, and its blind labels were not bound to the packet they judged. No v2.0 to v2.2 number counts.
 
-### v2.2-dev focals per stratum, by gold class
+**v2.3-dev has no judgement gold.** All 900 earlier blind labels lack a packet digest, so none count (see [Label quality](#label-quality)). Every ticket, chat-id and chat-free focal is disputed until two model families relabel it on digest-bound packets. The 200 gold focals are the five structural strata.
 
-A focal's gold class says what it takes to get it right. An edge is a **join** when its relation is `contains`, `child_of` or `ships`, when the focal's own text names the target (a `#N`, PR URL or ticket key the production resolver reads), or when it is a PR's `refs` to the PR whose head branch is its base branch. Every other edge is **judgement**. A focal is `no-link`, `structural-only` (all edges are joins), `mixed`, or `judgement-only`. The class is computed by `gold-class.ts` and printed by the report.
-
-| Stratum | Focals | no-link | structural-only | mixed | judgement-only | Judgement-dependent |
+| Stratum | Labels | Gold | Disputed | Independent trails with gold | of which human-authored | Released gold |
 |---|---|---|---|---|---|---|
-| commit | 40 | 26 | 14 | 0 | 0 | 0 |
-| pr-id | 40 | 2 | 36 | 2 | 0 | 2 |
-| pr-free | 40 | 2 | 37 | 1 | 0 | 1 |
-| comment-review | 40 | 0 | 40 | 0 | 0 | 0 |
-| deploy | 40 | 0 | 40 | 0 | 0 | 0 |
-| ticket (synthetic) | 36 | 25 | 0 | 0 | 11 | 11 |
-| chat-id (synthetic) | 40 | 0 | 39 | 1 | 0 | 1 |
-| chat-free (synthetic) | 40 | 22 | 0 | 0 | 18 | 18 |
-| **all** | 316 | 77 | 206 | 4 | 29 | 33 |
+| commit | 1,246 | 1,246 | 0 | 453 | 229 | 40 |
+| pr-id | 81 | 73 | 8 | 73 | 73 | 40 |
+| pr-free | 370 | 357 | 13 | 357 | 357 | 40 |
+| comment-review | 457 | 457 | 0 | 114 | 15 | 40 |
+| deploy | 240 | 240 | 0 | 222 | 79 | 40 |
+| ticket (synthetic) | 39 | 0 | 39 | 0 | 0 | 0 |
+| chat-id (synthetic) | 77 | 0 | 77 | 0 | 0 | 0 |
+| chat-free (synthetic) | 315 | 0 | 315 | 0 | 0 | 0 |
 
-Only 33 of 316 dev focals depend on judgement, and every one of them is in synthetic chat or tickets. The test split is built the same way, so it will have the same shape. The lower-bound ≥ 0.90 criterion can barely be met for judgement on 33 focals (a perfect 33/33 gives a one-sided lower bound of 0.913, and one miss drops it below 0.90). A judgement claim needs more judgement-dependent focals per stratum, which means real chat. This is stated as a limit, not solved here.
+A focal's gold class says what it takes to get it right. An edge is a **join** when its relation is `contains`, `child_of` or `ships`, when the focal's own text names the target (a `#N`, PR URL or ticket key the production resolver reads), or when it is a PR's `refs` to the PR whose head branch is its base branch. Every other edge is **judgement**. The 200 released gold focals are 27 `no-link` and 173 `structural-only`; none is `mixed` or `judgement-only`.
 
 ## What the gate is
 
-- **A stratum whose gold is the same join the production resolver runs is not evidence of linking accuracy on its own.** Commit, PR, comment-review and deploy are structural-join checks (`JOIN_STRATA` in `spec.ts`). They catch regressions in joins, and the report keeps them out of the judgement headline.
-- **The judgement headline** is ticket, chat-id and chat-free. The weighted score uses only these strata, and balances focals with and without gold so that abstaining scores 0.
-- **Every reported number prints the do-nothing floor beside it**: the score of a run that emits nothing for every focal. A stratum result is evidence only where it clears its floor.
+- **Structural strata are join checks, never linking-judgement evidence.** Commit, pr-id, pr-free, comment-review and deploy (`JOIN_STRATA` in `spec.ts`) are rebuilt mechanically from committed GitHub data. They catch regressions in joins and are reported in their own table.
+- **The judgement strata are the gate that matters**: ticket, chat-id, chat-free, plus the PR focals whose gold depends on judgement (a PR implementing a ticket it does not name). The weighted score uses only these strata, and balances focals with and without gold so that abstaining scores 0. Strata with no released focals are left out of the weighting and listed in `weightedOver`.
+- **Every reported number prints the do-nothing floor beside it.** A stratum result is evidence only where it clears its floor.
 - **Disputed labels are kept and reported** as their own family (`disputed:<stratum>`), never silently dropped and never in the gold headline.
 
 ## Run it
@@ -45,121 +45,150 @@ Only 33 of 316 dev focals depend on judgement, and every one of them is in synth
 cd packages/ledger
 bun run arena --approach <slug> --tier V2 --split dev          # live with TYPESAFE_API_KEY, --dry for the fake judge
 bun bench/linking/corpora/v2/report.ts <arena result json>    # per stratum, per gold class, judgement headline, joins, disputed; each with Wilson and Clopper-Pearson intervals and the do-nothing floor
+bun bench/linking/corpora/v2/manifest.ts                      # rewrite manifest.json after an intended input or gold change
 ```
 
-`arenaTier("V2", "dev")` returns `{ world, focals, familyOf }`; `familyOf(focal)` is the stratum, or `disputed:<stratum>` for a disputed label.
-
-**Scoring rules** (`score.ts`). A run's rows must be exactly the focal set: a missing, extra or duplicate row rejects the whole run file. A failed row, or a row with any failed call, is wrong under every measure. Both rules come from `healthyDecisions` and `goldOfWorld` in `arena/event-score.ts` (shared with the program's event report, not copied). A run where every row fails scores 0.
+**Scoring rules** (`score.ts`). A run's rows must be exactly the focal set: a missing, extra or duplicate row rejects the whole run file. A failed row, or a row with any failed call, is wrong under every measure. Both rules come from `healthyDecisions` and `goldOfWorld` in `arena/event-score.ts`. A run where every row fails scores 0.
 
 ## Sources
 
-- **Avazal's own GitHub history** (`charlietlamb/avazal`, 2026-10-18 to 2026-12-04): 1,211 PRs and 3,079 commits from the existing snapshot (`corpora/avazal/snapshot`); the PR comments in it; inline review comments (`corpora/v2/raw/review-comments.jsonl`); deploy-server, deploy-web and desktop-release workflow runs (`corpora/v2/raw/*.jsonl`, run metadata only); and as-of history (`corpora/v2/raw/pr-history.jsonl`, `raw/edited-reviews.json`, built by `history-build.ts`, see below).
-- **Synthetic chat and tickets.** Four batches of 8 concurrent real merged PR trails each were given to Claude Opus 5.5 with [GENERATE.md](../../packages/ledger/bench/linking/corpora/v2/GENERATE.md). Each returned about 100 Slack-style messages and 10 Linear-style tickets, with its intended links (`generated/dev/batch-*.json`): 392 messages, 39 tickets. Tone is from the brief, not from real Slack: no history-reading Slack connection exists yet.
-- **Public sources** (Lean Zulip and mathlib4, public Jira and Apache PRs) are not used yet.
+- **Avazal's own GitHub history** (`charlietlamb/avazal`, 2026-10-18 to 2026-12-04): PRs and PR comments from the existing snapshot (`corpora/avazal/snapshot`); the repository activity log of every push, force-push, branch creation and deletion (`raw/ref-events.jsonl`, 4,736 events) and the commit graph of every commit any of them reached, force-pushed-away commits included (`raw/commits.jsonl`, 6,976 commits; both built by `refs-build.ts`); inline review comments (`raw/review-comments.jsonl`); deploy-server, deploy-web and desktop-release workflow runs with creation and completion times (`raw/*.jsonl`); and opening-time PR text (`raw/pr-history.jsonl`, `raw/edited-reviews.json`, built by `history-build.ts`).
+- **Synthetic chat and tickets.** Batches of 8 concurrent real merged PR trails were given to Claude Opus 5.5 with [GENERATE.md](../../packages/ledger/bench/linking/corpora/v2/GENERATE.md). Each returned about 100 Slack-style messages and 10 Linear-style tickets with its intended links. Tone is from the brief, not from real Slack.
+- **Public sources** are not ingested. See [Public sources](#public-sources) for the licence check and counts.
 
 ## As-of input
 
-Every row the linker sees must carry only what an observer had at that row's own time. The rule is decided from what production receives: a push webhook carries the commit, its message and author and the ref pushed to; a PR-opened webhook carries the title, body, head ref and base ref as they are at opening.
+Every row the linker sees, and every gold edge, uses only what existed at that row's own time. Nothing is taken from a PR's final state.
 
-1. **Commit rows are push rows.** A commit becomes visible at the first push whose tip is that commit or a later commit in the PR's commit chain. Push times come from GitHub's repository activity log (`GET /repos/{owner}/{repo}/activity`: every push, force-push and branch creation since the repo began, with before/after SHAs, ref and time). The row carries `sha`, message, author and the ref of that push, nothing from the PR. Using a later commit's push makes the time an upper bound on when the commit was pushed, so a row is never earlier than its real visibility. Of 3,079 commits, 3,033 have such a push; the 46 with none (pushed only inside a later force-pushed history, or to a branch the log no longer links) are dropped. In dev, all 956 commit rows moved later than their authored date. `authoredDate` is no longer used for anything a linker sees.
-2. **PR membership is as of the focal.** A PR-opened focal `contains` only commits whose push is at or before the opening; later commits are `child_of` the PR from their own push row. The PR-opened row no longer carries the final file list or commit list. In dev, `contains` gold went from 778 to 669 edges; 667 survive into the built world (two belong to PRs whose opening focal is excluded). Commits added by force-push after opening appear only from that push.
-3. **Opening-time text.** Titles use the title before the first rename after opening (GitHub `RenamedTitleEvent`; 34 PRs renamed, 11 in dev). Bodies use the original text from the edit history (`userContentEdits`, whose oldest entry is stamped at creation): 222 PR bodies differed at opening, 91 in dev, all recovered. Base refs use the ref before the first `BaseRefChangedEvent` (33 PRs). PR comments use their original text: 149 edited comments, all recovered. Comment and review rows show the PR title as it was at their own time. Where opening text cannot be recovered the focal is excluded as hindsight-exposed; that count is 0 in this release.
-4. **Review comments.** The REST API gives no edit history for inline review comments, only `updated_at`, which also moves on reactions and resolution. A review comment updated more than a minute after it was posted is dropped as possibly edited: 75 of 450.
-5. **Guard.** A comment or review naming a PR number newer than every PR open at the time is dropped as hindsight. After recovering original text this guard drops none in dev.
+1. **Ref state is rebuilt from push events.** `refs.ts` replays the activity log over the commit graph. A commit is delivered by the first push, force-push or branch creation whose new tip reaches it, at that event's time and on that event's ref. A ref's tip at any time is the `after` of its last event at or before that time.
+2. **Commit rows are push rows, owned by the ref they were pushed to.** A commit row is stamped with its delivering push and carries that push's ref and the commit's git author name. It belongs to the PR whose head is that ref and which had not yet closed at the push (the first such PR in creation order). A commit first pushed to a branch that never had a PR belongs to no trail. The final PR commit list is not read at all. Commits later force-pushed away keep their rows, because the ref held them at the time.
+3. **A PR's opening `contains` is the ref difference at opening.** `contains` holds exactly the commits reachable from the head ref's tip and not from the base ref's tip, both as of the opening (`membership.ts`). The base is the opening base (before any `BaseRefChangedEvent`). If either tip is unknown at opening, the opening focal is dropped and counted; if a contained commit has no row in the split, that edge is dropped and counted.
+4. **`child_of` is a push to the head while the PR is open.** A commit pushed to the PR's head after it opened is `child_of` the PR. One pushed before the opening has no PR to link to.
+5. **Stacked refs.** A PR opened onto a branch that is the head of another PR open at that moment `refs` that PR. A later PR reusing the branch name does not count.
+6. **Deploy outcomes appear at completion.** A deploy row is one event at the run's completion time (`completed_at`, from the run's `updated_at` once completed; any later re-run can only make it later), carrying its conclusion. It `ships` the PR whose merge commit it built when the merge preceded the run. Runs without a completion time are dropped and counted (0 in this release).
+7. **Opening-time text.** Titles use the title before the first rename after opening; bodies and PR comments their original text from the edit history; review comments updated more than a minute after posting are dropped as possibly edited (75 of 450). A comment or review naming a PR number newer than every PR open at the time is dropped as hindsight.
 
-Tests: every commit row's time and ref equal its delivering push (`v2.test.ts`, "as-of events"); a PR-opened row has no `files` or `commits` and shows its pre-rename title; a PR-opened focal's `contains` edges point only at commits pushed at or before it; every gold edge points at a subject visible before its focal.
+**What moved in dev (v2.2 to v2.3).** Commit rows went from 956 to 1,246: 311 commits pushed to a PR's head but missing from its final list now have rows, and 21 rows were removed. 43 opening focals changed their `contains` set, mostly gaining commits that were on the head at opening. All 21 `contains` edges that the v2.2 audit found pointing at a commit whose push ref differed from the PR's head (all in PR 135, merged in from `cleanup/db-*` branches that never had a PR) are gone; they are the 21 edges dropped as unrecoverable. No opening focal was dropped for an unknown tip. All 235 deploy rows in dev trails moved from creation to completion.
+
+**Tests** (`v2.test.ts`, "as-of events"): every commit row's time and ref equal its delivering push, and that ref held the commit then; every `contains` edge is on the head and not the base at opening; a commit is `child_of` a PR exactly when it was pushed to its head while open; every deploy row is at its completion time; scrambling every PR field captured after opening (final commit list, files, state, closing issues, cross-references) leaves every event and gold edge byte-identical; every gold edge points at a subject seen before its focal.
 
 ## Gold rules
 
-1. **As-of.** Each event is scored at its own time with only what existed then. A link whose target does not exist yet belongs to the later endpoint and points back at the earlier one: a commit pushed after the PR opened is `child_of` the PR; a ticket created after its PR opened `refs` the PR instead of being implemented by it.
-2. **Structural gold** (`source: structural`): PR comment and review `child_of` PR; deploy run `ships` the merged PR whose merge commit it built, for any run conclusion; `#N` or PR URLs in a PR body, commit message or comment `refs` that PR when it is already open. Half of the PR bodies that cite other PRs have the reference stripped, picked by hash, so `pr-free` holds real cross-PR links without an identifier.
-3. **Ticket keys (rule a).** A ticket key visible in a GitHub event's text is a link to that ticket when the ticket already exists: `implements` when it is in a PR's title, `refs` anywhere else. Generated tickets reuse the plan keys the real PRs name (SC-0 to SC-14) and new AVZ keys, so real text naming SC-3 or SC-6 now carries that gold. A key whose ticket is not yet visible carries nothing.
-4. **Stacked PRs (rule b).** A PR opened onto another open PR's head branch `refs` that PR. The base ref is in the PR-opened payload, so this is a join.
-5. **PR implements a ticket (rule c).** An `implements` edge stands only if evidence visible as of the PR's opening supports it: the PR names the key (rule a), or both blind labelling families, given only the as-of window, independently pick that ticket from the PR's text and the visible chat. Otherwise the edge is disputed, not gold. Generator knowledge alone is never enough.
-6. **Generator gold** (`source: generator`, confidence 0.8, 0.5 for `ask`): the generator's intended links for chat and tickets, checked against the as-of rule at build time. A label becomes gold only when both blind families agree with it exactly (`generator+llm`, confidence 0.95, 0.8 for `ask`).
-7. **`ask`** means a careful teammate with the as-of view could not tell which work is meant. Abstaining is correct and any link is wrong.
+1. **As-of.** A link whose target does not exist yet belongs to the later endpoint and points back at the earlier one: a commit pushed after the PR opened is `child_of` the PR; a ticket created after its PR opened `refs` the PR instead of being implemented by it.
+2. **Structural gold** (`source: structural`): the edges in [As-of input](#as-of-input); PR comment and review `child_of` PR; `#N` or PR URLs in a PR body, commit message or comment `refs` that PR when it is already open. Half of the PR bodies that cite other PRs have the reference stripped, picked by hash, so `pr-free` holds real cross-PR links without an identifier.
+3. **Ticket keys.** A ticket key visible in a GitHub event's text links to that ticket when it already exists: `implements` in a PR's title, `refs` anywhere else.
+4. **PR implements a ticket.** An `implements` edge the PR does not name stands only if both blind families independently pick that ticket from the PR's as-of packet. Otherwise it is disputed.
+5. **Generator gold** (`source: generator`): the generator's intended links for chat and tickets, checked against the as-of rule. Gold only when two families agree with it exactly on the same current packet.
+6. **`ask`** means a careful teammate with the as-of view could not tell which work is meant. Abstaining is correct and any link is wrong.
 
-These rules live in `github.ts`, `corpus.ts` and `review.ts` and run on every split; test and confirm get them through code, without anyone opening those splits. They were decided from `link-model.md` and the resolver, without looking at any linker's output.
-
-### Gold changelog (v2.1-dev to v2.2-dev, dev)
-
-| Change | Cause | Edges or focals, by stratum |
-|---|---|---|
-| Added ticket `implements`/`refs` | rule a | 113 edges on structural labels (commit 32, comment-review 62, pr-id 13, deploy 6) and 20 on generator PR labels (pr-id 7, pr-free 13) |
-| Added stacked `refs` | rule b | 1 (pr-free) |
-| PR `implements` checked by both blind families | rule c | 21 edges: 20 confirmed, 1 disputed (pr-id); 6 of the 21 are named in text |
-| `contains` restricted to commits pushed by opening | as-of input 2 | 778 → 669 |
-| Commit rows retimed to their push | as-of input 1 | 956 dev rows later; 46 commits dropped across all splits |
-| Opening title, body, base and comment text | as-of input 3 | 11 titles, 91 bodies, 2 bases in dev |
-| Edited review comments dropped | as-of input 4 | 75 |
-| Bot focals capped at 10 per stratum, human inline review comments added | sampling | comment-review: 30 human, 10 bot (was 36/40 Vercel bot) |
-| Disputes kept as a family | label quality | 84 disputed labels (23 awaiting relabel, see Label quality), 57 released as `disputed:*` |
-
-Any score movement from these is a label correction, not a linker gain.
+These rules live in `github.ts`, `membership.ts`, `corpus.ts` and `review.ts` and run on every split; test and confirm get them through code, without anyone opening those splits.
 
 ## Label quality
 
 Every label records `source`, `confidence`, `status` (`gold`, `disputed` or `invalid`) and a note (`label.ts`).
 
-- **As-of blind packets.** `blind.ts` (with `blind-packets.ts`) cuts the focals into a few streams ordered by time. Each packet holds one focal plus only the events since the previous packet, up to and including the focal, so a labeller who reads in order sees exactly the as-of window and nothing later. A test checks that no packet holds an event after its focal. PR-opened focals get their own stream for rule c.
-- **Did the old leak matter?** The earlier packets showed later events in 428 of 431 packets. On the 84-focal sample both models relabelled from as-of packets: Sonnet agreed with its earlier labels on 78/84 (92.9%), and Sol on 78/84 (92.9%) (verdict and target set, since the old labels had no relations). Both are under 97%, so all 431 dev chat and ticket focals were relabelled by both families on as-of packets. The leaky labels are kept in `labels/leaky/` for this record and are not read.
-- **Agreement (v2.2-dev, exact verdict, target set and relation).**
+- **As-of blind packets.** `blind.ts` cuts the focals into streams ordered by time (layouts in `labels/packet-sets.json`). Each packet holds one focal plus only the events since the previous packet in its stream, up to and including the focal. A test checks that no packet holds an event after its focal.
+- **Labels are bound to model and packet.** Every blind label records `model`, `family` (checked against the model id: `claude-*` anthropic, `gpt-*` openai, `gemini-*` google) and `packet`, the SHA-256 of the exact packet bytes. Each packet carries the previous packet's digest, so a digest covers everything the labeller had read in that stream. Review rebuilds every listed packet set from the current corpus; a label whose digest is not current is stale and does not count. This replaces the manual superseded list.
+- **Gold needs two families on one packet.** A label that needs blind confirmation is gold only when agreeing labels from at least two different families exist on the same current digest. Any bound label that disagrees marks it disputed.
+- **Adjudication cannot bypass this.** A decision in `labels/adjudication.json` (`{ focal, verdict, links, by, resolves }`) must cite the two label records it resolves (`{ model, packet }` each); both must exist for that focal, come from different families and sit on a current digest. Every target must be visible as of the focal, and the verdict must match the links. A failing decision throws.
+- **State in v2.3-dev.** The 450 Claude Sonnet 5.5 and 450 GPT-6.2 Sol labels made for v2.2 have no packet digest and cannot be bound after the fact, so they are kept as `labels/leaky/unbound-*.json` and not read. Their agreement record (Sonnet vs Sol 388/431, 90.0%, exact verdict, targets and relations) describes v2.2 packets only. Relabelling on digest-bound packets restores judgement gold.
 
-  | Pair | Chat and tickets (431) | PR implements (42) |
-  |---|---|---|
-  | generator vs Claude Sonnet 5.5 | 384 (89.1%) | 40 (95.2%) |
-  | generator vs GPT-6.2 Sol | 393 (91.2%) | 40 (95.2%) |
-  | Sonnet vs Sol | 388 (90.0%) | 38 (90.5%) |
+Tests (`review.test.ts`): two labels from one family are not gold; two families on a stale digest, or on different digests, are not gold; changing one event changes that packet's digest and every later one in its stream; an adjudication citing fewer than two records, one family, or a stale digest throws; a valid adjudication becomes gold; a label whose family does not match its model is rejected.
 
-  The agreement table counts the labels made before the last as-of text fix. That fix changed the opening titles and bodies of seven PRs (30, 179, 182, 266, 361, 366, 395), so 14 packets changed. The labels for those 14 focals, plus 9 more whose blind labels point at one of those PRs, are moved to `labels/leaky/superseded-*.json`. A label that needs blind confirmation and lacks a label from either family is disputed, never gold, so these 23 are disputed until both families relabel them on the current packets.
-
-  A label is gold only when both families agree with it exactly; any disagreement or missing blind label marks it disputed. 84 labels are disputed (chat-free 67, chat-id 8, ticket 3, pr-id 3, pr-free 3), 23 of them awaiting relabel. They stay in the corpus, are reported as `disputed:<stratum>`, and are listed in `labels/queue.json` for adjudication.
-- **Adjudication.** A decision in `labels/adjudication.json` (`{ focal, verdict, links, by }`) is checked before it becomes gold: every target must be visible as of the focal, a `link` needs at least one link and `none` or `ask` none. A failing decision throws.
-- **Known limits.** The chat is written by one family (Claude) and checked by two, so Claude-based linkers may still find its style easier. Disputed chat-free is the hardest chat, so chat-free gold is optimistic until it is adjudicated.
-
-## Splits and sealing
+## Splits, sealing and the manifest
 
 | Split | Window (UTC) | Status |
 |---|---|---|
 | dev | 2026-10-18 to 2026-11-20 | Open |
-| test | 2026-11-21 to 2026-11-28 | Held for gated measurement |
+| test | 2026-11-21 to 2026-11-28 | Built for counts only; unlabelled |
 | confirm | 2026-11-29 to 2026-12-04 16:00 | Sealed, following `bench/linking/confirm/` |
 
-Buffers are one day rather than two weeks, because Avazal's history spans seven weeks. Every trail (a PR with its commits, comments, deploys, chat and tickets) must fall wholly inside one window. The coordinator approved this on 2026-12-05.
+Every trail (a PR with its commits, comments, deploys, chat and tickets) must fall wholly inside one window. Building test or confirm goes through `requireOpen` (`held.ts`); confirm also needs the holder's opt-in (`LEDGER_OPEN_CONFIRM`). Test and confirm are never pooled to reach a sample size, and confirm is opened once.
 
-**What is sealed.** Building any test or confirm corpus, structural half included, goes through `requireOpen` (`held.ts`). It needs that split's held directory, which exists only in the benchmark thread and is git-ignored. Confirm also needs the holder's opt-in (`LEDGER_OPEN_CONFIRM`). Generated chat and tickets, their labels and the blind labels for test and confirm live only under `held/`.
+**Manifest.** `corpora/v2/manifest.json` freezes, per split and stratum, the label, gold, disputed and released counts, the independent trails behind them, a hash of the split's events, and a hash of the released gold (focal, verdict, links). It also holds a hash of every committed raw input. It carries no labels or text. Confirm is recorded as sealed and is not built; its inputs are frozen through the raw-file hashes. A test fails when the builders no longer reproduce the manifest, so any change to inputs or gold has to be committed as a manifest change.
 
-**What is not sealed.** The raw GitHub inputs for all windows are committed (snapshot, review comments, deploy runs, as-of history), and so is the code that turns them into structural gold. Anyone willing to rebuild the join by hand can reconstruct test and confirm structural gold. That is acceptable only because structural strata are join checks, not judgement evidence. The judgement half of test and confirm is sealed.
+**What is not sealed.** The raw GitHub inputs for all windows are committed, and so is the code that turns them into structural gold. Anyone can rebuild test and confirm structural gold, which is acceptable only because structural strata are join checks.
 
 ## Release sampling
 
-`release.ts` takes up to 40 gold focals per stratum, at most 5 per trail or thread and at most 10 from automated accounts (bots, Vercel, GitHub Actions), ranked by a hash of the event key. Disputed labels are sampled the same way into their own family. Stratum weights are in `spec.ts`. They are frozen once test is first measured.
+`release.ts` ranks focals by a hash of the event key.
+
+- **Dev:** up to 40 gold focals per stratum, at most 5 per trail.
+- **Held splits:** at most one focal per independent trail per stratum, with no per-stratum cap.
+- **Both:** at most a quarter of a stratum's focals from automated accounts (bots, Vercel, GitHub Actions).
+
+Disputed labels are sampled the same way into their own family.
+
+## Can the held-out gate be met?
+
+**Rule.** A stratum passes only if its point accuracy is at least 95% **and** the exact one-sided 95% Clopper–Pearson lower bound is at least 0.90, computed on at most one focal per independent trail, so each observation is a cluster and the bound needs no design-effect correction. A stratum needs at least 120 such trails; plan for 180 to 200. Test and confirm are never pooled.
+
+| Trails n | Correct needed | Misses allowed | Lower bound there | Chance of passing at true 95% | at true 97% |
+|---|---|---|---|---|---|
+| 40 | 40 | 0 | 0.928 | 13% | 30% |
+| 100 | 96 | 4 | 0.911 | 44% | 82% |
+| 120 | 114 | 6 | 0.904 | 61% | 93% |
+| 180 | 171 | 9 | 0.914 | 59% | 95% |
+| 200 | 190 | 10 | 0.917 | 58% | 96% |
+
+The 95% point rule binds before the bound does from n = 120 on, so a linker that is truly at 95% passes only about 60% of the time at any size; one at 97% passes reliably from about 180 trails.
+
+**What Avazal can supply in the test window** (from the manifest; human-authored means the focal's actor is not a bot):
+
+| Stratum | Kind | Gold trails | Human-authored | Releasable under the rules | Meets 120? |
+|---|---|---|---|---|---|
+| commit | join check | 257 | 4 | 5 | No: almost every commit in the window is by the Hoplite bot |
+| pr-id | join check | 29 | 29 | 29 | No |
+| pr-free | join check | 199 | 199 | 199 | Yes, as a join check only |
+| comment-review | join check | 39 | 0 | 0 | No: all 39 are bot comments |
+| deploy | join check | 131 | 2 | 2 | No: almost every run is triggered by the bot |
+| ticket | judgement | 0 real | | 0 | No real tickets |
+| chat-id | judgement | 0 real | | 0 | No real chat |
+| chat-free | judgement | 0 real | | 0 | No real chat |
+
+The test-window comment collection found no human comments either: GitHub holds no inline review comment after 2026-11-17, and all 1,200 PR comments created from 2026-11-21 to 2026-12-04 are from `usehoplite[bot]` (619) or `vercel[bot]` (581). Of the PRs created in each window, 270 (test) and 309 (confirm) have a comment inside their window, but none by a person.
+
+**Conclusion.** The 95%-with-bound target cannot be shown on Avazal-only data today. At most one structural stratum (pr-free) reaches n as a join check, and the judgement strata, the gate that matters, have no real data. Real chat and tickets are required: the Autumn export (#1300) is on hold, and the public sources below are far short.
+
+## Public sources
+
+Public sources would be labelled `public-source` and reported apart from Avazal and from synthetic data: they are evidence about the linker on real text, not about Avazal's own data. The same rules would apply: windows frozen by date before any linker run, trails wholly inside one window, two families on digest-bound packets, disputes adjudicated. Nothing is ingested yet.
+
+**Licence check.**
+
+- **Lean community Zulip** ([Zulip terms](https://zulip.com/policies/terms)): authors keep their content. Web-public channels may be viewed by anyone, and other use is licensed only as the service's functionality permits. The [public archive](https://leanprover-community.github.io/archive/) states no content licence and was last updated in February 2026.
+- **ASF Jira:** no Jira-specific reuse terms found. Under the [contributor agreements](https://www.apache.org/licenses/contributor-agreements.html) and [Apache-2.0 clause 5](https://www.apache.org/licenses/LICENSE-2.0), contributions submitted for inclusion are Apache-2.0. Whether a Jira discussion comment is such a contribution is unresolved.
+- **GitHub PR text** ([Terms of Service](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) D.3, D.5, D.8): authors own their content, and other users are licensed only as GitHub's functionality permits. mathlib4's Apache-2.0 licence covers the repository and its contributions, probably not PR discussion.
+
+**Decision.** Until redistribution is clearly permitted, only fetch scripts, ids and content hashes may be committed; fetched text stays in a git-ignored cache, as for the private corpus. Even that cache rests on public viewing rather than an explicit research licence; asking the Lean community and the ASF would settle it.
+
+**Counts** (PRs created and closed inside the window; references found by number or key):
+
+| Source | Window | PRs created | Closed in window | Referenced in chat or ticket, closed in window | Judgement-dependent (upper bound) |
+|---|---|---|---|---|---|
+| mathlib4 ↔ Zulip | test | 400 | 141 | 46 | about 24 |
+| mathlib4 ↔ Zulip | confirm | 263 | 99 | 35 | about 11 |
+| kafka ↔ Jira | test | 103 | 40 | 28 (key in PR title) | 23 PRs without a key, unmatched |
+| kafka ↔ Jira | confirm | 105 | 38 | 27 (key in PR title) | 32 PRs without a key, unmatched |
+| spark ↔ Jira | test | 190 | 53 | 50 (key in PR title) | 5 PRs without a key, unmatched |
+| spark ↔ Jira | confirm | 224 | 62 | 57 (key in PR title) | 15 PRs without a key, unmatched |
+
+Every counted Zulip hit is a number in text, and every Jira hit a key in a PR title, so all are joins. The judgement-dependent column is a generous bound (PRs discussed in two or more messages, or PRs with no key whose issue is not yet matched). Every bound is far below 120 per stratum per window. The Zulip counts come from about 8,650 web-public messages since 2026-11-21 and may include false positives from bare `#NNNNN` numbers in other repositories.
 
 ## Baseline
 
-The arena `baseline` with the fake judge (`--dry`, no spend) on v2.2-dev. D1 with the do-nothing floor beside it:
+The arena `baseline` with the fake judge (`--dry`, no spend) on v2.3-dev, D1 with the do-nothing floor beside it. It is a debugging check of the pipeline, not a linker result.
 
 | Scope | n | D1 | Wilson 95% | Do-nothing floor |
 |---|---|---|---|---|
-| **judgement headline** (ticket, chat-id, chat-free) | 116 | 50.0% | 41.1–58.9 | 40.5% |
-| weighted judgement, balanced | | 31.9% | | 0% |
-| structural joins | 200 | 14.0% | 9.9–19.5 | 15.0% |
-| all gold | 316 | 27.2% (86) | 22.6–32.4 | 24.4% |
-| commit | 40 | 65.0% | 49.5–77.9 | 65.0% |
-| pr-id | 40 | 0% | 0–8.8 | 5.0% |
-| pr-free | 40 | 5.0% | 1.4–16.5 | 5.0% |
+| judgement headline | 0 | none (no judgement gold) | | |
+| structural joins (all gold) | 200 | 13.5% (27) | 9.4–18.9 | 13.5% |
+| commit | 40 | 67.5% | 52.0–79.9 | 67.5% |
+| pr-id | 40 | 0% | 0–8.8 | 0% |
+| pr-free | 40 | 0% | 0–8.8 | 0% |
 | comment-review | 40 | 0% | 0–8.8 | 0% |
 | deploy | 40 | 0% | 0–8.8 | 0% |
-| ticket | 36 | 69.4% | 53.1–82.0 | 69.4% |
-| chat-id | 40 | 35.0% | 22.1–50.5 | 0% |
-| chat-free | 40 | 47.5% | 32.9–62.5 | 55.0% |
-| no-link class | 77 | 83.1% | 73.2–89.9 | 100% |
-| structural-only class | 206 | 6.3% | 3.7–10.5 | 0% |
-| mixed class | 4 | 25.0% | 4.6–69.9 | 0% |
-| judgement-only class | 29 | 27.6% | 14.7–45.7 | 0% |
 
-Disputed families, reported apart: chat-free 6/40 (floor 17/40), chat-id 2/8, ticket 1/3, pr-id 0/3, pr-free 0/3.
+Disputed families, reported apart: ticket 26/39 (floor 66.7%), chat-id 14/40 (floor 0%), chat-free 15/40 (floor 57.5%), pr-id 0/8, pr-free 0/13.
 
-The baseline sits at or below the floor everywhere except chat-id and the judgement-only class, so it shows almost no linking. The near-zero PR, comment and deploy strata are a **linker gap, not missing gold**: the baseline emits no `contains`, `child_of` or `ships` edges, and the production linker had none until the linker loop added them. Even an oracle that emitted production's as-of structural links would score pr-id about 1/40 and pr-free and deploy 0/40, because the linker had no `contains` or `ships` edge at all.
-
-**Reproducing the number.** The dry baseline is deterministic for a given corpus. The 28.3% (v2.0) and 27.9% (auditors, v2.1) figures came from different corpora, before the ticket-key and as-of changes, and are superseded. To reproduce v2.2-dev, run the two commands under [Run it](#run-it) with `--approach baseline --dry`.
+The baseline emits no `contains`, `child_of` or `ships` edges, so it scores exactly the floor on every structural stratum. The v2.2 figures (86/316, 58/116, 28/200) came from a different corpus with unbound judgement labels and are superseded. To reproduce v2.3-dev, run the commands under [Run it](#run-it) with `--approach baseline --dry`.
