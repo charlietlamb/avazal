@@ -23,9 +23,10 @@ Status: draft for Charlie's review, 2026-12-05. Docs only: no production code, n
 | Arena: as-of shortlist, approach contract, baseline, capped Jev runner, receipts | `packages/ledger/bench/linking/arena/*` | Merged into `hoplite/ledger-linking` (#1275, `d230ee69`) |
 | Bench tiers: conversation-rich L3, split-first Avazal L4, sealed confirm with a single-opening claim protocol | `bench/linking/arena/tiers.ts`, `corpora/*`, `confirm/*` | Merged (#1277, `f91e419e`) after several audit rounds; both auditors passed `d0ecf360` (`sc_195c0a66f6ff96ed54f940c53fb0426b4c546dcd4c010fe6ec3d0e65855f54cf`, `sc_7155f1d66e386e11fa7adc251ce7ae6be72f7142d3171c3d884ae7d7b361e559`) |
 | Five spikes: retrieval, judge shapes, context, structure, agentic | `bench/linking/approaches/*`, `docs/ledger/linking-spikes/*` | Open PRs (#1276, #1283, #1287 and others), not merged |
-| Step-back: one scoreboard over all arms, error buckets, oracle, recommended design | #1293, `docs/ledger/linking-spikes/step-back.md` | Open |
-| Dev gold adjudication | #1292 | **Failed both auditors** (relation-blind "acceptable" forgiveness; a twin rule that credits visibly closed decoys) |
-| Production link model and deterministic engine (4b.1) | `packages/ledger/src/links/*` | #1288 in review, targeting `main` |
+| Step-back: one scoreboard over all arms, error buckets, oracle, recommended design | #1293, `docs/ledger/linking-spikes/step-back.md` | Open. Opus passed `b06a214d` (`sc_86ab824447ec402659118e761173664f7f8b46bcd3136f6f1f36f28f518aa2b9`) |
+| Dev gold adjudication | #1292 | Open. At `d250c985` it **failed both auditors** (relation-blind "acceptable" forgiveness; a twin rule that credits visibly closed decoys). Opus passed the revised head `5ef1e6ac` (`sc_23d029dcaae1aa97b074ddca4638cd514f13bbf24028ca97e2d34fecefedae9c`) |
+| Production link model and deterministic engine (4b.1) | `packages/ledger/src/links/*` | **Merged to `main`** (#1288, `bb97b5c3`) |
+| Staging deploy re-projects links after migrating | #1294 | Merged to `main` (`65bdd023`) |
 | Production scoring and shortlist (4b.2), work deriver (4b.3), jobs (4b.4), eval (4b.5), Jev judge (5b) | plan §16 | Not started. 5b is gated on the §6.6 privacy approvals |
 
 ### A2. Today's numbers, honestly
@@ -96,19 +97,19 @@ The benchmark adds errors of its own:
 2. **Gold labels are wrong or disputed** in about half of each run's errors. The twin PRs are word-for-word identical with different gold. In ticket-vs-PR cases both answers are right but only one is labelled. Companion PRs are labelled `implements`. `paired-suite.ts` drops every `pr→pr` edge in the regression orgs.
 3. **Two gold targets are invisible at the as-of time** (`pull/48`, `pull/95`).
 4. **The ID-bearing split ignores SHAs** (audit).
-5. **Gold was adjusted after seeing predictions** (#1292), and both auditors failed it.
+5. **Gold was adjusted after seeing predictions** (#1292). Both auditors failed it at `d250c985`, and only the revised head has since passed one auditor. Whatever version lands, it is dev gold edited after results, so it cannot back a held-out claim.
 
 ## Part C. Bottlenecks
 
 | Bottleneck | Evidence | Cost today | Fix (Part D) |
 |---|---|---|---|
 | **Benchmark too small to decide anything** | 93 events, 48 links. Per-event CI is ±10 points, while the arms differ by 1–5 | Every "improvement" is noise. No arm reaches a 95% lower bound at any coverage | Benchmark v2, sized below (D2) |
-| **Labels written by the bench author, then edited after seeing results** | #1292 failed both auditors. The 40% gold-error share | Inflated numbers (86/69), lost trust, re-audits | Two independent labelers plus human adjudication, and a written scorer spec frozen before results (D2, D3) |
+| **Labels written by the bench author, then edited after seeing results** | #1292 failed both auditors at `d250c985`. The 40% gold-error share | Inflated numbers (86/69), lost trust, re-audits | Two independent labelers plus human adjudication, and a written scorer spec frozen before results (D2, D3) |
 | **Scorer churn** | Same-work credit (#1240, corrected), "acceptable" forgiveness and twin rewriting (#1292), relation rewriting (step-back overlay) | Four scoring regimes in two weeks. Numbers aren't comparable across PRs | One scorer spec, versioned. Changes need both auditors and a full rescore (D3) |
-| **Audit and seal process cost** | #1277 went through several FAIL/PASS rounds on the claim protocol before passing; #1292 failed. Confirm files committed in #1240 | Days of audit cycles; one held-out split spent | Seal by time window on real data, committed hash, open once (D2). Audits focus on the scorer spec and gold, which are where the damage was |
+| **Audit and seal process cost** | #1277 went through several FAIL/PASS rounds on the claim protocol before passing; #1292 failed both auditors, then needed a revision. Confirm files committed in #1240 | Days of audit cycles; one held-out split spent | Seal by time window on real data, committed hash, open once (D2). Audits focus on the scorer spec and gold, which are where the damage was |
 | **Real data for the hard class** | Avazal GitHub snapshot: 1,211 PRs, 3,079 commits, 588 PR comments, 1,102 cross-refs, but 12 issues and **no Slack, Linear, deploy or review events** | ID-free Slack, the hardest class, has no real data | Avazal's own Slack and Linear (decided), human-labelled, after Charlie confirms access (D2.0) |
 | **Spend custody** | Arena caps: $1.50 per approach, $10 incremental. #1240 used $5.19 of a $25 cap; one earlier run's spend unknown | Jev itself is cheap. Labeling with two frontier models is not within the caps | Per-stage caps (D6). Labeling spend flagged for approval |
-| **Production wiring gap** | Arena approaches live in `bench/`. Production 4b.1 (#1288) is in review, and 4b.2/5b aren't started | Bench wins don't reach users. The production linker at `d31a54f` concatenates threads | Each stage's winner ports behind the existing ports (`LinkJudge`, scored rules), with a bench-vs-prod parity test (D6.3) |
+| **Production wiring gap** | Arena approaches live in `bench/`. Production 4b.1 (#1288) is merged to `main`, but 4b.2 (scoring, shortlist) and 5b (judge) aren't started | Bench wins don't reach users. The production linker at `d31a54f` concatenates threads | Each stage's winner ports behind the existing ports (`LinkJudge`, scored rules), with a bench-vs-prod parity test (D6.3) |
 
 ## Part D. How we get to 95%
 
@@ -287,8 +288,8 @@ Notes on the ramp:
 - One live Jev process per slug at a time, as now.
 
 **D6.3 Landing in production.** Bench wins land in `packages/ledger/src/links` through the plan's phases, not by copying bench code:
-- **Structure (#1)** becomes link-model rows and engine rules in 4b.1 (#1288): `refs`/revert/duplicate cues as `mentions` plus shortlist features. The deterministic ones (sha, thread key) stay `extracted`.
-- **Shortlist (#3), the message unit and thread context (#2), and the margin rule (#6)** go into 4b.2 (`src/links/score/*`, thread thr_337882f0433a49579c4a5d131bb440a3 on top of #1288).
+- **Structure (#1)** becomes link-model rows and engine rules on top of 4b.1 (#1288, merged), as a follow-up to the link model's seed: `refs`/revert/duplicate cues as `mentions` plus shortlist features. The deterministic ones (sha, thread key) stay `extracted`.
+- **Shortlist (#3), the message unit and thread context (#2), and the margin rule (#6)** go into 4b.2 (`src/links/score/*`, on top of the merged #1288).
 - **The listwise pick, companion Noul and relation Choice (#4, #7)** go into 5b.1 as the generic question built from link-model rows.
 - **Calibration and combiner (#8, #9)** go into 4b.2 scoring under `LinkPolicy`, with the calibration report in 5b.3.
 - **Parity:** each port carries a test that replays the v2 dev slice through the production path with a fake judge seeded from the bench run file, and must match the bench decisions.
