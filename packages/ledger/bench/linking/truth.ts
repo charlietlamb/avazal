@@ -14,6 +14,7 @@ interface LabelledLink extends CorpusLink {
 }
 
 export interface Truth {
+  readonly acceptable?: (from: string, to: string) => boolean;
   readonly actors: ReadonlyMap<string, HardActorTruth>;
   readonly edge: (source: string, rel: string, target: string) => boolean;
   readonly items: ReadonlyMap<string, CorpusItem>;
@@ -24,6 +25,7 @@ export interface Truth {
   readonly shared: ReadonlyMap<string, HardShared>;
   readonly splitOf: (subject: string) => Split | undefined;
   readonly touches: (a: string, b: string) => boolean;
+  readonly twinOf?: (subject: string) => string | undefined;
 }
 
 const none: ReadonlySet<string> = new Set();

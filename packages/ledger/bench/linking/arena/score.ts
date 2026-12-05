@@ -49,14 +49,34 @@ export const sliceLabels = (
   return ["all", id, `${familyOf(focal)}|${id}`];
 };
 
+const adjudicated = (
+  world: World,
+  focal: LinkInput,
+  decisions: readonly LinkDecision[],
+  gold: readonly { readonly to: string }[]
+) =>
+  decisions.flatMap((decision) => {
+    const twin = world.truth.twinOf?.(decision.target);
+    const target =
+      twin && twin !== focal.subject && decision.level === "exact"
+        ? twin
+        : decision.target;
+    const neutral =
+      world.truth.acceptable?.(focal.subject, target) &&
+      !gold.some(({ to }) => to === target);
+    return neutral ? [] : [{ ...decision, target }];
+  });
+
 export const scoreRow = (
   world: World,
-  { focal, decisions }: ArenaRow
+  row: ArenaRow
 ): Record<Level, LevelJudged> => {
+  const { focal } = row;
   const { itemsOf } = world.truth;
   const gold = world.truth.links.filter(
     ({ fromSubject }) => fromSubject === focal.subject
   );
+  const decisions = adjudicated(world, focal, row.decisions, gold);
   const goldItems = new Set(gold.map(({ workItem }) => workItem));
   const goldEdges = new Set(gold.map(({ to, rel }) => `${to}\n${rel}`));
   const itemOf = ({ target }: LinkDecision) =>
