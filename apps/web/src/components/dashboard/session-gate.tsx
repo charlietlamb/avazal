@@ -1,6 +1,12 @@
+import {
+  useMutation,
+  useMutationState,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Waitlist } from "@/components/auth/waitlist";
 import { SignInCard } from "@/components/shared/sign-in-card";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { SignOutContext } from "@/ledger/components/shell/sign-out-context";
 import { authClient } from "@/lib/auth/auth-client";
 import { signOut } from "@/lib/auth/auth-session-actions";
@@ -33,6 +39,11 @@ export const dashboardView = (session: Session, live: LiveSession) => {
   return session === "waitlisted" ? "waitlisted" : "dashboard";
 };
 
+const SIGN_OUT_FILTERS = {
+  exact: true,
+  mutationKey: ["dashboard-sign-out"],
+} as const;
+
 export function SessionGate({
   children,
   session,
@@ -43,11 +54,40 @@ export function SessionGate({
   readonly signedOut?: ReactNode;
 }) {
   const view = dashboardView(session, authClient.useSession());
+  const queryClient = useQueryClient();
+  const { mutate } = useMutation({
+    meta: INLINE_ERRORS,
+    mutationFn: () => signOut(),
+    mutationKey: SIGN_OUT_FILTERS.mutationKey,
+    networkMode: "always",
+  });
+  const statuses = useMutationState({
+    filters: SIGN_OUT_FILTERS,
+    select: (mutation) => mutation.state.status,
+  });
+  const status = statuses.at(-1);
+  const isPending = status === "pending";
+  const run = () => {
+    if (queryClient.isMutating(SIGN_OUT_FILTERS) === 0) {
+      mutate();
+    }
+  };
   if (view === "signedOut") {
     return signedOut;
   }
   if (view === "waitlisted") {
     return <Waitlist />;
   }
-  return <SignOutContext value={signOut}>{children}</SignOutContext>;
+  return (
+    <SignOutContext
+      value={{
+        showRecovery:
+          status === "error" || (isPending && statuses.at(-2) === "error"),
+        isPending,
+        run,
+      }}
+    >
+      {children}
+    </SignOutContext>
+  );
 }
