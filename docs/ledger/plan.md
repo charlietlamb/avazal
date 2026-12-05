@@ -763,6 +763,7 @@ B's cost: two Better Auth issuers on shared tables (phase 0), three app renames,
 | Host | Serves |
 |---|---|
 | `www.avazal.com`, `avazal.com` | The one web app: website, ledger dashboard at `/`, Workspace at `/w`. The Workspace issuer at `/api/auth`, the ledger issuer at `/api/ledger/auth`, and the dashboard's same-origin `/api/ledger/v1` proxy (§12) |
+| `demo.avazal.com` | The same `apps/web` build with `VITE_DEMO_SITE=true` (Vercel project `avazal-demo`): the ledger dashboard on the mock transport with no sign-in and a Demo notice linking to `www`. Every other route redirects to the same path on `www` |
 | `api.avazal.com` | Workspace API, its narrow MCP, and `/webhooks/{slack,github,linear,google}/…`, unchanged |
 | `ledger.avazal.com` | Ledger API `/v1/<resource>.<verb>`, the public MCP at `/mcp`, raw intake at `/webhooks/in/<sourceId>`, and the ledger Slack app's `/webhooks/slack/{events,interactions}` and OAuth callback |
 | `docs.avazal.com` | Ledger docs (Mintlify) |
@@ -1154,7 +1155,7 @@ The boards are built (§15). This phase is the swap.
 
 **Exit gate.** Each board matches Paper in its screenshots, its specs pass against both transports, and the staging e2e passes.
 
-**Migration and rollback.** No database change. Each board ships with the web deploy and is rolled back with Vercel's instant rollback or a revert. Until phase 10 production keeps the mock transport, and the real API is used only where `VITE_LEDGER_API_URL` is set.
+**Migration and rollback.** No database change. Each board ships with the web deploy and is rolled back with Vercel's instant rollback or a revert. Until phase 10 production keeps the mock transport, and the real API is used only where `VITE_LEDGER_API_URL` is set. `demo.avazal.com` always keeps the mock transport, and one `deploy-web.yml` run deploys both Vercel projects.
 
 **Charlie's manual steps.** Draw the new states (suggestion row, auto-accepted link, linking state, AI linking and auto-accept switches, the Slack channel picker, truncated search with "search older") in Paper.
 

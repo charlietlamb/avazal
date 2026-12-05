@@ -16,9 +16,9 @@ import { eventsSearchOptions } from "@/ledger/queries/event-queries";
 import { peopleOptions } from "@/ledger/queries/people-queries";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
 import { sourcesOptions } from "@/ledger/queries/source-queries";
-import { currentSession } from "@/lib/auth/get-session";
 import { state } from "@/lib/auth/session-state";
 import { desktop } from "@/lib/desktop/desktop";
+import { dashboardSession } from "@/lib/site/demo-site";
 import { homeHead } from "@/lib/site/home-head";
 import { queryClient } from "@/query-client";
 
@@ -45,7 +45,7 @@ export const Route = createFileRoute("/")({
         replace: true,
       });
     }
-    return currentSession();
+    return dashboardSession();
   },
   loaderDeps: ({ search }) => ({ search }),
   loader: ({ context, deps }) =>

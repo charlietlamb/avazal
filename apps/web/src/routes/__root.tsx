@@ -8,6 +8,7 @@ import { RouteError } from "@/components/errors/route-error";
 import { RouteNotFound } from "@/components/errors/route-not-found";
 import { RootDocument } from "@/components/layout/root-document";
 import { FONT_FACES, FONT_PRELOADS } from "@/lib/fonts";
+import { leaveDemo } from "@/lib/site/demo-site";
 import { PRODUCT_DESCRIPTION } from "@/lib/site/public-site";
 import { reloadOnStaleChunk } from "@/lib/stale-chunk-reload";
 import "../styles/globals.css";
@@ -19,7 +20,11 @@ if (typeof window !== "undefined") {
 export const Route = createRootRouteWithContext<{
   isInitialLoad: () => boolean;
 }>()({
-  beforeLoad: ({ location }) => {
+  beforeLoad: ({ location, matches }) => {
+    leaveDemo(
+      location.href,
+      matches.map(({ routeId }) => routeId)
+    );
     const moved = legacyWorkspaceHref(location.pathname, location.searchStr);
     if (moved !== null) {
       throw redirect({
