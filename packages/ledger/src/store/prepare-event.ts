@@ -40,6 +40,7 @@ export interface PreparedEvent {
   readonly logicalId: string;
   readonly occurredAt: Date;
   readonly receivedAt: Date;
+  readonly replayBlocked?: boolean;
   readonly refs: readonly PreparedRef[];
   readonly refTier: RefTier;
   readonly searchTerms: number[];
