@@ -1,0 +1,24 @@
+{
+  "action": "created",
+  "repository": {
+    "id": 77,
+    "full_name": "acme/shop"
+  },
+  "sender": {
+    "login": "grace",
+    "type": "User"
+  },
+  "issue": {
+    "number": 12,
+    "title": "Fix checkout totals",
+    "html_url": "https://github.com/acme/shop/pull/12",
+    "state": "open",
+    "pull_request": {}
+  },
+  "comment": {
+    "id": 601,
+    "body": "Is this also the cause of the 500s?",
+    "html_url": "https://github.com/acme/shop/pull/12#issuecomment-601",
+    "created_at": "2026-12-01T13:00:00Z"
+  }
+}

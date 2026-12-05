@@ -1,15 +1,15 @@
-import type { Origin } from "@avazal/triggers/github/github-event";
 import type { Effect, ParseResult } from "effect";
 import type { MappedEvent } from "../source-adapter";
 import { isBot } from "./authored";
 import type { Account } from "./github-payloads";
 
+const SLOT_MAX = 200;
+const EVENT_KEY_MAX = 300;
+
 export type Draft = typeof MappedEvent.Encoded;
 
 interface Reading {
   readonly body: unknown;
-  readonly name: string;
-  readonly origin: Origin;
 }
 
 export type Mapper = (
@@ -17,8 +17,8 @@ export type Mapper = (
 ) => Effect.Effect<readonly Draft[], ParseResult.ParseError>;
 
 export const drafted = (key: string, event: Draft["event"]): Draft => ({
-  slot: key,
-  eventKey: key,
+  slot: key.slice(-SLOT_MAX),
+  eventKey: key.slice(-EVENT_KEY_MAX),
   refTier: "verified",
   event,
 });

@@ -1,5 +1,5 @@
-import { isOwn } from "@avazal/triggers/github/github-event";
 import { Effect, Schema } from "effect";
+import { MAX_OUTPUTS } from "../source-adapter";
 import { authored, clip } from "./authored";
 import {
   actorKey,
@@ -13,6 +13,7 @@ import { PushPayload } from "./github-payloads";
 
 const BRANCH_PREFIX = "refs/heads/";
 const MAX_FILES = 200;
+const MAX_KEY_BRANCH = 80;
 
 type Commit = (typeof PushPayload.Type)["commits"][number];
 
@@ -22,20 +23,17 @@ const files = (commit: Commit) => ({
   "data.removed": commit.removed?.slice(0, MAX_FILES),
 });
 
-export const push: Mapper = ({ body, origin }) =>
+export const push: Mapper = ({ body }) =>
   Effect.map(Schema.decodeUnknown(PushPayload)(body), (payload) => {
     const { commits, ref, repository, sender } = payload;
-    if (
-      payload.deleted === true ||
-      !ref.startsWith(BRANCH_PREFIX) ||
-      isOwn(origin, sender.login)
-    ) {
+    if (payload.deleted === true || !ref.startsWith(BRANCH_PREFIX)) {
       return [];
     }
     const repo = repository.full_name;
     const branch = ref.slice(BRANCH_PREFIX.length);
-    return commits.map((commit) =>
-      drafted(`commit:${repo}:${branch}:${commit.id}`, {
+    const keyBranch = branch.slice(0, MAX_KEY_BRANCH);
+    return commits.slice(0, MAX_OUTPUTS).map((commit) =>
+      drafted(`commit:${repo}:${keyBranch}:${commit.id}`, {
         type: "github.commit.pushed",
         subject: commitSubject(repo, commit.id),
         actor: actorKey(sender),

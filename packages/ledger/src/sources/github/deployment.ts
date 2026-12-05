@@ -1,4 +1,3 @@
-import { isOwn } from "@avazal/triggers/github/github-event";
 import { Effect, Schema } from "effect";
 import { authored, clip } from "./authored";
 import {
@@ -44,28 +43,22 @@ const deployed = (
   });
 };
 
-export const deploymentStatus: Mapper = ({ body, origin }) =>
-  Effect.map(Schema.decodeUnknown(DeploymentStatusPayload)(body), (payload) =>
-    isOwn(origin, payload.sender.login)
-      ? []
-      : [deployed(payload, payload.deployment_status.state)]
-  );
+export const deploymentStatus: Mapper = ({ body }) =>
+  Effect.map(Schema.decodeUnknown(DeploymentStatusPayload)(body), (payload) => [
+    deployed(payload, payload.deployment_status.state),
+  ]);
 
-export const deployment: Mapper = ({ body, origin }) =>
-  Effect.map(Schema.decodeUnknown(DeploymentPayload)(body), (payload) =>
-    isOwn(origin, payload.sender.login)
-      ? []
-      : [
-          deployed(
-            {
-              ...payload,
-              deployment_status: {
-                state: "created",
-                description: payload.deployment.description,
-                created_at: payload.deployment.created_at,
-              },
-            },
-            "created"
-          ),
-        ]
-  );
+export const deployment: Mapper = ({ body }) =>
+  Effect.map(Schema.decodeUnknown(DeploymentPayload)(body), (payload) => [
+    deployed(
+      {
+        ...payload,
+        deployment_status: {
+          state: "created",
+          description: payload.deployment.description,
+          created_at: payload.deployment.created_at,
+        },
+      },
+      "created"
+    ),
+  ]);

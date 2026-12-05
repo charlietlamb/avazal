@@ -6,14 +6,18 @@ import checkSuite from "./fixtures/check_suite.completed.json";
 import deployment from "./fixtures/deployment.created.json";
 import deploymentStatus from "./fixtures/deployment_status.success.json";
 import comment from "./fixtures/issue_comment.created.json";
+import orgComment from "./fixtures/issue_comment.created.org.json";
 import issue from "./fixtures/issues.opened.json";
+import orgIssue from "./fixtures/issues.opened.org.json";
 import botPull from "./fixtures/pull_request.bot.json";
 import closed from "./fixtures/pull_request.closed.json";
 import edited from "./fixtures/pull_request.edited.json";
 import merged from "./fixtures/pull_request.merged.json";
 import opened from "./fixtures/pull_request.opened.json";
+import orgPull from "./fixtures/pull_request.opened.org.json";
 import reopened from "./fixtures/pull_request.reopened.json";
 import review from "./fixtures/pull_request_review.approved.json";
+import orgReview from "./fixtures/pull_request_review.approved.org.json";
 import push from "./fixtures/push.json";
 
 const map = (name: string, body: unknown, ownLogin?: string) =>
@@ -43,6 +47,9 @@ const at = (draft: { event: { occurredAt?: DateTime.Utc } }) =>
     Option.map(DateTime.formatIso),
     Option.getOrUndefined
   );
+
+const types = (drafts: ReturnType<typeof mapped>) =>
+  drafts.map(({ event }) => String(event.type));
 
 const only = (name: string, body: unknown) => {
   const [first, ...rest] = mapped(name, body);
@@ -126,7 +133,9 @@ describe("github adapter", () => {
       subject: "github:acme/shop/pull/12",
       text: "Is this also the cause of the 500s?",
     });
-    expect(mapped("pull_request_review_comment", comment)).toEqual([]);
+    expect(types(mapped("pull_request_review_comment", comment))).toEqual([
+      "github.received",
+    ]);
   });
 
   test("an issue opened is keyed issue:{repo}:{n}:opened with its title, body and labels", () => {
@@ -165,9 +174,43 @@ describe("github adapter", () => {
     });
   });
 
-  test("a pushed tag or a deleted branch maps to nothing", () => {
-    expect(mapped("push", { ...push, ref: "refs/tags/v1" })).toEqual([]);
-    expect(mapped("push", { ...push, deleted: true })).toEqual([]);
+  test("a pushed tag or a deleted branch lands as github.received", () => {
+    expect(types(mapped("push", { ...push, ref: "refs/tags/v1" }))).toEqual([
+      "github.received",
+    ]);
+    expect(types(mapped("push", { ...push, deleted: true }))).toEqual([
+      "github.received",
+    ]);
+  });
+
+  test("a big push is capped at the output limit and a very long branch keeps its slots in bounds", () => {
+    const branch = "feature/".padEnd(400, "x");
+    const commits = Array.from({ length: 250 }, (_, index) => ({
+      ...push.commits[0],
+      id: `sha${String(index).padStart(37, "0")}`,
+    }));
+    const events = mapped("push", {
+      ...push,
+      ref: `refs/heads/${branch}`,
+      commits,
+    });
+    expect(events).toHaveLength(100);
+    expect(events.every(({ slot }) => slot.length <= 200)).toBe(true);
+    expect(new Set(events.map(({ slot }) => slot)).size).toBe(100);
+    expect(events[0]?.event).toMatchObject({ data: { branch } });
+  });
+
+  test("plain org and repo webhooks without an installation map like app deliveries", () => {
+    expect(only("pull_request", orgPull).eventKey).toBe(
+      "pr:acme/shop:12:opened"
+    );
+    expect(only("pull_request_review", orgReview).eventKey).toBe(
+      "review:acme/shop:12:501"
+    );
+    expect(only("issues", orgIssue).eventKey).toBe("issue:acme/shop:40:opened");
+    expect(types([only("issue_comment", orgComment)])).toEqual([
+      "github.comment.created",
+    ]);
   });
 
   test("checks use check_suite, so one push fires once", () => {
@@ -178,8 +221,8 @@ describe("github adapter", () => {
       data: { sha: "bbb2222", conclusion: "failure", pullRequests: [12] },
     });
     expect(
-      mapped("check_suite", { ...checkSuite, action: "requested" })
-    ).toEqual([]);
+      types(mapped("check_suite", { ...checkSuite, action: "requested" }))
+    ).toEqual(["github.received"]);
   });
 
   test("a deployment and its statuses ship the deployed sha as verified edges", () => {
@@ -204,11 +247,14 @@ describe("github adapter", () => {
     expect(mapped("pull_request", merged, "ada")).toHaveLength(1);
   });
 
-  test("an event the reader and mapper don't know lands nothing", () => {
-    expect(mapped("star", { action: "created" })).toEqual([]);
-    expect(mapped("pull_request", { ...opened, action: "labeled" })).toEqual(
-      []
-    );
+  test("an event or action the mappers don't know lands as github.received", () => {
+    expect(only("star", { action: "created" }).event).toMatchObject({
+      type: "github.received",
+      data: { event: "star" },
+    });
+    expect(
+      types(mapped("pull_request", { ...opened, action: "labeled" }))
+    ).toEqual(["github.received"]);
   });
 
   test("a known event with an unreadable payload fails the mapping", () => {

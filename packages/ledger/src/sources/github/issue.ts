@@ -1,4 +1,3 @@
-import { githubEventOf } from "@avazal/triggers/github/github-event";
 import { Effect, Option, Schema } from "effect";
 import { authored, clip } from "./authored";
 import {
@@ -10,14 +9,15 @@ import {
   pullSubject,
 } from "./drafted";
 import { CommentPayload, IssuePayload } from "./github-payloads";
+import { commentCreated, issueKind } from "./kinds";
 
-export const issue: Mapper = ({ body, name, origin }) =>
+export const issue: Mapper = ({ body }) =>
   Effect.map(Schema.decodeUnknown(IssuePayload)(body), (payload) => {
     const { issue: found, repository, sender } = payload;
     const repo = repository.full_name;
-    return Option.match(githubEventOf(name, body, origin), {
+    return Option.match(issueKind(payload.action), {
       onNone: () => [],
-      onSome: ({ event }) => [
+      onSome: (event) => [
         drafted(
           `issue:${repo}:${found.number}:${event === "opened" ? event : `${event}:${found.updated_at}`}`,
           {
@@ -51,11 +51,11 @@ export const issue: Mapper = ({ body, name, origin }) =>
     });
   });
 
-export const comment: Mapper = ({ body, name, origin }) =>
+export const comment: Mapper = ({ body }) =>
   Effect.map(Schema.decodeUnknown(CommentPayload)(body), (payload) => {
     const { comment: found, issue: parent, repository, sender } = payload;
     const repo = repository.full_name;
-    return Option.match(githubEventOf(name, body, origin), {
+    return Option.match(Option.liftPredicate(payload.action, commentCreated), {
       onNone: () => [],
       onSome: () => [
         drafted(`comment:${repo}:${found.id}`, {

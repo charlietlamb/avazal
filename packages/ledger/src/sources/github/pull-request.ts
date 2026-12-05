@@ -1,4 +1,3 @@
-import { githubEventOf, isOwn } from "@avazal/triggers/github/github-event";
 import { Effect, Option, Schema } from "effect";
 import { authored, clip } from "./authored";
 import {
@@ -10,11 +9,7 @@ import {
   pullSubject,
 } from "./drafted";
 import { PullRequestPayload, ReviewPayload } from "./github-payloads";
-
-const REOPENED_OR_EDITED = new Map([
-  ["edited", "edited"],
-  ["reopened", "reopened"],
-]);
+import { pullKind, reviewKind } from "./kinds";
 
 type Pull = typeof PullRequestPayload.Type.pull_request;
 
@@ -49,17 +44,10 @@ const pullFields = (repo: string, pull: Pull) => ({
   "data.deletions": pull.deletions,
 });
 
-export const pullRequest: Mapper = ({ body, name, origin }) =>
+export const pullRequest: Mapper = ({ body }) =>
   Effect.map(Schema.decodeUnknown(PullRequestPayload)(body), (payload) => {
     const { pull_request: pull, repository, sender } = payload;
-    const kind = githubEventOf(name, body, origin).pipe(
-      Option.map(({ event }) => event),
-      Option.orElse(() =>
-        isOwn(origin, sender.login)
-          ? Option.none()
-          : Option.fromNullable(REOPENED_OR_EDITED.get(payload.action))
-      )
-    );
+    const kind = pullKind(payload.action, pull.merged);
     const repo = repository.full_name;
     const merged = kind.pipe(
       Option.filter((value) => value === "merged"),
@@ -100,13 +88,13 @@ export const pullRequest: Mapper = ({ body, name, origin }) =>
     });
   });
 
-export const review: Mapper = ({ body, name, origin }) =>
+export const review: Mapper = ({ body }) =>
   Effect.map(Schema.decodeUnknown(ReviewPayload)(body), (payload) => {
     const { pull_request: pull, repository, sender, review: found } = payload;
     const repo = repository.full_name;
-    return Option.match(githubEventOf(name, body, origin), {
+    return Option.match(reviewKind(payload.action, found.state), {
       onNone: () => [],
-      onSome: ({ event }) => [
+      onSome: (event) => [
         drafted(`review:${repo}:${pull.number}:${found.id}`, {
           type: `github.review.${event}`,
           subject: pullSubject(repo, pull.number),

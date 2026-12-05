@@ -1,4 +1,3 @@
-import { isOwn } from "@avazal/triggers/github/github-event";
 import { Effect, Schema } from "effect";
 import { authored } from "./authored";
 import {
@@ -10,10 +9,10 @@ import {
 } from "./drafted";
 import { CheckSuitePayload } from "./github-payloads";
 
-export const checkSuite: Mapper = ({ body, origin }) =>
+export const checkSuite: Mapper = ({ body }) =>
   Effect.map(Schema.decodeUnknown(CheckSuitePayload)(body), (payload) => {
     const { action, check_suite: suite, repository, sender } = payload;
-    if (action !== "completed" || isOwn(origin, sender.login)) {
+    if (action !== "completed") {
       return [];
     }
     const repo = repository.full_name;
