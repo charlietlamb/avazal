@@ -5,7 +5,7 @@ export const flatExactMargins = {
 } as const;
 export type Hybrid = keyof typeof flatExactMargins;
 
-export const variants = [
+const variants = [
   "flat",
   "hierarchy",
   "collective",

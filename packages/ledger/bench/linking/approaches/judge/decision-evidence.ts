@@ -11,7 +11,6 @@ type Evidence = typeof Evidence.Type;
 const json = Schema.parseJson(Evidence);
 
 export const writeEvidence = Schema.encodeSync(json);
-export const readEvidence = Schema.decodeUnknownOption(json);
 
 export type ScoredDecision = LinkDecision & { readonly meta: Evidence };
 

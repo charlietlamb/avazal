@@ -23,18 +23,26 @@ const families = [
 ];
 const PRIVATE = /charlietlamb|@[\w.-]+\.\w+|github\.com\/(?!scenario-)/u;
 const REAL_CATEGORY = /^real\/[0-9a-f]{12}$/u;
-const holdout = makeHoldoutScenarioCorpus();
-const regression = makeRegressionCorpus("holdout");
-const { inputs, truth } = worldOf(holdout);
-const focal = inputs.filter(
-  (input) => isSlack(input) && input.data?.benchContextOnly !== true
-);
-const mentions = ({ title, text, data }: (typeof inputs)[number]) =>
-  findMentions(textFields(title, text, data), false);
+const build = () => {
+  const holdout = makeHoldoutScenarioCorpus();
+  return {
+    holdout,
+    regression: makeRegressionCorpus("holdout"),
+    ...worldOf(holdout),
+  };
+};
+let built: ReturnType<typeof build> | undefined;
+const fixture = () => {
+  built ??= build();
+  return built;
+};
 
 test("holdout is deterministic and shares no organizations, actors or copy with inspected splits", () => {
-  expect(holdout).toEqual(makeHoldoutScenarioCorpus());
-  expect(regression).toEqual(makeRegressionCorpus("holdout"));
+  const { holdout, regression } = fixture();
+  expect(Bun.deepEquals(holdout, makeHoldoutScenarioCorpus())).toBe(true);
+  expect(Bun.deepEquals(regression, makeRegressionCorpus("holdout"))).toBe(
+    true
+  );
   const keys = (sets: readonly (typeof holdout)[]) =>
     new Set(
       sets.flatMap(({ events }) =>
@@ -58,6 +66,7 @@ test("holdout is deterministic and shares no organizations, actors or copy with 
 });
 
 test("holdout covers every family with isolated organizations", () => {
+  const { holdout, regression, inputs } = fixture();
   const byCategory = Map.groupBy(holdout.workItems, ({ category }) => category);
   const byFamily = Map.groupBy(byCategory.keys(), scenarioFamily);
   expect([...byFamily.keys()].sort()).toEqual([...families].sort());
@@ -77,6 +86,7 @@ test("holdout covers every family with isolated organizations", () => {
 });
 
 test("holdout labels are directed, as-of and never point into decoys", () => {
+  const { holdout, inputs, truth } = fixture();
   const at = new Map<string, string>();
   for (const { subject, occurredAt } of inputs) {
     if (!at.has(subject)) {
@@ -84,17 +94,17 @@ test("holdout labels are directed, as-of and never point into decoys", () => {
     }
   }
   const dates = inputs.map(({ occurredAt }) => occurredAt);
-  expect(dates).toEqual(dates.toSorted());
+  expect(Bun.deepEquals(dates, dates.toSorted())).toBe(true);
   for (const link of truth.links) {
     const item = truth.items.get(link.workItem);
     const source = inputs.find(({ subject }) => subject === link.fromSubject);
-    expect(item?.decoy).toBe(false);
-    expect(item?.subjects).toContain(link.to);
-    expect(source?.data?.benchContextOnly).not.toBe(true);
+    expect(item?.decoy === false).toBe(true);
+    expect(item?.subjects.includes(link.to) === true).toBe(true);
+    expect(source?.data?.benchContextOnly === true).toBe(false);
     expect((at.get(link.to) ?? "") <= (source?.occurredAt ?? "")).toBe(true);
     expect(truth.edge(link.source, link.rel, link.to)).toBe(true);
     if (link.rel !== "touches") {
-      expect(item?.subjects).toContain(link.fromSubject);
+      expect(item?.subjects.includes(link.fromSubject) === true).toBe(true);
     }
   }
   const decoys = holdout.workItems.filter(({ decoy }) => decoy);
@@ -109,7 +119,14 @@ test("holdout labels are directed, as-of and never point into decoys", () => {
 });
 
 test("holdout focal messages are mostly identifier-free and include abstentions", () => {
-  const free = focal.filter((input) => mentions(input).length === 0);
+  const { inputs, truth } = fixture();
+  const focal = inputs.filter(
+    (input) => isSlack(input) && input.data?.benchContextOnly !== true
+  );
+  const free = focal.filter(
+    ({ title, text, data }) =>
+      findMentions(textFields(title, text, data), false).length === 0
+  );
   expect(focal.length).toBeGreaterThanOrEqual(50);
   expect(free.length / focal.length).toBeGreaterThanOrEqual(0.75);
   expect(focal.length - free.length).toBeGreaterThanOrEqual(5);
@@ -120,6 +137,7 @@ test("holdout focal messages are mostly identifier-free and include abstentions"
 });
 
 test("real-derived chains carry hashed provenance and short excerpts only", () => {
+  const { holdout, inputs } = fixture();
   const real = inputs.filter(({ organizationId }) =>
     holdout.workItems.some(
       ({ orgId, category }) =>
@@ -129,13 +147,13 @@ test("real-derived chains carry hashed provenance and short excerpts only", () =
   expect(real.length).toBeGreaterThan(0);
   for (const { text, title, url } of real) {
     expect((text ?? "").length).toBeLessThanOrEqual(280);
-    expect(`${title} ${text} ${url}`).not.toMatch(PRIVATE);
+    expect(PRIVATE.test(`${title} ${text} ${url}`)).toBe(false);
   }
   for (const category of new Set(
     holdout.workItems
       .map(({ category }) => category)
       .filter((category) => scenarioFamily(category) === "real")
   )) {
-    expect(category).toMatch(REAL_CATEGORY);
+    expect(REAL_CATEGORY.test(category)).toBe(true);
   }
 });
