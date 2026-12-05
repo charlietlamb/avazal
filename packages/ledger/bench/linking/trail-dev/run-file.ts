@@ -4,10 +4,10 @@ import { dirname, join } from "node:path";
 import { Effect, Schema } from "effect";
 import { LinkDecision } from "../arena/contract";
 
-export class RunRejected extends Schema.TaggedError<RunRejected>()(
-  "RunRejected",
-  { file: Schema.String, reason: Schema.String }
-) {}
+class RunRejected extends Schema.TaggedError<RunRejected>()("RunRejected", {
+  file: Schema.String,
+  reason: Schema.String,
+}) {}
 
 const Row = Schema.Struct({
   id: Schema.String,
@@ -33,13 +33,13 @@ const Receipt = Schema.Struct({
   ),
 });
 
-export interface Expected {
+interface Expected {
   readonly focalIds: readonly string[];
   readonly split: string;
   readonly tier: string;
 }
 
-export interface LoadedRun {
+interface LoadedRun {
   readonly decisionsOf: (id: string) => readonly LinkDecision[];
   readonly mode: string;
   readonly ms: readonly number[];

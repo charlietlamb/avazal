@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import type { LinkInput } from "../../../src/links/link-input";
 import { asOfView } from "../arena/as-of-view";
 import type { LinkDecision } from "../arena/contract";
-import { type EventVerdict, scoreEvent } from "../arena/event-score";
+import { type EventVerdict, goldAsOf, scoreEvent } from "../arena/event-score";
 import { arenaTier, TIERS } from "../arena/tiers";
 import { percentile } from "../cost";
 import { type Bucket, bucketOf } from "./buckets";
@@ -20,6 +20,7 @@ const verbose = process.env.TRAIL_VERBOSE === "1";
 
 interface Judged {
   readonly asOf: boolean;
+
   readonly bucket?: Bucket;
   readonly live: readonly LinkDecision[];
   readonly stratum: Stratum;
@@ -29,6 +30,22 @@ interface Judged {
 const { world, focals } = await arenaTier(tier, "dev");
 const goldOf = (focal: LinkInput) =>
   world.truth.links.filter(({ fromSubject }) => fromSubject === focal.subject);
+const firstSeen = new Map<string, string>();
+for (const { subject, occurredAt } of world.inputs) {
+  const seen = firstSeen.get(subject);
+  if (!seen || Date.parse(occurredAt) < Date.parse(seen)) {
+    firstSeen.set(subject, occurredAt);
+  }
+}
+const asOfGoldOf = goldAsOf(
+  world.truth.links.map(({ fromSubject, to, rel, workItem }) => ({
+    from: fromSubject,
+    to,
+    rel,
+    workItem,
+  })),
+  (subject) => firstSeen.get(subject)
+);
 const visibility = new Map(
   focals.map((focal) => {
     const subjects = new Set(
@@ -58,7 +75,8 @@ const judge = (
   return {
     stratum: stratumOf(focal),
     verdict,
-    asOf: gold.every(({ to }) => visible(to)),
+    asOf: scoreEvent(asOfGoldOf(focal.subject), decisions, world.truth.itemsOf)
+      .d1,
     live: decisions.filter(({ abstain }) => !abstain),
     ...(verdict.d1
       ? {}
@@ -79,22 +97,25 @@ const exampleOf = (focal: LinkInput, { bucket, stratum, live }: Judged) => ({
   ),
 });
 
-const d1Of = (judged: readonly Judged[]) => {
-  const hit = judged.filter(({ verdict }) => verdict.d1).length;
-  const ci = wilson(hit, judged.length);
+const d1Of = (
+  judged: readonly Judged[],
+  hit: (each: Judged) => boolean = ({ verdict }) => verdict.d1
+) => {
+  const hits = judged.filter(hit).length;
+  const ci = wilson(hits, judged.length);
   return {
     n: judged.length,
-    d1: pct(hit, judged.length),
+    d1: pct(hits, judged.length),
     lo: pct(ci.lo * judged.length, judged.length),
     hi: pct(ci.hi * judged.length, judged.length),
   };
 };
 
-const strataOf = (judged: readonly Judged[]) =>
+const strataOf = (judged: readonly Judged[], hit?: (each: Judged) => boolean) =>
   Object.fromEntries(
     STRATA.flatMap((stratum) => {
       const cell = judged.filter((each) => each.stratum === stratum);
-      return cell.length ? [[stratum, d1Of(cell)]] : [];
+      return cell.length ? [[stratum, d1Of(cell, hit)]] : [];
     })
   );
 
@@ -119,7 +140,7 @@ const reportOf = (file: string) =>
       runId: run.runId,
       mode: run.mode,
       ...d1Of(judged),
-      asOf: d1Of(judged.filter(({ asOf }) => asOf)),
+      asOf: d1Of(judged, ({ asOf }) => asOf),
       legacy: share("legacy"),
       exactOnly: share("exactOnly"),
       workShare: pct(
@@ -129,7 +150,7 @@ const reportOf = (file: string) =>
       ledgerUsd: run.spendUsd,
       p95Ms: percentile(run.ms, 0.95),
       strata: strataOf(judged),
-      strataAsOf: strataOf(judged.filter(({ asOf }) => asOf)),
+      strataAsOf: strataOf(judged, ({ asOf }) => asOf),
       buckets: Object.fromEntries(
         count(judged.flatMap(({ bucket }) => (bucket ? [bucket] : [])))
       ),

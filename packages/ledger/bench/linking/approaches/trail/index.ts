@@ -17,4 +17,4 @@ export const variants: Readonly<Record<string, LinkApproach>> = {
   threaded: trail("trail-threaded", THREADED),
 };
 
-export default variants.threaded as LinkApproach;
+export default variants.judged as LinkApproach;
