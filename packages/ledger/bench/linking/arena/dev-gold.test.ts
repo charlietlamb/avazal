@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test";
+import { syntheticCorpus } from "../corpora/synthetic/corpus";
 import { adjudications } from "../corpora/synthetic/dev-adjudication";
-import type { CorpusItem } from "../corpus";
+import { type CorpusItem, worldOf } from "../corpus";
+import { toLinkInputs } from "../link-inputs";
 import { devEventKey, pairedSuite, soleWorkItem } from "../paired-suite";
+import { truthOf } from "../truth";
 import type { LinkDecision } from "./contract";
 import { type ArenaRow, scoreArena } from "./score";
 import { arenaTier } from "./tiers";
@@ -72,22 +75,65 @@ const relayPull = "github:scenario-7108/invites/pull/95";
 const shop = "slack:T7103/C7103-shop/1772582580.000000";
 const forms = "slack:T7107/C7107-forms/1772928240.000000";
 
-test("dev gold drops demoted edges, adds required and promoted ones, reverses reattributed ones and relabels the rest", () => {
+test("dev gold drops demoted edges, adds required and promoted ones and reverses reattributed ones", () => {
   for (const { from, to } of [...only("demote"), ...only("reattribute")]) {
     expect(gold(from, to)).toBeUndefined();
   }
-  for (const { from, to, rel } of [
-    ...only("required"),
-    ...only("promote"),
-    ...only("relabel"),
-  ]) {
+  for (const { from, to, rel } of [...only("required"), ...only("promote")]) {
     expect(gold(from, to)?.rel).toBe(rel);
   }
   for (const { from, to, rel } of only("reattribute")) {
     expect(gold(to, from)?.rel).toBe(rel);
   }
   expect(only("reattribute")).toHaveLength(2);
-  expect(only("relabel")).toHaveLength(4);
+});
+
+test("on every dev tier a deployment link is ships exactly when the deploy carries that PR's merge SHA in its org", async () => {
+  const counts: Record<string, { ships: number; touches: number }> = {};
+  const worlds = {
+    L1: (await arenaTier("L1", "dev")).world,
+    L2: (await arenaTier("L2", "dev")).world,
+    L3: (await arenaTier("L3", "dev")).world,
+    fullDev: worldOf(syntheticCorpus({ splits: ["dev"] })),
+  };
+  for (const [tier, { inputs, truth, set }] of Object.entries(worlds)) {
+    const inputOf = new Map(inputs.map((input) => [input.subject, input]));
+    const merges = new Set(
+      inputs.map(
+        ({ organizationId, subject, data }) =>
+          `${organizationId} ${subject} ${data?.mergeCommitSha}`
+      )
+    );
+    const count = { ships: 0, touches: 0 };
+    for (const { fromSubject, to, rel } of truth.links) {
+      const from = inputOf.get(fromSubject);
+      if (!from?.type.includes("deploy")) {
+        expect(rel).not.toBe("ships");
+        continue;
+      }
+      const joined = merges.has(
+        `${from.organizationId} ${to} ${from.data?.sha}`
+      );
+      expect(rel).toBe(joined ? "ships" : "touches");
+      count[joined ? "ships" : "touches"] += 1;
+    }
+    counts[tier] = count;
+    const { byKey } = toLinkInputs(set.events);
+    const asTest = truthOf(
+      {
+        ...set,
+        workItems: set.workItems.map((item) => ({ ...item, split: "test" })),
+      },
+      byKey
+    );
+    expect(asTest.links.filter(({ rel }) => rel === "ships")).toHaveLength(0);
+  }
+  expect(counts).toEqual({
+    L1: { ships: 4, touches: 0 },
+    L2: { ships: 58, touches: 230 },
+    L3: { ships: 0, touches: 0 },
+    fullDev: { ships: 209, touches: 905 },
+  });
 });
 
 test("L1 dev has 53 exact links over 25 work items and 46 focals with no gold", async () => {
@@ -215,6 +261,15 @@ test("acceptable alternates are neutral with their relation at exact level and b
     0
   );
   expect(score(forms, [work("linear:FORM-33", "refs")]).work.precision).toBe(0);
+});
+
+test("a work pick of an alternate target is neutral even where the focal has no work gold", () => {
+  const rollback = "github:scenario-7106/search/pull/407";
+  const named = score(rollback, [work("linear:SEARCH-401", "implements")]).work;
+  expect(named.gold).toBe(0);
+  expect(named.picks).toBe(0);
+  expect(named.abstainAccuracy).toBe(1);
+  expect(score(rollback, [work(shop, "refs")]).work.precision).toBe(0);
 });
 
 test("the abandoned twin's own focal has the primary's gold", () => {

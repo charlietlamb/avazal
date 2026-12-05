@@ -95,7 +95,7 @@ export const pairedWorld = (split: ScenarioSplit, scenarios: Corpus) => {
           !(dev && devGold.requires(fromSubject, to))
         )
     )
-    .map((link) => (dev ? devGold.regold(link) : link))
+    .map((link) => (dev ? devGold.reattribute(link) : link))
     .map((link) => ({ ...link, source: link.fromSubject }));
   const edges = new Set(
     links.map(({ source, rel, to }) => edgeKey(source, rel, to))

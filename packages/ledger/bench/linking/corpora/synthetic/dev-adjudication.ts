@@ -1,12 +1,6 @@
 import type { CorpusRel } from "../../corpus";
 
-type Verdict =
-  | "acceptable"
-  | "demote"
-  | "promote"
-  | "reattribute"
-  | "relabel"
-  | "required";
+type Verdict = "acceptable" | "demote" | "promote" | "reattribute" | "required";
 
 export interface Adjudication {
   readonly from: string;
@@ -60,14 +54,6 @@ const regression = REGRESSION.flatMap(([group, area, key]): Adjudication[] => [
     to: pull(group, area, 4),
     reason:
       "The PR body says 'Follow-up to <primary URL>'; the fixture has this refs edge but paired-suite drops it.",
-  },
-  {
-    verdict: "relabel",
-    rel: "ships",
-    from: `${repo(group, area)}/deployments/${group}`,
-    to: pull(group, area, 4),
-    reason:
-      "The deployment's data.sha is the primary PR's mergeCommitSha, which the production resolver and benchmark v2 label ships; the fixture says touches. Raised by a question from the linker loop (#1297) and decided from the SHA join alone.",
   },
 ]);
 
@@ -157,25 +143,21 @@ const demoted = keys("demote");
 const required = keys("required");
 const acceptable = keys("acceptable", true);
 const alternates = keys("acceptable");
-const regolded = new Map(
-  only("reattribute", "relabel").map((entry) => [
-    key(entry.from, entry.to),
-    entry,
-  ])
+const reattributed = new Map(
+  only("reattribute").map(({ from, to, rel }) => [key(from, to), rel])
 );
 
 export const devGold = {
   keeps: (from: string, to: string) => !demoted.has(key(from, to)),
-  regold: <Link extends { fromSubject: string; rel: CorpusRel; to: string }>(
+  reattribute: <
+    Link extends { fromSubject: string; rel: CorpusRel; to: string },
+  >(
     link: Link
   ): Link => {
-    const entry = regolded.get(key(link.fromSubject, link.to));
-    if (!entry?.rel) {
-      return link;
-    }
-    return entry.verdict === "reattribute"
-      ? { ...link, fromSubject: link.to, to: link.fromSubject, rel: entry.rel }
-      : { ...link, rel: entry.rel };
+    const rel = reattributed.get(key(link.fromSubject, link.to));
+    return rel
+      ? { ...link, fromSubject: link.to, to: link.fromSubject, rel }
+      : link;
   },
   requires: (from: string, to: string) => required.has(key(from, to)),
   promoted: only("promote"),

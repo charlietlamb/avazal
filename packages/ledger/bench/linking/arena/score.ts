@@ -41,6 +41,9 @@ const byKey = (
 export const WORK_GOLD =
   "work gold = distinct work items of the focal's exact gold edges; fixture memberships without an exact edge are not counted";
 
+export const ALTERNATES =
+  "acceptable alternates v2 = neutral, neither a pick nor a miss: at exact level by target and relation, at work level by target alone; v1 left work picks of an alternate target scored";
+
 export const sliceLabels = (
   familyOf: (focal: LinkInput) => string,
   focal: LinkInput
@@ -142,6 +145,7 @@ export const scoreArena = (
   const costUsd = calls.reduce((sum, call) => sum + call.costUsd, 0);
   return {
     workGold: WORK_GOLD,
+    alternates: ALTERNATES,
     focals: rows.length,
     scored: scored.length,
     failed: rows.length - scored.length,

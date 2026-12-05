@@ -1,6 +1,6 @@
-# L1 dev gold adjudication record
+# Dev gold adjudication record
 
-The L1 dev gold is the fixture gold plus the entries in `packages/ledger/bench/linking/corpora/synthetic/dev-adjudication.ts`, applied by `paired-suite.ts` when the dev world is built. This file records why each round of entries was made and what it can and cannot support. It covers the dev split only. The test split, the sealed confirm split, holdout and L4 are not changed by any entry.
+The L1 dev gold is the fixture gold plus the entries in `packages/ledger/bench/linking/corpora/synthetic/dev-adjudication.ts`, applied by `paired-suite.ts` when the dev world is built. One further rule, the deploy rule in Round 3, is not an entry: `truth.ts` applies it to every dev world (L1, L2, L3 and the full synthetic dev corpus). This file records why each round was made and what it can and cannot support. It covers the dev split only. The test split, the sealed confirm split, holdout and L4 are not changed by any entry or rule here.
 
 Every entry here is a **dev label correction**. None is a held-out accuracy gain, and no number that moves because of one can back a held-out claim.
 
@@ -65,11 +65,26 @@ Each moved link keeps its work item, so the 7102 item has gold again and the dis
 
 **#1295's pinning test.** `event-score.test.ts` in #1295 expects 48 links with 2 moved. It is written against the pre-adjudication fixture gold. On the adjudicated world the same call sees 53 links and moves 0. Whichever of #1295 and #1298 lands second updates those expected values.
 
-### The four deploys: `ships`, not `touches`
+### Deploys: `ships` for the PR whose merge SHA the deploy carries
 
-**Trigger.** Linker-triggered label correction: the linker loop (#1297) asked why four L1 deploy rows have gold `touches` when benchmark v2 gold and the production resolver use `ships`. It was decided from the SHA join in the fixture alone.
+**Trigger.** Linker-triggered label correction, then widened by audit. The linker loop (#1297) asked why four L1 deploy rows have gold `touches` when benchmark v2 gold and the production resolver use `ships`. The #1298 audit then found the same SHA join labelled `touches` on L2 dev, so the rule could not stay an L1 exception. It was decided from the written relation rule and the SHA join in the fixtures alone, with no linker output.
 
-**The facts.** Each deployment event carries the merge SHA of exactly one PR, the primary it pointed at, merged an hour earlier:
+**The rule.** On dev, a gold link from a deployment event to a PR is `ships` exactly when the deploy's `data.sha` equals that PR's `mergeCommitSha` in the same org. It is `touches` otherwise. This is the relation the production resolver emits for a deploy source on a SHA join (`src/links/structural.ts`) and the one `linking.md` documents. `truth.ts` applies it when any dev world is built, so there is no per-row entry to keep in step.
+
+**The class that stays `touches`.** A synthetic deploy lists a batch of three to eight merged PRs in its text and carries the merge SHA of the last one only. The deploy ships that one PR by SHA. The other PRs are named in the manifest text with no SHA join, and their links stay `touches`. `dev-gold.test.ts` asserts both directions on every dev world: joined means `ships`, not joined means `touches`, and no link from a non-deploy source is `ships`.
+
+**Rows changed.**
+
+| Dev world | Deploy links now `ships` | Deploy links still `touches` | Changed by this rule |
+| --- | --- | --- | --- |
+| L1 | 4 | 0 | 4, the rows below |
+| L2 (scale 0.25) | 58 | 230 | 58 |
+| L3 | 0 | 0 | 0, it has no deployment input |
+| Full synthetic dev corpus | 209 | 905 | 209 |
+
+The same world built with its items marked as the test split has no `ships` link, which the test also asserts: the rule does not reach the test split.
+
+**The L1 facts.** Each L1 deployment event carries the merge SHA of exactly one PR, the primary it pointed at, merged an hour earlier:
 
 | Deploy (`github.deployment.succeeded`) | `data.sha` | PR with that `mergeCommitSha` |
 | --- | --- | --- |
@@ -78,7 +93,9 @@ Each moved link keeps its work item, so the 7102 item has gold again and the dis
 | `regression-5102/warehouse/deployments/5102` | `…c750` | `pull/51024` |
 | `regression-5103/captions/deployments/5103` | `…c75a` | `pull/51034` |
 
-A deploy that built a PR's merge commit ships it. That is the relation the production resolver emits for a deploy source and the one benchmark v2 labels, so a `relabel` verdict changes the four links from `touches` to `ships` and `dev-gold.test.ts` checks the SHA join for each. The four `touches` links that remain are the threads' links, which are unchanged.
+A deploy that built a PR's merge commit ships it, so the rule changes these four links from `touches` to `ships`, and `dev-gold.test.ts` checks the SHA join for each. The four `touches` links that remain on L1 are the threads' links, which are unchanged.
+
+All 36 stored runs are L1 runs, and the L1 gold is the same 53 links as under the earlier per-row version of this change, so widening the rule to L2 moves no stored score. There are no stored L2 or L3 arm runs to re-score.
 
 ### The still-open twin at the primary PR's opening
 
@@ -93,20 +110,31 @@ A deploy that built a PR's merge commit ships it. That is the relation the produ
 
 It applies to all four groups. It was decided before looking at which arms it helps.
 
-**Scorer change that goes with it.** Acceptable alternates used to be neutral at exact level only. They are now neutral at work level too, matched by target, because the work level scores membership and not the relation. For the older acceptable entries the target already shares a work item with the focal's gold or its promoted gold, so their work picks were already hits.
+**Scorer change that goes with it.** In `arena/score.ts`, acceptable alternates used to be neutral at exact level only (alternates v1). They are now neutral at work level too, matched by target alone (alternates v2), because the work level scores membership and not the relation. Every arena report now carries an `alternates` field naming the rule that produced it.
 
-### Effect on the 36 stored step-back runs
+This change is **not** limited to the twins. It reaches every acceptable entry. For four of the five older entries the target shares a work item with the focal's gold, so a work pick of it was already a hit and nothing moves. The fifth does move: `pull/407 -> SEARCH-401` is an acceptable `implements`, and `pull/407` has no gold, so under v1 a work pick of `SEARCH-401` from it was a wrong pick on a negative control, and under v2 it is dropped and the focal counts as a correct abstention. An earlier version of this file said the older entries' work picks were already hits. That was false for this entry. `dev-gold.test.ts` pins the case.
 
-Per-event D1 with #1295's scorer, mean of 3 repeats over 93 focals, in %, $0: no Jev call, `LEDGER_OPEN_CONFIRM` unset. All 36 stored run files were loaded. The D1 scorer has no notion of an acceptable alternate, so the last two columns drop acceptable picks before scoring; the three round columns do not.
+### Scorers used in this file
 
-| Policy | Round 1 | Round 2 | Round 3 | Round 3, alternates neutral | Of which twin rule |
+Two scorers appear below and their numbers must not be compared with each other.
+
+- **Per-event D1** is #1295's `arena/event-score.ts`. It gives one pass or fail per focal and has no notion of an acceptable alternate.
+- **Arena scorer** is this branch's `arena/score.ts`, which reports precision and recall per level. It exists as alternates v1 (up to `c5612815`) and alternates v2 (now).
+
+The `score` block stored inside each archived run file was written by the arena scorer at alternates v1 against the pre-adjudication gold. It is not comparable with any number in this file, and a fresh rescore of the same file under v2 will differ from it at work level. Compare v1 with v2 only through the side-by-side table below, where both run on the same Round 3 gold.
+
+### Effect on the 36 stored step-back runs: per-event D1
+
+**Scorer: per-event D1 (#1295), for every column.** Mean of 3 repeats over 93 focals, in %, $0: no Jev call, `LEDGER_OPEN_CONFIRM` unset. All 36 stored run files were loaded, and all are L1 dev runs. The three round columns score every pick. The last two columns first drop the picks that alternates v2 treats as neutral (exact picks by target and relation, work picks by target), then score with D1.
+
+| Policy | Round 1 | Round 2 | Round 3 | Round 3, v2 alternates dropped | Of which twin rule |
 | --- | --- | --- | --- | --- | --- |
 | baseline | 72.4 | 76.7 | 71.3 | 73.5 | 0 |
 | route(structure-full-exact \| listwise) | 79.6 | 83.9 | 78.5 | 80.6 | 0 |
 | context-plain | 62.0 | 57.7 | 55.6 | 55.6 | 0 |
 | context-work-card | 62.7 | 58.4 | 56.3 | 56.3 | 0 |
-| agentic-cascade | 54.8 | 53.0 | 51.6 | 52.3 | 0 |
-| agentic-static | 54.5 | 52.7 | 51.6 | 52.0 | 0 |
+| agentic-cascade | 54.8 | 53.0 | 51.6 | 54.5 | 0 |
+| agentic-static | 54.5 | 52.7 | 51.6 | 54.1 | 0 |
 | judge-pairwise | 66.3 | 70.6 | 65.2 | 67.4 | 0 |
 | listwise | 71.0 | 75.3 | 69.9 | 72.0 | 0 |
 | listwise-companion | 62.0 | 57.7 | 54.5 | 54.5 | 0 |
@@ -120,6 +148,63 @@ From Round 2 to Round 3 every arm goes down, and none gains a focal. Two things 
 - **Deploys.** No stored arm ever emitted `ships` for a deploy; they emitted `touches` or a work-level `part_of`. Each arm that was right on a deploy under `touches` is now wrong on it. Baseline, listwise, judge-pairwise, structure-flat and the routed arm lose all four deploys in every repeat (12 focal passes each over 3 repeats); agentic-static loses none and context-plain and context-work-card were never right on one.
 - **Re-attributed PRs.** `pull/48` and `pull/95` used to have no gold, so abstaining was right. Now each owns a link back to its message. Every arm loses one of the two in each repeat, and the two context arms lose both.
 
-Eight of the twelve arms name the still-open twin at the primary's opening. The twin rule changes the verdict for only two of them, by one focal per repeat, because the others miss that focal's gold anyway.
+An earlier version of this table gave agentic-cascade 52.3 and agentic-static 52.0 in the fourth column. Those were computed with work picks matched by relation as well as target, which is not the v2 rule. Matched by target, the `pull/407 -> SEARCH-401` work pick is dropped and `pull/407` passes in every repeat of both arms (+2 focals per repeat, 54.5 and 54.1). No other cell changes.
+
+The twin rule changes the D1 verdict for two arms, by one focal per repeat. The other arms that name the still-open twin miss that focal's gold anyway.
+
+### Effect on the 36 stored step-back runs: arena scorer, v1 against v2
+
+**Scorer: arena scorer, alternates v1 and v2 side by side, both on the Round 3 gold.** Explicit work picks where the arm emits them, otherwise work derived from its exact picks. Precision / recall in %, mean of 3 repeats, $0. Exact-level precision, recall and pick counts are identical under v1 and v2 for all twelve arms, so only work level is shown.
+
+| Arm | Work P / R, v1 | Work P / R, v2 | Work picks per repeat, v1 → v2 | Rows changed, `pull/407` | Rows changed, twins |
+| --- | --- | --- | --- | --- | --- |
+| agentic-cascade | 94.4 / 42.1 | 98.6 / 42.1 | 24, 24, 23 → 23, 23, 22 | 3 | 0 |
+| agentic-static | 94.4 / 42.8 | 98.6 / 42.8 | 24, 24, 24 → 23, 23, 23 | 3 | 0 |
+| baseline | 87.9 / 73.0 | 87.9 / 73.0 | unchanged | 0 | 0 |
+| context-plain | 45.2 / 6.3 | 100.0 / 6.3 | 7, 8, 7 → 3, 4, 3 | 0 | 12 |
+| context-work-card | 50.0 / 7.5 | 100.0 / 7.5 | 8, 8, 8 → 4, 4, 4 | 0 | 12 |
+| judge-pairwise | 85.1 / 78.6 | 85.1 / 78.6 | unchanged | 0 | 0 |
+| listwise | 93.7 / 65.4 | 93.7 / 65.4 | unchanged | 0 | 0 |
+| listwise-companion | 100.0 / 18.2 | 100.0 / 18.2 | unchanged | 0 | 0 |
+| retrieval-dense5 | 63.3 / 82.4 | 63.3 / 82.4 | unchanged | 0 | 0 |
+| structure-always-review | 70.0 / 79.3 | 75.0 / 79.3 | 60, 60, 60 → 56, 56, 56 | 3 | 9 |
+| structure-flat | 81.8 / 73.6 | 89.3 / 73.6 | 47, 48, 48 → 43, 44, 44 | 0 | 12 |
+| structure-full-exact | 69.5 / 77.4 | 74.6 / 77.4 | 59, 59, 59 → 55, 55, 55 | 3 | 9 |
+
+66 stored rows change, all at work level, and each loses exactly one wrong work pick. Recall never moves.
+
+- **Outside the twins: 12 rows.** The focal is `github:scenario-7106/search/pull/407` and the dropped pick is a work pick of `linear:SEARCH-401`, in all three repeats of agentic-cascade, agentic-static, structure-always-review and structure-full-exact. Because `pull/407` is a negative control, these four arms' work-level abstain accuracy also rises (96.8 → 99.2 for the two agentic arms, 71.4 → 73.8 for the two structure arms).
+- **The twins: 54 rows.** The focal is a primary PR's opening (`pull/<g>4`) and the dropped pick is a work pick of its still-open twin (`pull/<g>3`): all four groups in every repeat of context-plain, context-work-card and structure-flat, and groups 5100, 5102 and 5103 in every repeat of structure-always-review and structure-full-exact.
+
+### Effect on the 36 stored step-back runs: arena scorer, Round 2 gold against Round 3 gold
+
+**Scorer: arena scorer. The Round 2 column is alternates v1 on the Round 2 gold (`c5612815`); the Round 3 exact column is the same under v1 and v2; the two Round 3 work columns are v1 and v2.** Precision / recall in %, mean of 3 repeats, $0. Only the last two columns differ by scorer alone. Every other difference in a row is a gold change.
+
+| Arm | Exact P / R, Round 2 | Exact P / R, Round 3 | Work P / R, Round 2, v1 | Work P / R, Round 3, v1 | Work P / R, Round 3, v2 |
+| --- | --- | --- | --- | --- | --- |
+| agentic-cascade | 68.2 / 57.5 | 64.5 / 49.1 | 90.2 / 41.8 | 94.4 / 42.1 | 98.6 / 42.1 |
+| agentic-static | 68.0 / 56.9 | 62.5 / 47.2 | 90.3 / 42.5 | 94.4 / 42.8 | 98.6 / 42.8 |
+| baseline | 77.9 / 71.2 | 69.3 / 61.0 | 87.6 / 73.9 | 87.9 / 73.0 | 87.9 / 73.0 |
+| context-plain | 95.8 / 15.0 | 95.8 / 14.5 | 45.2 / 6.5 | 45.2 / 6.3 | 100.0 / 6.3 |
+| context-work-card | 85.2 / 19.0 | 85.2 / 18.2 | 50.0 / 7.8 | 50.0 / 7.5 | 100.0 / 7.5 |
+| judge-pairwise | 66.3 / 74.5 | 59.3 / 64.1 | 83.0 / 79.7 | 85.1 / 78.6 | 85.1 / 78.6 |
+| listwise | 80.0 / 62.7 | 70.0 / 52.8 | 93.5 / 66.0 | 93.7 / 65.4 | 93.7 / 65.4 |
+| listwise-companion | 100.0 / 15.0 | 73.8 / 10.7 | 100.0 / 17.0 | 100.0 / 18.2 | 100.0 / 18.2 |
+| retrieval-dense5 | 46.9 / 75.2 | 42.0 / 64.8 | 62.7 / 83.7 | 63.3 / 82.4 | 63.3 / 82.4 |
+| structure-always-review | 80.0 / 65.4 | 79.7 / 56.6 | 68.3 / 80.4 | 70.0 / 79.3 | 75.0 / 79.3 |
+| structure-flat | 76.6 / 68.6 | 74.4 / 58.5 | 79.7 / 74.5 | 81.8 / 73.6 | 89.3 / 73.6 |
+| structure-full-exact | 71.4 / 71.9 | 69.7 / 62.3 | 67.8 / 78.4 | 69.5 / 77.4 | 74.6 / 77.4 |
+
+Exact level falls for every arm that picked on a deploy or on a re-attributed PR, for the reasons given under the D1 table. Work level barely moves on gold alone, because the deploy relabel does not change a work item and the two moved links keep theirs.
+
+### #1295's stored report
+
+#1295's `event-report.ts` was run over the same 36 files twice at $0: on #1295's own head (`01a71280`) and with its two scorer files copied onto this branch's world. Neither copy is committed here.
+
+- The report **does change** once this branch's gold is under it: 48 gold links become 53, the two re-attributed links disappear from its `reattributed` block (2 → 0, as the world now carries them), and focals with no gold go 51 → 46. Its D1 `all` column becomes the Round 3 column of the D1 table above, for all thirteen policies.
+- The deploy rule's widening to L2 and the full dev corpus changes **nothing** in it. The report built on this branch is byte-identical to the one built on the previous head `d4acd23c`, because the report reads L1 only and L1's gold is the same 53 links.
+- #1295's as-of rule has no link-back relation for `ships` and would throw if a `ships` link had to move. None does: on L1, L2, L3 and the full dev corpus the moved links are `refs` and `touches` only, since a deploy always follows the merge it carries.
+
+So #1295's pinned report and its `48 links, 2 moved` test hold only on the pre-adjudication gold. Once this gold lands the test's expected values become 53 links and 0 moved, and the stored report's SHA-256 changes from `ed2ae612…` to `cea0c3e4…`. #1295 is not edited here: whichever of #1295 and #1298 lands second updates both.
 
 These are dev label corrections. They say nothing about whether any linker got better or worse: the runs are the same stored decisions, scored against corrected labels.
