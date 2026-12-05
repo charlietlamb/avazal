@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
+import { work } from "../support/test-store";
 import {
   attached,
   deploy,
@@ -15,6 +16,7 @@ import {
   stamp,
   ticket,
   workLayer,
+  write,
 } from "./work-support";
 
 it.live(workLayer)("work membership", (test) => {
@@ -139,6 +141,25 @@ it.live(workLayer)("work membership", (test) => {
           .map(({ work_id }) => work_id)
           .toSorted()
       ).toEqual([idOf(org, pr(1)), idOf(org, pr(2))].toSorted());
+    })
+  );
+
+  test.effect("work.get names the item and reads its board state", () =>
+    Effect.gen(function* () {
+      const org = "org_work_headline";
+      yield* stamp(org, pr(1), { state: "merged" });
+      yield* write(org, deploy(1), "github.deployment.success");
+      yield* link(org, deploy(1), pr(1), "ships", "extracted");
+      yield* derive(org, 0);
+      const view = yield* work(org, pr(1));
+      const latest = view.events.filter((e) => e.subject === pr(1)).at(-1);
+      expect(view.key).toBe("app#1");
+      expect(view.title).toBe(latest?.title ?? "");
+      expect(view.board).toBe("shipped");
+      yield* write(org, deploy(2), "github.deployment.failure");
+      yield* link(org, deploy(2), pr(1), "ships", "extracted");
+      yield* derive(org, 0);
+      expect((yield* work(org, pr(1))).board).toBe("deploy_failed");
     })
   );
 

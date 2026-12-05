@@ -49,6 +49,7 @@ import {
 } from "@avazal/ledger/schema/timeline-get";
 import { Usage } from "@avazal/ledger/schema/usage";
 import { WorkQuery, WorkView } from "@avazal/ledger/schema/work-get";
+import { WorkListQuery, WorkListResult } from "@avazal/ledger/schema/work-list";
 
 export const serverSchemas = {
   "apps.list": [null, ConnectedApps],
@@ -79,6 +80,7 @@ export const serverSchemas = {
   "timeline.get": [TimelineQuery, Hinted(TimelineResult)],
   "usage.get": [null, Usage],
   "work.get": [WorkQuery, Hinted(WorkView)],
+  "work.list": [WorkListQuery, Hinted(WorkListResult)],
 } as const;
 
 export type ServerSchemas = typeof serverSchemas;

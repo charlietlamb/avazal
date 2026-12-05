@@ -39,6 +39,8 @@ const typeOf = (subject: string, state: unknown) => {
 };
 
 export interface Place {
+  readonly actor?: string;
+  readonly at?: string;
   readonly key?: string;
   readonly target?: string;
 }
@@ -49,7 +51,7 @@ export const write = (
   type: string,
   data: Record<string, unknown> = {},
   source = SOURCE,
-  { key, target }: Place = {}
+  { actor, at, key, target }: Place = {}
 ) =>
   Effect.gen(function* () {
     yield* seedSource(org, source);
@@ -68,6 +70,8 @@ export const write = (
             title: `touch ${counter}`,
             refs: [],
             data,
+            ...(actor === undefined ? {} : { actor }),
+            ...(at === undefined ? {} : { occurredAt: at }),
             ...(key === undefined ? {} : { idempotencyKey: key }),
           },
         },

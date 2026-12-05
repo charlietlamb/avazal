@@ -59,6 +59,7 @@
     "./schema/usage": "./src/schema/usage.ts",
     "./schema/work": "./src/schema/work.ts",
     "./schema/work-get": "./src/schema/work-get.ts",
+    "./schema/work-list": "./src/schema/work-list.ts",
     "./sources/slack/api/slack-api": "./src/sources/slack/api/slack-api.ts",
     "./sources/slack/api/slack-api-live": "./src/sources/slack/api/slack-api-live.ts",
     "./sources/slack/api/slack-budget": "./src/sources/slack/api/slack-budget.ts",

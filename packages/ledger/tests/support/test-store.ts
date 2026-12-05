@@ -7,6 +7,7 @@ import { TailQuery } from "../../src/schema/events-tail";
 import { OrganizationId } from "../../src/schema/ids";
 import { TimelineQuery } from "../../src/schema/timeline-get";
 import { WorkQuery } from "../../src/schema/work-get";
+import { WorkListQuery } from "../../src/schema/work-list";
 import { AppendRequest } from "../../src/store/append-request";
 import { EventStore } from "../../src/store/event-store";
 import {
@@ -123,6 +124,10 @@ export const tailAfter = (
 
 export const timeline = viaStore(TimelineQuery, (store, q) =>
   store.timeline(q)
+);
+
+export const workList = viaStore(WorkListQuery, (store, q) =>
+  store.workList(q)
 );
 
 export const work = (org: string, ref: string) =>

@@ -4,12 +4,8 @@ import { SubjectRef } from "../../schema/entity-ref";
 import { WorkId } from "../../schema/ids";
 import type { LedgerReader } from "../ledger-db";
 import { visible } from "../visible";
-import {
-  findWork,
-  findWorkById,
-  visibleWorkMember,
-  type WorkScope,
-} from "../work-repository";
+import { visibleWorkMember } from "../work-populated";
+import { findWork, findWorkById, type WorkScope } from "../work-repository";
 import { subjectLinks } from "./edge-repository";
 import {
   displayOf,

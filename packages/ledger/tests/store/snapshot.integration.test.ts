@@ -8,12 +8,14 @@ import { live, minutesAgo, note, replay } from "../support/notes";
 import {
   append,
   createdIds,
+  execute,
   rows,
   search,
   seedSource,
   storeLayer,
   tailAfter,
   timeline,
+  workList,
 } from "../support/test-store";
 
 const idsOf = (page: { items: ReadonlyArray<{ id: string }> }) =>
@@ -91,6 +93,50 @@ it.live(storeLayer())("event store snapshots", (test) => {
         expect(now.items.map((group) => group.latest.title)).toContain(
           "note 3 rewritten"
         );
+      })
+  );
+
+  test.effect(
+    "work list pages skip an item bumped above the cursor between pages",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_snapshot_work_list";
+        yield* seedSource(org, SOURCE);
+        yield* append(
+          org,
+          live(
+            SOURCE,
+            [1, 2, 3].map((n) => written(n))
+          )
+        );
+        for (const [letter, subject] of [
+          ["a", "note:1"],
+          ["b", "note:2"],
+          ["c", "note:3"],
+        ] as const) {
+          yield* openWork(org, workId(letter), [subject]);
+        }
+        const whole = yield* workList(org, { limit: 100 });
+        const first = yield* workList(org, { limit: 1 });
+        const ids = whole.items.map(({ item }) => String(item.id));
+        const bumped = ids.at(-1) ?? "";
+        yield* execute(
+          sql`update ledger.work_items set last_at = now() + interval '1 minute' where org_id = ${org} and id = ${bumped}`
+        );
+        const pages = [...first.items];
+        let cursor = first.nextCursor;
+        while (cursor !== null) {
+          const next = yield* workList(org, { limit: 1, cursor });
+          pages.push(...next.items);
+          cursor = next.nextCursor;
+        }
+        expect(ids).toHaveLength(3);
+        expect(pages.map(({ item }) => String(item.id))).toEqual(
+          ids.slice(0, 2)
+        );
+        const now = yield* workList(org, { limit: 100 });
+        expect(String(now.items[0]?.item.id)).toBe(bumped);
+        expect(now.items).toHaveLength(3);
       })
   );
 
