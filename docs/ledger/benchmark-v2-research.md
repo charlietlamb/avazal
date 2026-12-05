@@ -1,0 +1,52 @@
+# Benchmark v2: research on synthetic eval data and label quality
+
+Checked 2026-12-05. Every link below was fetched or returned by search during this pass. Where a source does not say something, this note says so.
+
+## What the sources say
+
+### Vendors and practitioners
+
+- **OpenAI.** The [evaluation best practices guide](https://developers.openai.com/api/docs/guides/evaluation-best-practices) lists synthetic, production, domain-specific, human-curated and historical data as dataset sources. It names "datasets that don't faithfully reproduce production traffic patterns" as an anti-pattern. For LLM judges it prefers pairwise or pass/fail, says to control position and verbosity bias, and says to validate judge agreement against human labels before scaling.
+- **Anthropic.** [Create strong empirical evaluations](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests) says to mirror the real task distribution, include edge cases (missing input, ambiguous cases where humans would not agree), automate grading, and "prioritize volume over quality". Its LLM-grading examples use a different model as grader. Separately, [Adding Error Bars to Evals](https://arxiv.org/abs/2411.00640) (Miller) treats evals as experiments. It recommends clustered standard errors when questions are not independent, and gives power formulas (about 969 independent questions to detect a 3-point difference). It does not discuss Wilson or Clopper-Pearson.
+- **Scale AI.** Its [SEAL leaderboard post](https://scale.com/blog/leaderboard) argues for private curated datasets because of contamination and overfitting. [GSM1k](https://arxiv.org/abs/2405.00332) was written by humans to match GSM8k's distribution and found accuracy drops of up to 8% on some model families. The [Scale Labs math page](https://labs.scale.com/leaderboard/math) says only 50 of 1,000 items were released, and that the set had review, second-solve and independent-audit stages. Scale's pages found here say nothing specific about LLM-generated data.
+- **Cohere.** Its [synthetic data explainer](https://cohere.com/blog/what-is-synthetic-data) warns that synthetic data can reinforce source bias and "may not fully capture the complexity and subtle patterns of real-world data". It gives no validation procedure and does not mention model collapse or evals. [LLM See, LLM Do](https://arxiv.org/abs/2407.01490) shows generator properties are inherited by whatever uses the data, and that generation can be steered toward diversity. The "Invent a Dataset" [report](https://arxiv.org/abs/2610.01674) is from Adaption (Sara Hooker's company), not Cohere, despite some secondary coverage. It reports diversity collapsing as requested volume grows.
+- **Cursor.** [How we compare model quality in Cursor](https://cursor.com/blog/cursorbench) builds CursorBench from real sessions, using "Cursor Blame" to pair each real request with its committed solution. Task descriptions are "intentionally short" to match real vagueness. Tasks come from internal and controlled sources to cut training exposure, and the suite is refreshed every few months. Offline scores are checked against controlled analysis of live traffic. Cursor does not detail its graders.
+- **Hamel Husain.** The [evals FAQ](https://hamel.dev/blog/posts/evals-faq/) says synthetic data is for starting error analysis and rare cases, and "cannot tell you how common a failure is in production". It suggests writing 20 dimension tuples by hand, then generating from them. It recommends binary labels, independent labelling before discussing disagreements, Cohen's kappa for agreement, 100–200 labelled examples per judge failure mode, and an untouched test split.
+
+### Papers
+
+- [Best practices and lessons learned on synthetic data](https://arxiv.org/abs/2404.07503) (Liu et al., Google DeepMind) stresses factuality, fidelity and unbiasedness. [LLM-driven synthetic data: a survey](https://arxiv.org/abs/2406.15126) (Long et al.) organises generation, curation and evaluation as one workflow.
+- [Surveying quality, diversity and complexity in synthetic data](https://arxiv.org/abs/2412.02980) (Havrilla et al.) finds quality drives in-distribution results and diversity drives out-of-distribution results.
+- [Model collapse](https://www.nature.com/articles/s41586-024-07566-y) (Shumailov et al., Nature 2024) shows indiscriminate recursive training loses distribution tails. It is about training, not evaluation.
+- [Benchmark data contamination: a survey](https://arxiv.org/abs/2406.04244) (Xu et al.) defines contamination levels from semantic to label. [LiveCodeBench](https://arxiv.org/abs/2403.07974) collects newly published problems to reduce training exposure. Its abstract does not describe a window procedure.
+- [LLM-as-a-judge with MT-Bench](https://arxiv.org/abs/2306.05685) (Zheng et al.) finds position, verbosity and self-enhancement bias, and 80%+ judge-human agreement, the same as human-human. [LLM evaluators favor their own generations](https://arxiv.org/abs/2404.13076) (Panickssery et al.) links self-recognition to self-preference. [Preference leakage](https://arxiv.org/abs/2502.01534) (Li et al.) shows judges favour outputs from the same model, an inherited model, or the same family.
+- [LLMs as annotators: overview](https://arxiv.org/abs/2405.01299) (Pavlovic and Poesio) lists limits across twelve studies: representativeness, bias and prompt sensitivity. [Quantifying equivalence in LLM annotation](https://arxiv.org/abs/2510.06658) (He et al.) uses Krippendorff's alpha and found an LLM indistinguishable from humans on one dataset but not another.
+- [Pervasive label errors in test sets](https://arxiv.org/abs/2103.14749) (Northcutt et al.) estimates at least 3.3% label errors on average across 10 benchmarks, and shows noisy test labels can change which model looks best.
+- [Interval estimation for a binomial proportion](https://doi.org/10.1214/ss/1009213286) (Brown, Cai, DasGupta) shows the Wald interval is unreliable and recommends Wilson (or Jeffreys) for small n.
+- [Datasheets for Datasets](https://arxiv.org/abs/1803.09010) (Gebru et al.) asks for documentation of motivation, composition, collection process and recommended uses.
+
+## Rules for benchmark v2
+
+1. **Anchor every item in a real trail.** Generate chat and tickets from real PR trails, as Cursor pairs real requests with real outcomes. Structural gold (sha, branch, #N) stays authoritative. Never let a generator invent the target.
+2. **Do not take base rates from synthetic data.** Set the no-link and noise rates from a hand-counted sample of real Slack and PR traffic. Synthetic data supplies coverage, not prevalence.
+3. **Seed by hand, then expand.** Write about 20 dimension tuples (workstream, shared vocabulary, ID or no ID, thread drift, relation, stratum) before generating. Cover all 8 strata on purpose.
+4. **Measure diversity and realism.** Track near-duplicate rate and per-stratum phrasing spread, and compare against real messages when they exist. Cap generation volume per seed, because diversity falls as volume grows.
+5. **Use three model families, none under test.** The generator, the blind labeller and the audit model come from different families. This follows Panickssery and Li et al. on self-preference and leakage.
+6. **Calibrate the labeller before trusting it.** Hand-label a calibration set per stratum. Report Cohen's kappa (or Krippendorff's alpha) between intent, labeller and human. Label link or no-link plus relation as discrete choices rather than scores.
+7. **Treat disagreement as signal.** Send intent-vs-labeller disagreements to humans. Keep a "genuinely ambiguous" outcome instead of forcing a label, and keep those items in a reported stratum.
+8. **Audit the test labels.** Review all test items where models disagree and a random sample of the rest. Report the measured label error beside accuracy.
+9. **Split by trail, then by time.** Time windows follow the plan, but a PR trail and its follow-up chat never straddle windows. Confirm stays sealed with a committed hash and is opened once.
+10. **Report intervals and n everywhere.** Use Wilson for the per-stratum bounds, and Clopper-Pearson as the conservative option. Resample or cluster by trail, since events in one trail are not independent. Gate on the per-type floor, not the pooled mean.
+11. **Record provenance per label.** Store source (structural, intent, labeller, human), confidence, model and prompt version, and generation seed.
+12. **Ship a datasheet per release.** Cover motivation, composition, how it was generated and labelled, known gaps and intended use. Check synthetic items against a small sample of real messages each release.
+
+## Known risks and mitigations
+
+- **Generated chat is too clean or too uniform.** Models lack the odd real messages, so tails disappear (the mechanism Shumailov describes, applied loosely to evals). Mitigate with rule 4 and with real Slack messages, hand-labelled, as an online-style check of the offline set.
+- **Label noise caps the score.** If the test set has even 3% wrong labels (Northcutt's average), a 95% target sits inside the noise. Audit per rule 8 and report accuracy with the measured error.
+- **Anthropic's "volume over quality" conflicts with this design.** Its advice favours cheap automated labels. Here, ambiguous ID-free events are exactly where label quality matters. Mitigate by spending human review on strata and boundary cases only, not on every event.
+- **Generator-labeller leakage.** Same-family models share preferences, and a labeller that sees the generator's phrasing can label by style. Use rule 5, and give the labeller only the as-of view.
+- **Time windows are not enough.** They guard against training exposure, but do not stop near-identical threads in adjacent windows or the same trail landing on both sides. Use rule 9 and a near-duplicate check across splits.
+- **Small strata.** Rare strata (for example deploy or pr-free) give wide bounds and a loose floor. Set a minimum n per stratum up front, and report the bound with n instead of a point estimate.
+- **Dev overfitting.** The linker loop iterates against open dev. Keep test held and confirm sealed, and watch the dev-test gap per stratum as the early warning.
+- **Source gaps.** The Scale and Cohere pages found do not give eval-data recipes, and LiveCodeBench's page does not describe its windowing. Rules built on them rest on the general contamination and private-set argument only.
