@@ -17,9 +17,9 @@ import { makeSlackSurfaces } from "@avazal/slack/provider/writes/slack-surfaces"
 import { runSocketMode } from "@avazal/slack/transport/socket-mode";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { Effect, Layer, Option } from "effect";
-import { SlackLinksLive } from "@/agents/slack-links";
-import { ReactionGateLive } from "@/assistant/reaction-gate";
-import { IngestAnnouncementsLive } from "@/chat/ingest-announcements";
+import { SlackLinksLive } from "../agents/slack-links";
+import { ReactionGateLive } from "../assistant/reaction-gate";
+import { IngestAnnouncementsLive } from "../chat/ingest-announcements";
 import { AppEventsGateLive } from "../assistant/app-events";
 import { AssistantIntentsLive } from "../assistant/assistant-intents";
 import { AssistantPicksLive } from "../assistant/assistant-picks";

@@ -5,7 +5,7 @@ import { Outcome } from "@avazal/jobs";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { Effect } from "effect";
-import { KeyLifecycle } from "@/keys/key-lifecycle";
+import { KeyLifecycle } from "../../src/keys/key-lifecycle";
 import { ApiHarness } from "../api-client";
 import { messagesOf } from "../security/sealed-mail";
 import { keysOf, rawMessages, syncedMailbox } from "./key-probes";

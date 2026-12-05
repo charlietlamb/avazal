@@ -9,7 +9,7 @@ import { JobQueue, type JobQueueError } from "@avazal/jobs";
 import { MailJobs } from "@avazal/mail/services/mail-jobs";
 import type { Transient } from "@avazal/schema/providers/errors";
 import { Clock, Config, Duration, Effect, Layer, Schedule } from "effect";
-import { KeyLifecycle } from "@/keys/key-lifecycle";
+import { KeyLifecycle } from "../keys/key-lifecycle";
 import { INTERVALS } from "./intervals";
 
 export const LocalSchedulesLive = Layer.scopedDiscard(

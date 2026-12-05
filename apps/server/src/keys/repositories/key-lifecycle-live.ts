@@ -7,7 +7,7 @@ import { parseKeyScope } from "@avazal/crypto/scopes/scope";
 import { WorkspaceKeyRotationLive } from "@avazal/db/keys/workspace-key-rotation-live";
 import { JobQueue, Outcome } from "@avazal/jobs";
 import { Clock, Duration, Effect, Layer, Match, Schema } from "effect";
-import { INTERVALS } from "@/worker/intervals";
+import { INTERVALS } from "../../worker/intervals";
 import { encodeKeyJob, type KeyJob, keyGroupOf } from "../jobs";
 import { KeyLifecycle } from "../key-lifecycle";
 import { SealedTablesRegistry } from "./sealed-registry";

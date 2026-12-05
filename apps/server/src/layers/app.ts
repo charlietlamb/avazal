@@ -4,7 +4,7 @@ import { AutumnBillingLive } from "@avazal/billing/services/autumn-billing";
 import { AutumnConfigLive } from "@avazal/billing/services/autumn-config";
 import { DocumentContentStoreLive } from "@avazal/documents/repositories/content-store";
 import { Layer } from "effect";
-import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
+import { KeyLifecycleLive } from "../keys/repositories/key-lifecycle-live";
 import { ServerConfigLive } from "../config";
 import { AccountConnectionsLive } from "./account-connections";
 import { AgentsLive, withRunControl } from "./agents";
