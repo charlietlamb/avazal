@@ -8,6 +8,7 @@
     "./api/caller": "./src/api/caller.ts",
     "./api/catalog": "./src/api/catalog.ts",
     "./api/directory": "./src/api/directory.ts",
+    "./api/endpoints": "./src/api/endpoints.ts",
     "./api/ledger-api": "./src/api/ledger-api.ts",
     "./api/ledger-authentication": "./src/api/ledger-authentication.ts",
     "./api/ledger-handlers": "./src/api/ledger-handlers.ts",

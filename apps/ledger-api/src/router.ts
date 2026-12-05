@@ -25,8 +25,8 @@ const withoutCookies = Effect.map(
 export const makeRouter = Effect.gen(function* () {
   const auth = yield* LedgerAuth;
   const discovery = yield* makeDiscovery;
-  const mcp = yield* makeMcp;
   const api = yield* makeApi;
+  const mcp = yield* makeMcp(api);
   const deepHealth = yield* makeDeepHealth;
   return HttpRouter.empty.pipe(
     HttpRouter.all(

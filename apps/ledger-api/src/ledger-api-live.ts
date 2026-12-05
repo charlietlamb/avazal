@@ -9,6 +9,7 @@ import { KeyStoreLive } from "@avazal/ledger/store/keys/key-store-live";
 import { UsageStoreLive } from "@avazal/ledger/store/usage/usage-store-live";
 import { Layer } from "effect";
 import { AuthDatabaseLive } from "./auth/auth-database";
+import { CallersLive } from "./auth/callers";
 import { LedgerAuthLive } from "./auth/ledger-auth";
 import { LedgerGrantsLive } from "./auth/ledger-grants";
 import { LedgerAccountsConfigLive, LedgerApiConfigLive } from "./config";
@@ -40,7 +41,8 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
   database: Layer.Layer<R, E, RIn>,
   crypto: Layer.Layer<Layer.Layer.Success<typeof CryptoLive>, CE, CR>
 ) =>
-  Layer.mergeAll(storesLayer(crypto), DirectoryLive).pipe(
+  CallersLive.pipe(
+    Layer.provideMerge(Layer.mergeAll(storesLayer(crypto), DirectoryLive)),
     Layer.provideMerge(ledgerAuthLayer(database)),
     Layer.provide(database)
   );
