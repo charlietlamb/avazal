@@ -10,15 +10,18 @@ export interface PhraseSegment {
 
 const muted = (text: string): PhraseSegment => ({ text, tone: "muted" });
 const ink = (text: unknown): PhraseSegment => ({
-  text: String(text),
+  text: String(text ?? ""),
   tone: "ink",
 });
 const mono = (text: unknown): PhraseSegment => ({
-  text: String(text),
+  text: String(text ?? ""),
   tone: "mono",
 });
+const prefixed = (prefix: string, value: unknown) =>
+  value === undefined ? undefined : `${prefix}${value}`;
 
-const pullRequest = (event: EventView) => ink(`#${event.data?.number}`);
+const pullRequest = (event: EventView) =>
+  ink(prefixed("#", event.data?.number));
 
 const startedInSession = (chain?: Chain) =>
   chain?.items.some((event) => event.type.startsWith("capy.session")) ?? false;
@@ -57,13 +60,13 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
     muted("commented on"),
     pullRequest(event),
   ],
-  "github.pull_request.merged": (event) => [
-    muted("merged into"),
-    mono(event.data?.base),
-  ],
+  "github.pull_request.merged": (event) =>
+    event.data?.base === undefined
+      ? [muted("merged")]
+      : [muted("merged into"), mono(event.data.base)],
   "slack.message.posted": (event) => [
     muted(slackVerb(event)),
-    ink(`# ${event.data?.channel}`),
+    ink(prefixed("# ", event.data?.channel)),
   ],
   "vercel.deployment.succeeded": (event) => [
     muted("deployed"),
@@ -83,4 +86,6 @@ export const chainEventPhrase = (
   event: EventView,
   chain?: Chain
 ): PhraseSegment[] =>
-  PHRASES[event.type]?.(event, chain) ?? [muted(event.title)];
+  (PHRASES[event.type]?.(event, chain) ?? [muted(event.title)]).filter(
+    (segment) => segment.text !== ""
+  );

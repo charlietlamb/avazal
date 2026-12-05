@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { refLinkGlyph } from "@/ledger/components/icon/glyphs/log-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
+import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { EventChainStep } from "@/ledger/features/event/event-chain-step";
 import { chainOptions } from "@/ledger/queries/chain-queries";
 
@@ -19,12 +20,12 @@ export function EventChainList({
     <section className="flex flex-col gap-1.5">
       <div className="flex h-7 items-center gap-1.5">
         <Icon className="text-icon" glyph={refLinkGlyph} size={12} />
-        <div className="font-medium text-ink-muted text-label/4.5">
+        <TruncatedText className="max-w-32 shrink-0 font-medium text-ink-muted text-label/4.5">
           {chain.key}
-        </div>
-        <div className="truncate font-medium text-ink text-label/4.5">
+        </TruncatedText>
+        <TruncatedText className="font-medium text-ink text-label/4.5">
           {chain.title}
-        </div>
+        </TruncatedText>
         <div className="grow basis-0" />
         <div className="shrink-0 text-ink-faint text-xs/4">
           {eventsLabel(chain.items.length)}

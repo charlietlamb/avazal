@@ -1,4 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { Panel } from "@/ledger/components/panel/panel";
+import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { ACCOUNT_LABEL } from "@/ledger/features/people/account-label";
 import { AccountRow } from "@/ledger/features/people/account-row";
 import { AccountSuggestion } from "@/ledger/features/people/account-suggestion";
@@ -15,7 +17,7 @@ export function PersonAccounts({ personId }: { readonly personId: string }) {
     (suggestion) => suggestion.person.id === personId
   );
   return (
-    <aside className="flex w-75 shrink-0 flex-col px-6 py-7 shadow-[inset_0.5px_0_0_var(--color-border-subtle)]">
+    <Panel.Aside>
       {person.accounts.map((account) => (
         <AccountRow key={account.key} label={ACCOUNT_LABEL[account.kind]}>
           <AccountValue account={account} />
@@ -23,12 +25,14 @@ export function PersonAccounts({ personId }: { readonly personId: string }) {
       ))}
       {person.email && (
         <AccountRow label="Email">
-          <span className="text-ink text-label/4.5">{person.email}</span>
+          <TruncatedText className="text-ink text-label/4.5">
+            {person.email}
+          </TruncatedText>
         </AccountRow>
       )}
       {suggestions.map((suggestion) => (
         <AccountSuggestion key={suggestion.id} suggestion={suggestion} />
       ))}
-    </aside>
+    </Panel.Aside>
   );
 }

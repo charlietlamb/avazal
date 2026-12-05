@@ -12,7 +12,7 @@ export function EventHeading({
 }) {
   return (
     <div className="flex flex-col gap-2.5">
-      <h2 className={cn("font-semibold text-ink", className)}>
+      <h2 className={cn("wrap-anywhere font-semibold text-ink", className)}>
         {eventTitle(event)}
       </h2>
       <EventByline event={event} />

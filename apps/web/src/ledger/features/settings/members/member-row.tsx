@@ -1,5 +1,6 @@
 import type { Member } from "@/ledger/api/contract/workspace";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
+import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { Settings } from "@/ledger/features/settings/layout/settings";
 import { MemberRoleControls } from "@/ledger/features/settings/members/member-role-controls";
 import { ROLE_OPTIONS } from "@/ledger/features/settings/role-options";
@@ -17,9 +18,9 @@ export function MemberRow({
   return (
     <Settings.Item>
       <PersonAvatar person={{ ...member, id: member.personId }} />
-      <span className="grow basis-0 font-medium text-ink text-label/4.5">
+      <TruncatedText className="grow basis-0 font-medium text-ink text-label/4.5">
         {member.name}
-      </span>
+      </TruncatedText>
       {editable ? (
         <MemberRoleControls member={member} />
       ) : (

@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { Person } from "@/ledger/api/contract/person";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
+import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { lastSeen } from "@/ledger/lib/format-time";
 
 export function PersonRow({ person }: { readonly person: Person }) {
@@ -21,9 +22,9 @@ export function PersonRow({ person }: { readonly person: Person }) {
         )}
         person={person}
       />
-      <span className="w-57.5 shrink-0 whitespace-pre font-medium text-ink text-label/4.5">
+      <TruncatedText className="w-57.5 shrink font-medium text-ink text-label/4.5">
         {person.name}
-      </span>
+      </TruncatedText>
       <span className="flex min-w-0 shrink grow basis-0 items-center gap-2.5 text-icon">
         {person.accounts.map((account) => (
           <SourceIcon key={account.key} kind={account.kind} size={12} />

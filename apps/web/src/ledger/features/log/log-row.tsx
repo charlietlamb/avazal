@@ -3,6 +3,7 @@ import { memo } from "react";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceSummary } from "@/ledger/api/contract/source";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
+import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { describeEvent } from "@/ledger/features/log/describe-event";
 import { eventPerson } from "@/ledger/features/log/event-person";
 import { LogActorAvatar } from "@/ledger/features/log/log-actor-avatar";
@@ -56,9 +57,9 @@ export const LogRow = memo(function LogRow({
       </div>
       <div className="flex min-w-0 grow basis-0 items-center gap-1.5 overflow-clip max-sm:flex-wrap max-sm:gap-y-1">
         <LogActorAvatar person={person} />
-        <div className="whitespace-pre font-medium text-ink text-label/4.5">
+        <TruncatedText className="max-w-40 shrink-0 font-medium text-ink text-label/4.5">
           {actor}
-        </div>
+        </TruncatedText>
         {summary.verb ? (
           <div className="whitespace-pre text-ink-muted text-label/4.5">
             {summary.verb}
