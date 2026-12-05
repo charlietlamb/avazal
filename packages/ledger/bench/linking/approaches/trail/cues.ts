@@ -1,0 +1,102 @@
+import type { OrgRun } from "../../../../src/links/extract";
+import type { LinkInput } from "../../../../src/links/link-input";
+import type { OrgIndex, SubjectInfo } from "../../../../src/links/org-index";
+import { isAnchor, subjectKind } from "../../../../src/links/subject-kind";
+import { tokens } from "../../../../src/links/text-tokens";
+
+export interface Cue {
+  readonly method: string;
+  readonly target: string;
+}
+
+const IGNORED = new Set(["reply_to", "same_person", "from", "merged_as"]);
+const BULLET = /^\s*(?:[-*•]|\d+[.)])?\s*(?:#\d+\s*)?/u;
+const REVERT =
+  /^\s*(?:revert(?:s|ing)?|back(?:ing)? out|roll(?:ing)? back|undo)\b[\s:"']*/iu;
+const CLAUSE = /[;.]/u;
+const REVERT_MIN = 0.4;
+
+const normal = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+const anchors = (index: OrgIndex, focal: LinkInput) =>
+  [...index.subjects.values()].filter(
+    (info) => isAnchor(info.kind) && info.subject !== focal.subject
+  );
+
+const extracted = (run: OrgRun, focal: LinkInput): Cue[] =>
+  run.produced.flatMap(({ proposal }) =>
+    proposal.fromSubject === focal.subject &&
+    !IGNORED.has(proposal.rel) &&
+    run.state.index.subjects.has(proposal.to) &&
+    isAnchor(subjectKind(proposal.to))
+      ? [{ target: proposal.to, method: `${proposal.rel}/${proposal.method}` }]
+      : []
+  );
+
+const unique = (matches: readonly SubjectInfo[]) => {
+  const merged = matches.filter(({ mergedAt }) => mergedAt !== undefined);
+  const pool = merged.length ? merged : matches;
+  return pool.length === 1 ? pool[0] : undefined;
+};
+
+const titled = (index: OrgIndex, focal: LinkInput): Cue[] => {
+  const byTitle = Map.groupBy(anchors(index, focal), ({ title }) =>
+    normal(title)
+  );
+  const lines = (focal.text ?? "")
+    .split("\n")
+    .map((line) => normal(line.replace(BULLET, "")))
+    .filter((line) => line.length > 12 && line !== normal(focal.title ?? ""));
+  return lines.flatMap((line) => {
+    const match = unique(byTitle.get(line) ?? []);
+    return match ? [{ target: match.subject, method: "title-line" }] : [];
+  });
+};
+
+const reverted = (index: OrgIndex, focal: LinkInput): Cue[] => {
+  if (subjectKind(focal.subject) !== "pr") {
+    return [];
+  }
+  const said = [focal.title ?? "", focal.text ?? ""].find((field) =>
+    REVERT.test(field)
+  );
+  if (!said) {
+    return [];
+  }
+  const wanted = new Set(
+    tokens(said.replace(REVERT, "").split(CLAUSE)[0] ?? "")
+  );
+  const weight = (terms: Iterable<string>) =>
+    [...terms].reduce((sum, term) => sum + index.idf(term), 0);
+  const jaccard = (title: string) => {
+    const terms = new Set(tokens(title));
+    const union = weight(new Set([...terms, ...wanted]));
+    return union
+      ? weight([...terms].filter((term) => wanted.has(term))) / union
+      : 0;
+  };
+  const best = anchors(index, focal)
+    .filter(
+      ({ kind, first }) => kind === "pr" && first < Date.parse(focal.occurredAt)
+    )
+    .map((info) => ({ info, share: jaccard(info.title) }))
+    .sort((a, b) => b.share - a.share);
+  const [top, next] = best;
+  return top && top.share >= REVERT_MIN && top.share > (next?.share ?? 0)
+    ? [{ target: top.info.subject, method: "revert" }]
+    : [];
+};
+
+export const cuesOf = (run: OrgRun, focal: LinkInput): Cue[] => {
+  const { index } = run.state;
+  const found = [
+    ...extracted(run, focal),
+    ...titled(index, focal),
+    ...reverted(index, focal),
+  ];
+  return [...new Map(found.map((cue) => [cue.target, cue])).values()];
+};
