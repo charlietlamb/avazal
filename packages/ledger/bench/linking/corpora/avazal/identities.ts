@@ -1,6 +1,5 @@
 import type { FixtureEvent } from "../../../fixtures/fixture-event";
 import type { Corpus } from "../../corpus";
-import { AVAZAL_ORG } from "./events";
 
 type Identities = Pick<Corpus, "actors" | "people">;
 
@@ -12,7 +11,10 @@ const handle = (actor: string) =>
 const personId = (actor: string) =>
   `per_${handle(actor).toLowerCase().replace(unsafeId, "-")}`;
 
-export const identities = (events: readonly FixtureEvent[]): Identities => {
+export const identities = (
+  orgId: string,
+  events: readonly FixtureEvent[]
+): Identities => {
   const keys = [
     ...new Set(events.flatMap(({ input }) => input.actor ?? [])),
   ].sort();
@@ -21,13 +23,13 @@ export const identities = (events: readonly FixtureEvent[]): Identities => {
     actors: keys.map((actor) => ({
       actor,
       hints: { displayName: handle(actor) },
-      orgId: AVAZAL_ORG,
+      orgId,
       personId: personId(actor),
     })),
     people: [...byPerson].map(([id, actorKeys]) => ({
       actorKeys,
       displayName: handle(actorKeys[0] ?? id),
-      orgId: AVAZAL_ORG,
+      orgId,
       personId: id,
       verifiedEmails: [],
     })),

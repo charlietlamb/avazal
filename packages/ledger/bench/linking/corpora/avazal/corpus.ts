@@ -117,7 +117,7 @@ export const corpusOf = (
     links,
     workItems: items,
     shared: [],
-    ...identities(ordered),
+    ...identities(AVAZAL_ORG, ordered),
   };
 };
 

@@ -40,3 +40,4 @@ apps/desktop/bench/results/
 packages/ledger/bench/linking/.jev-cache/
 packages/ledger/bench/linking/.jev-spend/
 packages/ledger/bench/linking/confirm/.claims/
+packages/ledger/bench/linking/corpora/autumn/.private/

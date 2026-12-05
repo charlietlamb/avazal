@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./constant-time": "./src/constant-time.ts",
+    "./keys/decrypt-only": "./src/keys/decrypt-only.ts",
     "./keys/key-probe": "./src/keys/key-probe.ts",
     "./keys/keyring": "./src/keys/keyring.ts",
     "./keys/kms-key-provider": "./src/keys/kms-key-provider.ts",

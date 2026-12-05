@@ -46,6 +46,7 @@ const harnessModules = paths(bench, [
 harnessModules.add(`${postgres}spikes/dataset.ts`);
 harnessModules.add(`${tests}postgres-fixture.ts`);
 harnessModules.add(`${bench}linking/chain-impact.ts`);
+harnessModules.add(`${bench}linking/corpora/autumn/source.ts`);
 
 const qualifiedTable =
   /\bledger"?\s*\.\s*"?(?:events|identities|people|refs|sources|triggers|watermarks)\b/iu;

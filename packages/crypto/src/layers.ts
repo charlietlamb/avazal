@@ -1,6 +1,7 @@
 import { Layer } from "effect";
 import { DataKeyStoreLive } from "./keys/data-keys/data-key-store-live";
 import { MemoryDataKeyStoreLive } from "./keys/data-keys/memory-data-key-store";
+import { decryptOnlyKeyring } from "./keys/decrypt-only";
 import type { KeyProvider } from "./keys/key-provider";
 import { type Keyring, KeyringLive } from "./keys/keyring";
 import { KmsKeyProviderLive } from "./keys/kms-key-provider";
@@ -18,6 +19,10 @@ export const CryptoLive = withAccessors(
     Layer.provideMerge(KmsKeyProviderLive),
     Layer.provide(DataKeyStoreLive)
   )
+);
+
+export const CryptoDecryptOnlyLive = withAccessors(
+  decryptOnlyKeyring(KmsKeyProviderLive, DataKeyStoreLive)
 );
 
 export const CryptoMemoryKmsLive = withAccessors(

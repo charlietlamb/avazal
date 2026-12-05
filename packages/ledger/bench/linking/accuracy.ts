@@ -6,6 +6,7 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
+import { basename, dirname } from "node:path";
 import { Effect, Layer } from "effect";
 import { budgetedJudge, charsUpperBoundUsd } from "../../src/links/budget";
 import { FakeJudgeLive } from "../../src/links/fake-judge";
@@ -17,7 +18,7 @@ import { defaultPolicy, LinkPolicy } from "../../src/links/policy";
 import { fitStacker, stackOf } from "../../src/links/scorer";
 import { calibration } from "./calibration";
 import { classReport } from "./classes";
-import { corpusNamed } from "./corpora";
+import { corpusNamed, JEV_CACHE, refuseLiveJudge, runOutputs } from "./corpora";
 import { worldOf } from "./corpus";
 import { fitOnDev } from "./fit";
 import {
@@ -30,6 +31,7 @@ import {
 } from "./gates";
 import { cacheSpend, diskCachedJudge } from "./jev-disk";
 import { LocalEmbedderLive } from "./local-embedder";
+import { appendPrivate, ensurePrivateDir, writePrivate } from "./private-files";
 import { runOn } from "./run-hard";
 import { variantNamed } from "./variants";
 
@@ -45,9 +47,36 @@ const maxUsd = Number(arg("max-usd", "2"));
 const freezePath = arg("freeze", "");
 const frozenPath = arg("frozen", "");
 const TOTAL_CAP_USD = 25;
-const cacheDir = "bench/linking/.jev-cache";
 
-const spent = cacheSpend(cacheDir);
+refuseLiveJudge(corpusName, judgeName);
+const outputs = runOutputs(corpusName, freezePath);
+if (outputs.private) {
+  ensurePrivateDir(outputs.dir);
+}
+
+const write = (path: string, text: string) =>
+  outputs.private
+    ? writePrivate(dirname(path), basename(path), text)
+    : writeFileSync(path, text);
+
+const append = (path: string, line: string) =>
+  outputs.private
+    ? appendPrivate(dirname(path), basename(path), line)
+    : appendFileSync(path, line);
+
+const totalSpend = () => {
+  const shared = cacheSpend(JEV_CACHE);
+  if (!outputs.private) {
+    return shared;
+  }
+  const own = cacheSpend(
+    outputs.dir,
+    (name) => name === basename(outputs.judgeCache)
+  );
+  return { usd: shared.usd + own.usd, calls: shared.calls + own.calls };
+};
+
+const spent = totalSpend();
 if (judgeName === "jev" && spent.usd + maxUsd > TOTAL_CAP_USD) {
   throw new Error(`Jev cap: spent ${spent.usd} + ${maxUsd} > ${TOTAL_CAP_USD}`);
 }
@@ -81,8 +110,8 @@ const platt = (dev: readonly Point[]) => {
 const variant = variantNamed(variantName);
 const judge =
   judgeName === "jev"
-    ? diskCachedJudge(
-        `${cacheDir}/${corpusName === "confirm-spent" ? "synthetic" : corpusName}.jsonl`
+    ? diskCachedJudge(outputs.judgeCache, (line) =>
+        append(outputs.judgeCache, line)
       ).pipe(
         Layer.provide(
           budgetedJudge({
@@ -103,6 +132,7 @@ const embedder = variant.semantic ? LocalEmbedderLive() : Layer.empty;
 
 const program = Effect.gen(function* () {
   const corpus = yield* Effect.promise(() => corpusNamed(corpusName));
+  refuseLiveJudge(corpusName, judgeName, corpus.name);
   const world = worldOf(corpus);
   const linker = {
     ...variant.linker,
@@ -122,7 +152,7 @@ const program = Effect.gen(function* () {
   );
   const bars = frozen?.classes ?? chosen;
   return {
-    corpus: corpusName,
+    corpus: outputs.private ? corpus.name : corpusName,
     variant: variantName,
     judge: result.calls[0]?.model ?? judgeName,
     events: world.inputs.length,
@@ -175,18 +205,18 @@ const out = await Effect.runPromise(
   program.pipe(Effect.provide(Layer.mergeAll(policy, judge, embedder)))
 );
 const hidden = new Set(["points", "keyPoints", "calibrated"]);
-const resultPath = `bench/linking/results/accuracy-${corpusName}-${variantName}-${judgeName === "jev" ? out.judge : judgeName}.json`;
+const resultPath = `${outputs.dir}/accuracy-${out.corpus}-${variantName}-${judgeName === "jev" ? out.judge : judgeName}.json`;
 const resultText = `${JSON.stringify(out, (key, value) => (hidden.has(key) ? undefined : value), 1)}\n`;
-writeFileSync(resultPath, resultText);
+write(resultPath, resultText);
 if (frozen) {
-  appendFileSync(
-    "bench/linking/results/gated-runs.jsonl",
+  append(
+    outputs.gatedLog,
     `${JSON.stringify({
       at: new Date().toISOString(),
       head: execFileSync("git", ["rev-parse", "HEAD"], {
         encoding: "utf8",
       }).trim(),
-      corpus: corpusName,
+      corpus: out.corpus,
       split: "test",
       variant: variantName,
       judge: out.judge,
@@ -199,16 +229,18 @@ if (frozen) {
     })}\n`
   );
 }
-if (freezePath) {
-  writeFileSync(
-    freezePath,
+if (outputs.freeze !== undefined) {
+  write(
+    outputs.freeze,
     `${JSON.stringify({ variant: variantName, judge: out.judge, classes: out.bars }, null, 1)}\n`
   );
 }
-writeFileSync(
-  "bench/linking/results/jev-spend.json",
-  `${JSON.stringify({ capUsd: TOTAL_CAP_USD, ...cacheSpend(cacheDir) }, null, 1)}\n`
-);
+if (outputs.spend !== undefined) {
+  writeFileSync(
+    outputs.spend,
+    `${JSON.stringify({ capUsd: TOTAL_CAP_USD, ...cacheSpend(JEV_CACHE) }, null, 1)}\n`
+  );
+}
 const shown = (
   gate: { n: number; correct: number; lower: number; passes: boolean } | null
 ) =>
@@ -235,6 +267,6 @@ console.log(
   JSON.stringify({
     cost: out.test.cost,
     latency: out.latency,
-    jevSpentTotal: cacheSpend(cacheDir),
+    jevSpentTotal: totalSpend(),
   })
 );

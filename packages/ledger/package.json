@@ -40,6 +40,7 @@
     "arena:rescore": "bun bench/linking/arena/rescore.ts",
     "confirm:cut": "bun bench/linking/confirm/cut.ts",
     "corpus:avazal": "bun bench/linking/corpora/avazal/build-snapshot.ts",
+    "corpus:autumn": "bun bench/linking/corpora/autumn/export.ts",
     "bench:linking:chain": "bun bench/linking/chain-impact.ts"
   },
   "dependencies": {
@@ -49,7 +50,12 @@
     "@effect/sql": "0.52.1"
   },
   "devDependencies": {
+    "@avazal/chat": "workspace:*",
+    "@avazal/crypto": "workspace:*",
+    "@avazal/db": "workspace:*",
+    "@avazal/schema": "workspace:*",
     "@huggingface/transformers": "3",
+    "drizzle-orm": "catalog:",
     "@types/bun": "catalog:",
     "typescript": "catalog:"
   }
