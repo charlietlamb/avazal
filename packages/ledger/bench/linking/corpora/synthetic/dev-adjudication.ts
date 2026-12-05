@@ -1,6 +1,12 @@
 import type { CorpusRel } from "../../corpus";
 
-type Verdict = "acceptable" | "demote" | "promote" | "required" | "unreachable";
+type Verdict =
+  | "acceptable"
+  | "demote"
+  | "promote"
+  | "reattribute"
+  | "relabel"
+  | "required";
 
 export interface Adjudication {
   readonly from: string;
@@ -17,8 +23,10 @@ const REGRESSION = [
   ["5103", "captions", "CAPTIONS"],
 ] as const;
 
+const repo = (group: string, area: string) =>
+  `github:regression-${group}/${area}`;
 const pull = (group: string, area: string, n: number) =>
-  `github:regression-${group}/${area}/pull/${group}${n}`;
+  `${repo(group, area)}/pull/${group}${n}`;
 const ticket = (key: string, group: string) => `linear:${key}-${group}1`;
 
 const regression = REGRESSION.flatMap(([group, area, key]): Adjudication[] => [
@@ -28,7 +36,15 @@ const regression = REGRESSION.flatMap(([group, area, key]): Adjudication[] => [
     from: pull(group, area, 3),
     to: ticket(key, group),
     reason:
-      "The focal is the PR's opening, an hour before its twin opens and seven before it closes: a word-for-word attempt at the ticket, with the same title as the primary, so it gets the primary's gold, in the primary's work item. The PR itself stays in its own decoy item, so picking it from any later event is still an error. Raised by the linker errors #1297 reported and decided from the as-of text alone.",
+      "The focal is the PR's opening, an hour before its twin opens and seven before it closes: a word-for-word attempt at the ticket, with the same title as the primary, so it gets the primary's gold, in the primary's work item. The PR itself stays in its own decoy item, so picking it from any event after its closure is still an error. Raised by the linker errors #1297 reported and decided from the as-of text alone.",
+  },
+  {
+    verdict: "acceptable",
+    rel: "refs",
+    from: pull(group, area, 4),
+    to: pull(group, area, 3),
+    reason:
+      "At the primary PR's opening its twin has been open for an hour under the same title and is not closed for another six, so the as-of view holds two indistinguishable attempts at the ticket. Naming the twin there is not required, because the PR does not cite it, and not wrong: neutral as an exact refs, the relation that claims no more than that the two are related, and as a work pick, which claims only shared work. Raised by the #1298 audit and decided from the as-of text alone.",
   },
   {
     verdict: "demote",
@@ -45,22 +61,34 @@ const regression = REGRESSION.flatMap(([group, area, key]): Adjudication[] => [
     reason:
       "The PR body says 'Follow-up to <primary URL>'; the fixture has this refs edge but paired-suite drops it.",
   },
+  {
+    verdict: "relabel",
+    rel: "ships",
+    from: `${repo(group, area)}/deployments/${group}`,
+    to: pull(group, area, 4),
+    reason:
+      "The deployment's data.sha is the primary PR's mergeCommitSha, which the production resolver and benchmark v2 label ships; the fixture says touches. Raised by a question from the linker loop (#1297) and decided from the SHA join alone.",
+  },
 ]);
 
 const relay = "slack:T7108/C7108-team-west/1773014520.000000";
+const REATTRIBUTED =
+  "The PR opens a minute after the message, so it is not in the message's as-of view. The as-of rule gives the link to the later endpoint: the PR owns it, pointing back at the message with refs, the resolver's relation for a non-message source.";
 
 const scenarios: Adjudication[] = [
   {
-    verdict: "unreachable",
+    verdict: "reattribute",
+    rel: "refs",
     from: "slack:T7102/C7102-field/1772496060.000000",
     to: "github:scenario-7102/field-map/pull/48",
-    reason: "The gold PR is not visible in the as-of view.",
+    reason: REATTRIBUTED,
   },
   {
-    verdict: "unreachable",
+    verdict: "reattribute",
+    rel: "refs",
     from: relay,
     to: "github:scenario-7108/invites/pull/95",
-    reason: "The gold PR is not visible in the as-of view.",
+    reason: REATTRIBUTED,
   },
   {
     verdict: "promote",
@@ -68,7 +96,7 @@ const scenarios: Adjudication[] = [
     from: relay,
     to: "linear:SIGN-28",
     reason:
-      "The message restates the visible ticket ('keep accepting the previous signature until pending links expire'); it replaces the unreachable PR as the focal's gold.",
+      "The message restates the visible ticket ('keep accepting the previous signature until pending links expire'); it is the focal's gold now that the PR owns the link between them.",
   },
   {
     verdict: "acceptable",
@@ -117,28 +145,46 @@ export const adjudications: readonly Adjudication[] = [
 ];
 
 const key = (...parts: string[]) => parts.join("\n");
+const only = (...verdicts: Verdict[]) =>
+  adjudications.filter(({ verdict }) => verdicts.includes(verdict));
 const keys = (verdict: Verdict, withRel = false) =>
   new Set(
-    adjudications
-      .filter((entry) => entry.verdict === verdict)
-      .map(({ from, to, rel }) =>
-        withRel ? key(from, to, rel ?? "") : key(from, to)
-      )
+    only(verdict).map(({ from, to, rel }) =>
+      withRel ? key(from, to, rel ?? "") : key(from, to)
+    )
   );
-const unreachable = keys("unreachable");
 const demoted = keys("demote");
 const required = keys("required");
 const acceptable = keys("acceptable", true);
+const alternates = keys("acceptable");
+const regolded = new Map(
+  only("reattribute", "relabel").map((entry) => [
+    key(entry.from, entry.to),
+    entry,
+  ])
+);
 
 export const devGold = {
-  keeps: (from: string, to: string) =>
-    !(unreachable.has(key(from, to)) || demoted.has(key(from, to))),
+  keeps: (from: string, to: string) => !demoted.has(key(from, to)),
+  regold: <Link extends { fromSubject: string; rel: CorpusRel; to: string }>(
+    link: Link
+  ): Link => {
+    const entry = regolded.get(key(link.fromSubject, link.to));
+    if (!entry?.rel) {
+      return link;
+    }
+    return entry.verdict === "reattribute"
+      ? { ...link, fromSubject: link.to, to: link.fromSubject, rel: entry.rel }
+      : { ...link, rel: entry.rel };
+  },
   requires: (from: string, to: string) => required.has(key(from, to)),
-  promoted: adjudications.filter(({ verdict }) => verdict === "promote"),
+  promoted: only("promote"),
   workOnly: (from: string) =>
-    adjudications
-      .filter((entry) => entry.verdict === "demote" && entry.from === from)
+    only("demote")
+      .filter((entry) => entry.from === from)
       .map(({ to }) => to),
-  neutral: (from: string, to: string, rel: string) =>
-    acceptable.has(key(from, to, rel)),
+  neutral: (from: string, to: string, rel?: string) =>
+    rel === undefined
+      ? alternates.has(key(from, to))
+      : acceptable.has(key(from, to, rel)),
 };

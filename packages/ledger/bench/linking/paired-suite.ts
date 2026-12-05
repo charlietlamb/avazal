@@ -21,6 +21,14 @@ export const soleWorkItem = (
   return owner;
 };
 
+export const devEventKey = (events: Corpus["events"], subject: string) => {
+  const event = events.find(({ input }) => input.subject === subject);
+  if (!event) {
+    throw new Error(`Promoted gold source ${subject} is not a dev event`);
+  }
+  return event.input.idempotencyKey;
+};
+
 export const pairedSuite = (split: Exclude<ScenarioSplit, "holdout">) =>
   pairedWorld(split, makeScenarioCorpus(split));
 
@@ -42,24 +50,16 @@ export const pairedWorld = (split: ScenarioSplit, scenarios: Corpus) => {
   );
   const dev = split === "dev";
   const promoted = dev
-    ? devGold.promoted.map(({ from, to, rel, reason }) => {
-        const event = [...regression.events, ...scenarios.events].find(
-          ({ input }) => input.subject === from
-        );
-        if (!event) {
-          throw new Error(`Promoted gold source ${from} is not a dev event`);
-        }
-        return {
-          from: event.input.idempotencyKey,
-          to,
-          rel,
-          evidence: reason,
-          workItem: soleWorkItem(
-            [...regression.workItems, ...scenarios.workItems],
-            to
-          ).id,
-        };
-      })
+    ? devGold.promoted.map(({ from, to, rel, reason }) => ({
+        from: devEventKey([...regression.events, ...scenarios.events], from),
+        to,
+        rel,
+        evidence: reason,
+        workItem: soleWorkItem(
+          [...regression.workItems, ...scenarios.workItems],
+          to
+        ).id,
+      }))
     : [];
   const world = worldOf({
     ...scenarios,
@@ -95,6 +95,7 @@ export const pairedWorld = (split: ScenarioSplit, scenarios: Corpus) => {
           !(dev && devGold.requires(fromSubject, to))
         )
     )
+    .map((link) => (dev ? devGold.regold(link) : link))
     .map((link) => ({ ...link, source: link.fromSubject }));
   const edges = new Set(
     links.map(({ source, rel, to }) => edgeKey(source, rel, to))

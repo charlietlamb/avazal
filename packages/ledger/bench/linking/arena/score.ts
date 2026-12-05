@@ -69,17 +69,18 @@ export const scoreRow = (
     [...itemsOf(target)][0] ??
     target;
   const accepted = (pick: LinkDecision) =>
-    neutral?.(focal.subject, pick.target, pick.relation) === true;
+    neutral?.(
+      focal.subject,
+      pick.target,
+      pick.level === "exact" ? pick.relation : undefined
+    ) === true;
   const judge = (
     picks: readonly LinkDecision[],
     keyOf: (pick: LinkDecision) => string,
-    golden: ReadonlySet<string>,
-    forgive = true
+    golden: ReadonlySet<string>
   ): LevelJudged => {
     const keys = byKey(
-      picks.filter(
-        (pick) => golden.has(keyOf(pick)) || !(forgive && accepted(pick))
-      ),
+      picks.filter((pick) => golden.has(keyOf(pick)) || !accepted(pick)),
       keyOf
     );
     return {
@@ -91,7 +92,7 @@ export const scoreRow = (
   const exact = live(decisions, "exact");
   return {
     exact: judge(exact, edgeOf, goldEdges),
-    work: judge(live(decisions, "work"), itemOf, goldItems, false),
+    work: judge(live(decisions, "work"), itemOf, goldItems),
     workFromExact: judge(exact, itemOf, goldItems),
   };
 };

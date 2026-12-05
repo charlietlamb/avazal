@@ -19,7 +19,7 @@ export interface Truth {
   readonly items: ReadonlyMap<string, CorpusItem>;
   readonly itemsOf: (subject: string) => ReadonlySet<string>;
   readonly links: readonly LabelledLink[];
-  readonly neutral?: (from: string, to: string, rel: string) => boolean;
+  readonly neutral?: (from: string, to: string, rel?: string) => boolean;
   readonly sameItem: (a: string, b: string) => boolean;
   readonly sameShared: (a: string, b: string) => boolean;
   readonly shared: ReadonlyMap<string, HardShared>;
