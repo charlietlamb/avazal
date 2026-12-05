@@ -27,7 +27,7 @@ export const withStore = <A, E, R>(store: Layer.Layer<A, E, R>) =>
       Layer.setConfigProvider(
         ConfigProvider.fromMap(
           new Map([["LEDGER_CURSOR_KEY", "test-cursor-key"]])
-        )
+        ).pipe(ConfigProvider.orElse(() => ConfigProvider.fromEnv()))
       )
     )
   );

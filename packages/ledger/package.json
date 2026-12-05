@@ -33,6 +33,7 @@
     "./links/store/link-store": "./src/links/store/link-store.ts",
     "./links/store/link-store-live": "./src/links/store/link-store-live.ts",
     "./schema/api-errors": "./src/schema/api-errors.ts",
+    "./schema/entity-ref": "./src/schema/entity-ref.ts",
     "./schema/envelope": "./src/schema/envelope.ts",
     "./schema/errors": "./src/schema/errors.ts",
     "./schema/events-get": "./src/schema/events-get.ts",

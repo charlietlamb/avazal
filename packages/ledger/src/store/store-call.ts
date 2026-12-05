@@ -1,7 +1,7 @@
 import type { SQL } from "drizzle-orm";
 import { Effect, Option, Predicate, Schedule, Schema } from "effect";
 import { StoreUnavailable } from "../schema/errors";
-import type { LedgerDb } from "./ledger-db";
+import type { LedgerReader } from "./ledger-db";
 
 const STATEMENT_TIMEOUT = "57014";
 const CONFLICTS = new Set(["40001", "40P01"]);
@@ -64,13 +64,13 @@ export const rowsOf = <A, I>(row: Schema.Schema<A, I>) =>
   Schema.decodeUnknownSync(Schema.Array(row));
 
 export const select = <A, I>(
-  db: LedgerDb,
+  db: LedgerReader,
   row: Schema.Schema<A, I>,
   query: SQL
 ) => storeCall(async () => rowsOf(row)((await db.execute(query)).rows));
 
 export const selectOne = <A, I>(
-  db: LedgerDb,
+  db: LedgerReader,
   row: Schema.Schema<A, I>,
   query: SQL
 ) => Effect.map(select(db, row, query), (rows) => Option.fromNullable(rows[0]));

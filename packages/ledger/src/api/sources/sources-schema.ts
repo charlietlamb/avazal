@@ -5,7 +5,7 @@ import { SourceId } from "../../schema/ids";
 import { Cursor, PageLimit } from "../../schema/page";
 import { Text } from "../../schema/text";
 import { Mapping } from "../../sources/generic/mapping";
-import { ApiKind, WireKind } from "./wire-kinds";
+import { ApiKind, SourceStatus, WireKind } from "./wire-kinds";
 
 const SecretText = Text(200).pipe(
   Schema.filter(
@@ -49,7 +49,7 @@ export const SourceView = Schema.Struct({
   id: SourceId,
   kind: ApiKind,
   name: Text(200),
-  status: Schema.Literal("live", "disconnected", "waiting"),
+  status: SourceStatus,
   owner: PersonRef,
   visibility: Schema.Literal("workspace"),
   createdAt: Schema.DateTimeUtc,

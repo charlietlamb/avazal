@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
-import type { LedgerDb, LedgerTx } from "./ledger-db";
+import type { LedgerDb, LedgerReader, LedgerTx } from "./ledger-db";
 import { rowsOf, selectOne } from "./store-call";
 
 export const TAIL_CHANNEL = "ledger_tail";
@@ -25,7 +25,7 @@ const raiseWatermark = (tx: LedgerTx, orgId: string, seq: number) =>
 const notifyTail = (tx: LedgerTx, orgId: string) =>
   tx.execute(sql`select pg_notify(${TAIL_CHANNEL}, ${orgId})`);
 
-export const readWatermark = (db: LedgerDb, orgId: string) =>
+export const readWatermark = (db: LedgerReader, orgId: string) =>
   selectOne(
     db,
     SeqRow,

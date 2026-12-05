@@ -4,6 +4,21 @@ import { SourceKind } from "../../sources/source-kind";
 type WireOf<Kind extends string> = Kind extends "generic" ? "webhook" : Kind;
 type KindOf<Wire extends string> = Wire extends "webhook" ? "generic" : Wire;
 
+export const SourceStatus = Schema.Literal("live", "disconnected", "waiting");
+
+export const sourceStatus = ({
+  enabled,
+  received,
+}: {
+  readonly enabled: boolean;
+  readonly received: boolean;
+}): typeof SourceStatus.Type => {
+  if (!enabled) {
+    return "disconnected";
+  }
+  return received ? "live" : "waiting";
+};
+
 const KIND_NAMES: Readonly<Record<string, string>> = {
   webhook: "Webhook",
   github: "GitHub",

@@ -10,17 +10,11 @@ import { SourceKind } from "../../sources/source-kind";
 import { Directory } from "../directory";
 import { PublicOrigin } from "./public-origin";
 import { fieldsOf } from "./webhook-fields";
+import { sourceStatus } from "./wire-kinds";
 
 const SECRET_HINT_LENGTH = 4;
 
 const decodeKind = Schema.decodeUnknownSync(SourceKind);
-
-const statusOf = (source: SourceRecord) => {
-  if (!source.enabled) {
-    return "disconnected" as const;
-  }
-  return source.received ? ("live" as const) : ("waiting" as const);
-};
 
 const ownerOf = (members: ReadonlyMap<string, Member>, createdBy: string) => {
   const member = members.get(personOf(createdBy));
@@ -53,7 +47,7 @@ const viewOf =
     id: SourceId.make(source.id),
     kind: decodeKind(source.kind),
     name: source.name,
-    status: statusOf(source),
+    status: sourceStatus(source),
     owner: ownerOf(members, source.createdBy),
     visibility: "workspace" as const,
     createdAt: DateTime.unsafeMake(source.createdMicros / 1000),
@@ -82,7 +76,7 @@ export const makeSourceViews = Effect.gen(function* () {
       const lastEvents = yield* store.lastEvents(
         orgId,
         sources
-          .filter((source) => statusOf(source) === "live")
+          .filter((source) => sourceStatus(source) === "live")
           .map(({ id }) => id)
       );
       const members = new Map(items.map((member) => [member.personId, member]));
