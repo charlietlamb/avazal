@@ -109,6 +109,7 @@
   "devDependencies": {
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
+    "@types/node": "catalog:",
     "drizzle-kit": "catalog:",
     "pg": "catalog:",
     "typescript": "catalog:"
