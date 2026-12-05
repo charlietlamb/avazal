@@ -10,6 +10,7 @@ source "$LEDGER/../deploy-server.sh"
 MIGRATIONS_DIR="${LEDGER_MIGRATIONS:-$ROOT/packages/ledger/drizzle-ledger}"
 JOURNAL="$MIGRATIONS_DIR/meta/_journal.json"
 BREAKING_ACCEPTED="$MIGRATIONS_DIR/breaking.json"
+LEDGER_MIGRATOR="${MIGRATOR/process.env.MIGRATIONS_FOLDER/process.env.MIGRATIONS_FOLDER, migrationsSchema: \"drizzle\", migrationsTable: \"__ledger_migrations\"}"
 
 service_config() {
   aws_ apprunner describe-service --service-arn "$1" --query Service --output json \
@@ -37,15 +38,15 @@ migrate_ledger() {
   [ -z "${GITHUB_ACTIONS:-}" ] || echo "::add-mask::$url"
   applied="$(applied_ledger_migrations "$url")" || return 1
   [[ "$applied" =~ ^[0-9]+$ ]] || { log "unexpected ledger migration count: $applied"; return 1; }
-  refused="$(unaccepted_migrations "$applied" breaking mixed contract)" || return 1
+  refused="$(non_additive_migrations "$applied")" || return 1
   if [ -n "$refused" ]; then
     log "refusing non-additive ledger migrations; the previous revision must keep working on this schema if the deploy rolls back:"
     echo "$refused" >&2
-    log "ship them expand-first (docs/runbooks/deploy-server.md) or list each tag in packages/ledger/drizzle-ledger/breaking.json with the reason"
+    log "ship only CREATE and ALTER TABLE ... ADD statements, or list each tag in packages/ledger/drizzle-ledger/breaking.json with the reason"
     return 1
   fi
   (cd "$ROOT" && bun install --frozen-lockfile --ignore-scripts >/dev/null)
-  DATABASE_URL="$url" bun run --cwd "$ROOT/packages/ledger" db:migrate
+  (cd "$ROOT/packages/db" && DATABASE_URL="$url" MIGRATIONS_FOLDER="$MIGRATIONS_DIR" bun -e "$LEDGER_MIGRATOR")
 }
 
 update_ledger() {
@@ -72,7 +73,9 @@ main() {
   tag="$(revision)"
   image="${registry}/${APP}:${tag}"
   arn="$(service_arn)"
-  [ -n "$arn" ] && [ "$arn" != None ] || fail "App Runner service $APP not found; run infra/ledger/bootstrap.sh first"
+  if [ -z "$arn" ] || [ "$arn" = None ]; then
+    fail "App Runner service $APP not found; run infra/ledger/bootstrap.sh first"
+  fi
   snapshot="$(service_config "$arn")"
   previous="$(jq -r .source.ImageRepository.ImageIdentifier <<<"$snapshot")"
   API_URL="https://$(jq -r .url <<<"$snapshot")"
@@ -94,7 +97,9 @@ main() {
   fi
 
   operation="$(update_ledger "$arn" "$image" "$origin")"
-  [ -n "$operation" ] && [ "$operation" != None ] || fail "App Runner started no update for $tag"
+  if [ -z "$operation" ] || [ "$operation" = None ]; then
+    fail "App Runner started no update for $tag"
+  fi
   log "update operation $operation"
   if wait_for_operation "$arn" "$operation" && healthy_at "$tag"; then
     log "deployed $tag"
@@ -102,7 +107,7 @@ main() {
     return 0
   fi
 
-  if [ "$ROLLBACK_ON_FAILURE" = 1 ] && [ "$previous" != "$image" ]; then
+  if [ "$ROLLBACK_ON_FAILURE" = 1 ]; then
     log "restoring the previous configuration ($previous)"
     operation="$(restore_service "$arn" "$snapshot")"
     if wait_for_operation "$arn" "$operation" && healthy_at "${previous##*:}"; then

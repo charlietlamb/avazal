@@ -1,1 +1,3 @@
-{}
+{
+  "0006_link_pairs": "Drops and re-adds edges_range_check with a wider condition; applied before ledger deploys checked migrations."
+}

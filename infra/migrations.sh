@@ -15,7 +15,7 @@ classify_migration() {
   [ -f "$previous" ] || previous=/dev/null
   jq -Rrs --arg tag "$tag" --slurpfile before "$previous" '
     def dropped_required($table; $column):
-      ($before[0].tables[$table].columns[$column] // {}) as $c
+      ($before[0].tables["public." + $table].columns[$column] // {}) as $c
       | ($c.notNull // false) and ($c | has("default") | not) and ($c.generated == null);
     def kind:
       ascii_upcase as $s
@@ -25,9 +25,9 @@ classify_migration() {
           and ($s | test("\\bDEFAULT\\b|\\bGENERATED\\b") | not)
         then "breaking"
         elif $s | test("\\bDROP COLUMN\\b") then
-          (capture("(?i)ALTER TABLE (\"(?<schema>[^\"]+)\"\\.)?\"(?<table>[^\"]+)\" DROP COLUMN (IF EXISTS )?\"(?<column>[^\"]+)\"")
+          (capture("(?i)ALTER TABLE \"(?<table>[^\"]+)\" DROP COLUMN (IF EXISTS )?\"(?<column>[^\"]+)\"")
             // {table: "", column: ""}) as $d
-          | if dropped_required(($d.schema // "public") + "." + $d.table; $d.column) then "breaking" else "contract" end
+          | if dropped_required($d.table; $d.column) then "breaking" else "contract" end
         elif $s | test("\\bDROP (TABLE|TYPE|VIEW|MATERIALIZED VIEW|FUNCTION|SEQUENCE|SCHEMA)\\b") then "contract"
         elif $s | test("^(ALTER TABLE \\S+ )?DROP (CONSTRAINT|INDEX)\\b|\\bDROP NOT NULL\\b|ADD CONSTRAINT \\S+ CHECK\\b|\\b(DIS|EN)ABLE ROW LEVEL SECURITY\\b|^(UPDATE|DELETE|INSERT|TRUNCATE)\\b")
         then "relax"
@@ -47,23 +47,11 @@ classify_migration() {
     | @tsv' "$MIGRATIONS_DIR/$tag.sql"
 }
 
-classify_from() {
-  jq -r '.entries[].tag' "$JOURNAL" | tail -n +"$(($1 + 1))" | while read -r tag; do
-    classify_migration "$tag" || exit 1
-  done
-}
-
-unaccepted_migrations() {
-  local from="$1"
-  shift
-  classify_from "$from" | jq -Rr --slurpfile accepted "$BREAKING_ACCEPTED" --args '
-    split("\t") | select(.[1] | IN($ARGS.positional[])) | select($accepted[0][.[0]] == null)
-    | "\(.[0]) is \(.[1])\(if .[2] != "" then ": \(.[2])" else "" end)"' "$@"
-}
-
 plan_migrations() {
   local applied="$1"
-  classify_from "$applied" | jq -Rrs --argjson applied "$applied" --slurpfile accepted "$BREAKING_ACCEPTED" '
+  jq -r '.entries[].tag' "$JOURNAL" | tail -n +"$((applied + 1))" | while read -r tag; do
+    classify_migration "$tag" || exit 1
+  done | jq -Rrs --argjson applied "$applied" --slurpfile accepted "$BREAKING_ACCEPTED" '
     [split("\n")[] | select(length > 0) | split("\t") | {tag: .[0], class: .[1], reason: .[2]}] as $pending
     | ([$pending | to_entries[] | select(.value.class == "expand") | .key] | max // -1) as $last_expand
     | ([$pending | to_entries[] | select(.value.class == "contract") | .key] | min // ($pending | length)) as $first_contract
@@ -98,9 +86,40 @@ before_update_count() {
   echo "$before"
 }
 
+first_non_additive() {
+  jq -Rrs --arg tag "$1" '
+    def unparenthesised: if test("\\([^()]*\\)") then gsub("\\([^()]*\\)"; "") | unparenthesised else . end;
+    def additive_action:
+      test("^ADD CONSTRAINT\\b")
+      or (test("^ADD\\b") and (test("\\bNOT NULL\\b") and (test("\\bDEFAULT\\b|\\bGENERATED\\b") | not) | not));
+    def additive:
+      ascii_upcase as $s
+      | if $s | test("^CREATE (UNIQUE )?INDEX\\b|^CREATE (TABLE|TYPE|SCHEMA|SEQUENCE|EXTENSION|FUNCTION)\\b|^CREATE (CONSTRAINT )?TRIGGER\\b|^ALTER TYPE \\S+ ADD VALUE\\b")
+        then true
+        elif $s | test("^ALTER TABLE (IF EXISTS )?(ONLY )?\\S+ ADD\\b") then
+          $s | unparenthesised | sub("^ALTER TABLE (IF EXISTS )?(ONLY )?\\S+ "; "") | split(",")
+          | map(ltrimstr(" ") | additive_action) | all
+        else false end;
+    [split("--> statement-breakpoint")[]
+      | gsub("(?s)/\\*.*?\\*/"; "") | gsub("--[^\n]*"; "")
+      | gsub("(?s)(?<q>\\$[A-Za-z_0-9]*\\$).*?\\k<q>"; "$$")
+      | split(";")[]
+      | gsub("\\s+"; " ") | ltrimstr(" ") | rtrimstr(" ")
+      | select(length > 0 and (additive | not))][0] // empty
+    | [$tag, .[:140]] | @tsv' "$MIGRATIONS_DIR/$1.sql"
+}
+
+non_additive_migrations() {
+  jq -r '.entries[].tag' "$JOURNAL" | tail -n +"$(($1 + 1))" | while read -r tag; do
+    jq -e --arg tag "$tag" 'has($tag)' "$BREAKING_ACCEPTED" >/dev/null || first_non_additive "$tag" || exit 1
+  done
+}
+
 check_migrations() {
   local unaccepted
-  unaccepted="$(unaccepted_migrations 0 breaking mixed)"
+  unaccepted="$(jq -r '.entries[].tag' "$JOURNAL" | while read -r tag; do classify_migration "$tag" || exit 1; done \
+    | jq -Rr --slurpfile accepted "$BREAKING_ACCEPTED" 'split("\t") | select(.[1] | IN("breaking", "mixed"))
+      | select($accepted[0][.[0]] == null) | "\(.[0]) is \(.[1]): \(.[2])"')"
   if [ -n "$unaccepted" ]; then
     echo "$unaccepted" >&2
     echo "The running revision cannot serve the schema these produce. Split them expand/contract (docs/runbooks/deploy-server.md), or list each tag in packages/db/drizzle/breaking.json with the reason a short error window is acceptable." >&2

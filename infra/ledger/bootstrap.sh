@@ -215,7 +215,9 @@ main() {
     ]}]
   }')"
   data_key="$(kms_key_arn "$DATA_KEY_ALIAS")"
-  [ -n "$data_key" ] && [ "$data_key" != None ] || fail "kms key $DATA_KEY_ALIAS not found; run infra/server.sh first"
+  if [ -z "$data_key" ] || [ "$data_key" = None ]; then
+    fail "kms key $DATA_KEY_ALIAS not found; run infra/server.sh first"
+  fi
   ensure_inline_policy "$INSTANCE_ROLE" data-keys "$(data_keys_policy "$data_key")"
   ensure_grant "$data_key" "$instance_arn"
 
