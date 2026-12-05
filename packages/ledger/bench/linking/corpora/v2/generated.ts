@@ -7,6 +7,7 @@ import {
 import { org, prSubject, slackMessage, slackTs } from "../avazal/events";
 import { slug } from "../synthetic/providers";
 import { idBearing, trailId } from "./github";
+import { heldDir } from "./held";
 import type { GoldEdge, Label } from "./label";
 import type { V2Split } from "./spec";
 
@@ -75,10 +76,9 @@ const SEQUENCE_STRIDE = 1000;
 const placeholder = /\{(T\d+)\}/gu;
 
 export const batchesDir = (split: V2Split) =>
-  new URL(
-    split === "dev" ? "generated/dev/" : `held/${split}/`,
-    import.meta.url
-  );
+  split === "dev"
+    ? new URL("generated/dev/", import.meta.url)
+    : heldDir(split);
 
 const decodeBatch = Schema.decodeUnknownSync(Schema.parseJson(Batch));
 
@@ -189,7 +189,7 @@ export const generatedSplit = (
         links: intent.verdict === "link" ? links : [],
         source: "generator",
         confidence: intent.verdict === "ask" ? 0.5 : 0.8,
-        status: unseen.length > 0 ? "disputed" : "gold",
+        status: unseen.length > 0 ? "invalid" : "gold",
         note:
           unseen.length > 0
             ? `target not visible as of the event: ${unseen.map(({ to }) => to).join(", ")}`
