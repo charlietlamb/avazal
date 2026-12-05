@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { Schema } from "effect";
+import { type Exit, Option, Schema } from "effect";
 import { OrganizationId, SourceId } from "../../../schema/ids";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
@@ -175,6 +175,22 @@ export interface WipeLease {
   readonly token: string;
   readonly until: Date;
 }
+
+export const whileUninstalled = <A, E>(
+  db: LedgerDb,
+  job: WipeJob,
+  hold: () => Promise<Exit.Exit<A, E>>
+) =>
+  storeCall(() =>
+    db.transaction(async (tx) => {
+      const { rows } = await tx.execute(sql`
+        select 1 from ledger.sources
+        where org_id = ${job.org_id} and id = ${job.source_id}
+          and not enabled and generation = ${job.generation + 1}
+        for update`);
+      return rows.length === 0 ? Option.none() : Option.some(await hold());
+    })
+  );
 
 export const claimWipeJobs = (db: LedgerDb, limit: number, lease: WipeLease) =>
   select(

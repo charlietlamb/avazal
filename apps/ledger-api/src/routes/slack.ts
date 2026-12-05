@@ -16,7 +16,7 @@ import {
   HttpServerResponse,
 } from "@effect/platform";
 import { Effect, Option, Schema } from "effect";
-import { LedgerGrants } from "../auth/ledger-grants";
+import { isAdminRole, LedgerGrants } from "../auth/ledger-grants";
 
 const BEARER = /^Bearer (\S+)$/i;
 const WRITE_SCOPE = "ledger:write";
@@ -59,6 +59,9 @@ const installRoute = Effect.gen(function* () {
   }
   if (!grant.value.scopes.includes(WRITE_SCOPE)) {
     return refusal(403, { error: "forbidden", hint: `Needs ${WRITE_SCOPE}` });
+  }
+  if (!isAdminRole(grant.value.role)) {
+    return refusal(403, { error: "forbidden", hint: "Needs an org admin" });
   }
   const url = yield* oauth.start(
     grant.value.organizationId,

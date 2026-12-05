@@ -4,11 +4,7 @@ import type { SourceQuotaReached } from "../../../intake/intake-errors";
 import { IntakeStore } from "../../../intake/store/intake-store";
 import type { StoreUnavailable } from "../../../schema/errors";
 import type { SourceId } from "../../../schema/ids";
-import {
-  SlackApi,
-  SlackApiError,
-  type SlackFailure,
-} from "../api/slack-api";
+import { SlackApi, SlackApiError, type SlackFailure } from "../api/slack-api";
 import { oauthAccess } from "../api/slack-methods";
 import { BOT_SCOPES } from "../app-manifest";
 import { SlackApp } from "../slack-app";

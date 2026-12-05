@@ -1,4 +1,12 @@
-import { Clock, Context, Duration, Effect, Layer, Random } from "effect";
+import {
+  Clock,
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Random,
+} from "effect";
 import { LedgerDatabase } from "../../../db/ledger-database";
 import { IntakeLimits } from "../../../intake/intake-limits";
 import type { StoreUnavailable } from "../../../schema/errors";
@@ -16,6 +24,7 @@ import {
   scopesOf,
   shredChannel,
   type WipeJob,
+  whileUninstalled,
 } from "./purge-repository";
 
 type Rows<A> = Effect.Effect<readonly A[], StoreUnavailable>;
@@ -52,6 +61,10 @@ export class SlackPurgeStore extends Context.Tag(
       limit: number
     ) => Effect.Effect<WipeClaim, StoreUnavailable>;
     readonly finish: (job: WipeJob, token: string) => Done;
+    readonly whileUninstalled: <A>(
+      job: WipeJob,
+      body: Effect.Effect<A, StoreUnavailable>
+    ) => Effect.Effect<Option.Option<A>, StoreUnavailable>;
     readonly coveredEvents: (
       orgId: string,
       sourceId: string,
@@ -132,6 +145,17 @@ export const SlackPurgeStoreLive = Layer.effect(
         Effect.flatMap(now, (at) => finishWipe(db, job, token, at)).pipe(
           Effect.asVoid,
           Effect.withSpan("SlackPurgeStore.finish")
+        ),
+
+      whileUninstalled: (job, body) =>
+        whileUninstalled(db, job, () => Effect.runPromiseExit(body)).pipe(
+          Effect.flatMap(
+            Option.match({
+              onNone: () => Effect.succeedNone,
+              onSome: Effect.asSome,
+            })
+          ),
+          Effect.withSpan("SlackPurgeStore.whileUninstalled")
         ),
 
       coveredEvents: (orgId, sourceId, key) =>

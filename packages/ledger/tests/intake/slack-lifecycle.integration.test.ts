@@ -360,6 +360,49 @@ it.live(slackLayer)("slack channel lifecycle", (test) => {
   );
 
   test.effect(
+    "A wipe queued before a reinstall leaves the reinstall's token and data alone",
+    () =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(Date.now());
+        const installs = yield* SlackInstalls;
+        const purge = yield* SlackPurgeStore;
+        const { org, workspace } = yield* setup("wipefence", "CWIPE");
+        yield* TestClock.adjust("1 minute");
+        const at = yield* nowMillis;
+        yield* post(workspace, at, message("CWIPE", slackTs(at, 1), "old"));
+        yield* deliver(
+          workspace,
+          { type: "app_uninstalled" },
+          { nowMillis: at }
+        );
+        yield* TestClock.adjust("31 days");
+        const due = yield* installs.dueShreds(Duration.days(30));
+        const selected = due.find(({ orgId }) => orgId === org);
+        expect(
+          yield* purge.eraseUninstalled(
+            org,
+            workspace.sourceId,
+            selected?.disabledAt ?? new Date(0)
+          )
+        ).toBe(true);
+
+        yield* installWorkspace(org, { teamId: workspace.teamId });
+        const later = yield* nowMillis;
+        yield* post(
+          workspace,
+          later,
+          message("CWIPE", slackTs(later, 2), "new")
+        );
+        yield* wipe;
+
+        expect((yield* installs.token(org, workspace.sourceId))._tag).toBe(
+          "Some"
+        );
+        expect(yield* readableCount(org)).toBe(2);
+      }).pipe(Effect.provide(TestContext.TestContext))
+  );
+
+  test.effect(
     "A delayed tokens_revoked or app_uninstalled from an earlier install does not disable a reinstall",
     () =>
       Effect.gen(function* () {

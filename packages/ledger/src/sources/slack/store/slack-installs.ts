@@ -10,6 +10,7 @@ import {
   Layer,
   Option,
   Redacted,
+  Runtime,
 } from "effect";
 import { LedgerDatabase } from "../../../db/ledger-database";
 import type { StoreUnavailable } from "../../../schema/errors";
@@ -40,14 +41,14 @@ const aadOf = (orgId: string, sourceId: string) =>
 const hashState = (state: string) =>
   createHash("sha256").update(state).digest("base64url");
 
-export interface InstallInput extends Omit<InstallFields, "botToken"> {
+export interface InstallInput extends InstallFields {
   readonly botToken: Redacted.Redacted;
 }
 
 export interface DueShred {
+  readonly disabledAt: Date;
   readonly orgId: string;
   readonly sourceId: string;
-  readonly disabledAt: Date;
 }
 
 export class SlackInstalls extends Context.Tag("@avazal/ledger/SlackInstalls")<
@@ -135,17 +136,9 @@ export const SlackInstallsLive = Layer.effect(
           orgId
         )(
           Effect.gen(function* () {
-            const botToken = yield* sealToken(
-              orgId,
-              sourceId,
-              Redacted.value(input.botToken)
-            );
-            yield* upsertInstall(
-              db,
-              orgId,
-              sourceId,
-              { ...input, botToken },
-              yield* now
+            const run = Runtime.runPromise(yield* Effect.runtime<Cipher>());
+            yield* upsertInstall(db, orgId, sourceId, input, yield* now, () =>
+              run(sealToken(orgId, sourceId, Redacted.value(input.botToken)))
             );
           })
         ),

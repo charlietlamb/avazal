@@ -92,7 +92,7 @@ const base = (
       url: permalink(channel, message.ts),
       text: message.text === "" ? undefined : message.text,
       data,
-      refs: parent === undefined ? [] : [{ to: parent, rel: "reply_to" }],
+      refs: parent === undefined ? [] : [{ to: parent, rel: "replies_to" }],
     },
   };
 };
