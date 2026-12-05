@@ -214,7 +214,13 @@ export const githubBrowserRoutes = (
             () => result === "connected"
           )
         ),
-        Effect.map(finish)
+        Effect.map((result) =>
+          result === "connected"
+            ? redirect(
+                site(`/sources/github/${installation_id}`, { github: result })
+              )
+            : finish(result)
+        )
       );
     });
 

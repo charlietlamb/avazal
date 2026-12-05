@@ -12,6 +12,7 @@ export function useGitHubRepoSave(installationId: string) {
     cache: {
       queryKey,
       apply: (current, choice) => ({
+        ...current,
         items: current.items.map((repo) =>
           repo.id === choice.repo
             ? { ...repo, selected: choice.selected }

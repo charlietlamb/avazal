@@ -1,3 +1,4 @@
+import { GithubScope } from "@avazal/ledger/schema/github-scope";
 import { Schema } from "effect";
 
 const GitHubUrl = Schema.String.pipe(
@@ -59,4 +60,5 @@ export type GitHubRepo = typeof GitHubRepo.Type;
 
 export const GitHubRepoPage = Schema.Struct({
   items: Schema.Array(GitHubRepo),
+  scope: GithubScope,
 });

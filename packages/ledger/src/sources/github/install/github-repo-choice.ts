@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
+import { type GithubScope, githubScopeOf } from "../../../schema/github-scope";
 import { SourceId } from "../../../schema/ids";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { select, selectOne, storeCall } from "../../../store/store-call";
@@ -25,6 +26,11 @@ const lockedBinding = async (
   return binding;
 };
 
+interface GithubRecording {
+  readonly repos: ReadonlySet<string>;
+  readonly scope: GithubScope;
+}
+
 export const recordingGithubRepos = (
   db: LedgerDb,
   orgId: string,
@@ -33,11 +39,11 @@ export const recordingGithubRepos = (
   Effect.gen(function* () {
     const binding = yield* selectOne(
       db,
-      Schema.Struct({ source_id: SourceId }),
-      sql`select source_id from ledger.github_installs where ${connected(orgId, installationId)}`
+      Schema.Struct({ source_id: SourceId, scope: Schema.Unknown }),
+      sql`select source_id, scope from ledger.github_installs where ${connected(orgId, installationId)}`
     );
     if (Option.isNone(binding)) {
-      return Option.none<ReadonlySet<string>>();
+      return Option.none<GithubRecording>();
     }
     const rows = yield* select(
       db,
@@ -45,7 +51,10 @@ export const recordingGithubRepos = (
       sql`select target from ledger.source_targets
         where org_id = ${orgId} and source_id = ${binding.value.source_id} and state = 'recording'`
     );
-    return Option.some(new Set(rows.map(({ target }) => target)));
+    return Option.some<GithubRecording>({
+      repos: new Set(rows.map(({ target }) => target)),
+      scope: githubScopeOf(binding.value.scope),
+    });
   });
 
 export const stopUngrantedGithubRepos = (
@@ -71,6 +80,22 @@ export const stopUngrantedGithubRepos = (
       }
       return true;
     })
+  );
+
+export const setGithubScope = (
+  db: LedgerDb,
+  orgId: string,
+  installationId: string,
+  scope: GithubScope
+) =>
+  Effect.map(
+    select(
+      db,
+      Schema.Struct({ installation_id: Schema.String }),
+      sql`update ledger.github_installs set scope = ${JSON.stringify(scope)}::jsonb
+        where ${connected(orgId, installationId)} returning installation_id`
+    ),
+    (rows) => rows.length > 0
   );
 
 export interface GithubRepoChoice {
