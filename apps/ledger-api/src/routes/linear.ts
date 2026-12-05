@@ -1,5 +1,9 @@
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
-import { doorRefusals, refusal } from "@avazal/ledger/intake/door-route";
+import {
+  badRequest,
+  doorRefusals,
+  refusal,
+} from "@avazal/ledger/intake/door-route";
 import {
   disconnectLinear,
   linearConnections,
@@ -59,8 +63,7 @@ export const makeLinearRoutes = Effect.gen(function* () {
         : refusal(404, { error: "not_found" });
     }).pipe(
       Effect.catchTags({
-        ParseError: () =>
-          Effect.succeed(refusal(400, { error: "bad_request" })),
+        ParseError: badRequest,
         RequestError: doorRefusals.RequestError,
         StoreUnavailable: doorRefusals.StoreUnavailable,
       })

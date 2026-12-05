@@ -1,4 +1,4 @@
-import { DateTime, Effect, Option, Redacted, Schema } from "effect";
+import { DateTime, Effect, Option, Redacted } from "effect";
 import { DOOR_PATH } from "../../intake/door-route";
 import { IntakeStore } from "../../intake/store/intake-store";
 import type { LastEvent } from "../../intake/store/last-events";
@@ -6,15 +6,13 @@ import type { SourceRecord } from "../../intake/store/source-record";
 import { type OrganizationId, SourceId } from "../../schema/ids";
 import { personOf } from "../../schema/person-of";
 import type { Member } from "../../schema/settings";
-import { SourceKind } from "../../sources/source-kind";
+import { decodeSourceKind } from "../../sources/source-kind";
 import { Directory } from "../directory";
 import { PublicOrigin } from "./public-origin";
 import { fieldsOf } from "./webhook-fields";
 import { sourceStatus } from "./wire-kinds";
 
 const SECRET_HINT_LENGTH = 4;
-
-const decodeKind = Schema.decodeUnknownSync(SourceKind);
 
 const ownerOf = (members: ReadonlyMap<string, Member>, createdBy: string) => {
   const member = members.get(personOf(createdBy));
@@ -45,7 +43,7 @@ const viewOf =
   ) =>
   (source: SourceRecord) => ({
     id: SourceId.make(source.id),
-    kind: decodeKind(source.kind),
+    kind: decodeSourceKind(source.kind),
     name: source.name,
     status: sourceStatus(source),
     owner: ownerOf(members, source.createdBy),

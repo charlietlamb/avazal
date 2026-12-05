@@ -20,13 +20,17 @@ export type Scheme = (
   nowMillis: number
 ) => SchemeResult;
 
-export const headersOf = <const Names extends readonly string[]>(
+export const withHeaders = <const Names extends readonly string[]>(
   headers: Headers.Headers,
-  names: Names
-) =>
-  Option.all(
-    names.map((name) => Option.fromNullable(headers[name]))
-  ) as Option.Option<{ readonly [K in keyof Names]: string }>;
+  names: Names,
+  verify: (values: { readonly [K in keyof Names]: string }) => SchemeResult
+): SchemeResult =>
+  Option.match(
+    Option.all(
+      names.map((name) => Option.fromNullable(headers[name]))
+    ) as Option.Option<{ readonly [K in keyof Names]: string }>,
+    { onNone: () => Either.left("unsigned"), onSome: verify }
+  );
 
 export const firstMatch = (
   secrets: readonly string[],
