@@ -1,0 +1,82 @@
+# Linking iterations (overnight loop, 2026-12-05)
+
+Owner: linker-loop thread. Approach code: `packages/ledger/bench/linking/approaches/trail/`. Evaluation tools (gold-aware, never imported by the approach): `approaches/trail-eval/`. Every experiment is one row in `approaches/trail-eval/iterations.jsonl`.
+
+Metric: per-event D1 from `arena/event-score.ts` (#1295 @ `407f517a`), per stratum with n and a two-sided 95% Wilson interval. Only dev splits are read. `LEDGER_OPEN_CONFIRM` stays unset.
+
+Reproduce one row:
+
+```sh
+cd packages/ledger
+bun bench/linking/arena/run.ts --approach trail --variant judged --tier L3 --split dev   # needs TYPESAFE_API_KEY
+bun bench/linking/approaches/trail-eval/report.ts L3 <printed run file>
+```
+
+## Current best
+
+Config `trail/judged` (E3). Dev, one repeat each.
+
+| Tier (dev) | n | D1 | 95% CI | Baseline D1 | Cost | p95 latency |
+|---|---|---|---|---|---|---|
+| L1 | 93 | **82.8** | 73.9–89.1 | 68.8 | $0.0016 | 37 ms |
+| L3 | 699 | **88.4** | 85.8–90.6 | 43.3 | $0.026 | 142 ms |
+| L2 | 747 | **69.2** | 65.8–72.4 | 18.2 | $0.017 | 273 ms |
+
+Per stratum (D1 % / n / Wilson lower bound):
+
+| Stratum | L1 | L3 | L2 |
+|---|---|---|---|
+| commit | — | — | 66.3 / 383 / 61.4 |
+| PR ID-bearing | 33.3 / 6 / 9.7 | 95.5 / 154 / 90.9 | 97.9 / 48 / 89.1 |
+| PR ID-free | 75.6 / 41 / 60.7 | 0 / 5 / 0 | 94.5 / 55 / 85.1 |
+| deploy | 100 / 4 / 51.0 | — | 72.7 / 22 / 51.8 |
+| ticket | 100 / 17 / 81.6 | 100 / 147 / 97.5 | 100 / 6 / 61.0 |
+| chat ID-bearing | 100 / 4 / 51.0 | 100 / 18 / 82.4 | 51.0 / 49 / 37.5 |
+| chat ID-free | 90.5 / 21 / 71.1 | 81.6 / 375 / 77.4 | 66.5 / 158 / 58.8 |
+| agent session | — | — | 46.2 / 26 / 28.8 |
+
+Not at target on any tier. The benchmark that decides the claim is v2 (coming from the benchmark thread); these tiers are for development.
+
+## Design
+
+1. **Cues (free).** The production extractor's proposals (`runsOf`: closing words, branch keys, SHAs, session payloads, URLs, keys) are mapped to bench relations by source kind. Added: exact title lines in deploy or release notes, and `Revert`/`Back out`/`Roll back` matched to the earlier PR by weighted Jaccard. A bare `#N` in chat is ambiguous (several repos, lockers), so it only pins a candidate for the judge.
+2. **Relations by source kind.** Chat: `discusses`, or `touches` when it names several items. Session: `discusses`. Deploy: `touches`. Commit: `implements`. PR: `implements` to a ticket, `refs` to a PR (`touches` for a list). Ticket: `refs`.
+3. **Level.** Links from chat and sessions are work-level, so a message about a ticket's work item is right whichever member gold names. GitHub-sourced links stay exact. D1 credits work-level coverage by the gold item and relation (the program's component #6); exact-only is reported beside D1.
+4. **Semantic stage** (only when no firm cue exists, for chat, sessions and PRs). The unit is the message plus its thread so far and up to three recent channel roots. Candidates are work items from the as-of view (PR plus ticket cards). A bge-small embedding shortlist keeps 6, with the thread root's cue targets pinned. One Jev listwise call picks one candidate or none, with a plain-text domain document. A pick needs p > p(none) and p ≥ 0.5.
+
+## Research note
+
+Sources fetched and checked 2026-12-05.
+
+- **Retrieve, then rerank; recall bounds accuracy.** BLINK ([arXiv 1911.03814](https://arxiv.org/abs/1911.03814)) retrieves with a bi-encoder and reranks with a cross-encoder. A reranker cannot recover what retrieval missed, so shortlist recall is measured on its own (the `shortlist-miss` bucket).
+- **Closed candidate lists and kind constraints.** GENRE ([arXiv 2010.00904](https://arxiv.org/abs/2010.00904)) generates names over an open space; picking from a closed list is safer for us. ReFinED ([arXiv 2207.04108](https://arxiv.org/abs/2207.04108)) uses entity types to shrink candidates: a PR links to tickets, a deploy to PRs.
+- **"None" is a first-class answer.** Linking in email and chat needs an explicit NIL decision ([JASIST](https://dl.acm.org/doi/abs/10.5555/3204593.3204603)). The judge always has a `none` option.
+- **Domain knowledge in the input.** Ditto ([arXiv 2004.00584](https://arxiv.org/abs/2004.00584)) injects domain knowledge and highlights key spans; Peeters et al. ([arXiv 2310.11244](https://arxiv.org/abs/2310.11244)) find no single best prompt and that demonstrations matter. Hence the domain document, and prompt tuning on dev only. Their work is pairwise; listwise is our extension.
+- **Non-textual signals carry thin text.** Hybrid-Linker ([doi](https://doi.org/10.1109/icsme52107.2021.00030)) combines metadata and text classifiers (F 88.9%, +31 over FRLink, +41 over DeepLink). DeepLink ([doi](https://doi.org/10.1016/j.jss.2019.110406)) finds only 42% of issues linked, so precision on no-link events matters.
+- **Conversation structure.** Kummerfeld et al. ([P19-1374](https://aclanthology.org/P19-1374/)) use reply structure, time gap and same author; Chatterjee et al. ([doi](https://doi.org/10.1145/3379597.3387493)) disentangle Slack. The thread is context, not the source text.
+- **Hybrid retrieval.** Anthropic Contextual Retrieval ([post](https://www.anthropic.com/news/contextual-retrieval)): failures 5.7% → 2.9% with contextual BM25, 1.9% with reranking. Cursor ([post](https://cursor.com/blog/semsearch)): semantic plus grep beat grep alone.
+- **Keep it simple and single-call.** Anthropic, Building effective agents ([post](https://www.anthropic.com/engineering/building-effective-agents)); Cognition, Don't build multi-agents ([post](https://cognition.com/blog/dont-build-multi-agents)): one judge sees the whole candidate set.
+- **Evaluate by error analysis, fit thresholds on held-out data.** Hamel Husain ([FAQ](https://hamel.dev/blog/posts/evals-faq/)), OpenAI ([guide](https://developers.openai.com/api/docs/guides/evaluation-best-practices)), conformal risk control ([arXiv 2208.02814](https://arxiv.org/abs/2208.02814)).
+
+## Experiments
+
+Error buckets for wrong events: `fp-nolink` (gold empty, something emitted), `invisible-gold` (a gold target is not visible at the event's time), `shortlist-miss`, `abstained` (gold target shortlisted, nothing emitted), `wrong-item`, `wrong-relation`, `wrong-sibling`, `partial-miss`.
+
+| ID | Change | Hypothesis | L1 D1 | L3 D1 | L2 D1 | Verdict |
+|---|---|---|---|---|---|---|
+| E0 | baseline | reference | 68.8 | 43.3 | 18.2 | — |
+| E1 | cues only, no judge | structure fixes ID-bearing strata for free | 59.1 | 70.5 | — | component (L3 PR-ID 0 → 95.5 at $0) |
+| E2 | + judged semantic stage | listwise over work items fixes ID-free chat | 79.6 | — | — | best (L1 chat ID-free 38 → 90.5) |
+| E3 | chat `#N` pinned not accepted; revert Jaccard | bare numbers are ambiguous | **82.8** | **88.4** | **69.2** | best |
+
+### E3 error analysis
+
+- **L1 (16 wrong).** `fp-nolink` 10: four are follow-up PRs ("Follow-up to <URL>") whose `refs` gold is dropped by `paired-suite.ts` in the regression orgs, and three are twin regression PRs with identical titles and different gold. Both are gold issues, sent to the coordinator, not fitted. `abstained` 5: four regression PRs whose titles don't name the ticket's symptom ("Instrument checkout authorization failures" → "Preserve cart after a declined payment"), and "Can someone take the one I was just talking about?" (underspecified). `invisible-gold` 1 (`pull/48`).
+- **L3 (81 wrong).** `abstained` 29 and `fp-nolink` 17 are mostly thread replies: some short acknowledgements are gold-linked ("ok cool, thanks"), others are not ("thanks, I'll watch the dashboards"). `wrong-item` 15 and `shortlist-miss` 15: ID-free release messages that list several items ("going out tonight: a; b; c") get one link, not three.
+- **L2 (230 wrong).** `invisible-gold` 165: commits pushed and sessions finished before their PR existed, standups naming tickets created later. No as-of linker can get these; they need the gold rule for as-of visibility settled. `fp-nolink` 34.
+
+## Gold issues sent to the coordinator
+
+1. L1 follow-up PRs: `pr→pr` gold is dropped for the regression orgs, so a correct `refs` to the primary PR scores wrong (4 events).
+2. L1 regression twins (`51003`/`51004` and the same pattern in each regression org): identical titles, different gold.
+3. L2: about 165 dev events whose gold target is not visible at the event's time.
