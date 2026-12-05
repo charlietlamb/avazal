@@ -5,10 +5,10 @@ Status: draft for Charlie's review, 2026-12-05. No production code changes, no J
 ## The short answer
 
 - **Target (Charlie, 2026-12-05):** at least 95% of all events that flow in end up with entirely correct link decisions, including events that correctly get no link. This is measured on a realistic timeline replay with a lower 95% bound. **Every event type must also reach point ≥ 95% with a lower bound ≥ 0.90** (Charlie: "Add the floor").
-- **Today:** on the only benchmark every arm has run (L1/dev, 93 synthetic events), the baseline gets **69% of events right under the written rule (D1)** (95% CI 58–78). The best routing of existing arms gets 73%, but that route was picked on the same set, so 73 is in-sample. The older, looser "legacy" measure gives 71 and 75. No one has measured real events yet.
-- **Reachable?** Plausibly, at work-item level, but nothing today shows it. A hindsight selector that sees the gold and picks the best of 12 arms per event reaches 95% (D1) on L1. That is an **upper bound** for choosing among today's arms on this set, not a floor and not a forecast for real events. It does not rule out candidate problems on real data.
+- **Today:** on the only benchmark every arm has run (L1/dev, 93 synthetic events), the baseline gets **71.3% of events right under the written rule (D1)** (95% CI 61–80). The best routing of existing arms gets 78.5%, but that route was picked on the same set, so 78.5 is in-sample. The older, looser "legacy" measure gives 73.5 and 80.6. No one has measured real events yet.
+- **Reachable?** Plausibly, at work-item level, but nothing today shows it. A hindsight selector that sees the gold and picks the best of 12 arms per event reaches 92.1% (D1) on L1, itself short of the 95% target. That is an **upper bound** for choosing among today's arms on this set, not a floor and not a forecast for real events. It does not rule out candidate problems on real data.
 - **Where it may not reach 95%:**
-  - ID-free Slack-style messages are at 46% under D1 today (CI 26–70; 56% under legacy). Their ceiling is likely 85–95%, set by how often two careful people agree.
+  - ID-free Slack-style messages are at 50.8% under D1 today (CI 30–74; 60.3% under legacy). Their ceiling is likely 85–95%, set by how often two careful people agree.
   - Exact-PR choice among sibling PRs reaches only 73% even when the judge is handed the right work item, so the system must fall back to the work item there.
   - Deploys may not have enough real events to pass the floor at all (D2).
 - **Data:** Avazal has no Slack or Linear. Real chat comes from a public developer chat whose threads discuss the same repo's PRs (recommended: the Lean community Zulip with `mathlib4`, D2.1). Tickets come from public Apache Jira joined to GitHub PRs. GitHub events come from Avazal's own history, plus Autumn's later.
@@ -25,10 +25,10 @@ Status: draft for Charlie's review, 2026-12-05. No production code changes, no J
 |---|---|---|
 | Arena: as-of shortlist, approach contract, baseline, capped Jev runner, receipts | `packages/ledger/bench/linking/arena/*` | Merged into `hoplite/ledger-linking` (#1275, `d230ee69`) |
 | Bench tiers: conversation-rich L3, split-first Avazal L4, sealed confirm with a single-opening claim protocol | `bench/linking/arena/tiers.ts`, `corpora/*`, `confirm/*` | Merged (#1277, `f91e419e`) after several audit rounds; both auditors passed `d0ecf360` (`sc_195c0a66f6ff96ed54f940c53fb0426b4c546dcd4c010fe6ec3d0e65855f54cf`, `sc_7155f1d66e386e11fa7adc251ce7ae6be72f7142d3171c3d884ae7d7b361e559`) |
-| Per-event scorer (legacy, D1, exact-only), with tests and a report over stored runs | `bench/linking/arena/event-score.ts`, `event-report.ts` | This PR |
+| Per-event scorer (legacy, D1, exact-only), with tests and a report over stored runs | `bench/linking/arena/event-score.ts`, `event-report.ts` | Merged into `hoplite/ledger-linking` (#1295) |
 | Five spikes: retrieval, judge shapes, context, structure, agentic | `bench/linking/approaches/*`, `docs/ledger/linking-spikes/*` | Open PRs (#1276, #1283, #1287 and others), not merged |
 | Step-back: one scoreboard over all arms, error buckets, oracle, recommended design | #1293, `docs/ledger/linking-spikes/step-back.md` | Open. Opus passed `b06a214d` (`sc_86ab824447ec402659118e761173664f7f8b46bcd3136f6f1f36f28f518aa2b9`) |
-| Dev gold adjudication | #1292 | Open. At `d250c985` it **failed both auditors** (relation-blind "acceptable" forgiveness; a twin rule that credits visibly closed decoys). Opus passed the revised head `5ef1e6ac` (`sc_23d029dcaae1aa97b074ddca4638cd514f13bbf24028ca97e2d34fecefedae9c`) |
+| Dev gold adjudication | #1292, with Round 3 in #1298 (`linking-dev-gold.md`) | Part of this tree: #1292 lands on `hoplite/ledger-linking` immediately before #1298, which carries this doc's numbers. At `d250c985` it **failed both auditors** (relation-blind "acceptable" forgiveness; a twin rule that credits visibly closed decoys). The revised head `5ef1e6ac` passed both auditors (Opus: `sc_23d029dcaae1aa97b074ddca4638cd514f13bbf24028ca97e2d34fecefedae9c`) |
 | Production link model and deterministic engine (4b.1) | `packages/ledger/src/links/*` | **Merged to `main`** (#1288, `bb97b5c3`) |
 | Staging deploy re-projects links after migrating | #1294 | Merged to `main` (`65bdd023`) |
 | Production scoring and shortlist (4b.2), work deriver (4b.3), jobs (4b.4), eval (4b.5), Jev judge (5b) | plan §16 | Not started. 5b is gated on the §6.6 privacy approvals |
@@ -72,7 +72,7 @@ All cells are percentages of events: the mean over three repeats. `event-report.
 The three repeats are not pooled into 279 independent trials. Repeats share events, so pooling would overstate certainty. **Every interval is far wider than the gaps between arms.** No arm can be shown better than the baseline on this set except by large margins.
 
 The route and the any-arm row were both chosen after seeing L1/dev results:
-- The route's 73 is in-sample, and the gain over baseline (+4) is inside the noise.
+- The route's 78.5 is in-sample, and the gain over baseline (+7) is inside the noise.
 - The any-arm row picks, for each event, any arm that happened to be right, using the gold. It says how much the existing arms disagree in useful ways, not what a real selector can reach.
 
 The "adjudicated" 86/69 and 90/59 are **not** results. The audit re-derived them step by step:
@@ -90,7 +90,7 @@ These were exact-edge scored. The audit found that the confirm result files were
 
 ## Part B. Where it goes wrong
 
-Per baseline run there are about 33 link-level errors. The audit splits them as roughly **16 linker errors** and **17 gold problems** (5 broken, 12 disputed). The linker's own errors, by stage:
+The audit's counts in this part were taken on the fixture gold (48 links), before the dev gold was adjudicated; they are not regenerated here. Per baseline run there are about 33 link-level errors. The audit splits them as roughly **16 linker errors** and **17 gold problems** (5 broken, 12 disputed). The linker's own errors, by stage:
 
 | Stage | Per run | What happens | Example |
 |---|---|---|---|
@@ -120,9 +120,9 @@ The benchmark adds errors of its own:
 
 1. **Half the gold is one scenario copied four times:** 28 of 53 links come from the regression template. Only 23 gold links start from Slack, and most families have 1–4 gold links.
 2. **Gold labels are wrong or disputed** in about half of each run's errors. The twin PRs are word-for-word identical with different gold. In ticket-vs-PR cases both answers are right but only one is labelled. Companion PRs are labelled `implements`. `paired-suite.ts` drops every `pr→pr` edge in the regression orgs.
-3. **Two gold targets are invisible at the as-of time** (`pull/48`, `pull/95`). The scorer now re-attributes those links to the PRs (D1 as-of rule). #1292, which is not in this base, marks the same two links `unreachable` and drops them. Re-attribution is the accepted treatment: when both land, #1292's two `unreachable` entries must go, so the links stay in the gold and move. Until then the pinning test in `event-score.test.ts` fails on a merge that drops them, which keeps "2 of 48" and the 60.6 cell from going stale silently. On this branch the dev world carries the two links on the PRs (#1298), the scorer moves none, and the test pins 53 links and 0 moved.
+3. **Two gold targets are invisible at the as-of time** (`pull/48`, `pull/95`). Re-attribution is the accepted treatment (D1 as-of rule): the links stay in the gold and sit on the PRs, pointing back with `refs`. On the fixture gold the scorer moved them itself (2 of 48 links). #1292 at first marked the same two links `unreachable` and dropped them; Round 3 of the dev gold (#1298, which lands directly after #1292) replaces that treatment and builds the dev world with the two links already on the PRs. So the scorer now moves none, and the pinning test in `event-score.test.ts` pins 53 links and an empty moved list: a change that drops or moves them fails the test, which keeps the A2 table from going stale silently.
 4. **The ID-bearing split ignores SHAs** (audit).
-5. **Gold was adjusted after seeing predictions** (#1292). Both auditors failed it at `d250c985`, and only the revised head has since passed one auditor. Whatever version lands, it is dev gold edited after results, so it cannot back a held-out claim.
+5. **Gold was adjusted after seeing predictions** (#1292). Both auditors failed it at `d250c985`, and the revised head `5ef1e6ac` then passed both. Whatever version lands, it is dev gold edited after results, so it cannot back a held-out claim.
 
 ## Part C. Bottlenecks
 
@@ -293,13 +293,13 @@ The design adds the step-back §6 recommendations one at a time. Every "expected
 |---|---|---|---|---|---|
 | 1 | **Structural first:** keys, URLs, `Refs`, `Duplicate of`, `This reverts`, "Follow-up to", merge/deploy shas, thread keys written as links and candidates before any model | Explicit conventions (plan §5.1) | candidate (refs 0/12), extraction | Structure arms 100% recall on adjudicated ID-bearing links. 4 of baseline's 7 retrieval misses are these cues | Removes ~4 link errors per run on L1. Structural strata near 99% |
 | 2 | **One decision per message, thread as context**, plus a "continues the thread's work?" Noul | Cognition "share context, not merged inputs" ([post](https://cognition.ai/blog/dont-build-multi-agents)); linking-research §1 | judge FP on off-topic replies, topic switches | Thread-as-source: 15/15 off-topic and 15/15 switches wrong. Message-alone: 0/30 continuations | Up to 30 of 150 synthetic L3 events flip to correct (estimate). Largest single lever for chat |
-| 3 | **Hybrid retrieval:** lexical ∪ dense@5 ∪ graph, grouped by work item | BLINK bi-encoder retrieval ([Wu et al. 2020](https://arxiv.org/abs/1911.03814)); contextual retrieval ([Anthropic](https://www.anthropic.com/news/contextual-retrieval)) | candidate | dense@5 covers 46/48 gold targets; the baseline misses 9 per run | Shortlist recall to ≥ 95%. Never accepted without a judge |
-| 4 | **Listwise work-item pick** with a companion "any fits?" Noul instead of a `none` option, shuffled order | Selection beats pairwise for LLM entity matching ([Wang et al. 2024](https://arxiv.org/abs/2405.16884)); listwise reranking ([RankGPT, Sun et al. 2023](https://arxiv.org/abs/2304.09542)); generative EL ([GENRE](https://arxiv.org/abs/2010.00904)); TypeSafe companion Noul | judge FP (decoys) | Judge-yes FPs 11–13 → 3 per run. Companion alone too conservative without step 2 (98% no-gold, 60% D1) | Removes ~2–3 no-link FPs per run |
+| 3 | **Hybrid retrieval:** lexical ∪ dense@5 ∪ graph, grouped by work item | BLINK bi-encoder retrieval ([Wu et al. 2020](https://arxiv.org/abs/1911.03814)); contextual retrieval ([Anthropic](https://www.anthropic.com/news/contextual-retrieval)) | candidate | dense@5 covers 46/48 gold targets on the fixture gold; the baseline misses 9 per run | Shortlist recall to ≥ 95%. Never accepted without a judge |
+| 4 | **Listwise work-item pick** with a companion "any fits?" Noul instead of a `none` option, shuffled order | Selection beats pairwise for LLM entity matching ([Wang et al. 2024](https://arxiv.org/abs/2405.16884)); listwise reranking ([RankGPT, Sun et al. 2023](https://arxiv.org/abs/2304.09542)); generative EL ([GENRE](https://arxiv.org/abs/2010.00904)); TypeSafe companion Noul | judge FP (decoys) | Judge-yes FPs 11–13 → 3 per run. Companion alone too conservative without step 2 (100% no-gold, 54.5% D1) | Removes ~2–3 no-link FPs per run |
 | 5 | **Judge required for every ID-free link** (no feature-only accept) | — | policy | 3 FPs per run (baseline), 27 (dense@5) | Removes them |
 | 6 | **Exact pick only on a margin;** otherwise the link stays at work level | Selective prediction ([Geifman & El-Yaniv 2017](https://arxiv.org/abs/1705.08500)) | sibling | Oracle: work 100/80 vs exact sibling 73%. Under D1 a work-level link to the right item is correct, and a wrong sibling is not | Turns sibling errors into D1-correct events. Exact-only drops, and is reported |
 | 7 | **Relation classifier:** the link model's Choice, only where the pick isn't structural | ReFinED-style typed linking ([Ayoola et al. 2022](https://arxiv.org/abs/2207.04108)) | relation | Already near zero in judge arms; agentic's 12 per run were vocabulary | Hold at ~0 |
 | 8 | **Calibrated abstention:** Platt or isotonic per rule fitted on dev, bars by conformal risk control on a calibration slice of dev | [Conformal risk control](https://arxiv.org/abs/2208.02814); [Learn then Test](https://arxiv.org/abs/2110.01052); TypeSafe confidence docs | threshold/abstain | #1240: Platt cut ECE 0.21 → 0.04 but didn't separate classes. Pairwise confidence ranks well: 67% adjudicated coverage at ≥ 95% in-sample precision | Turns ranking into guaranteed precision. Converts errors to abstentions, which count as misses only where gold exists |
-| 9 | **Learned combiner:** a small logistic/GBM over structural cues, retrieval ranks, judge answers, thread inheritance and per-arm votes | Ensemble/stacking. Self-consistency only on varied inputs ([Wang et al. 2022](https://arxiv.org/abs/2203.11171)) | selection | The hindsight any-arm bound (95 D1) is far above every single arm (≤ 70), so the arms' errors are partly complementary. How much a real, gold-blind selector recovers is unknown | Unknown until measured on v2 dev. Not counted in the waterfall beyond +2–3 |
+| 9 | **Learned combiner:** a small logistic/GBM over structural cues, retrieval ranks, judge answers, thread inheritance and per-arm votes | Ensemble/stacking. Self-consistency only on varied inputs ([Wang et al. 2022](https://arxiv.org/abs/2203.11171)) | selection | The hindsight any-arm bound (92.1 D1) is far above every single arm (≤ 75.6), so the arms' errors are partly complementary. How much a real, gold-blind selector recovers is unknown | Unknown until measured on v2 dev. Not counted in the waterfall beyond +2–3 |
 | 10 | **Feedback few-shot:** confirmed/rejected decisions from the same org as in-context examples | Peeters et al.: smaller models need demonstrations ([2023](https://arxiv.org/abs/2310.11244)) | judge pick, sibling | Untested | Unknown; tried last |
 | 11 | **Ask, don't guess:** underspecified references produce no link (and, in product, a prompt to the author) | — | `ask` events | 2 per run on L1 are unreachable for any model | Correct under the `ask` gold |
 
@@ -308,15 +308,15 @@ Evaluation practice comes from [Hamel Husain's evals FAQ](https://hamel.dev/blog
 **Where the ceiling sits (estimate):**
 - **Structural strata** (commit, PR ID-bearing, comment/review, deploy, ticket, chat ID-bearing): near 99% once component #1 lands. This rests on the structure arms' 97–100% ID-bearing recall, not on the oracle.
 - **Chat ID-free:** bounded by labeller agreement, which we have not measured. The step-back's careful-human estimate is 83–96% depending on gold quality. This stratum decides whether the floor holds.
-- **The any-arm 95%** is a hindsight, gold-aware bound on L1. It does not set or bound the real-event ceiling, and it does not show that candidates are sufficient on real data.
+- **The any-arm 92.1%** is a hindsight, gold-aware bound on L1. It does not set or bound the real-event ceiling, and it does not show that candidates are sufficient on real data.
 - **Exact-only for ID-free:** 85–90% recall at best (the sibling 73% oracle), so exact-only is a reported number, not the target.
 
 **Waterfall** (estimate, L1-style mix, per-event D1):
 
 | Step | Per-event D1 |
 |---|---|
-| Today | 69 |
-| Gold v2 fixes the broken and disputed labels | +8–10 → ~78 |
+| Today | 71 |
+| Gold v2 fixes the remaining broken and disputed labels (the dev adjudication already gave about 2 of this step's earlier 8–10) | +6–8 → ~78 |
 | Structural refs/dup/revert (#1) | +3 → ~81 |
 | Hybrid shortlist and judge-required (#3, #5) | +3–4 → ~84.5 |
 | Message unit and continues? (#2) | +2–3 → ~87 |
@@ -340,7 +340,7 @@ On this estimate L1-style data lands at about 93, short of 95. The weighted real
 
 | Stage | Work | Owner thread (disjoint files) | Exit gate | Expected (est.) | Jev | Other spend | Wall-clock |
 |---|---|---|---|---|---|---|---|
-| **0. Spec and harness** | Freeze `event-score.ts` with `SCORER.md`, stratum weights and bounds. Stage attribution and auto report. Port the audit classifier | Bench-A: `arena/SCORER.md`, `arena/event-score.ts`, `arena/attribute.ts`, `arena/report.ts`, `gates.ts` | Both auditors PASS the spec. `event-report.ts` reproduces baseline D1 64/65/64, legacy 66/67/66 and exact-only 64/65/64 of 93, and 65/67 links | — | $0 | $0 | 2–3 days |
+| **0. Spec and harness** | Freeze `event-score.ts` with `SCORER.md`, stratum weights and bounds. Stage attribution and auto report. Port the audit classifier | Bench-A: `arena/SCORER.md`, `arena/event-score.ts`, `arena/attribute.ts`, `arena/report.ts`, `gates.ts` | Both auditors PASS the spec. `event-report.ts` reproduces baseline D1 66/67/66, legacy 68/69/68 and exact-only 66/67/66 of 93, and exact links at 32/50 precision and 32/53 recall | — | $0 | $0 | 2–3 days |
 | **1. Benchmark v2** | Avazal snapshot extended with reviews, Actions deploys and commits as events. Autumn GitHub after a size check. Zulip and Apache Jira+GitHub loaders (pointers and hashes only). Timeline replay tier L5. Labelling guide, labelling and adjudication CLI. Splits, confirm sealed by a labelling-only thread | Bench-B: `corpora/avazal/*`, `corpora/public/*`, `arena/tiers.ts` (L5 only). Label-C: `corpora/labels/*` | Machine checks pass (visibility, separation). Agreement ceiling and design effect published. Confirm hash committed | Baseline measured on v2 dev: the first real number | ~$0.50 | **Labelling $20–30 (cap)**. Human adjudication ~4–6 h | 1–2 weeks |
 | **2. Structure and shortlist** | Components #1, #3, #5 | Sys-D: `approaches/program/structure/*`, `approaches/program/shortlist/*` | McNemar-significant gain on dev v2. Shortlist recall ≥ 95% per stratum. Test read #1 | Structural strata ≥ 97 (est.) | ≤ $2 | — | 3–4 days, parallel with stage 3 |
 | **3. Message unit and listwise** | Components #2, #4, #6, #7 | Sys-E: `approaches/program/judge/*` | Paired gain. Chat ID-free ≥ 90 on dev | Chat ID-free 85–90 (est.) | ≤ $3 | — | 1 week |
