@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -37,6 +38,18 @@ const apiRewrites = proxiesApi
     }
   : {};
 const ledgerRoute = { src: `^${LEDGER_PATH}/` };
+
+const demoSite = process.env.VITE_DEMO_SITE === "true";
+const SERVER_ROOTS = [...API_PREFIXES, "/mcp", "/.well-known"];
+const toSite = (path: string) => ({
+  redirect: { to: `${SITE_ORIGIN}${path}`, statusCode: 307 },
+});
+const demoRedirects = Object.fromEntries(
+  SERVER_ROOTS.flatMap((root) => [
+    [root, toSite(root)],
+    [`${root}/**`, toSite(`${root}/**`)],
+  ])
+);
 
 const HANDOFF_MODULES = [
   "./src/routes/__root.tsx",
@@ -82,7 +95,7 @@ export default defineConfig(({ command }) => ({
     tanstackStart(desktop ? { spa: { enabled: true } } : {}),
     nitro({
       compressPublicAssets: !desktop,
-      routeRules: apiRewrites,
+      routeRules: demoSite ? demoRedirects : apiRewrites,
       ...(proxiesApi
         ? {
             vercel: {
