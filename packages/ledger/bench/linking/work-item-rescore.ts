@@ -13,7 +13,7 @@ import { workItemReceipt } from "./work-item-receipts";
 import { workItemReplayGroup, workItemReplayRules } from "./work-item-rules";
 import { workItemScope } from "./work-item-score";
 
-const corpora = ["confirm", "hard", "avazal"];
+const corpora = ["confirm-spent", "hard", "avazal"];
 const replay = async (
   corpus: string,
   path: string,
@@ -80,7 +80,7 @@ export const runWorkItemRescore = async (args: string[]) => {
   });
   if (values.corpus && !corpora.includes(values.corpus)) {
     throw new Error(
-      `Expected --corpus confirm, hard or avazal; got ${values.corpus}`
+      `Expected --corpus confirm-spent, hard or avazal; got ${values.corpus}`
     );
   }
   const reports: (
@@ -90,7 +90,7 @@ export const runWorkItemRescore = async (args: string[]) => {
   for (const corpus of values.corpus ? [values.corpus] : corpora) {
     const cache = join(
       values["cache-dir"],
-      `${corpus === "confirm" ? "synthetic" : corpus}.jsonl`
+      `${corpus === "confirm-spent" ? "synthetic" : corpus}.jsonl`
     );
     const report = values["receipt-only"]
       ? workItemReceipt(corpus, worldOf(await corpusNamed(corpus)).truth)

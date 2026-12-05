@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { confirmOptedIn } from "./confirm/opt-in";
 import { corpusNamed } from "./corpora";
 import { type CorpusItem, worldOf } from "./corpus";
 import { truthOf } from "./truth";
@@ -94,11 +95,16 @@ test("a source's membership alone is not a label; ambiguous and missing targets 
   });
 });
 
-test.each([
-  ["confirm", 530, 0, null],
-  ["hard", 35, 0, null],
-  ["avazal", 12, 12, 12],
-] as const)("%s receipt reports only reconstructible metrics", async (name, correctItem, exactTargetOtherRelation, fullCorrect) => {
+const openable = <T extends readonly [string, ...unknown[]]>(rows: T[]) =>
+  rows.filter(([name]) => name !== "confirm-spent" || confirmOptedIn());
+
+test.each(
+  openable([
+    ["confirm-spent", 530, 0, null],
+    ["hard", 35, 0, null],
+    ["avazal", 12, 12, 12],
+  ] as const)
+)("%s receipt reports only reconstructible metrics", async (name, correctItem, exactTargetOtherRelation, fullCorrect) => {
   const world = worldOf(await corpusNamed(name));
   const receipt = workItemReceipt(name, world.truth);
   expect(receipt.classes["thread→pr"]?.rescoredExactEdgeErrors).toMatchObject({
@@ -110,11 +116,13 @@ test.each([
   );
 });
 
-test.each([
-  ["confirm", 964, 1326, 976, 1292, 34, 0.9554],
-  ["hard", 132, 192, 133, 177, 14, 0.8551],
-  ["avazal", 0, 14, 4, 4, 10, 0.104],
-] as const)("%s reconstructs two-key counts and bounds deduplicated items", async (name, exactEdges, suggested, min, max, errors, lower) => {
+test.each(
+  openable([
+    ["confirm-spent", 964, 1326, 976, 1292, 34, 0.9554],
+    ["hard", 132, 192, 133, 177, 14, 0.8551],
+    ["avazal", 0, 14, 4, 4, 10, 0.104],
+  ] as const)
+)("%s reconstructs two-key counts and bounds deduplicated items", async (name, exactEdges, suggested, min, max, errors, lower) => {
   const receipt = workItemReceipt(name, worldOf(await corpusNamed(name)).truth);
   expect(receipt.rules.twoKey).toMatchObject({
     exactDirectedEdges: { correct: exactEdges, predicted: suggested },

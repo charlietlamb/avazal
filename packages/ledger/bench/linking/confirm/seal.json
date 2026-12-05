@@ -1,0 +1,16 @@
+{
+  "generator": "sealed-v2",
+  "createdAt": "2026-12-04T23:48:04.580Z",
+  "sha256": "6c62ac1af8fa9fb8cfe6d2426c7f74fc44d5b9fb4defd490dc0f925b9f127429",
+  "counts": {
+    "events": 35699,
+    "links": 14876,
+    "workItems": 2824,
+    "relations": {
+      "implements": 9334,
+      "discusses": 2473,
+      "touches": 2769,
+      "refs": 300
+    }
+  }
+}

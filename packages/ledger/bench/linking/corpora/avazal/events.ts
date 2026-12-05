@@ -70,7 +70,9 @@ export const pullRequestEvents = (
           headRef: pr.headRef,
           baseRef: pr.baseRef,
           files: pr.files,
-          commits: pr.commits.map(({ message }) => firstLine(message)),
+          commits: pr.commits
+            .filter(({ authoredDate }) => authoredDate <= pr.createdAt)
+            .map(({ message }) => firstLine(message)),
         },
       })
     ),
