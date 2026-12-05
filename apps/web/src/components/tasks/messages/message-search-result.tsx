@@ -1,7 +1,7 @@
 import type { RemoteMessageHit } from "@avazal/schema/chat/api/search";
 import { plainText } from "@avazal/schema/chat/messages/rich-text";
+import { ComboboxItem } from "@avazal/ui/components/combobox/combobox-item";
 import { weekdayClock } from "@avazal/ui/lib/time/time-label";
-import { Combobox } from "@base-ui/react/combobox";
 import { speakerOf } from "@/chat/directory/chat-directory";
 import type { SearchLookups } from "@/chat/search/search-lookups";
 
@@ -23,8 +23,8 @@ export function MessageSearchResult({
   );
   const place = message.channelName ?? "Conversation";
   return (
-    <Combobox.Item
-      className="flex h-16 cursor-default flex-col justify-center gap-0.5 rounded-control px-2 text-label outline-none data-highlighted:bg-menu-selected data-disabled:opacity-50"
+    <ComboboxItem
+      className="h-16 flex-col justify-center gap-0.5 rounded-control text-label data-disabled:opacity-50"
       disabled={disabled}
       value={message}
     >
@@ -43,6 +43,6 @@ export function MessageSearchResult({
       <span className="w-full truncate text-ink-body">
         {plainText(message.content)}
       </span>
-    </Combobox.Item>
+    </ComboboxItem>
   );
 }

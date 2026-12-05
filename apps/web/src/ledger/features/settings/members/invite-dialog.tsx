@@ -1,7 +1,13 @@
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTrigger,
+} from "@avazal/ui/components/ui/dialog/dialog";
 import { useState } from "react";
 import type { Role } from "@/ledger/api/contract/workspace";
 import { Button } from "@/ledger/components/controls/button";
-import { Dialog } from "@/ledger/components/dialog/dialog";
+import { DialogHeader } from "@/ledger/components/dialog/dialog-header";
 import { plusGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { DialogField } from "@/ledger/features/settings/layout/dialog-field";
@@ -25,12 +31,12 @@ export function InviteDialog() {
 
   return (
     <Dialog onOpenChange={setOpen} open={open}>
-      <Dialog.Trigger render={<Button variant="primary" />}>
+      <DialogTrigger render={<Button variant="primary" />}>
         <Icon glyph={plusGlyph} size={12} />
         Invite
-      </Dialog.Trigger>
-      <Dialog.Popup className="w-120">
-        <Dialog.Header>Invite member</Dialog.Header>
+      </DialogTrigger>
+      <DialogContent className="w-120" look="display">
+        <DialogHeader>Invite member</DialogHeader>
         <form
           className="contents"
           onSubmit={(event) => {
@@ -64,11 +70,11 @@ export function InviteDialog() {
             </DialogField>
           </div>
           <div className="flex items-center justify-end gap-2 pt-1">
-            <Dialog.Close
+            <DialogClose
               render={<Button className="text-ink-secondary" variant="ghost" />}
             >
               Cancel
-            </Dialog.Close>
+            </DialogClose>
             <form.Subscribe selector={(state) => state.values.email}>
               {(email) => (
                 <Button
@@ -82,7 +88,7 @@ export function InviteDialog() {
             </form.Subscribe>
           </div>
         </form>
-      </Dialog.Popup>
+      </DialogContent>
     </Dialog>
   );
 }

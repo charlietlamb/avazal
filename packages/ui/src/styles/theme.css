@@ -158,6 +158,7 @@
   --color-code-number: var(--code-number);
   --color-code-comment: var(--code-comment);
   --color-scrim: var(--scrim);
+  --color-display-scrim: #0000008c;
   --color-palette-band: var(--palette-band);
   --color-palette-band-edge: var(--palette-band-edge);
   --color-palette-selected: var(--palette-selected);
@@ -172,6 +173,12 @@
   --shadow-composer-focus: var(--composer-shadow-focus);
   --shadow-menu: var(--menu-shadow);
   --shadow-dropdown: var(--dropdown-shadow);
+  --shadow-dropdown-compact:
+    inset 0 0 0 0.5px var(--edge), 0 8px 24px #00000080;
+  --shadow-dropdown-choice:
+    inset 0 0 0 0.5px var(--edge), 0 12px 32px #00000066;
+  --shadow-dropdown-filter:
+    inset 0 0 0 0.5px var(--edge), 0 16px 40px #00000073;
   --shadow-palette:
     inset 0 0 0 1px var(--line-strong), inset 0 1px 0 var(--palette-highlight),
     0 0 0 1px var(--palette-edge), var(--palette-shadow);
@@ -191,6 +198,7 @@
   --shadow-action: inset 0 1px 0 rgb(255 255 255 / 12%);
   --shadow-underline: inset 0 -1.5px 0 var(--ink);
   --shadow-dialog: inset 0 0 0 1px var(--border), var(--dialog-drop);
+  --shadow-dialog-display: inset 0 0 0 0.5px var(--edge), 0 24px 64px #00000080;
   --shadow-rule: inset 0 calc(var(--line-width) * -1) 0 var(--divider-subtle);
   --shadow-head-rule: inset 0 calc(var(--line-width) * -1) 0 var(--divider);
   --shadow-stuck:
@@ -220,6 +228,7 @@
   --radius-tile: 4px;
   --radius-item: 6px;
   --radius-control: 8px;
+  --radius-control-compact: 7px;
   --spacing-hairline: 0.5px;
   --container-toast: min(640px, 100% - 32px);
   --container-reading: 760px;

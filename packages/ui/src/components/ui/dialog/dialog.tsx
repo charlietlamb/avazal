@@ -50,13 +50,25 @@ function DialogOverlay({
   )
 }
 
+const DialogTrigger = DialogPrimitive.Trigger
+const DialogClose = DialogPrimitive.Close
+
+const DISPLAY_CONTENT =
+  "flex w-140 max-w-none flex-col rounded-palette border-0 bg-menu p-5 font-display shadow-dialog-display sm:max-w-none [[data-slot=dialog-overlay]:has(~&)]:bg-display-scrim!"
+
+const keyboardInitialFocus: NonNullable<DialogPrimitive.Popup.Props["initialFocus"]> =
+  (openType) => openType === "keyboard"
+
 function DialogContent({
   className,
   children,
-  showCloseButton = true,
+  look,
+  initialFocus = look === "display" ? keyboardInitialFocus : undefined,
+  showCloseButton = look !== "display",
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  look?: "display"
 }) {
   return (
     <DialogPortal>
@@ -66,8 +78,10 @@ function DialogContent({
         className={cn(
           MODAL,
           "gap-4 p-4 text-xs/relaxed [&>*]:min-w-0",
+          look === "display" && DISPLAY_CONTENT,
           className
         )}
+        initialFocus={initialFocus}
         {...props}
       >
         {children}
@@ -129,8 +143,10 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 }

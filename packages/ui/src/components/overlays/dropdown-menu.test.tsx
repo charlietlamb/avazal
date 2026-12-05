@@ -30,6 +30,9 @@ const {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuCheckboxItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
 } = await import("@avazal/ui/components/overlays/dropdown-menu");
 
 function ShortcutDropdown({
@@ -117,3 +120,67 @@ for (const [name, press] of Object.entries(activate)) {
     });
   }
 }
+
+test("compact filter menus preserve checkbox and radio selection", async () => {
+  const host = window.document.createElement("div");
+  window.document.body.append(host);
+  const root = createRoot(host as never);
+  const choices: unknown[] = [];
+
+  try {
+    await act(() =>
+      root.render(
+        <DropdownMenu defaultOpen>
+          <DropdownMenuTrigger>Filters</DropdownMenuTrigger>
+          <DropdownMenuContent look="compact">
+            <DropdownMenuCheckboxItem
+              closeOnClick={false}
+              leadingIndicator={
+                <span aria-hidden="true" data-leading-mark="" />
+              }
+            >
+              Include archived
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuRadioGroup
+              defaultValue="day"
+              onValueChange={(choice) => choices.push(choice)}
+            >
+              <DropdownMenuRadioItem density="compact" value="day">
+                Today
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem density="compact" value="week">
+                This week
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )
+    );
+    const menu = window.document.querySelector('[role="menu"]');
+    const checkbox = menu?.querySelector<DomButton>(
+      '[role="menuitemcheckbox"]'
+    );
+    const radios = menu?.querySelectorAll<DomButton>('[role="menuitemradio"]');
+    const today = radios?.item(0);
+    const week = radios?.item(1);
+    if (!(checkbox && today && week)) {
+      throw new Error("Missing menu choices");
+    }
+    expect(checkbox.firstElementChild?.hasAttribute("data-leading-mark")).toBe(
+      true
+    );
+    expect(checkbox.querySelector("svg")).toBeNull();
+    expect(checkbox.getAttribute("aria-checked")).toBe("false");
+    expect(today.getAttribute("aria-checked")).toBe("true");
+
+    await act(() => checkbox.click());
+    expect(checkbox.getAttribute("aria-checked")).toBe("true");
+    expect(window.document.querySelector('[role="menu"]')).toBe(menu);
+
+    await act(() => week.click());
+    expect(choices).toEqual(["week"]);
+  } finally {
+    await act(() => root.unmount());
+    host.remove();
+  }
+});
