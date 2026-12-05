@@ -1,0 +1,1 @@
+ALTER TABLE "ledger"."link_marks" ADD COLUMN "epoch" bigint DEFAULT 0 NOT NULL;
