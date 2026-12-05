@@ -12,7 +12,7 @@ import {
 import { NEXT_SEQ, takenSeq } from "../../../store/visibility-seq";
 import { seqWrite } from "../../../store/watermark";
 
-export const Stamp = Schema.Union(Schema.DateFromSelf, Instant);
+const Stamp = Schema.Union(Schema.DateFromSelf, Instant);
 
 const Enabled = Schema.Struct({ enabled: Schema.Boolean });
 

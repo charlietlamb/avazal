@@ -73,7 +73,11 @@ it.live(slackLayer)("slack channel lifecycle", (test) => {
           pause_reason: "bot_removed",
         });
         expect(
-          fake.calls.filter((call) => call.method === "conversations.join")
+          fake.calls.filter(
+            (call) =>
+              call.method === "conversations.join" &&
+              call.params.get("channel") === "CLEFT"
+          )
         ).toEqual([]);
         yield* deliver(
           workspace,

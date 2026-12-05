@@ -1,4 +1,4 @@
-import { type KeyScope, ledgerScope } from "@avazal/crypto/scopes/scope";
+import type { KeyScope } from "@avazal/crypto/scopes/scope";
 import { Cipher } from "@avazal/crypto/sealing/cipher";
 import { Effect, Option, Schema } from "effect";
 import { StoredPayload as Payload, type StoredPayload } from "../delivery";
@@ -9,12 +9,6 @@ const decoder = new TextDecoder();
 
 const aadOf = (orgId: string, deliveryId: string) =>
   `ledger.deliveries:${orgId}:${deliveryId}`;
-
-export const deliveryScope = (
-  orgId: string,
-  sourceId: string,
-  target: string | undefined
-): KeyScope => ledgerScope(orgId, sourceId, target);
 
 export const sealPayload = (
   scope: KeyScope,
