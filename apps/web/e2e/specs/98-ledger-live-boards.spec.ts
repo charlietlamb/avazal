@@ -167,14 +167,16 @@ test("sources read the ledger API and create a webhook source", async ({
   const detail = header(page, "Webhook");
   await expect(detail).toBeVisible();
   await expect(detail.getByText("Sample data")).toHaveCount(0);
-  await expect(page.getByText(WEBHOOK_URL)).toBeVisible();
+  await expect(page.getByText(WEBHOOK_URL).first()).toBeVisible();
   await expect(page.getByText("Waiting for the first delivery")).toBeVisible();
 
   await page.goto("/sources?view=grid");
   await expect(
     page.getByRole("heading", { level: 2, name: "Connected" })
   ).toBeVisible({ timeout: LOADED });
-  await expect(page.getByRole("link", { name: "Webhook" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Webhook" }).first()
+  ).toBeVisible();
   await expect(header(page, "Sources").getByText("Sample data")).toHaveCount(0);
 
   expect(failedReads(responses)).toEqual([]);
