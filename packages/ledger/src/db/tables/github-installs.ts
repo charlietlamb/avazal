@@ -1,5 +1,5 @@
 import { instant, oneOf } from "@avazal/accounts/tables/columns";
-import { bigserial, index, primaryKey, text } from "drizzle-orm/pg-core";
+import { bigserial, index, jsonb, primaryKey, text } from "drizzle-orm/pg-core";
 import { orgId } from "../columns";
 import { ledger } from "../ledger-schema";
 import { ofSource } from "./sources";
@@ -14,6 +14,7 @@ export const githubInstalls = ledger.table(
     account: text("account").notNull(),
     accountType: text("account_type").notNull(),
     state: text("state").notNull(),
+    scope: jsonb("scope"),
   },
   (t) => [
     index("github_installs_org_idx").on(t.orgId),

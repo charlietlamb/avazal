@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { createHmac, generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
+import { DEFAULT_GITHUB_SCOPE } from "@avazal/ledger/schema/github-scope";
 import { personOf } from "@avazal/ledger/schema/person-of";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
@@ -600,6 +601,33 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect(yield* status()).toMatchObject([{ repositories: 1 }]);
           expect((yield* added("selected")).status).toBe(202);
           expect(yield* status()).toMatchObject([{ repositories: 2 }]);
+          const setScope = (scope: object, cookie = org.cookie) =>
+            send(
+              "/v1/sources.github.scope.set",
+              json({ installationId: INSTALLATION, scope }),
+              cookie
+            );
+          expect((yield* repos()).body.scope).toEqual(DEFAULT_GITHUB_SCOPE);
+          expect(
+            (yield* setScope(DEFAULT_GITHUB_SCOPE, member.cookie)).status
+          ).toBe(403);
+          expect((yield* setScope({ recordNew: "yes" })).status).toBe(400);
+          const created = (repo: number, id: string) =>
+            send(
+              "/github/events",
+              signed("repository", id, {
+                ...notice("created"),
+                repository: { id: repo, owner: { id: OWNER } },
+              })
+            );
+          expect((yield* created(103, "created-103")).status).toBe(202);
+          expect(yield* status()).toMatchObject([{ repositories: 3 }]);
+          const quiet = { ...DEFAULT_GITHUB_SCOPE, recordNew: false };
+          expect((yield* setScope(quiet)).status).toBe(204);
+          expect((yield* repos()).body.scope).toEqual(quiet);
+          expect((yield* created(104, "created-104")).status).toBe(202);
+          expect(yield* status()).toMatchObject([{ repositories: 3 }]);
+          expect((yield* choose(103, false)).status).toBe(204);
 
           const staleRefresh = yield* authorize((yield* reverify()).body.url);
           expect(

@@ -5,9 +5,11 @@ import {
   doorRefusals,
   refusal,
 } from "@avazal/ledger/intake/door-route";
+import { GithubScope } from "@avazal/ledger/schema/github-scope";
 import {
   chooseGithubRepo,
   recordingGithubRepos,
+  setGithubScope,
 } from "@avazal/ledger/sources/github/install/github-repo-choice";
 import {
   HttpRouter,
@@ -20,6 +22,7 @@ import { asAdmin, asWriter } from "./ledger-writer";
 
 const GITHUB_REPOS_LIST_PATH = "/v1/sources.github.repos.list";
 const GITHUB_REPOS_SET_PATH = "/v1/sources.github.repos.set";
+const GITHUB_SCOPE_SET_PATH = "/v1/sources.github.scope.set";
 
 interface App {
   readonly apiOrigin: string;
@@ -32,6 +35,10 @@ const SetBody = Schema.Struct({
   installationId: InstallationId,
   repo: Schema.String.pipe(Schema.pattern(/^[1-9]\d{0,18}$/)),
   selected: Schema.Boolean,
+});
+const ScopeBody = Schema.Struct({
+  installationId: InstallationId,
+  scope: GithubScope,
 });
 
 const notFound = refusal(404, { error: "not_found" });
@@ -75,9 +82,10 @@ export const githubRepoRoutes = (
           items: repositories.map((repo) => ({
             id: String(repo.id),
             name: repo.name,
-            selected: recording.value.has(String(repo.id)),
+            selected: recording.value.repos.has(String(repo.id)),
             ...(repo.pushed_at ? { pushedAt: repo.pushed_at } : {}),
           })),
+          scope: recording.value.scope,
         },
         { headers: { "cache-control": "no-store" } }
       );
@@ -105,8 +113,25 @@ export const githubRepoRoutes = (
     }).pipe(refusals)
   );
 
+  const scope = asAdmin((caller) =>
+    Effect.gen(function* () {
+      if (caller.credential !== "session") {
+        return refusal(403, { error: "session_admin_required" });
+      }
+      const body = yield* HttpServerRequest.schemaBodyJson(ScopeBody);
+      const saved = yield* setGithubScope(
+        db,
+        caller.orgId,
+        body.installationId,
+        body.scope
+      );
+      return saved ? HttpServerResponse.empty({ status: 204 }) : notFound;
+    }).pipe(refusals)
+  );
+
   return HttpRouter.empty.pipe(
     HttpRouter.post(GITHUB_REPOS_LIST_PATH, list),
-    HttpRouter.post(GITHUB_REPOS_SET_PATH, set)
+    HttpRouter.post(GITHUB_REPOS_SET_PATH, set),
+    HttpRouter.post(GITHUB_SCOPE_SET_PATH, scope)
   );
 };

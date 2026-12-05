@@ -1,0 +1,1 @@
+ALTER TABLE "ledger"."github_installs" ADD COLUMN "scope" jsonb;

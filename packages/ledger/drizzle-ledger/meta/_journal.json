@@ -120,6 +120,13 @@
       "when": 1796499063234,
       "tag": "0016_linear_app",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796500971523,
+      "tag": "0017_github_scope",
+      "breakpoints": true
     }
   ]
 }

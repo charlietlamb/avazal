@@ -7,7 +7,9 @@ import { Panel } from "@/ledger/components/panel/panel";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { StatusDot } from "@/ledger/components/status/status-dot";
 import { GITHUB_STATUS } from "@/ledger/features/sources/connection-state";
+import { GitHubManageLink } from "@/ledger/features/sources/github-manage-link";
 import { GitHubScope } from "@/ledger/features/sources/github-scope";
+import { GitHubScopeDialog } from "@/ledger/features/sources/github-scope-dialog";
 import { githubStatusOptions } from "@/ledger/queries/github-queries";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
 
@@ -15,6 +17,8 @@ const route = getRouteApi("/_dashboard/sources/github/$installationId");
 
 export function GitHubConnectionPage() {
   const { installationId } = route.useParams();
+  const { github: setup } = route.useSearch();
+  const navigate = route.useNavigate();
   const { data: session } = useSuspenseQuery(sessionOptions());
   const { data: github } = useSuspenseQuery(githubStatusOptions());
   const connection = github.connections.find(
@@ -23,6 +27,7 @@ export function GitHubConnectionPage() {
   if (connection === undefined) {
     return <Navigate to="/sources" />;
   }
+  const manager = session.role !== "member";
   return (
     <Panel>
       <Panel.Header>
@@ -45,9 +50,24 @@ export function GitHubConnectionPage() {
           <h2 className="mt-2.5 font-semibold text-heading/7.5 text-ink tracking-[-0.02em]">
             {connection.account}
           </h2>
-          <GitHubScope
+          <div className="mt-7">
+            <GitHubScope
+              action={
+                manager ? (
+                  <GitHubManageLink href={connection.manageUrl} />
+                ) : null
+              }
+              connection={connection}
+              manager={manager}
+            />
+          </div>
+          <GitHubScopeDialog
             connection={connection}
-            manager={session.role !== "member"}
+            manager={manager}
+            onClose={() =>
+              navigate({ search: { github: undefined }, replace: true })
+            }
+            open={setup === "connected"}
           />
         </div>
         <aside className="flex w-75 shrink-0 flex-col px-6 py-7 shadow-[inset_0.5px_0_0_var(--color-border-subtle)]">
