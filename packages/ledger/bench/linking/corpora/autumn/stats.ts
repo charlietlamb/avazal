@@ -19,16 +19,10 @@ const MIN_CELL = 5;
 const BASE = 5;
 const MIN_MESSAGES = 1000;
 export const MAX_COUNT = 10_000_000;
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 export const UNSAFE =
   "a fixed-shape stats file cannot be written safely for this export";
 
-const REPLIES_PER_THREAD = [
-  ["0", 0],
-  ["1", 1],
-  ["2-4", 4],
-  ["5+", Number.POSITIVE_INFINITY],
-] as const;
 const REPLY_LATENCY = [
   ["under-10m", 599],
   ["10m-1h", 3599],
@@ -63,7 +57,6 @@ export const Stats = Schema.Struct({
   messages: Count,
   threads: Count,
   replies: Count,
-  repliesPerThread: counts(REPLIES_PER_THREAD),
   replyLatency: counts(REPLY_LATENCY),
   lengthChars: counts(LENGTH),
   withReference: Count,
@@ -104,16 +97,10 @@ const dropBand = (slices: Slices) => {
 const rawCounts = (rows: readonly ExportRow[]) => {
   const threads = Map.groupBy(rows, threadKey);
   const replies = rows.filter((row) => row.thread_ts !== null);
-  const replyCounts = [...threads.values()].map((thread) => thread.length - 1);
   return {
     messages: rows.length,
     threads: threads.size,
     replies: replies.length,
-    repliesPerThread: histogram(REPLIES_PER_THREAD, replyCounts),
-    aboveBinFloor: [
-      replyCounts.filter((count) => count === 3 || count === 4).length,
-      replyCounts.filter((count) => count >= 6).length,
-    ],
     replyLatency: histogram(
       REPLY_LATENCY,
       replies.map(
@@ -132,8 +119,6 @@ const margins = (raw: ReturnType<typeof rawCounts>) => [
   raw.messages,
   raw.threads,
   raw.replies,
-  ...Object.values<number>(raw.repliesPerThread),
-  ...raw.aboveBinFloor,
   ...Object.values<number>(raw.replyLatency),
   ...Object.values<number>(raw.lengthChars),
   raw.withReference,
@@ -149,7 +134,6 @@ export const statsOf = (rows: readonly ExportRow[], slices: Slices) => {
       messages: round(raw.messages),
       threads: round(raw.threads),
       replies: round(raw.replies),
-      repliesPerThread: roundAll(raw.repliesPerThread),
       replyLatency: roundAll(raw.replyLatency),
       lengthChars: roundAll(raw.lengthChars),
       withReference: round(raw.withReference),
@@ -197,9 +181,9 @@ const statsFile = (
       refused: `the export has fewer than ${MIN_MESSAGES} messages; no stats are written for a corpus this small`,
     };
   }
-  if (slices.roots.read + slices.replies.read > MAX_COUNT) {
+  if (rows.length > MAX_COUNT) {
     return {
-      refused: `the export read more than ${MAX_COUNT} messages; no stats are written for a corpus this large`,
+      refused: `the export has more than ${MAX_COUNT} messages; no stats are written for a corpus this large`,
     };
   }
   const mismatched = sliceMismatches(rows, slices);
@@ -236,13 +220,13 @@ export const statsOfFiles = (messages: string, summary: string) => {
     .filter(validRow);
   if (decoded.length !== lines.length) {
     return {
-      refused: `${lines.length - decoded.length} lines of messages.jsonl do not decode to a message`,
+      refused: "some lines of messages.jsonl do not decode to a message",
     } as const;
   }
   const rows = withoutOrphans(decoded);
   if (rows.length !== decoded.length) {
     return {
-      refused: `${decoded.length - rows.length} replies in messages.jsonl have no root`,
+      refused: "some replies in messages.jsonl have no root",
     } as const;
   }
   return statsFile(rows, slices);

@@ -14,30 +14,34 @@ const SMALL = 5;
 const HALF_STEP = 2;
 const CAP = 10_000_000;
 const FLOOR = 1000;
+const UNBOUNDED = Number.POSITIVE_INFINITY;
 
+const ROOT = 0;
 const ROLES = [
-  ["repliesPerThread.0", 0, 0],
-  ["repliesPerThread.1", 1, 1],
-  ["repliesPerThread.2-4", 2, 4],
-  ["repliesPerThread.5+", 5, CAP],
+  ["threads", ROOT, ROOT],
   ["replyLatency.under-10m", Number.NEGATIVE_INFINITY, 599],
   ["replyLatency.10m-1h", 600, 3599],
   ["replyLatency.1h-1d", 3600, 86_399],
-  ["replyLatency.over-1d", 86_400, Number.POSITIVE_INFINITY],
+  ["replyLatency.over-1d", 86_400, UNBOUNDED],
 ] as const;
-const ROOT_ROLES = [0, 1, 2, 3];
-const REPLY_ROLES = [4, 5, 6, 7];
 const LENGTHS = [
   ["lengthChars.1-20", 0, 20],
   ["lengthChars.21-200", 21, 200],
-  ["lengthChars.201+", 201, Number.POSITIVE_INFINITY],
+  ["lengthChars.201+", 201, UNBOUNDED],
 ] as const;
 const REFERENCES = ["withReference", "withoutReference"] as const;
 const BANDS = [0, 1, 5, 20, 101] as const;
 
-const atom = (role: number, length: number, reference: number) =>
+export interface Cell {
+  readonly length: number;
+  readonly reference: number;
+  readonly role: number;
+}
+type Keep = (cell: Cell) => boolean;
+
+const atom = ({ role, length, reference }: Cell) =>
   `atom.${role}.${length}.${reference}`;
-const ATOMS = ROLES.flatMap((_, role) =>
+const ATOMS: readonly Cell[] = ROLES.flatMap((_, role) =>
   LENGTHS.flatMap((__, length) =>
     REFERENCES.map((___, reference) => ({ role, length, reference }))
   )
@@ -47,28 +51,15 @@ const within = (value: number, low: number, high: number) =>
   value >= low && value <= high;
 
 const cellsOf = (rows: readonly ExportRow[]) => {
-  const sizes = new Map<string, number>();
-  for (const row of rows) {
-    const key = `${row.channel}/${row.thread_ts ?? row.ts}`;
-    sizes.set(key, (sizes.get(key) ?? 0) + 1);
-  }
   const seconds = (ts: string) => Math.floor(Number.parseFloat(ts));
   const truth = new Map(ATOMS.map((each) => [each, 0]));
   for (const row of rows) {
     const role =
       row.thread_ts === null
-        ? ROLES.findIndex(
-            ([, low, high], at) =>
-              at < 4 &&
-              within(
-                (sizes.get(`${row.channel}/${row.ts}`) ?? 1) - 1,
-                low,
-                high
-              )
-          )
+        ? ROOT
         : ROLES.findIndex(
             ([, low, high], at) =>
-              at >= 4 &&
+              at !== ROOT &&
               within(
                 seconds(row.ts) - seconds(row.thread_ts ?? row.ts),
                 low,
@@ -90,108 +81,41 @@ const cellsOf = (rows: readonly ExportRow[]) => {
     }
     truth.set(each, (truth.get(each) ?? 0) + 1);
   }
-  const replyCounts = [...sizes.values()].map((size) => size - 1);
-  const subBins = {
-    "excess.2-4": replyCounts
-      .filter((count) => within(count, 2, 4))
-      .reduce((total, count) => total + count - 2, 0),
-    "threads.3-4": replyCounts.filter((count) => within(count, 3, 4)).length,
-    "excess.5+": replyCounts
-      .filter((count) => count >= 5)
-      .reduce((total, count) => total + count - 5, 0),
-    "threads.6+": replyCounts.filter((count) => count >= 6).length,
-  };
-  return { truth, subBins };
+  return truth;
 };
 
-const sumOf = (
-  name: string,
-  keep: (cell: (typeof ATOMS)[number]) => boolean
-): Relation => ({
+const sumOf = (name: string, keep: Keep): Relation => ({
   atMost: false,
   terms: [
     [name, -1],
-    ...ATOMS.filter(keep).map(
-      ({ role, length, reference }): Term => [atom(role, length, reference), 1]
-    ),
+    ...ATOMS.filter(keep).map((cell): Term => [atom(cell), 1]),
   ],
 });
 
-const PUBLISHED: readonly [
-  string,
-  (cell: (typeof ATOMS)[number]) => boolean,
-][] = [
+const PUBLISHED: readonly (readonly [string, Keep])[] = [
   ["messages", () => true],
-  ["threads", ({ role }) => ROOT_ROLES.includes(role)],
-  ["replies", ({ role }) => REPLY_ROLES.includes(role)],
+  ["replies", ({ role }) => role !== ROOT],
   ...ROLES.map(
-    ([name], at): [string, (cell: (typeof ATOMS)[number]) => boolean] => [
-      name,
-      ({ role }) => role === at,
-    ]
+    ([name], at) => [name, ({ role }: Cell) => role === at] as const
   ),
   ...LENGTHS.map(
-    ([name], at): [string, (cell: (typeof ATOMS)[number]) => boolean] => [
-      name,
-      ({ length }) => length === at,
-    ]
+    ([name], at) => [name, ({ length }: Cell) => length === at] as const
   ),
   ["withReference", ({ reference }) => reference === 0],
 ];
+const HIDDEN: readonly (readonly [string, Keep])[] = [
+  ["withoutReference", ({ reference }) => reference === 1],
+];
 
-const relationsOf = (band: number, replies: number): Relation[] => {
-  const low = band;
+const relationsOf = (band: number): Relation[] => {
   const high = BANDS[BANDS.indexOf(band as (typeof BANDS)[number]) + 1] ?? 101;
   return [
-    ...PUBLISHED.map(([name, keep]) => sumOf(name, keep)),
-    {
-      atMost: false,
-      terms: [
-        ["replies", -1],
-        ["repliesPerThread.1", 1],
-        ["repliesPerThread.2-4", 2],
-        ["excess.2-4", 1],
-        ["repliesPerThread.5+", 5],
-        ["excess.5+", 1],
-      ],
-    },
-    ...(
-      [
-        [
-          ["excess.2-4", 1],
-          ["repliesPerThread.2-4", -2],
-        ],
-        [
-          ["threads.3-4", 1],
-          ["excess.2-4", -1],
-        ],
-        [
-          ["excess.2-4", 1],
-          ["threads.3-4", -2],
-        ],
-        [
-          ["threads.3-4", 1],
-          ["repliesPerThread.2-4", -1],
-        ],
-        [
-          ["threads.6+", 1],
-          ["excess.5+", -1],
-        ],
-        [
-          ["excess.5+", 1],
-          ["threads.6+", -replies],
-        ],
-        [
-          ["threads.6+", 1],
-          ["repliesPerThread.5+", -1],
-        ],
-      ] satisfies Term[][]
-    ).map((terms): Relation => ({ atMost: true, terms })),
+    ...[...PUBLISHED, ...HIDDEN].map(([name, keep]) => sumOf(name, keep)),
     {
       atMost: true,
       terms: [
-        ["messages", low],
-        ["drops", low - 100],
+        ["messages", band],
+        ["drops", band - 100],
       ],
     },
     {
@@ -236,91 +160,116 @@ const queries = () =>
     )
   );
 
-const RELEASE_FLOORS = ["withoutReference", "threads.3-4", "threads.6+"];
 const ANY_SETS = 300;
 const ANY_SEED = 48_271;
 
 const anySets = () => {
   const next = random(ANY_SEED);
   return Array.from({ length: ANY_SETS }, (_, index) => {
-    const size = 2 + (index % 6);
     const picked = new Set<number>();
-    while (picked.size < size) {
+    while (picked.size < 2 + (index % 6)) {
       picked.add(Math.floor(next() * ATOMS.length));
     }
-    return [...picked].map((at) => ATOMS[at] as (typeof ATOMS)[number]);
+    return [...picked].flatMap((at) => ATOMS.slice(at, at + 1));
   });
 };
 
-type Cell = (typeof ATOMS)[number];
-type Target = readonly Cell[] | string;
+type Target = readonly Cell[] | "drops";
+export type Truth = readonly (readonly [Cell, number])[];
+
+interface AttackOptions {
+  readonly capOnRead?: boolean;
+  readonly exact?: readonly string[];
+}
+
+export const cellOf = (role: number, length: number, reference: number) => {
+  const found = ATOMS.find(
+    (cell) =>
+      cell.role === role &&
+      cell.length === length &&
+      cell.reference === reference
+  );
+  if (found === undefined) {
+    throw new Error("no such cell");
+  }
+  return found;
+};
 
 export const attack = (
   file: string,
   rows: readonly ExportRow[],
   slices: Slices,
-  {
-    exact = [],
-    released = true,
-  }: { readonly exact?: readonly string[]; readonly released?: boolean } = {}
+  options: AttackOptions = {}
+) =>
+  attackTruth(
+    file,
+    [...cellsOf(rows)],
+    slices.roots.dropped + slices.replies.dropped + slices.replies.orphaned,
+    options
+  );
+
+export const attackTruth = (
+  file: string,
+  counts: Truth,
+  drops: number,
+  { capOnRead = false, exact = [] }: AttackOptions = {}
 ) => {
   const shown = new Map(shownIn(JSON.parse(file)));
   const band = shown.get("dropsAtLeastPercent") ?? Number.NaN;
   shown.delete("dropsAtLeastPercent");
   shown.delete("schemaVersion");
-  const { truth, subBins } = cellsOf(rows);
+  const truth = new Map(counts);
   const box = new Map<string, Range>([
     ["one", [1, 1]],
-    ["drops", [0, Number.POSITIVE_INFINITY]],
-    ...(released ? RELEASE_FLOORS : []).map((name): [string, Range] => [
-      name,
-      [SMALL, Number.POSITIVE_INFINITY],
-    ]),
+    ["drops", [0, UNBOUNDED]],
+    ...HIDDEN.map(([name]): [string, Range] => [name, [SMALL, UNBOUNDED]]),
   ]);
   for (const [name, value] of shown) {
     if (!PUBLISHED.some(([published]) => published === name)) {
       throw new Error(`the attacker has no quantity for ${name}`);
     }
     const floor = name === "messages" ? FLOOR : SMALL;
+    const ceiling = name === "messages" ? CAP : UNBOUNDED;
     box.set(
       name,
       exact.includes(name)
         ? [value, value]
-        : [Math.max(floor, value - HALF_STEP), value + HALF_STEP]
+        : [
+            Math.max(floor, value - HALF_STEP),
+            Math.min(ceiling, value + HALF_STEP),
+          ]
     );
   }
-  const relations = [
-    ...relationsOf(band, box.get("replies")?.[1] ?? CAP),
-    sumOf("withoutReference", ({ reference }) => reference === 1),
+  const relations: Relation[] = [
+    ...relationsOf(band),
+    ...(capOnRead
+      ? [
+          {
+            atMost: true,
+            terms: [
+              ["messages", 1],
+              ["drops", 1],
+              ["one", -CAP],
+            ] as Term[],
+          },
+        ]
+      : []),
   ];
-  let unfinished = 0;
   const point = new Map<string, number>([
     ["one", 1],
-    [
-      "drops",
-      slices.roots.dropped + slices.replies.dropped + slices.replies.orphaned,
-    ],
-    ...Object.entries(subBins),
+    ["drops", drops],
     ...ATOMS.map((cell): [string, number] => [
-      atom(cell.role, cell.length, cell.reference),
+      atom(cell),
       truth.get(cell) ?? 0,
     ]),
-  ]);
-  for (const [name, keep] of [
-    ...PUBLISHED,
-    [
-      "withoutReference",
-      ({ reference }: (typeof ATOMS)[number]) => reference === 1,
-    ] as const,
-  ]) {
-    point.set(
+    ...[...PUBLISHED, ...HIDDEN].map(([name, keep]): [string, number] => [
       name,
       ATOMS.filter(keep).reduce(
         (total, cell) => total + (truth.get(cell) ?? 0),
         0
-      )
-    );
-  }
+      ),
+    ]),
+  ]);
   const consistent =
     [...box].every(([name, [low, high]]) =>
       within(point.get(name) ?? Number.NaN, low, high)
@@ -336,10 +285,12 @@ export const attack = (
   if (!consistent) {
     throw new Error("the file contradicts the export");
   }
+  let unfinished = 0;
   const feasible = (target: Target, range: Range) => {
     try {
-      return typeof target === "string"
-        ? integerPoint(relations, new Map(box).set(target, range)) !== undefined
+      return target === "drops"
+        ? integerPoint(relations, new Map(box).set("drops", range)) !==
+            undefined
         : integerPoint(
             [...relations, sumOf("query", (cell) => target.includes(cell))],
             new Map(box).set("query", range)
@@ -352,32 +303,27 @@ export const attack = (
       throw error;
     }
   };
+  const countIn = (cells: readonly Cell[]) =>
+    cells.reduce((total, cell) => total + (truth.get(cell) ?? 0), 0);
   const all = [
     ...queries().map(({ name, cells }) => ({
       name,
       target: cells as Target,
-      value: cells.reduce((total, cell) => total + (truth.get(cell) ?? 0), 0),
+      value: countIn(cells),
     })),
     ...anySets().map((cells, index) => ({
       name: `any.${index}`,
       target: cells as Target,
-      value: cells.reduce((total, cell) => total + (truth.get(cell) ?? 0), 0),
+      value: countIn(cells),
     })),
-    ...["drops", "threads.3-4", "threads.6+"].map((name) => ({
-      name,
-      target: name as Target,
-      value: point.get(name) ?? 0,
-    })),
+    { name: "drops", target: "drops" as Target, value: drops },
   ];
   const small = all.filter(({ value }) => value < SMALL);
   const zeroRuledOut = small.filter(
     ({ target, value }) => value > 0 && !feasible(target, [0, 0])
   );
-  const disclosed = small.filter(({ target, value }) =>
-    value === 0
-      ? !feasible(target, [1, Number.POSITIVE_INFINITY])
-      : zeroRuledOut.some((each) => each.target === target) &&
-        !feasible(target, [SMALL, Number.POSITIVE_INFINITY])
+  const disclosed = small.filter(
+    ({ target }) => !feasible(target, [SMALL, UNBOUNDED])
   );
   return {
     checked: all.length,

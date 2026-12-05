@@ -6,7 +6,7 @@ import { type SchemaAST as AST, Schema } from "effect";
 import { UnsafePrivatePath, writePrivate } from "../../private-files";
 import { syntheticDropRate } from "./drop-rate";
 import { release } from "./release";
-import { contentHash, type ExportRow, withoutOrphans } from "./row";
+import { contentHash, withoutOrphans } from "./row";
 import {
   MAX_COUNT,
   markReleased,
@@ -17,7 +17,13 @@ import {
   UNSAFE,
   writeStats,
 } from "./stats";
-import { attack } from "./stats-attack";
+import {
+  attack,
+  attackTruth,
+  type Cell,
+  cellOf,
+  type Truth,
+} from "./stats-attack";
 import {
   jsonl,
   message,
@@ -202,13 +208,12 @@ describe("stats file", () => {
 
   test("published counts are right and the attacker proves nothing small", () => {
     const { stats, json, checked } = attacked(healthy());
-    expect(checked).toBeGreaterThan(5000);
+    expect(checked).toBe(952);
     expect(stats).toEqual({
-      schemaVersion: 3,
+      schemaVersion: 4,
       messages: 1065,
       threads: 1015,
       replies: 50,
-      repliesPerThread: { "0": 1000, "1": 5, "2-4": 5, "5+": 5 },
       replyLatency: {
         "under-10m": 35,
         "10m-1h": 5,
@@ -241,10 +246,10 @@ describe("stats file", () => {
 
   test("any small cell refuses with one fixed reason that names no cell", () => {
     const cases = [
-      exportOf([...SPINE.slice(0, 13), ...zeroReply(1000)]),
+      exportOf([...SPINE.slice(0, 9), ...zeroReply(1000)]),
       exportOf([...SPINE, ...zeroReply(1000)], () => ({ reference: true })),
       exportOf([...SPINE, ...zeroReply(1000)], () => ({})),
-      exportOf([...SPINE.slice(5), ...zeroReply(1000)]),
+      exportOf(zeroReply(1000)),
     ];
     for (const corpus of cases) {
       expect(refusalOf(corpus)).toEqual({ refused: UNSAFE });
@@ -297,7 +302,7 @@ describe("stats file", () => {
       stats.lengthChars["1-20"],
       stats.messages,
     ]).toEqual([405, 600, 1000]);
-    const referencedAndShort = "01234567/0/0";
+    const referencedAndShort = "01234/0/0";
     expect(zeroRuledOut).not.toContain(referencedAndShort);
     expect(
       attack(json, corpus.rows, corpus.slices, { exact: ["messages"] })
@@ -305,118 +310,25 @@ describe("stats file", () => {
     ).toContain(referencedAndShort);
   }, 300_000);
 
-  test("rounding can force an empty sub-range of a bin to zero, so the writer refuses unless both have five threads", () => {
-    const LATENCY_CYCLE = [30, 1200, 7200, 100_000];
-    const tableOf = (b0: number, b1: number, rest: readonly number[]) => {
-      const sizes = [
-        ...Array.from({ length: b0 }, () => 0),
-        ...Array.from({ length: b1 }, () => 1),
-
-        ...rest,
-      ];
-      let index = 0;
-      const next = (extra: Partial<ExportRow>) => {
-        const look = mixed(index++);
-        return row(bodyOf(look), extra);
-      };
-      const rows = sizes.flatMap((size, thread) => {
-        const root = stamp(thread * SPACING);
-        return [
-          next({ ts: root }),
-          ...Array.from({ length: size }, (_, step) =>
-            next({
-              ts: stamp(
-                thread * SPACING +
-                  (LATENCY_CYCLE[(thread + step) % 4] ?? 30) +
-                  step
-              ),
-              thread_ts: root,
-            })
-          ),
-        ];
-      });
-      const replies = rows.length - sizes.length;
-      const slice = (exported: number) => ({
-        read: exported,
-        dropped: 0,
-        orphaned: 0,
-        exported,
-      });
-      const slices = {
-        roots: slice(sizes.length),
-        replies: slice(replies),
-        public: slice(rows.length),
-        private: slice(0),
-        shared: slice(0),
-        threads: {
-          read: sizes.length,
-          complete: sizes.length,
-          partial: 0,
-          lost: 0,
-        },
-      };
-      return { rows, slices };
-    };
-    const times = (count: number, replies: number) =>
-      Array.from({ length: count }, () => replies);
-    const B0 = [1000, 1001, 1002, 1003, 1004];
-    const pinned = new Set<string>();
-    for (const b1 of [5, 8]) {
-      for (const b24 of [5, 8]) {
-        for (const b5 of [5, 8, 13]) {
-          for (const b0 of B0) {
-            const { rows, slices } = tableOf(b0, b1, [
-              ...times(b24, 2),
-              ...times(b5, 5),
-            ]);
-            const { safe, stats } = statsOf(rows, slices);
-            expect(safe).toBe(false);
-            for (const name of attack(JSON.stringify(stats), rows, slices, {
-              released: false,
-            }).disclosed) {
-              pinned.add(name);
-            }
-          }
-        }
-      }
-    }
-    expect([...pinned].toSorted()).toEqual(["threads.3-4", "threads.6+"]);
-    let checked = 0;
-    for (const b1 of [5, 8]) {
-      for (const b2 of [0, 3]) {
-        for (const b5 of [0, 3, 8]) {
-          for (const b0 of B0) {
-            const { rows, slices } = tableOf(b0, b1, [
-              ...times(b2, 2),
-              ...times(5, 3),
-              ...times(b5, 5),
-              ...times(5, 6),
-            ]);
-            const { safe, stats } = statsOf(rows, slices);
-            expect(safe).toBe(true);
-            checked++;
-            expect(
-              attack(JSON.stringify(stats), rows, slices).disclosed
-            ).toEqual([]);
-          }
-        }
-      }
-    }
-    expect(checked).toBe(60);
-  }, 600_000);
+  test("Opus's probe: two threads with exactly 5 replies and five with 6 leave no per-thread count in the file", () => {
+    const corpus = exportOf([
+      ...SPINE,
+      ...zeroReply(1000),
+      ...Array.from({ length: 2 }, () => ({ replies: steps(5) })),
+      ...Array.from({ length: 5 }, () => ({ replies: steps(6) })),
+    ]);
+    const { json } = attacked(corpus);
+    expect(json).not.toContain("repliesPerThread");
+    expect(Object.keys(Stats.fields)).not.toContain("repliesPerThread");
+  }, 300_000);
 
   test("A inside B, C outside B: B minus A is published or the file is refused", () => {
     const big = Array.from({ length: 5 }, () => ({ replies: steps(116) }));
     const corpus = exportOf([...SPINE.slice(0, 10), ...big, ...zeroReply(400)]);
     const { stats } = attacked(corpus);
-    expect(stats.repliesPerThread["0"]).toBe(400);
+    expect(stats.threads).toBe(415);
     expect(stats.replies).toBe(600);
-    const thin = exportOf([
-      ...SPINE.slice(0, 3),
-      ...SPINE.slice(5, 10),
-      ...big,
-      ...zeroReply(400),
-    ]);
+    const thin = exportOf([...SPINE.slice(0, 8), ...big, ...zeroReply(400)]);
     expect(refusalOf(thin)).toEqual({ refused: UNSAFE });
   }, 300_000);
 
@@ -494,19 +406,67 @@ describe("stats file", () => {
     });
   });
 
-  test("a raw read count over the cap is refused", () => {
+  test("messages read have no cap, so a huge drop count only moves the band", () => {
     const corpus = healthy();
+    const extra = MAX_COUNT;
+    const grow = <S extends { read: number; dropped: number }>(slice: S) => ({
+      ...slice,
+      read: slice.read + extra,
+      dropped: slice.dropped + extra,
+    });
     const edited = {
       ...corpus,
       slices: {
         ...corpus.slices,
-        roots: { ...corpus.slices.roots, read: MAX_COUNT },
+        roots: grow(corpus.slices.roots),
+        public: grow(corpus.slices.public),
+        threads: {
+          ...corpus.slices.threads,
+          read: corpus.slices.threads.read + extra,
+          lost: corpus.slices.threads.lost + extra,
+        },
       },
     };
-    expect(refusalOf(edited)).toEqual({
-      refused: expect.stringContaining("more than 10000000"),
-    });
-  });
+    const { stats } = attacked(edited);
+    expect(stats.dropsAtLeastPercent).toBe(20);
+  }, 300_000);
+
+  test("Sol's cap edge: role bins at their floors sum to the cap, and only a cap on reads would prove zero lost", () => {
+    const [root, short, medium, long, withRef, without] = [0, 0, 1, 2, 0, 1];
+    const truth: Truth = [
+      [cellOf(root, short, withRef), 20],
+      [cellOf(root, short, without), 9_999_868],
+      [cellOf(root, medium, without), 30],
+      [cellOf(root, long, without), 30],
+      ...[1, 2, 3, 4].map((latency): [Cell, number] => [
+        cellOf(latency, short, without),
+        13,
+      ]),
+    ];
+    const file = {
+      schemaVersion: 4,
+      messages: MAX_COUNT,
+      threads: 9_999_950,
+      replies: 50,
+      replyLatency: {
+        "under-10m": 15,
+        "10m-1h": 15,
+        "1h-1d": 15,
+        "over-1d": 15,
+      },
+      lengthChars: { "1-20": 9_999_940, "21-200": 30, "201+": 30 },
+      withReference: 20,
+      dropsAtLeastPercent: 0,
+    };
+    expect(Schema.decodeUnknownEither(Stats)(file)._tag).toBe("Right");
+    const json = JSON.stringify(file);
+    const asReleased = attackTruth(json, truth, 0);
+    expect(asReleased.disclosed).toEqual([]);
+    expect(asReleased.unfinished).toBe(0);
+    expect(attackTruth(json, truth, 0, { capOnRead: true }).disclosed).toEqual([
+      "drops",
+    ]);
+  }, 600_000);
 
   test("slices that contradict the rows are refused, however consistent", () => {
     const corpus = healthy();
@@ -543,18 +503,18 @@ describe("stats file", () => {
         JSON.stringify({ sha256: contentHash(messages), slices: corpus.slices })
       );
     expect(refusedFor(`${jsonl(corpus.rows)}not json\n`)).toEqual({
-      refused: "1 lines of messages.jsonl do not decode to a message",
+      refused: "some lines of messages.jsonl do not decode to a message",
     });
     expect(
       refusedFor(jsonl([...corpus.rows, row("bad", { ts: "yesterday" })]))
     ).toEqual({
-      refused: "1 lines of messages.jsonl do not decode to a message",
+      refused: "some lines of messages.jsonl do not decode to a message",
     });
     expect(
       refusedFor(
         jsonl([...corpus.rows, row("orphan", { ts: at(9), thread_ts: at(1) })])
       )
-    ).toEqual({ refused: "1 replies in messages.jsonl have no root" });
+    ).toEqual({ refused: "some replies in messages.jsonl have no root" });
   });
 
   test("a second stats file is refused unless replaced on purpose", () => {
