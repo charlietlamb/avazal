@@ -37,9 +37,19 @@ const extracted = (run: OrgRun, focal: LinkInput): Cue[] =>
       : []
   );
 
+const narrowed = (
+  matches: readonly SubjectInfo[],
+  keep: (info: SubjectInfo) => boolean
+) => {
+  const kept = matches.filter(keep);
+  return kept.length ? kept : matches;
+};
+
 const unique = (matches: readonly SubjectInfo[]) => {
-  const merged = matches.filter(({ mergedAt }) => mergedAt !== undefined);
-  const pool = merged.length ? merged : matches;
+  const pool = narrowed(
+    narrowed(matches, ({ kind }) => kind === "pr"),
+    ({ mergedAt }) => mergedAt !== undefined
+  );
   return pool.length === 1 ? pool[0] : undefined;
 };
 

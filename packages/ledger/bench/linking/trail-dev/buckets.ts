@@ -1,5 +1,5 @@
-import type { LinkDecision } from "../../arena/contract";
-import type { GoldLink } from "../../arena/event-score";
+import type { LinkDecision } from "../arena/contract";
+import type { GoldLink } from "../arena/event-score";
 
 const BUCKETS = [
   "fp-nolink",

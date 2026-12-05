@@ -1,5 +1,5 @@
-import type { LinkInput } from "../../../../src/links/link-input";
-import { identifierBearing } from "../../paired-context";
+import type { LinkInput } from "../../../src/links/link-input";
+import { identifierBearing } from "../paired-context";
 
 const COMMENT = /comment|review/u;
 
