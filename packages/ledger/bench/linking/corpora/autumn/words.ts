@@ -40,3 +40,14 @@ limited technologies technology labs hq group holdings ag pty oy ab
 export const KEPT_ORGS = list("autumn avazal useautumn");
 
 export const BROADCASTS = list("here channel everyone");
+
+export const LINK_HOSTS = list("github.com www.github.com linear.app");
+
+export const DOMAIN_ENDINGS =
+  "com|io|co|net|org|app|dev|ai|xyz|us|uk|de|fr|ca|au|me|ly|gg|tech|cloud|so";
+
+export const SENSITIVE_NAMES =
+  "password|passwd|pwd|passphrase|secret|token|key|credentials?|creds|auth|otp|session|cookie|signature";
+
+export const SECRET_CUES =
+  "password|passphrase|passwd|pwd|pw|pass|secret|token|api[ _-]?key|apikey|access[ _-]?key|client[ _-]?secret|credentials?|creds|pin|otp";

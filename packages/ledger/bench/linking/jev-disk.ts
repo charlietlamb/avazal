@@ -33,7 +33,10 @@ export const cacheSpend = (dir: string, include = (_name: string) => true) =>
       { usd: 0, calls: 0 }
     );
 
-export const diskCachedJudge = (path: string) =>
+export const diskCachedJudge = (
+  path: string,
+  append = (line: string) => appendFileSync(path, line)
+) =>
   Layer.effect(
     LinkJudge,
     Effect.gen(function* () {
@@ -55,10 +58,7 @@ export const diskCachedJudge = (path: string) =>
                 Effect.tap((decision) =>
                   Effect.sync(() => {
                     store.set(key, decision);
-                    appendFileSync(
-                      path,
-                      `${JSON.stringify({ key, decision })}\n`
-                    );
+                    append(`${JSON.stringify({ key, decision })}\n`);
                   })
                 )
               );

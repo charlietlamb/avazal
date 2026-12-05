@@ -1,12 +1,4 @@
 import { randomBytes } from "node:crypto";
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
 import { parseArgs } from "node:util";
 import { CryptoDecryptOnlyLive } from "@avazal/crypto/layers";
 import {
@@ -21,7 +13,15 @@ import {
   Predicate,
   Schema,
 } from "effect";
+import {
+  ensurePrivateDir,
+  existsPrivate,
+  readPrivate,
+  UnsafePrivatePath,
+  writePrivate,
+} from "../../private-files";
 import { ReadOnlyDatabase } from "./connection";
+import { retime } from "./retime";
 import { contentHash, encodeLine } from "./row";
 import { toRows } from "./rows";
 import { makeScrubber } from "./scrub";
@@ -32,11 +32,15 @@ import {
   refuseWritableSession,
 } from "./source";
 import { summarize } from "./stats";
-import { verifyExport } from "./verify";
+import { releasable, verifyExport } from "./verify";
 
 const OUT = `${import.meta.dir}/.private`;
 const SALT = /^[0-9a-f]{64}$/u;
 const SALT_BYTES = 32;
+const SALT_FILE = "pseudonym-salt";
+const MESSAGES = "messages.jsonl";
+const SUMMARY = "summary.json";
+const DAY_MS = 24 * 60 * 60 * 1000;
 const SLACK_CHANNEL_ID = /^[CG][A-Z0-9]{6,}$/u;
 
 const ChannelIds = Schema.split(",").pipe(
@@ -69,38 +73,54 @@ const { values } = parseArgs({
 
 const Live = CryptoDecryptOnlyLive.pipe(Layer.provideMerge(ReadOnlyDatabase));
 
-const ensurePrivateDir = () => {
-  mkdirSync(OUT, { recursive: true, mode: 0o700 });
-  chmodSync(OUT, 0o700);
-};
-
-const writePrivate = (name: string, content: string) => {
-  const path = `${OUT}/${name}`;
-  writeFileSync(path, content, { mode: 0o600 });
-  chmodSync(path, 0o600);
-  return path;
-};
-
-const salt = Effect.suspend(() => {
-  const path = `${OUT}/pseudonym-salt`;
-  if (!existsSync(path)) {
-    writePrivate("pseudonym-salt", randomBytes(SALT_BYTES).toString("hex"));
-  }
-  chmodSync(path, 0o600);
-  const value = readFileSync(path, "utf8").trim();
-  return SALT.test(value)
-    ? Effect.succeed(value)
-    : new ExportRefused({
+const safely = <A>(run: () => A) =>
+  Effect.try({
+    try: run,
+    catch: (error) =>
+      new ExportRefused({
         reason:
-          "pseudonym-salt is not 64 hex characters. Restore it, or delete it to start a new pseudonym space.",
-      });
+          error instanceof UnsafePrivatePath
+            ? error.message
+            : "could not write the private output directory",
+      }),
+  });
+
+const freshOutput = safely(() => {
+  ensurePrivateDir(OUT);
+  const existing = [MESSAGES, SUMMARY].filter((name) =>
+    existsPrivate(OUT, name)
+  );
+  if (existing.length > 0) {
+    throw new UnsafePrivatePath(
+      `${existing.join(" and ")} already in ${OUT}. Move them away first; every export starts from fresh output.`
+    );
+  }
 });
+
+const salt = Effect.flatMap(
+  safely(() => {
+    const existing = readPrivate(OUT, SALT_FILE);
+    if (existing !== undefined) {
+      return existing.trim();
+    }
+    const fresh = randomBytes(SALT_BYTES).toString("hex");
+    writePrivate(OUT, SALT_FILE, fresh, { replace: false });
+    return fresh;
+  }),
+  (value) =>
+    SALT.test(value)
+      ? Effect.succeed(value)
+      : new ExportRefused({
+          reason:
+            "pseudonym-salt is not 64 hex characters. Restore it, or delete it to start a new pseudonym space.",
+        })
+);
 
 const exportWindow = (window: typeof Export.Type) =>
   Effect.gen(function* () {
+    yield* freshOutput;
     yield* refuseWritableSession;
     const slack = yield* readSlack(window);
-    ensurePrivateDir();
     const scrubber = makeScrubber({
       ...slack,
       channels: slack.conversations.map(({ externalId, name, shared }) => ({
@@ -116,28 +136,58 @@ const exportWindow = (window: typeof Export.Type) =>
         scrubber.channelOf(externalId),
       ])
     );
-    const rows = toRows(slack.messages, channelOf, scrubber);
+    const sensitive = {
+      channels: slack.conversations.map(({ name }) => name),
+      people: slack.people
+        .filter(({ kind }) => kind === "person")
+        .flatMap(({ names }) => names),
+      places: slack.companies,
+      stamps: new Set(
+        slack.messages.flatMap(({ externalId, threadRootId }) => [
+          externalId,
+          ...(threadRootId === null ? [] : [threadRootId]),
+        ])
+      ),
+    };
+    const scrubbed = toRows(slack.messages, channelOf, scrubber);
+    const { kept: rows, dropped } = releasable(
+      retime(scrubbed, scrubber.timeOffsetSeconds),
+      sensitive
+    );
     const jsonl = rows.map((row) => `${encodeLine(row)}\n`).join("");
-    const written = writePrivate("messages.jsonl", jsonl);
-    const leaks = verifyExport(readFileSync(written, "utf8"), scrubber);
-    if (Object.keys(leaks).length > 0) {
-      rmSync(written);
+    let leaks: Record<string, number> = {};
+    const written = yield* safely(() =>
+      writePrivate(OUT, MESSAGES, jsonl, {
+        replace: false,
+        accept: (content) => {
+          leaks = verifyExport(content, sensitive);
+          return Object.keys(leaks).length === 0;
+        },
+      })
+    );
+    if (written === undefined) {
       return yield* new ExportRefused({
-        reason: `verify found possible leaks, messages.jsonl deleted. Lines per category: ${JSON.stringify(leaks)}`,
+        reason: `the release check found possible leaks, so nothing was written. Lines per category: ${JSON.stringify(leaks)}`,
       });
     }
     const summary = {
       sha256: contentHash(jsonl),
-      since: window.since.toISOString(),
-      until: window.until.toISOString(),
+      days: Math.round(
+        (window.until.getTime() - window.since.getTime()) / DAY_MS
+      ),
       channels: window.channels.length,
-      skipped: slack.messages.length - rows.length,
+      skipped: slack.messages.length - scrubbed.length,
+      droppedByReleaseCheck: dropped,
       redactions: scrubber.redactions(),
       ...summarize(rows),
     };
-    writePrivate("summary.json", `${JSON.stringify(summary, null, 2)}\n`);
+    yield* safely(() =>
+      writePrivate(OUT, SUMMARY, `${JSON.stringify(summary, null, 2)}\n`, {
+        replace: false,
+      })
+    );
     yield* Console.log(JSON.stringify(summary, null, 2));
-    yield* Console.log(`wrote ${OUT}/messages.jsonl and summary.json`);
+    yield* Console.log(`wrote ${OUT}/${MESSAGES} and ${SUMMARY}`);
   });
 
 const printChannels = (org: string) =>

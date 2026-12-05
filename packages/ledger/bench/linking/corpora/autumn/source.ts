@@ -88,7 +88,9 @@ const workspaceIdsOf = (org: string) =>
         .where(eq(chatWorkspace.organizationId, org))
     );
     if (rows.length === 0) {
-      return yield* new ExportRefused({ reason: `no Slack data for ${org}` });
+      return yield* new ExportRefused({
+        reason: "no Slack data for that org id",
+      });
     }
     return rows.map(({ id }) => id);
   });
