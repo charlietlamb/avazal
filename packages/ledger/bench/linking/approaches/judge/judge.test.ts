@@ -6,21 +6,58 @@ import {
   LinkJudge,
   type LinkJudgeShape,
 } from "../../../../src/links/judge";
+import type { LinkInput } from "../../../../src/links/link-input";
 import { asOfView } from "../../arena/as-of-view";
 import { memoEmbedder } from "../../arena/embedder";
-import { pairedSuite } from "../../paired-suite";
-import { approach, exactJudge, workJudge } from "./index";
+import approach, { exactJudge, workJudge } from "./index";
 import { collectDecisions } from "./judge-approach";
 import { judgeGroupShape } from "./judge-shape";
 import { variants } from "./packed-questions";
 import { shortlist } from "./shortlist";
 
-const { world, messages } = pairedSuite("dev");
-const focal = messages[0];
-if (!focal) {
-  throw new Error("missing dev fixture");
-}
-const view = { events: world.inputs, members: world.set.people };
+const focal: LinkInput = {
+  id: "evt_00000000000000000000000003",
+  seq: 3,
+  organizationId: "judge-test",
+  occurredAt: "2026-01-01T12:00:00Z",
+  actor: "slack:user:tester",
+  subject: "slack:T1/C1/1767268800.000000",
+  type: "slack.message.posted",
+  title: "Slack message",
+  text: "The retry policy in acme/api#12 handles dropped connections.",
+  data: { ts: "1767268800.000000" },
+};
+const pull: LinkInput = {
+  id: "evt_00000000000000000000000001",
+  seq: 1,
+  organizationId: focal.organizationId,
+  occurredAt: "2026-01-01T10:00:00Z",
+  actor: "github:user:tester",
+  subject: "github:acme/api/pull/12",
+  type: "github.pull_request.opened",
+  title: "Retry dropped connections",
+};
+const view = {
+  events: [
+    pull,
+    {
+      ...pull,
+      id: "evt_00000000000000000000000002",
+      seq: 2,
+      subject: "github:acme/api/pull/13",
+      organizationId: "other-org",
+    },
+    focal,
+    {
+      ...pull,
+      id: "evt_00000000000000000000000004",
+      seq: 4,
+      subject: "github:acme/api/pull/14",
+      occurredAt: "2026-01-01T13:00:00Z",
+    },
+  ],
+  members: [],
+};
 const groups = await Effect.runPromise(shortlist(focal, view));
 const group = groups.find(({ candidates }) => candidates.length > 0);
 if (!group) {
@@ -128,7 +165,7 @@ test("the arena export emits at most one raw work winner and strips internal met
     approach
       .decide(
         focal,
-        asOfView(world.inputs, world.set.people, focal),
+        asOfView(view.events, view.members, focal),
         mock((q) => ({ [q.name]: 1 / ++rank }))
       )
       .pipe(
@@ -192,7 +229,7 @@ test("prompt ensemble changes both question wording and evidence view", async ()
 });
 
 test("integration judges pin the measured evidence shape and emit only their level", async () => {
-  const arenaView = asOfView(world.inputs, world.set.people, focal);
+  const arenaView = asOfView(view.events, view.members, focal);
   for (const [judge, variant, level] of [
     [workJudge, "pair-rich", "work"],
     [exactJudge, "pair-balanced", "exact"],

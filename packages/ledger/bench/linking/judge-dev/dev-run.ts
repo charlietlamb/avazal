@@ -1,27 +1,29 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { Duration, Effect, Schema } from "effect";
-import { LinkJudge } from "../../../../src/links/judge";
-import { asOfView } from "../../arena/as-of-view";
-import { memoEmbedder } from "../../arena/embedder";
-import { arenaJudge, JEV_CACHE, runSpend } from "../../arena/jev";
-import { arenaTier, TIERS } from "../../arena/tiers";
-import { percentile } from "../../cost";
-import { cacheSpend } from "../../jev-disk";
+import { LinkJudge } from "../../../src/links/judge";
+import { collectDecisions } from "../approaches/judge/judge-approach";
+import { variants } from "../approaches/judge/packed-questions";
+import { asOfView } from "../arena/as-of-view";
+import { memoEmbedder } from "../arena/embedder";
+import { arenaJudge, JEV_CACHE, runSpend } from "../arena/jev";
+import { arenaTier } from "../arena/tiers";
+import { percentile } from "../cost";
+import { cacheSpend } from "../jev-disk";
 import { scoreDev } from "./dev-score";
-import { collectDecisions } from "./judge-approach";
-import { variants } from "./packed-questions";
 
 const slug = "judge";
 const cacheFile = `arena-${slug}.jsonl`;
 const runId = randomUUID();
 const [tierArg, modeArg, repeatsArg] = process.argv.slice(2);
-const tier = Schema.decodeUnknownSync(Schema.Literal(...TIERS))(tierArg);
+const tier = Schema.decodeUnknownSync(Schema.Literal("L1", "L2", "L3"))(
+  tierArg
+);
 const mode = Schema.decodeUnknownSync(Schema.Literal("dry", "cache", "live"))(
   modeArg ?? "dry"
 );
-if (tier !== "L1") {
-  throw new Error("Judge spike runs are restricted to L1 dev");
+if (tier !== "L1" && mode !== "dry") {
+  throw new Error("L2 and L3 judge spike runs are dry-only");
 }
 const repeats =
   repeatsArg === undefined
@@ -36,7 +38,7 @@ const trials = selected.flatMap((variant) =>
     replicate: repeats ? index + 1 : undefined,
   }))
 );
-const arena = arenaTier(tier, "dev");
+const arena = await arenaTier(tier, "dev");
 const { world, focals } = arena;
 let calls = 0;
 let cached = 0;

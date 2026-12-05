@@ -30,7 +30,7 @@ const decideVariant = (
     )
   );
 
-export const approach: LinkApproach = {
+const approach: LinkApproach = {
   name: "judge",
   version: "1",
   decide: (focal, view, jev) =>

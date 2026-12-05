@@ -1,13 +1,13 @@
 import { Effect } from "effect";
-import type { LinkInput } from "../../../../src/links/link-input";
-import type { LinkDecision } from "../../arena/contract";
-import type { Arena } from "../../arena/tiers";
-import { calibration } from "../../calibration";
-import { identifierBearing } from "../../paired-context";
-import { clopperLower, ratio } from "../../tally";
-import { bestDecisions } from "./decision-evidence";
+import type { LinkInput } from "../../../src/links/link-input";
+import { bestDecisions } from "../approaches/judge/decision-evidence";
+import { levels, type Variant } from "../approaches/judge/packed-questions";
+import type { LinkDecision } from "../arena/contract";
+import type { Arena } from "../arena/tiers";
+import { calibration } from "../calibration";
+import { identifierBearing } from "../paired-context";
+import { clopperLower, ratio } from "../tally";
 import { evaluatePolicies, labelled, policies } from "./dev-policy";
-import { levels, type Variant } from "./packed-questions";
 
 interface FocalRow {
   readonly decisions: readonly LinkDecision[];

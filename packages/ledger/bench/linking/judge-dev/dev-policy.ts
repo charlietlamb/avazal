@@ -1,16 +1,16 @@
 import { createHash } from "node:crypto";
 import { Effect, Option } from "effect";
-import { JudgeError } from "../../../../src/links/judge";
-import type { LinkDecision } from "../../arena/contract";
+import { JudgeError } from "../../../src/links/judge";
 import {
   conformalThreshold,
   isotonic,
   platt,
   predictionSet,
-} from "./calibration-fit";
-import { fitCombiner } from "./combiner";
-import { readEvidence } from "./decision-evidence";
-import type { Variant } from "./packed-questions";
+} from "../approaches/judge/calibration-fit";
+import { fitCombiner } from "../approaches/judge/combiner";
+import { readEvidence } from "../approaches/judge/decision-evidence";
+import type { Variant } from "../approaches/judge/packed-questions";
+import type { LinkDecision } from "../arena/contract";
 
 export const policies = [
   "raw",

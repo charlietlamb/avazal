@@ -9,7 +9,7 @@ import {
 } from "./packed-questions";
 import { checks, none, relationCriteria } from "./prompts";
 
-export interface Observation {
+interface Observation {
   readonly confidence: number;
   readonly eligible: boolean;
   readonly features: readonly number[];
