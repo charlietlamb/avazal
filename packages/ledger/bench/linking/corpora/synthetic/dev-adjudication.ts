@@ -1,11 +1,11 @@
 import type { CorpusRel } from "../../corpus";
 
-export type Verdict =
+type Verdict =
   | "acceptable"
   | "demote"
+  | "promote"
   | "required"
-  | "unreachable"
-  | "twin";
+  | "unreachable";
 
 export interface Adjudication {
   readonly from: string;
@@ -28,39 +28,19 @@ const ticket = (key: string, group: string) => `linear:${key}-${group}1`;
 
 const regression = REGRESSION.flatMap(([group, area, key]): Adjudication[] => [
   {
-    verdict: "twin",
-    from: pull(group, area, 3),
-    to: pull(group, area, 4),
-    reason:
-      "The abandoned PR has the same title and body as the primary and is still open at the as-of time, so a message about one is about the other.",
-  },
-  {
     verdict: "acceptable",
+    rel: "implements",
     from: pull(group, area, 3),
     to: ticket(key, group),
     reason:
-      "When it opens, the abandoned twin is a word-for-word attempt at the ticket; its closure is not visible yet.",
-  },
-  {
-    verdict: "acceptable",
-    from: pull(group, area, 5),
-    to: ticket(key, group),
-    reason:
-      "The follow-up PR belongs to the primary work item; linking it to that ticket is a correct work-level link.",
-  },
-  {
-    verdict: "acceptable",
-    from: `github:regression-${group}/${area}/deployments/${group}`,
-    to: ticket(key, group),
-    reason:
-      "The deploy ships the primary PR, which implements the ticket; same work item.",
+      "When it opens, the abandoned PR is a word-for-word attempt at the ticket; its closure is not visible yet.",
   },
   {
     verdict: "demote",
     from: pull(group, area, 2),
     to: ticket(key, group),
     reason:
-      "The companion PR adds instrumentation or progress display; it supports the work item but does not implement the ticket.",
+      "The companion PR adds instrumentation or progress display. It belongs to the work item but does not implement the ticket, so the exact edge is dropped and the work item stays gold.",
   },
   {
     verdict: "required",
@@ -72,6 +52,8 @@ const regression = REGRESSION.flatMap(([group, area, key]): Adjudication[] => [
   },
 ]);
 
+const relay = "slack:T7108/C7108-team-west/1773014520.000000";
+
 const scenarios: Adjudication[] = [
   {
     verdict: "unreachable",
@@ -81,19 +63,21 @@ const scenarios: Adjudication[] = [
   },
   {
     verdict: "unreachable",
-    from: "slack:T7108/C7108-team-west/1773014520.000000",
+    from: relay,
     to: "github:scenario-7108/invites/pull/95",
     reason: "The gold PR is not visible in the as-of view.",
   },
   {
-    verdict: "acceptable",
-    from: "slack:T7108/C7108-team-west/1773014520.000000",
+    verdict: "promote",
+    rel: "discusses",
+    from: relay,
     to: "linear:SIGN-28",
     reason:
-      "The message restates the ticket ('without breaking pending links'); same work item as the gold PR.",
+      "The message restates the visible ticket ('keep accepting the previous signature until pending links expire'); it replaces the unreachable PR as the focal's gold.",
   },
   {
     verdict: "acceptable",
+    rel: "implements",
     from: "github:scenario-7108/invites/pull/95",
     to: "linear:SIGN-28",
     reason:
@@ -101,6 +85,7 @@ const scenarios: Adjudication[] = [
   },
   {
     verdict: "acceptable",
+    rel: "discusses",
     from: "slack:T7103/C7103-shop/1772582580.000000",
     to: "linear:CART-79",
     reason:
@@ -108,6 +93,7 @@ const scenarios: Adjudication[] = [
   },
   {
     verdict: "acceptable",
+    rel: "discusses",
     from: "slack:T7106/C7106-incident-room/1772841780.000000",
     to: "linear:SEARCH-401",
     reason:
@@ -115,22 +101,18 @@ const scenarios: Adjudication[] = [
   },
   {
     verdict: "acceptable",
+    rel: "implements",
     from: "github:scenario-7106/search/pull/407",
     to: "linear:SEARCH-401",
-    reason: "The rollback PR resolves the incident ticket.",
+    reason: "The rollback PR remediates the incident ticket.",
   },
   {
     verdict: "acceptable",
+    rel: "discusses",
     from: "slack:T7107/C7107-forms/1772928240.000000",
     to: "linear:FORM-40",
     reason:
       "The message asks for the guidance FORM-40 tracks; same work item as the gold PR.",
-  },
-  {
-    verdict: "acceptable",
-    from: "slack:T7107/C7107-forms/1772928240.000000",
-    to: "linear:FORM-33",
-    reason: "'The address stays now' refers to the FORM-33 fix.",
   },
 ];
 
@@ -139,25 +121,29 @@ export const adjudications: readonly Adjudication[] = [
   ...scenarios,
 ];
 
-const pair = (from: string, to: string) => `${from}\n${to}`;
-const pairs = (...verdicts: Verdict[]) =>
+const key = (...parts: string[]) => parts.join("\n");
+const keys = (verdict: Verdict, withRel = false) =>
   new Set(
     adjudications
-      .filter(({ verdict }) => verdicts.includes(verdict))
-      .map(({ from, to }) => pair(from, to))
+      .filter((entry) => entry.verdict === verdict)
+      .map(({ from, to, rel }) =>
+        withRel ? key(from, to, rel ?? "") : key(from, to)
+      )
   );
-const dropped = pairs("unreachable", "demote");
-const required = pairs("required");
-const acceptable = pairs("acceptable", "demote");
-const twins = new Map(
-  adjudications.flatMap(({ from, to, verdict }) =>
-    verdict === "twin" ? [[from, to] as const] : []
-  )
-);
+const unreachable = keys("unreachable");
+const demoted = keys("demote");
+const required = keys("required");
+const acceptable = keys("acceptable", true);
 
 export const devGold = {
-  keeps: (from: string, to: string) => !dropped.has(pair(from, to)),
-  requires: (from: string, to: string) => required.has(pair(from, to)),
-  acceptable: (from: string, to: string) => acceptable.has(pair(from, to)),
-  twinOf: (subject: string) => twins.get(subject),
+  keeps: (from: string, to: string) =>
+    !(unreachable.has(key(from, to)) || demoted.has(key(from, to))),
+  requires: (from: string, to: string) => required.has(key(from, to)),
+  promoted: adjudications.filter(({ verdict }) => verdict === "promote"),
+  workOnly: (from: string) =>
+    adjudications
+      .filter((entry) => entry.verdict === "demote" && entry.from === from)
+      .map(({ to }) => to),
+  neutral: (from: string, to: string, rel: string) =>
+    acceptable.has(key(from, to, rel)),
 };

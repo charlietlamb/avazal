@@ -23,10 +23,32 @@ export const pairedSuite = (split: "dev" | "test") => {
         : [];
     })
   );
+  const dev = split === "dev";
+  const promoted = dev
+    ? devGold.promoted.flatMap(({ from, to, rel, reason }) => {
+        const event = scenarios.events.find(
+          ({ input }) => input.subject === from
+        );
+        const item = scenarios.workItems.find(({ subjects }) =>
+          subjects.includes(from)
+        );
+        return event && item
+          ? [
+              {
+                from: event.input.idempotencyKey,
+                to,
+                rel,
+                evidence: reason,
+                workItem: item.id,
+              },
+            ]
+          : [];
+      })
+    : [];
   const world = worldOf({
     ...scenarios,
     events: [...regression.events, ...scenarios.events],
-    links: [...regression.links, ...scenarios.links],
+    links: [...regression.links, ...scenarios.links, ...promoted],
     shared: [...regression.shared, ...scenarios.shared],
     people: [...regression.people, ...scenarios.people],
     workItems: [
@@ -44,7 +66,6 @@ export const pairedSuite = (split: "dev" | "test") => {
       (!regressionOrgs.has(input.organizationId) ||
         threadRootOf(input) === input.subject)
   );
-  const dev = split === "dev";
   const links = world.truth.links
     .filter(
       ({ fromSubject, cls, to }) =>
@@ -72,7 +93,7 @@ export const pairedSuite = (split: "dev" | "test") => {
         edge: (source: string, rel: string, target: string) =>
           edges.has(edgeKey(source, rel, target)),
         ...(dev
-          ? { acceptable: devGold.acceptable, twinOf: devGold.twinOf }
+          ? { neutral: devGold.neutral, workOnly: devGold.workOnly }
           : {}),
       },
     },
