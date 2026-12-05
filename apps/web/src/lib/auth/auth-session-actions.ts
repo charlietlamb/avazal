@@ -15,7 +15,7 @@ export const signInWithGoogle = (
   { signIn }: SocialSignIn = authClient
 ) =>
   desktop
-    ? desktop.invoke("signIn", "signIn")
+    ? desktop.invoke("signIn", { flow: "signIn", returnTo: callbackURL })
     : unwrap(
         signIn.social({
           provider: "google",
@@ -25,7 +25,9 @@ export const signInWithGoogle = (
       );
 
 export const addAccount = () =>
-  desktop ? desktop.invoke("signIn", "addAccount") : signInWithGoogle("/");
+  desktop
+    ? desktop.invoke("signIn", { flow: "addAccount" })
+    : signInWithGoogle("/");
 
 export const listDeviceSessions = () =>
   unwrap(authClient.multiSession.listDeviceSessions());
