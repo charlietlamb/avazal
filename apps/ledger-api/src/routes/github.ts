@@ -15,6 +15,7 @@ import {
 import { Effect, Option, Schema } from "effect";
 import { Callers } from "../auth/callers";
 import { LedgerAuth } from "../auth/ledger-auth";
+import { githubRepoRoutes } from "./github-repos";
 import {
   githubBrowserRoutes,
   githubSetupConfig,
@@ -95,7 +96,8 @@ export const makeGithubRoutes = Effect.gen(function* () {
 
   const installed = Option.isSome(config)
     ? githubBrowserRoutes(config.value.setup, auth).pipe(
-        HttpRouter.provideService(LedgerDatabase, db)
+        HttpRouter.provideService(LedgerDatabase, db),
+        HttpRouter.concat(githubRepoRoutes(config.value.setup.app, db))
       )
     : HttpRouter.empty;
   const ports = installed.pipe(

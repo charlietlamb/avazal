@@ -21,6 +21,7 @@ const PERSONAL = "123458";
 const OWNER = 67_890;
 const REPO = 101;
 const ADDED_REPO = 102;
+const PUSHED_AT = "2026-12-01T09:00:00Z";
 const push = JSON.parse(
   readFileSync(
     new URL(
@@ -103,6 +104,16 @@ const fake = async (request: Request) => {
       ).map((id) => ({ id }));
       return Response.json({ total_count: repositories.length, repositories });
     }
+    case `/app/installations/${INSTALLATION}/access_tokens`:
+      return Response.json({ token: "fixture-installation-token" });
+    case "/installation/repositories":
+      return Response.json({
+        total_count: 2,
+        repositories: [
+          { id: REPO, name: "avazal", pushed_at: PUSHED_AT },
+          { id: ADDED_REPO, name: "infra", pushed_at: null },
+        ],
+      });
     default:
       return new Response(null, { status: 404 });
   }
@@ -504,6 +515,49 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect(yield* callback(refresh, "code=updated-scope")).toEndWith(
             "?github=failed"
           );
+          expect(yield* status()).toMatchObject([
+            { installationId: INSTALLATION, repositories: 0, status: "paused" },
+          ]);
+          const repos = () =>
+            send(
+              "/v1/sources.github.repos.list",
+              json({ installationId: INSTALLATION }),
+              org.cookie
+            );
+          const choose = (
+            repo: number,
+            selected: boolean,
+            cookie = org.cookie
+          ) =>
+            send(
+              "/v1/sources.github.repos.set",
+              json({
+                installationId: INSTALLATION,
+                repo: String(repo),
+                selected,
+              }),
+              cookie
+            );
+          expect((yield* repos()).body.items).toEqual([
+            {
+              id: String(REPO),
+              name: "avazal",
+              selected: false,
+              pushedAt: PUSHED_AT,
+            },
+            { id: String(ADDED_REPO), name: "infra", selected: false },
+          ]);
+          expect((yield* choose(REPO, true, member.cookie)).status).toBe(403);
+          expect((yield* choose(999, true)).status).toBe(404);
+          expect((yield* choose(REPO, true)).status).toBe(204);
+          expect((yield* choose(ADDED_REPO, true)).status).toBe(204);
+          expect((yield* choose(ADDED_REPO, false)).status).toBe(204);
+          expect(
+            (yield* repos()).body.items.map(
+              (item: { readonly selected: boolean }) => item.selected
+            )
+          ).toEqual([true, false]);
+          expect((yield* choose(ADDED_REPO, true)).status).toBe(204);
           expect(yield* status()).toMatchObject([
             { installationId: INSTALLATION, repositories: 2, status: "live" },
           ]);

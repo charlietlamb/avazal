@@ -102,6 +102,17 @@ export const arrowRightGlyph: Glyph = {
   ),
 };
 
+export const externalGlyph: Glyph = {
+  body: (
+    <path
+      d="M5 11 11 5M6 5h5v5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.5"
+    />
+  ),
+};
+
 export const mailGlyph: Glyph = {
   body: (
     <>

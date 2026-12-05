@@ -44,3 +44,16 @@ const SetupPath = Schema.String.pipe(
 export const GitHubStart = Schema.Struct({
   url: Schema.Union(GitHubUrl, SetupPath),
 });
+
+const GitHubRepo = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  selected: Schema.Boolean,
+  pushedAt: Schema.optional(Schema.String),
+});
+
+export type GitHubRepo = typeof GitHubRepo.Type;
+
+export const GitHubRepoPage = Schema.Struct({
+  items: Schema.Array(GitHubRepo),
+});
