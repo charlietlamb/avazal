@@ -18,16 +18,24 @@ describe("published docs", () => {
       await readFile(join(DOCS_ROOT, "docs.json"), "utf8")
     );
     const specs = Array.from(new Glob("*/openapi.json").scanSync(DOCS_ROOT));
-    expect(specs).toEqual(
-      docsFiles().map(({ path }) => relative(DOCS_ROOT, path))
-    );
+    expect(specs.sort()).toEqual([
+      "api-reference/openapi.json",
+      "ledger-reference/openapi.json",
+    ]);
     expect(config.api.openapi).toBeUndefined();
     expect(
       config.navigation.tabs.map((tab: { tab: string }) => tab.tab)
     ).toEqual(["Documentation", "API Reference"]);
     expect(
-      config.navigation.tabs.filter((tab: { openapi?: string }) => tab.openapi)
-    ).toMatchObject([{ tab: "API Reference", openapi: specs[0] }]);
+      config.navigation.tabs
+        .filter((tab: { openapi?: string }) => tab.openapi)
+        .map(({ tab, openapi }: { tab: string; openapi: string }) => ({
+          tab,
+          openapi,
+        }))
+    ).toEqual([
+      { tab: "API Reference", openapi: "ledger-reference/openapi.json" },
+    ]);
     expect(config.seo.metatags.canonical).toBe(DOCS_URL);
   });
 });
