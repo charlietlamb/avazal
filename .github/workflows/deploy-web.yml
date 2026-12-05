@@ -6,6 +6,11 @@ on:
     paths:
       - "apps/web/package.json"
   workflow_dispatch:
+    inputs:
+      api:
+        description: Deploy the API first
+        type: boolean
+        default: true
 
 concurrency:
   group: deploy-web
@@ -16,15 +21,12 @@ env:
   VERCEL_SCOPE: charlietlambs-projects
 
 jobs:
-  deploy:
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [avazal, avazal-demo]
+  version:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
     permissions:
       contents: read
+    outputs:
+      deploy: ${{ steps.version.outputs.deploy }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,18 +53,39 @@ jobs:
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           fi
 
+  api:
+    needs: version
+    if: needs.version.outputs.deploy == 'true' && inputs.api != false
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy-server.yml
+    with:
+      release: true
+    secrets: inherit
+
+  deploy:
+    needs: [version, api]
+    if: ${{ !cancelled() && needs.version.outputs.deploy == 'true' && needs.api.result != 'failure' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [avazal, avazal-demo]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
       - uses: oven-sh/setup-bun@v2
-        if: steps.version.outputs.deploy == 'true'
         with:
           bun-version-file: package.json
 
       - uses: actions/setup-node@v4
-        if: steps.version.outputs.deploy == 'true'
         with:
           node-version: 24
 
       - name: Build on the runner and upload the output to Vercel
-        if: steps.version.outputs.deploy == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_PROJECT: ${{ matrix.project }}
