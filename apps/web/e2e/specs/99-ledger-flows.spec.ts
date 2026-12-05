@@ -52,7 +52,9 @@ test("filters the log and opens an event", async ({ page }) => {
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(SOURCES_PARAM);
-  await page.getByPlaceholder("Search events").pressSequentially("1184");
+  await page
+    .getByPlaceholder("Search events")
+    .pressSequentially("Ledger ingest");
   await page.getByText("#1184").first().click();
   await expect(page).toHaveURL(LOG_OPEN);
   await page.getByRole("link", { name: "Open chain" }).click();

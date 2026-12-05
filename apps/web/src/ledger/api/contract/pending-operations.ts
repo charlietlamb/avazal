@@ -10,11 +10,6 @@ import type {
   CurrentSession,
   Passkey,
 } from "@/ledger/api/contract/auth";
-import type {
-  Chain,
-  ChainState,
-  ChainSummary,
-} from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { Identities, Person } from "@/ledger/api/contract/person";
 import type { None } from "@/ledger/api/contract/server-operations";
@@ -35,12 +30,11 @@ import type {
   Invite,
   Member,
   Role,
-  Session,
   Usage,
   Workspace,
 } from "@/ledger/api/contract/workspace";
 
-export interface Page<T> {
+interface Page<T> {
   readonly items: readonly T[];
   readonly nextCursor: string | null;
 }
@@ -57,9 +51,6 @@ export interface EventsSearchInput {
   readonly cursor?: string;
   readonly limit?: number;
   readonly people?: readonly string[];
-  readonly q?: string;
-  readonly range?: TimeRange;
-  readonly sources?: readonly SourceKind[];
 }
 
 interface Op<Input, Output> {
@@ -81,16 +72,11 @@ export interface PendingOperations {
   "auth.revokeOtherSessions": Op<None, AuthStatus>;
   "auth.revokeSession": Op<{ readonly token: string }, AuthStatus>;
   "auth.updateUser": Op<{ readonly name: string }, AuthStatus>;
-  "chains.get": Op<ById, Chain>;
-  "chains.list": Op<
-    { readonly q?: string; readonly state?: ChainState },
-    Items<ChainSummary>
-  >;
   "deliveries.list": Op<{ readonly sourceId: string }, Items<Delivery>>;
-  "events.get": Op<ById, EventView>;
   "events.search": Op<EventsSearchInput, Page<EventView>>;
   "identities.dismiss": Op<ById, Identities>;
   "identities.list": Op<None, Identities>;
+  "invites.cancel": Op<ById, Invite>;
   "invites.list": Op<None, Items<Invite>>;
   "keys.create": Op<CreateKeyInput, CreatedKey>;
   "keys.list": Op<None, Items<ApiKey>>;
@@ -105,7 +91,6 @@ export interface PendingOperations {
   "people.list": Op<{ readonly q?: string }, Items<Person>>;
   "runs.list": Op<{ readonly triggerId?: string }, Items<TriggerRun>>;
   "runs.retry": Op<ById, TriggerRun>;
-  "session.get": Op<None, Session>;
   "sources.catalog": Op<None, Items<SourceSummary>>;
   "sources.create": Op<
     { readonly kind: SourceKind; readonly name: string },

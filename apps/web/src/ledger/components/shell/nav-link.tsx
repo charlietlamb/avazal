@@ -6,6 +6,7 @@ import type { ComponentProps } from "react";
 import type { Glyph } from "@/ledger/components/icon/glyph";
 import { Icon } from "@/ledger/components/icon/icon";
 import { NAV_ROW } from "@/ledger/components/shell/nav-row";
+import { boardAvailable } from "@/ledger/lib/pending-boards";
 
 function NavAnchor({
   children,
@@ -14,6 +15,9 @@ function NavAnchor({
   ...props
 }: ComponentProps<"a"> & { readonly glyph: Glyph }) {
   const { setOpenMobile } = useSidebar();
+  if (!boardAvailable(props.href ?? "")) {
+    return null;
+  }
   return (
     <SidebarItem>
       <SidebarItem.Button

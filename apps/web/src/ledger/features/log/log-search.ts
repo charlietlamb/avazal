@@ -1,9 +1,8 @@
 import { Schema } from "effect";
-import {
-  type EventsSearchInput,
-  TIME_RANGES,
-} from "@/ledger/api/contract/pending-operations";
+import type { LogFilters } from "@/ledger/api/contract/log";
+import { TIME_RANGES } from "@/ledger/api/contract/pending-operations";
 import { SOURCE_KINDS } from "@/ledger/api/contract/source";
+import { DEFAULT_RANGE, rangeStart } from "@/ledger/features/log/log-range";
 import { type SearchOf, searchParams } from "@/ledger/lib/search-params";
 
 const fields = {
@@ -18,11 +17,9 @@ export const validateLogSearch = searchParams(fields);
 
 export type LogSearch = SearchOf<typeof fields>;
 
-export const DEFAULT_RANGE = "week";
-
-export const toEventsInput = (search: LogSearch): EventsSearchInput => ({
-  q: search.q,
-  sources: search.sources,
-  people: search.people,
-  range: search.range ?? DEFAULT_RANGE,
+export const toLogFilters = (search: LogSearch): LogFilters => ({
+  query: search.q,
+  from: rangeStart(search.range ?? DEFAULT_RANGE),
+  person: search.people,
+  sourceKind: search.sources as LogFilters["sourceKind"],
 });

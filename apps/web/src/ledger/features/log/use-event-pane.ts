@@ -1,13 +1,9 @@
 import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { useLogItems, useSourceOf } from "@/ledger/features/log/use-log-events";
-import {
-  useLogSearch,
-  useOpenEvent,
-} from "@/ledger/features/log/use-log-search";
+import { useOpenEvent } from "@/ledger/features/log/use-log-search";
 
 export function useEventPane(eventId: string) {
-  const { search } = useLogSearch();
-  const events = useLogItems(search).data.flatMap((item) =>
+  const events = useLogItems().data.flatMap((item) =>
     item.kind === "event" ? [item.event] : []
   );
   const sourceOf = useSourceOf();

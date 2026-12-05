@@ -1,6 +1,12 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
+import type { AccountPort } from "@/ledger/api/contract/account";
 import type { PendingInput } from "@/ledger/api/contract/pending-operations";
+import type { WorkspaceView } from "@/ledger/api/contract/workspace";
 import { ledger, sample } from "@/ledger/api/ledger";
+import {
+  composeSession,
+  composeWorkspace,
+} from "@/ledger/queries/compose-session";
 
 const settingsKeys = {
   session: ["ledger", "session"] as const,
@@ -15,14 +21,26 @@ const settingsKeys = {
 export const sessionOptions = () =>
   queryOptions({
     queryKey: settingsKeys.session,
-    queryFn: () => sample("session.get", {}),
+    queryFn: async () => {
+      const [settings, members] = await Promise.all([
+        ledger("settings.get", {}),
+        ledger("members.list", {}),
+      ]);
+      return composeSession(settings, members);
+    },
     staleTime: Number.POSITIVE_INFINITY,
   });
 
-export const workspaceOptions = () =>
+export const workspaceOptions = (account: AccountPort) =>
   queryOptions({
     queryKey: settingsKeys.workspace,
-    queryFn: () => sample("workspace.get", {}),
+    queryFn: async () => {
+      const [settings, join] = await Promise.all([
+        ledger("settings.get", {}),
+        account.joinDomain(),
+      ]);
+      return composeWorkspace(settings, join);
+    },
   });
 
 export const membersOptions = () =>
@@ -31,10 +49,10 @@ export const membersOptions = () =>
     queryFn: () => ledger("members.list", {}),
   });
 
-export const invitesOptions = () =>
+export const invitesOptions = (account: AccountPort) =>
   queryOptions({
     queryKey: settingsKeys.invites,
-    queryFn: () => sample("invites.list", {}),
+    queryFn: () => account.invitations(),
   });
 
 export const keysOptions = () =>
@@ -55,25 +73,41 @@ export const usageOptions = () =>
     queryFn: () => sample("usage.get", {}),
   });
 
-export const updateWorkspaceMutation = () =>
+export const updateWorkspaceMutation = (
+  account: AccountPort,
+  workspace: WorkspaceView
+) =>
   mutationOptions({
     mutationKey: [...settingsKeys.workspace, "update"],
-    mutationFn: (input: PendingInput<"workspace.update">) =>
-      sample("workspace.update", input),
+    mutationFn: async (input: {
+      readonly joinByDomain: boolean;
+      readonly name: string;
+    }) => {
+      if (input.name !== workspace.name) {
+        await account.renameWorkspace(input.name);
+      }
+      if (input.joinByDomain !== workspace.join.enabled) {
+        await account.setJoinByDomain(input.joinByDomain);
+      }
+    },
   });
 
-export const updateMemberMutation = () =>
+export const updateMemberMutation = (account: AccountPort) =>
   mutationOptions({
     mutationKey: [...settingsKeys.members, "update"],
-    mutationFn: (input: PendingInput<"members.update">) =>
-      sample("members.update", input),
+    mutationFn: account.changeRole,
   });
 
-export const inviteMemberMutation = () =>
+export const inviteMemberMutation = (account: AccountPort) =>
   mutationOptions({
     mutationKey: [...settingsKeys.invites, "create"],
-    mutationFn: (input: PendingInput<"members.invite">) =>
-      sample("members.invite", input),
+    mutationFn: account.inviteMember,
+  });
+
+export const cancelInvitationMutation = (account: AccountPort) =>
+  mutationOptions({
+    mutationKey: [...settingsKeys.invites, "cancel"],
+    mutationFn: account.cancelInvitation,
   });
 
 export const createKeyMutation = () =>

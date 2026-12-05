@@ -1,0 +1,100 @@
+import type { EventView } from "@/ledger/api/contract/event";
+import type {
+  DashboardOperations,
+  ServerInput,
+} from "@/ledger/api/contract/server-operations";
+import { found, type HandlersOf } from "@/ledger/api/mock/handler";
+import { pageOf } from "@/ledger/api/mock/page";
+import type { MockStore } from "@/ledger/api/mock/store";
+
+const WHITESPACE = /\s+/;
+const DEFAULT_TAIL_LIMIT = 25;
+
+type Filters = Pick<
+  ServerInput<"events.search">,
+  "from" | "person" | "query" | "sourceKind" | "to"
+>;
+
+type LogHandlers = Pick<
+  HandlersOf<DashboardOperations>,
+  "events.get" | "events.search" | "events.tail"
+>;
+
+const matches = (store: MockStore, filters: Filters) => {
+  const kinds = new Map(
+    store.sources.map((source) => [source.id, source.kind] as const)
+  );
+  const people = filters.person?.map((id) =>
+    id === "me" ? store.viewer.person.id : id
+  );
+  const terms = (filters.query ?? "")
+    .toLowerCase()
+    .split(WHITESPACE)
+    .filter(Boolean);
+  const from = filters.from ? Date.parse(filters.from) : undefined;
+  const to = filters.to ? Date.parse(filters.to) : undefined;
+  return (event: EventView) => {
+    const occurred = Date.parse(event.occurredAt);
+    const kind = kinds.get(event.sourceId);
+    const haystack = `${event.title} ${event.text ?? ""}`.toLowerCase();
+    return (
+      (from === undefined || occurred >= from) &&
+      (to === undefined || occurred < to) &&
+      (!filters.sourceKind?.length ||
+        filters.sourceKind.some((wanted) => wanted === kind)) &&
+      (!people?.length ||
+        (event.person !== undefined && people.includes(event.person.id))) &&
+      terms.every((term) => haystack.includes(term))
+    );
+  };
+};
+
+const wireEvent = ({ person, refs, ...event }: EventView) => ({
+  ...event,
+  logicalId: event.id,
+  timeSource: "occurred" as const,
+  person: person?.id,
+  refs: refs.map((ref) => ({
+    ...ref,
+    from: event.subject,
+    tier: "verified" as const,
+    basis: "mock",
+  })),
+});
+
+const latestSeq = (store: MockStore) =>
+  store.events.reduce((latest, event) => Math.max(latest, event.seq), 0);
+
+export const logHandlers: LogHandlers = {
+  "events.get": (store, { id }) =>
+    wireEvent(
+      found(
+        "events.get",
+        store.events.find((event) => event.id === id),
+        id
+      )
+    ),
+  "events.search": (store, { cursor, limit, ...filters }) => {
+    const page = pageOf(
+      store.events.filter(matches(store, filters)),
+      cursor,
+      limit
+    );
+    return {
+      items: page.items.map(wireEvent),
+      nextCursor: page.nextCursor,
+      asOfSeq: latestSeq(store),
+    };
+  },
+  "events.tail": (store, { afterSeq, limit, ...filters }) => {
+    const matching = matches(store, filters);
+    const items = store.events
+      .filter((event) => event.seq > afterSeq && matching(event))
+      .toSorted((a, b) => a.seq - b.seq)
+      .slice(0, limit ?? DEFAULT_TAIL_LIMIT);
+    return {
+      items: items.map(wireEvent),
+      nextSeq: items.at(-1)?.seq ?? afterSeq,
+    };
+  },
+};

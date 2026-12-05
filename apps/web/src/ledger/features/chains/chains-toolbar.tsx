@@ -12,7 +12,7 @@ import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
 import { CHAIN_STATES } from "@/ledger/features/chains/chains-search";
 import { DEFAULT_RANGE } from "@/ledger/features/chains/filter-chains";
 import { useChainsSearch } from "@/ledger/features/chains/use-chains-search";
-import { peopleOptions } from "@/ledger/queries/people-queries";
+import { membersOptions } from "@/ledger/queries/settings-queries";
 
 const ANY = "any" as const;
 
@@ -28,13 +28,14 @@ const STATE_OPTIONS: readonly FilterOption<ChainState | typeof ANY>[] = [
 ];
 
 export function ChainsToolbar() {
-  const { data } = useSuspenseQuery(peopleOptions());
+  const { data } = useSuspenseQuery(membersOptions());
   const { search, update } = useChainsSearch();
   const personOptions = [
     { value: ANY, label: "Anyone" },
-    ...data.items
-      .filter((person) => person.team)
-      .map((person) => ({ value: person.id, label: person.name })),
+    ...data.items.map((member) => ({
+      value: member.personId,
+      label: member.name,
+    })),
   ];
   return (
     <Toolbar>

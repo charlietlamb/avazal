@@ -14,12 +14,12 @@ import { EventFields } from "@/ledger/features/event/event-fields";
 import { EventHeading } from "@/ledger/features/event/event-heading";
 import { eventKind } from "@/ledger/features/event/event-title";
 import { useEventPane } from "@/ledger/features/log/use-event-pane";
-import { eventOptions } from "@/ledger/queries/event-queries";
+import { eventOptions } from "@/ledger/queries/log-queries";
 
 export function LogEventPane({ eventId }: { readonly eventId: string }) {
   const pane = useEventPane(eventId);
   const { data: event } = useSuspenseQuery(eventOptions(eventId, pane.listed));
-  const source = pane.sourceOf(event.sourceId);
+  const source = pane.sourceOf(event);
   return (
     <aside
       aria-label="Event"
