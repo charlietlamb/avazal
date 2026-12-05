@@ -40,9 +40,9 @@ export const LogRow = memo(function LogRow({
       >
         {clockTime(event.occurredAt)}
       </div>
-      <div className="flex shrink-0 items-center gap-2 pr-2 max-sm:h-4.5">
+      <div className="flex shrink-0 items-center gap-1 pr-1 max-sm:h-4.5">
         <SourceIcon className="rounded-[3px]" kind={source.kind} size={14} />
-        <div className="h-3.5 w-px bg-line-strong" />
+        <div className="h-px w-2.5 bg-line-strong" />
       </div>
       <div className="flex min-w-0 grow basis-0 items-center gap-1.5 overflow-clip max-sm:flex-wrap max-sm:gap-y-1">
         <LogActorAvatar person={event.person} />
