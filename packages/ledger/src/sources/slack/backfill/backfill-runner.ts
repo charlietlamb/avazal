@@ -6,53 +6,25 @@ import {
   Layer,
   Option,
   Schedule,
-  Schema,
 } from "effect";
-import type { DoorResult } from "../../../intake/delivery";
-import { IntakeStore } from "../../../intake/store/intake-store";
 import type { StoreUnavailable } from "../../../schema/errors";
-import { SourceId } from "../../../schema/ids";
 import { SlackApi, type SlackFailure } from "../api/slack-api";
 import { SlackLimits } from "../api/slack-budget";
 import {
   conversationsHistory,
   conversationsReplies,
 } from "../api/slack-methods";
-import { type ChannelRecord, StoredSlackJson } from "../events/stored-slack";
+import type { ChannelRecord } from "../events/stored-slack";
 import { SlackLifecycle } from "../lifecycle/slack-lifecycle";
-import { messageKey } from "../mapping/message-mapping";
 import type { BackfillRow } from "../store/backfill-repository";
 import { SlackChannels } from "../store/slack-channels";
 import { SlackInstalls } from "../store/slack-installs";
 import { SlackTargetsStore } from "../store/slack-targets-store";
+import { makePageWriter, threadParents } from "./backfill-page";
 
 const BATCH = 10;
 const SWEEP_EVERY = Duration.seconds(1);
-const MAX_ERASURE_RETRIES = 5;
 const DAY_SECONDS = 86_400;
-
-const encodeStored = Schema.encodeSync(StoredSlackJson);
-const Stamped = Schema.Struct({
-  ts: Schema.String,
-  thread_ts: Schema.optional(Schema.String),
-  reply_count: Schema.optional(Schema.Number),
-});
-const decodeStamped = Schema.decodeUnknownOption(Stamped);
-
-const threadParents = (messages: readonly unknown[]) =>
-  messages.flatMap((message) =>
-    Option.match(decodeStamped(message), {
-      onNone: () => [],
-      onSome: (found) =>
-        (found.reply_count ?? 0) > 0 &&
-        (found.thread_ts === undefined || found.thread_ts === found.ts)
-          ? [found.ts]
-          : [],
-    })
-  );
-
-const keyOf = (channel: string, message: unknown) =>
-  Option.map(decodeStamped(message), (found) => messageKey(channel, found.ts));
 
 export class BackfillRunner extends Context.Tag(
   "@avazal/ledger/BackfillRunner"
@@ -72,57 +44,9 @@ export const BackfillRunnerLive = Layer.effect(
     const installs = yield* SlackInstalls;
     const channels = yield* SlackChannels;
     const store = yield* SlackTargetsStore;
-    const intake = yield* IntakeStore;
+    const writePage = yield* makePageWriter;
     const lifecycle = yield* SlackLifecycle;
     const withApi = Effect.provideService(SlackApi, api);
-
-    const storePage = (
-      row: BackfillRow,
-      record: ChannelRecord,
-      messages: readonly unknown[],
-      pageKey: string
-    ) =>
-      Effect.gen(function* () {
-        const keys = messages.flatMap((message) =>
-          Option.toArray(keyOf(row.channel_id, message))
-        );
-        const erased = yield* store.erased(row.org_id, row.source_id, keys);
-        const kept = messages.filter((message) =>
-          Option.match(keyOf(row.channel_id, message), {
-            onNone: () => true,
-            onSome: (key) => !erased.has(key),
-          })
-        );
-        if (kept.length === 0) {
-          return "empty" as const;
-        }
-        return yield* intake.store(row.org_id, {
-          sourceId: SourceId.make(row.source_id),
-          batchId: row.batch_id,
-          deliveryKey: `backfill:${row.batch_id}:${pageKey}`,
-          target: row.channel_id,
-          targetGeneration: row.generation,
-          messageKeys: kept.flatMap((message) =>
-            Option.toArray(keyOf(row.channel_id, message))
-          ),
-          payload: {
-            headers: {},
-            body: encodeStored({
-              kind: "page",
-              channel: record,
-              messages: kept,
-            }),
-          },
-        });
-      }).pipe(
-        Effect.repeat({
-          while: (result: DoorResult | "empty") =>
-            result !== "empty" &&
-            result._tag === "dropped" &&
-            result.reason === "erased",
-          times: MAX_ERASURE_RETRIES,
-        })
-      );
 
     const fetchHistory = (
       row: BackfillRow,
@@ -146,17 +70,20 @@ export const BackfillRunnerLive = Layer.effect(
       Effect.gen(function* () {
         const nowSeconds = Math.floor((yield* Clock.currentTimeMillis) / 1000);
         const page = yield* fetchHistory(row, token, nowSeconds).pipe(withApi);
-        yield* storePage(
+        const acknowledged = yield* writePage(
           row,
           record,
           page.messages,
           `history:${row.history_cursor ?? "first"}`
         );
+        if (!acknowledged) {
+          return;
+        }
         const threads = [
           ...new Set([...row.threads, ...threadParents(page.messages)]),
         ];
         const historyDone = page.nextCursor === undefined;
-        return yield* store.saveProgress(row.org_id, row.batch_id, {
+        return yield* store.saveProgress(row.org_id, row.batch_id, row.pages, {
           historyCursor: page.nextCursor,
           historyDone,
           threads,
@@ -174,14 +101,19 @@ export const BackfillRunnerLive = Layer.effect(
       Effect.gen(function* () {
         const thread = row.thread ?? row.threads[0];
         if (thread === undefined) {
-          return yield* store.saveProgress(row.org_id, row.batch_id, {
-            historyCursor: undefined,
-            historyDone: true,
-            threads: [],
-            thread: undefined,
-            replyCursor: undefined,
-            done: true,
-          });
+          return yield* store.saveProgress(
+            row.org_id,
+            row.batch_id,
+            row.pages,
+            {
+              historyCursor: undefined,
+              historyDone: true,
+              threads: [],
+              thread: undefined,
+              replyCursor: undefined,
+              done: true,
+            }
+          );
         }
         const waiting = row.threads.filter((other) => other !== thread);
         const page = yield* conversationsReplies(row.source_id, token, {
@@ -192,14 +124,17 @@ export const BackfillRunnerLive = Layer.effect(
         }).pipe(withApi);
         const replies =
           row.reply_cursor === null ? page.messages.slice(1) : page.messages;
-        yield* storePage(
+        const acknowledged = yield* writePage(
           row,
           record,
           replies,
           `replies:${thread}:${row.reply_cursor ?? "first"}`
         );
+        if (!acknowledged) {
+          return;
+        }
         const more = page.nextCursor !== undefined;
-        return yield* store.saveProgress(row.org_id, row.batch_id, {
+        return yield* store.saveProgress(row.org_id, row.batch_id, row.pages, {
           historyCursor: undefined,
           historyDone: true,
           threads: waiting,

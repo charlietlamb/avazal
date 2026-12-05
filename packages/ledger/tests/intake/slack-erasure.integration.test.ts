@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { Effect, Either, Schema } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { EventsWrite } from "../../src/intake/events-write";
+import { IntakeStore } from "../../src/intake/store/intake-store";
 import { EventsWriteRequest } from "../../src/schema/events-write";
 import { OrganizationId } from "../../src/schema/ids";
 import { WipeJobs } from "../../src/sources/slack/purge/wipe-jobs";
@@ -272,6 +273,11 @@ it.live(slackLayer)("slack erasure", (test) => {
           request("walrus1")
         );
         yield* purge.eraseSource(org, first);
+        const intake = yield* IntakeStore;
+        expect(yield* intake.updateSource(org, first, { enabled: true })).toBe(
+          false
+        );
+        yield* purge.eraseSource(org, first);
         const after = yield* write.write(
           OrganizationId.make(org),
           first,
@@ -283,6 +289,10 @@ it.live(slackLayer)("slack erasure", (test) => {
           "rejected",
         ]);
         expect((yield* search(org, { query: "walrus1" })).items).toEqual([]);
+        const jobs = yield* rows<{ state: string }>(
+          sql`select state from ledger.wipe_jobs where org_id = ${org} and source_id = ${first}`
+        );
+        expect(jobs).toEqual([{ state: "done" }]);
 
         const db = yield* LedgerDatabase;
         const writer = yield* Effect.fork(
