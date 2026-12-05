@@ -9,8 +9,10 @@ const PENDING_BOARDS = [
   "/settings/data",
 ] as const;
 
+const QUERY_OR_HASH = /[?#]/;
+
 export const isPendingBoard = (href: string) => {
-  const [path = ""] = href.split(/[?#]/);
+  const [path = ""] = href.split(QUERY_OR_HASH);
   return PENDING_BOARDS.some(
     (board) => path === board || path.startsWith(`${board}/`)
   );

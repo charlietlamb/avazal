@@ -33,6 +33,5 @@ export const ledger: Server = async (name, input) =>
   (await loadServer())(name, input);
 
 export const sample: Transport<PendingOperations> = apiUrl
-  ? (name) =>
-      Promise.reject(new LedgerError(String(name), "Not available yet"))
+  ? (name) => Promise.reject(new LedgerError(String(name), "Not available yet"))
   : async (name, input) => (await loadMock()).mockTransport(name, input);
