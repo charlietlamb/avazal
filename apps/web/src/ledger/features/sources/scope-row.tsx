@@ -25,18 +25,18 @@ export function ScopeRow({
           <Icon glyph={checkGlyph} size={10} />
         </Checkbox.Indicator>
       </span>
-      {item.glyph === undefined ? null : (
-        <span className="w-3 shrink-0 text-icon text-label/4.5">
-          {item.glyph}
-        </span>
-      )}
-      <span
-        className={cn(
-          "min-w-0 truncate text-label/4.5",
-          item.selected ? "font-medium text-ink" : "text-ink-body"
+      <span className="flex min-w-0 items-center gap-0.75 text-label/4.5">
+        {item.glyph === undefined ? null : (
+          <span className="shrink-0 text-icon">{item.glyph}</span>
         )}
-      >
-        {item.name}
+        <span
+          className={cn(
+            "min-w-0 truncate",
+            item.selected ? "font-medium text-ink" : "text-ink-body"
+          )}
+        >
+          {item.name}
+        </span>
       </span>
       {item.meta === undefined ? null : (
         <span className="ml-auto shrink-0 text-ink-faint text-xs/4">

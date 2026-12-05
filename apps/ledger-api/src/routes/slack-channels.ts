@@ -4,9 +4,7 @@ import {
   refusal,
 } from "@avazal/ledger/intake/door-route";
 import {
-  BACKFILL_DEPTHS,
   ChooseForbidden,
-  DEFAULT_BACKFILL_DAYS,
   type InstallMissing,
   type NotChoosable,
   SlackActors,
@@ -21,7 +19,7 @@ import { Effect, Option, Schema } from "effect";
 import { asWriter } from "./ledger-writer";
 
 export const CHANNELS_LIST_PATH = "/v1/sources.slack.channels.list";
-export const CHANNELS_SET_PATH = "/v1/sources.slack.channels.set";
+export const CHANNELS_SAVE_PATH = "/v1/sources.slack.channels.save";
 
 const SourceRef = { sourceId: Schema.String };
 
@@ -30,13 +28,9 @@ const ListBody = Schema.Struct({
   cursor: Schema.optional(Schema.String),
 });
 
-const SetBody = Schema.Struct({
+const SaveBody = Schema.Struct({
   ...SourceRef,
-  channel: Schema.String,
-  selected: Schema.Boolean,
-  backfillDays: Schema.optionalWith(Schema.Literal(...BACKFILL_DEPTHS), {
-    default: () => DEFAULT_BACKFILL_DAYS,
-  }),
+  channels: Schema.Array(Schema.String),
 });
 
 const refusals = Effect.catchTags({
@@ -77,22 +71,17 @@ const listRoute = asWriter((caller) =>
   }).pipe(refusals)
 );
 
-const setRoute = asWriter((caller) =>
+const saveRoute = asWriter((caller) =>
   Effect.gen(function* () {
-    const body = yield* HttpServerRequest.schemaBodyJson(SetBody);
+    const body = yield* HttpServerRequest.schemaBodyJson(SaveBody);
     const targets = yield* SlackTargets;
     const actor = yield* actorOf(caller.orgId, caller.principal);
-    yield* body.selected
-      ? targets.choose(caller.orgId, body.sourceId, actor, {
-          channel: body.channel,
-          backfillDays: body.backfillDays,
-        })
-      : targets.deselect(caller.orgId, body.sourceId, actor, body.channel);
+    yield* targets.save(caller.orgId, body.sourceId, actor, body.channels);
     return HttpServerResponse.unsafeJson({});
   }).pipe(refusals)
 );
 
 export const slackChannelRoutes = HttpRouter.empty.pipe(
   HttpRouter.post(CHANNELS_LIST_PATH, listRoute),
-  HttpRouter.post(CHANNELS_SET_PATH, setRoute)
+  HttpRouter.post(CHANNELS_SAVE_PATH, saveRoute)
 );
