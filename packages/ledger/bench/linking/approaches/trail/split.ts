@@ -58,7 +58,8 @@ export const cuesSplit = (run: OrgRun, focal: LinkInput, fit = false) => {
       chat && SOFT.test(method) && (!fit || ambiguous(run, target))
   );
   const firm = found.filter((cue) => !soft.includes(cue));
-  const picked = (cues: readonly Cue[]) =>
+  const textual = firm.filter(({ relation, named }) => !relation || named);
+  const picked = (cues: readonly Cue[], listed?: number) =>
     linksOf(
       focal.subject,
       cues.map(({ target, method, relation }) => {
@@ -69,11 +70,15 @@ export const cuesSplit = (run: OrgRun, focal: LinkInput, fit = false) => {
           evidence: [`cue:${method}`],
           ...(shaped ? { relation: shaped } : {}),
         };
-      })
+      }),
+      listed
     );
   return {
     soft: new Set(soft.map(({ target }) => target)),
     structural: picked(firm.filter(({ relation }) => relation)),
-    links: picked(firm.filter(({ relation }) => !relation)),
+    links: picked(
+      firm.filter(({ relation }) => !relation),
+      subjectKind(focal.subject) === "deploy" ? textual.length : undefined
+    ),
   };
 };

@@ -7,7 +7,7 @@ import { cuesSplit } from "./split";
 const org = "org_a";
 const sha = "b".repeat(40);
 
-const events = inputsOf([
+const drafts = [
   {
     organizationId: org,
     type: "github.pull_request.opened",
@@ -37,10 +37,11 @@ const events = inputsOf([
     text: "Follow-up to https://github.com/alpha/api/pull/2",
     minute: 3,
   },
-]);
+];
+const events = inputsOf(drafts);
 
-const splitOf = (drafts: Parameters<typeof inputsOf>[0], at: number) => {
-  const inputs = inputsOf(drafts);
+const splitOf = (list: Parameters<typeof inputsOf>[0], at: number) => {
+  const inputs = inputsOf(list);
   const run = runsOf(inputs, { members: [] }).get(org);
   const focal = inputs[at];
   if (!(run && focal)) {
@@ -76,6 +77,17 @@ test("a deploy ships the PR it built and refs a PR its text names", () => {
   ]);
   expect(links.map(({ relation, target }) => [relation, target])).toEqual([
     ["refs", "github:alpha/api/pull/2"],
+  ]);
+});
+
+test("a deploy whose notes list the PR it ships and another touches the other", () => {
+  const notes = {
+    ...drafts[3],
+    text: "Release notes\n- https://github.com/alpha/api/pull/1\n- https://github.com/alpha/api/pull/2",
+  };
+  expect(splitOf([...drafts.slice(0, 3), notes], 3)).toEqual([
+    ["ships", "github:alpha/api/pull/1"],
+    ["touches", "github:alpha/api/pull/2"],
   ]);
 });
 

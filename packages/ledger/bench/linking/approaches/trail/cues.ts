@@ -12,6 +12,7 @@ import { tokens } from "../../../../src/links/text-tokens";
 
 export interface Cue {
   readonly method: string;
+  readonly named?: boolean;
   readonly relation?: LinkRel;
   readonly target: string;
 }
@@ -170,5 +171,12 @@ export const cuesOf = (run: OrgRun, focal: LinkInput): Cue[] => {
     ...found.filter(({ relation }) => !relation),
     ...found.filter(({ relation }) => relation),
   ];
-  return [...new Map(structuralLast.map((cue) => [cue.target, cue])).values()];
+  const textual = new Set(
+    found.filter(({ relation }) => !relation).map(({ target }) => target)
+  );
+  return [
+    ...new Map(structuralLast.map((cue) => [cue.target, cue])).values(),
+  ].map((cue) =>
+    cue.relation && textual.has(cue.target) ? { ...cue, named: true } : cue
+  );
 };

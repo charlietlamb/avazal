@@ -20,10 +20,15 @@ const manyOf = (source: string, picks: readonly Pick[]) =>
 
 export const linksOf = (
   source: string,
-  picks: readonly Pick[]
+  picks: readonly Pick[],
+  listed?: number
 ): LinkDecision[] =>
   picks.map(({ target, confidence, evidence, relation }) => ({
-    ...shapeOf(source, target, manyOf(source, picks)),
+    ...shapeOf(
+      source,
+      target,
+      listed === undefined ? manyOf(source, picks) : listed > 1
+    ),
     ...(relation ? { relation, level: "exact" as const } : {}),
     target,
     confidence,
