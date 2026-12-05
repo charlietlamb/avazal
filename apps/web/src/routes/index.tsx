@@ -18,7 +18,7 @@ import { sessionOptions } from "@/ledger/queries/settings-queries";
 import { sourcesOptions } from "@/ledger/queries/source-queries";
 import { state } from "@/lib/auth/session-state";
 import { desktop } from "@/lib/desktop/desktop";
-import { dashboardSession } from "@/lib/site/demo-site";
+import { dashboardSession } from "@/lib/auth/dashboard-session";
 import { homeHead } from "@/lib/site/home-head";
 import { queryClient } from "@/query-client";
 

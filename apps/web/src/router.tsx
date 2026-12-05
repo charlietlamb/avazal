@@ -20,7 +20,9 @@ const createPaneRouter = (href: string) =>
   });
 
 export function getRouter() {
-  warmSession();
+  if (!demoSite) {
+    warmSession();
+  }
   let initialLoad = true;
   const router = createRouter({
     routeTree,
