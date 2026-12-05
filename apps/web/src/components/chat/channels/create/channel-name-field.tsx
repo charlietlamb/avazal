@@ -1,3 +1,4 @@
+import { Input } from "@avazal/ui/components/inputs/input";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   CHANNEL_NAME_MAX,
@@ -7,7 +8,6 @@ import {
   FIELD,
   FIELD_COUNT,
   FIELD_HINT,
-  FIELD_INPUT,
   FIELD_INVALID,
 } from "@/components/chat/field-styles";
 
@@ -32,17 +32,18 @@ export function ChannelNameField({
         )}
       >
         <span className="text-ink-subtle text-label leading-4">#</span>
-        <input
+        <Input
           aria-describedby={`${id}-hint`}
           aria-invalid={error !== null}
           autoComplete="off"
           autoFocus
-          className={FIELD_INPUT}
+          className="leading-4"
           id={id}
           onChange={(event) => onChange(channelNameDraft(event.target.value))}
           placeholder="e.g. q4-launch"
           spellCheck={false}
           value={value}
+          variant="inline"
         />
         <span className={FIELD_COUNT}>{CHANNEL_NAME_MAX - value.length}</span>
       </div>

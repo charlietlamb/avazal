@@ -3,6 +3,7 @@ import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { Input } from "@avazal/ui/components/inputs/input";
 import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { MENU_HINT, MENU_ITEM } from "@avazal/ui/lib/popup";
@@ -102,14 +103,14 @@ export function StatusForm({
           </form.Field>
           <form.Field name="text">
             {(field) => (
-              <input
+              <Input
                 aria-label="Status"
                 autoFocus
-                className="min-w-0 flex-1 bg-transparent text-ink text-label outline-none placeholder:text-ink-subtle"
                 maxLength={STATUS_TEXT_MAX}
                 onChange={(event) => field.handleChange(event.target.value)}
                 placeholder="What's your status?"
                 value={field.state.value}
+                variant="inline"
               />
             )}
           </form.Field>

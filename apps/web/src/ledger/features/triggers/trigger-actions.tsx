@@ -1,7 +1,12 @@
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { IconButton } from "@/ledger/components/controls/icon-button";
 import { moreGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
-import { Menu } from "@/ledger/components/menu/menu";
 import {
   runTriggerMutation,
   triggerKeys,
@@ -15,13 +20,18 @@ export function TriggerActions({ triggerId }: { readonly triggerId: string }) {
       queryClient.invalidateQueries({ queryKey: triggerKeys.all }),
   });
   return (
-    <Menu>
-      <Menu.Trigger
+    <DropdownMenu>
+      <DropdownMenuTrigger
         render={<IconButton aria-label="More" glyph={moreGlyph} />}
       />
-      <Menu.Popup>
-        <Menu.Item onClick={() => run.mutate(triggerId)}>Run now</Menu.Item>
-      </Menu.Popup>
-    </Menu>
+      <DropdownMenuContent look="compact">
+        <DropdownMenuItem
+          density="compact"
+          onClick={() => run.mutate(triggerId)}
+        >
+          Run now
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

@@ -1,6 +1,7 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { Switch } from "@avazal/ui/components/inputs/switch";
+import { Textarea } from "@avazal/ui/components/inputs/textarea";
 import { useShortcut } from "@avazal/ui/hooks/keyboard/use-shortcut";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import {
@@ -30,7 +31,7 @@ import {
 } from "@/tasks/new-item/item-draft";
 
 const TEXT =
-  "field-sizing-content w-full min-w-0 resize-none bg-transparent outline-none placeholder:text-ink-subtle disabled:text-ink-faint read-only:text-ink-faint [overflow-wrap:anywhere]";
+  "min-w-0 disabled:text-ink-faint read-only:text-ink-faint [overflow-wrap:anywhere]";
 
 const failureOf = (
   loadFailed: boolean,
@@ -118,7 +119,7 @@ function NewItemForm({
         <DialogFrame.Close disabled={pending} />
       </DialogFrame.Header>
       <div className="flex min-h-26 flex-col gap-1">
-        <textarea
+        <Textarea
           aria-label="Item title"
           className={`${TEXT} font-semibold text-ink text-lead leading-6`}
           onChange={(event) => edit({ title: event.currentTarget.value })}
@@ -137,9 +138,10 @@ function NewItemForm({
           ref={title}
           rows={1}
           value={draft.title}
+          variant="composer"
         />
         {fields.context === undefined ? null : (
-          <textarea
+          <Textarea
             aria-label={fields.context.name}
             className={`${TEXT} text-ink-body text-label leading-5`}
             disabled={pending || loading}
@@ -148,6 +150,7 @@ function NewItemForm({
             ref={context}
             rows={2}
             value={draft.context}
+            variant="composer"
           />
         )}
       </div>

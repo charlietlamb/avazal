@@ -2,6 +2,7 @@ import type { UpdateConversationRequest } from "@avazal/schema/chat/api/channels
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { Textarea } from "@avazal/ui/components/inputs/textarea";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
@@ -12,11 +13,7 @@ import { useChannelActions } from "@/chat/channels/use-channel-actions";
 import { failureReason } from "@/chat/composer/sending/send-failure";
 import { ChannelNameField } from "@/components/chat/channels/create/channel-name-field";
 import { ChatDialog } from "@/components/chat/chat-dialog";
-import {
-  FIELD,
-  FIELD_COUNT,
-  FIELD_LABEL,
-} from "@/components/chat/field-styles";
+import { FIELD_COUNT, FIELD_LABEL } from "@/components/chat/field-styles";
 import { useServiceName } from "@/components/chat/shell/chat-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
@@ -120,17 +117,14 @@ export function EditConversationDialog({
                   value={input.state.value}
                 />
               ) : (
-                <textarea
+                <Textarea
                   autoFocus
-                  className={cn(
-                    FIELD,
-                    "resize-none px-2.5 py-1.5 text-ink text-label outline-none",
-                    field === "topic" ? "h-8" : "h-24"
-                  )}
+                  className={field === "topic" ? "h-8" : "h-24"}
                   id="channel-value"
                   maxLength={CHANNEL_TEXT_MAX}
                   onChange={(event) => input.handleChange(event.target.value)}
                   value={input.state.value}
+                  variant="inset"
                 />
               )}
               {field === "name" ? null : (

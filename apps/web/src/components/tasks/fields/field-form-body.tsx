@@ -1,9 +1,10 @@
 import { Button } from "@avazal/ui/components/buttons/button";
+import { Input } from "@avazal/ui/components/inputs/input";
 import { Switch } from "@avazal/ui/components/inputs/switch";
 import { Kbd } from "@avazal/ui/components/kbd";
 import { PopoverContent } from "@avazal/ui/components/overlays/popover";
 import { useStore } from "@tanstack/react-form";
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import {
   ChoiceFieldIcon,
   choiceIcon,
@@ -44,6 +45,7 @@ export function FieldFormBody({
     showIn,
     sync: syncing,
   } = useStore(form.store, (state) => state.values);
+  const nameId = useId();
   const input = useRef<HTMLInputElement>(null);
   return (
     <PopoverContent
@@ -61,14 +63,17 @@ export function FieldFormBody({
         }}
       >
         <div className="px-2.5 pt-2.5 pb-1.5">
-          <label className="inset-ring inset-ring-border flex h-8 items-center gap-2 rounded-md bg-alpha-4 px-2.5 focus-within:inset-ring-line-strong">
+          <label
+            className="inset-ring inset-ring-border flex h-8 items-center gap-2 rounded-md bg-alpha-4 px-2.5 focus-within:inset-ring-line-strong"
+            htmlFor={nameId}
+          >
             <ChoiceFieldIcon
               className="size-3.5 shrink-0 text-ink-faint"
               kind={choice.kind}
             />
-            <input
+            <Input
               aria-label="Field name"
-              className="min-w-0 flex-1 bg-transparent text-ink text-label outline-none placeholder:text-ink-subtle"
+              id={nameId}
               maxLength={80}
               onChange={(event) =>
                 form.setFieldValue("name", event.target.value)
@@ -81,6 +86,7 @@ export function FieldFormBody({
               placeholder={choice.label}
               ref={input}
               value={name}
+              variant="inline"
             />
           </label>
         </div>
