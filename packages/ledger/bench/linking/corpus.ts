@@ -10,7 +10,14 @@ import { truthOf } from "./truth";
 
 export type CorpusSplit = FixtureSplit;
 
-export type CorpusRel = "discusses" | "implements" | "touches" | "refs";
+export type CorpusRel =
+  | "discusses"
+  | "implements"
+  | "touches"
+  | "refs"
+  | "child_of"
+  | "ships"
+  | "contains";
 
 export interface CorpusItem {
   readonly category: string;
