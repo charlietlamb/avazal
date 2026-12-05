@@ -1,4 +1,3 @@
-import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { LedgerDb } from "../../store/ledger-db";
@@ -10,9 +9,8 @@ import { publicSource } from "./source-repository";
 const REMOVABLE: ReadonlySet<string> = new Set(["generic", "github"]);
 
 const KindRow = Schema.Struct({ kind: Schema.String });
-const ScopeRow = Schema.Struct({ key_scope: Schema.String });
 
-type Removal = "missing" | "not_removable" | readonly string[];
+type Removal = "missing" | "not_removable" | "removed";
 
 export const deleteSource = (db: LedgerDb, orgId: string, sourceId: string) =>
   seqWrite<Removal>(db, orgId, async (tx) => {
@@ -30,9 +28,6 @@ export const deleteSource = (db: LedgerDb, orgId: string, sourceId: string) =>
     const owned = sql`org_id = ${orgId} and source_id = ${sourceId}`;
     const events = sql`select id from ledger.events where ${owned}`;
     const deliveries = sql`select id from ledger.deliveries where ${owned}`;
-    const { rows: scopes } = await tx.execute(sql`
-      select key_scope from ledger.events where ${owned}
-      union select key_scope from ledger.deliveries where ${owned}`);
     const { rows: closed } = await tx.execute(sql`
       with s as (select ${NEXT_SEQ} as seq)
       update ledger.edges g set until_seq = s.seq from s
@@ -41,7 +36,9 @@ export const deleteSource = (db: LedgerDb, orgId: string, sourceId: string) =>
       returning s.seq::text as seq`);
     const inEvents = sql`org_id = ${orgId} and event_id in (${events})`;
     await tx.execute(sql`delete from ledger.match_queue where ${inEvents}`);
-    await tx.execute(sql`delete from ledger.current_versions where ${inEvents}`);
+    await tx.execute(
+      sql`delete from ledger.current_versions where ${inEvents}`
+    );
     await tx.execute(sql`delete from ledger.version_log where ${inEvents}`);
     await tx.execute(
       sql`delete from ledger.version_backing where org_id = ${orgId} and (event_id in (${events}) or delivery_id in (${deliveries}))`
@@ -56,18 +53,17 @@ export const deleteSource = (db: LedgerDb, orgId: string, sourceId: string) =>
       "dedupe",
       "source_targets",
     ]) {
-      await tx.execute(sql`delete from ${sql.raw(`ledger.${table}`)} where ${owned}`);
+      await tx.execute(
+        sql`delete from ${sql.raw(`ledger.${table}`)} where ${owned}`
+      );
     }
     await tx.execute(
       sql`delete from ledger.sources where org_id = ${orgId} and id = ${sourceId}`
     );
-    return {
-      seq: takenSeq(closed),
-      result: [
-        ...new Set([
-          ledgerScope(orgId, sourceId),
-          ...rowsOf(ScopeRow)(scopes).map((row) => row.key_scope),
-        ]),
-      ],
-    };
+    const scope = `ledger:${orgId}:${sourceId}`;
+    await tx.execute(sql`
+      update ledger.data_keys set wrapped_key = null, destroyed_at = now()
+      where destroyed_at is null
+        and (scope = ${scope} or starts_with(scope, ${`${scope}:`}))`);
+    return { seq: takenSeq(closed), result: "removed" };
   });

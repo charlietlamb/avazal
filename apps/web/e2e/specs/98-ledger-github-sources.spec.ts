@@ -11,6 +11,7 @@ test.skip(
 test.setTimeout(120_000);
 
 const manualSourcePath = /sources\/src_fixture/;
+const sourcesPath = /\/sources\/?$/;
 
 const connect = (page: Page) =>
   page.getByRole("button", { name: "Connect GitHub", exact: true });
@@ -64,7 +65,7 @@ test("connects GitHub from Add source alongside manual webhooks, then disconnect
 
 test("lets a workspace member remove a manual webhook from its detail page", async ({
   page,
-}, testInfo) => {
+}) => {
   await useGitHubSourcesFixture(page, { manualWebhook: true, member: true });
   await page.goto("/sources");
   const actions = page.getByRole("button", {
@@ -75,15 +76,15 @@ test("lets a workspace member remove a manual webhook from its detail page", asy
 
   await page.getByRole("link", { name: "Engineering events" }).click();
   await expect(page).toHaveURL(manualSourcePath);
+  await expect(
+    page.getByRole("heading", { name: "Engineering events", level: 1 })
+  ).toBeVisible();
   await actions.click();
   await page.getByRole("menuitem", { name: "Remove source" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Remove Engineering events?")).toBeVisible();
-  await page.screenshot({
-    path: testInfo.outputPath("remove-source-confirm.png"),
-  });
   await dialog.getByRole("button", { name: "Remove source" }).click();
-  await expect(page).toHaveURL(/\/sources\/?$/);
+  await expect(page).toHaveURL(sourcesPath);
   await expect(
     page.getByRole("link", { name: "Engineering events" })
   ).toHaveCount(0);

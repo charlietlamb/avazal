@@ -226,10 +226,7 @@ it.live(Harness, 120_000)("intake routes", (it) => {
         expect(created.status).toBe(201);
         const path = `/webhooks/in/${created.body.id}`;
         const body = JSON.stringify(push);
-        const delivery = (
-          signature: string,
-          id = "manual-before-removal"
-        ) => ({
+        const delivery = (signature: string, id = "manual-before-removal") => ({
           method: "POST",
           headers: {
             "content-type": "application/json",
@@ -294,9 +291,9 @@ it.live(Harness, 120_000)("intake routes", (it) => {
           delivery(signature, "manual-after-removal")
         );
         expect(late.status).toBe(404);
-        expect((yield* send("/v1/sources.remove", json(ref), cookie)).status).toBe(
-          404
-        );
+        expect(
+          (yield* send("/v1/sources.remove", json(ref), cookie)).status
+        ).toBe(404);
       })
   );
 

@@ -408,12 +408,12 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
             409,
             "GithubAppActive",
           ]);
-          expect(
-            (yield* legacyCall("update", { enabled: true })).status
-          ).toBe(409);
-          expect(
-            (yield* legacyCall("remove", {}, other.cookie)).status
-          ).toBe(404);
+          expect((yield* legacyCall("update", { enabled: true })).status).toBe(
+            409
+          );
+          expect((yield* legacyCall("remove", {}, other.cookie)).status).toBe(
+            404
+          );
           expect((yield* legacyCall("remove", {})).body).toEqual({
             id: legacy.body.id,
           });

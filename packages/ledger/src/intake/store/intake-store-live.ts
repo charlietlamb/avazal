@@ -1,5 +1,3 @@
-import { Keyring } from "@avazal/crypto/keys/keyring";
-import { parseKeyScope } from "@avazal/crypto/scopes/scope";
 import {
   Clock,
   DateTime,
@@ -157,16 +155,7 @@ export const IntakeStoreLive = Layer.effect(
                 hint: "Uninstall the Slack app or disconnect the GitHub App to remove this source.",
               });
             }
-            if (removed === "missing") {
-              return false;
-            }
-            const keyring = yield* Keyring;
-            yield* Effect.forEach(
-              removed,
-              (scope) => keyring.destroy(parseKeyScope(scope)),
-              { discard: true }
-            );
-            return true;
+            return removed === "removed";
           }).pipe(Effect.annotateLogs({ sourceId }))
         ),
 
