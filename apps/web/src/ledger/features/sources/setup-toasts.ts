@@ -21,6 +21,7 @@ const OUTCOMES = {
     conflict: "This GitHub installation is linked to another workspace",
   },
   slack: {
+    connected: "Slack connected",
     cancelled: "Slack setup was cancelled",
     failed: "Couldn’t finish Slack setup",
     conflict: "This Slack workspace is linked to another workspace",

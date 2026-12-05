@@ -193,6 +193,32 @@ it.live(slackLayer)("slack channel choice", (test) => {
       })
   );
 
+  test.effect(
+    "Saving a channel set records the new ones and stops the rest",
+    () =>
+      Effect.gen(function* () {
+        const { org, workspace, targets } = yield* setup("save");
+        fake.channels.clear();
+        publicChannel("CSAVE1", "one");
+        publicChannel("CSAVE2", "two");
+        publicChannel("CSAVE3", "three");
+        yield* targets.save(org, workspace.sourceId, ADMIN, [
+          "CSAVE1",
+          "CSAVE2",
+        ]);
+        yield* targets.save(org, workspace.sourceId, ADMIN, [
+          "CSAVE2",
+          "CSAVE3",
+        ]);
+        const listed = yield* targets.list(org, workspace.sourceId, undefined);
+        expect(listed.items.map((item) => [item.id, item.state])).toEqual([
+          ["CSAVE1", "stopped"],
+          ["CSAVE2", "recording"],
+          ["CSAVE3", "recording"],
+        ]);
+      })
+  );
+
   test.effect("Choosing a recording channel again changes nothing", () =>
     Effect.gen(function* () {
       const { org, workspace, targets } = yield* setup("rechoose");

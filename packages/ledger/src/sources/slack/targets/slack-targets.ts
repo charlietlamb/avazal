@@ -26,6 +26,7 @@ import {
   type Actor,
   BACKFILL_DEPTHS,
   ChooseForbidden,
+  DEFAULT_BACKFILL_DAYS,
   InstallMissing,
   mayChoose,
   NotChoosable,
@@ -77,6 +78,12 @@ export class SlackTargets extends Context.Tag("@avazal/ledger/SlackTargets")<
       sourceId: string,
       actor: Actor,
       channel: string
+    ) => Effect.Effect<void, Failure>;
+    readonly save: (
+      orgId: string,
+      sourceId: string,
+      actor: Actor,
+      channels: readonly string[]
     ) => Effect.Effect<void, Failure>;
   }
 >() {}
@@ -173,7 +180,7 @@ export const SlackTargetsLive = Layer.effect(
             })
           );
 
-    return SlackTargets.of({
+    const targets: SlackTargets["Type"] = SlackTargets.of({
       list: (orgId, sourceId, cursor) =>
         Effect.gen(function* () {
           const { token } = yield* connection(orgId, sourceId);
@@ -289,6 +296,32 @@ export const SlackTargetsLive = Layer.effect(
           Effect.annotateLogs({ sourceId }),
           Effect.withSpan("SlackTargets.deselect")
         ),
+
+      save: (orgId, sourceId, actor, channels) =>
+        Effect.gen(function* () {
+          const wanted = new Set(channels);
+          const recording = new Set(
+            (yield* store.list(orgId, sourceId))
+              .filter(
+                ({ state }) => state === "recording" || state === "paused"
+              )
+              .map(({ target }) => target)
+          );
+          for (const channel of recording) {
+            if (!wanted.has(channel)) {
+              yield* targets.deselect(orgId, sourceId, actor, channel);
+            }
+          }
+          for (const channel of wanted) {
+            if (!recording.has(channel)) {
+              yield* targets.choose(orgId, sourceId, actor, {
+                channel,
+                backfillDays: DEFAULT_BACKFILL_DAYS,
+              });
+            }
+          }
+        }).pipe(Effect.withSpan("SlackTargets.save")),
     });
+    return targets;
   })
 );
