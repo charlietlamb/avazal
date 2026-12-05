@@ -38,13 +38,15 @@ migration until the service has been quiesced.
    and `AutoDeploymentsEnabled` to false; keep the ECR access role, port, health
    check, networking and custom domains unchanged. Wait for that operation ID
    to report `SUCCEEDED` in `list-operations`. Verify `/healthz` returns 200
-   and `/healthz/deep` returns the maintenance 503 on both domains. Stop any
-   separately launched Ledger writers and workers (including backfill, wipe,
-   reproject and manual jobs). Check that the `avazal-server` ECS service, if
-   present, has zero desired, pending and running tasks and that no standalone
-   tasks remain. Confirm no old app processes or database sessions remain,
-   including via the pooler. If the deploy owner cannot establish that old
-   writers have stopped, the migration must not run.
+   and `/healthz/deep` returns the maintenance 503 on both domains. Verify
+   the standalone `avazal-ledger` App Runner service is paused or absent;
+   do not resume it after 0012 commits. Stop any separately launched Ledger
+   writers and workers (including backfill, wipe, reproject and manual jobs).
+   If the `avazal-server` ECS service exists, verify it has zero desired,
+   pending and running tasks and that no standalone ECS tasks remain.
+   Confirm no old app processes or database sessions remain, including via
+   the pooler. If the deploy owner cannot establish that old writers have
+   stopped, the migration must not run.
    An ingress block or `WORKER_ENABLED=false` alone does not stop Ledger.
 3. **Migrate, then deploy.** From the approved release checkout, run
    `bun run --cwd packages/ledger db:migrate` with `DATABASE_URL` set only for
