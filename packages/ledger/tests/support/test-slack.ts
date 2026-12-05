@@ -124,6 +124,7 @@ export interface WorkspaceOptions {
   readonly appId?: string;
   readonly enterpriseId?: string;
   readonly isEnterpriseInstall?: boolean;
+  readonly orgWide?: boolean;
   readonly teamId?: string;
 }
 
@@ -137,7 +138,7 @@ export const installWorkspace = (
     const grant = {
       appId: options.appId ?? "A_LEDGER",
       botUserId: uniqueId("UBOT"),
-      teamId,
+      ...(options.orgWide === true ? {} : { teamId }),
       token: `xoxb-${uniqueId("tok")}`,
       ...(options.enterpriseId === undefined
         ? {}

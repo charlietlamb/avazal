@@ -24,18 +24,14 @@ export const UninstallSweepLive = Layer.effect(
 
     const runOnce = Effect.gen(function* () {
       const due = yield* installs.dueShreds(SHRED_AFTER);
-      yield* Effect.forEach(
+      const erased = yield* Effect.forEach(
         due,
-        ({ orgId, sourceId }) =>
+        ({ orgId, sourceId, disabledAt }) =>
           purge
-            .eraseSource(orgId, sourceId)
-            .pipe(
-              Effect.zipRight(installs.markShredded(orgId, sourceId)),
-              Effect.annotateLogs({ sourceId })
-            ),
-        { discard: true }
+            .eraseUninstalled(orgId, sourceId, disabledAt)
+            .pipe(Effect.annotateLogs({ sourceId }))
       );
-      return due.length;
+      return erased.filter(Boolean).length;
     }).pipe(Effect.withSpan("UninstallSweep.runOnce"));
 
     const run = runOnce.pipe(

@@ -4,7 +4,11 @@ import type { SourceQuotaReached } from "../../../intake/intake-errors";
 import { IntakeStore } from "../../../intake/store/intake-store";
 import type { StoreUnavailable } from "../../../schema/errors";
 import type { SourceId } from "../../../schema/ids";
-import { SlackApi, type SlackFailure } from "../api/slack-api";
+import {
+  SlackApi,
+  SlackApiError,
+  type SlackFailure,
+} from "../api/slack-api";
 import { oauthAccess } from "../api/slack-methods";
 import { BOT_SCOPES } from "../app-manifest";
 import { SlackApp } from "../slack-app";
@@ -88,10 +92,19 @@ export const SlackOAuthLive = Layer.effect(
             code,
             redirectUri: app.redirectUri,
           }).pipe(Effect.provideService(SlackApi, api));
-          const workspaceKey =
-            grant.is_enterprise_install && grant.enterprise
-              ? grant.enterprise.id
-              : grant.team.id;
+          const workspaceKey = yield* Effect.fromNullable(
+            (grant.is_enterprise_install ? grant.enterprise?.id : undefined) ??
+              grant.team?.id ??
+              grant.enterprise?.id
+          ).pipe(
+            Effect.mapError(
+              () =>
+                new SlackApiError({
+                  method: "oauth.v2.access",
+                  code: "missing_workspace",
+                })
+            )
+          );
           const owner = yield* installs.owner(workspaceKey);
           if (Option.isSome(owner) && owner.value.org_id !== orgId) {
             return yield* new WorkspaceClaimed({
@@ -114,7 +127,7 @@ export const SlackOAuthLive = Layer.effect(
             installedBy: adminId,
             isEnterpriseInstall: grant.is_enterprise_install,
             scopes: grant.scope.split(","),
-            teamId: grant.team.id,
+            teamId: grant.team?.id ?? workspaceKey,
             workspaceKey,
           });
           return { orgId, sourceId, reinstall: Option.isSome(owner) };

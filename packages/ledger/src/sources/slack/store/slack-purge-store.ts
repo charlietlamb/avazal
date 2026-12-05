@@ -9,6 +9,7 @@ import {
   coveredEvents,
   eraseMessage,
   eraseSource,
+  eraseUninstalled,
   finishWipe,
   replaceBody,
   replacePayload,
@@ -42,6 +43,11 @@ export class SlackPurgeStore extends Context.Tag(
       channelId: string
     ) => Done;
     readonly eraseSource: (orgId: string, sourceId: string) => Done;
+    readonly eraseUninstalled: (
+      orgId: string,
+      sourceId: string,
+      disabledAt: Date
+    ) => Effect.Effect<boolean, StoreUnavailable>;
     readonly claim: (
       limit: number
     ) => Effect.Effect<WipeClaim, StoreUnavailable>;
@@ -104,6 +110,11 @@ export const SlackPurgeStoreLive = Layer.effect(
         Effect.flatMap(now, (at) => eraseSource(db, orgId, sourceId, at)).pipe(
           Effect.withSpan("SlackPurgeStore.eraseSource")
         ),
+
+      eraseUninstalled: (orgId, sourceId, disabledAt) =>
+        Effect.flatMap(now, (at) =>
+          eraseUninstalled(db, orgId, sourceId, disabledAt, at)
+        ).pipe(Effect.withSpan("SlackPurgeStore.eraseUninstalled")),
 
       claim: (limit) =>
         Effect.gen(function* () {

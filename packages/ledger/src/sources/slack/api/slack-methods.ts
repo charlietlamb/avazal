@@ -11,7 +11,7 @@ const OAuthAccess = Schema.Struct({
   scope: Schema.String,
   bot_user_id: Schema.String,
   app_id: Schema.String,
-  team: Schema.Struct({ id: Schema.String }),
+  team: nullable(Schema.Struct({ id: Schema.String })),
   enterprise: nullable(Schema.Struct({ id: Schema.String })),
   is_enterprise_install: flag,
 });
