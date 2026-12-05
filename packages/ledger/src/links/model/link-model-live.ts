@@ -66,7 +66,12 @@ export const loadLinkModel = (input: unknown, log: unknown) =>
     return { model, populationHash: hash } satisfies LoadedModel;
   }).pipe(Effect.withSpan("LinkModel.load"));
 
-export const LinkModelLive = Layer.effect(
-  CurrentLinkModel,
-  loadLinkModel(seed, invocations)
-);
+export const linkModelLayer = (input: unknown, log: unknown) =>
+  Layer.effect(
+    CurrentLinkModel,
+    loadLinkModel(input, log).pipe(
+      Effect.tapError((error) => Effect.logError("link model rejected", error))
+    )
+  );
+
+export const LinkModelLive = linkModelLayer(seed, invocations);
