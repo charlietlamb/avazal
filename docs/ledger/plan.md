@@ -493,7 +493,7 @@ Each source's rows, including evidence quotes, are sealed under a `ledger:<orgId
 
 **Limits.** 1 MB per delivery, 64 KB of `data`, JSON depth 32, 50 refs per event and 100 events per call. Each org gets 20 events a second with bursts to 500 (413 or 429 with `Retry-After`). That rate and the source quotas are service protections, the same for every org, not plan limits; there is no daily cap or storage quota (§7.5).
 
-**Egress.** Refs never cause a fetch. Webhook actions go only to `https` URLs that resolve to public addresses, re-checked at connect time, with no redirects followed. They leave through the ledger service's own network path.
+**Egress.** Refs never cause a fetch. Webhook actions go only to `https` URLs that resolve to public addresses, re-checked at connect time, with no redirects followed. They leave through the server's network path, which the ledger shares with the Workspace (§14).
 
 ### Slack: the ledger's own Slack app
 
