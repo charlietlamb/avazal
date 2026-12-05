@@ -200,6 +200,21 @@ describe("github adapter", () => {
     expect(events[0]?.event).toMatchObject({ data: { branch } });
   });
 
+  test("long branches that differ only at the end keep distinct, deterministic keys", () => {
+    const prefix = "feature/".padEnd(399, "x");
+    const pushed = (suffix: string) =>
+      mapped("push", {
+        ...push,
+        ref: `refs/heads/${prefix}${suffix}`,
+        commits: push.commits.slice(0, 1),
+      });
+    const [a] = pushed("a");
+    const [b] = pushed("b");
+    expect(a?.eventKey).not.toBe(b?.eventKey);
+    expect(a?.slot).not.toBe(b?.slot);
+    expect(pushed("a")).toEqual(pushed("a"));
+  });
+
   test("plain org and repo webhooks without an installation map like app deliveries", () => {
     expect(only("pull_request", orgPull).eventKey).toBe(
       "pr:acme/shop:12:opened"

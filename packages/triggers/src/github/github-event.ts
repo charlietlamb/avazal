@@ -44,20 +44,20 @@ export interface Origin {
 
 const NO_FLAGS: Flags = { draft: false, external: false };
 
-const PULL_ACTIONS = new Map<string, PullRequestEvent>([
+export const PULL_ACTIONS = new Map<string, PullRequestEvent>([
   ["opened", "opened"],
   ["synchronize", "pushed"],
   ["ready_for_review", "ready"],
   ["review_requested", "review_requested"],
 ]);
 
-const REVIEW_STATES = new Map<string, PullRequestEvent>([
+export const REVIEW_STATES = new Map<string, PullRequestEvent>([
   ["approved", "approved"],
   ["changes_requested", "changes_requested"],
   ["commented", "commented"],
 ]);
 
-const ISSUE_ACTIONS = new Map<string, IssueEvent>([
+export const ISSUE_ACTIONS = new Map<string, IssueEvent>([
   ["opened", "opened"],
   ["labeled", "labeled"],
   ["assigned", "assigned"],

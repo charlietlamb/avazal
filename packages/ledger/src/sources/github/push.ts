@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { Effect, Schema } from "effect";
 import { MAX_OUTPUTS } from "../source-adapter";
 import { authored, clip } from "./authored";
@@ -14,6 +15,17 @@ import { PushPayload } from "./github-payloads";
 const BRANCH_PREFIX = "refs/heads/";
 const MAX_FILES = 200;
 const MAX_KEY_BRANCH = 80;
+const HASH_CHARS = 32;
+
+const keyBranchOf = (branch: string) =>
+  branch.length <= MAX_KEY_BRANCH
+    ? branch
+    : `${branch.slice(0, MAX_KEY_BRANCH - HASH_CHARS - 1)}~${createHash(
+        "sha256"
+      )
+        .update(branch)
+        .digest("hex")
+        .slice(0, HASH_CHARS)}`;
 
 type Commit = (typeof PushPayload.Type)["commits"][number];
 
@@ -31,7 +43,7 @@ export const push: Mapper = ({ body }) =>
     }
     const repo = repository.full_name;
     const branch = ref.slice(BRANCH_PREFIX.length);
-    const keyBranch = branch.slice(0, MAX_KEY_BRANCH);
+    const keyBranch = keyBranchOf(branch);
     return commits.slice(0, MAX_OUTPUTS).map((commit) =>
       drafted(`commit:${repo}:${keyBranch}:${commit.id}`, {
         type: "github.commit.pushed",
