@@ -62,7 +62,7 @@ const remote = () => {
   writeFileSync(join(root, "seed", "README"), "seed\n");
   git(join(root, "seed"), "add", "README");
   git(join(root, "seed"), "commit", "-qm", "seed");
-  git(join(root, "seed"), "push", "-q", "origin", "HEAD:main");
+  git(join(root, "seed"), "push", "-q", "origin", "HEAD:main", "HEAD:ledger");
   return (name: string): ClaimStore => {
     git(root, "clone", "-q", "origin.git", name);
     const attempts = join(root, name, "attempts");
@@ -71,14 +71,15 @@ const remote = () => {
       attemptsDir: attempts,
       claimsDir: join(root, name, ".claims"),
       remote: "origin",
-      bases: ["main"],
+      publication: "ledger",
+      watched: ["main"],
     };
   };
 };
-const publish = ({ attemptsDir }: ClaimStore) => {
+const publish = ({ attemptsDir }: ClaimStore, branch = "ledger") => {
   git(attemptsDir, "add", ".");
   git(attemptsDir, "commit", "-qm", "claim confirm");
-  git(attemptsDir, "push", "-q", "origin", "HEAD:main");
+  git(attemptsDir, "push", "-q", "origin", `HEAD:${branch}`);
 };
 const options = (store: ClaimStore) => {
   const calls = { built: 0 };
@@ -219,7 +220,7 @@ describe("confirm seal without opening it", () => {
     const store = remote()("a");
     const run = options(store);
     expect(() => loadConfirm(run)).toThrow("commit and push");
-    expect(() => loadConfirm(run)).toThrow("not on origin/main");
+    expect(() => loadConfirm(run)).toThrow("not on origin/ledger");
     expect(run.calls.built).toBe(0);
     const record = JSON.parse(
       readFileSync(join(store.attemptsDir, `${sampleSha}.json`), "utf8")
@@ -248,12 +249,53 @@ describe("confirm seal without opening it", () => {
 
     const late = clone("late");
     const fresh = options(late);
-    expect(() => loadConfirm(fresh)).toThrow("already opened");
+    expect(() => loadConfirm(fresh)).toThrow("already claimed");
     expect(fresh.calls.built).toBe(0);
     expect(existsSync(late.claimsDir)).toBe(false);
 
     expect(loadConfirm(options(first))).toBe(sample);
     expect(() => loadConfirm(options(first))).toThrow("already opened");
+  });
+
+  test("a rival claim on another branch blocks both claimants", () => {
+    const clone = remote();
+    const first = clone("first");
+    const second = clone("second");
+    expect(() => loadConfirm(options(first))).toThrow("commit and push");
+    expect(() => loadConfirm(options(second))).toThrow("commit and push");
+    publish(first, "ledger");
+    publish(second, "main");
+    const runs = [options(first), options(second)];
+    expect(() => loadConfirm(runs[0])).toThrow("conflicting confirm claim");
+    expect(() => loadConfirm(runs[1])).toThrow("another checkout");
+    expect(runs.map(({ calls }) => calls.built)).toEqual([0, 0]);
+  });
+
+  test("a claim published only off the publication branch never opens", () => {
+    const store = remote()("a");
+    const run = options(store);
+    expect(() => loadConfirm(run)).toThrow("commit and push");
+    publish(store, "main");
+    expect(() => loadConfirm(run)).toThrow("not on origin/ledger");
+    expect(run.calls.built).toBe(0);
+  });
+
+  test("fails closed when the remote cannot be fetched after a published claim", () => {
+    const store = remote()("a");
+    const run = options(store);
+    expect(() => loadConfirm(run)).toThrow("commit and push");
+    publish(store);
+    git(store.attemptsDir, "remote", "set-url", "origin", "/nonexistent");
+    expect(() => loadConfirm(run)).toThrow("cannot fetch");
+    expect(run.calls.built).toBe(0);
+  });
+
+  test("fails closed without claiming when the publication branch is missing", () => {
+    const store = { ...remote()("a"), publication: "absent" };
+    const run = options(store);
+    expect(() => loadConfirm(run)).toThrow("cannot fetch");
+    expect(readdirSync(store.attemptsDir)).toEqual([]);
+    expect(run.calls.built).toBe(0);
   });
 
   test("a published claim still refuses a corpus that does not match the seal", () => {
@@ -264,9 +306,11 @@ describe("confirm seal without opening it", () => {
     expect(() => loadConfirm(run)).toThrow("does not match");
   });
 
-  test("concurrent opens in one checkout let exactly one through", async () => {
-    const dir = tempDir();
-    const log = join(dir, "outcomes.log");
+  test("concurrent authorized opens in one checkout build exactly once", async () => {
+    const store = remote()("a");
+    expect(() => loadConfirm(options(store))).toThrow("commit and push");
+    publish(store);
+    const log = join(tempDir(), "outcomes.log");
     await Promise.all(
       Array.from(
         { length: 8 },
@@ -274,15 +318,20 @@ describe("confirm seal without opening it", () => {
           Bun.spawn([
             process.execPath,
             join(import.meta.dir, "attempts.race.ts"),
-            dir,
+            store.attemptsDir,
+            store.claimsDir,
+            sampleSha,
             log,
           ]).exited
       )
     );
-    const outcomes = readFileSync(log, "utf8").trim().split("\n");
-    expect(outcomes).toHaveLength(8);
-    expect(outcomes.filter((outcome) => outcome === "won")).toHaveLength(1);
-  });
+    const lines = readFileSync(log, "utf8").trim().split("\n");
+    const count = (prefix: string) =>
+      lines.filter((line) => line.startsWith(prefix)).length;
+    expect(count("built")).toBe(1);
+    expect(count("won")).toBe(1);
+    expect(count("lost: confirm seal already opened")).toBe(7);
+  }, 60_000);
 });
 
 describe.if(confirmOptedIn())(

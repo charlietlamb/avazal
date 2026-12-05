@@ -13,9 +13,15 @@ export interface Attempt {
 
 export interface ClaimStore {
   readonly attemptsDir: string;
-  readonly bases: readonly string[];
   readonly claimsDir: string;
+  readonly publication: string;
   readonly remote: string;
+  readonly watched: readonly string[];
+}
+
+export interface Published {
+  readonly others: readonly Attempt[];
+  readonly record?: Attempt;
 }
 
 const git = (dir: string, ...args: string[]) => {
@@ -38,27 +44,38 @@ const exclusive = (path: string, text: string) => {
 const recordOf = (store: ClaimStore, sha: string) =>
   join(store.attemptsDir, `${sha}.json`);
 
-export const publishedAttempt = (store: ClaimStore, sha: string) => {
+export const publishedAttempts = (
+  store: ClaimStore,
+  sha: string
+): Published => {
   const top = git(store.attemptsDir, "rev-parse", "--show-toplevel")?.trim();
   if (!top) {
     throw new Error(`${store.attemptsDir} is not inside a git checkout`);
   }
-  const path = relative(top, recordOf(store, sha));
-  const fetched = store.bases.filter(
-    (base) => git(top, "fetch", "-q", store.remote, base) !== undefined
+  const refs = [store.publication, ...store.watched];
+  const fetched = git(
+    top,
+    "fetch",
+    "-q",
+    store.remote,
+    ...refs.map(
+      (ref) => `+refs/heads/${ref}:refs/remotes/${store.remote}/${ref}`
+    )
   );
-  if (fetched.length === 0) {
+  if (fetched === undefined) {
     throw new Error(
-      `cannot fetch ${store.bases.join(" or ")} from ${store.remote} to check confirm claims`
+      `cannot fetch ${refs.join(", ")} from ${store.remote}: refusing to open confirm`
     );
   }
-  for (const base of fetched) {
-    const text = git(top, "show", `${store.remote}/${base}:${path}`);
-    if (text) {
-      return JSON.parse(text) as Attempt;
-    }
-  }
-  return;
+  const path = relative(top, recordOf(store, sha));
+  const [record, ...others] = refs.map((ref) => {
+    const text = git(top, "show", `${store.remote}/${ref}:${path}`);
+    return text ? (JSON.parse(text) as Attempt) : undefined;
+  });
+  return {
+    record,
+    others: others.filter((other) => other !== undefined),
+  };
 };
 
 export const claimAttempt = (

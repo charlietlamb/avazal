@@ -5,7 +5,7 @@ import {
   claimAttempt,
   localNonce,
   markOpened,
-  publishedAttempt,
+  publishedAttempts,
 } from "./attempts";
 import { buildConfirm } from "./build";
 import { corpusHash } from "./seal";
@@ -15,7 +15,8 @@ const DEFAULT_STORE: ClaimStore = {
   attemptsDir: fileURLToPath(new URL("attempts", import.meta.url)),
   claimsDir: fileURLToPath(new URL(".claims", import.meta.url)),
   remote: "origin",
-  bases: ["hoplite/ledger-linking", "main"],
+  publication: "hoplite/ledger-linking",
+  watched: ["main"],
 };
 
 const gitHead = () =>
@@ -50,13 +51,13 @@ export const loadConfirm = ({
   if (!reason.trim()) {
     throw new Error("confirm unseal needs a reason");
   }
-  const published = publishedAttempt(store, sealSha256);
+  const { record, others } = publishedAttempts(store, sealSha256);
   const nonce = localNonce(store, sealSha256);
   if (nonce === undefined) {
-    if (published) {
-      throw new Error("confirm seal already opened: cut a new seal first");
+    if (record || others.length > 0) {
+      throw new Error("confirm seal already claimed: cut a new seal first");
     }
-    const record = claimAttempt(store, {
+    const path = claimAttempt(store, {
       at: now(),
       head,
       reason,
@@ -64,20 +65,25 @@ export const loadConfirm = ({
       who,
     });
     throw new Error(
-      `confirm claim written to ${record}: commit and push it to ${store.remote}/${store.bases[0]}, then rerun to open`
+      `confirm claim written to ${path}: commit and push it to ${store.remote}/${store.publication}, then rerun to open`
     );
   }
-  if (published?.nonce !== nonce) {
+  if (record?.nonce !== nonce) {
     throw new Error(
-      published
+      record
         ? "confirm seal was claimed by another checkout: cut a new seal first"
-        : `confirm claim is not on ${store.remote}/${store.bases.join(" or ")} yet: push it, then rerun`
+        : `confirm claim is not on ${store.remote}/${store.publication} yet: push it, then rerun`
     );
   }
+  if (others.some((other) => other.nonce !== nonce)) {
+    throw new Error(
+      "a conflicting confirm claim exists on another branch: cut a new seal first"
+    );
+  }
+  markOpened(store.claimsDir, sealSha256);
   const corpus = build();
   if (corpusHash(corpus) !== sealSha256) {
     throw new Error("confirm corpus does not match seal.json");
   }
-  markOpened(store.claimsDir, sealSha256);
   return corpus;
 };
