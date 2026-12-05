@@ -52,7 +52,8 @@ const refs = (orgId: string, asOfSeq: number) => sql`coalesce((
   from ledger.edges g
   where g.org_id = e.org_id and (g.from_ref = e.id or g.event_id = e.id)
     and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)}
-    and ${visibleRef(orgId, asOfSeq, sql`(case when g.from_ref = e.id then g.to_ref else g.from_ref end)`)}
+    and ((g.from_ref = e.id and ${visibleRef(orgId, asOfSeq, sql`g.to_ref`)})
+      or (g.from_ref <> e.id and ${visibleRef(orgId, asOfSeq, sql`g.from_ref`)}))
 ), '[]'::jsonb)`;
 
 export const eventColumns = (orgId: string, asOfSeq: number): SQL =>
