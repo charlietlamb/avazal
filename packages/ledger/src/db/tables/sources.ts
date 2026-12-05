@@ -1,10 +1,8 @@
 import { instant } from "@avazal/accounts/tables/columns";
 import { bytea } from "@avazal/db-client/columns";
-import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
-  check,
   foreignKey,
   index,
   integer,
@@ -27,7 +25,6 @@ export const sources = ledger.table(
     mapping: jsonb("mapping"),
     createdBy: text("created_by").notNull(),
     enabled: boolean("enabled").notNull().default(true),
-    retiredAt: instant("retired_at"),
     generation: integer("generation").notNull().default(1),
     visibilitySeq: bigint("visibility_seq", { mode: "number" }),
     grantedAt: instant("granted_at").notNull(),
@@ -35,10 +32,6 @@ export const sources = ledger.table(
   },
   (table) => [
     primaryKey({ columns: [table.orgId, table.id] }),
-    check(
-      "sources_manual_github_retirement",
-      sql`${table.retiredAt} is null or (${table.kind} = 'github' and not ${table.enabled})`
-    ),
     index("sources_id_idx").on(table.id),
     index("sources_creator_idx").on(
       table.orgId,
