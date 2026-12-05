@@ -4,7 +4,7 @@ import { DateTime, Effect, Schema } from "effect";
 import { canonicalOf, relationClass } from "../links/model/seed-model";
 import { EventInput } from "../schema/envelope";
 import type { RelationClass } from "../schema/relation";
-import type { AppendItem, RefTier } from "./append-request";
+import type { AppendItem, DeliveryLease, RefTier } from "./append-request";
 import { sealBody } from "./event-body";
 import { eventIdOf, linkKey, logicalIdOf, versionHash } from "./event-version";
 
@@ -33,6 +33,8 @@ export interface PreparedEvent {
   readonly actor: string | null;
   readonly basis: string;
   readonly body: Uint8Array;
+  readonly delivery: DeliveryLease | undefined;
+  readonly expects: string | null | undefined;
   readonly id: string;
   readonly keyScope: string;
   readonly logicalId: string;
@@ -81,6 +83,8 @@ export const prepareEvent = (
       id,
       logicalId,
       versionHash: version,
+      delivery: item.delivery,
+      expects: item.expects,
       keyScope,
       type: item.event.type,
       subject: item.event.subject,

@@ -50,7 +50,7 @@ export const rows = <A>(query: SQL) =>
 
 export const seedSource = (org: string, source: string) =>
   execute(
-    sql`insert into ledger.sources (org_id, id, kind, granted_at, created_at) values (${org}, ${source}, 'generic', now(), now()) on conflict do nothing`
+    sql`insert into ledger.sources (org_id, id, kind, name, created_by, granted_at, created_at) values (${org}, ${source}, 'generic', ${source}, 'test', now(), now()) on conflict do nothing`
   );
 
 export const setSourceEnabled = (

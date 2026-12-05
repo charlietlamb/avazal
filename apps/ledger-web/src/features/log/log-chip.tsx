@@ -1,9 +1,0 @@
-import type { ReactNode } from "react";
-
-export function LogChip({ children }: { readonly children: ReactNode }) {
-  return (
-    <div className="flex h-5 items-center gap-1.25 whitespace-pre rounded-sm bg-alpha-4 px-1.5 font-medium text-ink-body text-xs/4 shadow-[inset_0_0_0_1px_var(--color-border)]">
-      {children}
-    </div>
-  );
-}

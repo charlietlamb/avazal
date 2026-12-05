@@ -10,8 +10,12 @@ const TEST = /\.test\.tsx?$/;
 const ALLOWED = [
   /^packages\/[^/]+\/src\/repositories\//,
   /^packages\/crypto\//,
-  /^packages\/db\/src\/keys\//,
+  /^packages\/db\/src\/(keys\/|schema\/crypto\/data-keys\.ts$)/,
+  /^packages\/ledger\/src\/db\/(data-key-store-live|tables\/data-keys)\.ts$/,
   /^packages\/ledger\/src\/store\/(event-body|prepare-event|search-keys|store-methods)\.ts$/,
+  /^packages\/ledger\/src\/intake\/store\/(delivery-payload|source-repository)\.ts$/,
+  /^packages\/ledger\/src\/sources\/slack\/(purge|store)\//,
+  /^apps\/ledger-api\/src\/(ledger-api-live\.ts|slack-live\.ts|routes\/health\.ts)$/,
   /^apps\/server\/src\/(app\.ts|layers\/|keys\/repositories\/|repositories\/)/,
 ];
 

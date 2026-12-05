@@ -5,11 +5,14 @@
   "type": "module",
   "scripts": {
     "start": "bun run src/main.ts",
+    "slack:manifest": "bun slack/manifest.ts",
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
     "@avazal/accounts": "workspace:*",
+    "@avazal/agent-api": "workspace:*",
+    "@avazal/crypto": "workspace:*",
     "@avazal/db-client": "workspace:*",
     "@avazal/ledger": "workspace:*",
     "@better-auth/oauth-provider": "catalog:",

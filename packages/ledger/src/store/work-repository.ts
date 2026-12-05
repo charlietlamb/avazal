@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { MAX_WORK_EVENTS } from "../schema/work-get";
 import { EventRow, eventColumns, Instant, Nullable } from "./event-columns";
@@ -126,6 +126,8 @@ export const workLinks = (
   subjects: readonly string[]
 ) => {
   const { orgId, asOfSeq } = scope;
+  const memberEvent = (ref: SQL) =>
+    sql`exists (select 1 from ledger.events e where e.id = ${ref} and e.subject = any(${textArray(subjects)}) and ${visible(orgId, asOfSeq)})`;
   return select(
     db,
     LinkRow,
@@ -133,9 +135,11 @@ export const workLinks = (
     select g.from_ref as from, g.to_ref as to, g.rel, g.tier, g.basis, g.confidence
     from ledger.edges g
     where g.org_id = ${orgId} and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)}
-      and (g.from_ref = any(${textArray(subjects)}) or exists (
-        select 1 from ledger.events e where e.id in (g.from_ref, g.event_id) and e.subject = any(${textArray(subjects)}) and ${visible(orgId, asOfSeq)}))
-      and ${visibleRef(orgId, asOfSeq, sql`g.to_ref`)}
+      and (
+        ((g.from_ref = any(${textArray(subjects)}) or ${memberEvent(sql`g.from_ref`)})
+          and ${visibleRef(orgId, asOfSeq, sql`g.to_ref`)})
+        or (g.event_id = g.to_ref and ${memberEvent(sql`g.to_ref`)}
+          and ${visibleRef(orgId, asOfSeq, sql`g.from_ref`)}))
     order by g.seq, g.key`
   );
 };

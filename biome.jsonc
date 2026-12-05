@@ -9,12 +9,12 @@
       "!packages/ui/src/hooks",
       "!packages/db/drizzle/meta",
       "!packages/ledger/drizzle-ledger/meta",
-      "!apps/ledger-web/e2e/paper",
-      "!apps/ledger-web/src/routeTree.gen.ts",
+      "!apps/web/e2e/ledger/paper",
       "!.agents",
       "!.hoplite/runtime",
       "!context",
-      "!apps/docs/api-reference/openapi.json"
+      "!apps/docs/api-reference/openapi.json",
+      "!apps/docs/ledger-reference/openapi.json"
     ]
   },
   "javascript": {
@@ -74,7 +74,7 @@
     {
       // TanStack Start file-based routes use reserved filenames ($ splat,
       // __root, etc.) that aren't kebab-case by design.
-      "includes": ["apps/web/src/routes/**", "apps/ledger-web/src/routes/**"],
+      "includes": ["apps/web/src/routes/**"],
       "linter": {
         "rules": {
           "style": {
@@ -84,7 +84,11 @@
       }
     },
     {
-      "includes": ["apps/ledger-*/**", "packages/ledger/**"],
+      "includes": [
+        "apps/ledger-*/**",
+        "packages/ledger/**",
+        "apps/web/src/ledger/**"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -153,7 +157,9 @@
                       "@avazal/workspace-*",
                       "@avazal/workspace-*/**",
                       "../**/packages/**",
-                      "../**/apps/**"
+                      "../**/apps/**",
+                      "@/**",
+                      "!@/ledger/**"
                     ],
                     "message": "Ledger code must not import the Workspace. Use an allowlisted package from scripts/boundaries/allowed-packages.ts."
                   }

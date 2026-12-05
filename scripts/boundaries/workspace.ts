@@ -11,10 +11,13 @@ const allowed = new Set([
   ...ledger.map(({ name }) => name),
 ]);
 
+const DASHBOARD_TREE = "apps/web/src/ledger";
+
 export const workspace = {
   allowed,
   denied: [...graph.values()].filter(({ name }) => !allowed.has(name)),
   graph,
   ledger,
+  ledgerTrees: [...ledger.map(({ dir }) => dir), DASHBOARD_TREE],
   root,
 };

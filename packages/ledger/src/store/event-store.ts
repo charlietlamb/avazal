@@ -1,9 +1,11 @@
 import { Context, type Effect, type Stream } from "effect";
 import type {
   CursorRejected,
+  EventNotFound,
   StoreUnavailable,
   WorkNotFound,
 } from "../schema/errors";
+import type { EventQuery } from "../schema/events-get";
 import type { SearchQuery, SearchResult } from "../schema/events-search";
 import type { WriteItem } from "../schema/events-write";
 import type { OrganizationId } from "../schema/ids";
@@ -27,6 +29,9 @@ export class EventStore extends Context.Tag("@avazal/ledger/EventStore")<
       StoreUnavailable | CursorRejected,
       Viewer
     >;
+    readonly event: (
+      query: EventQuery
+    ) => Effect.Effect<LedgerEvent, StoreUnavailable | EventNotFound, Viewer>;
     readonly work: (
       query: WorkQuery
     ) => Effect.Effect<WorkView, StoreUnavailable | WorkNotFound, Viewer>;

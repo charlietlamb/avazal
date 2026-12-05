@@ -19,23 +19,11 @@
         "e2e/evals/playwright.config.ts",
         "e2e/evals/*.eval.ts",
         "e2e/design-specs/**/*.spec.ts",
-        "e2e/design/{run,report,export-specs,tag-layers}.ts"
+        "e2e/design/{run,report,export-specs,tag-layers}.ts",
+        "e2e/ledger/reference/main.tsx",
+        "e2e/ledger/paper/*.tsx"
       ],
       "project": ["src/**", "e2e/**"],
-      "ignore": ["src/routeTree.gen.ts"]
-    },
-    "apps/ledger-web": {
-      "entry": [
-        "src/main.tsx",
-        "src/routes/**/*.tsx",
-        "vite.config.ts",
-        "scripts/*.ts",
-        "e2e/playwright.config.ts",
-        "e2e/specs/**/*.spec.ts",
-        "e2e/reference/main.tsx",
-        "e2e/paper/*.tsx"
-      ],
-      "project": ["src/**", "e2e/**", "scripts/**"],
       "ignore": ["src/routeTree.gen.ts"]
     },
     "apps/desktop": {
@@ -78,7 +66,7 @@
       "entry": ["scripts/*.ts"]
     },
     "packages/ledger": {
-      "entry": ["src/db/tables/*.ts"]
+      "entry": ["src/db/tables/*.ts", "scripts/*.ts"]
     }
   },
   "ignoreDependencies": [

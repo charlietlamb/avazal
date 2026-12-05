@@ -1,13 +1,13 @@
 import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { sql } from "drizzle-orm";
-import { insertFresh } from "../../store/append-repository";
+import { writeEvents } from "../../store/append-repository";
 import { sealBody } from "../../store/event-body";
 import { eventIdOf, logicalIdOf, versionHash } from "../../store/event-version";
 import type { LedgerTx } from "../../store/ledger-db";
 import type { PreparedEvent } from "../../store/prepare-event";
+import type { Lifecycle } from "../types";
 import { pendingJudgements } from "./pending";
 import type { Run } from "./tx-rows";
-import type { Lifecycle } from "../types";
 
 const LEDGER_SOURCE = "src_ledger";
 
@@ -66,6 +66,8 @@ const prepare = async (
     refs: [],
     refTier: "verified",
     basis: "ledger",
+    delivery: undefined,
+    expects: undefined,
   };
 };
 
@@ -78,19 +80,19 @@ export const emitLifecycle = async (
     return 0;
   }
   await tx.execute(
-    sql`insert into ledger.sources (org_id, id, kind, granted_at, created_at)
-      values (${emitter.orgId}, ${LEDGER_SOURCE}, 'ledger', now(), now()) on conflict do nothing`
+    sql`insert into ledger.sources (org_id, id, kind, name, created_by, granted_at, created_at)
+      values (${emitter.orgId}, ${LEDGER_SOURCE}, 'ledger', 'Ledger', 'ledger', now(), now()) on conflict do nothing`
   );
   const prepared = await Promise.all(
     events.map((event, index) => prepare(emitter, tx, event, index))
   );
-  const { watermark } = await insertFresh(
+  const { seq } = await writeEvents(
     tx,
+    emitter.floor,
     emitter.orgId,
     LEDGER_SOURCE,
     "live",
-    prepared,
     prepared
   );
-  return watermark;
+  return seq;
 };

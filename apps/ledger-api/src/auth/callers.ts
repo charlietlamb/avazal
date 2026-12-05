@@ -1,0 +1,132 @@
+import { session } from "@avazal/accounts/tables/sessions";
+import {
+  type CallerShape,
+  type Credential,
+  heldScopes,
+} from "@avazal/ledger/api/caller";
+import { Directory } from "@avazal/ledger/api/directory";
+import { KeyRequired } from "@avazal/ledger/schema/api-errors";
+import type { StoreUnavailable } from "@avazal/ledger/schema/errors";
+import { OrganizationId } from "@avazal/ledger/schema/ids";
+import { LedgerScope } from "@avazal/ledger/schema/oauth-scopes";
+import { personOf } from "@avazal/ledger/schema/person-of";
+import { KeyStore } from "@avazal/ledger/store/keys/key-store";
+import { storeCall } from "@avazal/ledger/store/store-call";
+import { eq } from "drizzle-orm";
+import { Context, Effect, Layer, Option, Schema } from "effect";
+import { AuthDatabase } from "./auth-database";
+import { LedgerAuth } from "./ledger-auth";
+import { LedgerGrants } from "./ledger-grants";
+
+const BEARER = /^Bearer\s+(\S+)$/i;
+
+interface Claim {
+  readonly credential: Credential;
+  readonly granted: readonly string[] | "held";
+  readonly orgId: string;
+  readonly userId: string;
+}
+
+const isScope = Schema.is(LedgerScope);
+
+const signedOut = new KeyRequired({
+  hint: "Send an avl_ API key or an OAuth token as `Authorization: Bearer …`, or sign in on www.avazal.com. Keys that are revoked or expired, or whose member left the organization, stop working.",
+});
+
+export class Callers extends Context.Tag("@avazal/ledger-api/Callers")<
+  Callers,
+  {
+    readonly resolve: (
+      headers: Headers
+    ) => Effect.Effect<CallerShape, KeyRequired | StoreUnavailable>;
+  }
+>() {}
+
+export const CallersLive = Layer.effect(
+  Callers,
+  Effect.gen(function* () {
+    const auth = yield* LedgerAuth;
+    const db = yield* AuthDatabase;
+    const grants = yield* LedgerGrants;
+    const keys = yield* KeyStore;
+    const directory = yield* Directory;
+
+    const fromToken = (token: string) =>
+      Effect.flatMap(grants.verify(token), (grant) =>
+        Option.isSome(grant)
+          ? Effect.succeedSome<Claim>({
+              credential: "oauth",
+              granted: grant.value.scopes,
+              orgId: grant.value.organizationId,
+              userId: grant.value.userId,
+            })
+          : Effect.map(
+              keys.verify(token),
+              Option.map(
+                (key): Claim => ({
+                  credential: key.kind === "api" ? "key" : "run",
+                  granted: key.scopes,
+                  orgId: key.orgId,
+                  userId: key.createdBy,
+                })
+              )
+            )
+      );
+
+    const fromSession = (headers: Headers) =>
+      Effect.gen(function* () {
+        const found = yield* Effect.promise(() =>
+          auth.api.getSession({ headers })
+        );
+        if (found === null) {
+          return Option.none<Claim>();
+        }
+        const [row] = yield* storeCall(() =>
+          db
+            .select({ orgId: session.activeOrganizationId })
+            .from(session)
+            .where(eq(session.id, found.session.id))
+            .limit(1)
+        );
+        return Option.map(
+          Option.fromNullable(row?.orgId),
+          (orgId): Claim => ({
+            credential: "session",
+            granted: "held",
+            orgId,
+            userId: found.user.id,
+          })
+        );
+      });
+
+    return Callers.of({
+      resolve: (headers) =>
+        Effect.gen(function* () {
+          const token = BEARER.exec(headers.get("authorization") ?? "")?.[1];
+          const claim = yield* (
+            token === undefined ? fromSession(headers) : fromToken(token)
+          ).pipe(
+            Effect.flatten,
+            Effect.catchTag("NoSuchElementException", () => signedOut)
+          );
+          const role = yield* directory.role(claim.orgId, claim.userId).pipe(
+            Effect.flatten,
+            Effect.catchTag("NoSuchElementException", () => signedOut)
+          );
+          const held = heldScopes(role);
+          const scopes =
+            claim.granted === "held"
+              ? held
+              : held.filter((scope) => claim.granted.includes(scope));
+          return {
+            orgId: OrganizationId.make(claim.orgId),
+            principal: claim.userId,
+            person: personOf(claim.userId),
+            role,
+            credential: claim.credential,
+            scopes: scopes.filter(isScope),
+          };
+        }),
+    });
+  })
+);

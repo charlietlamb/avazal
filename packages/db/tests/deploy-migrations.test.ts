@@ -58,4 +58,31 @@ describe("deploy migration order", () => {
     },
     SHELL_TIMEOUT
   );
+
+  test(
+    "every ledger migration is additive or accepted in breaking.json",
+    () => {
+      const ledger = `MIGRATIONS_DIR="$(cd "$(dirname "${script}")/../packages/ledger/drizzle-ledger" && pwd)" && JOURNAL="$MIGRATIONS_DIR/meta/_journal.json" && BREAKING_ACCEPTED="$MIGRATIONS_DIR/breaking.json"`;
+      const result = run(`${ledger} && non_additive_migrations 0`);
+      expect(result.stderr).toBe("");
+      expect(result.stdout).toBe("");
+      expect(result.code).toBe(0);
+    },
+    SHELL_TIMEOUT
+  );
+
+  test(
+    "a ledger deploy refuses destructive migrations and rolls back the whole service",
+    () => {
+      const result = Bun.spawnSync([
+        "bash",
+        fileURLToPath(
+          new URL("../../../infra/ledger/deploy.test.sh", import.meta.url)
+        ),
+      ]);
+      expect(result.stderr.toString()).toBe("");
+      expect(result.exitCode).toBe(0);
+    },
+    SHELL_TIMEOUT
+  );
 });

@@ -102,7 +102,7 @@ const signIn = async (browser: Browser) => {
   if (status !== 200) {
     throw new Error(`dev sign-in failed: ${status}`);
   }
-  await page.goto("/", { timeout: SIGN_IN_MS });
+  await page.goto("/w", { timeout: SIGN_IN_MS });
   await page.locator("[data-design=sidebar]").waitFor({ timeout: SIGN_IN_MS });
   const state = await context.storageState();
   await context.close();

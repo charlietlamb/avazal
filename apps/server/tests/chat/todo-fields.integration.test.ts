@@ -1,6 +1,5 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { pgErrorCode } from "@avazal/db/pg-error";
 import {
   agentRun,
   todoActivity,
@@ -9,6 +8,7 @@ import {
   todoViewField,
   workItemAgentClaim,
 } from "@avazal/db/schema";
+import { pgErrorCode } from "@avazal/db-client/pg-error";
 import { SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { toExternalId } from "@avazal/schema/chat/ids";

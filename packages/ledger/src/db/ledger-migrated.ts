@@ -6,10 +6,15 @@ import { reprojectEdgeClasses } from "../links/store/reclassify-repository";
 import { LedgerDatabase } from "./ledger-database";
 import { migrationsFolder, migrationsTable } from "./migrations";
 
+export const reprojectLedgerEdges = Effect.flatMap(LedgerDatabase, (db) =>
+  reprojectEdgeClasses(db, classTable(seedModel))
+).pipe(Effect.withSpan("LedgerDatabase.reprojectEdges"));
+
 export const migrateLedger = Effect.flatMap(LedgerDatabase, (db) =>
-  Effect.promise(() =>
-    migrate(db, { migrationsFolder, ...migrationsTable })
-  ).pipe(Effect.zipRight(reprojectEdgeClasses(db, classTable(seedModel))))
-).pipe(Effect.withSpan("LedgerDatabase.migrate"));
+  Effect.promise(() => migrate(db, { migrationsFolder, ...migrationsTable }))
+).pipe(
+  Effect.zipRight(reprojectLedgerEdges),
+  Effect.withSpan("LedgerDatabase.migrate")
+);
 
 export const LedgerMigrated = Layer.effectDiscard(migrateLedger);

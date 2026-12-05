@@ -73,7 +73,12 @@ it.live(storeLayer())("event store append", (test) => {
         const [next] = yield* append(
           ORG,
           replay(SOURCE, [
-            note("r", { logicalId, refs, title: "fixed mapping" }),
+            note("r", {
+              logicalId,
+              refs,
+              title: "fixed mapping",
+              expects: old && "event" in old ? old.event.id : null,
+            }),
           ])
         );
         expect(old?._tag).toBe("created");
@@ -166,6 +171,65 @@ it.live(storeLayer())("event store append", (test) => {
   );
 
   test.effect(
+    "reads event-to-event refs back in both orientations and hides a hidden far end in either",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_append_alias_events";
+        const hiddenSource = "src_append_hidden";
+        yield* seedSource(org, SOURCE);
+        yield* seedSource(org, hiddenSource);
+        const [forward = "", backward = ""] = createdIds(
+          yield* append(org, live(SOURCE, [note("f"), note("b")]))
+        );
+        const [hiddenForward = "", hiddenBackward = ""] = createdIds(
+          yield* append(org, live(hiddenSource, [note("hf"), note("hb")]))
+        );
+        const [id = ""] = createdIds(
+          yield* append(
+            org,
+            live(SOURCE, [
+              note("e", {
+                title: "event narwhal",
+                actor: "github:user:event-alias",
+                refs: [
+                  { to: forward, rel: "fixes" },
+                  { to: backward, rel: "implemented_by" },
+                  { to: hiddenForward, rel: "fixes" },
+                  { to: hiddenBackward, rel: "implemented_by" },
+                ],
+              }),
+            ])
+          )
+        );
+        yield* setSourceEnabled(org, hiddenSource, false);
+        const shown = (
+          links: ReadonlyArray<{ from: string; rel: string; to: string }>
+        ) =>
+          links.map((link) => `${link.from} ${link.rel} ${link.to}`).toSorted();
+        const [found] = (yield* search(org, { query: "narwhal" })).items;
+        const [group] = (yield* timeline(org, {
+          actor: "github:user:event-alias",
+          limit: 10,
+        })).items;
+        yield* openWork(org, workId("e"), ["note:e"]);
+        const view = yield* work(org, "note:e");
+        expect([
+          shown(found?.refs ?? []),
+          shown(group?.latest.refs ?? []),
+          shown(view.events.flatMap((event) => event.refs)),
+          shown(view.links),
+        ]).toEqual(
+          new Array(4).fill(
+            [
+              `${id} implements ${forward}`,
+              `${backward} implements ${id}`,
+            ].toSorted()
+          )
+        );
+      })
+  );
+
+  test.effect(
     "drops refs to another org's events, keeps its own and its unseen ones, and returns neither unresolved kind",
     () =>
       Effect.gen(function* () {
@@ -222,13 +286,14 @@ it.live(storeLayer())("event store append", (test) => {
     {
       name: "a superseded version",
       org: "org_append_superseded",
-      hide: (org: string) =>
+      hide: (org: string, expects: string | null) =>
         append(
           org,
           replay("src_target", [
             note("target", {
               logicalId: "src_target:t",
               title: "next version",
+              expects,
             }),
           ])
         ),
@@ -250,7 +315,7 @@ it.live(storeLayer())("event store append", (test) => {
               ])
             )
           );
-          yield* hide(org);
+          yield* hide(org, target ?? null);
           const [item] = yield* append(
             org,
             live(SOURCE, [
