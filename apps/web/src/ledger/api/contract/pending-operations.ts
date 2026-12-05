@@ -35,7 +35,6 @@ import type {
   Invite,
   Member,
   Role,
-  Session,
   Usage,
   Workspace,
 } from "@/ledger/api/contract/workspace";
@@ -91,6 +90,7 @@ export interface PendingOperations {
   "events.search": Op<EventsSearchInput, Page<EventView>>;
   "identities.dismiss": Op<ById, Identities>;
   "identities.list": Op<None, Identities>;
+  "invites.cancel": Op<ById, Invite>;
   "invites.list": Op<None, Items<Invite>>;
   "keys.create": Op<CreateKeyInput, CreatedKey>;
   "keys.list": Op<None, Items<ApiKey>>;
@@ -105,7 +105,6 @@ export interface PendingOperations {
   "people.list": Op<{ readonly q?: string }, Items<Person>>;
   "runs.list": Op<{ readonly triggerId?: string }, Items<TriggerRun>>;
   "runs.retry": Op<ById, TriggerRun>;
-  "session.get": Op<None, Session>;
   "sources.catalog": Op<None, Items<SourceSummary>>;
   "sources.create": Op<
     { readonly kind: SourceKind; readonly name: string },

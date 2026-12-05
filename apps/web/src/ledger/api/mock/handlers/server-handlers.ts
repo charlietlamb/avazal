@@ -3,4 +3,11 @@ import type { HandlersOf } from "@/ledger/api/mock/handler";
 
 export const serverHandlers: HandlersOf<DashboardOperations> = {
   "members.list": (store) => ({ items: store.members }),
+  "settings.get": (store) => ({
+    id: store.workspace.id,
+    name: store.workspace.name,
+    logo: store.workspace.logo ?? undefined,
+    role: store.viewer.role,
+    person: store.viewer.person.id,
+  }),
 };

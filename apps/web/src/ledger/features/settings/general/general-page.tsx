@@ -5,7 +5,7 @@ export function GeneralPage() {
   return (
     <Panel>
       <Panel.Header>
-        <Panel.Title>General</Panel.Title>
+        <Panel.Title live>General</Panel.Title>
       </Panel.Header>
       <GeneralForm />
     </Panel>

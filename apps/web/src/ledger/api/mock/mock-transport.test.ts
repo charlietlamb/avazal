@@ -75,6 +75,28 @@ describe("mock transport", () => {
     });
   });
 
+  test("serves the viewer's settings with the id of a listed member", async () => {
+    const settings = await mockServerTransport("settings.get", {});
+    const { items } = await mockServerTransport("members.list", {});
+    expect(settings.name).toBe("Autumn");
+    expect(settings.role).toBe("owner");
+    expect(items.map((member) => member.personId)).toContain(settings.person);
+  });
+
+  test("renaming the user renames their member entry", async () => {
+    await mockTransport("auth.updateUser", { name: "Charlie L." });
+    const { items } = await mockServerTransport("members.list", {});
+    expect(
+      items.find((member) => member.personId === "per_charlie")?.name
+    ).toBe("Charlie L.");
+  });
+
+  test("cancelling an invite removes it from the list", async () => {
+    await mockTransport("invites.cancel", { id: "inv_lena" });
+    const { items } = await mockTransport("invites.list", {});
+    expect(items.map((invite) => invite.id)).not.toContain("inv_lena");
+  });
+
   test("rejects an unknown id", async () => {
     await expect(mockTransport("chains.get", { id: "nope" })).rejects.toThrow();
   });

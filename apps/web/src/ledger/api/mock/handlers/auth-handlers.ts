@@ -9,10 +9,9 @@ export const authHandlers = {
   }),
   "auth.updateUser": (store, { name }) => {
     store.auth.user = { ...store.auth.user, name };
-    store.viewer = {
-      ...store.viewer,
-      person: { ...store.viewer.person, name },
-    };
+    store.members = store.members.map((member) =>
+      member.personId === store.viewer.person.id ? { ...member, name } : member
+    );
     return DONE;
   },
   "auth.listSessions": (store) => store.auth.sessions,

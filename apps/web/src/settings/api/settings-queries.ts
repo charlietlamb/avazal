@@ -23,7 +23,7 @@ export const organizationSettingsQuery = queryOptions({
   meta: INLINE_ERRORS,
 });
 
-const getFullOrganization = () =>
+export const getFullOrganization = () =>
   unwrap(authClient.organization.getFullOrganization());
 
 export type FullOrganization = NonNullable<

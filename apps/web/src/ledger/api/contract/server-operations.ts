@@ -17,4 +17,7 @@ type ServerOperations = {
 export type ServerOutput<Name extends keyof ServerOperations> =
   ServerOperations[Name]["output"];
 
-export type DashboardOperations = Pick<ServerOperations, "members.list">;
+export type DashboardOperations = Pick<
+  ServerOperations,
+  "members.list" | "settings.get"
+>;
