@@ -1,11 +1,11 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { SlackRequest } from "@avazal/schema/desktop/slack/slack-request";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import {
   type QueryKey,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import { optimisticMutation } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { askSlack, type DesktopCaller } from "@/lib/desktop/ask-slack";
@@ -34,11 +34,11 @@ export function useSlackMutation<Vars>(
     }),
     meta: INLINE_ERRORS,
     onError: (error) =>
-      showChatFailure(
-        failure.id,
-        failure.title,
-        error instanceof Error ? error.message : ""
-      ),
+      toast.error({
+        id: failure.id,
+        title: failure.title,
+        detail: error instanceof Error ? error.message : "",
+      }),
   });
   return mutation.mutate;
 }

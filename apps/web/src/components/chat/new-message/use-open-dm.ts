@@ -1,14 +1,12 @@
 import type { ExternalId } from "@avazal/schema/chat/ids";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { failureReason } from "@/chat/composer/sending/send-failure";
 import { chatKeys } from "@/chat/data/chat-keys";
 import { useDirectoryBackend } from "@/chat/directory/directory-backend";
 import { patchChatSearch } from "@/chat/search/chat-search-patches";
-import {
-  type ChatFailureReport,
-  showChatFailure,
-} from "@/components/chat/feedback/chat-toasts";
+import type { ChatFailureReport } from "@/components/chat/feedback/chat-toasts";
 import {
   useChatDirectory,
   useServiceName,
@@ -49,11 +47,11 @@ export const useOpenDirectMessage = (report: ChatFailureReport) => {
     },
     onError: (error) => {
       if (report === "toast") {
-        showChatFailure(
-          "open-dm",
-          "Couldn't open the conversation",
-          failureReason(error, service)
-        );
+        toast.error({
+          id: "open-dm",
+          title: "Couldn't open the conversation",
+          detail: failureReason(error, service),
+        });
       }
     },
   });

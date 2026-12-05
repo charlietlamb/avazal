@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { ExternalId } from "@avazal/schema/chat/ids";
-import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
+import { toast } from "@avazal/ui/components/toast/show-toast";
+import { STICKY } from "@avazal/ui/lib/notifications/toast-durations";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
@@ -11,7 +12,6 @@ import {
   useChatNavigate,
 } from "@/chat/view/use-chat-navigate";
 import type { ConversationContent } from "@/components/chat/conversation/conversation-screen";
-import { showChatOffer } from "@/components/chat/feedback/chat-toasts";
 
 const TOAST_ID = "linked-message-unavailable";
 
@@ -51,9 +51,14 @@ export function useLinkedMessageTarget(
     }).catch(() => undefined);
   });
   const offerLatest = useEffectEvent(() => {
-    showChatOffer(TOAST_ID, "This message is unavailable", "", {
-      label: "Back to latest",
-      act: () => chatNavigate(conversationSearch(conversationId)),
+    toast.info({
+      id: TOAST_ID,
+      title: "This message is unavailable",
+      duration: STICKY,
+      action: {
+        label: "Back to latest",
+        run: () => chatNavigate(conversationSearch(conversationId)),
+      },
     });
   });
   useEffect(() => {
@@ -66,6 +71,6 @@ export function useLinkedMessageTarget(
       return;
     }
     offerLatest();
-    return () => panelToasts.dismiss(TOAST_ID);
+    return () => toast.dismiss(TOAST_ID);
   }, [unavailable, linked, conversationId]);
 }

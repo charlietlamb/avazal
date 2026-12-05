@@ -1,8 +1,8 @@
 import type { SlackListViewTarget } from "@avazal/schema/desktop/slack/slack-list-requests";
 import type { TaskSource, TaskView } from "@avazal/schema/tasks/tasks";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
-import { showTodoToast } from "@/components/tasks/todo-toast";
 import { optimisticMutation } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { type TaskSourceKey, tasksKey } from "@/tasks/api/tasks-queries";
@@ -37,8 +37,7 @@ export function useSlackViewSave({
   const backend = useSurfacesBackend();
   const queryClient = useQueryClient();
   const sourceKey = tasksKey(key);
-  const toast = (title: string) =>
-    showTodoToast({ id: `todo:view:${key.fileId}`, title });
+  const id = `todo:view:${key.fileId}`;
   const mutation = useMutation(
     optimisticMutation<SaveVars, string>(queryClient, {
       meta: INLINE_ERRORS,
@@ -70,16 +69,16 @@ export function useSlackViewSave({
         if (target._tag === "Update") {
           reset(saved);
         }
-        toast("Couldn't save the view to Slack");
+        toast.error({ id, title: "Couldn't save the view to Slack" });
       },
       succeeded: (viewId, { target }) => {
         if (target._tag === "Update") {
-          toast("View saved in Slack");
+          toast.success({ id, title: "View saved in Slack" });
           return;
         }
         reset(null);
         onCreated(viewId);
-        toast("View added in Slack");
+        toast.success({ id, title: "View added in Slack" });
       },
     })
   );

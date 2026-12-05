@@ -1,8 +1,8 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { showTodoToast } from "@/components/tasks/todo-toast";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { tasksKey } from "@/tasks/api/tasks-queries";
 import { type ItemDraft, lastList } from "@/tasks/new-item/item-draft";
@@ -22,7 +22,7 @@ export function useCreateItem() {
   const settle = async (task: Task, { andOpen, draft }: CreateItem) => {
     const linked = await linkItem(task.work, draft, ref.conversationId);
     if (!linked) {
-      showTodoToast({
+      toast.error({
         id: `todo:links:${task.id}`,
         title: "Item created, but a link didn’t save",
       });

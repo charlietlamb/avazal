@@ -5,6 +5,7 @@ import {
   type TaskField,
   type TaskRef,
 } from "@avazal/schema/tasks/tasks";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import { type CellLook, EDITING } from "@/components/tasks/cells/cell-look";
@@ -17,7 +18,6 @@ import { ChannelPill, MORE } from "@/components/tasks/messages/message-refs";
 import { MessageSearchPicker } from "@/components/tasks/messages/message-search-picker";
 import { useOpenRef } from "@/components/tasks/messages/use-message-jump";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { showTodoToast } from "@/components/tasks/todo-toast";
 import { cellKey } from "@/tasks/cells/cell-focus";
 import { refPaste } from "@/tasks/links/task-message";
 import { isTaskDone } from "@/tasks/task-done";
@@ -99,7 +99,7 @@ export function MessageCell({
             }
             if (next === null) {
               setBad(true);
-              showTodoToast({ id: "todo:link", title: paste.invalid });
+              toast.error({ id: "todo:link", title: paste.invalid });
               return false;
             }
             if (next._tag !== "Empty") {

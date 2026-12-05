@@ -1,6 +1,6 @@
 import type { TaskField } from "@avazal/schema/tasks/tasks";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { showTodoProgress, showTodoToast } from "@/components/tasks/todo-toast";
 import type { fieldWrites } from "@/tasks/api/field-writes";
 import { taskSourceCache } from "@/tasks/api/tasks-mutations";
 import type { TaskSourceKey } from "@/tasks/api/tasks-queries";
@@ -30,11 +30,10 @@ export function useSlackFieldSync(key: TaskSourceKey, sync: Sync) {
       },
     });
     const progress = (done: number, total: number) =>
-      showTodoProgress({
-        done,
+      toast.loading({
+        detail: `${done} of ${total}`,
         id,
         title: `Copying ${field.name} to Slack`,
-        total,
       });
     progress(field.sync?.done ?? 0, field.sync?.total ?? values);
     try {
@@ -51,20 +50,18 @@ export function useSlackFieldSync(key: TaskSourceKey, sync: Sync) {
       );
       cache.reconcile();
       if (saved.sync === null) {
-        showTodoToast({ id, title: `Synced ${field.name} to Slack` });
+        toast.success({ id, title: `Synced ${field.name} to Slack` });
         return;
       }
-      showTodoToast({
+      toast.error({
         action: retry(saved),
-        duration: Number.POSITIVE_INFINITY,
         id,
         title: `${saved.sync.total - saved.sync.done} of ${saved.sync.total} values didn't reach Slack`,
       });
     } catch {
       cache.reconcile();
-      showTodoToast({
+      toast.error({
         action: retry(field),
-        duration: Number.POSITIVE_INFINITY,
         id,
         title: `Couldn't sync ${field.name} to Slack`,
       });

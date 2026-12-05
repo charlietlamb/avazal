@@ -1,11 +1,11 @@
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import type { ProviderLink } from "@avazal/schema/providers/link";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import {
   fetchConversationLink,
   fetchWorkspaceLink,
 } from "@/chat/api/provider-link-api";
 import { failureReason } from "@/chat/composer/sending/send-failure";
-import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import {
   useChatDirectory,
   useServiceName,
@@ -36,12 +36,12 @@ export const openExternal = (
 ) => {
   const retry = () => openExternal(resolve, service);
   const report = (error: unknown) =>
-    showChatFailure(
-      "open-link",
-      "Couldn't open the link",
-      failureReason(error, service),
-      retry
-    );
+    toast.error({
+      id: "open-link",
+      title: "Couldn't open the link",
+      detail: failureReason(error, service),
+      action: { label: "Retry", run: retry },
+    });
   if (desktop !== null) {
     resolve().then(openProviderLink, report);
     return;

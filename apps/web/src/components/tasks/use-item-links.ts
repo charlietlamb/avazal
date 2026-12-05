@@ -1,12 +1,12 @@
 import { todoViewableId, viewablePath } from "@avazal/schema/refs/viewable";
 import type { Task } from "@avazal/schema/tasks/tasks";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearch } from "@tanstack/react-router";
 import { workspacesQuery } from "@/chat/data/chat-queries";
 import { taskItemParam } from "@/chat/surfaces/task-item";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useTasksLatest } from "@/components/tasks/tasks-context";
-import { showTodoToast } from "@/components/tasks/todo-toast";
 import { openInNewTab } from "@/panes/open-in-new-tab";
 import { mainRouter } from "@/panes/pane-routers";
 import { avazalItemLink, slackItemLink } from "@/tasks/links/item-links";
@@ -19,9 +19,9 @@ const teamOf = (url: string | undefined) =>
 const copied = (text: string, title: string) =>
   navigator.clipboard
     .writeText(text)
-    .then(() => showTodoToast({ id: "todo:copied", title }))
+    .then(() => toast.success({ id: "todo:copied", title }))
     .catch(() =>
-      showTodoToast({ id: "todo:copied", title: "Couldn't copy the link" })
+      toast.error({ id: "todo:copied", title: "Couldn't copy the link" })
     );
 
 export function useItemLinks() {
@@ -78,7 +78,7 @@ export function useItemLinks() {
       const { source } = latest();
       const team = workspace?.externalId ?? teamOf(source.link?.webUrl);
       return team === undefined
-        ? showTodoToast({ id: "todo:copied", title: "Couldn't copy the link" })
+        ? toast.error({ id: "todo:copied", title: "Couldn't copy the link" })
         : copied(
             slackItemLink(
               workspace?.domain ?? null,

@@ -1,5 +1,4 @@
-import { showFailureToast } from "@avazal/ui/components/toast/show-failure-toast";
-import { showSuccessToast } from "@avazal/ui/components/toast/show-success-toast";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import {
   type DataTag,
   type MutationKey,
@@ -64,10 +63,10 @@ export function useSettingsSave<TData, TVariables, TCache>({
         queryClient.setQueryData(cache.queryKey, previous);
         cache.onRollback?.(previous);
       }
-      showFailureToast({ id, title: copyFor(failed, variables) });
+      toast.error({ id, title: copyFor(failed, variables) });
     },
     onSuccess: (_data, variables) =>
-      showSuccessToast({ id, title: copyFor(saved, variables) }),
+      toast.success({ id, title: copyFor(saved, variables) }),
     onSettled: () =>
       Promise.all(
         refresh.map((queryKey) => queryClient.invalidateQueries({ queryKey }))

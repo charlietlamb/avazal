@@ -1,12 +1,10 @@
 import type { ConversationId } from "@avazal/schema/chat/ids";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation } from "@tanstack/react-query";
 import { useChannelRefresh } from "@/chat/channels/use-channel-actions";
 import { failureReason } from "@/chat/composer/sending/send-failure";
 import { useDirectoryBackend } from "@/chat/directory/directory-backend";
-import {
-  type ChatFailureReport,
-  showChatFailure,
-} from "@/components/chat/feedback/chat-toasts";
+import type { ChatFailureReport } from "@/components/chat/feedback/chat-toasts";
 import {
   useChatDirectory,
   useServiceName,
@@ -25,11 +23,11 @@ export const useJoinChannel = (report: ChatFailureReport) => {
     onSuccess: () => refresh("join"),
     onError: (error, conversationId) => {
       if (report === "toast") {
-        showChatFailure(
-          `join:${conversationId}`,
-          "Couldn't join",
-          failureReason(error, service)
-        );
+        toast.error({
+          id: `join:${conversationId}`,
+          title: "Couldn't join",
+          detail: failureReason(error, service),
+        });
       }
     },
   });

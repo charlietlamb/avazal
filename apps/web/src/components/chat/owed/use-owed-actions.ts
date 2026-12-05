@@ -1,9 +1,9 @@
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import type { OwedMark } from "@avazal/schema/assistant/owed";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DateTime } from "effect";
 import { chatKeys } from "@/chat/data/chat-keys";
-import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import { claimOwed, markOwed } from "@/components/chat/owed/owed-api";
 import {
   type OwedPages,
@@ -48,14 +48,22 @@ export function useOwedActions(): OwedActions {
     meta: INLINE_ERRORS,
     onError: (error, vars, snapshot) => {
       optimistic.onError(error, vars, snapshot);
-      showChatFailure("owed-mark", "Couldn't update Owed", detailOf(error));
+      toast.error({
+        id: "owed-mark",
+        title: "Couldn't update Owed",
+        detail: detailOf(error),
+      });
     },
   });
   const claiming = useMutation({
     mutationFn: claimOwed,
     meta: INLINE_ERRORS,
     onError: (error) =>
-      showChatFailure("owed-claim", "Couldn't claim the ask", detailOf(error)),
+      toast.error({
+        id: "owed-claim",
+        title: "Couldn't claim the ask",
+        detail: detailOf(error),
+      }),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: chatKeys.assistant }),
   });

@@ -1,4 +1,3 @@
-import { PanelToaster } from "@avazal/ui/components/toast/sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { DirectoryBackendContext } from "@/chat/directory/directory-backend";
@@ -70,7 +69,6 @@ export function SharedObjectPage({
             )}
           </SharedFrame>
           <SharedConsentDialog ask={ask} onClose={() => setAsk(null)} />
-          <PanelToaster />
         </SurfacesBackendContext>
       </DirectoryBackendContext>
     </ChatDirectoryContext>
