@@ -153,10 +153,14 @@ export const WipeJobsLive = Layer.effect(
         );
       });
 
-    const perform = (job: WipeJob) =>
-      job.scope === "message"
-        ? wipeMessage(job)
-        : shredScopes(job, job.scope === "channel" ? job.key : undefined);
+    const perform = (job: WipeJob) => {
+      if (job.scope === "message") {
+        return wipeMessage(job);
+      }
+      return job.scope === "channel"
+        ? shredScopes(job, job.key)
+        : store.whileUninstalled(job, shredScopes(job, undefined));
+    };
 
     const runOnce = Effect.gen(function* () {
       const { jobs, token } = yield* store.claim(BATCH);

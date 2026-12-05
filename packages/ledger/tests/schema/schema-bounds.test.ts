@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { Either, Schema } from "effect";
+import { relationClass } from "../../src/links/model/seed-model";
 import { EventInput } from "../../src/schema/envelope";
 import { EventsWriteRequest } from "../../src/schema/events-write";
 import { IdentityAssertion } from "../../src/schema/identity";
 import { LinkAssertion, LinkEvidence } from "../../src/schema/link";
-import { relationClass } from "../../src/schema/relation";
 
 const decodes =
   <A, I>(schema: Schema.Schema<A, I>) =>

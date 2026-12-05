@@ -72,7 +72,6 @@ export const readInstallByWorkspace = (db: LedgerDb, workspaceKey: string) =>
 
 export interface InstallFields {
   readonly apiAppId: string;
-  readonly botToken: Uint8Array;
   readonly botUserId: string;
   readonly enterpriseId: string | undefined;
   readonly installedBy: string;
@@ -87,16 +86,18 @@ export const upsertInstall = (
   orgId: string,
   sourceId: string,
   fields: InstallFields,
-  at: Date
+  at: Date,
+  seal: () => Promise<Uint8Array>
 ) =>
   storeCall(() =>
     db.transaction(async (tx) => {
       await tx.execute(
         sql`select 1 from ledger.sources where org_id = ${orgId} and id = ${sourceId} for update`
       );
+      const botToken = await seal();
       await tx.execute(sql`
         insert into ledger.slack_installs (org_id, source_id, workspace_key, api_app_id, team_id, enterprise_id, is_enterprise_install, bot_user_id, scopes, bot_token, installed_by, installed_at)
-        values (${orgId}, ${sourceId}, ${fields.workspaceKey}, ${fields.apiAppId}, ${fields.teamId}, ${fields.enterpriseId ?? null}, ${fields.isEnterpriseInstall}, ${fields.botUserId}, ${sql.param(fields.scopes)}::text[], ${fields.botToken}, ${fields.installedBy}, ${at})
+        values (${orgId}, ${sourceId}, ${fields.workspaceKey}, ${fields.apiAppId}, ${fields.teamId}, ${fields.enterpriseId ?? null}, ${fields.isEnterpriseInstall}, ${fields.botUserId}, ${sql.param(fields.scopes)}::text[], ${botToken}, ${fields.installedBy}, ${at})
         on conflict (org_id, source_id) do update set
           api_app_id = excluded.api_app_id, team_id = excluded.team_id, enterprise_id = excluded.enterprise_id,
           is_enterprise_install = excluded.is_enterprise_install, bot_user_id = excluded.bot_user_id,

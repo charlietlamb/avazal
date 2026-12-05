@@ -86,6 +86,35 @@ before_update_count() {
   echo "$before"
 }
 
+first_non_additive() {
+  jq -Rrs --arg tag "$1" '
+    def unparenthesised: if test("\\([^()]*\\)") then gsub("\\([^()]*\\)"; "") | unparenthesised else . end;
+    def additive_action:
+      test("^ADD CONSTRAINT\\b")
+      or (test("^ADD\\b") and (test("\\bNOT NULL\\b") and (test("\\bDEFAULT\\b|\\bGENERATED\\b") | not) | not));
+    def additive:
+      ascii_upcase as $s
+      | if $s | test("^CREATE (UNIQUE )?INDEX\\b|^CREATE (TABLE|TYPE|SCHEMA|SEQUENCE|EXTENSION|FUNCTION)\\b|^CREATE (CONSTRAINT )?TRIGGER\\b|^ALTER TYPE \\S+ ADD VALUE\\b")
+        then true
+        elif $s | test("^ALTER TABLE (IF EXISTS )?(ONLY )?\\S+ ADD\\b") then
+          $s | unparenthesised | sub("^ALTER TABLE (IF EXISTS )?(ONLY )?\\S+ "; "") | split(",")
+          | map(ltrimstr(" ") | additive_action) | all
+        else false end;
+    [split("--> statement-breakpoint")[]
+      | gsub("(?s)/\\*.*?\\*/"; "") | gsub("--[^\n]*"; "")
+      | gsub("(?s)(?<q>\\$[A-Za-z_0-9]*\\$).*?\\k<q>"; "$$")
+      | split(";")[]
+      | gsub("\\s+"; " ") | ltrimstr(" ") | rtrimstr(" ")
+      | select(length > 0 and (additive | not))][0] // empty
+    | [$tag, .[:140]] | @tsv' "$MIGRATIONS_DIR/$1.sql"
+}
+
+non_additive_migrations() {
+  jq -r '.entries[].tag' "$JOURNAL" | tail -n +"$(($1 + 1))" | while read -r tag; do
+    jq -e --arg tag "$tag" 'has($tag)' "$BREAKING_ACCEPTED" >/dev/null || first_non_additive "$tag" || exit 1
+  done
+}
+
 check_migrations() {
   local unaccepted
   unaccepted="$(jq -r '.entries[].tag' "$JOURNAL" | while read -r tag; do classify_migration "$tag" || exit 1; done \

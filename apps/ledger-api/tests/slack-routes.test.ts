@@ -32,6 +32,11 @@ import {
   CHANNELS_SET_PATH,
 } from "../src/routes/slack-channels";
 
+const GRANTS: Record<string, string> = {
+  avl_at_good: "admin",
+  avl_at_member: "member",
+};
+
 const challenge = Effect.succeed({
   _tag: "challenge",
   challenge: "abc",
@@ -60,13 +65,14 @@ const handlerOf = (doorLayer: ReturnType<typeof door>) => {
     Layer.succeed(LedgerGrants, {
       verify: (token) =>
         Effect.succeed(
-          token === "avl_at_good"
-            ? Option.some({
-                userId: "usr_1",
-                organizationId: "org_1",
-                scopes: ["ledger:write"],
-              })
-            : Option.none()
+          Option.fromNullable(GRANTS[token]).pipe(
+            Option.map((role) => ({
+              userId: "usr_1",
+              organizationId: "org_1",
+              scopes: ["ledger:write"],
+              role,
+            }))
+          )
         ),
     }),
     Layer.succeed(SlackActors, {
@@ -143,7 +149,7 @@ test("the Slack doors answer the challenge, 202, 401 and 503", async () => {
   ).toBe(200);
 });
 
-test("the install start needs a ledger:write token and the callback refuses a forged state", async () => {
+test("the install start needs an admin ledger:write token and the callback refuses a forged state", async () => {
   const handler = handlerOf(door(accepted));
   expect((await call(handler, INSTALL_PATH))[0]).toBe(401);
   expect(
@@ -154,6 +160,11 @@ test("the install start needs a ledger:write token and the callback refuses a fo
     200,
     { url: "https://slack.test/authorize?org=org_1&admin=usr_1" },
   ]);
+  expect(
+    await call(handler, INSTALL_PATH, {
+      headers: { authorization: "Bearer avl_at_member" },
+    })
+  ).toEqual([403, { error: "forbidden", hint: "Needs an org admin" }]);
   const callback = await handler(
     new Request(`http://ledger.test${CALLBACK_PATH}?code=c&state=forged`)
   );

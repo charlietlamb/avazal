@@ -130,7 +130,7 @@ it.live(slackLayer)("slack mapping", (test) => {
   );
 
   test.effect(
-    "A thread reply writes one verified reply_to edge to its parent",
+    "A thread reply writes one verified replies_to edge to its parent",
     () =>
       Effect.gen(function* () {
         const { org, workspace, at } = yield* setup("reply", "CREPLY");
@@ -146,7 +146,7 @@ it.live(slackLayer)("slack mapping", (test) => {
           {
             from_ref: expect.stringMatching(EVENT_ID),
             to_ref: `slack:CREPLY:${parent}`,
-            rel: "reply_to",
+            rel: "replies_to",
             tier: "verified",
           },
         ]);
