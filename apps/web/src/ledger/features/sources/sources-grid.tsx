@@ -3,14 +3,13 @@ import { AvailableCard } from "@/ledger/features/sources/available-card";
 import { filterSources } from "@/ledger/features/sources/filter-sources";
 import { GridSection } from "@/ledger/features/sources/grid-section";
 import { SourceCard } from "@/ledger/features/sources/source-card";
-import type { SourceActions } from "@/ledger/features/sources/source-connection-actions";
 import { useSourcesSearch } from "@/ledger/features/sources/use-sources-search";
 import {
   sourceCatalogOptions,
   sourcesOptions,
 } from "@/ledger/queries/source-queries";
 
-export function SourcesGrid(actions: SourceActions) {
+export function SourcesGrid() {
   const { data: sources } = useSuspenseQuery(sourcesOptions());
   const { data: catalog } = useSuspenseQuery(sourceCatalogOptions());
   const { search } = useSourcesSearch();
@@ -27,7 +26,7 @@ export function SourcesGrid(actions: SourceActions) {
       {filtered.length > 0 ? (
         <GridSection title="Connected">
           {filtered.map((source) => (
-            <SourceCard actions={actions} key={source.id} source={source} />
+            <SourceCard key={source.id} source={source} />
           ))}
         </GridSection>
       ) : null}

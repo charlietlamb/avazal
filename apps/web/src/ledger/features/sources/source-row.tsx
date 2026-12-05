@@ -3,19 +3,10 @@ import { Link } from "@tanstack/react-router";
 import type { Source } from "@/ledger/api/contract/source";
 import { SourceTile } from "@/ledger/components/source-icon/source-tile";
 import { StatusLabel } from "@/ledger/components/status/status-label";
-import {
-  type SourceActions,
-  SourceConnectionActions,
-} from "@/ledger/features/sources/source-connection-actions";
+import { SourceConnectionActions } from "@/ledger/features/sources/source-connection-actions";
 import { clockTime } from "@/ledger/lib/format-time";
 
-export function SourceRow({
-  actions,
-  source,
-}: {
-  readonly actions: SourceActions;
-  readonly source: Source;
-}) {
+export function SourceRow({ source }: { readonly source: Source }) {
   return (
     <div className="relative flex h-12 shrink-0 items-center rounded-md px-2 hover:bg-alpha-4">
       <div className="flex w-9 shrink-0 items-center">
@@ -46,7 +37,7 @@ export function SourceRow({
       </div>
       <div className="relative flex shrink-0 items-center justify-end gap-2 pl-2 lg:w-55">
         <StatusLabel status={source.status} />
-        <SourceConnectionActions actions={actions} source={source} />
+        <SourceConnectionActions source={source} />
       </div>
     </div>
   );

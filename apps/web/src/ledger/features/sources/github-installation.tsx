@@ -12,8 +12,8 @@ import {
   BUTTON_BASE,
   BUTTON_VARIANT,
 } from "@/ledger/components/controls/button-styles";
-import { GitHubConnectButton } from "@/ledger/features/sources/github-connect-button";
 import { GITHUB_STATUS } from "@/ledger/features/sources/github-connection-state";
+import { GitHubReverifyButton } from "@/ledger/features/sources/github-reverify-button";
 import {
   disconnectGitHubMutation,
   githubStatusOptions,
@@ -68,9 +68,9 @@ export function GitHubInstallation({
             Manage on GitHub
           </a>
           {canReverify ? (
-            <GitHubConnectButton
+            <GitHubReverifyButton
               installationId={connection.installationId}
-              label={active ? undefined : "Reconnect GitHub"}
+              label={active ? "Verify repository access" : "Reconnect GitHub"}
             />
           ) : null}
           {active ? (

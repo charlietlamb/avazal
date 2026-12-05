@@ -2,9 +2,12 @@ import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Source } from "@/ledger/api/contract/source";
-import { ledger, showsSampleData } from "@/ledger/api/ledger";
+import { showsSampleData } from "@/ledger/api/ledger";
 import { Button } from "@/ledger/components/controls/button";
-import { sourceKeys } from "@/ledger/queries/source-queries";
+import {
+  retireGithubWebhook,
+  sourceKeys,
+} from "@/ledger/queries/source-queries";
 
 export const canRetireGithubWebhook = (source: Source) =>
   !showsSampleData && source.kind === "github" && !source.retired;
@@ -13,16 +16,7 @@ export function RetireGitHubWebhook({ source }: { readonly source: Source }) {
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const retire = useMutation({
-    mutationFn: async () => {
-      const updated = await ledger("sources.update", {
-        id: source.id,
-        retire: true,
-      });
-      if (!updated.retired) {
-        throw new Error("GitHub webhook retirement is not available.");
-      }
-      return updated;
-    },
+    mutationFn: () => retireGithubWebhook(source.id),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: sourceKeys.all }),
   });
