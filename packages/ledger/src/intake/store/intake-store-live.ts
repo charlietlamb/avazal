@@ -1,3 +1,5 @@
+import { Keyring } from "@avazal/crypto/keys/keyring";
+import { parseKeyScope } from "@avazal/crypto/scopes/scope";
 import {
   Clock,
   DateTime,
@@ -14,7 +16,7 @@ import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import {
   GithubAppActive,
-  GithubManualRetired,
+  SourceNotRemovable,
   SourceQuotaReached,
 } from "../intake-errors";
 import { IntakeLimits } from "../intake-limits";
@@ -33,6 +35,7 @@ import { IntakeStore } from "./intake-store";
 import { readLastEvents } from "./last-events";
 import { remapSource, updateSourceReplaying } from "./remap-repository";
 import { rotateStoredSecret } from "./source-admin-repository";
+import { deleteSource } from "./source-removal";
 import {
   insertSource,
   listSources,
@@ -136,13 +139,35 @@ export const IntakeStoreLive = Layer.effect(
             if (updated === "github_app_active") {
               return yield* githubAppActive;
             }
-            if (updated === "github_manual_retired") {
-              return yield* new GithubManualRetired({
-                hint: "A retired manual GitHub webhook cannot be re-enabled.",
-              });
-            }
             return updated;
           })
+        ),
+
+      removeSource: (orgId, sourceId) =>
+        forOrg(
+          "removeSource",
+          orgId
+        )(
+          Effect.gen(function* () {
+            const removed = yield* storeCall(() =>
+              deleteSource(db, orgId, sourceId)
+            );
+            if (removed === "not_removable") {
+              return yield* new SourceNotRemovable({
+                hint: "Uninstall the Slack app or disconnect the GitHub App to remove this source.",
+              });
+            }
+            if (removed === "missing") {
+              return false;
+            }
+            const keyring = yield* Keyring;
+            yield* Effect.forEach(
+              removed,
+              (scope) => keyring.destroy(parseKeyScope(scope)),
+              { discard: true }
+            );
+            return true;
+          }).pipe(Effect.annotateLogs({ sourceId }))
         ),
 
       rotateSecret: (orgId, sourceId, fresh) =>

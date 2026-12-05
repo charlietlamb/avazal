@@ -13,10 +13,7 @@ export function WebhookDeliveries({ source }: { readonly source: Source }) {
       {data.items.map((delivery) => (
         <WebhookDelivery delivery={delivery} key={delivery.id} />
       ))}
-      {source.retired && data.items.length === 0 ? (
-        <div className="text-ink-body text-label/4.5">No deliveries</div>
-      ) : null}
-      {!source.retired && data.items.length === 0 ? (
+        {data.items.length === 0 ? (
         <div className="mt-1 flex h-8.5 shrink-0 items-center gap-2">
           <StatusDot status="waiting" />
           <div className="text-ink-body text-label/4.5">

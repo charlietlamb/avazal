@@ -7,7 +7,6 @@ export const SourceRow = Schema.Struct({
   kind: Schema.String,
   name: Schema.String,
   enabled: Schema.Boolean,
-  retired: Schema.Boolean,
   generation: Schema.Number,
   secrets: Schema.NullOr(Schema.Uint8ArrayFromSelf),
   mapping: Schema.NullOr(Mapping),
@@ -27,7 +26,6 @@ export interface SourceSummary {
   readonly mapping: Mapping | undefined;
   readonly name: string;
   readonly received: boolean;
-  readonly retired: boolean;
 }
 
 export interface SourceRecord extends SourceSummary {
@@ -39,7 +37,6 @@ export interface SourcePatch {
   readonly enabled?: boolean;
   readonly mapping?: Mapping;
   readonly name?: string;
-  readonly retire?: true;
 }
 
 export const summaryOf = (row: typeof SourceRow.Type): SourceSummary => ({
@@ -47,7 +44,6 @@ export const summaryOf = (row: typeof SourceRow.Type): SourceSummary => ({
   kind: row.kind,
   name: row.name,
   enabled: row.enabled,
-  retired: row.retired,
   mapping: row.mapping ?? undefined,
   createdBy: row.created_by,
   createdMicros: row.created_micros,

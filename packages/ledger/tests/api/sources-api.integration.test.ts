@@ -578,6 +578,18 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
           { id: "src_nope", name: "x" }
         );
         expect(readUpdate.status).toBe(403);
+        const refusedRemovals = yield* Effect.all([
+          api(
+            "sources.remove",
+            { org, scopes: ["ledger:read"] },
+            { id: "src_nope" }
+          ),
+          api("sources.remove", { org, credential: "run" }, { id: "src_nope" }),
+          api("sources.remove", undefined, { id: "src_nope" }),
+        ]);
+        expect(refusedRemovals.map(({ status }) => status)).toEqual([
+          403, 403, 401,
+        ]);
         const runList = yield* api("sources.list", {
           org,
           credential: "run",

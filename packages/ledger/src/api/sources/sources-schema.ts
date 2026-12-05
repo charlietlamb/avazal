@@ -29,7 +29,6 @@ export const UpdateSource = Schema.Struct({
   name: Schema.optional(Text(200)),
   mapping: Schema.optional(Mapping),
   enabled: Schema.optional(Schema.Boolean),
-  retire: Schema.optional(Schema.Literal(true)),
 });
 
 const PersonRef = Schema.Struct({
@@ -56,7 +55,6 @@ export const SourceView = Schema.Struct({
   createdAt: Schema.DateTimeUtc,
   webhook: WebhookConfig,
   enabled: Schema.Boolean,
-  retired: Schema.optional(Schema.Literal(true)),
   mapping: Schema.optional(Mapping),
   lastEvent: Schema.optional(
     Schema.Struct({ at: Schema.DateTimeUtc, title: Text(300) })

@@ -300,21 +300,16 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
             org.cookie
           );
           expect(legacy.status).toBe(201);
-          const legacyPatch = (patch: object, cookie = org.cookie) =>
+          const legacyCall = (
+            action: string,
+            patch: object,
+            cookie = org.cookie
+          ) =>
             send(
-              "/v1/sources.update",
+              `/v1/sources.${action}`,
               json({ id: legacy.body.id, ...patch }),
               cookie
             );
-          expect((yield* legacyPatch({ enabled: false })).body.enabled).toBe(
-            false
-          );
-          expect(
-            (yield* legacyPatch({ retire: true }, other.cookie)).status
-          ).toBe(404);
-          expect((yield* legacyPatch({ retire: true })).body.retired).toBe(
-            true
-          );
 
           const awaiting = yield* start();
           expect(
@@ -413,7 +408,16 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
             409,
             "GithubAppActive",
           ]);
-          expect((yield* legacyPatch({ enabled: true })).status).toBe(409);
+          expect(
+            (yield* legacyCall("update", { enabled: true })).status
+          ).toBe(409);
+          expect(
+            (yield* legacyCall("remove", {}, other.cookie)).status
+          ).toBe(404);
+          expect((yield* legacyCall("remove", {})).body).toEqual({
+            id: legacy.body.id,
+          });
+          expect((yield* legacyCall("update", {})).status).toBe(404);
 
           const deliver = (
             repo = REPO,

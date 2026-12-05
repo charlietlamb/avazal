@@ -101,6 +101,15 @@ export const SourcesLive = HttpApiBuilder.group(
             return yield* view(caller.orgId, id);
           })
         )
+        .handle("remove", ({ payload }) =>
+          Effect.gen(function* () {
+            const caller = yield* sourceCaller;
+            if (!(yield* store.removeSource(caller.orgId, payload.id))) {
+              return yield* notFound;
+            }
+            return payload;
+          })
+        )
         .handle("rotateSecret", ({ payload }) =>
           Effect.gen(function* () {
             const caller = yield* sourceCaller;

@@ -79,5 +79,14 @@ export const sourceHandlers = {
     );
     return updated;
   },
+  "sources.remove": (store, { id }) => {
+    found(
+      "sources.remove",
+      store.sources.find((candidate) => candidate.id === id),
+      id
+    );
+    store.sources = store.sources.filter((candidate) => candidate.id !== id);
+    return { id };
+  },
   "deliveries.list": () => ({ items: [], nextCursor: null }),
 } satisfies Partial<HandlersOf<DashboardOperations>>;
