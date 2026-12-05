@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { LogPage } from "@/ledger/api/contract/log";
-import { type LogPages, mergeLogTail } from "@/ledger/queries/merge-log-tail";
+import {
+  type LogPages,
+  logEvents,
+  mergeLogTail,
+} from "@/ledger/queries/merge-log-tail";
 
 const event = (id: string, seq: number, occurredAt: string) =>
   ({ id, seq, occurredAt }) as unknown as EventView;
@@ -50,6 +54,34 @@ describe("mergeLogTail", () => {
     );
     expect(idsOf(merged)).toEqual(["evt_a"]);
     expect(merged?.pages[0]?.asOfSeq).toBe(6);
+  });
+
+  test("flattens pages newest first without repeating an event two pages share", () => {
+    const data: LogPages = {
+      pageParams: [undefined, "next"],
+      pages: [
+        {
+          items: [
+            event("evt_b", 2, "2026-12-05T10:00:00.000Z"),
+            event("evt_new", 9, "2026-11-01T10:00:00.000Z"),
+          ],
+          nextCursor: "next",
+          asOfSeq: 9,
+        } as LogPage,
+        {
+          items: [
+            event("evt_b", 2, "2026-12-05T10:00:00.000Z"),
+            event("evt_a", 1, "2026-12-05T10:00:00.000Z"),
+          ],
+          nextCursor: null,
+        } as LogPage,
+      ],
+    };
+    expect(logEvents(data).map((item) => item.id)).toEqual([
+      "evt_b",
+      "evt_a",
+      "evt_new",
+    ]);
   });
 
   test("does nothing without cached data", () => {

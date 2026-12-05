@@ -5,12 +5,16 @@ import { LogEventPane } from "@/ledger/features/log/log-event-pane";
 import { LogList } from "@/ledger/features/log/log-list";
 import { LogLiveIndicator } from "@/ledger/features/log/log-live-indicator";
 import { LogToolbar } from "@/ledger/features/log/log-toolbar";
-import { useLogSearch } from "@/ledger/features/log/use-log-search";
+import {
+  useLogRequest,
+  useLogSearch,
+} from "@/ledger/features/log/use-log-search";
 import { useLogSearchBox } from "@/ledger/features/log/use-log-search-box";
 
 export function LogPage() {
   const { search } = useLogSearch();
   const { value, onChange, clearFilters } = useLogSearchBox();
+  const filters = JSON.stringify(useLogRequest());
   return (
     <Panel>
       <SidePane.Layout
@@ -31,7 +35,7 @@ export function LogPage() {
           </Panel.Header>
           <LogToolbar onQueryChange={onChange} query={value} />
           <Suspense>
-            <LogList onClearFilters={clearFilters} />
+            <LogList key={filters} onClearFilters={clearFilters} />
           </Suspense>
         </div>
       </SidePane.Layout>
