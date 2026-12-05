@@ -43,11 +43,7 @@ export const HomePublisherLive = Layer.effect(
           return;
         }
         const rows = yield* targets.list(orgId, sourceId);
-        const actor = yield* actors.fromSlack(
-          orgId,
-          install.value.team_id,
-          slackUserId
-        );
+        const actor = yield* actors.fromSlack(orgId, sourceId, slackUserId);
         const canChoose =
           Option.isSome(actor) &&
           mayChoose(install.value.members_may_choose, actor.value);

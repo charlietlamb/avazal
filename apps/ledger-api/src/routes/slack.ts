@@ -16,7 +16,7 @@ import {
   HttpServerResponse,
 } from "@effect/platform";
 import { Effect, Schema } from "effect";
-import { asWriter } from "./ledger-writer";
+import { asAdmin } from "./ledger-writer";
 import { slackChannelRoutes } from "./slack-channels";
 
 const Callback = Schema.Struct({ code: Schema.String, state: Schema.String });
@@ -51,7 +51,7 @@ const interactionsRoute = Effect.flatMap(SlackDoor, (door) =>
   through(door.interactions, 200)
 );
 
-const installRoute = asWriter((grant) =>
+const installRoute = asAdmin((grant) =>
   Effect.flatMap(SlackOAuth, (oauth) =>
     oauth.start(grant.organizationId, grant.userId)
   ).pipe(

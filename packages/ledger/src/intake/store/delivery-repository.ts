@@ -19,21 +19,29 @@ const Gate = Schema.Struct({
   target_generation: Schema.NullOr(Schema.Number),
 });
 
+const SourceGate = Gate.pick("enabled", "generation");
+const TargetGate = Gate.pick("state", "target_generation");
+
 const lockGate = async (tx: LedgerTx, orgId: string, delivery: NewDelivery) => {
   await tx.execute(sql`set local lock_timeout = '1s'`);
   const { rows } = await tx.execute(sql`
-    select s.enabled, s.generation, t.state, t.generation as target_generation
-    from ledger.sources s
-    left join ledger.source_targets t
-      on t.org_id = s.org_id and t.source_id = s.id and t.target = ${delivery.target ?? null}
-    where s.org_id = ${orgId} and s.id = ${delivery.sourceId}
-    for share of s`);
-  if (delivery.target !== undefined) {
-    await tx.execute(
-      sql`select 1 from ledger.source_targets where org_id = ${orgId} and source_id = ${delivery.sourceId} and target = ${delivery.target} for share`
-    );
+    select enabled, generation from ledger.sources
+    where org_id = ${orgId} and id = ${delivery.sourceId}
+    for share`);
+  const source = rowsOf(SourceGate)(rows)[0];
+  if (source === undefined) {
+    return;
   }
-  return rowsOf(Gate)(rows)[0];
+  const { rows: targets } = await tx.execute(sql`
+    select state, generation as target_generation from ledger.source_targets
+    where org_id = ${orgId} and source_id = ${delivery.sourceId} and target = ${delivery.target ?? null}
+    for share`);
+  const target = rowsOf(TargetGate)(targets)[0];
+  return {
+    ...source,
+    state: target?.state ?? null,
+    target_generation: target?.target_generation ?? null,
+  };
 };
 
 const isErased = async (

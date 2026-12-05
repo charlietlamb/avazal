@@ -102,7 +102,7 @@ export const SlackInteractionsLive = Layer.effect(
         }
         const actor = yield* actors.fromSlack(
           route.org_id,
-          route.team_id,
+          route.source_id,
           userId
         );
         const canChoose =
@@ -127,7 +127,7 @@ export const SlackInteractionsLive = Layer.effect(
       Effect.gen(function* () {
         const actor = yield* actors.fromSlack(
           route.org_id,
-          route.team_id,
+          route.source_id,
           userId
         );
         if (Option.isNone(actor)) {

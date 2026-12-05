@@ -1,5 +1,6 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Context, type Effect, type Option, Schema } from "effect";
+import type { StoreUnavailable } from "../../../schema/errors";
 
 export const BACKFILL_DEPTHS = [0, 7, 30, 90] as const;
 export const DEFAULT_BACKFILL_DAYS = 7;
@@ -39,9 +40,9 @@ export class SlackActors extends Context.Tag("@avazal/ledger/SlackActors")<
   {
     readonly fromSlack: (
       orgId: string,
-      teamId: string,
+      sourceId: string,
       slackUserId: string
-    ) => Effect.Effect<Option.Option<Actor>>;
+    ) => Effect.Effect<Option.Option<Actor>, StoreUnavailable>;
     readonly fromUser: (
       orgId: string,
       userId: string

@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect, Fiber, Option, TestClock, TestContext } from "effect";
+import { LedgerDatabase } from "../../src/db/ledger-database";
 import { IntakeStore } from "../../src/intake/store/intake-store";
 import { SourceId } from "../../src/schema/ids";
 import { BackfillRunner } from "../../src/sources/slack/backfill/backfill-runner";
@@ -380,6 +381,61 @@ it.live(slackLayer)("slack backfill", (test) => {
           (yield* deliveryRows(org)).filter((row) => row.payload !== null)
         ).toHaveLength(1);
         yield* targets.deselect(org, workspace.sourceId, ADMIN, "CBF6");
+      }).pipe(Effect.provide(TestContext.TestContext))
+  );
+
+  test.effect(
+    "A page that waits on a reselection's target lock is judged on the reselected generation",
+    () =>
+      Effect.gen(function* () {
+        const { org, workspace, targets } = yield* start("lockedpage", "CBF7");
+        yield* targets.choose(org, workspace.sourceId, ADMIN, {
+          channel: "CBF7",
+          backfillDays: 7,
+        });
+        const [target] = yield* rows<{ generation: number }>(
+          sql`select generation from ledger.source_targets where org_id = ${org} and target = 'CBF7'`
+        );
+        const db = yield* LedgerDatabase;
+        const intake = yield* IntakeStore;
+        let proceed: () => void = () => undefined;
+        let locked: () => void = () => undefined;
+        const mayCommit = new Promise<void>((resolve) => {
+          proceed = resolve;
+        });
+        const holding = new Promise<void>((resolve) => {
+          locked = resolve;
+        });
+        const reselect = db.transaction(async (tx) => {
+          await tx.execute(
+            sql`select 1 from ledger.source_targets where org_id = ${org} and target = 'CBF7' for update`
+          );
+          locked();
+          await mayCommit;
+          await tx.execute(
+            sql`update ledger.source_targets set generation = generation + 1 where org_id = ${org} and target = 'CBF7'`
+          );
+        });
+        yield* Effect.promise(() => holding);
+        const page = yield* Effect.fork(
+          intake.store(org, {
+            sourceId: SourceId.make(workspace.sourceId),
+            batchId: "lockedpage",
+            deliveryKey: "backfill:lockedpage:history:first",
+            target: "CBF7",
+            targetGeneration: target?.generation ?? 0,
+            messageKeys: ["CBF7:1"],
+            payload: { headers: {}, body: JSON.stringify({ text: "late" }) },
+          })
+        );
+        yield* settle;
+        proceed();
+        yield* Effect.promise(() => reselect);
+        expect(yield* Fiber.join(page)).toEqual({
+          _tag: "dropped",
+          reason: "stale_generation",
+        });
+        yield* targets.deselect(org, workspace.sourceId, ADMIN, "CBF7");
       }).pipe(Effect.provide(TestContext.TestContext))
   );
 

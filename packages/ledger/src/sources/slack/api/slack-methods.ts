@@ -193,3 +193,21 @@ export const viewsOpen = (
   bot("views.open", sourceId, token, Schema.Struct({}), {
     json: { trigger_id: triggerId, view },
   });
+
+const SlackUser = Schema.Struct({
+  user: Schema.Struct({
+    is_email_confirmed: flag,
+    profile: Schema.Struct({ email: nullable(Schema.String) }),
+  }),
+});
+
+export const usersInfo = (
+  sourceId: string,
+  token: Redacted.Redacted,
+  user: string
+) =>
+  bot("users.info", sourceId, token, SlackUser, { params: { user } }).pipe(
+    Effect.map(({ user: found }) =>
+      found.is_email_confirmed ? found.profile.email : undefined
+    )
+  );
