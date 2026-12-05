@@ -74,37 +74,42 @@ export const linearTeams = (
 
 export interface LinearTeamChoice {
   readonly organizationId: string;
-  readonly selected: boolean;
-  readonly team: string;
+  readonly teamIds: readonly string[];
 }
 
-export const chooseLinearTeam = (
+export const chooseLinearTeams = (
   db: LedgerDb,
   actor: { readonly orgId: string; readonly userId: string },
-  { organizationId, team, selected }: LinearTeamChoice
+  { organizationId, teamIds }: LinearTeamChoice
 ) =>
   storeCall(() =>
     db.transaction(async (tx) => {
       const org = actor.orgId;
       const {
-        rows: [known],
+        rows: [install],
       } = await tx.execute<{ source_id: string }>(sql`
-      select t.source_id from ledger.linear_installs i
-      join ledger.linear_teams t on t.org_id = i.org_id and t.source_id = i.source_id
-      where i.org_id = ${org} and i.organization_id = ${organizationId} and i.state = 'active'
-        and t.team_id = ${team}
-      for update of i`);
-      if (!known) {
+      select source_id from ledger.linear_installs where ${activeInstall(org, organizationId)}
+      for update`);
+      if (!install) {
         return false;
       }
-      const binding = { org_id: org, source_id: known.source_id };
-      if (!selected) {
-        await stopGithubTargets(tx, binding, [team]);
-        return true;
-      }
+      const source = install.source_id;
+      const { rows: known } = await tx.execute<{ team_id: string }>(sql`
+      select team_id from ledger.linear_teams where org_id = ${org} and source_id = ${source}
+        and team_id = any(${textArray(teamIds)})`);
+      const picked = known.map(({ team_id }) => team_id);
+      const { rows: dropped } = await tx.execute<{ target: string }>(sql`
+      select target from ledger.source_targets where org_id = ${org} and source_id = ${source}
+        and state = 'recording' and not (target = any(${textArray(picked)}))`);
+      await stopGithubTargets(
+        tx,
+        { org_id: org, source_id: source },
+        dropped.map(({ target }) => target)
+      );
       await tx.execute(sql`
       insert into ledger.source_targets (org_id, source_id, target, state, backfill_days, chosen_by, chosen_at)
-      values (${org}, ${known.source_id}, ${team}, 'recording', 0, ${actor.userId}, now())
+      select ${org}, ${source}, team, 'recording', 0, ${actor.userId}, now()
+      from unnest(${textArray(picked)}) as team
       on conflict (org_id, source_id, target) do update set state = 'recording',
         chosen_by = excluded.chosen_by, chosen_at = excluded.chosen_at`);
       return true;

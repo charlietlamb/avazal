@@ -8,15 +8,14 @@ import { Panel } from "@/ledger/components/panel/panel";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { StatusDot } from "@/ledger/components/status/status-dot";
 import { LINEAR_STATUS } from "@/ledger/features/sources/connection-state";
-import { LinearScope } from "@/ledger/features/sources/linear-scope";
+import { EditScopeButton } from "@/ledger/features/sources/edit-scope-button";
+import { LinearScopeDialog } from "@/ledger/features/sources/linear-scope-dialog";
 import { linearStatusOptions } from "@/ledger/queries/linear-queries";
-import { sessionOptions } from "@/ledger/queries/settings-queries";
 
 const route = getRouteApi("/_dashboard/sources/linear/$organizationId");
 
 export function LinearConnectionPage() {
   const { organizationId } = route.useParams();
-  const { data: session } = useSuspenseQuery(sessionOptions());
   const { data: linear } = useSuspenseQuery(linearStatusOptions());
   const connection = linear.connections.find(
     (candidate) => candidate.organizationId === organizationId
@@ -46,9 +45,16 @@ export function LinearConnectionPage() {
           <h2 className="mt-2.5 font-semibold text-heading/7.5 text-ink tracking-[-0.02em]">
             {connection.name}
           </h2>
-          <LinearScope
-            manager={session.role !== "member"}
-            organizationId={organizationId}
+          <EditScopeButton
+            dialog={(open, onOpenChange) => (
+              <LinearScopeDialog
+                confirmLabel="Save"
+                onOpenChange={onOpenChange}
+                open={open}
+                organizationId={organizationId}
+              />
+            )}
+            label="Edit teams"
           />
         </div>
         <aside className="flex w-75 shrink-0 flex-col px-6 py-7 shadow-[inset_0.5px_0_0_var(--color-border-subtle)]">

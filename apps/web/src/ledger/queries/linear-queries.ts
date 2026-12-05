@@ -12,8 +12,8 @@ async function postLinear(
     | "linear/status"
     | "linear/disconnect"
     | "sources.linear.teams.list"
-    | "sources.linear.teams.set",
-  body: Record<string, string | boolean> = {},
+    | "sources.linear.teams.save",
+  body: Record<string, string | readonly string[]> = {},
   signal?: AbortSignal
 ) {
   const response = await fetch(`/api/ledger/v1/${action}`, {
@@ -63,20 +63,13 @@ export const linearTeamsOptions = (organizationId: string) =>
     },
   });
 
-export interface LinearTeamChoice {
-  readonly name: string;
-  readonly selected: boolean;
-  readonly team: string;
-}
-
-export const setLinearTeamMutation = (organizationId: string) =>
+export const saveLinearTeamsMutation = (organizationId: string) =>
   mutationOptions({
-    mutationKey: [...linearKey, "teams", organizationId, "set"],
-    mutationFn: async ({ team, selected }: LinearTeamChoice) => {
-      await postLinear("sources.linear.teams.set", {
+    mutationKey: [...linearKey, "teams", organizationId, "save"],
+    mutationFn: async (teamIds: readonly string[]) => {
+      await postLinear("sources.linear.teams.save", {
         organizationId,
-        team,
-        selected,
+        teamIds,
       });
     },
   });
