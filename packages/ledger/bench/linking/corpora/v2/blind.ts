@@ -1,92 +1,73 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { Schema } from "effect";
+import { asOfStreams } from "./blind-packets";
 import { v2Corpus } from "./corpus";
 import { hashRank } from "./github";
+import type { Label } from "./label";
 import { V2_SPLITS } from "./spec";
 
-const { split, sample } = Schema.decodeUnknownSync(
+const { split, kind, sample, streams } = Schema.decodeUnknownSync(
   Schema.Struct({
     split: Schema.Literal(...V2_SPLITS),
+    kind: Schema.Literal("chat", "pr"),
     sample: Schema.NumberFromString.pipe(Schema.between(0, 1)),
+    streams: Schema.NumberFromString.pipe(Schema.int(), Schema.positive()),
   })
-)({ split: process.argv[2], sample: process.argv[3] ?? "1" });
+)({
+  split: process.argv[2],
+  kind: process.argv[3] ?? "chat",
+  sample: process.argv[4] ?? "1",
+  streams: process.argv[5] ?? "1",
+});
 
-const DAY_MS = 86_400_000;
-const LAST_SEGMENT = /[^/]+$/u;
-const TEXT_LIMIT = 400;
-const CONTEXT =
-  /^(slack\.message\.|linear\.issue\.created$|github\.pull_request\.(opened|merged|closed)$)/u;
 const LABELLED = new Set(["ticket", "chat-id", "chat-free"]);
+const PR_OPENED = /^pr-\d+-opened$/u;
 
 const { corpus, labels } = v2Corpus(split);
-const byKey = new Map(
-  corpus.events.map(({ input }) => [input.idempotencyKey, input])
+const subjectOf = new Map(
+  corpus.events.map(({ input }) => [input.idempotencyKey, input.subject])
 );
+const discussed = new Set(
+  labels
+    .filter(({ source }) => source !== "structural")
+    .flatMap(({ links }) => links.map(({ to }) => to))
+);
+const inScope = ({ stratum, source, focal, links }: Label) =>
+  kind === "chat"
+    ? LABELLED.has(stratum) && source !== "structural"
+    : PR_OPENED.test(focal) &&
+      (discussed.has(subjectOf.get(focal) ?? "") ||
+        links.some(({ to }) => to.startsWith("linear:")));
 const inSample = (focal: string) =>
   Number.parseInt(hashRank(`blind:${focal}`).slice(0, 4), 16) / 0x1_00_00 <
   sample;
 const focals = labels
-  .filter(
-    ({ stratum, source, focal }) =>
-      LABELLED.has(stratum) && source === "generator" && inSample(focal)
-  )
-  .flatMap(({ focal }) => byKey.get(focal) ?? [])
-  .toSorted((a, b) => a.occurredAt.localeCompare(b.occurredAt));
-
-const groups: (typeof focals)[] = [];
-for (const focal of focals) {
-  const last = groups.at(-1);
-  const previous = last?.at(-1);
-  if (
-    last &&
-    previous &&
-    Date.parse(focal.occurredAt) - Date.parse(previous.occurredAt) < DAY_MS
-  ) {
-    last.push(focal);
-  } else {
-    groups.push([focal]);
-  }
-}
-
-const str = (value: unknown) => (typeof value === "string" ? value : undefined);
-const view = (input: (typeof focals)[number]) => {
-  const channel = str(input.data?.channelId);
-  const threadTs = str(input.data?.threadTs);
-  return {
-    id: input.idempotencyKey,
-    at: input.occurredAt,
-    subject: input.subject,
-    type: input.type,
-    author: input.actor?.split(":").at(-1),
-    ...(channel ? { channel: str(input.data?.channel) } : {}),
-    ...(threadTs
-      ? { replyTo: input.subject.replace(LAST_SEGMENT, threadTs) }
-      : {}),
-    title: input.title,
-    ...(input.text ? { text: input.text.slice(0, TEXT_LIMIT) } : {}),
-  };
-};
+  .filter((label) => inScope(label) && inSample(label.focal))
+  .map(({ focal }) => focal);
 
 const dir = new URL(
-  `.work/${split}/blind${sample < 1 ? `-${Math.round(sample * 100)}` : ""}/`,
+  `.work/${split}/blind-asof${kind === "pr" ? "-pr" : ""}${sample < 1 ? `-${Math.round(sample * 100)}` : ""}/`,
   import.meta.url
 );
-mkdirSync(dir, { recursive: true });
-groups.forEach((group, index) => {
-  const from = Date.parse(group[0]?.occurredAt ?? "") - DAY_MS;
-  const to = Date.parse(group.at(-1)?.occurredAt ?? "");
-  const events = corpus.events
-    .map(({ input }) => input)
-    .filter(({ type, occurredAt }) => {
-      const time = Date.parse(occurredAt);
-      return CONTEXT.test(type) && time >= from && time <= to;
-    })
-    .map(view);
-  writeFileSync(
-    new URL(`group-${index}.json`, dir),
-    `${JSON.stringify({ split, focals: group.map(({ idempotencyKey }) => idempotencyKey), events }, null, 1)}\n`
-  );
-});
+rmSync(dir, { recursive: true, force: true });
+const packets = asOfStreams(
+  corpus.events.map(({ input }) => input),
+  focals,
+  streams
+);
+for (const stream of packets) {
+  const streamDir = new URL(`stream-${stream[0]?.stream ?? 0}/`, dir);
+  mkdirSync(streamDir, { recursive: true });
+  for (const packet of stream) {
+    writeFileSync(
+      new URL(
+        `packet-${String(packet.index).padStart(3, "0")}.json`,
+        streamDir
+      ),
+      `${JSON.stringify(packet, null, 1)}\n`
+    );
+  }
+}
 process.stdout.write(
-  `${focals.length} focals in ${groups.length} groups under ${dir.pathname}\n`
+  `${focals.length} focals in ${streams} as-of streams under ${dir.pathname}\n`
 );
