@@ -20,7 +20,7 @@ export function PersonAvatar({
   size = 20,
   className,
 }: {
-  readonly person: PersonRef;
+  readonly person: Omit<PersonRef, "id"> & { readonly id: string };
   readonly size?: keyof typeof SIZE;
   readonly className?: string;
 }) {

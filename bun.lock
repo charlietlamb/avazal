@@ -217,6 +217,7 @@
         "@avazal/mail": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@babel/core": "catalog:",
+        "@effect/platform": "catalog:",
         "@modelcontextprotocol/sdk": "catalog:",
         "@playwright/test": "catalog:",
         "@rolldown/plugin-babel": "catalog:",

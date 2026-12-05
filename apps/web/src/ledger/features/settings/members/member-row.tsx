@@ -21,14 +21,14 @@ export function MemberRow({ member }: { readonly member: Member }) {
   const form = useLedgerForm({
     defaultValues: { role: member.role },
     onSubmit: ({ value }) =>
-      update.mutateAsync({ id: member.person.id, role: value.role }),
+      update.mutateAsync({ id: member.personId, role: value.role }),
   });
 
   return (
     <Settings.Item>
-      <PersonAvatar person={member.person} />
+      <PersonAvatar person={{ ...member, id: member.personId }} />
       <span className="grow basis-0 font-medium text-ink text-label/4.5">
-        {member.person.name}
+        {member.name}
       </span>
       <form.AppField
         listeners={{ onChange: () => form.handleSubmit() }}
@@ -36,7 +36,7 @@ export function MemberRow({ member }: { readonly member: Member }) {
       >
         {(field) => (
           <field.SelectField
-            aria-label={`Role for ${member.person.name}`}
+            aria-label={`Role for ${member.name}`}
             options={ROLE_OPTIONS}
           />
         )}

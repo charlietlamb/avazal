@@ -2,7 +2,7 @@ import type { EventView } from "@/ledger/api/contract/event";
 import type {
   EventsSearchInput,
   TimeRange,
-} from "@/ledger/api/contract/operations";
+} from "@/ledger/api/contract/pending-operations";
 import { DAY_MS, TODAY_MS } from "@/ledger/api/mock/clock";
 import { found, type Handlers } from "@/ledger/api/mock/handler";
 import type { MockStore } from "@/ledger/api/mock/store";

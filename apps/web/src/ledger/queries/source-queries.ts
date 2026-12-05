@@ -3,8 +3,8 @@ import {
   queryOptions,
   skipToken,
 } from "@tanstack/react-query";
-import type { InputOf } from "@/ledger/api/contract/operations";
-import { ledger } from "@/ledger/api/ledger";
+import type { PendingInput } from "@/ledger/api/contract/pending-operations";
+import { sample } from "@/ledger/api/ledger";
 
 const REVEALED_SECRET_GC_MS = 5 * 60_000;
 
@@ -20,20 +20,20 @@ export const sourceKeys = {
 export const sourcesOptions = () =>
   queryOptions({
     queryKey: sourceKeys.list(),
-    queryFn: () => ledger("sources.list", {}),
+    queryFn: () => sample("sources.list", {}),
   });
 
 export const sourceCatalogOptions = () =>
   queryOptions({
     queryKey: sourceKeys.catalog(),
-    queryFn: () => ledger("sources.catalog", {}),
+    queryFn: () => sample("sources.catalog", {}),
     staleTime: Number.POSITIVE_INFINITY,
   });
 
 export const sourceOptions = (id: string) =>
   queryOptions({
     queryKey: sourceKeys.detail(id),
-    queryFn: () => ledger("sources.get", { id }),
+    queryFn: () => sample("sources.get", { id }),
   });
 
 export const revealedSecretOptions = (id: string) =>
@@ -47,18 +47,18 @@ export const revealedSecretOptions = (id: string) =>
 export const deliveriesOptions = (sourceId: string) =>
   queryOptions({
     queryKey: sourceKeys.deliveries(sourceId),
-    queryFn: () => ledger("deliveries.list", { sourceId }),
+    queryFn: () => sample("deliveries.list", { sourceId }),
   });
 
 export const createSourceMutation = () =>
   mutationOptions({
     mutationKey: [...sourceKeys.all, "create"],
-    mutationFn: (input: InputOf<"sources.create">) =>
-      ledger("sources.create", input),
+    mutationFn: (input: PendingInput<"sources.create">) =>
+      sample("sources.create", input),
   });
 
 export const rotateSecretMutation = () =>
   mutationOptions({
     mutationKey: [...sourceKeys.all, "rotate"],
-    mutationFn: (id: string) => ledger("sources.rotateSecret", { id }),
+    mutationFn: (id: string) => sample("sources.rotateSecret", { id }),
   });

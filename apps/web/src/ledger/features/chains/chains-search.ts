@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { TIME_RANGES } from "@/ledger/api/contract/operations";
+import { TIME_RANGES } from "@/ledger/api/contract/pending-operations";
 import { type SearchOf, searchParams } from "@/ledger/lib/search-params";
 
 export const CHAIN_STATES = [

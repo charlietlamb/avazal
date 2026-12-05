@@ -805,7 +805,7 @@ The route move is phase 1, the ledger's own deploy and host are phase 9, and lau
 
 **Built.** The dashboard was built as [`apps/ledger-web`][web] (#1218, #1239) and is folded into `apps/web` in phase 1. It covers every Paper board in "Avazal · Ledger": the shell and sidebar; the Events log (filters, event detail, a virtualised list of a few thousand events); the Chains list and chain view; the People list and person (linking accounts); Triggers, trigger detail (run history, Run now, retry) and the new-trigger composer; Sources (list, grid, Add source, webhook source); and the Settings boards (General, Members, People mapping, API keys, Create key, Data, Profile). It uses TanStack Router, Query, Form and Virtual. 19 of 19 boards matched Paper within a 0.002% pixel gate. Folded into `apps/web` on the shared `PanelFrame`, whose border and radius differ from the boards by 1px, the 20 ported boards differ from Paper by 2.5–6.7% and are gated at 8%. #1239's mock sign-in, workspace chooser, passkey and invite screens are not folded in: the dashboard uses the Workspace sign-in (§12).
 
-**How it talks to the API.** Every route calls one `ledger(name, input)` transport. Operations are typed in `src/ledger/api/contract/*`, and the mock lives in `src/ledger/api/mock/*` as a lazy chunk. Setting `VITE_LEDGER_API_URL` switches to the HTTP transport, which POSTs to `/api/ledger/v1/<name>` on the same origin.
+**How it talks to the API.** Every route calls a typed `(name, input)` transport. Operations are typed in `src/ledger/api/contract/*`, and the mock lives in `src/ledger/api/mock/*` as a lazy chunk. Setting `VITE_LEDGER_API_URL` switches to the HTTP transport, which POSTs to `/api/ledger/v1/<name>` on the same origin.
 
 **What the swap needs** (phase 8):
 
@@ -815,6 +815,23 @@ The route move is phase 1, the ledger's own deploy and host are phase 9, and lau
 4. **Live data.** The Events log moves from mock paging to the tail loop in §7.4 (snapshot paging plus live updates after `seq`), and the chain view becomes the work view with suggestion rows.
 5. **New UI.** A suggestion row (evidence quote, band, confirm, reject), an auto-accepted link with undo, a "linking…" state, the Slack channel picker, the AI linking and auto-accept switches, and the truncated-search notice with "search older". They're drawn in Paper first, as AGENTS.md requires.
 6. **Proof.** The mock stays as the hermetic fixture. The Paper-parity suite runs against both transports, and a staging e2e covers sign-in, a live event, and a confirm that moves a subject into a work item.
+
+**Where the contract stands after 8.1.** `src/ledger/api/contract/server-schemas.ts` names the `@avazal/ledger` schema of every operation the ledger API serves, and a test fails when that list and `LedgerApi` differ in an operation, a payload or a result. The app has two typed transports. `ledger(name, input)` carries the operations a board reads in the server's own shape; today that is `members.list`, and it is the only transport that reaches the HTTP API when `VITE_LEDGER_API_URL` is set. `sample(name, input)` carries `contract/pending-operations.ts`: the operations the boards draw that the server doesn't serve in that shape yet. It is always answered by the mock. A board moves from `sample` to `ledger` in 8.3–8.6 once its gap below is closed.
+
+**Server-contract gaps.** Each row is server work a board needs before it can cut over. None of it is built in phase 8.1.
+
+| Gap in the ledger API | Boards it blocks | Cut-over PR |
+|---|---|---|
+| No work list. `timeline.get` is per person and `work.get` is per item | Chains list | 8.4 |
+| `WorkView` has no title, key or board state (to do, in review, deploy failed, shipped), only open, closed and merged | Chains list, chain view | 8.4 |
+| `events.search` needs a query of at least one character and has no time-range, person or source-kind filter, and no operation reads the log or its tail (§7.4) | Events log | 8.3 |
+| `people.list` and `people.suggestions` return person ids and actor keys with no name, email, image or handle, and there is no `people.get` | People list, Person, Settings → People mapping | 8.4 |
+| `usage.get` reports per meter; the board draws events per source | Settings → Data | 8.5 |
+| Keys and connected apps carry OAuth scopes; the boards draw an area by level access grid, and apps also draw a kind and `lastUsedAt` | Settings → API keys, Create key | 8.5 |
+| `settings.get` has no join-by-domain fields, and there is no workspace update, member invite, member role update or invite list | Settings → General, Members | 8.5 |
+| `SourceView` has no last event, `webhook` is always present, and the kinds and catalog cover Slack, GitHub and webhook only; `deliveries.list` is paged and adds `state`, `reason` and `eventIds` | Sources list and grid, Add source, webhook source | 8.6 |
+| `triggers.*` and `runs.*` are not on the ledger API (phase 6) | Triggers, trigger detail, new trigger | after phase 6 |
+| `auth.*` (sessions, passkeys, profile name) and `session.get` are Better Auth and Workspace calls, not ledger operations | Settings → Profile, the shell's viewer | 8.5 |
 
 ## 16. Implementation plan
 

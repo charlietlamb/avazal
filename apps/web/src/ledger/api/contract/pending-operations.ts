@@ -17,6 +17,7 @@ import type {
 } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { Identities, Person } from "@/ledger/api/contract/person";
+import type { None } from "@/ledger/api/contract/server-operations";
 import type {
   Delivery,
   Source,
@@ -69,9 +70,8 @@ interface Op<Input, Output> {
 interface ById {
   readonly id: string;
 }
-type None = Record<string, never>;
 
-interface Operations {
+export interface PendingOperations {
   "apps.list": Op<None, Items<ConnectedApp>>;
   "auth.getSession": Op<None, CurrentSession>;
   "auth.listSessions": Op<None, readonly AuthSession[]>;
@@ -96,7 +96,6 @@ interface Operations {
   "keys.list": Op<None, Items<ApiKey>>;
   "keys.revoke": Op<ById, ApiKey>;
   "members.invite": Op<{ readonly email: string; readonly role: Role }, Invite>;
-  "members.list": Op<None, Items<Member>>;
   "members.update": Op<{ readonly id: string; readonly role: Role }, Member>;
   "people.get": Op<ById, Person>;
   "people.link": Op<
@@ -129,11 +128,5 @@ interface Operations {
   "workspace.update": Op<Partial<Omit<Workspace, "id">>, Workspace>;
 }
 
-export type OperationName = keyof Operations;
-export type InputOf<Name extends OperationName> = Operations[Name]["input"];
-export type OutputOf<Name extends OperationName> = Operations[Name]["output"];
-
-export type Transport = <Name extends OperationName>(
-  name: Name,
-  input: InputOf<Name>
-) => Promise<OutputOf<Name>>;
+export type PendingInput<Name extends keyof PendingOperations> =
+  PendingOperations[Name]["input"];

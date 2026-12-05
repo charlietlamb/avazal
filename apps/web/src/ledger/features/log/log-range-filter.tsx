@@ -1,4 +1,4 @@
-import type { TimeRange } from "@/ledger/api/contract/operations";
+import type { TimeRange } from "@/ledger/api/contract/pending-operations";
 import { chevronDownGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import {

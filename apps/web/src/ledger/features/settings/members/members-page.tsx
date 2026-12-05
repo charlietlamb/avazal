@@ -18,7 +18,7 @@ export function MembersPage() {
   const needle = query.trim().toLowerCase();
   const visibleMembers = members.items.filter(
     (member) =>
-      member.person.name.toLowerCase().includes(needle) ||
+      member.name.toLowerCase().includes(needle) ||
       member.email.toLowerCase().includes(needle)
   );
   const visibleInvites = invites.items.filter((invite) =>
@@ -42,7 +42,7 @@ export function MembersPage() {
         </Settings.Toolbar>
         <Settings.Section title="Members">
           {visibleMembers.map((member) => (
-            <MemberRow key={member.person.id} member={member} />
+            <MemberRow key={member.personId} member={member} />
           ))}
         </Settings.Section>
         {visibleInvites.length > 0 && (

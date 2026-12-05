@@ -1,13 +1,9 @@
 import type { PersonRef } from "@/ledger/api/contract/person";
+import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import type { SourceKind } from "@/ledger/api/contract/source";
 
-export type Role = "owner" | "admin" | "member";
-
-export interface Member {
-  readonly email: string;
-  readonly person: PersonRef;
-  readonly role: Role;
-}
+export type Member = ServerOutput<"members.list">["items"][number];
+export type Role = Member["role"];
 
 export interface Invite {
   readonly email: string;

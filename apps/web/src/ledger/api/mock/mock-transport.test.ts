@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { mockTransport } from "@/ledger/api/mock/mock-transport";
+import {
+  mockServerTransport,
+  mockTransport,
+} from "@/ledger/api/mock/mock-transport";
 
 describe("mock transport", () => {
   test("pages through every event with a cursor", async () => {
@@ -60,6 +63,16 @@ describe("mock transport", () => {
     expect(rotated.secret.endsWith(rotated.webhook?.secretHint ?? "")).toBe(
       true
     );
+  });
+
+  test("serves members in the shape the ledger API returns", async () => {
+    const { items } = await mockServerTransport("members.list", {});
+    expect(items[0]).toEqual({
+      personId: "per_charlie",
+      name: "Charlie Lamb",
+      email: "charlie@autumn.dev",
+      role: "owner",
+    });
   });
 
   test("rejects an unknown id", async () => {
