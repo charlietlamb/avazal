@@ -16,7 +16,7 @@ import {
 const THREAD = "[data-thread]";
 const SUBJECT = "article h1";
 const COMPOSER = "[data-design=composer]";
-const NEEDS_REPLY = "/?tab=needs_reply";
+const NEEDS_REPLY = "/w?tab=needs_reply";
 const SUGGESTION = "[role=listbox] [role=option]";
 const BODY =
   "article [data-newest]:not(:has([aria-busy], [data-measuring], [data-skeleton]))";
@@ -122,17 +122,17 @@ const SETTINGS = [
 ] as const;
 
 const settingsNavigation = ([id, title]: (typeof SETTINGS)[number]) => {
-  const from = id === "profile" ? "/settings/members" : "/settings/profile";
+  const from = id === "profile" ? "/w/settings/members" : "/w/settings/profile";
   return {
     name: `settings → ${id}`,
     setup: (page) => open(page, from, "main h1"),
-    act: (page) => settingsLink(page, `/settings/${id}`),
+    act: (page) => settingsLink(page, `/w/settings/${id}`),
     target: { selector: "main h1", text: title },
   } satisfies Interaction;
 };
 
 const seedContacts = async (page: Page) => {
-  await page.goto("/", { timeout: STEP_MS });
+  await page.goto("/w", { timeout: STEP_MS });
   if ((await count(page, "/v1/contacts")) === 0) {
     execFileSync("bun", [SEED_CONTACTS], { stdio: "inherit" });
   }
@@ -180,7 +180,7 @@ export const MAIL: readonly Interaction[] = [
   },
   {
     name: "mail open HTML newsletter body (click)",
-    setup: (page) => open(page, "/?tab=updates", THREAD),
+    setup: (page) => open(page, "/w?tab=updates", THREAD),
     act: (page) =>
       page
         .locator(THREAD)
@@ -239,7 +239,7 @@ export const MAIL: readonly Interaction[] = [
     name: "mail To keystroke → suggestions (seeded contacts)",
     seeded: seedContacts,
     setup: async (page) => {
-      await open(page, "/?compose=new", COMPOSER);
+      await open(page, "/w?compose=new", COMPOSER);
       await page.getByLabel("To", { exact: true }).click({ timeout: STEP_MS });
     },
     act: key("m"),
@@ -263,7 +263,7 @@ export const MAIL: readonly Interaction[] = [
   },
   {
     name: "settings → inbox (rail, from drafts)",
-    setup: (page) => open(page, "/settings/drafts", "main h1"),
+    setup: (page) => open(page, "/w/settings/drafts", "main h1"),
     act: (page) => rail(page, "Email").click({ timeout: STEP_MS }),
     target: { selector: LIST },
   },

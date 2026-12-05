@@ -6,7 +6,7 @@ import { escapingImports } from "./escaping-imports";
 import { lintFixtures } from "./lint-fixtures";
 import { workspace } from "./workspace";
 
-const { denied, ledger, root } = workspace;
+const { denied, ledgerTrees, root } = workspace;
 
 const deniedImports = [
   "@avazal/db",
@@ -40,8 +40,12 @@ const result = lintFixtures({
   ...Object.fromEntries(
     allowedImports.map((specifier, i) => [allowedFile(i), source(specifier)])
   ),
-  "apps/ledger-web/src/denied.ts": source("@avazal/db/schema/chat/x"),
+  "apps/ledger-api/src/denied.ts": source("@avazal/db/schema/chat/x"),
+  "apps/web/src/ledger/denied-package.ts": source("@avazal/schema/x"),
+  "apps/web/src/ledger/denied-app.ts": source("@/lib/auth/auth-client"),
+  "apps/web/src/ledger/allowed.ts": source("@/ledger/api/ledger"),
   "apps/web/src/workspace.ts": source("@avazal/db/schema/chat/x"),
+  "apps/web/src/routes/index.tsx": source("@/lib/auth/auth-client"),
   "packages/db/src/workspace.ts": source("@avazal/schema/x"),
 });
 
@@ -67,20 +71,24 @@ describe("ledger import rules", () => {
   });
 
   test("applies to apps/ledger-* and only to the ledger trees", () => {
-    expect(result.flagged).toContain("apps/ledger-web/src/denied.ts");
+    expect(result.flagged).toContain("apps/ledger-api/src/denied.ts");
     expect(result.flagged).not.toContain("apps/web/src/workspace.ts");
+    expect(result.flagged).not.toContain("apps/web/src/routes/index.tsx");
     expect(result.flagged).not.toContain("packages/db/src/workspace.ts");
+  });
+});
+
+describe("dashboard tree", () => {
+  test("reaches apps/web only through @/ledger", () => {
+    expect(result.flagged).toContain("apps/web/src/ledger/denied-package.ts");
+    expect(result.flagged).toContain("apps/web/src/ledger/denied-app.ts");
+    expect(result.flagged).not.toContain("apps/web/src/ledger/allowed.ts");
   });
 });
 
 describe("ledger relative imports", () => {
   test("ledger sources import nothing outside the ledger trees", () => {
-    expect(
-      escapingImports(
-        root,
-        ledger.map(({ dir }) => dir)
-      )
-    ).toEqual([]);
+    expect(escapingImports(root, ledgerTrees)).toEqual([]);
   });
 
   test("detects relative imports that leave the ledger trees", () => {

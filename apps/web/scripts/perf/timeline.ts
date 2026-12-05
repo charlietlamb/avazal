@@ -128,7 +128,7 @@ const memory = async (page: Page) => {
 };
 
 const openChannel = async (page: Page) => {
-  await page.goto("/chat", { timeout: STEP_MS });
+  await page.goto("/w/chat", { timeout: STEP_MS });
   const link = page
     .locator("[data-design=chat-sidebar]")
     .getByRole("link", { name: HEAVY_LINK });

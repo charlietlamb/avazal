@@ -29,7 +29,9 @@ const fakeGraph = (entries: Record<string, string[]>) =>
 
 describe("ledger dependency allowlist", () => {
   test("finds the ledger packages", () => {
-    expect(ledger.map(({ name }) => name)).toContain("@avazal/ledger-web");
+    expect(ledger.map(({ name }) => name)).toEqual(
+      expect.arrayContaining(["@avazal/ledger", "@avazal/ledger-api"])
+    );
   });
 
   test("ledger and allowlisted packages reach only allowlisted workspace packages", () => {
