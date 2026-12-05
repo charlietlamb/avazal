@@ -1,0 +1,49 @@
+{
+  "ref": "refs/heads/main",
+  "before": "58c6b8c2a8a1e3a3a8b8f1e1d1c1b1a191817161",
+  "after": "1480b5a32b7b637ca1687ba45778c4f76ab9717e",
+  "created": false,
+  "deleted": false,
+  "forced": false,
+  "commits": [
+    {
+      "id": "1480b5a32b7b637ca1687ba45778c4f76ab9717e",
+      "message": "Drop sources.retired_at after Remove source shipped (#1371)\n\nCo-authored-by: usehoplite[bot] <288093033+usehoplite[bot]@users.noreply.github.com>",
+      "timestamp": "2026-12-05T19:22:55Z",
+      "url": "https://github.com/charlietlamb/avazal/commit/1480b5a32b7b637ca1687ba45778c4f76ab9717e",
+      "author": {
+        "name": "usehoplite[bot]",
+        "email": "288093033+usehoplite[bot]@users.noreply.github.com",
+        "username": "usehoplite[bot]"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "username": "web-flow"
+      },
+      "added": [],
+      "modified": ["apps/web/package.json"],
+      "removed": []
+    }
+  ],
+  "head_commit": null,
+  "pusher": {
+    "name": "usehoplite[bot]",
+    "email": null
+  },
+  "repository": {
+    "id": 1073741825,
+    "name": "avazal",
+    "full_name": "charlietlamb/avazal",
+    "private": true
+  },
+  "sender": {
+    "login": "usehoplite[bot]",
+    "id": 288093033,
+    "type": "Bot",
+    "avatar_url": "https://avatars.githubusercontent.com/in/3873669?v=4"
+  },
+  "installation": {
+    "id": 98765432
+  }
+}

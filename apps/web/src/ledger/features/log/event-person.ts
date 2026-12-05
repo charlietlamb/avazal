@@ -22,5 +22,10 @@ const githubPerson = ({ actor, data }: ActorEvent): ActorPerson | undefined => {
   return { id: actor as string, name: login, ...(image ? { image } : {}) };
 };
 
+export const linkedPerson = (event: ActorEvent): PersonRef | undefined => {
+  const image = event.person?.image ?? githubPerson(event)?.image;
+  return event.person && image ? { ...event.person, image } : event.person;
+};
+
 export const eventPerson = (event: ActorEvent): ActorPerson | undefined =>
-  event.person ?? githubPerson(event);
+  linkedPerson(event) ?? githubPerson(event);

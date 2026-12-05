@@ -60,13 +60,22 @@ test("an unlinked GitHub bot without a stored avatar shows its initial", () => {
   expect(html).toContain(">c<");
 });
 
-test("a linked person wins over the GitHub account", () => {
+test("a linked person without a picture keeps their name and borrows the GitHub avatar", () => {
   const html = row({
     ...pushed("github:user:charlietlamb"),
     person: { id: "per_charlie", name: "Charlie Lamb" },
   });
-  expect(html).not.toContain("github.com/charlietlamb.png");
+  expect(html).toContain("github.com/charlietlamb.png");
   expect(html).toContain(">Charlie<");
+});
+
+test("a linked person's own picture wins over the GitHub avatar", () => {
+  const html = row({
+    ...pushed("github:user:charlietlamb"),
+    person: { id: "per_charlie", name: "Charlie Lamb", image: "/me.png" },
+  });
+  expect(html).not.toContain("github.com/charlietlamb.png");
+  expect(html).toContain('src="/me.png"');
 });
 
 test("an event with no GitHub actor falls back to the source", () => {
