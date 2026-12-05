@@ -3,6 +3,7 @@ import type {
   AgentHandoffMode,
 } from "@avazal/schema/tasks/agent-claim";
 import { Button } from "@avazal/ui/components/buttons/button";
+import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import { KbdChord } from "@avazal/ui/components/kbd";
 import {
   Popover,
@@ -39,20 +40,24 @@ export function AgentHandoff({
   lane,
   opened,
   save,
+  starting,
   value,
 }: Pick<
   EditorProps,
   "cell" | "design" | "label" | "lane" | "opened" | "save" | "value"
-> & { readonly children: ReactNode }) {
+> & { readonly children: ReactNode; readonly starting: boolean }) {
   const claim = claimOf(value);
   const activeRun = activeRunOf(claim);
+  const readOnly = activeRun !== null || starting;
   const held = claim === null ? null : choiceId(claim);
   const directory = useAgentDirectory();
   const viewer = useViewer();
   const mod = useMetaKeyLabel();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(opened ?? false);
-  const [pickerOpen, setPickerOpen] = useState(open && claim === null);
+  const [pickerOpen, setPickerOpen] = useState(
+    open && !readOnly && claim === null
+  );
   const [draft, setDraft] = useState<{
     readonly choice: AgentChoice | null;
     readonly mode: AgentHandoffMode;
@@ -77,7 +82,7 @@ export function AgentHandoff({
     setPickerOpen(false);
   };
   const confirm = () => {
-    if (activeRun !== null || !valid || pickerOpen) {
+    if (readOnly || !valid || pickerOpen) {
       return;
     }
     if (
@@ -99,11 +104,28 @@ export function AgentHandoff({
     reset();
     trigger.current?.focus();
   };
+  const runStatus =
+    activeRun === null ? (
+      <div
+        className="flex items-center gap-1.5 p-2.5 text-ink-muted leading-4.5"
+        role="status"
+      >
+        <RingSpinner
+          aria-hidden
+          className="text-ink-faint"
+          size={14}
+          strokeWidth={1.6}
+        />
+        Starting
+      </div>
+    ) : (
+      <AgentHandoffRun run={activeRun} />
+    );
   return (
     <Popover
       onOpenChange={(next) => {
         setOpen(next);
-        setPickerOpen(next && claim === null);
+        setPickerOpen(next && !readOnly && claim === null);
         if (!next) {
           reset();
         }
@@ -125,8 +147,9 @@ export function AgentHandoff({
         className="w-83 rounded-lg border border-line-strong text-xs leading-4 [scrollbar-gutter:auto]"
         finalFocus={trigger}
         onKeyDown={
-          activeRun === null
-            ? (event) => {
+          readOnly
+            ? undefined
+            : (event) => {
                 if (
                   event.key === "Enter" &&
                   (mod === "⌘" ? event.metaKey : event.ctrlKey) &&
@@ -137,11 +160,12 @@ export function AgentHandoff({
                   confirm();
                 }
               }
-            : undefined
         }
         sideOffset={4}
       >
-        {activeRun === null ? (
+        {readOnly ? (
+          runStatus
+        ) : (
           <>
             <div className="flex flex-col gap-1.5 px-2.5 pt-2.5 pb-1.75">
               <span className="font-medium text-ink-muted text-xs">Agent</span>
@@ -194,8 +218,6 @@ export function AgentHandoff({
               </Button>
             </div>
           </>
-        ) : (
-          <AgentHandoffRun run={activeRun} />
         )}
       </PopoverContent>
     </Popover>
