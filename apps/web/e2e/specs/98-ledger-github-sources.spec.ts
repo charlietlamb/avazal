@@ -17,37 +17,36 @@ const connect = (page: Page) =>
 const appSection = (page: Page) =>
   page.getByRole("region", { name: "GitHub App" });
 
-test("walks from manual webhook to app setup, then disconnects without removing the app on GitHub", async ({
+const addSourceTile = (page: Page, name: string) =>
+  page.getByRole("dialog").getByRole("button", { name, exact: true });
+
+test("replaces manual webhooks with the app, then disconnects without removing the app on GitHub", async ({
   page,
 }) => {
   const disconnections = await useGitHubSourcesFixture(page, {
     manualWebhook: true,
   });
   await page.goto("/sources");
-  await expect(connect(page)).toBeDisabled();
-  await expect(
-    appSection(page).getByText("Retire manual GitHub webhooks", {
-      exact: false,
-    })
-  ).toBeVisible();
+  await expect(connect(page)).toBeEnabled();
 
   await page.getByRole("button", { name: "Add source" }).click();
-  await expect(
-    page.getByRole("button", { name: "GitHub webhook", exact: true })
-  ).toBeVisible();
+  await expect(addSourceTile(page, "GitHub")).toBeVisible();
+  await expect(addSourceTile(page, "GitHub webhook")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Grid view" }).click();
-  await expect(connect(page)).toBeDisabled();
 
-  await page
-    .getByRole("button", { name: "Retire webhook", exact: true })
-    .click();
+  await connect(page).click();
+  const confirm = page.getByRole("dialog");
+  await expect(
+    confirm.getByText("Replace manual webhooks with the GitHub App?")
+  ).toBeVisible();
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByText("Engineering events")).toBeVisible();
+
+  await connect(page).click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Retire webhook" })
+    .getByRole("button", { name: "Retire and connect" })
     .click();
-  await expect(connect(page)).toBeEnabled();
-  await connect(page).click();
   await expect(page).toHaveURL("/sources?github=connected");
   await expect(
     page.getByRole("status").filter({ hasText: "GitHub setup complete" })
@@ -58,18 +57,9 @@ test("walks from manual webhook to app setup, then disconnects without removing 
   await expect(
     page.getByRole("link", { name: "Manage on GitHub" })
   ).toHaveAttribute("href", GITHUB_INSTALLATION.manageUrl);
-
   await expect(
-    page.getByRole("button", { name: "Reconnect", exact: true })
+    page.getByRole("button", { name: "Retire webhook", exact: true })
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Add source" }).click();
-  await expect(
-    page.getByRole("button", { name: "GitHub webhook", exact: true })
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Webhook", exact: true })
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Disconnect", exact: true }).click();
   await page
@@ -82,18 +72,21 @@ test("walks from manual webhook to app setup, then disconnects without removing 
   expect(disconnections).toEqual([
     { installationId: GITHUB_INSTALLATION.installationId },
   ]);
-  await expect(
-    page.getByRole("button", { name: "Reconnect", exact: true })
-  ).toHaveCount(0);
-  await page.getByRole("button", { name: "Add source" }).click();
-  await expect(
-    page.getByRole("button", { name: "GitHub webhook", exact: true })
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Reconnect GitHub" }).click();
   await expect(page).toHaveURL("/sources?github=connected");
   await expect(
     appSection(page).getByText("3 repositories · Waiting for events")
+  ).toBeVisible();
+});
+
+test("starts GitHub App setup from Add source", async ({ page }) => {
+  await useGitHubSourcesFixture(page);
+  await page.goto("/sources");
+  await page.getByRole("button", { name: "Add source" }).click();
+  await addSourceTile(page, "GitHub").click();
+  await expect(page).toHaveURL("/sources?github=connected");
+  await expect(
+    appSection(page).getByText("2 repositories · Waiting for events")
   ).toBeVisible();
 });
 
@@ -177,12 +170,6 @@ test("shows first-event failure and verifies updated access for the existing ins
   await expect(
     row.getByRole("link", { name: "Manage on GitHub" })
   ).toBeVisible();
-  await page.getByRole("button", { name: "Add source" }).click();
-  await expect(
-    page.getByRole("button", { name: "GitHub webhook", exact: true })
-  ).toHaveCount(0);
-  await page.keyboard.press("Escape");
-
   await row.getByRole("button", { name: "Verify repository access" }).click();
   await expect(page).toHaveURL("/sources?github=connected");
   await expect(row.getByText("3 repositories", { exact: false })).toBeVisible({
@@ -191,9 +178,7 @@ test("shows first-event failure and verifies updated access for the existing ins
   await expect(row).toHaveCount(1);
 });
 
-test("keeps manual GitHub setup available when the app isn’t configured", async ({
-  page,
-}) => {
+test("hides GitHub setup when the app isn’t configured", async ({ page }) => {
   await useGitHubSourcesFixture(page, { configured: false });
   await page.goto("/sources");
   await expect(
@@ -201,9 +186,8 @@ test("keeps manual GitHub setup available when the app isn’t configured", asyn
   ).toBeVisible();
   await expect(connect(page)).toHaveCount(0);
   await page.getByRole("button", { name: "Add source" }).click();
-  await expect(
-    page.getByRole("button", { name: "GitHub webhook", exact: true })
-  ).toBeVisible();
+  await expect(addSourceTile(page, "Webhook")).toBeVisible();
+  await expect(addSourceTile(page, "GitHub")).toHaveCount(0);
 });
 
 for (const theme of ["light", "dark"] as const) {

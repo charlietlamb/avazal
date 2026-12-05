@@ -46,16 +46,16 @@ export const githubStatusOptions = () =>
         : false,
   });
 
+export async function startGitHub(installationId?: string) {
+  const response = await postGitHub(
+    "start",
+    installationId ? { installationId } : {}
+  );
+  return Schema.decodeUnknownSync(GitHubStart)(await response.json());
+}
+
 export const startGitHubMutation = () =>
-  mutationOptions({
-    mutationFn: async (installationId?: string) => {
-      const response = await postGitHub(
-        "start",
-        installationId ? { installationId } : {}
-      );
-      return Schema.decodeUnknownSync(GitHubStart)(await response.json());
-    },
-  });
+  mutationOptions({ mutationFn: startGitHub });
 
 export const disconnectGitHubMutation = () =>
   mutationOptions({

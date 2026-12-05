@@ -3,19 +3,10 @@ import { Link } from "@tanstack/react-router";
 import type { Source } from "@/ledger/api/contract/source";
 import { SourceTile } from "@/ledger/components/source-icon/source-tile";
 import { StatusLabel } from "@/ledger/components/status/status-label";
-import {
-  type SourceActions,
-  SourceConnectionActions,
-} from "@/ledger/features/sources/source-connection-actions";
+import { SourceConnectionActions } from "@/ledger/features/sources/source-connection-actions";
 import { clockTime } from "@/ledger/lib/format-time";
 
-export function SourceCard({
-  actions,
-  source,
-}: {
-  readonly actions: SourceActions;
-  readonly source: Source;
-}) {
+export function SourceCard({ source }: { readonly source: Source }) {
   const { lastEvent } = source;
   return (
     <div className="relative flex flex-col gap-4 rounded-lg p-4 shadow-[inset_0_0_0_1px_var(--color-border)] hover:bg-alpha-4">
@@ -47,7 +38,7 @@ export function SourceCard({
           {lastEvent?.title ?? "No events yet"}
         </div>
         <div className="relative">
-          <SourceConnectionActions actions={actions} source={source} />
+          <SourceConnectionActions source={source} />
         </div>
         {lastEvent && source.status !== "disconnected" ? (
           <div className="shrink-0 font-mono text-ink-faint text-xs/4">
