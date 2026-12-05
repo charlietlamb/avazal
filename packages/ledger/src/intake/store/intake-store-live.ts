@@ -26,6 +26,7 @@ import { listDeliveries } from "./delivery-listing";
 import { deliveryScope, openPayload, sealPayload } from "./delivery-payload";
 import { insertDelivery } from "./delivery-repository";
 import { IntakeStore } from "./intake-store";
+import { readLastEvents } from "./last-events";
 import { remapSource, updateSourceReplaying } from "./remap-repository";
 import { rotateStoredSecret } from "./source-admin-repository";
 import {
@@ -97,6 +98,9 @@ export const IntakeStoreLive = Layer.effect(
         ),
 
       sources: (orgId) => forOrg("sources", orgId)(listSources(db, orgId)),
+
+      lastEvents: (orgId, sourceIds) =>
+        forOrg("lastEvents", orgId)(readLastEvents(db, orgId, sourceIds)),
 
       updateSource: (orgId, sourceId, patch) =>
         forOrg(
