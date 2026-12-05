@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { Waitlist } from "@/components/auth/waitlist";
 import { SignInCard } from "@/components/shared/sign-in-card";
+import { SignOutContext } from "@/ledger/components/shell/sign-out-context";
 import { authClient } from "@/lib/auth/auth-client";
+import { signOut } from "@/lib/auth/auth-session-actions";
 import type { SessionResult } from "@/lib/auth/session-state";
 
 const SIGN_IN = (
@@ -47,5 +49,5 @@ export function SessionGate({
   if (view === "waitlisted") {
     return <Waitlist />;
   }
-  return children;
+  return <SignOutContext value={signOut}>{children}</SignOutContext>;
 }

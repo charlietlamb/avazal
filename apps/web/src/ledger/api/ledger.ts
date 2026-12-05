@@ -3,7 +3,11 @@ import type { DashboardOperations } from "@/ledger/api/contract/server-operation
 import type { Transport } from "@/ledger/api/contract/transport";
 import { LedgerError } from "@/ledger/api/ledger-error";
 
-const apiUrl = import.meta.env.VITE_LEDGER_API_URL;
+const defaultApiUrl = import.meta.env.PROD ? "/api/ledger" : undefined;
+const apiUrl =
+  import.meta.env.VITE_DEMO_SITE === "true"
+    ? undefined
+    : import.meta.env.VITE_LEDGER_API_URL || defaultApiUrl;
 
 export const showsSampleData = !apiUrl;
 
