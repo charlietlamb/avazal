@@ -15,6 +15,8 @@ All chat and tickets are synthetic (written by a model), and are labelled synthe
 | v2.2-dev | dev | 316 + 57 | 2,973 | $0 |
 | v2.3-dev | dev | 313 + 54 | 3,263 | $0 |
 
+**Changelog.** 2026-12-05: [gold rule 7](#gold-rules) (replies) added. Thread membership alone is not a topical link, and pure acknowledgements carry none. It is not yet applied to the v2.3-dev labels, which follow label guide v1; 6 agreed gold replies conflict with it and 16 more are borderline.
+
 v2.0 to v2.2 are withdrawn. v2.0 and v2.1 had leaky blind packets, credited failed rows and rebuilt GitHub rows from final PR state. v2.2 still took commit membership from the final PR commit list and stamped deploy outcomes at run creation, and its blind labels were not bound to the packet they judged. No v2.0 to v2.2 number counts.
 
 v2.3-dev judgement gold comes only from the digest-bound relabel: Claude Sonnet 5.5 and GPT-6.2 Sol each labelled all 473 blind focals (431 chat and ticket, 42 PR openings) on the same packets (see [Label quality](#label-quality)).
@@ -80,6 +82,9 @@ Every row the linker sees, and every gold edge, uses only what existed at that r
 4. **PR implements a ticket.** An `implements` edge the PR does not name stands only if both blind families independently pick that ticket from the PR's as-of packet. Otherwise it is disputed.
 5. **Generator gold** (`source: generator`): the generator's intended links for chat and tickets, checked against the as-of rule. Gold only when two families agree with it exactly on the same current packet.
 6. **`ask`** means a careful teammate with the as-of view could not tell which work is meant. Abstaining is correct and any link is wrong.
+7. **Replies.** A link belongs to an event when the event's own text, read with its thread as context, says or asks something about the target. Thread membership is a structural edge to the root and is not by itself a topical link. A reply that adds information or asks a question about the thread's subject ("can you share a screenshot?", "that broke login again") `discusses` it, resolved through the thread. A pure acknowledgement or social reply ("thanks", "ok", a thumbs-up, "will do") carries no topical link.
+
+**Rule 7 is not yet in the v2.3-dev labels.** Both families labelled under label guide v1 (`BLIND.md`), which says a short reply ("done", "pushed a fix", "lgtm", "merged") is about whatever the thread is about. Of the 235 dev reply focals, the families agree exactly on 207. Rule 7 would change 6 of those agreed labels, all currently gold: "amazing ty", "oh nice", "on it", "thank god", "that was fast lol" and a bare check mark, each linked to the thread's work. Another 16 gold replies are borderline: 10 bare "merged" status replies, and "better", "yep", "looks right now :+1:", "looks so much better", ":+1: after the pane stuff" and ":white_check_mark: works for me". No agreed `none` reply would change, because every one sits in a thread whose root has no work item. The labels were not rerun and nothing was adjudicated toward rule 7; disagreements stay disputed. A label guide v2 and a relabel are pending a decision.
 
 These rules live in `github.ts`, `membership.ts`, `corpus.ts` and `review.ts` and run on every split; test and confirm get them through code, without anyone opening those splits.
 
