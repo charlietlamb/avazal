@@ -1,6 +1,10 @@
 import { githubInstallationRepositories } from "@avazal/config/github-app";
 import type { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
-import { doorRefusals, refusal } from "@avazal/ledger/intake/door-route";
+import {
+  badRequest,
+  doorRefusals,
+  refusal,
+} from "@avazal/ledger/intake/door-route";
 import {
   chooseGithubRepo,
   recordingGithubRepos,
@@ -34,7 +38,7 @@ const notFound = refusal(404, { error: "not_found" });
 const sessionOnly = refusal(403, { error: "session_required" });
 
 const refusals = Effect.catchTags({
-  ParseError: () => Effect.succeed(refusal(400, { error: "bad_request" })),
+  ParseError: badRequest,
   RequestError: doorRefusals.RequestError,
   GithubAccessDenied: () =>
     Effect.succeed(refusal(502, { error: "github_refused" })),
