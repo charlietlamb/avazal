@@ -132,7 +132,7 @@ data_key_usage() {
     Sid: "ServerSealsScopedDataKeys", Effect: "Allow", Principal: {AWS: $role},
     Action: ["kms:GenerateDataKey", "kms:Decrypt"], Resource: "*",
     Condition: {
-      "ForAllValues:StringEquals": {"kms:EncryptionContextKeys": ["scope"]},
+      "ForAllValues:StringEquals": {"kms:EncryptionContextKeys": "scope"},
       "StringLike": {"kms:EncryptionContext:scope": ["chat:*", "mail:*", "org:*"]}
     }
   }'
