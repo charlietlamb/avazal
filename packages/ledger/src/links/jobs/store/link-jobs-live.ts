@@ -13,9 +13,10 @@ import { IntakeLimits } from "../../../intake/intake-limits";
 import { storeCall } from "../../../store/store-call";
 import { sweepTables } from "../../../sweeper/sweep-job";
 import { CurrentLinkModel } from "../../model/link-model-live";
+import type { LinkJob } from "../link-job";
 import { LinkJobHandler } from "../link-job-handler";
 import { LinkJobs } from "../link-jobs";
-import { claimJobs, finishJob } from "./job-repository";
+import { claimJobs, finishJob, stillLeased } from "./job-repository";
 import { keepCanonical, markDirty } from "./mark-dirty";
 
 const DEBOUNCE = Duration.minutes(2);
@@ -64,14 +65,20 @@ export const LinkJobsLive = Layer.effect(
         maxAttempts,
       };
       const jobs = yield* storeCall(() => claimJobs(db, CLAIM_BATCH, held));
-      const kept = yield* keepCanonical(db, jobs, held.token, at, MAX_WALK);
+      const kept = yield* keepCanonical(db, jobs, at, MAX_WALK);
+      const dispatch = (job: LinkJob) =>
+        handler
+          .handle(job, held.token)
+          .pipe(
+            Effect.flatMap((settled) =>
+              storeCall(() => finishJob(db, job, held.token, settled))
+            )
+          );
       yield* Effect.forEach(
         kept,
         (job) =>
-          handler.handle(job, held.token).pipe(
-            Effect.flatMap((settled) =>
-              storeCall(() => finishJob(db, job, held.token, settled))
-            ),
+          storeCall(() => stillLeased(db, job, held.token)).pipe(
+            Effect.flatMap((owned) => (owned ? dispatch(job) : Effect.void)),
             Effect.catchAllCause((cause) =>
               Effect.logWarning("link job failed", cause)
             ),

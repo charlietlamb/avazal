@@ -2,7 +2,7 @@ import { Array as Arr, Effect } from "effect";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import type { LinkJob } from "../link-job";
 import { type Resolution, resolveRoots } from "../thread-roots";
-import { leasedTo, threadRows, writeJobs } from "./job-repository";
+import { threadRows, writeJobs } from "./job-repository";
 import { lockedForMarks } from "./mark-lock";
 
 export interface Mark {
@@ -73,7 +73,6 @@ const moved = (resolution: Resolution, root: string) =>
 const canonicalOf = (
   db: LedgerDb,
   jobs: Arr.NonEmptyReadonlyArray<LinkJob>,
-  token: string,
   dueAt: Date,
   cap: number
 ) => {
@@ -86,15 +85,13 @@ const canonicalOf = (
         .flatMap((root) => found.rootOf.get(root) ?? [])
         .filter((root) => !subjects.includes(root))
     );
-    const owned = await leasedTo(tx, { orgId, linkerVersion }, subjects, token);
-    return jobs.filter((job) => owned.has(job.root));
+    return jobs;
   });
 };
 
 export const keepCanonical = (
   db: LedgerDb,
   jobs: readonly LinkJob[],
-  token: string,
   dueAt: Date,
   cap: number
 ) =>
@@ -103,7 +100,7 @@ export const keepCanonical = (
       Arr.groupBy(jobs, (job) => JSON.stringify([job.orgId, job.linkerVersion]))
     ),
     (group) =>
-      canonicalOf(db, group, token, dueAt, cap).pipe(
+      canonicalOf(db, group, dueAt, cap).pipe(
         Effect.orElseSucceed((): readonly LinkJob[] => [])
       )
   ).pipe(Effect.map(Arr.flatten));

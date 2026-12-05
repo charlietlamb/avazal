@@ -104,21 +104,30 @@ const textOf = (query: unknown) =>
     ? query
     : String((query as { text?: unknown } | undefined)?.text ?? "");
 
-const afterQuery = (db: LedgerDb, hook: (text: string) => Promise<void>) =>
+const afterQuery = (
+  db: LedgerDb,
+  hook: (text: string) => Promise<void>,
+  onRelease: () => void = () => undefined
+) =>
   withConnect(db, async () => {
     const client = await db.$client.connect();
     const query = client.query.bind(client) as (
       ...args: unknown[]
     ) => Promise<unknown>;
     return new Proxy(client, {
-      get: (target, key) =>
-        key === "query"
-          ? async (...args: unknown[]) => {
-              const result = await query(...args);
-              await hook(textOf(args[0]));
-              return result;
-            }
-          : bound(target, key),
+      get: (target, key) => {
+        if (key === "query") {
+          return async (...args: unknown[]) => {
+            const result = await query(...args);
+            await hook(textOf(args[0]));
+            return result;
+          };
+        }
+        if (key === "release") {
+          onRelease();
+        }
+        return bound(target, key);
+      },
     });
   });
 
@@ -334,26 +343,131 @@ it.live(jobsLayer)("link jobs", (test) => {
     })
   );
 
-  test.effect("a claim is dispatched only while its lease still holds", () =>
-    Effect.gen(function* () {
-      const org = "org_jobs_dispatch";
-      const db = yield* LedgerDatabase;
-      yield* posted(org, ["linear:ENG-10"]);
-      yield* dirty(org, ["linear:ENG-10"]);
-      yield* makeDue(org);
-      const taken = (yield* claimAs("first")).filter(
-        (job) => job.orgId === org
-      );
-      const kept = (token: string) =>
-        keepCanonical(db, taken, token, new Date(), 10_000);
-      expect(yield* kept("other")).toEqual([]);
-      expect(yield* kept("first")).toEqual(taken);
-      yield* dirty(org, ["linear:ENG-10"]);
-      expect(yield* kept("first")).toEqual([]);
-      expect(yield* jobsOf(org)).toMatchObject([
-        { state: "pending", attempts: 0 },
-      ]);
-    })
+  test.effect(
+    "a job re-marked by an earlier job of its batch is not dispatched",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_jobs_dispatch";
+        const roots = ["linear:ENG-10", "linear:ENG-13"];
+        const run = Runtime.runPromise(yield* Effect.runtime<LinkJobs>());
+        yield* posted(org, roots);
+        yield* dirty(org, roots);
+        yield* makeDue(org);
+        const handled: string[] = [];
+        const remarking = Layer.succeed(
+          LinkJobHandler,
+          LinkJobHandler.of({
+            handle: (job) =>
+              Effect.promise(async () => {
+                if (job.orgId === org) {
+                  handled.push(job.root);
+                  await run(
+                    dirty(
+                      org,
+                      roots.filter((root) => root !== job.root)
+                    )
+                  );
+                }
+                return { _tag: "skipped", reason: "no_judge" } as const;
+              }),
+          })
+        );
+        yield* runWith(remarking);
+        expect(handled).toHaveLength(1);
+        expect(yield* jobsOf(org)).toMatchObject(
+          roots.map((root) =>
+            root === handled[0]
+              ? { root, state: "skipped", attempts: 1 }
+              : { root, state: "pending", attempts: 0 }
+          )
+        );
+      })
+  );
+
+  test.effect(
+    "an interrupted mark holds the org lock until its transaction ends",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_jobs_interrupted";
+        const db = yield* LedgerDatabase;
+        yield* thread(org);
+        let reached: () => void = () => undefined;
+        const atWalk = new Promise<void>((resolve) => {
+          reached = () => resolve();
+        });
+        let resume: () => void = () => undefined;
+        const resumed = new Promise<void>((resolve) => {
+          resume = () => resolve();
+        });
+        let released = false;
+        const paused = afterQuery(
+          db,
+          async (text) => {
+            if (isWalk(text)) {
+              reached();
+              await resumed;
+            }
+          },
+          () => {
+            released = true;
+          }
+        );
+        const free = Effect.map(
+          rows<{ locked: boolean }>(
+            sql`select pg_try_advisory_xact_lock(hashtext(${`ledger.link_jobs:${org}`})) as locked`
+          ),
+          ([row]) => row?.locked
+        );
+        const mark = yield* Effect.fork(
+          markDirty(paused, markOf(org, ["slack:C1/2.000"]), 10_000)
+        );
+        yield* Effect.promise(() => atWalk);
+        const stopping = yield* Effect.fork(Fiber.interrupt(mark));
+        yield* Effect.sleep("150 millis");
+        const whileRunning = yield* free;
+        const releasedEarly = released;
+        resume();
+        yield* Fiber.join(stopping);
+        expect({ whileRunning, releasedEarly }).toEqual({
+          whileRunning: false,
+          releasedEarly: false,
+        });
+        expect(released).toBe(true);
+        expect(yield* free).toBe(true);
+        expect(yield* rootsOf(org)).toEqual(["slack:C1/1.000"]);
+      })
+  );
+
+  test.effect(
+    "a claim committed during a mark's walk retries the mark, not fails it",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_jobs_conflict";
+        const db = yield* LedgerDatabase;
+        const run = Runtime.runPromise(yield* Effect.runtime<Store>());
+        yield* posted(org, ["linear:ENG-14"]);
+        yield* Effect.orDie(markWithin(org, ["linear:ENG-14"], 10_000));
+        let walks = 0;
+        const raced = afterQuery(db, async (text) => {
+          if (isWalk(text)) {
+            walks += 1;
+            if (walks === 1) {
+              await run(
+                execute(sql`
+                  update ledger.link_jobs set state = 'leased', lease_token = 'mid', attempts = 1
+                  where org_id = ${org}`)
+              );
+            }
+          }
+        });
+        yield* Effect.orDie(
+          markDirty(raced, markOf(org, ["linear:ENG-14"]), 10_000)
+        );
+        expect(walks).toBe(2);
+        expect(yield* jobsOf(org)).toMatchObject([
+          { root: "linear:ENG-14", state: "pending", attempts: 0 },
+        ]);
+      })
   );
 
   test.effect(
@@ -379,13 +493,7 @@ it.live(jobsLayer)("link jobs", (test) => {
             ? Promise.reject(new Error("connection refused"))
             : db.$client.connect();
         });
-        const kept = yield* keepCanonical(
-          flaky,
-          taken,
-          "split",
-          new Date(),
-          10_000
-        );
+        const kept = yield* keepCanonical(flaky, taken, new Date(), 10_000);
         expect(kept.map((job) => job.orgId)).toEqual([orgs[1]]);
       })
   );

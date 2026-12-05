@@ -46,14 +46,16 @@ export const lockedForMarks = <A>(
     Effect.tryPromise(() => take(db, orgId)),
     (client) =>
       retryConflicts(
-        Effect.tryPromise(() =>
-          on(client).transaction(
-            async (tx) => {
-              await tx.execute(sql`set local jit = off`);
-              await tx.execute(bounded);
-              return run(tx);
-            },
-            { isolationLevel: "repeatable read" }
+        Effect.uninterruptible(
+          Effect.tryPromise(() =>
+            on(client).transaction(
+              async (tx) => {
+                await tx.execute(sql`set local jit = off`);
+                await tx.execute(bounded);
+                return run(tx);
+              },
+              { isolationLevel: "repeatable read" }
+            )
           )
         )
       ),
