@@ -5,9 +5,11 @@ import { LogList } from "@/ledger/features/log/log-list";
 import { LogLiveIndicator } from "@/ledger/features/log/log-live-indicator";
 import { LogToolbar } from "@/ledger/features/log/log-toolbar";
 import { useLogSearch } from "@/ledger/features/log/use-log-search";
+import { useLogSearchBox } from "@/ledger/features/log/use-log-search-box";
 
 export function LogPage() {
   const { search } = useLogSearch();
+  const { value, onChange, clearFilters } = useLogSearchBox();
   return (
     <Panel className="relative flex-row">
       <div className="flex min-w-0 grow basis-0 flex-col">
@@ -15,9 +17,9 @@ export function LogPage() {
           <Panel.Title>Log</Panel.Title>
           <LogLiveIndicator />
         </Panel.Header>
-        <LogToolbar />
+        <LogToolbar onQueryChange={onChange} query={value} />
         <Suspense>
-          <LogList />
+          <LogList onClearFilters={clearFilters} />
         </Suspense>
       </div>
       {search.open ? (

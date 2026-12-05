@@ -4,18 +4,22 @@ import { FilterPill } from "@/ledger/components/toolbar/filter-pill";
 import { Toolbar } from "@/ledger/components/toolbar/toolbar";
 import { LogRangeFilter } from "@/ledger/features/log/log-range-filter";
 import { useLogFilters } from "@/ledger/features/log/use-log-filters";
-import { useLogSearchBox } from "@/ledger/features/log/use-log-search-box";
 
-export function LogToolbar() {
-  const { value, onChange } = useLogSearchBox();
+export function LogToolbar({
+  onQueryChange,
+  query,
+}: {
+  readonly onQueryChange: (value: string) => void;
+  readonly query: string;
+}) {
   const filters = useLogFilters();
   return (
     <Toolbar className="max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-2 max-sm:py-2">
       <SearchBox
         className="mr-1 w-65 max-sm:mr-0 max-sm:w-full"
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => onQueryChange(event.target.value)}
         placeholder="Search events"
-        value={value}
+        value={query}
       />
       {filters
         .filter((filter) => filter.values.length > 0)
