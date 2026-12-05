@@ -34,6 +34,7 @@ export function DashboardMain({ children }: { readonly children: ReactNode }) {
               />
               <Toast.Action
                 aria-disabled={signOut.isPending}
+                className="focus-visible:outline-hidden focus-visible:ring-foreground"
                 onClick={signOut.run}
               >
                 Retry
