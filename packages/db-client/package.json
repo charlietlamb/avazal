@@ -8,14 +8,17 @@
     "./connection-options": "./src/connection-options.ts",
     "./database-activity": "./src/database-activity.ts",
     "./database-config": "./src/database-config.ts",
+    "./deep-health": "./src/deep-health.ts",
     "./listen-client": "./src/listen-client.ts",
     "./listen-lost": "./src/listen-lost.ts",
     "./listen-url": "./src/listen-url.ts",
     "./listener": "./src/listener.ts",
     "./listener-live": "./src/listener-live.ts",
     "./make-database": "./src/make-database.ts",
+    "./pg-error": "./src/pg-error.ts",
     "./reconnect-on-activity": "./src/reconnect-on-activity.ts",
     "./traced-query": "./src/traced-query.ts",
+    "./unique-violation": "./src/unique-violation.ts",
     "./wake": "./src/wake.ts"
   },
   "scripts": {

@@ -12,6 +12,7 @@ export const PROTECTED_RESOURCE_PATH = `/.well-known/oauth-protected-resource${M
 
 export interface LedgerApiConfigShape {
   readonly apiOrigin: string;
+  readonly host: string;
   readonly port: number;
   readonly resource: string;
 }
@@ -25,11 +26,13 @@ const ledgerApiConfig = Config.all({
     Config.withDefault(new URL(API_ORIGIN)),
     Config.map((url) => url.origin)
   ),
+  host: Config.string("HOST").pipe(Config.withDefault("0.0.0.0")),
   port: Config.port("PORT").pipe(Config.withDefault(DEFAULT_PORT)),
 }).pipe(
   Config.map(
-    ({ apiOrigin, port }): LedgerApiConfigShape => ({
+    ({ apiOrigin, host, port }): LedgerApiConfigShape => ({
       apiOrigin,
+      host,
       port,
       resource: `${apiOrigin}${MCP_PATH}`,
     })
