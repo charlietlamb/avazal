@@ -360,7 +360,7 @@ const threadUrl = (
   conversation: string,
   thread: ThreadSpec | null
 ) =>
-  `/chat?workspace=${workspaceId}&conversation=${conversation}${thread ? `&thread=${thread.rootTs}` : ""}`;
+  `/w/chat?workspace=${workspaceId}&conversation=${conversation}${thread ? `&thread=${thread.rootTs}` : ""}`;
 
 const measure = async (
   page: Page,

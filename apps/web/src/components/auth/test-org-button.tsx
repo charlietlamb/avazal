@@ -6,7 +6,7 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 import { ApiError, apiErrorBody, hasStatus, request } from "@/lib/network/api";
 
 const DEV_SIGN_IN_PATH = "/api/dev/sign-in";
-const MAIL_HOME = "/";
+const HOME = "/";
 const UNAVAILABLE = "The test org is unavailable. Check the server logs.";
 const SANDBOX_OFF = "The test org needs DEV_SANDBOX=true on the server.";
 
@@ -19,7 +19,7 @@ const signInAsTestOrg = async () => {
   const response = await request(DEV_SIGN_IN_PATH, { method: "POST" });
   const body: unknown = await response.json().catch(() => null);
   return Option.match(decodeSignedIn(body), {
-    onNone: () => MAIL_HOME,
+    onNone: () => HOME,
     onSome: ({ redirectTo }) => redirectTo,
   });
 };

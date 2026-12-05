@@ -135,7 +135,7 @@ const forgetCachedHistory = async (page: Page) => {
 };
 
 const searchUrl = (text: string) =>
-  `/chat?view=search&q=${encodeURIComponent(`"${text.trim()}"`)}`;
+  `/w/chat?view=search&q=${encodeURIComponent(`"${text.trim()}"`)}`;
 
 const openFromSearch = async (page: Page, text: string) => {
   await open(page, searchUrl(text), SEARCH_RESULT);

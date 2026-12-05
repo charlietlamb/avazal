@@ -156,7 +156,7 @@ const freshPage = async (context: BrowserContext, workspaceId: string) => {
   const page = await context.newPage();
   await throttle(await context.newCDPSession(page));
   await installRecorder(page, PREFIX);
-  await page.goto(`/chat?workspace=${workspaceId}`);
+  await page.goto(`/w/chat?workspace=${workspaceId}`);
   await openChannel(page, workspaceId, OTHER);
   await page.waitForTimeout(500);
   return page;
