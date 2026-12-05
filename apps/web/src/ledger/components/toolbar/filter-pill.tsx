@@ -1,7 +1,11 @@
-import { Button } from "@/ledger/components/controls/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@avazal/ui/components/overlays/dropdown-menu";
+import { pillClass } from "@avazal/ui/lib/pill";
 import { IconButton } from "@/ledger/components/controls/icon-button";
 import { closeGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
-import { Menu } from "@/ledger/components/menu/menu";
 import { FilterOptions } from "@/ledger/components/toolbar/filter-options";
 import {
   FILTER_POPUP,
@@ -11,25 +15,28 @@ import {
 
 export function FilterPill({ filter }: { readonly filter: ToolbarFilter }) {
   return (
-    <div className="flex h-7 shrink-0 items-center rounded-[7px] bg-chip">
-      <Menu>
-        <Menu.Trigger
-          render={
-            <Button
-              className="rounded-r-none bg-transparent pr-1.5 hover:bg-alpha-4"
-              variant="chip"
-            >
-              {filter.label}
-              <span className="max-w-48 truncate font-medium text-ink">
-                {filterSummary(filter)}
-              </span>
-            </Button>
-          }
-        />
-        <Menu.Popup align="start" alignOffset={-2} className={FILTER_POPUP}>
+    <div className="flex h-7 shrink-0 items-center rounded-control-compact bg-chip">
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          className={pillClass(
+            { variant: "filter-filled" },
+            "rounded-r-none bg-transparent pr-1.5 hover:bg-alpha-4"
+          )}
+        >
+          {filter.label}
+          <span className="max-w-48 truncate font-medium text-ink">
+            {filterSummary(filter)}
+          </span>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="start"
+          alignOffset={-2}
+          className={FILTER_POPUP}
+          look="compact"
+        >
           <FilterOptions filter={filter} />
-        </Menu.Popup>
-      </Menu>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <IconButton
         aria-label={`Clear ${filter.label.toLowerCase()} filter`}
         className="w-6.5 rounded-l-none text-ink-faint hover:bg-alpha-4 hover:text-ink"

@@ -1,10 +1,12 @@
-import { cn } from "@avazal/ui/lib/utils";
-import { Menu as BaseMenu } from "@base-ui/react/menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@avazal/ui/components/overlays/dropdown-menu";
+import { pillClass } from "@avazal/ui/lib/pill";
 import type { ReactNode } from "react";
-import { Button } from "@/ledger/components/controls/button";
-import type { ButtonVariant } from "@/ledger/components/controls/button-styles";
-import { Menu } from "@/ledger/components/menu/menu";
-import { MENU_ROW } from "@/ledger/components/menu/menu-row";
 
 export interface FilterOption<Value extends string> {
   readonly icon?: ReactNode;
@@ -35,46 +37,54 @@ export function FilterChip<Value extends string>({
   readonly value: Value;
   readonly options: readonly FilterOption<Value>[];
   readonly onValueChange: (value: Value) => void;
-  readonly variant?: ButtonVariant;
+  readonly variant?: "chip" | "outline";
 }) {
   const selected = options.find((option) => option.value === value);
   return (
-    <Menu>
-      <Menu.Trigger
-        render={
-          <Button className={className} variant={variant}>
-            {label}
-            <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-              <FilterIcon icon={selected?.icon} />
-              {selected?.label}
-            </span>
-            {children}
-          </Button>
-        }
-      />
-      <Menu.Popup
-        align="start"
-        className="flex flex-col shadow-[inset_0_0_0_0.5px_var(--color-edge),0_12px_32px_#00000066]"
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className={pillClass(
+          {
+            variant:
+              variant === "outline" ? "filter-outlined" : "filter-filled",
+          },
+          className
+        )}
       >
-        <BaseMenu.RadioGroup
-          onValueChange={(next) => onValueChange(next as Value)}
+        {label}
+        <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+          <FilterIcon icon={selected?.icon} />
+          {selected?.label}
+        </span>
+        {children}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        className="flex flex-col shadow-dropdown-choice"
+        look="compact"
+      >
+        <DropdownMenuRadioGroup
+          onValueChange={(next) => {
+            const option = options.find((item) => item.value === next);
+            if (option) {
+              onValueChange(option.value);
+            }
+          }}
           value={value}
         >
           {options.map((option) => (
-            <BaseMenu.RadioItem
-              className={cn(
-                MENU_ROW,
-                "data-checked:font-medium data-checked:text-ink"
-              )}
+            <DropdownMenuRadioItem
+              className="data-checked:font-medium data-checked:text-ink"
+              density="compact"
               key={option.value}
               value={option.value}
             >
               <FilterIcon icon={option.icon} />
               {option.label}
-            </BaseMenu.RadioItem>
+            </DropdownMenuRadioItem>
           ))}
-        </BaseMenu.RadioGroup>
-      </Menu.Popup>
-    </Menu>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

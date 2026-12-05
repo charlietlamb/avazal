@@ -1,4 +1,10 @@
-import { DropdownMenuSeparator } from "@avazal/ui/components/overlays/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { use } from "react";
@@ -8,7 +14,6 @@ import {
   signOutGlyph,
 } from "@/ledger/components/icon/glyphs/nav-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
-import { Menu } from "@/ledger/components/menu/menu";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import { SignOutContext } from "@/ledger/components/shell/sign-out-context";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
@@ -18,14 +23,19 @@ export function SidebarUser() {
   const signOut = use(SignOutContext);
   const { data: session } = useSuspenseQuery(sessionOptions());
   return (
-    <Menu>
-      <Menu.Trigger className="mt-0.5 flex h-10 w-full shrink-0 cursor-default items-center gap-2.5 rounded-[7px] px-2 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 data-popup-open:bg-alpha-4">
+    <DropdownMenu>
+      <DropdownMenuTrigger className="mt-0.5 flex h-10 w-full shrink-0 cursor-default items-center gap-2.5 rounded-[7px] px-2 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 data-popup-open:bg-alpha-4">
         <PersonAvatar person={session.person} />
         <span className="truncate font-medium text-ink-body text-label/4.5">
           {session.person.name}
         </span>
-      </Menu.Trigger>
-      <Menu.Popup align="start" className="w-60 p-1" side="top">
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        className="w-60 p-1"
+        look="compact"
+        side="top"
+      >
         <div className="flex items-center gap-2.5 px-2 py-2">
           <PersonAvatar person={session.person} size={32} />
           <div className="flex min-w-0 flex-col">
@@ -38,24 +48,30 @@ export function SidebarUser() {
           </div>
         </div>
         <DropdownMenuSeparator />
-        <Menu.Item onClick={() => navigate({ to: "/settings/profile" })}>
+        <DropdownMenuItem
+          density="compact"
+          onClick={() => navigate({ to: "/settings/profile" })}
+        >
           <Icon className="text-icon" glyph={profileGlyph} size={14} />
           Profile
-        </Menu.Item>
-        <Menu.Item onClick={() => navigate({ to: "/settings/general" })}>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          density="compact"
+          onClick={() => navigate({ to: "/settings/general" })}
+        >
           <Icon className="text-icon" glyph={settingsGlyph} size={14} />
           Settings
-        </Menu.Item>
+        </DropdownMenuItem>
         {signOut ? (
           <>
             <DropdownMenuSeparator />
-            <Menu.Item onClick={() => signOut()}>
+            <DropdownMenuItem density="compact" onClick={() => signOut()}>
               <Icon className="text-icon" glyph={signOutGlyph} size={14} />
               Sign out
-            </Menu.Item>
+            </DropdownMenuItem>
           </>
         ) : null}
-      </Menu.Popup>
-    </Menu>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

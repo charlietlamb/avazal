@@ -1,3 +1,4 @@
+import { Input } from "@avazal/ui/components/inputs/input";
 import {
   SEARCH_FIELD_VARIANT,
   SearchFieldContext,
@@ -10,22 +11,19 @@ export function SearchFieldInput({
   onValue,
   placeholder,
   ...props
-}: Omit<ComponentProps<"input">, "onChange" | "placeholder"> & {
+}: Omit<ComponentProps<"input">, "onChange" | "placeholder" | "size"> & {
   readonly onValue: (value: string) => void;
   readonly placeholder: string;
 }) {
   const variant = use(SearchFieldContext);
   return (
-    <input
+    <Input
       aria-label={placeholder}
-      className={cn(
-        "min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-subtle",
-        SEARCH_FIELD_VARIANT[variant].input,
-        className
-      )}
+      className={cn(SEARCH_FIELD_VARIANT[variant].input, className)}
       onChange={(event) => onValue(event.target.value)}
       placeholder={placeholder}
       type="search"
+      variant="inline"
       {...props}
     />
   );

@@ -1,14 +1,13 @@
 import type { ShowIn } from "@avazal/schema/tasks/todo-fields";
-import { CHOICE_CONTROL } from "@avazal/ui/components/inputs/checkbox";
+import { CheckboxMark } from "@avazal/ui/components/inputs/checkbox";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
-import { cn } from "@avazal/ui/lib/utils";
-import { CheckIcon } from "@phosphor-icons/react";
+import { MENU_ITEM } from "@avazal/ui/lib/popup";
 import { PICK_ROW, RowText } from "@/components/tasks/fields/field-form-row";
 import { useTasks } from "@/components/tasks/tasks-context";
 import {
@@ -27,14 +26,6 @@ export function ShowInMenu({
 }) {
   const { tab, tabs } = useTasks("tab", "tabs");
   const views = showTabs(tabs);
-  const box = (on: boolean) => (
-    <span
-      className={cn(CHOICE_CONTROL, "rounded-tile")}
-      data-checked={on ? "" : undefined}
-    >
-      {on ? <CheckIcon className="size-2.5 text-panel" weight="bold" /> : null}
-    </span>
-  );
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger className={PICK_ROW} data-design="field-show-in">
@@ -45,23 +36,34 @@ export function ShowInMenu({
         className="w-60"
         data-design="field-show-in-menu"
       >
-        <DropdownMenuItem closeOnClick={false} onClick={() => onChange("all")}>
-          {box(showIn === "all")}
+        <DropdownMenuCheckboxItem
+          checked={showIn === "all"}
+          className={MENU_ITEM}
+          closeOnClick={false}
+          leadingIndicator={<CheckboxMark checked={showIn === "all"} />}
+          onCheckedChange={() => onChange("all")}
+        >
           All views
-        </DropdownMenuItem>
+        </DropdownMenuCheckboxItem>
         <DropdownMenuSeparator />
         {views.map((view) => (
-          <DropdownMenuItem
+          <DropdownMenuCheckboxItem
+            checked={showsIn(showIn, view.id)}
+            className={MENU_ITEM}
             closeOnClick={false}
             key={view.id}
-            onClick={() => onChange(toggleShowIn(showIn, view.id, views))}
+            leadingIndicator={
+              <CheckboxMark checked={showsIn(showIn, view.id)} />
+            }
+            onCheckedChange={() =>
+              onChange(toggleShowIn(showIn, view.id, views))
+            }
           >
-            {box(showsIn(showIn, view.id))}
             <span className="truncate">{view.label}</span>
             {view.id === tab.id ? (
               <span className="ml-auto text-ink-subtle text-xs">This view</span>
             ) : null}
-          </DropdownMenuItem>
+          </DropdownMenuCheckboxItem>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
