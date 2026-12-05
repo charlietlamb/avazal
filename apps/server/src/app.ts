@@ -3,6 +3,7 @@ import { RunWatcherLive } from "@avazal/agents/services/run-watcher";
 import { Auth } from "@avazal/auth";
 import { probeKeyProvider } from "@avazal/crypto/keys/key-probe";
 import { RedactedLoggerLive } from "@avazal/crypto/log-redaction";
+import { LedgerHttp, LedgerHttpLive } from "@avazal/ledger-api/ledger-http";
 import { Context, Effect, Layer, Record, Runtime } from "effect";
 import { GrantFollowUpsLive } from "./adapters/grant-follow-ups";
 import { AssistantCallsLive } from "./assistant/run-assistant-call";
@@ -15,6 +16,7 @@ import { unhandledResponse } from "./http/error-envelope";
 import { revalidate } from "./http/etag";
 import { MemoryGate, MemoryGateLive } from "./http/memory-gate";
 import { withRetryAfter } from "./http/retry-after";
+import type { Fetch } from "./http/server-busy";
 import { AppLive } from "./layers/app";
 import { ObservabilityLive } from "./observability/observability";
 import { RouteTally, RouteTallyLive } from "./observability/route-tally";
@@ -28,7 +30,7 @@ import { makeDeepHealth } from "./routes/health/deep";
 import { DocumentWorkerLive } from "./worker/document-worker";
 import { WorkerLive } from "./worker/worker-live";
 
-export class HttpServer extends Context.Tag("@avazal/server/HttpServer")<
+class HttpServer extends Context.Tag("@avazal/server/HttpServer")<
   HttpServer,
   Bun.Server<unknown>
 >() {}
@@ -76,24 +78,39 @@ export const makeFetch = Effect.gen(function* () {
     );
 });
 
-export const makeServedFetch = Effect.gen(function* () {
-  const { guard } = yield* MemoryGate;
-  const { admit } = yield* Admission;
-  const { track, drain, shutdown } = yield* makeDrain();
-  const fetch = track(
-    withRetryAfter(
-      guard(admit(yield* Effect.provideService(makeFetch, Shutdown, shutdown)))
-    )
-  );
-  return { fetch, drain };
-});
+const makeHostedFetch = Effect.zipWith(
+  makeFetch,
+  LedgerHttp,
+  (workspace, ledger): Fetch =>
+    (request) =>
+      new URL(request.url).hostname === ledger.hostname
+        ? ledger.handle(request)
+        : workspace(request)
+);
+
+const servedFetch = <E, R>(makeHandler: Effect.Effect<Fetch, E, R>) =>
+  Effect.gen(function* () {
+    const { guard } = yield* MemoryGate;
+    const { admit } = yield* Admission;
+    const { track, drain, shutdown } = yield* makeDrain();
+    const fetch = track(
+      withRetryAfter(
+        guard(
+          admit(yield* Effect.provideService(makeHandler, Shutdown, shutdown))
+        )
+      )
+    );
+    return { fetch, drain };
+  });
+
+export const makeServedFetch = servedFetch(makeFetch);
 
 const HttpServerLive = Layer.scoped(
   HttpServer,
   Effect.gen(function* () {
     const config = yield* ServerConfig;
     const tally = yield* RouteTally;
-    const { fetch, drain } = yield* makeServedFetch;
+    const { fetch, drain } = yield* servedFetch(makeHostedFetch);
     const runtime = yield* Effect.runtime<never>();
     const onError = (error: unknown) =>
       Runtime.runSync(runtime)(unhandledResponse(error));
@@ -120,7 +137,7 @@ const HttpServerLive = Layer.scoped(
 
 export const main = Layer.launch(
   Layer.mergeAll(
-    HttpServerLive,
+    HttpServerLive.pipe(Layer.provide(LedgerHttpLive)),
     WorkerLive.pipe(Layer.provide(AssistantCallsLive)),
     GrantFollowUpsLive,
     DocumentWorkerLive,

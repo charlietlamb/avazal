@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Metafile } from "./bundle-violations";
 
-export const ledgerApiEntry = "apps/ledger-api/src/main.ts";
+export const ledgerApiEntry = "apps/ledger-api/src/ledger-http.ts";
 
 export const buildLedgerApiMetafile = async (root: string) => {
   const outdir = await mkdtemp(join(tmpdir(), "ledger-api-bundle-"));

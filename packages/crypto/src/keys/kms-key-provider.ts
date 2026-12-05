@@ -4,7 +4,16 @@ import {
   GenerateDataKeyCommand,
   KMSClient,
 } from "@aws-sdk/client-kms";
-import { Config, Effect, Layer, Predicate, Redacted, Schedule } from "effect";
+import { fromTemporaryCredentials } from "@aws-sdk/credential-providers";
+import {
+  Config,
+  Effect,
+  Layer,
+  Option,
+  Predicate,
+  Redacted,
+  Schedule,
+} from "effect";
 import { KeyUnavailable } from "../errors";
 import type { KeyScope } from "../scopes/scope";
 import { KeyProvider } from "./key-provider";
@@ -12,7 +21,10 @@ import { KeyProvider } from "./key-provider";
 const KmsConfig = Config.all({
   keyId: Config.string("DATA_KMS_KEY_ID"),
   client: awsClient("KMS"),
+  roleArn: Config.option(Config.nonEmptyString("DATA_KMS_ROLE_ARN")),
 });
+
+const ROLE_SESSION = "data-keys";
 
 const RETRY = Schedule.exponential("100 millis").pipe(
   Schedule.jittered,
@@ -63,7 +75,21 @@ export const KmsKeyProviderLive = Layer.scoped(
   Effect.gen(function* () {
     const config = yield* KmsConfig;
     const client = yield* Effect.acquireRelease(
-      Effect.sync(() => new KMSClient(config.client)),
+      Effect.sync(
+        () =>
+          new KMSClient({
+            ...config.client,
+            ...Option.match(config.roleArn, {
+              onNone: () => ({}),
+              onSome: (RoleArn) => ({
+                credentials: fromTemporaryCredentials({
+                  params: { RoleArn, RoleSessionName: ROLE_SESSION },
+                  clientConfig: { region: config.client.region },
+                }),
+              }),
+            }),
+          })
+      ),
       (created) => Effect.sync(() => created.destroy())
     );
     const send = <A>(reason: string, run: () => Promise<A>) =>

@@ -16,6 +16,7 @@
     "@dicebear/styles": "10.6.0",
     "@modelcontextprotocol/sdk": "1.30.0",
     "@aws-sdk/client-kms": "3.1152.0",
+    "@aws-sdk/credential-providers": "3.1152.0",
     "@namespacelabs/sdk": "1.5.2",
     "@aws-sdk/client-s3": "3.1152.0",
     "@aws-sdk/client-sqs": "3.1152.0",

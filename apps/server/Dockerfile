@@ -22,6 +22,7 @@ FROM install AS build
 
 COPY tsconfig.json ./
 COPY apps/server ./apps/server
+COPY apps/ledger-api ./apps/ledger-api
 COPY packages ./packages
 RUN bun build apps/server/src/server.ts --target=bun --sourcemap=external \
       --external tiktoken --outdir dist \
@@ -44,7 +45,7 @@ COPY --from=build /app/assets ./assets
 
 ENV HOST=0.0.0.0
 ENV PORT=3003
-ENV BUN_JSC_forceRAMSize=805306368
+ENV BUN_JSC_forceRAMSize=1610612736
 EXPOSE 3003
 
 USER bun

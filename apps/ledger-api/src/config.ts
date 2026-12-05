@@ -1,19 +1,31 @@
 import { accountsConfigLayer } from "@avazal/accounts/accounts-config";
-import { Config, Context, Layer } from "effect";
+import { Config, ConfigProvider, Context, Layer } from "effect";
 
 const SITE_ORIGIN = "https://www.avazal.com";
 const API_ORIGIN = "https://ledger.avazal.com";
-const DEFAULT_PORT = 3200;
 
 export const AUTH_PATH = "/api/ledger/auth";
 export const MCP_PATH = "/mcp";
 export const AUTH_SERVER_METADATA_PATH = `/.well-known/oauth-authorization-server${AUTH_PATH}`;
 export const PROTECTED_RESOURCE_PATH = `/.well-known/oauth-protected-resource${MCP_PATH}`;
 
+const SHARED_KEYS: ReadonlySet<string> = new Set([
+  "BETTER_AUTH_SECRET",
+  "BUILD_REVISION",
+  "DATA_KMS_KEY_ID",
+  "NODE_ENV",
+]);
+
+const ledgerKey = (name: string) =>
+  SHARED_KEYS.has(name) || name.startsWith("AWS_") || name.startsWith("LEDGER_")
+    ? name
+    : `LEDGER_${name}`;
+
+export const ledgerConfigProvider = (provider: ConfigProvider.ConfigProvider) =>
+  ConfigProvider.mapInputPath(provider, ledgerKey);
+
 export interface LedgerApiConfigShape {
   readonly apiOrigin: string;
-  readonly host: string;
-  readonly port: number;
   readonly resource: string;
 }
 
@@ -21,20 +33,12 @@ export class LedgerApiConfig extends Context.Tag(
   "@avazal/ledger-api/LedgerApiConfig"
 )<LedgerApiConfig, LedgerApiConfigShape>() {}
 
-const ledgerApiConfig = Config.all({
-  apiOrigin: Config.url("API_ORIGIN").pipe(
-    Config.withDefault(new URL(API_ORIGIN)),
-    Config.map((url) => url.origin)
-  ),
-  host: Config.string("HOST").pipe(Config.withDefault("0.0.0.0")),
-  port: Config.port("PORT").pipe(Config.withDefault(DEFAULT_PORT)),
-}).pipe(
+const ledgerApiConfig = Config.url("API_ORIGIN").pipe(
+  Config.withDefault(new URL(API_ORIGIN)),
   Config.map(
-    ({ apiOrigin, host, port }): LedgerApiConfigShape => ({
-      apiOrigin,
-      host,
-      port,
-      resource: `${apiOrigin}${MCP_PATH}`,
+    ({ origin }): LedgerApiConfigShape => ({
+      apiOrigin: origin,
+      resource: `${origin}${MCP_PATH}`,
     })
   )
 );

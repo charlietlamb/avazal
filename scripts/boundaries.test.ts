@@ -73,7 +73,7 @@ describe("ledger dependency allowlist", () => {
 describe("ledger api bundle", () => {
   const metafile = {
     inputs: {
-      "apps/ledger-api/src/main.ts": {},
+      "apps/ledger-api/src/ledger-http.ts": {},
       "packages/ledger/src/store.ts": {},
       "packages/db-client/src/make-database.ts": {},
       "packages/db/src/schema/chat/x.ts": {},

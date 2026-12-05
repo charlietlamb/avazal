@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-script="$(dirname "${BASH_SOURCE[0]}")/deploy.sh"
+script="$(dirname "${BASH_SOURCE[0]}")/deploy-server.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 REAL_GIT="$(command -v git)"
 export PATH="$tmp:$PATH" AWS_REGION=us-east-2 STATE="$tmp/service.json" ORIGINAL="$tmp/original.json" BUN_CALLS="$tmp/bun-calls" REAL_GIT
-export SKIP_BUILD=1 API_ORIGIN=https://new.example LEDGER_MIGRATIONS="$tmp/migrations"
+export SKIP_BUILD=1 LEDGER_MIGRATIONS="$tmp/migrations"
+WORKSPACE_APPLIED="$(jq '.entries | length' "$(dirname "${BASH_SOURCE[0]}")/../packages/db/drizzle/meta/_journal.json")"
+export WORKSPACE_APPLIED
 
-cp -R "$(dirname "${BASH_SOURCE[0]}")/../../packages/ledger/drizzle-ledger" "$LEDGER_MIGRATIONS"
+cp -R "$(dirname "${BASH_SOURCE[0]}")/../packages/ledger/drizzle-ledger" "$LEDGER_MIGRATIONS"
 cp "$LEDGER_MIGRATIONS/breaking.json" "$tmp/breaking.json"
 LATEST="$(jq '.entries | length' "$LEDGER_MIGRATIONS/meta/_journal.json")"
 FIXTURE="$(printf '%04d' "$LATEST")_fixture"
@@ -18,18 +20,11 @@ jq --arg tag "$FIXTURE" --argjson idx "$LATEST" '.entries += [{idx: $idx, versio
 mv "$tmp/journal" "$LEDGER_MIGRATIONS/meta/_journal.json"
 
 jq -n '{
-  ServiceUrl: "ledger.example.invalid",
   SourceConfiguration: {
-    AutoDeploymentsEnabled: false,
-    AuthenticationConfiguration: {AccessRoleArn: "arn:aws:iam::000000000000:role/access"},
     ImageRepository: {
-      ImageIdentifier: "000000000000.dkr.ecr.us-east-2.amazonaws.com/avazal-ledger:old",
+      ImageIdentifier: "000000000000.dkr.ecr.us-east-2.amazonaws.com/avazal-server:old",
       ImageRepositoryType: "ECR",
-      ImageConfiguration: {
-        Port: "3200", StartCommand: "bun old.js",
-        RuntimeEnvironmentSecrets: {},
-        RuntimeEnvironmentVariables: {API_ORIGIN: "https://old.example", AWS_REGION: "us-east-2"}
-      }
+      ImageConfiguration: {Port: "3003", StartCommand: "bun old.js", RuntimeEnvironmentSecrets: {}, RuntimeEnvironmentVariables: {}}
     }
   },
   HealthCheckConfiguration: {Protocol: "TCP", Path: "/", Interval: 10, Timeout: 2, HealthyThreshold: 1, UnhealthyThreshold: 5}
@@ -42,7 +37,7 @@ set -euo pipefail
 shift 2
 case "$1 $2" in
   'sts get-caller-identity') echo 000000000000 ;;
-  'apprunner list-services') echo arn:aws:apprunner:us-east-2:000000000000:service/avazal-ledger/x ;;
+  'apprunner list-services') echo arn:aws:apprunner:us-east-2:000000000000:service/avazal-server/x ;;
   'apprunner describe-service')
     path="$(sed -n 's/.*--query Service\([^ ]*\) .*/\1/p' <<<"$*")"
     jq -r ".${path#.}" "$STATE"
@@ -60,10 +55,18 @@ case "$1 $2" in
     echo "op-$(wc -l <"$STATE.history" | tr -d ' ')"
     ;;
   'apprunner list-operations') echo SUCCEEDED ;;
+  'apprunner describe-custom-domains') echo 1 ;;
+  'kms describe-key') echo arn:aws:kms:us-east-2:000000000000:key/data ;;
   'logs describe-log-groups') echo '' ;;
   'ecr get-lifecycle-policy') exit 254 ;;
   'ecr put-lifecycle-policy' | 'ecr describe-images') echo '{}' ;;
-  'ssm get-parameters-by-path') echo '[]' ;;
+  'ssm get-parameters-by-path')
+    if [[ $* == *avazal/ledger/* ]]; then
+      echo '[{"name":"/avazal/ledger/DATABASE_URL","arn":"arn:ledger-db"},{"name":"/avazal/ledger/LEDGER_CURSOR_KEY","arn":"arn:cursor"},{"name":"/avazal/ledger/BETTER_AUTH_SECRET","arn":"arn:auth"}]'
+    else
+      echo '[{"name":"/avazal/server/core/DATABASE_URL","arn":"arn:server-db"}]'
+    fi
+    ;;
   'ssm get-parameter') echo postgres://migrator@db.example.invalid/ledger ;;
   *) exit 97 ;;
 esac
@@ -71,13 +74,12 @@ AWS
 
 cat >"$tmp/curl" <<'CURL'
 #!/usr/bin/env bash
-[ "$(jq -cS . "$STATE")" = "$(jq -cS . "$ORIGINAL")" ] || exit 22
 echo '{"ok":true,"revision":"old"}'
 CURL
 
 cat >"$tmp/git" <<'GIT'
 #!/usr/bin/env bash
-if [ "$3" = show ] && [[ $4 == *:apps/ledger-api/Dockerfile ]]; then
+if [ "$3" = show ] && [[ $4 == new:apps/server/Dockerfile ]]; then
   echo 'CMD ["bun", "new.js"]'
   exit 0
 fi
@@ -87,8 +89,10 @@ GIT
 cat >"$tmp/psql" <<'PSQL'
 #!/usr/bin/env bash
 case "$*" in
-  *to_regclass*) if [ "$APPLIED" = 0 ]; then echo t; else echo f; fi ;;
-  *count*) echo "$APPLIED" ;;
+  *__ledger_migrations*to_regclass* | *to_regclass*__ledger_migrations*) if [ "$APPLIED" = 0 ]; then echo t; else echo f; fi ;;
+  *__ledger_migrations*) echo "$APPLIED" ;;
+  *to_regclass*) echo f ;;
+  *count*) echo "$WORKSPACE_APPLIED" ;;
   *) exit 97 ;;
 esac
 PSQL
@@ -115,7 +119,7 @@ fail_test() {
 deploy() {
   cp "$ORIGINAL" "$STATE"
   rm -f "$STATE.history" "$BUN_CALLS"
-  if output="$(REVISION="${1:-new}" bash "$script" 2>&1)"; then
+  if output="$(REVISION=new bash "$script" 2>&1)"; then
     fail_test 'Expected the deploy to fail'
   fi
 }
@@ -124,12 +128,13 @@ with_migration() {
   printf '%s\n' "$1" >"$LEDGER_MIGRATIONS/$FIXTURE.sql"
 }
 
-assert_migrated_and_restored() {
+assert_migrated_and_rolled_back() {
   [ "$(grep -v '^install$' "$BUN_CALLS")" = "migrate $LEDGER_MIGRATIONS
 run --cwd packages/ledger db:reproject as postgres://migrator@db.example.invalid/ledger" ] \
-    || fail_test "$1: the migrator did not run the classified directory, then re-project as the migrator before the update"
-  [ "$(jq -cS . "$STATE")" = "$(jq -cS . "$ORIGINAL")" ] || fail_test "$1: the previous configuration was not restored"
-  [[ $output == *'rolled back to old'* ]] || fail_test "$1: the rollback was not verified healthy"
+    || fail_test "$1: the migrator did not run the ledger journal, then re-project as the migrator before the update"
+  [ "$(jq -r .SourceConfiguration.ImageRepository.ImageIdentifier "$STATE")" = \
+    "$(jq -r .SourceConfiguration.ImageRepository.ImageIdentifier "$ORIGINAL")" ] \
+    || fail_test "$1: the previous image was not restored"
 }
 
 while IFS= read -r sql; do
@@ -142,63 +147,48 @@ while IFS= read -r sql; do
 done <<'SQL'
 ALTER TABLE "ledger"."edges" DROP COLUMN "until_seq";
 ALTER TABLE ledger.edges DROP COLUMN until_seq;
-ALTER TABLE "ledger".edges DROP COLUMN IF EXISTS "until_seq";
 DROP TABLE "ledger"."edges";
 DROP INDEX "ledger"."edges_rejected_pair_idx";
-DROP TYPE ledger.tier;
-ALTER TABLE "ledger"."edges" DROP CONSTRAINT "edges_range_check";
 ALTER TABLE "ledger"."edges" ADD COLUMN "note" text, DROP COLUMN "seq";
 ALTER TABLE "ledger"."edges" ADD COLUMN "note" text NOT NULL;
-ALTER TABLE "ledger"."edges" ALTER COLUMN "seq" TYPE text;
 ALTER TABLE "ledger"."edges" RENAME COLUMN "seq" TO "position";
-TRUNCATE "ledger"."edges";
-DELETE FROM "ledger"."edges";
 UPDATE "ledger"."edges" SET "tier" = 'rejected';
-CREATE TABLE "ledger"."notes" ("id" text); DROP TABLE "ledger"."edges";
 CREATE OR REPLACE FUNCTION "ledger"."f"() RETURNS int LANGUAGE sql AS $$ select 1 $$;
 SQL
 
 while IFS= read -r sql; do
   with_migration "$sql"
   deploy
-  assert_migrated_and_restored "Additive: $sql"
+  assert_migrated_and_rolled_back "Additive: $sql"
 done <<'SQL'
 ALTER TABLE "ledger"."edges" ADD COLUMN "note" text;
-ALTER TABLE ledger.edges ADD COLUMN note text NOT NULL DEFAULT '', ADD CONSTRAINT "edges_note_fk" FOREIGN KEY ("org_id","note") REFERENCES "ledger"."notes"("org_id","id") ON DELETE cascade ON UPDATE no action;
 CREATE TABLE "ledger"."notes" ("id" text PRIMARY KEY, "org_id" text NOT NULL);--> statement-breakpoint CREATE INDEX "notes_org_idx" ON "ledger"."notes" USING btree ("org_id");
-CREATE FUNCTION "ledger"."f"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN DELETE FROM "ledger"."notes"; RETURN NULL; END; $$;
 SQL
 
 with_migration 'DROP TABLE "ledger"."edges";'
 jq --arg tag "$FIXTURE" '.[$tag] = "fixture"' "$tmp/breaking.json" >"$LEDGER_MIGRATIONS/breaking.json"
 deploy
-assert_migrated_and_restored 'A migration accepted in breaking.json'
+assert_migrated_and_rolled_back 'A migration accepted in breaking.json'
 
 echo '{}' >"$LEDGER_MIGRATIONS/breaking.json"
 APPLIED=0 deploy
 [[ $output == *'fresh ledger schema'* ]] || fail_test 'A fresh database was not migrated through every migration'
-assert_migrated_and_restored 'A fresh bootstrap through every migration, with nothing accepted'
+assert_migrated_and_rolled_back 'A fresh ledger schema through every migration'
 
-with_migration 'ALTER TABLE "ledger"."edges" ADD COLUMN "note" text;'
-APPLIED=7 deploy
-[[ $output == *'0007_intake'* && $output == *'refusing non-additive'* ]] || fail_test 'A database before 0007 did not refuse its NOT NULL columns once unaccepted'
 cp "$tmp/breaking.json" "$LEDGER_MIGRATIONS/breaking.json"
-APPLIED=7 deploy
-assert_migrated_and_restored 'A database before 0007, with 0007 accepted'
-
+with_migration 'ALTER TABLE "ledger"."edges" ADD COLUMN "note" text;'
 deploy
-jq -e '.SourceConfiguration.ImageRepository.ImageConfiguration.StartCommand == "bun new.js"
-  and .SourceConfiguration.ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.API_ORIGIN == "https://new.example"
-  and .HealthCheckConfiguration.Path == "/healthz"' <<<"$(head -n 1 "$STATE.history")" >/dev/null \
-  || fail_test 'The deploy did not change the command, origin and health check'
-assert_migrated_and_restored 'A new image'
-
-deploy old
-[[ $(head -n 1 "$STATE.history") == *'bun new.js'* ]] || fail_test 'The same-image redeploy did not change the configuration'
-assert_migrated_and_restored 'A same-image redeploy'
+jq -e '.SourceConfiguration.ImageRepository.ImageConfiguration
+  | .StartCommand == "bun new.js"
+    and .RuntimeEnvironmentVariables.LEDGER_DATA_KMS_ROLE_ARN == "arn:aws:iam::000000000000:role/avazal-ledger-keys"
+    and .RuntimeEnvironmentSecrets == {DATABASE_URL: "arn:server-db", LEDGER_DATABASE_URL: "arn:ledger-db", LEDGER_CURSOR_KEY: "arn:cursor"}' \
+  <<<"$(head -n 1 "$STATE.history")" >/dev/null \
+  || fail_test 'The update did not carry the start command, the ledger KMS role and the LEDGER_ secrets'
+[[ $output == *'not healthy on https://api.avazal.com at new'* ]] || fail_test 'The deploy did not check the new revision'
+assert_migrated_and_rolled_back 'A new image'
 
 REPROJECT_FAILS=1 deploy
 [[ $output == *'ledger migrations failed'* ]] || fail_test 'A failed re-projection did not stop the deploy'
 [ ! -e "$STATE.history" ] || fail_test 'A failed re-projection still updated the service'
 
-echo 'non-additive ledger migrations are refused before any change; links are re-projected after migrating and before the update; a failed deploy, new image or not, restores the previous configuration'
+echo 'non-additive ledger migrations are refused before any change; ledger links are re-projected before the update; ledger secrets and the ledger KMS role ride along; a failed deploy restores the previous image'

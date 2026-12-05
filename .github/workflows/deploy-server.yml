@@ -10,6 +10,7 @@ on:
       - "tsconfig.json"
       - "patches/**"
       - ".dockerignore"
+      - "apps/ledger-api/**"
       - "apps/server/**"
       - "packages/access/**"
       - "packages/accounts/**"
@@ -34,6 +35,7 @@ on:
       - "packages/google-sync/**"
       - "packages/harnesses/**"
       - "packages/jobs/**"
+      - "packages/ledger/**"
       - "packages/linear/**"
       - "packages/mail/**"
       - "packages/scheduling/**"
@@ -76,7 +78,7 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-2
 
-      - name: Build, migrate, roll App Runner and check health
+      - name: Build, migrate workspace and ledger, roll App Runner and check health
         env:
           API_URL: ${{ vars.AVAZAL_API_URL || 'https://api.avazal.com' }}
         run: bash infra/deploy-server.sh

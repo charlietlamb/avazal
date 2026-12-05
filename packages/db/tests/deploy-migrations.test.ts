@@ -72,12 +72,12 @@ describe("deploy migration order", () => {
   );
 
   test(
-    "a ledger deploy refuses destructive migrations and rolls back the whole service",
+    "the server deploy refuses destructive ledger migrations and rolls back",
     () => {
       const result = Bun.spawnSync([
         "bash",
         fileURLToPath(
-          new URL("../../../infra/ledger/deploy.test.sh", import.meta.url)
+          new URL("../../../infra/deploy-server.test.sh", import.meta.url)
         ),
       ]);
       expect(result.stderr.toString()).toBe("");

@@ -62,6 +62,7 @@
     "@avazal/gmail": "workspace:*",
     "@avazal/harnesses": "workspace:*",
     "@avazal/jobs": "workspace:*",
+    "@avazal/ledger-api": "workspace:*",
     "@avazal/linear": "workspace:*",
     "@avazal/mail": "workspace:*",
     "@avazal/scheduling": "workspace:*",
