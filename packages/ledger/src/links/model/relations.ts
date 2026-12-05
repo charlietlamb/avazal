@@ -31,6 +31,12 @@ const indexOf = memoOn(
 const namedRelation = (model: LinkModel, rel: string) =>
   indexOf(model).get(rel);
 
+export const classTable = memoOn((model: LinkModel) =>
+  [...indexOf(model)].map(
+    ([name, { relation }]) => [name, relation.behaviour] as const
+  )
+);
+
 export const behaviourOf = (model: LinkModel, rel: string): RelationClass =>
   namedRelation(model, rel)?.relation.behaviour ?? "context";
 

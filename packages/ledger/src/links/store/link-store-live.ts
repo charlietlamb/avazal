@@ -4,13 +4,12 @@ import { BatchTooLarge } from "../../schema/errors";
 import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import { readWatermark } from "../../store/watermark";
-import { canonicalOf, relationClass } from "../model/seed-model";
+import { canonicalOf } from "../model/seed-model";
 import { readEvidence } from "./evidence-repository";
 import { appendIdentities } from "./identity-repository";
 import { appendLinks } from "./link-repository";
 import { LinkStore, MAX_LINK_BATCH } from "./link-store";
 import { findPeople } from "./people-repository";
-import { reclassifyEdges } from "./reclassify-repository";
 
 export const LinkStoreLive = Layer.effect(
   LinkStore,
@@ -44,12 +43,6 @@ export const LinkStoreLive = Layer.effect(
           "identify",
           orgId
         )(storeCall(() => appendIdentities(db, orgId, assertions))),
-
-      reclassify: (orgId) =>
-        forOrg(
-          "reclassify",
-          orgId
-        )(storeCall(() => reclassifyEdges(db, orgId, relationClass))),
 
       evidence: (link) =>
         asViewer("evidence", (viewer) =>

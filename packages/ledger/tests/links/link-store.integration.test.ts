@@ -5,6 +5,7 @@ import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
+import { migrateLedger } from "../../src/db/ledger-migrated";
 import { LinkStore, MAX_LINK_BATCH } from "../../src/links/store/link-store";
 import { IdentityAssertion } from "../../src/schema/identity";
 import { OrganizationId } from "../../src/schema/ids";
@@ -493,40 +494,76 @@ it.live(linkLayer)("link store", (test) => {
   );
 
   test.effect(
-    "re-projects edges whose stored class the model changed at one seq, once",
+    "the migration rollout re-projects rows written under an older class mapping, per org, once, alongside appends",
     () =>
       Effect.gen(function* () {
-        const org = "org_links_reclassify";
-        const reclassify = Effect.flatMap(LinkStore, (store) =>
-          store.reclassify(Schema.decodeSync(OrganizationId)(org))
-        ).pipe(Effect.orDie);
-        yield* cite(org, "Two", [
-          { to: TICKET, rel: "refs" },
-          { to: PR, rel: "fixes" },
-        ]);
+        const orgs = ["org_reclass_a", "org_reclass_b", "org_reclass_c"];
+        const [first = "", second = "", clean = ""] = orgs;
+        for (const org of orgs) {
+          yield* cite(org, "Two", [
+            { to: TICKET, rel: "refs" },
+            { to: PR, rel: "fixes" },
+          ]);
+        }
         yield* execute(
-          sql`update ledger.edges set rel_class = 'cluster' where org_id = ${org} and rel = 'refs'`
+          sql`update ledger.edges set rel_class = 'cluster' where org_id in (${first}, ${second}) and rel = 'refs'`
         );
-        expect(yield* reclassify).toBe(1);
+        const watermarks = () =>
+          rows<{ org: string; seq: string }>(
+            sql`select org_id as org, seq::text from ledger.watermarks where org_id in (${first}, ${second}, ${clean}) order by org_id`
+          );
+        const before = yield* watermarks();
+        yield* Effect.all(
+          [
+            migrateLedger,
+            append(
+              first,
+              live(SOURCE, [
+                note(2, { title: "Late", refs: [{ to: TICKET, rel: "refs" }] }),
+              ])
+            ),
+          ],
+          { concurrency: "unbounded" }
+        );
         const history = () =>
-          rows<{ rel: string; relClass: string; open: boolean }>(
-            sql`select rel, rel_class as "relClass", until_seq is null as open from ledger.edges where org_id = ${org} order by rel, seq`
+          rows<{ org: string; rel: string; relClass: string; open: boolean }>(
+            sql`select org_id as org, rel, rel_class as "relClass", until_seq is null as open
+              from ledger.edges where org_id in (${first}, ${second}, ${clean}) order by org_id, rel, from_ref, seq`
           );
         const after = yield* history();
-        expect(after).toEqual([
-          { rel: "implements", relClass: "cluster", open: true },
-          { rel: "refs", relClass: "cluster", open: false },
-          { rel: "refs", relClass: "context", open: true },
-        ]);
-        const [range] = yield* rows<{ same: boolean; watermark: boolean }>(
-          sql`select bool_and(g.until_seq = n.seq) as same, bool_and(w.seq >= n.seq) as watermark
-            from ledger.edges g, ledger.edges n, ledger.watermarks w
-            where g.org_id = ${org} and n.org_id = ${org} and w.org_id = ${org}
-              and g.until_seq is not null and n.key = g.key and n.until_seq is null`
+        expect(
+          after.filter(({ open, relClass, rel }) =>
+            open
+              ? relClass !== (rel === "refs" ? "context" : "cluster")
+              : rel !== "refs"
+          )
+        ).toEqual([]);
+        expect(after.filter(({ open }) => !open).map(({ org }) => org)).toEqual(
+          [first, second]
         );
-        expect(range).toEqual({ same: true, watermark: true });
-        expect(yield* reclassify).toBe(0);
+        const ranges = yield* rows<{
+          org: string;
+          same: boolean;
+          raised: boolean;
+        }>(
+          sql`select g.org_id as org, bool_and(g.until_seq = n.seq) as same, bool_and(w.seq >= n.seq) as raised
+            from ledger.edges g
+            join ledger.edges n on n.org_id = g.org_id and n.key = g.key and n.until_seq is null
+            join ledger.watermarks w on w.org_id = g.org_id
+            where g.org_id in (${first}, ${second}, ${clean}) and g.until_seq is not null
+            group by g.org_id order by g.org_id`
+        );
+        expect(ranges).toEqual([
+          { org: first, same: true, raised: true },
+          { org: second, same: true, raised: true },
+        ]);
+        const moved = yield* watermarks();
+        expect(moved.find(({ org }) => org === clean)).toEqual(
+          before.find(({ org }) => org === clean)
+        );
+        yield* migrateLedger;
         expect(yield* history()).toEqual(after);
+        expect(yield* watermarks()).toEqual(moved);
       })
   );
 });
