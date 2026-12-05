@@ -3,7 +3,12 @@ import { join } from "node:path";
 import type { LinkInput } from "../../../src/links/link-input";
 import { identifierBearing } from "../paired-context";
 import type { LinkDecision } from "./contract";
-import { type EventVerdict, MEASURES, scoreEvent } from "./event-score";
+import {
+  type EventVerdict,
+  goldAsOf,
+  MEASURES,
+  scoreEvent,
+} from "./event-score";
 import { arenaTier } from "./tiers";
 
 if (process.env.LEDGER_OPEN_CONFIRM) {
@@ -42,8 +47,26 @@ const repeats = [
   ...new Set([...runs.values()].flatMap((byRepeat) => [...byRepeat.keys()])),
 ].sort();
 
-const goldOf = (focal: LinkInput) =>
-  world.truth.links.filter(({ fromSubject }) => fromSubject === focal.subject);
+const firstSeen = new Map<string, string>();
+for (const { subject, occurredAt } of world.inputs) {
+  const seen = firstSeen.get(subject);
+  if (!seen || Date.parse(occurredAt) < Date.parse(seen)) {
+    firstSeen.set(subject, occurredAt);
+  }
+}
+const sourced = world.truth.links.map(({ fromSubject, to, rel, workItem }) => ({
+  from: fromSubject,
+  to,
+  rel,
+  workItem,
+}));
+const goldBySubject = goldAsOf(sourced, (subject) => firstSeen.get(subject));
+const goldOf = (focal: LinkInput) => goldBySubject(focal.subject);
+const focalSubjects = new Set(focals.map(({ subject }) => subject));
+const reattributed = sourced.filter(
+  ({ from, to, rel }) =>
+    !goldBySubject(from).some((link) => link.to === to && link.rel === rel)
+);
 
 const slices: Record<string, (focal: LinkInput) => boolean> = {
   all: () => true,
@@ -99,6 +122,12 @@ const counts = (judge: (focal: LinkInput, repeat: number) => EventVerdict) =>
 const report = {
   focals: focals.length,
   goldLinks: focals.reduce((sum, focal) => sum + goldOf(focal).length, 0),
+  reattributed: {
+    links: reattributed.map(({ from, to, rel }) => `${from} -${rel}-> ${to}`),
+    offFocals: reattributed.filter(({ from }) => focalSubjects.has(from))
+      .length,
+    ontoFocals: reattributed.filter(({ to }) => focalSubjects.has(to)).length,
+  },
   repeats,
   policies: {
     ...Object.fromEntries(

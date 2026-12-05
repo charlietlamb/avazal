@@ -6,9 +6,31 @@ export interface GoldLink {
   readonly workItem: string;
 }
 
+export interface SourcedLink extends GoldLink {
+  readonly from: string;
+}
+
 export const MEASURES = ["legacy", "d1", "exactOnly"] as const;
-export type Measure = (typeof MEASURES)[number];
-export type EventVerdict = Record<Measure, boolean>;
+export type EventVerdict = Record<(typeof MEASURES)[number], boolean>;
+
+export const goldAsOf = (
+  links: readonly SourcedLink[],
+  firstSeen: (subject: string) => string | undefined
+) => {
+  const bySubject = new Map<string, GoldLink[]>();
+  const own = (subject: string, link: GoldLink) =>
+    bySubject.set(subject, [...(bySubject.get(subject) ?? []), link]);
+  for (const { from, to, rel, workItem } of links) {
+    const fromAt = firstSeen(from);
+    const toAt = firstSeen(to);
+    if (fromAt && toAt && Date.parse(toAt) > Date.parse(fromAt)) {
+      own(to, { to: from, rel, workItem });
+    } else {
+      own(from, { to, rel, workItem });
+    }
+  }
+  return (subject: string): readonly GoldLink[] => bySubject.get(subject) ?? [];
+};
 
 const edge = (target: string, relation: string) => `${target}\n${relation}`;
 
