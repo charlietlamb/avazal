@@ -68,7 +68,7 @@ export class SlackInstalls extends Context.Tag("@avazal/ledger/SlackInstalls")<
       orgId: string,
       sourceId: string,
       input: InstallInput
-    ) => Effect.Effect<void, StoreUnavailable>;
+    ) => Effect.Effect<boolean, StoreUnavailable>;
     readonly token: (
       orgId: string,
       sourceId: string
@@ -137,8 +137,14 @@ export const SlackInstallsLive = Layer.effect(
         )(
           Effect.gen(function* () {
             const run = Runtime.runPromise(yield* Effect.runtime<Cipher>());
-            yield* upsertInstall(db, orgId, sourceId, input, yield* now, () =>
-              run(sealToken(orgId, sourceId, Redacted.value(input.botToken)))
+            return yield* upsertInstall(
+              db,
+              orgId,
+              sourceId,
+              input,
+              yield* now,
+              () =>
+                run(sealToken(orgId, sourceId, Redacted.value(input.botToken)))
             );
           })
         ),

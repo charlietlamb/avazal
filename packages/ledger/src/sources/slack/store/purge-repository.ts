@@ -123,6 +123,9 @@ const eraseLockedSource = async (
   await tx.execute(
     sql`update ledger.sources set enabled = false, generation = ${generation + 1} where org_id = ${orgId} and id = ${sourceId}`
   );
+  await tx.execute(
+    sql`delete from ledger.slack_installs where org_id = ${orgId} and source_id = ${sourceId}`
+  );
 };
 
 export const eraseSource = (
@@ -149,9 +152,8 @@ export const eraseUninstalled = (
     db.transaction(async (tx) => {
       await lockSource(tx, orgId, sourceId);
       const { rows } = await tx.execute(sql`
-        update ledger.slack_installs set shredded_at = ${at}
-        where org_id = ${orgId} and source_id = ${sourceId}
-          and disabled_at = ${disabledAt} and shredded_at is null
+        delete from ledger.slack_installs
+        where org_id = ${orgId} and source_id = ${sourceId} and disabled_at = ${disabledAt}
         returning source_id`);
       if (rows.length === 0) {
         return false;

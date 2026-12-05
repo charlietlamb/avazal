@@ -107,15 +107,7 @@ export const SlackOAuthLive = Layer.effect(
               hint: "Another ledger org already records this Slack workspace",
             });
           }
-          const sourceId = Option.isSome(owner)
-            ? owner.value.source_id
-            : yield* store.createSource(orgId, {
-                kind: "slack",
-                name: `Slack ${workspaceKey}`,
-                createdBy: adminId,
-                secrets: [],
-              });
-          yield* installs.save(orgId, sourceId, {
+          const install = {
             apiAppId: grant.app_id,
             botToken: Redacted.make(grant.access_token),
             botUserId: grant.bot_user_id,
@@ -125,8 +117,27 @@ export const SlackOAuthLive = Layer.effect(
             scopes: grant.scope.split(","),
             teamId: grant.team?.id ?? workspaceKey,
             workspaceKey,
-          });
-          return { orgId, sourceId, reinstall: Option.isSome(owner) };
+          };
+          const fresh = Effect.tap(
+            store.createSource(orgId, {
+              kind: "slack",
+              name: `Slack ${workspaceKey}`,
+              createdBy: adminId,
+              secrets: [],
+            }),
+            (sourceId) => installs.save(orgId, sourceId, install)
+          );
+          if (Option.isNone(owner)) {
+            return { orgId, sourceId: yield* fresh, reinstall: false };
+          }
+          const reattached = yield* installs.save(
+            orgId,
+            owner.value.source_id,
+            install
+          );
+          return reattached
+            ? { orgId, sourceId: owner.value.source_id, reinstall: true }
+            : { orgId, sourceId: yield* fresh, reinstall: false };
         }).pipe(Effect.withSpan("SlackOAuth.callback")),
     });
   })

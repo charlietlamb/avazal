@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { Duration, Effect, TestClock, TestContext } from "effect";
+import { Duration, Effect, Redacted, TestClock, TestContext } from "effect";
 import { UninstallSweep } from "../../src/sources/slack/lifecycle/uninstall-sweep";
 import { WipeJobs } from "../../src/sources/slack/purge/wipe-jobs";
 import { SlackInstalls } from "../../src/sources/slack/store/slack-installs";
@@ -352,15 +352,15 @@ it.live(slackLayer)("slack channel lifecycle", (test) => {
           yield* rows(sql`select 1 from ledger.erasures where org_id = ${org}`)
         ).toEqual([]);
         expect(
-          yield* rows<{ disabled_at: Date | null; shredded_at: Date | null }>(
-            sql`select disabled_at, shredded_at from ledger.slack_installs where org_id = ${org}`
+          yield* rows<{ disabled_at: Date | null }>(
+            sql`select disabled_at from ledger.slack_installs where org_id = ${org}`
           )
-        ).toEqual([{ disabled_at: null, shredded_at: null }]);
+        ).toEqual([{ disabled_at: null }]);
       }).pipe(Effect.provide(TestContext.TestContext))
   );
 
   test.effect(
-    "A wipe queued before a reinstall leaves the reinstall's token and data alone",
+    "A reinstall after the day-30 erasure starts a fresh source, and the wipe still shreds the old data",
     () =>
       Effect.gen(function* () {
         yield* TestClock.setTime(Date.now());
@@ -386,19 +386,55 @@ it.live(slackLayer)("slack channel lifecycle", (test) => {
           )
         ).toBe(true);
 
-        yield* installWorkspace(org, { teamId: workspace.teamId });
+        const again = yield* installWorkspace(org, {
+          teamId: workspace.teamId,
+        });
+        expect(again.sourceId).not.toBe(workspace.sourceId);
+        yield* chooseChannel(again, "CWIPE");
         const later = yield* nowMillis;
-        yield* post(
-          workspace,
-          later,
-          message("CWIPE", slackTs(later, 2), "new")
-        );
+        yield* post(again, later, message("CWIPE", slackTs(later, 2), "new"));
         yield* wipe;
 
+        expect((yield* installs.token(org, again.sourceId))._tag).toBe("Some");
+        expect(
+          yield* rows(
+            sql`select 1 from ledger.sources where org_id = ${org} and id = ${workspace.sourceId} and enabled`
+          )
+        ).toEqual([]);
+        expect(yield* readableCount(org)).toBe(1);
+      }).pipe(Effect.provide(TestContext.TestContext))
+  );
+
+  test.effect(
+    "An install saved onto a source erased since its owner was read is refused",
+    () =>
+      Effect.gen(function* () {
+        const installs = yield* SlackInstalls;
+        const purge = yield* SlackPurgeStore;
+        const { org, workspace } = yield* setup("erasedsave", "CERSV");
+        yield* purge.eraseSource(org, workspace.sourceId);
+
+        const saved = yield* installs.save(org, workspace.sourceId, {
+          apiAppId: workspace.appId,
+          botToken: Redacted.make("xoxb-late"),
+          botUserId: workspace.botUserId,
+          enterpriseId: undefined,
+          installedBy: "usr_admin",
+          isEnterpriseInstall: false,
+          scopes: [],
+          teamId: workspace.teamId,
+          workspaceKey: workspace.teamId,
+        });
+
+        expect(saved).toBe(false);
+        expect(
+          yield* rows(
+            sql`select 1 from ledger.sources where org_id = ${org} and id = ${workspace.sourceId} and enabled`
+          )
+        ).toEqual([]);
         expect((yield* installs.token(org, workspace.sourceId))._tag).toBe(
-          "Some"
+          "None"
         );
-        expect(yield* readableCount(org)).toBe(2);
       }).pipe(Effect.provide(TestContext.TestContext))
   );
 
