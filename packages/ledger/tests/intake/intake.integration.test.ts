@@ -347,7 +347,7 @@ it.live(intakeLayer)("intake", (test) => {
   );
 
   test.effect(
-    "two re-mappings before the job drains each replay under their own mapping",
+    "only the newest correction writes when two remaps are queued before mapping",
     () =>
       Effect.gen(function* () {
         const org = `org_intake_remap_twice_${RUN}`;
@@ -371,11 +371,15 @@ it.live(intakeLayer)("intake", (test) => {
         yield* drain;
         const all = yield* events(org);
         expect(all.map((event) => event.type).sort()).toEqual([
-          "deploy.finished",
           "deploy.rolled_back",
           "deploy.started",
         ]);
         expect(new Set(all.map((event) => event.logical_id)).size).toBe(1);
+        expect(
+          yield* rows<{ type: string }>(
+            sql`select e.type from ledger.current_versions c join ledger.events e on e.org_id = c.org_id and e.id = c.event_id where c.org_id = ${org} and c.until_seq is null`
+          )
+        ).toEqual([{ type: "deploy.rolled_back" }]);
       })
   );
 

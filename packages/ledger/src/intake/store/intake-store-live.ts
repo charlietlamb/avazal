@@ -9,21 +9,25 @@ import {
 } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { SourceId } from "../../schema/ids";
+import {
+  channelGeneration,
+  channelKeyScope,
+} from "../../store/channel-key-scope";
+import { isDestroyedKey } from "../../store/event-body";
 import { hashedId } from "../../store/event-version";
 import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
+import type { DoorResult } from "../delivery";
 import { SourceQuotaReached } from "../intake-errors";
 import { IntakeLimits } from "../intake-limits";
-import { currentEventIds } from "../versions/current-event-ids";
 import {
   claimDeliveries,
   deferDelivery,
   finishDelivery,
   readSlots,
-  recordOutputs,
 } from "./delivery-claims";
 import { listDeliveries } from "./delivery-listing";
-import { deliveryScope, openPayload, sealPayload } from "./delivery-payload";
+import { openPayload, sealPayload } from "./delivery-payload";
 import { insertDelivery } from "./delivery-repository";
 import { IntakeStore } from "./intake-store";
 import { readLastEvents } from "./last-events";
@@ -156,10 +160,32 @@ export const IntakeStoreLive = Layer.effect(
               delivery.deliveryKey,
               receivedAt.getTime()
             );
-            const keyScope = deliveryScope(
+            const targetGeneration =
+              delivery.targetGeneration ??
+              (delivery.target === undefined
+                ? undefined
+                : Option.getOrUndefined(
+                    yield* channelGeneration(
+                      db,
+                      orgId,
+                      delivery.sourceId,
+                      delivery.target
+                    )
+                  ));
+            if (
+              delivery.target !== undefined &&
+              targetGeneration === undefined
+            ) {
+              return {
+                _tag: "dropped",
+                reason: "unchosen",
+              } satisfies DoorResult;
+            }
+            const keyScope = channelKeyScope(
               orgId,
               delivery.sourceId,
-              delivery.target
+              delivery.target,
+              targetGeneration
             );
             const payload = yield* sealPayload(
               keyScope,
@@ -169,16 +195,33 @@ export const IntakeStoreLive = Layer.effect(
             );
             return yield* storeCall(() =>
               db.transaction((tx) =>
-                insertDelivery(tx, orgId, delivery, {
-                  deliveryId,
-                  keyScope,
-                  payload,
-                  receivedAt,
-                  dedupeSince: ago(receivedAt, limits.dedupeWindow),
-                })
+                insertDelivery(
+                  tx,
+                  orgId,
+                  { ...delivery, targetGeneration },
+                  {
+                    deliveryId,
+                    keyScope,
+                    payload,
+                    receivedAt,
+                    dedupeSince: ago(receivedAt, limits.dedupeWindow),
+                  }
+                )
               )
             );
-          }).pipe(Effect.annotateLogs({ sourceId: delivery.sourceId }))
+          }).pipe(
+            Effect.catchSomeDefect((defect) =>
+              isDestroyedKey(defect)
+                ? Option.some(
+                    Effect.succeed({
+                      _tag: "dropped",
+                      reason: "erased",
+                    } satisfies DoorResult)
+                  )
+                : Option.none()
+            ),
+            Effect.annotateLogs({ sourceId: delivery.sourceId })
+          )
         ),
 
       claim: (limit) =>
@@ -236,12 +279,6 @@ export const IntakeStoreLive = Layer.effect(
           orgId
         )(storeCall(() => readSlots(db, orgId, deliveryId))),
 
-      currents: (orgId, logicalIds) =>
-        forOrg(
-          "currents",
-          orgId
-        )(storeCall(() => currentEventIds(db, orgId, logicalIds))),
-
       remap: (orgId, sourceId, mapping) =>
         forOrg(
           "remap",
@@ -261,16 +298,6 @@ export const IntakeStoreLive = Layer.effect(
             );
             return remapped ? Option.some(batchId) : Option.none();
           })
-        ),
-
-      record: (orgId, deliveryId, outputs) =>
-        forOrg(
-          "record",
-          orgId
-        )(
-          Effect.flatMap(now, (at) =>
-            storeCall(() => recordOutputs(db, orgId, deliveryId, outputs, at))
-          )
         ),
     });
   })

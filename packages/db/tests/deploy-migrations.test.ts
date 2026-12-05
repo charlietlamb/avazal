@@ -60,13 +60,23 @@ describe("deploy migration order", () => {
   );
 
   test(
-    "every ledger migration is additive or accepted in breaking.json",
+    "the ledger deploy gate refuses only the documented maintenance migration",
     () => {
       const ledger = `MIGRATIONS_DIR="$(cd "$(dirname "${script}")/../packages/ledger/drizzle-ledger" && pwd)" && JOURNAL="$MIGRATIONS_DIR/meta/_journal.json" && BREAKING_ACCEPTED="$MIGRATIONS_DIR/breaking.json"`;
       const result = run(`${ledger} && non_additive_migrations 0`);
       expect(result.stderr).toBe("");
-      expect(result.stdout).toBe("");
+      expect(
+        result.stdout.split("\n").map((line) => line.split("\t")[0])
+      ).toEqual(["0012_source_scoped_erasure"]);
       expect(result.code).toBe(0);
+      expect(run(`${ledger} && non_additive_migrations 12`).stdout).toBe(
+        result.stdout
+      );
+      expect(run(`${ledger} && non_additive_migrations 13`)).toEqual({
+        code: 0,
+        stdout: "",
+        stderr: "",
+      });
     },
     SHELL_TIMEOUT
   );

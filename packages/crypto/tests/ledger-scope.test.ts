@@ -6,6 +6,7 @@ import { Keyring, KeyringLive } from "../src/keys/keyring";
 import { MemoryKeyProviderLive } from "../src/keys/memory-key-provider";
 import {
   chatScope,
+  ledgerChannelScope,
   ledgerScope,
   mailScope,
   orgScope,
@@ -42,12 +43,22 @@ describe("ledger key scope", () => {
     );
   });
 
+  test("names each target generation without aliasing the legacy target or other generations", () => {
+    const first = ledgerChannelScope("org_1", "src_1", "C1", 1);
+    expect(first).toBe(parseKeyScope("ledger:org_1:src_1:C1:1"));
+    expect(first).not.toBe(ledgerScope("org_1", "src_1", "C1"));
+    expect(first).not.toBe(ledgerChannelScope("org_1", "src_1", "C1", 2));
+  });
+
   test("rejects empty, deeper or spaced ledger scopes", () => {
     for (const raw of [
       "ledger:",
       "ledger:src_1",
       "ledger:org_1:src_1:",
       "ledger:org_1:src_1:C1:x",
+      "ledger:org_1:src_1:C1:0",
+      "ledger:org_1:src_1:C1:01",
+      "ledger:org_1:src_1:C1:1:2",
       "ledger:org_1:src 1",
     ]) {
       expect(() => parseKeyScope(raw)).toThrow();

@@ -1,10 +1,10 @@
 import { indexTerms } from "@avazal/crypto/blind/blind-index";
-import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { DateTime, Effect, Schema } from "effect";
 import { canonicalOf, relationClass } from "../links/model/seed-model";
 import { EventInput } from "../schema/envelope";
 import type { RelationClass } from "../schema/relation";
 import type { AppendItem, DeliveryLease, RefTier } from "./append-request";
+import { channelKeyScope } from "./channel-key-scope";
 import { sealBody } from "./event-body";
 import { eventIdOf, linkKey, logicalIdOf, versionHash } from "./event-version";
 
@@ -42,6 +42,7 @@ export interface PreparedEvent {
   readonly receivedAt: Date;
   readonly refs: readonly PreparedRef[];
   readonly refTier: RefTier;
+  readonly replayBlocked?: boolean;
   readonly searchTerms: number[];
   readonly subject: string;
   readonly timeSource: "occurred" | "received";
@@ -73,11 +74,17 @@ export const prepareEvent = (
   sourceId: string,
   item: AppendItem,
   receivedAt: Date,
-  searchKeys: Parameters<typeof indexTerms>[0]
+  searchKeys: Parameters<typeof indexTerms>[0],
+  targetGeneration?: number
 ) =>
   Effect.gen(function* () {
     const { id, logicalId, version } = identityOf(orgId, sourceId, item);
-    const keyScope = ledgerScope(orgId, sourceId, item.target);
+    const keyScope = channelKeyScope(
+      orgId,
+      sourceId,
+      item.target,
+      targetGeneration
+    );
     const { title, text, url, data, occurredAt } = item.event;
     return {
       id,
