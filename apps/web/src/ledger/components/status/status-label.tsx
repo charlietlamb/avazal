@@ -8,17 +8,26 @@ export const STATUS_LABEL: Readonly<Record<SourceStatus, string>> = {
   waiting: "Waiting",
 };
 
-export function StatusLabel({ status }: { readonly status: SourceStatus }) {
+export function StatusLabel({
+  status,
+  label = STATUS_LABEL[status],
+  labelClassName,
+}: {
+  readonly label?: string;
+  readonly labelClassName?: string;
+  readonly status: SourceStatus;
+}) {
   return (
     <div className="flex items-center gap-1.5">
       <StatusDot status={status} />
       <div
         className={cn(
           "font-medium text-ink-muted text-xs/4",
-          status === "disconnected" && "text-destructive"
+          status === "disconnected" && "text-destructive",
+          labelClassName
         )}
       >
-        {STATUS_LABEL[status]}
+        {label}
       </div>
     </div>
   );

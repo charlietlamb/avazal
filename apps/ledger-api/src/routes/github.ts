@@ -7,7 +7,7 @@ import {
 } from "@avazal/ledger/intake/door-route";
 import {
   disconnectGithub,
-  githubConnections,
+  makeGithubConnections,
 } from "@avazal/ledger/sources/github/install/github-connections";
 import { makeGithubDoor } from "@avazal/ledger/sources/github/install/github-door";
 import { backfillGithubIdentities } from "@avazal/ledger/sources/github/install/github-identity";
@@ -37,6 +37,7 @@ const manageGithub = {
 
 export const makeGithubRoutes = Effect.gen(function* () {
   const callers = yield* Callers;
+  const githubConnections = yield* makeGithubConnections;
   const auth = yield* LedgerAuth;
   const db = yield* LedgerDatabase;
   const config = Option.all({
@@ -70,6 +71,7 @@ export const makeGithubRoutes = Effect.gen(function* () {
             repositories: row.repositories,
             status: row.status,
             manageUrl: `https://github.com${manageGithub[row.account_type](row.account)}/${row.installation_id}`,
+            lastEvent: row.lastEvent,
           })),
         },
         { headers: { "cache-control": "no-store" } }

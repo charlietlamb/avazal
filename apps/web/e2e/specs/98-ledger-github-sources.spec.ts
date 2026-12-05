@@ -15,8 +15,10 @@ const sourcesPath = /\/sources\/?$/;
 
 const connect = (page: Page) =>
   page.getByRole("button", { name: "Connect GitHub", exact: true });
-const appSection = (page: Page) =>
-  page.getByRole("region", { name: "GitHub App" });
+const installationActions = (page: Page, account: string) =>
+  page.getByRole("button", { name: `${account} actions` });
+const toast = (page: Page, text: string) =>
+  page.locator("[data-sonner-toast]").filter({ hasText: text });
 
 const addSourceTile = (page: Page, name: string) =>
   page.getByRole("dialog").getByRole("button", { name, exact: true });
@@ -33,34 +35,31 @@ test("connects GitHub from Add source alongside manual webhooks, then disconnect
   await page.getByRole("button", { name: "Add source" }).click();
   await expect(addSourceTile(page, "GitHub webhook")).toHaveCount(0);
   await addSourceTile(page, "GitHub").click();
-  await expect(page).toHaveURL("/sources?github=connected");
-  await expect(
-    page.getByRole("status").filter({ hasText: "GitHub setup complete" })
-  ).toBeVisible({ timeout: 60_000 });
-  await expect(
-    appSection(page).getByText("2 repositories · Waiting for events")
-  ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Manage on GitHub" })
-  ).toHaveAttribute("href", GITHUB_INSTALLATION.manageUrl);
+  await expect(toast(page, "GitHub connected")).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page).toHaveURL(sourcesPath);
+  await expect(page.getByText("GitHub · 2 repositories")).toBeVisible();
   await expect(page.getByText("Engineering events")).toBeVisible();
 
-  await page.getByRole("button", { name: "Disconnect", exact: true }).click();
+  await installationActions(page, GITHUB_INSTALLATION.account).click();
+  await expect(
+    page.getByRole("menuitem", { name: "Manage on GitHub" })
+  ).toHaveAttribute("href", GITHUB_INSTALLATION.manageUrl);
+  await page.getByRole("menuitem", { name: "Disconnect…" }).click();
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Disconnect", exact: true })
     .click();
-  await expect(
-    appSection(page).getByText("0 repositories · Disconnected")
-  ).toBeVisible();
+  await expect(page.getByText("GitHub · 0 repositories")).toBeVisible();
+  await expect(page.getByText("Disconnected", { exact: true })).toBeVisible();
   expect(disconnections).toEqual([
     { installationId: GITHUB_INSTALLATION.installationId },
   ]);
-  await page.getByRole("button", { name: "Reconnect GitHub" }).click();
-  await expect(page).toHaveURL("/sources?github=connected");
-  await expect(
-    appSection(page).getByText("3 repositories · Waiting for events")
-  ).toBeVisible();
+  await page.getByRole("button", { name: "Reconnect", exact: true }).click();
+  await expect(page.getByText("GitHub · 3 repositories")).toBeVisible({
+    timeout: 60_000,
+  });
 });
 
 test("lets a workspace member remove a manual webhook from its detail page", async ({
@@ -96,7 +95,7 @@ for (const mobile of [false, true]) {
     page,
   }, testInfo) => {
     await page.setViewportSize(
-      mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }
+      mobile ? { width: 375, height: 812 } : { width: 1440, height: 900 }
     );
     await useGitHubSourcesFixture(page, { manualWebhook: true });
     await page.goto("/sources");
@@ -134,30 +133,18 @@ test("shows paused state to members without admin actions, and reports approval 
   });
   await page.goto("/sources?github=approval");
   await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: "waiting for an organization owner" })
+    toast(page, "Waiting for a GitHub organization owner to approve")
   ).toBeVisible({ timeout: 60_000 });
-  await expect(
-    appSection(page).getByText("2 repositories · Paused")
-  ).toBeVisible();
+  await expect(page).toHaveURL(sourcesPath);
+  await expect(page.getByText("GitHub · 2 repositories")).toBeVisible();
+  await expect(page.getByText("Paused", { exact: true })).toBeVisible();
   await expect(connect(page)).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Verify repository access" })
+    installationActions(page, GITHUB_INSTALLATION.account)
   ).toHaveCount(0);
-  await expect(
-    page.getByRole("link", { name: "Manage on GitHub" })
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Disconnect", exact: true })
-  ).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Dismiss GitHub setup message" })
-    .click();
-  await expect(page).toHaveURL("/sources/");
 });
 
-test("shows first-event failure and verifies updated access for the existing installation", async ({
+test("shows first-event failure and re-verifies access for the existing installation", async ({
   page,
 }) => {
   await useGitHubSourcesFixture(page, {
@@ -165,26 +152,21 @@ test("shows first-event failure and verifies updated access for the existing ins
   });
   await page.goto("/sources");
 
-  const row = appSection(page).getByRole("listitem");
-  await expect(row.getByText("Couldn’t record the first event")).toBeVisible();
-  await expect(row.getByText("Waiting for events")).toHaveCount(0);
   await expect(
-    row.getByRole("link", { name: "Manage on GitHub" })
+    page.getByText("Needs attention", { exact: true })
   ).toBeVisible();
-  await row.getByRole("button", { name: "Verify repository access" }).click();
-  await expect(page).toHaveURL("/sources?github=connected");
-  await expect(row.getByText("3 repositories", { exact: false })).toBeVisible({
+  await installationActions(page, GITHUB_INSTALLATION.account).click();
+  await page.getByRole("menuitem", { name: "Re-verify access" }).click();
+  await expect(toast(page, "GitHub connected")).toBeVisible({
     timeout: 60_000,
   });
-  await expect(row).toHaveCount(1);
+  await expect(page.getByText("GitHub · 3 repositories")).toBeVisible();
+  await expect(page.getByText("Waiting", { exact: true })).toBeVisible();
 });
 
 test("hides GitHub setup when the app isn’t configured", async ({ page }) => {
   await useGitHubSourcesFixture(page, { configured: false });
   await page.goto("/sources");
-  await expect(
-    appSection(page).getByText("GitHub App setup isn’t available.")
-  ).toBeVisible();
   await expect(connect(page)).toHaveCount(0);
   await page.getByRole("button", { name: "Add source" }).click();
   await expect(addSourceTile(page, "Webhook")).toBeVisible();
@@ -198,41 +180,77 @@ for (const theme of ["light", "dark"] as const) {
       page,
     }, testInfo) => {
       await page.setViewportSize(
-        mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }
+        mobile ? { width: 375, height: 812 } : { width: 1440, height: 900 }
       );
       await page.addInitScript(
         (value) => localStorage.setItem("theme", value),
         theme
       );
       await useGitHubSourcesFixture(page, {
+        manualWebhook: true,
         connections: [
-          GITHUB_INSTALLATION,
+          {
+            ...GITHUB_INSTALLATION,
+            status: "live",
+            lastEvent: {
+              at: new Date().toISOString(),
+              title: "Ada merged #42 Ship the Sources list",
+            },
+          },
           {
             ...GITHUB_INSTALLATION,
             account: "example-ops",
             installationId: "456",
             status: "error",
           },
+          {
+            ...GITHUB_INSTALLATION,
+            account: "example-labs",
+            installationId: "789",
+            repositories: 0,
+            status: "disconnected",
+          },
         ],
       });
+      await page.route("**/api/ledger/v1/linear/status", (route) =>
+        route.fulfill({
+          json: {
+            configured: true,
+            connections: [
+              {
+                organizationId: "lin_fixture",
+                name: "Example product",
+                urlKey: "example",
+                status: "waiting",
+              },
+            ],
+          },
+        })
+      );
       await page.goto(theme === "dark" ? "/sources?view=grid" : "/sources");
-      await expect(
-        appSection(page).getByText("2 repositories · Waiting for events")
-      ).toBeVisible();
+      await expect(page.getByText("example-ops")).toBeVisible();
+      await expect(page.getByText("Example product")).toBeVisible();
       await expect(page.locator("html")).toHaveClass(
         new RegExp(`\\b${theme}\\b`)
       );
       await expect(
         page.getByRole("button", { name: "Add source" })
       ).toBeInViewport();
-      await expect(
-        page.getByRole("link", { name: "Manage on GitHub" }).last()
-      ).toBeInViewport();
       await page.evaluate(() => document.fonts.ready);
       const name = `github-sources-${device}-${theme}`;
       const path = testInfo.outputPath(`${name}.png`);
       await page.screenshot({ path, animations: "disabled" });
       await testInfo.attach(name, { path, contentType: "image/png" });
+      await installationActions(page, GITHUB_INSTALLATION.account).click();
+      await expect(
+        page.getByRole("menuitem", { name: "Disconnect…" })
+      ).toBeVisible();
+      const menuPath = testInfo.outputPath(`${name}-menu.png`);
+      await page.screenshot({ path: menuPath, animations: "disabled" });
+      await testInfo.attach(`${name}-menu`, {
+        path: menuPath,
+        contentType: "image/png",
+      });
     });
   }
 }

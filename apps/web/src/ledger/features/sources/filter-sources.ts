@@ -1,16 +1,16 @@
-import type { Source } from "@/ledger/api/contract/source";
+import type { SourceItem } from "@/ledger/features/sources/source-item";
 import type { SourcesSearch } from "@/ledger/features/sources/sources-search";
 
 export const filterSources = (
-  sources: readonly Source[],
+  items: readonly SourceItem[],
   { q, status }: Pick<SourcesSearch, "q" | "status">
-): Source[] => {
+): SourceItem[] => {
   const needle = q?.trim().toLowerCase() ?? "";
-  return sources.filter(
-    (source) =>
-      (status === undefined || source.status === status) &&
+  return items.filter(
+    (item) =>
+      (status === undefined || item.status === status) &&
       (needle === "" ||
-        source.name.toLowerCase().includes(needle) ||
-        source.lastEvent?.title.toLowerCase().includes(needle))
+        item.name.toLowerCase().includes(needle) ||
+        item.lastEvent?.title.toLowerCase().includes(needle))
   );
 };

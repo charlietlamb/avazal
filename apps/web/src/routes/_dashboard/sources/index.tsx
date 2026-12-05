@@ -1,4 +1,9 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import {
+  SETUP_PROVIDERS,
+  showGitHubStatusFailure,
+  showSetupToasts,
+} from "@/ledger/features/sources/setup-toasts";
 import { SourcesPage } from "@/ledger/features/sources/sources-page";
 import {
   githubUpdateHref,
@@ -11,6 +16,11 @@ import {
 } from "@/ledger/queries/source-queries";
 import { queryClient } from "@/query-client";
 
+const loadGitHubStatus = (): Promise<unknown> =>
+  queryClient
+    .fetchQuery(githubStatusOptions())
+    .catch(() => showGitHubStatusFailure(loadGitHubStatus));
+
 export const Route = createFileRoute("/_dashboard/sources/")({
   validateSearch: validateSourcesSearch,
   beforeLoad: ({ context, search }) => {
@@ -21,13 +31,26 @@ export const Route = createFileRoute("/_dashboard/sources/")({
         replace: true,
       });
     }
+    if (SETUP_PROVIDERS.some((provider) => search[provider])) {
+      showSetupToasts(search);
+      throw redirect({
+        to: "/sources",
+        search: {
+          ...search,
+          github: undefined,
+          slack: undefined,
+          linear: undefined,
+        },
+        replace: true,
+      });
+    }
   },
   loader: ({ context }) =>
     context.session === "signedIn" &&
     Promise.all([
       queryClient.ensureQueryData(sourcesOptions()),
       queryClient.ensureQueryData(sourceCatalogOptions()),
-      queryClient.prefetchQuery(githubStatusOptions()),
+      loadGitHubStatus(),
     ]),
   component: SourcesPage,
 });

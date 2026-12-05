@@ -32,8 +32,5 @@ export function useGitHubSetup() {
     block: blockOf(github, manager),
     connections: github.data?.connections ?? [],
     manager,
-    retry: () => github.refetch(),
   };
 }
-
-export type GitHubSetup = ReturnType<typeof useGitHubSetup>;

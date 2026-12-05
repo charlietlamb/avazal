@@ -446,12 +446,16 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect((yield* deliver(REPO, OWNER, "rewritten-id")).status).toBe(
             202
           );
-          yield* status().pipe(
+          const [live] = yield* status().pipe(
             Effect.filterOrFail((rows) => rows[0]?.status === "live"),
             Effect.retry(Schedule.spaced("100 millis")),
             Effect.timeout("15 seconds"),
             Effect.orDie
           );
+          expect(live.lastEvent).toMatchObject({
+            at: expect.any(String),
+            title: expect.any(String),
+          });
 
           const deliveries = () =>
             Effect.map(
