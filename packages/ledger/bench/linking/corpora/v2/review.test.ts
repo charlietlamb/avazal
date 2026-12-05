@@ -125,21 +125,69 @@ describe("review", () => {
     );
   });
 
-  test("an agreed reply stays marked as labelled under guide v1 until both families relabel it under guide v2", () => {
+  describe("a reply", () => {
     const replies = new Set(["slack-1"]);
-    const run = (blinds: readonly Blind[]) =>
-      applyReview([label], blinds, [], visible, digests, replies)[0];
-    expect(run([claude, gpt])).toMatchObject({
-      status: "gold",
-      note: REPLY_GUIDE_PENDING,
+    const v2 = (made: Blind): Blind => ({ ...made, guide: "v2" });
+    const run = (
+      blinds: readonly Blind[],
+      decisions: readonly Decision[] = []
+    ) => applyReview([label], blinds, decisions, visible, digests, replies)[0];
+    const pending = (blinds: readonly Blind[]) => {
+      const out = run(blinds);
+      expect(out?.status).toBe("disputed");
+      expect(out?.note).toContain(REPLY_GUIDE_PENDING);
+    };
+
+    test("agreed under guide v1 only is disputed and pending, while the same labels make a root gold", () => {
+      pending([claude, gpt]);
+      expect(review([claude, gpt])[0]).toMatchObject({ status: "gold" });
+      expect(review([claude, gpt])[0]?.note).toBeUndefined();
     });
-    expect(
-      run([
-        { ...claude, guide: "v2" },
-        { ...gpt, guide: "v2" },
-      ])?.note
-    ).toBeUndefined();
-    expect(review([claude, gpt])[0]?.note).toBeUndefined();
+
+    test("with one guide-v2 label stays disputed and pending, whatever guide-v1 labels sit beside it", () => {
+      pending([v2(claude)]);
+      pending([v2(claude), gpt]);
+      pending([claude, v2(gpt)]);
+      pending([v2(claude), v2(blind(label.links, "claude-b"))]);
+      pending([v2(claude), v2(blind(label.links, "gpt-a", "openai", "old"))]);
+    });
+
+    test("is gold and no longer pending once two families label it under guide v2 on one current packet", () => {
+      const out = run([v2(claude), v2(gpt)]);
+      expect(out?.status).toBe("gold");
+      expect(out?.note).toBeUndefined();
+    });
+
+    test("is not disputed by a guide-v1 label that disagrees with two agreeing guide-v2 labels", () => {
+      const out = run([v2(claude), v2(gpt), blind([], "gemini-a", "google")]);
+      expect(out?.status).toBe("gold");
+      expect(out?.note).toBeUndefined();
+    });
+
+    test("is disputed without the pending mark when the two guide-v2 labels disagree", () => {
+      const out = run([v2(claude), v2(blind([], "gpt-a", "openai"))]);
+      expect(out?.status).toBe("disputed");
+      expect(out?.note).not.toContain(REPLY_GUIDE_PENDING);
+    });
+
+    test("cannot be adjudicated from guide-v1 labels", () => {
+      const decision: Decision = {
+        focal: "slack-1",
+        verdict: "none",
+        links: [],
+        by: "c",
+        resolves: [
+          { model: "claude-a", packet: "p1" },
+          { model: "gpt-a", packet: "p1" },
+        ],
+      };
+      expect(() => run([claude, gpt], [decision])).toThrow("two current");
+      expect(() => run([v2(claude), gpt], [decision])).toThrow("two current");
+      expect(run([v2(claude), v2(gpt)], [decision])).toMatchObject({
+        status: "gold",
+        source: "adjudicated",
+      });
+    });
   });
 
   test("families on different digests are not gold", () => {

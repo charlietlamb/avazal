@@ -2120,6 +2120,96 @@
     "disagreement": "0 bound blind labels from 0 families on a current packet, 2 stale or unbound; stale: claude-sonnet-5-5 on packet 47b43e0f31bde389c01d10cf4b9e3034e3fcdbfc7bb06ab1d6f7bfc1b404609c, gpt-6.2-sol on packet 47b43e0f31bde389c01d10cf4b9e3034e3fcdbfc7bb06ab1d6f7bfc1b404609c; current packet 937a64e2dcbce9f6d3d357521e634664b5578f14f6db378787b1f53baf8d83bd; pending blind relabel"
   },
   {
+    "focal": "slack-1792596720.000082",
+    "stratum": "chat-free",
+    "at": "2026-10-21T15:32:00.000Z",
+    "subject": "slack:TAVZ/CGEN/1792596720.000082",
+    "title": "#general · reply",
+    "text": "drawer by the fridge",
+    "packets": [
+      "2637372e78cefefaa6c0196343fd19fb6439bd71fb7b9838dd314fcd66f27abd"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1792598880.000084",
+    "stratum": "chat-free",
+    "at": "2026-10-21T16:08:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1792598880.000084",
+    "title": "#product · reply",
+    "text": "not yet, google only for now",
+    "packets": [
+      "dda003790b43cb47ce0081e23668690fe927be6c683e02e90d64aae3d72fd90c"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1792601100.000086",
+    "stratum": "chat-free",
+    "at": "2026-10-21T16:45:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1792601100.000086",
+    "title": "#bugs · reply",
+    "text": "should be ignored not 500, ill look tmrw",
+    "packets": [
+      "53cc0e817a591fc15bd38a6c5e3eb5a7b6d59d58c8357e06d04d7de6937f6fcc"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-101",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1792605900.000089",
+    "stratum": "chat-free",
+    "at": "2026-10-21T18:05:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1792605900.000089",
+    "title": "#product · reply",
+    "text": "which one",
+    "packets": [
+      "40f23e54c538df96608260c8d799b4a6ff8bf8d3915c0feb858f62a7942a6db3"
+    ],
+    "proposed": {
+      "verdict": "ask",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1792606140.000090",
+    "stratum": "chat-free",
+    "at": "2026-10-21T18:09:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1792606140.000090",
+    "title": "#product · reply",
+    "text": "the to field one",
+    "packets": [
+      "551b1ea46d917d8b23e7eee49fa9c1328de44896615e512e53c40dbae086e985"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/61",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
     "focal": "slack-1792661460.000092",
     "stratum": "chat-id",
     "at": "2026-10-22T09:31:00.000Z",
@@ -2142,7 +2232,44 @@
         }
       ]
     },
-    "disagreement": "claude-sonnet-5-5: link discusses linear:AVZ-102 (names AVZ-102); gpt-6.2-sol: link discusses linear:AVZ-102 (Names the ticket for the all-day date bug); reply labelled under guide v1; blind relabel under guide v2 pending"
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1792662000.000093",
+    "stratum": "chat-free",
+    "at": "2026-10-22T09:40:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1792662000.000093",
+    "title": "#bugs · reply",
+    "text": "ugh all day sorted at local midnight, ill look",
+    "packets": [
+      "22ab34216a20781f1418b642222200e457dc92718ec9500620f4b023e8572dc9"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-102",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1792665840.000097",
+    "stratum": "chat-free",
+    "at": "2026-10-22T10:44:00.000Z",
+    "subject": "slack:TAVZ/CGEN/1792665840.000097",
+    "title": "#general · reply",
+    "text": "yeah settings > members > bulk",
+    "packets": [
+      "d1bf7226e205fb946cf9d977be19cb0dbcfc96824b605b5797c160823543ec86"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
   },
   {
     "focal": "linear-AVZ-112-created",
@@ -2223,6 +2350,197 @@
     "disagreement": "0 bound blind labels from 0 families on a current packet, 2 stale or unbound; stale: claude-sonnet-5-5 on packet 885814548dd8e09fa5bc8f381405020b46356d3fdb7cfb317b730d7d5adf91a7, gpt-6.2-sol on packet 885814548dd8e09fa5bc8f381405020b46356d3fdb7cfb317b730d7d5adf91a7; current packet 85f139ff2b9e0612dc6b6766985a13cd4c7c6527167578fcb623fe349a307e09; pending blind relabel"
   },
   {
+    "focal": "slack-1793876640.001003",
+    "stratum": "chat-free",
+    "at": "2026-11-05T11:04:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1793876640.001003",
+    "title": "#bugs · reply",
+    "text": "screenshot: [image.png]",
+    "packets": [
+      "83440ad00fa608c649acbf7fab9a33bbca5db1c77880dd2a8e13ffbca6060fe4"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793877600.001004",
+    "stratum": "chat-free",
+    "at": "2026-11-05T11:20:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1793877600.001004",
+    "title": "#bugs · reply",
+    "text": "ya seen it, the pill keeps its row after it hides",
+    "packets": [
+      "918fb5342659b10c3d35b3cc7c3b711b7e334ab6e9384d9f13278d51baa8add9"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793878320.001005",
+    "stratum": "chat-id",
+    "at": "2026-11-05T11:32:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1793878320.001005",
+    "title": "#bugs · reply",
+    "text": "made AVZ-106",
+    "packets": [
+      "4329f1e408ae03aec41e155dd0b44803c5cf1a3749ee71a0c34e39791d287856"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-106",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793884680.001007",
+    "stratum": "chat-free",
+    "at": "2026-11-05T13:18:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1793884680.001007",
+    "title": "#product · reply",
+    "text": "agree. and New on the right like slack",
+    "packets": [
+      "c8c02ab901d369ce8b900b3f2cbbde7da37a9a07b3635eddff225afedb8ad2e3"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793887560.001009",
+    "stratum": "chat-id",
+    "at": "2026-11-05T14:06:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1793887560.001009",
+    "title": "#product · reply",
+    "text": "AVZ-107",
+    "packets": [
+      "da65af80048ba46e513fbc232d75c827fdb97e32194847245ad415558332cbff"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-107",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793889060.001011",
+    "stratum": "chat-free",
+    "at": "2026-11-05T14:31:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793889060.001011",
+    "title": "#eng · reply",
+    "text": "yep office one is cursed",
+    "packets": [
+      "955a47fce7063d13872cb9d216f2d58a0503ff2cf45cb3256d7ec5ff12964422"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793892120.001013",
+    "stratum": "chat-free",
+    "at": "2026-11-05T15:22:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1793892120.001013",
+    "title": "#bugs · reply",
+    "text": "same from sidebar tbh, annoying",
+    "packets": [
+      "a364616ec6acd3e85bbef8da48b3c495d0b5d3e29fa76b2ea8922bf6c68e6136"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793895180.001015",
+    "stratum": "chat-id",
+    "at": "2026-11-05T16:13:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793895180.001015",
+    "title": "#eng · reply",
+    "text": "AVZ-109",
+    "packets": [
+      "585c5ce47459a871e2506fec14e6b8e38ff9ce49321b99568d8860fd340db931"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-109",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793897100.001017",
+    "stratum": "chat-free",
+    "at": "2026-11-05T16:45:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793897100.001017",
+    "title": "#eng · reply",
+    "text": "'is the circle arrow an update??' x3 lol",
+    "packets": [
+      "57b38211a0f7f995f3aa0adf05276c1003fdeeadd224d40021f139e114b0d040"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793900040.001019",
+    "stratum": "chat-free",
+    "at": "2026-11-05T17:34:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793900040.001019",
+    "title": "#eng · reply",
+    "text": "yes pls",
+    "packets": [
+      "3b2ca7f35bb35abd4400b6a43412134bfeab219f61039fb37fe477b7a60bc7ab"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793902320.001021",
+    "stratum": "chat-free",
+    "at": "2026-11-05T18:12:00.000Z",
+    "subject": "slack:TAVZ/CGEN/1793902320.001021",
+    "title": "#general · reply",
+    "text": ":+1:",
+    "packets": [
+      "324753413e0154aed0af0bac8f0d407dee596e828e134f00f891fadf1e20b30a"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
     "focal": "slack-1793955900.001022",
     "stratum": "chat-free",
     "at": "2026-11-06T09:05:00.000Z",
@@ -2256,6 +2574,471 @@
     "disagreement": "claude-sonnet-5-5: link touches linear:AVZ-106, touches github:charlietlamb/avazal/pull/166, touches linear:AVZ-108, touches linear:AVZ-109, touches linear:AVZ-107 (todo list of today's work); gpt-6.2-sol: link touches linear:AVZ-106, touches github:charlietlamb/avazal/pull/166, touches linear:AVZ-108, touches linear:AVZ-109, touches linear:AVZ-107 (To-do names unread bar, divider, focus, images, tabs)"
   },
   {
+    "focal": "slack-1793961000.001027",
+    "stratum": "chat-free",
+    "at": "2026-11-06T10:30:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793961000.001027",
+    "title": "#eng · reply",
+    "text": "merged",
+    "packets": [
+      "45f959857a8cfee7dd7fddf7bb1e3a7ee2e2de0df65291676f1b67c62332f930"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/174",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793961060.001028",
+    "stratum": "chat-free",
+    "at": "2026-11-06T10:31:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1793961060.001028",
+    "title": "#product · reply",
+    "text": "this is in, try it",
+    "packets": [
+      "cc9125f0528decaa2f02b448f23a24ede4ac84791fcb76b604563702e27f1d89"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/174",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793961180.001029",
+    "stratum": "chat-free",
+    "at": "2026-11-06T10:33:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1793961180.001029",
+    "title": "#product · reply",
+    "text": "nice :+1: paper still shows the old one tho",
+    "packets": [
+      "9cbf68e78b1fb5fa3dbcb432db030a135dd0dfe897697667150fcc588f756585"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/174",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793961410.001030",
+    "stratum": "chat-id",
+    "at": "2026-11-06T10:36:50.000Z",
+    "subject": "slack:TAVZ/CBUG/1793961410.001030",
+    "title": "#bugs · reply",
+    "text": "pill floats over the stream now https://github.com/charlietlamb/avazal/pull/175",
+    "packets": [
+      "90cf7f1e2a4f1894aacacb1adebdee6be7183dfe99acda8d942ff5a05d5c0b2c"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/175",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793961450.001031",
+    "stratum": "chat-free",
+    "at": "2026-11-06T10:37:30.000Z",
+    "subject": "slack:TAVZ/CBUG/1793961450.001031",
+    "title": "#bugs · reply",
+    "text": "is this the same fix as the new line thing?",
+    "packets": [
+      "e8c7f05cc6adcc767e413a5ce6654d791fa3efc05da2cbb95fc6c4a6b380b2fd"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/175",
+          "rel": "discusses"
+        },
+        {
+          "to": "github:charlietlamb/avazal/pull/174",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793961540.001033",
+    "stratum": "chat-free",
+    "at": "2026-11-06T10:39:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1793961540.001033",
+    "title": "#bugs · reply",
+    "text": "nah different one, both merged tho",
+    "packets": [
+      "c6b16a36e0b60b8e283c1acd2f550f8bd7feb464ff363a18164163a4c8c206da"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/175",
+          "rel": "discusses"
+        },
+        {
+          "to": "github:charlietlamb/avazal/pull/174",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793961660.001034",
+    "stratum": "chat-free",
+    "at": "2026-11-06T10:41:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1793961660.001034",
+    "title": "#bugs · reply",
+    "text": ":white_check_mark: works for me",
+    "packets": [
+      "2b2a259a3271d151cc9f6a2ad596cfe890717e7c3c23f79d0cfd74829f87a481"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/176",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793962200.001036",
+    "stratum": "chat-free",
+    "at": "2026-11-06T10:50:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793962200.001036",
+    "title": "#eng · reply",
+    "text": "on it",
+    "packets": [
+      "a62fc93ae2b92c99edb907d1d165beb085a9fce247ab188533ce9a7ea3e140ca"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/177",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793962380.001037",
+    "stratum": "chat-id",
+    "at": "2026-11-06T10:53:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793962380.001037",
+    "title": "#eng · reply",
+    "text": "first pass up #178",
+    "packets": [
+      "22967cb7fc5c6171d2fe4e635229337940b7c183136476a670194b87730ce440"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/178",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793962680.001038",
+    "stratum": "chat-free",
+    "at": "2026-11-06T10:58:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793962680.001038",
+    "title": "#eng · reply",
+    "text": "does it change the updater states? dont want auto update breaking again",
+    "packets": [
+      "8081f2aff5685636b5ea4afe2d1bf339e9803861bb2109ab419ca62d042b7430"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/177",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793962800.001039",
+    "stratum": "chat-free",
+    "at": "2026-11-06T11:00:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793962800.001039",
+    "title": "#eng · reply",
+    "text": "same states, just the moves table",
+    "packets": [
+      "5194d634d4fdfb3286048f3b5261ce3eb35dac5a377175ab346b5c0701810ce1"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/177",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793962920.001040",
+    "stratum": "chat-free",
+    "at": "2026-11-06T11:02:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793962920.001040",
+    "title": "#eng · reply",
+    "text": "also fixed the pending reply count while i was in there",
+    "packets": [
+      "f10748ba85f58ffdeb1469175cde623e2321b4e03b2dbe156356bc96fa73bd87"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/178",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793963280.001041",
+    "stratum": "chat-free",
+    "at": "2026-11-06T11:08:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793963280.001041",
+    "title": "#eng · reply",
+    "text": "lgtm, one nit",
+    "packets": [
+      "183ab476adf39bf6993708afb76a4ed1cd4307b76503a25b5684bbd7ef2de17b"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/177",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793963580.001043",
+    "stratum": "chat-free",
+    "at": "2026-11-06T11:13:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793963580.001043",
+    "title": "#eng · reply",
+    "text": "merged",
+    "packets": [
+      "96fd623b2b5885247eb027bed2b77f9de7faf9e52d2303140d9fac2919221aae"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/177",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793963610.001044",
+    "stratum": "chat-free",
+    "at": "2026-11-06T11:13:30.000Z",
+    "subject": "slack:TAVZ/CENG/1793963610.001044",
+    "title": "#eng · reply",
+    "text": "merged this too",
+    "packets": [
+      "1d61a7991536c33cf627bb6d590fadcc8ef09f7f045ed2d3088c6e81087b8d78"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/178",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793963760.001046",
+    "stratum": "chat-free",
+    "at": "2026-11-06T11:16:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1793963760.001046",
+    "title": "#bugs · reply",
+    "text": "which one lol, like 5 went out this morning",
+    "packets": [
+      "510f98fb2cdd9f6c61d06facbdac07a1b8309c705da828de78f1b0c077eac347"
+    ],
+    "proposed": {
+      "verdict": "ask",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793963880.001047",
+    "stratum": "chat-free",
+    "at": "2026-11-06T11:18:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1793963880.001047",
+    "title": "#bugs · reply",
+    "text": "the image one, they send tons of screenshots",
+    "packets": [
+      "a8b96a711d780c01bd1a837cae547b34655aacca9c8fbd8e87ea2adc6cbfab09"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/178",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793964120.001049",
+    "stratum": "chat-free",
+    "at": "2026-11-06T11:22:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793964120.001049",
+    "title": "#eng · reply",
+    "text": "ya only tests + seed on the server side",
+    "packets": [
+      "7b264eb15e915c18a1381ec643750e3b3fd7eb40d8abda3b908a0ba7c64a6359"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/177",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793964240.001050",
+    "stratum": "chat-id",
+    "at": "2026-11-06T11:24:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1793964240.001050",
+    "title": "#product · reply",
+    "text": "tabs switch is up #179, under appearance",
+    "packets": [
+      "96f7599eb2124533d55da2fd2a7d414a158dd821a334b8b44bd82ad55a9e5da5"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/179",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793964420.001052",
+    "stratum": "chat-free",
+    "at": "2026-11-06T11:27:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793964420.001052",
+    "title": "#eng · reply",
+    "text": "merged already? that was fast",
+    "packets": [
+      "b7c7ca973fc6218f4ebef83ee34a484716dc546cca722013bc0d1e251d7d737e"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/180",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793964450.001053",
+    "stratum": "chat-id",
+    "at": "2026-11-06T11:27:30.000Z",
+    "subject": "slack:TAVZ/CENG/1793964450.001053",
+    "title": "#eng · reply",
+    "text": "update button only shows when theres actually an update now #181",
+    "packets": [
+      "5f66272e3ad7911abda6fc0ee14d9e3d672cf430ea5b26a1ee02e978b4165a6b"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/181",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793964540.001054",
+    "stratum": "chat-free",
+    "at": "2026-11-06T11:29:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793964540.001054",
+    "title": "#eng · reply",
+    "text": "thank god",
+    "packets": [
+      "c7e7f6dc0bdf23581d98b9d552ecd8d5b8842ffbb5297cf971f5a9ab03bd7499"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/181",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
     "focal": "slack-1793964780.001056",
     "stratum": "chat-free",
     "at": "2026-11-06T11:33:00.000Z",
@@ -2278,7 +3061,144 @@
         }
       ]
     },
-    "disagreement": "claude-sonnet-5-5: link discusses github:charlietlamb/avazal/pull/181, discusses github:charlietlamb/avazal/pull/179 (update button and tabs switch); gpt-6.2-sol: link discusses github:charlietlamb/avazal/pull/181, discusses github:charlietlamb/avazal/pull/179 (Separately answers for update button and tabs switch); reply labelled under guide v1; blind relabel under guide v2 pending"
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793964840.001057",
+    "stratum": "chat-free",
+    "at": "2026-11-06T11:34:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793964840.001057",
+    "title": "#eng · reply",
+    "text": "merged :white_check_mark:",
+    "packets": [
+      "2d230df40eb73de90139d532f30b8361239c0a4fb63ebc000a20c1b7371aebce"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/181",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793965620.001059",
+    "stratum": "chat-free",
+    "at": "2026-11-06T11:47:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793965620.001059",
+    "title": "#eng · reply",
+    "text": "cache dir got nuked, rerun setup",
+    "packets": [
+      "898890aa8dec7c88bd2273d99e66d2f1110599ec29c7b616219493956a7e6482"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793966760.001061",
+    "stratum": "chat-free",
+    "at": "2026-11-06T12:06:00.000Z",
+    "subject": "slack:TAVZ/CGEN/1793966760.001061",
+    "title": "#general · reply",
+    "text": ":taco:",
+    "packets": [
+      "cd427487c4f538e44d8aa7e1f00040b6c222da324a4d591bc5beefc8d9e15c17"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793969700.001063",
+    "stratum": "chat-free",
+    "at": "2026-11-06T12:55:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793969700.001063",
+    "title": "#eng · reply",
+    "text": "big gifs still show the chip for ages fyi",
+    "packets": [
+      "81f38dfb644dc12e08084fbadda8d88cb9b533ea55c7a67103808631673ec673"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/178",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793970360.001064",
+    "stratum": "chat-id",
+    "at": "2026-11-06T13:06:00.000Z",
+    "subject": "slack:TAVZ/CENG/1793970360.001064",
+    "title": "#eng · reply",
+    "text": "filed AVZ-111",
+    "packets": [
+      "0cb2f6d7914e02cf2b6b7f8ea032df924b009b7daf0e6c6651622e3e971fb0a9"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-111",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793971200.001065",
+    "stratum": "chat-free",
+    "at": "2026-11-06T13:20:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1793971200.001065",
+    "title": "#product · reply",
+    "text": "ok tabs off + collapsed sidebar works now, can someone try before i merge",
+    "packets": [
+      "f46ba8062ab8d1b55307e279eaec01abb42b1b7484ca7f284aba0fcfba14ec61"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/179",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1793971800.001066",
+    "stratum": "chat-free",
+    "at": "2026-11-06T13:30:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1793971800.001066",
+    "title": "#product · reply",
+    "text": "looks good, dashboard goes all the way up",
+    "packets": [
+      "958ce4a4376e9b84143c1536f0ecc7c2455fc08c225bbf71482e7d4f3b0ad5e0"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/179",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
   },
   {
     "focal": "slack-1793972880.001067",
@@ -3735,6 +4655,31 @@
     "disagreement": "0 bound blind labels from 0 families on a current packet, 2 stale or unbound; stale: claude-sonnet-5-5 on packet 707b45ce52c2ff7b449eeab20badb15984a8b006447cfdfbb47486edf72e4f8a, gpt-6.2-sol on packet 707b45ce52c2ff7b449eeab20badb15984a8b006447cfdfbb47486edf72e4f8a; current packet 7032e74e4fa0e258fc094dea82af167fd67aa5fad36f136dab776bee1c771575; pending blind relabel; reply labelled under guide v1; blind relabel under guide v2 pending"
   },
   {
+    "focal": "slack-1794758100.002042",
+    "stratum": "chat-free",
+    "at": "2026-11-15T15:55:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1794758100.002042",
+    "title": "#product · reply",
+    "text": "is the notif thing in the big composer pr or separate",
+    "packets": [
+      "57d4ae90307e653bea943f75da7e03facd57d8f653b484538a8751ba5ce600aa"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-120",
+          "rel": "discusses"
+        },
+        {
+          "to": "github:charlietlamb/avazal/pull/280",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
     "focal": "slack-1794758280.002043",
     "stratum": "chat-free",
     "at": "2026-11-15T15:58:00.000Z",
@@ -3753,7 +4698,70 @@
         }
       ]
     },
-    "disagreement": "gpt-6.2-sol: link discusses linear:AVZ-120, discusses github:charlietlamb/avazal/pull/280 (Clarifies notifications follow the separate composer rollout); reply labelled under guide v1; blind relabel under guide v2 pending"
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794758940.002044",
+    "stratum": "chat-free",
+    "at": "2026-11-15T16:09:00.000Z",
+    "subject": "slack:TAVZ/CENG/1794758940.002044",
+    "title": "#eng · reply",
+    "text": "merged it anyway, tests green",
+    "packets": [
+      "409f2fa0883a6a77f57b6c29d4757760ad754ee02b51e8283f052f821ea2bc3f"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/280",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794759120.002045",
+    "stratum": "chat-free",
+    "at": "2026-11-15T16:12:00.000Z",
+    "subject": "slack:TAVZ/CENG/1794759120.002045",
+    "title": "#eng · reply",
+    "text": "deploy got skipped, web only right?",
+    "packets": [
+      "dc61f1218b79aa9a715de90168084943e084619314bd554e93376ddf7a1c311f"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/280",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794759180.002046",
+    "stratum": "chat-free",
+    "at": "2026-11-15T16:13:00.000Z",
+    "subject": "slack:TAVZ/CENG/1794759180.002046",
+    "title": "#eng · reply",
+    "text": "yeah nothing that needs the server",
+    "packets": [
+      "7fe73d36dcc89ff98bb1729b8a1eec4a64a0b5cc97213e1d5a3e1a139d8d35fe"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/280",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
   },
   {
     "focal": "slack-1794759600.002047",
@@ -3795,7 +4803,70 @@
         }
       ]
     },
-    "disagreement": "claude-sonnet-5-5: none  (reply about submenu plan, no PR yet); reply labelled under guide v1; blind relabel under guide v2 pending"
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794761640.002049",
+    "stratum": "chat-id",
+    "at": "2026-11-15T16:54:00.000Z",
+    "subject": "slack:TAVZ/CENG/1794761640.002049",
+    "title": "#eng · reply",
+    "text": "#281 one row per agent, projects in a submenu. card shows up instantly too",
+    "packets": [
+      "39f64476caea4c15b2d5b74e2d058b9596299796ab2fe536e9b1e736afa1186e"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/281",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794761820.002050",
+    "stratum": "chat-free",
+    "at": "2026-11-15T16:57:00.000Z",
+    "subject": "slack:TAVZ/CENG/1794761820.002050",
+    "title": "#eng · reply",
+    "text": "that was fast lol",
+    "packets": [
+      "c79a8ee3bc48d81f80a05081695f831c214ab5b96d736e45bc136a9ba035c340"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/281",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794763080.002053",
+    "stratum": "chat-free",
+    "at": "2026-11-15T17:18:00.000Z",
+    "subject": "slack:TAVZ/CENG/1794763080.002053",
+    "title": "#eng · reply",
+    "text": "merged",
+    "packets": [
+      "e8948ebfa14d068816d9229907b28e77756d87309b5ab6a3e6a4c4e6137693a8"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/282",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
   },
   {
     "focal": "slack-1794763140.002054",
@@ -3853,7 +4924,7 @@
         }
       ]
     },
-    "disagreement": "claude-sonnet-5-5: link discusses github:charlietlamb/avazal/pull/283, discusses linear:AVZ-120 (notification thread, now in via 283); reply labelled under guide v1; blind relabel under guide v2 pending"
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
   },
   {
     "focal": "slack-1794763500.002057",
@@ -3874,7 +4945,7 @@
         }
       ]
     },
-    "disagreement": "claude-sonnet-5-5: link discusses github:charlietlamb/avazal/pull/283, discusses linear:AVZ-120 (reaction to run notifications shipping); reply labelled under guide v1; blind relabel under guide v2 pending"
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
   },
   {
     "focal": "slack-1794763560.002058",
@@ -3898,6 +4969,69 @@
     "disagreement": "claude-sonnet-5-5: none  (bug report without ticket or PR named)"
   },
   {
+    "focal": "slack-1794763680.002059",
+    "stratum": "chat-id",
+    "at": "2026-11-15T17:28:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1794763680.002059",
+    "title": "#bugs · reply",
+    "text": "AVZ-121",
+    "packets": [
+      "003eb2a978799c5bc844b8e6a411f3439a952f348d35e4a469428ed810271290"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-121",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794763800.002060",
+    "stratum": "chat-free",
+    "at": "2026-11-15T17:30:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1794763800.002060",
+    "title": "#bugs · reply",
+    "text": "only in dark?",
+    "packets": [
+      "ac750af06ffec0fa66e6150c22456e5b6ce735195e85217136910198c2dd6300"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-121",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794763860.002061",
+    "stratum": "chat-free",
+    "at": "2026-11-15T17:31:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1794763860.002061",
+    "title": "#bugs · reply",
+    "text": "both, worse in dark",
+    "packets": [
+      "1704dcdc42f73e2cc4d213da4f70629f516344248344aed11c9486d29ddaacde"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-121",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
     "focal": "slack-1794764640.002064",
     "stratum": "chat-free",
     "at": "2026-11-15T17:44:00.000Z",
@@ -3916,7 +5050,49 @@
         }
       ]
     },
-    "disagreement": "claude-sonnet-5-5: link discusses github:charlietlamb/avazal/pull/285, discusses linear:AVZ-121 (border flash fixed by 285); reply labelled under guide v1; blind relabel under guide v2 pending"
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794764760.002065",
+    "stratum": "chat-free",
+    "at": "2026-11-15T17:46:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1794764760.002065",
+    "title": "#bugs · reply",
+    "text": "the started by thing is gone in latest?",
+    "packets": [
+      "08e4e23a427c17900ccfc0437532e325a06a5ca7b28b11a23f2a7b3fd0715a1f"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/284",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794764880.002066",
+    "stratum": "chat-free",
+    "at": "2026-11-15T17:48:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1794764880.002066",
+    "title": "#bugs · reply",
+    "text": "yep went out with the thread cleanup",
+    "packets": [
+      "e5819c4586ae23aa83c7d24c0cfdc5b995b19b2c643ac2cbfc6d28bd3fa10baf"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/284",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
   },
   {
     "focal": "slack-1794766200.002067",
@@ -3933,6 +5109,101 @@
       "links": []
     },
     "disagreement": "claude-sonnet-5-5: ask  (deployed web, unclear which merged PR); gpt-6.2-sol: ask  (Generic web deployment does not identify the changes)"
+  },
+  {
+    "focal": "slack-1794767700.002069",
+    "stratum": "chat-free",
+    "at": "2026-11-15T18:35:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1794767700.002069",
+    "title": "#product · reply",
+    "text": "steers show up instantly too",
+    "packets": [
+      "e3a9213334bb9c9deee5be7df1aeab0b6cdbec761eb44955bdba83a3d6fdb2d4"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/284",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794769320.002071",
+    "stratum": "chat-free",
+    "at": "2026-11-15T19:02:00.000Z",
+    "subject": "slack:TAVZ/CGEN/1794769320.002071",
+    "title": "#general · reply",
+    "text": "10:30 pls",
+    "packets": [
+      "4215f952a24621ef0d1c77f7fcf5b1490c756ea4b91eb4e1af1a32fc9e214de2"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794820560.002073",
+    "stratum": "chat-id",
+    "at": "2026-11-16T09:16:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1794820560.002073",
+    "title": "#product · reply",
+    "text": "AVZ-122",
+    "packets": [
+      "29cf94a14b2a4799dea7238f7f59eaa91c8530ce5df95cd063d104d105f4aa63"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-122",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794820800.002074",
+    "stratum": "chat-free",
+    "at": "2026-11-16T09:20:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1794820800.002074",
+    "title": "#product · reply",
+    "text": "prob too many snapshots, will look",
+    "packets": [
+      "47622e66f90db5c3656d6613fa682a4769687ed0c9452e21848d51ecb04adbc5"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-122",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794823080.002076",
+    "stratum": "chat-free",
+    "at": "2026-11-16T09:58:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1794823080.002076",
+    "title": "#bugs · reply",
+    "text": "was their workspace domain, fixed",
+    "packets": [
+      "4c42839d9f80a41ca1d7d704c503358941edd681e597932fc1074a5cacd49c71"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
   },
   {
     "focal": "slack-1794825000.002077",
@@ -3973,7 +5244,81 @@
       "verdict": "ask",
       "links": []
     },
-    "disagreement": "gpt-6.2-sol: link discusses github:charlietlamb/avazal/pull/283 (Standup points to the Capy project chip); reply labelled under guide v1; blind relabel under guide v2 pending"
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794825180.002079",
+    "stratum": "chat-free",
+    "at": "2026-11-16T10:33:00.000Z",
+    "subject": "slack:TAVZ/CENG/1794825180.002079",
+    "title": "#eng · reply",
+    "text": "on call, nothing on fire",
+    "packets": [
+      "5c91e76d25d931ce0ce3dff39cdafa8249d3ef737f9707945bbf022e017fa0ad"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794826260.002080",
+    "stratum": "chat-id",
+    "at": "2026-11-16T10:51:00.000Z",
+    "subject": "slack:TAVZ/CENG/1794826260.002080",
+    "title": "#eng · reply",
+    "text": "found it, AVZ-123",
+    "packets": [
+      "d46eb891bc410ed363f0723ca4e66d3dacd7352dc48fd0b31bbf2060ec72eb11"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-123",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794827400.002081",
+    "stratum": "chat-free",
+    "at": "2026-11-16T11:10:00.000Z",
+    "subject": "slack:TAVZ/CENG/1794827400.002081",
+    "title": "#eng · reply",
+    "text": "prob the chip and the submenu writing different keys",
+    "packets": [
+      "5b91ef97dc01403dea214e3aa9296c5015db075a2a23a46712feed4df6f48944"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-123",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794830460.002084",
+    "stratum": "chat-free",
+    "at": "2026-11-16T12:01:00.000Z",
+    "subject": "slack:TAVZ/CGEN/1794830460.002084",
+    "title": "#general · reply",
+    "text": ":burrito:",
+    "packets": [
+      "01d3b0dd9b5d3e488a2c75f9188dc8f6a5f2074222ab3e4fb3e6c09e1a9c53b6"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
   },
   {
     "focal": "slack-1794832200.002085",
@@ -4015,7 +5360,7 @@
         }
       ]
     },
-    "disagreement": "claude-sonnet-5-5: ask  (reply in ambiguous run chip thread); reply labelled under guide v1; blind relabel under guide v2 pending"
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
   },
   {
     "focal": "slack-1794834000.002087",
@@ -4047,7 +5392,91 @@
       "verdict": "none",
       "links": []
     },
-    "disagreement": "gpt-6.2-sol: link discusses github:charlietlamb/avazal/pull/280 (Reports rerun result in the composer keys thread); reply labelled under guide v1; blind relabel under guide v2 pending"
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794837060.002090",
+    "stratum": "chat-id",
+    "at": "2026-11-16T13:51:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1794837060.002090",
+    "title": "#product · reply",
+    "text": "AVZ-124",
+    "packets": [
+      "f7dc6ac310d5cc04be41d889a92a0074a3b18c425e4b9a3b4ac3b5cdf89cc6f6"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-124",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794838800.002091",
+    "stratum": "chat-free",
+    "at": "2026-11-16T14:20:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1794838800.002091",
+    "title": "#product · reply",
+    "text": "reveal doesnt split inside code fences, easy fix",
+    "packets": [
+      "17588c0636ae09c7e051bf9f80d895c6473df11602dd110708b760d7a36fe220"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-124",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794842100.002094",
+    "stratum": "chat-free",
+    "at": "2026-11-16T15:15:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1794842100.002094",
+    "title": "#bugs · reply",
+    "text": "min size thing again probably, screenshot?",
+    "packets": [
+      "dc91ddea846af97a32622f945140a098af996c7fe9a8d8d72ac114d17fd1d643"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/279",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794843720.002096",
+    "stratum": "chat-free",
+    "at": "2026-11-16T15:42:00.000Z",
+    "subject": "slack:TAVZ/CENG/1794843720.002096",
+    "title": "#eng · reply",
+    "text": "on for everyone",
+    "packets": [
+      "ebff66fafd12e5ef53c40100da88e4b93f1fadde626c97b297378b1142f715d9"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "github:charlietlamb/avazal/pull/283",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
   },
   {
     "focal": "slack-1794846600.002097",
@@ -4068,7 +5497,23 @@
         }
       ]
     },
-    "disagreement": "claude-sonnet-5-5: link discusses linear:AVZ-121, discusses github:charlietlamb/avazal/pull/285 (closing borders ticket work); reply labelled under guide v1; blind relabel under guide v2 pending"
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794849600.002099",
+    "stratum": "chat-free",
+    "at": "2026-11-16T17:20:00.000Z",
+    "subject": "slack:TAVZ/CGEN/1794849600.002099",
+    "title": "#general · reply",
+    "text": ":eyes:",
+    "packets": [
+      "c76a2c4d65060080eed59ee39748f72c23b5211d2a68d1177b0698a5ccf1e2ee"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
   },
   {
     "focal": "linear-AVZ-126-created",
@@ -4227,7 +5672,171 @@
       "verdict": "none",
       "links": []
     },
-    "disagreement": "gpt-6.2-sol: link discusses github:charlietlamb/avazal/pull/276 (Identifies the retained six-pixel radius behind the mismatch); reply labelled under guide v1; blind relabel under guide v2 pending"
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794917160.003003",
+    "stratum": "chat-id",
+    "at": "2026-11-17T12:06:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1794917160.003003",
+    "title": "#product · reply",
+    "text": "made AVZ-126 so it doesnt get lost",
+    "packets": [
+      "ea1be1928194d9fe2ad264f8896113b25f78af50e58a721c0fcfbf85d03c333a"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-126",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794918780.003005",
+    "stratum": "chat-free",
+    "at": "2026-11-17T12:33:00.000Z",
+    "subject": "slack:TAVZ/CGEN/1794918780.003005",
+    "title": "#general · reply",
+    "text": "im in",
+    "packets": [
+      "7468ce23fcad022a23a6cf32a74443f835164259fa225e371161ead06c90153a"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794922440.003007",
+    "stratum": "chat-free",
+    "at": "2026-11-17T13:34:00.000Z",
+    "subject": "slack:TAVZ/CENG/1794922440.003007",
+    "title": "#eng · reply",
+    "text": "history already has the label deltas no? we just throw them away",
+    "packets": [
+      "7d4fc3cdc729f88ab732a0a912acf2c9ba96936806f7de19ee5e08bfba9bab4d"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794922860.003008",
+    "stratum": "chat-free",
+    "at": "2026-11-17T13:41:00.000Z",
+    "subject": "slack:TAVZ/CENG/1794922860.003008",
+    "title": "#eng · reply",
+    "text": "yep. ill pick it up after the other gmail thing lands",
+    "packets": [
+      "e2e2e1a9c2a6cecdc450ccb18dcf86b0d6ef508af0a84830dbd5b0d9708cc3c4"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794925320.003009",
+    "stratum": "chat-id",
+    "at": "2026-11-17T14:22:00.000Z",
+    "subject": "slack:TAVZ/CENG/1794925320.003009",
+    "title": "#eng · reply",
+    "text": "AVZ-127",
+    "packets": [
+      "c74b64c7ea5f74d2c9853446722195cfce0da8a4f06fd486f37ba964da2f4716"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-127",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794928680.003011",
+    "stratum": "chat-free",
+    "at": "2026-11-17T15:18:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1794928680.003011",
+    "title": "#bugs · reply",
+    "text": "were they offline for a while? history prob expired and resync only looks at last 7 days",
+    "packets": [
+      "9b2c562537b310e9cf6977661d4dc448532183327f060c4b00cbaa00bff29429"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794929100.003012",
+    "stratum": "chat-free",
+    "at": "2026-11-17T15:25:00.000Z",
+    "subject": "slack:TAVZ/CBUG/1794929100.003012",
+    "title": "#bugs · reply",
+    "text": "yeah 2 weeks holiday lol",
+    "packets": [
+      "9b66eef4d73864538a85ffd515c95410fd8fcf8a57e246544e911d47664cffe9"
+    ],
+    "proposed": {
+      "verdict": "none",
+      "links": []
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794933060.003014",
+    "stratum": "chat-id",
+    "at": "2026-11-17T16:31:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1794933060.003014",
+    "title": "#product · reply",
+    "text": "AVZ-128",
+    "packets": [
+      "240f5deae6b9cc43d58daed49b11b9958a9952d577633d8ebadceb290995cf06"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-128",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
+  },
+  {
+    "focal": "slack-1794933900.003015",
+    "stratum": "chat-free",
+    "at": "2026-11-17T16:45:00.000Z",
+    "subject": "slack:TAVZ/CPRD/1794933900.003015",
+    "title": "#product · reply",
+    "text": ":+1: after the pane stuff",
+    "packets": [
+      "b44b462ba6c7b4087a5745d5ca6eb1ee03cdad2d6f2a0daa5c8f53f8065f2071"
+    ],
+    "proposed": {
+      "verdict": "link",
+      "links": [
+        {
+          "to": "linear:AVZ-128",
+          "rel": "discusses"
+        }
+      ]
+    },
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
   },
   {
     "focal": "slack-1794936000.003016",
@@ -4259,7 +5868,7 @@
       "verdict": "none",
       "links": []
     },
-    "disagreement": "claude-sonnet-5-5: ask  (reply in axiom thread); gpt-6.2-sol: link discusses github:charlietlamb/avazal/pull/362 (Suggests a workaround in the Axiom monitoring thread); reply labelled under guide v1; blind relabel under guide v2 pending"
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
   },
   {
     "focal": "slack-1794936360.003018",
@@ -4275,7 +5884,7 @@
       "verdict": "none",
       "links": []
     },
-    "disagreement": "claude-sonnet-5-5: ask  (reply in axiom thread); gpt-6.2-sol: link discusses github:charlietlamb/avazal/pull/362 (Responds to the Axiom notifier workaround); reply labelled under guide v1; blind relabel under guide v2 pending"
+    "disagreement": "0 bound blind labels from 0 families on a current packet, 0 stale or unbound; reply labelled under guide v1; blind relabel under guide v2 pending"
   },
   {
     "focal": "slack-1794992100.003020",
