@@ -19,6 +19,7 @@ export interface Channel {
 
 export interface Term {
   readonly anyCase: boolean;
+  readonly parts?: readonly string[];
   readonly text: string;
 }
 
@@ -33,8 +34,8 @@ const EDGE_PUNCTUATION = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu;
 const NAME_SEPARATORS = /\s*(?:[|/,·•()[\]{}]|\s[-–—]\s)\s*/u;
 const DOMAIN = /^[\w-]+(?:\.[\w-]+)+$/u;
 const CHANNEL_PARTS = /[-_.]/u;
-const CHANNEL_SEPARATORS = /[-_.]+/u;
-const SEPARATOR_FORMS = [" ", "-", "_", "."];
+const CHANNEL_SEPARATORS = /[\s\-_.]+/u;
+const SEPARATOR_RUN = "[\\s\\-_.–—/]*";
 const HAS_LETTER = /\p{L}/u;
 const SPECIAL = /[.*+?^${}()|[\]\\]/gu;
 
@@ -53,11 +54,17 @@ const capitalized = (word: string) =>
 
 const escaped = (text: string) => text.replace(SPECIAL, "\\$&");
 
-export const patternOf = ({ anyCase, text }: Term) =>
-  new RegExp(
-    `${BEFORE}${anyCase ? escaped(text) : `(?:${escaped(capitalized(text))}|${escaped(text.toUpperCase())})`}${AFTER}`,
-    anyCase ? "giu" : "gu"
-  );
+const bodyOf = ({ anyCase, parts, text }: Term) => {
+  if (parts !== undefined) {
+    return parts.map(escaped).join(SEPARATOR_RUN);
+  }
+  return anyCase
+    ? escaped(text)
+    : `(?:${escaped(capitalized(text))}|${escaped(text.toUpperCase())})`;
+};
+
+export const patternOf = (term: Term) =>
+  new RegExp(`${BEFORE}${bodyOf(term)}${AFTER}`, term.anyCase ? "giu" : "gu");
 
 const isKept = (word: string) => KEPT_ORGS.has(word.toLowerCase());
 
@@ -122,12 +129,11 @@ export const channelTerms = ({ name }: Channel): Term[] => {
     return [];
   }
   const parts = name.split(CHANNEL_SEPARATORS).filter((part) => part !== "");
-  const forms = new Set([
-    name,
-    ...SEPARATOR_FORMS.map((joint) => parts.join(joint)),
-  ]);
+  if (parts.length === 0) {
+    return [];
+  }
   return [
-    term(`#${name}`, true),
-    ...[...forms].filter((form) => form !== "").map((form) => term(form, true)),
+    { text: `#${name}`, anyCase: true, parts: ["#", ...parts] },
+    { text: name, anyCase: true, parts },
   ];
 };
