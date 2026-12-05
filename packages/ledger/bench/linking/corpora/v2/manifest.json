@@ -9,13 +9,17 @@
     "ref-events.jsonl": "f1b12f6ed699de31afc22a3db051a365da193a3931f91d0ac2dce7d22c3d3f8a",
     "review-comments.jsonl": "0b2d1838dbd181a7e70aa22e15e603929a14e394a39893ae20b442b49f183343"
   },
+  "guides": {
+    "BLIND.md": "0984b0501fe5c7c02941387d40c4bf24e75730ba50f435bc3844bfcfe849ede1",
+    "BLIND-v2.md": "1be83aee4066dde017cd291126941370764bdacc51a58c81bdaf35bdec47d25c"
+  },
   "dev": {
     "rule": {
       "clusterCap": 5,
       "perStratum": 40
     },
     "events": 3263,
-    "inputs": "2e09e91e12bd26d7cd34e7db899864d033bdb257d16359367a5859e9abfbb119",
+    "inputs": "6cf2bb6a06999cd012e2bb9ae77bca255cf313867da69ab3b4f2ec79344da788",
     "strata": {
       "commit": {
         "focals": 1246,
@@ -29,23 +33,23 @@
       },
       "pr-id": {
         "focals": 81,
-        "gold": 80,
-        "disputed": 1,
+        "gold": 79,
+        "disputed": 2,
         "trails": 81,
-        "goldTrails": 80,
-        "humanGoldTrails": 80,
+        "goldTrails": 79,
+        "humanGoldTrails": 79,
         "released": 40,
-        "releasedGold": "d652dbdb15bb7e7d9dfb5b2859f0c796e23fcb87665eeb4221e19ececb1a206f"
+        "releasedGold": "41b9d2afce9e6c9fa1061396bea3025c8b38335a9cdf6b815df43d81bc0c88f9"
       },
       "pr-free": {
         "focals": 370,
-        "gold": 370,
-        "disputed": 0,
+        "gold": 358,
+        "disputed": 12,
         "trails": 370,
-        "goldTrails": 370,
-        "humanGoldTrails": 370,
+        "goldTrails": 358,
+        "humanGoldTrails": 358,
         "released": 40,
-        "releasedGold": "68a59b09c7104c0062e35f2f1d8ec39fbdfe93650aca91e19794ffef626d0165"
+        "releasedGold": "e08e85bb1a80896f8e05c7daa2675b6d53f328715af7765081e6ad12af716d34"
       },
       "comment-review": {
         "focals": 457,
@@ -69,33 +73,33 @@
       },
       "ticket": {
         "focals": 39,
-        "gold": 33,
-        "disputed": 6,
+        "gold": 15,
+        "disputed": 24,
         "trails": 39,
-        "goldTrails": 33,
-        "humanGoldTrails": 33,
-        "released": 33,
-        "releasedGold": "b2478608ddfd091549a043d66c328a82dc0863dc3566f8efcca41512177c2cfe"
+        "goldTrails": 15,
+        "humanGoldTrails": 15,
+        "released": 15,
+        "releasedGold": "9f3de01a216f1bac639185d43edd7ba9760970aaba697b00c18d3162f86279ab"
       },
       "chat-id": {
         "focals": 77,
-        "gold": 70,
-        "disputed": 7,
+        "gold": 30,
+        "disputed": 47,
         "trails": 64,
-        "goldTrails": 59,
-        "humanGoldTrails": 59,
-        "released": 40,
-        "releasedGold": "3319601879ce2143bbea5d116a63e7f69578d7f312682a9c42d7263eee5047b3"
+        "goldTrails": 26,
+        "humanGoldTrails": 26,
+        "released": 30,
+        "releasedGold": "1183ae7645edc554d1fd31cc03ec9564e07a6c0a731efa1652bdb41d5b82d91a"
       },
       "chat-free": {
         "focals": 315,
-        "gold": 259,
-        "disputed": 56,
+        "gold": 107,
+        "disputed": 208,
         "trails": 145,
-        "goldTrails": 133,
-        "humanGoldTrails": 133,
+        "goldTrails": 57,
+        "humanGoldTrails": 57,
         "released": 40,
-        "releasedGold": "4b6e6bd0466b58361d1c8cb2b7e0b69b04bc4d31e906d92b165fdf0c47c3498f"
+        "releasedGold": "e8e582e3ae0befe575255fc17a94b4aa4a63544786331da884896c7cbf871dad"
       }
     }
   },
@@ -113,7 +117,7 @@
       "perStratum": null
     },
     "events": 1453,
-    "inputs": "a499efb7f1dab7216c9e0338781b3a5169f723ba6eb3a37c96b56f542dc8add2",
+    "inputs": "5a037783edbae578c3d8642b7a99255acf24c714d6b221cf6ae1f5ae8f79fdac",
     "strata": {
       "commit": {
         "focals": 351,
@@ -133,7 +137,7 @@
         "goldTrails": 29,
         "humanGoldTrails": 29,
         "released": 29,
-        "releasedGold": "a380ccf15199d436987d85347f7a15ea2549a7f1d0d53d46f394ff330d931a73"
+        "releasedGold": "17d655fb0b3e8e0b2ef991e63073cfde8310b503266eb54aed1b38beb2f63597"
       },
       "pr-free": {
         "focals": 219,
@@ -143,7 +147,7 @@
         "goldTrails": 199,
         "humanGoldTrails": 199,
         "released": 199,
-        "releasedGold": "8414f36030adfce57abed141793ee7233101a51755ef50fa13aa30d017bd1e20"
+        "releasedGold": "a72ac69c1f40c324a1e7fc6429fe2790bb244328393cc09eb0c3eb3f1dea939d"
       },
       "comment-review": {
         "focals": 39,

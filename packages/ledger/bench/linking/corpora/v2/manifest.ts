@@ -23,6 +23,16 @@ export const rawInputs = () =>
       .map((file) => [file, sha256(readFileSync(new URL(file, RAW), "utf8"))])
   );
 
+const GUIDES = ["BLIND.md", "BLIND-v2.md"] as const;
+
+const guideDigests = () =>
+  Object.fromEntries(
+    GUIDES.map((file) => [
+      file,
+      sha256(readFileSync(new URL(file, import.meta.url), "utf8")),
+    ])
+  );
+
 export const splitManifest = (split: Exclude<V2Split, "confirm">) => {
   const { corpus, labels } = v2Corpus(split);
   const actorOf = new Map(
@@ -71,6 +81,7 @@ export const splitManifest = (split: Exclude<V2Split, "confirm">) => {
 
 export const committedManifest = () => ({
   raw: rawInputs(),
+  guides: guideDigests(),
   dev: splitManifest("dev"),
 });
 

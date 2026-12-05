@@ -10,7 +10,7 @@ import { v2Corpus } from "./corpus";
 import { loadDeploys } from "./deploys";
 import { githubSplit, lifecycleEvents, type Trail, trailsOf } from "./github";
 import { heldPresent, MANIFEST, sha256, verifyHeld } from "./held";
-import { loadHistory, type PrHistory } from "./history";
+import { loadHistory, type PrHistory, titleAt } from "./history";
 import { committedManifest, heldManifest } from "./manifest";
 import { memberships } from "./membership";
 import { inOrder, loadGraph, loadRefEvents, refModel } from "./refs";
@@ -142,12 +142,20 @@ describe("gold rules", () => {
     ).toContainEqual({ to: "linear:SC-6", rel: "refs" });
   });
 
-  test("rule b: a PR refs another PR only from shown text or a stacked base branch", () => {
+  test("rule b: a PR refs another PR only from its opening text or a stacked base branch", () => {
+    const trails = trailsOf("dev");
+    const byNumber = new Map(trails.map((trail) => [trail.pr.number, trail]));
+    const openingText = new Map<string, string>(
+      trails.map((trail) => {
+        const { pr } = lifecycleEvents(trail, byNumber);
+        return [`pr-${pr.number}-opened`, `${pr.title}\n${pr.body}`];
+      })
+    );
     for (const label of dev.labels.filter(({ focal }) =>
       PR_OPENED.test(focal)
     )) {
       const input = byKey.get(label.focal);
-      const shown = `${input?.title ?? ""}\n${input?.text ?? ""}`;
+      const shown = openingText.get(label.focal) ?? "";
       const base = dev.corpus.events.find(
         (event) =>
           event.input.type === "github.pull_request.opened" &&
@@ -159,6 +167,37 @@ describe("gold rules", () => {
           expect(to === base || shown.includes(number)).toBe(true);
         }
       }
+    }
+  });
+
+  test("rule b: an opening whose reference to another PR is masked keeps the link to that PR", () => {
+    const input = byKey.get("pr-47-opened");
+    const shown = `${input?.title ?? ""}\n${input?.text ?? ""}`;
+    expect(shown).toContain("Supersedes the earlier PR");
+    expect(shown).not.toContain("#46");
+    expect(labelOf("pr-47-opened")?.stratum).toBe("pr-free");
+    expect(labelOf("pr-47-opened")?.links).toContainEqual({
+      to: prSubject(46),
+      rel: "refs",
+    });
+    const trails = trailsOf("dev");
+    const byNumber = new Map(trails.map((trail) => [trail.pr.number, trail]));
+    const masked = trails.filter((trail) => {
+      const { pr, shown: opening } = lifecycleEvents(trail, byNumber);
+      return opening !== pr && labelOf(`pr-${pr.number}-opened`);
+    });
+    expect(masked.length).toBeGreaterThan(0);
+    for (const { pr } of masked) {
+      const row = byKey.get(`pr-${pr.number}-opened`);
+      const text = `${row?.title ?? ""}\n${row?.text ?? ""}`;
+      expect(
+        (labelOf(`pr-${pr.number}-opened`)?.links ?? []).some(
+          ({ to, rel }) =>
+            rel === "refs" &&
+            to.includes("/pull/") &&
+            !text.includes(`#${to.split("/").at(-1)}`)
+        )
+      ).toBe(true);
     }
   });
 
@@ -465,6 +504,28 @@ describe("as-of events", () => {
     }
   });
 
+  test("a PR merged or closed row carries the title at that moment, not the opening or masked one", () => {
+    let renamed = 0;
+    for (const { pr, history: own } of trails) {
+      const endedAt = pr.mergedAt ?? pr.closedAt;
+      const input = byKey.get(`pr-${pr.number}-ended`);
+      if (!(endedAt && input)) {
+        continue;
+      }
+      const title = titleAt(own, pr.title, Date.parse(endedAt));
+      expect(input.title).toBe(
+        `${pr.mergedAt ? "Merged" : "Closed"} #${pr.number}: ${title}`.slice(
+          0,
+          300
+        )
+      );
+      renamed += Number(
+        title !== titleAt(own, pr.title, Date.parse(pr.createdAt))
+      );
+    }
+    expect(renamed).toBeGreaterThan(0);
+  });
+
   test("structural strata hold no judgement-only gold", () => {
     for (const stratum of ["commit", "deploy", "comment-review"] as const) {
       const scope = arena.focals.filter(
@@ -535,9 +596,10 @@ test("held splits are gated: confirm refuses to build without the holder's opt-i
 describe("manifest", () => {
   const committed = JSON.parse(readFileSync(MANIFEST, "utf8"));
 
-  test("the raw and dev sections match what the builders produce from committed inputs", () => {
+  test("the raw, label guide and dev sections match what the builders produce from committed inputs", () => {
     expect(committedManifest()).toEqual({
       raw: committed.raw,
+      guides: committed.guides,
       dev: committed.dev,
     });
   }, 120_000);

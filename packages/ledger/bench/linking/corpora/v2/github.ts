@@ -372,10 +372,20 @@ export const lifecycleEvents = (
   byNumber: ReadonlyMap<number, Trail>
 ) => {
   const { pr, shown } = asOpened(trail, byNumber);
+  const endedAt = pr.mergedAt ?? pr.closedAt;
+  const [opened] = pullRequestEvents(shown, []);
+  const [, ended] = endedAt
+    ? pullRequestEvents(
+        { ...pr, title: titleAt(trail.history, trail.pr.title, at(endedAt)) },
+        []
+      )
+    : [];
   return {
     pr,
     shown,
-    events: pullRequestEvents(shown, []).map(withoutLaterState),
+    events: [opened, ended].flatMap((event) =>
+      event ? [withoutLaterState(event)] : []
+    ),
   };
 };
 
@@ -434,7 +444,7 @@ const addTrail = (trail: Trail, context: TrailContext) => {
       idBearing(shownText) ? "pr-id" : "pr-free",
       trail.id,
       opening,
-      shownText,
+      `${pr.title}\n${pr.body}`,
       self
     );
   }

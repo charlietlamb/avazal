@@ -8,7 +8,7 @@ export interface ReleaseRule {
 }
 
 export const RELEASE = {
-  version: "v2.3-dev",
+  version: "v2.4-dev",
   automatedShare: 0.25,
   dev: { perStratum: 40, clusterCap: 5 },
   held: { perStratum: Number.POSITIVE_INFINITY, clusterCap: 1 },

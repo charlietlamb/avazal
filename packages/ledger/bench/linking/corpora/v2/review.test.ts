@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { asOfStreams, bytesDigest, packetBytes } from "./blind-packets";
 import type { Label } from "./label";
-import { applyReview, type Blind, type Decision, decodeBlinds } from "./review";
+import {
+  applyReview,
+  type Blind,
+  type Decision,
+  decodeBlinds,
+  REPLY_GUIDE_PENDING,
+} from "./review";
 
 describe("review", () => {
   const label: Label = {
@@ -114,6 +120,26 @@ describe("review", () => {
     ]);
     expect(out?.status).toBe("disputed");
     expect(out?.note).toContain("2 stale or unbound");
+    expect(out?.note).toContain(
+      "stale: claude-a on packet old, gpt-a on packet old; current packet p1; pending blind relabel"
+    );
+  });
+
+  test("an agreed reply stays marked as labelled under guide v1 until both families relabel it under guide v2", () => {
+    const replies = new Set(["slack-1"]);
+    const run = (blinds: readonly Blind[]) =>
+      applyReview([label], blinds, [], visible, digests, replies)[0];
+    expect(run([claude, gpt])).toMatchObject({
+      status: "gold",
+      note: REPLY_GUIDE_PENDING,
+    });
+    expect(
+      run([
+        { ...claude, guide: "v2" },
+        { ...gpt, guide: "v2" },
+      ])?.note
+    ).toBeUndefined();
+    expect(review([claude, gpt])[0]?.note).toBeUndefined();
   });
 
   test("families on different digests are not gold", () => {
@@ -197,6 +223,23 @@ describe("review", () => {
           ]),
         ])
       ).toThrow("two current");
+    });
+
+    test("it rejects two families on different current digests", () => {
+      expect(() =>
+        applyReview(
+          [label],
+          [claude, blind(label.links, "gpt-a", "openai", "p2")],
+          [
+            decision([
+              { model: "claude-a", packet: "p1" },
+              { model: "gpt-a", packet: "p2" },
+            ]),
+          ],
+          visible,
+          new Map([["slack-1", new Set(["p1", "p2"])]])
+        )
+      ).toThrow("on one packet");
     });
 
     test("it rejects a target not visible as of the focal", () => {

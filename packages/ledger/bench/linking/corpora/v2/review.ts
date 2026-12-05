@@ -21,6 +21,7 @@ const Blind = Schema.Struct({
   model: Schema.String,
   family: Schema.Literal("anthropic", "openai", "google"),
   packet: Schema.String,
+  guide: Schema.optional(Schema.Literal("v2")),
   why: Schema.optional(Schema.String),
 }).pipe(
   Schema.filter(
@@ -48,6 +49,14 @@ const PacketSetFile = Schema.Struct({
 });
 
 export type Digests = ReadonlyMap<string, ReadonlySet<string>>;
+
+export const REPLY_GUIDE_PENDING =
+  "reply labelled under guide v1; blind relabel under guide v2 pending";
+
+const staleNote = (stale: readonly Blind[], current: ReadonlySet<string>) =>
+  stale.length === 0
+    ? ""
+    : `; stale: ${stale.map(({ model, packet }) => `${model} on packet ${packet}`).join(", ")}; current packet ${[...current].join(", ") || "none"}; pending blind relabel`;
 
 export const labelsDir = (split: V2Split) =>
   new URL(
@@ -138,9 +147,15 @@ const checkDecision = (
     )
   );
   const families = new Set(cited.map((blind) => blind?.family));
-  if (cited.length !== 2 || cited.includes(undefined) || families.size !== 2) {
+  const packets = new Set(decision.resolves.map(({ packet }) => packet));
+  if (
+    cited.length !== 2 ||
+    cited.includes(undefined) ||
+    families.size !== 2 ||
+    packets.size !== 1
+  ) {
     throw new Error(
-      `adjudication of ${decision.focal}: must cite two current blind labels from different families`
+      `adjudication of ${decision.focal}: must cite two current blind labels from different families on one packet`
     );
   }
   return decision;
@@ -160,7 +175,8 @@ export const applyReview = (
   blinds: readonly Blind[],
   decisions: readonly Decision[],
   visibleBefore: (target: string, focal: string) => boolean,
-  digests: Digests
+  digests: Digests,
+  replies: ReadonlySet<string> = new Set()
 ): Label[] => {
   const decided = new Map(
     decisions.map((decision) => [
@@ -168,7 +184,7 @@ export const applyReview = (
       checkDecision(decision, visibleBefore, blinds, digests),
     ])
   );
-  return labels.map((label): Label => {
+  const review = (label: Label): Label => {
     const decision = decided.get(label.focal);
     if (decision) {
       return {
@@ -187,7 +203,7 @@ export const applyReview = (
     const current = digests.get(label.focal) ?? new Set<string>();
     const mine = blinds.filter(({ focal }) => focal === label.focal);
     const bound = mine.filter(({ packet }) => current.has(packet));
-    const stale = mine.length - bound.length;
+    const stale = mine.filter(({ packet }) => !current.has(packet));
     const against = bound.filter((blind) => !agrees(label, blind));
     if (against.length > 0) {
       return {
@@ -208,7 +224,7 @@ export const applyReview = (
       return {
         ...label,
         status: "disputed",
-        note: `${bound.length} bound blind labels from ${new Set(bound.map(({ family }) => family)).size} families on a current packet, ${stale} stale or unbound`,
+        note: `${bound.length} bound blind labels from ${new Set(bound.map(({ family }) => family)).size} families on a current packet, ${stale.length} stale or unbound${staleNote(stale, current)}`,
       };
     }
     return label.source === "generator"
@@ -218,6 +234,25 @@ export const applyReview = (
           confidence: label.verdict === "ask" ? 0.8 : 0.95,
         }
       : label;
+  };
+  const underGuideV1 = (focal: string) =>
+    replies.has(focal) &&
+    !blinds.some(
+      (blind) =>
+        blind.focal === focal &&
+        blind.guide === "v2" &&
+        digests.get(focal)?.has(blind.packet)
+    );
+  return labels.map((label) => {
+    const out = review(label);
+    return underGuideV1(label.focal)
+      ? {
+          ...out,
+          note: [out.note, REPLY_GUIDE_PENDING]
+            .filter((part) => part !== undefined)
+            .join("; "),
+        }
+      : out;
   });
 };
 
@@ -233,6 +268,11 @@ export const reviewed = (
     new URL("packet-sets.json", dir)
   );
   const digests = packetDigests(inputs, labels, sets);
+  const replies = new Set(
+    inputs
+      .filter(({ data }) => typeof data?.threadTs === "string")
+      .map(({ idempotencyKey }) => idempotencyKey)
+  );
   return {
     digests,
     labels: applyReview(
@@ -240,7 +280,8 @@ export const reviewed = (
       readBlinds(dir),
       readArray(Decision, new URL("adjudication.json", dir)),
       visibleBefore,
-      digests
+      digests,
+      replies
     ),
   };
 };
