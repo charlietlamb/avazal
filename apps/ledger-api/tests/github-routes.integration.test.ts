@@ -36,6 +36,13 @@ const fake = async (request: Request) => {
           code === "updated-scope" ? "updated-token" : "fixture-user-token",
       });
     }
+    case "/app/installations/654321":
+      return Response.json({
+        app_id: 42,
+        account: { id: OWNER, slug: "example-enterprise" },
+        repository_selection: "selected",
+        suspended_at: null,
+      });
     case `/app/installations/${INSTALLATION}`:
       return Response.json({
         app_id: 42,
@@ -43,6 +50,7 @@ const fake = async (request: Request) => {
         repository_selection: "selected",
         suspended_at: null,
       });
+    case "/user/installations/654321/repositories":
     case `/user/installations/${INSTALLATION}/repositories`: {
       const token = request.headers.get("authorization");
       if (
@@ -205,6 +213,8 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
             "?github=failed"
           );
           expect(yield* finish("999999")).toEndWith("?github=failed");
+          expect(yield* finish("654321")).toEndWith("?github=failed");
+          expect(yield* status()).toEqual([]);
           expect(yield* navigate(callback(step))).toEndWith(
             "?github=connected"
           );

@@ -168,6 +168,9 @@ export const githubBrowserRoutes = ({ app, oauth }: Config) => {
         token,
         app.apiOrigin
       );
+      if (grant.githubOwnerType === "Enterprise") {
+        return finish("failed");
+      }
       const current = yield* actor;
       if (
         Option.isNone(current) ||
