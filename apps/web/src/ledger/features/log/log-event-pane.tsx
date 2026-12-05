@@ -67,7 +67,7 @@ export function LogEventPane({ eventId }: { readonly eventId: string }) {
         <div className="flex flex-col">
           <EventFields event={event} />
         </div>
-        <EventChain event={event} />
+        <EventChain event={event} listed={pane.listed} />
       </div>
       <footer className="flex min-h-14 shrink-0 items-center px-5 py-3 shadow-[inset_0_0.5px_0_var(--color-border-subtle)]">
         <EventActions event={event} source={source} />

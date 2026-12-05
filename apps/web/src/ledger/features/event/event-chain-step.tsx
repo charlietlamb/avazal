@@ -1,0 +1,71 @@
+import { cn } from "@avazal/ui/lib/utils";
+import { Link } from "@tanstack/react-router";
+import type { Chain } from "@/ledger/api/contract/chain";
+import type { EventView } from "@/ledger/api/contract/event";
+import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
+import { eventActorName } from "@/ledger/features/chains/chain-event-actor";
+import { chainEventPhrase } from "@/ledger/features/chains/chain-event-phrase";
+import { timelineStamp } from "@/ledger/features/chains/chain-time";
+import { eventPerson } from "@/ledger/features/log/event-person";
+
+export function EventChainStep({
+  chain,
+  current,
+  item,
+}: {
+  readonly chain: Chain;
+  readonly current: boolean;
+  readonly item: EventView;
+}) {
+  const person = eventPerson(item);
+  return (
+    <Link
+      aria-current={current ? "true" : undefined}
+      className={cn(
+        "flex h-8 shrink-0 cursor-default items-center gap-2.5 rounded-[7px] pr-2 pl-1 text-label/4.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4",
+        current && "bg-alpha-4"
+      )}
+      search={({ view, ...prev }) => ({
+        ...prev,
+        open: item.id,
+        view: view === "chains" ? view : undefined,
+      })}
+      to="/"
+    >
+      <div
+        className={cn(
+          "relative ml-0.5 size-2.25 shrink-0 rounded-full",
+          current
+            ? "bg-ink"
+            : "bg-panel shadow-[inset_0_0_0_1.5px_var(--color-ink-subtle)]"
+        )}
+      />
+      {person ? (
+        <PersonAvatar person={person} size={16} />
+      ) : (
+        <div className="size-4 shrink-0" />
+      )}
+      <div
+        className={cn(
+          "shrink-0 font-medium",
+          current ? "text-ink" : "text-ink-body"
+        )}
+      >
+        {eventActorName(item)}
+      </div>
+      <div className="min-w-0 grow basis-0 truncate text-ink-muted">
+        {chainEventPhrase(item, chain)
+          .map((segment) => segment.text)
+          .join(" ")}
+      </div>
+      <div
+        className={cn(
+          "shrink-0 font-mono text-xs/4",
+          current ? "text-ink-muted" : "text-ink-faint"
+        )}
+      >
+        {timelineStamp(item.occurredAt)}
+      </div>
+    </Link>
+  );
+}

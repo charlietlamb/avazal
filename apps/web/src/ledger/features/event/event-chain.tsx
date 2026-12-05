@@ -4,8 +4,17 @@ import { showsSampleData } from "@/ledger/api/ledger";
 import { chainKeyOf } from "@/ledger/features/chains/chain-key-of";
 import { EventChainList } from "@/ledger/features/event/event-chain-list";
 
-export function EventChain({ event }: { readonly event: EventView }) {
-  const chainId = showsSampleData ? chainKeyOf(event) : undefined;
+const sampleChainOf = (event: EventView) =>
+  showsSampleData ? chainKeyOf(event) : undefined;
+
+export function EventChain({
+  event,
+  listed,
+}: {
+  readonly event: EventView;
+  readonly listed?: EventView;
+}) {
+  const chainId = event.chain?.id ?? listed?.chain?.id ?? sampleChainOf(event);
   return chainId ? (
     <Suspense>
       <EventChainList chainId={chainId} eventId={event.id} />

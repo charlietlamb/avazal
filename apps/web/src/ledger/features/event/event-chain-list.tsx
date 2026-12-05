@@ -1,11 +1,7 @@
-import { cn } from "@avazal/ui/lib/utils";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { refLinkGlyph } from "@/ledger/components/icon/glyphs/log-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
-import { eventActorName } from "@/ledger/features/chains/chain-event-actor";
-import { chainEventPhrase } from "@/ledger/features/chains/chain-event-phrase";
-import { timelineStamp } from "@/ledger/features/chains/chain-time";
+import { EventChainStep } from "@/ledger/features/event/event-chain-step";
 import { chainOptions } from "@/ledger/queries/chain-queries";
 
 const eventsLabel = (count: number) =>
@@ -34,49 +30,18 @@ export function EventChainList({
           {eventsLabel(chain.items.length)}
         </div>
       </div>
-      <div className="flex flex-col">
-        {chain.items.map((item) => {
-          const current = item.id === eventId;
-          return (
-            <Link
-              aria-current={current ? "true" : undefined}
-              className={cn(
-                "flex h-7.5 shrink-0 cursor-default items-center gap-2.5 rounded-[7px] px-2 text-label/4.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4",
-                current && "bg-alpha-4"
-              )}
-              key={item.id}
-              search={({ view, ...prev }) => ({
-                ...prev,
-                open: item.id,
-                view: view === "chains" ? view : undefined,
-              })}
-              to="/"
-            >
-              <div
-                className={cn(
-                  "w-18 shrink-0 font-mono text-xs/4",
-                  current ? "text-ink-muted" : "text-ink-faint"
-                )}
-              >
-                {timelineStamp(item.occurredAt)}
-              </div>
-              <div
-                className={cn(
-                  "shrink-0 font-medium",
-                  current ? "text-ink" : "text-ink-body"
-                )}
-              >
-                {eventActorName(item)}
-              </div>
-              <div className="truncate text-ink-muted">
-                {chainEventPhrase(item, chain)
-                  .map((segment) => segment.text)
-                  .join(" ")}
-              </div>
-            </Link>
-          );
-        })}
-      </div>
+      <ol className="relative flex flex-col">
+        <div className="absolute top-4 bottom-4 left-2.5 w-px bg-line-strong" />
+        {chain.items.map((item) => (
+          <li className="relative" key={item.id}>
+            <EventChainStep
+              chain={chain}
+              current={item.id === eventId}
+              item={item}
+            />
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
