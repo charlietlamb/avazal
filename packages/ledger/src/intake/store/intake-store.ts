@@ -12,6 +12,7 @@ import type { DoorResult, NewDelivery, StoredPayload } from "../delivery";
 import type { SourceQuotaReached } from "../intake-errors";
 import type { ClaimedRow, Finished, Output } from "./delivery-claims";
 import type { DeliveryPage, DeliveryQuery } from "./delivery-listing";
+import type { LastEvent } from "./last-events";
 import type { NewSource, SourcePatch, SourceRecord } from "./source-record";
 
 export interface Claimed {
@@ -37,6 +38,10 @@ export class IntakeStore extends Context.Tag("@avazal/ledger/IntakeStore")<
     readonly sources: (
       orgId: string
     ) => Effect.Effect<readonly SourceRecord[], StoreUnavailable>;
+    readonly lastEvents: (
+      orgId: string,
+      sourceIds: readonly string[]
+    ) => Effect.Effect<ReadonlyMap<string, LastEvent>, StoreUnavailable>;
     readonly updateSource: (
       orgId: string,
       sourceId: string,

@@ -8,6 +8,7 @@ import {
 import { Effect, Layer, Schema } from "effect";
 import { Credential } from "../../src/api/caller";
 import { operationName, operationNamed } from "../../src/api/catalog";
+import { Directory } from "../../src/api/directory";
 import { LedgerAuthentication } from "../../src/api/ledger-authentication";
 import { DeliveriesLive } from "../../src/api/sources/deliveries-handlers";
 import { PublicOrigin } from "../../src/api/sources/public-origin";
@@ -59,6 +60,30 @@ const AuthenticationTest = Layer.succeed(
 
 export const TEST_ORIGIN = "https://ledger.test";
 
+export const MEMBER_USER_ID = "user_ada";
+export const MEMBER_IMAGE = "https://avatars.test/ada.png";
+
+const DirectoryTest = Layer.succeed(
+  Directory,
+  Directory.of({
+    role: () => Effect.succeedNone,
+    members: () =>
+      Effect.succeed({
+        items: [
+          {
+            personId: personOf(MEMBER_USER_ID),
+            name: "Ada Lovelace",
+            email: "ada@example.test",
+            role: "admin" as const,
+            image: MEMBER_IMAGE,
+          },
+        ],
+      }),
+    settings: () => Effect.die("unused"),
+    apps: () => Effect.die("unused"),
+  })
+);
+
 export interface TestCaller {
   readonly credential?: Credential;
   readonly org: string;
@@ -78,7 +103,8 @@ export const sourcesApi = Effect.gen(function* () {
         Layer.provide(AuthenticationTest),
         Layer.provide(Layer.succeed(IntakeStore, store)),
         Layer.provide(Layer.succeed(SourceAdapters, adapters)),
-        Layer.provide(Layer.succeed(PublicOrigin, TEST_ORIGIN))
+        Layer.provide(Layer.succeed(PublicOrigin, TEST_ORIGIN)),
+        Layer.provide(DirectoryTest)
       ),
       HttpServer.layerContext,
       Layer.setClock(clock)

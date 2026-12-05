@@ -14,20 +14,18 @@ WEB_PORT="${E2E_WEB_PORT:-$(free_port)}"
 GMAIL_PORT="${E2E_GMAIL_PORT:-$(free_port)}"
 GMAIL_CONTROL_PORT="${E2E_GMAIL_CONTROL_PORT:-$(free_port)}"
 AUTUMN_PORT="${E2E_AUTUMN_PORT:-$(free_port)}"
-LEDGER_PORT="${E2E_LEDGER_PORT:-$(free_port)}"
 SLACK_PORT="${E2E_SLACK_PORT:-}"
 GITHUB_PORT="${E2E_GITHUB_PORT:-}"
 SLACK_CONTROL_PORT="${E2E_SLACK_CONTROL_PORT:-$((${SLACK_PORT:-0} + 1))}"
 WEB_HOST="${E2E_WEB_HOST:-www.localhost}"
 API_HOST=api.localhost
-LEDGER_HOST=ledger.localhost
 WORK="$(mktemp -d)"
 PIDS=()
 
 cleanup() {
   local code=$?
   if [ "$code" -ne 0 ]; then
-    tail_logs "$WORK" 40 migrate autumn seed-chat gmail slack github server ledger-api web
+    tail_logs "$WORK" 40 migrate autumn seed-chat gmail slack github server web
   fi
   stop_pids ${PIDS[@]+"${PIDS[@]}"}
   if [ -n "${LOCALSTACK_URL:-}" ]; then
@@ -44,7 +42,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-ports_free "$SERVER_PORT" "$WEB_PORT" "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" "$AUTUMN_PORT" "$LEDGER_PORT" \
+ports_free "$SERVER_PORT" "$WEB_PORT" "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" "$AUTUMN_PORT" \
   ${SLACK_PORT:+"$SLACK_PORT" "$SLACK_CONTROL_PORT"} ${GITHUB_PORT:+"$GITHUB_PORT"}
 
 cd "$ROOT"
@@ -94,8 +92,6 @@ start_server "$WORK"
 PIDS+=($!)
 wait_server
 
-start_ledger_api "$WORK"
-PIDS+=($!)
 wait_ledger_api
 
 start_web "$WORK"

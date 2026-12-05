@@ -3,8 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./ledger-http": "./src/ledger-http.ts"
+  },
   "scripts": {
-    "start": "bun run src/main.ts",
     "slack:manifest": "bun slack/manifest.ts",
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
@@ -17,7 +19,6 @@
     "@avazal/ledger": "workspace:*",
     "@better-auth/oauth-provider": "catalog:",
     "@effect/platform": "catalog:",
-    "@effect/platform-bun": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },

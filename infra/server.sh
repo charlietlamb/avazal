@@ -18,6 +18,11 @@ DATA_KEY_ALIAS="${DATA_KEY_ALIAS:-alias/avazal-data}"
 KEY_ADMIN_ROLE="${KEY_ADMIN_ROLE:-avazal-key-admin}"
 TASK_ROLE="${TASK_ROLE:-AppRunnerAvazalInstanceRole}"
 TASK_ROLE_SERVICE="${TASK_ROLE_SERVICE:-tasks.apprunner.amazonaws.com}"
+LEDGER_KEYS_ROLE="${LEDGER_KEYS_ROLE:-avazal-ledger-keys}"
+LEDGER_SECRETS_PREFIX="${LEDGER_SECRETS_PREFIX:-avazal/ledger}"
+LEDGER_MIGRATOR_PARAMETER="${LEDGER_MIGRATOR_PARAMETER:-/avazal/ledger-migrator/DATABASE_URL}"
+CI_USER="${CI_USER:-avazal-ci}"
+ECR_ACCESS_ROLE="${ECR_ACCESS_ROLE:-AppRunnerECRAccessRole}"
 ROTATE_KMS="${ROTATE_KMS:-0}"
 SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/server/core}"
 IMAGE_TAG="${IMAGE_TAG:-latest}"
@@ -87,9 +92,8 @@ key_policy() {
       {Sid: "OnlyKeyAdminMayDisableOrDelete", Effect: "Allow",
         Principal: {AWS: $admin},
         Action: ["kms:DisableKey", "kms:ScheduleKeyDeletion", "kms:CancelKeyDeletion"],
-        Resource: "*"},
-      $usage
-    ]
+        Resource: "*"}
+    ] + $usage
   }'
 }
 
@@ -127,15 +131,68 @@ ensure_kms_key() {
 }
 
 data_key_usage() {
-  local task_role="$1"
-  jq -cn --arg role "$task_role" '{
-    Sid: "ServerSealsScopedDataKeys", Effect: "Allow", Principal: {AWS: $role},
-    Action: ["kms:GenerateDataKey", "kms:Decrypt"], Resource: "*",
-    Condition: {
-      "ForAllValues:StringEquals": {"kms:EncryptionContextKeys": "scope"},
-      "StringLike": {"kms:EncryptionContext:scope": ["chat:*", "mail:*", "org:*"]}
-    }
-  }'
+  local task_role="$1" ledger_role="$2"
+  jq -cn --arg role "$task_role" --arg ledger "$ledger_role" '
+    def sealer($sid; $principal; $scopes): {
+      Sid: $sid, Effect: "Allow", Principal: {AWS: $principal},
+      Action: ["kms:GenerateDataKey", "kms:Decrypt"], Resource: "*",
+      Condition: {
+        "ForAllValues:StringEquals": {"kms:EncryptionContextKeys": "scope"},
+        "StringLike": {"kms:EncryptionContext:scope": $scopes}
+      }
+    };
+    [sealer("ServerSealsScopedDataKeys"; $role; ["chat:*", "mail:*", "org:*"]),
+      sealer("LedgerSealsLedgerDataKeys"; $ledger; ["ledger:*"])]'
+}
+
+ensure_ledger_keys_role() {
+  local task_role="$1" trust
+  trust="$(jq -cn --arg role "$task_role" '{
+    Version: "2012-10-17",
+    Statement: [{Effect: "Allow", Principal: {AWS: $role}, Action: "sts:AssumeRole"}]
+  }')"
+  if aws_ iam get-role --role-name "$LEDGER_KEYS_ROLE" >/dev/null 2>&1; then
+    note "role $LEDGER_KEYS_ROLE"
+    return
+  fi
+  change iam create-role --role-name "$LEDGER_KEYS_ROLE" \
+    --description "Ledger data keys: the server assumes it so ledger code can only open ledger:* scopes" \
+    --assume-role-policy-document "$trust" >/dev/null
+  [ "$DRY_RUN" = 1 ] || sleep 15
+}
+
+ci_policy() {
+  local account="$1" data_key="$2"
+  jq -cn --arg region "$REGION" --arg account "$account" --arg app "$APP" --arg key "$data_key" \
+    --arg core "$SECRETS_PREFIX" --arg ledger "$LEDGER_SECRETS_PREFIX" --arg migrator "$LEDGER_MIGRATOR_PARAMETER" \
+    --arg access "arn:aws:iam::${account}:role/${ECR_ACCESS_ROLE}" --arg instance "arn:aws:iam::${account}:role/${TASK_ROLE}" '
+    ("arn:aws:ssm:" + $region + ":" + $account + ":parameter") as $parameters
+    | ("arn:aws:apprunner:" + $region + ":" + $account + ":service/" + $app + "/*") as $service
+    | {
+      Version: "2012-10-17",
+      Statement: [
+        {Effect: "Allow", Resource: "*", Action: ["ecr:GetAuthorizationToken", "apprunner:ListServices",
+          "apprunner:ListOperations", "apprunner:DescribeAutoScalingConfiguration", "logs:DescribeLogGroups"]},
+        {Effect: "Allow", Resource: ("arn:aws:ecr:" + $region + ":" + $account + ":repository/" + $app), Action: [
+          "ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart",
+          "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer",
+          "ecr:DescribeImages", "ecr:GetLifecyclePolicy", "ecr:PutLifecyclePolicy", "ecr:BatchDeleteImage"]},
+        {Effect: "Allow", Resource: $service, Action: ["apprunner:DescribeService", "apprunner:UpdateService",
+          "apprunner:StartDeployment", "apprunner:DescribeCustomDomains"]},
+        {Effect: "Allow", Action: "iam:PassRole", Resource: [$access, $instance]},
+        {Effect: "Allow", Action: "kms:DescribeKey", Resource: $key},
+        {Effect: "Allow", Action: "secretsmanager:GetSecretValue",
+          Resource: ("arn:aws:secretsmanager:" + $region + ":" + $account + ":secret:" + $core + "/DATABASE_URL-*")},
+        {Effect: "Allow", Action: "ssm:GetParametersByPath",
+          Resource: [($parameters + "/" + $core), ($parameters + "/" + $ledger)]},
+        {Effect: "Allow", Action: "ssm:GetParameter",
+          Resource: [($parameters + "/" + $core + "/DATABASE_URL"), ($parameters + $migrator)]},
+        {Effect: "Allow", Action: "kms:Decrypt", Resource: "*",
+          Condition: {StringEquals: {"kms:ViaService": ("ssm." + $region + ".amazonaws.com")}}},
+        {Effect: "Allow", Action: "logs:PutRetentionPolicy",
+          Resource: ("arn:aws:logs:" + $region + ":" + $account + ":log-group:/aws/apprunner/" + $app + "/*")}
+      ]
+    }'
 }
 
 ensure_queue_sse() {
@@ -248,10 +305,12 @@ ensure_inline_policy() {
 }
 
 parameters_policy() {
-  jq -cn --arg parameters "arn:aws:ssm:${REGION}:$1:parameter/${SECRETS_PREFIX}/*" --arg ssm "ssm.${REGION}.amazonaws.com" '{
+  jq -cn --arg parameters "arn:aws:ssm:${REGION}:$1:parameter/" --arg core "$SECRETS_PREFIX" \
+    --arg ledger "$LEDGER_SECRETS_PREFIX" --arg ssm "ssm.${REGION}.amazonaws.com" '{
     Version: "2012-10-17",
     Statement: [
-      {Effect: "Allow", Action: "ssm:GetParameters", Resource: $parameters},
+      {Effect: "Allow", Action: "ssm:GetParameters",
+        Resource: [($parameters + $core + "/*"), ($parameters + $ledger + "/*")]},
       {Effect: "Allow", Action: "kms:Decrypt", Resource: "*", Condition: {StringEquals: {"kms:ViaService": $ssm}}}
     ]
   }'
@@ -503,9 +562,16 @@ main() {
   task_role_arn="arn:aws:iam::${account}:role/${TASK_ROLE}"
 
   ensure_role "$TASK_ROLE" "$TASK_ROLE_SERVICE"
+  ensure_ledger_keys_role "$task_role_arn"
   ensure_key_admin_role "$account"
   data_key_arn="$(ensure_kms_key "$DATA_KEY_ALIAS" "Avazal data master key: wraps per-scope data keys" \
-    "$(key_policy "$account" "$(data_key_usage "$task_role_arn")")")"
+    "$(key_policy "$account" "$(data_key_usage "$task_role_arn" "arn:aws:iam::${account}:role/${LEDGER_KEYS_ROLE}")")")"
+  ensure_inline_policy "$TASK_ROLE" ledger-keys "$(jq -cn --arg role "arn:aws:iam::${account}:role/${LEDGER_KEYS_ROLE}" '{
+    Version: "2012-10-17",
+    Statement: [{Effect: "Allow", Action: "sts:AssumeRole", Resource: $role}]
+  }')"
+  ensure_customer_policy "deploy-${APP}" "$(ci_policy "$account" "$data_key_arn")"
+  ensure_user_policy "$CI_USER" "arn:aws:iam::${account}:policy/deploy-${APP}"
 
   pair="$(ensure_queue_pair "$QUEUE" "$DLQ" "$account" '{"FifoQueue":"true"}' \
     '{"FifoQueue":"true","ContentBasedDeduplication":"true"}')"

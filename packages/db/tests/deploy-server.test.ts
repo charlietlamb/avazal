@@ -44,7 +44,7 @@ const live = {
 const deployed = (start: string) =>
   JSON.parse(
     run(
-      `with_image repo/avazal-server:new key '{"SLACK_TOKEN":"arn:new"}' '${start}'`,
+      `with_image repo/avazal-server:new key '{"SLACK_TOKEN":"arn:new"}' '${start}' role`,
       JSON.stringify(live)
     ).stdout
   );
@@ -72,6 +72,7 @@ describe("deploy start command", () => {
       RuntimeEnvironmentVariables: {
         WORKER_ENABLED: "true",
         DATA_KMS_KEY_ID: "key",
+        LEDGER_DATA_KMS_ROLE_ARN: "role",
       },
     });
     expect(source).not.toHaveProperty("CodeRepository");

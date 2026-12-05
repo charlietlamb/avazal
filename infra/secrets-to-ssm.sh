@@ -68,7 +68,7 @@ point_service() {
   operation="$(aws_ apprunner update-service --service-arn "$arn" --source-configuration "$source" \
     --query OperationId --output text)"
   log "update operation $operation"
-  if ! wait_for_operation "$arn" "$operation" || ! healthy_at "$(current_image "$arn" | sed 's/.*://')"; then
+  if ! wait_for_operation "$arn" "$operation" || ! healthy_at "$arn" "$(current_image "$arn" | sed 's/.*://')"; then
     fail "$APP did not come back healthy; App Runner keeps the previous configuration on a failed deployment"
   fi
 }
