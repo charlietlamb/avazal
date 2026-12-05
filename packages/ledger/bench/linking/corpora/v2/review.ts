@@ -161,14 +161,15 @@ const checkDecision = (
   return decision;
 };
 
+const twoFamilyPackets = (bound: readonly Blind[]) =>
+  [...new Set(bound.map(({ packet }) => packet))]
+    .map((packet) => bound.filter((blind) => blind.packet === packet))
+    .filter((same) => new Set(same.map(({ family }) => family)).size >= 2);
+
 const confirmedBy = (label: Label, bound: readonly Blind[]) =>
-  [...new Set(bound.map(({ packet }) => packet))].some((packet) => {
-    const same = bound.filter((blind) => blind.packet === packet);
-    return (
-      new Set(same.map(({ family }) => family)).size >= 2 &&
-      same.every((blind) => agrees(label, blind))
-    );
-  });
+  twoFamilyPackets(bound).some((same) =>
+    same.every((blind) => agrees(label, blind))
+  );
 
 export const applyReview = (
   labels: readonly Label[],
@@ -178,10 +179,13 @@ export const applyReview = (
   digests: Digests,
   replies: ReadonlySet<string> = new Set()
 ): Label[] => {
+  const counted = blinds.filter(
+    ({ focal, guide }) => !replies.has(focal) || guide === "v2"
+  );
   const decided = new Map(
     decisions.map((decision) => [
       decision.focal,
-      checkDecision(decision, visibleBefore, blinds, digests),
+      checkDecision(decision, visibleBefore, counted, digests),
     ])
   );
   const review = (label: Label): Label => {
@@ -202,7 +206,9 @@ export const applyReview = (
     }
     const current = digests.get(label.focal) ?? new Set<string>();
     const mine = blinds.filter(({ focal }) => focal === label.focal);
-    const bound = mine.filter(({ packet }) => current.has(packet));
+    const bound = counted.filter(
+      ({ focal, packet }) => focal === label.focal && current.has(packet)
+    );
     const stale = mine.filter(({ packet }) => !current.has(packet));
     const against = bound.filter((blind) => !agrees(label, blind));
     if (against.length > 0) {
@@ -237,12 +243,12 @@ export const applyReview = (
   };
   const underGuideV1 = (focal: string) =>
     replies.has(focal) &&
-    !blinds.some(
-      (blind) =>
-        blind.focal === focal &&
-        blind.guide === "v2" &&
-        digests.get(focal)?.has(blind.packet)
-    );
+    twoFamilyPackets(
+      counted.filter(
+        (blind) =>
+          blind.focal === focal && digests.get(focal)?.has(blind.packet)
+      )
+    ).length === 0;
   return labels.map((label) => {
     const out = review(label);
     return underGuideV1(label.focal)
