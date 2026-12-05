@@ -2,7 +2,7 @@ import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { advisoryXactLock } from "@avazal/db/advisory-lock";
 import { Database } from "@avazal/db/client";
 import { linearConnection } from "@avazal/db/schema";
-import { isUniqueViolation } from "@avazal/db/unique-violation";
+import { isUniqueViolation } from "@avazal/db-client/unique-violation";
 import type { LinearWorkspace } from "@avazal/schema/linear/linear";
 import { eq } from "drizzle-orm";
 import {

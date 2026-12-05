@@ -12,13 +12,13 @@ const withAccessors = <E, R>(
 ) =>
   Layer.merge(CipherLive, SealedTablesLive).pipe(Layer.provideMerge(keyring));
 
-export const CryptoLive = withAccessors(
-  KeyringLive.pipe(Layer.provideMerge(KmsKeyProviderLive))
-);
+export const cryptoWithProvider = <E, R>(
+  provider: Layer.Layer<KeyProvider, E, R>
+) => withAccessors(KeyringLive.pipe(Layer.provideMerge(provider)));
 
-export const CryptoMemoryKmsLive = withAccessors(
-  KeyringLive.pipe(Layer.provideMerge(MemoryKeyProviderLive))
-);
+export const CryptoLive = cryptoWithProvider(KmsKeyProviderLive);
+
+export const CryptoMemoryKmsLive = cryptoWithProvider(MemoryKeyProviderLive);
 
 export const CryptoMemoryLive = withAccessors(
   KeyringLive.pipe(

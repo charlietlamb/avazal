@@ -21,6 +21,7 @@ import { TestLedger } from "../support/test-ledger";
 const TABLES = [
   "batches",
   "current_versions",
+  "data_keys",
   "dedupe",
   "deliveries",
   "delivery_events",
