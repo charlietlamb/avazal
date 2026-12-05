@@ -172,3 +172,44 @@ export const githubInstallationToken = (
     );
     return Redacted.make(token);
   }).pipe(Effect.withSpan("GitHubApp.installationToken"));
+
+const InstallationRepositories = Schema.Struct({
+  total_count: Schema.NonNegativeInt,
+  repositories: Schema.Array(
+    Schema.Struct({
+      id: Id,
+      name: Schema.NonEmptyString,
+      pushed_at: Schema.NullishOr(Schema.String),
+    })
+  ),
+});
+
+export type GithubInstallationRepository =
+  (typeof InstallationRepositories.Type)["repositories"][number];
+
+export const githubInstallationRepositories = (
+  config: IdAndKey,
+  installationId: string,
+  origin: string
+) =>
+  Effect.gen(function* () {
+    const token = Redacted.value(
+      yield* githubInstallationToken(config, installationId, origin)
+    );
+    const repositories: GithubInstallationRepository[] = [];
+    for (let page = 1; ; page++) {
+      const result = yield* githubRequest(
+        `/installation/repositories?per_page=${REPOSITORIES_PER_PAGE}&page=${page}`,
+        token,
+        InstallationRepositories,
+        origin
+      );
+      repositories.push(...result.repositories);
+      if (
+        result.repositories.length < REPOSITORIES_PER_PAGE ||
+        repositories.length >= result.total_count
+      ) {
+        return repositories;
+      }
+    }
+  }).pipe(Effect.withSpan("GitHubApp.installationRepositories"));

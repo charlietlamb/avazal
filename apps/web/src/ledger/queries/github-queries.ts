@@ -1,6 +1,7 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import { Schema } from "effect";
 import {
+  GitHubRepoPage,
   GitHubStart,
   GitHubStatus,
   isActiveInstallation,
@@ -11,11 +12,16 @@ const STATUS_REFRESH_MS = 15_000;
 const githubKey = ["ledger", "github"] as const;
 
 async function postGitHub(
-  action: "status" | "start" | "disconnect",
-  body: Record<string, string> = {},
+  action:
+    | "github/status"
+    | "github/start"
+    | "github/disconnect"
+    | "sources.github.repos.list"
+    | "sources.github.repos.set",
+  body: Record<string, string | boolean> = {},
   signal?: AbortSignal
 ) {
-  const response = await fetch(`/api/ledger/v1/github/${action}`, {
+  const response = await fetch(`/api/ledger/v1/${action}`, {
     method: "POST",
     credentials: "same-origin",
     headers: { "content-type": "application/json" },
@@ -35,7 +41,7 @@ export const githubStatusOptions = () =>
       if (showsSampleData) {
         return { configured: false, connections: [] };
       }
-      const response = await postGitHub("status", {}, signal);
+      const response = await postGitHub("github/status", {}, signal);
       return Schema.decodeUnknownSync(GitHubStatus)(await response.json());
     },
     retry: false,
@@ -48,7 +54,7 @@ export const githubStatusOptions = () =>
 
 export async function startGitHub(installationId?: string) {
   const response = await postGitHub(
-    "start",
+    "github/start",
     installationId ? { installationId } : {}
   );
   return Schema.decodeUnknownSync(GitHubStart)(await response.json());
@@ -60,6 +66,37 @@ export const startGitHubMutation = () =>
 export const disconnectGitHubMutation = () =>
   mutationOptions({
     mutationFn: async (installationId: string) => {
-      await postGitHub("disconnect", { installationId });
+      await postGitHub("github/disconnect", { installationId });
+    },
+  });
+
+export const githubReposOptions = (installationId: string) =>
+  queryOptions({
+    queryKey: [...githubKey, "repos", installationId],
+    queryFn: async ({ signal }) => {
+      const response = await postGitHub(
+        "sources.github.repos.list",
+        { installationId },
+        signal
+      );
+      return Schema.decodeUnknownSync(GitHubRepoPage)(await response.json());
+    },
+  });
+
+export interface GitHubRepoChoice {
+  readonly name: string;
+  readonly repo: string;
+  readonly selected: boolean;
+}
+
+export const setGitHubRepoMutation = (installationId: string) =>
+  mutationOptions({
+    mutationKey: [...githubKey, "repos", installationId, "set"],
+    mutationFn: async ({ repo, selected }: GitHubRepoChoice) => {
+      await postGitHub("sources.github.repos.set", {
+        installationId,
+        repo,
+        selected,
+      });
     },
   });

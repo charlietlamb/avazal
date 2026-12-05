@@ -65,6 +65,7 @@
     "./sources/github/install/github-identity": "./src/sources/github/install/github-identity.ts",
     "./sources/github/install/github-ingress-store": "./src/sources/github/install/github-ingress-store.ts",
     "./sources/github/install/github-door": "./src/sources/github/install/github-door.ts",
+    "./sources/github/install/github-repo-choice": "./src/sources/github/install/github-repo-choice.ts",
     "./sources/linear/install/linear-connections": "./src/sources/linear/install/linear-connections.ts",
     "./sources/linear/install/linear-door": "./src/sources/linear/install/linear-door.ts",
     "./sources/linear/install/linear-identity": "./src/sources/linear/install/linear-identity.ts",
