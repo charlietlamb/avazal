@@ -1,18 +1,16 @@
 import { randomBytes } from "node:crypto";
 import { HttpApiBuilder } from "@effect/platform";
-import { Effect, Option, Redacted, Schema } from "effect";
+import { Effect, Option, Redacted } from "effect";
 import { MappingUnsupported, SourceNotFound } from "../../intake/intake-errors";
 import { SECRET_PREFIX } from "../../intake/schemes/signing-key";
 import { IntakeStore } from "../../intake/store/intake-store";
 import type { OrganizationId } from "../../schema/ids";
 import { SourceAdapters } from "../../sources/source-adapters";
-import { SourceKind } from "../../sources/source-kind";
+import { decodeSourceKind, type SourceKind } from "../../sources/source-kind";
 import { LedgerApi } from "../ledger-api";
 import { sourceCaller } from "./source-caller";
 import { makeSourceViews } from "./sources-view";
 import { catalogOf } from "./wire-kinds";
-
-const decodeKind = Schema.decodeUnknownSync(SourceKind);
 
 export const notFound = new SourceNotFound({
   hint: "List your sources with sources.list",
@@ -93,7 +91,7 @@ export const SourcesLive = HttpApiBuilder.group(
             const caller = yield* sourceCaller;
             const current = yield* found(yield* store.source(caller.orgId, id));
             if (patch.mapping !== undefined) {
-              yield* requireMappable(decodeKind(current.kind));
+              yield* requireMappable(decodeSourceKind(current.kind));
             }
             if (!(yield* store.updateSource(caller.orgId, id, patch))) {
               return yield* notFound;

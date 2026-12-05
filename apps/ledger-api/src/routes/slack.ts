@@ -1,4 +1,8 @@
-import { doorRefusals, refusal } from "@avazal/ledger/intake/door-route";
+import {
+  badRequest,
+  doorRefusals,
+  refusal,
+} from "@avazal/ledger/intake/door-route";
 import {
   CALLBACK_PATH,
   EVENTS_PATH,
@@ -67,7 +71,7 @@ const callbackRoute = Effect.gen(function* () {
   return HttpServerResponse.unsafeJson(installed);
 }).pipe(
   Effect.catchTags({
-    ParseError: () => Effect.succeed(refusal(400, { error: "bad_request" })),
+    ParseError: badRequest,
     StateRejected: (error) => Effect.succeed(refusal(400, error)),
     WorkspaceClaimed: (error) => Effect.succeed(refusal(409, error)),
     SlackApiError: () =>
