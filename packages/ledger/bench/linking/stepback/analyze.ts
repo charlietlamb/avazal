@@ -28,13 +28,9 @@ const RUN = /^stepback\.(.+)-L1-dev-live-r(\d)-/u;
 
 const arena = arenaTier("L1", "dev");
 const focalById = new Map(arena.focals.map((focal) => [focal.id, focal]));
-const adjudicated = adjudicate(arena.world);
 const views = {
-  raw: {
-    world: arena.world,
-    rewrite: (_: unknown, d: readonly LinkDecision[]) => [...d],
-  },
-  adjudicated,
+  raw: arena.world,
+  adjudicated: adjudicate(arena.world),
 } as const;
 
 const rowsOf = (stored: Stored, decide: Decide) =>
@@ -104,18 +100,12 @@ const metrics = (score: ReturnType<typeof scoreArena>, emitsWork: boolean) =>
 
 const analyse = (
   stored: Stored,
-  view: (typeof views)[keyof typeof views],
+  world: (typeof views)[keyof typeof views],
   emitsWork: boolean
 ) => {
-  const rewritten =
-    (decide: Decide): Decide =>
-    (row) => {
-      const focal = focalById.get(row.id);
-      return focal ? view.rewrite(focal, decide(row)) : [];
-    };
   const scoreWith = (decide: Decide) =>
     metrics(
-      scoreArena(view.world, arena.familyOf, rowsOf(stored, rewritten(decide))),
+      scoreArena(world, arena.familyOf, rowsOf(stored, decide)),
       emitsWork
     );
   const curve = (decide: Decide) =>

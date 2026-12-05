@@ -53,37 +53,46 @@ export const scoreRow = (
   world: World,
   { focal, decisions }: ArenaRow
 ): Record<Level, LevelJudged> => {
-  const { itemsOf } = world.truth;
+  const { itemsOf, neutral, workOnly } = world.truth;
   const gold = world.truth.links.filter(
     ({ fromSubject }) => fromSubject === focal.subject
   );
-  const goldItems = new Set(gold.map(({ workItem }) => workItem));
+  const goldItems = new Set([
+    ...gold.map(({ workItem }) => workItem),
+    ...(workOnly?.(focal.subject) ?? []).flatMap((to) => [...itemsOf(to)]),
+  ]);
   const goldEdges = new Set(gold.map(({ to, rel }) => `${to}\n${rel}`));
+  const edgeOf = ({ target, relation }: LinkDecision) =>
+    `${target}\n${relation}`;
   const itemOf = ({ target }: LinkDecision) =>
     [...itemsOf(target)].find((item) => goldItems.has(item)) ??
     [...itemsOf(target)][0] ??
     target;
-  const work = (picks: readonly LinkDecision[]): LevelJudged => {
-    const keys = byKey(picks, itemOf);
+  const accepted = (pick: LinkDecision) =>
+    neutral?.(focal.subject, pick.target, pick.relation) === true;
+  const judge = (
+    picks: readonly LinkDecision[],
+    keyOf: (pick: LinkDecision) => string,
+    golden: ReadonlySet<string>,
+    forgive = true
+  ): LevelJudged => {
+    const keys = byKey(
+      picks.filter(
+        (pick) => golden.has(keyOf(pick)) || !(forgive && accepted(pick))
+      ),
+      keyOf
+    );
     return {
-      n: goldItems.size,
-      hit: keys.filter(({ key }) => goldItems.has(key)).length,
-      points: keys.map(({ key, p }) => ({ p, ok: goldItems.has(key) })),
+      n: golden.size,
+      hit: keys.filter(({ key }) => golden.has(key)).length,
+      points: keys.map(({ key, p }) => ({ p, ok: golden.has(key) })),
     };
   };
   const exact = live(decisions, "exact");
-  const exactKeys = byKey(
-    exact,
-    ({ target, relation }) => `${target}\n${relation}`
-  );
   return {
-    exact: {
-      n: goldEdges.size,
-      hit: exactKeys.filter(({ key }) => goldEdges.has(key)).length,
-      points: exactKeys.map(({ key, p }) => ({ p, ok: goldEdges.has(key) })),
-    },
-    work: work(live(decisions, "work")),
-    workFromExact: work(exact),
+    exact: judge(exact, edgeOf, goldEdges),
+    work: judge(live(decisions, "work"), itemOf, goldItems, false),
+    workFromExact: judge(exact, itemOf, goldItems),
   };
 };
 

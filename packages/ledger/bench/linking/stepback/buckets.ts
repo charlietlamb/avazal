@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { adjudications } from "./adjudication";
+import { adjudications, devGold } from "../corpora/synthetic/dev-adjudication";
 
 interface Miss {
   readonly candidate?: {
@@ -17,6 +17,7 @@ interface Miss {
 interface FalsePositive {
   readonly evidence: readonly string[];
   readonly focalSameItem: boolean;
+  readonly relation: string;
   readonly sameWorkItem: boolean;
   readonly target: string;
   readonly title: string;
@@ -52,16 +53,6 @@ const PASS_BAR = 0.5;
 const verdictOf = new Map(
   adjudications.map(({ from, to, verdict }) => [`${from}\n${to}`, verdict])
 );
-const twinOf = new Map(
-  adjudications.flatMap(({ from, to, verdict }) =>
-    verdict === "twin"
-      ? [
-          [from, to],
-          [to, from],
-        ]
-      : []
-  )
-);
 
 const missBucket = (c: Case, miss: Miss): Bucket => {
   const verdict = verdictOf.get(`${c.focal}\n${miss.to}`);
@@ -71,11 +62,7 @@ const missBucket = (c: Case, miss: Miss): Bucket => {
   if (miss.emittedRelation && miss.emittedRelation !== miss.rel) {
     return "f-scorer-artifact";
   }
-  const twin = twinOf.get(miss.to);
-  if (
-    verdict === "demote" ||
-    (twin && c.falsePositives.some(({ target }) => target === twin))
-  ) {
+  if (verdict === "demote") {
     return "d-gold-ambiguous";
   }
   if (UNDERSPECIFIED.has(c.family)) {
@@ -89,12 +76,10 @@ const missBucket = (c: Case, miss: Miss): Bucket => {
 
 const falsePositiveBucket = (c: Case, fp: FalsePositive): Bucket => {
   const verdict = verdictOf.get(`${c.focal}\n${fp.target}`);
-  const twin = twinOf.get(fp.target);
   if (
-    verdict === "acceptable" ||
-    verdict === "demote" ||
+    devGold.neutral(c.focal, fp.target, fp.relation) ||
     verdict === "required" ||
-    (twin && twin !== c.focal && c.gold.some(({ to }) => to === twin))
+    verdict === "promote"
   ) {
     return "d-gold-ambiguous";
   }
