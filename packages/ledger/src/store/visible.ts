@@ -34,7 +34,7 @@ const currentAt = (asOfSeq: number) => sql`exists (
     and ${liveAt("v", asOfSeq)}
 )`;
 
-const receivedBefore = sql`e.received_at <= x.erased_at`;
+const receivedBefore = sql`case when x.seq is null then e.received_at <= x.erased_at else e.seq < x.seq end`;
 
 const notErased = sql`not exists (
   select 1 from ledger.erasures x

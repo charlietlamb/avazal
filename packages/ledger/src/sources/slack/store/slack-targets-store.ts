@@ -1,5 +1,3 @@
-import { Keyring } from "@avazal/crypto/keys/keyring";
-import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { Clock, Context, Duration, Effect, Layer } from "effect";
 import { LedgerDatabase } from "../../../db/ledger-database";
 import type { StoreUnavailable } from "../../../schema/errors";
@@ -99,16 +97,10 @@ export const SlackTargetsStoreLive = Layer.effect(
   SlackTargetsStore,
   Effect.gen(function* () {
     const db = yield* LedgerDatabase;
-    const keyring = yield* Keyring;
     return SlackTargetsStore.of({
       choose: (orgId, sourceId, channelId, chosen) =>
-        Effect.zipRight(
-          keyring
-            .create(ledgerScope(orgId, sourceId, channelId))
-            .pipe(Effect.orDie),
-          Effect.flatMap(now, (at) =>
-            chooseTarget(db, orgId, sourceId, channelId, chosen, at)
-          )
+        Effect.flatMap(now, (at) =>
+          chooseTarget(db, orgId, sourceId, channelId, chosen, at)
         ).pipe(Effect.withSpan("SlackTargetsStore.choose")),
 
       deselect: (orgId, sourceId, channelId) =>

@@ -14,6 +14,7 @@ export const wipeJobs = ledger.table(
   "wipe_jobs",
   {
     orgId: orgId(),
+    sourceId: text("source_id").notNull(),
     scope: text("scope").notNull(),
     key: text("key").notNull(),
     generation: integer("generation").notNull(),
@@ -23,13 +24,14 @@ export const wipeJobs = ledger.table(
   },
   (table) => [
     primaryKey({
-      columns: [table.orgId, table.scope, table.key, table.generation],
+      columns: [table.orgId, table.sourceId, table.scope, table.key, table.generation],
     }),
     foreignKey({
       name: "wipe_jobs_erasure_fk",
-      columns: [table.orgId, table.scope, table.key, table.generation],
+      columns: [table.orgId, table.sourceId, table.scope, table.key, table.generation],
       foreignColumns: [
         erasures.orgId,
+        erasures.sourceId,
         erasures.scope,
         erasures.key,
         erasures.generation,
