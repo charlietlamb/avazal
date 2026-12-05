@@ -102,6 +102,9 @@ test.describe("signed in", () => {
     await page.goto("/");
     const log = dashboardHeading(page, "Log");
     await expect(log).toBeVisible({ timeout: LOADED });
+    await page.locator("main button[aria-expanded]").nth(1).click();
+    const event = page.getByRole("complementary", { name: "Event" });
+    await expect(event).toBeVisible();
 
     const release = Promise.withResolvers<void>();
     let attempts = 0;
@@ -124,6 +127,8 @@ test.describe("signed in", () => {
     const retry = recovery.getByRole("button", { name: "Retry", exact: true });
     await expect(recovery).toContainText("Couldn't sign out");
     await expect(retry).toBeInViewport({ ratio: 1 });
+    await retry.click({ trial: true });
+    await expect(event).toBeVisible();
     await expect(log).toBeVisible();
     await expect(page).toHaveURL((url) => url.pathname === "/");
 
