@@ -6,6 +6,7 @@ import {
 import { Effect, Layer, Schema } from "effect";
 import { CallerAuth, Unauthorized } from "../../src/api/caller";
 import { DeliveriesLive } from "../../src/api/sources/deliveries-handlers";
+import { PublicOrigin } from "../../src/api/sources/public-origin";
 import { SourcesApi } from "../../src/api/sources/sources-api";
 import { SourcesLive } from "../../src/api/sources/sources-handlers";
 import { IntakeStore } from "../../src/intake/store/intake-store";
@@ -33,6 +34,8 @@ const CallerAuthTest = Layer.succeed(
   )
 );
 
+export const TEST_ORIGIN = "https://ledger.test";
+
 export interface TestCaller {
   readonly credential?: "key" | "run";
   readonly org: string;
@@ -51,7 +54,8 @@ export const sourcesApi = Effect.gen(function* () {
         Layer.provide(DeliveriesLive),
         Layer.provide(CallerAuthTest),
         Layer.provide(Layer.succeed(IntakeStore, store)),
-        Layer.provide(Layer.succeed(SourceAdapters, adapters))
+        Layer.provide(Layer.succeed(SourceAdapters, adapters)),
+        Layer.provide(Layer.succeed(PublicOrigin, TEST_ORIGIN))
       ),
       HttpServer.layerContext,
       Layer.setClock(clock)

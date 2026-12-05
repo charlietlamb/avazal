@@ -6,7 +6,7 @@ import { Door } from "../../src/intake/door";
 import { MapJob } from "../../src/intake/map-job";
 import { SourceAdapters } from "../../src/sources/source-adapters";
 import { intakeLayer, nowMillis, signed } from "../support/test-intake";
-import { sourcesApi } from "../support/test-sources-api";
+import { sourcesApi, TEST_ORIGIN } from "../support/test-sources-api";
 import { rows } from "../support/test-store";
 
 const RUN = Date.now().toString(36);
@@ -62,7 +62,7 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
         visibility: "workspace",
         createdAt: expect.stringMatching(ISO_INSTANT),
         webhook: {
-          url: `/webhooks/in/${id}`,
+          url: `${TEST_ORIGIN}/webhooks/in/${id}`,
           secretHint: secret.slice(-4),
           fields: [],
         },

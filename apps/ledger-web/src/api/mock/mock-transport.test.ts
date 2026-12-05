@@ -44,6 +44,24 @@ describe("mock transport", () => {
     expect(items.map((source) => source.id)).toContain(created.id);
   });
 
+  test("create and rotate return the plaintext secret behind the hint", async () => {
+    const created = await mockTransport("sources.create", {
+      kind: "webhook",
+      name: "Deploys",
+    });
+    expect(created.secret.startsWith("whsec_")).toBe(true);
+    expect(created.secret.endsWith(created.webhook?.secretHint ?? "")).toBe(
+      true
+    );
+    const rotated = await mockTransport("sources.rotateSecret", {
+      id: created.id,
+    });
+    expect(rotated.secret).not.toBe(created.secret);
+    expect(rotated.secret.endsWith(rotated.webhook?.secretHint ?? "")).toBe(
+      true
+    );
+  });
+
   test("rejects an unknown id", async () => {
     await expect(mockTransport("chains.get", { id: "nope" })).rejects.toThrow();
   });

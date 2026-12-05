@@ -9,8 +9,9 @@ import type { SourceRecord } from "../../intake/store/source-record";
 import { SourceId } from "../../schema/ids";
 import { SourceAdapters, SourceKind } from "../../sources/source-adapters";
 import { reader, writer } from "../caller";
+import { PublicOrigin } from "./public-origin";
 import { SourcesApi } from "./sources-api";
-import { catalog } from "./wire-kinds";
+import { catalogOf } from "./wire-kinds";
 
 const SECRET_HINT_LENGTH = 4;
 
@@ -27,7 +28,7 @@ const statusOf = (source: SourceRecord) => {
   return source.received ? ("live" as const) : ("waiting" as const);
 };
 
-const viewOf = (source: SourceRecord) => ({
+const viewOf = (origin: string) => (source: SourceRecord) => ({
   id: SourceId.make(source.id),
   kind: decodeKind(source.kind),
   name: source.name,
@@ -36,7 +37,7 @@ const viewOf = (source: SourceRecord) => ({
   visibility: "workspace" as const,
   createdAt: DateTime.unsafeMake(source.createdMicros / 1000),
   webhook: {
-    url: DOOR_PATH.replace(":sourceId", source.id),
+    url: `${origin}${DOOR_PATH.replace(":sourceId", source.id)}`,
     secretHint: Option.fromNullable(source.secrets[0]).pipe(
       Option.map(({ value }) =>
         Redacted.value(value).slice(-SECRET_HINT_LENGTH)
@@ -66,6 +67,7 @@ export const SourcesLive = HttpApiBuilder.group(
     Effect.gen(function* () {
       const store = yield* IntakeStore;
       const adapters = yield* SourceAdapters;
+      const toView = viewOf(yield* PublicOrigin);
       const requireMappable = (kind: SourceKind) =>
         adapters[kind].mappable
           ? Effect.void
@@ -76,7 +78,7 @@ export const SourcesLive = HttpApiBuilder.group(
             );
       const view = (orgId: string, id: string) =>
         Effect.flatMap(store.source(orgId, id), (source) =>
-          Effect.map(found(source), viewOf)
+          Effect.map(found(source), toView)
         );
       return handlers
         .handle("create", ({ payload }) =>
@@ -105,10 +107,12 @@ export const SourcesLive = HttpApiBuilder.group(
           Effect.gen(function* () {
             const caller = yield* reader;
             const sources = yield* store.sources(caller.orgId);
-            return { items: sources.map(viewOf) };
+            return { items: sources.map(toView) };
           })
         )
-        .handle("catalog", () => Effect.map(reader, () => ({ items: catalog })))
+        .handle("catalog", () =>
+          Effect.map(reader, () => ({ items: catalogOf(adapters) }))
+        )
         .handle("get", ({ payload }) =>
           Effect.flatMap(reader, (caller) => view(caller.orgId, payload.id))
         )
