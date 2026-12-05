@@ -71,11 +71,12 @@ const renderGeneralForm = async (account: Partial<AccountPort>) => {
       dispatch("input");
       dispatch("keyup");
     });
+  const blur = () => act(() => dispatch("focusout"));
   const unmount = async () => {
     await act(() => root.unmount());
     host.remove();
   };
-  return { host, input, type, unmount };
+  return { blur, host, input, type, unmount };
 };
 
 describe("GeneralForm autosave", () => {
@@ -91,6 +92,21 @@ describe("GeneralForm autosave", () => {
     await settle();
     expect(renameWorkspace.mock.calls.map(([name]) => name)).toEqual(["Acme"]);
     expect(window.document.body.textContent).toContain("Workspace name saved");
+    await form.unmount();
+  });
+
+  test("saves the workspace name once on blur without waiting", async () => {
+    const renameWorkspace = mock((_name: string) => Promise.resolve());
+    const form = await renderGeneralForm({ renameWorkspace });
+
+    await form.type("Acme Engineering");
+    await form.blur();
+    expect(renameWorkspace.mock.calls.map(([name]) => name)).toEqual([
+      "Acme Engineering",
+    ]);
+
+    await settle();
+    expect(renameWorkspace).toHaveBeenCalledTimes(1);
     await form.unmount();
   });
 
