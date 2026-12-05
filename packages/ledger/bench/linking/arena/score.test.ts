@@ -38,6 +38,7 @@ test("a failed row is a failure, never an abstention, recall miss or pick", () =
     negativeControls: 0,
   });
   expect(score.workGold).toContain("work gold");
+  expect(score.alternates).toContain("acceptable alternates v2");
   const clean = scoreArena(world, family, [
     row(control, []),
     row(linked, [], "boom"),
