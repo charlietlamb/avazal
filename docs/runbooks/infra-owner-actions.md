@@ -104,3 +104,14 @@ Dashboard settings to verify and consider, not confirmed current values:
 | Concurrent builds | `avazal` → Settings → Build and Deployment → On-Demand Concurrent Builds | Run up to one build per branch: a newer push skips queued older ones | a few builds; pushes to main are rarely within a build's length |
 | Spend Management | Team → Settings → Billing → Spend Management | Set a monthly budget (e.g. $40) with alerts at 50/75/100%; leave "pause production deployments" off so the site stays up | caps surprises |
 | Usage check | Team → Usage | Confirm Build CPU Minutes is the main line and Fast Origin Transfer and Edge Requests stay inside the included 10 GB and 10M | — |
+
+## 8. Agent AWS credentials
+
+```sh
+DRY_RUN=1 bash infra/agent-credentials.sh
+bash infra/agent-credentials.sh
+```
+
+Run from the repository root with admin AWS credentials and `infisical login`. Creates the IAM user `hoplite-agent` with `PowerUserAccess` plus `hoplite-agent-iam`, which limits IAM writes to `avazal-*` and `AppRunnerAvazal*` roles, `deploy-avazal-*` policies and the `avazal-ci` user. That is what `infra/server.sh` and `infra/ledger/launch.sh` need. Each run replaces the user's access keys and writes `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_REGION` to Infisical `prod` `/aws` (`INFISICAL_ENV` and `INFISICAL_FOLDER` override). Rerun it to rotate.
+
+An agent reads them with `INFISICAL_E2E_ENV=prod INFISICAL_E2E_PATH=/aws bun scripts/cloud/secrets.ts` and runs `bash scripts/e2e/with-secrets.sh aws -- <command>`, using the [e2e identity](../development/cloud-e2e.md#secrets). Treat the key as near-admin: an `avazal-*` role it creates can carry any inline policy. Revoke it with `aws iam delete-access-key --user-name hoplite-agent --access-key-id <id>`.
