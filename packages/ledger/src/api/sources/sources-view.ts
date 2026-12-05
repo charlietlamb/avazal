@@ -81,7 +81,9 @@ export const makeSourceViews = Effect.gen(function* () {
       const { items } = yield* directory.members(orgId);
       const lastEvents = yield* store.lastEvents(
         orgId,
-        sources.map(({ id }) => id)
+        sources
+          .filter((source) => statusOf(source) === "live")
+          .map(({ id }) => id)
       );
       const members = new Map(items.map((member) => [member.personId, member]));
       return sources.map(viewOf(origin, members, lastEvents));
