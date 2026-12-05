@@ -16,11 +16,13 @@ export const sampleAccount: AccountPort = {
       enabled: workspace.joinByDomain,
     };
   },
+  listWorkspaces: () => Promise.resolve([]),
   renameUser: (name) => sample("auth.updateUser", { name }),
   renameWorkspace: (name) => sample("workspace.update", { name }),
   revokeOtherSessions: () => sample("auth.revokeOtherSessions", {}),
   revokeSession: (token) => sample("auth.revokeSession", { token }),
   sessions: () => sample("auth.listSessions", {}),
+  switchWorkspace: () => undefined,
   setJoinByDomain: (joinByDomain) =>
     sample("workspace.update", { joinByDomain }),
 };

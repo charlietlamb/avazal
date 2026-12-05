@@ -1,5 +1,5 @@
 import type { AuthSession, CurrentSession } from "@/ledger/api/contract/auth";
-import type { Invite, Role } from "@/ledger/api/contract/workspace";
+import type { Invite, Role, Workspace } from "@/ledger/api/contract/workspace";
 
 export interface JoinDomain {
   readonly canManage: boolean;
@@ -24,10 +24,14 @@ export interface AccountPort {
   readonly invitations: () => Promise<readonly Invite[]>;
   readonly inviteMember: (input: InviteInput) => Promise<unknown>;
   readonly joinDomain: () => Promise<JoinDomain>;
+  readonly listWorkspaces: () => Promise<
+    readonly Pick<Workspace, "id" | "logo" | "name">[]
+  >;
   readonly renameUser: (name: string) => Promise<unknown>;
   readonly renameWorkspace: (name: string) => Promise<unknown>;
   readonly revokeOtherSessions: () => Promise<unknown>;
   readonly revokeSession: (token: string) => Promise<unknown>;
   readonly sessions: () => Promise<readonly AuthSession[]>;
   readonly setJoinByDomain: (enabled: boolean) => Promise<unknown>;
+  readonly switchWorkspace: (id: string) => void;
 }

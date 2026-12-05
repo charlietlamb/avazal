@@ -1,5 +1,7 @@
 import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
+import { AccountContext } from "@/ledger/api/account-context";
+import type { AccountPort } from "@/ledger/api/contract/account";
 import { showsSampleData } from "@/ledger/api/ledger";
 import { avazalGlyph } from "@/ledger/components/icon/glyphs/auth-glyphs";
 import {
@@ -15,10 +17,12 @@ import { SidebarWorkspace } from "@/ledger/components/shell/sidebar-workspace";
 const EXACT = { exact: true, includeSearch: false } as const;
 const EXACT_SEARCH = { includeSearch: true, explicitUndefined: true } as const;
 
-export function AppSidebar() {
+export function AppSidebar({ account }: { readonly account: AccountPort }) {
   return (
     <DashboardSidebar label="Dashboard">
-      <SidebarWorkspace />
+      <AccountContext value={account}>
+        <SidebarWorkspace />
+      </AccountContext>
       <SidebarMenu className="mt-2.5">
         {BOARDS.map((board) => (
           <NavLink

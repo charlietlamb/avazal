@@ -23,7 +23,7 @@ export interface Workspace {
 export interface Session {
   readonly person: PersonRef;
   readonly role: Role;
-  readonly workspace: Pick<Workspace, "id" | "name">;
+  readonly workspace: Pick<Workspace, "id" | "logo" | "name">;
 }
 
 export interface SourceUsage {
