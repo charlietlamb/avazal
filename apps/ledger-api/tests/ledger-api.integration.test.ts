@@ -527,6 +527,31 @@ it.live(Harness, 120_000)("ledger api", (it) => {
       })
   );
 
+  it.effect("returns the filtered work.list page unchanged through MCP", () =>
+    Effect.gen(function* () {
+      const { send, keyOf } = yield* signedIn("mcp-work@ledger.test");
+      const { secret } = yield* keyOf(["ledger:read"]);
+      const args = { board: "todo", limit: 1 };
+      const rpc = yield* call(send, "work.list", args, { key: secret });
+      expect(rpc.status).toBe(200);
+      expect(rpc.body).toMatchObject({
+        items: [
+          { item: { id: WORK }, title: "Fix the login bug 0", board: "todo" },
+        ],
+        nextCursor: null,
+      });
+      const tool = yield* mcp(send, secret, "tools/call", {
+        name: "work_list",
+        arguments: args,
+      });
+      expect(tool.body.result).toMatchObject({
+        isError: false,
+        structuredContent: rpc.body,
+      });
+      expect(JSON.parse(tool.body.result.content[0].text)).toEqual(rpc.body);
+    })
+  );
+
   it.effect(
     "hides and refuses each scoped tool to a key without its scope",
     () =>

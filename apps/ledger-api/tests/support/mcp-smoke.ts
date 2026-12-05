@@ -60,12 +60,28 @@ export const mcpSmoke = (
         "entities_get",
         "events_get",
         "work_get",
+        "work_list",
         "links_list",
       ])
     );
     expect(tools.find(({ name }) => name === "entities_get")).toMatchObject({
       inputSchema: { required: ["ref"] },
       outputSchema: { type: "object" },
+    });
+    expect(tools.find(({ name }) => name === "work_list")).toMatchObject({
+      inputSchema: { properties: { board: {}, cursor: {} } },
+      outputSchema: {
+        required: expect.arrayContaining(["items", "nextCursor"]),
+      },
+      annotations: { readOnlyHint: true },
+    });
+    const work = yield* mcp("tools/call", {
+      name: "work_list",
+      arguments: { board: "shipped", limit: 1 },
+    });
+    expect(work.body.result).toMatchObject({
+      isError: false,
+      structuredContent: { items: [], nextCursor: null },
     });
     expect(
       (yield* mcp("tools/call", { name: "links_decide", arguments: {} })).body
