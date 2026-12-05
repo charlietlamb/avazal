@@ -2,7 +2,6 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect, Either } from "effect";
-import { SlackDoor } from "../../src/sources/slack/door/slack-door";
 import { WipeJobs } from "../../src/sources/slack/purge/wipe-jobs";
 import { DailyCheck } from "../../src/sources/slack/targets/daily-check";
 import { SlackTargets } from "../../src/sources/slack/targets/slack-targets";
@@ -17,7 +16,6 @@ import {
   installWorkspace,
   message,
   RUN,
-  signedSlack,
   slackLayer,
   slackTs,
 } from "../support/test-slack";
@@ -46,13 +44,6 @@ const setup = (name: string) =>
   });
 
 const methods = () => fake.calls.map((call) => call.method);
-
-const interaction = (body: object, at: number) =>
-  Effect.flatMap(SlackDoor, (door) =>
-    door.interactions(
-      signedSlack(`payload=${encodeURIComponent(JSON.stringify(body))}`, at)
-    )
-  );
 
 it.live(slackLayer)("slack channel choice", (test) => {
   test.effect(
@@ -150,7 +141,7 @@ it.live(slackLayer)("slack channel choice", (test) => {
       })
   );
 
-  test.effect("A member can choose only when the org allows members", () =>
+  test.effect("Only admins choose channels", () =>
     Effect.gen(function* () {
       const { org, workspace, targets } = yield* setup("role");
       publicChannel("CCH3");
@@ -158,18 +149,12 @@ it.live(slackLayer)("slack channel choice", (test) => {
       const refused = yield* Effect.either(
         targets.choose(org, workspace.sourceId, MEMBER, choice)
       );
-      const memberSetting = yield* Effect.either(
-        targets.setMembersMayChoose(org, workspace.sourceId, MEMBER, true)
-      );
-      yield* targets.setMembersMayChoose(org, workspace.sourceId, ADMIN, true);
       const allowed = yield* Effect.either(
-        targets.choose(org, workspace.sourceId, MEMBER, choice)
+        targets.choose(org, workspace.sourceId, ADMIN, choice)
       );
-      expect(
-        [refused, memberSetting].map((result) =>
-          Either.isLeft(result) ? result.left._tag : "ok"
-        )
-      ).toEqual(["ChooseForbidden", "ChooseForbidden"]);
+      expect(Either.isLeft(refused) ? refused.left._tag : "ok").toBe(
+        "ChooseForbidden"
+      );
       expect(Either.isRight(allowed)).toBe(true);
     })
   );
@@ -220,100 +205,6 @@ it.live(slackLayer)("slack channel choice", (test) => {
       })
   );
 
-  test.effect(
-    "The Home tab publishes the recorded channels, read-only for a user who may not choose, and is republished after a change",
-    () =>
-      Effect.gen(function* () {
-        const { org, workspace, targets } = yield* setup("home");
-        publicChannel("CHOME", "home-chan");
-        const at = yield* nowMillis;
-        const open = (user: string) =>
-          deliver(
-            workspace,
-            { type: "app_home_opened", user, tab: "home" },
-            { nowMillis: at }
-          );
-        yield* open("UADMIN");
-        yield* open("USTRANGER");
-        const views = fake.calls.filter(
-          (call) => call.method === "views.publish"
-        );
-        const text = (index: number) => JSON.stringify(views[index]?.json);
-        expect(views).toHaveLength(2);
-        expect(text(0)).toContain("Choose channels");
-        expect(text(1)).toContain("read-only");
-        yield* targets.choose(org, workspace.sourceId, ADMIN, {
-          channel: "CHOME",
-          backfillDays: 0,
-        });
-        const republished = fake.calls.filter(
-          (call) => call.method === "views.publish"
-        );
-        expect(republished.length).toBe(4);
-        expect(JSON.stringify(republished[2]?.json)).toContain("#home-chan");
-      })
-  );
-
-  test.effect(
-    "The Choose channels button opens a multi_conversations_select modal and its submission chooses and deselects",
-    () =>
-      Effect.gen(function* () {
-        const { org, workspace, targets } = yield* setup("modal");
-        publicChannel("CMOD1");
-        publicChannel("CMOD2");
-        yield* targets.choose(org, workspace.sourceId, ADMIN, {
-          channel: "CMOD1",
-          backfillDays: 0,
-        });
-        const at = yield* nowMillis;
-        const common = {
-          api_app_id: workspace.appId,
-          team: { id: workspace.teamId },
-          user: { id: "UADMIN" },
-        };
-        yield* interaction(
-          {
-            type: "block_actions",
-            ...common,
-            trigger_id: "trig",
-            actions: [{ action_id: "choose_channels" }],
-          },
-          at
-        );
-        const opened = fake.calls.find((call) => call.method === "views.open");
-        expect(JSON.stringify(opened?.json)).toContain(
-          "multi_conversations_select"
-        );
-        expect(JSON.stringify(opened?.json)).toContain("CMOD1");
-        yield* interaction(
-          {
-            type: "view_submission",
-            ...common,
-            view: {
-              callback_id: "choose_channels",
-              state: {
-                values: {
-                  channels: { selected: { selected_conversations: ["CMOD2"] } },
-                },
-              },
-            },
-          },
-          at
-        );
-        expect(yield* channelRow(org, "CMOD1")).toMatchObject({
-          state: "stopped",
-        });
-        expect(yield* channelRow(org, "CMOD2")).toMatchObject({
-          state: "recording",
-        });
-        expect((yield* eventRows(org)).map((row) => row.type)).toEqual([
-          "avazal.source.target_added",
-          "avazal.source.target_added",
-          "avazal.source.target_removed",
-        ]);
-      })
-  );
-
   test.effect("Choosing a recording channel again changes nothing", () =>
     Effect.gen(function* () {
       const { org, workspace, targets } = yield* setup("rechoose");
@@ -339,59 +230,6 @@ it.live(slackLayer)("slack channel choice", (test) => {
         )
       ).toHaveLength(1);
     })
-  );
-
-  test.effect(
-    "A Slack user with no ledger actor gets a read-only modal and cannot change channels",
-    () =>
-      Effect.gen(function* () {
-        const { org, workspace, targets } = yield* setup("homeblocked");
-        publicChannel("CBLK1");
-        publicChannel("CBLK2");
-        yield* targets.choose(org, workspace.sourceId, ADMIN, {
-          channel: "CBLK1",
-          backfillDays: 0,
-        });
-        const at = yield* nowMillis;
-        const common = {
-          api_app_id: workspace.appId,
-          team: { id: workspace.teamId },
-          user: { id: "USTRANGER" },
-        };
-        yield* interaction(
-          {
-            type: "block_actions",
-            ...common,
-            trigger_id: "trig",
-            actions: [{ action_id: "choose_channels" }],
-          },
-          at
-        );
-        const opened = fake.calls.find((call) => call.method === "views.open");
-        expect(JSON.stringify(opened?.json)).toContain("can't be changed");
-        expect(JSON.stringify(opened?.json)).not.toContain(
-          "multi_conversations_select"
-        );
-        yield* interaction(
-          {
-            type: "view_submission",
-            ...common,
-            view: {
-              callback_id: "choose_channels",
-              state: {
-                values: {
-                  channels: { selected: { selected_conversations: ["CBLK2"] } },
-                },
-              },
-            },
-          },
-          at
-        );
-        expect(yield* channelRow(org, "CBLK1")).toMatchObject({
-          state: "recording",
-        });
-        expect(yield* channelRow(org, "CBLK2")).toBeUndefined();
-      })
   );
 
   test.effect(

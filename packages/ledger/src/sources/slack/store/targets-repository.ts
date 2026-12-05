@@ -68,18 +68,6 @@ export const deselectTarget = (
     })
   );
 
-export const setMembersMayChoose = (
-  db: LedgerDb,
-  orgId: string,
-  sourceId: string,
-  value: boolean
-) =>
-  storeCall(() =>
-    db.execute(
-      sql`update ledger.slack_installs set members_may_choose = ${value} where org_id = ${orgId} and source_id = ${sourceId}`
-    )
-  );
-
 const TargetRow = Schema.Struct({
   target: Schema.String,
   state: Schema.String,
@@ -124,27 +112,4 @@ export const dueChecks = (db: LedgerDb, cutoff: Date, limit: number) =>
       where t.state <> 'stopped' and s.enabled
         and (c.checked_at is null or c.checked_at < ${cutoff})
       order by c.checked_at nulls first limit ${limit}`
-  );
-
-const HomeUser = Schema.Struct({ slack_user_id: Schema.String });
-
-export const touchHomeUser = (
-  db: LedgerDb,
-  orgId: string,
-  sourceId: string,
-  slackUserId: string,
-  at: Date
-) =>
-  storeCall(() =>
-    db.execute(sql`
-      insert into ledger.slack_home_users (org_id, source_id, slack_user_id, opened_at)
-      values (${orgId}, ${sourceId}, ${slackUserId}, ${at})
-      on conflict (org_id, source_id, slack_user_id) do update set opened_at = excluded.opened_at`)
-  );
-
-export const homeUsers = (db: LedgerDb, orgId: string, sourceId: string) =>
-  select(
-    db,
-    HomeUser,
-    sql`select slack_user_id from ledger.slack_home_users where org_id = ${orgId} and source_id = ${sourceId}`
   );

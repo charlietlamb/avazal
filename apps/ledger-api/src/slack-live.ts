@@ -4,7 +4,6 @@ import {
   SlackBudgetLive,
   SlackLimitsLive,
 } from "@avazal/ledger/sources/slack/api/slack-budget";
-import { CALLBACK_PATH } from "@avazal/ledger/sources/slack/app-manifest";
 import { Shredder } from "@avazal/ledger/sources/slack/purge/shredder";
 import { SlackApp } from "@avazal/ledger/sources/slack/slack-app";
 import { SlackRuntimeLive } from "@avazal/ledger/sources/slack/slack-live";
@@ -12,7 +11,8 @@ import { SlackInstallsLive } from "@avazal/ledger/sources/slack/store/slack-inst
 import { FetchHttpClient } from "@effect/platform";
 import { Config, Effect, Layer, Option } from "effect";
 import { SlackActorsLive } from "./auth/slack-actors";
-import { LedgerApiConfig } from "./config";
+import { SITE_ORIGIN } from "./config";
+import { SLACK_CALLBACK_PATH } from "./routes/slack";
 
 const slackApp = Effect.gen(function* () {
   const clientId = yield* Config.option(
@@ -21,12 +21,14 @@ const slackApp = Effect.gen(function* () {
   if (Option.isNone(clientId)) {
     return Option.none();
   }
-  const { apiOrigin } = yield* LedgerApiConfig;
+  const siteOrigin = yield* Config.url("SITE_ORIGIN").pipe(
+    Config.withDefault(new URL(SITE_ORIGIN))
+  );
   return Option.some(
     SlackApp.of({
       clientId: clientId.value,
       clientSecret: yield* Config.redacted("SLACK_CLIENT_SECRET"),
-      redirectUri: `${apiOrigin}${CALLBACK_PATH}`,
+      redirectUri: new URL(SLACK_CALLBACK_PATH, siteOrigin).href,
       signingSecrets: [yield* Config.redacted("SLACK_SIGNING_SECRET")],
     })
   );
@@ -47,7 +49,7 @@ const SlackApiHttpLive = SlackBudgetLive.pipe(
 const slackRuntime = (app: typeof SlackApp.Service) =>
   SlackRuntimeLive.pipe(
     Layer.provideMerge(SlackActorsLive.pipe(Layer.provide(SlackInstallsLive))),
-    Layer.provide(Layer.succeed(SlackApp, app)),
+    Layer.provideMerge(Layer.succeed(SlackApp, app)),
     Layer.provide(SlackApiHttpLive),
     Layer.provide(ShredderLive)
   );

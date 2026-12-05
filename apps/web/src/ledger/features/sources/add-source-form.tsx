@@ -1,12 +1,11 @@
 import { useForm, useStore } from "@tanstack/react-form";
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import type { SourceKind } from "@/ledger/api/contract/source";
 import { SearchBox } from "@/ledger/components/controls/search-box";
 import { matchCatalog } from "@/ledger/features/sources/match-catalog";
 import { SourceOption } from "@/ledger/features/sources/source-option";
-import { useCreateSource } from "@/ledger/features/sources/use-create-source";
+import { useConnectSource } from "@/ledger/features/sources/use-connect-source";
 import { useGitHubSetup } from "@/ledger/features/sources/use-github-setup";
-import { startGitHubMutation } from "@/ledger/queries/github-queries";
 import { sourceCatalogOptions } from "@/ledger/queries/source-queries";
 
 export function AddSourceForm() {
@@ -15,19 +14,13 @@ export function AddSourceForm() {
   const catalog = data.items.filter(
     (source) => source.kind !== "github" || block === undefined
   );
-  const create = useCreateSource();
-  const github = useMutation({
-    ...startGitHubMutation(),
-    onSuccess: ({ url }) => window.location.assign(url),
-  });
+  const { connect, installFailed } = useConnectSource();
   const form = useForm({
     defaultValues: { query: "", kind: undefined as SourceKind | undefined },
-    onSubmit: async ({ value }) => {
+    onSubmit: ({ value }) => {
       const { selected } = matchCatalog(catalog, value.query, value.kind);
-      if (selected?.kind === "github") {
-        await github.mutateAsync(undefined);
-      } else if (selected) {
-        await create.mutateAsync({ kind: selected.kind, name: selected.name });
+      if (selected) {
+        connect({ kind: selected.kind, name: selected.name });
       }
     },
   });
@@ -67,9 +60,9 @@ export function AddSourceForm() {
           />
         ))}
       </div>
-      {github.isError ? (
+      {installFailed ? (
         <p className="text-ink-muted text-xs/4" role="alert">
-          Couldn’t start GitHub setup. Try again.
+          Couldn’t start setup. Try again.
         </p>
       ) : null}
     </form>

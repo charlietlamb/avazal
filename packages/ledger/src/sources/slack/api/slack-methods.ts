@@ -11,8 +11,13 @@ const OAuthAccess = Schema.Struct({
   scope: Schema.String,
   bot_user_id: Schema.String,
   app_id: Schema.String,
-  team: nullable(Schema.Struct({ id: Schema.String })),
-  enterprise: nullable(Schema.Struct({ id: Schema.String })),
+  authed_user: Schema.Struct({ id: Schema.String }),
+  team: nullable(
+    Schema.Struct({ id: Schema.String, name: nullable(Schema.String) })
+  ),
+  enterprise: nullable(
+    Schema.Struct({ id: Schema.String, name: nullable(Schema.String) })
+  ),
   is_enterprise_install: flag,
 });
 
@@ -173,26 +178,6 @@ export const conversationsReplies = (
       ...(request.cursor === undefined ? {} : { cursor: request.cursor }),
     },
   }).pipe(Effect.map(pageOf));
-
-export const viewsPublish = (
-  sourceId: string,
-  token: Redacted.Redacted,
-  userId: string,
-  view: unknown
-) =>
-  bot("views.publish", sourceId, token, Schema.Struct({}), {
-    json: { user_id: userId, view },
-  });
-
-export const viewsOpen = (
-  sourceId: string,
-  token: Redacted.Redacted,
-  triggerId: string,
-  view: unknown
-) =>
-  bot("views.open", sourceId, token, Schema.Struct({}), {
-    json: { trigger_id: triggerId, view },
-  });
 
 const SlackUser = Schema.Struct({
   user: Schema.Struct({

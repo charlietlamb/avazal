@@ -78,12 +78,6 @@ const MemberJoined = Schema.Struct({
   event_ts: maybe(Schema.String),
 });
 
-const AppHomeOpened = Schema.Struct({
-  type: Schema.Literal("app_home_opened"),
-  user: Schema.String,
-  tab: maybe(Schema.String),
-});
-
 const TokensRevoked = Schema.Struct({
   type: Schema.Literal("tokens_revoked"),
   tokens: Schema.Struct({
@@ -106,7 +100,6 @@ export const SlackEvent = Schema.Union(
   channelEvent("channel_shared"),
   channelEvent("channel_unshared"),
   MemberJoined,
-  AppHomeOpened,
   TokensRevoked,
   AppUninstalled
 );

@@ -17,9 +17,15 @@ const SecretText = Text(200).pipe(
 
 export const SourceRef = Schema.Struct({ id: SourceId });
 
+const CreatableKind = ApiKind.pipe(
+  Schema.filter(
+    (kind) => kind !== "slack" || "Connect Slack with Add source in Sources"
+  )
+);
+
 export const CreateSource = Schema.Struct({
   name: Text(200),
-  kind: ApiKind,
+  kind: CreatableKind,
   mapping: Schema.optional(Mapping),
   secret: Schema.optional(Schema.Redacted(SecretText)),
 });

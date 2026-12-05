@@ -69,7 +69,7 @@
     "./sources/slack/api/slack-api-live": "./src/sources/slack/api/slack-api-live.ts",
     "./sources/slack/api/slack-budget": "./src/sources/slack/api/slack-budget.ts",
     "./sources/slack/api/slack-methods": "./src/sources/slack/api/slack-methods.ts",
-    "./sources/slack/app-manifest": "./src/sources/slack/app-manifest.ts",
+    "./sources/slack/slack-scopes": "./src/sources/slack/slack-scopes.ts",
     "./sources/slack/door/slack-door": "./src/sources/slack/door/slack-door.ts",
     "./sources/slack/install/slack-oauth": "./src/sources/slack/install/slack-oauth.ts",
     "./sources/slack/purge/shredder": "./src/sources/slack/purge/shredder.ts",

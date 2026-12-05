@@ -2,8 +2,8 @@ import { showsSampleData } from "@/ledger/api/ledger";
 import { Panel } from "@/ledger/components/panel/panel";
 import { AddSourceDialog } from "@/ledger/features/sources/add-source-dialog";
 import { GitHubAppSection } from "@/ledger/features/sources/github-app-section";
-import { GitHubCallbackNotice } from "@/ledger/features/sources/github-callback-notice";
 import { githubSetupMessage } from "@/ledger/features/sources/github-setup-message";
+import { SetupCallbackNotice } from "@/ledger/features/sources/setup-callback-notice";
 import { SourcesGrid } from "@/ledger/features/sources/sources-grid";
 import { SourcesList } from "@/ledger/features/sources/sources-list";
 import { SourcesToolbar } from "@/ledger/features/sources/sources-toolbar";
@@ -21,7 +21,7 @@ export function SourcesPage() {
       </Panel.Header>
       <SourcesToolbar />
       <div className="flex min-h-0 grow basis-0 flex-col overflow-y-auto px-3 pt-3 sm:px-6">
-        <GitHubCallbackNotice />
+        <SetupCallbackNotice />
         {showsSampleData ? null : (
           <GitHubAppSection
             canReverify={github.block === undefined}

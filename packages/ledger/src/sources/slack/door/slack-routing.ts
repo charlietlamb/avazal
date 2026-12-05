@@ -30,7 +30,6 @@ export type Control =
       readonly name: string | undefined;
       readonly user: string | undefined;
     }
-  | { readonly _tag: "homeOpened"; readonly user: string }
   | { readonly _tag: "uninstall" };
 
 export interface Plan {
@@ -163,11 +162,6 @@ export const planOf = (event: SlackEvent, own: Own): Plan => {
             channel: event.channel,
           })
         : nothing;
-    case "app_home_opened":
-      return {
-        ...nothing,
-        controls: [{ _tag: "homeOpened", user: event.user }],
-      };
     case "app_uninstalled":
       return { ...nothing, controls: [{ _tag: "uninstall" }] };
     case "tokens_revoked":

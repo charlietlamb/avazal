@@ -3,7 +3,7 @@ import { closeGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import type { SourcesSearch } from "@/ledger/features/sources/sources-search";
 import { useSourcesSearch } from "@/ledger/features/sources/use-sources-search";
 
-const MESSAGES = {
+const GITHUB = {
   connected: "GitHub setup complete. Check the installation status below.",
   approval:
     "GitHub setup is waiting for an organization owner to approve the installation.",
@@ -14,17 +14,26 @@ const MESSAGES = {
   conflict: "This GitHub installation is already linked to another workspace.",
 } satisfies Record<NonNullable<SourcesSearch["github"]>, string>;
 
-export function GitHubCallbackNotice() {
+const SLACK = {
+  cancelled: "Slack setup was cancelled.",
+  failed: "Slack setup couldn’t be completed. Try connecting again.",
+  conflict: "This Slack workspace is already linked to another workspace.",
+} satisfies Record<NonNullable<SourcesSearch["slack"]>, string>;
+
+export function SetupCallbackNotice() {
   const { search, update } = useSourcesSearch();
-  return search.github ? (
+  const message =
+    (search.github && GITHUB[search.github]) ??
+    (search.slack && SLACK[search.slack]);
+  return message ? (
     <div className="mb-3 flex items-center gap-3 rounded-md bg-alpha-4 px-3 py-2 text-ink text-label/4.5">
       <p className="grow" role="status">
-        {MESSAGES[search.github]}
+        {message}
       </p>
       <IconButton
-        aria-label="Dismiss GitHub setup message"
+        aria-label="Dismiss setup message"
         glyph={closeGlyph}
-        onClick={() => update({ github: undefined }, true)}
+        onClick={() => update({ github: undefined, slack: undefined }, true)}
         size={14}
       />
     </div>
