@@ -1,8 +1,12 @@
 import { LEDGER_AUTH_PATH, LEDGER_PATH } from "@/oauth/ledger-auth-path";
 import { forward, type Upstream } from "./proxy";
 
+const MAX_BODY_BYTES = 1_048_576;
+
 const issuer: Upstream = {
   authBasePath: LEDGER_AUTH_PATH,
+  maxBodyBytes: MAX_BODY_BYTES,
+  ownSiteWritesOnly: true,
   setting: "LEDGER_API_ORIGIN",
   url: () => process.env.LEDGER_API_ORIGIN ?? "",
 };
@@ -35,6 +39,16 @@ export const ledgerProxyHandlers = {
   POST: proxyToLedger,
 };
 
+const postOnly = () =>
+  new Response("Method not allowed", {
+    headers: { allow: "POST" },
+    status: 405,
+  });
+
 export const ledgerApiProxyHandlers = {
+  GET: postOnly,
   POST: proxyToLedgerApi,
+  PUT: postOnly,
+  PATCH: postOnly,
+  DELETE: postOnly,
 };

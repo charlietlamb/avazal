@@ -82,8 +82,82 @@ describe("ledgerApiProxyHandlers", () => {
       headers: { "content-type": "application/json", cookie: SESSION },
     });
 
-  test("serves only POST, the one method ledger operations use", () => {
-    expect(Object.keys(ledgerApiProxyHandlers)).toEqual(["POST"]);
+  test("answers 405 to every method but POST, the one ledger operations use", () => {
+    const { POST, ...others } = ledgerApiProxyHandlers;
+    expect(POST).toBe(proxyToLedgerApi);
+    expect(Object.keys(others)).toEqual(["GET", "PUT", "PATCH", "DELETE"]);
+    for (const refuse of Object.values(others)) {
+      const response = refuse();
+      expect(response.status).toBe(405);
+      expect(response.headers.get("allow")).toBe("POST");
+    }
+  });
+
+  const sent = async (headers: Record<string, string>) => {
+    const request = search();
+    for (const [name, value] of Object.entries(headers)) {
+      request.headers.set(name, value);
+    }
+    const { response, call } = await proxied(
+      proxyToLedgerApi,
+      request,
+      new Response("{}")
+    );
+    return { status: response.status, forwarded: call !== undefined };
+  };
+
+  test("forwards a same-origin write", async () => {
+    expect(
+      await sent({ origin: SITE, "sec-fetch-site": "same-origin" })
+    ).toEqual({ status: 200, forwarded: true });
+  });
+
+  test("refuses a write from a foreign origin", async () => {
+    expect(await sent({ origin: "https://evil.example" })).toEqual({
+      status: 403,
+      forwarded: false,
+    });
+    expect(await sent({ "sec-fetch-site": "cross-site" })).toEqual({
+      status: 403,
+      forwarded: false,
+    });
+    expect(await sent({ origin: "null" })).toEqual({
+      status: 403,
+      forwarded: false,
+    });
+  });
+
+  test("refuses a write from a sibling subdomain", async () => {
+    expect(
+      await sent({
+        origin: "https://docs.avazal.com",
+        "sec-fetch-site": "same-site",
+      })
+    ).toEqual({ status: 403, forwarded: false });
+    expect(await sent({ "sec-fetch-site": "same-site" })).toEqual({
+      status: 403,
+      forwarded: false,
+    });
+  });
+
+  test("forwards a client that sends neither Origin nor Sec-Fetch-Site", async () => {
+    expect(await sent({})).toEqual({ status: 200, forwarded: true });
+  });
+
+  test("forwards a bearer-authenticated call whatever its origin", async () => {
+    expect(
+      await sent({ origin: "https://evil.example", authorization: "Bearer t" })
+    ).toEqual({ status: 200, forwarded: true });
+  });
+
+  test("refuses a body over the size cap before reaching the ledger API", async () => {
+    const { response, call } = await proxied(
+      proxyToLedgerApi,
+      search({ body: "x".repeat(1_048_577) }),
+      new Response("{}")
+    );
+    expect(response.status).toBe(413);
+    expect(call).toBeUndefined();
   });
 
   test("forwards an operation to /v1 on the ledger API with the session cookie and its body", async () => {
