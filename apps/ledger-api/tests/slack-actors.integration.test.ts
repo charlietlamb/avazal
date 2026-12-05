@@ -112,14 +112,16 @@ it.live(Harness)("slack actors", (test) => {
       Effect.gen(function* () {
         yield* seed("owner", "owner");
         yield* seed("plain", "member");
+        yield* seed("multi", "member, admin");
         const actors = yield* SlackActors;
         const roles = yield* Effect.forEach(
-          ["owner", "plain", "stranger"],
+          ["owner", "plain", "multi", "stranger"],
           (id) => actors.fromUser("org_actors", `user_${id}`)
         );
         expect(roles.map(describeActor)).toEqual([
           "admin:@Name owner",
           "member:@Name plain",
+          "admin:@Name multi",
           "none",
         ]);
       })

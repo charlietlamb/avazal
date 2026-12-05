@@ -10,8 +10,7 @@ import {
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import { Effect, Layer, Option } from "effect";
 import { AuthDatabase } from "./auth-database";
-
-const ADMIN_ROLES = new Set(["owner", "admin"]);
+import { isAdminRole } from "./ledger-grants";
 
 const actorOf = (row: {
   readonly name: string;
@@ -20,7 +19,7 @@ const actorOf = (row: {
 }): Actor => ({
   userId: row.userId,
   label: `@${row.name}`,
-  role: ADMIN_ROLES.has(row.role) ? "admin" : "member",
+  role: isAdminRole(row.role) ? "admin" : "member",
 });
 
 export const SlackActorsLive = Layer.effect(
