@@ -14,7 +14,7 @@ Status: provisional. Dev data only (L1/dev, 93 focals, and spike 1's 150-focal s
 
 ## 1. One scoreboard
 
-Every arm is in `packages/ledger/bench/linking/approaches/stepback`, run as `bun run arena --approach stepback --variant <arm> --tier L1 --split dev --repeat 1..3`, scored by `arena/score.ts`. Work for arms that emit only exact links is `workFromExact` (the work item of each exact pick). Fixture gold: 48 exact links (40 ID-free, 8 ID-bearing) and 44 work items. Adjudicated gold (overlay in `stepback/adjudication.ts`, applied at score time only): 46 exact (34 ID-free, 12 ID-bearing).
+Every arm is in `packages/ledger/bench/linking/approaches/stepback`, run as `bun run arena --approach stepback --variant <arm> --tier L1 --split dev --repeat 1..3`, scored by `arena/score.ts`. Work for arms that emit only exact links is `workFromExact` (the work item of each exact pick). Fixture gold: 48 exact links (40 ID-free, 8 ID-bearing) and 44 work items. Adjudicated gold (overlay in `stepback/adjudication.ts`, applied at score time only): 46 exact (34 ID-free, 12 ID-bearing). The same labels are proposed as a fixture change in a separate PR on `hoplite/linking-dev-gold-adjudication`. That PR's scorer, unlike this overlay, does not rewrite an emitted relation to match the gold edge. Rescoring the stored runs with it ($0) gives the same numbers for baseline, listwise, pairwise and structure. Agentic drops to 66/58 exact and dense@5 to 49/73, because both emit relations other than the gold edge's.
 
 Mean of three live repeats, P/R in %:
 
@@ -164,13 +164,41 @@ Charlie's target: 95% precision **and** recall per class, on failure-free rows. 
 
 Per error bucket: (a) not retrieved closes with structural refs and the dense@5 union; (b) judge errors close with listwise selection (FPs 11–13 → 3) and, untested, a stronger model or examples; (c) policy errors close by requiring a judge verdict for ID-free picks; (d) gold errors close with the fixture fix and by scoring twins, sibling tickets and PRs at work level; (e) only closes by asking the person; (f) is a fixture fix.
 
-**Architecture with the best precision at measurable coverage:** deterministic and structural links first (auto); then a per-message decision with the conversation as context, picking the work item listwise over a shortlist of baseline candidates unioned with dense@5; then an exact PR or ticket within that work item only when one candidate clearly wins; everything below a calibrated bar becomes a suggestion, and underspecified messages ("the one I was talking about") ask the person.
+**Architecture with the best precision at measurable coverage:** see §6.
 
 **Ship tonight (suggestions only, auto-accept off):** deterministic and structural links as today, and the baseline arm's ID-free picks as *work-item* suggestions, not exact-PR claims. Do not ship the context arms (8–13% recall) or dense@5 alone (40% precision).
 
 **Later:** land the gold fixes (separate fixture change, for audit); build the message-unit and same-conversation design; listwise work-first selection with a fixed "none" bias; fit Platt on dev and score on a held-out set; test a stronger reasoning model for the middle band once one has a disclosure.
 
-**Held-out sample size.** For a one-sided 95% Clopper–Pearson lower bound ≥ 0.95, per class and per metric (precision needs that many picks, recall that many gold links): 59 if the true rate is 100%, 93 at 99%, 181 at 98%, 361 at 97% and 1,350 at 96%. Four classes (ID-bearing/ID-free × exact/work) at a 98% true rate need about 181 gold links each, about 720 in total, with enough picks above the bar to match. L1/dev has 48 exact gold links in total.
+**Held-out sample size:** see §7.
+
+## 6. Design: recommended linker
+
+This is a bench design for the linker build (thr_337882f0433a49579c4a5d131bb440a3, B-P4b) to implement against. It changes no production code and no plan section. Each step names the evidence for it.
+
+1. **Structural first.** Owner-recorded and system keys decide alone: ticket key or PR URL in a title, body or branch, `Fixes`/`Refs <URL>`, `Duplicate of KEY`, a revert's `This reverts`, deploy manifests, merge and deploy SHAs, and the Slack thread key. These are written as candidates *and* links before any model runs. Evidence: structure arms reach 100/100 on adjudicated ID-bearing links. 4 of the baseline's 7 retrieval misses are `Refs <URL>`, `Duplicate of KEY`, follow-up and revert edges that never reached its shortlist.
+2. **One decision per message, with the thread as context.** The source is the message being linked. The thread's root, its last few messages and the thread's current links go on the card as context. They are never concatenated into the source text, as `org-index.ts` does today. Evidence: judging the thread as source linked 15/15 off-topic replies and 15/15 explicit switches to the thread's PR. Judging the message alone missed 30/30 continuations.
+3. **"Continues the thread?" question.** When the thread already has a link, ask one Noul: does this message continue the conversation about that work item? If yes and nothing else in the message points elsewhere, the message inherits the thread's work item at the Noul's confidence. If no, the message goes through step 4 on its own. Inheritance is a feature with its own confidence, never a rule (linking-research §1).
+4. **Listwise work-item pick.** Candidates are the baseline shortlist unioned with dense@5 neighbours, grouped by work item. One Choice per message picks exactly one work item or none, over cards that carry the title, body, member PR and ticket titles, author, participants and open, merge and close times. Pair it with a separate "any candidate fits" Noul (TypeSafe companion Noul) rather than a `none` option. Evidence: listwise cut judge-yes false positives from 11–13 to 3 per run. Dense@5 lifts candidate coverage to 46/48. The `none` option cost recall on short continuations, which step 3 now handles.
+5. **Exact target only on a clear winner.** Within the picked work item, choose a PR or ticket only when one candidate clearly beats its siblings: a margin over the runner-up, with the bar fitted on dev. Otherwise the link stays at work level. Evidence: even when the judge is handed the correct work item, it picks the right sibling only 73% of the time.
+6. **Everything else is a suggestion.** Every non-structural link is an `inferred` suggestion until its rule passes the §7 gate. A pick below its calibrated `show` bar is not written.
+7. **Ask when underspecified.** A message that refers to something only its author knows, such as "Ship that one if everyone agrees" or "the one I was just talking about", produces no link. Where the product has a surface for it, the message prompts the author. Evidence: bucket (e). No model or context in the as-of view resolves these.
+
+Order of work: steps 1 and 2 first, because they are deterministic or restructure existing code. Then steps 3–5 behind the judge port, then calibration.
+
+## 7. Gate for any auto-accept claim
+
+No rule writes `auto`, and no report claims 95%, until a held-out set that no tuning has touched shows it per class. That set must be disjoint from L1/dev and must not be the sealed confirm split, which stays sealed for the final check. The bound is a one-sided 95% Clopper–Pearson lower bound ≥ 0.95. It is computed per class: ID-bearing exact, ID-bearing work, ID-free exact and ID-free work. Precision and recall are bounded separately, on failure-free rows, with any row that had a failed judge call counted as failed. Precision needs this many picks above the bar, and recall this many gold links:
+
+| True rate | Links needed per class and metric |
+|---|---|
+| 100% (no errors) | 59 |
+| 99% | 93 |
+| 98% | 181 |
+| 97% | 361 |
+| 96% | 1,350 |
+
+**Requirement: about 720 gold links**, 181 per class across the four classes at a planning rate of 98%, and enough picks above each bar to match. L1/dev has 48 exact gold links in total, 8–12 of them ID-bearing, so no dev result in this document can support a 95% claim. This is a bench gate. It comes before the receipt gate in linking-research ("How a rule earns auto-accept": ≥200 random real labels with a lower bound ≥0.97) and does not replace it. Synthetic sets can show a rule failing. Only the receipt on real labels can let a rule write `auto`.
 
 ## Spend and failures
 
