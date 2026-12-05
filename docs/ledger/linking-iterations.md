@@ -9,8 +9,8 @@ Metric: per-event D1 from `arena/event-score.ts`, per stratum with n and a two-s
 Run files and receipts are pinned on `hoplite/linking-trail--results` @ `aa83020f` (this loop) and `b47691a1` (E1–E3). Reproduce a row:
 
 ```sh
-git fetch origin hoplite/linking-trail--results
-git checkout origin/hoplite/linking-trail--results -- packages/ledger/bench/linking/results/arena
+git fetch origin aa83020fdccb5a8924f1bf338a0df8f00a991aa7
+git checkout aa83020fdccb5a8924f1bf338a0df8f00a991aa7 -- packages/ledger/bench/linking/results/arena
 cd packages/ledger
 bun bench/linking/trail-dev/report.ts L3 bench/linking/results/arena/trail/trail.judged-L3-dev-live-r1-2026-12-05T03-24-25-602Z-96c79099-3e7b-4e43-933b-fc81cf1ec00e.json
 # a new $0 run (judged variants need TYPESAFE_API_KEY)
@@ -44,13 +44,12 @@ Dev, one repeat, in-sample, base gold. `cues` is $0 and was rerun at this head; 
   |---|---|---|---|---|
   | `cues` | 57.0 (46.8–66.6) | 57.6 (47.0–67.6), n 85 | 64.5 (54.4–73.5) | 65.9 (55.3–75.1), n 85 |
   | `judged` | 79.6 (70.3–86.5) | 87.1 (78.3–92.6), n 85 | 94.6 (88.0–97.7) | 94.1 (87.0–97.5), n 85 |
-  | E3 `judged` (stale) | 82.8 (73.9–89.1) | | 89.2 (81.3–94.1) | |
 
   The lower bound is under 0.90 on any reading, and n = 93 cannot show 95% per stratum.
 
 ### Which code produced each stored run
 
-Until this head a receipt recorded `git rev-parse HEAD` only, so runs made with uncommitted code carry the previous commit. Receipts now record the commit, whether the ledger package was dirty (run output excluded), and a hash of the uncommitted changes (`arena/code-state.ts`). The `cues` runs above at this head record a clean tree. Stored runs whose receipt names the wrong code:
+Until this head a receipt recorded `git rev-parse HEAD` only, so runs made with uncommitted code carry the previous commit. Receipts now record the commit, whether the ledger package was dirty (run output excluded), and a hash of the uncommitted changes (`arena/code-state.ts`). The pinned `cues` runs above record a clean tree at `860e42a7`, the commit before `e47e2a5d`. `e47e2a5d` changes only this doc, `trail-dev/iterations.jsonl` and `trail-dev/report.ts`, none of which the linker reads; the auditor's dry reruns at `e47e2a5d` match every row. Stored runs whose receipt names the wrong code:
 
 | Runs | Receipt says | Code that ran | What proves it |
 |---|---|---|---|
@@ -71,7 +70,7 @@ Replays of the stored `judged` L3 and L2 runs with the decisions of thread repli
 
 Blanket inheritance loses: all 43 L3 losses are replies whose gold differs from the root's, and the judge already gets them right from their own text. `threaded` is recorded as measured negative by replay. A further rule, inheriting only when the judge linked nothing, was shaped on L3 replies and is not scored here (dev-fit only, not counted).
 
-**Known dev-gold inconsistency on replies.** Coordinator ruling: a reply carries a topical link when its own text, read with its thread, says or asks something about the target; thread membership alone is not a topical link, and a pure acknowledgement ("thanks", "ok", "will do", a reaction) carries none. Counted mechanically, with no linker rule fitted and no gold relabelled. An acknowledgement is a reply made only of words on a fixed list written down before counting (thanks, ok, will do, got it, +1, …); a topical thread is one whose root has gold:
+**Known dev-gold inconsistency on replies.** Coordinator ruling: a reply carries a topical link when its own text, read with its thread, says or asks something about the target; thread membership alone is not a topical link, and a pure acknowledgement ("thanks", "ok", "will do", a reaction) carries none. Counted mechanically, with no linker rule fitted and no gold relabelled. A reply is a Slack focal whose thread root is another message; a topical thread is one whose root has gold. An acknowledgement is a reply whose text, lowercased, with `:emoji:` codes removed and every character other than letters, digits, `+` and `'` turned into spaces, is non-empty and made only of these words, fixed before counting: `thanks thank you ty thx ok okay kk cool great nice sounds good will do got it no worries np lol haha same noted ack yep yes yeah sure perfect +1`. Gold is read from the dev tier's own links (`arenaTier(tier, "dev")`), not re-attributed as-of.
 
 | Tier | Thread replies | in topical threads | acknowledgements with gold (defect) | non-acknowledgement replies in topical threads with no gold (defect under the ruling) |
 |---|---|---|---|---|
@@ -83,7 +82,7 @@ Blanket inheritance loses: all 43 L3 losses are replies whose gold differs from 
 
 ### Release messages
 
-The structural join emits `ships` only for the PR whose merge SHA equals the deploy's SHA, the same SHA equality #1298's gold uses; it never emits `ships` for every PR a release lists. On #1298 @ `34df48d9` gold, L2 deploys:
+The structural join emits `ships` only for the PR whose merge SHA equals the deploy's SHA, the same SHA equality #1298's gold uses; it never emits `ships` for every PR a release lists. Known edge case, inherited from `src/links/structural.ts` (`shaJoins`) and left for the 4b linker owner: the join links a deploy to every subject that owns its SHA, so if two PRs were merged with the same SHA, both get `ships`. Auditor check: no pinned dev row is affected. On #1298 @ `34df48d9` gold, L2 deploys:
 
 | | deploy D1 (n 22) | L2 D1, as-of |
 |---|---|---|
@@ -158,21 +157,30 @@ Sources fetched and checked 2026-12-05.
 
 ## Experiments
 
-All rows: one repeat, dev, in-sample, base gold unless marked. E0–E3 receipts record `407f517a`; the exact code is not provable (see above), and they are superseded.
+All rows: one repeat, dev, in-sample, base gold unless marked. Superseded rows (E0–E3′) are in the collapsed history below.
 
 | ID | Change | L1 | L3 | L2 | v2 (withdrawn) | Verdict |
 |---|---|---|---|---|---|---|
-| E0 | baseline | 68.8 | 43.3 | 18.2 | — | — |
-| E1 | cues only, no judge | 59.1 | 70.5 | — | — | component |
-| E1b | release-note title ties resolve to the PR | 61.3 | 72.2 | — | — | component |
-| E2 | + judged semantic stage | 79.6 | — | — | — | superseded |
-| E3 | chat `#N` pinned not accepted; revert Jaccard | 82.8 | 88.4 | 69.2 | — | superseded (pre-structural) |
-| E3′ | E3 re-scored on pending gold (#1298 L1, as-of L2) | 89.2 | — | 74.0 | — | superseded; the earlier 94.6 here was wrong |
 | E4 | cues + `child_of`, `contains`, `ships` (`8425909c`) | 57.0 | 72.2 | 22.2 | v2.2 79.4 | joins |
 | E5 | cues + v2.2's label rules and the stacked-PR join (`7685311a`) | 57.0 | 65.5 | 22.2 | v2.2 83.9 | joins; L3 −6.7 is the body-mention rule |
 | E5j | E5 + judge | 79.6 | 85.0 | 29.3 | v2.2 89.6 | current `judged` |
 | E5x | `dev-fit` | — | — | — | v2.2 91.8 | experiment, does not count |
 | E6 | a deploy counts the PR it ships among the PRs it names (`touches` for several) | 57.0 | 65.5 | 22.2 | — | dev-informed; L2 deploys 13 → 16 of 22 on pending #1298 gold |
+
+<details><summary>Superseded experiments (E0–E3′)</summary>
+
+E0–E3 receipts record `407f517a`; the exact code is not provable (see above). All were measured before structural edges.
+
+| ID | Change | L1 | L3 | L2 | Verdict |
+|---|---|---|---|---|---|
+| E0 | baseline | 68.8 | 43.3 | 18.2 | — |
+| E1 | cues only, no judge | 59.1 | 70.5 | — | component |
+| E1b | release-note title ties resolve to the PR | 61.3 | 72.2 | — | component |
+| E2 | + judged semantic stage | 79.6 | — | — | superseded |
+| E3 | chat `#N` pinned not accepted; revert Jaccard | 82.8 | 88.4 | 69.2 | superseded |
+| E3′ | E3 re-scored on pending gold (#1298 L1 @ `34df48d9`, as-of L2) | 89.2 (81.3–94.1) | — | 74.0 | superseded; an earlier 94.6 here was wrong |
+
+</details>
 
 ## Gold issues sent to the coordinator
 
