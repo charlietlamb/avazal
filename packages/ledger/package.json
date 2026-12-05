@@ -62,6 +62,7 @@
     "./schema/work-list": "./src/schema/work-list.ts",
     "./sources/github/install/github-connections": "./src/sources/github/install/github-connections.ts",
     "./sources/github/install/github-flow": "./src/sources/github/install/github-flow.ts",
+    "./sources/github/install/github-identity": "./src/sources/github/install/github-identity.ts",
     "./sources/github/install/github-ingress-store": "./src/sources/github/install/github-ingress-store.ts",
     "./sources/github/install/github-door": "./src/sources/github/install/github-door.ts",
     "./sources/slack/api/slack-api": "./src/sources/slack/api/slack-api.ts",

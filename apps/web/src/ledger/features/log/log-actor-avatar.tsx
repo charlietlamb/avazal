@@ -1,7 +1,7 @@
-import type { PersonRef } from "@/ledger/api/contract/person";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
+import type { ActorPerson } from "@/ledger/features/log/event-person";
 
-export function LogActorAvatar({ person }: { readonly person?: PersonRef }) {
+export function LogActorAvatar({ person }: { readonly person?: ActorPerson }) {
   return person ? (
     <PersonAvatar person={person} size={18} />
   ) : (

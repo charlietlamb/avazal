@@ -4,6 +4,7 @@ import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceSummary } from "@/ledger/api/contract/source";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { describeEvent } from "@/ledger/features/log/describe-event";
+import { eventPerson } from "@/ledger/features/log/event-person";
 import { LogActorAvatar } from "@/ledger/features/log/log-actor-avatar";
 import { LogRef } from "@/ledger/features/log/log-ref";
 import { LogSummary } from "@/ledger/features/log/log-summary";
@@ -21,7 +22,8 @@ export const LogRow = memo(function LogRow({
   readonly source: SourceSummary;
 }) {
   const summary = describeEvent(event);
-  const actor = event.person?.name.split(" ")[0] ?? source.name;
+  const person = eventPerson(event);
+  const actor = person?.name.split(" ")[0] ?? source.name;
   return (
     <button
       aria-expanded={selected}
@@ -45,7 +47,7 @@ export const LogRow = memo(function LogRow({
         <div className="h-px w-2.5 bg-line-strong" />
       </div>
       <div className="flex min-w-0 grow basis-0 items-center gap-1.5 overflow-clip max-sm:flex-wrap max-sm:gap-y-1">
-        <LogActorAvatar person={event.person} />
+        <LogActorAvatar person={person} />
         <div className="whitespace-pre font-medium text-ink text-label/4.5">
           {actor}
         </div>
