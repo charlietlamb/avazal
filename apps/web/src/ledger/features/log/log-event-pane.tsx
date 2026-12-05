@@ -21,10 +21,7 @@ export function LogEventPane({ eventId }: { readonly eventId: string }) {
   const { data: event } = useSuspenseQuery(eventOptions(eventId, pane.listed));
   const source = pane.sourceOf(event);
   return (
-    <aside
-      aria-label="Event"
-      className="flex w-110 shrink-0 flex-col bg-panel shadow-[inset_0.5px_0_0_var(--color-border-subtle)] max-lg:absolute max-lg:inset-0 max-lg:z-10 max-lg:w-auto"
-    >
+    <aside aria-label="Event" className="flex h-full w-full flex-col bg-panel">
       <header className="flex h-13 shrink-0 items-center gap-2 pr-3 pl-5 shadow-[inset_0_-0.5px_0_var(--color-border-subtle)]">
         <SourceIcon kind={source.kind} size={14} />
         <div className="truncate font-medium text-ink text-label/4.5">
