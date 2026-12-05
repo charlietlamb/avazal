@@ -53,6 +53,11 @@ on:
       - "!**/*.md"
       - "!**/scripts/**"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: true
 
 concurrency:
   group: deploy-server
@@ -60,7 +65,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || vars.SERVER_DEPLOY_ENABLED == 'true'
+    if: github.event_name == 'workflow_dispatch' || inputs.release || vars.SERVER_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
