@@ -125,16 +125,6 @@ export const conversationsJoin = (
     params: { channel },
   });
 
-export const chatPostMessage = (
-  sourceId: string,
-  token: Redacted.Redacted,
-  channel: string,
-  text: string
-) =>
-  bot("chat.postMessage", sourceId, token, Schema.Struct({}), {
-    params: { channel, text },
-  });
-
 const Page = Schema.Struct({
   messages: Schema.Array(Schema.Unknown),
   response_metadata: Cursor,

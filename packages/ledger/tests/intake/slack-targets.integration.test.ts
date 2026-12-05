@@ -47,7 +47,7 @@ const methods = () => fake.calls.map((call) => call.method);
 
 it.live(slackLayer)("slack channel choice", (test) => {
   test.effect(
-    "Choosing a channel joins it, posts one notice, appends avazal.source.target_added and starts its backfill batch",
+    "Choosing a channel joins it silently, appends avazal.source.target_added and starts its backfill batch",
     () =>
       Effect.gen(function* () {
         const { org, workspace, targets } = yield* setup("choose");
@@ -59,12 +59,7 @@ it.live(slackLayer)("slack channel choice", (test) => {
         expect(
           methods().filter((m) => m === "conversations.join")
         ).toHaveLength(1);
-        const notices = fake.calls.filter(
-          (call) => call.method === "chat.postMessage"
-        );
-        expect(notices.map((call) => call.params.get("text"))).toEqual([
-          "Recording this channel to Avazal, turned on by @ada",
-        ]);
+        expect(methods()).not.toContain("chat.postMessage");
         expect(
           (yield* eventRows(org)).map(({ type, subject, actor }) => [
             type,
@@ -99,7 +94,7 @@ it.live(slackLayer)("slack channel choice", (test) => {
   );
 
   test.effect(
-    "Deselecting stops intake at once, posts the stop notice and appends avazal.source.target_removed",
+    "Deselecting stops intake at once without posting and appends avazal.source.target_removed",
     () =>
       Effect.gen(function* () {
         const { org, workspace, targets } = yield* setup("deselect");
@@ -118,14 +113,7 @@ it.live(slackLayer)("slack channel choice", (test) => {
           }
         );
         expect(after).toEqual({ _tag: "ack", outcome: "dropped" });
-        expect(
-          fake.calls
-            .filter((call) => call.method === "chat.postMessage")
-            .map((call) => call.params.get("text"))
-        ).toEqual([
-          "Recording this channel to Avazal, turned on by @ada",
-          "Recording stopped",
-        ]);
+        expect(methods()).not.toContain("chat.postMessage");
         expect((yield* eventRows(org)).map((row) => row.type)).toEqual([
           "avazal.source.target_added",
           "avazal.source.target_removed",
