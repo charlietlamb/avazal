@@ -1,7 +1,6 @@
 import { type SQL, sql } from "drizzle-orm";
-import { Schema } from "effect";
 import { reclaimable } from "../../../db/lease-sql";
-import type { LedgerDb } from "../../../store/ledger-db";
+import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { rowsOf } from "../../../store/store-call";
 import {
@@ -10,7 +9,7 @@ import {
   visibleSubject,
 } from "../../../store/visible";
 import { LinkJob, type Settled } from "../link-job";
-import { ThreadStep } from "../thread-roots";
+import { ThreadRow } from "../thread-roots";
 
 export interface JobLease {
   readonly maxAttempts: number;
@@ -19,12 +18,16 @@ export interface JobLease {
   readonly until: Date;
 }
 
-const LATEST = Number.MAX_SAFE_INTEGER;
+export interface JobWrite {
+  readonly dueAt: Date;
+  readonly linkerVersion: string;
+  readonly orgId: string;
+  readonly over: readonly string[];
+  readonly roots: readonly string[];
+  readonly stale: readonly string[];
+}
 
-const SiblingRoot = Schema.Struct({
-  dangling: Schema.String,
-  root: Schema.String,
-});
+const LATEST = Number.MAX_SAFE_INTEGER;
 
 const refsOf = (orgId: string, subject: SQL) => sql`(
   select ${subject} as ref
@@ -54,11 +57,13 @@ const stepOf = (orgId: string, node: SQL) => sql`(
     limit 1
   ) x)`;
 
-const threadWalk = (
+export const threadRows = async (
+  tx: LedgerTx,
   orgId: string,
   subjects: readonly string[],
-  limit: number
-) => sql`
+  cap: number
+) => {
+  const { rows } = await tx.execute(sql`
     with recursive walk (node, parent, dangling) as (
       select s.node, r.parent, r.dangling from unnest(${textArray(subjects)}) as s(node)
       cross join lateral ${shownSubject(orgId, sql`s.node`)} v
@@ -68,64 +73,72 @@ const threadWalk = (
       select w.parent, r.parent, r.dangling from walk w
       left join lateral ${stepOf(orgId, sql`w.parent`)} r on true
       where w.parent is not null
+    ),
+    steps as (select node, parent, dangling from walk limit ${cap + 1}),
+    siblings as (
+      select c.subject as node, d.dangling, not d.shown as gone
+      from (
+        select distinct s.dangling, ${visibleSubject(orgId, LATEST, sql`s.dangling`)} as shown
+        from steps s where s.dangling is not null
+      ) d
+      cross join lateral ${refsOf(orgId, sql`d.dangling`)} f
+      join ledger.edges g on g.org_id = ${orgId} and g.to_ref = f.ref
+      cross join lateral (select ${subjectOf(orgId, sql`g.from_ref`)} as subject) c
+      cross join lateral ${shownSubject(orgId, sql`c.subject`)} v
+      cross join lateral ${stepOf(orgId, sql`c.subject`)} r
+      where ${currentReply(orgId)} and v.shown and r.parent is null and r.dangling = d.dangling
+      limit ${cap + 1}
     )
-    select node, parent, dangling from walk limit ${limit}`;
+    select 'step' as kind, node, parent, dangling, null::boolean as gone from steps
+    union all
+    select 'sibling', node, null, dangling, gone from siblings`);
+  return rowsOf(ThreadRow)(rows);
+};
 
-const readWithoutJit = (db: LedgerDb, query: SQL) =>
-  db.transaction(
-    async (tx) => {
-      await tx.execute(sql`set local jit = off`);
-      return (await tx.execute(query)).rows;
-    },
-    { accessMode: "read only" }
-  );
-
-export const walkThreads = async (
+export const lockedForMarks = <A>(
   db: LedgerDb,
   orgId: string,
-  subjects: readonly string[],
-  limit: number
+  run: (tx: LedgerTx) => Promise<A>
 ) =>
-  rowsOf(ThreadStep)(
-    await readWithoutJit(db, threadWalk(orgId, subjects, limit))
-  );
+  db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`ledger.link_jobs:${orgId}`}))`
+    );
+    await tx.execute(sql`set local jit = off`);
+    await tx.execute(sql`set local statement_timeout = '30s'`);
+    return run(tx);
+  });
 
-export const siblingRoots = async (
-  db: LedgerDb,
-  orgId: string,
-  danglings: readonly string[]
-) =>
-  rowsOf(SiblingRoot)(
-    await readWithoutJit(
-      db,
-      sql`
-    select d.dangling, min(c.subject) as root
-    from unnest(${textArray(danglings)}) as d(dangling)
-    cross join lateral ${refsOf(orgId, sql`d.dangling`)} f
-    join ledger.edges g on g.org_id = ${orgId} and g.to_ref = f.ref
-    cross join lateral (select ${subjectOf(orgId, sql`g.from_ref`)} as subject) c
-    cross join lateral ${shownSubject(orgId, sql`c.subject`)} v
-    cross join lateral ${stepOf(orgId, sql`c.subject`)} r
-    where ${currentReply(orgId)} and v.shown and r.parent is null and r.dangling = d.dangling
-    group by d.dangling`
-    )
-  );
+const ofJobs = (write: JobWrite, roots: readonly string[]) =>
+  sql`org_id = ${write.orgId} and linker_version = ${write.linkerVersion} and root = any(${textArray(roots)})`;
 
-export const upsertJobs = (
-  db: LedgerDb,
-  orgId: string,
-  linkerVersion: string,
+const upsertJobs = (
+  tx: LedgerTx,
+  write: JobWrite,
   roots: readonly string[],
-  dueAt: Date
+  reason: "thread_too_large" | null
 ) =>
-  db.execute(sql`
-    insert into ledger.link_jobs (org_id, root, linker_version, due_at)
-    select ${orgId}, r.root, ${linkerVersion}, ${dueAt}::timestamptz
+  tx.execute(sql`
+    insert into ledger.link_jobs (org_id, root, linker_version, due_at, state, reason)
+    select ${write.orgId}, r.root, ${write.linkerVersion}, ${write.dueAt}::timestamptz,
+      ${reason === null ? "pending" : "failed"}, ${reason}
     from unnest(${textArray(roots)}) as r(root)
     order by r.root
     on conflict (org_id, root, linker_version) do update
-    set due_at = greatest(ledger.link_jobs.due_at, excluded.due_at), state = 'pending',
-      reason = null, attempts = 0, lease_until = null, lease_token = null`);
+    set due_at = greatest(ledger.link_jobs.due_at, excluded.due_at), state = excluded.state,
+      reason = excluded.reason, attempts = 0, lease_until = null, lease_token = null`);
+
+export const writeJobs = async (tx: LedgerTx, write: JobWrite) => {
+  await tx.execute(sql`
+    select 1 from ledger.link_jobs
+    where ${ofJobs(write, [...write.roots, ...write.stale, ...write.over])}
+    order by root for update`);
+  await tx.execute(
+    sql`delete from ledger.link_jobs where ${ofJobs(write, write.stale)}`
+  );
+  await upsertJobs(tx, write, write.roots, null);
+  await upsertJobs(tx, write, write.over, "thread_too_large");
+};
 
 export const claimJobs = async (
   db: LedgerDb,

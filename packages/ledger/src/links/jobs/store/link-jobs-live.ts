@@ -16,7 +16,7 @@ import { CurrentLinkModel } from "../../model/link-model-live";
 import { LinkJobHandler } from "../link-job-handler";
 import { LinkJobs } from "../link-jobs";
 import { claimJobs, finishJob } from "./job-repository";
-import { markDirty } from "./mark-dirty";
+import { keepCanonical, markDirty } from "./mark-dirty";
 
 const DEBOUNCE = Duration.minutes(2);
 const MAX_WALK = 10_000;
@@ -64,8 +64,9 @@ export const LinkJobsLive = Layer.effect(
         maxAttempts,
       };
       const jobs = yield* storeCall(() => claimJobs(db, CLAIM_BATCH, held));
+      const kept = yield* keepCanonical(db, jobs, at, MAX_WALK);
       yield* Effect.forEach(
-        jobs,
+        kept,
         (job) =>
           handler.handle(job).pipe(
             Effect.flatMap((settled) =>

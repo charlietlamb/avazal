@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import { exhausted, reclaimable } from "../db/lease-sql";
 import { OrganizationId } from "../schema/ids";
@@ -20,6 +20,13 @@ const clearReason = (table: SweepTable) =>
 const replayable = (table: SweepTable) =>
   sweepTables[table].reasoned ? sql`reason = 'attempts' and ` : sql``;
 
+const inKeyOrder = (table: SweepTable, where: SQL) => {
+  const key = sql.raw(sweepTables[table].key);
+  return sql`(${key}) in (
+    select ${key} from ${tableOf(table)} where ${where}
+    order by ${key} for update)`;
+};
+
 export const deadLetter = async (
   db: LedgerDb,
   table: SweepTable,
@@ -29,7 +36,7 @@ export const deadLetter = async (
   const { rows } = await db.execute(sql`
     update ${tableOf(table)}
     set state = 'failed', ${deadReason(table)}lease_until = null, lease_token = null
-    where ${exhausted(now, maxAttempts)}
+    where ${inKeyOrder(table, exhausted(now, maxAttempts))}
     returning org_id`);
   return orgsOf(rows);
 };
@@ -59,7 +66,7 @@ export const requeueDead = async (
   const { rows } = await db.execute(sql`
     update ${tableOf(table)}
     set state = 'pending', ${clearReason(table)}attempts = 0, lease_until = null, lease_token = null
-    where org_id = ${orgId} and state = 'failed' and ${replayable(table)}attempts >= ${maxAttempts}
+    where ${inKeyOrder(table, sql`org_id = ${orgId} and state = 'failed' and ${replayable(table)}attempts >= ${maxAttempts}`)}
     returning org_id`);
   return rows.length;
 };
