@@ -3,12 +3,12 @@ import { DashboardGate } from "@/components/dashboard/dashboard-gate";
 import { DashboardFrame } from "@/ledger/components/shell/dashboard-frame";
 import { SettingsSidebar } from "@/ledger/components/shell/settings-sidebar";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
-import { currentSession } from "@/lib/auth/get-session";
+import { dashboardSession } from "@/lib/auth/dashboard-session";
 import { queryClient } from "@/query-client";
 
 export const Route = createFileRoute("/settings")({
   ssr: false,
-  beforeLoad: () => currentSession(),
+  beforeLoad: () => dashboardSession(),
   loader: ({ context }) =>
     context.session === "signedIn" &&
     queryClient.ensureQueryData(sessionOptions()),

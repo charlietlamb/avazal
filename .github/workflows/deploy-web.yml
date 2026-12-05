@@ -14,10 +14,13 @@ concurrency:
 env:
   VERCEL_CLI: vercel@68.6.0
   VERCEL_SCOPE: charlietlambs-projects
-  VERCEL_PROJECT: avazal
 
 jobs:
   deploy:
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [avazal, avazal-demo]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -62,6 +65,7 @@ jobs:
         if: steps.version.outputs.deploy == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT: ${{ matrix.project }}
           NODE_OPTIONS: --max-old-space-size=6144
         run: |
           test -n "$VERCEL_TOKEN" || { echo "::error::Add the VERCEL_TOKEN repository secret"; exit 1; }

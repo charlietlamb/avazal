@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { dashboardView } from "@/components/dashboard/dashboard-gate";
+import { dashboardView } from "@/components/dashboard/session-gate";
 
 const warm = { data: { user: { id: "u1" } }, isPending: false };
 const pending = { data: null, isPending: true };
