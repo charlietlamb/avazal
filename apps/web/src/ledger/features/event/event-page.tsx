@@ -8,11 +8,11 @@ import { EventPayload } from "@/ledger/features/event/event-payload";
 import { EventProperties } from "@/ledger/features/event/event-properties";
 import { eventKind } from "@/ledger/features/event/event-title";
 import { useSourceOf } from "@/ledger/features/log/use-log-events";
-import { eventOptions } from "@/ledger/queries/event-queries";
+import { eventOptions } from "@/ledger/queries/log-queries";
 
 export function EventPage({ eventId }: { readonly eventId: string }) {
   const { data: event } = useSuspenseQuery(eventOptions(eventId));
-  const source = useSourceOf()(event.sourceId);
+  const source = useSourceOf()(event);
   return (
     <Panel>
       <PanelCrumbHeader parent="Log" to="/">

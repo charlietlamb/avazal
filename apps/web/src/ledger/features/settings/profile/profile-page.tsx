@@ -1,3 +1,4 @@
+import { showsSampleData } from "@/ledger/api/ledger";
 import { Panel } from "@/ledger/components/panel/panel";
 import { Settings } from "@/ledger/features/settings/layout/settings";
 import { DetailsSection } from "@/ledger/features/settings/profile/details-section";
@@ -12,7 +13,7 @@ export function ProfilePage() {
       </Panel.Header>
       <Settings>
         <DetailsSection />
-        <PasskeysSection />
+        {showsSampleData && <PasskeysSection />}
         <SessionsSection />
       </Settings>
     </Panel>

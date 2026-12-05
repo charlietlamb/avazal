@@ -7,10 +7,12 @@ import {
 } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { Settings } from "@/ledger/features/settings/layout/settings";
+import { useInviteMutations } from "@/ledger/features/settings/members/use-invite-mutations";
 import { ROLE_OPTIONS } from "@/ledger/features/settings/role-options";
 import { useLedgerForm } from "@/ledger/hooks/form/use-ledger-form";
 
 export function InviteRow({ invite }: { readonly invite: Invite }) {
+  const { cancel } = useInviteMutations();
   const form = useLedgerForm({ defaultValues: { role: invite.role } });
 
   return (
@@ -32,7 +34,12 @@ export function InviteRow({ invite }: { readonly invite: Invite }) {
           />
         )}
       </form.AppField>
-      <IconButton aria-label="Revoke invite" glyph={closeGlyph} size={14} />
+      <IconButton
+        aria-label="Revoke invite"
+        glyph={closeGlyph}
+        onClick={() => cancel.mutate(invite.id)}
+        size={14}
+      />
     </Settings.Item>
   );
 }

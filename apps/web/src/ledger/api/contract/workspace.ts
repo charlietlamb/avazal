@@ -1,3 +1,4 @@
+import type { JoinDomain } from "@/ledger/api/contract/account";
 import type { PersonRef } from "@/ledger/api/contract/person";
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import type { SourceKind } from "@/ledger/api/contract/source";
@@ -34,4 +35,11 @@ export interface SourceUsage {
 export interface Usage {
   readonly bySource: readonly SourceUsage[];
   readonly total: number;
+}
+
+export interface WorkspaceView {
+  readonly id: string;
+  readonly join: JoinDomain;
+  readonly logo: string | null;
+  readonly name: string;
 }

@@ -1,6 +1,6 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { useCallback } from "react";
-import type { LogSearch } from "@/ledger/features/log/log-search";
+import { type LogSearch, toLogFilters } from "@/ledger/features/log/log-search";
 
 const route = getRouteApi("/");
 
@@ -22,6 +22,10 @@ export function useLogSearch() {
     [navigate]
   );
   return { search, update };
+}
+
+export function useLogRequest() {
+  return toLogFilters(route.useSearch());
 }
 
 export function useOpenEvent() {

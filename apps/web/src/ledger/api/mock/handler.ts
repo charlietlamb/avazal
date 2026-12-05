@@ -1,4 +1,5 @@
 import type { PendingOperations } from "@/ledger/api/contract/pending-operations";
+import type { DashboardOperations } from "@/ledger/api/contract/server-operations";
 import type { Contract } from "@/ledger/api/contract/transport";
 import { LedgerError } from "@/ledger/api/ledger-error";
 import type { MockStore } from "@/ledger/api/mock/store";
@@ -13,7 +14,7 @@ export type HandlersOf<Operations extends Contract<Operations>> = {
 export type Handlers = HandlersOf<PendingOperations>;
 
 export const found = <T>(
-  operation: keyof PendingOperations,
+  operation: keyof PendingOperations | keyof DashboardOperations,
   value: T | undefined,
   id: string
 ): T => {

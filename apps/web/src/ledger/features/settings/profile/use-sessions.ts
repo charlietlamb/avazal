@@ -3,6 +3,7 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
+import { useAccount } from "@/ledger/api/account-context";
 import type { AuthSession } from "@/ledger/api/contract/auth";
 import {
   authSessionOptions,
@@ -19,17 +20,20 @@ export interface Sessions {
 }
 
 export function useSessions(): Sessions {
-  const { data: sessions } = useSuspenseQuery(sessionsOptions());
-  const { data: current } = useSuspenseQuery(authSessionOptions());
+  const account = useAccount();
+  const { data: sessions } = useSuspenseQuery(sessionsOptions(account));
+  const { data: current } = useSuspenseQuery(authSessionOptions(account));
   const queryClient = useQueryClient();
   const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: sessionsOptions().queryKey });
+    queryClient.invalidateQueries({
+      queryKey: sessionsOptions(account).queryKey,
+    });
   const revoke = useMutation({
-    ...revokeSessionMutation(),
+    ...revokeSessionMutation(account),
     onSuccess: refresh,
   });
   const revokeOthers = useMutation({
-    ...revokeOtherSessionsMutation(),
+    ...revokeOtherSessionsMutation(account),
     onSuccess: refresh,
   });
 
