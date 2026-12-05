@@ -15,6 +15,8 @@ The Workspace API and the Ledger API run as one AWS App Runner service (`avazal-
 
 ## Migration order
 
+For Ledger migration 0012, follow the [Slack erasure cutover](../ledger/erasure-cutover.md) instead of deploying over the running application.
+
 During a deploy the old revision keeps serving until App Runner switches traffic to the new one (about 2–3 minutes), and on a failed deploy it serves again. Every migration applied before the switch must therefore work with the old code, and every migration that removes something the old code reads must wait until the new code serves. On Nov 29 `0107_agent_connections` renamed `agent_runs.credential_id` while the old revision was still selecting it: 36 failed queries over 2.5 minutes.
 
 `infra/migrations.sh` classifies each pending migration from its SQL and the previous snapshot:

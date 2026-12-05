@@ -53,7 +53,7 @@ const isErased = async (
   const { rows } = await tx.execute(sql`
     select 1 from ledger.erasures x
     where x.org_id = ${orgId} and x.source_id = ${delivery.sourceId} and (
-      (x.scope = 'source' and x.generation = ${gate.generation})
+      x.scope = 'source'
       or (x.scope = 'channel' and x.key = ${delivery.target ?? null} and x.generation = ${gate.target_generation})
       or (x.scope = 'message' and x.key = any(${textArray(delivery.messageKeys ?? [])}))
     ) limit 1`);
