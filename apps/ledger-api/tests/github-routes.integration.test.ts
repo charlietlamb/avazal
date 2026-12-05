@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { ConfigProvider, Effect, Schedule } from "effect";
+import { ConfigProvider, Effect, Layer, Schedule } from "effect";
+import { LedgerAuthLive } from "../src/auth/ledger-auth";
+import { LedgerAccountsConfigLive } from "../src/config";
 import { Admin } from "./support/auth-tables";
 import { client, Harness, json, workspaceSession } from "./support/harness";
 
@@ -126,13 +128,22 @@ const githubClient = Effect.gen(function* () {
       })
     )
   );
-  return yield* Effect.withConfigProvider(client, config);
+  return yield* Effect.configProviderWith((base) =>
+    Effect.withConfigProvider(
+      Effect.provide(
+        client,
+        LedgerAuthLive.pipe(Layer.provide(LedgerAccountsConfigLive))
+      ),
+      ConfigProvider.orElse(config, () => base)
+    )
+  );
 });
 
 const setup = (state: string, id = INSTALLATION) =>
   `/api/ledger/github/setup?state=${state}&installation_id=${id}`;
-const callback = (state: string, result = "code=fixture-code") =>
-  `/api/ledger/github/callback?state=${state}&${result}`;
+const CALLBACK = "/api/ledger/auth/oauth2/callback/github-ledger";
+const callbackPath = (state: string, result: string) =>
+  `${CALLBACK}?state=${state}&${result}`;
 const nextState = (url: string | null) =>
   new URL(url ?? "").searchParams.get("state") ?? "";
 const notice = (action: string) => ({
@@ -188,6 +199,43 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
               expect(response.status, JSON.stringify(response.body)).toBe(302);
               return response.headers.get("location");
             });
+          const authorize = (path: string, cookie = org.cookie) =>
+            Effect.map(send(path, {}, cookie), (response) => {
+              expect(response.status, JSON.stringify(response.body)).toBe(302);
+              const location = new URL(response.headers.get("location") ?? "");
+              expect(location.pathname).toBe("/login/oauth/authorize");
+              expect(location.searchParams.get("code_challenge_method")).toBe(
+                "S256"
+              );
+              expect(
+                new URL(location.searchParams.get("redirect_uri") ?? "")
+                  .pathname
+              ).toBe(CALLBACK);
+              return {
+                state: location.searchParams.get("state") ?? "",
+                cookie: response.headers
+                  .getSetCookie()
+                  .map((set) => set.split(";")[0])
+                  .join("; "),
+              };
+            });
+          const callback = (
+            pending: { readonly state: string; readonly cookie: string },
+            result = "code=fixture-code",
+            session = org.cookie
+          ) =>
+            Effect.flatMap(
+              navigate(
+                callbackPath(pending.state, result),
+                `${session}; ${pending.cookie}`
+              ),
+              (location) => {
+                const url = new URL(location ?? "");
+                return url.pathname === "/api/ledger/github/setup"
+                  ? navigate(`${url.pathname}${url.search}`, session)
+                  : Effect.succeed(location);
+              }
+            );
           const status = (cookie = org.cookie) =>
             Effect.map(
               send("/v1/github/status", json({}), cookie),
@@ -199,15 +247,19 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
             code = "fixture-code"
           ) =>
             Effect.gen(function* () {
-              const state = yield* start(cookie);
-              return yield* navigate(
-                callback(
-                  nextState(yield* navigate(setup(state, id), cookie)),
-                  `code=${code}`
-                ),
+              const pending = yield* authorize(
+                setup(yield* start(cookie), id),
                 cookie
               );
+              return yield* callback(pending, `code=${code}`, cookie);
             });
+          const linkedTokens = () =>
+            Effect.map(
+              Effect.promise(() =>
+                db.execute(sql`select id from ledger.account`)
+              ),
+              (result) => result.rows
+            );
 
           const member = yield* workspaceSession("github-member@ledger.test");
           yield* Effect.promise(() =>
@@ -258,13 +310,12 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           );
           expect(yield* navigate(setup(expired))).toEndWith("?github=failed");
 
-          const cancelled = nextState(yield* navigate(setup(yield* start())));
-          expect(
-            yield* navigate(callback(cancelled, "error=access_denied"))
-          ).toEndWith("?github=cancelled");
-          expect(yield* navigate(callback(cancelled))).toEndWith(
-            "?github=failed"
+          const cancelled = yield* authorize(setup(yield* start()));
+          expect(yield* callback(cancelled, "error=access_denied")).toEndWith(
+            "?github=cancelled"
           );
+          expect(yield* callback(cancelled)).toEndWith("?github=failed");
+          expect(yield* linkedTokens()).toEqual([]);
 
           const state = yield* start();
           expect(
@@ -274,11 +325,11 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
             "?github=failed"
           );
 
-          const step = nextState(yield* navigate(setup(state)));
+          const step = yield* authorize(setup(state));
           expect(yield* navigate(setup(state))).toEndWith("?github=failed");
-          expect(yield* navigate(callback(step), other.cookie)).toEndWith(
-            "?github=failed"
-          );
+          expect(
+            yield* callback(step, "code=fixture-code", other.cookie)
+          ).toEndWith("?github=failed");
           expect(yield* finish("999999")).toEndWith("?github=failed");
           expect(yield* finish("654321")).toEndWith("?github=failed");
           for (const [installation, code] of [
@@ -300,10 +351,9 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect(yield* status(other.cookie)).toMatchObject([
             { installationId: PERSONAL, repositories: 1, status: "waiting" },
           ]);
-          expect(yield* navigate(callback(step))).toEndWith(
-            "?github=connected"
-          );
-          expect(yield* navigate(callback(step))).toEndWith("?github=failed");
+          expect(yield* callback(step)).toEndWith("?github=connected");
+          expect(yield* linkedTokens()).toEqual([]);
+          expect(yield* callback(step)).toEndWith("?github=failed");
           expect(yield* finish(INSTALLATION, other.cookie)).toEndWith(
             "?github=conflict"
           );
@@ -392,11 +442,9 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect((yield* reverify(member.cookie)).status).toBe(403);
           expect((yield* reverify(other.cookie)).status).toBe(404);
           expect(
-            yield* navigate(
-              callback(
-                nextState((yield* reverify()).body.url),
-                "code=repo-reader"
-              )
+            yield* callback(
+              yield* authorize((yield* reverify()).body.url),
+              "code=repo-reader"
             )
           ).toEndWith("?github=owner");
           expect(yield* status()).toMatchObject([
@@ -404,27 +452,24 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           ]);
           const refreshed = yield* reverify();
           expect(refreshed.status).toBe(200);
-          const authorization = new URL(refreshed.body.url);
-          expect(authorization.pathname).toBe("/login/oauth/authorize");
-          expect(authorization.searchParams.get("code_challenge_method")).toBe(
-            "S256"
+          expect(refreshed.body.url).toStartWith(
+            "/api/ledger/github/setup?state=ledger_"
           );
-          const refresh = callback(
-            nextState(refreshed.body.url),
-            "code=updated-scope"
+          const refresh = yield* authorize(refreshed.body.url);
+          expect(
+            yield* callback(refresh, "code=updated-scope", other.cookie)
+          ).toEndWith("?github=failed");
+          expect(yield* callback(refresh, "code=updated-scope")).toEndWith(
+            "?github=connected"
           );
-          expect(yield* navigate(refresh, other.cookie)).toEndWith(
+          expect(yield* callback(refresh, "code=updated-scope")).toEndWith(
             "?github=failed"
           );
-          expect(yield* navigate(refresh)).toEndWith("?github=connected");
-          expect(yield* navigate(refresh)).toEndWith("?github=failed");
           expect(yield* status()).toMatchObject([
             { installationId: INSTALLATION, repositories: 2, status: "live" },
           ]);
 
-          const staleRefresh = callback(
-            nextState((yield* reverify()).body.url)
-          );
+          const staleRefresh = yield* authorize((yield* reverify()).body.url);
           expect(
             (yield* send(
               "/v1/github/disconnect",
@@ -440,7 +485,7 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
             )).status
           ).toBe(204);
           expect(yield* status()).toMatchObject([{ status: "disconnected" }]);
-          expect(yield* navigate(staleRefresh)).toEndWith("?github=failed");
+          expect(yield* callback(staleRefresh)).toEndWith("?github=failed");
           expect((yield* deliver(ADDED_REPO)).status).toBe(202);
           expect(yield* deliveries()).toHaveLength(1);
           const history = yield* send(
@@ -453,8 +498,9 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           const reconnect = yield* reverify();
           expect(reconnect.status).toBe(200);
           expect(
-            yield* navigate(callback(nextState(reconnect.body.url)))
+            yield* callback(yield* authorize(reconnect.body.url))
           ).toEndWith("?github=connected");
+          expect(yield* linkedTokens()).toEqual([]);
           for (const [action, expected] of [
             ["suspend", "paused"],
             ["deleted", "revoked"],

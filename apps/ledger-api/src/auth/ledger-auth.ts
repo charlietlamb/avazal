@@ -1,14 +1,22 @@
 import { AccountsConfig } from "@avazal/accounts/accounts-config";
 import { createAccounts } from "@avazal/accounts/create-accounts";
+import { githubAppConfig } from "@avazal/config/github-app";
+import { ledgerGithubOAuthConfig } from "@avazal/config/github-ledger-oauth";
 import { LEDGER_SCOPES } from "@avazal/ledger/schema/oauth-scopes";
-import { Context, Effect, Layer } from "effect";
+import { genericOAuth } from "better-auth/plugins";
+import { Context, Effect, Layer, Option } from "effect";
 import { AUTH_PATH, LedgerApiConfig } from "../config";
 import {
   AuthDatabase,
+  accountModel,
   authSchema,
   oauthModels,
   verificationModel,
 } from "./auth-database";
+import {
+  LEDGER_GITHUB_LINK_PATHS,
+  ledgerGithubProvider,
+} from "./github-provider";
 
 export const ACCESS_TOKEN_PREFIX = "avl_at_";
 export const CLIENT_ID_PREFIX = "avl_ci_";
@@ -22,6 +30,10 @@ const makeLedgerAuth = Effect.gen(function* () {
   const database = yield* AuthDatabase;
   const { resource } = yield* LedgerApiConfig;
   const { url } = yield* AccountsConfig;
+  const github = Option.all({
+    oauth: yield* ledgerGithubOAuthConfig,
+    app: yield* githubAppConfig,
+  });
   return yield* createAccounts({
     database,
     schema: authSchema,
@@ -35,11 +47,22 @@ const makeLedgerAuth = Effect.gen(function* () {
     },
     options: {
       basePath: AUTH_PATH,
+      accountModel,
+      disabledPaths: LEDGER_GITHUB_LINK_PATHS,
       verification: verificationModel,
       session: { disableSessionRefresh: true, cookieCache: { enabled: false } },
       databaseHooks: { user: readOnly, session: readOnly },
     },
-    plugins: [],
+    plugins: [
+      genericOAuth({
+        config: Option.match(github, {
+          onNone: () => [],
+          onSome: ({ oauth, app }) => [
+            ledgerGithubProvider(oauth, app.apiOrigin),
+          ],
+        }),
+      }),
+    ],
   });
 });
 

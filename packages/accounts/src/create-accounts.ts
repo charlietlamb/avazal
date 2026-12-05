@@ -26,7 +26,10 @@ type ProductOptions = Omit<
   | "plugins"
   | "secret"
   | "trustedOrigins"
-> & { readonly trustedOrigins?: string[] };
+> & {
+  readonly accountModel?: string;
+  readonly trustedOrigins?: string[];
+};
 
 interface AccountsSpec<Plugins extends BetterAuthPlugin[]> {
   readonly database: NodePgDatabase<Record<string, unknown>>;
@@ -43,9 +46,10 @@ export const createAccounts = <Plugins extends BetterAuthPlugin[]>(
   spec: AccountsSpec<Plugins>
 ) =>
   Effect.map(AccountsConfig, (config) => {
-    const { disabledPaths, session, trustedOrigins } = spec.options ?? {};
+    const { accountModel, disabledPaths, session, trustedOrigins, ...options } =
+      spec.options ?? {};
     return betterAuth({
-      ...spec.options,
+      ...options,
       baseURL: config.url,
       secret: Redacted.value(config.secret),
       trustedOrigins: [...config.trustedOrigins, ...(trustedOrigins ?? [])],
@@ -69,6 +73,7 @@ export const createAccounts = <Plugins extends BetterAuthPlugin[]>(
         ...session,
       },
       account: {
+        ...(accountModel ? { modelName: accountModel } : {}),
         encryptOAuthTokens: true,
         accountLinking: {
           allowDifferentEmails: true,

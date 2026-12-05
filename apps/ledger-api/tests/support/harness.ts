@@ -117,6 +117,9 @@ export const Harness = ledgerApiLayer(
   )
 );
 
+const GITHUB_NAVIGATION =
+  /^\/api\/ledger\/(github\/setup|auth\/oauth2\/callback\/github-ledger)\?/;
+
 interface Sent {
   readonly body: ReturnType<typeof JSON.parse>;
   readonly headers: Headers;
@@ -141,7 +144,9 @@ export const client = Effect.gen(function* () {
           headers,
         })
       );
-      expect(response.headers.getSetCookie(), path).toEqual([]);
+      if (!GITHUB_NAVIGATION.test(path)) {
+        expect(response.headers.getSetCookie(), path).toEqual([]);
+      }
       const text = await response.text();
       return {
         status: response.status,
