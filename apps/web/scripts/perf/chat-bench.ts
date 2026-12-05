@@ -106,7 +106,7 @@ export const shownAt = (page: Page, text: string, settled = false) =>
   );
 
 export const openGeneral = async (page: Page, workspaceId: string) => {
-  await page.goto(`/chat?workspace=${workspaceId}`);
+  await page.goto(`/w/chat?workspace=${workspaceId}`);
   await page
     .locator("[data-design=chat-sidebar]")
     .getByText("general", { exact: true })

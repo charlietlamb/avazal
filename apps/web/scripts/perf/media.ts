@@ -233,7 +233,7 @@ const runOnce = async (
   const names = fixtures.map((fixture) => fixture.name);
   const videos = fixtures.filter((fixture) => fixture.kind === "video");
   const large = fixtures.find((fixture) => fixture.name.startsWith("large"));
-  await page.goto(`/chat?workspace=${workspaceId}`);
+  await page.goto(`/w/chat?workspace=${workspaceId}`);
   await openChannel(page, workspaceId, OTHER);
   await page.waitForTimeout(500);
 

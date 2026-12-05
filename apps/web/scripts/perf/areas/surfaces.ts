@@ -43,7 +43,7 @@ const DOCUMENTS = [
 ] as const;
 
 const seedDocuments = async (page: Page) => {
-  await page.goto("/files", { timeout: STEP_MS });
+  await page.goto("/w/files", { timeout: STEP_MS });
   return page.evaluate(async (documents) => {
     const listed = await fetch("/v1/documents");
     if (!listed.ok) {
@@ -86,7 +86,7 @@ const seedDocuments = async (page: Page) => {
 };
 
 const openDesign = async (page: Page) => {
-  await open(page, "/chat", CHAT_SIDEBAR);
+  await open(page, "/w/chat", CHAT_SIDEBAR);
   await openConversation(page, DESIGN);
 };
 
@@ -120,7 +120,7 @@ const fileRow = (page: Page, name: string) =>
     .getByRole("button", { name, exact: true });
 
 const openDocument = async (page: Page, name: string) => {
-  await open(page, "/files", "[aria-label='Files navigation']");
+  await open(page, "/w/files", "[aria-label='Files navigation']");
   await fileRow(page, name).click({ timeout: STEP_MS });
   await page
     .locator(DOC_TITLE, { hasText: name })
@@ -238,7 +238,7 @@ export const SURFACES: readonly Interaction[] = [
   {
     name: "files page open document",
     seeded: seedDocuments,
-    setup: (page) => open(page, "/files", "[aria-label='Files navigation']"),
+    setup: (page) => open(page, "/w/files", "[aria-label='Files navigation']"),
     act: (page) => fileRow(page, FIRST_DOC).click({ timeout: STEP_MS }),
     target: { selector: DOC_TITLE, text: FIRST_DOC },
   },
@@ -266,7 +266,7 @@ export const SURFACES: readonly Interaction[] = [
   {
     name: "files tree collapse folder",
     seeded: seedDocuments,
-    setup: (page) => open(page, "/files", "[aria-label='Files navigation']"),
+    setup: (page) => open(page, "/w/files", "[aria-label='Files navigation']"),
     act: (page) => fileRow(page, DOCS_FOLDER).click({ timeout: STEP_MS }),
     target: {
       selector: "[aria-label='Files navigation'] [aria-expanded=false]",
@@ -275,7 +275,7 @@ export const SURFACES: readonly Interaction[] = [
   },
   {
     name: "new tab page",
-    setup: (page) => open(page, "/chat", CHAT_SIDEBAR),
+    setup: (page) => open(page, "/w/chat", CHAT_SIDEBAR),
     act: (page) =>
       page.getByRole("button", { name: "New tab" }).click({ timeout: STEP_MS }),
     target: { selector: "[data-design=new-tab]" },

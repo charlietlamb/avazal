@@ -28,7 +28,7 @@ export interface Unseeded {
 export const LIST = "ul[data-view]";
 export const SIDEBAR = "[data-design=sidebar]";
 export const CHAT_SIDEBAR = "[data-design=chat-sidebar]";
-export const CHAT_ALL = "/chat?tab=all";
+export const CHAT_ALL = "/w/chat?tab=all";
 export const WEEK = "[data-week-view]";
 const DESIGN_MESSAGE = "Northwind signed page is live";
 export const GENERAL = /^general\b/;
@@ -39,11 +39,11 @@ const SETTINGS_MENU_ITEM = /^Settings/;
 const CANVAS = { selector: "h1", text: "Northwind pilot plan" } as const;
 
 export const LOADS: readonly Load[] = [
-  { name: "inbox", path: "/", target: LIST },
-  { name: "inbox updates", path: "/?tab=updates", target: LIST },
-  { name: "chat", path: "/chat", target: CHAT_SIDEBAR },
-  { name: "settings/profile", path: "/settings/profile", target: "main h1" },
-  { name: "settings/members", path: "/settings/members", target: "main h1" },
+  { name: "inbox", path: "/w", target: LIST },
+  { name: "inbox updates", path: "/w?tab=updates", target: LIST },
+  { name: "chat", path: "/w/chat", target: CHAT_SIDEBAR },
+  { name: "settings/profile", path: "/w/settings/profile", target: "main h1" },
+  { name: "settings/members", path: "/w/settings/members", target: "main h1" },
 ];
 
 export const settle = async (page: Page) => {
@@ -113,7 +113,7 @@ export const count = (page: Page, path: string) =>
   }, path);
 
 export const openMenu = async (page: Page) => {
-  await open(page, "/?tab=needs_reply", LIST);
+  await open(page, "/w?tab=needs_reply", LIST);
   await page.keyboard.press("ControlOrMeta+k");
   await page
     .locator("[role=dialog] [role=option]")
@@ -125,19 +125,19 @@ export const openMenu = async (page: Page) => {
 export const INTERACTIONS: readonly Interaction[] = [
   {
     name: "inbox → updates tab",
-    setup: (page) => open(page, "/?tab=needs_reply", LIST),
+    setup: (page) => open(page, "/w?tab=needs_reply", LIST),
     act: (page) => filter(page, "Updates").click({ timeout: STEP_MS }),
     target: { selector: "ul[data-view='tab:updates']" },
   },
   {
     name: "updates → needs reply tab",
-    setup: (page) => open(page, "/?tab=updates", LIST),
+    setup: (page) => open(page, "/w?tab=updates", LIST),
     act: (page) => filter(page, "Needs reply").click({ timeout: STEP_MS }),
     target: { selector: "ul[data-view='tab:needs_reply']" },
   },
   {
     name: "inbox → open thread",
-    setup: (page) => open(page, "/?tab=needs_reply", "[data-thread]"),
+    setup: (page) => open(page, "/w?tab=needs_reply", "[data-thread]"),
     act: (page) =>
       page.locator("[data-thread]").first().click({ timeout: STEP_MS }),
     target: { selector: "article h1" },
@@ -160,23 +160,23 @@ export const INTERACTIONS: readonly Interaction[] = [
   },
   {
     name: "settings profile → members",
-    setup: (page) => open(page, "/settings/profile", "main h1"),
+    setup: (page) => open(page, "/w/settings/profile", "main h1"),
     act: (page) =>
       page
-        .locator('a[href="/settings/members"]')
+        .locator('a[href="/w/settings/members"]')
         .first()
         .click({ timeout: STEP_MS }),
     target: { selector: "main h1", text: "Members" },
   },
   {
     name: "settings → inbox (rail)",
-    setup: (page) => open(page, "/settings/profile", "main h1"),
+    setup: (page) => open(page, "/w/settings/profile", "main h1"),
     act: (page) => rail(page, "Email").click({ timeout: STEP_MS }),
     target: { selector: LIST },
   },
   {
     name: "chat space switch (rail)",
-    setup: (page) => open(page, "/?tab=needs_reply", LIST),
+    setup: (page) => open(page, "/w?tab=needs_reply", LIST),
     act: (page) => rail(page, "Home").click({ timeout: STEP_MS }),
     target: { selector: CHAT_SIDEBAR },
   },
@@ -228,7 +228,7 @@ export const INTERACTIONS: readonly Interaction[] = [
   },
   {
     name: "Cmd K open → results",
-    setup: (page) => open(page, "/?tab=needs_reply", LIST),
+    setup: (page) => open(page, "/w?tab=needs_reply", LIST),
     act: (page) => page.keyboard.press("ControlOrMeta+k"),
     target: { selector: "[role=dialog] [role=option]" },
     cleanup: closeMenu,
@@ -256,13 +256,13 @@ export const INTERACTIONS: readonly Interaction[] = [
   {
     name: "mail To keystroke → suggestions",
     seeded: async (page) => {
-      await page.goto("/", { timeout: STEP_MS });
+      await page.goto("/w", { timeout: STEP_MS });
       return (await count(page, "/v1/contacts")) > 0
         ? null
         : "the dev sign-in test org has no contacts, so To has nothing to suggest";
     },
     setup: async (page) => {
-      await open(page, "/?compose=new", SIDEBAR);
+      await open(page, "/w?compose=new", SIDEBAR);
       await page.getByLabel("To", { exact: true }).click({ timeout: STEP_MS });
     },
     act: (page) => page.keyboard.press("m"),
@@ -274,7 +274,7 @@ export const INTERACTIONS: readonly Interaction[] = [
 const CONNECT_CALENDAR = "Connect Google Calendar";
 
 const calendarConnected = async (page: Page) => {
-  await page.goto("/calendar", { timeout: STEP_MS });
+  await page.goto("/w/calendar", { timeout: STEP_MS });
   const connect = page.getByRole("button", { name: CONNECT_CALENDAR });
   await page.locator(WEEK).or(connect).first().waitFor({ timeout: STEP_MS });
   await settle(page);
@@ -286,7 +286,7 @@ const calendarConnected = async (page: Page) => {
 export const CALENDAR_WEEK: Interaction = {
   name: "calendar week switch",
   seeded: calendarConnected,
-  setup: (page) => open(page, "/calendar", WEEK),
+  setup: (page) => open(page, "/w/calendar", WEEK),
   act: (page) =>
     page.getByRole("button", { name: "Next week" }).click({ timeout: STEP_MS }),
   target: { selector: WEEK },
