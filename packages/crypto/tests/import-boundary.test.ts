@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "../../..");
 const CRYPTO_IMPORT =
-  /from "@avazal\/crypto\/(?!(log-redaction|constant-time|webhooks\/slack-v0)")/;
+  /from "@avazal\/crypto\/(?!(log-redaction|constant-time|errors|webhooks\/slack-v0)")/;
 const SOURCE = /\.tsx?$/;
 const TEST = /\.test\.tsx?$/;
 const ALLOWED = [
@@ -12,7 +12,7 @@ const ALLOWED = [
   /^packages\/crypto\//,
   /^packages\/db\/src\/(keys\/|schema\/crypto\/data-keys\.ts$)/,
   /^packages\/ledger\/src\/db\/(data-key-store-live|tables\/data-keys)\.ts$/,
-  /^packages\/ledger\/src\/store\/(event-body|prepare-event|search-keys|store-methods)\.ts$/,
+  /^packages\/ledger\/src\/store\/(channel-key-scope|event-body|prepare-event|search-keys|store-methods)\.ts$/,
   /^packages\/ledger\/src\/intake\/store\/(delivery-payload|source-repository)\.ts$/,
   /^packages\/ledger\/src\/sources\/slack\/(purge|store)\//,
   /^packages\/ledger\/src\/work\/store\/(emit|tx-rows|work-deriver-live)\.ts$/,
@@ -48,7 +48,7 @@ const sourceFiles = () =>
     );
 
 describe("crypto stays behind repositories", () => {
-  test("only repositories, the crypto package and the server composition root import @avazal/crypto beyond log redaction, constant-time compare and webhook signatures", () => {
+  test("only repositories, the crypto package and the server composition root import @avazal/crypto beyond log redaction, error types, constant-time compare and webhook signatures", () => {
     const offenders = sourceFiles().filter(
       (path) =>
         !allowed(path) &&

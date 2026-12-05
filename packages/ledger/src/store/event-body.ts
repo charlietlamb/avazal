@@ -1,3 +1,4 @@
+import { KeyDestroyed } from "@avazal/crypto/errors";
 import type { KeyScope } from "@avazal/crypto/scopes/scope";
 import { Cipher } from "@avazal/crypto/sealing/cipher";
 import { Effect, Option, Schema } from "effect";
@@ -18,6 +19,9 @@ const decoder = new TextDecoder();
 
 const aadOf = (orgId: string, eventId: string) =>
   `ledger.events:${orgId}:${eventId}`;
+
+export const isDestroyedKey = (defect: unknown) =>
+  defect instanceof KeyDestroyed;
 
 export const sealBody = (
   scope: KeyScope,
