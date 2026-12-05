@@ -4,6 +4,10 @@ type Author = "owner" | "human" | "agent";
 type Fields = Readonly<Record<string, unknown>>;
 
 const DATA = "data.";
+const AVATAR_ORIGIN = "https://avatars.githubusercontent.com/";
+
+const imageOf = ({ avatar_url: url }: Account) =>
+  url?.startsWith(AVATAR_ORIGIN) ? { actorImage: url } : {};
 
 export const isBot = ({ login, type }: Account) =>
   type === "Bot" || login.endsWith("[bot]");
@@ -43,6 +47,7 @@ export const authored = (
     title: top.title ?? fallbackTitle,
     data: {
       ...pick((path) => path.startsWith(DATA), DATA.length),
+      ...imageOf(actor),
       provenance: Object.fromEntries(
         entries.map(([path, , author]) => [path, author])
       ),

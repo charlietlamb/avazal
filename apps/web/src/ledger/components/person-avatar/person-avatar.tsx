@@ -3,6 +3,7 @@ import {
   avatarToneFor,
 } from "@avazal/ui/lib/styles/avatar-styles";
 import { cn } from "@avazal/ui/lib/utils";
+import { useState } from "react";
 import type { PersonRef } from "@/ledger/api/contract/person";
 
 const SIZE = {
@@ -24,12 +25,15 @@ export function PersonAvatar({
   readonly size?: keyof typeof SIZE;
   readonly className?: string;
 }) {
-  if (person.image) {
+  const [failed, setFailed] = useState<string>();
+  if (person.image && failed !== person.image) {
     return (
+      /* biome-ignore lint/a11y/noNoninteractiveElementInteractions: a failed avatar falls back to the initial through onError */
       <img
         alt=""
         className={cn("shrink-0 object-cover", SIZE[size], className)}
         height={size}
+        onError={() => setFailed(person.image)}
         src={person.image}
         width={size}
       />

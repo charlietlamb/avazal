@@ -6,6 +6,7 @@ const Maybe = <A, I>(schema: Schema.Schema<A, I>) =>
 const Account = Schema.Struct({
   login: Schema.String,
   type: Schema.optional(Schema.String),
+  avatar_url: Schema.optional(Schema.String),
 });
 
 const Label = Schema.Struct({ name: Schema.String });
