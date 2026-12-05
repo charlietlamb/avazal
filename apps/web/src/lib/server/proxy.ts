@@ -5,8 +5,9 @@ import { serverUrl } from "./server-url";
 
 const METHODS_WITHOUT_BODY = new Set(["GET", "HEAD"]);
 
-interface Upstream {
+export interface Upstream {
   readonly authBasePath: string;
+  readonly path?: (pathname: string) => string;
   readonly setting: string;
   readonly url: () => string;
 }
@@ -38,7 +39,8 @@ export async function forward(upstream: Upstream, request: Request) {
   }
 
   const incoming = new URL(request.url);
-  const target = new URL(incoming.pathname + incoming.search, baseUrl);
+  const pathname = upstream.path?.(incoming.pathname) ?? incoming.pathname;
+  const target = new URL(pathname + incoming.search, baseUrl);
   const headers = new Headers(request.headers);
   headers.set("accept-encoding", "identity");
   headers.set("x-forwarded-host", request.headers.get("host") ?? incoming.host);

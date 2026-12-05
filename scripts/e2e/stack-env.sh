@@ -53,6 +53,7 @@ stack_env() {
 
 stack_ledger_env() {
   export LEDGER_API_ORIGIN="http://${LEDGER_HOST:-127.0.0.1}:$LEDGER_PORT"
+  export LEDGER_CURSOR_KEY=e2e-ledger-cursor-key
 }
 
 start_ledger_api() {

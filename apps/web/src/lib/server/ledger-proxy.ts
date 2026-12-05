@@ -1,10 +1,15 @@
-import { LEDGER_AUTH_PATH } from "@/oauth/ledger-auth-path";
-import { forward } from "./proxy";
+import { LEDGER_AUTH_PATH, LEDGER_PATH } from "@/oauth/ledger-auth-path";
+import { forward, type Upstream } from "./proxy";
 
-const ledger = {
+const issuer: Upstream = {
   authBasePath: LEDGER_AUTH_PATH,
   setting: "LEDGER_API_ORIGIN",
   url: () => process.env.LEDGER_API_ORIGIN ?? "",
+};
+
+const api: Upstream = {
+  ...issuer,
+  path: (pathname) => pathname.slice(LEDGER_PATH.length),
 };
 
 const withoutCookies = (response: Response) => {
@@ -17,10 +22,19 @@ const withoutCookies = (response: Response) => {
   });
 };
 
-export const proxyToLedger = ({ request }: { request: Request }) =>
-  forward(ledger, request).then(withoutCookies);
+const proxyTo =
+  (upstream: Upstream) =>
+  ({ request }: { request: Request }) =>
+    forward(upstream, request).then(withoutCookies);
+
+export const proxyToLedger = proxyTo(issuer);
+export const proxyToLedgerApi = proxyTo(api);
 
 export const ledgerProxyHandlers = {
   GET: proxyToLedger,
   POST: proxyToLedger,
+};
+
+export const ledgerApiProxyHandlers = {
+  POST: proxyToLedgerApi,
 };
