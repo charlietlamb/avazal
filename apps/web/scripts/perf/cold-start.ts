@@ -96,7 +96,7 @@ const seed = async () => {
 const waitForImport = async (page: Page, workspaceId: string) => {
   const deadline = Date.now() + IMPORT_MS;
   while (Date.now() < deadline) {
-    await page.goto(`/chat?workspace=${workspaceId}`);
+    await page.goto(`/w/chat?workspace=${workspaceId}`);
     await page
       .locator("[data-design=chat-sidebar]")
       .getByText("general", { exact: true })

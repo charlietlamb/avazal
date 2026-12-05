@@ -640,7 +640,7 @@ Methods and paths are from the [baseline Workspace API](../../packages/schema/sr
 | `GET /v1/linear/views` | Keep | [`apps/server/src/public/tasks/linear.ts`](../../apps/server/src/public/tasks/linear.ts) |
 | `GET /v1/linear/issues` | Remove now | See removal evidence above |
 | `POST /v1/linear/issues` | Remove now | See removal evidence above |
-| `GET /v1/linear/issues/:key` | Keep | [`apps/ledger-web/src/api/mock/seed/bulk-events.ts`](../../apps/ledger-web/src/api/mock/seed/bulk-events.ts) |
+| `GET /v1/linear/issues/:key` | Keep | [`apps/web/src/ledger/api/mock/seed/bulk-events.ts`](../../apps/web/src/ledger/api/mock/seed/bulk-events.ts) |
 | `PATCH /v1/linear/issues/:key` | Remove now | See removal evidence above |
 | `GET /v1/linear/issues/:key/comments` | Remove now | See removal evidence above |
 | `POST /v1/linear/issues/:key/comments` | Remove now | See removal evidence above |

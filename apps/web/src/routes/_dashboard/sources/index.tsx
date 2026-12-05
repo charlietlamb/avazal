@@ -1,0 +1,19 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { SourcesPage } from "@/ledger/features/sources/sources-page";
+import { validateSourcesSearch } from "@/ledger/features/sources/sources-search";
+import {
+  sourceCatalogOptions,
+  sourcesOptions,
+} from "@/ledger/queries/source-queries";
+import { queryClient } from "@/query-client";
+
+export const Route = createFileRoute("/_dashboard/sources/")({
+  validateSearch: validateSourcesSearch,
+  loader: ({ context }) =>
+    context.session === "signedIn" &&
+    Promise.all([
+      queryClient.ensureQueryData(sourcesOptions()),
+      queryClient.ensureQueryData(sourceCatalogOptions()),
+    ]),
+  component: SourcesPage,
+});

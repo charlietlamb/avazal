@@ -240,7 +240,7 @@ const main = async () => {
   const workspaceId = await signInSlack(setup);
   const ids = await imported(setup, workspaceId);
   const cookies = await setup.context().cookies();
-  const url = `/chat?workspace=${workspaceId}&conversation=${ids.get(GENERAL)}`;
+  const url = `/w/chat?workspace=${workspaceId}&conversation=${ids.get(GENERAL)}`;
   await control("/latency", { apiMs: SLACK_MS, fileMs: 0 });
   const rows: string[] = [];
   const caseFilter = process.env.PERF_CASES;

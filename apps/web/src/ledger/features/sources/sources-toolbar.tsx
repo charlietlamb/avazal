@@ -1,0 +1,55 @@
+import type { SourceStatus } from "@/ledger/api/contract/source";
+import { Button } from "@/ledger/components/controls/button";
+import { SearchBox } from "@/ledger/components/controls/search-box";
+import { plusGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
+import { Icon } from "@/ledger/components/icon/icon";
+import { STATUS_LABEL } from "@/ledger/components/status/status-label";
+import {
+  FilterChip,
+  type FilterOption,
+} from "@/ledger/components/toolbar/filter-chip";
+import { Toolbar } from "@/ledger/components/toolbar/toolbar";
+import { ViewToggle } from "@/ledger/components/toolbar/view-toggle";
+import { useSourcesSearch } from "@/ledger/features/sources/use-sources-search";
+
+type StatusFilter = SourceStatus | "any";
+
+const STATUS_OPTIONS: readonly FilterOption<StatusFilter>[] = [
+  { value: "any", label: "Any" },
+  { value: "live", label: STATUS_LABEL.live },
+  { value: "disconnected", label: STATUS_LABEL.disconnected },
+  { value: "waiting", label: STATUS_LABEL.waiting },
+];
+
+export function SourcesToolbar() {
+  const { search, update } = useSourcesSearch();
+  return (
+    <Toolbar>
+      <SearchBox
+        className="mr-1 w-65"
+        onChange={(event) =>
+          update({ q: event.target.value || undefined }, true)
+        }
+        placeholder="Search sources"
+        value={search.q ?? ""}
+      />
+      <FilterChip<StatusFilter>
+        label="Status"
+        onValueChange={(status) =>
+          update({ status: status === "any" ? undefined : status })
+        }
+        options={STATUS_OPTIONS}
+        value={search.status ?? "any"}
+      />
+      <ViewToggle
+        className="mr-1 ml-auto"
+        onValueChange={(view) => update({ view })}
+        value={search.view ?? "list"}
+      />
+      <Button onClick={() => update({ add: true })} variant="primary">
+        <Icon glyph={plusGlyph} size={12} />
+        Add source
+      </Button>
+    </Toolbar>
+  );
+}
