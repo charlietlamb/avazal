@@ -80,7 +80,8 @@
     "packages/ledger": {
       "entry": [
         "bench/linking/arena/{contract,as-of-view,baseline,tiers,score,event-report,spend-ledger.race,file-lock.race}.ts",
-        "bench/linking/confirm/attempts.race.ts"
+        "bench/linking/confirm/attempts.race.ts",
+        "bench/linking/judge-dev/dev-run.ts"
       ]
     }
   },
