@@ -5,6 +5,7 @@ import {
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Button } from "@avazal/ui/components/buttons/button";
+import { Input } from "@avazal/ui/components/inputs/input";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { COMPOSER_CARD } from "@avazal/ui/lib/styles/composer-card-styles";
 import { cn } from "@avazal/ui/lib/utils";
@@ -13,7 +14,6 @@ import { Link } from "@tanstack/react-router";
 import { agentOptions } from "@/agents/composer/agent-choices";
 import {
   ComposeField,
-  FIELD_INPUT,
   FIELD_LABEL,
 } from "@/components/mail/compose/compose-field";
 import { LeaveGuard } from "@/components/settings/forms/leave-guard";
@@ -85,10 +85,10 @@ export function TriggerEditor({
               <label className={FIELD_LABEL} htmlFor="trigger-name">
                 Name
               </label>
-              <input
+              <Input
                 aria-describedby="trigger-name-cap"
                 autoFocus={id === null}
-                className={FIELD_INPUT}
+                className="text-ink-body text-xs leading-4 caret-caret"
                 id="trigger-name"
                 maxLength={TRIGGER_NAME_MAX}
                 onChange={(event) =>
@@ -96,6 +96,7 @@ export function TriggerEditor({
                 }
                 placeholder="Name this trigger"
                 value={field.state.value}
+                variant="inline"
               />
               <span
                 className={cn(

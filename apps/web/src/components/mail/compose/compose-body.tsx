@@ -1,3 +1,4 @@
+import { Textarea } from "@avazal/ui/components/inputs/textarea";
 import { cn } from "@avazal/ui/lib/utils";
 import type { RefObject } from "react";
 import {
@@ -7,7 +8,7 @@ import {
 } from "@/objects/object-picker";
 
 const BODY_TEXT =
-  "field-sizing-content w-full resize-none border-0 bg-transparent p-3.5 text-ink-body text-sm leading-5.5 caret-caret outline-none placeholder:text-ink-subtle";
+  "border-0 p-3.5 text-ink-body text-sm leading-5.5 caret-caret";
 
 export function ComposeBody({
   bodyRef,
@@ -36,7 +37,7 @@ export function ComposeBody({
   });
   return (
     <>
-      <textarea
+      <Textarea
         aria-label="Message"
         className={cn(
           BODY_TEXT,
@@ -52,6 +53,7 @@ export function ComposeBody({
         placeholder="Write a message"
         ref={bodyRef}
         value={value}
+        variant="composer"
       />
       {picker.menu(bodyRef)}
     </>
