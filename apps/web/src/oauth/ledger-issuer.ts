@@ -8,24 +8,31 @@ import { signInWithGoogle } from "@/lib/auth/auth-session-actions";
 import { LEDGER_AUTH_PATH } from "@/oauth/ledger-auth-path";
 import type { OAuthIssuer } from "@/oauth/oauth-issuer";
 
-const issuerClient = createAuthClient({
-  basePath: LEDGER_AUTH_PATH,
-  plugins: [oauthProviderClient()],
+const createClients = () => ({
+  issuer: createAuthClient({
+    basePath: LEDGER_AUTH_PATH,
+    plugins: [oauthProviderClient()],
+  }),
+  workspace: createAuthClient(),
 });
 
-const workspaceClient = createAuthClient();
+let clients: ReturnType<typeof createClients> | undefined;
+
+const getClients = () => (clients ??= createClients());
 
 export const ledgerIssuer: OAuthIssuer = {
   id: "ledger",
   post: (path, body) =>
-    unwrap(issuerClient.$fetch<unknown>(path, { method: "POST", body })),
+    unwrap(getClients().issuer.$fetch<unknown>(path, { method: "POST", body })),
   scopeLabels: LEDGER_SCOPE_LABELS,
   setActive: (organizationId) =>
     unwrap(
-      workspaceClient.$fetch<unknown>("/organization/set-active", {
+      getClients().workspace.$fetch<unknown>("/organization/set-active", {
         method: "POST",
         body: { organizationId },
       })
     ),
-  signIn: attempt(() => signInWithGoogle(currentPath(), workspaceClient)),
+  signIn: attempt(() =>
+    signInWithGoogle(currentPath(), getClients().workspace)
+  ),
 };
