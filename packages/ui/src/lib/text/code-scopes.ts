@@ -12,6 +12,7 @@ const TONE_BY_SCOPE: ReadonlyMap<string, CodeTone> = new Map([
   ["name", "keyword"],
   ["selector-tag", "keyword"],
   ["variable.language", "keyword"],
+  ["attr", "keyword"],
   ["string", "string"],
   ["regexp", "string"],
   ["symbol", "string"],
