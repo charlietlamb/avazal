@@ -374,6 +374,7 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
         service: "api",
         sha: "aaa",
       });
+      yield* Effect.flatMap(MapJob, (job) => job.runOnce);
       yield* TestClock.adjust("1 minute");
       yield* receive(busyId, secretOf(busy.body), "msg_second", {
         service: "api",

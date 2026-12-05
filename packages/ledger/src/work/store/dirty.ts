@@ -18,7 +18,7 @@ const edgeChanged = (orgId: string, after: number, asOfSeq: number) =>
 
 const anyErasure = erasureCovers(
   { logicalId: sql`e.logical_id`, keyScope: sql`e.key_scope` },
-  { source: sql`true`, channel: sql`true` }
+  sql`true`
 );
 
 export const dirtySubjects = async (

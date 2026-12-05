@@ -157,11 +157,12 @@ export const SlackDoorLive = Layer.effect(
 
     const locate = (route: InstallRoute, plan: Plan) =>
       Effect.gen(function* () {
-        const fallback: ChannelRecord = {
-          id: "",
-          name: "",
-          topic: "",
-          teamId: route.team_id,
+        const fallback: {
+          generation: number | undefined;
+          record: ChannelRecord;
+        } = {
+          generation: undefined,
+          record: { id: "", name: "", topic: "", teamId: route.team_id },
         };
         if (plan.channel === undefined) {
           return Option.some(fallback);
@@ -177,12 +178,15 @@ export const SlackDoorLive = Layer.effect(
             chosen.value.state === "recording");
         return recording
           ? Option.map(chosen, (known) => ({
-              id: known.id,
-              name: known.name,
-              topic: known.topic,
-              teamId: known.teamId || route.team_id,
+              generation: known.generation,
+              record: {
+                id: known.id,
+                name: known.name,
+                topic: known.topic,
+                teamId: known.teamId || route.team_id,
+              },
             }))
-          : Option.none<ChannelRecord>();
+          : Option.none<{ generation: number; record: ChannelRecord }>();
       });
 
     const handle = (route: InstallRoute, callback: EventCallback) =>
@@ -205,7 +209,7 @@ export const SlackDoorLive = Layer.effect(
         if (Option.isNone(located)) {
           return "dropped" as const;
         }
-        const record = located.value;
+        const { generation, record } = located.value;
         yield* Effect.forEach(
           plan.controls,
           (step) => runControl(route, callback, record, step),
@@ -218,6 +222,7 @@ export const SlackDoorLive = Layer.effect(
           sourceId: SourceId.make(route.source_id),
           deliveryKey: `event:${callback.event_id}`,
           target: plan.channel,
+          targetGeneration: generation,
           messageKeys: plan.messageKeys,
           payload: {
             headers: {},
