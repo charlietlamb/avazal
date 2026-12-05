@@ -61,6 +61,22 @@ test.describe("signed in", () => {
     );
   });
 
+  test("the user menu opens the profile and signs out", async ({ page }) => {
+    await page.goto("/");
+    const user = nav(page).getByRole("button", { name: "Charlie Lamb" });
+    await user.click({ timeout: LOADED });
+    await page.getByRole("menuitem", { name: "Profile" }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/settings/profile");
+    await page.goto("/");
+    await nav(page).getByRole("button", { name: "Charlie Lamb" }).click({
+      timeout: LOADED,
+    });
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    await expect(
+      page.getByRole("button", { name: "Use test org" })
+    ).toBeVisible({ timeout: LOADED });
+  });
+
   test("the sidebar reaches every dashboard page and the Workspace", async ({
     page,
   }) => {
