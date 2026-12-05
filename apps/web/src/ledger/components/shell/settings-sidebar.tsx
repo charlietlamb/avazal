@@ -3,15 +3,11 @@ import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { Link } from "@tanstack/react-router";
 import { backGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import {
-  dataGlyph,
-  directoryGlyph,
-  generalGlyph,
-  keyGlyph,
   notificationsGlyph,
-  peopleGlyph,
   profileGlyph,
 } from "@/ledger/components/icon/glyphs/nav-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
+import { WORKSPACE_SETTINGS } from "@/ledger/components/shell/dashboard-pages";
 import { DashboardSidebar } from "@/ledger/components/shell/dashboard-sidebar";
 import { NavLink } from "@/ledger/components/shell/nav-link";
 import { NAV_ROW } from "@/ledger/components/shell/nav-row";
@@ -42,21 +38,11 @@ export function SettingsSidebar() {
           </SidebarItem>
         </SettingsFrame.NavGroup>
         <SettingsFrame.NavGroup label="Workspace">
-          <NavLink glyph={generalGlyph} to="/settings/general">
-            General
-          </NavLink>
-          <NavLink glyph={peopleGlyph} to="/settings/members">
-            Members
-          </NavLink>
-          <NavLink glyph={directoryGlyph} to="/settings/people">
-            People
-          </NavLink>
-          <NavLink glyph={keyGlyph} to="/settings/api-keys">
-            API keys
-          </NavLink>
-          <NavLink glyph={dataGlyph} to="/settings/data">
-            Data
-          </NavLink>
+          {WORKSPACE_SETTINGS.map((page) => (
+            <NavLink glyph={page.glyph} key={page.to} to={page.to}>
+              {page.label}
+            </NavLink>
+          ))}
         </SettingsFrame.NavGroup>
       </div>
       <div className="mt-auto">

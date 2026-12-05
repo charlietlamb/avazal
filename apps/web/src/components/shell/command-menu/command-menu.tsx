@@ -1,19 +1,25 @@
 import { Command } from "@avazal/ui/components/ui/dialog/command";
 import { CommandDialog } from "@avazal/ui/components/ui/dialog/command-dialog";
-import { PALETTE_PANEL, SCRIM_BACKDROP } from "@avazal/ui/lib/popup";
-import { cn } from "@avazal/ui/lib/utils";
+import type { CommandPaletteHint } from "@avazal/ui/components/command-palette/command-palette-footer";
+import { PALETTE_DIALOG } from "@avazal/ui/lib/popup";
 import { useRef } from "react";
 import type {
   CommandMenuApp,
   CommandMenuContents,
   CommandMenuPage,
 } from "@/command-menu/command-menu-types";
-import { CommandMenuFooter } from "@/components/shell/command-menu/command-menu-footer";
-import { CommandMenuInput } from "@/components/shell/command-menu/command-menu-input";
+import { CommandPalette } from "@avazal/ui/components/command-palette/command-palette";
 import { CommandMenuResults } from "@/components/shell/command-menu/command-menu-results";
 import { CommandMenuTabs } from "@/components/shell/command-menu/command-menu-tabs";
 import { ThemeCommandPage } from "@/components/shell/command-menu/theme-command-page";
 import { useCommandMenu } from "@/components/shell/command-menu/use-command-menu";
+
+const OPEN_HINTS: readonly CommandPaletteHint[] = [
+  { keys: "up down", label: "Move" },
+  { keys: "left right", label: "Switch app" },
+  { keys: "enter", label: "Open" },
+  { keys: "mod+enter", label: "New tab" },
+];
 
 export const COMMAND_MENU_PLACEHOLDER =
   "Jump to a conversation or run a command";
@@ -58,7 +64,7 @@ export function CommandMenu({
   });
   return (
     <CommandDialog
-      className={cn(PALETTE_PANEL, "w-150 sm:max-w-150", SCRIM_BACKDROP)}
+      className={PALETTE_DIALOG}
       description="Run a command or jump to a place"
       finalFocus={() => {
         const restore = !ran.current;
@@ -93,7 +99,7 @@ export function CommandMenu({
           shouldFilter={false}
           value={menu.selected}
         >
-          <CommandMenuInput
+          <CommandPalette.Input
             label="Search commands"
             onValueChange={menu.changeQuery}
             placeholder={COMMAND_MENU_PLACEHOLDER}
@@ -101,7 +107,7 @@ export function CommandMenu({
           />
           <CommandMenuTabs app={app} onAppChange={menu.switchApp} />
           <CommandMenuResults {...menu.results} />
-          {query === "" ? <CommandMenuFooter /> : null}
+          {query === "" ? <CommandPalette.Footer hints={OPEN_HINTS} /> : null}
         </Command>
       )}
     </CommandDialog>

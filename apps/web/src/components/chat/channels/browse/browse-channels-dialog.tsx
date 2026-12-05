@@ -28,13 +28,10 @@ import { BrowseChannelRow } from "@/components/chat/channels/browse/browse-chann
 import { BrowseCreateChannelButton } from "@/components/chat/channels/browse/browse-create-channel-button";
 import { useJoinChannel } from "@/components/chat/directory/channels/use-join-channel";
 import { useServiceName } from "@/components/chat/shell/chat-context";
-import {
-  CommandMenuFooter,
-  type CommandMenuHint,
-} from "@/components/shell/command-menu/command-menu-footer";
-import { MenuSearchGlyph } from "@/components/shell/command-menu/command-menu-glyphs";
+import { CommandPalette } from "@avazal/ui/components/command-palette/command-palette";
+import type { CommandPaletteHint } from "@avazal/ui/components/command-palette/command-palette-footer";
 
-const HINTS: readonly CommandMenuHint[] = [
+const HINTS: readonly CommandPaletteHint[] = [
   { keys: "up down", label: "Move" },
   { keys: "enter", label: "Open" },
   { keys: "mod+enter", label: "Join" },
@@ -129,7 +126,7 @@ export function BrowseChannelsDialog({
       >
         <CommandInput
           aria-label="Search channels"
-          icon={<MenuSearchGlyph className="size-4 shrink-0 text-ink-faint" />}
+          icon={<CommandPalette.SearchIcon className="size-4 shrink-0 text-ink-faint" />}
           onValueChange={setQuery}
           placeholder="Browse channels"
           trailing={
@@ -177,7 +174,7 @@ export function BrowseChannelsDialog({
             </CommandGroup>
           ))}
         </CommandList>
-        <CommandMenuFooter
+        <CommandPalette.Footer
           action={<BrowseCreateChannelButton />}
           hints={HINTS}
         />

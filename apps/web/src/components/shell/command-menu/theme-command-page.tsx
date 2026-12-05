@@ -17,16 +17,12 @@ import {
 } from "@/command-menu/theme-options";
 import { ThemeSwatch } from "@/components/settings/appearance/theme-swatch";
 import { useThemeChoice } from "@/components/settings/appearance/use-theme-choice";
-import { CommandMenuEnterKey } from "@/components/shell/command-menu/command-menu-enter-key";
-import {
-  CommandMenuFooter,
-  type CommandMenuHint,
-} from "@/components/shell/command-menu/command-menu-footer";
-import { CommandMenuInput } from "@/components/shell/command-menu/command-menu-input";
+import { CommandPalette } from "@avazal/ui/components/command-palette/command-palette";
+import type { CommandPaletteHint } from "@avazal/ui/components/command-palette/command-palette-footer";
 import { CommandMenuName } from "@/components/shell/command-menu/command-menu-name";
 import { isMenuToggle } from "@/components/shell/command-menu/use-command-menu";
 
-const THEME_HINTS: readonly CommandMenuHint[] = [
+const THEME_HINTS: readonly CommandPaletteHint[] = [
   { keys: "up down", label: "Preview" },
   { keys: "enter", label: "Apply" },
   { keys: "escape", label: "Back" },
@@ -82,7 +78,7 @@ export function ThemeCommandPage({
       shouldFilter={false}
       value={highlighted}
     >
-      <CommandMenuInput
+      <CommandPalette.Input
         label="Search themes"
         onValueChange={changeQuery}
         placeholder="Select a theme"
@@ -116,13 +112,13 @@ export function ThemeCommandPage({
                 {option.value === choice ? (
                   <span className={PALETTE_HINT}>Current</span>
                 ) : null}
-                <CommandMenuEnterKey />
+                <CommandPalette.EnterKey />
               </CommandItem>
             ))}
           </CommandGroup>
         ))}
       </CommandList>
-      <CommandMenuFooter hints={THEME_HINTS} />
+      <CommandPalette.Footer hints={THEME_HINTS} />
     </Command>
   );
 }

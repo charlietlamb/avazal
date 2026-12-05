@@ -3,24 +3,17 @@ import { PALETTE_BAND } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 
-export interface CommandMenuHint {
+export interface CommandPaletteHint {
   readonly keys: string;
   readonly label: string;
 }
 
-const OPEN_HINTS: readonly CommandMenuHint[] = [
-  { keys: "up down", label: "Move" },
-  { keys: "left right", label: "Switch app" },
-  { keys: "enter", label: "Open" },
-  { keys: "mod+enter", label: "New tab" },
-];
-
-export function CommandMenuFooter({
+export function CommandPaletteFooter({
   action,
-  hints = OPEN_HINTS,
+  hints,
 }: {
   readonly action?: ReactNode;
-  readonly hints?: readonly CommandMenuHint[];
+  readonly hints: readonly CommandPaletteHint[];
 }) {
   return (
     <footer

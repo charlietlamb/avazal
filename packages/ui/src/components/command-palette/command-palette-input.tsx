@@ -1,10 +1,10 @@
+import { CommandPaletteSearchIcon } from "@avazal/ui/components/command-palette/command-palette-search-icon";
 import { Kbd } from "@avazal/ui/components/kbd";
 import { CommandInput } from "@avazal/ui/components/ui/dialog/command";
 import { PALETTE_BAND } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { MenuSearchGlyph } from "@/components/shell/command-menu/command-menu-glyphs";
 
-export function CommandMenuInput({
+export function CommandPaletteInput({
   label,
   onValueChange,
   placeholder,
@@ -20,7 +20,7 @@ export function CommandMenuInput({
       aria-label={label}
       autoFocus
       className="text-sm placeholder:text-ink-muted"
-      icon={<MenuSearchGlyph className="size-4 shrink-0 text-ink-faint" />}
+      icon={<CommandPaletteSearchIcon className="size-4 shrink-0 text-ink-faint" />}
       onValueChange={onValueChange}
       placeholder={placeholder}
       trailing={<Kbd className="text-ink-secondary">esc</Kbd>}
