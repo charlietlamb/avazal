@@ -20,11 +20,14 @@ import type {
 import { stripReferences } from "../avazal/strip";
 import { type DeployRun, loadDeploys } from "./deploys";
 import { type GoldEdge, type Label, verdictOf } from "./label";
+import { requireOpen } from "./held";
+import { loadReviews, type ReviewComment } from "./reviews";
 import { type Stratum, type V2Split, windowOf } from "./spec";
 
 export interface Trail {
   readonly commits: readonly SnapshotCommit[];
   readonly deploys: readonly DeployRun[];
+  readonly reviews: readonly ReviewComment[];
   readonly id: string;
   readonly pr: SnapshotPullRequest;
 }
@@ -51,6 +54,7 @@ const mentionedPulls = (text: string) => [
 ];
 
 export const trailsOf = (split: V2Split): Trail[] => {
+  requireOpen(split);
   const { pullRequests } = loadSnapshot();
   const owner = new Map<string, number>();
   for (const { number, commits } of pullRequests) {
@@ -59,6 +63,10 @@ export const trailsOf = (split: V2Split): Trail[] => {
     }
   }
   const deploys = Map.groupBy(loadDeploys(), ({ head_sha }) => head_sha);
+  const reviews = Map.groupBy(
+    loadReviews().filter(({ created_at }) => windowOf(created_at) === split),
+    ({ pr }) => pr
+  );
   return pullRequests.flatMap((pr) => {
     const commits = pr.commits.filter(
       ({ sha }) => owner.get(sha) === pr.number
@@ -72,7 +80,15 @@ export const trailsOf = (split: V2Split): Trail[] => {
       ...shipped.map(({ created_at }) => created_at),
     ];
     return times.every((time) => windowOf(time) === split)
-      ? [{ id: trailId(pr.number), pr, commits, deploys: shipped }]
+      ? [
+          {
+            id: trailId(pr.number),
+            pr,
+            commits,
+            deploys: shipped,
+            reviews: reviews.get(pr.number) ?? [],
+          },
+        ]
       : [];
   });
 };
@@ -102,6 +118,29 @@ const commentEvent = (pr: SnapshotPullRequest, index: number) => {
     )
   );
 };
+
+const reviewEvent = (pr: SnapshotPullRequest, review: ReviewComment) =>
+  org(
+    fixtureEvent(
+      0,
+      "github",
+      `pr-${pr.number}-review-${review.id}`,
+      at(review.created_at),
+      {
+        type: "github.pull_request.commented",
+        subject: `${prSubject(pr.number)}/review-comments/${review.id}`,
+        actor: githubActor(review.author),
+        title:
+          `Review on #${pr.number}${review.path ? ` ${review.path}` : ""}: ${pr.title}`.slice(
+            0,
+            300
+          ),
+        text: review.body.slice(0, TEXT_LIMIT),
+        url: `https://github.com/${REPO}/pull/${pr.number}#discussion_r${review.id}`,
+        data: { number: pr.number, repo: REPO },
+      }
+    )
+  );
 
 const deployEvent = (run: DeployRun) =>
   org(
@@ -225,6 +264,19 @@ export const githubSplit = (split: V2Split) => {
         );
       }
     });
+    for (const review of trail.reviews) {
+      const event = reviewEvent(pr, review);
+      events.push(event);
+      label(
+        event.input.idempotencyKey,
+        at(review.created_at),
+        "comment-review",
+        trail.id,
+        [{ to: self, rel: "child_of" }],
+        review.body,
+        self
+      );
+    }
     for (const run of deploys) {
       events.push(deployEvent(run));
       const shipped =

@@ -1,3 +1,5 @@
+import { findMentions } from "../../../../src/links/mentions";
+import type { FixtureEvent } from "../../../fixtures/fixture-event";
 import type { Corpus, CorpusItem, CorpusSplit } from "../../corpus";
 import { AVAZAL_ORG, prSubject } from "../avazal/events";
 import { identities } from "../avazal/identities";
@@ -13,6 +15,7 @@ import { reviewed } from "./review";
 import type { V2Split } from "./spec";
 
 const BLIND_MODELS = ["claude-sonnet-5-5", "gpt-6.2-sol"] as const;
+const PR_OPENED = /^pr-\d+-opened$/u;
 
 const ITEM_SPLIT: Readonly<Record<V2Split, CorpusSplit>> = {
   dev: "dev",
@@ -56,26 +59,94 @@ const withImplements = (
   });
 };
 
+const withTicketMentions = (
+  labels: readonly Label[],
+  byKey: ReadonlyMap<string, FixtureEvent["input"]>,
+  tickets: GeneratedSplit["tickets"]
+) =>
+  labels.map((label): Label => {
+    const input = byKey.get(label.focal);
+    if (label.source !== "structural" || !input) {
+      return label;
+    }
+    const time = Date.parse(input.occurredAt);
+    const keysIn = (text: string) =>
+      new Set(
+        findMentions([["text", text]], false).flatMap(({ target }) =>
+          typeof target === "string" &&
+          (tickets.get(target)?.at ?? time) < time &&
+          !label.links.some(({ to }) => to === target)
+            ? [target]
+            : []
+        )
+      );
+    const inTitle = PR_OPENED.test(label.focal)
+      ? keysIn(input.title ?? "")
+      : new Set<string>();
+    const extra = [...keysIn(`${input.title ?? ""}\n${input.text ?? ""}`)].map(
+      (to): GoldEdge => ({ to, rel: inTitle.has(to) ? "implements" : "refs" })
+    );
+    return extra.length === 0
+      ? label
+      : { ...label, verdict: "link", links: [...label.links, ...extra] };
+  });
+
+const assertAsOf = (
+  split: V2Split,
+  labels: readonly Label[],
+  visibleBefore: (target: string, focal: string) => boolean
+) => {
+  for (const { focal, verdict, links, status } of labels) {
+    if (status !== "gold") {
+      continue;
+    }
+    const late = links.filter(({ to }) => !visibleBefore(to, focal));
+    if ((verdict === "link") !== links.length > 0 || late.length > 0) {
+      throw new Error(
+        `v2 ${split}: gold for ${focal} is not as-of (${verdict}, late: ${late.map(({ to }) => to).join(", ")})`
+      );
+    }
+  }
+};
+
 export const v2Corpus = (split: V2Split) => {
   const github = githubSplit(split);
   const openedAt = new Map(
     github.trails.map(({ pr }) => [pr.number, Date.parse(pr.createdAt)])
   );
   const generated = generatedSplit(split, openedAt);
-  const labels = reviewed(
-    split,
-    withImplements(
-      [...github.labels, ...generated.labels],
-      generated,
-      openedAt
-    ),
-    BLIND_MODELS
-  );
   const events = [...github.events, ...generated.events].toSorted(
     (a, b) =>
       a.input.occurredAt.localeCompare(b.input.occurredAt) ||
       a.input.idempotencyKey.localeCompare(b.input.idempotencyKey)
   );
+  const byKey = new Map(events.map(({ input }) => [input.idempotencyKey, input]));
+  const firstSeen = new Map<string, number>();
+  for (const { input } of events) {
+    if (!firstSeen.has(input.subject)) {
+      firstSeen.set(input.subject, Date.parse(input.occurredAt));
+    }
+  }
+  const visibleBefore = (target: string, focal: string) => {
+    const shown = firstSeen.get(target);
+    const at = byKey.get(focal)?.occurredAt;
+    return shown !== undefined && at !== undefined && shown < Date.parse(at);
+  };
+  const labels = reviewed(
+    split,
+    withTicketMentions(
+      withImplements(
+        [...github.labels, ...generated.labels],
+        generated,
+        openedAt
+      ),
+      byKey,
+      generated.tickets
+    ),
+    BLIND_MODELS,
+    visibleBefore
+  );
+  assertAsOf(split, labels, visibleBefore);
   const subjectOf = new Map(
     events.map(({ input }) => [input.idempotencyKey, input.subject])
   );
@@ -85,7 +156,10 @@ export const v2Corpus = (split: V2Split) => {
     set.add(key);
     members.set(item, set);
   };
-  for (const { id, pr, commits, deploys } of github.trails) {
+  for (const { id, pr, commits, deploys, reviews } of github.trails) {
+    for (const review of reviews) {
+      join(id, `pr-${pr.number}-review-${review.id}`);
+    }
     join(id, `pr-${pr.number}-opened`);
     for (const { sha } of commits) {
       join(id, `commit-${sha}`);
