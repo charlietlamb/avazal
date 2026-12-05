@@ -8,24 +8,27 @@ export function useLogSearch() {
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const update = useCallback(
-    (patch: Partial<LogSearch>, replace = false) =>
-      navigate({ search: (prev) => ({ ...prev, ...patch }), replace }),
+    (
+      patch: Partial<LogSearch> | ((prev: LogSearch) => Partial<LogSearch>),
+      replace = false
+    ) =>
+      navigate({
+        search: (prev) => ({
+          ...prev,
+          ...(typeof patch === "function" ? patch(prev) : patch),
+        }),
+        replace,
+      }),
     [navigate]
   );
   return { search, update };
 }
 
-export function useToggleOpenEvent() {
+export function useOpenEvent() {
   const navigate = route.useNavigate();
   return useCallback(
-    (id: string) =>
-      navigate({
-        search: (prev) => ({
-          ...prev,
-          open: prev.open === id ? undefined : id,
-        }),
-        replace: true,
-      }),
+    (id: string | undefined) =>
+      navigate({ search: (prev) => ({ ...prev, open: id }), replace: true }),
     [navigate]
   );
 }

@@ -1,11 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import type { ChainState } from "@/ledger/api/contract/chain";
-import { Button } from "@/ledger/components/controls/button";
 import { SearchBox } from "@/ledger/components/controls/search-box";
-import {
-  chevronDownGlyph,
-  plusGlyph,
-} from "@/ledger/components/icon/glyphs/common-glyphs";
+import { chevronDownGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import {
   FilterChip,
@@ -68,10 +64,6 @@ export function ChainsToolbar() {
         options={personOptions}
         value={search.person ?? ANY}
       />
-      <Button className="rounded-md px-2 text-xs/4" variant="ghost">
-        <Icon glyph={plusGlyph} size={12} />
-        Filter
-      </Button>
       <div className="grow basis-0" />
       <FilterChip
         className="rounded-md"

@@ -1,4 +1,3 @@
-import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { Chain } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
@@ -8,16 +7,8 @@ import {
   eventActorName,
   eventSource,
 } from "@/ledger/features/chains/chain-event-actor";
-import {
-  chainEventPhrase,
-  type PhraseTone,
-} from "@/ledger/features/chains/chain-event-phrase";
-
-const TONE: Readonly<Record<PhraseTone, string>> = {
-  muted: "text-ink-muted text-sm/5",
-  ink: "text-ink text-sm/5",
-  mono: "font-mono text-ink text-label/5",
-};
+import { chainEventPhrase } from "@/ledger/features/chains/chain-event-phrase";
+import { ChainPhrase } from "@/ledger/features/chains/chain-phrase";
 
 export function ChainEventLine({
   event,
@@ -41,11 +32,7 @@ export function ChainEventLine({
       <div className="font-medium text-ink text-sm/5">
         {eventActorName(event)}
       </div>
-      {chainEventPhrase(event, chain).map((segment) => (
-        <div className={cn(TONE[segment.tone])} key={segment.text}>
-          {segment.text}
-        </div>
-      ))}
+      <ChainPhrase segments={chainEventPhrase(event, chain)} />
     </Link>
   );
 }

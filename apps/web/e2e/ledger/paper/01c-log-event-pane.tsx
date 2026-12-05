@@ -115,7 +115,8 @@ export default function Board() {
           </div>
         </div>
       </div>
-      <div className="min-w-0 flex flex-col grow basis-[0%] rounded-panel overflow-clip [box-shadow:var(--color-border)_0px_0px_0px_0.5px_inset] bg-panel">
+      <div className="min-w-0 flex grow basis-[0%] rounded-panel overflow-clip [box-shadow:var(--color-border)_0px_0px_0px_0.5px_inset] bg-panel">
+        <div className="flex flex-col grow basis-[0%] min-h-0">
         <div className="flex items-center h-13 shrink-0 pr-4 pl-6 gap-2 [box-shadow:var(--color-border-subtle)_0px_-0.5px_0px_inset]">
           <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink text-sm/5">
             Log
@@ -136,22 +137,6 @@ export default function Board() {
             </svg>
             <div className="font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
               Search events
-            </div>
-          </div>
-          <div className="flex items-center h-7 px-2.5 rounded-[7px] gap-1.5 [background-color:var(--color-chip)]">
-            <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-xs/4">
-              Source
-            </div>
-            <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink text-xs/4">
-              All
-            </div>
-          </div>
-          <div className="flex items-center h-7 px-2.5 rounded-[7px] gap-1.5 [background-color:var(--color-chip)]">
-            <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-xs/4">
-              Person
-            </div>
-            <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink text-xs/4">
-              Anyone
             </div>
           </div>
           <div className="flex items-center h-7 px-2 rounded-[7px] gap-1.5">
@@ -261,7 +246,7 @@ export default function Board() {
               </div>
             </div>
           </div>
-          <div className="flex flex-col rounded-md [box-shadow:var(--color-border)_0px_0px_0px_0.5px_inset] bg-alpha-4">
+          <div className="flex flex-col rounded-[7px] [background-color:var(--color-selected)]">
             <div className="flex items-center h-8.5 px-2 shrink-0">
               <div className="w-13 shrink-0 font-['Geist_Mono',system-ui,sans-serif] text-ink-muted text-xs/4">
                 10:42
@@ -301,76 +286,6 @@ export default function Board() {
                 </svg>
                 <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-muted text-xs/4">
                   ENG-412
-                </div>
-              </div>
-            </div>
-            <div className="flex flex-col pt-0.5 pr-2 pb-3.5 pl-22">
-              <div className="flex gap-12">
-                <div className="flex flex-col">
-                  <div className="flex items-center h-7 shrink-0">
-                    <div className="w-21 shrink-0 font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
-                      Repository
-                    </div>
-                    <div className="font-['Inter',system-ui,sans-serif] text-ink text-label/4.5">
-                      avazal/avazal
-                    </div>
-                  </div>
-                  <div className="flex items-center h-7 shrink-0">
-                    <div className="w-21 shrink-0 font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
-                      Branch
-                    </div>
-                    <div className="font-['Geist_Mono',system-ui,sans-serif] text-ink text-xs/4">
-                      charlie/ledger-linear
-                    </div>
-                    <div className="px-1.5">
-                      <div className="font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
-                        →
-                      </div>
-                    </div>
-                    <div className="font-['Geist_Mono',system-ui,sans-serif] text-ink text-xs/4">
-                      main
-                    </div>
-                  </div>
-                </div>
-                <div className="flex flex-col">
-                  <div className="flex items-center h-7 shrink-0">
-                    <div className="w-18 shrink-0 font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
-                      Fixes
-                    </div>
-                    <div className="flex items-center h-5 px-1.5 rounded-sm [box-shadow:var(--color-border)_0px_0px_0px_1px_inset] bg-alpha-4">
-                      <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-xs/4">
-                        ENG-412
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center h-7 shrink-0">
-                    <div className="w-18 shrink-0 font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
-                      Commit
-                    </div>
-                    <div className="font-['Geist_Mono',system-ui,sans-serif] text-ink text-xs/4">
-                      a3f9c21
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center mt-2.5 gap-1.5">
-                <div className="flex items-center h-7 px-2.5 rounded-md gap-1.5 [box-shadow:var(--color-line-strong)_0px_0px_0px_1px_inset]">
-                  <svg width="13" height="13" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: 0 }}>
-                    <path d="M7 9.3a2.4 2.4 0 0 0 3.4 0l2.2-2.2a2.4 2.4 0 0 0-3.4-3.4l-.8.8M9 6.7a2.4 2.4 0 0 0-3.4 0L3.4 8.9a2.4 2.4 0 0 0 3.4 3.4l.8-.8" fill="none" stroke="var(--color-ink-muted)" strokeWidth="1.5" strokeLinecap="round" />
-                  </svg>
-                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink text-label/4.5">
-                    Open chain
-                  </div>
-                </div>
-                <div className="flex items-center h-7 px-2.5 rounded-md">
-                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-muted text-label/4.5">
-                    View on GitHub
-                  </div>
-                </div>
-                <div className="flex items-center h-7 px-2.5 rounded-md">
-                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-muted text-label/4.5">
-                    Copy JSON
-                  </div>
                 </div>
               </div>
             </div>
@@ -828,6 +743,226 @@ export default function Board() {
               </svg>
               <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-muted text-xs/4">
                 ENG-398
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+        <div className="flex flex-col w-110 shrink-0 [box-shadow:var(--color-border-subtle)_0.5px_0px_0px_inset] bg-panel">
+          <div className="flex items-center h-13 shrink-0 pr-3 pl-5 gap-2 [box-shadow:var(--color-border-subtle)_0px_-0.5px_0px_inset]">
+            <svg width="14" height="14" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: 0 }}>
+              <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="var(--color-ink)" />
+            </svg>
+            <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink text-label/4.5">
+              Pull request merged
+            </div>
+            <div className="grow" />
+            <div className="flex items-center justify-center rounded-[7px] shrink-0 size-7">
+              <svg width="14" height="14" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: 0 }}>
+                <path d="M4 10l4-4 4 4" fill="none" stroke="var(--color-icon)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </div>
+            <div className="flex items-center justify-center rounded-[7px] shrink-0 size-7">
+              <svg width="14" height="14" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: 0 }}>
+                <path d="M4 6l4 4 4-4" fill="none" stroke="var(--color-icon)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </div>
+            <div className="flex items-center justify-center rounded-[7px] shrink-0 size-7">
+              <svg width="14" height="14" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: 0 }}>
+                <path d="M9.5 3H13v3.5M13 3L8.5 7.5M6.5 13H3V9.5M3 13l4.5-4.5" fill="none" stroke="var(--color-icon)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </div>
+            <div className="flex items-center justify-center rounded-[7px] shrink-0 size-7">
+              <svg width="14" height="14" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: 0 }}>
+                <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="var(--color-icon)" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+            </div>
+          </div>
+          <div className="flex flex-col grow min-h-0 pt-6 pb-5 gap-6 px-6">
+            <div className="flex flex-col gap-2.5">
+              <div className="tracking-[-0.01em] font-['Inter',system-ui,sans-serif] font-[600] text-ink text-page/6.5">
+                #1184 Ledger ingest for Linear
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="flex items-center justify-center rounded-[5px] shrink-0 bg-avatar-teal size-4.5">
+                  <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
+                    C
+                  </div>
+                </div>
+                <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink text-label/4.5">
+                  Charlie
+                </div>
+                <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                  merged into
+                </div>
+                <div className="font-['Geist_Mono',system-ui,sans-serif] text-ink text-xs/4">
+                  main
+                </div>
+                <div className="font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
+                  · Today at 10:42
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-col">
+              <div className="flex items-center h-7.5 shrink-0">
+                <div className="w-24 shrink-0 font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
+                  Repository
+                </div>
+                <div className="font-['Inter',system-ui,sans-serif] text-ink text-label/4.5">
+                  avazal/avazal
+                </div>
+              </div>
+              <div className="flex items-center h-7.5 shrink-0">
+                <div className="w-24 shrink-0 font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
+                  Branch
+                </div>
+                <div className="flex items-center">
+                  <div className="font-['Geist_Mono',system-ui,sans-serif] text-ink text-xs/4">
+                    charlie/ledger-linear
+                  </div>
+                  <div className="px-1.5">
+                    <div className="font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
+                      →
+                    </div>
+                  </div>
+                  <div className="font-['Geist_Mono',system-ui,sans-serif] text-ink text-xs/4">
+                    main
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center h-7.5 shrink-0">
+                <div className="w-24 shrink-0 font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
+                  Fixes
+                </div>
+                <div className="flex items-center h-5 px-1.5 rounded-sm [box-shadow:var(--color-border)_0px_0px_0px_1px_inset] bg-alpha-4">
+                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-xs/4">
+                    ENG-412
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center h-7.5 shrink-0">
+                <div className="w-24 shrink-0 font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
+                  Commit
+                </div>
+                <div className="font-['Geist_Mono',system-ui,sans-serif] text-ink text-xs/4">
+                  a3f9c21
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center h-7 gap-1.5 shrink-0">
+                <svg width="12" height="12" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: 0 }}>
+                  <path d="M7 9.3a2.4 2.4 0 0 0 3.4 0l2.2-2.2a2.4 2.4 0 0 0-3.4-3.4l-.8.8M9 6.7a2.4 2.4 0 0 0-3.4 0L3.4 8.9a2.4 2.4 0 0 0 3.4 3.4l.8-.8" fill="none" stroke="var(--color-icon)" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+                <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-muted text-label/4.5">
+                  ENG-412
+                </div>
+                <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink text-label/4.5">
+                  Ledger ingest for Linear
+                </div>
+                <div className="grow h-px" />
+                <div className="font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
+                  7 events
+                </div>
+              </div>
+              <div className="flex flex-col">
+                <div className="flex items-center h-7.5 px-2 rounded-[7px] gap-2.5 shrink-0">
+                  <div className="w-18 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
+                    Wed 17:22
+                  </div>
+                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
+                    Charlie
+                  </div>
+                  <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                    created the ticket
+                  </div>
+                </div>
+                <div className="flex items-center h-7.5 px-2 rounded-[7px] gap-2.5 shrink-0">
+                  <div className="w-18 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
+                    Thu 09:20
+                  </div>
+                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
+                    Capy
+                  </div>
+                  <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                    picked it up in a session
+                  </div>
+                </div>
+                <div className="flex items-center h-7.5 px-2 rounded-[7px] gap-2.5 shrink-0">
+                  <div className="w-18 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
+                    Thu 09:58
+                  </div>
+                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
+                    Charlie
+                  </div>
+                  <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                    opened #1184 from the session
+                  </div>
+                </div>
+                <div className="flex items-center h-7.5 px-2 rounded-[7px] gap-2.5 shrink-0">
+                  <div className="w-18 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
+                    Thu 10:37
+                  </div>
+                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
+                    Priya
+                  </div>
+                  <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                    approved
+                  </div>
+                </div>
+                <div className="flex items-center h-7.5 px-2 rounded-[7px] gap-2.5 shrink-0 bg-alpha-4">
+                  <div className="w-18 shrink-0 font-['Geist_Mono',system-ui,sans-serif] text-ink-muted text-xs/4">
+                    Thu 10:42
+                  </div>
+                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink text-label/4.5">
+                    Charlie
+                  </div>
+                  <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                    merged into main
+                  </div>
+                </div>
+                <div className="flex items-center h-7.5 px-2 rounded-[7px] gap-2.5 shrink-0">
+                  <div className="w-18 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
+                    Thu 10:48
+                  </div>
+                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
+                    Maya
+                  </div>
+                  <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                    asked about it in # eng
+                  </div>
+                </div>
+                <div className="flex items-center h-7.5 px-2 rounded-[7px] gap-2.5 shrink-0">
+                  <div className="w-18 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
+                    Thu 10:51
+                  </div>
+                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
+                    Vercel
+                  </div>
+                  <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                    deployed api to production
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center h-14 shrink-0 px-5 gap-1.5 [box-shadow:var(--color-border-subtle)_0px_0.5px_0px_inset]">
+            <div className="flex items-center h-7 px-2.5 rounded-md gap-1.5 [box-shadow:var(--color-line-strong)_0px_0px_0px_1px_inset]">
+              <svg width="13" height="13" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: 0 }}>
+                <path d="M7 9.3a2.4 2.4 0 0 0 3.4 0l2.2-2.2a2.4 2.4 0 0 0-3.4-3.4l-.8.8M9 6.7a2.4 2.4 0 0 0-3.4 0L3.4 8.9a2.4 2.4 0 0 0 3.4 3.4l.8-.8" fill="none" stroke="var(--color-ink-muted)" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+              <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink text-label/4.5">
+                Open chain
+              </div>
+            </div>
+            <div className="flex items-center h-7 px-2.5 rounded-md">
+              <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-muted text-label/4.5">
+                View on GitHub
+              </div>
+            </div>
+            <div className="flex items-center h-7 px-2.5 rounded-md">
+              <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-muted text-label/4.5">
+                Copy JSON
               </div>
             </div>
           </div>

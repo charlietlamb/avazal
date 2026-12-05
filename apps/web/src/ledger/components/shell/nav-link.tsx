@@ -1,4 +1,5 @@
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
+import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
 import { cn } from "@avazal/ui/lib/utils";
 import { createLink } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
@@ -12,11 +13,13 @@ function NavAnchor({
   glyph,
   ...props
 }: ComponentProps<"a"> & { readonly glyph: Glyph }) {
+  const { setOpenMobile } = useSidebar();
   return (
     <SidebarItem>
       <SidebarItem.Button
         active={props["aria-current"] === "page"}
         className={cn(NAV_ROW, className)}
+        onClick={() => setOpenMobile(false)}
         render={<a {...props} />}
       >
         <SidebarItem.Icon>

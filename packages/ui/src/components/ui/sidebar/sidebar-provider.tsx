@@ -22,6 +22,7 @@ type SidebarContextProps = {
   isMobile: boolean
   toggleSidebar: () => void
   setWidth: (width: number) => void
+  defaultWidth: number
 }
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null)
@@ -62,6 +63,7 @@ function useSidebar() {
 
 function SidebarProvider({
   defaultOpen = true,
+  defaultWidth = SIDEBAR_WIDTH,
   defaultLayout,
   onLayoutChanged,
   className,
@@ -74,11 +76,12 @@ function SidebarProvider({
     "defaultLayout" | "onLayoutChanged"
   > & {
     defaultOpen?: boolean
+    defaultWidth?: number
   }) {
   const isMobile = useIsMobile()
   const { inPane } = usePaneScope()
   const [openMobile, setOpenMobile] = React.useState(false)
-  const [width, setWidth] = React.useState(SIDEBAR_WIDTH)
+  const [width, setWidth] = React.useState(defaultWidth)
   const open = React.useSyncExternalStore(
     subscribeOpen,
     readOpen,
@@ -106,8 +109,9 @@ function SidebarProvider({
       setOpenMobile,
       toggleSidebar,
       setWidth,
+      defaultWidth,
     }),
-    [state, open, setOpen, isMobile, openMobile, toggleSidebar]
+    [state, open, setOpen, isMobile, openMobile, toggleSidebar, defaultWidth]
   )
 
   const wrapper = {
@@ -144,4 +148,4 @@ function SidebarProvider({
   )
 }
 
-export { SIDEBAR_WIDTH, SidebarProvider, useSidebar }
+export { SidebarProvider, useSidebar }

@@ -1,35 +1,64 @@
+import { cn } from "@avazal/ui/lib/utils";
 import { memo } from "react";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceSummary } from "@/ledger/api/contract/source";
-import { LogEventDetails } from "@/ledger/features/log/log-event-details";
-import { LogRowHeader } from "@/ledger/features/log/log-row-header";
+import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
+import { describeEvent } from "@/ledger/features/log/describe-event";
+import { LogActorAvatar } from "@/ledger/features/log/log-actor-avatar";
+import { LogRef } from "@/ledger/features/log/log-ref";
+import { LogSummary } from "@/ledger/features/log/log-summary";
+import { clockTime } from "@/ledger/lib/format-time";
 
 export const LogRow = memo(function LogRow({
   event,
   source,
-  expanded,
-  onToggle,
+  selected,
+  onOpen,
 }: {
   readonly event: EventView;
-  readonly expanded: boolean;
-  readonly onToggle: (id: string) => void;
+  readonly onOpen: (id: string | undefined) => void;
+  readonly selected: boolean;
   readonly source: SourceSummary;
 }) {
-  const header = (
-    <LogRowHeader
-      event={event}
-      expanded={expanded}
-      onToggle={onToggle}
-      source={source}
-    />
-  );
-  if (!expanded) {
-    return header;
-  }
+  const summary = describeEvent(event);
+  const actor = event.person?.name.split(" ")[0] ?? source.name;
   return (
-    <div className="flex flex-col rounded-md bg-alpha-4 shadow-[inset_0_0_0_0.5px_var(--color-border)]">
-      {header}
-      <LogEventDetails event={event} source={source} />
-    </div>
+    <button
+      aria-expanded={selected}
+      className={cn(
+        "flex h-8.5 w-full shrink-0 cursor-default items-center rounded-[7px] px-2 text-left outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 max-sm:h-auto max-sm:min-h-8.5 max-sm:items-start max-sm:py-2",
+        selected && "bg-alpha-4"
+      )}
+      onClick={() => onOpen(selected ? undefined : event.id)}
+      type="button"
+    >
+      <div
+        className={cn(
+          "w-13 shrink-0 font-mono text-xs/4 max-sm:w-11 max-sm:pt-px",
+          selected ? "text-ink-muted" : "text-ink-faint"
+        )}
+      >
+        {clockTime(event.occurredAt)}
+      </div>
+      <div className="flex shrink-0 items-center gap-2 pr-2 max-sm:h-4.5">
+        <SourceIcon className="rounded-[3px]" kind={source.kind} size={14} />
+        <div className="h-3.5 w-px bg-line-strong" />
+      </div>
+      <div className="flex min-w-0 grow basis-0 items-center gap-1.5 overflow-clip max-sm:flex-wrap max-sm:gap-y-1">
+        <LogActorAvatar person={event.person} />
+        <div className="whitespace-pre font-medium text-ink text-label/4.5">
+          {actor}
+        </div>
+        {summary.verb ? (
+          <div className="whitespace-pre text-ink-muted text-label/4.5">
+            {summary.verb}
+          </div>
+        ) : null}
+        {summary.parts.map((part) => (
+          <LogSummary key={`${part.kind}:${part.text}`} part={part} />
+        ))}
+      </div>
+      <LogRef event={event} />
+    </button>
   );
 });

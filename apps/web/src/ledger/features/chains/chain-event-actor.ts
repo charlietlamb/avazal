@@ -1,13 +1,11 @@
 import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceKind } from "@/ledger/api/contract/source";
+import { capitalize } from "@/ledger/lib/capitalize";
 
 const SOURCE_NAME: Readonly<Partial<Record<SourceKind, string>>> = {
   github: "GitHub",
   pagerduty: "PagerDuty",
 };
-
-const capitalize = (text: string) =>
-  `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
 export const eventSource = (event: EventView) =>
   event.type.split(".")[0] as SourceKind;

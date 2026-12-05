@@ -5,19 +5,25 @@ import {
   findGlyph,
 } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
+import { Menu } from "@/ledger/components/menu/menu";
+import { WorkspaceMark } from "@/ledger/components/shell/workspace-mark";
+import { WorkspaceMenu } from "@/ledger/components/shell/workspace-menu";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
 
 export function SidebarWorkspace() {
   const { data: session } = useSuspenseQuery(sessionOptions());
   return (
-    <div className="flex h-10 shrink-0 items-center gap-2.25 px-2">
-      <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-ink">
-        <span className="size-2 shrink-0 rounded-xs shadow-[inset_0_0_0_2px_var(--color-background)]" />
-      </span>
-      <span className="font-semibold text-ink text-sm/5 tracking-[-0.01em]">
-        {session.workspace.name}
-      </span>
-      <Icon className="text-icon" glyph={chevronDownGlyph} size={12} />
+    <div className="flex h-10 shrink-0 items-center gap-1 px-0.5">
+      <Menu>
+        <Menu.Trigger className="flex h-8 min-w-0 cursor-default items-center gap-2.25 rounded-[7px] px-1.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 data-popup-open:bg-alpha-4">
+          <WorkspaceMark />
+          <span className="truncate font-semibold text-ink text-sm/5 tracking-[-0.01em]">
+            {session.workspace.name}
+          </span>
+          <Icon className="text-icon" glyph={chevronDownGlyph} size={12} />
+        </Menu.Trigger>
+        <WorkspaceMenu />
+      </Menu>
       <span className="grow basis-0" />
       <Link
         aria-label="Search events"

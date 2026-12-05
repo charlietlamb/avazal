@@ -107,7 +107,7 @@ test.describe("signed in", () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    await page.getByRole("button", { name: "Open navigation" }).click();
+    await page.getByRole("button", { name: "Toggle sidebar" }).click();
     await nav(page).getByRole("link", { name: "Chains" }).click();
     await expect(dashboardHeading(page, "Chains")).toBeVisible();
     await expect(nav(page)).toBeHidden();
@@ -123,7 +123,7 @@ test.describe("signed in", () => {
     });
     await page.locator("main button[aria-expanded]").nth(1).click();
     await expect(
-      page.locator("main button[aria-expanded=true] + div")
+      page.getByRole("complementary", { name: "Event" })
     ).toBeVisible();
     const overflow = await page.locator("main").evaluate((main) => ({
       controls: [...main.querySelectorAll("button, input")]
@@ -134,16 +134,14 @@ test.describe("signed in", () => {
       ]
         .filter((summary) => summary.scrollWidth > summary.clientWidth + 1)
         .map((summary) => summary.textContent),
-      clippedDetails: [
-        ...main.querySelectorAll("button[aria-expanded=true] + div"),
-      ]
-        .filter((details) => details.scrollWidth > details.clientWidth + 1)
-        .map((details) => details.textContent),
+      clippedPane: [...main.querySelectorAll("aside[aria-label=Event] *")]
+        .filter((element) => element.getBoundingClientRect().right > innerWidth)
+        .map((element) => element.outerHTML.slice(0, 80)),
     }));
     expect(overflow).toEqual({
       controls: [],
       clippedRows: [],
-      clippedDetails: [],
+      clippedPane: [],
     });
   });
 });

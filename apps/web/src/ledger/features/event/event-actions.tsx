@@ -14,7 +14,7 @@ import { chainKeyOf } from "@/ledger/features/chains/chain-key-of";
 const copyJson = (event: EventView) =>
   navigator.clipboard.writeText(JSON.stringify(event, null, 2));
 
-export function LogEventActions({
+export function EventActions({
   event,
   source,
 }: {
@@ -23,7 +23,7 @@ export function LogEventActions({
 }) {
   const chainId = chainKeyOf(event);
   return (
-    <div className="mt-2.5 flex items-center gap-1.5 max-sm:flex-wrap">
+    <div className="flex flex-wrap items-center gap-1.5">
       {chainId ? (
         <Link
           className={cn(BUTTON_BASE, BUTTON_VARIANT.outline, "rounded-md")}

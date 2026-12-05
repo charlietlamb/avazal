@@ -1,4 +1,5 @@
 import type { EventView } from "@/ledger/api/contract/event";
+import { eventTitle } from "@/ledger/features/event/event-title";
 
 export type Lead =
   | "pr-merged"
@@ -27,16 +28,14 @@ const chip = (text: string, lead?: Lead): SummaryPart => ({
 
 const text = (event: EventView, key: string) => String(event.data?.[key] ?? "");
 
-const issue = (event: EventView) => `${text(event, "key")} ${event.title}`;
-
 const pullRequest = (verb: string, lead: Lead) => (event: EventView) => ({
   verb,
-  parts: [chip(`#${text(event, "number")} ${event.title}`, lead)],
+  parts: [chip(eventTitle(event), lead)],
 });
 
 const session = (verb: string) => (event: EventView) => ({
   verb,
-  parts: [chip(issue(event))],
+  parts: [chip(eventTitle(event))],
 });
 
 const STATE_LEAD: Readonly<Record<string, Lead>> = {
@@ -73,12 +72,12 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
     ),
     "linear.issue.created": (event) => ({
       verb: "created",
-      parts: [chip(issue(event))],
+      parts: [chip(eventTitle(event))],
     }),
     "linear.issue.moved": (event) => ({
       verb: "moved",
       parts: [
-        chip(issue(event)),
+        chip(eventTitle(event)),
         word("to"),
         chip(
           text(event, "state"),
