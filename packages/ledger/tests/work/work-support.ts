@@ -27,9 +27,28 @@ export const message = (n: number) => `slack:C1/${n}.000`;
 
 let counter = 0;
 
+const PULL_EVENTS: Readonly<Record<string, string>> = { open: "opened" };
+
+const typeOf = (subject: string, state: unknown) => {
+  if (typeof state !== "string") {
+    return "work.touched";
+  }
+  return subject.startsWith("linear:")
+    ? "linear.issue.moved"
+    : `github.pull_request.${PULL_EVENTS[state] ?? state}`;
+};
+
 export const stamp = (
   org: string,
   subject: string,
+  data: Record<string, unknown> = {},
+  source = SOURCE
+) => write(org, subject, typeOf(subject, data.state), data, source);
+
+export const write = (
+  org: string,
+  subject: string,
+  type: string,
   data: Record<string, unknown> = {},
   source = SOURCE
 ) =>
@@ -44,7 +63,7 @@ export const stamp = (
           refTier: "asserted",
           basis: "writer",
           event: {
-            type: "work.touched",
+            type,
             subject,
             title: `touch ${counter}`,
             refs: [],

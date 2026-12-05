@@ -18,6 +18,7 @@ import {
   stamp,
   ticket,
   workLayer,
+  write,
 } from "./work-support";
 
 const lifecycleCount = (org: string) =>
@@ -156,6 +157,78 @@ it.live(workLayer)("work lifecycle", (test) => {
       ]);
       expect((yield* partOf(org)).has(message(2))).toBe(false);
       expect(yield* lifecycleCount(org)).toBe(before);
+    })
+  );
+
+  test.effect(
+    "an approving review changes neither an open nor a merged PR",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_work_review_state";
+        yield* stamp(org, pr(1), { state: "open" });
+        yield* stamp(org, pr(2), { state: "merged" });
+        yield* write(org, pr(1), "github.review.approved", {
+          state: "approved",
+        });
+        yield* write(org, pr(2), "github.review.approved", {
+          state: "approved",
+        });
+        yield* derive(org, 0);
+        expect((yield* item(org, idOf(org, pr(1))))?.state).toBe("open");
+        expect((yield* item(org, idOf(org, pr(2))))?.state).toBe("closed");
+      })
+  );
+
+  test.effect("a merged PR stays closed under many later events", () =>
+    Effect.gen(function* () {
+      const org = "org_work_busy_pr";
+      yield* stamp(org, pr(1), { state: "open" });
+      yield* stamp(org, pr(1), { state: "merged" });
+      const cursor = yield* derive(org, 0);
+      for (let n = 0; n < 12; n += 1) {
+        yield* write(
+          org,
+          pr(1),
+          n % 2 === 0 ? "github.comment.created" : "github.review.commented",
+          n % 2 === 0 ? {} : { state: "commented" }
+        );
+      }
+      yield* derive(org, cursor);
+      expect((yield* item(org, idOf(org, pr(1))))?.state).toBe("closed");
+    })
+  );
+
+  test.effect("a PR reopened after closing reopens its item", () =>
+    Effect.gen(function* () {
+      const org = "org_work_pr_reopen";
+      const id = idOf(org, pr(1));
+      yield* stamp(org, pr(1), { state: "open" });
+      yield* stamp(org, pr(1), { state: "closed" });
+      let cursor = yield* derive(org, 0);
+      expect((yield* item(org, id))?.state).toBe("closed");
+      yield* stamp(org, pr(1), { state: "reopened" });
+      cursor = yield* derive(org, cursor);
+      expect((yield* item(org, id))?.state).toBe("open");
+      yield* write(org, pr(1), "github.review.approved", { state: "approved" });
+      yield* derive(org, cursor);
+      expect((yield* item(org, id))?.state).toBe("open");
+      expect(yield* lifecycle(org, id)).toEqual([
+        "opened",
+        "closed",
+        "settled",
+        "reopened",
+      ]);
+    })
+  );
+
+  test.effect("a closed GitHub issue closes its ticket's item", () =>
+    Effect.gen(function* () {
+      const org = "org_work_issue_close";
+      const issue = "github:acme/app/issues/1";
+      yield* write(org, issue, "github.issue.opened", { state: "open" });
+      yield* write(org, issue, "github.issue.closed", { state: "closed" });
+      yield* derive(org, 0);
+      expect((yield* item(org, idOf(org, issue)))?.state).toBe("closed");
     })
   );
 

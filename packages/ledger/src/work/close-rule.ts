@@ -5,6 +5,7 @@ const TICKET_ROLE = "ticket";
 const CHANGE_ROLE = "change";
 const CLOSING_REL = "implements";
 const TICKET_DONE: ReadonlySet<string> = new Set([
+  "closed",
   "done",
   "completed",
   "canceled",

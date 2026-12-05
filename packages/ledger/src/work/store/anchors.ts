@@ -7,6 +7,11 @@ import { Instant } from "../../store/event-columns";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { visible } from "../../store/visible";
+import {
+  lifecycleState,
+  STATED_TYPE_PREFIX,
+  typedLifecycle,
+} from "../lifecycle-state";
 import { type Run, txRows } from "./tx-rows";
 
 export interface Anchor {
@@ -24,13 +29,12 @@ const AnchorRow = Schema.Struct({
   last_at: Instant,
 });
 
-const BodyRow = Schema.Struct({
+const LifecycleRow = Schema.Struct({
   id: Schema.String,
   subject: Schema.String,
+  type: Schema.String,
   body: Schema.Uint8ArrayFromSelf,
 });
-
-const STATE_LOOKBACK = 8;
 
 export const anchorsOf = async (
   tx: LedgerTx,
@@ -76,20 +80,24 @@ export const statesOf = async (
 ) => {
   const rows = await txRows(
     tx,
-    BodyRow,
-    sql`select x.id, x.subject, x.body from (
-        select e.id, e.subject, e.body, row_number() over (partition by e.subject order by e.seq desc) as rn
+    LifecycleRow,
+    sql`select e.id, e.subject, e.type, e.body
         from ledger.events e
         where e.subject = any(${textArray(subjects)}) and ${visible(orgId, asOfSeq)}
-      ) x where x.rn <= ${STATE_LOOKBACK} order by x.subject, x.rn`
+          and (e.type = any(${textArray(typedLifecycle)}) or starts_with(e.type, ${STATED_TYPE_PREFIX}))
+        order by e.subject, e.occurred_at desc, e.seq desc`
   );
   const states = new Map<string, string>();
   for (const row of rows) {
     if (!states.has(row.subject)) {
-      const body = await run(openBody(orgId, row.id, row.body));
-      const state = Option.getOrUndefined(body)?.data?.state;
-      if (typeof state === "string") {
-        states.set(row.subject, state.toLowerCase());
+      const state = await lifecycleState(
+        row.type,
+        async () =>
+          Option.getOrUndefined(await run(openBody(orgId, row.id, row.body)))
+            ?.data?.state
+      );
+      if (state !== undefined) {
+        states.set(row.subject, state);
       }
     }
   }
