@@ -266,6 +266,35 @@ ensure_managed_policy() {
   change iam attach-role-policy --role-name "$role" --policy-arn "$arn"
 }
 
+ensure_customer_policy() {
+  local name="$1" document="$2" arn current version
+  arn="arn:aws:iam::$(account_id):policy/${name}"
+  if ! version="$(aws_ iam get-policy --policy-arn "$arn" --query Policy.DefaultVersionId --output text 2>/dev/null)"; then
+    change iam create-policy --policy-name "$name" --policy-document "$document" >/dev/null
+  else
+    current="$(aws_ iam get-policy-version --policy-arn "$arn" --version-id "$version" \
+      --query PolicyVersion.Document --output json)"
+    if [ "$(jq -cS . <<<"$current")" = "$(jq -cS . <<<"$document")" ]; then
+      note "policy $name"
+    else
+      aws_ iam list-policy-versions --policy-arn "$arn" \
+        --query 'Versions[?!IsDefaultVersion].VersionId' --output text | tr '\t' '\n' \
+        | sed -n 's/^v\([0-9][0-9]*\)$/\1/p' | sort -rn | awk 'NR > 3 { print "v" $1 }' \
+        | while read -r old; do change iam delete-policy-version --policy-arn "$arn" --version-id "$old"; done
+      change iam create-policy-version --policy-arn "$arn" --policy-document "$document" --set-as-default >/dev/null
+    fi
+  fi
+}
+
+ensure_user_policy() {
+  local user="$1" arn="$2"
+  if aws_ iam list-attached-user-policies --user-name "$user" --query "AttachedPolicies[?PolicyArn=='$arn'] | length(@)" --output text 2>/dev/null | grep -qx 1; then
+    note "managed policy $arn on $user"
+    return
+  fi
+  change iam attach-user-policy --user-name "$user" --policy-arn "$arn"
+}
+
 ensure_schedule() {
   local name="$1" expression="$2" job="$3" target_arn="$4" role_arn="$5" group="${6:-schedule:$3}"
   local target current

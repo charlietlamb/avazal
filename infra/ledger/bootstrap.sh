@@ -144,27 +144,6 @@ ci_policy() {
     }'
 }
 
-ensure_ci_policy() {
-  local account="$1" document="$2" arn current version
-  arn="arn:aws:iam::${account}:policy/deploy-${APP}"
-  if ! version="$(aws_ iam get-policy --policy-arn "$arn" --query Policy.DefaultVersionId --output text 2>/dev/null)"; then
-    change iam create-policy --policy-name "deploy-${APP}" --policy-document "$document" >/dev/null
-  else
-    current="$(aws_ iam get-policy-version --policy-arn "$arn" --version-id "$version" \
-      --query PolicyVersion.Document --output json)"
-    if [ "$(jq -cS . <<<"$current")" = "$(jq -cS . <<<"$document")" ]; then
-      note "policy deploy-${APP}"
-    else
-      aws_ iam list-policy-versions --policy-arn "$arn" \
-        --query 'Versions[?!IsDefaultVersion].VersionId' --output text | tr '\t' '\n' \
-        | sed -n 's/^v\([0-9][0-9]*\)$/\1/p' | sort -rn | awk 'NR > 3 { print "v" $1 }' \
-        | while read -r old; do change iam delete-policy-version --policy-arn "$arn" --version-id "$old"; done
-      change iam create-policy-version --policy-arn "$arn" --policy-document "$document" --set-as-default >/dev/null
-    fi
-  fi
-  change iam attach-user-policy --user-name "$CI_USER" --policy-arn "$arn"
-}
-
 ensure_service() {
   local account="$1" queue_url="$2" data_key="$3" arn registry tag image start
   arn="$(service_arn)"
@@ -233,7 +212,8 @@ main() {
   ensure_database
   ensure_secret BETTER_AUTH_SECRET server_auth_secret
   ensure_secret LEDGER_CURSOR_KEY random_secret
-  ensure_ci_policy "$account" "$(ci_policy "$account")"
+  ensure_customer_policy "deploy-${APP}" "$(ci_policy "$account")"
+  ensure_user_policy "$CI_USER" "arn:aws:iam::${account}:policy/deploy-${APP}"
   ensure_service "$account" "$queue_url" "$data_key"
 
   echo "queue: $queue_url" >&2
