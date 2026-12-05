@@ -2,7 +2,7 @@ import { Schema } from "effect";
 
 export const KeyScope = Schema.String.pipe(
   Schema.pattern(
-    /^(?:(?:chat|mail|org):[^:\s]+|ledger:[^:\s]+:[^:\s]+(?::[^:\s]+)?)$/
+    /^(?:(?:chat|mail|org):[^:\s]+|ledger:[^:\s]+:[^:\s]+(?::[^:\s]+(?::[1-9][0-9]*)?)?)$/
   ),
   Schema.brand("KeyScope")
 );
@@ -44,6 +44,13 @@ export const ledgerScope = (
       ? `ledger:${orgId}:${sourceId}`
       : `ledger:${orgId}:${sourceId}:${target}`
   );
+
+export const ledgerChannelScope = (
+  orgId: string,
+  sourceId: string,
+  target: string,
+  generation: number
+): KeyScope => toScope(`${ledgerScope(orgId, sourceId, target)}:${generation}`);
 
 export const parseKeyScope = Schema.decodeUnknownSync(KeyScope);
 
