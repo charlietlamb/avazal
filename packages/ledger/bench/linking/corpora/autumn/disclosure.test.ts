@@ -2,15 +2,15 @@ import { describe, expect, test } from "bun:test";
 import {
   type Cells,
   derivable,
+  NON_ZERO,
   primaryCells,
-  type Relation,
   type Rule,
-  rangeShownBy,
   sum,
   suppress,
   type Truth,
 } from "./disclosure";
-import { random, solvable } from "./test-fixtures";
+import type { Relation } from "./integer";
+import { integerAttack, random, solvable } from "./test-fixtures";
 
 const MIN = 5;
 const RULE = { base: 1, minCell: MIN };
@@ -37,6 +37,10 @@ const protectedBy = (
   }
   expect(derivable(truth, cells, relations, rule)).toEqual([]);
   expect(solvable(truth, cells, relations, rule)).toEqual([]);
+  expect(integerAttack(truth, cells, relations, rule)).toEqual({
+    nonZero: false,
+    pinned: [],
+  });
   return cells;
 };
 
@@ -81,84 +85,6 @@ const tableOf = (values: readonly number[]) => {
   }
   truth.all = values.reduce((a, b) => a + b, 0);
   return truth;
-};
-
-const feasibleValues = (truth: Truth, cells: Cells, rule: Rule) => {
-  const interior = Array.from({ length: ROWS * COLUMNS }, (_, at) =>
-    cell(Math.floor(at / COLUMNS), at % COLUMNS)
-  );
-  const rangeOfCell = (name: string): readonly [number, number] => {
-    const shown = cells[name];
-    if (typeof shown === "number") {
-      return rangeShownBy(shown, rule);
-    }
-    return (truth[name] ?? 0) < MIN
-      ? [0, MIN - 1]
-      : [0, Number.POSITIVE_INFINITY];
-  };
-  const most = (name: string) => rangeOfCell(name)[1];
-  const domain = (name: string) => {
-    const [row, column] = name.slice(1);
-    const [low, high] = rangeOfCell(name);
-    const top = Math.min(
-      high,
-      most(`r${row}`),
-      most(`k${column}`),
-      most("all"),
-      (truth.all ?? 0) + MIN
-    );
-    return Array.from({ length: top - low + 1 }, (_, at) => low + at);
-  };
-  const fits = (name: string, value: number) => {
-    const [low, high] = rangeOfCell(name);
-    return value >= low && value <= high;
-  };
-  const seen = new Map(blanks(cells).map((name) => [name, new Set<number>()]));
-  const visit = (at: number, values: number[]) => {
-    const last = at - 1;
-    if (last >= 0) {
-      const row = Math.floor(last / COLUMNS);
-      const column = last % COLUMNS;
-      const partial = values
-        .slice(row * COLUMNS, at)
-        .reduce((a, b) => a + b, 0);
-      if (partial > most(`r${row}`)) {
-        return;
-      }
-      if (
-        row === ROWS - 1 &&
-        !fits(`k${column}`, (values[column] ?? 0) + (values[last] ?? 0))
-      ) {
-        return;
-      }
-    }
-    if (at > 0 && at % COLUMNS === 0) {
-      const row = at / COLUMNS - 1;
-      const total = values.slice(row * COLUMNS, at).reduce((a, b) => a + b, 0);
-      if (!fits(`r${row}`, total)) {
-        return;
-      }
-    }
-    if (at === interior.length) {
-      const candidate = tableOf(values);
-      const consistent = Object.entries(candidate).every(([name, value]) =>
-        fits(name, value)
-      );
-      if (consistent) {
-        for (const [name, set] of seen) {
-          set.add(candidate[name] ?? -1);
-        }
-      }
-      return;
-    }
-    for (const value of domain(interior[at] ?? "")) {
-      values.push(value);
-      visit(at + 1, values);
-      values.pop();
-    }
-  };
-  visit(0, []);
-  return seen;
 };
 
 describe("complementary suppression", () => {
@@ -219,17 +145,55 @@ describe("complementary suppression", () => {
         const values = Array.from({ length: ROWS * COLUMNS }, () =>
           next() < 0.5 ? Math.floor(next() * MIN) : MIN + Math.floor(next() * 4)
         );
-        const truth = tableOf(values);
-        const cells = protectedBy(truth, tableRelations, rule);
-        for (const [name, set] of feasibleValues(truth, cells, rule)) {
-          expect({ name, values: set.size > 1 }).toEqual({
-            name,
-            values: true,
-          });
-        }
+        protectedBy(tableOf(values), tableRelations, rule);
       }
     }, 60_000);
   }
+
+  test("Sol's integer case: 4x + 6y = z with z shown as 5 pins x and y", () => {
+    const relations: Relation[] = [
+      {
+        atMost: false,
+        terms: [
+          ["x", 4],
+          ["y", 6],
+          ["z", -1],
+        ],
+      },
+    ];
+    const truth = { x: 0, y: 1, z: 6 };
+    const cells = { x: null, y: null, z: 5 };
+    expect(integerAttack(truth, cells, relations, ROUNDED).pinned).toEqual([
+      "x",
+      "y",
+    ]);
+    expect(derivable(truth, cells, relations, ROUNDED)).toEqual([
+      NON_ZERO,
+      "x",
+      "y",
+    ]);
+    expect(protectedBy(truth, relations, ROUNDED).z).toBeNull();
+  });
+
+  test("published totals that rule out every small cell being zero are a leak", () => {
+    const relations = [sum("messages", ["public", "private", "shared"])];
+    const truth = { messages: 1024, public: 1021, private: 3, shared: 0 };
+    const cells = { messages: 1025, public: 1020, private: null, shared: null };
+    expect(integerAttack(truth, cells, relations, ROUNDED)).toEqual({
+      nonZero: true,
+      pinned: [],
+    });
+    expect(derivable(truth, cells, relations, ROUNDED)).toEqual([NON_ZERO]);
+    const safe = protectedBy(truth, relations, ROUNDED);
+    expect([safe.messages, safe.public]).toContain(null);
+    const allPublic = { messages: 1024, public: 1024, private: 0, shared: 0 };
+    expect(protectedBy(allPublic, relations, ROUNDED)).toEqual({
+      messages: 1025,
+      public: 1025,
+      private: null,
+      shared: null,
+    });
+  });
 
   test("rounding hides a single small cell behind a published total", () => {
     const truth = { total: 9, a: 8, b: 1 };

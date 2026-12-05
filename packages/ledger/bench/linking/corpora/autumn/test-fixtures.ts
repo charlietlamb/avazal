@@ -3,12 +3,11 @@ import type { Inline, RichText } from "@avazal/schema/chat/messages/rich-text";
 import {
   boundsOf,
   type Cells,
-  type Range,
-  type Relation,
   type Rule,
   sensitiveCells,
   type Truth,
 } from "./disclosure";
+import type { Range, Relation } from "./integer";
 import { type ExportRow, encodeLine } from "./row";
 import type { SourceMessage } from "./rows";
 import { makeScrubber, type Person } from "./scrub";
@@ -109,56 +108,59 @@ export const row = (
   ...overrides,
 });
 
-const pinned = (
-  relations: readonly Relation[],
-  bounds: ReadonlyMap<string, Range>,
-  targets: readonly string[]
-) => {
-  const low = new Map<string, number>();
-  const high = new Map<string, number>();
-  for (const name of [
-    ...targets,
-    ...relations.flatMap(({ terms }) => terms.map(([each]) => each)),
-  ]) {
-    const [from, to] = bounds.get(name) ?? [0, Number.POSITIVE_INFINITY];
-    low.set(name, from);
-    high.set(name, to);
-  }
-  const tighten = (name: string, from: number, to: number) => {
-    const before = [low.get(name) ?? 0, high.get(name) ?? 0];
-    low.set(name, Math.max(before[0] ?? 0, Math.ceil(from - 1e-9)));
-    high.set(name, Math.min(before[1] ?? 0, Math.floor(to + 1e-9)));
-    return low.get(name) !== before[0] || high.get(name) !== before[1];
-  };
-  for (let changed = true, round = 0; changed && round < 500; round++) {
+type Ranges = Map<string, Range>;
+
+const PROPAGATION_ROUNDS = 500;
+
+const tightened = (
+  relation: Relation,
+  at: number,
+  ranges: ReadonlyMap<string, Range>
+): Range => {
+  let restLow = 0;
+  let restHigh = 0;
+  relation.terms.forEach(([other, weight], index) => {
+    if (index !== at) {
+      const [low, high] = ranges.get(other) ?? [0, Number.POSITIVE_INFINITY];
+      const ends = [weight * low, weight * high];
+      restLow += Math.min(...ends);
+      restHigh += Math.max(...ends);
+    }
+  });
+  const coefficient = relation.terms[at]?.[1] ?? 1;
+  const least = relation.atMost ? Number.NEGATIVE_INFINITY : -restHigh;
+  const most = -restLow;
+  return coefficient > 0
+    ? [least / coefficient, most / coefficient]
+    : [most / coefficient, least / coefficient];
+};
+
+const propagate = (relations: readonly Relation[], start: Ranges) => {
+  const ranges: Ranges = new Map(start);
+  for (let changed = true, round = 0; changed; round++) {
+    if (round > PROPAGATION_ROUNDS) {
+      return ranges;
+    }
     changed = false;
     for (const relation of relations) {
-      relation.terms.forEach(([name, coefficient], at) => {
-        let restLow = 0;
-        let restHigh = 0;
-        relation.terms.forEach(([other, weight], index) => {
-          if (index !== at) {
-            const ends = [
-              weight * (low.get(other) ?? 0),
-              weight * (high.get(other) ?? 0),
-            ];
-            restLow += Math.min(...ends);
-            restHigh += Math.max(...ends);
-          }
-        });
-        const least = relation.atMost ? Number.NEGATIVE_INFINITY : -restHigh;
-        const most = -restLow;
-        const [from, to] =
-          coefficient > 0
-            ? [least / coefficient, most / coefficient]
-            : [most / coefficient, least / coefficient];
-        changed = tighten(name, from, to) || changed;
-      });
+      for (const [at, [name]] of relation.terms.entries()) {
+        const [low, high] = ranges.get(name) ?? [0, Number.POSITIVE_INFINITY];
+        const [from, to] = tightened(relation, at, ranges);
+        const next: Range = [
+          Math.max(low, Math.ceil(from - 1e-9)),
+          Math.min(high, Math.floor(to + 1e-9)),
+        ];
+        if (next[1] < next[0]) {
+          return;
+        }
+        if (next[0] !== low || next[1] !== high) {
+          ranges.set(name, next);
+          changed = true;
+        }
+      }
     }
   }
-  return targets.filter(
-    (name) => (high.get(name) ?? 0) <= (low.get(name) ?? 0)
-  );
+  return ranges;
 };
 
 const MODULUS = 2_147_483_647;
@@ -176,12 +178,96 @@ export const solvable = (
   cells: Cells,
   relations: readonly Relation[],
   rule: Rule
-) =>
-  pinned(
-    relations,
-    boundsOf(truth, cells, rule),
-    sensitiveCells(truth, cells, rule.minCell)
+) => {
+  const ranges = propagate(relations, new Map(boundsOf(truth, cells, rule)));
+  return sensitiveCells(truth, cells, rule.minCell).filter((name) => {
+    const [low, high] = ranges?.get(name) ?? [0, Number.POSITIVE_INFINITY];
+    return high <= low;
+  });
+};
+
+const SEARCH_LIMIT = 200_000;
+
+function* around(start: number, [low, high]: Range) {
+  for (let step = 0; start - step >= low || start + step <= high; step++) {
+    for (const value of step === 0 ? [start] : [start - step, start + step]) {
+      if (value >= low && value <= high) {
+        yield value;
+      }
+    }
+  }
+}
+
+export const integerAttack = (
+  truth: Truth,
+  cells: Cells,
+  relations: readonly Relation[],
+  rule: Rule
+) => {
+  const bounds = boundsOf(truth, cells, rule);
+  const cap = 2 * Math.max(0, ...Object.values(truth)) + 10;
+  const names = [
+    ...new Set([
+      ...Object.keys(truth),
+      ...relations.flatMap(({ terms }) => terms.map(([name]) => name)),
+    ]),
+  ];
+  const box: Ranges = new Map(
+    names.map((name): [string, Range] => {
+      const [low, high] = bounds.get(name) ?? [0, Number.POSITIVE_INFINITY];
+      return [name, [low, Math.min(high, cap)]];
+    })
   );
+  const exists = (fixed: ReadonlyMap<string, Range>) => {
+    let nodes = 0;
+    const visit = (start: Ranges | undefined): boolean => {
+      const ranges = start && propagate(relations, start);
+      if (ranges === undefined) {
+        return false;
+      }
+      nodes++;
+      if (nodes > SEARCH_LIMIT) {
+        throw new Error("the brute-force attacker hit its search limit");
+      }
+      const open = names.find((name) => {
+        const [low, high] = ranges.get(name) ?? [0, 0];
+        return low < high;
+      });
+      if (open === undefined) {
+        return true;
+      }
+      const range = ranges.get(open) ?? [0, 0];
+      const first = Math.min(
+        Math.max(truth[open] ?? range[0], range[0]),
+        range[1]
+      );
+      for (const value of around(first, range)) {
+        if (visit(new Map(ranges).set(open, [value, value]))) {
+          return true;
+        }
+      }
+      return false;
+    };
+    return visit(new Map([...box, ...fixed]));
+  };
+  const sensitive = sensitiveCells(truth, cells, rule.minCell);
+  const small = sensitive.filter((name) => (truth[name] ?? 0) < rule.minCell);
+  const nonZero =
+    small.length > 0 &&
+    !exists(new Map(small.map((name): [string, Range] => [name, [0, 0]])));
+  const pinned = sensitive.filter((name) => {
+    const value = truth[name] ?? 0;
+    const [low, high] = box.get(name) ?? [0, 0];
+    return ![
+      [low, value - 1],
+      [value + 1, high],
+    ].some(
+      ([from = 0, to = 0]) =>
+        from <= to && exists(new Map([[name, [from, to] as const]]))
+    );
+  });
+  return { nonZero, pinned };
+};
 
 export const jsonl = (rows: readonly ExportRow[]) =>
   rows.map((each) => `${encodeLine(each)}\n`).join("");

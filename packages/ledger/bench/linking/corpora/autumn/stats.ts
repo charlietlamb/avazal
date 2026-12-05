@@ -1,23 +1,24 @@
 import { Option, Schema } from "effect";
-import { readPrivate, writePrivate } from "../../private-files";
+import { existsPrivate, readPrivate, writePrivate } from "../../private-files";
 import {
   atMost,
   type Cells,
   derivable,
   equal,
   primaryCells,
-  type Relation,
   type Rule,
   relationsHold,
   sum,
   suppress,
   type Truth,
 } from "./disclosure";
+import type { Relation, Term } from "./integer";
 import { CHANNEL_KINDS, Slices } from "./release";
 import {
   contentHash,
   decodeLine,
   type ExportRow,
+  isSlackTs,
   threadKey,
   withoutOrphans,
 } from "./row";
@@ -26,6 +27,7 @@ const OUT = `${import.meta.dir}/.private`;
 const MESSAGES = "messages.jsonl";
 const SUMMARY = "summary.json";
 const STATS = "stats.json";
+const RELEASED = "stats-released";
 export const RULE: Rule = { base: 5, minCell: 5 };
 export const MIN_MESSAGES = 1000;
 const MAX_COUNT = 10_000_000;
@@ -117,12 +119,12 @@ const names = (prefix: string, keys: readonly string[]) =>
   keys.map((key) => `${prefix}.${key}`);
 const across = (field: string) =>
   names("drops", CHANNEL_KINDS).map((kind) => `${kind}.${field}`);
-const lowerEdges = <K extends string>(
-  buckets: readonly (readonly [K, number])[]
-) =>
-  buckets.map(
-    ([label], at) =>
-      [label, at === 0 ? 0 : (buckets[at - 1]?.[1] ?? 0) + 1] as const
+const edges = (pick: (low: number, high: number) => number) =>
+  THREAD_REPLIES.map(
+    ([label, high], at): Term => [
+      `threadReplies.${label}`,
+      pick(at === 0 ? 0 : (THREAD_REPLIES[at - 1]?.[1] ?? 0) + 1, high),
+    ]
   );
 
 export const RELATIONS: readonly Relation[] = [
@@ -132,11 +134,12 @@ export const RELATIONS: readonly Relation[] = [
   sum("threads", names("threadReplies", labels(THREAD_REPLIES))),
   sum("replies", names("replyLatency", labels(REPLY_LATENCY))),
   atMost(
-    lowerEdges(THREAD_REPLIES).map(([label, low]) => [
-      `threadReplies.${label}`,
-      low,
-    ]),
-    "replies"
+    edges((low) => low),
+    [["replies", 1]]
+  ),
+  atMost(
+    [["replies", 1]],
+    edges((_, high) => Math.min(high, MAX_COUNT))
   ),
   ...CARRYING_KEYS.map((key) =>
     sum("messages", [`carrying.${key}`, `hidden.notCarrying.${key}`])
@@ -158,8 +161,17 @@ export const RELATIONS: readonly Relation[] = [
   equal(["drops.roots.dropped", "drops.replies.dropped"], across("dropped")),
   sum("drops.replies.orphaned", across("orphaned")),
   sum("threads", ["drops.threads.complete", "drops.threads.partial"]),
-  atMost([["drops.roots.dropped", 1]], "drops.threads.lost"),
-  atMost([["drops.threads.partial", 1]], "drops.replies.dropped"),
+  atMost([["drops.roots.dropped", 1]], [["drops.threads.lost", 1]]),
+  atMost(
+    [["drops.threads.lost", 1]],
+    [
+      ["drops.roots.dropped", 1],
+      ["drops.replies.dropped", 1],
+      ["drops.replies.orphaned", 1],
+    ]
+  ),
+  atMost([["drops.replies.orphaned", 1]], [["drops.threads.lost", MAX_COUNT]]),
+  atMost([["drops.threads.partial", 1]], [["drops.replies.dropped", 1]]),
 ];
 
 const histogram = <K extends string>(
@@ -302,6 +314,36 @@ export const disclosedBy = (
   return derivable(truth, publishedCells(stats, publishable), RELATIONS, RULE);
 };
 
+const SLICE_FIELDS = ["read", "dropped", "orphaned", "exported"] as const;
+
+export const sliceMismatches = (rows: readonly ExportRow[], slices: Slices) => {
+  const threads = new Set(rows.map(threadKey)).size;
+  const replies = rows.filter((row) => row.thread_ts !== null).length;
+  const { complete, partial, lost, read } = slices.threads;
+  const checks: [string, boolean][] = [
+    ["roots.exported", slices.roots.exported === threads],
+    ["roots.orphaned", slices.roots.orphaned === 0],
+    ["replies.exported", slices.replies.exported === replies],
+    ["threads.read", read === complete + partial + lost],
+    ["threads.complete + partial", complete + partial === threads],
+    ...(["roots", "replies", ...CHANNEL_KINDS] as const).map(
+      (slice): [string, boolean] => {
+        const { dropped, exported, orphaned } = slices[slice];
+        return [
+          `${slice}.read`,
+          slices[slice].read === dropped + orphaned + exported,
+        ];
+      }
+    ),
+    ...SLICE_FIELDS.map((field): [string, boolean] => [
+      `channel kinds ${field}`,
+      CHANNEL_KINDS.reduce((total, kind) => total + slices[kind][field], 0) ===
+        slices.roots[field] + slices.replies[field],
+    ]),
+  ];
+  return checks.flatMap(([name, holds]) => (holds ? [] : [name]));
+};
+
 const statsFile = (
   rows: readonly ExportRow[],
   slices: Slices
@@ -311,9 +353,13 @@ const statsFile = (
       refused: `the export has fewer than ${MIN_MESSAGES} messages; no stats are written for a corpus this small`,
     };
   }
-  if (!relationsHold(countsOf(rows, slices).truth, RELATIONS)) {
+  const mismatched = sliceMismatches(rows, slices);
+  if (
+    mismatched.length > 0 ||
+    !relationsHold(countsOf(rows, slices).truth, RELATIONS)
+  ) {
     return {
-      refused: "the slices in summary.json disagree with messages.jsonl",
+      refused: `the slices in summary.json disagree with messages.jsonl (${mismatched.join(", ") || "a declared relation"})`,
     };
   }
   const stats = statsOf(rows, slices);
@@ -338,6 +384,9 @@ const Summary = Schema.parseJson(
   Schema.Struct({ sha256: Schema.String, slices: Slices })
 );
 
+const validRow = (row: ExportRow) =>
+  isSlackTs(row.ts) && (row.thread_ts === null || isSlackTs(row.thread_ts));
+
 export const statsOfFiles = (messages: string, summary: string) => {
   const { sha256, slices } = Schema.decodeUnknownSync(Summary)(summary);
   if (sha256 !== contentHash(messages)) {
@@ -345,29 +394,79 @@ export const statsOfFiles = (messages: string, summary: string) => {
       refused: "summary.json does not belong to this messages.jsonl",
     } as const;
   }
-  return statsFile(
-    withoutOrphans(
-      messages.split("\n").flatMap((line) => Option.toArray(decodeLine(line)))
-    ),
-    slices
-  );
+  const lines = messages.split("\n").filter((line) => line !== "");
+  const decoded = lines
+    .flatMap((line) => Option.toArray(decodeLine(line)))
+    .filter(validRow);
+  if (decoded.length !== lines.length) {
+    return {
+      refused: `${lines.length - decoded.length} lines of messages.jsonl do not decode to a message`,
+    } as const;
+  }
+  const rows = withoutOrphans(decoded);
+  if (rows.length !== decoded.length) {
+    return {
+      refused: `${decoded.length - rows.length} replies in messages.jsonl have no root`,
+    } as const;
+  }
+  return statsFile(rows, slices);
 };
 
-const required = (name: string) => {
-  const content = readPrivate(OUT, name);
+const required = (dir: string, name: string) => {
+  const content = readPrivate(dir, name);
   if (content === undefined) {
-    throw new Error(`${OUT}/${name} is missing; run the export first`);
+    throw new Error(`${dir}/${name} is missing; run the export first`);
   }
   return content;
 };
 
+const DIFFERENCING_WARNING =
+  "Two stats files from overlapping exports can be compared to pin cells that each file blanks. Never let a second stats file leave this machine for this corpus.";
+
+export const writeStats = (dir: string, replace = false) => {
+  const earlier = [STATS, RELEASED].filter((name) => existsPrivate(dir, name));
+  if (earlier.length > 0 && !replace) {
+    return {
+      refused: `${earlier.join(" and ")} already exists in ${dir}; pass --replace only if no earlier stats file has left this machine`,
+    } as const;
+  }
+  const result = statsOfFiles(required(dir, MESSAGES), required(dir, SUMMARY));
+  if ("refused" in result) {
+    return result;
+  }
+  return {
+    json: result.json,
+    path: writePrivate(dir, STATS, result.json, { replace }),
+  } as const;
+};
+
+export const markReleased = (dir: string) =>
+  writePrivate(dir, RELEASED, `${contentHash(required(dir, STATS))}\n`, {
+    replace: false,
+  });
+
+const FLAGS = ["--replace", "--mark-released"];
+
 if (import.meta.main) {
-  const result = statsOfFiles(required(MESSAGES), required(SUMMARY));
+  const flags = process.argv.slice(2);
+  const unknown = flags.filter((flag) => !FLAGS.includes(flag));
+  if (unknown.length > 0) {
+    console.error(`unknown arguments: ${unknown.join(" ")}`);
+    process.exit(2);
+  }
+  if (flags.includes("--mark-released")) {
+    console.log(`wrote ${markReleased(OUT)}`);
+    process.exit(0);
+  }
+  const replace = flags.includes("--replace");
+  if (replace) {
+    console.error(DIFFERENCING_WARNING);
+  }
+  const result = writeStats(OUT, replace);
   if ("refused" in result) {
     console.error(`stats refused: ${result.refused}`);
     process.exit(1);
   }
-  writePrivate(OUT, STATS, result.json);
   console.log(result.json);
-  console.log(`wrote ${OUT}/${STATS}`);
+  console.log(`wrote ${result.path}`);
 }

@@ -115,7 +115,7 @@ It writes to `packages/ledger/bench/linking/corpora/autumn/.private/`, which is 
 | --- | --- | --- |
 | `messages.jsonl` | one line per message: `ts`, `thread_ts` (both shifted, see below), `channel` (`channel-xxxxxxxx`), `author` (`person-xxxxxxxx`), `text` | only after independent review and Charlie's explicit approval, by Charlie attaching it to this private swarm |
 | `summary.json` | SHA-256 of `messages.jsonl`, window length in days, channel count, skipped lines, `droppedByReleaseCheck` per category, `slices` (read, dropped, orphaned and exported counts for roots, replies and each channel kind, and threads complete, partial or lost), redactions per category | same as `messages.jsonl` |
-| `stats.json` | written by the separate `stats` command; integers, ratios and nulls only ([below](#stats-for-the-synthetic-benchmark)) | only after its own independent review and Charlie's explicit approval |
+| `stats.json` | written by the separate `stats` command; whole counts (multiples of 5, at least 5) and nulls only ([below](#stats-for-the-synthetic-benchmark)) | only after its own independent review and Charlie's explicit approval |
 | `pseudonym-salt` | 32 random bytes behind the pseudonyms and the time shift; an empty or malformed salt stops the run | **never; do not print, attach or commit it** |
 
 The printed summary is the same as `summary.json`. Errors print only ids, counts and an error kind, never decrypted content or names. **Never paste raw crash output anywhere.** Any output beyond those one-line messages comes from outside the export and may contain decrypted text.
@@ -224,7 +224,7 @@ The default is that message text never leaves Charlie's machine. To calibrate th
 bun packages/ledger/bench/linking/corpora/autumn/stats.ts
 ```
 
-It reads `.private/messages.jsonl` and `.private/summary.json` (refusing if either is missing, symlinked, hard-linked or open to others), applies the same orphan rule as the loader, and writes `.private/stats.json` (`0600`), also printing it. The file has a fixed schema (`Stats` in `stats.ts`, `schemaVersion: 2`) whose every value is `null` or a whole count that is at least 5, a multiple of 5 and at most 10,000,000; the schema itself rejects anything else, so a hand-edited file fails to decode:
+It reads `.private/messages.jsonl` and `.private/summary.json` (refusing if either is missing, symlinked, hard-linked or open to others), applies the same orphan rule as the loader, and writes `.private/stats.json` (`0600`), also printing it. It refuses if a stats file or a release marker is already there (see step 4 below). The file has a fixed schema (`Stats` in `stats.ts`, `schemaVersion: 2`) whose every value is `null` or a whole count that is at least 5, a multiple of 5 and at most 10,000,000; the schema itself rejects anything else, so a hand-edited file fails to decode:
 
 - `messages`, `threads`, `replies`.
 - `messagesByChannelKind`: `public`, `private`, `shared`. Kinds only, no channel names or ids.
@@ -236,15 +236,34 @@ It reads `.private/messages.jsonl` and `.private/summary.json` (refusing if eith
 
 Version 1's `roots` (always equal to `threads`), the per-slice `exported` counts (equal to `threads`, `replies` and `messagesByChannelKind`), `threads.read`, roots `orphaned` (always 0) and the four-place rates were removed because each one was either a duplicate total or a ratio that disclosed its numerator.
 
-**How small counts are protected.** `stats.ts` declares every relation between published cells (`RELATIONS`): each histogram and channel-kind split sums to its total, `messages = threads + replies`, every `carrying` count plus its unpublished complement equals `messages`, each drop slice's `read = dropped + orphaned + exported`, roots plus replies equal the three channel kinds for `read` and `dropped`, `threads = complete + partial`, and the inequalities `lost ≥ dropped roots`, `partial ≤ dropped replies` and `Σ (lowest reply count of each bucket × threads in it) ≤ replies`. Then:
+**How small counts are protected.** `stats.ts` declares every relation between published cells (`RELATIONS`): each histogram and channel-kind split sums to its total, `messages = threads + replies`, every `carrying` count plus its unpublished complement equals `messages`, each drop slice's `read = dropped + orphaned + exported`, roots plus replies equal the three channel kinds for `read` and `dropped`, `threads = complete + partial`, and these inequalities:
+
+- `Σ (lowest reply count of each bucket × threads in it) ≤ replies ≤ Σ (highest reply count of each bucket × threads in it)`, with 10,000,000 standing in for the open `10+` bucket;
+- `dropped roots ≤ lost ≤ dropped roots + dropped replies + orphaned replies` (a lost thread either lost its root or is a rootless thread with at least one dropped or orphaned reply);
+- orphaned replies imply a lost thread (`orphaned ≤ 10,000,000 × lost`);
+- `partial ≤ dropped replies`.
+
+Then:
 
 1. Every count is rounded to the nearest multiple of 5, and any count under 5 (including a zero) is blank. A `carrying` count whose complement is under 5 is blank too.
-2. Complementary suppression: while any blank, or any unpublished complement under 5, has only one whole-number value consistent with the published cells, their rounding and the relations (assuming the reader knows which blanks are under 5), the closest published cell that protects it is blanked as well. A linear program over the relations finds each blank's feasible range; one possible value is a leak.
-3. At write time the same check runs again on the decoded file and refuses to write if any blank is still pinned. It also refuses when `summary.json`'s `sha256` is not the hash of `messages.jsonl`, when the slices break any relation with the rows (a stale or edited summary), when no set of blanks protects every small count, and when the export has fewer than 1,000 messages. A refusal writes nothing and prints only the reason.
+2. Complementary suppression removes two kinds of leak, assuming the reader knows the relations, the rounding and which blanks are under 5:
+   - **a pinned blank**: a blank, or an unpublished complement under 5, that has only one whole-number value consistent with the published cells;
+   - **a provable non-zero**: published cells that rule out every count under 5 being zero at once. Sol's case: `messages` 1025 and `public` 1020 cannot both hold if `private` and `shared` are both 0, so they prove a non-public message exists. The check sets every count under 5 to 0 together and requires that to stay consistent, so no small count, and no group of them, can be shown to be non-zero.
 
-Tests: an independent interval-propagation attacker (not the linear program) is run on every output and on each of the auditors' named differencing attacks (totals minus shown, channel complements, drop slices, histograms, the ticket complement); a brute-force integer attacker checks random 2×3 tables, exact and rounded; random small exports go through the real release path.
+   While either leak exists, the closest published cell that removes it is blanked as well. Both checks are integer feasibility questions, decided by branch and bound over a simplex relaxation (`integer.ts`), not by counting the whole numbers between real-valued extremes. A search that does not finish counts as a leak.
+3. At write time the same check runs again on the decoded file and refuses to write if any leak remains. It also refuses when `summary.json`'s `sha256` is not the hash of `messages.jsonl`; when any line of `messages.jsonl` does not decode to a message with Slack timestamps, or any reply has no root; when the slices contradict the rows or each other (roots exported must equal threads, roots orphaned must be 0, replies exported must equal replies, every slice's `read` must equal `dropped + orphaned + exported`, the channel kinds must add up to roots plus replies field by field, and `threads.read` must equal `complete + partial + lost`); when no set of blanks protects every small count; and when the export has fewer than 1,000 messages. A refusal writes nothing and prints only the reason.
+4. **One file, ever.** `stats` refuses to run when `.private/stats.json` or `.private/stats-released` already exists. `--replace` overrides that and prints the differencing warning. After Charlie shares a stats file, `bun …/stats.ts --mark-released` writes `stats-released` (the file's SHA-256) so a later run in the same directory refuses.
 
-**What it does not stop.** Rounding hides a one-thread difference between two files only when no count crosses a multiple of 5; two `stats.json` files from overlapping exports can still be compared to learn which bucket a few threads fell in. Share at most one `stats.json` per export, never a series. The check reasons only about the declared relations; a relation it does not know (for example from Autumn's own Slack) is outside it. `stats.json` still describes Autumn's Slack in aggregate, so **it leaves the machine only after its own sharing verdict from both auditors and Charlie's explicit approval.**
+Tests: two attackers, independent of the write-time solver, run on every output. One propagates intervals through the relations. The other searches whole numbers by branch and bound with interval propagation, and checks both pinned blanks and provable non-zeros. They cover each of the auditors' named differencing attacks (totals minus shown, channel complements, drop slices, histograms, the ticket complement), Sol's `4x + 6y = z` integer case, Sol's 1,024-row non-public case, random 2×3 tables (exact and rounded) and random small exports through the real release path.
+
+**What it does not stop.**
+
+- **A second file.** Two `stats.json` files from overlapping exports can be compared to pin cells that each file blanks (Fable found 34 pinned cells across 100 synthetic pairs). The marker only guards one `.private` directory. A re-export, a new checkout or another machine starts clean, and no code can stop that. **The control is human: at most one `stats.json` ever leaves Charlie's machine for the Autumn workspace, from any export, ever.**
+- **The pattern of blanks.** Which cells were blanked is visible. A reader who simulates the suppression algorithm can reason about why a cell was blanked. The check covers what the published numbers and the declared relations prove, not inferences from the algorithm's choices.
+- **Undeclared relations.** The check reasons only about the declared relations. A relation it does not know, for example from outside knowledge of Autumn's Slack, is outside it.
+- **A consistent summary edit.** Drop counts and the channel-kind split cannot be recomputed from `messages.jsonl`, because dropped messages and channel kinds are not in it. A hand edit of `summary.json` that keeps every cross-check above is accepted. Check `drops` against the export's terminal output before sharing.
+
+`stats.json` still describes Autumn's Slack in aggregate, so **it leaves the machine only after its own sharing verdict from both auditors and Charlie's explicit approval.**
 
 ## Using it
 

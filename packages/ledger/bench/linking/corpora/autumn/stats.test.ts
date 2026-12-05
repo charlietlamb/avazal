@@ -1,6 +1,16 @@
 import { describe, expect, test } from "bun:test";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { type SchemaAST as AST, Schema } from "effect";
-import { primaryCells, type Rule, sum } from "./disclosure";
+import { UnsafePrivatePath, writePrivate } from "../../private-files";
+import {
+  derivable,
+  NON_ZERO,
+  primaryCells,
+  type Rule,
+  sum,
+} from "./disclosure";
 import { syntheticDropRate } from "./drop-rate";
 import { CHANNEL_KINDS, type ChannelKind, release } from "./release";
 import { contentHash, withoutOrphans } from "./row";
@@ -8,15 +18,19 @@ import {
   countsOf,
   disclosedBy,
   MIN_MESSAGES,
+  markReleased,
   publishedCells,
   RELATIONS,
   RULE,
   Stats,
+  sliceMismatches,
   statsOf,
   statsOfFiles,
+  writeStats,
 } from "./stats";
 import {
   CHANNELS,
+  integerAttack,
   jsonl,
   message,
   random,
@@ -259,14 +273,25 @@ describe("stats file", () => {
           })),
         })
       );
-      const { check, attacker } = leaksOf(exportOf(threads));
-      expect({ round, check, attacker }).toEqual({
+      const corpus = exportOf(threads);
+      const { stats, check, attacker } = leaksOf(corpus);
+      const { publishable, truth } = countsOf(corpus.rows, corpus.slices);
+      const integer =
+        stats &&
+        integerAttack(
+          truth,
+          publishedCells(stats, publishable),
+          RELATIONS,
+          RULE
+        );
+      expect({ round, check, attacker, integer }).toEqual({
         round,
         check: [],
         attacker: [],
+        integer: stats && { nonZero: false, pinned: [] },
       });
     }
-  }, 60_000);
+  }, 180_000);
 
   test("both auditors' differencing attacks recover no blank", () => {
     const attacks = [
@@ -352,6 +377,101 @@ describe("stats file", () => {
       expect(JSON.parse(result.json).schemaVersion).toBe(2);
     }
   }, 60_000);
+
+  test("Sol's 1,024-row case: published totals never prove a non-public message", () => {
+    const corpus = exportOf([
+      ...Array.from({ length: 255 }, () => ({ replies: replies(3) })),
+      { kind: "private" as const, replies: replies(3) },
+    ]);
+    expect(corpus.rows).toHaveLength(1024);
+    const { publishable, truth } = countsOf(corpus.rows, corpus.slices);
+    expect(
+      derivable(truth, primaryCells(truth, publishable, RULE), RELATIONS, RULE)
+    ).toContain(NON_ZERO);
+    const stats = mustStats(corpus);
+    const cells = publishedCells(stats, publishable);
+    expect(derivable(truth, cells, RELATIONS, RULE)).toEqual([]);
+    expect(integerAttack(truth, cells, RELATIONS, RULE)).toEqual({
+      nonZero: false,
+      pinned: [],
+    });
+    const allPublic = mustStats(
+      exportOf(Array.from({ length: 256 }, () => ({ replies: replies(3) })))
+    );
+    expect(allPublic.messagesByChannelKind.public).toBe(1025);
+  }, 120_000);
+
+  test("slices that contradict the rows are refused, however consistent", () => {
+    const corpus = bigCorpus();
+    const messages = jsonl(corpus.rows);
+    const edited = {
+      ...corpus,
+      slices: {
+        ...corpus.slices,
+        roots: {
+          ...corpus.slices.roots,
+          exported: 0,
+          orphaned: corpus.slices.roots.orphaned + 200,
+        },
+        threads: { ...corpus.slices.threads, read: 0 },
+      },
+    };
+    expect(sliceMismatches(corpus.rows, corpus.slices)).toEqual([]);
+    expect(sliceMismatches(corpus.rows, edited.slices)).toEqual(
+      expect.arrayContaining([
+        "roots.exported",
+        "roots.orphaned",
+        "threads.read",
+      ])
+    );
+    expect(statsOfFiles(messages, summaryOf(edited))).toEqual({
+      refused: expect.stringContaining("roots.exported"),
+    });
+  });
+
+  test("undecodable lines and rootless replies are refused, not skipped", () => {
+    const corpus = bigCorpus();
+    const refusedFor = (messages: string) =>
+      statsOfFiles(
+        messages,
+        JSON.stringify({ sha256: contentHash(messages), slices: corpus.slices })
+      );
+    expect(refusedFor(`${jsonl(corpus.rows)}not json\n`)).toEqual({
+      refused: "1 lines of messages.jsonl do not decode to a message",
+    });
+    expect(
+      refusedFor(jsonl([...corpus.rows, row("bad", { ts: "yesterday" })]))
+    ).toEqual({
+      refused: "1 lines of messages.jsonl do not decode to a message",
+    });
+    expect(
+      refusedFor(
+        jsonl([...corpus.rows, row("orphan", { ts: at(9), thread_ts: at(1) })])
+      )
+    ).toEqual({ refused: "1 replies in messages.jsonl have no root" });
+  });
+
+  test("a second stats file is refused unless replaced on purpose", () => {
+    const root = mkdtempSync(join(realpathSync(tmpdir()), "autumn-stats-"));
+    try {
+      const dir = join(root, ".private");
+      const corpus = bigCorpus();
+      writePrivate(dir, "messages.jsonl", jsonl(corpus.rows));
+      writePrivate(dir, "summary.json", summaryOf(corpus));
+      expect(writeStats(dir)).toMatchObject({ path: join(dir, "stats.json") });
+      expect(writeStats(dir)).toEqual({
+        refused: expect.stringContaining("stats.json already exists"),
+      });
+      expect(writeStats(dir, true)).toMatchObject({ path: expect.any(String) });
+      markReleased(dir);
+      expect(() => markReleased(dir)).toThrow(UnsafePrivatePath);
+      expect(writeStats(dir)).toEqual({
+        refused: expect.stringContaining("stats.json and stats-released"),
+      });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 120_000);
 
   test("a summary from another export or with edited slices is refused", () => {
     const corpus = bigCorpus();
