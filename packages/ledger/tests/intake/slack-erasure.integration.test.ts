@@ -1,9 +1,10 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { Effect, Either, Schema } from "effect";
+import { Effect, Either, Option, Schema } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { EventsWrite } from "../../src/intake/events-write";
+import { IntakeStore } from "../../src/intake/store/intake-store";
 import { EventsWriteRequest } from "../../src/schema/events-write";
 import { OrganizationId } from "../../src/schema/ids";
 import { WipeJobs } from "../../src/sources/slack/purge/wipe-jobs";
@@ -88,6 +89,24 @@ const holdTargetLock = (org: string) =>
   });
 
 it.live(slackLayer)("slack erasure", (test) => {
+  test.effect("cannot replay a Slack delivery awaiting a message wipe", () =>
+    Effect.gen(function* () {
+      const { org, workspace, at } = yield* setup("no_replay", "CREPLAY");
+      const ts = slackTs(at, 1);
+      yield* post(workspace, at, message("CREPLAY", ts, "walrus secret"));
+      yield* post(workspace, at, deleteOf("CREPLAY", ts));
+      const store = yield* IntakeStore;
+      expect(
+        Option.isNone(yield* store.remap(org, workspace.sourceId, undefined))
+      ).toBe(true);
+      expect(
+        yield* rows(
+          sql`select id from ledger.deliveries where org_id = ${org} and replay_of is not null`
+        )
+      ).toEqual([]);
+    })
+  );
+
   test.effect(
     "A delete wipes the sealed text of the post and its edits, hides it at once and appends slack.message.deleted",
     () =>
@@ -272,6 +291,11 @@ it.live(slackLayer)("slack erasure", (test) => {
           request("walrus1")
         );
         yield* purge.eraseSource(org, first);
+        const intake = yield* IntakeStore;
+        expect(yield* intake.updateSource(org, first, { enabled: true })).toBe(
+          false
+        );
+        yield* purge.eraseSource(org, first);
         const after = yield* write.write(
           OrganizationId.make(org),
           first,
@@ -283,6 +307,10 @@ it.live(slackLayer)("slack erasure", (test) => {
           "rejected",
         ]);
         expect((yield* search(org, { query: "walrus1" })).items).toEqual([]);
+        const jobs = yield* rows<{ state: string }>(
+          sql`select state from ledger.wipe_jobs where org_id = ${org} and source_id = ${first}`
+        );
+        expect(jobs).toEqual([{ state: "done" }]);
 
         const db = yield* LedgerDatabase;
         const writer = yield* Effect.fork(

@@ -80,6 +80,7 @@ export const saveProgress = (
   db: LedgerDb,
   orgId: string,
   batchId: string,
+  expectedPages: number,
   progress: Progress,
   at: Date
 ) =>
@@ -91,7 +92,8 @@ export const saveProgress = (
         reply_cursor = ${progress.replyCursor ?? null}, pages = pages + 1,
         state = ${progress.done ? "done" : "running"},
         completed_at = ${progress.done ? at : null}
-      where org_id = ${orgId} and batch_id = ${batchId} and state = 'running'`)
+      where org_id = ${orgId} and batch_id = ${batchId} and state = 'running'
+        and pages = ${expectedPages}`)
   );
 
 const Erased = Schema.Struct({ key: Schema.String });

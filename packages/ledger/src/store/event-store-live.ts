@@ -50,8 +50,8 @@ export const makeEventStore = (searchBoxMs: number) =>
           : cursors.sign(viewer, filterOf(query), resume);
 
       return EventStore.of({
-        append: (orgId, request) =>
-          forOrg("append", orgId)(append(orgId, request)),
+        append: (orgId, request, delivery) =>
+          forOrg("append", orgId)(append(orgId, request, delivery)),
 
         timeline: (query) =>
           asViewer("timeline", (viewer) =>
