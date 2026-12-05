@@ -24,10 +24,10 @@ import { groupOf, MailJob } from "@avazal/mail/domain/jobs";
 import { Outbox } from "@avazal/mail/services/outbox/outbox";
 import { MailSync } from "@avazal/mail/services/sync/sync-mailbox";
 import { Config, Duration, Effect, Layer, Match, Option, Schema } from "effect";
+import { CanvasChangesLive } from "../adapters/canvas-changes";
 import { AmbientJobs, AmbientJobsLive } from "../assistant/ambient-jobs";
 import { KeyJob, keyGroupOf } from "../keys/jobs";
 import { KeyLifecycle } from "../keys/key-lifecycle";
-import { CanvasChangesLive } from "../adapters/canvas-changes";
 import {
   CanvasSnapshotJob,
   canvasSnapshotGroupOf,
