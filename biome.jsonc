@@ -14,7 +14,8 @@
       "!.agents",
       "!.hoplite/runtime",
       "!context",
-      "!apps/docs/api-reference/openapi.json"
+      "!apps/docs/api-reference/openapi.json",
+      "!apps/docs/ledger-reference/openapi.json"
     ]
   },
   "javascript": {

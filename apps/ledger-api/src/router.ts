@@ -1,10 +1,18 @@
+import { OPENAPI_PATH } from "@avazal/ledger/api/operation";
+import { Door } from "@avazal/ledger/intake/door";
+import { DOOR_PATH, doorRoute } from "@avazal/ledger/intake/door-route";
+import { SlackDoor } from "@avazal/ledger/sources/slack/door/slack-door";
+import { SlackOAuth } from "@avazal/ledger/sources/slack/install/slack-oauth";
+import { SlackActors } from "@avazal/ledger/sources/slack/targets/choice";
+import { SlackTargets } from "@avazal/ledger/sources/slack/targets/slack-targets";
 import {
   Cookies,
   HttpApp,
   HttpRouter,
   HttpServerResponse,
 } from "@effect/platform";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
+import { Callers } from "./auth/callers";
 import { LedgerAuth } from "./auth/ledger-auth";
 import {
   AUTH_PATH,
@@ -12,21 +20,55 @@ import {
   MCP_PATH,
   PROTECTED_RESOURCE_PATH,
 } from "./config";
+import { makeApi, openApiDocument } from "./routes/api";
 import { makeDiscovery } from "./routes/discovery";
+import { makeDeepHealth } from "./routes/health";
 import { makeMcp } from "./routes/mcp";
+import { slackRoutes } from "./routes/slack";
+
+const withoutCookies = Effect.map(
+  HttpServerResponse.updateCookies(() => Cookies.empty)
+);
 
 export const makeRouter = Effect.gen(function* () {
   const auth = yield* LedgerAuth;
   const discovery = yield* makeDiscovery;
-  const mcp = yield* makeMcp;
-  const oauth = HttpApp.fromWebHandler(auth.handler).pipe(
-    Effect.map(HttpServerResponse.updateCookies(() => Cookies.empty))
+  const api = yield* makeApi;
+  const mcp = yield* makeMcp(api);
+  const deepHealth = yield* makeDeepHealth;
+  const door = Effect.provideService(doorRoute, Door, yield* Door);
+  const callers = yield* Callers;
+  const slack = Option.match(
+    Option.all({
+      slackDoor: yield* Effect.serviceOption(SlackDoor),
+      oauth: yield* Effect.serviceOption(SlackOAuth),
+      targets: yield* Effect.serviceOption(SlackTargets),
+      actors: yield* Effect.serviceOption(SlackActors),
+    }),
+    {
+      onNone: () => HttpRouter.empty,
+      onSome: ({ slackDoor, oauth, targets, actors }) =>
+        slackRoutes.pipe(
+          HttpRouter.provideService(SlackDoor, slackDoor),
+          HttpRouter.provideService(SlackOAuth, oauth),
+          HttpRouter.provideService(SlackTargets, targets),
+          HttpRouter.provideService(SlackActors, actors),
+          HttpRouter.provideService(Callers, callers)
+        ),
+    }
   );
-  return HttpRouter.empty.pipe(
-    HttpRouter.all(`${AUTH_PATH}/oauth2/*`, oauth),
+  return slack.pipe(
+    HttpRouter.all(
+      `${AUTH_PATH}/oauth2/*`,
+      withoutCookies(HttpApp.fromWebHandler(auth.handler))
+    ),
     HttpRouter.get(AUTH_SERVER_METADATA_PATH, discovery.authorizationServer),
     HttpRouter.get(PROTECTED_RESOURCE_PATH, discovery.protectedResource),
     HttpRouter.post(MCP_PATH, mcp),
-    HttpRouter.get("/healthz", HttpServerResponse.text("ok"))
+    HttpRouter.get(OPENAPI_PATH, openApiDocument),
+    HttpRouter.all("/v1/*", withoutCookies(api)),
+    HttpRouter.post(DOOR_PATH, door),
+    HttpRouter.get("/healthz", HttpServerResponse.text("ok")),
+    HttpRouter.get("/healthz/deep", deepHealth)
   );
 });

@@ -1,7 +1,7 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { agentIdentity, member as memberTable, user } from "@avazal/db/schema";
-import { isUniqueViolation } from "@avazal/db/unique-violation";
+import { isUniqueViolation } from "@avazal/db-client/unique-violation";
 import { permits } from "@avazal/schema/access/org-permissions";
 import {
   type AgentIdentity,

@@ -10,19 +10,45 @@ export const SourceRow = Schema.Struct({
   generation: Schema.Number,
   secrets: Schema.NullOr(Schema.Uint8ArrayFromSelf),
   mapping: Schema.NullOr(Mapping),
+  created_by: Schema.String,
+  created_micros: Schema.NumberFromString,
+  received: Schema.Boolean,
 });
 
 export const SecretsJson = Schema.parseJson(Schema.Array(SigningSecret));
 
-export interface SourceRecord {
+export interface SourceSummary {
+  readonly createdBy: string;
+  readonly createdMicros: number;
   readonly enabled: boolean;
-  readonly generation: number;
   readonly id: string;
   readonly kind: string;
   readonly mapping: Mapping | undefined;
   readonly name: string;
+  readonly received: boolean;
+}
+
+export interface SourceRecord extends SourceSummary {
+  readonly generation: number;
   readonly secrets: readonly SigningSecret[];
 }
+
+export interface SourcePatch {
+  readonly enabled?: boolean;
+  readonly mapping?: Mapping;
+  readonly name?: string;
+}
+
+export const summaryOf = (row: typeof SourceRow.Type): SourceSummary => ({
+  id: row.id,
+  kind: row.kind,
+  name: row.name,
+  enabled: row.enabled,
+  mapping: row.mapping ?? undefined,
+  createdBy: row.created_by,
+  createdMicros: row.created_micros,
+  received: row.received,
+});
 
 export interface NewSource {
   readonly createdBy: string;

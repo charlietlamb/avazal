@@ -1,11 +1,16 @@
 import { DateTime, Effect, Either, Option, Schema } from "effect";
-import { LogicalId } from "../schema/ids";
+import { EventId, LogicalId } from "../schema/ids";
 import type {
   MappedEvent,
   SourceAdapterShape,
 } from "../sources/source-adapter";
-import type { AppendItem } from "../store/append-request";
+import type {
+  AppendItem,
+  AppendRequest,
+  DeliveryLease,
+} from "../store/append-request";
 import type { EventStore } from "../store/event-store";
+import { identityOf } from "../store/prepare-event";
 import { DOOR_CHARGE, type IntakeRate } from "./intake-rate";
 import type { Finished, Output } from "./store/delivery-claims";
 import type { Claimed, IntakeStore } from "./store/intake-store";
@@ -19,7 +24,12 @@ const finished = (
 ): Finished => ({ state, reason, eventIds: [] });
 
 const itemOf =
-  (sourceId: string, basis: string, slots: ReadonlyMap<string, string>) =>
+  (
+    sourceId: string,
+    basis: string,
+    slots: ReadonlyMap<string, string>,
+    delivery: DeliveryLease
+  ) =>
   (mapped: MappedEvent): AppendItem => {
     const logicalId =
       mapped.eventKey === undefined
@@ -30,11 +40,43 @@ const itemOf =
         ? {}
         : { logicalId: LogicalId.make(logicalId) }),
       ...(mapped.target === undefined ? {} : { target: mapped.target }),
+      delivery,
       event: mapped.event,
       refTier: mapped.refTier,
       basis,
     };
   };
+
+const requestOf = (
+  store: typeof IntakeStore.Service,
+  row: Claimed["row"],
+  items: readonly AppendItem[]
+) => {
+  if (row.batch_id === null) {
+    return Effect.succeed<AppendRequest>({
+      sourceId: row.source_id,
+      mode: "live",
+      items,
+    });
+  }
+  const logicalIds = items.map(
+    (item) => identityOf(row.org_id, row.source_id, item).logicalId
+  );
+  return Effect.map(
+    store.currents(row.org_id, logicalIds),
+    (current): AppendRequest => ({
+      sourceId: row.source_id,
+      mode: "replay",
+      items: items.map((item, index) => {
+        const version = current.get(logicalIds[index] ?? "");
+        return {
+          ...item,
+          expects: version === undefined ? null : EventId.make(version),
+        };
+      }),
+    })
+  );
+};
 
 const mappingOf = (row: Claimed["row"], source: SourceRecord) =>
   row.batch_id === null ? source.mapping : (row.batch_mapping ?? undefined);
@@ -92,13 +134,17 @@ export const mapDelivery = (
       return finished("done");
     }
     const slots = yield* store.slots(row.org_id, row.replay_of ?? row.id);
-    const items = mapped.right.map(itemOf(row.source_id, adapter.basis, slots));
+    const items = mapped.right.map(
+      itemOf(row.source_id, adapter.basis, slots, {
+        id: row.id,
+        token: claimed.token,
+      })
+    );
     yield* charge(rate, row, items.length);
-    const results = yield* events.append(row.org_id, {
-      sourceId: row.source_id,
-      mode: row.batch_id === null ? "live" : "replay",
-      items,
-    });
+    const results = yield* events.append(
+      row.org_id,
+      yield* requestOf(store, row, items)
+    );
     const outputs = results.flatMap((result, index): Output[] =>
       result._tag === "rejected"
         ? []

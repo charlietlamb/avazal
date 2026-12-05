@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { EventInput } from "../schema/envelope";
-import { LogicalId, SourceId } from "../schema/ids";
+import { EventId, LogicalId, SourceId } from "../schema/ids";
 import { Text } from "../schema/text";
 
 export const AppendMode = Schema.Literal("live", "replay");
@@ -9,7 +9,15 @@ export type AppendMode = typeof AppendMode.Type;
 export const RefTier = Schema.Literal("verified", "asserted");
 export type RefTier = typeof RefTier.Type;
 
+export const DeliveryLease = Schema.Struct({
+  id: Text(96),
+  token: Text(96),
+});
+export type DeliveryLease = typeof DeliveryLease.Type;
+
 export const AppendItem = Schema.Struct({
+  delivery: Schema.optional(DeliveryLease),
+  expects: Schema.optional(Schema.NullOr(EventId)),
   logicalId: Schema.optional(LogicalId),
   target: Schema.optional(Text(256).pipe(Schema.pattern(/^[^:\s]+$/))),
   event: EventInput,
@@ -18,12 +26,24 @@ export const AppendItem = Schema.Struct({
 });
 export type AppendItem = typeof AppendItem.Type;
 
-export const AppendRequest = Schema.Struct({
-  sourceId: SourceId,
-  mode: AppendMode,
-  items: Schema.Array(AppendItem).pipe(
-    Schema.minItems(1),
-    Schema.maxItems(100)
-  ),
+const ReplayItem = Schema.Struct({
+  ...AppendItem.fields,
+  expects: Schema.NullOr(EventId),
 });
+
+const itemsOf = <A, I>(item: Schema.Schema<A, I>) =>
+  Schema.Array(item).pipe(Schema.minItems(1), Schema.maxItems(100));
+
+export const AppendRequest = Schema.Union(
+  Schema.Struct({
+    sourceId: SourceId,
+    mode: Schema.Literal("live"),
+    items: itemsOf(AppendItem),
+  }),
+  Schema.Struct({
+    sourceId: SourceId,
+    mode: Schema.Literal("replay"),
+    items: itemsOf(ReplayItem),
+  })
+);
 export type AppendRequest = typeof AppendRequest.Type;

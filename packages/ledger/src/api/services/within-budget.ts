@@ -1,0 +1,71 @@
+import { Effect } from "effect";
+import type { LedgerEvent } from "../../schema/ledger-event";
+import { fits, ITEM_BUDGET, TRIMMED_TEXT, tokensOf } from "../budget";
+
+type Hinted<A> = A & { readonly hint?: string };
+
+const PAGE_CUT =
+  "This page was cut to stay under the response budget; narrow the query or pass nextCursor for more.";
+
+const DATA_OMITTED =
+  "Its data is too large for one response and is omitted; the source system holds the full record.";
+
+const withoutData = ({ data: _, ...event }: LedgerEvent): LedgerEvent => event;
+
+export const trimmed = (event: LedgerEvent): LedgerEvent => {
+  const short =
+    event.text === undefined || event.text.length <= TRIMMED_TEXT
+      ? event
+      : { ...event, text: event.text.slice(0, TRIMMED_TEXT) };
+  return tokensOf(short) <= ITEM_BUDGET ? short : withoutData(short);
+};
+
+export const trimmedOne = (event: LedgerEvent): Hinted<LedgerEvent> => {
+  const short = trimmed(event);
+  return short.data === event.data ? short : { ...short, hint: DATA_OMITTED };
+};
+
+export const pageWithin = <P extends object, E, R>(
+  limit: number,
+  fetch: (limit: number) => Effect.Effect<P, E, R>
+): Effect.Effect<Hinted<P>, E, R> =>
+  Effect.flatMap(fetch(limit), (page) =>
+    fits(page) || limit <= 1
+      ? Effect.succeed(page)
+      : Effect.map(
+          pageWithin(Math.floor(limit / 2), fetch),
+          (smaller): Hinted<P> => ({ ...smaller, hint: PAGE_CUT })
+        )
+  );
+
+type Take = <A>(items: readonly A[], count: number) => readonly A[];
+
+const within =
+  (take: Take, which: string) =>
+  <A, V extends object>(
+    items: readonly A[],
+    build: (items: readonly A[]) => V,
+    rest: string
+  ): Hinted<V> => {
+    const fitting = (count: number): readonly A[] =>
+      count === 0 || fits(build(take(items, count)))
+        ? take(items, count)
+        : fitting(Math.floor(count / 2));
+    const kept = fitting(items.length);
+    return kept.length === items.length
+      ? build(items)
+      : {
+          ...build(kept),
+          hint: `Showing the ${which} ${kept.length} of ${items.length}; ${rest}`,
+        };
+  };
+
+export const firstWithin = within(
+  (items, count) => items.slice(0, count),
+  "first"
+);
+
+export const latestWithin = within(
+  (items, count) => items.slice(items.length - count),
+  "latest"
+);

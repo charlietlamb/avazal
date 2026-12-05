@@ -11,6 +11,7 @@ export class IntakeLimits extends Context.Tag("@avazal/ledger/IntakeLimits")<
     readonly dedupeWindow: Duration.Duration;
     readonly lease: Duration.Duration;
     readonly maxAttempts: number;
+    readonly sweepEvery: Duration.Duration;
   }
 >() {}
 
@@ -28,5 +29,8 @@ export const IntakeLimitsLive = Layer.effect(
     dedupeWindow: Config.succeed(Duration.days(7)),
     lease: Config.succeed(Duration.minutes(2)),
     maxAttempts: int("LEDGER_DELIVERY_ATTEMPTS", 5),
+    sweepEvery: int("LEDGER_SWEEP_SECONDS", 30).pipe(
+      Config.map(Duration.seconds)
+    ),
   })
 );

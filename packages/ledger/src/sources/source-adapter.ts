@@ -1,4 +1,4 @@
-import { type DateTime, type Effect, Schema } from "effect";
+import { DateTime, type Effect, Schema } from "effect";
 import type { Scheme } from "../intake/schemes/scheme";
 import { EventInput } from "../schema/envelope";
 import type { SourceId } from "../schema/ids";
@@ -20,6 +20,22 @@ export type MappedEvent = typeof MappedEvent.Type;
 export const MappedEvents = Schema.Array(MappedEvent).pipe(
   Schema.maxItems(MAX_OUTPUTS)
 );
+
+export const received = (
+  basis: string,
+  delivery: StoredDelivery,
+  data?: unknown
+) => ({
+  slot: "root",
+  refTier: "asserted" as const,
+  event: {
+    type: `${basis}.received`,
+    subject: `delivery:${delivery.deliveryId}`,
+    title: "Received an unmapped delivery",
+    occurredAt: DateTime.formatIso(delivery.receivedAt),
+    ...(typeof data === "object" && data !== null ? { data } : {}),
+  },
+});
 
 export class MappingFailed extends Schema.TaggedError<MappingFailed>()(
   "MappingFailed",
@@ -45,5 +61,6 @@ export interface SourceAdapterShape {
     delivery: StoredDelivery,
     settings: SourceSettings
   ) => Effect.Effect<readonly MappedEvent[], MappingFailed>;
+  readonly mappable: boolean;
   readonly scheme: Scheme;
 }

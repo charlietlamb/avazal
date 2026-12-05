@@ -51,9 +51,9 @@ const interactionsRoute = Effect.flatMap(SlackDoor, (door) =>
   through(door.interactions, 200)
 );
 
-const installRoute = asAdmin((grant) =>
+const installRoute = asAdmin((caller) =>
   Effect.flatMap(SlackOAuth, (oauth) =>
-    oauth.start(grant.organizationId, grant.userId)
+    oauth.start(caller.orgId, caller.principal)
   ).pipe(
     Effect.map((url) => HttpServerResponse.unsafeJson({ url })),
     Effect.catchTags({ StoreUnavailable: doorRefusals.StoreUnavailable })

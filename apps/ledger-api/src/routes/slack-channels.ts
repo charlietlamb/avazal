@@ -60,12 +60,12 @@ const actorOf = (orgId: string, userId: string) =>
     )
   );
 
-const listRoute = asWriter((grant) =>
+const listRoute = asWriter((caller) =>
   Effect.gen(function* () {
     const body = yield* HttpServerRequest.schemaBodyJson(ListBody);
     const targets = yield* SlackTargets;
     const listed = yield* targets.list(
-      grant.organizationId,
+      caller.orgId,
       body.sourceId,
       body.cursor
     );
@@ -73,22 +73,17 @@ const listRoute = asWriter((grant) =>
   }).pipe(refusals)
 );
 
-const setRoute = asWriter((grant) =>
+const setRoute = asWriter((caller) =>
   Effect.gen(function* () {
     const body = yield* HttpServerRequest.schemaBodyJson(SetBody);
     const targets = yield* SlackTargets;
-    const actor = yield* actorOf(grant.organizationId, grant.userId);
+    const actor = yield* actorOf(caller.orgId, caller.principal);
     yield* body.selected
-      ? targets.choose(grant.organizationId, body.sourceId, actor, {
+      ? targets.choose(caller.orgId, body.sourceId, actor, {
           channel: body.channel,
           backfillDays: body.backfillDays,
         })
-      : targets.deselect(
-          grant.organizationId,
-          body.sourceId,
-          actor,
-          body.channel
-        );
+      : targets.deselect(caller.orgId, body.sourceId, actor, body.channel);
     return HttpServerResponse.unsafeJson({});
   }).pipe(refusals)
 );

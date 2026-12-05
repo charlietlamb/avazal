@@ -1,0 +1,16 @@
+{
+  "action": "completed",
+  "installation": { "id": 9 },
+  "repository": { "id": 77, "full_name": "acme/shop" },
+  "sender": { "login": "github-actions[bot]", "type": "Bot" },
+  "check_suite": {
+    "id": 700,
+    "head_sha": "bbb2222",
+    "head_branch": "main",
+    "status": "completed",
+    "conclusion": "failure",
+    "updated_at": "2026-12-02T10:05:00Z",
+    "pull_requests": [{ "number": 12 }],
+    "app": { "slug": "github-actions" }
+  }
+}

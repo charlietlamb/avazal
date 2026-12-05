@@ -1,0 +1,316 @@
+import { expect } from "bun:test";
+import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { signBody } from "@avazal/crypto/webhooks/slack-v0";
+import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
+import { it } from "@avazal/testing/effect-test";
+import { sql } from "drizzle-orm";
+import { Duration, Effect, Schedule } from "effect";
+import {
+  API,
+  client,
+  Harness,
+  json,
+  type Send,
+  SLACK_SIGNING_SECRET,
+  workspaceSession,
+} from "./support/harness";
+
+const SECRET = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
+
+const mapping = {
+  version: "v1",
+  each: "$.items",
+  slot: "$.id",
+  eventKey: "deploy:{$.id}",
+  type: "deploy.finished",
+  subject: "service:{$root.service}",
+  title: "Deployed {$.sha}",
+  data: "$",
+};
+
+const push = JSON.parse(
+  readFileSync(
+    new URL(
+      "../../../packages/ledger/tests/sources/github/fixtures/push.json",
+      import.meta.url
+    ),
+    "utf8"
+  )
+);
+
+const signed = (body: unknown, id: string, secret = SECRET) => {
+  const text = JSON.stringify(body);
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const signature = createHmac(
+    "sha256",
+    Buffer.from(secret.replace("whsec_", ""), "base64")
+  )
+    .update(`${id}.${timestamp}.${text}`)
+    .digest("base64");
+  return {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "webhook-id": id,
+      "webhook-timestamp": timestamp,
+      "webhook-signature": `v1,${signature}`,
+    },
+    body: text,
+  };
+};
+
+const withKey = (send: Send, key: string) => (name: string, body: object) =>
+  send(`/v1/${name}`, json(body, { authorization: `Bearer ${key}` }));
+
+const signedIn = (email: string) =>
+  Effect.gen(function* () {
+    const send = yield* client;
+    const session = yield* workspaceSession(email);
+    const keyOf = (scopes: readonly string[]) =>
+      Effect.map(
+        send(
+          "/v1/keys.create",
+          json({ name: "intake", scopes }),
+          session.cookie
+        ),
+        (created) => {
+          expect(created.status).toBe(200);
+          return withKey(send, created.body.secret);
+        }
+      );
+    return { send, keyOf };
+  });
+
+const settled = <A>(poll: Effect.Effect<A>, done: (value: A) => boolean) =>
+  poll.pipe(
+    Effect.filterOrFail(done, () => new Error("not yet")),
+    Effect.retry(Schedule.spaced(Duration.millis(100))),
+    Effect.timeoutFail({
+      duration: Duration.seconds(15),
+      onTimeout: () => new Error("never settled"),
+    }),
+    Effect.orDie
+  );
+
+it.live(Harness, 120_000)("intake routes", (it) => {
+  it.effect(
+    "sources are managed through the ledger api and reported with this api's webhook url",
+    () =>
+      Effect.gen(function* () {
+        const { keyOf } = yield* signedIn("sources@ledger.test");
+        const writer = yield* keyOf(["ledger:read", "ledger:write"]);
+        const created = yield* writer("sources.create", {
+          name: "Deploys",
+          kind: "webhook",
+          mapping,
+        });
+        expect(created.status).toBe(201);
+        expect(created.body.secret).toBeString();
+        expect(created.body.webhook.url).toBe(
+          `${API}/webhooks/in/${created.body.id}`
+        );
+        const listed = yield* writer("sources.list", {});
+        expect(
+          listed.body.items.map((item: { id: string }) => item.id)
+        ).toEqual([created.body.id]);
+        const catalog = yield* writer("sources.catalog", {});
+        expect(catalog.status).toBe(200);
+
+        const reader = yield* keyOf(["ledger:read"]);
+        expect((yield* reader("sources.list", {})).status).toBe(200);
+        const refused = yield* reader("sources.create", {
+          name: "Nope",
+          kind: "webhook",
+        });
+        expect([refused.status, refused.body._tag]).toEqual([
+          403,
+          "ScopeRequired",
+        ]);
+      })
+  );
+
+  it.effect(
+    "the webhook door takes a signed delivery and the running worker maps it into an event",
+    () =>
+      Effect.gen(function* () {
+        const { send, keyOf } = yield* signedIn("door@ledger.test");
+        const writer = yield* keyOf(["ledger:read", "ledger:write"]);
+        const { body } = yield* writer("sources.create", {
+          name: "Deploys",
+          kind: "webhook",
+          mapping,
+          secret: SECRET,
+        });
+        const path = `/webhooks/in/${body.id}`;
+        const payload = { service: "api", items: [{ id: "d1", sha: "abc" }] };
+
+        const accepted = yield* send(path, signed(payload, "msg_1"));
+        expect(accepted.status).toBe(202);
+        expect(accepted.body.deliveryId).toBeString();
+
+        const forged = yield* send(
+          path,
+          signed(payload, "msg_2", "whsec_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+        );
+        expect(forged.status).toBe(401);
+        const unknown = yield* send(
+          "/webhooks/in/src_missing",
+          signed(payload, "msg_3")
+        );
+        expect(unknown.status).toBe(404);
+
+        const delivery = yield* settled(
+          Effect.map(
+            writer("deliveries.list", { sourceId: body.id }),
+            (listed) => listed.body.items[0]
+          ),
+          (item) => item?.state === "done"
+        );
+        expect(delivery.eventIds).toHaveLength(1);
+      })
+  );
+
+  it.effect(
+    "the running sweeper dead-letters a delivery whose lease ran out on its last attempt",
+    () =>
+      Effect.gen(function* () {
+        const { send, keyOf } = yield* signedIn("sweeper@ledger.test");
+        const writer = yield* keyOf(["ledger:read", "ledger:write"]);
+        const { body } = yield* writer("sources.create", {
+          name: "Deploys",
+          kind: "webhook",
+          mapping,
+          secret: SECRET,
+        });
+        const accepted = yield* send(
+          `/webhooks/in/${body.id}`,
+          signed({ service: "api", items: [{ id: "d1", sha: "abc" }] }, "m")
+        );
+        const id = accepted.body.deliveryId;
+        const list = Effect.map(
+          writer("deliveries.list", { sourceId: body.id }),
+          (listed) => listed.body.items[0]
+        );
+        yield* settled(list, (item) => item?.state === "done");
+        const db = yield* LedgerDatabase;
+        yield* Effect.promise(() =>
+          db.execute(
+            sql`update ledger.deliveries set state = 'leased', attempts = 5, lease_token = 'stale', lease_until = now() - interval '1 hour' where id = ${id}`
+          )
+        );
+        const swept = yield* settled(list, (item) => item?.state === "failed");
+        expect(swept.reason).toBe("attempts");
+      })
+  );
+
+  it.effect(
+    "a github source takes a signed push through the door and maps a commit per pushed sha",
+    () =>
+      Effect.gen(function* () {
+        const { send, keyOf } = yield* signedIn("github@ledger.test");
+        const writer = yield* keyOf(["ledger:read", "ledger:write"]);
+        const created = yield* writer("sources.create", {
+          name: "acme/shop",
+          kind: "github",
+        });
+        expect(created.status).toBe(201);
+        const path = `/webhooks/in/${created.body.id}`;
+        const body = JSON.stringify(push);
+        const delivery = (signature: string) => ({
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-github-event": "push",
+            "x-github-delivery": "5f0c9f0e-6a64-4a7f-9d2b-0b8f2f7a1c01",
+            "x-hub-signature-256": signature,
+          },
+          body,
+        });
+        const forged = yield* send(path, delivery("sha256=00"));
+        expect(forged.status).toBe(401);
+        const accepted = yield* send(
+          path,
+          delivery(
+            `sha256=${createHmac("sha256", created.body.secret).update(body).digest("hex")}`
+          )
+        );
+        expect(accepted.status).toBe(202);
+        const mapped = yield* settled(
+          Effect.map(
+            writer("deliveries.list", { sourceId: created.body.id }),
+            (listed) => listed.body.items[0]
+          ),
+          (item) => item?.state === "done"
+        );
+        expect(mapped.eventIds).toHaveLength(push.commits.length);
+      })
+  );
+
+  it.effect(
+    "slack events, interactions, install and oauth callback are mounted on the router",
+    () =>
+      Effect.gen(function* () {
+        const send = yield* client;
+        const slackPost = (path: string, body: string, signature?: string) => {
+          const timestamp = String(Math.floor(Date.now() / 1000));
+          return send(path, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "x-slack-request-timestamp": timestamp,
+              "x-slack-signature":
+                signature ??
+                signBody(SLACK_SIGNING_SECRET, timestamp, Buffer.from(body)),
+            },
+            body,
+          });
+        };
+        const verification = JSON.stringify({
+          type: "url_verification",
+          challenge: "abc",
+        });
+        const challenged = yield* slackPost(
+          "/webhooks/slack/events",
+          verification
+        );
+        expect([challenged.status, challenged.body]).toEqual([
+          200,
+          { challenge: "abc" },
+        ]);
+        const forged = yield* slackPost(
+          "/webhooks/slack/events",
+          verification,
+          "v0=00"
+        );
+        expect(forged.status).toBe(401);
+        const interaction = yield* slackPost(
+          "/webhooks/slack/interactions",
+          "payload=%7B%7D",
+          "v0=00"
+        );
+        expect(interaction.status).toBe(401);
+        const install = yield* send("/slack/install", { method: "POST" });
+        expect(install.status).toBe(401);
+        const callback = yield* send("/slack/oauth/callback?code=c&state=nope");
+        expect([callback.status, callback.body._tag]).toEqual([
+          400,
+          "StateRejected",
+        ]);
+        const anonymous = yield* send(
+          "/v1/sources.slack.channels.list",
+          json({ sourceId: "src_missing" })
+        );
+        expect(anonymous.status).toBe(401);
+        const { keyOf } = yield* signedIn("slack-routes@ledger.test");
+        const writer = yield* keyOf(["ledger:read", "ledger:write"]);
+        const missing = yield* writer("sources.slack.channels.list", {
+          sourceId: "src_missing",
+        });
+        expect([missing.status, missing.body._tag]).toEqual([
+          404,
+          "InstallMissing",
+        ]);
+      })
+  );
+});

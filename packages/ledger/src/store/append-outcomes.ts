@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Schema } from "effect";
+import { currentEventIds } from "../intake/versions/current-event-ids";
 import type { RejectReason } from "../schema/events-write";
 import type { AppendMode } from "./append-request";
 import { erasureCovers } from "./erasure";
@@ -31,6 +32,7 @@ export type Outcome =
   | {
       readonly _tag: "duplicate";
       readonly id: string;
+      readonly reopens: boolean;
       readonly stored: Stored | undefined;
     }
   | { readonly _tag: "rejected"; readonly reason: RejectReason };
@@ -98,25 +100,50 @@ export const classify = async (
   orgId: string,
   sourceId: string,
   mode: AppendMode,
-  items: readonly PreparedEvent[]
+  items: readonly PreparedEvent[],
+  refusals: ReadonlyMap<string, RejectReason>
 ) => {
   const erased = await erasedIds(tx, orgId, sourceId, items);
   const known = await storedVersions(tx, orgId, items);
+  const current = await currentEventIds(
+    tx,
+    orgId,
+    items.map((item) => item.logicalId)
+  );
   const batch = new Map<string, string>();
   return items.map((item): Outcome => {
+    const refusal = item.delivery && refusals.get(item.delivery.id);
+    if (refusal) {
+      return rejected(refusal);
+    }
     const stored = known.get(item.logicalId)?.get(item.id);
     if (stored !== undefined) {
-      return { _tag: "duplicate", id: item.id, stored };
+      const reopens =
+        item.expects === null &&
+        !current.has(item.logicalId) &&
+        !batch.has(item.logicalId) &&
+        !erased.has(item.logicalId);
+      if (reopens) {
+        batch.set(item.logicalId, item.id);
+      }
+      return { _tag: "duplicate", id: item.id, reopens, stored };
     }
     if (erased.has(item.logicalId)) {
       return rejected("erased");
     }
     if (batch.get(item.logicalId) === item.id) {
-      return { _tag: "duplicate", id: item.id, stored: undefined };
+      return {
+        _tag: "duplicate",
+        id: item.id,
+        reopens: false,
+        stored: undefined,
+      };
     }
     if (
       batch.has(item.logicalId) ||
-      (mode === "live" && known.has(item.logicalId))
+      (mode === "live" && current.has(item.logicalId)) ||
+      ((mode === "replay" || item.expects !== undefined) &&
+        (current.get(item.logicalId) ?? null) !== item.expects)
     ) {
       return rejected("conflict");
     }

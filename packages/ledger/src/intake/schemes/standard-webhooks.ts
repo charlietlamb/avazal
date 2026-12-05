@@ -2,26 +2,25 @@ import { createHmac } from "node:crypto";
 import { constantTimeEqual } from "@avazal/crypto/constant-time";
 import { Either, Option } from "effect";
 import { firstMatch, headersOf, type Scheme, signedWith } from "./scheme";
+import { decodeSigningKey } from "./signing-key";
 
 const TOLERANCE_SECONDS = 300;
-const SECRET_PREFIX = "whsec_";
 const VERSION = "v1,";
 
-const keyOf = (secret: string) =>
-  Buffer.from(
-    secret.startsWith(SECRET_PREFIX)
-      ? secret.slice(SECRET_PREFIX.length)
-      : secret,
-    "base64"
-  );
+const sign = (
+  key: Uint8Array,
+  id: string,
+  timestamp: string,
+  body: Uint8Array
+) =>
+  `${VERSION}${createHmac("sha256", key).update(`${id}.${timestamp}.`).update(body).digest("base64")}`;
 
 export const signStandardWebhook = (
   secret: string,
   id: string,
   timestamp: string,
   body: Uint8Array
-) =>
-  `${VERSION}${createHmac("sha256", keyOf(secret)).update(`${id}.${timestamp}.`).update(body).digest("base64")}`;
+) => sign(Option.getOrThrow(decodeSigningKey(secret)), id, timestamp, body);
 
 const isFresh = (timestamp: string, nowMillis: number) => {
   const seconds = Number(timestamp);
@@ -47,17 +46,17 @@ export const standardWebhooks: Scheme = (delivery, secrets, nowMillis) =>
         const offered = header.split(" ");
         return signedWith(
           id,
-          firstMatch(secrets, (secret) => {
-            const expected = signStandardWebhook(
-              secret,
-              id,
-              timestamp,
-              delivery.body
-            );
-            return firstMatch(offered, (signature) =>
-              constantTimeEqual(expected, signature)
-            );
-          })
+          firstMatch(secrets, (secret) =>
+            Option.match(decodeSigningKey(secret), {
+              onNone: () => false,
+              onSome: (key) => {
+                const expected = sign(key, id, timestamp, delivery.body);
+                return firstMatch(offered, (signature) =>
+                  constantTimeEqual(expected, signature)
+                );
+              },
+            })
+          )
         );
       },
     }

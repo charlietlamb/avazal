@@ -7,8 +7,10 @@ import {
   type CurrentIdentity,
   identityView,
 } from "../../identity/identity-view";
+import { ActorKey } from "../../schema/envelope";
 import type { IdentityAssertion } from "../../schema/identity";
 import type { LogWritten } from "../../schema/link";
+import type { PeopleMerge } from "../../schema/people-list";
 import type { LedgerDb, LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { rowsOf } from "../../store/store-call";
@@ -89,45 +91,90 @@ const project = async (
   }
 };
 
+const appendWithin = async (
+  tx: LedgerTx,
+  orgId: string,
+  assertions: readonly IdentityAssertion[]
+) => {
+  const actors = [...new Set(assertions.map((row) => row.actor))];
+  const latest = new Map(
+    [...Map.groupBy(await logOf(tx, orgId, actors), joinKey).entries()].map(
+      ([key, rows]) => [
+        key,
+        signatureOf(
+          rows.reduce((best, row) => (row.seq > best.seq ? row : best))
+        ),
+      ]
+    )
+  );
+  const isFresh = freshness(assertions, joinKey, signatureOf, latest);
+  const fresh = assertions.filter((_, index) => isFresh[index]);
+  const logged =
+    fresh.length === 0
+      ? []
+      : await tx
+          .insert(identityLog)
+          .values(
+            fresh.map((row) => ({
+              ...row,
+              orgId,
+              decidedBy: row.decidedBy ?? null,
+            }))
+          )
+          .returning({ seq: identityLog.seq });
+  const seqs = logged.map((row) => row.seq);
+  const seq = Math.max(0, ...seqs);
+  if (seqs.length > 0) {
+    await project(tx, orgId, actors, seq);
+  }
+  return {
+    seq,
+    result: writtenOf(isFresh, seqs),
+  };
+};
+
 export const appendIdentities = (
   db: LedgerDb,
   orgId: string,
   assertions: readonly IdentityAssertion[]
 ) =>
-  seqWrite<readonly LogWritten[]>(db, orgId, async (tx) => {
-    const actors = [...new Set(assertions.map((row) => row.actor))];
-    const latest = new Map(
-      [...Map.groupBy(await logOf(tx, orgId, actors), joinKey).entries()].map(
-        ([key, rows]) => [
-          key,
-          signatureOf(
-            rows.reduce((best, row) => (row.seq > best.seq ? row : best))
-          ),
-        ]
+  seqWrite<readonly LogWritten[]>(db, orgId, (tx) =>
+    appendWithin(tx, orgId, assertions)
+  );
+
+const Applied = Schema.Struct({ actor: ActorKey });
+
+export const mergeIdentities = (
+  db: LedgerDb,
+  orgId: string,
+  { from, into }: PeopleMerge,
+  decision: Pick<IdentityAssertion, "method" | "decidedBy">
+) =>
+  seqWrite<number>(db, orgId, async (tx) => {
+    const { rows } = await tx.execute(sql`
+      select actor from ledger.identities
+      where org_id = ${orgId} and person_id = ${from} and applied and until_seq is null`);
+    const actors = rowsOf(Applied)(rows).map(({ actor }) => actor);
+    const { seq } = await appendWithin(
+      tx,
+      orgId,
+      actors.flatMap((actor) =>
+        (
+          [
+            [from, "rejected"],
+            [into, "confirmed"],
+          ] as const
+        ).map(
+          ([personId, tier]): IdentityAssertion => ({
+            ...decision,
+            actor,
+            personId,
+            tier,
+            op: "assert",
+            confidence: 1,
+          })
+        )
       )
     );
-    const isFresh = freshness(assertions, joinKey, signatureOf, latest);
-    const fresh = assertions.filter((_, index) => isFresh[index]);
-    const logged =
-      fresh.length === 0
-        ? []
-        : await tx
-            .insert(identityLog)
-            .values(
-              fresh.map((row) => ({
-                ...row,
-                orgId,
-                decidedBy: row.decidedBy ?? null,
-              }))
-            )
-            .returning({ seq: identityLog.seq });
-    const seqs = logged.map((row) => row.seq);
-    const seq = Math.max(0, ...seqs);
-    if (seqs.length > 0) {
-      await project(tx, orgId, actors, seq);
-    }
-    return {
-      seq,
-      result: writtenOf(isFresh, seqs),
-    };
+    return { seq, result: actors.length };
   });

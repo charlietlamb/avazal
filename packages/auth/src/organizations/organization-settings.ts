@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { member, organization, user } from "@avazal/db/schema";
-import { isUniqueViolation } from "@avazal/db/unique-violation";
+import { isUniqueViolation } from "@avazal/db-client/unique-violation";
 import { NotPermitted } from "@avazal/schema/access/errors";
 import {
   parseOrganizationRole,

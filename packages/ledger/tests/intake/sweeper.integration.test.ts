@@ -118,7 +118,7 @@ it.live(intakeLayer)("sweeper", (test) => {
         const exit = yield* runWith({ record: () => died });
         expect(Exit.isFailure(exit)).toBe(true);
         expect(yield* counts(org)).toEqual([
-          { state: "leased", attempts: 1, events: 1, backing: 0, matches: 0 },
+          { state: "leased", attempts: 1, events: 1, backing: 1, matches: 0 },
         ]);
         yield* lapse;
         yield* finishedOnce(org, 2);
