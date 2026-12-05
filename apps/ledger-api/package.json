@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@avazal/accounts": "workspace:*",
+    "@avazal/agent-api": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db-client": "workspace:*",
     "@avazal/ledger": "workspace:*",

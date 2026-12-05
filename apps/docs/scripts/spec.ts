@@ -1,3 +1,4 @@
+import { LedgerApi } from "@avazal/ledger/api/ledger-api";
 import { API_ORIGIN } from "@avazal/schema/public/endpoints";
 import { PublicApi } from "@avazal/schema/public/public-api";
 import { OpenApi } from "@effect/platform";
@@ -112,7 +113,19 @@ const withReferencePages = (spec: OpenApi.OpenAPISpec) => ({
   ),
 });
 
-export const specOf = () => ({
-  ...withReferencePages(OpenApi.fromApi(PublicApi)),
-  servers: [{ url: API_ORIGIN, description: "Avazal" }],
+const LEDGER_ORIGIN = "https://ledger.avazal.com";
+
+const referenceSpec = (
+  spec: OpenApi.OpenAPISpec,
+  url: string,
+  description: string
+) => ({
+  ...withReferencePages(spec),
+  servers: [{ url, description }],
 });
+
+export const specOf = () =>
+  referenceSpec(OpenApi.fromApi(PublicApi), API_ORIGIN, "Avazal");
+
+export const ledgerSpecOf = () =>
+  referenceSpec(OpenApi.fromApi(LedgerApi), LEDGER_ORIGIN, "Avazal Ledger");

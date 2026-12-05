@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { createHash, randomBytes } from "node:crypto";
 import { session } from "@avazal/accounts/tables/sessions";
 import { user } from "@avazal/accounts/tables/users";
+import { agentOperations } from "@avazal/ledger/api/catalog";
 import { it } from "@avazal/testing/effect-test";
 import { resignContinuation } from "@avazal/testing/oauth-continuation";
 import { eq, sql } from "drizzle-orm";
@@ -165,7 +166,10 @@ const toolsList = (send: Send, token?: string) =>
     "/mcp",
     json(
       { jsonrpc: "2.0", id: 1, method: "tools/list" },
-      token ? { authorization: `Bearer ${token}` } : {}
+      {
+        accept: "application/json, text/event-stream",
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      }
     )
   );
 
@@ -429,11 +433,15 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
         expect(
           yield* rowCount("public.oauth_access_token", "client_id", clientId)
         ).toBe(0);
-        expect((yield* toolsList(send, access)).body).toEqual({
-          jsonrpc: "2.0",
-          id: 1,
-          result: { tools: [] },
-        });
+        const listed = (yield* toolsList(send, access)).body.result as {
+          tools: { name: string }[];
+        };
+        expect(listed.tools.map(({ name }) => name).sort()).toEqual(
+          agentOperations()
+            .filter(({ scope }) => scope === null || scope === "ledger:read")
+            .map(({ name }) => name)
+            .sort()
+        );
 
         const revoked = yield* send(
           `${AUTH_PATH}/oauth2/revoke`,
