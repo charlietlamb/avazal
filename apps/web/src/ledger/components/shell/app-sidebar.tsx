@@ -1,5 +1,6 @@
 import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
+import { showsSampleData } from "@/ledger/api/ledger";
 import { avazalGlyph } from "@/ledger/components/icon/glyphs/auth-glyphs";
 import {
   chainsGlyph,
@@ -39,37 +40,39 @@ export function AppSidebar() {
           Sources
         </NavLink>
       </SidebarMenu>
-      <div className="mt-4.5">
-        <SettingsFrame.NavGroup label="Views">
-          <NavLink
-            activeOptions={EXACT_SEARCH}
-            className="font-normal"
-            glyph={viewGlyph}
-            search={{ people: ["me"] }}
-            to="/"
-          >
-            Involving me
-          </NavLink>
-          <NavLink
-            activeOptions={EXACT_SEARCH}
-            className="font-normal"
-            glyph={viewGlyph}
-            search={{ sources: ["vercel"] }}
-            to="/"
-          >
-            Deploys
-          </NavLink>
-          <NavLink
-            activeOptions={EXACT_SEARCH}
-            className="font-normal"
-            glyph={viewGlyph}
-            search={{ q: "Acme" }}
-            to="/"
-          >
-            Acme
-          </NavLink>
-        </SettingsFrame.NavGroup>
-      </div>
+      {showsSampleData && (
+        <div className="mt-4.5">
+          <SettingsFrame.NavGroup label="Views">
+            <NavLink
+              activeOptions={EXACT_SEARCH}
+              className="font-normal"
+              glyph={viewGlyph}
+              search={{ people: ["me"] }}
+              to="/"
+            >
+              Involving me
+            </NavLink>
+            <NavLink
+              activeOptions={EXACT_SEARCH}
+              className="font-normal"
+              glyph={viewGlyph}
+              search={{ sources: ["vercel"] }}
+              to="/"
+            >
+              Deploys
+            </NavLink>
+            <NavLink
+              activeOptions={EXACT_SEARCH}
+              className="font-normal"
+              glyph={viewGlyph}
+              search={{ q: "Acme" }}
+              to="/"
+            >
+              Acme
+            </NavLink>
+          </SettingsFrame.NavGroup>
+        </div>
+      )}
       <SidebarMenu className="mt-auto">
         <NavLink glyph={avazalGlyph} to="/w">
           Workspace

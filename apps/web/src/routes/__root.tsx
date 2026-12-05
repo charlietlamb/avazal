@@ -7,6 +7,7 @@ import "@fontsource-variable/fraunces";
 import { RouteError } from "@/components/errors/route-error";
 import { RouteNotFound } from "@/components/errors/route-not-found";
 import { RootDocument } from "@/components/layout/root-document";
+import { leavePendingBoard } from "@/ledger/lib/pending-boards";
 import { FONT_FACES, FONT_PRELOADS } from "@/lib/fonts";
 import { leaveDemo } from "@/lib/site/demo-site";
 import { PRODUCT_DESCRIPTION } from "@/lib/site/public-site";
@@ -25,6 +26,7 @@ export const Route = createRootRouteWithContext<{
       location.href,
       matches.map(({ routeId }) => routeId)
     );
+    leavePendingBoard(location.pathname);
     const moved = legacyWorkspaceHref(location.pathname, location.searchStr);
     if (moved !== null) {
       throw redirect({

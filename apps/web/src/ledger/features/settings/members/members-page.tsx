@@ -22,7 +22,7 @@ export function MembersPage() {
   return (
     <Panel>
       <Panel.Header>
-        <Panel.Title live>Members</Panel.Title>
+        <Panel.Title>Members</Panel.Title>
       </Panel.Header>
       <Settings>
         <Settings.Toolbar>
