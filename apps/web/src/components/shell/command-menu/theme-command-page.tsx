@@ -1,3 +1,5 @@
+import { CommandPalette } from "@avazal/ui/components/command-palette/command-palette";
+import type { CommandPaletteHint } from "@avazal/ui/components/command-palette/command-palette-footer";
 import {
   Command,
   CommandGroup,
@@ -17,8 +19,6 @@ import {
 } from "@/command-menu/theme-options";
 import { ThemeSwatch } from "@/components/settings/appearance/theme-swatch";
 import { useThemeChoice } from "@/components/settings/appearance/use-theme-choice";
-import { CommandPalette } from "@avazal/ui/components/command-palette/command-palette";
-import type { CommandPaletteHint } from "@avazal/ui/components/command-palette/command-palette-footer";
 import { CommandMenuName } from "@/components/shell/command-menu/command-menu-name";
 import { isMenuToggle } from "@/components/shell/command-menu/use-command-menu";
 

@@ -65,7 +65,11 @@ export function useDashboardCommands(searching: boolean) {
     {
       heading: "Actions",
       items: [
-        page({ glyph: profileGlyph, label: "Profile", to: "/settings/profile" }),
+        page({
+          glyph: profileGlyph,
+          label: "Profile",
+          to: "/settings/profile",
+        }),
         ...(signOut === null
           ? []
           : [

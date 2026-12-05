@@ -1,3 +1,5 @@
+import { CommandPalette } from "@avazal/ui/components/command-palette/command-palette";
+import type { CommandPaletteHint } from "@avazal/ui/components/command-palette/command-palette-footer";
 import { Kbd, KbdChord } from "@avazal/ui/components/kbd";
 import { Command, CommandInput } from "@avazal/ui/components/ui/dialog/command";
 import { useReducedMotion } from "@avazal/ui/hooks/use-reduced-motion";
@@ -15,8 +17,6 @@ import { useInlineCommandMenu } from "@/command-menu/command-menu-state";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";
 import { useCommandMenuContents } from "@/command-menu/sources/command-sources";
 import { COMMAND_MENU_PLACEHOLDER } from "@/components/shell/command-menu/command-menu";
-import { CommandPalette } from "@avazal/ui/components/command-palette/command-palette";
-import type { CommandPaletteHint } from "@avazal/ui/components/command-palette/command-palette-footer";
 import { CommandMenuResults } from "@/components/shell/command-menu/command-menu-results";
 import { CommandMenuTabs } from "@/components/shell/command-menu/command-menu-tabs";
 import { useCommandMenu } from "@/components/shell/command-menu/use-command-menu";
@@ -140,7 +140,9 @@ export function NewTabSearch({
         aria-label="Search commands"
         autoFocus
         className="text-message placeholder:text-ink-muted"
-        icon={<CommandPalette.SearchIcon className="size-4 shrink-0 text-ink-muted" />}
+        icon={
+          <CommandPalette.SearchIcon className="size-4 shrink-0 text-ink-muted" />
+        }
         onPointerDown={show}
         onValueChange={menu.changeQuery}
         placeholder={COMMAND_MENU_PLACEHOLDER}

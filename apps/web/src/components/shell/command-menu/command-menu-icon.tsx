@@ -6,7 +6,5 @@ export function CommandMenuIcon({
 }: {
   readonly icon: ComponentType<{ readonly className?: string }>;
 }) {
-  return (
-    <Glyph className={PALETTE_ICON} />
-  );
+  return <Glyph className={PALETTE_ICON} />;
 }

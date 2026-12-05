@@ -1,6 +1,7 @@
+import { CommandPalette } from "@avazal/ui/components/command-palette/command-palette";
+import type { CommandPaletteHint } from "@avazal/ui/components/command-palette/command-palette-footer";
 import { Command } from "@avazal/ui/components/ui/dialog/command";
 import { CommandDialog } from "@avazal/ui/components/ui/dialog/command-dialog";
-import type { CommandPaletteHint } from "@avazal/ui/components/command-palette/command-palette-footer";
 import { PALETTE_DIALOG } from "@avazal/ui/lib/popup";
 import { useRef } from "react";
 import type {
@@ -8,7 +9,6 @@ import type {
   CommandMenuContents,
   CommandMenuPage,
 } from "@/command-menu/command-menu-types";
-import { CommandPalette } from "@avazal/ui/components/command-palette/command-palette";
 import { CommandMenuResults } from "@/components/shell/command-menu/command-menu-results";
 import { CommandMenuTabs } from "@/components/shell/command-menu/command-menu-tabs";
 import { ThemeCommandPage } from "@/components/shell/command-menu/theme-command-page";

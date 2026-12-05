@@ -20,7 +20,9 @@ export function CommandPaletteInput({
       aria-label={label}
       autoFocus
       className="text-sm placeholder:text-ink-muted"
-      icon={<CommandPaletteSearchIcon className="size-4 shrink-0 text-ink-faint" />}
+      icon={
+        <CommandPaletteSearchIcon className="size-4 shrink-0 text-ink-faint" />
+      }
       onValueChange={onValueChange}
       placeholder={placeholder}
       trailing={<Kbd className="text-ink-secondary">esc</Kbd>}

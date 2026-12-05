@@ -1,5 +1,7 @@
 import type { DirectoryChannel } from "@avazal/schema/chat/api/channels";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
+import { CommandPalette } from "@avazal/ui/components/command-palette/command-palette";
+import type { CommandPaletteHint } from "@avazal/ui/components/command-palette/command-palette-footer";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { Kbd } from "@avazal/ui/components/kbd";
 import {
@@ -28,8 +30,6 @@ import { BrowseChannelRow } from "@/components/chat/channels/browse/browse-chann
 import { BrowseCreateChannelButton } from "@/components/chat/channels/browse/browse-create-channel-button";
 import { useJoinChannel } from "@/components/chat/directory/channels/use-join-channel";
 import { useServiceName } from "@/components/chat/shell/chat-context";
-import { CommandPalette } from "@avazal/ui/components/command-palette/command-palette";
-import type { CommandPaletteHint } from "@avazal/ui/components/command-palette/command-palette-footer";
 
 const HINTS: readonly CommandPaletteHint[] = [
   { keys: "up down", label: "Move" },
@@ -126,7 +126,9 @@ export function BrowseChannelsDialog({
       >
         <CommandInput
           aria-label="Search channels"
-          icon={<CommandPalette.SearchIcon className="size-4 shrink-0 text-ink-faint" />}
+          icon={
+            <CommandPalette.SearchIcon className="size-4 shrink-0 text-ink-faint" />
+          }
           onValueChange={setQuery}
           placeholder="Browse channels"
           trailing={

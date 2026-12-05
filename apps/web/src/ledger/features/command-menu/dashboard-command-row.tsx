@@ -26,7 +26,9 @@ export function DashboardCommandRow({
       value={command.key}
     >
       <Icon className={PALETTE_ICON} glyph={command.glyph} size={15} />
-      <span className={cn(PALETTE_NAME, "text-ink-menu", PALETTE_SELECTED_NAME)}>
+      <span
+        className={cn(PALETTE_NAME, "text-ink-menu", PALETTE_SELECTED_NAME)}
+      >
         {command.label}
       </span>
       {command.hint === undefined ? null : (

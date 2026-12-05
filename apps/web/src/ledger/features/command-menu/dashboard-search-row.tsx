@@ -23,7 +23,9 @@ export function DashboardSearchRow({
       value="search-events"
     >
       <CommandPalette.SearchIcon className={PALETTE_ICON} />
-      <span className={cn(PALETTE_NAME, "text-ink-menu", PALETTE_SELECTED_NAME)}>
+      <span
+        className={cn(PALETTE_NAME, "text-ink-menu", PALETTE_SELECTED_NAME)}
+      >
         Search events for "{text}"
       </span>
       <CommandPalette.EnterKey />
