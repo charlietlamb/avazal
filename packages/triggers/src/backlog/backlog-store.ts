@@ -10,7 +10,7 @@ export interface BacklogLease {
   readonly until: Date;
 }
 
-export interface BacklogStoreShape<Job> {
+export interface BacklogStoreShape<Job, E = never> {
   readonly queued: (
     jobs: readonly Job[],
     lease?: BacklogLease
@@ -19,5 +19,5 @@ export interface BacklogStoreShape<Job> {
     window: BacklogWindow,
     limit: number,
     lease: BacklogLease
-  ) => Effect.Effect<readonly Job[]>;
+  ) => Effect.Effect<readonly Job[], E>;
 }

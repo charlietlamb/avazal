@@ -1,0 +1,4 @@
+{
+  "0006_link_pairs": "Drops and re-adds edges_range_check with a wider condition; applied before any ledger revision was deployed.",
+  "0007_intake": "Adds NOT NULL columns without defaults; applied before any ledger revision was deployed, so no old code writes these tables."
+}
