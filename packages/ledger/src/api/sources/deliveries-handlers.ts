@@ -5,7 +5,8 @@ import { IntakeStore } from "../../intake/store/intake-store";
 import { CursorRejected } from "../../schema/errors";
 import { Position } from "../../store/cursor";
 import { LedgerApi } from "../ledger-api";
-import { notFound, sourceCaller } from "./sources-handlers";
+import { sourceCaller } from "./source-caller";
+import { notFound } from "./sources-handlers";
 
 const PositionJson = Schema.parseJson(Position);
 

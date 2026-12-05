@@ -21,7 +21,9 @@ const numeric = new Intl.Collator("en", { numeric: true });
 export const byVersion = (left: string, right: string) =>
   numeric.compare(left, right) || Number(left > right) - Number(left < right);
 
-const newestVersion = (rows: readonly LogRow[]) =>
+type AssertionVersion = Pick<LogRow, "linkerVersion" | "op" | "seq" | "tier">;
+
+const newestVersion = (rows: readonly AssertionVersion[]) =>
   rows.reduce<string | undefined>(
     (best, { linkerVersion }) =>
       best === undefined || byVersion(linkerVersion, best) > 0
@@ -30,14 +32,22 @@ const newestVersion = (rows: readonly LogRow[]) =>
     undefined
   );
 
-const machineOf = (rows: readonly LogRow[]) => {
+const machineOf = <A extends AssertionVersion>(rows: readonly A[]) => {
   const machine = machineRows(rows);
   const version = newestVersion(machine);
   return latest(machine.filter((row) => row.linkerVersion === version));
 };
 
+export const winningAssertion = <A extends AssertionVersion>(
+  rows: readonly A[],
+  blocked = false
+) => {
+  const row = decisionOf(rows) ?? (blocked ? undefined : machineOf(rows));
+  return row && stands(row) ? row : undefined;
+};
+
 const edgeOf = (row: LogRow | undefined): ViewEdge | undefined =>
-  row && stands(row)
+  row
     ? {
         key: row.key,
         from: row.from,
@@ -69,7 +79,7 @@ export const currentView = (
   return new Map(
     [...byKey].map(([key, keyRows]) => [
       key,
-      edgeOf(decisionOf(keyRows) ?? (blocked ? undefined : machineOf(keyRows))),
+      edgeOf(winningAssertion(keyRows, blocked)),
     ])
   );
 };

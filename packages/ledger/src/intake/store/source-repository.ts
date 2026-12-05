@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import { OrganizationId } from "../../schema/ids";
 import { microsOf } from "../../store/event-columns";
-import type { LedgerDb } from "../../store/ledger-db";
+import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { select, selectOne, storeCall } from "../../store/store-call";
 import {
   type NewSource,
@@ -47,9 +47,23 @@ export const openSecrets = (
     Effect.orDie
   );
 
+const RECEIVED = sql`exists(select 1 from ledger.deliveries d
+  where d.org_id = ledger.sources.org_id and d.source_id = ledger.sources.id)`;
+
 const SOURCE_COLUMNS = sql`ledger.sources.id, kind, name, enabled, mapping, created_by,
-  ${microsOf(sql`created_at`)} as created_micros,
-  exists(select 1 from ledger.deliveries d where d.org_id = ledger.sources.org_id and d.source_id = ledger.sources.id) as received`;
+  ${microsOf(sql`created_at`)} as created_micros, ${RECEIVED} as received`;
+
+export const readSourceSummary = (
+  db: LedgerReader,
+  orgId: string,
+  sourceId: string
+) =>
+  selectOne(
+    db,
+    SourceRow.pick("kind", "name", "enabled", "received"),
+    sql`select kind, name, enabled, ${RECEIVED} as received
+      from ledger.sources where org_id = ${orgId} and id = ${sourceId}`
+  );
 
 const recordOf = (orgId: string, row: typeof SourceRow.Type) =>
   Effect.map(

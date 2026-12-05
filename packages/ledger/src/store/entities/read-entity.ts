@@ -1,0 +1,116 @@
+import { sql } from "drizzle-orm";
+import { Effect, Runtime } from "effect";
+import { fits } from "../../api/budget";
+import type { EntityQuery, EntityView } from "../../schema/entities-get";
+import type { LedgerDb, LedgerReader } from "../ledger-db";
+import { unavailable } from "../store-call";
+import { makeStoreMethods } from "../store-methods";
+import type { ViewerShape } from "../viewer";
+import { readWatermark } from "../watermark";
+import { edgeWithEvidence } from "./edge-evidence";
+import { entityEdges } from "./edge-repository";
+import { citationOf, missing, RELATED_LIMIT } from "./entity-shape";
+import { resolveEntity } from "./resolve-entity";
+
+const OMITTED =
+  "Showing a bounded view. Open an individual link or search events for more.";
+
+const withinBudget = (view: EntityView): EntityView => {
+  if (fits(view)) {
+    return view;
+  }
+  const { entity, evidence, links } = view;
+  if (links.length > 0) {
+    const dropped = links.at(-1)?.ref.id;
+    return withinBudget({
+      entity,
+      links: links.slice(0, -1),
+      evidence: evidence.filter((item) => item.forLink?.id !== dropped),
+      omitted: OMITTED,
+    });
+  }
+  const kept = evidence.slice(0, -1);
+  return withinBudget({
+    entity:
+      "evidence" in entity
+        ? { ...entity, evidence: [...new Set(kept.map(({ ref }) => ref.id))] }
+        : entity,
+    links,
+    evidence: kept,
+    omitted: OMITTED,
+  });
+};
+
+const readEntity = (
+  db: LedgerReader,
+  viewer: ViewerShape,
+  { ref, format }: EntityQuery
+) =>
+  Effect.gen(function* () {
+    const { orgId } = viewer;
+    const asOfSeq = yield* readWatermark(db, orgId);
+    const scope = { orgId, asOfSeq };
+    if (ref.kind === "link") {
+      const [edge] = yield* entityEdges(
+        db,
+        scope,
+        sql`g.key = ${Buffer.from(ref.id, "hex")}`,
+        1
+      );
+      if (edge === undefined) {
+        return yield* missing;
+      }
+      const result = yield* edgeWithEvidence(db, scope, edge, format);
+      return withinBudget({
+        entity: result.link,
+        links: [],
+        evidence: result.evidence,
+      });
+    }
+    const resolved = yield* resolveEntity(db, scope, viewer, { ref, format });
+    const edges =
+      resolved.edgeFilter === undefined
+        ? []
+        : yield* entityEdges(db, scope, resolved.edgeFilter, RELATED_LIMIT + 1);
+    const links = yield* Effect.forEach(edges.slice(0, RELATED_LIMIT), (edge) =>
+      edgeWithEvidence(db, scope, edge, format)
+    );
+    const omitted =
+      resolved.textOmitted ||
+      resolved.receipts.length > RELATED_LIMIT ||
+      edges.length > RELATED_LIMIT;
+    return withinBudget({
+      entity: resolved.entity,
+      links: links.map(({ link }) => link),
+      evidence: [
+        ...resolved.receipts
+          .slice(0, RELATED_LIMIT)
+          .map((event) => citationOf(orgId, event, format)),
+        ...links.flatMap(({ evidence }) => evidence),
+      ],
+      ...(omitted ? { omitted: OMITTED } : {}),
+    });
+  });
+
+export const makeEntityReader = (db: LedgerDb) =>
+  Effect.map(
+    makeStoreMethods("Entities"),
+    ({ forOrg }) =>
+      (viewer: ViewerShape, query: EntityQuery) =>
+        Effect.gen(function* () {
+          const run = Runtime.runPromiseExit(yield* Effect.runtime<never>());
+          const exit = yield* unavailable(
+            Effect.tryPromise((signal) =>
+              db.transaction(
+                (tx) =>
+                  run(
+                    forOrg("get", viewer.orgId)(readEntity(tx, viewer, query)),
+                    { signal }
+                  ),
+                { isolationLevel: "repeatable read", accessMode: "read only" }
+              )
+            )
+          );
+          return yield* exit;
+        })
+  );

@@ -62,3 +62,10 @@ export const visibleAnchor = (
 
 export const visibleRef = (orgId: string, asOfSeq: number, ref: SQL) =>
   sql`(case when ${ref} like 'evt\\_%' then ${visibleEvent(orgId, asOfSeq, ref)} else true end)`;
+
+export const visibleEntityEndpoint = (
+  orgId: string,
+  asOfSeq: number,
+  ref: SQL
+) =>
+  sql`(case when ${ref} like 'evt\\_%' then ${visibleEvent(orgId, asOfSeq, ref)} else ${visibleSubject(orgId, asOfSeq, ref)} end)`;

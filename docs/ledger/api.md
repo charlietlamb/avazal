@@ -118,7 +118,7 @@ Ledger MCP defaults to read-only investigation, not one tool per endpoint. Deriv
 
 Apply authorization by entity kind before resolving it: events and subjects require visible events; work must be visible to the viewer; people use the existing applied-identity policy; links require both endpoints and any returned evidence to pass visibility. A subject key on an edge is not proof that the subject is visible. Until a visible receipt exists, omit the link to that subject and return the same not-found result for direct lookups whether the subject is hidden or has not arrived. Source lookups also preserve `sources.get`'s run-credential refusal, even in concise mode. Apply the same gates to nested documents and resource reads; an event's existing `sourceId` is provenance, not permission to resolve a source record.
 
-The result is `{ entity, links, evidence, omitted? }`. The entity has its `ref`, resource `uri`, short `title` and kind-specific fields: immutable event version/time; subject's latest visible event; work anchor, board state and `mergedInto` when applicable; permitted person identity; or safe source kind/status and last visible event. Exclude webhook configuration, mappings, delivery errors and signing material from the source summary. Links carry their own callable ref and URI, endpoints, tier, rule (`basis`), confidence when recorded, and evidence. For a link lookup the link is the entity; do not repeat it in `links`. A person or source with no recorded edges can still return event receipts as evidence; don't invent relationships.
+The result is `{ entity, links, evidence, omitted? }`. The entity has its `ref`, resource `uri`, short `title` and kind-specific fields: immutable event version/time; subject's latest visible event; work anchor and `mergedInto` when visible; permitted person identity; or safe source kind/status and last visible event. Board state belongs to the P8.4 work read; this first entity read returns receipts, not a board-state verdict. Exclude webhook configuration, mappings, delivery errors and signing material from the source summary. Links carry their own callable ref and URI, endpoints, tier, rule (`basis`), confidence when recorded, and IDs for their visible evidence. For a link lookup the link is the entity; do not repeat it in `links`. A person or source with no recorded edges can still return event receipts as evidence; don't invent relationships.
 
 An evidence citation points to an immutable event version with a URI, occurred time and optional authorized upstream URL. Quote only a permitted stored evidence span, or mark the receipt unavailable without exposing hidden IDs, quotes or counts. Distinguish the relation's behavior from its tier: `auto` is an overlay, `inferred` a suggestion, and `rejected` is not positive evidence. A stored work projection is not visibility proof: only assert a board state in the MCP when the caller can see the evidence for it through authorized links. If that support is not visible, leave the state unproven, not silently downgraded or reported as shipped. Never infer completeness from a limited graph or a partially connected organization.
 
@@ -172,7 +172,8 @@ Call `POST /ledger/v1/entities.get` with the `arguments` object below as the bod
 {
   "name": "entities_get",
   "arguments": {
-    "ref": {"kind":"link","id":"2363e10acc5d1dafab0d3d7a60f24d26"}
+    "ref": {"kind":"link","id":"2363e10acc5d1dafab0d3d7a60f24d26"},
+    "format": "detailed"
   }
 }
 ```
@@ -182,20 +183,22 @@ Call `POST /ledger/v1/entities.get` with the `arguments` object below as the bod
   "entity": {
     "ref": {"kind":"link","id":"2363e10acc5d1dafab0d3d7a60f24d26"},
     "uri": "avazal-ledger://organizations/org_demo/entities/link/2363e10acc5d1dafab0d3d7a60f24d26",
-    "title": "Deployment shipped the checkout commit",
+    "title": "ships",
     "from": {"kind":"event","id":"evt_0123456789abcdefghijklmnop"},
     "to": {"kind":"subject","id":"github:example/checkout/commit/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
     "rel": "ships",
     "tier": "verified",
-    "basis": "github"
+    "basis": "github",
+    "evidence": ["evt_0123456789abcdefghijklmnop"]
   },
   "links": [],
   "evidence": [
     {
-      "id": "evt_0123456789abcdefghijklmnop",
       "ref": {"kind":"event","id":"evt_0123456789abcdefghijklmnop"},
       "uri": "avazal-ledger://organizations/org_demo/entities/event/evt_0123456789abcdefghijklmnop",
+      "title": "Deployment shipped the checkout commit",
       "occurredAt": "2026-12-01T15:30:00Z",
+      "forLink": {"kind":"link","id":"2363e10acc5d1dafab0d3d7a60f24d26"},
       "url": "https://example.invalid/checkout/deployments/42"
     }
   ]
