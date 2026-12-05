@@ -10,7 +10,7 @@ const Blind = Schema.Struct({
   model: Schema.String,
   why: Schema.optional(Schema.String),
 });
-type Blind = typeof Blind.Type;
+export type Blind = typeof Blind.Type;
 
 const Decision = Schema.Struct({
   focal: Schema.String,
@@ -18,6 +18,7 @@ const Decision = Schema.Struct({
   links: Schema.Array(GoldEdge),
   by: Schema.String,
 });
+export type Decision = typeof Decision.Type;
 
 export const labelsDir = (split: V2Split) =>
   new URL(
@@ -35,39 +36,58 @@ const readArray = <A, I>(
       )
     : [];
 
-const blindFile = (split: V2Split, model: string) =>
-  new URL(`blind-${model}.json`, labelsDir(split));
-const adjudicationFile = (split: V2Split) =>
-  new URL("adjudication.json", labelsDir(split));
-
-const sameTargets = (label: Label, blind: Blind) => {
-  const gold = new Set(label.links.map(({ to }) => to));
-  return (
-    gold.size === blind.targets.length &&
-    blind.targets.every((target) => gold.has(target))
-  );
+const sameSet = (a: readonly string[], b: readonly string[]) => {
+  const left = new Set(a);
+  const right = new Set(b);
+  return left.size === right.size && [...right].every((x) => left.has(x));
 };
 
 const agrees = (label: Label, blind: Blind) =>
   label.verdict === blind.verdict &&
-  (label.verdict !== "link" || sameTargets(label, blind));
+  (label.verdict !== "link" ||
+    sameSet(
+      label.links.map(({ to }) => to),
+      blind.targets
+    ));
 
-export const reviewed = (
-  split: V2Split,
-  labels: readonly Label[],
-  models: readonly string[]
-): Label[] => {
-  const blinds = models.map(
-    (model) =>
-      new Map(
-        readArray(Blind, blindFile(split, model)).map((b) => [b.focal, b])
-      )
+export const checkDecision = (
+  decision: Decision,
+  visibleBefore: (target: string, focal: string) => boolean
+) => {
+  const linked = decision.links.length > 0;
+  if (linked !== (decision.verdict === "link")) {
+    throw new Error(
+      `adjudication of ${decision.focal}: verdict ${decision.verdict} with ${decision.links.length} links`
+    );
+  }
+  const unseen = decision.links.filter(
+    ({ to }) => !visibleBefore(to, decision.focal)
   );
-  const decisions = new Map(
-    readArray(Decision, adjudicationFile(split)).map((d) => [d.focal, d])
+  if (unseen.length > 0) {
+    throw new Error(
+      `adjudication of ${decision.focal}: ${unseen.map(({ to }) => to).join(", ")} not visible as of the focal`
+    );
+  }
+  return decision;
+};
+
+export const applyReview = (
+  labels: readonly Label[],
+  blinds: readonly (readonly Blind[])[],
+  decisions: readonly Decision[],
+  visibleBefore: (target: string, focal: string) => boolean
+): Label[] => {
+  const byFocal = blinds.map(
+    (file) => new Map(file.map((blind) => [blind.focal, blind]))
+  );
+  const decided = new Map(
+    decisions.map((decision) => [
+      decision.focal,
+      checkDecision(decision, visibleBefore),
+    ])
   );
   return labels.map((label): Label => {
-    const decision = decisions.get(label.focal);
+    const decision = decided.get(label.focal);
     if (decision) {
       return {
         ...label,
@@ -79,7 +99,7 @@ export const reviewed = (
         note: `adjudicated by ${decision.by}`,
       };
     }
-    const seen = blinds.flatMap((byFocal) => byFocal.get(label.focal) ?? []);
+    const seen = byFocal.flatMap((file) => file.get(label.focal) ?? []);
     if (
       label.source === "structural" ||
       seen.length === 0 ||
@@ -106,3 +126,18 @@ export const reviewed = (
         };
   });
 };
+
+export const reviewed = (
+  split: V2Split,
+  labels: readonly Label[],
+  models: readonly string[],
+  visibleBefore: (target: string, focal: string) => boolean
+) =>
+  applyReview(
+    labels,
+    models.map((model) =>
+      readArray(Blind, new URL(`blind-${model}.json`, labelsDir(split)))
+    ),
+    readArray(Decision, new URL("adjudication.json", labelsDir(split))),
+    visibleBefore
+  );
