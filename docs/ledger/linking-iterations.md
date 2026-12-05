@@ -2,9 +2,9 @@
 
 Owner: linker-loop thread. Approach code: `packages/ledger/bench/linking/approaches/trail/`. Evaluation tools (gold-aware, outside `approaches/` so the isolation test holds): `bench/linking/trail-dev/`. Every experiment is one row in `trail-dev/iterations.jsonl`.
 
-**95% is not demonstrated, and nothing here is held-out evidence.** Every number is one repeat on dev, in-sample: dev is where the approach was designed, so these are optimistic until a gated test run. Only dev splits are read and `LEDGER_OPEN_CONFIRM` stays unset.
+**95% is not demonstrated, and nothing here is held-out evidence.** Every number is one repeat on dev, in-sample: dev is where the approach was designed, so these are optimistic until a gated test run. Re-scoring stored predictions on corrected gold, dev-informed changes (E6), and the withdrawn v2.0–v2.2 inputs are not held-out progress, and this doc cannot fix that; only a gated run on data not used here can. Only dev splits are read and `LEDGER_OPEN_CONFIRM` stays unset.
 
-Metric: per-event D1 from `arena/event-score.ts`, per stratum with n and a two-sided 95% Wilson interval. The L tiers are scored by `trail-dev/report.ts`, which rejects a run file outright if a row failed, a focal is missing, duplicated or unexpected, `failedCalls` is not a non-negative integer, the file is malformed, or no `completed` spend receipt matches the file's SHA-256. The v2 reporter pinned at `93db9da6` does not apply all of these checks, and no claim is made for it (v2.2 is withdrawn). Every number below was re-scored with the scorer merged from `0ed16f1a` (re-attributed links use the link-back relation); the base-gold L-tier figures did not change.
+Metric: per-event D1 from `arena/event-score.ts`, per stratum with n and a two-sided 95% Wilson interval. The L tiers are scored by `trail-dev/report.ts`, which rejects a run file outright if a row failed, a focal is missing, duplicated or unexpected, `failedCalls` is not a non-negative integer, the file is malformed, or no `completed` spend receipt matches the file's SHA-256. The v2 reporter pinned at `93db9da6` does not apply all of these checks, and no claim is made for it (v2.2 is withdrawn). Every number below was re-scored on the base at `2623991f`, which includes #1298's dev gold and scorer. "Old gold" means dev gold before #1298 landed.
 
 Run files and receipts are pinned on `hoplite/linking-trail--results` @ `aa83020f` (this loop) and `b47691a1` (E1–E3). Reproduce a row:
 
@@ -28,28 +28,24 @@ bun bench/linking/arena/run.ts --approach trail --variant cues --tier L1 --split
 
 ## L tiers (development only)
 
-Dev, one repeat, in-sample, base gold. `cues` is $0 and was rerun at this head; `judged` is the stored run (not re-run: no paid runs).
+Dev only, one repeat, in-sample. Pinned files re-scored on the base at `2623991f` with the reproduce command above. `cues` is the $0 E6 run (receipt `860e42a7`); `judged` is the stored run (`7685311a` code, not re-run: no paid runs).
 
-| Tier | n | `cues` @ `8425909c` | `cues` (this head) | `judged` (`7685311a` code) | Receipt charge | p95 |
+| Tier | Gold | n | `cues` | `judged` | Receipt charge | p95 (`judged`) |
 |---|---|---|---|---|---|---|
-| L1 | 93 | 57.0 | 57.0 (46.8–66.6) | 79.6 (70.3–86.5) | $0.0014 | 126 ms |
-| L2 | 747 | 22.2 (as-of 45.5) | 22.2 (19.4–25.3), as-of 45.5 | 29.3 (26.2–32.7), as-of 46.9 | $0.017 | 282 ms |
-| L3 | 699 | 72.2 | 65.5 (61.9–69.0) | 85.0 (82.1–87.4) | $0.023 | 151 ms |
+| L1 | #1298 (landed) | 93 | 64.5 (54.4–73.5) | **94.6 (88.0–97.7)**: a gold re-score of identical stored predictions, **not a linker gain**; dev only, in-sample, one repeat, n = 93; the lower bound 88.0 is below 0.90 | $0.0014 | 126 ms |
+| L1 | old gold | 93 | 57.0 (46.8–66.6) | 79.6 (70.3–86.5): the same predictions on old gold | | |
+| L2 | #1298 (landed) | 747 | 24.4 (21.4–27.6), as-of 47.7; deploys 16/22 | 31.1 (27.8–34.5), as-of 48.6; deploys 13/22 | $0.017 | 282 ms |
+| L2 | old gold | 747 | 22.2 (19.4–25.3), as-of 45.5 | 29.3 (26.2–32.7), as-of 46.9 | | |
+| L3 | #1298 (landed); same scores as old gold | 699 | 65.5 (61.9–69.0) | 85.0 (82.1–87.4) | $0.023 | 151 ms |
 
-- **L3 −6.7 is the body-mention rule.** 47 PRs whose body says "Implements the change described in VSP-104" without the key in the title. L3 gold says `implements`; v2.2's rule says a bare body mention `refs`. The two benchmarks disagree and the linker follows v2.2's written rule, at a cost of 6.7 points on L3. Not fitted either way.
-- **L2:** gold has only `discusses`, `implements` and `touches`. It predates structural relations, so every correct `child_of` (185 commits, gold `implements`), `contains` (79 PRs) and `ships` (22 deploys) counts as wrong. With structural decisions stripped, analysis only, the same run scores 36.8. L2 cannot measure a linker that emits joins; it needs its gold rebuilt under v2's rules, or retirement.
-- **L1 on the corrected dev gold that landed with #1298.** The `judged` predictions above, unchanged, re-scored on the dev gold that landed with #1298, are 94.6 (88.0–97.7). **This is not a linker gain:** the predictions and the `cues` decisions are identical, the change is entirely in gold (auditor replay: 20 focal gold sets change, 16 outcomes improve and 2 regress). #1298 promotes the four abandoned twins' `implements`, requires the follow-ups' `refs`, and labels the four deploy rows `ships` (a label this loop asked for). Scored in a scratch tree with #1298 @ `34df48d9` merged; its linker bench and dev gold are byte-identical to the landed base `2623991f`, so the scores stand. Dev only, one repeat, in-sample; "without" drops the 8 twin and follow-up focals (`TRAIL_WITHOUT='/pull/510[0-3](3|5)$'`):
-
-  | Variant | pre-#1298 gold | pre-#1298, without | #1298 gold (landed) | #1298, without |
-  |---|---|---|---|---|
-  | `cues` | 57.0 (46.8–66.6) | 57.6 (47.0–67.6), n 85 | 64.5 (54.4–73.5) | 65.9 (55.3–75.1), n 85 |
-  | `judged` | 79.6 (70.3–86.5) | 87.1 (78.3–92.6), n 85 | 94.6 (88.0–97.7) | 94.1 (87.0–97.5), n 85 |
-
-  The lower bound is under 0.90 on any reading, and n = 93 cannot show 95% per stratum.
+- **L1 94.6 is gold, not linker.** The predictions and the `cues` decisions are identical on both golds; the change is entirely in gold (auditor replay: 20 focal gold sets change, 16 outcomes improve and 2 regress). #1298 promotes the four abandoned twins' `implements`, requires the follow-ups' `refs`, and labels SHA-joined deploy links `ships` (a label this loop asked for). Dropping the 8 twin and follow-up focals (`TRAIL_WITHOUT='/pull/510[0-3](3|5)$'`, n 85): `judged` 94.1 (87.0–97.5) on #1298 gold, 87.1 (78.3–92.6) on old gold; `cues` 65.9 (55.3–75.1) and 57.6 (47.0–67.6). n = 93 cannot show 95% per stratum.
+- **L2 deploys 13 vs 16:** the stored `judged` run predates E6; `cues` has it. E6 is dev-informed (see release messages).
+- **L3 −6.7 against E4's `cues` is the body-mention rule.** 47 PRs whose body says "Implements the change described in VSP-104" without the key in the title. L3 gold says `implements`; v2.2's rule says a bare body mention `refs`. The two benchmarks disagree and the linker follows v2.2's written rule, at a cost of 6.7 points on L3. Not fitted either way.
+- **L2 gold has no `child_of` or `contains`.** #1298 added `ships` for SHA-joined deploys only, so every correct `child_of` (185 commits, gold `implements`) and `contains` (79 PRs) still counts as wrong. With structural decisions stripped, analysis only, the `judged` run scored 36.8 on old gold. L2 cannot measure a linker that emits joins until its gold is rebuilt under v2's rules, or retired.
 
 ### Which code produced each stored run
 
-Until this head a receipt recorded `git rev-parse HEAD` only, so runs made with uncommitted code carry the previous commit. Receipts now record the commit, whether the ledger package was dirty (run output excluded), and a hash of the uncommitted changes (`arena/code-state.ts`). The pinned `cues` runs above record a clean tree at `860e42a7`, the commit before `e47e2a5d`. `e47e2a5d` changes only this doc, `trail-dev/iterations.jsonl` and `trail-dev/report.ts`, none of which the linker reads; the auditor's dry reruns at `e47e2a5d` match every row. Stored runs whose receipt names the wrong code:
+Until this head a receipt recorded `git rev-parse HEAD` only, so runs made with uncommitted code carry the previous commit. Receipts now record the commit, whether the ledger package was dirty (run output excluded), and a hash of the uncommitted changes (`arena/code-state.ts`). **Provenance residue, stated plainly.** The `cues` runs called "this head" record a clean tree at `860e42a7`, not the pushed head. Since `860e42a7` nothing the linker reads has changed: `src/` and the non-test code in `approaches/` are identical, and the base merge of `2623991f` changes only gold, the scorer, tests and a type in `corpus.ts`; the auditor's dry reruns at `e47e2a5d` matched every row. Three completed $0 `cues` receipts (L1, L3, L2 at 03:56–03:59, code `d2ec5ebe`, a superseded local commit) have no pinned run file; no number here comes from them. Stored runs whose receipt names the wrong code:
 
 | Runs | Receipt says | Code that ran | What proves it |
 |---|---|---|---|
