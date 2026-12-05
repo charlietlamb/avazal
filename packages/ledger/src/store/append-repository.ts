@@ -1,3 +1,12 @@
+import {
+  completeMappedDelivery,
+  type DeliveryOutput,
+  retryMappedDelivery,
+  settleMappedDelivery,
+} from "../intake/store/delivery-output";
+import { mappedFence } from "../intake/versions/mapped-fence";
+import { authorizeReplay } from "../intake/versions/replay-authority";
+import type { RejectReason } from "../schema/events-write";
 import { events } from "../db/tables/events";
 import { backDeliveries } from "../intake/versions/back-deliveries";
 import { fenceDeliveries } from "../intake/versions/fence-deliveries";
@@ -38,7 +47,7 @@ const insertFresh = async (
           .insert(events)
           .values(
             fresh.map(
-              ({ refs, refTier, basis, expects, delivery, ...event }) => ({
+              ({ refs, refTier, basis, expects, delivery, replayBlocked, ...event }) => ({
                 ...event,
                 orgId,
                 sourceId,
@@ -122,20 +131,67 @@ export const writeEvents = async (
   return { seq: watermark, result: { outcomes, ...inserted } };
 };
 
+const refusal = (items: readonly PreparedEvent[], reason: RejectReason) => ({
+  seq: 0,
+  result: {
+    unseen: new Set<string>(),
+    outcomes: items.map(() => rejected(reason)),
+    seqs: new Map<string, number>(),
+  },
+});
+
+const writeMapped = async (
+  tx: LedgerTx,
+  floor: number,
+  orgId: string,
+  sourceId: string,
+  items: readonly PreparedEvent[],
+  delivery: DeliveryOutput,
+  at: Date
+) => {
+  const fence = await mappedFence(tx, orgId, sourceId, delivery);
+  if (fence.status === "retry") {
+    await retryMappedDelivery(tx, orgId, delivery.lease);
+    return refusal(items, "conflict");
+  }
+  if (fence.status !== "owned") {
+    if (fence.status !== "lease_lost") {
+      await settleMappedDelivery(tx, orgId, delivery.lease, fence.status);
+    }
+    return refusal(
+      items,
+      fence.status === "stale_generation" ? "erased" : fence.status
+    );
+  }
+  const replayOf = fence.replayOf;
+  const authorized =
+    replayOf === undefined ? items : await authorizeReplay(tx, orgId, replayOf, items);
+  const written = await writeEvents(
+    tx, floor, orgId, sourceId,
+    replayOf === undefined ? "live" : "replay",
+    authorized
+  );
+  await completeMappedDelivery(tx, orgId, delivery, authorized, written.result.outcomes, at);
+  return written;
+};
+
 export const appendEvents = (
   db: LedgerDb,
   orgId: string,
   sourceId: string,
   mode: AppendMode,
-  items: readonly PreparedEvent[]
+  items: readonly PreparedEvent[],
+  at: Date,
+  delivery?: DeliveryOutput
 ) =>
   seqWrite<Appended>(db, orgId, async (tx, floor) => {
     if (!(await sourceEnabled(tx, orgId, sourceId))) {
-      const outcomes = items.map(() => rejected("source_disabled"));
-      return {
-        seq: 0,
-        result: { unseen: new Set(), outcomes, seqs: new Map() },
-      };
+      if (delivery !== undefined) {
+        await settleMappedDelivery(tx, orgId, delivery.lease, "source_disabled");
+      }
+      return refusal(items, "source_disabled");
     }
-    return writeEvents(tx, floor, orgId, sourceId, mode, items);
+    return delivery === undefined
+      ? writeEvents(tx, floor, orgId, sourceId, mode, items)
+      : writeMapped(tx, floor, orgId, sourceId, items, delivery, at);
   });

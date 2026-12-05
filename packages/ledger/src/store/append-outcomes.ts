@@ -116,11 +116,16 @@ export const classify = async (
     if (refusal) {
       return rejected(refusal);
     }
+    if (item.delivery !== undefined && erased.has(item.logicalId)) {
+      return rejected("erased");
+    }
     const stored = known.get(item.logicalId)?.get(item.id);
     if (stored !== undefined) {
       const reopens =
-        item.expects === null &&
-        !current.has(item.logicalId) &&
+        item.expects !== undefined &&
+        item.expects === (current.get(item.logicalId) ?? null) &&
+        current.get(item.logicalId) !== item.id &&
+        !item.replayBlocked &&
         !batch.has(item.logicalId) &&
         !erased.has(item.logicalId);
       if (reopens) {
@@ -140,6 +145,7 @@ export const classify = async (
       };
     }
     if (
+      item.replayBlocked ||
       batch.has(item.logicalId) ||
       (mode === "live" && current.has(item.logicalId)) ||
       ((mode === "replay" || item.expects !== undefined) &&

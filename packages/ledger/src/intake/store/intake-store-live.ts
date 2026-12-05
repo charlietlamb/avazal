@@ -14,13 +14,11 @@ import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import { SourceQuotaReached } from "../intake-errors";
 import { IntakeLimits } from "../intake-limits";
-import { currentEventIds } from "../versions/current-event-ids";
 import {
   claimDeliveries,
   deferDelivery,
   finishDelivery,
   readSlots,
-  recordOutputs,
 } from "./delivery-claims";
 import { listDeliveries } from "./delivery-listing";
 import { deliveryScope, openPayload, sealPayload } from "./delivery-payload";
@@ -236,12 +234,6 @@ export const IntakeStoreLive = Layer.effect(
           orgId
         )(storeCall(() => readSlots(db, orgId, deliveryId))),
 
-      currents: (orgId, logicalIds) =>
-        forOrg(
-          "currents",
-          orgId
-        )(storeCall(() => currentEventIds(db, orgId, logicalIds))),
-
       remap: (orgId, sourceId, mapping) =>
         forOrg(
           "remap",
@@ -261,16 +253,6 @@ export const IntakeStoreLive = Layer.effect(
             );
             return remapped ? Option.some(batchId) : Option.none();
           })
-        ),
-
-      record: (orgId, deliveryId, outputs) =>
-        forOrg(
-          "record",
-          orgId
-        )(
-          Effect.flatMap(now, (at) =>
-            storeCall(() => recordOutputs(db, orgId, deliveryId, outputs, at))
-          )
         ),
     });
   })
