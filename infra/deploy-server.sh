@@ -6,7 +6,7 @@ APP="${APP:-avazal-server}"
 SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/server/core}"
 LEDGER_SECRETS_PREFIX="${LEDGER_SECRETS_PREFIX:-avazal/ledger}"
 LEDGER_MIGRATOR_PARAMETER="${LEDGER_MIGRATOR_PARAMETER:-/avazal/ledger-migrator/DATABASE_URL}"
-LEDGER_KMS_ROLE="${LEDGER_KMS_ROLE:-avazal-ledger-keys}"
+LEDGER_KEYS_ROLE="${LEDGER_KEYS_ROLE:-avazal-ledger-keys}"
 LEDGER_DOMAIN="${LEDGER_DOMAIN:-ledger.avazal.com}"
 DATA_KEY_ALIAS="${DATA_KEY_ALIAS:-alias/avazal-data}"
 API_URL="${API_URL:-https://api.avazal.com}"
@@ -331,16 +331,13 @@ healthy_on() {
   return 1
 }
 
-ledger_linked() {
-  aws_ apprunner describe-custom-domains --service-arn "$1" \
-    --query "CustomDomains[?DomainName=='$LEDGER_DOMAIN' && Status=='active'] | length(@)" --output text \
-    | grep -qx 1
-}
-
 healthy_at() {
-  local arn="$1" tag="$2"
+  local arn="$1" tag="$2" linked
   healthy_on "$API_URL" "$tag" || return 1
-  if ledger_linked "$arn"; then
+  linked="$(aws_ apprunner describe-custom-domains --service-arn "$arn" \
+    --query "CustomDomains[?DomainName=='$LEDGER_DOMAIN' && Status=='active'] | length(@)" --output text)" \
+    || { log "could not read the custom domains of $APP"; return 1; }
+  if [ "$linked" = 1 ]; then
     healthy_on "https://$LEDGER_DOMAIN" "$tag"
   else
     log "$LEDGER_DOMAIN is not linked to $APP; skipping its health check"
@@ -370,7 +367,7 @@ main() {
   [ -n "$arn" ] && [ "$arn" != "None" ] || fail "App Runner service $APP not found"
   previous="$(current_image "$arn")"
   data_key="$(aws_ kms describe-key --key-id "$DATA_KEY_ALIAS" --query KeyMetadata.Arn --output text)"
-  ledger_role="arn:aws:iam::${account}:role/${LEDGER_KMS_ROLE}"
+  ledger_role="arn:aws:iam::${account}:role/${LEDGER_KEYS_ROLE}"
   if [ "$SKIP_MIGRATE" = 1 ]; then
     log "migrations skipped"
   else

@@ -1,9 +1,9 @@
 import { HttpApp, HttpServerResponse } from "@effect/platform";
-import { Config, ConfigProvider, Context, Effect, Layer, Option } from "effect";
+import { Cause, Config, Context, Effect, Layer, Option } from "effect";
 import {
   LedgerApiConfig,
   LedgerApiConfigLive,
-  ledgerConfigProvider,
+  withLedgerConfig,
 } from "./config";
 import { LedgerApiLive } from "./ledger-api-live";
 import { makeRouter } from "./router";
@@ -35,24 +35,37 @@ const Served = Layer.scoped(
   })
 ).pipe(Layer.provide(LedgerApiLive));
 
-const Unconfigured = Layer.effect(
-  LedgerHttp,
-  Effect.map(hostnameOf, (hostname) => ({
-    hostname,
-    handle: HttpApp.toWebHandler(
-      HttpServerResponse.text("ledger is not configured", { status: 503 })
-    ),
-  }))
-).pipe(Layer.tap(() => Effect.logWarning("ledger is not configured")));
+const unavailable = (reason: string) =>
+  Layer.effect(
+    LedgerHttp,
+    Effect.map(hostnameOf, (hostname) => ({
+      hostname,
+      handle: HttpApp.toWebHandler(
+        HttpServerResponse.text(reason, { status: 503 })
+      ),
+    }))
+  );
 
-export const LedgerHttpLive = Layer.unwrapEffect(
-  Effect.map(
-    Config.option(Config.redacted("DATABASE_URL")),
-    Option.match({ onNone: () => Unconfigured, onSome: () => Served })
-  )
-).pipe(
-  Layer.provide(LedgerApiConfigLive),
-  Layer.provide(
-    Layer.setConfigProvider(ledgerConfigProvider(ConfigProvider.fromEnv()))
-  )
+export const LedgerHttpLive = withLedgerConfig(
+  Layer.unwrapEffect(
+    Effect.map(
+      Config.option(Config.redacted("DATABASE_URL")),
+      Option.match({
+        onNone: () =>
+          unavailable("ledger is not configured").pipe(
+            Layer.tap(() => Effect.logWarning("ledger is not configured"))
+          ),
+        onSome: () =>
+          Served.pipe(
+            Layer.catchAllCause((cause) =>
+              unavailable("ledger is unavailable").pipe(
+                Layer.tap(() =>
+                  Effect.logError("ledger failed to start", Cause.pretty(cause))
+                )
+              )
+            )
+          ),
+      })
+    )
+  ).pipe(Layer.provide(LedgerApiConfigLive))
 );

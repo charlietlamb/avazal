@@ -31,6 +31,7 @@ ensure_database_role() {
 
 main() {
   local pooled admin
+  [ "$DRY_RUN" != 1 ] || fail "ledger-database.sh changes role passwords and has no dry run"
   VALUES="$(mktemp -d)"
   trap 'rm -rf "$VALUES"' EXIT
   umask 077

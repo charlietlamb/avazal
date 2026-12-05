@@ -1,5 +1,5 @@
 import { accountsConfigLayer } from "@avazal/accounts/accounts-config";
-import { Config, ConfigProvider, Context, Layer } from "effect";
+import { Config, ConfigProvider, Context, Effect, Layer } from "effect";
 
 const SITE_ORIGIN = "https://www.avazal.com";
 const API_ORIGIN = "https://ledger.avazal.com";
@@ -21,8 +21,17 @@ const ledgerKey = (name: string) =>
     ? name
     : `LEDGER_${name}`;
 
-export const ledgerConfigProvider = (provider: ConfigProvider.ConfigProvider) =>
-  ConfigProvider.mapInputPath(provider, ledgerKey);
+export const withLedgerConfig = <A, E, R>(layer: Layer.Layer<A, E, R>) =>
+  Layer.fresh(layer).pipe(
+    Layer.locallyEffect((build) =>
+      Effect.configProviderWith((provider) =>
+        Effect.withConfigProvider(
+          build,
+          ConfigProvider.mapInputPath(provider, ledgerKey)
+        )
+      )
+    )
+  );
 
 export interface LedgerApiConfigShape {
   readonly apiOrigin: string;

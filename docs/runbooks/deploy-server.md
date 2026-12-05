@@ -1,16 +1,16 @@
 # Server deploy runbook
 
-The API runs on AWS App Runner (`avazal-server`, `us-east-2`) behind `api.avazal.com`. The web app on Vercel proxies `/api/*` and `/v1/*` to it, so the API must be deployed before the web app that depends on it.
+The Workspace API and the Ledger API run as one AWS App Runner service (`avazal-server`, `us-east-2`, 1 vCPU, 2 GB) behind two custom domains: `api.avazal.com` (Workspace) and `ledger.avazal.com` (Ledger, picked by hostname; [plan §14](../ledger/plan.md#14-separating-the-workspace-from-the-ledger)). The web app on Vercel proxies `/api/*` and `/v1/*` to the Workspace and `/api/ledger/*` to the Ledger, so the API must be deployed before the web app that depends on it.
 
 ## Deploy
 
 `bash infra/deploy-server.sh` from a clean checkout of the commit to ship. It:
 
 1. Builds `apps/server/Dockerfile` for `linux/amd64` (App Runner runs x86 only) and pushes `avazal-server:<commit>` to ECR, skipping the build when that tag is already there.
-2. Plans the pending migrations (see [Migration order](#migration-order)) and refuses to deploy, before building or changing anything, if one would break the running revision.
+2. Plans the pending migrations (see [Migration order](#migration-order)) and refuses to deploy, before building or changing anything, if one would break the running revision. Then migrates the ledger journal (`packages/ledger/drizzle-ledger`) as `ledger_migrator` (SSM `/avazal/ledger-migrator/DATABASE_URL`), refusing any non-additive ledger migration not listed in its `breaking.json`, and re-projects links.
 3. If a migration that runs before the update is listed in `packages/db/drizzle/data-loss.json`, first sets `WORKER_ENABLED=false` on the running service and waits for that rollout, so the old worker cannot write old-format rows into the rewritten tables while the migration runs. Then applies the migrations planned for before the update against the production database, using `DATABASE_URL` (SSM parameter `/avazal/server/core/DATABASE_URL`, falling back to the Secrets Manager secret) with the Neon pooler host swapped for the direct host.
-4. Updates the App Runner service to the new image, sets `DATA_KMS_KEY_ID` from `alias/avazal-data` and `WORKER_ENABLED=true`, and adds a secret reference for every SSM parameter under `/avazal/server/core/` that the service does not reference yet (so a new secret such as `AXIOM_TOKEN` only needs `aws ssm put-parameter --type SecureString --name /avazal/server/core/AXIOM_TOKEN`). Every other variable and secret reference is kept as it is on the service.
-5. Waits for the operation, then polls `https://api.avazal.com/healthz/deep` until it reports `ok` with `revision` equal to the commit, then applies the migrations planned for after the update.
+4. Updates the App Runner service to the new image, sets `DATA_KMS_KEY_ID` from `alias/avazal-data` and `WORKER_ENABLED=true`, and adds a secret reference for every SSM parameter under `/avazal/server/core/` that the service does not reference yet (so a new secret such as `AXIOM_TOKEN` only needs `aws ssm put-parameter --type SecureString --name /avazal/server/core/AXIOM_TOKEN`). Parameters under `/avazal/ledger/` are added the same way as `LEDGER_<name>` (the ledger reads every setting with that prefix), and `LEDGER_DATA_KMS_ROLE_ARN` is set to `avazal-ledger-keys`. Every other variable and secret reference is kept as it is on the service.
+5. Waits for the operation, then polls `https://api.avazal.com/healthz/deep`, and `https://ledger.avazal.com/healthz/deep` when that domain is linked to the service, until each reports `ok` with `revision` equal to the commit, then applies the migrations planned for after the update.
 6. On failure it points the service back at the previous image and exits non-zero. If step 3 stopped the worker and the deploy then fails or is interrupted, it turns the worker back on before exiting.
 
 ## Migration order
@@ -42,7 +42,7 @@ Knobs: `SKIP_BUILD=1 REVISION=<sha>` deploys an image already in ECR, `SKIP_MIGR
 
 If the Mac watcher is unavailable or the API is behind, an authorized operator can use **Actions → Deploy server → Run workflow** on `main` after confirming the revision to ship. This runs the same production deploy and migration script. On Dec 2, 2026, manual dispatches [34640ab](https://github.com/charlietlamb/avazal/actions/runs/46906592371), [f6ea0cc](https://github.com/charlietlamb/avazal/actions/runs/46941117241), and [8dc545f](https://github.com/charlietlamb/avazal/actions/runs/46941370915) completed the build/migrate/roll/health step; the [push run that day](https://github.com/charlietlamb/avazal/actions/runs/46958829952) skipped the deploy job. Push-triggered deploys require both a matching changed path and `SERVER_DEPLOY_ENABLED=true`; manual success does not verify that setting or the Mac watcher. Inspect the actual workflow deploy step and confirm `/healthz/deep` reports the intended revision.
 
-The workflow uses the IAM user `avazal-ci`, whose inline policy `deploy-avazal-server` is not managed in this repository. That policy can read `avazal/server/core/DATABASE_URL`, so anyone who can dispatch the workflow can migrate production.
+The workflow uses the IAM user `avazal-ci` with the managed policy `deploy-avazal-server` from `infra/server.sh`. That policy can read `avazal/server/core/DATABASE_URL` and the ledger migrator URL, so anyone who can dispatch the workflow can migrate production.
 
 Before a deploy whose migrations drop or truncate data (see `packages/db/drizzle/data-loss.json`), take a backup with `pg_dump` 18 (`/opt/homebrew/opt/postgresql@18/bin/pg_dump -Fc`) of the direct URL and check it restores into a scratch database.
 
@@ -64,6 +64,7 @@ To ship web, bump its version with `bun web:release` and merge the bump with the
 | Alarm | Fires when |
 | --- | --- |
 | `avazal-server-uptime` (`us-east-1`) | Route 53 checkers in 3 regions fail `https://api.avazal.com/healthz/deep` (database and KMS included) for 3 minutes |
+| `avazal-server-ledger-uptime` (`us-east-1`) | the same for `https://ledger.avazal.com/healthz/deep` (the ledger's database role and key role) |
 | `avazal-server-5xx-count` | 25 or more 5xx responses in 5 minutes |
 | `avazal-server-5xx-rate` | over 5% of requests are 5xx for two 5 minute windows (needs 20+ requests per window) |
 | `avazal-server-memory-high` | average memory above 85% for 10 minutes |
@@ -87,6 +88,6 @@ With Neon scale-to-zero set to five minutes, a query every five minutes or less 
 
 ## Configuration
 
-App Runner runs as `AppRunnerAvazalInstanceRole`. Provision or reconcile its KMS, SQS, S3, SSM and schedule permissions with `bash infra/server.sh` (preview with `DRY_RUN=1`). It defaults to that role and to `SKIP_COMPUTE=1`; `SKIP_COMPUTE=0` would build the old Fargate stack (load balancer, ECS service, about $16–25 a month next to App Runner) and refuses to run unless `TASK_ROLE=avazal-server-task TASK_ROLE_SERVICE=ecs-tasks.amazonaws.com` are set too. Never set `AWS_ENDPOINT_URL*` in production; they point the SDKs at LocalStack.
+App Runner runs as `AppRunnerAvazalInstanceRole`; the ledger's KMS client assumes `avazal-ledger-keys`, which the data key allows only `ledger:*` scopes. A ledger that fails to start answers 503 on `ledger.avazal.com` and leaves `api.avazal.com` up. Provision or reconcile the roles' KMS, SQS, S3, SSM and schedule permissions and the CI deploy policy with `bash infra/server.sh` (preview with `DRY_RUN=1`); create the ledger's two database roles once with `bash infra/ledger-database.sh`. `server.sh` defaults to that role and to `SKIP_COMPUTE=1`; `SKIP_COMPUTE=0` would build the old Fargate stack (load balancer, ECS service, about $16–25 a month next to App Runner) and refuses to run unless `TASK_ROLE=avazal-server-task TASK_ROLE_SERVICE=ecs-tasks.amazonaws.com` are set too. Never set `AWS_ENDPOINT_URL*` in production; they point the SDKs at LocalStack.
 
 Secrets are SSM Parameter Store `SecureString` parameters under `/avazal/server/core/`, encrypted with the AWS managed `aws/ssm` key and read by App Runner through the role's `read-parameters` policy (`ssm:GetParameters` on that path, `kms:Decrypt` via SSM). Standard parameters are free; the 15 Secrets Manager secrets they replace cost $6 a month. One-time move and rollback: [infra owner actions](infra-owner-actions.md).
