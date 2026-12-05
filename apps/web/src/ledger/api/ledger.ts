@@ -6,7 +6,14 @@ const apiUrl = import.meta.env.VITE_LEDGER_API_URL;
 
 export const showsSampleData = !apiUrl;
 
-const loadMock = () => import("@/ledger/api/mock/mock-transport");
+let mock:
+  | Promise<typeof import("@/ledger/api/mock/mock-transport")>
+  | undefined;
+
+const loadMock = () => {
+  mock ??= import("@/ledger/api/mock/mock-transport");
+  return mock;
+};
 
 type Server = Transport<DashboardOperations>;
 
